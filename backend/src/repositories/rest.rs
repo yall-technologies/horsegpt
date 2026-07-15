@@ -1,6 +1,7 @@
 //! Thin PostgREST HTTP client. Uses the caller's JWT for RLS (`Authorization`).
 
 use crate::error::AppError;
+use crate::util::truncate_chars;
 use reqwest::{Client, StatusCode};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
@@ -28,7 +29,6 @@ impl RestClient {
         })
     }
 
-    /// `GET /rest/v1/{table}?…` → JSON body (array or object).
     pub async fn get<T: DeserializeOwned>(
         &self,
         table: &str,
@@ -50,7 +50,6 @@ impl RestClient {
         Self::into_json(response).await
     }
 
-    /// `POST /rest/v1/{table}` with `Prefer: return=representation`.
     pub async fn post_returning<T: DeserializeOwned, B: Serialize>(
         &self,
         table: &str,
@@ -73,6 +72,27 @@ impl RestClient {
         Self::into_json(response).await
     }
 
+    /// Lightweight PostgREST reachability probe (P1-1 path — no supabase_rs).
+    pub async fn ping(&self) -> Result<(), String> {
+        let url = format!("{}/rest/v1/", self.base_url);
+        let response = self
+            .http
+            .get(&url)
+            .header("apikey", &self.apikey)
+            .header("Authorization", format!("Bearer {}", self.apikey))
+            .timeout(Duration::from_secs(5))
+            .send()
+            .await
+            .map_err(|e| format!("postgrest unreachable: {e}"))?;
+
+        let status = response.status();
+        if status.is_success() || status.is_client_error() {
+            Ok(())
+        } else {
+            Err(format!("postgrest unexpected status {status}"))
+        }
+    }
+
     async fn into_json<T: DeserializeOwned>(response: reqwest::Response) -> Result<T, AppError> {
         let status = response.status();
         let text = response
@@ -82,7 +102,10 @@ impl RestClient {
 
         if status.is_success() {
             return serde_json::from_str(&text).map_err(|e| {
-                AppError::Internal(format!("postgrest decode: {e}; body={text}"))
+                AppError::Internal(format!(
+                    "postgrest decode: {e}; body={}",
+                    truncate_chars(&text, 80)
+                ))
             });
         }
 
@@ -91,22 +114,16 @@ impl RestClient {
 }
 
 fn map_status(status: StatusCode, body: &str) -> AppError {
-    let snippet = truncate(body, 240);
+    // P2-6: log full body; clients get generic messages only.
+    tracing::debug!(%status, body = %truncate_chars(body, 400), "postgrest error");
     match status {
         StatusCode::UNAUTHORIZED => AppError::Unauthorized,
         StatusCode::FORBIDDEN => AppError::Forbidden,
-        StatusCode::NOT_FOUND => AppError::NotFound(snippet),
+        StatusCode::NOT_FOUND => AppError::NotFound("resource not found".into()),
         StatusCode::BAD_REQUEST | StatusCode::UNPROCESSABLE_ENTITY | StatusCode::CONFLICT => {
-            AppError::BadRequest(snippet)
+            AppError::BadRequest("invalid request".into())
         }
-        _ => AppError::Internal(format!("postgrest {status}: {snippet}")),
-    }
-}
-
-fn truncate(s: &str, max: usize) -> String {
-    if s.len() <= max {
-        s.to_owned()
-    } else {
-        format!("{}…", &s[..max])
+        StatusCode::TOO_MANY_REQUESTS => AppError::RateLimited,
+        _ => AppError::Internal(format!("postgrest {status}")),
     }
 }

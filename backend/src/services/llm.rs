@@ -200,21 +200,17 @@ impl LlmService {
 }
 
 fn map_ollama_status(code: u16, body: &str) -> AppError {
-    let snippet = truncate(body, 200);
+    // P1-4: upstream auth ≠ caller JWT; 429 → RateLimited; 5xx → BadGateway.
+    let snippet = crate::util::truncate_chars(body, 200);
     match code {
-        401 => AppError::Unauthorized,
-        403 => AppError::Forbidden,
-        400 | 404 | 422 => AppError::BadRequest(format!("ollama: {snippet}")),
-        429 => AppError::BadRequest("ollama rate limited".into()),
-        _ => AppError::Internal(format!("ollama HTTP {code}: {snippet}")),
-    }
-}
-
-fn truncate(s: &str, max: usize) -> String {
-    if s.chars().count() <= max {
-        s.to_owned()
-    } else {
-        format!("{}…", s.chars().take(max).collect::<String>())
+        401 | 403 => AppError::BadGateway("llm provider auth failed".into()),
+        400 | 404 | 422 => AppError::BadRequest("llm rejected request".into()),
+        429 => AppError::RateLimited,
+        500..=599 => AppError::BadGateway(format!("llm upstream {code}")),
+        _ => {
+            tracing::error!(code, snippet = %snippet, "unexpected llm status");
+            AppError::BadGateway(format!("llm upstream {code}"))
+        }
     }
 }
 
@@ -267,5 +263,18 @@ mod tests {
         };
         assert!(svc.api_key(ApiKeySlot::Secondary).is_err());
         assert_eq!(svc.api_key(ApiKeySlot::Primary).unwrap(), "test-key");
+    }
+
+    #[test]
+    fn map_ollama_status_p1_4() {
+        assert!(matches!(
+            map_ollama_status(401, "nope"),
+            AppError::BadGateway(_)
+        ));
+        assert!(matches!(map_ollama_status(429, "slow"), AppError::RateLimited));
+        assert!(matches!(
+            map_ollama_status(503, "down"),
+            AppError::BadGateway(_)
+        ));
     }
 }
