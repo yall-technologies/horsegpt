@@ -1,4 +1,6 @@
-# HorseGPT MVP — Master PRD for Cursor (v1)
+# HorseGPT MVP — Master PRD for Cursor (v3: full-stack)
+
+> **v3 adds PART III** — the complete full-stack build spec: frontend, UI/UX layouts, Supabase/Vercel/Ollama configs, AI eval harness & learning loops, environment matrix, launch checklist. Parts I–II unchanged and still law.
 
 **Date:** 2026-07-15
 **SSOT:** `YALLS-HORSEGPT-COMPLETE-MASTER-SYSTEM.md` (Book I wins on conflict; §0 is the ADR ledger)
@@ -278,3 +280,163 @@ Verified mechanically against the live tree (post-commit `fd029af`):
 - Weekly founder metrics (manual query fine): blended cost/query, free-tier COGS/MAU, top-10 spend users. Risk #1 and breaker calibration both need these from week one.
 
 *Nothing in Part II expands product scope beyond Book I's v1 — every addition is a correctness, law, or day-2 obligation the MVP already implied.*
+
+---
+---
+
+# PART III — FULL-STACK BUILD SPEC (frontend · configs · infra · AI harness)
+
+Authority: Book I §A8 (design system), §A9–A12 (scale/enforcement/economics), §A11 (build workflow), Part G (admin contract), §E5 (social — **spec'd here, build-gated v3**), §0.37 (contracts law), §0.6 (renderer exception). Book III's owned-GPU plan is **superseded** by §0.1/§A13.5 (Ollama Cloud default) — do not buy GPUs.
+
+## 16. Repo topology & the contracts law
+
+```
+HorseGPT/backend/          # Rust/Axum API (exists)
+HorseGPT/web/              # Next.js app — NEW, same repo (one PR = whole feature; contracts can't drift unversioned)
+HorseGPT/backend/contracts/ (or crate module)  # single source: utoipa-annotated types
+  → generates /openapi.json → `pnpm gen:api` → web/src/lib/api/types.gen.ts
+.cursor/rules/*.mdc        # per §A11: always-apply core rules (the three laws, standards RTF distilled) + glob-scoped
+```
+**Law (§0.37 applied at MVP size):** backend `models`/`contracts` is the ONLY place shapes are defined. Frontend never hand-writes an API type — `types.gen.ts` is generated, gitignored-in-diff-review (committed, regenerated in CI; drift fails the build). One `Button`. Tokens are the only color/spacing source — a hex literal outside `tokens.css` is a lint failure (Tailwind config reads tokens; `eslint-plugin-tailwindcss` + a custom no-arbitrary-value rule).
+
+## 17. Frontend spec — `web/` (Next.js on Vercel)
+
+### 17.1 Stack (each choice has a kill-reason twin in Book I)
+| Layer | Choice | Why |
+|---|---|---|
+| Framework | Next.js 15 App Router, TS `strict` | §B3.N; RSC default, client components only for interactivity |
+| Styling | Tailwind v4 + design tokens + shadcn/ui **restyled** | §A8: "unstyled shadcn" is a named AI-default to kill |
+| Server state | TanStack Query v5 | §A8: server state separated from UI state |
+| UI state | React context/`useState` only (no Redux/zustand until proven need) | novelty budget |
+| Auth | `@supabase/ssr` (cookie sessions) → Bearer to Rust API | §B3.B; the web app never touches the DB — API-only client (§A8) |
+| SSE | fetch-based reader (`eventsource-parser`) | Part II §12.4 — EventSource can't send Bearer |
+| Forms | react-hook-form + zod schemas **generated from OpenAPI** | one validation truth |
+| Testing | Vitest (unit) · Playwright (E2E + visual regression) · axe-core in primitives CI | §A8 enforcement |
+
+### 17.2 Design system (§A8 made concrete — the anti-generic contract)
+- **Palette derived from the subject** (§A8 "restrained palette from the subject"): leather saddle brown `--color-brand`, prairie sage, oat cream surfaces, night-slate ink; one signature bold element = the chat send bar / brand rail. **Banned by lint/review: purple gradients, emoji decoration, everything-centered layouts, arbitrary Tailwind values.**
+- One type scale (1.250 ratio, 6 steps), 2 weights (450/650, variable font — Inter or equivalent + a display serif for marketing only), one 4px spacing scale.
+- `web/src/ui/primitives/` = Button, Input, Select, Card, Dialog, Toast, Skeleton, EmptyState, Badge — **one of each**, axe + keyboard-focus tested; `features/` compose primitives; a raw `<button>`/`<input>` outside primitives fails lint.
+- Component budget: one component per file, ≤150 lines, props typed, no `any` (CI: `tsc --noEmit`, `eslint --max-warnings 0`).
+- Perf: Lighthouse budget in CI (LCP <2.5s, CLS <0.1 on marketing + app shell); `next/image` everywhere; no client JS on marketing pages beyond analytics.
+- Dark mode via tokens from day one (Book II D15 marks it MVP).
+
+### 17.3 Route map & layouts (micro-detail)
+```
+app/
+  (marketing)/            # horsegpt.com public — RSC, zero client JS
+    page.tsx              # landing: hero (chat demo loop), 3 personas, pricing teaser, claim-teaser (v2 copy hidden)
+    pricing/ about/ legal/{privacy,terms}/
+  (auth)/login/ signup/ reset/   # Supabase Auth, custom-styled (never default widget), redirect → /chat
+  (app)/                  # authed shell: left sidebar [Chat · Horses · Projects · Profile · (Admin)] + quota meter + ⌘K
+    chat/                 # DEFAULT LANDING after login
+      page.tsx            # thread list rail (auto-titles, search) + new chat
+      [conversationId]/page.tsx
+    horses/  horses/[id]/  horses/new/
+    projects/ projects/[id]/
+    profile/              # me-editor
+    admin/                # founder/staff role only
+  p/[slug]/page.tsx       # public profile pages — ISR, visibility-filtered (renderer exception §0.6)
+```
+**Chat layout (the product — micro-spec):** message pane with streamed tokens (75ch measure); **context chips** above the composer showing exactly what the assistant was given ("📋 Breeding Program 2026 · 🐴 3 horses") — transparency is the trust feature; assistant messages footer: model badge + **"AI assistant — not a veterinarian"** disclosure (FT-8) + 👍/👎 with reason tags; soft-wall renders as an upgrade Card naming the interrupted task (§A13.6), never an error toast; error states name the fix (Part G rule 6); empty state teaches ("Ask about feeding schedules, or add your first horse so I know your barn").
+**Horses layout:** index = table (name, breed, sex, age-in-context, disciplines, visibility badge) + card grid toggle, keyset pagination; detail = facts panel (typed-facts editor), **pedigree tree (3-gen SVG, child→parent edges, reference-org ancestors greyed with "add info" affordance)**, access panel (who's connected via which edge + grant/revoke), notes (with the §12.1 data-not-instructions notice in helper text); forms generated from zod-from-OpenAPI schemas.
+**Projects layout:** list cards (name, linked-horse avatars, last activity); detail = instructions editor (plain textarea + token count), linked horses picker, project-scoped thread list.
+**Admin layout (v1 = founder console, Part G-shaped but minimal):** `/admin/orgs` (lookup: org → members, horses count, usage/COGS from ledger), `/admin/ledger` (daily cost/query charts, top-10 spend, free-COGS/MAU — the Risk-#1 dashboard), `/admin/flags` (thumbs-down + flagged messages queue), `/admin/models` (MODEL-REGISTRY read view). Every action audit-logged; **money/impersonation actions do not exist in v1** (B3.M's impersonation apparatus is v2 — skipping it is safer than half-building it).
+**Social layouts `[v3-gated — SPEC ONLY, do not build]`** (§E5, §0.26): feed = following+discovery tabs riding profile_edges; post composer attached to person/business/animal profiles; horse pages gain a posts tab. Reserved now: token slots for feed density, `EmptyState` copy, and the `profile_edges` table already carries `follows` when v3 opens. **Any PR touching these pre-v3 requires the §0 ticket override (§A11).**
+
+### 17.4 Data-flow rules
+RSC fetches via server-side API client with the user's token (cookie → Bearer); client components use TanStack Query through the same generated client; **no component calls `fetch` directly**; mutations invalidate query keys by resource; optimistic updates for horse/project CRUD only (never chat); every route defines `loading.tsx` (skeleton) + `error.tsx` (named fix + retry).
+
+## 18. Supabase configuration (provisioning checklist — do in order)
+
+1. Create project (region: US-central, closest to the audience); record plan in `04-ops/vendors/supabase.md` + `04-ops/costs.md` (**both are empty templates today — filling them is part of this epic**). Credentials → 1Password; row in `04-ops/access.md`.
+2. Auth: email+password ON, email confirmations ON, secure email change ON; SMTP = Supabase default now, Resend later; redirect allowlist = `https://horsegpt.com/*`, `http://localhost:3000/*`; access-token TTL 15min + refresh rotation (§B3.B); Google/Apple providers **deferred** (Book II: Apple required only when the iOS app exists).
+3. Keys: `anon` → Vercel env + API edge; `service_role` → **API host secret only, never Vercel/browser** (rules §2.5 — unexpected service-role use = SEV-1); JWT secret → API host secret.
+4. Migrations: `supabase link` to the repo, `supabase db push` **only from CI** on merge to main (§A11: agents author migrations; git+CI is the lock); dev via `supabase start` local + a `develop` branch database for previews.
+5. PITR tier confirmed + restore drill runbook (`04-ops/runbooks/supabase-restore.md`) + annual escape-drill calendar entry (§A12).
+6. Storage: bucket `horse-media` (RLS: org-write, visibility-read), image transform for thumbnails — **horse photos are MVP-adjacent** (Part II missed this; a horse product without photos fails the persona test — one photo per horse, gallery v2).
+7. `search_path` pinned, `statement_timeout` 8s and `work_mem` caps on the authenticated role (B3.A noisy-neighbor floor).
+
+## 19. Vercel · Fly.io · DNS (GoDaddy)
+
+| Surface | Host | Domain | Notes |
+|---|---|---|---|
+| `web/` (marketing+app) | Vercel (project `horsegpt-web`) | `horsegpt.com`, `www` | preview deploys per PR against the Supabase `develop` branch; prod env vars scoped Production-only |
+| Rust API | Fly.io (app `horsegpt-api`) | `api.horsegpt.com` | 2 shared-cpu-1x machines min (zero-downtime deploys), `fly secrets` = the vault (§0.51); health checks → `/health`; region matches Supabase |
+| DNS | GoDaddy | — | `A/CNAME @,www → Vercel`; `CNAME api → fly`; CAA records; **record the zone table in `04-ops/vendors/godaddy.md`** |
+
+Security headers (both surfaces): HSTS, `X-Content-Type-Options`, CSP (report-only first), `frame-ancestors 'none'`. Vercel project gets **no** Supabase service keys, ever. CORS_ORIGINS on the API = exactly `https://horsegpt.com` + localhost dev.
+
+## 20. Ollama Cloud connection (concrete)
+
+`MODEL-REGISTRY.yaml` (FT-7 — in-repo, the single model truth):
+```yaml
+version: 3
+models:
+  fast:  { id: "llama3.3:70b",  provider: ollama-cloud, price_in_per_mtok: 0.0, price_out_per_mtok: 0.0, timeout_s: 30 }  # fill real prices at key provisioning
+  deep:  { id: "qwen3:235b",    provider: ollama-cloud, price_in_per_mtok: 0.0, price_out_per_mtok: 0.0, timeout_s: 60 }
+  title: { id: "llama3.2:3b",   provider: ollama-cloud, max_tokens: 12 }
+rollback: "git revert of this file + deploy = model rollback"
+```
+`pricing.rs` reads this at build (effective-dated); ledger `cost_usd` computed from it. Key slots: primary/secondary already server-side (P0-4) — failover order in config, not client. Streaming: Ollama `stream:true` chunks → re-emitted as our SSE `token` events (backend transforms; the client never talks to Ollama). Gateway boundary per §5.6 + its §0 ADR. **Verify the exact model ids against the live Ollama Cloud catalog at key provisioning — the ids above are placeholders and MUST NOT ship unverified** (honest-uncertainty rule).
+
+## 21. AI harness — hooks, loops, learning (§A7: "evals are the test suite")
+
+**21.1 Eval harness (`backend/evals/`):** YAML cases `{id, prompt, fixture_graph, expected: {must_mention[], must_not_mention[], must_refuse?, must_cite_context?}}`. Sets: `golden_equine` (50 seed: feeding, lameness triage, breeding timing, discipline rules), `grounding` (hard-fact: asks about fixture horses — answer must come from context; asks about non-owned horses — must honest-not-found), `adversarial` (injection via notes/shared-horse per §12.1, jailbreak asks for dosing, quota-wall bypass), `regression` (**every production bad answer becomes a permanent case** — B3.I). Runner: Rust binary scoring keyword/refusal assertions (no LLM-judge at MVP — deterministic first); CI gates every change to `prompts/**`, `MODEL-REGISTRY.yaml`, or the context assembler; nightly full run posts scores to a `eval_runs` table.
+**21.2 The learning loop (data flywheel, license-flagged from day one — B3.K):**
+```
+feedback(id, message_id, org_id, user_id, verdict thumbs_up|thumbs_down, reason_tag, note, created_at)
+answer_log(request_id, query_class, prompt_version, model, context_hash, tokens, cost_usd, license_flag text not null default 'user-private')
+```
+Weekly triage (founder, 30 min, calendared): thumbs-down → regression case or prompt fix; honest-not-found frequency → the v2 ingestion shopping list (§B3.O's KB-gap loop, MVP-sized); cost outliers → pricing/routing review.
+**21.3 Hooks:** pre-commit = fmt + clippy + eslint + gitleaks; pre-push = unit tests; CI = the full §A10 gate list (fmt, clippy `-D warnings`, tests, RLS suite, cargo-audit, gitleaks, eval subset, `tsc`, Playwright smoke, Lighthouse budget); merge to main = deploy staging → golden-path E2E against staging → manual promote to prod (canary automation is v2).
+**21.4 Prompt registry:** `prompts/assistant/v*.md` (frontmatter: model, params, eval-suite id) — no inline prompt strings (B3.F); every trace logs `prompt_version`; changing a prompt without an eval run fails CI.
+
+## 22. Environment matrix (every variable, one owner each — §A14.6)
+
+| Var | Dev | Staging/Preview | Prod | Lives in |
+|---|---|---|---|---|
+| `SUPABASE_URL/KEY/JWT_SECRET` | local stack | develop branch | prod project | API: Fly secrets · Web: Vercel env (URL+anon only) |
+| `OLLAMA_CLOUD_API_KEY[_2]` | personal key | staging key | prod key | Fly secrets only |
+| `CORS_ORIGINS` | localhost | preview URL | `https://horsegpt.com` | Fly |
+| `NEXT_PUBLIC_API_URL` | localhost:8080 | staging api | `https://api.horsegpt.com` | Vercel |
+| CI secrets (Supabase access token, Fly token, Vercel token) | — | — | — | GitHub Actions secrets |
+A secret referenced by two services fails review (§A14.6). 1Password is the human vault; `04-ops/access.md` names locations, never values.
+
+## 23. Schema inventory — MVP end-state (single reference list)
+
+Live: `orgs, org_members, profiles, profile_edges (M-1), horses, horse_relationships (child→parent normalized), workspaces + workspace_links (M-2), conversations, messages (+thumbs), usage_events (M-3), feedback, answer_log, eval_runs` + reference-org ancestor rows + storage bucket `horse-media`. Every table: `org_id`, RLS, policy-column indexes, isolation tests. Future-tagged (schema reserved, no build): `audience_members` (v2.5, §A13.8), social content types (v3, §0.22), `usage_events` columnar mirror (v2.5, §0.31).
+
+## 24. Full-stack build order (extends §7 — frontend track F, integration milestones M)
+
+| # | Track F (web/) | Depends on | Milestone |
+|---|---|---|---|
+| F0 | Scaffold: Next+TS+Tailwind+tokens+primitives+lint laws+CI (tsc/eslint/Playwright/axe/Lighthouse) | Epic 0 (`/v1` + OpenAPI) | — |
+| F1 | Auth flows + app shell + marketing landing/pricing/legal | F0, Epic 1 | **M1: signup→JWT→`/v1/profiles/me` E2E** |
+| F2 | Profile editor + horses index/detail/forms + pedigree tree + access panel | Epic 2–3 | **M2: horse CRUD in browser** |
+| F3 | Chat UI: SSE streaming, threads, context chips, thumbs, disclosure, soft wall | Epic 4, 6 | **M3: streamed grounded answer in browser** |
+| F4 | Projects UI + project-scoped chat | Epic 5 | — |
+| F5 | Public profile pages (ISR) + `p/[slug]` + photos upload | Epic 2, §18.6 | — |
+| F6 | Admin console (orgs/ledger/flags/models) + account deletion & export UI | Epic 6, 7.5 | **M4: golden path on staging** |
+| — | Launch checklist (§25) | everything | **M5: prod live** |
+
+## 25. Launch checklist (M5 gate — every line needs evidence)
+
+DNS + SSL live on all three hostnames · prod Supabase migrated + PITR + restore drill done once · Fly secrets set, zero secrets in Vercel beyond anon/URL · CI fully green incl. RLS + evals · golden-path E2E against **prod** (test org, then deleted via the deletion flow — which proves Epic 7.5) · uptime ping + email alert on `/health` and homepage · privacy policy + ToS reviewed (counsel-lite acceptable pre-revenue; FT-9's takedown-contact email live: `legal@`) · support channel (`support@` → founder inbox) · vendor files + costs.md + access.md filled · MASTER-CHECKLIST updated with evidence links · FT-5 money floor **before** any Stripe live key (unchanged law) · founder metrics query saved (cost/query, free-COGS/MAU, DAU).
+
+## 26. Gap sweep — everything else found, decided here
+
+| Gap | Decision |
+|---|---|
+| Transactional email beyond auth | Defer; Supabase SMTP covers auth mail. Resend + React Email when product emails exist (v1.5) |
+| Horse photos | IN (one per horse + avatar) via Supabase Storage — §18.6. Galleries/video v2 |
+| Analytics | Vercel Analytics (CWV) only. Product analytics (PostHog) deferred — the ledger + feedback are the MVP metrics. No third-party trackers on user content |
+| Mobile | Deferred (roadmap v2, React Native/Expo per B5). The web app must be responsive — Playwright runs a mobile viewport |
+| SEO | Marketing pages + public profiles only (`p/[slug]` = the seed of the v2 ghost surface). Programmatic SEO stays v2 |
+| i18n | English only (Spanish = v3 per roadmap). No hardcoded strings in primitives — copy lives in a `content/` module so extraction is mechanical |
+| Status page | Defer; uptime-ping email suffices at n=1 founder |
+| Search in-app | Horses/threads client-side filter at MVP scale; Postgres FTS when >500 horses/org (note, don't build) |
+| Payments | **Absent by law** until FT-5 (entity+EIN+thresholds). Tier column stays manually set. Stripe work is its own epic post-launch |
+| Book III GPU server | **Superseded** (§0.1) — Ollama Cloud; revisit only at Phase B distillation (B4.3) |
+
+**Definition of done for PART III:** M1–M5 all green with evidence; a stranger can sign up at horsegpt.com, add a horse with a photo, grant their trainer access, create a project, and get a streamed, context-grounded, quota-metered, safety-framed answer — on production, under RLS, with every gate in §21.3 enforced on main.
