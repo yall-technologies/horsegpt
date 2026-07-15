@@ -1,7 +1,7 @@
 //! Org onboarding endpoints (P1-2) — create via `create_org` RPC (P0-1).
 
 use crate::middleware::AuthUser;
-use crate::repositories::OrgMembership;
+use crate::repositories::{Org, OrgMembership};
 use crate::AppError;
 use crate::AppState;
 use axum::extract::State;
