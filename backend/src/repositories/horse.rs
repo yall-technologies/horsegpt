@@ -52,11 +52,7 @@ impl HorseRepository {
         Self { rest }
     }
 
-    pub async fn get_by_id(
-        &self,
-        access_token: &str,
-        id: Uuid,
-    ) -> Result<Option<Horse>, AppError> {
+    pub async fn get_by_id(&self, access_token: &str, id: Uuid) -> Result<Option<Horse>, AppError> {
         let rows: Vec<Horse> = self
             .rest
             .get(

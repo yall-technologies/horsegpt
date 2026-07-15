@@ -127,10 +127,7 @@ impl ConversationRepository {
         conversation_id: Uuid,
         limit: u32,
     ) -> Result<Vec<Message>, AppError> {
-        let page = PageParams {
-            limit,
-            offset: 0,
-        };
+        let page = PageParams { limit, offset: 0 };
         let mut msgs = self
             .list_messages(access_token, conversation_id, page)
             .await?;

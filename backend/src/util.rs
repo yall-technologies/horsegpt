@@ -76,7 +76,12 @@ mod tests {
 
     #[test]
     fn page_rejects_over_cap() {
-        assert!(PageParams { limit: 0, offset: 0 }.validated().is_err());
+        assert!(PageParams {
+            limit: 0,
+            offset: 0
+        }
+        .validated()
+        .is_err());
         assert!(PageParams {
             limit: 101,
             offset: 0

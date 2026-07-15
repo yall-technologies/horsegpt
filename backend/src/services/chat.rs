@@ -3,9 +3,7 @@
 use crate::error::AppError;
 use crate::middleware::AuthUser;
 use crate::models::{ChatTier, MessageRole};
-use crate::repositories::{
-    ConversationRepository, NewConversation, NewMessage, OrgRepository,
-};
+use crate::repositories::{ConversationRepository, NewConversation, NewMessage, OrgRepository};
 use crate::services::membership::ensure_writer;
 use crate::services::{ApiKeySlot, ChatResult, LlmService, ModelTier};
 use uuid::Uuid;

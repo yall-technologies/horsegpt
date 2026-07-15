@@ -93,11 +93,7 @@ impl ProfileRepository {
             .await
     }
 
-    pub async fn create(
-        &self,
-        access_token: &str,
-        new: &NewProfile,
-    ) -> Result<Profile, AppError> {
+    pub async fn create(&self, access_token: &str, new: &NewProfile) -> Result<Profile, AppError> {
         let rows: Vec<Profile> = self
             .rest
             .post_returning("profiles", new, access_token)

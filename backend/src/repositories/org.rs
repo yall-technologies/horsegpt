@@ -81,15 +81,17 @@ impl OrgRepository {
             p_name: &'a str,
         }
         self.rest
-            .rpc("create_org", &Args { p_name: name.trim() }, access_token)
+            .rpc(
+                "create_org",
+                &Args {
+                    p_name: name.trim(),
+                },
+                access_token,
+            )
             .await
     }
 
-    pub async fn get_org(
-        &self,
-        access_token: &str,
-        org_id: Uuid,
-    ) -> Result<Option<Org>, AppError> {
+    pub async fn get_org(&self, access_token: &str, org_id: Uuid) -> Result<Option<Org>, AppError> {
         let rows: Vec<Org> = self
             .rest
             .get(

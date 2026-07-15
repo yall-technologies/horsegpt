@@ -90,7 +90,10 @@ impl LlmService {
 
         Ok(Self {
             http,
-            base_url: config.ollama_cloud_base_url.trim_end_matches('/').to_owned(),
+            base_url: config
+                .ollama_cloud_base_url
+                .trim_end_matches('/')
+                .to_owned(),
             primary_key: primary,
             secondary_key: config.ollama_cloud_api_key_2.clone(),
             model_fast: config.ollama_cloud_model_fast.clone(),
@@ -127,10 +130,7 @@ impl LlmService {
             model: &model_name,
             messages: messages
                 .iter()
-                .map(|(role, content)| ChatMessage {
-                    role,
-                    content,
-                })
+                .map(|(role, content)| ChatMessage { role, content })
                 .collect(),
             stream: false,
         };
@@ -186,10 +186,7 @@ impl LlmService {
         }
 
         self.chat_messages(
-            &[
-                ("system", DEFAULT_SYSTEM),
-                ("user", message),
-            ],
+            &[("system", DEFAULT_SYSTEM), ("user", message)],
             model,
             tier,
             key_slot,
@@ -200,13 +197,14 @@ impl LlmService {
     fn api_key(&self, slot: ApiKeySlot) -> Result<&str, AppError> {
         match slot {
             ApiKeySlot::Primary => Ok(self.primary_key.expose()),
-            ApiKeySlot::Secondary => self
-                .secondary_key
-                .as_ref()
-                .map(|k| k.expose())
-                .ok_or_else(|| {
-                    AppError::BadRequest("OLLAMA_CLOUD_API_KEY_2 is not configured".into())
-                }),
+            ApiKeySlot::Secondary => {
+                self.secondary_key
+                    .as_ref()
+                    .map(|k| k.expose())
+                    .ok_or_else(|| {
+                        AppError::BadRequest("OLLAMA_CLOUD_API_KEY_2 is not configured".into())
+                    })
+            }
         }
     }
 }
@@ -283,7 +281,10 @@ mod tests {
             map_ollama_status(401, "nope"),
             AppError::BadGateway(_)
         ));
-        assert!(matches!(map_ollama_status(429, "slow"), AppError::RateLimited));
+        assert!(matches!(
+            map_ollama_status(429, "slow"),
+            AppError::RateLimited
+        ));
         assert!(matches!(
             map_ollama_status(503, "down"),
             AppError::BadGateway(_)
