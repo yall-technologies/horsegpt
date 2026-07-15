@@ -1,0 +1,216 @@
+//! Ollama Cloud chat via OpenAI-compatible `/v1/chat/completions`.
+
+use crate::config::Config;
+use crate::error::AppError;
+use reqwest::Client;
+use serde::{Deserialize, Serialize};
+use std::time::Duration;
+
+const DEFAULT_SYSTEM: &str =
+    "You are HorseGPT, a practical assistant for equine and agricultural questions. \
+     Be concise, accurate, and note uncertainty. Not a substitute for a veterinarian.";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ModelTier {
+    Fast,
+    Deep,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ApiKeySlot {
+    Primary,
+    Secondary,
+}
+
+#[derive(Clone)]
+pub struct LlmService {
+    http: Client,
+    base_url: String,
+    primary_key: String,
+    secondary_key: Option<String>,
+    model_fast: String,
+    model_deep: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct ChatCompletionRequest<'a> {
+    model: &'a str,
+    messages: Vec<ChatMessage<'a>>,
+    stream: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct ChatMessage<'a> {
+    role: &'a str,
+    content: &'a str,
+}
+
+#[derive(Debug, Deserialize)]
+struct ChatCompletionResponse {
+    choices: Vec<Choice>,
+    #[serde(default)]
+    model: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Choice {
+    message: ResponseMessage,
+}
+
+#[derive(Debug, Deserialize)]
+struct ResponseMessage {
+    content: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct ChatResult {
+    pub content: String,
+    pub model: String,
+}
+
+impl LlmService {
+    /// Fail fast if primary `OLLAMA_CLOUD_API_KEY` is missing/placeholder.
+    pub fn from_config(config: &Config) -> Result<Self, AppError> {
+        let primary = config
+            .ollama_cloud_api_key
+            .as_ref()
+            .filter(|k| !k.trim().is_empty())
+            .cloned()
+            .ok_or_else(|| {
+                AppError::Internal(
+                    "OLLAMA_CLOUD_API_KEY is required to create the LLM client".into(),
+                )
+            })?;
+
+        let http = Client::builder()
+            .timeout(Duration::from_secs(60))
+            .use_rustls_tls()
+            .build()
+            .map_err(|e| AppError::Internal(format!("llm http client: {e}")))?;
+
+        Ok(Self {
+            http,
+            base_url: config.ollama_cloud_base_url.trim_end_matches('/').to_owned(),
+            primary_key: primary,
+            secondary_key: config.ollama_cloud_api_key_2.clone(),
+            model_fast: config.ollama_cloud_model_fast.clone(),
+            model_deep: config.ollama_cloud_model_deep.clone(),
+        })
+    }
+
+    pub fn resolve_model(&self, requested: Option<&str>, tier: ModelTier) -> String {
+        if let Some(m) = requested.map(str::trim).filter(|s| !s.is_empty()) {
+            return m.to_owned();
+        }
+        match tier {
+            ModelTier::Fast => self.model_fast.clone(),
+            ModelTier::Deep => self.model_deep.clone(),
+        }
+    }
+
+    /// Chat with selectable model and API key slot.
+    pub async fn chat(
+        &self,
+        user_message: &str,
+        model: Option<&str>,
+        tier: ModelTier,
+        key_slot: ApiKeySlot,
+    ) -> Result<ChatResult, AppError> {
+        let message = user_message.trim();
+        if message.is_empty() {
+            return Err(AppError::BadRequest("message must not be empty".into()));
+        }
+
+        let api_key = self.api_key(key_slot)?;
+        let model_name = self.resolve_model(model, tier);
+        let url = format!("{}/chat/completions", self.base_url);
+
+        let body = ChatCompletionRequest {
+            model: &model_name,
+            messages: vec![
+                ChatMessage {
+                    role: "system",
+                    content: DEFAULT_SYSTEM,
+                },
+                ChatMessage {
+                    role: "user",
+                    content: message,
+                },
+            ],
+            stream: false,
+        };
+
+        tracing::debug!(
+            model = %model_name,
+            key_slot = ?key_slot,
+            primary_set = true,
+            secondary_set = self.secondary_key.is_some(),
+            "ollama cloud chat request"
+        );
+
+        let response = self
+            .http
+            .post(&url)
+            .header("Authorization", format!("Bearer {api_key}"))
+            .header("Content-Type", "application/json")
+            .json(&body)
+            .send()
+            .await
+            .map_err(|e| AppError::Internal(format!("ollama request failed: {e}")))?;
+
+        let status = response.status();
+        let text = response
+            .text()
+            .await
+            .map_err(|e| AppError::Internal(format!("ollama body: {e}")))?;
+
+        if !status.is_success() {
+            return Err(map_ollama_status(status.as_u16(), &text));
+        }
+
+        let parsed: ChatCompletionResponse = serde_json::from_str(&text)
+            .map_err(|e| AppError::Internal(format!("ollama decode: {e}")))?;
+
+        let content = parsed
+            .choices
+            .into_iter()
+            .next()
+            .map(|c| c.message.content)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| AppError::Internal("ollama returned no choices".into()))?;
+
+        Ok(ChatResult {
+            content,
+            model: parsed.model.unwrap_or(model_name),
+        })
+    }
+
+    fn api_key(&self, slot: ApiKeySlot) -> Result<&str, AppError> {
+        match slot {
+            ApiKeySlot::Primary => Ok(self.primary_key.as_str()),
+            ApiKeySlot::Secondary => self
+                .secondary_key
+                .as_deref()
+                .ok_or_else(|| AppError::BadRequest("OLLAMA_CLOUD_API_KEY_2 is not configured".into())),
+        }
+    }
+}
+
+fn map_ollama_status(code: u16, body: &str) -> AppError {
+    let snippet = truncate(body, 200);
+    match code {
+        401 => AppError::Unauthorized,
+        403 => AppError::Forbidden,
+        400 | 404 | 422 => AppError::BadRequest(format!("ollama: {snippet}")),
+        429 => AppError::BadRequest("ollama rate limited".into()),
+        _ => AppError::Internal(format!("ollama HTTP {code}: {snippet}")),
+    }
+}
+
+fn truncate(s: &str, max: usize) -> String {
+    if s.chars().count() <= max {
+        s.to_owned()
+    } else {
+        format!("{}…", s.chars().take(max).collect::<String>())
+    }
+}
