@@ -54,7 +54,7 @@ pub struct CreateHorseBody {
     pub facts: Option<Value>,
 }
 
-/// `GET /api/horses` — membership-derived org filter + pagination.
+/// `GET /v1/horses` — membership-derived org filter + pagination.
 pub async fn list_horses(
     State(state): State<AppState>,
     auth: AuthUser,
@@ -87,7 +87,7 @@ pub async fn list_horses(
     Ok(Json(horses))
 }
 
-/// `POST /api/horses` — requires org writer membership for `org_id`.
+/// `POST /v1/horses` — requires org writer membership for `org_id`.
 pub async fn create_horse(
     State(state): State<AppState>,
     auth: AuthUser,
@@ -97,13 +97,7 @@ pub async fn create_horse(
         return Err(AppError::BadRequest("name is required".into()));
     }
 
-    ensure_writer(
-        &state.orgs,
-        &auth.access_token,
-        auth.user_id,
-        body.org_id,
-    )
-    .await?;
+    ensure_writer(&state.orgs, &auth.access_token, auth.user_id, body.org_id).await?;
 
     let new = NewHorse {
         org_id: body.org_id,

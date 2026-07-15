@@ -13,7 +13,7 @@ pub struct CreateOrgBody {
     pub name: String,
 }
 
-/// `GET /api/orgs` — memberships for the authenticated user.
+/// `GET /v1/orgs` — memberships for the authenticated user.
 pub async fn list_orgs(
     State(state): State<AppState>,
     auth: AuthUser,
@@ -25,7 +25,7 @@ pub async fn list_orgs(
     Ok(Json(memberships))
 }
 
-/// `POST /api/orgs` — `create_org` RPC; caller becomes owner.
+/// `POST /v1/orgs` — `create_org` RPC; caller becomes owner.
 pub async fn create_org(
     State(state): State<AppState>,
     auth: AuthUser,

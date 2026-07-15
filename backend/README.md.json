@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "for": "README.md",
+  "generated_by": "cursor-agent-epic0",
+  "generated_at": "2026-07-15",
+  "summary": "Sidecar proposing Epic 0 migration numbering and /v1 API docs for backend README.",
+  "needs_human": true,
+  "suggested_edits": [
+    {
+      "target": "backend/README.md",
+      "section": "Migrations + Auth surface + Tests",
+      "rationale": "Epic 0 unified migrations to 0001_ style, added migrate-up.sh, and renamed /api to /v1. Agent cannot edit .md outside _generated/.",
+      "status": "proposed",
+      "proposed_text": "## Migrations\n\nVersioned SQL under `migrations/` (`NNNN_*.sql`):\n\n1. `0001_initial.sql` — schema snapshot\n2. `0002_rls_hardening.sql` — P0-1/2/3 (create_org RPC, verified lock, profiles_public)\n3. `0003_enum_idempotent.sql` — type create guards\n\nApply:\n\n```bash\nAUTH_STUB=1 DATABASE_URL=postgres://... ./scripts/migrate-up.sh   # CI / fresh Postgres\npsql \"$DATABASE_URL\" -f ci/post_migrate_grants.sql\n# Second migrate-up is a no-op (schema_migrations).\n```\n\nFull notes: `_generated/migrate-up.md`. Notes schema: `Supabase/schema.sql` (historical; migrations are lock).\n\n## Auth surface (Bearer JWT)\n\n- `GET/POST /v1/orgs` — list memberships / `create_org` RPC (creator = owner)\n- `GET /v1/profiles/me`, `POST /v1/profiles` — get/create person profile\n- `GET/POST /v1/horses` — list / create; `limit` (default 50, max 100) + `offset`\n- `POST /v1/chat` — `{ \"message\", \"tier\", \"org_id\", \"conversation_id?\" }` — no client `model`/`key`\n- `GET /v1/conversations`, `GET /v1/conversations/:id/messages` — paginated\n\n## Tests\n\n```bash\ncargo test --lib --test smoke\n# With RLS_DATABASE_URL after migrate-up:\ncargo test --test rls_isolation -- --nocapture\n```\n"
+    }
+  ]
+}

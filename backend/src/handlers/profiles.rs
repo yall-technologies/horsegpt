@@ -9,7 +9,7 @@ use axum::extract::State;
 use axum::Json;
 use serde::Deserialize;
 
-/// `GET /api/profiles/me` — profile where `auth_user_id` = JWT `sub`.
+/// `GET /v1/profiles/me` — profile where `auth_user_id` = JWT `sub`.
 pub async fn profile_me(
     State(state): State<AppState>,
     auth: AuthUser,
@@ -30,7 +30,7 @@ pub struct CreateProfileBody {
     pub vertical: Option<String>,
 }
 
-/// `POST /api/profiles` — provision person profile for the JWT user (P1-2).
+/// `POST /v1/profiles` — provision person profile for the JWT user (P1-2).
 pub async fn create_profile(
     State(state): State<AppState>,
     auth: AuthUser,

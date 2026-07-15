@@ -90,7 +90,11 @@ async fn request_id_rejects_non_uuid_and_echoes_valid() {
         .await
         .unwrap();
     assert_eq!(
-        good.headers().get("x-request-id").unwrap().to_str().unwrap(),
+        good.headers()
+            .get("x-request-id")
+            .unwrap()
+            .to_str()
+            .unwrap(),
         id
     );
 }
@@ -101,11 +105,11 @@ async fn protected_routes_reject_missing_token() {
 
     for uri in [
         "/health/ready",
-        "/api/profiles/me",
-        "/api/horses?org_id=00000000-0000-0000-0000-000000000001",
-        "/api/chat",
+        "/v1/profiles/me",
+        "/v1/horses?org_id=00000000-0000-0000-0000-000000000001",
+        "/v1/chat",
     ] {
-        let method = if uri == "/api/chat" { "POST" } else { "GET" };
+        let method = if uri == "/v1/chat" { "POST" } else { "GET" };
         let response = app
             .clone()
             .oneshot(
@@ -181,7 +185,7 @@ async fn chat_authed_without_ollama_key_returns_503() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/chat")
+                .uri("/v1/chat")
                 .header("authorization", format!("Bearer {token}"))
                 .header("content-type", "application/json")
                 .body(Body::from(
@@ -214,7 +218,7 @@ async fn chat_rejects_client_model_and_key_fields() {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri("/api/chat")
+                    .uri("/v1/chat")
                     .header("authorization", format!("Bearer {token}"))
                     .header("content-type", "application/json")
                     .body(Body::from(body))
@@ -237,15 +241,13 @@ async fn chat_rejects_oversize_message() {
     let app = routes::build_router(test_state()).expect("router");
     let token = mint_bearer(&secret);
     let huge = "x".repeat(9000);
-    let body = format!(
-        r#"{{"message":"{huge}","org_id":"00000000-0000-0000-0000-000000000001"}}"#
-    );
+    let body = format!(r#"{{"message":"{huge}","org_id":"00000000-0000-0000-0000-000000000001"}}"#);
 
     let response = app
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/chat")
+                .uri("/v1/chat")
                 .header("authorization", format!("Bearer {token}"))
                 .header("content-type", "application/json")
                 .body(Body::from(body))
