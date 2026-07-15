@@ -16,6 +16,7 @@ use tower_http::trace::TraceLayer;
 
 const CHAT_BODY_LIMIT: usize = 16 * 1024;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
+const CHAT_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// Build the application router. Returns `Result` so misconfig can fail startup (M13).
 pub fn build_router(state: AppState) -> Result<Router, BoxError> {
@@ -23,68 +24,68 @@ pub fn build_router(state: AppState) -> Result<Router, BoxError> {
     let jwt_secret = state.config.supabase_jwt_secret.expose().to_owned();
     let chat_limit = state.chat_rate_limit.clone();
 
-    let chat = Router::new()
-        .route("/api/chat", post(handlers::chat))
+    let trace = TraceLayer::new_for_http().make_span_with(|req: &Request<_>| {
+        let request_id = req
+            .headers()
+            .get("x-request-id")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("-");
+        tracing::info_span!(
+            "http_request",
+            method = %req.method(),
+            uri = %req.uri(),
+            request_id = %request_id,
+        )
+    });
+
+    Ok(Router::new()
+        .route("/health", get(handlers::health))
+        .merge(protected_routes(jwt_secret.clone()))
+        .merge(chat_routes(jwt_secret, chat_limit))
+        .layer(cors)
+        .layer(trace)
+        .layer(from_fn(middleware::attach_request_id))
+        .with_state(state))
+}
+
+fn chat_routes(jwt_secret: String, chat_limit: ChatRateLimit) -> Router<AppState> {
+    Router::new()
+        .route("/v1/chat", post(handlers::chat))
         .layer(DefaultBodyLimit::max(CHAT_BODY_LIMIT))
-        // Chat may take longer than general timeout when LLM is live — 60s here.
         .layer(TimeoutLayer::with_status_code(
             axum::http::StatusCode::REQUEST_TIMEOUT,
-            Duration::from_secs(60),
+            CHAT_TIMEOUT,
         ))
         .route_layer(from_fn_with_state(
             chat_limit,
             middleware::enforce_chat_rate_limit,
         ))
-        .route_layer(from_fn_with_state(jwt_secret.clone(), auth_layer));
+        .route_layer(from_fn_with_state(jwt_secret, auth_layer))
+}
 
-    let protected = Router::new()
+fn protected_routes(jwt_secret: String) -> Router<AppState> {
+    Router::new()
         .route("/health/ready", get(handlers::health_ready))
-        .route("/api/orgs", get(handlers::list_orgs).post(handlers::create_org))
         .route(
-            "/api/profiles/me",
-            get(handlers::profile_me),
+            "/v1/orgs",
+            get(handlers::list_orgs).post(handlers::create_org),
         )
-        .route("/api/profiles", post(handlers::create_profile))
+        .route("/v1/profiles/me", get(handlers::profile_me))
+        .route("/v1/profiles", post(handlers::create_profile))
         .route(
-            "/api/horses",
+            "/v1/horses",
             get(handlers::list_horses).post(handlers::create_horse),
         )
+        .route("/v1/conversations", get(handlers::list_conversations))
         .route(
-            "/api/conversations",
-            get(handlers::list_conversations),
-        )
-        .route(
-            "/api/conversations/{id}/messages",
+            "/v1/conversations/{id}/messages",
             get(handlers::list_messages),
         )
         .layer(TimeoutLayer::with_status_code(
             axum::http::StatusCode::REQUEST_TIMEOUT,
             REQUEST_TIMEOUT,
         ))
-        .route_layer(from_fn_with_state(jwt_secret, auth_layer));
-
-    Ok(Router::new()
-        .route("/health", get(handlers::health))
-        .merge(protected)
-        .merge(chat)
-        .layer(cors)
-        .layer(
-            TraceLayer::new_for_http().make_span_with(|req: &Request<_>| {
-                let request_id = req
-                    .headers()
-                    .get("x-request-id")
-                    .and_then(|v| v.to_str().ok())
-                    .unwrap_or("-");
-                tracing::info_span!(
-                    "http_request",
-                    method = %req.method(),
-                    uri = %req.uri(),
-                    request_id = %request_id,
-                )
-            }),
-        )
-        .layer(from_fn(middleware::attach_request_id))
-        .with_state(state))
+        .route_layer(from_fn_with_state(jwt_secret, auth_layer))
 }
 
 async fn auth_layer(
@@ -121,6 +122,3 @@ fn cors_layer(origins: &[String]) -> Result<CorsLayer, BoxError> {
         ])
         .allow_credentials(true))
 }
-
-#[allow(dead_code)]
-fn _chat_rate_limit_type(_: ChatRateLimit) {}

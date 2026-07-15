@@ -126,6 +126,20 @@ const DEV_OLLAMA_BASE: &str = "https://ollama.com/v1";
 const DEV_OLLAMA_MODEL_FAST: &str = "llama3.2";
 const DEV_OLLAMA_MODEL_DEEP: &str = "qwen2.5:14b";
 
+struct SupabaseCfg {
+    url: String,
+    key: SecretString,
+    jwt_secret: SecretString,
+}
+
+struct OllamaCfg {
+    base_url: String,
+    api_key: Option<SecretString>,
+    api_key_2: Option<SecretString>,
+    model_fast: String,
+    model_deep: String,
+}
+
 impl Config {
     /// Load from process environment.
     ///
@@ -135,72 +149,24 @@ impl Config {
     /// When `ENV=production` (or `prod`), Supabase URL/key/JWT secret are required
     /// and placeholders are rejected. Ollama primary key is required in production.
     pub fn from_env() -> Result<Self> {
-        let env = Environment::from_env_value(
-            &std::env::var("ENV")
-                .or_else(|_| std::env::var("APP_ENV"))
-                .unwrap_or_else(|_| "development".into()),
-        )?;
-
-        let (supabase_url, supabase_key, supabase_jwt_secret) = match env {
-            Environment::Production => {
-                let url = require_nonempty("SUPABASE_URL")?;
-                let key = require_nonempty("SUPABASE_KEY")?;
-                let jwt_secret = require_nonempty("SUPABASE_JWT_SECRET")?;
-                if is_placeholder_key(&key) {
-                    bail!(
-                        "SUPABASE_KEY looks like a placeholder; set a real anon/service key when ENV=production"
-                    );
-                }
-                if is_placeholder_url(&url) {
-                    bail!(
-                        "SUPABASE_URL looks like a local/default placeholder; set a real project URL when ENV=production"
-                    );
-                }
-                if is_placeholder_jwt_secret(&jwt_secret) {
-                    bail!(
-                        "SUPABASE_JWT_SECRET looks like a placeholder; set the project JWT secret when ENV=production"
-                    );
-                }
-                (url, SecretString::new(key), SecretString::new(jwt_secret))
-            }
-            Environment::Development | Environment::Test => (
-                env_or("SUPABASE_URL", DEV_SUPABASE_URL),
-                SecretString::new(env_or("SUPABASE_KEY", DEV_SUPABASE_KEY)),
-                SecretString::new(env_or("SUPABASE_JWT_SECRET", DEV_JWT_SECRET)),
-            ),
-        };
-
+        let env = resolve_environment()?;
+        let supabase = load_supabase_cfg(env)?;
+        let ollama = load_ollama_cfg(env)?;
         let bind_addr = env_or("BIND_ADDR", DEV_BIND_ADDR);
         let cors_origins = parse_cors_origins(std::env::var("CORS_ORIGINS").ok().as_deref(), env)?;
 
-        let ollama_cloud_base_url = env_or("OLLAMA_CLOUD_BASE_URL", DEV_OLLAMA_BASE);
-        let ollama_cloud_api_key = optional_secret("OLLAMA_CLOUD_API_KEY");
-        let ollama_cloud_api_key_2 = optional_secret("OLLAMA_CLOUD_API_KEY_2");
-        let ollama_cloud_model_fast = env_or("OLLAMA_CLOUD_MODEL_FAST", DEV_OLLAMA_MODEL_FAST);
-        let ollama_cloud_model_deep = env_or("OLLAMA_CLOUD_MODEL_DEEP", DEV_OLLAMA_MODEL_DEEP);
-
-        if env.is_production() {
-            match &ollama_cloud_api_key {
-                None => bail!("OLLAMA_CLOUD_API_KEY is required when ENV=production"),
-                Some(k) if is_placeholder_ollama_key(k.expose()) => {
-                    bail!("OLLAMA_CLOUD_API_KEY looks like a placeholder when ENV=production")
-                }
-                _ => {}
-            }
-        }
-
         Ok(Self {
             env,
-            supabase_url,
-            supabase_key,
-            supabase_jwt_secret,
+            supabase_url: supabase.url,
+            supabase_key: supabase.key,
+            supabase_jwt_secret: supabase.jwt_secret,
             bind_addr,
             cors_origins,
-            ollama_cloud_base_url,
-            ollama_cloud_api_key,
-            ollama_cloud_api_key_2,
-            ollama_cloud_model_fast,
-            ollama_cloud_model_deep,
+            ollama_cloud_base_url: ollama.base_url,
+            ollama_cloud_api_key: ollama.api_key,
+            ollama_cloud_api_key_2: ollama.api_key_2,
+            ollama_cloud_model_fast: ollama.model_fast,
+            ollama_cloud_model_deep: ollama.model_deep,
         })
     }
 
@@ -228,9 +194,74 @@ impl Config {
     }
 }
 
+fn resolve_environment() -> Result<Environment> {
+    Environment::from_env_value(
+        &std::env::var("ENV")
+            .or_else(|_| std::env::var("APP_ENV"))
+            .unwrap_or_else(|_| "development".into()),
+    )
+}
+
+fn load_supabase_cfg(env: Environment) -> Result<SupabaseCfg> {
+    match env {
+        Environment::Production => load_supabase_production(),
+        Environment::Development | Environment::Test => Ok(SupabaseCfg {
+            url: env_or("SUPABASE_URL", DEV_SUPABASE_URL),
+            key: SecretString::new(env_or("SUPABASE_KEY", DEV_SUPABASE_KEY)),
+            jwt_secret: SecretString::new(env_or("SUPABASE_JWT_SECRET", DEV_JWT_SECRET)),
+        }),
+    }
+}
+
+fn load_supabase_production() -> Result<SupabaseCfg> {
+    let url = require_nonempty("SUPABASE_URL")?;
+    let key = require_nonempty("SUPABASE_KEY")?;
+    let jwt_secret = require_nonempty("SUPABASE_JWT_SECRET")?;
+    if is_placeholder_key(&key) {
+        bail!(
+            "SUPABASE_KEY looks like a placeholder; set a real anon/service key when ENV=production"
+        );
+    }
+    if is_placeholder_url(&url) {
+        bail!(
+            "SUPABASE_URL looks like a local/default placeholder; set a real project URL when ENV=production"
+        );
+    }
+    if is_placeholder_jwt_secret(&jwt_secret) {
+        bail!(
+            "SUPABASE_JWT_SECRET looks like a placeholder; set the project JWT secret when ENV=production"
+        );
+    }
+    Ok(SupabaseCfg {
+        url,
+        key: SecretString::new(key),
+        jwt_secret: SecretString::new(jwt_secret),
+    })
+}
+
+fn load_ollama_cfg(env: Environment) -> Result<OllamaCfg> {
+    let api_key = optional_secret("OLLAMA_CLOUD_API_KEY");
+    if env.is_production() {
+        match &api_key {
+            None => bail!("OLLAMA_CLOUD_API_KEY is required when ENV=production"),
+            Some(k) if is_placeholder_ollama_key(k.expose()) => {
+                bail!("OLLAMA_CLOUD_API_KEY looks like a placeholder when ENV=production")
+            }
+            _ => {}
+        }
+    }
+    Ok(OllamaCfg {
+        base_url: env_or("OLLAMA_CLOUD_BASE_URL", DEV_OLLAMA_BASE),
+        api_key,
+        api_key_2: optional_secret("OLLAMA_CLOUD_API_KEY_2"),
+        model_fast: env_or("OLLAMA_CLOUD_MODEL_FAST", DEV_OLLAMA_MODEL_FAST),
+        model_deep: env_or("OLLAMA_CLOUD_MODEL_DEEP", DEV_OLLAMA_MODEL_DEEP),
+    })
+}
+
 fn require_nonempty(key: &str) -> Result<String> {
-    let value = std::env::var(key)
-        .with_context(|| format!("{key} is required when ENV=production"))?;
+    let value =
+        std::env::var(key).with_context(|| format!("{key} is required when ENV=production"))?;
     let value = value.trim().to_string();
     if value.is_empty() {
         bail!("{key} is required when ENV=production (was empty)");
@@ -348,7 +379,9 @@ mod tests {
     fn placeholder_detection() {
         assert!(is_placeholder_key("anon-key-placeholder"));
         assert!(is_placeholder_url("http://127.0.0.1:54321"));
-        assert!(!is_placeholder_key("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example"));
+        assert!(!is_placeholder_key(
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.example"
+        ));
         assert!(!is_placeholder_url("https://abcd.supabase.co"));
         assert!(is_placeholder_ollama_key("your-ollama-cloud-api-key"));
     }
@@ -408,8 +441,11 @@ mod tests {
 
     #[test]
     fn cors_rejects_invalid_origin() {
-        let err = parse_cors_origins(Some("not a url, https://ok.example"), Environment::Development)
-            .unwrap_err();
+        let err = parse_cors_origins(
+            Some("not a url, https://ok.example"),
+            Environment::Development,
+        )
+        .unwrap_err();
         assert!(err.to_string().contains("invalid CORS origin"));
     }
 
