@@ -1,8 +1,10 @@
 //! `public.horses` via PostgREST (RLS with caller JWT).
 
+use super::columns::HORSE_SELECT;
 use super::rest::RestClient;
 use crate::error::AppError;
-use crate::models::{Horse, Visibility};
+use crate::models::{Horse, HorseSex, Visibility};
+use crate::util::PageParams;
 use chrono::NaiveDate;
 use serde::Serialize;
 use serde_json::Value;
@@ -22,7 +24,7 @@ pub struct NewHorse {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub breed: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub sex: Option<String>,
+    pub sex: Option<HorseSex>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -59,7 +61,7 @@ impl HorseRepository {
             .rest
             .get(
                 "horses",
-                &[("id", &format!("eq.{id}")), ("select", "*")],
+                &[("id", &format!("eq.{id}")), ("select", HORSE_SELECT)],
                 access_token,
             )
             .await?;
@@ -70,11 +72,52 @@ impl HorseRepository {
         &self,
         access_token: &str,
         org_id: Uuid,
+        page: PageParams,
     ) -> Result<Vec<Horse>, AppError> {
+        let limit = page.limit_str();
+        let offset = page.offset_str();
         self.rest
             .get(
                 "horses",
-                &[("org_id", &format!("eq.{org_id}")), ("select", "*")],
+                &[
+                    ("org_id", &format!("eq.{org_id}")),
+                    ("select", HORSE_SELECT),
+                    ("order", "created_at.desc,id.desc"),
+                    ("limit", &limit),
+                    ("offset", &offset),
+                ],
+                access_token,
+            )
+            .await
+    }
+
+    /// List horses across many orgs (`org_id=in.(...)`) — P1-2 default path.
+    pub async fn list_by_orgs(
+        &self,
+        access_token: &str,
+        org_ids: &[Uuid],
+        page: PageParams,
+    ) -> Result<Vec<Horse>, AppError> {
+        if org_ids.is_empty() {
+            return Ok(vec![]);
+        }
+        let in_list = org_ids
+            .iter()
+            .map(|id| id.to_string())
+            .collect::<Vec<_>>()
+            .join(",");
+        let limit = page.limit_str();
+        let offset = page.offset_str();
+        self.rest
+            .get(
+                "horses",
+                &[
+                    ("org_id", &format!("in.({in_list})")),
+                    ("select", HORSE_SELECT),
+                    ("order", "created_at.desc,id.desc"),
+                    ("limit", &limit),
+                    ("offset", &offset),
+                ],
                 access_token,
             )
             .await

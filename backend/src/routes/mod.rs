@@ -8,25 +8,29 @@ use axum::http::{header, HeaderValue, Method};
 use axum::middleware::{from_fn, from_fn_with_state, Next};
 use axum::response::Response;
 use axum::routing::{get, post};
-use axum::Router;
+use axum::{BoxError, Router};
+use std::time::Duration;
 use tower_http::cors::{AllowOrigin, CorsLayer};
+use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
 
-/// Chat JSON body hard cap (P0-4) — message itself capped at 8KB chars in handler.
 const CHAT_BODY_LIMIT: usize = 16 * 1024;
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// Build the application router with shared state and cross-cutting layers.
-///
-/// Layer order (outer → inner on the request path):
-/// `request-id` → `TraceLayer` → `CORS` → routes.
-pub fn build_router(state: AppState) -> Router {
-    let cors = cors_layer(&state.config.cors_origins);
+/// Build the application router. Returns `Result` so misconfig can fail startup (M13).
+pub fn build_router(state: AppState) -> Result<Router, BoxError> {
+    let cors = cors_layer(&state.config.cors_origins)?;
     let jwt_secret = state.config.supabase_jwt_secret.expose().to_owned();
     let chat_limit = state.chat_rate_limit.clone();
 
     let chat = Router::new()
         .route("/api/chat", post(handlers::chat))
         .layer(DefaultBodyLimit::max(CHAT_BODY_LIMIT))
+        // Chat may take longer than general timeout when LLM is live — 60s here.
+        .layer(TimeoutLayer::with_status_code(
+            axum::http::StatusCode::REQUEST_TIMEOUT,
+            Duration::from_secs(60),
+        ))
         .route_layer(from_fn_with_state(
             chat_limit,
             middleware::enforce_chat_rate_limit,
@@ -35,14 +39,31 @@ pub fn build_router(state: AppState) -> Router {
 
     let protected = Router::new()
         .route("/health/ready", get(handlers::health_ready))
-        .route("/api/profiles/me", get(handlers::profile_me))
+        .route("/api/orgs", get(handlers::list_orgs).post(handlers::create_org))
+        .route(
+            "/api/profiles/me",
+            get(handlers::profile_me),
+        )
+        .route("/api/profiles", post(handlers::create_profile))
         .route(
             "/api/horses",
             get(handlers::list_horses).post(handlers::create_horse),
         )
+        .route(
+            "/api/conversations",
+            get(handlers::list_conversations),
+        )
+        .route(
+            "/api/conversations/{id}/messages",
+            get(handlers::list_messages),
+        )
+        .layer(TimeoutLayer::with_status_code(
+            axum::http::StatusCode::REQUEST_TIMEOUT,
+            REQUEST_TIMEOUT,
+        ))
         .route_layer(from_fn_with_state(jwt_secret, auth_layer));
 
-    Router::new()
+    Ok(Router::new()
         .route("/health", get(handlers::health))
         .merge(protected)
         .merge(chat)
@@ -63,7 +84,7 @@ pub fn build_router(state: AppState) -> Router {
             }),
         )
         .layer(from_fn(middleware::attach_request_id))
-        .with_state(state)
+        .with_state(state))
 }
 
 async fn auth_layer(
@@ -74,15 +95,14 @@ async fn auth_layer(
     middleware::require_auth(jwt_secret, req, next).await
 }
 
-fn cors_layer(origins: &[String]) -> CorsLayer {
-    let allowed: Vec<HeaderValue> = origins
-        .iter()
-        .map(|origin| {
-            origin.parse::<HeaderValue>().unwrap_or_else(|e| {
-                panic!("invalid CORS origin after config validation `{origin}`: {e}")
-            })
-        })
-        .collect();
+fn cors_layer(origins: &[String]) -> Result<CorsLayer, BoxError> {
+    let mut allowed = Vec::with_capacity(origins.len());
+    for origin in origins {
+        let hv = origin
+            .parse::<HeaderValue>()
+            .map_err(|e| format!("invalid CORS origin `{origin}`: {e}"))?;
+        allowed.push(hv);
+    }
 
     if allowed.is_empty() {
         tracing::error!(
@@ -90,7 +110,7 @@ fn cors_layer(origins: &[String]) -> CorsLayer {
         );
     }
 
-    CorsLayer::new()
+    Ok(CorsLayer::new()
         .allow_origin(AllowOrigin::list(allowed))
         .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
         .allow_headers([
@@ -99,9 +119,8 @@ fn cors_layer(origins: &[String]) -> CorsLayer {
             header::ACCEPT,
             header::HeaderName::from_static("x-request-id"),
         ])
-        .allow_credentials(true)
+        .allow_credentials(true))
 }
 
-// Silence unused if ChatRateLimit only used via AppState in some builds.
 #[allow(dead_code)]
 fn _chat_rate_limit_type(_: ChatRateLimit) {}

@@ -10,10 +10,9 @@ Legend: `[ ]` open · `[~]` in progress · `[x]` done · `[S]` scheduled beyond 
 
 ## Critical next (founder priority)
 
-- [ ] Set up Git repository + connect to GitHub
-- [ ] Review and improve `Supabase/schema.sql` (add missing fields for horses, relationships, roles, disciplines)
-- [ ] Create proper RLS policies for multi-user horse access
-- [ ] Set up Rust project structure
+- [~] Set up Git repository + connect to GitHub (local git yes @ many commits; **no remote** yet — P1-7.2)
+- [~] Schema + RLS: migrations `001`/`0002`/`0003` + P0-1/2/3 hardening committed; apply to live Supabase still open
+- [x] Rust backend folder structure (`backend/`)
 
 ---
 
@@ -38,9 +37,9 @@ Legend: `[ ]` open · `[~]` in progress · `[x]` done · `[S]` scheduled beyond 
 - [ ] Create Rust backend folder structure
 
 - [ ] One Supabase product plane at launch (HorseGPT + Yalls surfaces share Postgres)
-- [ ] Core schema applied: `profiles`, `horses`, `horse_relationships`, `conversations`, `messages`
-- [ ] Every tenant-scoped table carries `org_id` (or explicit public/ghost exception documented)
-- [ ] RLS enabled on every tenant table; no open policies
+- [~] Core schema in `backend/migrations/001_initial.sql` (not yet proven applied to a live project)
+- [x] Every tenant-scoped table carries `org_id` (or explicit public/ghost exception documented)
+- [~] RLS enabled on every tenant table; P0-1/2/3 hardening in `0002_rls_hardening.sql` (live apply + authed isolation still open)
 - [ ] Policies use `(select auth.uid())` once per query, not per row
 - [ ] Policy-filtered columns indexed
 - [ ] CI: apply migrations to ephemeral Postgres + authed-user cross-tenant isolation test
@@ -54,7 +53,7 @@ Legend: `[ ]` open · `[~]` in progress · `[x]` done · `[S]` scheduled beyond 
 - [x] Initialize Git repo (`git init`, `.gitignore`, first commit)
 - [ ] Create GitHub repository and push this project
 - [x] Create Rust backend folder structure (`backend/` or `api/`) with basic Cargo.toml and main.rs
-- [x] Add Supabase Rust client dependency
+- [x] PostgREST via in-tree `RestClient` (**removed `supabase_rs`** — P1-1; `cargo tree -i openssl-sys` empty)
 
 ---
 
@@ -62,7 +61,7 @@ Legend: `[ ]` open · `[~]` in progress · `[x]` done · `[S]` scheduled beyond 
 
 - [ ] Supabase Auth is the single identity system (no Clerk dual-SSOT)
 - [ ] Every human who touches the platform has a person `profiles` row
-- [ ] Orgs + membership model live; token derives tenant scope (never client headers)
+- [~] Orgs + membership: `POST/GET /api/orgs`, membership guards on horses/chat (needs live Supabase evidence)
 - [ ] Deny-by-default RBAC; revocation works end-to-end
 
 ---
@@ -76,7 +75,7 @@ Legend: `[ ]` open · `[~]` in progress · `[x]` done · `[S]` scheduled beyond 
 - [ ] Exact-match cache
 - [ ] Usage ledger + Redis quotas
 - [ ] Isolated billing domain (Stripe sole money keys; Free / Pro $20 / Business $40)
-- [ ] Thread history (`conversations` + `messages`)
+- [~] Thread history: ConversationRepository + ChatService persist user/assistant (needs live two-turn evidence)
 - [ ] Web client (API-only; types generated from contracts)
 - [ ] HorseGPT v1: 10–20 curated sources, equine prompt, manual toggle
 - [ ] FT-7/FT-8 with first AI surface: MODEL-REGISTRY, embedding version on vectors, output schemas, four-checkpoint guardrails, AI disclosure, honest not-found

@@ -14,6 +14,15 @@ pub struct RestClient {
     apikey: String,
 }
 
+impl std::fmt::Debug for RestClient {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RestClient")
+            .field("base_url", &self.base_url)
+            .field("apikey", &"[REDACTED]")
+            .finish_non_exhaustive()
+    }
+}
+
 impl RestClient {
     pub fn new(supabase_url: &str, apikey: &str) -> Result<Self, AppError> {
         let http = Client::builder()
@@ -68,6 +77,28 @@ impl RestClient {
             .send()
             .await
             .map_err(|e| AppError::Internal(format!("postgrest post: {e}")))?;
+
+        Self::into_json(response).await
+    }
+
+    /// `POST /rest/v1/rpc/{fn}` — JSON args; returns decoded body.
+    pub async fn rpc<T: DeserializeOwned, B: Serialize>(
+        &self,
+        function: &str,
+        args: &B,
+        access_token: &str,
+    ) -> Result<T, AppError> {
+        let url = format!("{}/rest/v1/rpc/{}", self.base_url, function);
+        let response = self
+            .http
+            .post(&url)
+            .header("apikey", &self.apikey)
+            .header("Authorization", format!("Bearer {access_token}"))
+            .header("Accept", "application/json")
+            .json(args)
+            .send()
+            .await
+            .map_err(|e| AppError::Internal(format!("postgrest rpc: {e}")))?;
 
         Self::into_json(response).await
     }

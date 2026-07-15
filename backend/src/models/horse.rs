@@ -1,6 +1,6 @@
 //! Horse vertical record (`public.horses`).
 
-use super::Visibility;
+use super::{HorseSex, Visibility};
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -16,7 +16,7 @@ pub struct Horse {
     #[serde(default)]
     pub breed: Option<String>,
     #[serde(default)]
-    pub sex: Option<String>,
+    pub sex: Option<HorseSex>,
     #[serde(default)]
     pub color: Option<String>,
     #[serde(default)]

@@ -1,8 +1,10 @@
 //! `public.profiles` via PostgREST (RLS with caller JWT).
 
+use super::columns::PROFILE_SELECT;
 use super::rest::RestClient;
 use crate::error::AppError;
 use crate::models::{Profile, ProfileKind, ProfileStatus};
+use crate::util::PageParams;
 use serde::Serialize;
 use serde_json::Value;
 use uuid::Uuid;
@@ -42,7 +44,7 @@ impl ProfileRepository {
             .rest
             .get(
                 "profiles",
-                &[("id", &format!("eq.{id}")), ("select", "*")],
+                &[("id", &format!("eq.{id}")), ("select", PROFILE_SELECT)],
                 access_token,
             )
             .await?;
@@ -60,7 +62,7 @@ impl ProfileRepository {
                 "profiles",
                 &[
                     ("auth_user_id", &format!("eq.{auth_user_id}")),
-                    ("select", "*"),
+                    ("select", PROFILE_SELECT),
                 ],
                 access_token,
             )
@@ -72,13 +74,19 @@ impl ProfileRepository {
         &self,
         access_token: &str,
         org_id: Uuid,
+        page: PageParams,
     ) -> Result<Vec<Profile>, AppError> {
+        let limit = page.limit_str();
+        let offset = page.offset_str();
         self.rest
             .get(
                 "profiles",
                 &[
                     ("owner_org_id", &format!("eq.{org_id}")),
-                    ("select", "*"),
+                    ("select", PROFILE_SELECT),
+                    ("order", "created_at.desc,id.desc"),
+                    ("limit", &limit),
+                    ("offset", &offset),
                 ],
                 access_token,
             )

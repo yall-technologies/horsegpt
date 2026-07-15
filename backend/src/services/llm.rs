@@ -108,45 +108,32 @@ impl LlmService {
         }
     }
 
-    /// Chat with selectable model and API key slot.
-    pub async fn chat(
+    /// Chat with an explicit message list (system + history + user).
+    pub async fn chat_messages(
         &self,
-        user_message: &str,
+        messages: &[(&str, &str)],
         model: Option<&str>,
         tier: ModelTier,
         key_slot: ApiKeySlot,
     ) -> Result<ChatResult, AppError> {
-        let message = user_message.trim();
-        if message.is_empty() {
-            return Err(AppError::BadRequest("message must not be empty".into()));
+        if messages.is_empty() {
+            return Err(AppError::BadRequest("messages must not be empty".into()));
         }
-
         let api_key = self.api_key(key_slot)?;
         let model_name = self.resolve_model(model, tier);
         let url = format!("{}/chat/completions", self.base_url);
 
         let body = ChatCompletionRequest {
             model: &model_name,
-            messages: vec![
-                ChatMessage {
-                    role: "system",
-                    content: DEFAULT_SYSTEM,
-                },
-                ChatMessage {
-                    role: "user",
-                    content: message,
-                },
-            ],
+            messages: messages
+                .iter()
+                .map(|(role, content)| ChatMessage {
+                    role,
+                    content,
+                })
+                .collect(),
             stream: false,
         };
-
-        tracing::debug!(
-            model = %model_name,
-            key_slot = ?key_slot,
-            primary_set = true,
-            secondary_set = self.secondary_key.is_some(),
-            "ollama cloud chat request"
-        );
 
         let response = self
             .http
@@ -183,6 +170,31 @@ impl LlmService {
             content,
             model: parsed.model.unwrap_or(model_name),
         })
+    }
+
+    /// Chat with selectable model and API key slot.
+    pub async fn chat(
+        &self,
+        user_message: &str,
+        model: Option<&str>,
+        tier: ModelTier,
+        key_slot: ApiKeySlot,
+    ) -> Result<ChatResult, AppError> {
+        let message = user_message.trim();
+        if message.is_empty() {
+            return Err(AppError::BadRequest("message must not be empty".into()));
+        }
+
+        self.chat_messages(
+            &[
+                ("system", DEFAULT_SYSTEM),
+                ("user", message),
+            ],
+            model,
+            tier,
+            key_slot,
+        )
+        .await
     }
 
     fn api_key(&self, slot: ApiKeySlot) -> Result<&str, AppError> {

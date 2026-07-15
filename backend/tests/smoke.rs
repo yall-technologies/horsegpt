@@ -33,7 +33,7 @@ fn test_state() -> AppState {
 
 #[tokio::test]
 async fn health_returns_ok_json() {
-    let app = routes::build_router(test_state());
+    let app = routes::build_router(test_state()).expect("router");
 
     let response = app
         .oneshot(
@@ -61,7 +61,7 @@ async fn health_returns_ok_json() {
 
 #[tokio::test]
 async fn request_id_rejects_non_uuid_and_echoes_valid() {
-    let app = routes::build_router(test_state());
+    let app = routes::build_router(test_state()).expect("router");
 
     let bad = app
         .clone()
@@ -97,7 +97,7 @@ async fn request_id_rejects_non_uuid_and_echoes_valid() {
 
 #[tokio::test]
 async fn protected_routes_reject_missing_token() {
-    let app = routes::build_router(test_state());
+    let app = routes::build_router(test_state()).expect("router");
 
     for uri in [
         "/health/ready",
@@ -133,7 +133,7 @@ async fn protected_routes_reject_missing_token() {
 
 #[tokio::test]
 async fn health_stays_public_without_auth() {
-    let app = routes::build_router(test_state());
+    let app = routes::build_router(test_state()).expect("router");
     let response = app
         .oneshot(
             Request::builder()
@@ -150,6 +150,7 @@ async fn health_stays_public_without_auth() {
 struct SmokeClaims {
     sub: String,
     exp: usize,
+    aud: String,
     role: String,
 }
 
@@ -157,6 +158,7 @@ fn mint_bearer(secret: &str) -> String {
     let claims = SmokeClaims {
         sub: Uuid::new_v4().to_string(),
         exp: (chrono::Utc::now().timestamp() as usize) + 3600,
+        aud: "authenticated".into(),
         role: "authenticated".into(),
     };
     encode(
@@ -172,7 +174,7 @@ fn mint_bearer(secret: &str) -> String {
 async fn chat_authed_without_ollama_key_returns_503() {
     let config = test_config();
     let secret = config.supabase_jwt_secret.expose().to_owned();
-    let app = routes::build_router(test_state());
+    let app = routes::build_router(test_state()).expect("router");
     let token = mint_bearer(&secret);
 
     let response = app
@@ -182,7 +184,9 @@ async fn chat_authed_without_ollama_key_returns_503() {
                 .uri("/api/chat")
                 .header("authorization", format!("Bearer {token}"))
                 .header("content-type", "application/json")
-                .body(Body::from(r#"{"message":"hello from smoke"}"#))
+                .body(Body::from(
+                    r#"{"message":"hello from smoke","org_id":"00000000-0000-0000-0000-000000000001"}"#,
+                ))
                 .unwrap(),
         )
         .await
@@ -198,12 +202,12 @@ async fn chat_authed_without_ollama_key_returns_503() {
 #[tokio::test]
 async fn chat_rejects_client_model_and_key_fields() {
     let secret = test_config().supabase_jwt_secret.expose().to_owned();
-    let app = routes::build_router(test_state());
+    let app = routes::build_router(test_state()).expect("router");
     let token = mint_bearer(&secret);
 
     for body in [
-        r#"{"message":"hi","model":"gpt-expensive"}"#,
-        r#"{"message":"hi","key":"secondary"}"#,
+        r#"{"message":"hi","org_id":"00000000-0000-0000-0000-000000000001","model":"gpt-expensive"}"#,
+        r#"{"message":"hi","org_id":"00000000-0000-0000-0000-000000000001","key":"secondary"}"#,
     ] {
         let response = app
             .clone()
@@ -230,10 +234,12 @@ async fn chat_rejects_client_model_and_key_fields() {
 #[tokio::test]
 async fn chat_rejects_oversize_message() {
     let secret = test_config().supabase_jwt_secret.expose().to_owned();
-    let app = routes::build_router(test_state());
+    let app = routes::build_router(test_state()).expect("router");
     let token = mint_bearer(&secret);
     let huge = "x".repeat(9000);
-    let body = format!(r#"{{"message":"{huge}"}}"#);
+    let body = format!(
+        r#"{{"message":"{huge}","org_id":"00000000-0000-0000-0000-000000000001"}}"#
+    );
 
     let response = app
         .oneshot(

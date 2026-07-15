@@ -47,8 +47,9 @@ pub fn verify_token(jwt_secret: &str, token: &str) -> Result<AuthUser, AppError>
     }
 
     let mut validation = Validation::new(Algorithm::HS256);
-    validation.validate_aud = false;
-    validation.set_required_spec_claims(&["sub", "exp"]);
+    // P2-3: Supabase access tokens use aud = "authenticated".
+    validation.set_audience(&["authenticated"]);
+    validation.set_required_spec_claims(&["sub", "exp", "aud"]);
 
     let data = decode::<Claims>(
         token,
@@ -113,6 +114,7 @@ mod tests {
     struct TestClaims {
         sub: String,
         exp: usize,
+        aud: String,
         role: String,
     }
 
@@ -120,6 +122,7 @@ mod tests {
         let claims = TestClaims {
             sub: sub.into(),
             exp: (chrono::Utc::now().timestamp() as usize) + 3600,
+            aud: "authenticated".into(),
             role: "authenticated".into(),
         };
         encode(

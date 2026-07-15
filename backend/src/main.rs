@@ -34,7 +34,7 @@ async fn main() -> anyhow::Result<()> {
 
     let db = db::create_client(&config)?;
     let state = AppState::new(config, db)?;
-    let app = routes::build_router(state);
+    let app = routes::build_router(state).map_err(|e| anyhow::anyhow!("router: {e}"))?;
 
     let listener = tokio::net::TcpListener::bind(&bind_addr).await?;
     tracing::info!(%bind_addr, "listening");

@@ -1,8 +1,10 @@
-//! Horse endpoints.
+//! Horse endpoints — membership-gated (never trust client org_id alone).
 
 use crate::middleware::AuthUser;
-use crate::models::{Horse, Visibility};
+use crate::models::{Horse, HorseSex, Visibility};
 use crate::repositories::NewHorse;
+use crate::services::{ensure_member, ensure_writer};
+use crate::util::PageParams;
 use crate::AppError;
 use crate::AppState;
 use axum::extract::{Query, State};
@@ -14,8 +16,10 @@ use uuid::Uuid;
 
 #[derive(Debug, Deserialize)]
 pub struct ListHorsesQuery {
-    /// Required for now — membership → default-org resolution is deferred.
+    /// Optional filter; when omitted, lists horses from all memberships (P1-2).
     pub org_id: Option<Uuid>,
+    #[serde(flatten)]
+    pub page: PageParams,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -27,7 +31,7 @@ pub struct CreateHorseBody {
     #[serde(default)]
     pub breed: Option<String>,
     #[serde(default)]
-    pub sex: Option<String>,
+    pub sex: Option<HorseSex>,
     #[serde(default)]
     pub color: Option<String>,
     #[serde(default)]
@@ -50,27 +54,40 @@ pub struct CreateHorseBody {
     pub facts: Option<Value>,
 }
 
-/// `GET /api/horses?org_id=`
+/// `GET /api/horses` — membership-derived org filter + pagination.
 pub async fn list_horses(
     State(state): State<AppState>,
     auth: AuthUser,
     Query(query): Query<ListHorsesQuery>,
 ) -> Result<Json<Vec<Horse>>, AppError> {
-    let org_id = query.org_id.ok_or_else(|| {
-        AppError::BadRequest(
-            "org_id query parameter is required (org membership lookup not yet implemented)"
-                .into(),
-        )
-    })?;
-
-    let horses = state
-        .horses
-        .list_by_org(&auth.access_token, org_id)
+    let page = query.page.validated()?;
+    let memberships = state
+        .orgs
+        .memberships_for_user(&auth.access_token, auth.user_id)
         .await?;
+
+    if memberships.is_empty() {
+        return Ok(Json(vec![]));
+    }
+
+    let horses = if let Some(org_id) = query.org_id {
+        ensure_member(&state.orgs, &auth.access_token, auth.user_id, org_id).await?;
+        state
+            .horses
+            .list_by_org(&auth.access_token, org_id, page)
+            .await?
+    } else {
+        let ids: Vec<Uuid> = memberships.iter().map(|m| m.org_id).collect();
+        state
+            .horses
+            .list_by_orgs(&auth.access_token, &ids, page)
+            .await?
+    };
+
     Ok(Json(horses))
 }
 
-/// `POST /api/horses`
+/// `POST /api/horses` — requires org writer membership for `org_id`.
 pub async fn create_horse(
     State(state): State<AppState>,
     auth: AuthUser,
@@ -79,6 +96,14 @@ pub async fn create_horse(
     if body.name.trim().is_empty() {
         return Err(AppError::BadRequest("name is required".into()));
     }
+
+    ensure_writer(
+        &state.orgs,
+        &auth.access_token,
+        auth.user_id,
+        body.org_id,
+    )
+    .await?;
 
     let new = NewHorse {
         org_id: body.org_id,

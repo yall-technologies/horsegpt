@@ -1,44 +1,39 @@
-//! Chat endpoint (Ollama Cloud) — P0-4 abuse surface locked down.
+//! Chat endpoint (Ollama Cloud) — P0-4 abuse surface + P1-3 persistence.
 
 use crate::middleware::AuthUser;
 use crate::models::ChatTier;
-use crate::services::{ApiKeySlot, ModelTier};
+use crate::services::{ChatService, ChatTurnRequest};
 use crate::AppError;
 use crate::AppState;
 use axum::extract::State;
 use axum::Json;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
-/// Max user message length (chars). P0-4.
 pub const MAX_CHAT_MESSAGE_CHARS: usize = 8 * 1024;
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChatRequest {
     pub message: String,
-    /// `"fast"` (default) or `"deep"` — server maps to allow-listed models only.
     #[serde(default)]
     pub tier: ChatTier,
-    /// Optional conversation id (persistence lands in P1-3).
     #[serde(default)]
-    pub conversation_id: Option<uuid::Uuid>,
-    /// Optional org — validated against membership in P1-2/P1-3.
-    #[serde(default)]
-    pub org_id: Option<uuid::Uuid>,
+    pub conversation_id: Option<Uuid>,
+    /// Required for persistent chat (writer membership checked server-side).
+    pub org_id: Uuid,
 }
 
 #[derive(Debug, Serialize)]
 pub struct ChatResponse {
     pub content: String,
     pub model: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub conversation_id: Option<uuid::Uuid>,
+    pub conversation_id: Uuid,
 }
 
-/// `POST /api/chat` — auth required; tier-only model selection; server key policy.
 pub async fn chat(
     State(state): State<AppState>,
-    _auth: AuthUser,
+    auth: AuthUser,
     Json(body): Json<ChatRequest>,
 ) -> Result<Json<ChatResponse>, AppError> {
     let message = body.message.trim();
@@ -51,21 +46,32 @@ pub async fn chat(
         )));
     }
 
-    let llm = state.llm.as_ref().ok_or_else(|| {
-        AppError::ServiceUnavailable("LLM not configured".into())
-    })?;
+    let llm = state
+        .llm
+        .as_ref()
+        .ok_or_else(|| AppError::ServiceUnavailable("LLM not configured".into()))?;
 
-    let tier = match body.tier {
-        ChatTier::Fast => ModelTier::Fast,
-        ChatTier::Deep => ModelTier::Deep,
+    let svc = ChatService {
+        orgs: &state.orgs,
+        conversations: &state.conversations,
+        llm,
     };
 
-    // Server chooses key slot — never client (P0-4).
-    let result = llm.chat(message, None, tier, ApiKeySlot::Primary).await?;
+    let result = svc
+        .turn(
+            &auth,
+            ChatTurnRequest {
+                message: message.to_owned(),
+                tier: body.tier,
+                org_id: body.org_id,
+                conversation_id: body.conversation_id,
+            },
+        )
+        .await?;
 
     Ok(Json(ChatResponse {
         content: result.content,
         model: result.model,
-        conversation_id: body.conversation_id,
+        conversation_id: result.conversation_id,
     }))
 }
