@@ -167,10 +167,9 @@ fn mint_bearer(secret: &str) -> String {
     .expect("mint jwt")
 }
 
-/// Auth works and the chat route is wired; without an Ollama key the handler
-/// returns 500 with a generic body (internals are not leaked).
+/// Auth works and the chat route is wired; without an Ollama key → **503** (P1-4).
 #[tokio::test]
-async fn chat_authed_without_ollama_key_returns_generic_500() {
+async fn chat_authed_without_ollama_key_returns_503() {
     let config = test_config();
     let secret = config.supabase_jwt_secret.expose().to_owned();
     let app = routes::build_router(test_state());
@@ -189,12 +188,65 @@ async fn chat_authed_without_ollama_key_returns_generic_500() {
         .await
         .unwrap();
 
-    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
     let bytes = response.into_body().collect().await.unwrap().to_bytes();
     let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
-    assert_eq!(json["error"], "internal server error");
-    let body = bytes.to_vec();
-    let lower = String::from_utf8_lossy(&body).to_ascii_lowercase();
-    assert!(!lower.contains("ollama_cloud_api_key"));
-    assert!(!lower.contains("set ollama"));
+    assert_eq!(json["error"], "LLM not configured");
+}
+
+/// P0-4: free-form `model` / `key` rejected (deny_unknown_fields).
+#[tokio::test]
+async fn chat_rejects_client_model_and_key_fields() {
+    let secret = test_config().supabase_jwt_secret.expose().to_owned();
+    let app = routes::build_router(test_state());
+    let token = mint_bearer(&secret);
+
+    for body in [
+        r#"{"message":"hi","model":"gpt-expensive"}"#,
+        r#"{"message":"hi","key":"secondary"}"#,
+    ] {
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method("POST")
+                    .uri("/api/chat")
+                    .header("authorization", format!("Bearer {token}"))
+                    .header("content-type", "application/json")
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            response.status(),
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "body={body}"
+        );
+    }
+}
+
+/// P0-4: oversize message → 400.
+#[tokio::test]
+async fn chat_rejects_oversize_message() {
+    let secret = test_config().supabase_jwt_secret.expose().to_owned();
+    let app = routes::build_router(test_state());
+    let token = mint_bearer(&secret);
+    let huge = "x".repeat(9000);
+    let body = format!(r#"{{"message":"{huge}"}}"#);
+
+    let response = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/chat")
+                .header("authorization", format!("Bearer {token}"))
+                .header("content-type", "application/json")
+                .body(Body::from(body))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
 }

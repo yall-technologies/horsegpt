@@ -1,9 +1,9 @@
 //! Router assembly — middleware layers + route table.
 
 use crate::handlers;
-use crate::middleware;
+use crate::middleware::{self, ChatRateLimit};
 use crate::AppState;
-use axum::extract::Request;
+use axum::extract::{DefaultBodyLimit, Request};
 use axum::http::{header, HeaderValue, Method};
 use axum::middleware::{from_fn, from_fn_with_state, Next};
 use axum::response::Response;
@@ -12,13 +12,26 @@ use axum::Router;
 use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::trace::TraceLayer;
 
+/// Chat JSON body hard cap (P0-4) — message itself capped at 8KB chars in handler.
+const CHAT_BODY_LIMIT: usize = 16 * 1024;
+
 /// Build the application router with shared state and cross-cutting layers.
 ///
 /// Layer order (outer → inner on the request path):
 /// `request-id` → `TraceLayer` → `CORS` → routes.
-/// Request-id runs first so TraceLayer and CORS/preflight responses see a validated ID.
 pub fn build_router(state: AppState) -> Router {
     let cors = cors_layer(&state.config.cors_origins);
+    let jwt_secret = state.config.supabase_jwt_secret.expose().to_owned();
+    let chat_limit = state.chat_rate_limit.clone();
+
+    let chat = Router::new()
+        .route("/api/chat", post(handlers::chat))
+        .layer(DefaultBodyLimit::max(CHAT_BODY_LIMIT))
+        .route_layer(from_fn_with_state(
+            chat_limit,
+            middleware::enforce_chat_rate_limit,
+        ))
+        .route_layer(from_fn_with_state(jwt_secret.clone(), auth_layer));
 
     let protected = Router::new()
         .route("/health/ready", get(handlers::health_ready))
@@ -27,15 +40,12 @@ pub fn build_router(state: AppState) -> Router {
             "/api/horses",
             get(handlers::list_horses).post(handlers::create_horse),
         )
-        .route("/api/chat", post(handlers::chat))
-        .route_layer(from_fn_with_state(
-            state.config.supabase_jwt_secret.expose().to_owned(),
-            auth_layer,
-        ));
+        .route_layer(from_fn_with_state(jwt_secret, auth_layer));
 
     Router::new()
         .route("/health", get(handlers::health))
         .merge(protected)
+        .merge(chat)
         .layer(cors)
         .layer(
             TraceLayer::new_for_http().make_span_with(|req: &Request<_>| {
@@ -52,12 +62,10 @@ pub fn build_router(state: AppState) -> Router {
                 )
             }),
         )
-        // Outermost: validate/generate request-id before TraceLayer and CORS.
         .layer(from_fn(middleware::attach_request_id))
         .with_state(state)
 }
 
-/// Bridge: state is the JWT secret string for [`middleware::require_auth`].
 async fn auth_layer(
     axum::extract::State(jwt_secret): axum::extract::State<String>,
     req: Request,
@@ -67,7 +75,6 @@ async fn auth_layer(
 }
 
 fn cors_layer(origins: &[String]) -> CorsLayer {
-    // Origins are validated at config load; fail loudly if any still cannot parse.
     let allowed: Vec<HeaderValue> = origins
         .iter()
         .map(|origin| {
@@ -85,14 +92,7 @@ fn cors_layer(origins: &[String]) -> CorsLayer {
 
     CorsLayer::new()
         .allow_origin(AllowOrigin::list(allowed))
-        .allow_methods([
-            Method::GET,
-            Method::POST,
-            Method::PUT,
-            Method::PATCH,
-            Method::DELETE,
-            Method::OPTIONS,
-        ])
+        .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
         .allow_headers([
             header::AUTHORIZATION,
             header::CONTENT_TYPE,
@@ -101,3 +101,7 @@ fn cors_layer(origins: &[String]) -> CorsLayer {
         ])
         .allow_credentials(true)
 }
+
+// Silence unused if ChatRateLimit only used via AppState in some builds.
+#[allow(dead_code)]
+fn _chat_rate_limit_type(_: ChatRateLimit) {}

@@ -82,33 +82,13 @@ pub enum RelationshipType {
     Produced,
 }
 
-/// Chat model tier request value.
+/// Chat model tier request value (P0-4 — only allow-listed server models).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum ChatTier {
     #[default]
     Fast,
     Deep,
-}
-
-/// Which Ollama API key slot to use.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "snake_case")]
-pub enum ChatKeySlot {
-    #[default]
-    Primary,
-    Secondary,
-    #[serde(rename = "2")]
-    SecondaryAlias,
-}
-
-impl ChatKeySlot {
-    pub fn as_slot(self) -> crate::services::ApiKeySlot {
-        match self {
-            Self::Primary => crate::services::ApiKeySlot::Primary,
-            Self::Secondary | Self::SecondaryAlias => crate::services::ApiKeySlot::Secondary,
-        }
-    }
 }
 
 #[cfg(test)]

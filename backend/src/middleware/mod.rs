@@ -1,8 +1,10 @@
 //! Cross-cutting HTTP middleware.
 
 mod auth;
+mod rate_limit;
 
 pub use auth::{require_auth, verify_token, AuthUser};
+pub use rate_limit::{enforce_chat_rate_limit, ChatRateLimit};
 
 use axum::extract::Request;
 use axum::http::{HeaderName, HeaderValue};
