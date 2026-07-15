@@ -1,23 +1,16 @@
 //! Org onboarding endpoints (P1-2) — create via `create_org` RPC (P0-1).
 
 use crate::middleware::AuthUser;
-use crate::repositories::{Org, OrgMembership};
+use crate::repositories::OrgMembership;
 use crate::AppError;
 use crate::AppState;
 use axum::extract::State;
 use axum::Json;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
 pub struct CreateOrgBody {
     pub name: String,
-}
-
-#[derive(Debug, Serialize)]
-pub struct OrgWithRole {
-    #[serde(flatten)]
-    pub org: Org,
-    pub role: crate::models::OrgRole,
 }
 
 /// `GET /api/orgs` — memberships for the authenticated user.
