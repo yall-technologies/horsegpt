@@ -19,3 +19,6 @@
 *.key
 credentials.json
 service-account*.json
+
+# Local ephemeral Postgres data (Epic 0 migrate proof)
+_generated/tools/pgdata*/
