@@ -1,5 +1,6 @@
 //! Pedigree / ownership edges (`public.horse_relationships`).
 
+use super::Visibility;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -15,7 +16,7 @@ pub struct HorseRelationship {
     #[serde(default)]
     pub provenance: Value,
     #[serde(default)]
-    pub visibility: Option<String>,
+    pub visibility: Visibility,
     #[serde(default)]
     pub created_at: Option<DateTime<Utc>>,
 }

@@ -1,5 +1,6 @@
 //! Conversations and messages (`public.conversations`, `public.messages`).
 
+use super::MessageRole;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -25,7 +26,7 @@ pub struct Message {
     pub id: Uuid,
     pub org_id: Uuid,
     pub conversation_id: Uuid,
-    pub role: String,
+    pub role: MessageRole,
     pub content: String,
     #[serde(default)]
     pub citations: Value,

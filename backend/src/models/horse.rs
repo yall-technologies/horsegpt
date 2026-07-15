@@ -1,5 +1,6 @@
 //! Horse vertical record (`public.horses`).
 
+use super::Visibility;
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -33,7 +34,7 @@ pub struct Horse {
     #[serde(default)]
     pub current_location: Option<String>,
     #[serde(default)]
-    pub visibility: Option<String>,
+    pub visibility: Visibility,
     #[serde(default)]
     pub facts: Value,
     #[serde(default)]
