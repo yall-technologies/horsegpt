@@ -10,7 +10,7 @@
   "depends_on": [],
   "feeds": [],
   "open_questions": [
-    "code_repo unknown — the old GitHub folder was inside Documents",
+    "code_repo blocked on gh auth — run `gh auth login`, then `gh repo create HorseGPT --private --source=. --remote=origin --push`, set code_repo to the HTTPS URL, enable main branch protection requiring backend-ci status checks",
     "contacts asset has no home; it is portfolio-level, not HorseGPT's",
     "Google Drive folder: keep, archive, or sync target?"
   ],
