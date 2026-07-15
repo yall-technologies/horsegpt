@@ -1,7 +1,7 @@
 //! Horse endpoints.
 
 use crate::middleware::AuthUser;
-use crate::models::Horse;
+use crate::models::{Horse, Visibility};
 use crate::repositories::NewHorse;
 use crate::AppError;
 use crate::AppState;
@@ -45,7 +45,7 @@ pub struct CreateHorseBody {
     #[serde(default)]
     pub current_location: Option<String>,
     #[serde(default)]
-    pub visibility: Option<String>,
+    pub visibility: Option<Visibility>,
     #[serde(default)]
     pub facts: Option<Value>,
 }

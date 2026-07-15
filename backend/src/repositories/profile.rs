@@ -2,7 +2,7 @@
 
 use super::rest::RestClient;
 use crate::error::AppError;
-use crate::models::Profile;
+use crate::models::{Profile, ProfileKind, ProfileStatus};
 use serde::Serialize;
 use serde_json::Value;
 use uuid::Uuid;
@@ -14,8 +14,8 @@ pub struct ProfileRepository {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct NewProfile {
-    pub kind: String,
-    pub status: String,
+    pub kind: ProfileKind,
+    pub status: ProfileStatus,
     pub slug: String,
     pub display_name: String,
     #[serde(skip_serializing_if = "Option::is_none")]

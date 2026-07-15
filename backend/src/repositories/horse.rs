@@ -2,7 +2,7 @@
 
 use super::rest::RestClient;
 use crate::error::AppError;
-use crate::models::Horse;
+use crate::models::{Horse, Visibility};
 use chrono::NaiveDate;
 use serde::Serialize;
 use serde_json::Value;
@@ -40,7 +40,7 @@ pub struct NewHorse {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub current_location: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub visibility: Option<String>,
+    pub visibility: Option<Visibility>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub facts: Option<Value>,
 }

@@ -1,6 +1,6 @@
 //! Ollama Cloud chat via OpenAI-compatible `/v1/chat/completions`.
 
-use crate::config::Config;
+use crate::config::{Config, SecretString};
 use crate::error::AppError;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
@@ -26,8 +26,8 @@ pub enum ApiKeySlot {
 pub struct LlmService {
     http: Client,
     base_url: String,
-    primary_key: String,
-    secondary_key: Option<String>,
+    primary_key: SecretString,
+    secondary_key: Option<SecretString>,
     model_fast: String,
     model_deep: String,
 }
@@ -74,7 +74,7 @@ impl LlmService {
         let primary = config
             .ollama_cloud_api_key
             .as_ref()
-            .filter(|k| !k.trim().is_empty())
+            .filter(|k| !k.expose().trim().is_empty())
             .cloned()
             .ok_or_else(|| {
                 AppError::Internal(
@@ -187,11 +187,14 @@ impl LlmService {
 
     fn api_key(&self, slot: ApiKeySlot) -> Result<&str, AppError> {
         match slot {
-            ApiKeySlot::Primary => Ok(self.primary_key.as_str()),
+            ApiKeySlot::Primary => Ok(self.primary_key.expose()),
             ApiKeySlot::Secondary => self
                 .secondary_key
-                .as_deref()
-                .ok_or_else(|| AppError::BadRequest("OLLAMA_CLOUD_API_KEY_2 is not configured".into())),
+                .as_ref()
+                .map(|k| k.expose())
+                .ok_or_else(|| {
+                    AppError::BadRequest("OLLAMA_CLOUD_API_KEY_2 is not configured".into())
+                }),
         }
     }
 }
@@ -212,5 +215,57 @@ fn truncate(s: &str, max: usize) -> String {
         s.to_owned()
     } else {
         format!("{}…", s.chars().take(max).collect::<String>())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn service() -> LlmService {
+        LlmService {
+            http: Client::new(),
+            base_url: "https://ollama.com/v1".into(),
+            primary_key: "test-key".into(),
+            secondary_key: Some("test-key-2".into()),
+            model_fast: "llama3.2".into(),
+            model_deep: "qwen2.5:14b".into(),
+        }
+    }
+
+    #[test]
+    fn resolve_model_prefers_explicit() {
+        let svc = service();
+        assert_eq!(
+            svc.resolve_model(Some("custom-model"), ModelTier::Fast),
+            "custom-model"
+        );
+    }
+
+    #[test]
+    fn resolve_model_uses_tier_defaults() {
+        let svc = service();
+        assert_eq!(svc.resolve_model(None, ModelTier::Fast), "llama3.2");
+        assert_eq!(svc.resolve_model(Some(" "), ModelTier::Deep), "qwen2.5:14b");
+    }
+
+    #[tokio::test]
+    async fn chat_rejects_empty_message_without_http() {
+        let svc = service();
+        let err = svc
+            .chat("   ", None, ModelTier::Fast, ApiKeySlot::Primary)
+            .await
+            .expect_err("empty message");
+        assert!(matches!(err, AppError::BadRequest(_)));
+    }
+
+    #[test]
+    fn secondary_key_required_when_requested() {
+        let svc = LlmService {
+            secondary_key: None,
+            ..service()
+        };
+        assert!(svc.api_key(ApiKeySlot::Secondary).is_err());
+        assert_eq!(svc.api_key(ApiKeySlot::Primary).unwrap(), "test-key");
     }
 }

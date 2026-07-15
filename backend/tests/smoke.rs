@@ -2,16 +2,19 @@
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-use horsegpt_api::{config::Environment, db, routes, AppState, Config};
+use horsegpt_api::{config::Environment, config::SecretString, db, routes, AppState, Config};
 use http_body_util::BodyExt;
+use jsonwebtoken::{encode, Algorithm, EncodingKey, Header};
+use serde::Serialize;
 use tower::ServiceExt;
+use uuid::Uuid;
 
 fn test_config() -> Config {
     Config {
         env: Environment::Development,
         supabase_url: "http://127.0.0.1:54321".into(),
-        supabase_key: "anon-key-placeholder".into(),
-        supabase_jwt_secret: "test-jwt-secret-for-smoke-tests-only-32b".into(),
+        supabase_key: SecretString::new("anon-key-placeholder"),
+        supabase_jwt_secret: SecretString::new("test-jwt-secret-for-smoke-tests-only-32b"),
         bind_addr: "127.0.0.1:0".into(),
         cors_origins: vec!["http://localhost:3000".into()],
         ollama_cloud_base_url: "https://ollama.com/v1".into(),
@@ -49,17 +52,59 @@ async fn health_returns_ok_json() {
     let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(json["status"], "ok");
     assert_eq!(json["service"], "horsegpt-api");
-    assert_eq!(json["env"], "development");
-    assert_eq!(json["supabase_configured"], false);
-    assert_eq!(json["ollama_configured"], false);
+    assert_eq!(json["version"], env!("CARGO_PKG_VERSION"));
+    // Public liveness must not disclose env / key configuration.
+    assert!(json.get("env").is_none());
+    assert!(json.get("supabase_configured").is_none());
+    assert!(json.get("ollama_configured").is_none());
+}
+
+#[tokio::test]
+async fn request_id_rejects_non_uuid_and_echoes_valid() {
+    let app = routes::build_router(test_state());
+
+    let bad = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/health")
+                .header("x-request-id", "attacker-controlled; drop")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    let regenerated = bad.headers().get("x-request-id").unwrap().to_str().unwrap();
+    assert!(Uuid::parse_str(regenerated).is_ok());
+    assert_ne!(regenerated, "attacker-controlled; drop");
+
+    let id = "550e8400-e29b-41d4-a716-446655440000";
+    let good = app
+        .oneshot(
+            Request::builder()
+                .uri("/health")
+                .header("x-request-id", id)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        good.headers().get("x-request-id").unwrap().to_str().unwrap(),
+        id
+    );
 }
 
 #[tokio::test]
 async fn protected_routes_reject_missing_token() {
     let app = routes::build_router(test_state());
 
-    for uri in ["/api/profiles/me", "/api/horses?org_id=00000000-0000-0000-0000-000000000001", "/api/chat"]
-    {
+    for uri in [
+        "/health/ready",
+        "/api/profiles/me",
+        "/api/horses?org_id=00000000-0000-0000-0000-000000000001",
+        "/api/chat",
+    ] {
         let method = if uri == "/api/chat" { "POST" } else { "GET" };
         let response = app
             .clone()
@@ -99,4 +144,57 @@ async fn health_stays_public_without_auth() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
+}
+
+#[derive(Serialize)]
+struct SmokeClaims {
+    sub: String,
+    exp: usize,
+    role: String,
+}
+
+fn mint_bearer(secret: &str) -> String {
+    let claims = SmokeClaims {
+        sub: Uuid::new_v4().to_string(),
+        exp: (chrono::Utc::now().timestamp() as usize) + 3600,
+        role: "authenticated".into(),
+    };
+    encode(
+        &Header::new(Algorithm::HS256),
+        &claims,
+        &EncodingKey::from_secret(secret.as_bytes()),
+    )
+    .expect("mint jwt")
+}
+
+/// Auth works and the chat route is wired; without an Ollama key the handler
+/// returns 500 with a generic body (internals are not leaked).
+#[tokio::test]
+async fn chat_authed_without_ollama_key_returns_generic_500() {
+    let config = test_config();
+    let secret = config.supabase_jwt_secret.expose().to_owned();
+    let app = routes::build_router(test_state());
+    let token = mint_bearer(&secret);
+
+    let response = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/chat")
+                .header("authorization", format!("Bearer {token}"))
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"message":"hello from smoke"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(json["error"], "internal server error");
+    let body = bytes.to_vec();
+    let lower = String::from_utf8_lossy(&body).to_ascii_lowercase();
+    assert!(!lower.contains("ollama_cloud_api_key"));
+    assert!(!lower.contains("set ollama"));
 }
