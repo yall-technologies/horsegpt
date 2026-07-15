@@ -1,4 +1,4 @@
--- HorseGPT backend migration 001_initial
+-- HorseGPT backend migration 0001_initial
 -- Promoted from Supabase/schema.sql — this file is the backend lock.
 -- Keep notes schema in sync; apply via Supabase SQL editor or migration runner.
 

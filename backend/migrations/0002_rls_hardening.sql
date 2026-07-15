@@ -1,6 +1,6 @@
 -- HorseGPT migration 0002_rls_hardening
 -- PRD: P0-1, P0-2, P0-3
--- Apply after 001_initial.sql. Safe to re-run (drop policy / create or replace).
+-- Apply after 0001_initial.sql. Safe to re-run (drop policy / create or replace).
 
 -- ---------------------------------------------------------------------------
 -- P0-1 · Org bootstrap without privilege escalation
@@ -58,20 +58,13 @@ grant execute on function public.create_org(text) to authenticated;
 drop policy if exists orgs_insert_authenticated on public.orgs;
 -- Org rows are created only via create_org() (security definer).
 
--- Replace unsafe "any self-insert as any role into any org"
+-- Drop ALL self-insert membership policies. Empty-org bootstrap via
+-- `not exists (select … from org_members)` is unsafe under RLS: the
+-- subquery is subject to the caller's SELECT policies, so a non-member
+-- cannot see existing owners and the check falsely passes (tenant takeover).
+-- Only safe paths: create_org() (security definer) and admin-gated insert.
 drop policy if exists org_members_insert_self_owner_bootstrap on public.org_members;
-
--- Bootstrap only: empty org + self as owner (race-hard; prefer create_org)
 drop policy if exists org_members_insert_bootstrap_owner on public.org_members;
-create policy org_members_insert_bootstrap_owner on public.org_members
-  for insert to authenticated
-  with check (
-    user_id = (select auth.uid())
-    and role = 'owner'
-    and not exists (
-      select 1 from public.org_members m where m.org_id = org_members.org_id
-    )
-  );
 
 -- Existing owners/admins may add other members (any role they choose at insert)
 drop policy if exists org_members_insert_by_admin on public.org_members;
@@ -144,6 +137,19 @@ comment on view public.profiles_public is
   'P0-3 public profile surface — no facts/auth_user_id/claimed_by/owner_org_id. Verified status readable but not self-assignable (P0-2).';
 
 grant select on public.profiles_public to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Table owners must not silently bypass RLS (Postgres default).
+-- Authenticated tests / accidental owner sessions stay under policy.
+-- service_role still bypasses via BYPASSRLS when that role exists.
+-- ---------------------------------------------------------------------------
+alter table public.orgs force row level security;
+alter table public.org_members force row level security;
+alter table public.profiles force row level security;
+alter table public.horses force row level security;
+alter table public.horse_relationships force row level security;
+alter table public.conversations force row level security;
+alter table public.messages force row level security;
 
 -- ---------------------------------------------------------------------------
 -- Acceptance notes (run as authenticated JWT, NEVER service_role)

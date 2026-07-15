@@ -1,5 +1,5 @@
 -- Guard enum type creation for re-runs (P1-6 idempotency).
--- Safe after 001_initial + 0002_rls_hardening.
+-- Safe after 0001_initial + 0002_rls_hardening.
 
 do $$ begin
   create type public.profile_kind as enum ('person', 'business', 'animal');
