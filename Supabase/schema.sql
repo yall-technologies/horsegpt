@@ -1,8 +1,8 @@
--- HorseGPT / Yalls — core schema v0
--- Authority: Book I §A6, §A13, §0.16, §0.52
+-- HorseGPT / Yalls — core schema v0 (notes reference)
+-- Authority: Book I §A6, §A13, §0.16, §0.52 + MASTER-PRD-AUDIT-FIXES P0-1/2/3
 -- Apply on a Supabase Postgres (auth schema present).
 -- Policies use (select auth.uid()) once per query.
--- This draft lives in the notes tree; promote to versioned migrations in code_repo.
+-- LOCK: backend/migrations/001_initial.sql + 0002_rls_hardening.sql — prefer those.
 
 create extension if not exists "pgcrypto";
 
@@ -57,6 +57,54 @@ as $$
       and m.role in ('owner', 'admin', 'member')
   );
 $$;
+
+create or replace function public.is_org_admin(p_org_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.org_members m
+    where m.org_id = p_org_id
+      and m.user_id = (select auth.uid())
+      and m.role in ('owner', 'admin')
+  );
+$$;
+
+-- P0-1: atomic org create + owner membership (only safe onboarding path)
+create or replace function public.create_org(p_name text)
+returns public.orgs
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_org public.orgs;
+  v_uid uuid := (select auth.uid());
+begin
+  if v_uid is null then
+    raise exception 'not authenticated';
+  end if;
+  if p_name is null or length(trim(p_name)) = 0 then
+    raise exception 'name required';
+  end if;
+
+  insert into public.orgs (name)
+  values (trim(p_name))
+  returning * into v_org;
+
+  insert into public.org_members (org_id, user_id, role)
+  values (v_org.id, v_uid, 'owner');
+
+  return v_org;
+end;
+$$;
+
+revoke all on function public.create_org(text) from public;
+grant execute on function public.create_org(text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- profiles — identity graph node (§A13.2)
@@ -198,49 +246,61 @@ alter table public.horse_relationships enable row level security;
 alter table public.conversations enable row level security;
 alter table public.messages enable row level security;
 
--- orgs: members can read their orgs
+-- orgs: members can read their orgs; inserts only via create_org() (P0-1)
 drop policy if exists orgs_select_member on public.orgs;
 create policy orgs_select_member on public.orgs
   for select to authenticated
   using (public.is_org_member(id));
 
 drop policy if exists orgs_insert_authenticated on public.orgs;
-create policy orgs_insert_authenticated on public.orgs
-  for insert to authenticated
-  with check ((select auth.uid()) is not null);
 
--- org_members
+-- org_members (P0-1)
 drop policy if exists org_members_select_own_orgs on public.org_members;
 create policy org_members_select_own_orgs on public.org_members
   for select to authenticated
   using (public.is_org_member(org_id));
 
 drop policy if exists org_members_insert_self_owner_bootstrap on public.org_members;
-create policy org_members_insert_self_owner_bootstrap on public.org_members
-  for insert to authenticated
-  with check (user_id = (select auth.uid()));
 
--- profiles: public ghosts/claimed pages readable; owners manage; linked auth user reads self
+drop policy if exists org_members_insert_bootstrap_owner on public.org_members;
+create policy org_members_insert_bootstrap_owner on public.org_members
+  for insert to authenticated
+  with check (
+    user_id = (select auth.uid())
+    and role = 'owner'
+    and not exists (
+      select 1 from public.org_members m where m.org_id = org_members.org_id
+    )
+  );
+
+drop policy if exists org_members_insert_by_admin on public.org_members;
+create policy org_members_insert_by_admin on public.org_members
+  for insert to authenticated
+  with check (public.is_org_admin(org_id));
+
+-- profiles: no open public select on base table (P0-3); use profiles_public view
 drop policy if exists profiles_select_public_or_member on public.profiles;
-create policy profiles_select_public_or_member on public.profiles
+drop policy if exists profiles_select_anon_public on public.profiles;
+
+drop policy if exists profiles_select_self_or_member on public.profiles;
+create policy profiles_select_self_or_member on public.profiles
   for select to authenticated
   using (
-    status in ('ghost', 'claimed', 'verified')
-    or auth_user_id = (select auth.uid())
+    auth_user_id = (select auth.uid())
     or (owner_org_id is not null and public.is_org_member(owner_org_id))
   );
 
-drop policy if exists profiles_select_anon_public on public.profiles;
-create policy profiles_select_anon_public on public.profiles
-  for select to anon
-  using (status in ('ghost', 'claimed', 'verified'));
-
+-- P0-2: authed users cannot self-issue verified/merged/suspended
 drop policy if exists profiles_insert_org_writer on public.profiles;
 create policy profiles_insert_org_writer on public.profiles
   for insert to authenticated
   with check (
-    auth_user_id = (select auth.uid())
-    or (owner_org_id is not null and public.is_org_writer(owner_org_id))
+    status in ('ghost', 'claimed')
+    and claimed_by is null
+    and (
+      auth_user_id = (select auth.uid())
+      or (owner_org_id is not null and public.is_org_writer(owner_org_id))
+    )
   );
 
 drop policy if exists profiles_update_owner on public.profiles;
@@ -251,9 +311,21 @@ create policy profiles_update_owner on public.profiles
     or (owner_org_id is not null and public.is_org_writer(owner_org_id))
   )
   with check (
-    auth_user_id = (select auth.uid())
-    or (owner_org_id is not null and public.is_org_writer(owner_org_id))
+    status in ('ghost', 'claimed')
+    and (
+      auth_user_id = (select auth.uid())
+      or (owner_org_id is not null and public.is_org_writer(owner_org_id))
+    )
   );
+
+-- P0-3 public surface (safe columns only)
+create or replace view public.profiles_public
+with (security_invoker = false) as
+select id, kind, status, slug, display_name, vertical
+from public.profiles
+where status in ('ghost', 'claimed', 'verified');
+
+grant select on public.profiles_public to anon, authenticated;
 
 -- horses
 -- public: anyone; org: org members; private: org writers only (not viewers)
