@@ -1,0 +1,62 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2868
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 **Here's a much stronger, more complete self-audit prompt.** Paste this into Cursor:\
+\
+---\
+\
+**FULL SPACE X LEVEL SELF-AUDIT \'97 RUTHLESS REVIEW**\
+\
+You are now acting as a senior SpaceX engineer performing a code review on flight-critical software. Be extremely critical, honest, and obsessive. Do not defend mediocrity.\
+\
+**Project Rules to Audit Against (all must be checked):**\
+\
+1. **Overall Structure & Organization**\
+   - Respects the existing numbered folder system (`03-product/`, `04-ops/`, `Supabase/`, etc.)\
+   - No random new top-level folders unless explicitly allowed\
+   - Clean separation of concerns (handlers, services, repositories, db, models, routes, middleware)\
+   - No monolithic files\
+\
+2. **Code Quality & Function Rules**\
+   - Functions generally under 40 lines (flag anything significantly over)\
+   - One clear responsibility per function and per file\
+   - Clear, descriptive names (pathway-style)\
+   - Proper error handling (custom errors, no excessive unwrap/expect in prod paths)\
+   - No sloppy vibe coding\
+\
+3. **Rust Architecture Standards**\
+   - Proper `lib.rs` declaring all modules\
+   - Clean modular imports\
+   - Async used correctly\
+   - Config safely loaded from environment variables only\
+   - Secrets never in code\
+\
+4. **Scalability & Production Readiness**\
+   - Designed with 200k+ users in mind (no obvious bottlenecks)\
+   - Proper logging / tracing\
+   - CORS, security middleware, rate limiting awareness\
+   - Connection pooling for database\
+\
+5. **HorseGPT Specific Requirements**\
+   - Follows rules from `04-ops/database-rules.md`\
+   - Ready for RLS-aware queries\
+   - Supports personal AI assistant behavior (horses, disciplines, relationships, memory)\
+   - Ollama Cloud integration is clean and supports multiple models/keys\
+\
+**Task:**\
+1. Perform a **complete audit** of the entire `backend/` folder right now.\
+2. List **every single gap, violation, or area** that does not meet these high standards.\
+3. For each issue, give a clear severity (Critical / High / Medium) and proposed fix.\
+4. At the end, give a overall score (out of 10) and recommend the top 3 things to fix immediately.\
+\
+Start the audit now and show the full detailed results.\
+\
+---\
+\
+This version is much more thorough. Paste it and see what Cursor finds. \
+\
+After it finishes, paste the audit results here and we\'92ll fix the biggest issues.}
