@@ -4,7 +4,15 @@
 
 **Status:** building
 **Started:** 2026-02-04
-**Code:** a repo — not this folder. URL goes in project.json.
+**Code:** this repo, `develop` branch: https://github.com/mysuperandyh-design/horsegpt
+
+## The code (develop branch)
+Answers for barrel racers with a source on every number, a referral ledger paid in USDC through Yalls Cash, and a self-improvement loop built in. Runs on any AI model.
+
+- What each part is and where it stands: `docs/AREAS.md`
+- What's done and next: `docs/STATUS.md`
+- Rules for any AI working here: `AGENTS.md`
+- Run it: Node 24+, then `npm test`, `npm run test:db`, `npm run evals -- --set sample --dry`, `npm run stop-point "<step>"`
 
 ## Thesis
 <!-- Three sentences. Why this wins. -->

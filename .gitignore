@@ -22,3 +22,10 @@ service-account*.json
 
 # Local ephemeral Postgres data (Epic 0 migrate proof)
 _generated/tools/pgdata*/
+
+# Runtime logs (AI usage, eval runs with real answers)
+var/
+node_modules/
+.next/
+# Dry-run answer tests check plumbing only
+evals/results/*-dry-*/

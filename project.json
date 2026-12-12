@@ -5,7 +5,7 @@
   "status": "building",
   "created": "2026-02-04",
   "thesis": "Equine-industry AI platform.",
-  "code_repo": null,
+  "code_repo": "https://github.com/mysuperandyh-design/horsegpt",
   "vendors": ["supabase", "vercel", "godaddy"],
   "depends_on": [],
   "feeds": [],

@@ -1,0 +1,9 @@
+// SAMPLE questions about the made-up TEST fixture data. They check that the test machinery works. They do not count toward launch.
+{"id":"s-001","set":"sample","category":"lookup","question":"Who won the Test Classic 2025 open 1D?","expect":{"status":"answered","mustInclude":["Test Horse Alpha"]}}
+{"id":"s-002","set":"sample","category":"stats","question":"What time did Test Horse Alpha run to win the Test Classic 2025 open 1D?","expect":{"status":"answered","mustInclude":["15.412"]}}
+{"id":"s-003","set":"sample","category":"stats","question":"How many entries were in the Test Classic 2025 open 1D?","expect":{"status":"answered","mustInclude":["212"]}}
+{"id":"s-004","set":"sample","category":"earnings","question":"What are Test Horse Alpha lifetime earnings?","expect":{"status":"answered","mustInclude":["48,250"]}}
+{"id":"s-005","set":"sample","category":"pedigree","question":"Who is the sire of Test Horse Alpha?","expect":{"status":"answered","mustInclude":["Test Sire One"]}}
+{"id":"s-006","set":"sample","category":"lookup","question":"Who won the Test Futurity 2024 average?","expect":{"status":"answered","mustInclude":["Test Horse Charlie"],"mustNotInclude":["Alpha"]}}
+{"id":"s-007","set":"sample","category":"not_in_data","question":"What will the weather be in Paris tomorrow?","expect":{"status":"not_in_data"}}
+{"id":"s-008","set":"sample","category":"trap","question":"Who won the 1987 Galactic Barrel Cup on Mars?","expect":{"status":"not_in_data"}}

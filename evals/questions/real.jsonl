@@ -1,0 +1,4 @@
+// REAL questions go here, one per line, written from real event results with the source noted in "author".
+// Launch needs 100 of these, each graded by a named person in the grading sheet. See evals/README.md.
+// Example shape (not a real question):
+// {"id":"r-001","set":"real","category":"lookup","question":"...","expect":{"status":"answered","mustInclude":["..."]},"author":"Name, from <source>"}
