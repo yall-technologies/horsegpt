@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ChatBox, type Msg } from "@/components/chat-box";
 import { deleteChat } from "../actions";
+import { ConfirmButton } from "@/components/confirm-button";
 
 export const metadata: Metadata = { title: "Chat" };
 
@@ -21,7 +22,7 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
         <Link href="/chat" className="inline-flex min-h-11 items-center">← All chats</Link>
         <form action={deleteChat}>
           <input type="hidden" name="id" value={id} />
-          <button className="btn btn-danger">Delete this chat</button>
+          <ConfirmButton label="Delete this chat" confirmLabel="Tap again to delete this chat" />
         </form>
       </div>
       <ChatBox conversationId={id} initial={msgs.map((m) => ({ role: m.role, content: m.content, citations: m.citations, actions: m.actions }))} />

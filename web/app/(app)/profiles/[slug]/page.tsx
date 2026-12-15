@@ -5,6 +5,7 @@ import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { KIND_LABEL, type Profile } from "@/lib/profiles";
 import { EmptyState } from "@/components/states";
 import { deleteAnimal, deleteProfile } from "../actions";
+import { ConfirmButton } from "@/components/confirm-button";
 
 export const metadata: Metadata = { title: "Page" };
 
@@ -35,7 +36,7 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
         {mine && (
           <div className="flex flex-wrap gap-2">
             <Link href={`/profiles/${p.slug}/edit`} className="btn btn-secondary">Edit page</Link>
-            <form action={deleteProfile}><input type="hidden" name="slug" value={p.slug} /><button className="btn btn-danger">Delete page</button></form>
+            <form action={deleteProfile}><input type="hidden" name="slug" value={p.slug} /><ConfirmButton label="Delete page" confirmLabel="Tap again to delete this page" /></form>
           </div>
         )}
       </header>
@@ -63,7 +64,7 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
                     {mine && (
                       <form action={deleteAnimal}>
                         <input type="hidden" name="id" value={a.id} /><input type="hidden" name="slug" value={p.slug} />
-                        <button className="btn btn-danger text-sm">Remove {a.name}</button>
+                        <ConfirmButton className="btn btn-danger text-sm" label={`Remove ${a.name}`} confirmLabel={`Tap again to remove ${a.name}`} />
                       </form>
                     )}
                   </span>

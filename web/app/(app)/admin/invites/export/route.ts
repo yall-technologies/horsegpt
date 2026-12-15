@@ -5,7 +5,7 @@ const COLS = ["email", "label", "channel", "inviter_name", "inviter_id", "status
 function cell(v: unknown) {
   let s = v == null ? "" : String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; // keep spreadsheet apps from running formulas
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 export async function GET(req: Request) {

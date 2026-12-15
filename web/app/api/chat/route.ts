@@ -20,6 +20,10 @@ export async function POST(req: Request) {
   const { message } = parsed.data;
   const sb = await supabaseServer();
 
+  const { data: quota } = await sb.rpc("chat_quota");
+  if (quota === "minute") return NextResponse.json({ error: "That's a lot of questions at once. Wait a minute and send it again." }, { status: 429 });
+  if (quota === "day") return NextResponse.json({ error: "You've reached today's question limit. It resets within 24 hours." }, { status: 429 });
+
   let conversationId = parsed.data.conversationId ?? null;
   if (!conversationId) {
     const { data, error } = await sb.rpc("chat_new", { p_title: message.slice(0, 60) });
@@ -28,7 +32,8 @@ export async function POST(req: Request) {
   }
 
   const { data: history, error: histErr } = await sb.rpc("chat_messages", { p_conversation: conversationId });
-  if (histErr) return NextResponse.json({ error: "Chat not found." }, { status: 404 });
+  if (histErr || (parsed.data.conversationId && (history ?? []).length === 0))
+    return NextResponse.json({ error: "Chat not found." }, { status: 404 });
   const { error: saveErr } = await sb.rpc("chat_add_message", { p_conversation: conversationId, p_role: "user", p_content: message });
   if (saveErr) return NextResponse.json({ error: "Could not save your message. Try again." }, { status: 500 });
 

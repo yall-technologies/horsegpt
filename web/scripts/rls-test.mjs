@@ -114,6 +114,14 @@ await check("signed-out visitors can only ask invite_status, and read no tables"
   await mustFail(`select * from horsegpt.create_invite('a@example.test')`, [], /permission denied/);
   const o = await db.query(`select horsegpt.invite_open($1) s`, [code]);
   if (o.rows[0].s !== "ok") throw new Error("anon could not open a code");
+  const ok = await db.query(`select horsegpt.invite_email_ok($1, 'anon@example.test') ok`, [code]);
+  if (ok.rows[0].ok !== true) throw new Error("email check failed for a live invite");
+  await asOwner();
+  await db.query(`update horsegpt.invite_links set revoked_at = now() where code = $1`, [code]);
+  await as("anon", null);
+  const off = await db.query(`select horsegpt.invite_email_ok($1, 'anon@example.test') ok`, [code]);
+  if (off.rows[0].ok !== false) throw new Error("email check still answers for a turned-off invite");
+  await mustFail(`select horsegpt.chat_quota()`, [], /permission denied/);
 });
 await check("members see members' pages, not private ones; cannot edit others'", async () => {
   await asOwner();
@@ -148,8 +156,11 @@ await check("youth riders are stored as initials only", async () => {
   await asOwner();
   const a = await member();
   await as("authenticated", a);
-  await mustFail(`insert into horsegpt.profiles (kind, slug, name, is_minor) values ('rider','kid-rider','Jane Doe', true)`, [], /profiles_minor_initials/);
-  await db.query(`insert into horsegpt.profiles (kind, slug, name, is_minor) values ('rider','kid-rider','J. D.', true)`);
+  await mustFail(`insert into horsegpt.profiles (kind, slug, name, is_minor) values ('rider','rider-a1b2c3','Jane Doe', true)`, [], /profiles_minor_initials/);
+  await mustFail(`insert into horsegpt.profiles (kind, slug, name, is_minor) values ('rider','jane-doe','J. D.', true)`, [], /profiles_minor_slug/);
+  await db.query(`insert into horsegpt.profiles (kind, slug, name, is_minor) values ('rider','jane-doe','Jane Doe', false)`);
+  await mustFail(`update horsegpt.profiles set is_minor = true, name = 'J. D.' where slug = 'jane-doe'`, [], /profiles_minor_slug/);
+  await db.query(`insert into horsegpt.profiles (kind, slug, name, is_minor) values ('rider','rider-a1b2c3','J. D.', true)`);
 });
 await check("chats sit in the lockbox: each member sees only their own", async () => {
   await asOwner();
@@ -265,6 +276,30 @@ await check("a member cannot make themselves admin or change their status or inv
   await mustFail(`insert into horsegpt.admins (user_id) values ($1)`, [a], /permission denied/);
   await mustFail(`update horsegpt.accounts set invited_by = null where user_id = $1`, [a], /permission denied/);
   await mustFail(`update horsegpt.accounts set is_18_plus = true where user_id = $1`, [a], /permission denied/);
+});
+
+await check("chat limit: 10 questions a minute per member", async () => {
+  await asOwner();
+  const a = await member();
+  await as("authenticated", a);
+  const c = await db.query(`select horsegpt.chat_new('Limit') id`);
+  for (let i = 0; i < 10; i++) await db.query(`select horsegpt.chat_add_message($1,'user','q')`, [c.rows[0].id]);
+  const q = await db.query(`select horsegpt.chat_quota() q`);
+  if (q.rows[0].q !== "minute") throw new Error(`quota said ${q.rows[0].q}`);
+  await mustFail(`select horsegpt.chat_add_message($1,'user','one too many')`, [c.rows[0].id], /HG_CHAT_LIMIT/);
+  await db.query(`select horsegpt.chat_add_message($1,'assistant','answers still save')`, [c.rows[0].id]);
+});
+await check("photos must sit in the owner's own folder; status is locked; members can't probe emails", async () => {
+  await asOwner();
+  const a = await member();
+  const b = await member();
+  const bEmail = (await db.query(`select email from auth.users where id = $1`, [b])).rows[0].email;
+  await as("authenticated", a);
+  await mustFail(`update horsegpt.accounts set photo_path = $2 where user_id = $1`, [a, `${b}/x.jpg`], /accounts_photo_own_folder/);
+  await db.query(`update horsegpt.accounts set photo_path = $2 where user_id = $1`, [a, `${a}/x.jpg`]);
+  await mustFail(`insert into horsegpt.profiles (kind, slug, name, photo_path) values ('farm','a-farm','A Farm', $1)`, [`${b}/x.jpg`], /profiles_photo_own_folder/);
+  await mustFail(`update horsegpt.accounts set status = 'active' where user_id = $1`, [a], /permission denied|cannot be changed/);
+  await db.query(`select * from horsegpt.create_invite($1)`, [bEmail]);
 });
 
 await db.end();

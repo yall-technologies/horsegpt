@@ -15,7 +15,8 @@ http.createServer((req, res) => {
   let raw = "";
   req.on("data", (c) => (raw += c));
   req.on("end", () => {
-    const body = raw ? JSON.parse(raw) : {};
+    let body;
+    try { body = raw ? JSON.parse(raw) : {}; } catch { return json(res, 400, { message: "bad json" }); }
     if (req.url.startsWith("/rest/v1/rpc/")) {
       if (body.p_key !== "test-lookup-key") return json(res, 403, { message: "not allowed" });
       if (req.url.endsWith("horsegpt_horse_search")) return json(res, 200, /thunder|guns/i.test(body.p_q) ? [HORSE] : []);

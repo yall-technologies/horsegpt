@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
-const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/join\//, /^\/offline/, /^\/privacy/, /^\/terms/];
+const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/join\//];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

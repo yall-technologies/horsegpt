@@ -50,13 +50,15 @@ export function ChatBox({ conversationId, initial }: { conversationId: string | 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ conversationId: convId, message: q }),
       });
-      const data = await res.json();
-      if (data.conversationId && data.conversationId !== convId) {
-        setConvId(data.conversationId);
-        router.replace(`/chat/${data.conversationId}`, { scroll: false });
-      }
+      const data = await res.json().catch(() => ({}));
+      if (data.conversationId && data.conversationId !== convId) setConvId(data.conversationId);
       if (!res.ok) throw new Error(data.error ?? "Something went wrong. Send it again.");
       setMessages((m) => [...m, data.reply]);
+      // Move to the chat's own address only after a good answer, so a failed first try keeps the typed text.
+      if (data.conversationId && data.conversationId !== conversationId) {
+        window.history.replaceState(null, "", `/chat/${data.conversationId}`);
+        router.refresh();
+      }
     } catch (e) {
       setError(navigator.onLine ? (e as Error).message : "No signal. Your question wasn't sent. Send it again when you're back online.");
       setText(q);

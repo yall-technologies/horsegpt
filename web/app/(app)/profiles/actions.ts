@@ -63,10 +63,13 @@ export async function updateProfile(_: PState, form: FormData): Promise<PState> 
   const bad = check(v);
   if (bad) return bad;
   const sb = await supabaseServer();
-  const { error, count } = await sb.from("profiles").update(v, { count: "exact" }).eq("slug", slug);
+  // A youth rider's page address must never carry a name, so it gets a random one.
+  const newSlug = v.is_minor && !/^rider-[0-9a-f]+(-[0-9a-f]+)*$/.test(slug) ? `rider-${randomBytes(3).toString("hex")}` : slug;
+  const { error, count } = await sb.from("profiles").update({ ...v, slug: newSlug }, { count: "exact" }).eq("slug", slug);
   if (error || count === 0) return { error: "The changes didn't save. You can only edit pages you made." };
   revalidatePath(`/profiles/${slug}`);
-  redirect(`/profiles/${slug}`);
+  revalidatePath(`/profiles/${newSlug}`);
+  redirect(`/profiles/${newSlug}`);
 }
 
 export async function deleteProfile(form: FormData) {
