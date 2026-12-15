@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { AccountForm } from "@/components/account-form";
 import { CopyButton } from "@/components/copy-button";
+import { BlockButton } from "@/components/block-button";
 
 export const metadata: Metadata = { title: "Your profile" };
 
@@ -13,6 +14,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const { data: acc } = await sb.from("accounts").select("first_name,last_name,city,residence_state,roles,photo_path").eq("user_id", me.userId).single();
   const photoUrl = acc?.photo_path ? (await sb.storage.from("photos").createSignedUrl(acc.photo_path, 3600)).data?.signedUrl ?? null : null;
   const { data: mine } = await sb.from("profiles").select("slug,name,kind").eq("owner_id", me.userId).order("name");
+  const { data: blocks } = await sb.rpc("my_blocks");
+  const blockList = (blocks ?? []) as { blocked: string; member_no: number; display_name: string }[];
   const share = `/members/${me.memberNo}`;
   const isWelcome = welcome === "1" || !me.setupDone;
 
@@ -37,6 +40,22 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <p className="text-muted">You haven’t made any pages. <Link href="/profiles/new">Make a page</Link> for your farm, business, riding, training or event.</p>
         ) : (
           <ul className="grid gap-1">{(mine ?? []).map((p) => <li key={p.slug}><Link href={`/profiles/${p.slug}`} className="inline-flex min-h-11 items-center">{p.name}</Link></li>)}</ul>
+        )}
+      </section>
+
+      <section className="grid gap-2" aria-labelledby="blocked">
+        <h2 id="blocked">Members you blocked</h2>
+        {blockList.length === 0 ? (
+          <p className="text-muted">You haven&rsquo;t blocked anyone. To block someone, open their member page and tap Block.</p>
+        ) : (
+          <ul className="grid gap-2">
+            {blockList.map((b) => (
+              <li key={b.blocked} className="panel p-3 flex flex-wrap items-center justify-between gap-2">
+                <span><span className="font-semibold">{b.display_name}</span> <span className="text-muted num">#{b.member_no}</span></span>
+                <BlockButton userId={b.blocked} back="/account" blocked />
+              </li>
+            ))}
+          </ul>
         )}
       </section>
     </div>

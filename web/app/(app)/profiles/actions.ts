@@ -51,6 +51,7 @@ export async function createProfile(_: PState, form: FormData): Promise<PState> 
   for (let i = 0; i < 4; i++) {
     const { error } = await sb.from("profiles").insert({ ...v, slug });
     if (!error) { revalidatePath("/profiles"); redirect(`/profiles/${slug}`); }
+    if (error.message.includes("HG_RATE_LIMIT")) return { error: "You've made 20 pages today. You can make more tomorrow." };
     if (error.code !== "23505") return { error: "The page didn't save. Check the details and try again." };
     slug = `${base}-${randomBytes(2).toString("hex")}`;
   }
@@ -96,6 +97,7 @@ export async function addAnimal(_: PState, form: FormData): Promise<PState> {
     sex: s("sex") || null, color: s("color") || null, foal_year: year, sire: s("sire") || null, dam: s("dam") || null,
     visibility: form.get("visibility") === "private" ? "private" : "members",
   });
+  if (error?.message.includes("HG_RATE_LIMIT")) return { error: "You've added 50 horses today. You can add more tomorrow." };
   if (error) return { error: "The horse didn't save. You can only add horses to your own farm or business." };
   revalidatePath(`/profiles/${slug}`);
   redirect(`/profiles/${slug}`);

@@ -80,6 +80,20 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[]): To
         return (data ?? []).map((p) => ({ ...p, source: cite(`${p.name} (member page)`, `/profiles/${p.slug}`) }));
       },
     }),
+    search_rules_and_results: tool({
+      description: "Search loaded rulebooks and event results (barrel racing, NBHA, WPRA, PRCA and others) by plain words. Use for any question about rules, divisions, penalties, standings or results.",
+      inputSchema: z.object({ query: z.string().min(2).max(200) }),
+      execute: async ({ query }) => {
+        const { data, error } = await sb.rpc("knowledge_search", { p_q: query, p_limit: 8 });
+        if (error) return { error: "Rulebooks and results could not be read right now." };
+        const rows = (data ?? []) as { heading: string | null; body: string; title: string; publisher: string | null; year: number | null; url: string }[];
+        if (rows.length === 0) return { found: 0, note: "Nothing on this in the loaded rulebooks and results." };
+        return rows.map((r) => ({
+          title: r.title, publisher: r.publisher, year: r.year, heading: r.heading, text: r.body,
+          source: cite([r.title, r.year, r.heading].filter(Boolean).join(", "), r.url),
+        }));
+      },
+    }),
     open_feature: tool({
       description: `Offer the member a button that opens an app feature. Features: ${Object.keys(FEATURES).join(", ")}.`,
       inputSchema: z.object({ feature: z.enum(Object.keys(FEATURES) as [string, ...string[]]) }),
@@ -96,6 +110,7 @@ export const SYSTEM_PROMPT = `You are HorseGPT, a helper for horse people: rider
 Rules:
 - Use the tools for any fact about a specific horse, pedigree, foal or member page. Never guess these.
 - Every number, name or date that came from a tool gets its source marker right after it, like [1], using the "source" number the tool returned.
+- For rules, divisions, penalties, standings or event results (NBHA, WPRA, PRCA and others), call search_rules_and_results and cite what it returns; if it finds nothing, say the rule is not in the loaded rulebooks.
 - If no tool result supports a fact, say it is UNKNOWN. Never invent horses, results, prices, people or numbers.
 - General horse-care knowledge is fine without a source, but say it is general guidance and that a vet or farrier has the final word on health questions.
 - When the member wants to do something the app can do (look up a horse, make a page, invite someone, set up their profile), call open_feature.

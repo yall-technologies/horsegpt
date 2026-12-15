@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { InviteMaker } from "@/components/invite-maker";
+import { AdminNav } from "@/components/admin-nav";
 import { EmptyState, ErrorBox } from "@/components/states";
 import { revokeInvite } from "../../invite/actions";
 
@@ -20,6 +21,7 @@ export default async function AdminInvites({ searchParams }: { searchParams: Pro
   return (
     <div className="grid gap-6">
       <h1>All invites (admin)</h1>
+      <AdminNav current="/admin/invites" />
       <section className="grid gap-2"><h2>Make an invite</h2><InviteMaker /></section>
       <section className="grid gap-3">
         <form role="search" className="flex flex-wrap gap-2 items-end">

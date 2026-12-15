@@ -12,7 +12,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <h1>Sign in</h1>
       <SignInForm next={next ?? "/chat"} />
       <p className="text-muted">
-        Forgot your password? Ask the member who invited you to contact the HorseGPT admin. Password reset by email comes in the next update.
+        Forgot your password? Email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> from the email on your account and we will help you set a new one.
       </p>
     </main>
   );

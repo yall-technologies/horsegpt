@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
-const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/join\//];
+const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/join\//, /^\/offline$/, /^\/help$/, /^\/privacy$/, /^\/\.well-known\//, /^\/sw\.js$/];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -31,5 +31,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon|logo-|apple-touch-icon|manifest|robots).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon|logo-|apple-touch-icon|manifest|robots|sw\\.js|\\.well-known/).*)"],
 };

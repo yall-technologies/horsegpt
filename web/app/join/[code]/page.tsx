@@ -29,6 +29,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
             <p className="text-muted">Make your account to start asking about horses, looking up pedigrees and finding farms and riders.</p>
           </div>
           <JoinForm code={code} />
+          <p className="text-sm text-muted">Read how we handle your data on the <Link href="/privacy">privacy page</Link>.</p>
         </>
       ) : (
         <>

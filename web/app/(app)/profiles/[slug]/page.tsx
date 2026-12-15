@@ -6,10 +6,12 @@ import { KIND_LABEL, type Profile } from "@/lib/profiles";
 import { EmptyState } from "@/components/states";
 import { deleteAnimal, deleteProfile } from "../actions";
 import { ConfirmButton } from "@/components/confirm-button";
+import { ReportForm } from "@/components/report-form";
+import { BlockButton } from "@/components/block-button";
 
 export const metadata: Metadata = { title: "Page" };
 
-type Animal = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; foal_year: number | null; sire: string | null; dam: string | null };
+type Animal = { id: string; hidden_at: string | null; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; foal_year: number | null; sire: string | null; dam: string | null };
 
 export default async function ProfileView({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -21,13 +23,16 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
   const mine = me?.userId === p.owner_id;
   const hasHorses = p.kind === "farm" || p.kind === "business";
   const { data: animals } = hasHorses
-    ? await sb.from("animals").select("id,name,barn_name,breed,sex,color,foal_year,sire,dam").eq("farm_id", p.id).order("name").limit(500)
+    ? await sb.from("animals").select("id,hidden_at,name,barn_name,breed,sex,color,foal_year,sire,dam").eq("farm_id", p.id).order("name").limit(500)
     : { data: [] as Animal[] };
 
   return (
     <article className="grid gap-5 max-w-3xl">
       <header className="grid gap-2">
-        <span><span className="tag">{KIND_LABEL[p.kind]}</span>{p.visibility === "private" && <span className="tag ml-2">Only you can see this</span>}</span>
+        <span><span className="tag">{KIND_LABEL[p.kind]}</span>{p.visibility === "private" && <span className="tag ml-2">Only you can see this</span>}{p.hidden_at && <span className="tag ml-2">Hidden by an admin</span>}</span>
+        {p.hidden_at && mine && (
+          <p className="notice">An admin hid this page after a report, so other members can&rsquo;t see it. Questions? Email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.</p>
+        )}
         <h1 className="long-text">{p.name}</h1>
         {(p.city || p.state) && <p className="text-muted">{[p.city, p.state].filter(Boolean).join(", ")}</p>}
         {p.kind === "event" && (p.event_start || p.venue) && (
@@ -37,6 +42,12 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
           <div className="flex flex-wrap gap-2">
             <Link href={`/profiles/${p.slug}/edit`} className="btn btn-secondary">Edit page</Link>
             <form action={deleteProfile}><input type="hidden" name="slug" value={p.slug} /><ConfirmButton label="Delete page" confirmLabel="Tap again to delete this page" /></form>
+          </div>
+        )}
+        {!mine && (
+          <div className="grid gap-2 sm:grid-cols-2 items-start">
+            <ReportForm kind="profile" id={p.id} what="this page" />
+            <BlockButton userId={p.owner_id} back="/profiles" label="Block the member who made this page" />
           </div>
         )}
       </header>
@@ -56,7 +67,7 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
             <ul className="grid gap-2 sm:grid-cols-2">
               {(animals as Animal[]).map((a) => (
                 <li key={a.id} className="panel p-3 grid gap-1">
-                  <span className="font-semibold long-text">{a.name}{a.barn_name ? ` ("${a.barn_name}")` : ""}</span>
+                  <span className="font-semibold long-text">{a.name}{a.barn_name ? ` ("${a.barn_name}")` : ""}{a.hidden_at && <span className="tag ml-2">Hidden by an admin</span>}</span>
                   <span className="text-sm text-muted num">{[a.breed, a.sex, a.color, a.foal_year].filter(Boolean).join(" · ") || "No details yet"}</span>
                   {(a.sire || a.dam) && <span className="text-sm long-text">By {a.sire ?? "UNKNOWN"} out of {a.dam ?? "UNKNOWN"}</span>}
                   <span className="flex flex-wrap gap-2">
@@ -68,6 +79,7 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
                       </form>
                     )}
                   </span>
+                  {!mine && <ReportForm kind="animal" id={a.id} what={a.name} />}
                 </li>
               ))}
             </ul>

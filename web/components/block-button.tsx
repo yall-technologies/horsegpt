@@ -1,0 +1,19 @@
+import { blockMember, unblockMember } from "@/app/(app)/safety/actions";
+import { ConfirmButton } from "@/components/confirm-button";
+
+export function BlockButton({ userId, back, blocked, label = "Block this member" }: { userId: string; back: string; blocked?: boolean; label?: string }) {
+  if (blocked) {
+    return (
+      <form action={unblockMember}>
+        <input type="hidden" name="user_id" value={userId} /><input type="hidden" name="back" value={back} />
+        <button className="btn btn-secondary">Unblock</button>
+      </form>
+    );
+  }
+  return (
+    <form action={blockMember}>
+      <input type="hidden" name="user_id" value={userId} /><input type="hidden" name="back" value={back} />
+      <ConfirmButton label={label} confirmLabel="Tap again to block. You won't see their pages or horses." />
+    </form>
+  );
+}

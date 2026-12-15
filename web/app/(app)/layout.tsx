@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/profiles", label: "Pages" },
     { href: "/invite", label: "Invite" },
     { href: "/account", label: "You" },
-    ...(me.isAdmin ? [{ href: "/admin/invites", label: "Admin" }] : []),
+    ...(me.isAdmin ? [{ href: "/admin/invites", label: "Admin" }, { href: "/admin/reports", label: "Reports" }] : []),
   ];
   return (
     <div className="min-h-dvh flex flex-col">

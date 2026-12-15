@@ -1,14 +1,28 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { supabaseConfig } from "@/lib/env";
 
-// A Supabase client that acts as the signed-in person (their session cookie), never as a service key.
+// A sign-in token sent as "Authorization: Bearer <token>" (used by scripts/answer-test.mjs on /api/*).
+// Only used when there is no session cookie. Supabase checks the token itself; row security sees that person.
+async function bearerToken(store: Awaited<ReturnType<typeof cookies>>): Promise<string | null> {
+  if (store.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"))) return null;
+  const m = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec((await headers()).get("authorization") ?? "");
+  return m && m[1].length <= 8192 ? m[1] : null;
+}
+
+// A Supabase client that acts as the signed-in person (their session cookie or bearer token), never as a service key.
 export async function supabaseServer() {
+  return (await clientAndToken()).sb;
+}
+
+async function clientAndToken() {
   const store = await cookies(); // read cookies first: every page using this is per-person, never prebuilt
+  const token = await bearerToken(store);
   const { url, key } = supabaseConfig();
-  return createServerClient(url, key, {
+  const sb = createServerClient(url, key, {
     db: { schema: "horsegpt" },
+    ...(token ? { global: { headers: { Authorization: `Bearer ${token}` } } } : {}),
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
@@ -20,6 +34,7 @@ export async function supabaseServer() {
       },
     },
   });
+  return { sb, token };
 }
 
 export type Me = {
@@ -34,8 +49,8 @@ export type Me = {
 
 // The signed-in member, or null (signed out, or signed in without an active HorseGPT account).
 export async function getMe(): Promise<Me | null> {
-  const sb = await supabaseServer();
-  const { data: auth } = await sb.auth.getUser();
+  const { sb, token } = await clientAndToken();
+  const { data: auth } = token ? await sb.auth.getUser(token) : await sb.auth.getUser();
   if (!auth.user) return null;
   const { data: acc } = await sb
     .from("accounts")

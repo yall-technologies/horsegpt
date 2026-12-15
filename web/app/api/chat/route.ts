@@ -52,7 +52,7 @@ export async function POST(req: Request) {
       p_conversation: conversationId, p_role: "assistant", p_content: text,
       p_citations: used, p_actions: actions, p_model: result.model,
     });
-    return NextResponse.json({ conversationId, reply: { role: "assistant", content: text, citations: used, actions } });
+    return NextResponse.json({ conversationId, reply: { role: "assistant", content: text, citations: used, actions, model: result.model } });
   } catch (e) {
     const busy = e instanceof NoModelAvailable;
     console.error("chat failed", (e as Error).message);
