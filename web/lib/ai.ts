@@ -35,7 +35,7 @@ export async function answer(opts: { system: string; messages: ModelMessage[]; t
         system: opts.system,
         messages: opts.messages,
         tools: opts.tools,
-        stopWhen: isStepCount(5),
+        stopWhen: isStepCount(8),
         maxRetries: 0,
         timeout: 45_000,
       });

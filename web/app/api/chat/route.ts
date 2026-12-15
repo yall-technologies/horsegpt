@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ModelMessage } from "ai";
 import { supabaseServer, getMe } from "@/lib/supabase/server";
 import { answer, NoModelAvailable } from "@/lib/ai";
-import { buildTools, SYSTEM_PROMPT, type Action, type Citation } from "@/lib/chat-tools";
+import { buildTools, systemPrompt, type Action, type Citation } from "@/lib/chat-tools";
 
 export const maxDuration = 60;
 
@@ -45,8 +45,8 @@ export async function POST(req: Request) {
   const actions: Action[] = [];
 
   try {
-    const result = await answer({ system: SYSTEM_PROMPT, messages, tools: buildTools(sb, citations, actions) });
-    const text = result.text.trim() || "I could not find an answer to that. Try asking with a horse's registered name.";
+    const result = await answer({ system: systemPrompt(), messages, tools: buildTools(sb, citations, actions) });
+    const text = result.text.trim() || "I couldn't put an answer together that time. Ask again, maybe with a few more details.";
     const used = citations.filter((c) => text.includes(`[${c.id}]`));
     await sb.rpc("chat_add_message", {
       p_conversation: conversationId, p_role: "assistant", p_content: text,
