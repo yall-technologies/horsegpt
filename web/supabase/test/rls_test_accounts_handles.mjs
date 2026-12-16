@@ -83,18 +83,22 @@ await check("a test account's ad is hidden from members (search, direct read, by
   }
 });
 
+// Online auctions (event_auction_lots) were cut from 20261216330000 (switched off until they ship): test them only when the table exists.
+const HAS_AUCTIONS = (await one(`select to_regclass('horsegpt.event_auction_lots') is not null as x`)).x;
+if (!HAS_AUCTIONS) console.log("skip - online auction lots are not in the migrations (switched off)");
+
 await check("auctions, event auction lots, learn courses and notifications from test accounts are hidden from members", async () => {
   const t = await testMember(); const m = await member(); const adm = await admin();
   await as("authenticated", t);
   const a = (await one(`insert into horsegpt.auctions (title, starts_at, ends_at, status) values ('TEST Proof online sale', now(), now() + interval '2 days', 'live') returning id`)).id;
-  const lot = (await one(`insert into horsegpt.event_auction_lots (title, starting_cents, increment_cents, starts_at, ends_at) values ('TEST lot', 10000, 500, now(), now() + interval '2 days') returning id`)).id;
+  const lot = HAS_AUCTIONS ? (await one(`insert into horsegpt.event_auction_lots (title, starting_cents, increment_cents, starts_at, ends_at) values ('TEST lot', 10000, 500, now(), now() + interval '2 days') returning id`)).id : null;
   await asOwner();
   const course = (await one(`insert into horsegpt.learn_courses (title, author_id, status, slug) values ('TEST paid course (not real)', $1, 'published', 'test-paid-course') returning id`, [t])).id;
   await db.query(`insert into horsegpt.notifications (user_id, category, kind, title, actor) values ($1, 'social', 'follow', 'Test P. joined', $2)`, [m, t]);
   await db.query(`insert into horsegpt.notifications (user_id, category, kind, title) values ($1, 'social', 'note', 'Plain note')`, [m]);
   await as("authenticated", m);
   assert((await rows(`select id from horsegpt.auctions where id = $1`, [a])).length === 0, "auction leaked");
-  assert((await rows(`select id from horsegpt.event_auction_lots where id = $1`, [lot])).length === 0, "event auction lot leaked");
+  if (HAS_AUCTIONS) assert((await rows(`select id from horsegpt.event_auction_lots where id = $1`, [lot])).length === 0, "event auction lot leaked");
   assert((await rows(`select id from horsegpt.learn_courses where id = $1`, [course])).length === 0, "course leaked");
   assert((await rows(`select id from horsegpt.learn_courses_list()`)).every((r) => r.id !== course), "course list leaked");
   const n = (await rows(`select title from horsegpt.social_notifications()`)).map((r) => r.title);
@@ -159,10 +163,14 @@ await check("MINORS-1: an under-18 member's card and handle are visible to other
   await as("authenticated", adult);
   assert((await rows(`select * from horsegpt.member_card($1)`, [teen])).length === 1, "minor card hidden from a member");
   assert((await rows(`select * from horsegpt.member_handles($1)`, [[teen]])).length === 1, "minor handle hidden");
-  assert((await one(`select horsegpt.member_by_handle(a.public_handle) u from horsegpt.accounts a where a.user_id = $1`, [teen]))?.u === teen, "minor not found by handle");
+  // Members can't read other people's accounts rows, so take the handle as the owner, then look it up as the adult.
+  await asOwner();
+  const { public_handle: teenHandle } = await one(`select public_handle from horsegpt.accounts where user_id = $1`, [teen]);
+  await as("authenticated", adult);
+  assert((await one(`select horsegpt.member_by_handle($1) u`, [teenHandle]))?.u === teen, "minor not found by handle");
 });
 
-await check("auction_contact gives the counterpart's handle, not only the number", async () => {
+if (HAS_AUCTIONS) await check("auction_contact gives the counterpart's handle, not only the number", async () => {
   const s = await member(); const w = await member();
   await as("authenticated", s);
   const lot = (await one(`insert into horsegpt.event_auction_lots (title, starting_cents, increment_cents, starts_at, ends_at) values ('Lot', 10000, 500, now(), now() + interval '2 days') returning id`)).id;
@@ -199,6 +207,7 @@ await check("wiki: a second spelling (case or extra spaces) is stored under the 
   await insertFact("Cloverleaf barrel racing pattern", "description", "Three barrels in a triangle");
   const second = await insertFact("cloverleaf  Barrel racing  pattern", "origin", "Rodeo");
   assert(second.subject_ref === "Cloverleaf barrel racing pattern", `stored as ${second.subject_ref}`);
+  await db.query(`select horsegpt.wiki_index_refresh()`);   // the /wiki list reads the index pg_cron refreshes every 10 min
   await as("authenticated", m);
   const list = await rows(`select * from horsegpt.wiki_subjects(null, 'cloverleaf')`);
   assert(list.length === 1 && list[0].facts === 2, `${list.length} pages, ${list[0] && list[0].facts} facts`);
@@ -213,6 +222,7 @@ await check("wiki: the merge moves old spellings onto the most used one and reti
   const move = await insertFact("cloverleaf barrel racing pattern", "judging", "Fastest time wins");
   const dup = await insertFact("cloverleaf barrel racing pattern", "description", "three barrels");
   await db.query(`select set_config('horsegpt.wiki_merge', 'off', true)`);
+  await db.query(`select horsegpt.wiki_index_refresh()`);   // the /wiki list reads the index pg_cron refreshes every 10 min
   await as("authenticated", m);
   assert((await rows(`select * from horsegpt.wiki_subjects(null, 'cloverleaf')`)).length === 1, "list should already show one page (grouped by normalised subject)");
   await asOwner();
