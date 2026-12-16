@@ -123,7 +123,8 @@ export function peopleBase(kind: PageKind, ref: string, name?: string) {
 
 // Messages shown after a form posts and comes back (?msg=...).
 export const MESSAGES: Record<string, { text: string; error?: boolean }> = {
-  sent: { text: "Invite sent. They show as Waiting until they say yes." },
+  sent: { text: "Invite sent inside HorseGPT: it's on their Needs you list. They show as Waiting until they say yes." },
+  added_send: { text: "Added to the list. No invite has gone out yet: type their email or cell number below to send it, or copy the link." },
   change_sent: { text: "Sent for approval. Shares move only when everyone has said yes." },
   sale_sent: { text: "Sent to everyone who has to sign. Nothing changes until they all say yes." },
   sale_cancelled: { text: "Sale cancelled. Nothing changed." },

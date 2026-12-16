@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getFoals, getPedigree, searchHorses, RegistryUnavailable, type Ancestor, type Foal, type HorseHit } from "@/lib/registry";
 import { loadRows, type Loaded } from "./safe";
+import { fileKindLabel } from "@/lib/horse-files";
 
 // Everything the horse screens read. Registry horses have the registry id ("39616");
 // horses a member added themselves have "a-<uuid>" (horsegpt.animals).
@@ -13,13 +14,14 @@ export type HorseRecord = {
   callName: string | null;     // barn / call name
   breed: string | null; sex: string | null; color: string | null; foaled: string | null; regNo: string | null;
   sire: string | null; dam: string | null;
+  markings?: string | null; foalYear?: number | null; photoPath?: string | null;
 };
 
 export type PedigreeResult = { byPath: Map<string, Ancestor>; problem: string | null };
 
 export type HealthItem = { id: string; kind: string; title: string; done_on: string | null; due_on: string | null };
 export type ResultItem = { id: string; event_name: string; event_date: string | null; class_name: string | null; placing: string | null; time_text: string | null };
-export type FileItem = { id: string; title: string; kind: string | null; added_at: string };
+export type FileItem = { id: string; title: string; kind: string | null; added_at: string; url?: string | null; is_pdf?: boolean };
 export type MyHorse = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; foal_year: number | null; registry_ref: string | null };
 
 const isMemberRef = (ref: string) => /^a-[0-9a-f-]{36}$/.test(ref);
@@ -27,10 +29,11 @@ const isMemberRef = (ref: string) => /^a-[0-9a-f-]{36}$/.test(ref);
 export async function getHorse(ref: string, nameHint?: string): Promise<{ horse: HorseRecord | null; problem: string | null }> {
   const sb = await supabaseServer();
   if (isMemberRef(ref)) {
-    const { data } = await sb.from("animals").select("id,name,barn_name,breed,sex,color,foal_year,sire,dam,registry_ref").eq("id", ref.slice(2)).maybeSingle();
+    const { data } = await sb.from("animals").select("id,name,barn_name,breed,sex,color,foal_year,sire,dam,registry_ref,markings,photo_path").eq("id", ref.slice(2)).maybeSingle();
     if (!data) return { horse: null, problem: null };
     return { horse: { ref, source: "member", name: data.name, callName: data.barn_name, breed: data.breed, sex: data.sex, color: data.color,
-      foaled: data.foal_year ? String(data.foal_year) : null, regNo: null, sire: data.sire, dam: data.dam }, problem: null };
+      foaled: data.foal_year ? String(data.foal_year) : null, regNo: null, sire: data.sire, dam: data.dam,
+      markings: data.markings, foalYear: data.foal_year, photoPath: data.photo_path }, problem: null };
   }
   // Registry horse: the registry has no "get by id", so find it by name and match the id.
   let hit: HorseHit | undefined;
@@ -113,9 +116,41 @@ export async function getHorseFiles(ref: string): Promise<Loaded<FileItem>> {
   const id = await animalIdFor(ref);
   if (!id || id === "error") return none(id);
   const sb = await supabaseServer();
-  const res = await loadRows<{ id: string; title: string | null; file_name: string | null; kind_detected: string | null; kind_hint: string | null; created_at: string }>(
-    sb.from("uploads").select("id,title,file_name,kind_detected,kind_hint,created_at").eq("animal_id", id).neq("status", "undone").order("created_at", { ascending: false }).limit(200));
-  return { ...res, rows: res.rows.map((r) => ({ id: r.id, title: r.title ?? r.file_name ?? "File", kind: (r.kind_detected ?? r.kind_hint)?.replace(/_/g, " ") ?? null, added_at: r.created_at.slice(0, 10) })) };
+  const res = await loadRows<{ id: string; title: string | null; file_name: string | null; file_path: string | null; mime_type: string | null; kind_detected: string | null; kind_hint: string | null; created_at: string }>(
+    sb.from("uploads").select("id,title,file_name,file_path,mime_type,kind_detected,kind_hint,created_at").eq("animal_id", id).neq("status", "undone").order("created_at", { ascending: false }).limit(200));
+  // Signed links (10 minutes) so the file opens; the records bucket only signs files this member may see.
+  const paths = res.rows.map((r) => r.file_path).filter((x): x is string => Boolean(x));
+  const urls = new Map<string, string>();
+  if (paths.length) {
+    const { data } = await sb.storage.from("records").createSignedUrls(paths, 600);
+    for (const d of data ?? []) if (d.path && d.signedUrl) urls.set(d.path, d.signedUrl);
+  }
+  return { ...res, rows: res.rows.map((r) => ({ id: r.id, title: r.title ?? r.file_name ?? "File", kind: fileKindLabel(r.kind_hint ?? r.kind_detected),
+    added_at: r.created_at.slice(0, 10), url: r.file_path ? urls.get(r.file_path) ?? null : null, is_pdf: /pdf/.test(r.mime_type ?? "") })) };
+}
+
+// The member's own animals row for this page (their copy of a registry horse, or the member horse itself),
+// whether they may edit it (owner or Can edit), and a signed link to its photo.
+export async function getHorseAccess(ref: string, photoPath?: string | null): Promise<{ animalId: string | null; canEdit: boolean; photoUrl: string | null }> {
+  const sb = await supabaseServer();
+  let animalId: string | null = null;
+  let path = photoPath ?? null;
+  if (isMemberRef(ref)) animalId = ref.slice(2);
+  else {
+    const me = (await sb.auth.getUser()).data.user?.id;
+    const { data } = await sb.from("animals").select("id,photo_path,owner_id").eq("registry_ref", ref).is("hidden_at", null).limit(20);
+    const rows = (data ?? []) as { id: string; photo_path: string | null; owner_id: string }[];
+    const pick = rows.find((r) => r.owner_id === me) ?? rows[0];
+    animalId = pick?.id ?? null;
+    path = pick?.photo_path ?? null;
+  }
+  let canEdit = false;
+  if (animalId) {
+    const { data } = await sb.rpc("can_edit_animal", { p_animal: animalId });
+    canEdit = data === true;
+  }
+  const photoUrl = path ? (await sb.storage.from("photos").createSignedUrl(path, 3600)).data?.signedUrl ?? null : null;
+  return { animalId, canEdit, photoUrl };
 }
 
 // horsegpt.my_horses(): horses the member owns or is tied to (co-owner, rider, trainer...).
