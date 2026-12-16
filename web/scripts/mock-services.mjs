@@ -11,6 +11,30 @@ const PEDIGREE = [
 
 function json(res, code, body) { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); }
 
+// The same two-step answer, streamed the way OpenAI-style servers stream (server-sent events).
+function streamReply(res, body) {
+  res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
+  const chunk = (delta, finish = null) =>
+    res.write(`data: ${JSON.stringify({ id: "mock", object: "chat.completion.chunk", created: 0, model: body.model, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`);
+  const toolMsgs = (body.messages ?? []).filter((m) => m.role === "tool");
+  if (toolMsgs.length === 0) {
+    chunk({ role: "assistant", tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: "search_horses", arguments: JSON.stringify({ name: "Guns R For Thunder" }) } }] });
+    chunk({}, "tool_calls");
+    res.end("data: [DONE]\n\n");
+    return;
+  }
+  let src = 1;
+  try { src = JSON.parse(toolMsgs[0].content)[0]?.source ?? 1; } catch { /* keep 1 */ }
+  const words = `GUNS R FOR THUNDER is a **Quarter Horse** foaled in 2016 [${src}]. Its sire is SHAWNE BAY and its dam is THUNDERS FIRST LADY [${src}].\n\n<<follow-ups>> Who are the grandparents? | Does it have foals on record?`.split(/(?<= )/);
+  let i = 0;
+  const timer = setInterval(() => {
+    if (i < words.length) { chunk({ content: words[i++] }); return; }
+    clearInterval(timer);
+    chunk({}, "stop");
+    res.end("data: [DONE]\n\n");
+  }, 15);
+}
+
 http.createServer((req, res) => {
   let raw = "";
   req.on("data", (c) => (raw += c));
@@ -24,6 +48,7 @@ http.createServer((req, res) => {
       if (req.url.endsWith("horsegpt_horse_offspring")) return json(res, 200, /shawne bay/i.test(body.p_parent_name) ? [{ horse_id: "39616", name: HORSE.name, breed: HORSE.breed, foaled: "2016", parent: "S" }] : []);
       return json(res, 404, {});
     }
+    if (req.url === "/v1/chat/completions" && body.stream) return streamReply(res, body);
     if (req.url === "/v1/chat/completions") {
       const msgs = body.messages ?? [];
       const toolMsgs = msgs.filter((m) => m.role === "tool");
