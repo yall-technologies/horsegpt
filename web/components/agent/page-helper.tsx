@@ -53,13 +53,17 @@ export function PageHelper() {
   }, [open]);
 
   // 1.11: the helper is re-made on every page (key={path} in the app shell), so a conversation in it vanished as soon as he
-  // moved to another page. Keep the last 3 hours of it in this tab and pick it back up on the next page.
-  useEffect(() => {
-    try {
-      const s = JSON.parse(sessionStorage.getItem("hg-helper-chat") ?? "null") as { id?: string; turns?: Turn[]; at?: number } | null;
-      if (s?.id && s.at && Date.now() - s.at < 3 * 3600_000) { setChatId(s.id); setTurns(Array.isArray(s.turns) ? s.turns : []); }
-    } catch { /* storage off: start fresh */ }
-  }, []);
+  // moved to another page. Keep the last 3 hours of it in this tab and pick it back up when the helper is opened on the
+  // next page (done on open, not in an effect, so the page renders once and the server and phone markup match).
+  function openHelper() {
+    if (!chatId) {
+      try {
+        const s = JSON.parse(sessionStorage.getItem("hg-helper-chat") ?? "null") as { id?: string; turns?: Turn[]; at?: number } | null;
+        if (s?.id && s.at && Date.now() - s.at < 3 * 3600_000) { setChatId(s.id); setTurns(Array.isArray(s.turns) ? s.turns : []); }
+      } catch { /* storage off: start fresh */ }
+    }
+    setOpen(true);
+  }
   useEffect(() => {
     if (!chatId) return;
     try { sessionStorage.setItem("hg-helper-chat", JSON.stringify({ id: chatId, turns: turns.slice(-20), at: Date.now() })); } catch { /* storage full or off */ }
@@ -114,7 +118,7 @@ export function PageHelper() {
   return (
     <>
       {!open && (
-        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" data-testid="page-helper-open"
+        <button type="button" onClick={openHelper} aria-haspopup="dialog" data-testid="page-helper-open"
           className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-teal px-3.5 font-semibold text-white hover:bg-teal-dark md:fixed md:bottom-6 md:right-6 md:z-30 md:min-h-12 md:px-4 md:shadow-[var(--shadow-composer)]">
           <Image src="/logo-48.png" alt="" width={24} height={24} className="rounded-[6px]" />
           Ask AI
