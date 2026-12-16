@@ -1,0 +1,153 @@
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
+import { AgentCard } from "@/components/agent/agent-card";
+import { MarkdownAnswer } from "@/components/chat/markdown-answer";
+import { Icon } from "@/components/ui/icons";
+import { cx } from "@/components/ui/cx";
+import { helpFor, canList } from "@/lib/page-helper";
+
+type Action = { label: string; href: string };
+type Turn = { who: "me" | "ai" | "problem"; text: string; actions?: Action[] };
+const AGENT = "/ai/do/";
+
+// The small AI helper on every page: a round "Ask AI" button that opens a panel with what the AI can do on
+// this page, a few things to try, and a box. Questions go to the same chat (same plan limits, same
+// Undo / Confirm cards), tagged with the page so the AI knows where the member is. "Open in chat" carries on there.
+// The shell mounts it with key={path}, so each page starts a fresh helper.
+export function PageHelper() {
+  const path = usePathname();
+  const help = helpFor(path);
+  const [open, setOpen] = useState(false);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const ids = useId();
+  const box = useRef<HTMLInputElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { if (open) box.current?.focus(); }, [open]);
+  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [turns, busy]);
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open]);
+
+  if (!help) return null;
+  const list = canList(help);
+
+  async function send(text: string) {
+    const q = text.trim();
+    if (!q || busy) return;
+    setTyped("");
+    setTurns((t) => [...t, { who: "me", text: q }]);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conversationId: chatId, message: q, page: path }),
+      });
+      const data = await res.json().catch(() => null) as { conversationId?: string; reply?: { content: string; actions?: Action[] }; error?: string } | null;
+      if (data?.conversationId) setChatId(data.conversationId);
+      if (!res.ok || !data?.reply) setTurns((t) => [...t, { who: "problem", text: data?.error ?? "That didn't go through. Try again." }]);
+      else setTurns((t) => [...t, { who: "ai", text: data.reply!.content, actions: data.reply!.actions ?? [] }]);
+    } catch {
+      setTurns((t) => [...t, { who: "problem", text: "That didn't go through. Check your signal and try again." }]);
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <>
+      {!open && (
+        <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" data-testid="page-helper-open"
+          className="fixed bottom-[calc(84px+env(safe-area-inset-bottom))] right-4 z-30 flex min-h-12 items-center gap-2 rounded-full bg-teal px-4 font-semibold text-white shadow-[var(--shadow-composer)] hover:bg-teal-dark md:bottom-6 md:right-6">
+          <Image src="/logo-48.png" alt="" width={24} height={24} className="rounded-[6px]" />
+          Ask AI
+        </button>
+      )}
+      {open && (
+        <section role="dialog" aria-modal="false" aria-labelledby={`${ids}-h`} data-testid="page-helper"
+          className="fixed inset-x-2 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 flex max-h-[72dvh] flex-col rounded-[18px] border border-line bg-card shadow-[var(--shadow-composer)] md:inset-x-auto md:bottom-6 md:right-6 md:w-[400px] md:max-h-[640px]">
+          <header className="flex items-center gap-2.5 border-b border-line px-4 py-3">
+            <Image src="/logo-48.png" alt="" width={28} height={28} className="rounded-[8px]" />
+            <h2 id={`${ids}-h`} className="min-w-0 flex-1 text-[16.5px] font-bold">AI on {help.label}</h2>
+            {chatId && <Link href={`/chat/${chatId}`} className="text-[14px] font-semibold text-teal underline underline-offset-4">Open in chat</Link>}
+            <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-full hover:bg-side">
+              <Icon name="close" size={20} />
+            </button>
+          </header>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3" aria-live="polite">
+            {turns.length === 0 && (
+              <div className="grid gap-3 text-[15px]">
+                {list.doNow.length > 0 && (
+                  <div>
+                    <p className="font-bold">I can do here</p>
+                    <ul className="mt-1 grid gap-1">
+                      {(showAll ? list.doNow : list.doNow.slice(0, 4)).map((d) => (
+                        <li key={d.words} className="flex items-start gap-2"><Icon name="check" size={18} className="mt-0.5 shrink-0 text-ok" />{d.words}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {(showAll || !list.doNow.length) && (
+                  <div>
+                    <p className="font-bold">I can answer here</p>
+                    <ul className="mt-1 grid gap-1 text-muted">{list.ask.map((a) => <li key={a}>{a}</li>)}</ul>
+                    {list.next.length > 0 && <>
+                      <p className="mt-2 font-bold">Coming next</p>
+                      <ul className="mt-1 grid gap-1 text-muted">{list.next.map((a) => <li key={a}>{a}</li>)}</ul>
+                    </>}
+                  </div>
+                )}
+                {!showAll && (list.doNow.length > 4 || list.ask.length > 0) && list.doNow.length > 0 && (
+                  <button type="button" onClick={() => setShowAll(true)} className="justify-self-start text-[14px] font-semibold text-teal underline underline-offset-4">
+                    Everything I can do here
+                  </button>
+                )}
+                <p className="text-[13.5px] text-muted">Private changes save with an Undo button. Anything that sends, posts, spends or deletes waits for your Confirm. I never touch payments, passwords or admin.</p>
+                <div className="flex flex-wrap gap-2">
+                  {help.tries.map((t) => (
+                    <button key={t} type="button" onClick={() => send(t)} className="min-h-11 rounded-full border border-line bg-side px-3.5 text-left text-[14.5px] font-semibold hover:border-teal">{t}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="grid gap-2.5">
+              {turns.map((t, n) => t.who === "me" ? (
+                <p key={n} className="justify-self-end rounded-[16px] bg-teal px-3.5 py-2 font-semibold text-white">{t.text}</p>
+              ) : t.who === "problem" ? (
+                <p key={n} role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 text-[15px]">{t.text}</p>
+              ) : (
+                <div key={n} className="grid gap-2 text-[15px]">
+                  <MarkdownAnswer text={t.text} sources={[]} />
+                  {(t.actions ?? []).filter((a) => a.href.startsWith(AGENT)).map((a) => <AgentCard key={a.href} id={a.href.slice(AGENT.length)} label={a.label} />)}
+                  {(t.actions ?? []).filter((a) => !a.href.startsWith(AGENT)).slice(0, 3).map((a) => (
+                    <Link key={a.href} href={a.href} className="justify-self-start rounded-full border border-line px-3.5 py-2 text-[14.5px] font-semibold no-underline hover:border-teal">{a.label}</Link>
+                  ))}
+                </div>
+              ))}
+              {busy && <p className="text-[15px] text-muted">Working on it…</p>}
+              <div ref={end} />
+            </div>
+          </div>
+
+          <form onSubmit={(e) => { e.preventDefault(); send(typed); }} className={cx("m-3 mt-0 flex items-center gap-2 rounded-[28px] border border-line bg-card py-1 pl-4 pr-1", busy && "opacity-70")}>
+            <label htmlFor={`${ids}-q`} className="sr-only">Ask or tell the AI what to do on this page</label>
+            <input id={`${ids}-q`} ref={box} value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={2000}
+              placeholder="Ask, or tell me what to do" className="min-h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted" />
+            <button type="submit" disabled={busy || !typed.trim()} aria-label="Send" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teal text-white hover:bg-teal-dark disabled:opacity-50">
+              <Icon name="send" size={20} />
+            </button>
+          </form>
+        </section>
+      )}
+    </>
+  );
+}
