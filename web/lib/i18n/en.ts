@@ -90,6 +90,8 @@ export const en = {
   "chat.filesToSend": "Files to send",
   "chat.remove": "Remove {name}",
   "chat.tooMany": "Up to {n} files at a time. The first {n} are added.",
+  "chat.videoOff": "Videos are switched off right now, so the video was left out.",
+  "chat.aiStopped": "HorseGPT's AI is paused right now. Your chats and records are still here.",
   "chat.changeModel": "{model}, change model",
   "chat.model": "Model",
   "chat.fastSub": "Quick answers with sources. Best for most questions.",

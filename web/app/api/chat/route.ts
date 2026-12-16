@@ -14,6 +14,7 @@ import { agentTools, AGENT_PROMPT } from "@/lib/agent/tools";
 import { pageNote } from "@/lib/page-helper";
 import { getLang } from "@/lib/i18n/server";
 import { isLang } from "@/lib/i18n";
+import { getSwitches } from "@/lib/switches";
 
 // Several searches plus a long answer can take over a minute.
 export const maxDuration = 120;
@@ -32,6 +33,7 @@ const EMPTY = "I couldn't put an answer together that time. Ask again, maybe wit
 const BUSY = "HorseGPT can't reach its answer service right now. Send it again in a minute. If it keeps happening, email support@horsegpt.com.";
 const READY = "Here's what I found. Tap a button below to open it, already filled in.";
 const FAILED = "Something went wrong answering. Send it again.";
+const STOPPED = "HorseGPT's AI is paused right now. Your chats and records are still here. Try again a little later.";
 const PAUSED = "HorseGPT's AI is paused for this month. It starts again on the 1st. Thanks for your patience.";
 
 // Lines sent while streaming:
@@ -52,6 +54,9 @@ export async function POST(req: Request) {
   const choice = parsed.data.model ?? "fast";
   const sb = await supabaseServer();
   const t0 = Date.now();
+
+  // Admin "Stop AI" flag: no new answers at all until it is switched back.
+  if ((await getSwitches()).stopAi) return NextResponse.json({ error: STOPPED }, { status: 503 });
 
   // Monthly AI cap (AI_MONTHLY_CAP_USD, default $500, or the admin setting): over it, no new answers.
   if ((await monthlyCap()).paused) return NextResponse.json({ error: PAUSED }, { status: 503 });

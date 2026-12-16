@@ -3,6 +3,7 @@ import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { supabaseService } from "@/lib/supabase/service";
 import { checkoutSessionParams, dbErrorToResponse, parseCheckoutBody, safeOrigin, type CheckoutContext } from "@/lib/billing/core";
 import { stripe, stripeReady, StripeError } from "@/lib/billing/stripe";
+import { getSwitches } from "@/lib/switches";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,8 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: "Sign in to choose a plan." }, { status: 401 });
+  // Admin flag pause_paid_signups (billing_start_checkout refuses it too).
+  if ((await getSwitches()).pausePaidSignups) return NextResponse.json({ error: "New paid plans are paused for now. Check back soon." }, { status: 403 });
   const body = parseCheckoutBody(await req.json().catch(() => null));
   if (!body.ok) return NextResponse.json({ error: body.error }, { status: 400 });
   const svc = supabaseService();

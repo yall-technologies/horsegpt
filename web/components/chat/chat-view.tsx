@@ -15,7 +15,7 @@ import { cx } from "@/components/ui/cx";
 import { citedIds, splitFollowUps } from "@/lib/answer-format";
 import { answerLabel, tidySources } from "./answer-sources";
 import { renameChat, type RenameState } from "@/app/(app)/chat/actions";
-import { Composer, type ModelChoice } from "./composer";
+import { Composer, type ComposerSwitches, type ModelChoice } from "./composer";
 import { UploadSession, type SessionReady } from "@/components/uploads/upload-session";
 import type { ReviewState } from "@/components/uploads/upload-review";
 import { AddsBar, AddsPanel } from "@/components/uploads/adds-panel";
@@ -43,8 +43,9 @@ const TOOL_STATUS: Record<string, string> = {
 
 type Live = { text: string; sources: Source[]; status: string | null };
 
-export function ChatView({ conversationId, title, initial, deepAvailable, draft }: {
+export function ChatView({ conversationId, title, initial, deepAvailable, draft, switches, paused }: {
   conversationId: string | null; title?: string; initial: Msg[]; deepAvailable: boolean;
+  switches?: ComposerSwitches; paused?: boolean;
   /** Text to start the box with, for example an area helper's context ("/chat?q=..."). */
   draft?: string;
 }) {
@@ -189,7 +190,7 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft 
   const composer = (
     <Composer value={text} onChange={setText} onSend={() => (files.length ? sendFiles() : send(text))} onStop={stop} busy={busy}
       model={model} onModel={setModel} deepAvailable={deepAvailable} autoFocus big={empty}
-      files={files} onFiles={setFiles} openAttach={openAttach} placeholder={reviewing && !files.length ? "Or tell me what's wrong" : undefined} />
+      files={files} onFiles={setFiles} openAttach={openAttach} switches={switches} disabledNote={paused ? t("chat.aiStopped") : null} placeholder={reviewing && !files.length ? "Or tell me what's wrong" : undefined} />
   );
 
   return (

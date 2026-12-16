@@ -22,8 +22,10 @@ const per = (i: Interval) => (i === "year" ? "a year" : "a month");
 
 // One picker for phone and laptop: pick monthly or yearly, pick a plan, tick the renewal box, then go to
 // Stripe's own checkout page (TEST MODE). Members who already pay get "Manage billing" (Stripe's portal).
-export function PlanPicker({ plans, current, paid, checkout }: {
+export function PlanPicker({ plans, current, paid, checkout, paused = false }: {
   plans: CatalogPlan[]; current: PlanSlug; paid: PaidInfo | null; checkout: "done" | "cancelled" | null;
+  // Admin flag pause_paid_signups: no "Continue to payment" button (the database refuses checkout too).
+  paused?: boolean;
 }) {
   const [interval, setPayInterval] = useState<Interval>(paid?.interval ?? "month");
   const firstPaid = plans.find((p) => p.recommended && p.slug !== current) ?? plans.find((p) => p.slug !== "free" && p.slug !== current) ?? plans[0];
@@ -173,6 +175,8 @@ export function PlanPicker({ plans, current, paid, checkout }: {
           <p>{current === "free" ? "You're on Free. It needs no card." : "Free needs no card. To move to Free, cancel your paid plan in Manage billing; it ends at the end of the time you paid for."}</p>
         ) : paid ? (
           <p>{paid.source === "seat" ? "Ask the person who pays for your team to change plans." : "You already pay for a plan. To switch plans or change seats, use Manage billing above. Stripe works out the difference."}</p>
+        ) : paused ? (
+          <p role="status" data-testid="paid-signups-paused">New paid plans are paused for now. Plans people already pay for keep working. Check back soon.</p>
         ) : price == null ? (
           <p role="alert" className="error-box">This plan&rsquo;s price isn&rsquo;t set yet, so it can&rsquo;t be bought today.</p>
         ) : (

@@ -86,6 +86,8 @@ export const es: Dict = {
   "chat.filesToSend": "Archivos para enviar",
   "chat.remove": "Quitar {name}",
   "chat.tooMany": "Hasta {n} archivos a la vez. Se agregaron los primeros {n}.",
+  "chat.videoOff": "Los videos están desactivados ahora, así que el video no se agregó.",
+  "chat.aiStopped": "La IA de HorseGPT está en pausa ahora. Tus chats y registros siguen aquí.",
   "chat.changeModel": "{model}, cambiar modelo",
   "chat.model": "Modelo",
   "chat.fastSub": "Respuestas rápidas con fuentes. Lo mejor para casi todo.",
