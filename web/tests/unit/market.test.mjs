@@ -133,3 +133,13 @@ test("seller side: status moves, new matches, ratings", () => {
   assert.equal(sinceWords("2026-12-13T12:00:00Z", NOW), "3 days ago");
   assert.equal(sinceWords("2026-10-01T12:00:00Z", NOW), "on Oct 1, 2026");
 });
+
+import { draftInquiry } from "../../lib/market/core.ts";
+test("draftInquiry: horse ad asks about vet, hauling, record and a trial ride", () => {
+  const t = draftInquiry({ title: "Dobe", horse: true, disciplines: ["Barrel racing"] });
+  for (const w of ["still available", "vet check", "soundness", "haul, clip and load", "barrel racing", "trial ride"]) assert.ok(t.includes(w), w);
+});
+test("draftInquiry: tack ad has no trial ride", () => {
+  const t = draftInquiry({ title: "Roping saddle", horse: false });
+  assert.ok(t.includes("still available") && !t.includes("trial ride"));
+});
