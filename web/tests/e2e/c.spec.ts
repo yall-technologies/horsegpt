@@ -81,8 +81,8 @@ test("event video: add a live link, mark it live, watch it, remove it", async ({
   await page.getByLabel("Link", { exact: true }).fill("https://www.youtube.com/watch?v=aqz-KE-bpKQ");
   await page.getByRole("button", { name: "Add video link" }).click();
   await expect(page.getByText("Main arena").first()).toBeVisible();
-  await page.getByRole("button", { name: "Mark live now: Main arena" }).click();
-  await expect(page.getByRole("button", { name: "Mark not live: Main arena" })).toBeVisible();
+  await page.getByRole("button", { name: /Mark live now ?: Main arena/ }).click();
+  await expect(page.getByRole("button", { name: /Mark not live ?: Main arena/ })).toBeVisible();
   await checkA11y(page, "manage-video");
 
   await page.goto(`/event/${id}?tab=watch`);
@@ -166,7 +166,7 @@ test("online auction: list a lot, another member bids, rules hold, seller edits 
   await expect(bidder.getByText(/^You're the high bidder/).first()).toBeVisible();
   await checkA11y(bidder, "lot-bid");
   const [row] = await sql<{ high_bid_cents: number; bid_count: number }>(
-    `select high_bid_cents, bid_count from horsegpt.event_auction_lots where id = $1`, [lotId]);
+    `select high_bid_cents::int as high_bid_cents, bid_count from horsegpt.event_auction_lots where id = $1`, [lotId]);
   expect(row).toEqual({ high_bid_cents: 50000, bid_count: 1 });
 
   // After a bid the seller can't take the lot down.

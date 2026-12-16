@@ -189,6 +189,8 @@ test("alerts: see alerts for my state, change state, an admin adds and removes o
 
 test("alerts: a member who is not an admin sees no add form", async ({ page }) => {
   await member(page, "alerts-plain", { state: "TX" });
+  // The test above adds Texas alerts straight to the database; this one needs a state with none.
+  if (!MOCK) await sql(`delete from horsegpt.outbreak_alerts where source_url like 'https://example.test/alerts/%'`);
   await page.goto("/health/alerts?state=TX");
   await expect(page.getByRole("heading", { name: /Add an alert/ })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /No alerts for Texas/ })).toBeVisible();

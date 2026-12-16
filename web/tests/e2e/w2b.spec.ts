@@ -159,7 +159,7 @@ test("stock: add hay, see the low warning, restock it, delete", async ({ page })
   await dlg.getByLabel("On hand").fill("100");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("listitem", { name })).toContainText("About 50 days left");
-  await expect(page.getByRole("alert", { name: "Running low" })).not.toContainText(name);
+  await expect(page.getByRole("alert", { name: "Running low" }).filter({ hasText: name })).toHaveCount(0);
   await page.getByRole("button", { name: `Edit ${name}` }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("button", { name: "Tap again to delete" }).click();

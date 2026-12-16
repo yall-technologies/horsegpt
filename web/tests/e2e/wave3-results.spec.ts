@@ -116,6 +116,7 @@ test.describe("Wave 3: published results", () => {
     await page.getByRole("link", { name: "Sire page" }).click();
     await expect(page.getByRole("heading", { name: "Published results" })).toBeVisible();
     await expect(page.getByRole("link", { name: /FAMOUS EFFORT BUG/ })).toBeVisible();
+    await expect(page).toHaveTitle(/Sire/);
     await checkA11y(page, "sire page");
   });
 

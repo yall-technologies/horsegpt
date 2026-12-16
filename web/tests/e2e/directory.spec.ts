@@ -24,7 +24,7 @@ test("directory search, business page shows contact details, phone needed to cla
   await page.getByRole("link", { name: /Double M Stables/ }).click();
   await expect(page.getByRole("heading", { name: "Double M Stables" })).toBeVisible();
   await expect(page.getByText("Dallas, Texas").first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "dmstables.example" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "dmstables.example", exact: true })).toBeVisible();
   await expect(page.getByText("Not claimed yet")).toBeVisible();
   await checkA11y(page, "directory-business");
   // phone, email and address show (Kinnon 2026-12-16 03:01 UTC: show it all)
@@ -49,6 +49,8 @@ test("directory search, business page shows contact details, phone needed to cla
 
 test("a confirmed phone that matches the listed number claims the business at once", async ({ page }) => {
   const email = await signUpMember(page, "claimer");
+  // A phone number belongs to one account; an earlier run (the other project) may still hold it.
+  await sql(`update auth.users set phone = null, phone_confirmed_at = null where phone = '15551234567'`);
   await sql(`update auth.users set phone = '15551234567', phone_confirmed_at = now() where email = $1`, [email]);
   await page.goto("/businesses/double-m-stables-abc123");
   const already = await page.getByText("Claimed by the business").isVisible();

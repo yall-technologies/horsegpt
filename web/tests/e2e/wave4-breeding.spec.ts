@@ -49,7 +49,7 @@ test("track a breeding: new breeding, pregnancy check, due countdown, foaling, f
   await expect(page.getByText(/\d+ days to go/)).toBeVisible();
   await expect(page.getByText("14-day ultrasound").first()).toBeVisible();
   await checkA11y(page, "breeding-timeline-bred");
-  await page.getByRole("button", { name: "In foal" }).click();
+  await page.getByRole("button", { name: "In foal", exact: true }).click();
   await expect(page.getByText(/In foal, today\./)).toBeVisible();
   await expect(page.getByText("In foal", { exact: true }).first()).toBeVisible();
 

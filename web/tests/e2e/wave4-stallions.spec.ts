@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { checkA11y, signUpMember, sql } from "./helpers";
+import { checkA11y, pageAlert, signUpMember, sql } from "./helpers";
 
 // Wave 4: stallions and incentives. Flow 258 "Find or pick a stallion" and flow 253 "Nominate / check incentive
 // eligibility". HorseGPT APP rows are seeded here; registry rows (stallions, programs, fees, eligibility) come from
@@ -69,7 +69,7 @@ test("flow 258: registry trouble shows an error state, never a crash", async ({ 
   await signUpMember(page, "stallions-err");
   await fetch(`${REGISTRY}/rest/v1/rpc/__w4stallions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p_key: "test-lookup-key", mode: "fail" }) });
   await page.goto("/incentives");
-  await expect(page.getByRole("alert")).toContainText("Programs can't be read right now");
+  await expect(pageAlert(page)).toContainText("Programs can't be read right now");
   await checkA11y(page, "incentives-error");
 });
 

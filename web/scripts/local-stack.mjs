@@ -450,7 +450,7 @@ async function rest(req, res, url, body) {
 
 // ---------------------------------------------------------------- sign-in (GoTrue subset)
 const userJson = (u) => ({
-  id: u.id, aud: "authenticated", role: "authenticated", email: u.email, phone: u.phone ?? "",
+  id: u.id, aud: "authenticated", role: "authenticated", email: u.email, phone: u.phone ?? "", phone_confirmed_at: u.phone_confirmed_at ?? null,
   email_confirmed_at: u.email_confirmed_at, confirmed_at: u.email_confirmed_at, last_sign_in_at: u.last_sign_in_at,
   app_metadata: u.raw_app_meta_data ?? { provider: "email", providers: ["email"] }, user_metadata: u.raw_user_meta_data ?? {},
   identities: [], created_at: u.created_at, updated_at: u.updated_at, is_anonymous: false,
@@ -532,7 +532,7 @@ async function storage(req, res, url, body) {
   if ((m = /^\/object\/sign\/([^/]+)\/(.+)$/.exec(path)) && req.method === "GET") {
     const t = signedTokens.get(url.searchParams.get("token") ?? "");
     if (!t || t.bucket !== m[1] || t.name !== m[2] || t.exp < Date.now()) throw new ApiError(400, "InvalidJWT", "invalid signature");
-    return sendFile(res, fileOf(m[1], m[2]));
+    return sendFile(res, fileOf(m[1], m[2]), req);
   }
   if ((m = /^\/object\/sign\/([^/]+)\/(.+)$/.exec(path)) && req.method === "POST") {
     const input = JSON.parse(body.toString() || "{}");
@@ -547,7 +547,7 @@ async function storage(req, res, url, body) {
   }
   if ((m = /^\/object\/(?:authenticated\/|public\/)?([^/]+)\/(.+)$/.exec(path)) && req.method === "GET") {
     if (!(await canSee(m[1], m[2]))) throw new ApiError(400, "not_found", "Object not found");
-    return sendFile(res, fileOf(m[1], m[2]));
+    return sendFile(res, fileOf(m[1], m[2]), req);
   }
   if ((m = /^\/object\/([^/]+)\/(.+)$/.exec(path)) && (req.method === "POST" || req.method === "PUT")) {
     const [, bucket, name] = m;
@@ -583,10 +583,20 @@ function send(res, status, data) {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
   res.end(JSON.stringify(data));
 }
-function sendFile(res, file) {
+function sendFile(res, file, req) {
   if (!existsSync(file)) throw new ApiError(400, "not_found", "Object not found");
-  res.writeHead(200, { "content-type": "application/octet-stream" });
-  res.end(readFileSync(file));
+  const data = readFileSync(file);
+  // Like Supabase storage, answer byte-range requests: a browser can't seek in a video without them.
+  const range = /^bytes=(\d*)-(\d*)$/.exec(String(req?.headers?.range ?? ""));
+  if (range && (range[1] || range[2])) {
+    const start = range[1] ? Number(range[1]) : Math.max(0, data.length - Number(range[2]));
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), data.length - 1) : data.length - 1;
+    if (start > end || start >= data.length) { res.writeHead(416, { "content-range": `bytes */${data.length}` }); return res.end(); }
+    res.writeHead(206, { "content-type": "application/octet-stream", "accept-ranges": "bytes", "content-range": `bytes ${start}-${end}/${data.length}`, "content-length": end - start + 1 });
+    return res.end(data.subarray(start, end + 1));
+  }
+  res.writeHead(200, { "content-type": "application/octet-stream", "accept-ranges": "bytes", "content-length": data.length });
+  res.end(data);
 }
 
 export function startServer(port = PORT) {
