@@ -7,6 +7,7 @@ import { Analytics } from "@/components/analytics";
 import { LangProvider } from "@/lib/i18n/client";
 import { makeT } from "@/lib/i18n";
 import { getLang, getLook } from "@/lib/i18n/server";
+import { DomTranslate } from "@/components/dom-translate";
 
 // Inter, served from our own files (no outside font request at build or page load).
 const inter = localFont({ src: "./fonts/inter.woff2", weight: "400 700", variable: "--font-inter", display: "swap" });
@@ -42,6 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <OfflineBanner />
           {children}
           <ServiceWorkerRegister />
+          <DomTranslate />
           <Analytics />
         </LangProvider>
       </body>

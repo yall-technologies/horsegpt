@@ -28,7 +28,7 @@ export const MarkdownAnswer = memo(function MarkdownAnswer({ text, sources }: { 
     img() { return null; }, // no outside images inside answers
   };
   return (
-    <div className="prose-answer">
+    <div className="prose-answer" data-no-translate>
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>{linkMarkers(text)}</ReactMarkdown>
     </div>
   );
