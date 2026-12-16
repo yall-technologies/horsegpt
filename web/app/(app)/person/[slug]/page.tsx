@@ -7,20 +7,21 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Icon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
-import { WrongButton } from "@/components/community/wrong-sheet";
+import { ClaimBadge, ClaimPanel, claimState } from "@/components/entities/claim-panel";
 import { count, usd } from "@/components/results/format";
-import { BackLink, Figure, Note, Section, UnclaimedBadge } from "@/components/entities/bits";
+import { BackLink, Figure, Note, Section } from "@/components/entities/bits";
 import { ResultsBlock } from "@/components/entities/results-block";
 
 export const metadata: Metadata = { title: "Person" };
 
 // One rider, roper, breeder or owner: roles, horses and published results. Public facts only, no contact details.
-export default async function PersonPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function PersonPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ claim?: string }> }) {
   const { slug } = await params;
+  const sp = await searchParams;
   const back = <BackLink href="/horse">Horses and people</BackLink>;
   const wrap = (c: React.ReactNode) => <div className="mx-auto mt-4 grid max-w-[1000px] gap-4">{back}{c}</div>;
   if (!isSlug(slug)) return wrap(<EmptyState icon="user" title="No person here" body="This link doesn't point to a person we hold." action={{ label: "Find a person", href: "/horse?kind=person" }} />);
-  const [p, hs] = await Promise.all([getPerson(slug), personHorses(slug)]);
+  const [p, hs, claim] = await Promise.all([getPerson(slug), personHorses(slug), claimState("person", slug)]);
   if (p.state === "missing") return wrap(<EmptyState icon="user" title="People pages aren't switched on yet" body="They fill in once the records are connected." action={{ label: "Find results", href: "/results/find" }} />);
   if (p.state === "error") return wrap(<ErrorState title="This page didn't load" body="Nothing is lost. Try again in a minute." />);
   const x = p.rows[0];
@@ -33,14 +34,9 @@ export default async function PersonPage({ params }: { params: Promise<{ slug: s
   return (
     <div className="mx-auto grid max-w-[1000px] gap-5">
       {back}
-      <PageHeader title={x.name} sub={<span className="inline-flex flex-wrap items-center gap-2">{[rolesLine(x.roles), where].filter(Boolean).join(" · ") || "Person"}<UnclaimedBadge /></span>} />
+      <PageHeader title={x.name} sub={<span className="inline-flex flex-wrap items-center gap-2">{[rolesLine(x.roles), where].filter(Boolean).join(" · ") || "Person"}<ClaimBadge state={claim} /></span>} />
 
-      <Card tone="cream" className="grid gap-2">
-        <p className="flex items-start gap-2"><Icon name="shield" className="mt-0.5 shrink-0 text-teal" /><span><strong>Nobody has claimed this page.</strong> It is built only from public results and registries: names, places and horses. No contact details are shown.</span></p>
-        <div className="flex flex-wrap gap-x-4">
-          <WrongButton label="Claim this page" target={{ kind: "horse", id: x.slug, label: `${x.name} (person page)`, imported: true, fields: ["not_real", "owner"] }} />
-        </div>
-      </Card>
+      <ClaimPanel kind="person" slug={x.slug} name={x.name} state={claim} msg={sp.claim} wrong={{ kind: "horse", id: x.slug, label: `${x.name} (person page)`, imported: true, fields: ["not_real", "owner"] }} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Figure label="Results" value={x.results != null ? count(x.results) : "0"} />

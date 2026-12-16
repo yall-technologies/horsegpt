@@ -8,21 +8,22 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Icon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
-import { WrongButton } from "@/components/community/wrong-sheet";
+import { ClaimBadge, ClaimPanel, claimState } from "@/components/entities/claim-panel";
 import { SourceLink } from "@/components/stallions/bits";
 import { count, day, usd } from "@/components/results/format";
-import { BackLink, Figure, NameLink, Note, Section, UnclaimedBadge } from "@/components/entities/bits";
+import { BackLink, Figure, NameLink, Note, Section } from "@/components/entities/bits";
 import { ResultsBlock } from "@/components/entities/results-block";
 import { entityHref } from "@/lib/entity-core";
 
 export const metadata: Metadata = { title: "Horse" };
 
-// One horse's public page: pedigree, people, offspring, published results and sales. Nobody has claimed it yet.
-export default async function HorsePage({ params }: { params: Promise<{ slug: string }> }) {
+// One horse's public page: pedigree, people, offspring, published results and sales. Members can claim it (owner, breeder, trainer, rider).
+export default async function HorsePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ claim?: string }> }) {
   const { slug } = await params;
+  const sp = await searchParams;
   const back = <BackLink href="/horse">Horses and people</BackLink>;
   if (!isSlug(slug)) return <div className="mx-auto mt-4 grid max-w-[1000px] gap-4">{back}<EmptyState icon="horse" title="No horse here" body="This link doesn't point to a horse we hold." action={{ label: "Find a horse", href: "/horse" }} /></div>;
-  const [h, kids, people, sales] = await Promise.all([getHorse(slug), horseOffspring(slug), horsePeople(slug), horseSales(slug)]);
+  const [h, kids, people, sales, claim] = await Promise.all([getHorse(slug), horseOffspring(slug), horsePeople(slug), horseSales(slug), claimState("horse", slug)]);
   if (h.state === "missing") return <div className="mx-auto mt-4 grid max-w-[1000px] gap-4">{back}<EmptyState icon="horse" title="Horse pages aren't switched on yet" body="They fill in once the horse records are connected." action={{ label: "Find results", href: "/results/find" }} /></div>;
   if (h.state === "error") return <div className="mx-auto mt-4 grid max-w-[1000px] gap-4">{back}<ErrorState title="This horse page didn't load" body="Nothing is lost. Try again in a minute." /></div>;
   const x = h.rows[0];
@@ -36,14 +37,9 @@ export default async function HorsePage({ params }: { params: Promise<{ slug: st
   return (
     <div className="mx-auto grid max-w-[1000px] gap-5">
       {back}
-      <PageHeader title={x.name} sub={<span className="inline-flex flex-wrap items-center gap-2">{facts || "Horse"}<UnclaimedBadge /></span>} />
+      <PageHeader title={x.name} sub={<span className="inline-flex flex-wrap items-center gap-2">{facts || "Horse"}<ClaimBadge state={claim} /></span>} />
 
-      <Card tone="cream" className="grid gap-2">
-        <p className="flex items-start gap-2"><Icon name="shield" className="mt-0.5 shrink-0 text-teal" /><span><strong>Nobody has claimed this horse.</strong> Everything here is public record. If you own or know this horse, claim it or tell us what&apos;s wrong.</span></p>
-        <div className="flex flex-wrap gap-x-4">
-          <WrongButton label="Claim this horse" target={{ kind: "horse", id: x.slug, label: `${x.name} (horse page)`, imported: true, fields: ["owner", "sire", "dam", "not_real"], current: { sire: x.sire_name, dam: x.dam_name } }} />
-        </div>
-      </Card>
+      <ClaimPanel kind="horse" slug={x.slug} name={x.name} state={claim} msg={sp.claim} wrong={{ kind: "horse", id: x.slug, label: `${x.name} (horse page)`, imported: true, fields: ["owner", "sire", "dam", "not_real"], current: { sire: x.sire_name, dam: x.dam_name } }} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Figure label="Results" value={x.results != null ? count(x.results) : "0"} />
