@@ -90,6 +90,7 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="mine">Your horses</h2>
             {mine.rows.length > 0 && <Link href="/profiles" className="inline-flex min-h-12 items-center">Add a horse from your farm page</Link>}
+            <Link href="/horses/registry" className="inline-flex min-h-12 items-center">Registry services: register, transfer, name</Link>
           </div>
           {mine.state === "error" ? (
             <p role="alert" className="error-box">Your horses didn&rsquo;t load. Reload the page to try again.</p>
