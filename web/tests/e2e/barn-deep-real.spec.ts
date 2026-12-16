@@ -78,3 +78,36 @@ test("vitals: save a reading for a sample horse, it shows after reload", async (
   await page.goto(`/care/${id}`);
   await expect(page.locator("main")).toContainText("100.4");
 });
+
+test("money: add an expense split across two sample horses, the split is saved", async ({ page }) => {
+  await signInReal(page, base());
+  await page.goto("/money");
+  await page.getByRole("button", { name: "Add an expense" }).first().click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByLabel("Amount ($)").fill("120.50");
+  await dlg.getByLabel("Category").selectOption("vet");
+  await dlg.getByLabel("Paid to").fill(`Sample Vet Clinic (${tag()})`);
+  await dlg.getByLabel("Sample Pepper").check();
+  await dlg.getByLabel("Sample Tuff").check();
+  await dlg.getByRole("button", { name: "Save expense" }).click();
+  await expect(dlg.getByText(/Saved \$120\.50 for vet, split between Sample Pepper and Sample Tuff \(\$60\.25 and \$60\.25\)/)).toBeVisible({ timeout: 20_000 });
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await expect(page.locator("main")).toContainText("Sample Vet Clinic");
+  await page.screenshot({ path: test.info().outputPath("money-saved.png"), fullPage: true });
+});
+
+test("care report: a saved reading shows on the printable report", async ({ page }) => {
+  await signInReal(page, base());
+  const id = JSON.parse(process.env.REAL_HORSES ?? "{}")["Sample Pepper"];
+  await page.goto(`/care/${id}`);
+  await page.getByRole("button", { name: "Log vitals or weight" }).first().click();
+  await page.getByRole("dialog").getByLabel("Temperature", { exact: true }).fill("100.6");
+  await page.getByRole("dialog").getByLabel("Weight", { exact: true }).fill("1107");
+  await page.getByRole("dialog").getByRole("button", { name: "Save reading" }).click();
+  await expect(page.getByRole("dialog").getByText(/^Saved for Sample Pepper/)).toBeVisible({ timeout: 20_000 });
+  await page.goto(`/care/${id}/report`);
+  await expect(page.getByRole("heading", { name: "Sample Pepper: care report" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /Temp °F: 100.6; Weight lb: 1107/ }).first()).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("care-report.png"), fullPage: true });
+});
