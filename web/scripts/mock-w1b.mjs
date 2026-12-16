@@ -34,7 +34,8 @@ function forward(req, res, raw) {
   const headers = { ...req.headers, host: url.host };
   delete headers["content-length"];
   const up = http.request(url, { method: req.method, headers }, (r) => {
-    res.writeHead(r.statusCode ?? 502, { ...r.headers, ...CORS });
+    const h = Object.fromEntries(Object.entries(r.headers).filter(([k]) => !k.startsWith("access-control-")));
+    res.writeHead(r.statusCode ?? 502, { ...h, ...CORS });
     r.pipe(res);
   });
   up.on("error", () => send(res, 502, { message: "upstream mock not running" }));
