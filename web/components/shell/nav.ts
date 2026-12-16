@@ -9,6 +9,9 @@ export const NAV: NavItem[] = [
   { href: "/today", label: "Today", icon: "today", tab: true },
   { href: "/horses", label: "Horses", icon: "horse", tab: true },
   { href: "/calendar", label: "Calendar", icon: "calendar", tab: true },
+  { href: "/results", label: "Results", icon: "ribbon" },
+  { href: "/events", label: "Events", icon: "flag" },
+  { href: "/uploads", label: "Uploads", icon: "doc" },
   { href: "/areas", label: "All areas", icon: "areas" },
   { href: "/profiles", label: "Profiles", icon: "profiles" },
   { href: "/invite", label: "Invite", icon: "invite" },
@@ -18,6 +21,7 @@ export const NAV: NavItem[] = [
 const EXTRA_TITLES: [string, string][] = [
   ["/account", "Your profile"],
   ["/care", "Health and schedule"],
+  ["/records", "Horses"],
   ["/admin", "Admin"],
   ["/members", "Member"],
   ["/safety", "Safety"],

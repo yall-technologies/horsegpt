@@ -22,9 +22,14 @@ function recognitionCtor(): RecognitionCtor | null {
 }
 const noop = () => () => {};
 
-export function Composer({ value, onChange, onSend, onStop, busy, model, onModel, deepAvailable, autoFocus, big }: {
+// Files the + button takes: photos (HEIC from iPhones too), PDFs, videos, spreadsheets.
+const ACCEPT = "image/*,.heic,.heif,application/pdf,video/*,.mov,.mp4,.csv,.xlsx,.xls";
+const MAX_FILES = 6;
+
+export function Composer({ value, onChange, onSend, onStop, busy, model, onModel, deepAvailable, autoFocus, big, files = [], onFiles, placeholder, openAttach }: {
   value: string; onChange: (v: string) => void; onSend: () => void; onStop: () => void; busy: boolean;
   model: ModelChoice; onModel: (m: ModelChoice) => void; deepAvailable: boolean; autoFocus?: boolean; big?: boolean;
+  files?: File[]; onFiles?: (files: File[]) => void; placeholder?: string; openAttach?: boolean;
 }) {
   const area = useRef<HTMLTextAreaElement>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -65,13 +70,38 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
     r.start();
   }
 
-  const canSend = value.trim().length > 0 && !busy;
+  function addFiles(list: FileList | File[] | null) {
+    if (!list || !onFiles) return;
+    const next = [...files, ...Array.from(list)].slice(0, MAX_FILES);
+    setNote(files.length + Array.from(list).length > MAX_FILES ? `Up to ${MAX_FILES} files at a time. The first ${MAX_FILES} are added.` : null);
+    onFiles(next);
+  }
+  const [dragging, setDragging] = useState(false);
+
+  const canSend = (value.trim().length > 0 || files.length > 0) && !busy;
   return (
     <div>
       <form
         onSubmit={(e) => { e.preventDefault(); if (canSend) onSend(); }}
-        className="rounded-[28px] border border-line bg-card shadow-[var(--shadow-composer)] focus-within:border-[#CFC4AD]"
+        onDragOver={onFiles ? (e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } } : undefined}
+        onDragLeave={() => setDragging(false)}
+        onDrop={onFiles ? (e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); } : undefined}
+        className={cx("rounded-[28px] border bg-card shadow-[var(--shadow-composer)] focus-within:border-[#CFC4AD]", dragging ? "border-teal border-dashed" : "border-line")}
       >
+        {files.length > 0 && (
+          <ul aria-label="Files to send" className="flex flex-wrap gap-2 px-3 pt-3">
+            {files.map((f, i) => (
+              <li key={`${f.name}-${i}`} className="flex min-h-12 max-w-full items-center gap-2 rounded-[14px] border border-line bg-side py-1 pl-3 pr-1">
+                <Icon name={f.type.startsWith("video/") ? "video" : f.type === "application/pdf" || /\.pdf$/i.test(f.name) ? "doc" : "photo"} size={18} className="text-teal-dark" />
+                <span className="max-w-[180px] truncate text-[15px] font-semibold" title={f.name}>{f.name}</span>
+                <button type="button" aria-label={`Remove ${f.name}`} onClick={() => onFiles?.(files.filter((_, j) => j !== i))}
+                  className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-soft hover:text-ink">
+                  <Icon name="close" size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <label htmlFor="question" className="sr-only">Your question</label>
         <textarea
           id="question" ref={area} value={value} rows={big ? 2 : 1} maxLength={2000}
@@ -83,16 +113,12 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
               if (canSend) onSend();
             }
           }}
-          placeholder="Ask HorseGPT anything"
+          placeholder={placeholder ?? (files.length ? "Add a note, or just send" : "Ask HorseGPT anything")}
           className={cx("block w-full resize-none bg-transparent px-[18px] pb-1.5 pt-4 text-[16.5px] leading-[1.5] outline-none placeholder:text-muted",
             big ? "min-h-[76px]" : "min-h-[58px]")}
         />
         <div className="flex items-center gap-1 px-2.5 pb-2.5 pt-1.5">
-          <button type="button" aria-label="Attach a file or photo" aria-disabled="true" aria-describedby={note ? "composer-note" : undefined}
-            onClick={() => setNote("Uploads arrive in the uploads step. For now, type or say what you see.")}
-            className="grid h-12 w-12 place-items-center rounded-full text-muted hover:bg-soft md:h-11 md:w-11">
-            <Icon name="plus" size={22} />
-          </button>
+          {onFiles ? <AttachMenu onPick={addFiles} startOpen={openAttach} /> : null}
           <ModelPicker model={model} onModel={onModel} deepAvailable={deepAvailable} />
           <span className="flex-1" />
           {canDictate && (
@@ -120,6 +146,43 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
         {listening && <p className="mt-2 text-center text-[14px] font-semibold text-ink">Listening… tap the mic again to stop.</p>}
         {note && <p id="composer-note" className="mt-2 text-center text-[14px] text-muted">{note}</p>}
       </div>
+    </div>
+  );
+}
+
+// The + button: "Photos and files" opens the file picker (several at once); "Take a photo" opens the
+// camera on phones. Laptops can also drop files on the message box.
+function AttachMenu({ onPick, startOpen }: { onPick: (files: FileList | null) => void; startOpen?: boolean }) {
+  const [open, setOpen] = useState(Boolean(startOpen));
+  const box = useRef<HTMLDivElement>(null);
+  const pick = useRef<HTMLInputElement>(null);
+  const cam = useRef<HTMLInputElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(box, open, close);
+  const item = (icon: "photo" | "camera", label: string, sub: string, input: React.RefObject<HTMLInputElement | null>) => (
+    <button type="button" role="menuitem" onClick={() => { setOpen(false); input.current?.click(); }}
+      className="flex min-h-14 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left hover:bg-soft">
+      <Icon name={icon} size={22} className="text-teal-dark" />
+      <span><span className="block text-[15.5px] font-semibold">{label}</span><span className="block text-[13.5px] text-muted">{sub}</span></span>
+    </button>
+  );
+  return (
+    <div ref={box} className="relative">
+      <button type="button" aria-label="Add photos, papers or videos" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}
+        className="grid h-12 w-12 place-items-center rounded-full text-ink hover:bg-soft md:h-11 md:w-11">
+        <Icon name="plus" size={22} />
+      </button>
+      <input ref={pick} type="file" multiple accept={ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="attach-files"
+        onChange={(e) => { onPick(e.target.files); e.target.value = ""; }} />
+      <input ref={cam} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true"
+        onChange={(e) => { onPick(e.target.files); e.target.value = ""; }} />
+      {open && (
+        <div role="menu" aria-label="Add files"
+          className="absolute bottom-full left-0 z-30 mb-2 w-72 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
+          {item("photo", "Photos and files", "Papers, PDFs, photos, videos", pick)}
+          {item("camera", "Take a photo", "Lay the paper flat and fill the screen", cam)}
+        </div>
+      )}
     </div>
   );
 }

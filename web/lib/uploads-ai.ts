@@ -1,0 +1,92 @@
+import "server-only";
+import type { ModelMessage } from "ai";
+import { readStructured } from "@/lib/ai";
+import { EXTRACT_SYSTEM, FileReadSchema, parseFileRead, personName, type FileRead, type MatchContext, type RegistryFoal, type RegistryHit, normName, type Extraction } from "@/lib/extract/core";
+import { pdfText } from "@/lib/pdf-text";
+import { getFoals, getPedigree, searchHorses } from "@/lib/registry";
+import { findExistingResults } from "@/lib/data/results";
+import { myRecordsForMatching, type UploadFile } from "@/lib/data/uploads";
+
+const blank = () => ({ value: null, confidence: null, region: "", quote: "" });
+function mediaOnly(kind: FileRead["document_kind"], title: string): FileRead {
+  return {
+    document_kind: kind, document_title: title, report_date: null, readable: true, retake_tip: null,
+    horse: { name: blank(), reg_no: blank(), breed: blank(), color: blank(), sex: blank(), foal_date: blank(), foaled_in: blank(), conception: blank() },
+    ancestors: [], people: [], earnings_by_year: [], earnings_total: null, placings: [],
+  };
+}
+
+const IMAGE_TYPES: Record<string, string> = { heic: "image/heic", heif: "image/heif", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+
+// Reads one stored file with the model: photos go in as pictures (vision), PDFs as their text when they
+// have a text layer (otherwise the PDF itself), spreadsheets as text. Videos are kept, not read.
+export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | null): Promise<{ read: FileRead | null; model: string | null; error: string | null; ms: number; pages: number | null }> {
+  const t0 = Date.now();
+  if (file.kind === "video") return { read: mediaOnly("run_video", "Video"), model: null, error: null, ms: 0, pages: null };
+  if (!bytes) return { read: null, model: null, error: "File not readable", ms: 0, pages: null };
+  const intro = { type: "text" as const, text: `File name: ${file.name}. Read it and fill the schema.` };
+  let pages: number | null = null;
+  let content: Extract<ModelMessage, { role: "user" }>["content"];
+  if (file.kind === "photo") {
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+    content = [intro, { type: "file", data: bytes, mediaType: file.type.startsWith("image/") ? file.type : IMAGE_TYPES[ext] ?? "image/jpeg" }];
+  } else if (file.kind === "pdf") {
+    const { text, pages: n } = pdfText(bytes);
+    pages = n || null;
+    content = text.replace(/\s+/g, "").length > 300
+      ? [intro, { type: "text", text: `Text of the PDF (${n || "?"} pages):\n${text}` }]
+      : [intro, { type: "file", data: bytes, mediaType: "application/pdf" }];
+  } else {
+    content = [intro, { type: "text", text: new TextDecoder().decode(bytes.slice(0, 200_000)) }];
+  }
+  try {
+    const { output, model } = await readStructured({ system: EXTRACT_SYSTEM, messages: [{ role: "user", content }], schema: FileReadSchema });
+    const read = parseFileRead(output);
+    return { read, model, error: read ? null : "The model's answer didn't fit the form", ms: Date.now() - t0, pages };
+  } catch (e) {
+    return { read: null, model: null, error: (e as Error).message, ms: Date.now() - t0, pages };
+  }
+}
+
+// Looks up everything the matcher needs: registry rows for every name read, foals of the sire and dam,
+// the member's own records and results we already hold. Any lookup that fails just matches nothing.
+export async function matchContext(extractions: Extraction[]): Promise<MatchContext> {
+  const names = new Set<string>();
+  const riders = new Set<string>();
+  for (const e of extractions) {
+    if (e.read.horse.name.value) names.add(e.read.horse.name.value);
+    for (const a of e.read.ancestors) names.add(a.name);
+    for (const p of e.read.placings) if (p.rider) riders.add(personName(p.rider));
+  }
+  const list = [...names].slice(0, 20);
+  let registryDown = false;
+  const hits: Record<string, RegistryHit[]> = {};
+  await Promise.all(list.map(async (n) => {
+    try { hits[normName(n)] = await searchHorses(n.replace(/\s+\d{2}IBR$/i, "")); } catch { registryDown = true; }
+  }));
+  const paper = extractions.find((e) => e.read.document_kind === "registration_paper");
+  const parents = (paper?.read.ancestors ?? []).filter((a) => a.path.length === 1);
+  const foals: Record<string, RegistryFoal[]> = {};
+  const ancestorYears: Record<string, string> = {};
+  await Promise.all(parents.map(async (a) => {
+    try {
+      const f = await getFoals(a.name);
+      foals[normName(a.name)] = f.map((x) => ({ horse_id: x.horse_id, name: x.name, foaled: x.foaled }));
+      if (!(hits[normName(a.name)] ?? []).length && f[0]) {
+        const ped = await getPedigree(f[0].horse_id);
+        const row = ped.find((p) => p.path === (a.path === "S" ? "S" : "D"));
+        const y = row?.ancestor_foaled && /(\d{4})/.exec(row.ancestor_foaled)?.[1];
+        if (y) ancestorYears[normName(a.name)] = y;
+      }
+    } catch { registryDown = true; }
+  }));
+  const [records, results] = await Promise.all([
+    myRecordsForMatching(),
+    findExistingResults([...names, ...Object.values(foals).flat().map((f) => f.name)], [...riders]),
+  ]);
+  return {
+    hits, foals, ancestorYears, registryDown,
+    records: records.ok ? records.data : [],
+    results: results.ok ? results.data : [],
+  };
+}

@@ -1,6 +1,21 @@
 // Test-only stand-ins for the two outside services (the AI model and the horse registry), so the
 // click-through tests are repeatable and cost nothing. Never used in production.
 import http from "node:http";
+import { readFileSync } from "node:fs";
+import { normName } from "../lib/extract/core.ts";
+import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
+
+// The worked example (BRAZILLIONAIRE's paper, HEAVENS SAKES's Equistat PDF) for smart uploads:
+// what the model "reads" from each file and what the registry returns for each name.
+const EX = JSON.parse(readFileSync(new URL("../tests/fixtures/extracted-example.json", import.meta.url), "utf8"));
+const [PAPER, REPORT] = exampleExtractions(EX).map((e) => e.read);
+const CTX = exampleContext(EX);
+const PED_FOR = new Map(Object.entries(CTX.foals).flatMap(([parent, list]) => list.map((f) => [f.horse_id, parent])));
+const fileReadFor = (msgs) => {
+  const text = JSON.stringify(msgs);
+  if (/\.pdf|application\/pdf|Text of the PDF/i.test(text)) return REPORT;
+  return PAPER;
+};
 
 const HORSE = { horse_id: "39616", name: "GUNS R FOR THUNDER", breed: "QUARTER HORSE", sex: null, color: "SORREL", foaled: "2016", reg_no: null, source_url: null };
 const PEDIGREE = [
@@ -56,11 +71,29 @@ http.createServer((req, res) => {
     try { body = raw ? JSON.parse(raw) : {}; } catch { return json(res, 400, { message: "bad json" }); }
     if (req.url.startsWith("/rest/v1/rpc/")) {
       if (body.p_key !== "test-lookup-key") return json(res, 403, { message: "not allowed" });
-      if (req.url.endsWith("horsegpt_horse_search")) return json(res, 200, /thunder|guns/i.test(body.p_q) ? [HORSE] : /acres|docsanna/i.test(body.p_q) ? [ACRES] : []);
-      if (req.url.endsWith("horsegpt_horse_pedigree")) return json(res, 200, body.p_horse_id === "39616" ? PEDIGREE : body.p_horse_id === "5447175" ? ACRES_PED : []);
-      if (req.url.endsWith("horsegpt_horse_offspring") && /acres of docsanna/i.test(body.p_parent_name)) return json(res, 200, ACRES_FOALS);
-      if (req.url.endsWith("horsegpt_horse_offspring")) return json(res, 200, /shawne bay/i.test(body.p_parent_name) ? [{ horse_id: "39616", name: HORSE.name, breed: HORSE.breed, foaled: "2016", parent: "S" }] : []);
+      if (req.url.endsWith("horsegpt_horse_search")) {
+        if (/thunder|guns/i.test(body.p_q)) return json(res, 200, [HORSE]);
+        if (/acres|docsanna/i.test(body.p_q)) return json(res, 200, [ACRES]);
+        return json(res, 200, (CTX.hits[normName(body.p_q)] ?? []).map((h) => ({ source_url: null, breed: "QUARTER HORSE", sex: null, color: null, ...h })));
+      }
+      if (req.url.endsWith("horsegpt_horse_pedigree")) {
+        if (body.p_horse_id === "39616") return json(res, 200, PEDIGREE);
+        if (body.p_horse_id === "5447175") return json(res, 200, ACRES_PED);
+        const parent = PED_FOR.get(body.p_horse_id);
+        const sire = parent && parent === normName("EL SHADY ZORRERO");
+        return json(res, 200, sire ? [{ gen: "1", path: "S", ancestor_name: "EL SHADY ZORRERO", ancestor_breed: "QUARTER HORSE", ancestor_color: "GRAY", ancestor_foaled: CTX.ancestorYears[parent], ancestor_sex: null }] : []);
+      }
+      if (req.url.endsWith("horsegpt_horse_offspring")) {
+        if (/acres of docsanna/i.test(body.p_parent_name)) return json(res, 200, ACRES_FOALS);
+        if (/shawne bay/i.test(body.p_parent_name)) return json(res, 200, [{ horse_id: "39616", name: HORSE.name, breed: HORSE.breed, foaled: "2016", parent: "S" }]);
+        return json(res, 200, (CTX.foals[normName(body.p_parent_name)] ?? []).map((f) => ({ ...f, breed: "QUARTER HORSE", parent: "S" })));
+      }
       return json(res, 404, {});
+    }
+    if (req.url === "/v1/chat/completions" && JSON.stringify(body.messages ?? []).includes("You read horse papers")) {
+      const read = fileReadFor(body.messages);
+      return setTimeout(() => json(res, 200, { id: "mock", object: "chat.completion", created: 0, model: body.model, usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(read) } }] }), 400);
     }
     if (req.url === "/v1/chat/completions" && body.stream) return streamReply(res, body);
     if (req.url === "/v1/chat/completions") {

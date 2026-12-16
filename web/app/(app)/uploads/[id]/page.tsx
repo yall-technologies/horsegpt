@@ -1,0 +1,21 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getUpload } from "@/lib/data/uploads";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { UploadReviewPage } from "@/components/uploads/review-page";
+
+export const metadata: Metadata = { title: "Check your upload" };
+
+export default async function UploadPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const r = await getUpload(id);
+  if (!r.ok) return <div className="mt-4"><ErrorState title={r.missing ? "Uploads aren't switched on yet" : "This upload didn't load"} body={r.error} /></div>;
+  if (!r.data) return <EmptyState className="mt-4" icon="doc" title="Upload not found" body="It may have been removed." action={{ label: "See your uploads", href: "/uploads" }} />;
+  if (r.data.status === "saved" && r.data.record_id) redirect(`/records/${r.data.record_id}`);
+  if (!r.data.proposal) {
+    return <EmptyState className="mt-4" icon="doc" title={r.data.status === "failed" ? "I couldn't read these files" : "Still reading"}
+      body={r.data.status === "failed" ? "Send a clearer photo, or the PDF itself, in chat." : "Come back in a minute."} action={{ label: "Add files in chat", href: "/chat?attach=1" }} />;
+  }
+  return <UploadReviewPage uploadId={r.data.id} proposal={r.data.proposal} files={r.data.proposal.files} note={r.data.note} />;
+}

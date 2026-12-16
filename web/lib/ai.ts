@@ -1,5 +1,5 @@
 import "server-only";
-import { generateText, streamText, isStepCount, gateway, type ToolSet, type ModelMessage } from "ai";
+import { generateText, streamText, isStepCount, gateway, Output, type ToolSet, type ModelMessage } from "ai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 
 // Model switcher. Two choices in the chat's model picker:
@@ -90,6 +90,28 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       return;
     } catch (e) {
       if (opts.signal.aborted || wrote) throw e;
+      errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
+    }
+  }
+  throw new NoModelAvailable(errors.join(" | "));
+}
+
+// Fills a schema from one message (text, a photo or a PDF), trying each model in the same order as chat.
+// Used by smart uploads to read papers. Photos need a model that takes pictures; one that can't is skipped.
+export async function readStructured<T>(opts: { system: string; messages: ModelMessage[]; schema: Parameters<typeof Output.object<T>>[0]["schema"]; choice?: ModelChoice }) {
+  const errors: string[] = [];
+  for (const slot of slots(opts.choice)) {
+    try {
+      const result = await generateText({
+        model: slot.model,
+        system: opts.system,
+        messages: opts.messages,
+        output: Output.object<T>({ schema: opts.schema, name: "file_read" }),
+        maxRetries: 0,
+        timeout: 55_000,
+      });
+      return { output: result.output as unknown, model: slot.label };
+    } catch (e) {
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
     }
   }
