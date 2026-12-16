@@ -149,6 +149,23 @@ await check("refund takes the shares back from the same people; partial refund r
     (select id::text from horsegpt.creator_earnings where purchase_id = $1)`, [b.purchase_id])).n === 2, "refund events");
 });
 
+await check("refund inside the hold window is dated with the sale (not 'ready' today), for creator and affiliate rows", async () => {
+  const { author, c } = await pricedCourse(1500);
+  const buyer = await member();
+  await upline(buyer, 1);
+  const b = await buy(buyer, "course", c.id);
+  await asService();
+  assert((await one(`select horsegpt.svc_learn_refund('refund', 're_hold', 'pi_test_1', $1, 1500) r`, [b.sess])).r === "refund", "refund");
+  await asOwner();
+  const r = await rows(`select entry_kind, available_on::text d from horsegpt.creator_earnings where purchase_id = $1 order by entry_kind`, [b.purchase_id]);
+  assert(r.length === 2 && r[0].d === r[1].d && r[0].d > new Date().toISOString().slice(0, 10), JSON.stringify(r));
+  const x = await rows(`select distinct x.available_on::text d from horsegpt.learn_affiliate_earnings x join horsegpt.creator_earnings e on e.id = x.earning_id where e.purchase_id = $1`, [b.purchase_id]);
+  assert(x.length === 1 && x[0].d === r[0].d, JSON.stringify(x));
+  await as("authenticated", author);
+  const s = await one(`select * from horsegpt.learn_my_earnings_summary()`);
+  assert(Number(s.pending_cents) === 0 && Number(s.available_cents) === 0, JSON.stringify(s));
+});
+
 await check("membership invoices split too; teen inviter is paid directly (route member)", async () => {
   const author = await member(), fan = await member();
   const [teen] = await upline(fan, 1, [{ is_18_plus: false, age_group: "13_17" }]);
