@@ -10,5 +10,6 @@ const ITEMS = [
   { key: "team", href: "/barn/team", label: "Team and chores" },
   { key: "billing", href: "/barn/billing", label: "Billing" },
   { key: "clients", href: "/barn/clients", label: "Clients" },
+  { key: "waivers", href: "/barn/waivers", label: "Waivers" },
 ];
 export function BarnTabs({ current }: { current: string }) { return <Tabs label="Barn care" items={ITEMS} current={current} />; }
