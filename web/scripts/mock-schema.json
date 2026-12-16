@@ -22,7 +22,12 @@
    "name_display",
    "age_group",
    "ai_training_opt_out",
-   "ai_training_opt_out_at"
+   "ai_training_opt_out_at",
+   "is_test",
+   "public_handle",
+   "invited_by_deleted",
+   "closed_at",
+   "reactivate_until"
   ],
   "add_later": [
    "user_id",
@@ -49,6 +54,21 @@
    "refund_limit_cents",
    "granted_by",
    "granted_at"
+  ],
+  "agent_actions": [
+   "id",
+   "user_id",
+   "conversation_id",
+   "action",
+   "risk",
+   "status",
+   "summary",
+   "args",
+   "result",
+   "error",
+   "created_at",
+   "decided_at",
+   "undone_at"
   ],
   "ai_alerts": [
    "id",
@@ -96,6 +116,13 @@
    "question",
    "result",
    "model",
+   "created_at"
+  ],
+  "ai_training_research_log": [
+   "id",
+   "kind",
+   "subject_kind",
+   "subject_ref",
    "created_at"
   ],
   "ai_usage": [
@@ -776,6 +803,10 @@
    "updated_at",
    "barn_id"
   ],
+  "chat_stops": [
+   "conversation_id",
+   "requested_at"
+  ],
   "checklist_ticks": [
    "id",
    "checklist_id",
@@ -879,14 +910,6 @@
    "paid_on",
    "notes",
    "created_by",
-   "created_at",
-   "updated_at"
-  ],
-  "community_fan_scores": [
-   "user_id",
-   "class_id",
-   "entry_id",
-   "score",
    "created_at",
    "updated_at"
   ],
@@ -1043,41 +1066,6 @@
    "photo_paths",
    "animal_id",
    "notes",
-   "created_at",
-   "updated_at"
-  ],
-  "event_auction_bids": [
-   "id",
-   "lot_id",
-   "bidder_id",
-   "amount_cents",
-   "created_at"
-  ],
-  "event_auction_lots": [
-   "id",
-   "seller_id",
-   "kind",
-   "title",
-   "description",
-   "animal_id",
-   "event_id",
-   "photo_paths",
-   "location",
-   "starting_cents",
-   "increment_cents",
-   "reserve_cents",
-   "starts_at",
-   "ends_at",
-   "original_ends_at",
-   "soft_close_minutes",
-   "extend_minutes",
-   "status",
-   "high_bid_cents",
-   "high_bidder_id",
-   "bid_count",
-   "result",
-   "winner_id",
-   "closed_at",
    "created_at",
    "updated_at"
   ],
@@ -1369,14 +1357,6 @@
    "rider_name",
    "pick_key",
    "created_at"
-  ],
-  "fantasy_teams": [
-   "user_id",
-   "event_id",
-   "picks",
-   "cost",
-   "created_at",
-   "updated_at"
   ],
   "feature_flags": [
    "key",
@@ -1762,6 +1742,13 @@
    "corrected_by",
    "corrected_at"
   ],
+  "inviter_rollups": [
+   "user_id",
+   "invited_by",
+   "member_no",
+   "closed_at",
+   "deleted_at"
+  ],
   "invoice_lines": [
    "id",
    "invoice_id",
@@ -1793,13 +1780,6 @@
    "paid_at",
    "created_at",
    "updated_at"
-  ],
-  "job_applications": [
-   "id",
-   "job_id",
-   "applicant_id",
-   "note",
-   "created_at"
   ],
   "job_contacts": [
    "job_id",
@@ -1833,29 +1813,6 @@
    "reason",
    "note",
    "created_at"
-  ],
-  "job_saves": [
-   "user_id",
-   "job_id",
-   "created_at"
-  ],
-  "jobs": [
-   "id",
-   "poster_id",
-   "profile_id",
-   "kind",
-   "role",
-   "discipline",
-   "city",
-   "state",
-   "pay_text",
-   "housing",
-   "start_on",
-   "details",
-   "status",
-   "filled_at",
-   "created_at",
-   "updated_at"
   ],
   "knowledge_chunks": [
    "id",
@@ -1917,6 +1874,29 @@
    "created_via",
    "created_at",
    "app_path"
+  ],
+  "learn_affiliate_earnings": [
+   "id",
+   "earning_id",
+   "tier",
+   "affiliate_id",
+   "buyer_id",
+   "entry_kind",
+   "source_kind",
+   "platform_fee_cents",
+   "pool_bps",
+   "pool_cents",
+   "tier_bps",
+   "amount_cents",
+   "currency",
+   "affiliate_age_group",
+   "payout_route",
+   "available_on",
+   "test_mode",
+   "stripe_ref",
+   "payout_id",
+   "paid_out_at",
+   "created_at"
   ],
   "learn_courses": [
    "id",
@@ -2189,20 +2169,6 @@
    "created_at",
    "updated_at"
   ],
-  "meet_cards": [
-   "user_id",
-   "kind",
-   "headline",
-   "about",
-   "disciplines",
-   "city",
-   "state",
-   "looking_for",
-   "adult_confirmed_at",
-   "visible",
-   "created_at",
-   "updated_at"
-  ],
   "meet_choices": [
    "chooser",
    "target",
@@ -2220,12 +2186,6 @@
    "updated_at",
    "hidden_at",
    "hidden_by"
-  ],
-  "meet_waves": [
-   "from_id",
-   "to_id",
-   "kind",
-   "created_at"
   ],
   "member_settings": [
    "user_id",
@@ -2737,6 +2697,35 @@
    "requested_by",
    "created_at",
    "updated_at"
+  ],
+  "registry_claims": [
+   "id",
+   "kind",
+   "slug",
+   "page_name",
+   "claimant",
+   "role",
+   "proof_kind",
+   "proof_note",
+   "member_note",
+   "status",
+   "decided_by",
+   "decided_at",
+   "decision_note",
+   "created_at"
+  ],
+  "registry_links": [
+   "id",
+   "kind",
+   "slug",
+   "page_name",
+   "user_id",
+   "role",
+   "claim_id",
+   "status",
+   "created_at",
+   "removed_at",
+   "removed_by"
   ],
   "rehoming_enquiries": [
    "id",
@@ -3611,6 +3600,13 @@
    "snippet",
    "times_used",
    "updated_at"
+  ],
+  "wiki_merge_log": [
+   "fact_id",
+   "old_subject_ref",
+   "new_subject_ref",
+   "action",
+   "merged_at"
   ]
  },
  "functions": {
@@ -4068,19 +4064,6 @@
   "admin_decide_claim": [
    {
     "args": [
-     "p_claim",
-     "p_decision",
-     "p_note"
-    ],
-    "required": [
-     "p_claim",
-     "p_decision"
-    ],
-    "returns": "void",
-    "type": "void"
-   },
-   {
-    "args": [
      "p_transfer",
      "p_approve",
      "p_note"
@@ -4091,6 +4074,19 @@
     ],
     "returns": "value",
     "type": "text"
+   },
+   {
+    "args": [
+     "p_claim",
+     "p_decision",
+     "p_note"
+    ],
+    "required": [
+     "p_claim",
+     "p_decision"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "admin_decide_event_claim": [
@@ -4389,6 +4385,32 @@
     "type": "void"
    }
   ],
+  "admin_registry_claims": [
+   {
+    "args": [
+     "p_status"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "slug",
+     "page_name",
+     "role",
+     "claimant_name",
+     "member_no",
+     "proof_kind",
+     "proof_note",
+     "member_note",
+     "status",
+     "decision_note",
+     "created_at",
+     "decided_at"
+    ]
+   }
+  ],
   "admin_report_log": [
    {
     "args": [
@@ -4666,6 +4688,20 @@
     "type": "void"
    }
   ],
+  "admin_set_test_account": [
+   {
+    "args": [
+     "p_user",
+     "p_test"
+    ],
+    "required": [
+     "p_user",
+     "p_test"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_set_ticket_status": [
    {
     "args": [
@@ -4844,6 +4880,28 @@
     "type": "jsonb"
    }
   ],
+  "agent_actions_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "agent_context": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "age_group",
+     "plan_code",
+     "daily_limit",
+     "used_today"
+    ]
+   }
+  ],
   "ai_budget_state": [
    {
     "args": [],
@@ -4923,6 +4981,18 @@
     ],
     "required": [
      "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ai_training_child_ok": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
     ],
     "returns": "value",
     "type": "boolean"
@@ -5219,6 +5289,14 @@
     "type": "trigger"
    }
   ],
+  "answer_cache_scrub": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "answer_feedback_set": [
    {
     "args": [
@@ -5393,61 +5471,6 @@
     ]
    }
   ],
-  "auction_bid_history": [
-   {
-    "args": [
-     "p_lot"
-    ],
-    "required": [
-     "p_lot"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "amount_cents",
-     "created_at",
-     "bidder_label",
-     "is_me"
-    ]
-   }
-  ],
-  "auction_close": [
-   {
-    "args": [
-     "p_lot"
-    ],
-    "required": [
-     "p_lot"
-    ],
-    "returns": "value",
-    "type": "text"
-   }
-  ],
-  "auction_close_due": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
-  "auction_contact": [
-   {
-    "args": [
-     "p_lot"
-    ],
-    "required": [
-     "p_lot"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "role",
-     "member_no",
-     "name"
-    ]
-   }
-  ],
   "auction_lot_set_reserve": [
    {
     "args": [
@@ -5488,26 +5511,6 @@
      "you_lead",
      "your_max_cents",
      "has_reserve"
-    ]
-   }
-  ],
-  "auction_place_bid": [
-   {
-    "args": [
-     "p_lot",
-     "p_amount_cents"
-    ],
-    "required": [
-     "p_lot",
-     "p_amount_cents"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "high_bid_cents",
-     "ends_at",
-     "extended",
-     "bid_count"
     ]
    }
   ],
@@ -6338,18 +6341,6 @@
     "type": "boolean"
    }
   ],
-  "can_see_lot": [
-   {
-    "args": [
-     "p_lot"
-    ],
-    "required": [
-     "p_lot"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
   "can_see_post": [
    {
     "args": [
@@ -6957,6 +6948,42 @@
     "type": "integer"
    }
   ],
+  "chat_stop_check": [
+   {
+    "args": [
+     "p_conversation"
+    ],
+    "required": [
+     "p_conversation"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "chat_stop_clear": [
+   {
+    "args": [
+     "p_conversation"
+    ],
+    "required": [
+     "p_conversation"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "chat_stop_request": [
+   {
+    "args": [
+     "p_conversation"
+    ],
+    "required": [
+     "p_conversation"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "chat_truncate": [
    {
     "args": [
@@ -6967,6 +6994,14 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "chat_unlimited": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "chat_update": [
@@ -7186,6 +7221,17 @@
     "type": "numeric"
    }
   ],
+  "close_account": [
+   {
+    "args": [
+     "p_user",
+     "p_reason"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "timestamp with time zone"
+   }
+  ],
   "coach_can": [
    {
     "args": [
@@ -7291,25 +7337,19 @@
     "type": "uuid"
    }
   ],
-  "community_events": [
+  "coaching_share_handle": [
    {
-    "args": [],
-    "required": [],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "id",
-     "name",
-     "starts_on",
-     "ends_on",
-     "city",
-     "state",
-     "status",
-     "classes",
-     "runs",
-     "results_in",
-     "my_team"
-    ]
+    "args": [
+     "p_log",
+     "p_handle",
+     "p_note"
+    ],
+    "required": [
+     "p_log",
+     "p_handle"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "community_name": [
@@ -7392,6 +7432,25 @@
     ],
     "required": [
      "p_email"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "code",
+     "expires_at"
+    ]
+   }
+  ],
+  "create_phone_invite": [
+   {
+    "args": [
+     "p_phone",
+     "p_label",
+     "p_channel"
+    ],
+    "required": [
+     "p_phone"
     ],
     "returns": "rows",
     "type": "record",
@@ -8419,20 +8478,6 @@
     ]
    }
   ],
-  "fan_entry_ok": [
-   {
-    "args": [
-     "p_class",
-     "p_entry"
-    ],
-    "required": [
-     "p_class",
-     "p_entry"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
   "fan_events": [
    {
     "args": [
@@ -8456,51 +8501,6 @@
     ]
    }
   ],
-  "fan_judge_classes": [
-   {
-    "args": [
-     "p_event"
-    ],
-    "required": [
-     "p_event"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "id",
-     "name",
-     "discipline",
-     "runs",
-     "scored",
-     "results_in"
-    ]
-   }
-  ],
-  "fan_judge_runs": [
-   {
-    "args": [
-     "p_class"
-    ],
-    "required": [
-     "p_class"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "entry_id",
-     "draw",
-     "horse_name",
-     "rider",
-     "my_score",
-     "official_score",
-     "official_place",
-     "official_time",
-     "no_time_code",
-     "crowd_avg",
-     "crowd_n"
-    ]
-   }
-  ],
   "fan_score_set": [
    {
     "args": [
@@ -8513,57 +8513,6 @@
     ],
     "returns": "void",
     "type": "void"
-   }
-  ],
-  "fantasy_board": [
-   {
-    "args": [
-     "p_event"
-    ],
-    "required": [
-     "p_event"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "user_id",
-     "name",
-     "picks",
-     "mine"
-    ]
-   }
-  ],
-  "fantasy_cost": [
-   {
-    "args": [
-     "p_top3"
-    ],
-    "required": [
-     "p_top3"
-    ],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
-  "fantasy_entries": [
-   {
-    "args": [
-     "p_event"
-    ],
-    "required": [
-     "p_event"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "entry_id",
-     "class_name",
-     "horse_name",
-     "rider",
-     "top3",
-     "cost",
-     "picked"
-    ]
    }
   ],
   "fantasy_field": [
@@ -8649,38 +8598,6 @@
     "required": [
      "p_place",
      "p_no_time"
-    ],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
-  "fantasy_results": [
-   {
-    "args": [
-     "p_event"
-    ],
-    "required": [
-     "p_event"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "entry_id",
-     "go_round",
-     "place",
-     "no_time_code"
-    ]
-   }
-  ],
-  "fantasy_save": [
-   {
-    "args": [
-     "p_event",
-     "p_picks"
-    ],
-    "required": [
-     "p_event",
-     "p_picks"
     ],
     "returns": "value",
     "type": "integer"
@@ -8782,6 +8699,14 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "flag_test_account": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "flags": [
@@ -9292,14 +9217,6 @@
     "type": "trigger"
    }
   ],
-  "guard_auction_lots": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
   "guard_breeding_links": [
    {
     "args": [],
@@ -9514,7 +9431,8 @@
      "p_first",
      "p_last",
      "p_birth_date",
-     "p_consent_version"
+     "p_consent_version",
+     "p_ai_training"
     ],
     "required": [
      "p_first",
@@ -9528,6 +9446,20 @@
      "child_id",
      "profile_id",
      "slug"
+    ]
+   }
+  ],
+  "guardian_my_teens": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "member_no",
+     "display_name",
+     "joined_at"
     ]
    }
   ],
@@ -9560,6 +9492,94 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "guardian_set_child_ai_training": [
+   {
+    "args": [
+     "p_child",
+     "p_yes"
+    ],
+    "required": [
+     "p_child",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "guardian_teen_activity": [
+   {
+    "args": [
+     "p_teen",
+     "p_limit"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "at",
+     "ref",
+     "detail"
+    ]
+   }
+  ],
+  "guardian_teen_dm_messages": [
+   {
+    "args": [
+     "p_teen",
+     "p_thread",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_teen",
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "from_teen",
+     "body",
+     "attachments",
+     "created_at",
+     "hidden"
+    ]
+   }
+  ],
+  "guardian_teen_dm_threads": [
+   {
+    "args": [
+     "p_teen"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "other_user",
+     "other_name",
+     "last_message_at",
+     "messages"
+    ]
+   }
+  ],
+  "guardian_teen_link": [
+   {
+    "args": [
+     "p_teen"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "guardian_update_child": [
@@ -9870,6 +9890,46 @@
     "type": "text"
    }
   ],
+  "invite_phone_hint": [
+   {
+    "args": [
+     "p_code"
+    ],
+    "required": [
+     "p_code"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "invite_phone_ok": [
+   {
+    "args": [
+     "p_code",
+     "p_phone"
+    ],
+    "required": [
+     "p_code",
+     "p_phone"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "invite_phone_resume_ok": [
+   {
+    "args": [
+     "p_code",
+     "p_phone"
+    ],
+    "required": [
+     "p_code",
+     "p_phone"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "invite_preview": [
    {
     "args": [
@@ -10113,7 +10173,7 @@
     "type": "boolean"
    }
   ],
-  "is_under_13_account": [
+  "is_test_account": [
    {
     "args": [
      "p_user"
@@ -10125,37 +10185,16 @@
     "type": "boolean"
    }
   ],
-  "job_applicants": [
+  "is_under_13_account": [
    {
     "args": [
-     "p_job"
+     "p_user"
     ],
     "required": [
-     "p_job"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "id",
-     "applicant_id",
-     "name",
-     "note",
-     "created_at"
-    ]
-   }
-  ],
-  "job_apply": [
-   {
-    "args": [
-     "p_job",
-     "p_note"
-    ],
-    "required": [
-     "p_job",
-     "p_note"
+     "p_user"
     ],
     "returns": "value",
-    "type": "uuid"
+    "type": "boolean"
    }
   ],
   "job_contact": [
@@ -10262,6 +10301,14 @@
     "type": "trigger"
    }
   ],
+  "keep_inviter_rollup": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "knowledge_search": [
    {
     "args": [
@@ -10323,6 +10370,35 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "known_facts_one_spelling": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "known_facts_other_kind": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "known_facts_visible_ids": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "uuid",
+    "columns": [
+     "id"
+    ]
    }
   ],
   "leaderboard": [
@@ -10394,6 +10470,14 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "learn_affiliate_split": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "learn_age_group": [
@@ -10777,6 +10861,25 @@
     ]
    }
   ],
+  "learn_my_affiliate_summary": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "sales",
+     "earned_cents",
+     "pending_cents",
+     "available_cents",
+     "paid_out_cents",
+     "pool_bps",
+     "tier_bps",
+     "payout_route",
+     "test_only"
+    ]
+   }
+  ],
   "learn_my_earnings": [
    {
     "args": [
@@ -11068,6 +11171,14 @@
     "type": "boolean"
    }
   ],
+  "learn_refund_hold": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "learn_review_queue": [
    {
     "args": [],
@@ -11082,6 +11193,18 @@
      "created_at",
      "link"
     ]
+   }
+  ],
+  "learn_seller_name": [
+   {
+    "args": [
+     "p_creator"
+    ],
+    "required": [
+     "p_creator"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "learn_steps_ok": [
@@ -11534,47 +11657,6 @@
     "type": "jsonb"
    }
   ],
-  "meet_allowed": [
-   {
-    "args": [
-     "p_other",
-     "p_kind"
-    ],
-    "required": [
-     "p_other",
-     "p_kind"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "meet_browse": [
-   {
-    "args": [
-     "p_kind",
-     "p_state",
-     "p_discipline",
-     "p_looking"
-    ],
-    "required": [
-     "p_kind"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "user_id",
-     "name",
-     "headline",
-     "about",
-     "disciplines",
-     "city",
-     "state",
-     "looking_for",
-     "i_waved",
-     "waved_me"
-    ]
-   }
-  ],
   "meet_cards": [
    {
     "args": [
@@ -11606,46 +11688,6 @@
     ],
     "returns": "value",
     "type": "text"
-   }
-  ],
-  "meet_connections": [
-   {
-    "args": [
-     "p_kind"
-    ],
-    "required": [
-     "p_kind"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "user_id",
-     "name",
-     "headline",
-     "city",
-     "state",
-     "matched_at"
-    ]
-   }
-  ],
-  "meet_inbox": [
-   {
-    "args": [
-     "p_kind"
-    ],
-    "required": [
-     "p_kind"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "user_id",
-     "name",
-     "headline",
-     "city",
-     "state",
-     "waved_at"
-    ]
    }
   ],
   "meet_is_match": [
@@ -11719,20 +11761,6 @@
     ]
    }
   ],
-  "meet_unwave": [
-   {
-    "args": [
-     "p_to",
-     "p_kind"
-    ],
-    "required": [
-     "p_to",
-     "p_kind"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
   "meet_visible": [
    {
     "args": [
@@ -11740,20 +11768,6 @@
     ],
     "required": [
      "p_user"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "meet_wave": [
-   {
-    "args": [
-     "p_to",
-     "p_kind"
-    ],
-    "required": [
-     "p_to",
-     "p_kind"
     ],
     "returns": "value",
     "type": "boolean"
@@ -11769,6 +11783,18 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "member_by_handle": [
+   {
+    "args": [
+     "p_handle"
+    ],
+    "required": [
+     "p_handle"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "member_card": [
@@ -11789,6 +11815,34 @@
      "city",
      "residence_state",
      "photo_path"
+    ]
+   }
+  ],
+  "member_handle_of": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "member_handles": [
+   {
+    "args": [
+     "p_users"
+    ],
+    "required": [
+     "p_users"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "handle"
     ]
    }
   ],
@@ -12049,6 +12103,14 @@
     ]
    }
   ],
+  "my_blocked_ids": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "uuid[]"
+   }
+  ],
   "my_blocks": [
    {
     "args": [],
@@ -12061,6 +12123,14 @@
      "display_name",
      "created_at"
     ]
+   }
+  ],
+  "my_care_animal_ids": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "uuid[]"
    }
   ],
   "my_care_horses": [
@@ -12100,6 +12170,17 @@
      "adult_on",
      "can_move",
      "moved_at"
+    ]
+   }
+  ],
+  "my_children_ai_training": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "uuid",
+    "columns": [
+     "child_id"
     ]
    }
   ],
@@ -12341,6 +12422,14 @@
     ]
    }
   ],
+  "my_listing_alert_count": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "my_listing_inquiries": [
    {
     "args": [],
@@ -12400,6 +12489,14 @@
      "seats",
      "subscription_id"
     ]
+   }
+  ],
+  "my_profile_ids": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "uuid[]"
    }
   ],
   "my_program_deadlines": [
@@ -12537,6 +12634,16 @@
     ]
    }
   ],
+  "my_tied_animal_ids": [
+   {
+    "args": [
+     "p_min_level"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "uuid[]"
+   }
+  ],
   "my_uploads": [
    {
     "args": [
@@ -12561,6 +12668,14 @@
      "created_at",
      "batch_id"
     ]
+   }
+  ],
+  "new_public_handle": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "news_feed": [
@@ -12897,6 +13012,23 @@
     "type": "trigger"
    }
   ],
+  "paying_upline": [
+   {
+    "args": [
+     "p_user",
+     "p_tiers"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "tier",
+     "user_id"
+    ]
+   }
+  ],
   "payout_calc": [
    {
     "args": [
@@ -12989,6 +13121,18 @@
     ]
    }
   ],
+  "phone_e164": [
+   {
+    "args": [
+     "p_phone"
+    ],
+    "required": [
+     "p_phone"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "phone_hash": [
    {
     "args": [
@@ -12999,6 +13143,18 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "phone_valid": [
+   {
+    "args": [
+     "p_phone"
+    ],
+    "required": [
+     "p_phone"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "pick_key": [
@@ -13047,6 +13203,18 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "plan_daily_cap": [
+   {
+    "args": [
+     "p_plan"
+    ],
+    "required": [
+     "p_plan"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "plan_feature_matrix": [
@@ -13177,6 +13345,37 @@
      "riders",
      "fees_cents",
      "paid_out_cents"
+    ]
+   }
+  ],
+  "profile_follow_count": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "profile_followers": [
+   {
+    "args": [
+     "p_profile",
+     "p_limit"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "member_no",
+     "followed_at"
     ]
    }
   ],
@@ -13653,6 +13852,14 @@
     "type": "void"
    }
   ],
+  "reactivate_my_account": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "record_share_resolve": [
    {
     "args": [
@@ -13857,6 +14064,65 @@
     "type": "text"
    }
   ],
+  "registry_decide_claim": [
+   {
+    "args": [
+     "p_claim",
+     "p_decision",
+     "p_note"
+    ],
+    "required": [
+     "p_claim",
+     "p_decision"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "registry_is_owner": [
+   {
+    "args": [
+     "p_user",
+     "p_kind",
+     "p_slug"
+    ],
+    "required": [
+     "p_user",
+     "p_kind",
+     "p_slug"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "registry_leave": [
+   {
+    "args": [
+     "p_link"
+    ],
+    "required": [
+     "p_link"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "registry_link_internal": [
+   {
+    "args": [
+     "p_claim",
+     "p_by",
+     "p_note"
+    ],
+    "required": [
+     "p_claim",
+     "p_by",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "registry_link_lookup": [
    {
     "args": [
@@ -13871,6 +14137,56 @@
      "registry_horse_id",
      "animal_id"
     ]
+   }
+  ],
+  "registry_my_links": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "slug",
+     "page_name",
+     "role",
+     "created_at"
+    ]
+   }
+  ],
+  "registry_page_state": [
+   {
+    "args": [
+     "p_kind",
+     "p_slug"
+    ],
+    "required": [
+     "p_kind",
+     "p_slug"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "members",
+     "my_claim_id",
+     "my_claim_status",
+     "my_role",
+     "can_decide",
+     "pending"
+    ]
+   }
+  ],
+  "registry_withdraw_claim": [
+   {
+    "args": [
+     "p_claim"
+    ],
+    "required": [
+     "p_claim"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "rehoming_enquire": [
@@ -14375,6 +14691,18 @@
     ]
    }
   ],
+  "scrub_pii": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "service_affiliate_events_since": [
    {
     "args": [
@@ -14583,6 +14911,45 @@
      "link",
      "category"
     ]
+   }
+  ],
+  "service_purge_closed_accounts": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "service_registry_claim": [
+   {
+    "args": [
+     "p_user",
+     "p_kind",
+     "p_slug",
+     "p_name",
+     "p_role",
+     "p_phone_matched",
+     "p_email_matched",
+     "p_contacts_on_file",
+     "p_record_role",
+     "p_member_note"
+    ],
+    "required": [
+     "p_user",
+     "p_kind",
+     "p_slug",
+     "p_name",
+     "p_role",
+     "p_phone_matched",
+     "p_email_matched",
+     "p_contacts_on_file",
+     "p_record_role"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "service_request_create": [
@@ -15327,6 +15694,14 @@
     "type": "uuid"
    }
   ],
+  "svc_ai_month_cost": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "numeric"
+   }
+  ],
   "svc_billing_notices_due": [
    {
     "args": [],
@@ -15512,6 +15887,20 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "svc_learn_affiliate_mark_paid_out": [
+   {
+    "args": [
+     "p_ids",
+     "p_payout_id"
+    ],
+    "required": [
+     "p_ids",
+     "p_payout_id"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "svc_learn_mark_paid_out": [
@@ -15972,6 +16361,18 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "test_row_visible": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "tie_add": [
@@ -16462,6 +16863,18 @@
     "type": "uuid"
    }
   ],
+  "wiki_kind_group": [
+   {
+    "args": [
+     "p_kind"
+    ],
+    "required": [
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "wiki_stats": [
    {
     "args": [],
@@ -16490,6 +16903,18 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "wiki_subject_key": [
+   {
+    "args": [
+     "p_ref"
+    ],
+    "required": [
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "wiki_subjects": [

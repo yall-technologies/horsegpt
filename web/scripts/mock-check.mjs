@@ -15,7 +15,8 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const SCHEMA = JSON.parse(readFileSync(new URL("./mock-schema.json", import.meta.url), "utf8"));
 // Backend gaps the screens handle as "not switched on yet" (KNOWN_GAPS in contract-check.mjs).
 const gapsText = readFileSync(new URL("./contract-check.mjs", import.meta.url), "utf8");
-const KNOWN_GAPS = new Set([...(/KNOWN_GAPS = new Set\(\[([\s\S]*?)\]\)/.exec(gapsText)?.[1] ?? "").matchAll(/"([a-z_0-9]+)"/g)].map((m) => m[1]));
+// A name the migrations now define is no gap here: the mock answers it from the schema.
+const KNOWN_GAPS = new Set([...(/KNOWN_GAPS = new Set\(\[([\s\S]*?)\]\)/.exec(gapsText)?.[1] ?? "").matchAll(/"([a-z_0-9]+)"/g)].map((m) => m[1]).filter((n) => !SCHEMA.functions[n] && !SCHEMA.tables[n]));
 // Functions served by the registry database (REGISTRY_SUPABASE_URL, scripts/mock-services.mjs), not this one.
 const REGISTRY = (n) => n.startsWith("horsegpt_horse_");
 
