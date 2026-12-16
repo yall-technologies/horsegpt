@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Icon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
+import { EntityLinkCard } from "@/components/entities/bits";
 import { ResultsTabs } from "./results-tabs";
 import { MoneyCell } from "./money-cell";
 import { SRC_LABEL, count, day, eventHref, historyHref, isRepeat, timeOrScore, usd } from "./format";
@@ -93,6 +94,7 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll }: { ki
       <PageHeader title={name}
         sub={<>{kind === "horse" ? "Horse" : "Rider"} · {SRC_LABEL[src]}{sire ? <> · By <Link href={`/sires/${encodeURIComponent(sire)}`} className="underline">{sire}</Link></> : null}</>} />
       <ResultsTabs current="find" />
+      <EntityLinkCard name={name} kind={kind === "horse" ? "horse" : "person"} />
 
       <section aria-labelledby="tot-h" className="grid gap-3">
         <h2 id="tot-h" className="sr-only">Totals</h2>

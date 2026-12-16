@@ -1,4 +1,6 @@
--- NOT APPLIED. Review each block; run one at a time. Project wrzrymnfrtfskgvzbkwh.
+-- APPLIED to yalls-backend (wrzrymnfrtfskgvzbkwh) 2026-12-16 07:58:30Z from MacBook psql (~/equine_load/db_audit_p2/run.sh apply), one transaction after a rolled-back dry run.
+-- Blocks A+B applied by re-creating the live function bodies with the two edits (A only matched horsegpt_event_results + horsegpt_results_for; results_find and event_get have no such filter). C-F applied as written. H indexes run after (concurrently). E drops and G/I reviews NOT run.
+-- Backup: MacBook ~/equine_load/backups/yalls_backend_schema_20261216T0747Z_pre_db_audit_p2.dump ; live function text before: ~/equine_load/db_audit_p2/fns_before.sql ; undo: web/supabase/undo/UNDO_20261217_db_audit_fixes_yalls_backend.sql
 
 -- A. Plain: stop showing season/lifetime standings rows as race results (they carry about $1.5B of totals).
 --    Edit the equine branch of horsegpt_results_for, horsegpt_event_results, horsegpt_results_find, horsegpt_event_get:
