@@ -16,6 +16,7 @@ export function SetupForm({ acc }: { acc: Acc }) {
   const [evs, setEvs] = useState<string[]>([]);
   const toggle = (set: (f: (v: string[]) => string[]) => void, x: string) => set((v) => (v.includes(x) ? v.filter((y) => y !== x) : [...v, x]));
   const big = "input min-h-14 text-[17px] md:min-h-12 md:text-base";
+  const haveName = Boolean(acc.first_name.trim() && acc.last_name.trim());
   const bad = (f: string) => s.field === f || undefined;
   return (
     <form action={action} className="mt-7 grid gap-7" noValidate>
@@ -28,12 +29,20 @@ export function SetupForm({ acc }: { acc: Acc }) {
           <span className="grid justify-items-center gap-1"><Icon name="image" size={22} />Photo later</span>
         </div>
         <div className="grid gap-5">
+          {haveName ? (
+            <>
+              <input type="hidden" name="first_name" value={acc.first_name} />
+              <input type="hidden" name="last_name" value={acc.last_name} />
+              <p className="text-[17px]">Signed up as <strong>{acc.first_name} {acc.last_name}</strong>. <Link href="/account" className="inline-flex min-h-11 items-center font-semibold">Change name</Link></p>
+            </>
+          ) : (
           <div className="grid gap-5 sm:grid-cols-2">
-            <div className="field"><label htmlFor="first_name">First name</label>
-              <input id="first_name" name="first_name" className={big} defaultValue={acc.first_name} maxLength={60} autoComplete="given-name" aria-invalid={bad("first_name")} /></div>
-            <div className="field"><label htmlFor="last_name">Last name</label>
-              <input id="last_name" name="last_name" className={big} defaultValue={acc.last_name} maxLength={60} autoComplete="family-name" aria-invalid={bad("last_name")} /></div>
-          </div>
+              <div className="field"><label htmlFor="first_name">First name</label>
+                <input id="first_name" name="first_name" className={big} defaultValue={acc.first_name} maxLength={60} autoComplete="given-name" aria-invalid={bad("first_name")} /></div>
+              <div className="field"><label htmlFor="last_name">Last name</label>
+                <input id="last_name" name="last_name" className={big} defaultValue={acc.last_name} maxLength={60} autoComplete="family-name" aria-invalid={bad("last_name")} /></div>
+            </div>
+          )}
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="field"><label htmlFor="town">Home town <span className="font-normal text-muted">(optional)</span></label>
               <input id="town" name="town" className={big} defaultValue={acc.city ?? ""} maxLength={80} autoComplete="address-level2" aria-invalid={bad("town")} /></div>

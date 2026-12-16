@@ -214,3 +214,22 @@ html[data-look="dark"] .text-\[var\(--ac\)\] { color: color-mix(in srgb, var(--a
 .prose-answer th { background: var(--color-soft); }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* Quiet Barn form controls: radios as ringed dots, file pickers as a 48px upload button. */
+input[type="radio"] {
+  appearance: none; -webkit-appearance: none; flex: none;
+  width: 1.5rem; height: 1.5rem; border-radius: 999px;
+  border: 1.5px solid var(--color-control-line); background: var(--color-card);
+}
+input[type="radio"]:checked { border-color: var(--color-teal); background: radial-gradient(circle, var(--color-teal) 0 45%, var(--color-card) 50%); }
+input[type="radio"]:focus-visible { outline: 3px solid var(--color-teal); outline-offset: 2px; }
+input[type="file"]:not(.sr-only) { min-height: 48px; color: var(--color-muted); font-size: 1rem; }
+input[type="file"]::file-selector-button {
+  min-height: 48px; margin-right: .75rem; padding: 0 1.25rem; border-radius: var(--radius-btn);
+  border: 1.5px solid var(--color-control-line); background: var(--color-card); color: var(--color-ink);
+  font-weight: 600; font-family: inherit; font-size: 1rem; cursor: pointer;
+}
+input[type="file"]::file-selector-button:hover { background: var(--color-soft); }
+
+/* Inline links in small print: at least 44px of tap height without changing line spacing. */
+.tap-link { display: inline-block; padding-block: .8rem; margin-block: -.8rem; }

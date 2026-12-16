@@ -75,6 +75,12 @@ export default async function BreedingTimeline({ params, searchParams }: { param
       <p><Link href="/breeding" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Breeding</Link></p>
       <PageHeader title={title} sub={<span className="inline-flex flex-wrap items-center gap-2"><StatusBadge status={b.status} /><span>{methodLabel(b.method)} · {b.season_year} season{b.recipient_name ? ` · carried by ${b.recipient_name}` : ""}</span></span>} />
       {sp.new && <p role="status" className="-mt-3 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Tracking started.{lb ? " The 14-day ultrasound is on your calendar." : " Add the breeding date once she's bred."}{sp.w4 ? " The fee and recipient mare will save once that part is switched on." : ""}</p>}
+      {sp.new && b.status !== "cancelled" && b.status !== "foaled" && (
+        <div className="-mt-3 flex flex-wrap items-center gap-3 rounded-[12px] border border-line bg-side px-3 py-2">
+          <span className="min-w-0 flex-1 text-[15px]">Saved by mistake? One tap takes it back: the checks come off your calendar.</span>
+          <ActionForm action={statusAction} submit="Undo this record" icon="close" hidden={{ ...hidden, status: "cancelled" }} variant="secondary" className="grid gap-2" />
+        </div>
+      )}
       {sp.foaled && b.status === "foaled" && (
         <p role="status" className="-mt-3 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">
           Foaling saved. Welcome, {String(mine.find((x) => x.kind === "foaling")?.details.foal_name ?? "") || `little ${b.foal_sex && b.foal_sex !== "unknown" ? b.foal_sex : "one"}`}! IgG test, first shots, weaning and registration are on the calendar.

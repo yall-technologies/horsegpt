@@ -16,8 +16,8 @@ const METHODS: [string, string][] = [
 const radioCard = "flex min-h-14 cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-4 py-2.5 has-[:checked]:border-teal has-[:checked]:bg-teal-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-teal";
 
 /** Track a breeding: mare, stallion (mine, a member's, the registry, or typed), method and dates. */
-export function NewBreedingForm({ mares, stallions, defaultMare, preset, today, thisYear }: {
-  mares: Option[]; stallions: Option[]; defaultMare?: string | null; preset?: PickedStallion | null; today: string; thisYear: number;
+export function NewBreedingForm({ mares, stallions, defaultMare, defaultMareName, defaultDate, preset, today, thisYear }: {
+  mares: Option[]; stallions: Option[]; defaultMare?: string | null; defaultMareName?: string; defaultDate?: string | null; preset?: PickedStallion | null; today: string; thisYear: number;
 }) {
   const id = useId();
   const [result, run, pending] = useActionState<BreedingResult, FormData>(async (prev, fd) => {
@@ -26,7 +26,7 @@ export function NewBreedingForm({ mares, stallions, defaultMare, preset, today, 
       return { ok: false, message: "No signal, or the server didn't answer. Nothing was saved: try again when you're back online." };
     }
   }, null);
-  const [mare, setMare] = useState(defaultMare && mares.some((m) => m.id === defaultMare) ? defaultMare : mares[0]?.id ?? "");
+  const [mare, setMare] = useState(defaultMare && mares.some((m) => m.id === defaultMare) ? defaultMare : defaultMareName ? "" : mares[0]?.id ?? "");
   const [picked, setPicked] = useState<PickedStallion | null>(preset ?? (stallions.length === 0 ? null : null));
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<StallionHit[] | null>(null);
@@ -34,7 +34,7 @@ export function NewBreedingForm({ mares, stallions, defaultMare, preset, today, 
   const [searching, startSearch] = useTransition();
   const [typed, setTyped] = useState(preset?.source === "typed" ? preset.name : "");
   const [method, setMethod] = useState("");
-  const [dates, setDates] = useState<string[]>([""]);
+  const [dates, setDates] = useState<string[]>([defaultDate ?? ""]);
 
   const find = () => startSearch(async () => {
     try {
@@ -58,8 +58,8 @@ export function NewBreedingForm({ mares, stallions, defaultMare, preset, today, 
           </Field>
         )}
         {(!mares.length || mare === "") && (
-          <Field label="Mare's name" htmlFor={`${id}-mare-name`} hint={request ? "For a booking request she can be any mare." : "To track checks and the due date, add her to My horses first."}>
-            <TextInput id={`${id}-mare-name`} name="mare_name" maxLength={120} autoComplete="off" aria-describedby={`${id}-mare-name-hint`} />
+          <Field label="Mare's name" htmlFor={`${id}-mare-name`} hint={request ? "For a booking request she can be any mare." : "Not in My horses yet? We add her for you (only you see her)."}>
+            <TextInput id={`${id}-mare-name`} name="mare_name" defaultValue={defaultMareName ?? ""} maxLength={120} autoComplete="off" aria-describedby={`${id}-mare-name-hint`} />
           </Field>
         )}
       </fieldset>

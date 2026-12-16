@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getTz } from "@/lib/tz";
 import { listAuctions, serverNow, type Auction } from "@/lib/data/auctions";
 import { NO_PAYMENT_TEXT, phaseOf, type AuctionPhase } from "@/lib/sales/auction";
@@ -21,8 +22,8 @@ const whenIn = (tz: string) => (iso: string | null) => (iso ? new Date(iso).toLo
 
 // Online auctions members host from their own listings: live, upcoming and closed. Bids are offers;
 // buyer and seller settle payment themselves.
-export default async function AuctionsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const { tab: raw } = await searchParams;
+export default async function AuctionsPage({ searchParams }: { searchParams: Promise<{ tab?: string; lot?: string; bid?: string }> }) {
+  const { tab: raw, lot, bid } = await searchParams;
   const tab: AuctionPhase = raw === "upcoming" || raw === "closed" || raw === "draft" ? raw : "live";
   const [r, tz] = await Promise.all([listAuctions(), getTz()]);
   const when = whenIn(tz);
@@ -30,6 +31,12 @@ export default async function AuctionsPage({ searchParams }: { searchParams: Pro
   const by = new Map<AuctionPhase, Auction[]>();
   for (const a of r.rows) { const p = phaseOf(a, now); by.set(p, [...(by.get(p) ?? []), a]); }
   const rows = by.get(tab) ?? [];
+  // "Bid $8,000 on lot 12": lot numbers belong to one sale, so with one live sale we go straight to its lot.
+  const lotNo = /^\d{1,4}$/.test(lot ?? "") ? lot! : null;
+  const bidDollars = /^\d{1,8}$/.test(bid ?? "") ? bid! : null;
+  const carry = lotNo ? `?lot=${lotNo}${bidDollars ? `&bid=${bidDollars}` : ""}` : "";
+  const live = by.get("live") ?? [];
+  if (lotNo && tab === "live" && live.length === 1) redirect(`/auctions/${live[0].id}${carry}`);
   const drafts = by.get("draft") ?? [];
   if (tab === "closed") rows.sort((a, b) => String(b.ends_at).localeCompare(String(a.ends_at)));
 
@@ -41,6 +48,7 @@ export default async function AuctionsPage({ searchParams }: { searchParams: Pro
         ...TABS.map((t) => ({ key: t.key, href: t.key === "live" ? "/auctions" : `/auctions?tab=${t.key}`, label: `${t.label}${by.get(t.key)?.length ? ` (${by.get(t.key)!.length})` : ""}` })),
         ...(drafts.length ? [{ key: "draft", href: "/auctions?tab=draft", label: `My drafts (${drafts.length})` }] : []),
       ]} />
+      {lotNo && live.length > 1 && <p role="status" className="rounded-[12px] border border-line bg-side px-3.5 py-3">Pick the sale that has lot {lotNo}. Its bid sheet opens ready to go.</p>}
       {r.state === "error" ? <ErrorState title="Auctions can't be read right now" body="Nothing is lost. Bids already placed still count. Try again in a minute." />
         : r.state === "missing" ? <EmptyState icon="clock" title="Online auctions aren't switched on yet" body="Until then you can list a horse for sale or look up what similar horses brought." action={{ label: "See sale results", href: "/sales" }} />
         : !rows.length ? (
@@ -52,7 +60,7 @@ export default async function AuctionsPage({ searchParams }: { searchParams: Pro
               const p = phaseOf(a, now);
               return (
                 <li key={a.id}>
-                  <Link href={`/auctions/${a.id}`} className="grid min-h-16 gap-1 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-side">
+                  <Link href={`/auctions/${a.id}${p === "live" ? carry : ""}`} className="grid min-h-16 gap-1 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-side">
                     <span className="flex items-start gap-2">
                       <span className="min-w-0 flex-1 font-semibold long-text">{a.title}</span>
                       {a.host_id === r.me && <Badge tone="teal">Your sale</Badge>}

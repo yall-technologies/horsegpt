@@ -9,6 +9,8 @@ export function Analytics() {
   useEffect(() => {
     const key = process.env.NEXT_PUBLIC_POSTHOG_KEY;
     if (!key || posthog.__loaded) return;
+    // A declined cookie notice keeps analytics off.
+    try { if (localStorage.getItem("hg-cookie-notice-ok") === "0") return; } catch { /* ignore */ }
     posthog.init(key, {
       api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com",
       capture_pageview: "history_change",

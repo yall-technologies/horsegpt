@@ -176,3 +176,41 @@ test("stall card text holds the essentials and stays short", () => {
   assert.match(t, /ALLERGIES \/ NOTES: No penicillin/);
   assert.ok(cardText({ callName: "X", contacts: [], feeding: ["a".repeat(3000)], medications: [] }).length <= QR_TEXT_LIMIT);
 });
+
+import { barrelPayout, splitByPct, usd } from "../../lib/tools/payout.ts";
+
+test("payout: splitByPct adds up exactly", () => {
+  const parts = splitByPct(10001, [40, 30, 20, 10]);
+  assert.equal(parts.reduce((a, b) => a + b, 0), 10001);
+  assert.deepEqual(splitByPct(100, [50, 50]), [50, 50]);
+});
+
+test("payout: 80 entries x $50 + $2,000 added, 4D equal split, 40/30/20/10", () => {
+  const r = barrelPayout({ entries: 80, entryFee: 50, addedMoney: 2000, divisions: 4, placePcts: [40, 30, 20, 10] });
+  assert.ok(!("error" in r));
+  assert.equal(r.purseCents, 600000);
+  assert.equal(r.divisions.length, 4);
+  assert.equal(r.divisions[0].totalCents, 150000);
+  assert.deepEqual(r.divisions[0].places.map((p) => p.cents), [60000, 45000, 30000, 15000]);
+  assert.ok(r.assumptions.some((a) => /100%/.test(a)));
+  assert.ok(r.assumptions.some((a) => /equally/.test(a)));
+  assert.equal(r.divisions.flatMap((d) => d.places).reduce((a, p) => a + p.cents, 0), r.purseCents);
+});
+
+test("payout: payback percent and custom division split", () => {
+  const r = barrelPayout({ entries: 100, entryFee: 40, addedMoney: 1000, paybackPct: 80, divisionPcts: [50, 25, 15, 10] });
+  assert.ok(!("error" in r));
+  assert.equal(r.feesCents, 400000);
+  assert.equal(r.paidBackCents, 320000);
+  assert.equal(r.keptCents, 80000);
+  assert.equal(r.purseCents, 420000);
+  assert.deepEqual(r.divisions.map((d) => d.totalCents), [210000, 105000, 63000, 42000]);
+  assert.ok(!r.assumptions.some((a) => /100%/.test(a)));
+});
+
+test("payout: bad input gives an error and usd formats", () => {
+  assert.ok("error" in barrelPayout({ entries: 0, entryFee: 50 }));
+  assert.ok("error" in barrelPayout({ entries: 10, entryFee: 50, paybackPct: 150 }));
+  assert.equal(usd(150050), "$1,500.50");
+  assert.equal(usd(600000), "$6,000");
+});

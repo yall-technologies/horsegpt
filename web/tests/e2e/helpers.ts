@@ -13,6 +13,9 @@ export async function sql<T = Record<string, unknown>>(text: string, params: unk
 
 // A setup invite (as an admin would make at launch), straight in the test database.
 export async function setupInvite(email: string): Promise<string> {
+  // Every browser here shares one address, and the join pages allow only a few tries per address per 10 minutes
+  // (migration 20261216220000). Clear the counters so the many sign-ups in one run don't trip a real limit.
+  await sql(`delete from horsegpt_lockbox.rate_hits`);
   const [row] = await sql<{ id: string; code: string }>(
     `insert into horsegpt.invite_links (invitee_email_hash) values (horsegpt.email_hash($1)) returning id, code`, [email]);
   await sql(`insert into horsegpt_lockbox.invite_contacts (invite_id, email) values ($1, lower($2))`, [row.id, email]);
@@ -62,7 +65,10 @@ export const pageAlert = (page: Page) => page.locator('[role="alert"]:not(#__nex
 // Automatic accessibility check (WCAG 2.2 AA rules). Fails on serious or critical problems.
 export async function checkA11y(page: Page, label: string) {
   // Next.js streams the page title in after the first paint; check the finished page.
-  await expect(page).toHaveTitle(/\S/);
+  await expect(page).toHaveTitle(/\S/, { timeout: 10_000 });
+  // A button that appears under the pointer fades into its hover colours; checked mid-fade, the text reads as low
+  // contrast. Let running transitions finish so the check sees the colours people see.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => undefined))));
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(bad.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.help}`)).toEqual([]);

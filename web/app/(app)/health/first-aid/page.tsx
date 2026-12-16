@@ -12,6 +12,10 @@ export default function FirstAidPage() {
     <>
       <PageHeader title="First aid for horses" sub="What to do in the first minutes, and when to call the vet." />
       <p role="note" className="mb-5 flex items-start gap-2 rounded-[12px] border border-gold-line bg-gold-soft p-3"><Icon name="alert" className="mt-0.5 shrink-0" />{FIRST_AID_NOTE}</p>
+      <div className="mb-5 flex flex-wrap gap-3">
+        <Link href="/health/first-aid/card" className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-line bg-card px-5 font-semibold hover:bg-soft">Emergency card (print)</Link>
+        <Link href="/health/first-aid/kit" className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-line bg-card px-5 font-semibold hover:bg-soft">First-aid kit checklist</Link>
+      </div>
       <ul className="grid gap-4 md:grid-cols-2">
         {FIRST_AID.map((t) => (
           <li key={t.slug}>

@@ -123,7 +123,7 @@ const NOTES = { [P.dana.user_id]: "Met at the Abilene show. Sells good coastal h
 let mode = "normal";
 const NAMES = new Set(["social_posts", "social_comments", "social_notifications", "social_relation", "social_follow_list", "social_my_mutes",
   "dm_threads", "dm_thread_card", "dm_messages", "dm_mark_read", "dm_send", "dm_open", "dm_delete_message", "member_search", "member_profile",
-  "note_list", "note_set", "my_notification_prefs", "who_has_me", "contact_optout_set", "notifications_mark_read", "report_item", "support_ticket_create"]);
+  "note_list", "note_set", "my_notification_prefs", "who_has_me", "contact_optout_set", "notifications_mark_read", "report_item", "support_ticket_create", "profile_follow_count", "profile_followers"]);
 const MISSING = Symbol("missing");
 const FAIL = Symbol("fail");
 
@@ -178,6 +178,8 @@ function rpc(name, b) {
       return PEOPLE.filter((p) => !p.minor && (p.name.toLowerCase().includes(q) || String(p.no) === q))
         .map((p) => ({ user_id: p.user_id, member_no: p.no, display_name: p.name, roles: ["rider"], city: "Sample town", residence_state: "TX", photo_path: null }));
     }
+    case "profile_follow_count": return empty ? 0 : 214;
+    case "profile_followers": return empty ? [] : PEOPLE.filter((p) => !p.minor).map((p, i) => ({ user_id: p.user_id, name: p.name, member_no: p.no, followed_at: ago(15 + i * 40) }));
     case "member_profile": { const p = who(b.p_user); return p ? [profileOf(p)] : []; }
     case "note_list": return NOTES[b.p_id] ? [{ about_kind: "member", about_id: b.p_id, note: NOTES[b.p_id], updated_at: ago(30) }] : [];
     case "note_set": NOTES[b.p_id] = b.p_note; return null;

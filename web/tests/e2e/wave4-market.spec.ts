@@ -106,7 +106,7 @@ test("post an ad: sell a horse with a photo, write my ad, tack without a photo, 
   await page.locator('input[type="file"]').setInputFiles({ name: "lucy.png", mimeType: "image/png", buffer: PNG });
   await expect(page.getByRole("img", { name: /New photo 1/ })).toBeVisible();
   await page.getByLabel(/^Title/).fill("Fast Lane Lucy");
-  await page.getByLabel("Breed").fill("Quarter Horse");
+  await page.getByLabel("Breed", { exact: true }).fill("Quarter Horse");
   await page.getByLabel("Sex").selectOption("mare");
   await page.getByLabel("Year foaled").fill("2017");
   await page.getByLabel("Sire").fill("FURYOFTHEWIND");

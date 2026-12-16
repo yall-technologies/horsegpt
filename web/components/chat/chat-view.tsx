@@ -20,6 +20,9 @@ import { AddsBar, AddsPanel } from "@/components/uploads/adds-panel";
 import { ReviewProgress } from "@/components/uploads/progress";
 import { ListenButton } from "@/components/learn/listen-button";
 import { MarkdownAnswer } from "./markdown-answer";
+import { AgentCard } from "@/components/agent/agent-card";
+
+const AGENT = "/ai/do/";
 import { useT } from "@/lib/i18n/client";
 
 export type Action = { label: string; href: string };
@@ -275,9 +278,15 @@ function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean; onAsk:
         )}
         <MarkdownAnswer text={body} sources={sources} />
         {showSources && <div className="mt-3.5"><SourceList sources={sources} /></div>}
-        {(msg.actions?.length ?? 0) > 0 && (
+        {/* "Do it for me" cards: what the AI did (Undo) or wants to do (Confirm / Cancel). */}
+        {msg.actions?.some((a) => a.href.startsWith(AGENT)) && (
+          <div className="mt-3 grid gap-2">
+            {msg.actions!.filter((a) => a.href.startsWith(AGENT)).map((a) => <AgentCard key={a.href} id={a.href.slice(AGENT.length)} label={a.label} />)}
+          </div>
+        )}
+        {msg.actions?.some((a) => !a.href.startsWith(AGENT)) && (
           <div className="mt-3 flex flex-wrap gap-2">
-            {msg.actions!.map((a) => <ButtonLink key={a.href} href={a.href} variant="secondary" size="sm" icon="chevronRight">{a.label}</ButtonLink>)}
+            {(() => { const links = msg.actions!.filter((a) => !a.href.startsWith(AGENT)); return links.map((a) => <ButtonLink key={a.href} href={a.href} variant={links.length === 1 ? "primary" : "secondary"} size="sm" icon="chevronRight" className="min-h-12">{a.label}</ButtonLink>); })()}
           </div>
         )}
         <div className="mt-1 flex gap-0.5 text-muted">

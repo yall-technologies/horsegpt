@@ -20,7 +20,7 @@ export function ProfileForm({ action, profile, defaultKind, submitLabel }: Props
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {KINDS.map((k) => (
             <label key={k} className={`panel flex items-center gap-2 min-h-11 px-3 cursor-pointer ${kind === k ? "border-teal border-2" : ""}`}>
-              <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)} className="h-5 w-5 accent-teal" disabled={Boolean(profile)} />
+              <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => setKind(k)}  disabled={Boolean(profile)} />
               {KIND_LABEL[k]}
             </label>
           ))}
@@ -78,8 +78,8 @@ export function ProfileForm({ action, profile, defaultKind, submitLabel }: Props
       </div>
       <fieldset className="grid gap-2">
         <legend className="label">Who can see this page?</legend>
-        <label className="flex items-center gap-2 min-h-11"><input type="radio" name="visibility" value="members" defaultChecked={profile?.visibility !== "private"} className="h-5 w-5 accent-teal" /> All HorseGPT members</label>
-        <label className="flex items-center gap-2 min-h-11"><input type="radio" name="visibility" value="private" defaultChecked={profile?.visibility === "private"} className="h-5 w-5 accent-teal" /> Only me</label>
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-4 has-[:checked]:border-ink has-[:checked]:bg-soft"><input type="radio" name="visibility" value="members" defaultChecked={profile?.visibility !== "private"}  /> All HorseGPT members</label>
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-4 has-[:checked]:border-ink has-[:checked]:bg-soft"><input type="radio" name="visibility" value="private" defaultChecked={profile?.visibility === "private"}  /> Only me</label>
       </fieldset>
       <button className="btn btn-primary justify-self-start" disabled={pending}>{pending ? "Saving…" : submitLabel}</button>
     </form>

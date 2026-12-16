@@ -113,3 +113,13 @@ test("screenshot path must be the member's own feedback file", () => {
   assert.ok(!okShotPath(`${uid}/../x/feedback-11111111-1111-4111-8111-111111111111.png`, uid));
   assert.ok(!okShotPath(`${uid}/feedback-11111111-1111-4111-8111-111111111111.pdf`, uid));
 });
+
+test("the same numbers the database accepts become the same E.164 (invite and account match)", () => {
+  for (const v of ["(406) 555-0142", "1-406-555-0142", "+1 406 555 0142", "406.555.0142"]) assert.equal(ok(v), "+14065550142", v);
+  assert.equal(ok("+44 7700 900123"), "+447700900123");
+  assert.equal(ok("+44 7700 900123", "US"), "+447700900123");
+  assert.match(no("555-0142"), /10 digits/);
+  assert.match(no("(106) 555-0142"), /area code/); // area code can't start with 1
+  assert.match(no("(006) 555-0142"), /area code/); // or 0
+  assert.match(no("+1 106 555 0142"), /area code/);
+});

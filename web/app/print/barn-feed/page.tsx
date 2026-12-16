@@ -1,0 +1,85 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { PrintButton } from "@/components/producer/print-button";
+import { TIMES, TIME_LABEL } from "@/lib/barn-shared";
+import { currentStays } from "@/lib/barn-map";
+import { dayTitle, todayIn } from "@/lib/care-dates";
+import { clockWords, FEED_DUE, feedLineWords } from "@/lib/feed-deep";
+import { feedBoard, listAssignments, listPlaces } from "@/lib/data/barn";
+import { feedInfo } from "@/lib/data/barn-deep";
+import { getMyBarn } from "@/lib/data/care";
+import { getMe } from "@/lib/supabase/server";
+import { getTz } from "@/lib/tz";
+
+export const metadata: Metadata = { title: "Feed chart" };
+
+// Print-friendly feed chart: one sheet for the whole barn (?view=sheet) or one stall card per horse (?view=cards). No app frame.
+export default async function PrintFeed({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  if (!(await getMe())) redirect("/sign-in");
+  const { view } = await searchParams;
+  const cards = view === "cards";
+  const tz = await getTz();
+  const today = todayIn(tz);
+  const barn = await getMyBarn();
+  const board = await feedBoard(today);
+  const info = await feedInfo(today, board.rows);
+  const [places, stays] = barn ? await Promise.all([listPlaces(barn.id), listAssignments(barn.id)]) : [{ rows: [] }, { rows: [] }];
+  const cur = currentStays(stays.rows, today);
+  const placeName = new Map(places.rows.map((p) => [p.id, p.name]));
+  const times = TIMES.filter((t) => board.rows.some((r) => r.time === t));
+  const horses = [...new Map(board.rows.map((r) => [r.animalId, r.name])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const cell = (id: string, t: string) => board.rows.find((r) => r.animalId === id && r.time === t);
+  const where = (id: string) => placeName.get(cur.get(id)?.placeId ?? "") ?? null;
+  return (
+    <main id="main" className="mx-auto grid max-w-[1000px] gap-4 bg-white p-6 text-ink print:max-w-none print:p-0">
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
+        <Link href="/barn/feed" className="underline">Back to the feed board</Link>
+        <Link href={`/print/barn-feed?view=${cards ? "sheet" : "cards"}`} className="underline">{cards ? "Whole-barn sheet" : "One card per horse"}</Link>
+        <PrintButton />
+      </div>
+      {horses.length === 0 ? <p>No feed plans yet. Set them up on the feed board first.</p> : !cards ? (
+        <>
+          <header><h1 className="text-[26px]">{barn?.name ?? "Barn"}: feed chart</h1><p className="text-muted">{dayTitle(today)}</p></header>
+          <table className="w-full border-collapse text-left text-[15px]" aria-label="Feed chart">
+            <thead><tr><th className="border border-ink p-2">Horse</th>{times.map((t) => <th key={t} className="border border-ink p-2">{TIME_LABEL[t]} ({clockWords(FEED_DUE[t])})</th>)}</tr></thead>
+            <tbody>
+              {horses.map(([id, name]) => (
+                <tr key={id} className="break-inside-avoid">
+                  <th scope="row" className="border border-ink p-2 align-top">{name}{where(id) && <span className="block font-normal text-muted">{where(id)}</span>}</th>
+                  {times.map((t) => {
+                    const c = cell(id, t);
+                    return (
+                      <td key={t} className="border border-ink p-2 align-top">
+                        {c ? <ul>{c.items.map((i, k) => <li key={k}>{feedLineWords(i)}</li>)}</ul> : null}
+                        {c && (info.changes[c.planId] ?? []).map((x) => <p key={x.text} className="font-bold">{x.text}</p>)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ) : (
+        horses.map(([id, name]) => (
+          <section key={id} aria-label={`Stall card for ${name}`} className="break-inside-avoid border-2 border-ink p-5 print:break-after-page">
+            <h1 className="text-[34px]">{name}</h1>
+            <p className="mb-3 text-[18px] text-muted">{where(id) ?? "No stall set"} · printed {dayTitle(today)}</p>
+            {times.map((t) => {
+              const c = cell(id, t);
+              if (!c) return null;
+              return (
+                <div key={t} className="mb-3">
+                  <h2 className="text-[20px]">{TIME_LABEL[t]}</h2>
+                  <ul className="list-disc pl-6 text-[20px]">{c.items.map((i, k) => <li key={k}>{feedLineWords(i)}</li>)}{c.items.length === 0 && <li>Nothing</li>}</ul>
+                  {(info.changes[c.planId] ?? []).map((x) => <p key={x.text} className="text-[18px] font-bold">{x.text}</p>)}
+                </div>
+              );
+            })}
+          </section>
+        ))
+      )}
+    </main>
+  );
+}

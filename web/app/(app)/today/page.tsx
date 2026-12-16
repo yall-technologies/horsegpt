@@ -3,7 +3,8 @@ import Link from "next/link";
 import { AreaHelper } from "@/components/care/area-helper";
 import { DueList, HorseStatus } from "@/components/care/due-list";
 import { QuickAdd } from "@/components/care/quick-add";
-import { BarnToday } from "@/components/barn/today-card";
+import { RoundsToday } from "@/components/barn/rounds-today";
+import { QuickLogBox } from "@/components/quick-log/quick-log-box";
 import { RidingToday } from "@/components/riding/today-cards";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { ButtonLink } from "@/components/ui/button";
@@ -46,6 +47,8 @@ export default async function TodayPage() {
         <div className="w-full md:w-auto"><QuickAdd horses={horseOptions} today={today} buttonClassName="max-md:w-full" /></div>
       </div>
 
+      <div className="mb-5"><QuickLogBox /></div>
+
       {c.failed && (
         <div role="alert" className="mb-5 grid gap-3 rounded-[16px] border border-error-line bg-error-soft p-4">
           <p className="flex items-start gap-2 font-semibold"><Icon name="alert" className="mt-0.5 text-error" />
@@ -56,7 +59,7 @@ export default async function TodayPage() {
       )}
 
       <RidingToday today={today} />
-      <BarnToday today={today} />
+      <RoundsToday today={today} />
 
       {c.failed && horses.length === 0 ? null : horses.length === 0 ? (
         <EmptyState icon="horse" title={t("today.firstHorse")}

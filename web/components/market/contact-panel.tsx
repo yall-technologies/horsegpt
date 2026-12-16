@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { contactAction } from "@/app/(app)/market/actions";
 import { Button, Icon, buttonClass, cx } from "@/components/ui";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
@@ -14,11 +14,28 @@ const STARTERS: Record<InquiryKind, (t: string) => string> = {
 };
 
 // Ask a question, request a trial ride, make an offer. Sends a message to the seller and opens a lead for them.
-export function ContactPanel({ listingId, title, horse, threadId }: { listingId: string; title: string; horse: boolean; threadId: string | null }) {
-  const [kind, setKind] = useState<InquiryKind | null>(null);
+export function ContactPanel({ listingId, title, horse, threadId, draft, autoAsk }: {
+  listingId: string; title: string; horse: boolean; threadId: string | null; draft: string; autoAsk?: boolean;
+}) {
+  const [kind, setKind] = useState<InquiryKind | null>(autoAsk ? "question" : null);
   const [r, run, pending] = useActionState(contactAction, null);
   const box = useRef<HTMLTextAreaElement>(null);
-  const kinds = INQUIRY_KINDS.filter(([k]) => (horse ? k !== "visit" : k !== "trial"));
+  const kinds = INQUIRY_KINDS.filter(([k]) => k !== "question" && (horse ? k !== "visit" : k !== "trial"));
+  const form = useRef<HTMLFormElement>(null);
+  // Opens the form with the whole message already written, and puts the cursor on Send.
+  const fill = (k: InquiryKind) => {
+    setKind(k);
+    setTimeout(() => {
+      const b = box.current;
+      if (b) b.value = k === "question" ? draft : STARTERS[k](title);
+      if (k === "question") form.current?.querySelector<HTMLButtonElement>("button[type=submit]")?.focus();
+      else if (b) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
+    }, 0);
+  };
+  // Arriving from "Ask seller" (?ask=1): the form is already open with the message in it; just put the cursor on Send.
+  useEffect(() => {
+    if (autoAsk) form.current?.querySelector<HTMLButtonElement>("button[type=submit]")?.focus();
+  }, [autoAsk]);
 
   if (r?.ok) {
     return (
@@ -38,16 +55,17 @@ export function ContactPanel({ listingId, title, horse, threadId }: { listingId:
         <p className="text-[15px]">You&rsquo;ve already written to this seller. <Link href={`/messages/${threadId}`} className="underline">Open the conversation</Link></p>
       )}
       <div className="grid gap-2" role="group" aria-label="Contact the seller">
-        {kinds.map(([k, label], i) => (
-          <button key={k} type="button" aria-expanded={kind === k} aria-controls="contact-form"
-            onClick={() => { setKind(k); setTimeout(() => { const b = box.current; if (b) { b.value = STARTERS[k](title); b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }, 0); }}
-            className={buttonClass(i === 0 ? "primary" : "secondary", "md", cx("w-full", kind === k && i !== 0 && "border-teal"))}>
-            <Icon name={k === "offer" ? "ribbon" : k === "trial" || k === "visit" ? "calendar" : "chat"} />{label}
+        <button type="button" aria-expanded={kind === "question"} aria-controls="contact-form" onClick={() => fill("question")}
+          className={buttonClass("primary", "md", "min-h-12 w-full")}><Icon name="chat" />Ask seller</button>
+        {kinds.map(([k, label]) => (
+          <button key={k} type="button" aria-expanded={kind === k} aria-controls="contact-form" onClick={() => fill(k)}
+            className={buttonClass("secondary", "md", cx("min-h-12 w-full", kind === k && "border-teal"))}>
+            <Icon name={k === "offer" ? "ribbon" : "calendar"} />{label}
           </button>
         ))}
       </div>
       {kind && (
-        <form id="contact-form" action={run} className="grid gap-3 rounded-[16px] border border-line bg-side p-3.5">
+        <form id="contact-form" ref={form} action={run} className="grid gap-3 rounded-[16px] border border-line bg-side p-3.5">
           <input type="hidden" name="listing" value={listingId} />
           <input type="hidden" name="kind" value={kind} />
           {kind === "offer" && (
@@ -56,7 +74,7 @@ export function ContactPanel({ listingId, title, horse, threadId }: { listingId:
             </Field>
           )}
           <Field label="Message to the seller" htmlFor="c-body" hint="Your name stays private until you share it. The seller sees your member page name.">
-            <TextArea id="c-body" name="body" ref={box} rows={4} maxLength={2000} required aria-describedby="c-body-hint" />
+            <TextArea id="c-body" name="body" ref={box} rows={9} defaultValue={kind === "question" ? draft : undefined} maxLength={2000} required aria-describedby="c-body-hint" />
           </Field>
           {r && !r.ok && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 font-semibold">{r.message}</p>}
           <div className="flex flex-wrap gap-2">

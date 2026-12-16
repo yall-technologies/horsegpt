@@ -23,6 +23,9 @@ async function me(email: string) {
   return { id: r.id, no: Number(r.member_no) };
 }
 async function seedPost(author: string, body: string, audience = "everyone"): Promise<string> {
+  // The phone and laptop runs share one database and the same wording; clear the earlier run's copy so the
+  // feed shows exactly one post with this text.
+  await sql(`delete from horsegpt.posts where body = $1`, [body]);
   const [p] = await sql<{ id: string }>(`insert into horsegpt.posts (author, body, audience) values ($1, $2, $3) returning id`, [author, body, audience]);
   return p.id;
 }
@@ -163,7 +166,7 @@ test("block a member: their posts go; undo in Safety brings them back", async ({
   await page.goto(`/members/${loud.no}`);
   await page.getByRole("button", { name: "Block this member" }).click();
   await page.getByRole("button", { name: /Tap again to block/ }).click();
-  await expect(page.getByText("You blocked this member.")).toBeVisible();
+  await expect(page.getByText("You blocked this member.").first()).toBeVisible();
   await page.goto("/feed?show=everyone");
   await expect(page.getByText("Post from the member who gets blocked")).toHaveCount(0);
   await page.goto("/safety");
@@ -198,7 +201,7 @@ test("notification settings: turn on email for comments", async ({ page }) => {
   const m = await me(email);
   await page.goto("/notifications/settings");
   await checkA11y(page, "notification-settings");
-  await page.getByRole("checkbox", { name: "Email: Comments" }).check();
+  await page.getByRole("checkbox", { name: /^Email ?: Comments$/ }).check();
   await page.getByRole("button", { name: "Save settings" }).click();
   await expect(page.getByText("Saved.")).toBeVisible();
   const [p] = await sql<{ email: boolean }>(`select email from horsegpt.notification_prefs where user_id = $1 and category = 'comments'`, [m.id]);
@@ -234,7 +237,7 @@ test("hidden post: the author sees which rule and can appeal", async ({ page }) 
   await expect(page.getByText("Hidden: only you can see this post")).toBeVisible();
   await expect(page.getByText("Spam or a scam")).toBeVisible();
   await checkA11y(page, "post-hidden");
-  await page.getByText("Ask us to look again").click();
+  await page.getByText("Ask us to look again", { exact: true }).click();
   await page.getByLabel(/Why should it come back/).fill("It was my own pads, not spam.");
   await page.getByRole("button", { name: "Send appeal" }).click();
   await expect(page.getByText("Appeal sent.")).toBeVisible();

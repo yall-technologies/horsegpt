@@ -1,29 +1,37 @@
 "use client";
 import { useState, useTransition } from "react";
-import { deletePlaceAction, deleteTurnoutAction, moveHorseAction, savePlaceAction, saveTurnoutAction, type ActionResult } from "@/app/(app)/barn/actions";
+import { deletePlaceAction, deleteTurnoutAction, moveHorseAction, saveTurnoutAction, type ActionResult } from "@/app/(app)/barn/actions";
+import { horseFlagsAction, placeAction } from "@/app/(app)/barn/places/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Badge, Button, EmptyState, Icon } from "@/components/ui";
 import { DAY_NAMES, PLACE_KINDS, PLACE_LABEL, type Assignment, type Place, type Turnout } from "@/lib/barn-shared";
+import { FLAGS, FLAG_WORDS, pastureRest, restTarget as restOf, stripRest, turnoutConflicts, type PlaceGeo } from "@/lib/barn-map";
+import { BarnMap, TurnoutTimeline } from "./barn-map";
 import { Dialog, FormDialog, Note } from "./kit";
 
-type Horse = { id: string; name: string };
+type Horse = { id: string; name: string; sex?: string | null };
 const fmtDay = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const hm = (t: string | null) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 const daysWords = (d: number[]) => d.length === 7 ? "Every day" : d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x)) ? "Weekdays" : [...d].sort().map((x) => DAY_NAMES[x]).join(", ");
 
 /** Stalls and pastures, who is where, moves with history, and turnout groups. */
-export function PlacesBoard({ places, assignments, turnout, horses, today }: { places: Place[]; assignments: Assignment[]; turnout: Turnout[]; horses: Horse[]; today: string }) {
+export function PlacesBoard({ places, assignments, turnout, horses, today, flags, dow }: { places: PlaceGeo[]; assignments: Assignment[]; turnout: Turnout[]; horses: Horse[]; today: string; flags: Record<string, string[]>; dow: number }) {
   const [note, setNote] = useState<ActionResult | null>(null);
-  const [editPlace, setEditPlace] = useState<Place | "new" | null>(null);
+  const [editPlace, setEditPlace] = useState<PlaceGeo | "new" | null>(null);
   const [editTurnout, setEditTurnout] = useState<Turnout | "new" | null>(null);
   const [moving, setMoving] = useState<Horse | null>(null);
   const [history, setHistory] = useState<Horse | null>(null);
+  const [flagging, setFlagging] = useState<Horse | null>(null);
   const names = new Map(horses.map((h) => [h.id, h.name]));
   const placeName = new Map(places.map((p) => [p.id, p.name]));
   const current = new Map<string, Assignment>();
   for (const a of assignments) if (!a.endsOn || a.endsOn >= today) { const c = current.get(a.animalId); if (!c || a.startsOn >= c.startsOn) current.set(a.animalId, a); }
   const inPlace = (id: string) => horses.filter((h) => current.get(h.id)?.placeId === id);
   const nowhere = horses.filter((h) => !current.get(h.id));
+  const flagMap = new Map(Object.entries(flags));
+  const conflicts = turnoutConflicts(turnout, places, horses.map((h) => ({ id: h.id, name: h.name, sex: h.sex ?? null })), flagMap);
+  const hereNames = Object.fromEntries(places.map((p) => [p.id, inPlace(p.id).map((h) => h.name)]));
+  const rest = (p: PlaceGeo) => (p.kind === "pasture" || p.kind === "paddock" ? pastureRest(p, assignments, turnout, today) : null);
 
   return (
     <div className="grid gap-6">
@@ -32,6 +40,13 @@ export function PlacesBoard({ places, assignments, turnout, horses, today }: { p
         <Button icon="plus" onClick={() => setEditTurnout("new")} className="max-md:w-full">Add a turnout group</Button>
       </div>
       <Note r={note} />
+
+      {places.length > 0 && (
+        <section aria-labelledby="h-map" className="max-md:hidden">
+          <h2 id="h-map" className="mb-2.5">Barn map</h2>
+          <BarnMap places={places} here={hereNames} onNote={setNote} />
+        </section>
+      )}
 
       {places.length === 0 ? (
         <EmptyState icon="farm" title="No stalls or pastures yet" body="Add your stalls, paddocks and pastures. Then put each horse where it lives and keep a history of every move.">
@@ -53,7 +68,10 @@ export function PlacesBoard({ places, assignments, turnout, horses, today }: { p
                     {p.capacity != null && here.length > p.capacity && <Badge tone="warn">Over room</Badge>}
                     <Button size="sm" variant="ghost" icon="pencil" onClick={() => setEditPlace(p)} aria-label={`Edit ${p.name}`}>Edit</Button>
                   </div>
-                  {p.notes && <p className="text-[15px] long-text">{p.notes}</p>}
+                  {stripRest(p.notes) && <p className="text-[15px] long-text">{stripRest(p.notes)}</p>}
+                  {(() => { const r = rest(p); if (!r) return null; return (
+                    <p className="text-[15px]" data-testid="rest">{r.state === "in_use" ? "In use now." : r.state === "never" ? "Not used yet." : `Resting ${r.restDays} ${r.restDays === 1 ? "day" : "days"}.`}{r.target ? ` Your rest target is ${r.target} days.` : ""}{r.ready && <Badge tone="ok" className="ml-2">Rested</Badge>}</p>
+                  ); })()}
                   {here.length === 0 ? <p className="text-[15px] text-muted">Empty</p> : (
                     <ul className="flex flex-wrap gap-2">{here.map((h) => <li key={h.id}><Badge tone="teal">{h.name}</Badge></li>)}</ul>
                   )}
@@ -74,11 +92,12 @@ export function PlacesBoard({ places, assignments, turnout, horses, today }: { p
               return (
                 <li key={h.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
                   <div className="min-w-0 flex-1 basis-48">
-                    <p className="font-semibold long-text">{h.name}</p>
+                    <p className="font-semibold long-text">{h.name}{(flags[h.id] ?? []).map((f) => <Badge key={f} tone="warn" className="ml-2">{FLAG_WORDS[f]}</Badge>)}</p>
                     <p className="text-[15px] text-muted">{c ? `${placeName.get(c.placeId) ?? "A place"} since ${fmtDay(c.startsOn)}` : "Not placed yet"}</p>
                   </div>
                   <Button size="sm" disabled={places.length === 0} onClick={() => setMoving(h)} aria-label={`Move ${h.name}`}>Move</Button>
                   <Button size="sm" variant="ghost" onClick={() => setHistory(h)} aria-label={`History for ${h.name}`}>History</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setFlagging(h)} aria-label={`Turnout notes for ${h.name}`}>Turnout notes</Button>
                 </li>
               );
             })}
@@ -89,6 +108,13 @@ export function PlacesBoard({ places, assignments, turnout, horses, today }: { p
 
       <section aria-labelledby="h-turnout">
         <h2 id="h-turnout" className="mb-2.5">Turnout groups</h2>
+        {turnout.length > 0 && <div className="mb-3"><TurnoutTimeline groups={turnout} placeName={placeName} today={dow} /></div>}
+        {conflicts.length > 0 && (
+          <div role="status" aria-label="Turnout warnings" className="mb-3 grid gap-1 rounded-[16px] border-[1.5px] border-[#E3C98A] bg-gold-soft p-4">
+            <h3 className="flex items-center gap-2 text-[17px]"><Icon name="alert" size={20} />{conflicts.length} {conflicts.length === 1 ? "thing" : "things"} to check before turnout</h3>
+            <ul className="list-disc pl-6 text-[15.5px]">{conflicts.map((c, i) => <li key={i} className="long-text">{c.text}</li>)}</ul>
+          </div>
+        )}
         {turnout.length === 0 ? (
           <p className="rounded-[16px] border border-line bg-card p-4 text-muted">No turnout groups yet. A group is the horses that go out together, with the days and times.</p>
         ) : (
@@ -105,6 +131,7 @@ export function PlacesBoard({ places, assignments, turnout, horses, today }: { p
                 {t.placeId && <p className="text-[15px]">Goes to {placeName.get(t.placeId) ?? "a place that was removed"}</p>}
                 <ul className="flex flex-wrap gap-2">{t.animalIds.map((id) => <li key={id}><Badge>{names.get(id) ?? "A horse"}</Badge></li>)}</ul>
                 {t.notes && <p className="text-[15px] long-text">{t.notes}</p>}
+                {conflicts.filter((c) => c.groupId === t.id).map((c, i) => <p key={i} className="flex items-start gap-1.5 text-[15px] text-gold-ink"><Icon name="alert" size={16} className="mt-1 shrink-0" /><span className="long-text">{c.text}</span></p>)}
               </li>
             ))}
           </ul>
@@ -112,7 +139,7 @@ export function PlacesBoard({ places, assignments, turnout, horses, today }: { p
       </section>
 
       <FormDialog open={editPlace !== null} onClose={() => setEditPlace(null)} title={editPlace === "new" || editPlace === null ? "Add a stall or pasture" : "Change place"}
-        action={savePlaceAction} submitLabel={editPlace === "new" || editPlace === null ? "Add place" : "Save changes"} onDone={(r) => { setNote(r); setEditPlace(null); }}
+        action={placeAction} submitLabel={editPlace === "new" || editPlace === null ? "Add place" : "Save changes"} onDone={(r) => { setNote(r); setEditPlace(null); }}
         deleteLabel="Delete place" onDelete={editPlace && editPlace !== "new" ? () => deletePlaceAction(editPlace.id) : undefined}>
         {editPlace !== null && <PlaceFields p={editPlace === "new" ? null : editPlace} />}
       </FormDialog>
@@ -121,13 +148,14 @@ export function PlacesBoard({ places, assignments, turnout, horses, today }: { p
         deleteLabel="Delete group" onDelete={editTurnout && editTurnout !== "new" ? () => deleteTurnoutAction(editTurnout.id) : undefined}>
         {editTurnout !== null && <TurnoutFields t={editTurnout === "new" ? null : editTurnout} places={places} horses={horses} />}
       </FormDialog>
+      <FlagsDialog horse={flagging} current={flagging ? flags[flagging.id] ?? [] : []} today={today} onClose={() => setFlagging(null)} onDone={(r) => { setNote(r); setFlagging(null); }} />
       <MoveDialog horse={moving} places={places} today={today} current={moving ? current.get(moving.id) ?? null : null} onClose={() => setMoving(null)} onDone={(r) => { setNote(r); setMoving(null); }} />
       <HistoryDialog horse={history} assignments={assignments} placeName={placeName} onClose={() => setHistory(null)} />
     </div>
   );
 }
 
-function PlaceFields({ p }: { p: Place | null }) {
+function PlaceFields({ p }: { p: PlaceGeo | null }) {
   return (
     <>
       {p && <input type="hidden" name="id" value={p.id} />}
@@ -136,7 +164,8 @@ function PlaceFields({ p }: { p: Place | null }) {
         <Field label="Kind" htmlFor="pl-kind"><Select id="pl-kind" name="kind" defaultValue={p?.kind ?? "stall"}>{PLACE_KINDS.map((k) => <option key={k} value={k}>{PLACE_LABEL[k]}</option>)}</Select></Field>
         <Field label="Room for" htmlFor="pl-cap" hint="Horses (optional)"><TextInput id="pl-cap" name="capacity" type="number" inputMode="numeric" min={1} max={500} defaultValue={p?.capacity ?? ""} /></Field>
       </div>
-      <Field label="Notes (optional)" htmlFor="pl-notes"><TextArea id="pl-notes" name="notes" maxLength={1000} defaultValue={p?.notes ?? ""} rows={3} /></Field>
+      <Field label="Rest days between uses (optional)" htmlFor="pl-rest" hint="For pastures and paddocks: how many days you want it to rest. Your own number."><TextInput id="pl-rest" name="rest" type="number" inputMode="numeric" min={1} max={365} defaultValue={restOf(p?.notes ?? null) ?? ""} /></Field>
+      <Field label="Notes (optional)" htmlFor="pl-notes"><TextArea id="pl-notes" name="notes" maxLength={900} defaultValue={stripRest(p?.notes ?? null)} rows={3} /></Field>
     </>
   );
 }
@@ -228,6 +257,28 @@ function HistoryDialog({ horse, assignments, placeName, onClose }: { horse: Hors
           ))}
         </ol>
       )}
+    </FormShell>
+  );
+}
+
+function FlagsDialog({ horse, current, today, onClose, onDone }: { horse: Horse | null; current: string[]; today: string; onClose: () => void; onDone: (r: ActionResult) => void }) {
+  const [picked, setPicked] = useState<string[]>(current);
+  const [r, setR] = useState<ActionResult | null>(null);
+  const [pending, start] = useTransition();
+  const [last, setLast] = useState<string | null>(null);
+  if ((horse?.id ?? null) !== last) { setLast(horse?.id ?? null); setPicked(current); setR(null); }
+  return (
+    <FormShell open={horse !== null} onClose={onClose} title={horse ? `Turnout notes for ${horse.name}` : "Turnout notes"}>
+      <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (!horse) return; start(async () => { const res = await horseFlagsAction(horse.id, picked, today); if (res.ok) onDone(res); else setR(res); }); }}>
+        <p className="text-muted">Turnout groups warn you when a horse with one of these notes goes out with others.</p>
+        {FLAGS.map((f) => (
+          <label key={f} className="flex min-h-12 items-center gap-3 rounded-[12px] border border-line px-3">
+            <input type="checkbox" className="h-5 w-5" checked={picked.includes(f)} onChange={(e) => setPicked(e.target.checked ? [...picked, f] : picked.filter((x) => x !== f))} />{FLAG_WORDS[f]}
+          </label>
+        ))}
+        {r && !r.ok && <Note r={r} />}
+        <Button type="submit" variant="primary" disabled={pending} className="justify-self-start max-md:w-full">{pending ? "Saving..." : "Save notes"}</Button>
+      </form>
     </FormShell>
   );
 }

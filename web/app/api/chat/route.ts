@@ -4,7 +4,9 @@ import type { ModelMessage } from "ai";
 import { supabaseServer, getMe } from "@/lib/supabase/server";
 import { answer, streamAnswer, NoModelAvailable } from "@/lib/ai";
 import { buildTools, savedResearchFor, systemPrompt, type Action, type Citation } from "@/lib/chat-tools";
+import { intentAction, parseIntent } from "@/lib/market/intent";
 import { citedIds } from "@/lib/answer-format";
+import { agentTools, AGENT_PROMPT } from "@/lib/agent/tools";
 import { getLang } from "@/lib/i18n/server";
 import { isLang } from "@/lib/i18n";
 
@@ -21,6 +23,7 @@ const Body = z.object({
 
 const EMPTY = "I couldn't put an answer together that time. Ask again, maybe with a few more details.";
 const BUSY = "HorseGPT can't reach its answer service right now. Send it again in a minute. If it keeps happening, email support@horsegpt.com.";
+const READY = "Here's what I found. Tap a button below to open it, already filled in.";
 const FAILED = "Something went wrong answering. Send it again.";
 
 // Lines sent while streaming:
@@ -69,10 +72,19 @@ export async function POST(req: Request) {
   const background: Promise<unknown>[] = [];
   // Horse wiki: check HorseGPT's saved facts before anything else (never blocks the answer if it fails).
   const saved = await savedResearchFor(message, citations).catch(() => null);
-  const system = systemPrompt(isLang(savedLang) ? savedLang : await getLang()) + (saved ?? "");
-  const tools = buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved });
+  const system = systemPrompt(isLang(savedLang) ? savedLang : await getLang()) + AGENT_PROMPT + (saved ?? "");
+  const tools = {
+    ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved }),
+    // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
+    ...agentTools(actions, () => conversationId),
+  };
   // Horse wiki: pages and facts found in this answer are saved after it is sent.
   const learned = () => Promise.allSettled(background);
+  // A sentence that is a job to do ("bid $8,000 on lot 12", "sell Dobe") always carries the button that does it.
+  const intent = parseIntent(message);
+  const intentBtn = intent ? intentAction(intent) : null;
+  if (intentBtn) actions.push(intentBtn);
+  const HERE = "Here's what you asked for. Tap the button to carry on; it opens filled in, so one more tap finishes it.";
 
   async function save(text: string, model: string | null) {
     const ids = citedIds(text);
@@ -87,11 +99,12 @@ export async function POST(req: Request) {
   if (!parsed.data.stream) {
     try {
       const result = await answer({ system, messages, tools, choice });
-      const reply = await save(result.text.trim() || EMPTY, result.model);
+      const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
       after(learned);
       return NextResponse.json({ conversationId, reply });
     } catch (e) {
       console.error("chat failed", (e as Error).message);
+      if (intentBtn && e instanceof NoModelAvailable) return NextResponse.json({ conversationId, reply: await save(HERE, null) });
       return NextResponse.json({ conversationId, error: e instanceof NoModelAvailable ? BUSY : FAILED }, { status: 503 });
     }
   }
@@ -119,13 +132,18 @@ export async function POST(req: Request) {
           else if (ev.type === "tool-done" && citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); }
           else if (ev.type === "done") model = ev.model;
         }
-        send({ type: "done", reply: await save(text.trim() || EMPTY, model) });
+        send({ type: "done", reply: await save(text.trim() || (actions.length ? READY : EMPTY), model) });
       } catch (e) {
         if (stop.signal.aborted) {
           // Stopped by the member: keep what was written so far, so the chat reads the same next time.
           if (text.trim()) await save(text.trim() + "\n\n_(Stopped)_", null).catch(() => {});
         } else {
           console.error("chat failed", (e as Error).message);
+          if (intentBtn && e instanceof NoModelAvailable) {
+            send({ type: "text", text: HERE });
+            send({ type: "done", reply: await save(HERE, null) });
+            return;
+          }
           send({ type: "error", error: e instanceof NoModelAvailable ? BUSY : FAILED });
         }
       } finally {

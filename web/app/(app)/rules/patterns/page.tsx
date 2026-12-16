@@ -24,7 +24,7 @@ const ERRORS: Record<string, string> = {
   save: "The pattern didn't save. Try again in a minute.",
 };
 
-export default async function PatternsPage({ searchParams }: { searchParams: Promise<{ p?: string; saved?: string; removed?: string; err?: string }> }) {
+export default async function PatternsPage({ searchParams }: { searchParams: Promise<{ o?: string; p?: string; saved?: string; removed?: string; err?: string }> }) {
   const sp = await searchParams;
   const pattern = patternByKey(sp.p ?? "barrels") ?? PATTERNS[0];
   const saved = await listSavedPatterns();
@@ -65,11 +65,11 @@ export default async function PatternsPage({ searchParams }: { searchParams: Pro
         <Practice key={pattern.key} name={pattern.name} steps={pattern.steps} />
       </div>
 
-      <section aria-labelledby="official-h" className="grid gap-2">
+      <section id="official" aria-labelledby="official-h" className="grid scroll-mt-20 gap-2">
         <h2 id="official-h" className="text-[19px]">Official pattern books</h2>
         <p className="text-muted">Reining, cow horse and rodeo patterns are published by the associations. They open on the association&rsquo;s site.</p>
         <ul className="grid gap-1.5">
-          {official.map(({ a, l }) => <li key={`${a.key}-${l.label}`}><span className="font-semibold">{a.short}: </span><OutLink link={l} /></li>)}
+          {official.map(({ a, l }) => <li key={`${a.key}-${l.label}`} className={sp.o === a.key ? "rounded-[10px] border border-gold bg-gold-soft px-3 py-1.5" : undefined}><span className="font-semibold">{a.short}: </span><OutLink link={l} /></li>)}
         </ul>
       </section>
 

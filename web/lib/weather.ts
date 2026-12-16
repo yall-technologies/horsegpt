@@ -27,7 +27,7 @@ async function getJson(url: string, revalidate: number): Promise<{ status: numbe
 }
 
 /** Now and the next 3 days at a point. Never throws: a bad answer is "down", a place outside the US is "not_us". */
-export async function barnWeather(lat: number, lon: number, today: string): Promise<WeatherResult> {
+export async function barnWeather(lat: number, lon: number, today: string, maxDays = 3): Promise<WeatherResult> {
   try {
     const pt = await getJson(`${base()}/points/${lat.toFixed(4)},${lon.toFixed(4)}`, 86400);
     if (pt.status === 404) return { ok: false, reason: "not_us" };
@@ -39,7 +39,7 @@ export async function barnWeather(lat: number, lon: number, today: string): Prom
     const fix = (u: string) => u.replace("https://api.weather.gov", base());
     const [daily, hourly] = await Promise.all([getJson(fix(props.forecast), 900), getJson(fix(props.forecastHourly), 900)]);
     if (daily.status !== 200 || hourly.status !== 200) return { ok: false, reason: "down" };
-    const forecast = readForecast(pt.body, daily.body, hourly.body, today);
+    const forecast = readForecast(pt.body, daily.body, hourly.body, today, maxDays);
     if (forecast.now.tempF == null && forecast.days.length === 0) return { ok: false, reason: "down" };
     return { ok: true, forecast };
   } catch (e) {

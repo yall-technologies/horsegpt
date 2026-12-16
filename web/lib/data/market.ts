@@ -307,8 +307,10 @@ export type ListingRow = Omit<Listing, "seller_id" | "views" | "featured_until" 
 export async function saveListing(row: ListingRow, isNew: boolean): Promise<Result<string>> {
   const { sb, uid } = await me();
   if (!uid) return { ok: false, error: "Sign in to post an ad." };
-  const clean = { ...row, photos: row.photos.map(({ path, alt }) => ({ path, alt: alt ?? null })) };
-  const { error } = isNew ? await sb.from("listings").insert(clean) : await sb.from("listings").update(clean).eq("id", row.id).eq("seller_id", uid);
+  // A new ad is made with the id the form picked (its photos are filed under it); an edit never writes the id.
+  const { id: _id, ...rest } = row;
+  const clean = { ...rest, photos: row.photos.map(({ path, alt }) => ({ path, alt: alt ?? null })) };
+  const { error } = isNew ? await sb.from("listings").insert({ id: row.id, ...clean }) : await sb.from("listings").update(clean).eq("id", row.id).eq("seller_id", uid);
   if (error && /photo|needs/i.test(error.message ?? "") && error.code !== "PGRST205") return { ok: false, error: "Add a title and at least one photo before the ad goes live." };
   return error ? fail(error, "Posting ads") : ok(row.id);
 }

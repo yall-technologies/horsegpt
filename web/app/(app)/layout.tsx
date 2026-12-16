@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { data } = await sb.rpc("chat_list");
   const chats = (data ?? []) as ChatSummary[];
   return (
-    <AppShell me={{ firstName: me.firstName, lastName: me.lastName, memberNo: me.memberNo, isAdmin: me.isAdmin }} chats={chats} feedback={feedback}>
+    <AppShell me={{ firstName: me.firstName, lastName: me.lastName, memberNo: me.memberNo, isAdmin: me.isAdmin }} chats={chats} feedback={feedback} phoneBanner={process.env.PHONE_SIGNIN === "1" && !me.phone}>
       <OfflineMember id={me.memberNo} />
       {children}
     </AppShell>

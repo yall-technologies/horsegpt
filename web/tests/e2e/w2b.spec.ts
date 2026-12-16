@@ -150,7 +150,7 @@ test("stock: add hay, see the low warning, restock it, delete", async ({ page })
   const card = page.getByRole("listitem", { name });
   await expect(card).toContainText("About 2 days left");
   await expect(card.getByText("Low", { exact: true })).toBeVisible();
-  await expect(page.getByRole("alert", { name: "Running low" })).toContainText(name);
+  await expect(page.getByRole("region", { name: /Shopping list/ })).toContainText(name);
   await checkA11y(page, "stock-low");
   await page.goto("/barn");
   await expect(page.getByRole("region", { name: "Stock" })).toContainText(/running low/);
@@ -159,7 +159,7 @@ test("stock: add hay, see the low warning, restock it, delete", async ({ page })
   await dlg.getByLabel("On hand").fill("100");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("listitem", { name })).toContainText("About 50 days left");
-  await expect(page.getByRole("alert", { name: "Running low" })).not.toContainText(name);
+  await expect(page.getByRole("region", { name: /Shopping list/ })).toHaveCount(0);
   await page.getByRole("button", { name: `Edit ${name}` }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("button", { name: "Tap again to delete" }).click();
@@ -172,13 +172,13 @@ test("tack: add a saddle with a fit note for a horse, change it, delete it", asy
   const name = uniq("Test saddle");
   await page.goto("/barn/tack");
   await checkA11y(page, "tack");
-  await page.getByRole("button", { name: "Add tack" }).first().click();
+  await page.getByRole("button", { name: "Add an item" }).first().click();
   await dlg.getByLabel("Name").fill(name);
   await dlg.getByLabel("Fits horse").selectOption({ label: horse });
   await dlg.getByLabel("Brand (optional)").fill("Sample Saddle Co.");
   await dlg.getByLabel("Fit note (optional)").fill("Medium tree, thick pad, sits level.");
   await dlg.getByLabel("Serial number (optional)").fill("SS-0001");
-  await dlg.getByRole("button", { name: "Add tack" }).click();
+  await dlg.getByRole("button", { name: "Add item" }).click();
   const card = page.getByRole("listitem", { name });
   await expect(card).toContainText(`Fits ${horse}`);
   await expect(card).toContainText("Medium tree, thick pad, sits level.");
@@ -252,4 +252,151 @@ test("blanket advice: weather is read, and clipping the horse changes the answer
   await checkA11y(page, "weather-blanket");
   await page.goto("/barn");
   await expect(page.getByRole("region", { name: "Blanket advice" })).toBeVisible();
+});
+
+// ---- deeper barn tools (feed board TV and print, slow switch, rounds, barn map, team). Mock sample: scripts/mock-w2b.mjs.
+test("feed board: what changed and who fed, the aisle TV screen, print chart and stall cards", async ({ page }) => {
+  await member(page, "feedtv");
+  await page.goto("/barn/feed");
+  await expect(page.getByText(/NEW: 2 lb less grain \(Ration balancer\) since today/).first()).toBeVisible();
+  await expect(page.getByText(/Fed by/).first()).toBeVisible();
+  await page.getByRole("link", { name: "Aisle TV screen" }).click();
+  const tv = page.getByTestId("feed-tv");
+  await expect(tv).toBeVisible();
+  await expect(tv.getByText("Cedar Draw: feeding")).toBeVisible();
+  await expect(tv.getByText("SOAKED")).toBeVisible();
+  await expect(tv.getByText(/Fed by/).first()).toBeVisible();
+  await expect(tv.getByText(/\d+ of \d+ fed/)).toBeVisible();
+  await expect(tv.getByText(/updates by itself in \d+ seconds/)).toBeVisible();
+  await expect(tv.getByRole("link", { name: "Leave the TV screen" })).toBeVisible();
+  await checkA11y(page, "feed-tv");
+  await page.goto("/print/barn-feed?view=sheet");
+  await expect(page.getByRole("table", { name: "Feed chart" })).toContainText("Ration balancer");
+  await page.goto("/print/barn-feed?view=cards");
+  await expect(page.getByRole("region", { name: /Stall card for/ }).first()).toBeVisible();
+});
+
+test("feed plans: change an amount (shows as new), then switch feeds slowly", async ({ page }) => {
+  const dlg = page.getByRole("dialog");
+  await member(page, "feedswitch");
+  await page.goto("/barn/feed?view=plans");
+  await page.getByRole("button", { name: /^Change Coastal hay for Pepper, Morning/ }).click();
+  await dlg.getByLabel("Amount").fill("4");
+  await dlg.getByRole("button", { name: "Save change" }).click();
+  await page.goto("/barn/feed");
+  await expect(page.getByText(/NEW: 1 flakes more hay|NEW: 1 flake(s)? more/).first()).toBeVisible();
+  await page.goto("/barn/feed?view=switch");
+  await checkA11y(page, "feed-switch");
+  await page.getByLabel("Horse", { exact: true }).selectOption({ label: "Rio" });
+  await page.getByLabel("Feed to switch away from").selectOption({ label: "2 lb Senior feed (soaked)" });
+  await page.getByLabel("New feed", { exact: true }).fill("Test pellets");
+  await page.getByLabel("Full amount of new feed").fill("2");
+  await page.getByLabel("Days").selectOption("8");
+  const preview = page.getByLabel("Preview of the switch");
+  await expect(preview).toContainText("25% more every other day");
+  await expect(preview).toContainText("100% new");
+  await expect(page.getByRole("link", { name: /University of Minnesota Extension/ })).toBeVisible();
+  await page.getByRole("button", { name: "Write the switch plan" }).click();
+  await expect(page.getByText(/Switch planned: \d+ dated feed items/)).toBeVisible();
+  await page.goto("/barn/feed");
+  await expect(page.getByText(/Switching feed: step 1 of 4, 25%/).first()).toBeVisible();
+});
+
+test("rounds: start from a night check, tick one horse fine and one with a problem, see who did what and the weekly share", async ({ page }) => {
+  const dlg = page.getByRole("dialog");
+  await member(page, "roundsdeep");
+  await page.goto("/barn/checklists");
+  await expect(page.getByTestId("weekly-pct")).toBeVisible();
+  await page.getByRole("button", { name: "Make a checklist" }).first().click();
+  await dlg.getByRole("button", { name: "Night check" }).click();
+  await expect(dlg.getByLabel("Things to check, one per line")).toHaveValue(/Look at every horse \*/);
+  await dlg.getByLabel("Done by").fill("00:01");
+  await page.getByRole("button", { name: "Save checklist" }).click();
+  const card = page.getByRole("listitem", { name: "Night check" }).first();
+  await expect(card).toBeVisible();
+  await expect(page.getByRole("alert", { name: "Missed rounds" })).toContainText("Night check");
+  await card.getByRole("button", { name: /Look at every horse/ }).click();
+  await card.getByRole("button", { name: "Pepper is fine: Look at every horse" }).click();
+  await expect(card.getByText("Tick each horse: 1 of")).toBeVisible();
+  await card.getByRole("button", { name: "Something's wrong with Rio: Look at every horse" }).click();
+  await card.getByLabel("What looked wrong with Rio").fill("Limping on the left front");
+  await card.getByLabel("I took a photo of it").check();
+  await card.getByRole("button", { name: "Save and tell the owner" }).click();
+  await expect(page.getByText(/A note is on the horse's record/)).toBeVisible();
+  await page.goto("/barn/checklists?view=history");
+  await expect(page.getByText("Limping on the left front")).toBeVisible();
+  await expect(page.getByText("Photo taken.").first()).toBeVisible();
+  await checkA11y(page, "rounds-history");
+  await page.goto("/barn");
+  await expect(page.getByRole("alert", { name: "Missed rounds" })).toContainText("Night check");
+});
+
+test("barn map and turnout: warnings, rest days, horse notes, drag a place on the map", async ({ page }, info) => {
+  const dlg = page.getByRole("dialog");
+  await member(page, "mapdeep");
+  await page.goto("/barn/places");
+  await checkA11y(page, "places-deep");
+  await expect(page.getByRole("status", { name: "Turnout warnings" })).toContainText("Tuff kicks other horses");
+  await expect(page.getByRole("status", { name: "Turnout warnings" })).toContainText("Rio is in season");
+  await expect(page.getByRole("listitem", { name: "South pasture" }).getByTestId("rest")).toContainText("Resting 30 days");
+  await expect(page.getByRole("listitem", { name: "South pasture" }).getByText("Rested")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Pick a day" })).toBeVisible();
+  await page.getByRole("button", { name: "Turnout notes for Blue" }).click();
+  await dlg.getByLabel("Bites or pins ears at others").check();
+  await dlg.getByRole("button", { name: "Save notes" }).click();
+  await expect(page.getByRole("status", { name: "Turnout warnings" })).toContainText("Blue bites or pins ears");
+  if (info.project.name === "laptop") {
+    const map = page.getByTestId("barn-map");
+    await expect(map).toBeVisible();
+    const tile = map.getByRole("button", { name: /^Stall 3/ });
+    await tile.scrollIntoViewIfNeeded();
+    const before = await tile.evaluate((e) => (e as HTMLElement).style.left);
+    const b = (await tile.boundingBox())!;
+    await page.mouse.move(b.x + 10, b.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(b.x + 160, b.y + 90, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.getByText("Saved where it sits on the map.")).toBeVisible();
+    await page.reload();
+    expect(await map.getByRole("button", { name: /^Stall 3/ }).evaluate((e) => (e as HTMLElement).style.left)).not.toBe(before);
+  } else {
+    await expect(page.getByTestId("barn-map")).toBeHidden();
+  }
+});
+
+test("team: clock in and out, hand-off note, claim a chore, edit one day, shifts, hours report and CSV", async ({ page }) => {
+  await member(page, "teamdeep");
+  await page.goto("/barn/team?tab=mine");
+  await checkA11y(page, "team-mine");
+  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Clock in" }).click();
+  await expect(page.getByTestId("clock-state")).toContainText("clocked in since");
+  await page.getByRole("button", { name: "Clock out" }).click();
+  await expect(page.getByTestId("clock-state")).toContainText("clocked out");
+  await page.getByLabel("Note for the next shift").fill("Rio ate all her hay. Hay count is low.");
+  await page.getByRole("button", { name: "Leave note" }).click();
+  await expect(page.getByRole("list", { name: "Recent hand-off notes" })).toContainText("Hay count is low");
+  await page.goto("/barn/team?tab=chores");
+  await page.getByRole("button", { name: "Take this chore: Scrub water troughs" }).first().click();
+  await expect(page.getByText("It's yours now.").first()).toBeVisible();
+  await page.getByRole("button", { name: "Edit chore: Evening feed" }).first().click();
+  const form = page.getByRole("form", { name: "Edit Evening feed" });
+  await form.getByLabel("Chore").fill("Evening feed, early");
+  await form.getByRole("button", { name: "Save for this day only" }).click();
+  await expect(page.getByText(/Changed for that day only/)).toBeVisible();
+  await page.goto("/barn/team?tab=shifts");
+  await checkA11y(page, "team-shifts");
+  await expect(page.getByRole("list", { name: "Shifts this week" })).toContainText(/\d{1,2}:00 [AP]M to \d{1,2}:00 [AP]M/);
+  await page.getByLabel("Starts").fill("08:00");
+  await page.getByLabel("Ends").fill("12:00");
+  await page.getByRole("checkbox", { name: "Sample H." }).check();
+  await page.getByRole("button", { name: "Add shift" }).click();
+  await expect(page.getByText("Shift added.")).toBeVisible();
+  await page.goto("/barn/team?tab=hours");
+  await checkA11y(page, "team-hours");
+  await expect(page.getByRole("table", { name: "Hours this week" })).toContainText("Sample H.");
+  const csv = await page.getByRole("link", { name: "Download the hours (CSV)" }).getAttribute("href");
+  const res = await page.request.get(csv!);
+  expect(res.status()).toBe(200);
+  expect(await res.text()).toContain("Person,");
 });

@@ -1,4 +1,5 @@
 "use server";
+import { vitalsText } from "@/lib/vitals-form";
 import { revalidatePath } from "next/cache";
 import { isAreaSlug, type AreaSlug } from "@/lib/areas";
 import { addDays, addMonths, isYmd, longDate, repeatRule, todayIn, weekday, zonedToUtc, type Repeat } from "@/lib/care-dates";
@@ -46,6 +47,10 @@ export async function addRecordAction(_: FormResult, f: FormData): Promise<FormR
   for (const key of ["product", "lot", "dose", "givenBy", "findings", "amount", "result"] as const) {
     const v = str(f, key, key === "findings" ? 2000 : 200);
     if (v) details[key] = v;
+  }
+  if (kind === "vitals") {
+    const text = vitalsText({ temp: str(f, "v_temp", 7), pulse: str(f, "v_pulse", 7), resp: str(f, "v_resp", 7), weight: str(f, "v_weight", 7) });
+    if (text) details.result = text;
   }
   const until = str(f, "until", 10);
   if (isYmd(until)) details.until = until;

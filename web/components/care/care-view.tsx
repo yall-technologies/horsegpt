@@ -10,11 +10,10 @@ import { Badge } from "@/components/ui/badge";
 import { cx } from "@/components/ui/cx";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icons";
-import { AddRecordForm } from "./add-record-form";
 import { AreaTag } from "./area-icon";
 import { AreaHelper } from "./area-helper";
 import { DueList } from "./due-list";
-import { Sheet } from "./sheet";
+import { AddRecordSheet } from "./add-record-sheet";
 import { TzCookie } from "./tz-cookie";
 
 const ROWS = 100;
@@ -56,9 +55,8 @@ export async function CareView({ horse, tab, basePath, add, year, all }: {
           {horse.registryRef && <p className="mt-1 flex items-center gap-1.5 text-[14.5px] text-muted"><Icon name="file" size={16} />Registry data</p>}
         </div>
         <div id="add" className="w-full md:w-auto">
-          <Sheet label="Add a record" buttonClassName="max-md:w-full" title={`Add a record for ${name}`} variant="secondary" startOpen={Boolean(add)}>
-            <AddRecordForm horses={horseOpt} kinds={kinds.length ? kinds : kindsForTab("vet")} area={meta.area} defaultHorse={horse.id} defaultKind={add} today={today} />
-          </Sheet>
+          <AddRecordSheet label="Add a record" buttonClassName="max-md:w-full" title={`Add a record for ${name}`} variant="secondary" startOpen={Boolean(add)}
+            form={{ horses: horseOpt, kinds: kinds.length ? kinds : kindsForTab("vet"), area: meta.area, defaultHorse: horse.id, defaultKind: add, today }} />
         </div>
       </div>
 

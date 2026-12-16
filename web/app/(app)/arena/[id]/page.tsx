@@ -17,7 +17,7 @@ export default async function ArenaEditPage({ params }: { params: Promise<{ id: 
   return (
     <>
       <h1 className="mb-4 mt-1 long-text">{layout.name}</h1>
-      <ArenaEditor key={layout.updatedAt} id={layout.id} initial={l} />
+      <ArenaEditor key={layout.id} id={layout.id} initial={l} />
     </>
   );
 }

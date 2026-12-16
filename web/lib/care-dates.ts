@@ -135,3 +135,12 @@ export function occurrences(first: string, rule: string | null, from: string, to
   }
   return out;
 }
+
+/** "Dec 15, 2026" for a "YYYY-MM-DD" date (or full ISO string). Returns the input unchanged if it isn't a date. */
+export function fmtDay(v: string | Date | null | undefined): string {
+  if (!v) return "";
+  const s = typeof v === "string" ? v : v.toISOString();
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
+  if (!m) return typeof v === "string" && /^\d{4}$/.test(v) ? v : String(v);
+  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])));
+}

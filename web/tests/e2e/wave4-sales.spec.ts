@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
-import { checkA11y, signUpMember, sql } from "./helpers";
+import { checkA11y, pageAlert, signUpMember, sql } from "./helpers";
 
 // Wave 4: sales and online auctions.
 //   Flow 233 "Research a sale horse, sire or race record" (sale results, price history, price and prospect score,
@@ -92,7 +92,7 @@ test("flow 233: sale records trouble shows an error state, never a crash", async
   await signUpMember(page, "sales-err");
   await registryMode("fail");
   await page.goto("/sales");
-  await expect(page.getByRole("alert")).toContainText("Sale results can't be read right now");
+  await expect(pageAlert(page)).toContainText("Sale results can't be read right now");
   await checkA11y(page, "sales-error");
   await registryMode("missing");
   await page.goto("/sales/catalogs");
@@ -133,12 +133,13 @@ test("flow 250: host an online sale, bid with a top bid, get outbid on the next 
   test.setTimeout(180_000);
   // The host has an active listing (photo in their own folder) and hosts a sale from it.
   const host = await member(browser, "host");
+  const saleName = `Sample Ranch Winter Prospect Sale ${Date.now().toString(36)}`; // the same database serves the phone and laptop runs
   const [listing] = await sql<{ id: string }>(
     `insert into horsegpt.listings (seller_id, kind, status, title, price_cents, price_mode, photos)
      values ($1, 'horse_sale', 'active', '2025 sorrel filly by FAMOUS LIL JET', 1800000, 'auction', $2::jsonb) returning id`,
     [host.id, JSON.stringify([{ path: `${host.id}/filly.jpg`, alt: "Sorrel filly" }])]);
   await open(host.page, "/auctions/new", "auction-new");
-  await host.page.getByLabel("Sale name").fill("Sample Ranch Winter Prospect Sale");
+  await host.page.getByLabel("Sale name").fill(saleName);
   await host.page.getByRole("checkbox", { name: /FAMOUS LIL JET/ }).check();
   await host.page.getByLabel("Opening bid ($)").fill("5000");
   await host.page.getByLabel("Bid step ($)").fill("250");
@@ -159,8 +160,8 @@ test("flow 250: host an online sale, bid with a top bid, get outbid on the next 
   // A bidder finds the live sale, reads the binding-offer sheet and bids with a top bid.
   await signUpMember(page, "bidder");
   await open(page, "/auctions", "auctions");
-  await page.getByRole("link", { name: /Sample Ranch Winter Prospect Sale/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Sample Ranch Winter Prospect Sale" })).toBeVisible();
+  await page.getByRole("link", { name: saleName }).click();
+  await expect(page.getByRole("heading", { level: 1, name: saleName })).toBeVisible();
   await expect(page.getByText("Reserve not met")).toBeVisible();
   await checkA11y(page, "auction");
   await page.getByRole("button", { name: "Bid $5,000 on lot 1" }).click();
@@ -172,15 +173,16 @@ test("flow 250: host an online sale, bid with a top bid, get outbid on the next 
   await checkA11y(page, "bid-sheet");
   await sheet.getByLabel("Top bid (optional)").fill("6500");
   await sheet.getByRole("button", { name: "Place $5,000 bid" }).click();
-  await expect(sheet.getByText(/You're winning at \$5,000/)).toBeVisible();
+  // A top bid of $6,500 reaches the $6,000 hidden reserve, so the price jumps to the reserve (as at a live sale).
+  await expect(sheet.getByText(/You're winning at \$6,000/)).toBeVisible();
   await sheet.getByRole("button", { name: "Done" }).click();
   await expect(page.getByText("You're winning", { exact: true })).toBeVisible();
 
   // Too low is refused in plain words.
-  await page.getByRole("button", { name: /^Bid \$5,250 on lot 1/ }).click();
+  await page.getByRole("button", { name: /^Bid \$6,250 on lot 1/ }).click();
   await sheet.getByLabel("Your bid in dollars").fill("100");
   await sheet.getByRole("button", { name: /^Place .* bid$/ }).click();
-  await expect(sheet.getByRole("alert")).toContainText("lowest bid now is $5,250");
+  await expect(sheet.getByRole("alert")).toContainText("lowest bid now is $6,250");
   await sheet.getByRole("button", { name: "Cancel" }).click();
 
   // A second bidder goes over the first bidder's top bid; the first bidder's page shows Outbid on its next refresh.
