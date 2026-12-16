@@ -43,8 +43,8 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
   const det = extra?.details ?? null;
   const horseInfo = new Map((extra?.horses ?? []).map((h) => [h.horse_key, h]));
   const riderInfo = new Map((extra?.riders ?? []).map((r) => [r.rider_key, r]));
-  const riders = new Set(pl.data.map((p) => p.rider_ref ?? p.rider).filter(Boolean)).size;
-  const horses = new Set(pl.data.map((p) => p.horse_ref ?? p.horse).filter(Boolean)).size;
+  const riders = new Set(pl.data.map((p) => (p.rider ?? p.rider_ref)?.toLowerCase()).filter(Boolean)).size;
+  const horses = new Set(pl.data.map((p) => (p.horse ?? p.horse_ref)?.toLowerCase()).filter(Boolean)).size;
   const paid = pl.data.reduce((a, p) => a + (p.money ?? 0), 0);
   const fastest = pl.data.reduce<number | null>((a, p) => (p.time_sec != null && p.time_sec > 0 && (a == null || p.time_sec < a) ? p.time_sec : a), null);
   const facts: [string, string][] = [
