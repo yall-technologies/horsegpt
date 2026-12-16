@@ -28,7 +28,11 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const { data } = await sb.auth.getUser();
+  // getClaims checks the sign-in token locally with the project's public signing key (and refreshes it when
+  // it has run out), so a page load no longer waits on a round trip to the sign-in server (load test Dec 16).
+  const { data: c } = await sb.auth.getClaims();
+  const claims = c?.claims;
+  const data = { user: claims?.sub ? { id: claims.sub, email: (claims.email as string | undefined) ?? "", phone: (claims.phone as string | undefined) ?? "" } : null };
   const path = request.nextUrl.pathname;
   if (!data.user && !PUBLIC.some((r) => r.test(path)) && !path.startsWith("/api/")) {
     const to = request.nextUrl.clone();

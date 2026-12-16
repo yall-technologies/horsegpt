@@ -19,9 +19,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (gate.on && !isTester(gate, me)) redirect("/invite-only");
   const feedback = gate.on || process.env.FEEDBACK_BUTTON === "1" ? appVersion(process.env) : null;
   const sb = await supabaseServer();
-  const { data } = await sb.rpc("chat_list");
+  // All side-menu reads at once (they used to wait on each other).
+  const [{ data }, pro, unread, plan] = await Promise.all([sb.rpc("chat_list"), isVetPro().catch(() => false), unreadCount().catch(() => 0), getMyPlanRow().catch(() => null)]);
   const chats = (data ?? []) as ChatSummary[];
-  const [pro, unread, plan] = await Promise.all([isVetPro().catch(() => false), unreadCount().catch(() => 0), getMyPlanRow().catch(() => null)]);
   // The account menu shows the member's plan from the one plan record (my_plan(); the Plans page and the
   // chat question limit read the same). Null means Free.
   const planName = accountPlanName(plan?.plan_slug, plan?.plan_name);

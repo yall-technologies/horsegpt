@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { supabaseConfig } from "@/lib/env";
@@ -52,21 +53,23 @@ export type Me = {
 };
 
 // The signed-in member, or null (signed out, or signed in without an active HorseGPT account).
-export async function getMe(): Promise<Me | null> {
+// Once per request (React cache): the layout and the page both ask. The token is checked locally with
+// getClaims (signed with the project's public key) instead of a round trip to the sign-in server.
+export const getMe = cache(async (): Promise<Me | null> => {
   const { sb, token } = await clientAndToken();
-  const { data: auth } = token ? await sb.auth.getUser(token) : await sb.auth.getUser();
-  if (!auth.user) return null;
-  const { data: acc } = await sb
-    .from("accounts")
-    .select("first_name,last_name,member_no,public_handle,status,setup_done_at,plan_code")
-    .eq("user_id", auth.user.id)
-    .maybeSingle();
+  const { data: c } = token ? await sb.auth.getClaims(token) : await sb.auth.getClaims();
+  const claims = c?.claims;
+  if (!claims?.sub) return null;
+  const uid = claims.sub;
+  const [{ data: acc }, { data: admin }] = await Promise.all([
+    sb.from("accounts").select("first_name,last_name,member_no,public_handle,status,setup_done_at,plan_code").eq("user_id", uid).maybeSingle(),
+    sb.from("admins").select("user_id").eq("user_id", uid).maybeSingle(),
+  ]);
   if (!acc || acc.status !== "active") return null;
-  const { data: admin } = await sb.from("admins").select("user_id").eq("user_id", auth.user.id).maybeSingle();
   return {
-    userId: auth.user.id,
-    email: auth.user.email ?? "",
-    phone: auth.user.phone ?? "",
+    userId: uid,
+    email: (claims.email as string | undefined) ?? "",
+    phone: (claims.phone as string | undefined) ?? "",
     firstName: acc.first_name,
     lastName: acc.last_name,
     memberNo: acc.member_no,
@@ -75,4 +78,4 @@ export async function getMe(): Promise<Me | null> {
     setupDone: Boolean(acc.setup_done_at),
     planCode: (acc as { plan_code?: string | null }).plan_code ?? null,
   };
-}
+});

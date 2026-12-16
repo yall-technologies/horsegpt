@@ -33,6 +33,7 @@ export function savedError(e: PgError, where: string): { ok: false; error: strin
 
 export const db = cache(async () => {
   const sb = await supabaseServer();
-  const { data } = await sb.auth.getUser().catch(() => ({ data: { user: null } }));
-  return { sb, userId: data.user?.id ?? null };
+  // Checked locally with the project's public signing key (no sign-in server round trip; load test Dec 16).
+  const { data } = await sb.auth.getClaims().catch(() => ({ data: null }));
+  return { sb, userId: data?.claims?.sub ?? null };
 });
