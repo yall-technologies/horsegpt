@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logo } from "@/components/logo";
 import { supabaseServer } from "@/lib/supabase/server";
+import { getInvitePreview } from "@/lib/data/invites";
+import { SetupFrame } from "@/components/setup/setup-frame";
 import { JoinForm } from "./form";
-import { PublicPage } from "@/components/public-page";
 
 export const metadata: Metadata = { title: "Join" };
 
@@ -16,29 +16,39 @@ const MESSAGES: Record<string, string> = {
 
 export default async function JoinPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
+  const safe = code.slice(0, 40);
   const sb = await supabaseServer();
-  const { data: status, error } = await sb.rpc("invite_open", { p_code: code.slice(0, 40) });
+  const { data: status, error } = await sb.rpc("invite_open", { p_code: safe });
+  const preview = status === "ok" ? await getInvitePreview(safe) : { from: null, email: null };
+  const footer = (
+    <p className="mt-8 max-w-[692px] text-[14.5px] text-muted">
+      HorseGPT is invite-only. Lost your invite? Ask the person who sent it for a new one. Read how we handle your data on the <Link href="/privacy">privacy page</Link>.
+    </p>
+  );
   return (
-    <PublicPage className="mx-auto max-w-md px-4 py-10 grid gap-6">
-      <Logo />
+    <SetupFrame step={1} footer={status === "ok" && !error ? footer : undefined}>
       {error ? (
-        <p role="alert" className="error-box">We couldn’t check this invite right now. Wait a minute and reload the page.</p>
+        <div className="grid gap-4">
+          <h1>We couldn&rsquo;t check this invite</h1>
+          <p role="alert" className="error-box">It may be a weak signal or a problem on our side. Wait a minute and reload the page.</p>
+        </div>
       ) : status === "ok" ? (
-        <>
+        <div className="grid gap-6">
           <div className="grid gap-2">
-            <h1>You’re invited to HorseGPT</h1>
-            <p className="text-muted">Make your account to start asking about horses, looking up pedigrees and finding farms and riders.</p>
+            <h1 className="text-[32px] leading-[1.1] md:text-[34px]">You&rsquo;ve been invited to HorseGPT</h1>
+            <p className="text-[17px] text-muted">
+              {preview.from ? <><span className="font-semibold text-ink long-text">{preview.from}</span> sent you an invite.</> : "A member sent you an invite."} Make your account to finish.
+            </p>
           </div>
-          <JoinForm code={code} />
-          <p className="text-sm text-muted">Read how we handle your data on the <Link href="/privacy">privacy page</Link>.</p>
-        </>
+          <JoinForm code={safe} lockedEmail={preview.email} />
+        </div>
       ) : (
-        <>
-          <h1>This invite can’t be used</h1>
+        <div className="grid gap-4">
+          <h1>This invite can&rsquo;t be used</h1>
           <p role="alert" className="error-box">{MESSAGES[String(status)] ?? MESSAGES.unknown}</p>
           <p>Already a member? <Link href="/sign-in">Sign in</Link>.</p>
-        </>
+        </div>
       )}
-    </PublicPage>
+    </SetupFrame>
   );
 }

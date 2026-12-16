@@ -29,8 +29,8 @@ test.describe("signed out", () => {
     await page.getByLabel("First name").fill("Sam");
     await page.getByLabel("Last name").fill("Wrong");
     await page.getByLabel("Email").fill(uniqueEmail("wrong"));
-    await page.getByLabel("Password").fill("test-password-1234");
-    await page.getByRole("button", { name: "Make my account" }).click();
+    await page.getByLabel("Create password").fill("test-password-1234");
+    await page.getByRole("button", { name: "Create account" }).click();
     await expect(page.getByRole("alert")).toContainText("sent to a different email");
   });
 });
@@ -39,11 +39,16 @@ test("invite → sign up → profile set-up → lands in the app; link then work
   const email = uniqueEmail("joiner");
   const code = await setupInvite(email);
   await joinWithCode(page, code, email, "Jordan", "Barrel");
-  await expect(page.getByRole("heading", { name: "Welcome, Jordan" })).toBeVisible();
-  await checkA11y(page, "account-welcome");
-  await page.getByLabel("Town or city").fill("Ogden");
-  await page.getByLabel("Rider", { exact: true }).check();
-  await page.getByRole("button", { name: "Save and start chatting" }).click();
+  await expect(page.getByRole("heading", { name: "Tell us who you are" })).toBeVisible();
+  await checkA11y(page, "setup-form");
+  await page.getByLabel("Home town (optional)").fill("Ogden");
+  await page.getByRole("button", { name: /^Rider/ }).click();
+  await page.getByRole("button", { name: "Next: a few quick questions" }).click();
+  await expect(page).toHaveURL(/\/setup\/chat/);
+  await page.getByRole("button", { name: "I'm signing up for myself" }).click();
+  await checkA11y(page, "setup-chat");
+  await page.getByRole("button", { name: "Finish later and review" }).or(page.getByRole("button", { name: "Finish later" })).first().click();
+  await page.getByRole("button", { name: "Save my profile" }).first().click();
   await expect(page).toHaveURL(/\/chat/);
   const [acc] = await sql<{ member_no: string; invite_id: string }>(
     `select a.member_no, a.invite_id from horsegpt.accounts a join auth.users u on u.id = a.user_id where u.email = $1`, [email]);
@@ -63,7 +68,7 @@ test("chat answers with a source that opens the horse record", async ({ page }) 
   await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}/);
   await checkA11y(page, "chat-answer");
   await source.click();
-  await expect(page.getByRole("heading", { name: /GUNS R FOR THUNDER: pedigree/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "GUNS R FOR THUNDER" })).toBeVisible();
 });
 
 test("horse lookup and pedigree", async ({ page }) => {
@@ -74,8 +79,8 @@ test("horse lookup and pedigree", async ({ page }) => {
   await page.getByRole("button", { name: "Search horses" }).click();
   await checkA11y(page, "horses-results");
   await page.getByRole("link", { name: "GUNS R FOR THUNDER" }).click();
-  await expect(page.getByText("SHAWNE BAY")).toBeVisible();
-  await expect(page.getByText("THUNDERS FIRST LADY")).toBeVisible();
+  await expect(page.getByText("SHAWNE BAY").first()).toBeVisible();
+  await expect(page.getByText("THUNDERS FIRST LADY").first()).toBeVisible();
   await checkA11y(page, "pedigree");
   await page.goto("/horses?q=zzzz");
   await expect(page.getByText("No horses named like")).toBeVisible();

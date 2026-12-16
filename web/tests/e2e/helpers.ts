@@ -24,20 +24,19 @@ export const PASSWORD = "test-password-1234";
 
 export async function joinWithCode(page: Page, code: string, email: string, first = "Casey", last = "Rider") {
   await page.goto(`/join/${code}`);
-  await expect(page.getByRole("heading", { name: "You’re invited to HorseGPT" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You’ve been invited to HorseGPT" })).toBeVisible();
   await page.getByLabel("First name").fill(first);
   await page.getByLabel("Last name").fill(last);
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByLabel("State you live in").selectOption("UT");
-  await page.getByRole("button", { name: "Make my account" }).click();
-  await expect(page).toHaveURL(/\/account\?welcome=1/);
+  await page.getByLabel("Create password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/setup$/);
 }
 
 export async function signUpMember(page: Page, tag = "member") {
   const email = uniqueEmail(tag);
   await joinWithCode(page, await setupInvite(email), email);
-  await page.getByRole("button", { name: "Save and start chatting" }).click();
+  await page.getByRole("button", { name: "Save profile and finish" }).click();
   await expect(page).toHaveURL(/\/chat/);
   return email;
 }

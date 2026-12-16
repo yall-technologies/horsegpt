@@ -36,5 +36,5 @@ export async function join(_: JoinState, form: FormData): Promise<JoinState> {
     if (/password/i.test(error.message)) return { error: "Pick a stronger password (at least 10 characters, not a common one).", field: "password", fields };
     return { error: "Sign-up didn't go through. Check your details and try again.", fields };
   }
-  redirect("/account?welcome=1");
+  redirect("/setup");
 }
