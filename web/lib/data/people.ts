@@ -132,12 +132,23 @@ export async function invitePerson(_: InviteState, f: FormData): Promise<InviteS
     const tieRole = TIE_ROLE[role];
     if (!tieRole) return { error: "Pick what they are to this horse." };
     const isEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(who);
-    ({ code } = await call("tie_add_by_name", {
+    let data: unknown;
+    ({ code, data } = await call("tie_add_by_name", {
       p_animal: animal, p_role: tieRole, p_name: (isEmail ? who.split("@")[0] : who).slice(0, 120), p_email: isEmail ? who : null, p_share_pct: null, p_visibility: "members",
     }));
     if (code === "not_allowed") return { error: "Only the owner or a manager can add people here." };
     if (code === "failed") return { error: "That didn't send. Check your signal and try again." };
-    done(back, code, "sent");
+    // Nothing has gone out yet: open their line so the owner can text, email or copy the invite link.
+    const tie = typeof data === "string" ? data : null;
+    if (code === "ok" && tie && UUID.test(tie) && back.startsWith("/horses/")) {
+      const [path, qs = ""] = back.split("?");
+      const keep = new URLSearchParams(qs); keep.delete("tab"); keep.delete("msg");
+      keep.set("msg", "added_send");
+      if (isEmail) keep.set("to", who);
+      revalidatePath("/", "layout");
+      redirect(`${path}/people/${tie}?${keep.toString()}`);
+    }
+    done(back, code, "added_send");
     return {};
   }
   if (pageKind(f) === "profile") {

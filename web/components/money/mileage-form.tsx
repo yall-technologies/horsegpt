@@ -22,7 +22,7 @@ export function MileageForm({ horses, today }: { horses: { id: string; name: str
         <fieldset className="min-w-0"><legend className="mb-1 font-semibold">Which horses rode along?</legend>
           <ul className="grid gap-2 sm:grid-cols-2">{horses.map((h) => (
             <li key={h.id}><label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-[12px] border border-line px-3 hover:bg-soft has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-              <input type="checkbox" name="horse" value={h.id} className="h-6 w-6 accent-[#0B6E66]" /><span className="long-text min-w-0 flex-1 font-medium">{h.name}</span></label></li>))}</ul></fieldset>
+              <input type="checkbox" name="horse" value={h.id} className="h-6 w-6 accent-[#095751]" /><span className="long-text min-w-0 flex-1 font-medium">{h.name}</span></label></li>))}</ul></fieldset>
       )}
       <div><Button type="submit" variant="primary" disabled={pending}>{pending ? "Saving..." : "Save trip"}</Button></div>
       <Note r={result} />

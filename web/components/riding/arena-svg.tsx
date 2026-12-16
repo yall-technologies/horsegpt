@@ -10,7 +10,7 @@ export function ElShape({ e, unit, selected, vis = 1 }: { e: ArenaEl; unit: Layo
   const [w0, d] = elSize(e.type, unit);
   const k = (unit === "m" ? 0.3048 : 1) * vis; // scale for small marks
   const w = e.type === "barrel" || e.type === "cone" ? w0 * vis : w0;
-  const stroke = selected ? "#0B6E66" : "#14201F";
+  const stroke = selected ? "#095751" : "#14201F";
   const sw = (selected ? 0.9 : 0.6) * k;
   switch (e.type) {
     case "barrel":
@@ -55,11 +55,11 @@ export function ArenaGround({ layout }: { layout: Layout }) {
   const fs = Math.max(W, L) * 0.028;
   return (
     <>
-      <rect x={0} y={0} width={W} height={L} fill="#FBF8F1" stroke="#4A5553" strokeWidth={Math.max(W, L) * 0.004} />
+      <rect x={0} y={0} width={W} height={L} fill="#FBF8F1" stroke="#45504E" strokeWidth={Math.max(W, L) * 0.004} />
       {Array.from({ length: Math.floor(W / step) }, (_, i) => (i + 1) * step).filter((x) => x < W).map((x) => <line key={`x${x}`} x1={x} x2={x} y1={0} y2={L} stroke="#E5DDCC" strokeWidth={Math.max(W, L) * 0.0015} />)}
       {Array.from({ length: Math.floor(L / step) }, (_, i) => (i + 1) * step).filter((y) => y < L).map((y) => <line key={`y${y}`} x1={0} x2={W} y1={y} y2={y} stroke="#E5DDCC" strokeWidth={Math.max(W, L) * 0.0015} />)}
-      <text x={W / 2} y={-fs * 0.6} textAnchor="middle" fontSize={fs} fill="#4A5553">{round1(W)} {unit} wide</text>
-      <text x={W + fs * 0.6} y={L / 2} textAnchor="middle" fontSize={fs} fill="#4A5553" transform={`rotate(90 ${W + fs * 0.6} ${L / 2})`}>{round1(L)} {unit} long</text>
+      <text x={W / 2} y={-fs * 0.6} textAnchor="middle" fontSize={fs} fill="#45504E">{round1(W)} {unit} wide</text>
+      <text x={W + fs * 0.6} y={L / 2} textAnchor="middle" fontSize={fs} fill="#45504E" transform={`rotate(90 ${W + fs * 0.6} ${L / 2})`}>{round1(L)} {unit} long</text>
     </>
   );
 }
@@ -73,7 +73,7 @@ export function Legs({ layout }: { layout: Layout }) {
         const text = `${g.distance} ${layout.unit}${g.strides != null ? ` · ${g.strides} str` : ""}`;
         return (
           <g key={i}>
-            <line x1={g.from.x} y1={g.from.y} x2={g.to.x} y2={g.to.y} stroke="#0B6E66" strokeWidth={fs * 0.12} strokeDasharray={`${fs * 0.5} ${fs * 0.35}`} opacity={0.8} />
+            <line x1={g.from.x} y1={g.from.y} x2={g.to.x} y2={g.to.y} stroke="#095751" strokeWidth={fs * 0.12} strokeDasharray={`${fs * 0.5} ${fs * 0.35}`} opacity={0.8} />
             <rect x={mx - text.length * fs * 0.29} y={my - fs * 0.75} width={text.length * fs * 0.58} height={fs * 1.3} rx={fs * 0.3} fill="#FFFFFF" stroke="#BFDDD8" strokeWidth={fs * 0.06} />
             <text x={mx} y={my + fs * 0.32} textAnchor="middle" fontSize={fs} fill="#08524C" fontWeight={600}>{text}</text>
           </g>

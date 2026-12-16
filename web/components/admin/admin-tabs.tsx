@@ -10,6 +10,7 @@ export const ADMIN_SECTIONS = [
   { href: "/admin/invites", label: "Invites" },
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/claims", label: "Page claims" },
+  { href: "/admin/same-names", label: "Same names" },
   { href: "/admin/support", label: "Support" },
   { href: "/admin/data-requests", label: "Data requests" },
   { href: "/admin/answer-test", label: "Answer test" },

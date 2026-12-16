@@ -8,7 +8,7 @@ import { horseCtx } from "../ctx";
 export const metadata: Metadata = { title: "Manage person" };
 
 export default async function HorseLine({ params, searchParams }: {
-  params: Promise<{ id: string; line: string }>; searchParams: Promise<{ name?: string; msg?: string }>;
+  params: Promise<{ id: string; line: string }>; searchParams: Promise<{ name?: string; msg?: string; to?: string }>;
 }) {
   const p = await params;
   const sp = await searchParams;
@@ -21,7 +21,7 @@ export default async function HorseLine({ params, searchParams }: {
       <Flash msg={sp.msg} />
       {lines.state === "error"
         ? <p role="alert" className="error-box">This person didn&rsquo;t load. Reload the page to try again.</p>
-        : <LineManage line={line} state={st.state} here={here} back={c.back} what={c.short} />}
+        : <LineManage line={line} state={st.state} here={here} back={c.back} what={c.short} to={sp.to?.slice(0, 254)} />}
     </SubPage>
   );
 }

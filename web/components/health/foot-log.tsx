@@ -37,7 +37,7 @@ export function FootLogForm({ horseId, today }: { horseId: string; today: string
   );
 }
 
-const COLORS: Record<string, string> = { lf: "#0B6E66", rf: "#B4412F", lh: "#6A4C93", rh: "#8A6D1F" };
+const COLORS: Record<string, string> = { lf: "#095751", rf: "#B4412F", lh: "#6A4C93", rh: "#8A6D1F" };
 const DASH: Record<string, string | undefined> = { lf: undefined, rf: "8 4", lh: "2 4", rh: "10 3 2 3" };
 
 /** Pulse plus heat for each foot over the days logged (0 = nothing, 4 = pounding and hot). One line per foot, told apart by dash pattern as well as color. */

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { eventPlacings, getEvent, isSrc, placeLabel, type Placing } from "@/lib/data/results-read";
+import { eventExtra, eventPlacings, getEvent, isSrc, placeLabel, type Placing } from "@/lib/data/results-read";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Icon } from "@/components/ui/icons";
@@ -11,13 +11,21 @@ import { SRC_LABEL, count, day, historyHref, param, timeOrScore, usd } from "@/c
 
 export const metadata: Metadata = { title: "Event results" };
 
-// One published event: where and when, then every placing grouped by class and go-round.
+// Sources whose own published results don't list horses (checked on their results pages, Dec 16).
+const NO_HORSES: Record<string, string> = {
+  BBR: "Better Barrel Races results list the rider, hometown, time, points and money, but not the horse.",
+  APRA: "APRA results list the contestant, not the horse.",
+  "SportEntry (Elite Youth Rodeo Association)": "SportEntry results list the contestant, not the horse.",
+};
+const n = (v: string | number | null | undefined) => (v == null || v === "" || Number.isNaN(Number(v)) ? null : Number(v));
+
+// One published event: where and when, a summary, then every placing grouped by class and go-round.
 export default async function EventResultsPage({ params }: { params: Promise<{ src: string; ref: string }> }) {
   const { src, ref: raw } = await params;
   const ref = param(raw);
   const back = <p><Link href="/results/find" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Find results</Link></p>;
   if (!isSrc(src)) return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<EmptyState icon="flag" title="No event here" body="This link doesn't point to a results source we hold." /></div>;
-  const [ev, pl] = await Promise.all([getEvent(src, ref), eventPlacings(src, ref)]);
+  const [ev, pl, extra] = await Promise.all([getEvent(src, ref), eventPlacings(src, ref), eventExtra(src, ref)]);
   if (!ev.ok || !pl.ok) {
     const e = !ev.ok ? ev : !pl.ok ? pl : null;
     return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<ErrorState title={e?.offline ? "Published results aren't connected yet" : "This event didn't load"} body={e?.error} /></div>;
@@ -32,17 +40,66 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
   for (const g of groups.values()) g.sort((a, b) => (a.place_n ?? 9999) - (b.place_n ?? 9999));
+  const det = extra?.details ?? null;
+  const horseInfo = new Map((extra?.horses ?? []).map((h) => [h.horse_key, h]));
+  const riderInfo = new Map((extra?.riders ?? []).map((r) => [r.rider_key, r]));
+  const riders = new Set(pl.data.map((p) => (p.rider ?? p.rider_ref)?.toLowerCase()).filter(Boolean)).size;
+  const horses = new Set(pl.data.map((p) => (p.horse ?? p.horse_ref)?.toLowerCase()).filter(Boolean)).size;
+  const paid = pl.data.reduce((a, p) => a + (p.money ?? 0), 0);
+  const fastest = pl.data.reduce<number | null>((a, p) => (p.time_sec != null && p.time_sec > 0 && (a == null || p.time_sec < a) ? p.time_sec : a), null);
+  const facts: [string, string][] = [
+    ["Classes", count(n(det?.num_classes) ?? groups.size)],
+    ["Runs", count(n(det?.total_entries) ?? pl.data.length)],
+    ["Riders", count(riders)],
+    ["Horses", horses ? count(horses) : "Not listed"],
+    ["Paid out", usd(n(det?.total_paid_out) ?? head?.money ?? paid)],
+    ...(fastest != null ? [["Fastest time", `${fastest.toFixed(3)} s`] as [string, string]] : []),
+    ...(n(det?.added_money) ? [["Added money", usd(n(det?.added_money)!)] as [string, string]] : []),
+    ...(det?.entry_fee ? [["Entry fee", det.entry_fee] as [string, string]] : []),
+  ];
+  const more: [string, string][] = ([
+    ["Producer", det?.producer], ["Association", det?.association], ["Arena", det?.arena && det.arena !== det?.venue ? det.arena : null],
+    ["Address", det?.venue_address],
+  ] as [string, string | null | undefined][]).filter((x): x is [string, string] => !!x[1]);
+  const noHorses = !horses && extra?.platform ? NO_HORSES[extra.platform] : undefined;
   const when = head?.start_date ? (head.end_date && head.end_date !== head.start_date ? `${day(head.start_date)} to ${day(head.end_date)}` : day(head.start_date)) : "Dates not listed";
-  const where = [head?.venue, head?.city, head?.state].filter(Boolean).join(", ");
+  const where = [head?.venue ?? det?.venue, head?.city ?? det?.city, head?.state ?? det?.state].filter(Boolean).join(", ");
+  const unnamed = !head?.name || / event$/.test(head.name);
+  const title = (unnamed && det?.name) || head?.name || `Event ${ref}`;
   return (
     <div className="mx-auto grid max-w-[1000px] gap-5">
       {back}
-      <PageHeader title={head?.name ?? `Event ${ref}`}
+      <PageHeader title={title}
         sub={<>{[when, where || null, head?.discipline ?? null, SRC_LABEL[src]].filter(Boolean).join(" · ")}
           {head?.source_url && <> · <a href={head.source_url} target="_blank" rel="noopener noreferrer" className="underline">Source<span className="sr-only"> (opens a new tab)</span></a></>}</>} />
       <ResultsTabs current="find" />
-      {head && (head.results != null || head.money != null) && (
-        <p className="text-[15.5px] num">{head.results != null ? `${count(head.results)} results` : ""}{head.results != null && head.money ? " · " : ""}{head.money ? `${usd(head.money)} paid in results we hold` : ""}</p>
+      {pl.data.length > 0 && (
+        <section aria-labelledby="ev-sum" className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
+          <h2 id="ev-sum" className="text-[19px]">About this event</h2>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-4">
+            {facts.map(([k, v]) => (
+              <div key={k}><dt className="text-[14px] text-muted">{k}</dt><dd className="text-[18px] font-semibold num">{v}</dd></div>
+            ))}
+          </dl>
+          {more.length > 0 && (
+            <dl className="grid gap-2 text-[15.5px]">
+              {more.map(([k, v]) => <div key={k} className="flex flex-wrap gap-x-2"><dt className="text-muted">{k}:</dt><dd className="long-text">{v}</dd></div>)}
+            </dl>
+          )}
+          {groups.size > 1 && (
+            <ul className="grid gap-1 text-[15px]">
+              {[...groups].map(([g, rows]) => {
+                const win = rows.find((r) => r.place_n === 1);
+                const pot = rows.reduce((a, r) => a + (r.money ?? 0), 0);
+                return <li key={g} className="long-text"><span className="font-semibold">{g}</span>: {rows.length} runs{pot ? ` · ${usd(pot)} paid` : ""}{win ? ` · won by ${win.rider ?? win.horse}${win.horse && win.rider ? ` on ${win.horse}` : ""}${win.time_sec ? ` (${win.time_sec.toFixed(3)} s)` : ""}` : ""}</li>;
+              })}
+            </ul>
+          )}
+          {noHorses && <p className="text-[14.5px] text-muted">{noHorses} Horses show here when the same run is posted with a horse by another source we hold.</p>}
+          {det?.source_url && det.source_url !== head?.source_url && (
+            <p className="text-[14.5px]"><a href={det.source_url} target="_blank" rel="noopener noreferrer" className="underline">Event page at the source<span className="sr-only"> (opens a new tab)</span></a></p>
+          )}
+        </section>
       )}
       {!pl.data.length ? (
         <EmptyState icon="ribbon" title="No placings listed yet" body="We know about this event but don't hold its placings yet." />
@@ -58,7 +115,14 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
                     <p className="text-[20px] font-bold leading-tight num">{placeLabel(p.place)}</p>
                     <div className="min-w-0">
                       <p className="font-semibold long-text">{p.horse ? (p.horse_ref ? <Link href={historyHref("horse", src, p.horse_ref, p.horse)} className="underline">{p.horse}</Link> : p.horse) : "Horse not listed"}</p>
-                      {p.rider && <p className="text-[14.5px]">Rider: {p.rider_ref ? <Link href={historyHref("rider", src, p.rider_ref, p.rider)} className="underline">{p.rider}</Link> : p.rider}</p>}
+                      {(() => {
+                        const h = p.horse_ref ? horseInfo.get(p.horse_ref) : undefined;
+                        const line = h && [h.sire && `by ${h.sire}`, h.dam && `out of ${h.dam}`, h.dam_sire && `(${h.dam_sire})`].filter(Boolean).join(" ");
+                        const who = h && [h.owner && `Owner: ${h.owner}`, h.breeder && `Breeder: ${h.breeder}`, h.reg_no && `Reg. ${h.reg_no}`].filter(Boolean).join(" · ");
+                        return <>{line && <p className="text-[14.5px] long-text">{line}</p>}{who && <p className="text-[14px] text-muted long-text">{who}</p>}</>;
+                      })()}
+                      {p.rider && <p className="text-[14.5px]">Rider: {p.rider_ref ? <Link href={historyHref("rider", src, p.rider_ref, p.rider)} className="underline">{p.rider}</Link> : p.rider}
+                        {p.rider_ref && riderInfo.get(p.rider_ref)?.hometown ? <span className="text-muted"> · {riderInfo.get(p.rider_ref)!.hometown}</span> : null}</p>}
                       {(ts || p.source_url) && (
                         <p className="text-[14px] text-muted">{ts}{ts && p.source_url ? " · " : ""}
                           {p.source_url && <a href={p.source_url} target="_blank" rel="noopener noreferrer" className="underline">Source<span className="sr-only"> (opens a new tab)</span></a>}</p>

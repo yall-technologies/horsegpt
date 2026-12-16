@@ -54,7 +54,7 @@ export function AddSomeoneForm({ pageKind, page, back, what, roles, hits, search
                 <input type="radio" name="party" value="" checked={party === ""} onChange={() => setParty("")} className="h-5 w-5 accent-teal" />
                 <span className="grid">
                   <span className="font-semibold long-text">{isEmail ? `Invite ${searched}` : `Add “${searched}” by name`}</span>
-                  <span className="text-[14px] text-muted">{isEmail ? "They get an email invite and join to say yes." : "They show as Not on HorseGPT yet until they join."}</span>
+                  <span className="text-[14px] text-muted">{isEmail ? "Next you send the invite link: HorseGPT can email it, or you text or copy it." : "Next you send them an invite link by text, email or copy. Nothing goes out until you do."}</span>
                 </span>
               </label>
             </li>
@@ -122,7 +122,7 @@ export function AddSomeoneForm({ pageKind, page, back, what, roles, hits, search
       </div>
 
       <div className="grid gap-2 sm:flex sm:flex-wrap">
-        <Button type="submit" variant="primary" disabled={pending || !searched} className="w-full sm:w-auto">{pending ? "Sending…" : "Send invite"}</Button>
+        <Button type="submit" variant="primary" disabled={pending || !searched} className="w-full sm:w-auto">{pending ? "Saving…" : party === "" ? "Add, then send invite" : "Send invite"}</Button>
         <ButtonLink href={back} variant="secondary" className="w-full sm:w-auto">Cancel</ButtonLink>
       </div>
       {!searched && <p className="text-[15px] text-muted">Find who you&rsquo;re adding first, above.</p>}

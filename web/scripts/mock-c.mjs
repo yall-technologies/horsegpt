@@ -104,6 +104,9 @@ function lot(id, seller, o) {
     created_at: iso(-3 * D), original_ends_at: o.ends_at, ...o };
 }
 
+/** Seeded group c tables for the real-name mock (mock-port.mjs); baseTables needs events and entries lists. */
+export function cTables(baseTables, userId, m = "normal") { mode = m; me = userId; seed(baseTables); return t; }
+
 export function seedC(baseTables, userId) {
   me = userId;
   seed(baseTables);

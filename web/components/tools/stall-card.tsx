@@ -46,7 +46,7 @@ export function StallCard({ horseId, base, contacts, vets }: {
           {contacts.length === 0 ? <p className="text-muted">No emergency contacts yet. <Link href="/tools/emergency">Add some</Link> first.</p>
             : contacts.map((c) => (
               <label key={c.id} className="flex min-h-11 items-center gap-3 rounded-[12px] border border-line bg-card px-3">
-                <input type="checkbox" className="h-5 w-5 accent-[#0B6E66]" checked={picked.includes(c.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, c.id] : picked.filter((p) => p !== c.id))} />
+                <input type="checkbox" className="h-5 w-5 accent-[#095751]" checked={picked.includes(c.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, c.id] : picked.filter((p) => p !== c.id))} />
                 <span>{c.name}{c.relation ? ` (${c.relation})` : ""}: <span className="num">{c.phone}</span></span>
               </label>
             ))}

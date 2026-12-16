@@ -11,6 +11,7 @@ import { ClaimBadge, ClaimPanel, claimState } from "@/components/entities/claim-
 import { count, usd } from "@/components/results/format";
 import { BackLink, Figure, Note, Section } from "@/components/entities/bits";
 import { ResultsBlock } from "@/components/entities/results-block";
+import { MaybeSameSection } from "@/components/entities/maybe-same";
 
 export const metadata: Metadata = { title: "Person" };
 
@@ -43,6 +44,8 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
         <Figure label="Money counted" value={x.money ? usd(x.money) : "None listed"} note="Only results we hold; not lifetime earnings." />
         <Figure label="Horses" value={count(x.horses ?? hs.rows.length)} />
       </div>
+
+      <MaybeSameSection kind="person" slug={x.slug} />
 
       <Section id="res-h" title="Published results">
         <ResultsBlock kind="rider" refs={refs} />

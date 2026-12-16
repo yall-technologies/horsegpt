@@ -24,7 +24,7 @@ function ItemShape({ it, k }: { it: ArenaItem; k: number }) {
     case "cone":
       return <><polygon points={`0,${-1 * k} ${0.85 * k},${0.7 * k} ${-0.85 * k},${0.7 * k}`} fill="#E07A2E" stroke="#14201F" strokeWidth={0.1 * k} />{label && <text y={2 * k} fontSize={0.9 * k} textAnchor="middle" fontWeight={700} fill="#14201F">{label}</text>}</>;
     case "jump":
-      return <><rect x={-1.85 * k} y={-0.3 * k} width={3.7 * k} height={0.6 * k} fill="#FFFFFF" stroke="#0B6E66" strokeWidth={0.18 * k} /><rect x={-2.3 * k} y={-0.55 * k} width={0.45 * k} height={1.1 * k} fill="#0B6E66" /><rect x={1.85 * k} y={-0.55 * k} width={0.45 * k} height={1.1 * k} fill="#0B6E66" />{label && <text y={1.6 * k} fontSize={0.9 * k} textAnchor="middle" fontWeight={700} fill="#14201F">{label}</text>}</>;
+      return <><rect x={-1.85 * k} y={-0.3 * k} width={3.7 * k} height={0.6 * k} fill="#FFFFFF" stroke="#095751" strokeWidth={0.18 * k} /><rect x={-2.3 * k} y={-0.55 * k} width={0.45 * k} height={1.1 * k} fill="#095751" /><rect x={1.85 * k} y={-0.55 * k} width={0.45 * k} height={1.1 * k} fill="#095751" />{label && <text y={1.6 * k} fontSize={0.9 * k} textAnchor="middle" fontWeight={700} fill="#14201F">{label}</text>}</>;
     case "pole":
       return <rect x={-1.5 * k} y={-0.18 * k} width={3 * k} height={0.36 * k} fill="#8A5A2B" stroke="#14201F" strokeWidth={0.06 * k} />;
     case "letter":
@@ -172,10 +172,10 @@ export function ArenaEditor({ initial, id: designId, units }: { initial: Design;
               <rect x={0} y={0} width={w} height={l} fill="#E3D5B5" stroke="#14201F" strokeWidth={0.15 * k} />
               {Array.from({ length: Math.floor(w / gridStep) }, (_, i) => <line key={`gx${i}`} x1={(i + 1) * gridStep} x2={(i + 1) * gridStep} y1={0} y2={l} stroke="#C9B994" strokeWidth={0.05 * k} />)}
               {Array.from({ length: Math.floor(l / gridStep) }, (_, i) => <line key={`gy${i}`} y1={l - (i + 1) * gridStep} y2={l - (i + 1) * gridStep} x1={0} x2={w} stroke="#C9B994" strokeWidth={0.05 * k} />)}
-              <text x={w / 2} y={l + pad * 0.75} fontSize={1.1 * k} textAnchor="middle" fill="#4A5553">Entry end · grid every {metric ? "10 m" : "25 ft"}</text>
+              <text x={w / 2} y={l + pad * 0.75} fontSize={1.1 * k} textAnchor="middle" fill="#45504E">Entry end · grid every {metric ? "10 m" : "25 ft"}</text>
               {measured !== null && (
                 <g>
-                  <line x1={tx(items[picks[0]].x)} y1={ty(items[picks[0]].y)} x2={tx(items[picks[1]].x)} y2={ty(items[picks[1]].y)} stroke="#0B6E66" strokeWidth={0.25 * k} strokeDasharray={`${0.8 * k} ${0.5 * k}`} />
+                  <line x1={tx(items[picks[0]].x)} y1={ty(items[picks[0]].y)} x2={tx(items[picks[1]].x)} y2={ty(items[picks[1]].y)} stroke="#095751" strokeWidth={0.25 * k} strokeDasharray={`${0.8 * k} ${0.5 * k}`} />
                   <text x={(tx(items[picks[0]].x) + tx(items[picks[1]].x)) / 2} y={(ty(items[picks[0]].y) + ty(items[picks[1]].y)) / 2 - 0.8 * k} fontSize={1.4 * k} textAnchor="middle" fontWeight={700} fill="#08524C" stroke="#fff" strokeWidth={0.3 * k} paintOrder="stroke">{formatLength(measured, units, 1)}</text>
                 </g>
               )}
@@ -184,10 +184,10 @@ export function ArenaEditor({ initial, id: designId, units }: { initial: Design;
                   aria-label={`${typeLabel(it.t)}${it.label ? ` ${it.label}` : ""}, ${where(it)}${measure ? (picks.includes(i) ? ", picked for measuring" : ". Press Enter to pick for measuring") : ""}`}
                   aria-pressed={measure ? picks.includes(i) : sel === i}
                   data-testid={`arena-item-${i}`}
-                  className="cursor-grab outline-none focus-visible:[&>circle:first-child]:stroke-[#0B6E66]"
+                  className="cursor-grab outline-none focus-visible:[&>circle:first-child]:stroke-[#095751]"
                   onPointerDown={(e) => onDown(e, i)} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
                   onKeyDown={(e) => onKey(e, i)} onFocus={() => { if (!measure) setSel(i); }}>
-                  <circle r={1.8 * k} fill="transparent" stroke={(measure ? picks.includes(i) : sel === i) ? "#0B6E66" : "transparent"} strokeWidth={0.2 * k} strokeDasharray={`${0.5 * k} ${0.3 * k}`} />
+                  <circle r={1.8 * k} fill="transparent" stroke={(measure ? picks.includes(i) : sel === i) ? "#095751" : "transparent"} strokeWidth={0.2 * k} strokeDasharray={`${0.5 * k} ${0.3 * k}`} />
                   <ItemShape it={it} k={k} />
                 </g>
               ))}

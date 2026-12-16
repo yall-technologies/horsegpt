@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  boardLabel, disciplines, incentivePayouts, placeLabel, resultsFor, standings, standingsBoards,
+  boardLabel, disciplines, incentivePayouts, wpraRiderSeasons, placeLabel, resultsFor, standings, standingsBoards,
   type Kind, type Payout, type ResultLine, type Src,
 } from "@/lib/data/results-read";
 import { Card } from "@/components/ui/card";
@@ -88,10 +88,12 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
   }
   const t = totalsOf(lines);
   const sire = kind === "horse" ? lines.find((l) => l.sire)?.sire ?? null : null;
-  const [boards, payouts] = await Promise.all([
+  const [boards, payouts, wpra] = await Promise.all([
     boardsFor(kind, src, ref, lines),
     kind === "horse" ? incentivePayouts(name) : Promise.resolve(null),
+    kind === "rider" && src === "barrel" ? wpraRiderSeasons(ref) : Promise.resolve(null),
   ]);
+  const seasons = wpra?.ok ? wpra.data.filter((s) => s.money != null) : [];
   const shown = showAll ? lines : lines.slice(0, SHOW);
   const base = historyHref(kind, src, ref);
   return (
@@ -121,8 +123,24 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
         </Card>
       )}
 
+      {seasons.length > 0 && (
+        <section aria-labelledby="wpra-h" className="grid gap-2">
+          <h2 id="wpra-h">WPRA world standings money</h2>
+          <p className="text-[15px] text-muted">By WPRA season (Oct 1 to Sep 30, NFR money counts to the season it ends). Jackpots and side classes don&apos;t count.</p>
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {seasons.map((s) => (
+              <li key={s.season} className="rounded-[12px] border border-line bg-card px-3.5 py-2.5">
+                <p className="text-[14.5px] font-semibold text-muted">{s.season} season{s.rank ? ` · #${s.rank}` : ""}</p>
+                <p className="text-[18px] font-bold num">{usd(s.money ?? 0)}</p>
+                <p className="text-[14px] text-muted">{s.official ? "WPRA official" : "Our count from WPRA results"}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section aria-labelledby="yr-h" className="grid gap-2">
-        <h2 id="yr-h">Money by year</h2>
+        <h2 id="yr-h">{seasons.length > 0 ? "Money by calendar year (every source we hold)" : "Money by year"}</h2>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {t.years.map((y) => (
             <li key={y.year} className="rounded-[12px] border border-line bg-card px-3.5 py-2.5">

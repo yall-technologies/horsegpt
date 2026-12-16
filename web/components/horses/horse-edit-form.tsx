@@ -1,0 +1,46 @@
+"use client";
+import { useActionState } from "react";
+import { updateHorse, type EditState } from "@/app/(app)/horses/actions";
+import { Button, ButtonLink } from "@/components/ui";
+
+type Values = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null;
+  foal_year: number | null; sire: string | null; dam: string | null; markings: string | null };
+const SEXES = [["", "Not set"], ["mare", "Mare"], ["gelding", "Gelding"], ["stallion", "Stallion"], ["filly", "Filly"], ["colt", "Colt"], ["unknown", "Don't know"]];
+
+export function HorseEditForm({ back, values: v }: { back: string; values: Values }) {
+  const [s, action, pending] = useActionState<EditState, FormData>(updateHorse, {});
+  const box = "input min-h-14 md:min-h-12";
+  const text = (id: keyof Values, label: string, opt?: { max?: number; hint?: string; mode?: "numeric" }) => (
+    <div className="field">
+      <label htmlFor={id}>{label}{opt?.hint && <span className="font-normal text-muted"> {opt.hint}</span>}</label>
+      <input id={id} name={id} defaultValue={v[id] == null ? "" : String(v[id])} maxLength={opt?.max ?? 120} inputMode={opt?.mode} className={box} />
+    </div>
+  );
+  return (
+    <form action={action} className="grid gap-4" noValidate data-testid="horse-edit-form">
+      <input type="hidden" name="animal" value={v.id} />
+      {s.error && <p role="alert" className="error-box">{s.error}</p>}
+      {s.saved && <p role="status" className="notice">Saved. <a href={back} className="font-semibold underline">Back to the horse</a></p>}
+      {text("name", "Registered name")}
+      {text("barn_name", "Barn or call name", { max: 60, hint: "optional" })}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {text("breed", "Breed", { max: 60 })}
+        {text("color", "Color", { max: 40 })}
+        <div className="field">
+          <label htmlFor="sex">Sex</label>
+          <select id="sex" name="sex" defaultValue={v.sex ?? ""} className={box}>
+            {SEXES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        </div>
+        {text("foal_year", "Year foaled", { max: 4, mode: "numeric" })}
+        {text("sire", "Sire")}
+        {text("dam", "Dam")}
+      </div>
+      {text("markings", "Markings", { max: 300, hint: "optional" })}
+      <div className="grid gap-2 sm:flex">
+        <Button type="submit" variant="primary" disabled={pending} className="w-full sm:w-auto">{pending ? "Saving…" : "Save changes"}</Button>
+        <ButtonLink href={back} variant="secondary" className="w-full sm:w-auto">Back to the horse</ButtonLink>
+      </div>
+    </form>
+  );
+}
