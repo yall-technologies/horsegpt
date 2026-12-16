@@ -42,7 +42,8 @@ async function checkHorse(id: string | null): Promise<string | null> {
 export async function saveRunAction(_: ToolResult, f: FormData): Promise<ToolResult> {
   const tz = await getTz();
   const today = todayIn(tz);
-  const source = str(f, "source", 10) === "timer" ? "timer" : "manual";
+  const rawSource = str(f, "source", 10);
+  const source = rawSource === "timer" || rawSource === "video" ? rawSource : "manual"; // video = timed frame by frame from the run's video
   const horseId = uuidOrNull(str(f, "horse", 40));
   const pattern = str(f, "pattern", 80) || null;
   const eventName = str(f, "event", 120) || null;
@@ -55,7 +56,7 @@ export async function saveRunAction(_: ToolResult, f: FormData): Promise<ToolRes
 
   let ms: number | null;
   let splits: number[] | null = null;
-  if (source === "timer") {
+  if (source === "timer" || source === "video") {
     ms = Number(str(f, "ms", 10));
     if (!Number.isInteger(ms) || ms <= 0 || ms > 3600000) return { ok: false, message: "Time a run first, then save it." };
     const raw = str(f, "splits", 400);

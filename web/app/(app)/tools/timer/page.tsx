@@ -14,7 +14,7 @@ export default async function TimerPage() {
   return (
     <>
       <BackLink />
-      <PageHeader title="Run timer" sub={<>Big stopwatch with splits for barrels, poles and more. Saved runs go to your <Link href="/tools/runs">run log</Link>.</>} />
+      <PageHeader title="Run timer" sub={<>Big stopwatch with splits for barrels, poles and more. Saved runs go to your <Link href="/tools/runs">run log</Link>. Have a video of the run? <Link href="/video/run-clock">Time it from the video</Link>.</>} />
       <div className="max-w-3xl">
         <RunTimer horses={rows.map((h) => ({ id: h.id, name: callName(h) }))} today={todayIn(tz)} />
       </div>

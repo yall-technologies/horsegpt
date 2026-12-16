@@ -118,7 +118,7 @@ export default async function RunsPage({ searchParams }: { searchParams: Promise
                   <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-line bg-card px-4 py-3">
                     <span className="grid min-w-0 gap-0.5">
                       <span className="num text-[18px] font-bold">{formatMs(r.ms, 2)} s{r.ms === best && <span className="ml-2 rounded-full bg-gold-soft px-2 py-0.5 text-[13px] font-semibold text-gold-ink">Best</span>}</span>
-                      <span className="text-[15px] text-muted">{[longDate(r.date), r.horseId ? names.get(r.horseId) : null, patternLabel(r.pattern), r.eventName, r.source === "timer" ? "timed here" : "typed in"].filter(Boolean).join(" · ")}</span>
+                      <span className="text-[15px] text-muted">{[longDate(r.date), r.horseId ? names.get(r.horseId) : null, patternLabel(r.pattern), r.eventName, r.source === "timer" ? "timed here" : r.source === "video" ? "timed from video" : "typed in"].filter(Boolean).join(" · ")}</span>
                       {r.splits && r.splits.length > 1 && <span className="num text-[14px] text-muted">Splits: {r.splits.map((s) => formatMs(s, 2)).join(" · ")}</span>}
                     </span>
                     <form action={deleteRunAction}>

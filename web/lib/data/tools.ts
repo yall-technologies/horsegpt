@@ -54,7 +54,7 @@ export async function listRuns(limit = 500): Promise<Loaded<SavedRun>> {
   };
 }
 
-export async function addRun(r: { horseId: string | null; date: string; ms: number; splits: number[] | null; pattern: string | null; eventName: string | null; notes: string | null; source: "timer" | "manual" }): Promise<Saved> {
+export async function addRun(r: { horseId: string | null; date: string; ms: number; splits: number[] | null; pattern: string | null; eventName: string | null; notes: string | null; source: "timer" | "manual" | "video" }): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
   const { data, error } = await sb.from("training_logs").insert({
