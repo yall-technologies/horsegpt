@@ -86,6 +86,7 @@ declare v_ours bigint;
 begin
   if (select auth.uid()) is not null and not horsegpt.is_admin() then raise exception 'Server only' using errcode = '42501'; end if;
   perform pg_advisory_xact_lock(hashtext('horsegpt.wiki_index_refresh'));
+  drop table if exists pg_temp.wsi_new, pg_temp.wd, pg_temp.wo;  -- a second call in one transaction
   if not p_full and not exists (select 1 from horsegpt.wiki_stats_cache where id = 1 and subjects is not null) then p_full := true; end if;
 
   if p_full then
@@ -279,7 +280,7 @@ language sql
 stable security definer
 set search_path to ''
 as $function$
-  select last_value from horsegpt.calendar_change_seq;
+  select case when is_called then last_value else 0 end from horsegpt.calendar_change_seq;  -- the first change moves 0 -> 1
 $function$;
 revoke all on function horsegpt.calendar_stamp() from public, anon;
 grant execute on function horsegpt.calendar_stamp() to authenticated, service_role;
