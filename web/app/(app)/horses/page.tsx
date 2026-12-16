@@ -5,6 +5,7 @@ import { normName } from "@/lib/entity-core";
 import { searchHorses, getFoals, RegistryUnavailable, REGISTRY_SOURCE, type HorseHit, type Foal } from "@/lib/registry";
 import { getMyHorses, horseHref } from "@/lib/data/horses";
 import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
+import { MyHorsesList } from "@/components/horses/my-horses-list";
 import { ButtonLink, EmptyState, Icon, PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Horses" };
@@ -117,12 +118,8 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
               <ButtonLink href="/profiles" variant="secondary" icon="farm">Go to your pages</ButtonLink>
             </EmptyState>
           ) : (
-            <ul className="grid gap-2 md:grid-cols-2">
-              {mine.rows.map((h) => (
-                <HorseCard key={h.id} href={horseHref(h)} name={h.name} callName={h.barn_name}
-                  details={horseLine(h.breed, h.foal_year, [h.color, h.sex].filter(Boolean).join(" "))} />
-              ))}
-            </ul>
+            <MyHorsesList rows={mine.rows.map((h) => ({ id: h.id, href: horseHref(h), name: h.name, callName: h.barn_name,
+              details: horseLine(h.breed, h.foal_year, [h.color, h.sex].filter(Boolean).join(" ")) }))} />
           )}
         </section>
       )}
