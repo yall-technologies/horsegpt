@@ -56,7 +56,7 @@ export function Sidebar({ me, chats, inDrawer, onClose }: { me: ShellMe; chats: 
         </ul>
       </nav>
 
-      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1" tabIndex={0} role="region" aria-label="Chat history">
         <nav aria-label="Your chats">
           <ChatHistory chats={chats} onNavigate={onClose} />
         </nav>

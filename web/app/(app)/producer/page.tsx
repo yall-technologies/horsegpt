@@ -14,8 +14,10 @@ import { TrustChip } from "@/components/records/trust-chip";
 import { ActionForm } from "@/components/community/action-form";
 import { EvidenceList } from "@/components/community/evidence-list";
 import { applyAction, claimEventAction, publishAction, respondAction } from "./actions";
+import { myOrgEvents, myProducerApp, seasonReport } from "@/lib/data/producer";
+import { OrgSection } from "./org-section";
 
-export const metadata: Metadata = { title: "Producer dashboard" };
+export const metadata: Metadata = { title: "Producer" };
 
 const dates = (a: string | null, b: string | null) => {
   const f = (x: string) => new Date(`${x}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -25,18 +27,24 @@ const dates = (a: string | null, b: string | null) => {
 // For producers and show secretaries: claim your events, publish official results, answer disputes.
 export default async function ProducerPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
-  const [acct, events, disputes, found] = await Promise.all([producerAccount(), producerEvents(), producerDisputes(), findEventsToClaim(q)]);
+  const year = new Date().getFullYear();
+  const [acct, events, disputes, found, app, org, season] = await Promise.all([producerAccount(), producerEvents(), producerDisputes(), findEventsToClaim(q), myProducerApp(), myOrgEvents(), seasonReport(year)]);
   const verified = acct.account?.status === "verified";
   return (
     <div className="mx-auto grid max-w-[1000px] gap-6">
-      <PageHeader title="Producer dashboard"
-        sub={<>Claim your events, publish official results and answer disputes. Results you publish show as <TrustChip level={2} className="align-[1px]" />.</>}
-        action={<ButtonLink href="/add-results?how=csv" variant="secondary" icon="plus" size="sm">Upload a results sheet</ButtonLink>} />
+      <PageHeader title="Producer"
+        sub={<>Run your events: entries, draw, scoring, payouts and the office book. Claim past events, publish official results and answer disputes. Results you publish show as <TrustChip level={2} className="align-[1px]" />.</>}
+        action={<ButtonLink href="/producer/events/new" variant="primary" icon="plus">Create an event</ButtonLink>} />
 
-      <AccountCard account={acct.account} state={acct.state} />
+      <OrgSection app={app} org={org} season={season.rows} year={year} />
+
+      {acct.state === "ok" && <AccountCard account={acct.account} state={acct.state} />}
 
       <section aria-labelledby="ev-h" className="grid gap-3">
-        <h2 id="ev-h">Your events</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 id="ev-h" className="min-w-0 flex-1">Results you&apos;ve claimed</h2>
+          <ButtonLink href="/add-results?how=csv" variant="secondary" icon="plus" size="sm">Upload a results sheet</ButtonLink>
+        </div>
         {events.state === "error" ? <ErrorState title="Your events can't be read right now" body="Nothing is lost. Try again in a minute." />
           : !events.rows.length ? <EmptyState icon="flag" title="No events yet" body="Find your event below and claim it. Staff confirm it's yours, then you can publish its results." />
           : <ul className="grid gap-3">{events.rows.map((e) => <li key={e.event_id}><EventRow e={e} verified={verified} /></li>)}</ul>}
