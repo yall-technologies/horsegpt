@@ -5,6 +5,7 @@ import { cx } from "@/components/ui/cx";
 import { useDismiss } from "@/components/shell/use-dismiss";
 import { useT } from "@/lib/i18n/client";
 import { isVideoFile } from "@/lib/switches-core";
+import { heicToJpeg } from "@/lib/heic-client";
 
 export type ModelChoice = "fast" | "deep";
 export const MODEL_LABEL: Record<ModelChoice, string> = { fast: "HorseGPT Fast", deep: "HorseGPT Deep" };
@@ -79,9 +80,9 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
     r.start();
   }
 
-  function addFiles(list: FileList | File[] | null) {
+  async function addFiles(list: FileList | File[] | null) {
     if (!list || !onFiles) return;
-    const picked = Array.from(list);
+    const picked = await Promise.all(Array.from(list).map(heicToJpeg));
     const kept = switches.video ? picked : picked.filter((f) => !isVideoFile(f));
     const next = [...files, ...kept].slice(0, MAX_FILES);
     setNote(kept.length < picked.length ? t("chat.videoOff") : files.length + kept.length > MAX_FILES ? t("chat.tooMany", { n: MAX_FILES }) : null);

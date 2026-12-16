@@ -143,6 +143,8 @@ export type NewCalendarItem = {
   animalId: string | null; area: AreaSlug; kind: string; title: string; notes?: string | null;
   startsAt: string; allDay: boolean; repeatRule?: string | null; seriesEnd?: string | null;
   sourceKind?: string | null; sourceId?: string | null; barnId?: string | null;
+  /** "private" = only me (a personal reminder). Default shared with the barn. */
+  visibility?: "shared" | "private";
 };
 
 export async function addCalendarItem(i: NewCalendarItem): Promise<Saved> {
@@ -154,7 +156,7 @@ export async function addCalendarItem(i: NewCalendarItem): Promise<Saved> {
     barn_id: i.barnId ?? null, animal_id: i.animalId, area_code: i.area, kind, title: i.title.slice(0, 200), notes: i.notes ?? null,
     starts_at: i.startsAt, all_day: i.allDay, tz: await getTz(),
     repeat_freq: r ? r.freq.toLowerCase() : "none", repeat_interval: r?.interval ?? 1, repeat_count: r?.count ?? null, repeat_until: i.seriesEnd ?? null,
-    source_table: i.sourceKind === "care_record" ? "care_records" : i.sourceKind ?? null, source_id: i.sourceId ?? null, visibility: "shared",
+    source_table: i.sourceKind === "care_record" ? "care_records" : i.sourceKind ?? null, source_id: i.sourceId ?? null, visibility: i.visibility ?? "shared",
   }).select("id").single();
   if (error || !data) return savedError(error, "addCalendarItem");
   return { ok: true, id: (data as { id: string }).id };

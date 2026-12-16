@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DueSoon } from "@/components/barn/due-soon";
-import { ReminderRow, SetReminderForm } from "@/components/barn/reminders-ui";
+import { OwnReminderForm, ReminderRow, SetReminderForm } from "@/components/barn/reminders-ui";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
@@ -29,7 +29,7 @@ export default async function RemindersPage() {
   return (
     <>
       <TzCookie current={tz} />
-      <PageHeader title="Reminders" sub={<>Everything due across the barn, in one list. Add dates on the <Link href="/calendar">calendar</Link>.</>} />
+      <PageHeader title="Reminders" sub={<>Everything due for you and the barn, in one list. Add dates on the <Link href="/calendar">calendar</Link>.</>} />
       <div className="grid max-w-3xl gap-8">
         <section aria-labelledby="h-soon" className="grid gap-3">
           <h2 id="h-soon">Due soon</h2>
@@ -56,7 +56,12 @@ export default async function RemindersPage() {
             </section>
           )}
         <Card className="grid gap-3">
-          <h2>Set a reminder</h2>
+          <h2>Remind me about something</h2>
+          <p className="text-[15px] text-muted">For you, not a horse: a call to make, a bill, a lesson to pack for. Or pick a horse. It shows on Today.</p>
+          <OwnReminderForm horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} today={today} />
+        </Card>
+        <Card className="grid gap-3">
+          <h2>Set a reminder on a date you already have</h2>
           {items.length === 0 ? <p className="text-muted">You have no upcoming dates yet. <Link href="/calendar?add=1">Add one on the calendar</Link> first.</p> : <SetReminderForm items={items} />}
         </Card>
         <Card className="grid gap-2">
