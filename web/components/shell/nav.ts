@@ -37,6 +37,9 @@ const EXTRA_TITLES: [string, string][] = [
   ["/audit", "Audit queue"],
   ["/producer", "Producer"],
   ["/trust", "Record labels"],
+  ["/standings", "Standings"],
+  ["/racing", "Race records and sales"],
+  ["/programs", "Incentives and futurities"],
 ];
 
 export function isActive(path: string, href: string) {
