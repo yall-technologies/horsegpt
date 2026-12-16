@@ -1,4 +1,5 @@
 import "server-only";
+import { sharedFetchCache } from "@/lib/shared-cache";
 
 // Read-only horse registry lookups (pedigree data kept in a separate database).
 // Every call needs HORSE_LOOKUP_KEY; the database refuses calls without it.
@@ -25,7 +26,7 @@ export async function rpc<T>(fn: string, args: Record<string, string | number | 
     method: "POST",
     headers: { apikey: pub, "Content-Type": "application/json" },
     body: JSON.stringify({ p_key: key, ...args }),
-    cache: "no-store",
+    ...sharedFetchCache(fn),
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new RegistryUnavailable(`Horse records did not answer (${res.status}).`);

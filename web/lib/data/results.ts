@@ -1,5 +1,6 @@
 import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
+import { db } from "./db";
 import { SOURCE, type ExistingResult, type ResultRow, type SourceTag } from "@/lib/extract/core";
 import { groupByHorse, type EventCard, type HorseResults } from "@/lib/results-core";
 import type { Result } from "./uploads";
@@ -87,12 +88,11 @@ export async function findExistingResults(horseNames: string[], riders: string[]
 // The member's result history, grouped by horse, across producers and sources: their own runs, and shared
 // results on horses they own or are tied to (my_horses()).
 export async function myResultsByHorse(): Promise<Result<HorseResults[]>> {
-  const sb = await supabaseServer();
-  const { data: auth } = await sb.auth.getUser();
-  if (!auth.user) return { ok: true, data: [] };
+  const { sb, userId } = await db(); // token checked locally, no sign-in server round trip (load test Dec 16)
+  if (!userId) return { ok: true, data: [] };
   const [mine, runs] = await Promise.all([
     sb.rpc("my_horses"),
-    sb.from("app_runs").select(RUN).eq("owner_id", auth.user.id).order("run_on", { ascending: false }).limit(1000),
+    sb.from("app_runs").select(RUN).eq("owner_id", userId).order("run_on", { ascending: false }).limit(1000),
   ]);
   if (mine.error) return failed(mine.error, "Results");
   if (runs.error) return failed(runs.error, "Results");

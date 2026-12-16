@@ -16108,6 +16108,14 @@
     ]
    }
   ],
+  "social_unread_count": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "sponsors_allowed": [
    {
     "args": [],
