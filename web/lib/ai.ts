@@ -2,51 +2,83 @@ import "server-only";
 import { generateText, streamText, isStepCount, gateway, Output, type ToolSet, type ModelMessage } from "ai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 
-// Model switcher. Two choices in the chat's model picker:
-//   "fast" (HorseGPT Fast, the default) = FALLBACK_MODEL through the AI gateway;
-//   "deep" (HorseGPT Deep) = OLLAMA_MODEL, only when OLLAMA_API_KEY and OLLAMA_MODEL are set.
-// The other model answers when the chosen one is busy, slow or down.
-// Change models with environment settings only; no code change needed.
-// To move to self-hosting later, point OLLAMA_BASE_URL at your own Ollama server.
+// Smart model routing on Ollama Cloud (Kinnon, 2026-12-16: "use Ollama, not Vercel AI"; "smart routing").
+//   fast  = quick model for small talk and short simple asks         (OLLAMA_MODEL_FAST)
+//   tools = strong tool-calling model for lookups and web search      (OLLAMA_MODEL_TOOLS, the default route)
+//   deep  = strongest model for research, comparisons and plans      (OLLAMA_MODEL_DEEP; also the "HorseGPT Deep" pick)
+//   vision = model that reads photos and papers                      (OLLAMA_MODEL_VISION)
+// Each route falls through: its model on OLLAMA_API_KEY, then on OLLAMA_API_KEY_BACKUP, then the other strong
+// models. The AI Gateway model (FALLBACK_MODEL) is used only when no Ollama key is set at all.
+// Change models with environment settings only; no code change needed. Model names: https://ollama.com/api/tags
 type Slot = { label: string; model: Parameters<typeof generateText>[0]["model"] };
-export type ModelChoice = "fast" | "deep";
+import { pickRoute, type ModelChoice, type Route } from "@/lib/model-route";
+export { pickRoute, type ModelChoice, type Route };
 
-export function deepAvailable() {
-  return Boolean(process.env.OLLAMA_API_KEY && process.env.OLLAMA_MODEL);
+const MODELS: Record<Route, () => string> = {
+  fast: () => process.env.OLLAMA_MODEL_FAST || "deepseek-v4.1-flash",
+  tools: () => process.env.OLLAMA_MODEL_TOOLS || process.env.OLLAMA_MODEL || "glm-5.4",
+  deep: () => process.env.OLLAMA_MODEL_DEEP || "kimi-k3.1-pro",
+  vision: () => process.env.OLLAMA_MODEL_VISION || "gemma4:31b",
+};
+const ORDER: Record<Route, Route[]> = {
+  fast: ["fast", "tools", "deep"],
+  tools: ["tools", "deep", "fast"],
+  deep: ["deep", "tools", "fast"],
+  vision: ["vision", "tools", "deep"],
+};
+
+function ollamaKeys() {
+  return [process.env.OLLAMA_API_KEY, process.env.OLLAMA_API_KEY_BACKUP].filter((k): k is string => Boolean(k));
 }
 
-function slots(choice: ModelChoice = "fast"): Slot[] {
-  const fallback = process.env.FALLBACK_MODEL || "google/gemini-2.5-flash-lite";
-  const fast: Slot = { label: fallback, model: gateway(fallback) };
-  if (!deepAvailable()) return [fast];
-  const ollamaModel = process.env.OLLAMA_MODEL!;
-  const ollama = createOpenAICompatible({
-    name: "ollama",
-    baseURL: process.env.OLLAMA_BASE_URL || "https://ollama.com/v1",
-    apiKey: process.env.OLLAMA_API_KEY!,
-  });
-  const deep: Slot = { label: `ollama/${ollamaModel}`, model: ollama.chatModel(ollamaModel) };
-  return choice === "deep" ? [deep, fast] : [fast, deep];
+export function deepAvailable() {
+  return ollamaKeys().length > 0;
+}
+
+function slots(route: Route): Slot[] {
+  const keys = ollamaKeys();
+  if (keys.length === 0) {
+    const m = process.env.FALLBACK_MODEL || "google/gemini-2.5-flash-lite";
+    return [{ label: m, model: gateway(m) }];
+  }
+  const base = process.env.OLLAMA_BASE_URL || "https://ollama.com/v1";
+  const providers = keys.map((apiKey, i) => createOpenAICompatible({ name: i === 0 ? "ollama" : "ollama-backup", baseURL: base, apiKey }));
+  const out: Slot[] = [];
+  const seen = new Set<string>();
+  for (const r of ORDER[route]) {
+    const name = MODELS[r]();
+    if (seen.has(name)) continue;
+    seen.add(name);
+    providers.forEach((p, i) => out.push({ label: `ollama/${name}${i ? " (backup key)" : ""}`, model: p.chatModel(name) }));
+  }
+  return out;
 }
 
 export class NoModelAvailable extends Error {}
 
-type AnswerOpts = { system: string; messages: ModelMessage[]; tools: ToolSet; choice?: ModelChoice };
+type AnswerOpts = { system: string; messages: ModelMessage[]; tools: ToolSet; choice?: ModelChoice; route?: Route };
+
+function routeOf(opts: AnswerOpts): Route {
+  if (opts.route) return opts.route;
+  const last = [...opts.messages].reverse().find((m) => m.role === "user");
+  return pickRoute(typeof last?.content === "string" ? last.content : "", opts.choice);
+}
 
 export async function answer(opts: AnswerOpts) {
   const errors: string[] = [];
-  for (const slot of slots(opts.choice)) {
+  const route = routeOf(opts);
+  for (const slot of slots(route)) {
     try {
       const result = await generateText({
         model: slot.model,
         system: opts.system,
         messages: opts.messages,
         tools: opts.tools,
-        stopWhen: isStepCount(8),
+        stopWhen: isStepCount(10),
         maxRetries: 0,
-        timeout: 45_000,
+        timeout: 60_000,
       });
-      return { text: result.text, steps: result.steps, model: slot.label };
+      return { text: result.text, steps: result.steps, model: `${slot.label} · ${route}` };
     } catch (e) {
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
     }
@@ -65,7 +97,8 @@ export type AnswerEvent =
 // fails before it has written any answer text.
 export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }): AsyncGenerator<AnswerEvent> {
   const errors: string[] = [];
-  for (const slot of slots(opts.choice)) {
+  const route = routeOf(opts);
+  for (const slot of slots(route)) {
     let wrote = false;
     try {
       const result = streamText({
@@ -73,9 +106,9 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         system: opts.system,
         messages: opts.messages,
         tools: opts.tools,
-        stopWhen: isStepCount(8),
+        stopWhen: isStepCount(10),
         maxRetries: 0,
-        timeout: { totalMs: 55_000, firstChunkMs: 20_000 },
+        timeout: { totalMs: 100_000, firstChunkMs: 25_000 },
         abortSignal: opts.signal,
         onError: () => {}, // errors arrive in the stream below
       });
@@ -86,21 +119,22 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         else if (part.type === "tool-result") yield { type: "tool-done", name: part.toolName };
         else if (part.type === "error") throw part.error instanceof Error ? part.error : new Error(String(part.error));
       }
-      yield { type: "done", model: slot.label };
+      yield { type: "done", model: `${slot.label} · ${route}` };
       return;
     } catch (e) {
       if (opts.signal.aborted || wrote) throw e;
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
+      console.error("model failed, trying next", slot.label, (e as Error).message.slice(0, 200));
     }
   }
   throw new NoModelAvailable(errors.join(" | "));
 }
 
-// Fills a schema from one message (text, a photo or a PDF), trying each model in the same order as chat.
-// Used by smart uploads to read papers. Photos need a model that takes pictures; one that can't is skipped.
+// Fills a schema from one message (text, a photo or a PDF), starting with the vision model.
+// Used by smart uploads to read papers. A model that can't read the input is skipped.
 export async function readStructured<T>(opts: { system: string; messages: ModelMessage[]; schema: Parameters<typeof Output.object<T>>[0]["schema"]; choice?: ModelChoice }) {
   const errors: string[] = [];
-  for (const slot of slots(opts.choice)) {
+  for (const slot of slots("vision")) {
     try {
       const result = await generateText({
         model: slot.model,
