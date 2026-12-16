@@ -335,6 +335,15 @@ export async function planEvents(b: Pick<Breeding, "id" | "mare_animal_id" | "ma
   }
 }
 
+/** A mare typed on /breeding/new that isn't in My horses yet: add her (private to the member) so the breeding is tracked on her. */
+export async function addMareAnimal(name: string): Promise<Saved> {
+  const { sb, userId } = await me();
+  if (!userId) return { ok: false, error: "Sign in again to save." };
+  const { data, error } = await sb.from("animals").insert({ name: name.slice(0, 120), sex: "mare" }).select("id").single();
+  if (error || !data) return failed(error, "add mare");
+  return { ok: true, id: (data as { id: string }).id };
+}
+
 export async function addFoalAnimal(f: { name: string; sex: "filly" | "colt" | "unknown"; color: string | null; foalYear: number; sire: string | null; dam: string | null; breed: string | null }): Promise<Saved> {
   const { sb, userId } = await me();
   if (!userId) return { ok: false, error: "Sign in again to save." };

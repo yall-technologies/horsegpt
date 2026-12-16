@@ -383,6 +383,24 @@ export function draftAd(f: AdFacts, now = new Date()): string {
   return p.join(" ").replace(/\.\./g, ".").slice(0, AD_MAX);
 }
 
+// ---------- "Ask seller" ----------
+
+export type InquiryFacts = { title: string; horse: boolean; disciplines?: string[] };
+
+// The full first message for "Ask seller": the member reads it, changes anything, and taps Send. Facts only, no invented details.
+export function draftInquiry(f: InquiryFacts): string {
+  const t = f.title.trim() || "this ad";
+  if (!f.horse) {
+    return [`Hi, is ${t} still available?`, "", "Could you tell me:", "- What condition is it in, and is there any damage or wear?", "- Can you send a few more photos?",
+      "- Where can I pick it up, or what would shipping cost?", "", "If it looks right, I'd like to come see it. These days work for me: "].join("\n");
+  }
+  const events = f.disciplines?.length ? `its record in ${f.disciplines.slice(0, 3).join(", ").toLowerCase()}` : "its event record (shows, runs or results)";
+  return [`Hi, is ${t} still available?`, "", "Could you tell me:",
+    "- Has the horse had a vet check, and are there any soundness issues?",
+    "- How does it haul, clip and load?", `- What is ${events}?`, "",
+    "If it all looks right, I'd like to set up a trial ride. These days work for me: "].join("\n");
+}
+
 // ---------- Seller side ----------
 
 export const LEAD_STATUSES = [["new", "New"], ["contacted", "Contacted"], ["visit", "Visit set"], ["offer", "Offer made"], ["sold", "Sold to them"], ["lost", "Didn't buy"]] as const;

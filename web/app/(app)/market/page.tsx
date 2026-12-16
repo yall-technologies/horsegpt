@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { matchesForYou, markAlertSeen, myAlerts, searchListings } from "@/lib/data/market";
 import { activeFilterCount, describeFilters, filtersToQuery, isUuid, KIND_LABEL, marketHref, NO_PAYMENT_NOTE, PAGE_SIZE, parseFilters, TABS, tabOf } from "@/lib/market/core";
 import { ButtonLink, EmptyState, Icon, PageHeader, cx } from "@/components/ui";
 import { CardGrid, Failed, ListingCard, MarketNav, NotOn } from "@/components/market/bits";
+import { intentAction, parseIntent } from "@/lib/market/intent";
 import { FilterForm } from "@/components/market/filters";
 import { Collapse, SaveSearch } from "@/components/market/forms";
 
@@ -14,6 +16,12 @@ type SP = Record<string, string | string[] | undefined>;
 // Browse: horses for sale, leases, rehoming, stallion service, tack, trailers and property. Filters live in the address.
 export default async function MarketPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
+  // "Describe what you want": one sentence becomes filters (or the next step for a bid, a sale, a breeding).
+  const ask = typeof sp.ask === "string" ? sp.ask.trim().slice(0, 300) : "";
+  const asked = ask ? parseIntent(ask) : null;
+  if (ask && asked?.flow === "browse") redirect(marketHref(asked.filters));
+  if (ask && !asked) redirect(marketHref(parseFilters({}), { q: ask.slice(0, 80) }));
+  const askAction = asked ? intentAction(asked) : null;
   const f = parseFilters(sp);
   const alertId = typeof sp.alert === "string" && isUuid(sp.alert) ? sp.alert : null;
   if (alertId) await markAlertSeen(alertId);
@@ -33,6 +41,19 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
       <PageHeader title="Marketplace" sub="Horses, leases, tack, trailers and property from members."
         action={<span className="hidden md:block"><ButtonLink href="/market/new" variant="primary" icon="plus">Post an ad</ButtonLink></span>} />
       <MarketNav current="browse" />
+      <form method="get" action="/market" role="search" aria-label="Describe what you want" className="mb-3 grid gap-2 rounded-[16px] border border-line bg-side p-3.5 md:grid-cols-[1fr_auto] md:items-end">
+        <div className="field">
+          <label htmlFor="ask-box">Describe what you want</label>
+          <input id="ask-box" name="ask" className="input min-h-12" autoComplete="off" maxLength={300} defaultValue={ask} placeholder="Heel horse under $15,000 in Texas" />
+        </div>
+        <button type="submit" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[12px] bg-teal px-5 font-semibold text-white hover:bg-teal-dark"><Icon name="search" size={20} />Find it</button>
+      </form>
+      {askAction && (
+        <p role="status" className="mb-3 flex flex-wrap items-center gap-3 rounded-[12px] border border-line bg-card px-3.5 py-3">
+          <span className="min-w-0 flex-1">That sounds like something to do, not a search.</span>
+          <ButtonLink href={askAction.href} variant="primary">{askAction.label}</ButtonLink>
+        </p>
+      )}
 
       <nav aria-label="What you're looking for" className="-mx-1 mb-3 overflow-x-auto">
         <ul className="flex min-w-max gap-2 px-1">

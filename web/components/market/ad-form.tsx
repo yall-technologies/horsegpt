@@ -40,9 +40,9 @@ async function shrink(f: File): Promise<File> {
   }
 }
 
-export function AdForm({ kind, userId, listingId, newId, values, photos, horses, profiles, fromHorse }: {
+export function AdForm({ kind, userId, listingId, newId, values, photos, horses, profiles, fromHorse, autoWrite, priceNote }: {
   kind: Kind; userId: string; listingId: string | null; newId: string; values?: Partial<AdValues>; photos?: ExistingPhoto[];
-  horses: { id: string; name: string }[]; profiles: { id: string; name: string }[]; fromHorse?: string | null;
+  horses: { id: string; name: string }[]; profiles: { id: string; name: string }[]; fromHorse?: string | null; autoWrite?: boolean; priceNote?: string | null;
 }) {
   const v = { ...BLANK, ...values };
   const horse = isHorseKind(kind);
@@ -128,6 +128,15 @@ export function AdForm({ kind, userId, listingId, newId, values, photos, horses,
     setAdded((a) => [...a, ...files.slice(0, Math.max(room, 0)).map((file) => ({ key: `${file.name}-${file.size}-${Math.random()}`, file, url: URL.createObjectURL(file) }))]);
   };
 
+  // "Sell Dobe": the ad writes itself on arrival, from the horse's facts. The member reads it, adds photos and posts.
+  const wrote = useRef(false);
+  useEffect(() => {
+    if (!autoWrite || wrote.current || !form.current) return;
+    wrote.current = true;
+    void write();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const cover = kept[0]?.url ?? added[0]?.url ?? null;
   const priceNeeded = mode !== "call" && mode !== "free";
   const yearNow = useMemo(() => new Date().getFullYear(), []);
@@ -145,6 +154,12 @@ export function AdForm({ kind, userId, listingId, newId, values, photos, horses,
           <p className="font-semibold">{state.message}</p>
           {Object.keys(err).length > 0 && <ul className="mt-1 list-disc pl-5">{Object.entries(err).map(([k, m]) => <li key={k}><a href={`#ad-${k}`} className="underline">{m}</a></li>)}</ul>}
         </div>
+      )}
+
+      {!listingId && !["tack", "property", "equipment"].includes(kind) && (
+        <p className="rounded-[12px] border border-gold-line bg-gold-soft px-3.5 py-3 text-[15.5px]">
+          <span className="font-semibold">To post this ad you need:</span> at least one photo, the state it is in, and a price (or Call for price). You can save a draft without them.
+        </p>
       )}
 
       {horse && !listingId && horses.length > 0 && (
@@ -275,6 +290,7 @@ export function AdForm({ kind, userId, listingId, newId, values, photos, horses,
             {err.price && <p id="ad-price-err" className="font-semibold text-error">{err.price}</p>}
           </Field>
         )}
+        {priceNote && <p role="note" className="text-[15px]">{priceNote}</p>}
         {kind === "rehome" && <p className="text-[15px] text-muted">Rehoming ads are never auctioned. Ask every home the questions that matter to you before the horse leaves.</p>}
         <p className="text-[15px] text-muted">HorseGPT doesn&rsquo;t take payment; buyers pay you directly.</p>
       </section>

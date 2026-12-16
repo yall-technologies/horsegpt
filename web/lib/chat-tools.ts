@@ -17,6 +17,8 @@ import { barrelPayout, usd, ord } from "@/lib/tools/payout";
 import { PRACTICE_TESTS, testBySlug } from "@/lib/tools/dressage";
 import { EXERCISES, GROUP_LABEL } from "@/lib/ride-exercises";
 import { shortcutTools, SHORTCUT_PROMPT } from "@/lib/chat-shortcuts";
+import { searchListings } from "@/lib/data/market";
+import { factsLine, KINDS, parseFilters, placeLine, priceLabel } from "@/lib/market/core";
 
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 
@@ -463,6 +465,30 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wik
         };
       },
     }),
+    search_marketplace: tool({
+      description: "Search the HorseGPT marketplace for horses, leases, rehoming, stallion service, tack, trailers and property for sale. Use for any 'find me a horse / saddle / trailer for sale' question. Prices are whole dollars.",
+      inputSchema: z.object({
+        kind: z.enum(KINDS).optional().describe("horse_sale when the member wants a horse to buy"),
+        q: z.string().max(80).optional(), breed: z.string().max(40).optional(),
+        sex: z.enum(["mare", "gelding", "stallion", "filly", "colt"]).optional(), discipline: z.string().max(40).optional(),
+        state: z.string().length(2).optional().describe("Two-letter US state"),
+        min_price: z.number().int().min(0).optional(), max_price: z.number().int().min(0).optional(),
+        min_age: z.number().int().min(0).max(40).optional(), max_age: z.number().int().min(0).max(40).optional(),
+      }),
+      execute: async (a) => {
+        const f = parseFilters({ kind: a.kind, q: a.q, breed: a.breed, sex: a.sex, discipline: a.discipline, state: a.state,
+          min: a.min_price == null ? undefined : String(a.min_price), max: a.max_price == null ? undefined : String(a.max_price),
+          min_age: a.min_age == null ? undefined : String(a.min_age), max_age: a.max_age == null ? undefined : String(a.max_age), sort: "new" });
+        const r = await searchListings(f, 6);
+        if (r.state === "missing") return { error: "The marketplace isn't switched on yet." };
+        if (r.state === "error") return { error: "The marketplace could not be read right now." };
+        if (!r.rows.length) return { found: 0, note: "No ads match. Suggest fewer filters." };
+        return r.rows.slice(0, 6).map((c) => ({
+          title: c.title, price: priceLabel(c.price_cents, c.price_mode, c.kind), facts: factsLine(c), place: placeLine(c),
+          source: cite(`${c.title}, marketplace ad`, `/market/${c.id}`),
+        }));
+      },
+    }),
     open_feature: tool({
       description: `Offer the member a button that opens an app feature. Features: ${Object.keys(FEATURES).join(", ")}.`,
       inputSchema: z.object({ feature: z.enum(Object.keys(FEATURES) as [string, ...string[]]) }),
@@ -483,6 +509,7 @@ How to look things up (work like Perplexity: check, then answer):
 - Our own data first, when it fits: standings (PRCA world standings for every event, WPRA, barrel horses, discipline money leaders), find_events + event_placings (who won an event), search_published_results (how a horse or rider has done), sire_progeny (a sire's offspring), sales_and_payouts (sale prices, incentive payouts), search_horses / horse_pedigree / horse_foals (registry and pedigree), search_rules_and_results (rulebooks), search_member_pages (member farms, riders, events).
 - HorseGPT's own horse wiki: call saved_facts first for any factual question (winners, champions, results, people, horses, pedigrees, rules, dates). If it returns fresh facts that answer the question, answer from them and cite them; say once, briefly, that it is from HorseGPT's saved research and the date checked. If facts are stale, missing or only partly answer it, go on to web_search.
 - Then the web, in the same answer, for anything current or anything our data does not fully cover: call web_search with 2 to 4 different phrasings. Put the year in seasonal questions. "Who won the NFR" with no year means the most recent NFR (it runs in early December in Las Vegas; today is ${today}), and the answer is the world champion in EVERY event, plus the average winners if found.
+- Horses, tack, trailers or property for sale, lease or rehoming: call search_marketplace, and cite each ad.
 - Our data may stop before the latest season. If our standings are older than what the question needs, say which season we hold and use web_search for the newest.
 - Follow-up questions (they, it, that horse, his, her): write the full name of the horse, person, farm or event from the conversation into every search query, never a bare pronoun.
 - Call several tools, and more than once with better words, before answering. A good answer usually rests on 3 or more sources.

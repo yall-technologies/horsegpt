@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { checkEligibility, myHorsesForCheck, myNominations, type CheckResult } from "@/lib/data/stallions";
-import { nameKey, nominationYear, parseFoalYear, programSlug, stallionHref, usd, verdictText } from "@/lib/incentives";
+import { dayLabel, nameKey, nominationYear, parseFoalYear, programSlug, stallionHref, usd, verdictText } from "@/lib/incentives";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { BackLink, SourceLink } from "@/components/stallions/bits";
+import { NominationCard } from "@/components/stallions/nomination-card";
 import { NominateForm } from "@/components/stallions/nominate-form";
 
 export const metadata: Metadata = { title: "Check incentive eligibility" };
@@ -22,8 +23,10 @@ const PAID: Record<string, string> = { unpaid: "Not paid yet", partial: "Partly 
 export default async function CheckPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const mine = await myHorsesForCheck();
-  const picked = mine.rows.find((h) => h.id === sp.horse) ?? null;
-  const name = (sp.name ?? "").trim().slice(0, 120) || picked?.name || "";
+  // ?horse= is one of my horses' ids, or a name typed in a sentence ("nominate Dobe for the futurity").
+  const horseParam = (sp.horse ?? "").trim().slice(0, 120);
+  const picked = mine.rows.find((h) => h.id === horseParam) ?? (horseParam ? mine.rows.find((h) => nameKey(h.name) === nameKey(horseParam)) ?? null : null);
+  const name = (sp.name ?? "").trim().slice(0, 120) || picked?.name || (picked ? "" : horseParam);
   const sire = (sp.sire ?? "").trim().slice(0, 120) || picked?.sire || "";
   const year = parseFoalYear(sp.year) ?? picked?.foal_year ?? null;
   const asked = Boolean(name || sire);
@@ -35,7 +38,10 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
   // A typed horse counts as mine only when it matches one of my horses by name.
   const ownHorse = picked ?? mine.rows.find((h) => nameKey(h.name) === nameKey(name)) ?? null;
   const savedKey = new Set((noms?.rows ?? []).map((n) => `${String(n.program_name ?? "").toLowerCase()}|${n.year ?? ""}`));
-  const focus = sp.program ? sp.program.toLowerCase() : null;
+  const focus = sp.program ? sp.program.toLowerCase().trim() : null;
+  const rowsAll = r && r.state === "ok" ? r.rows : [];
+  const focusRow = focus ? rowsAll.find((c) => (c.slug ?? programSlug(c.row.program)) === focus || c.row.program.toLowerCase() === focus)
+    ?? rowsAll.find((c) => c.row.program.toLowerCase().includes(focus) || focus.includes(c.row.program.toLowerCase())) : null;
 
   return (
     <div className="mx-auto grid max-w-[900px] gap-4">
@@ -110,6 +116,17 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
               {sire ? <>by <Link href={stallionHref(sire)}>{nameKey(sire)}</Link></> : "Sire not given"}, {year ? `foaled ${year}` : "foal year not given"}
             </span>
           </h2>
+          {focus && focusRow && (() => {
+            const v = verdictText(focusRow.row, year, focusRow.next);
+            const ny = nominationYear(focusRow.row, year) ?? new Date().getUTCFullYear();
+            return (
+              <NominationCard animalId={ownHorse && focusRow.row.verdict !== "not_enrolled" ? ownHorse.id : null} horse={ownHorse?.name ?? (name ? nameKey(name) : "your horse")}
+                program={focusRow.row.program} year={ny} verdict={v.title} tone={v.tone === "ok" ? "ok" : v.tone === "warn" ? "warn" : "neutral"} line={v.line}
+                fee={focusRow.next?.amountText ?? null} deadline={focusRow.next?.due ? dayLabel(focusRow.next.due) : null}
+                saved={savedKey.has(`${focusRow.row.program.toLowerCase()}|${ny}`)} />
+            );
+          })()}
+          {focus && !focusRow && <p role="status" className="rounded-[12px] border border-gold-line bg-gold-soft px-3.5 py-2.5">We don&apos;t hold a program called &ldquo;{sp.program}&rdquo;. Every program we check is listed below.</p>}
           <Summary rows={r!.rows} />
           <ul className="grid gap-3">
             {r!.rows.map((c) => (
