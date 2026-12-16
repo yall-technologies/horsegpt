@@ -172,7 +172,7 @@ test("run an event as organizer: create, publish, draw, score, finalize, arena s
   await expect(page.getByRole("heading", { name: "Event report" })).toBeVisible();
   await expect(page.getByRole("table", { name: "By class" })).toContainText("$820");
   await page.goto("/producer");
-  await expect(page.getByRole("link", { name: new RegExp(name) })).toBeVisible();
+  await expect(page.locator(`a[href^="/producer/events/"]`, { hasText: name })).toBeVisible();
   await checkA11y(page, "producer-hub");
 });
 

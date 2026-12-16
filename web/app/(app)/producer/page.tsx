@@ -38,7 +38,7 @@ export default async function ProducerPage({ searchParams }: { searchParams: Pro
 
       <OrgSection app={app} org={org} season={season.rows} year={year} />
 
-      {acct.state === "ok" && <AccountCard account={acct.account} state={acct.state} />}
+      {/* Applying to run events lives in OrgSection (producer_applications); the older account card is folded into it. */}
 
       <section aria-labelledby="ev-h" className="grid gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -83,34 +83,6 @@ export default async function ProducerPage({ searchParams }: { searchParams: Pro
           ))}
       </section>
     </div>
-  );
-}
-
-function AccountCard({ account, state }: { account: ProducerAccount | null; state: string }) {
-  if (account?.status === "verified") {
-    return <p className="flex items-center gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold"><Icon name="shield" className="text-ok" />{account.name} is a verified producer.</p>;
-  }
-  if (account?.status === "pending") {
-    return (
-      <Card tone="cream" className="grid gap-1">
-        <p className="font-semibold">We&apos;re checking {account.name}.</p>
-        <p className="text-[15.5px]">You can claim events and upload results now. They count as Producer verified once staff confirm you run these events.</p>
-      </Card>
-    );
-  }
-  return (
-    <Card tone="cream" className="grid gap-3">
-      <h2>Become a verified producer</h2>
-      <p className="text-[15.5px]">Free. Staff check by hand that you run the events, then results you post or confirm count as Producer verified. Anyone can still add results; this is for the people who run the show.</p>
-      {state === "missing" && <p className="text-[15px] text-muted">Producer accounts aren&apos;t switched on yet. You can fill this in; if it doesn&apos;t send, try again later.</p>}
-      <ActionForm action={applyAction} submit="Ask to be verified">
-        <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Name your events run under" htmlFor="pa-name"><TextInput id="pa-name" name="name" required autoComplete="organization" /></Field>
-          <Field label="Website or page (optional)" htmlFor="pa-site"><TextInput id="pa-site" name="website" type="url" inputMode="url" placeholder="https://" /></Field>
-        </div>
-        <Field label="Anything that helps us check (optional)" htmlFor="pa-note"><TextArea id="pa-note" name="note" maxLength={280} placeholder="For example: association you're approved with" /></Field>
-      </ActionForm>
-    </Card>
   );
 }
 
