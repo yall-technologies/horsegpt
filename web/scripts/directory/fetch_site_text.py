@@ -69,26 +69,34 @@ def main():
         for line in open(out):
             try: done.add(json.loads(line)["listing_id"])
             except Exception: pass
-    q = queue.Queue()
-    seen_url = {}
+    # One visit per web host: chain stores (hundreds of listings on one site) share the answer.
+    by_host = {}
     for r in csv.DictReader(open(src, newline="")):
         if r["website"] and r["hidden"] == "f" and r["listing_id"] not in done:
-            q.put((r["listing_id"], r["website"]))
+            host = urllib.parse.urlsplit(r["website"]).netloc.lower().removeprefix("www.")
+            by_host.setdefault(host, []).append((r["listing_id"], r["website"]))
+    q = queue.Queue()
+    for host, items in by_host.items():
+        q.put(items)
     total = q.qsize()
+    print("hosts to visit:", total, flush=True)
     lock = threading.Lock()
     f = open(out, "a")
     count = [0]
     def work():
         while not os.path.exists("STOP"):
-            try: lid, url = q.get_nowait()
+            try: items = q.get_nowait()
             except queue.Empty: return
+            lid, url = items[0]
             try:
                 res = fetch(url)
             except Exception as e:
                 res = {"status": "error", "error": type(e).__name__ + ": " + str(e)[:120]}
-            res.update(listing_id=lid, url=url, at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+            at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             with lock:
-                f.write(json.dumps(res) + "\n"); f.flush()
+                for lid, u in items:
+                    f.write(json.dumps(dict(res, listing_id=lid, url=u, at=at, shared=len(items) > 1)) + "\n")
+                f.flush()
                 count[0] += 1
                 if count[0] % 500 == 0:
                     print(f"{count[0]}/{total}", flush=True)
