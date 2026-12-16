@@ -209,7 +209,7 @@ export function ChatView({ conversationId, title, initial, deepAvailable }: {
           </div>
           </div>
           {showAdds && (
-            <aside aria-label="What this adds" className="hidden w-[380px] shrink-0 overflow-y-auto border-l border-line bg-side px-6 py-6 lg:block">
+            <aside aria-label="What this adds" tabIndex={0} className="hidden w-[380px] shrink-0 overflow-y-auto border-l border-line bg-side px-6 py-6 lg:block">
               <AddsPanel proposal={showAdds.proposal} footer={showAdds.state?.done ? (
                 <button type="button" onClick={() => saveRef.current?.()}
                   className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-[12px] bg-teal px-5 font-semibold text-white hover:bg-teal-dark">

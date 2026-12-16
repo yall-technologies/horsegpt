@@ -31,7 +31,7 @@ export function addsHeadline(p: Proposal) {
 export function AddsPanel({ proposal, footer }: { proposal: Proposal; footer?: React.ReactNode }) {
   const a = proposal.adds;
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <div>
         <h2 className="text-[19px]">What this adds</h2>
         <p className="mt-1 text-[15px] text-muted">Nothing is saved until you finish. Every fact keeps its source.</p>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { listEvents } from "@/lib/data/results";
 import { eventStatus } from "@/lib/results-core";
@@ -27,9 +28,9 @@ export default async function EventsPage() {
   const ahead = withStatus.filter((x) => ["open", "upcoming"].includes(x.s.key)).sort((a, b) => (a.e.startsOn ?? "").localeCompare(b.e.startsOn ?? ""));
   const past = withStatus.filter((x) => ["results", "final", "past"].includes(x.s.key));
   const list = (title: string, items: typeof withStatus, id: string) => items.length > 0 && (
-    <section aria-labelledby={id} className="grid gap-3">
+    <section aria-labelledby={id} className="grid grid-cols-1 gap-3">
       <h2 id={id}>{title}</h2>
-      <ul className="grid gap-3 md:grid-cols-2">{items.map(({ e }) => <EventCardView key={e.id} e={e} now={now} />)}</ul>
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">{items.map(({ e }) => <EventCardView key={e.id} e={e} now={now} />)}</ul>
     </section>
   );
   return (
@@ -40,18 +41,22 @@ export default async function EventsPage() {
           <Icon name="bell" className="mt-1 text-gold-ink" />
           <div>
             <p className="font-semibold">Entries closing soon</p>
-            <ul className="mt-1 grid gap-0.5">
+            <ul className="mt-1 grid grid-cols-1 gap-0.5">
               {closing.map(({ e, s }) => <li key={e.id}>{e.name}: <strong>{s.label.toLowerCase()}</strong>{e.entered ? " · you're entered" : ""}</li>)}
             </ul>
           </div>
         </div>
       )}
-      <div className="grid gap-7">
+      <div className="grid grid-cols-1 gap-7">
         {list("Live now", live, "live")}
         {list("Entries closing", closing, "closing")}
         {list("Coming up", ahead, "ahead")}
         {list("Results", past, "past")}
       </div>
+      <p className="mt-7 text-[15.5px] text-muted">
+        Have a results sheet or entry confirmation?{" "}
+        <Link href="/chat?attach=1" className="inline-flex min-h-12 items-center font-semibold text-teal-dark underline underline-offset-4">Add it in chat</Link>
+      </p>
     </>
   );
 }

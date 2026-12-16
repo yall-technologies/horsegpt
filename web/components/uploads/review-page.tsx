@@ -15,7 +15,7 @@ export function UploadReviewPage({ uploadId, proposal, files, note }: { uploadId
   return (
     <div className="-mx-4 md:mx-0">
       {!state?.saved && <AddsBar proposal={proposal} />}
-      <div className="grid gap-6 px-4 pt-3 md:px-0 lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-1 gap-6 px-4 pt-3 md:px-0 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h1 className="text-[24px] md:text-[26px]">{proposal.subject ? `${proposal.subject}: check before saving` : "Check before saving"}</h1>

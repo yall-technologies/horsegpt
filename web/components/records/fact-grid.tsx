@@ -12,7 +12,7 @@ export function FactGrid({ facts, cols = "2-3", lined, className }: { facts: Gri
           <dt className="text-[14.5px] text-muted md:text-[13.5px]">{f.label}</dt>
           <dd className={cx("mt-0.5 text-[17px] font-semibold leading-snug long-text md:text-[16px]", f.value === "UNKNOWN" && "font-normal text-muted")}>
             <span className={/^[\d\s.,-]+$/.test(f.value) ? "num" : undefined}>{f.value}</span>
-            <Confidence value={f.confidence} />
+            {f.value !== "UNKNOWN" && <Confidence value={f.confidence} />}
           </dd>
         </div>
       ))}

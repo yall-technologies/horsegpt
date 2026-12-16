@@ -33,7 +33,7 @@ const pron = (sex: string | null) => (/mare|filly/i.test(sex ?? "") ? { obj: "he
 export function RecordHeader({ record, photoUrl, askHref = "/chat", addHref = "/chat?attach=1" }: { record: HorseRecordData; photoUrl?: string | null; askHref?: string; addHref?: string }) {
   const { obj } = pron(record.sex);
   return (
-    <div className="grid gap-5 md:grid-cols-[240px_1fr] md:gap-7">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-[240px_minmax(0,1fr)] md:gap-7">
       {photoUrl ? (
         <Image src={photoUrl} alt={`Registration paper for ${record.name}`} width={480} height={330} unoptimized
           className="aspect-[16/10] w-full rounded-[16px] border border-line object-cover md:aspect-[24/17]" />
@@ -46,7 +46,7 @@ export function RecordHeader({ record, photoUrl, askHref = "/chat", addHref = "/
         <h1 className="text-[34px] leading-tight tracking-[-0.02em] long-text md:text-[30px]">{record.name}</h1>
         <SourceTags sources={record.sources} className="mt-2" />
         <FactGrid facts={record.facts.map((f) => ({ label: f.label, value: f.value, title: f.quote ? `Read as: ${f.quote}` : undefined }))} className="mt-4 md:mt-3.5" />
-        <div className="mt-5 grid gap-3 md:mt-4 md:flex md:flex-wrap">
+        <div className="mt-5 grid grid-cols-1 gap-3 md:mt-4 md:flex md:flex-wrap">
           <ButtonLink href={askHref} variant="primary" className="md:px-5">Ask about {obj}</ButtonLink>
           <ButtonLink href={addHref} variant="secondary" icon="plus">Add photos or videos</ButtonLink>
         </div>
@@ -103,7 +103,7 @@ export function ResultsCard({ record, title }: { record: HorseRecordData; title?
     <SectionCard title={title ?? `${pos} results`} id="his-results"
       sources={rows.length ? [...new Map(rows.flatMap((r) => [r.source, ...(r.status === "confirmed" ? [{ kind: "confirmed" as const, label: "You confirmed" }] : [])]).map((s) => [s.label, s])).values()] : undefined}>
       {rows.length ? (
-        <ul className="grid gap-3">
+        <ul className="grid grid-cols-1 gap-3">
           {rows.map((r) => (
             <li key={r.id}>
               <p><strong>{r.event}</strong> <span className="text-muted">· {[r.city, longDate(r.date)].filter(Boolean).join(" · ")}</span></p>
@@ -154,14 +154,14 @@ export function PedigreeCard({ record }: { record: HorseRecordData }) {
         </div>
       </div>
       {/* Phone: sire line, then dam line. */}
-      <div className="grid gap-4 md:hidden">
+      <div className="grid grid-cols-1 gap-4 md:hidden">
         {(["S", "D"] as const).map((p) => {
           const n = at(p);
           return (
             <div key={p}>
               <p className="mb-1.5 text-[14.5px] font-semibold text-muted">{p === "S" ? "Sire" : "Dam"} · {n ? nodeStatus(n).toLowerCase() : "unknown"}</p>
               <PedCard n={n} big />
-              <ul className="mt-2 grid gap-2 border-l-2 border-line pl-3">
+              <ul className="mt-2 grid grid-cols-1 gap-2 border-l-2 border-line pl-3">
                 {[`${p}S`, `${p}D`].map((q) => {
                   const g = at(q);
                   return (
@@ -186,7 +186,7 @@ export function EarningsCard({ record }: { record: HorseRecordData }) {
   if (!e) return null;
   return (
     <SectionCard title={`${e.relation === "Dam" ? "Dam: " : ""}${e.horse}`} sources={[e.source]} id="earnings">
-      <dl className="grid gap-4 md:grid-cols-[auto_auto_1fr] md:gap-10">
+      <dl className="grid grid-cols-1 gap-4 md:grid-cols-[auto_auto_1fr] md:gap-10">
         <div>
           <dt className="text-[14.5px] text-muted">Earnings on the report, {e.years}</dt>
           <dd className="text-[32px] font-bold leading-tight tracking-[-0.01em] num md:text-[30px]">{dollars(e.total)}</dd>
@@ -279,7 +279,7 @@ export function LaterResultsCard({ record, recordId }: { record: HorseRecordData
 export function OffspringCards({ record }: { record: HorseRecordData }) {
   if (!record.offspring.length) return null;
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {record.offspring.map((o) => (
         <SectionCard key={o.title} title={o.title} sources={[o.source]}>
           {o.note && <p className="-mt-1 mb-2 text-[15px] text-muted">{o.note}</p>}
@@ -304,7 +304,7 @@ const TAG_LABEL: Record<string, string> = { horse: "Horse", event: "Events", rid
 export function MediaCard({ media, links = {}, addHref = "/chat?attach=1" }: { media: MediaItem[]; links?: Record<string, string>; addHref?: string }) {
   return (
     <SectionCard title="Files and media" id="media">
-      <ul className="grid gap-3 md:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {media.map((m) => {
           const url = m.path ? links[m.path] : undefined;
           return (
@@ -327,7 +327,7 @@ export function MediaCard({ media, links = {}, addHref = "/chat?attach=1" }: { m
             </li>
           );
         })}
-        <li className="grid content-center gap-2 rounded-[14px] border border-dashed border-[#CFC4AD] p-4">
+        <li className="grid grid-cols-1 content-center gap-2 rounded-[14px] border border-dashed border-[#CFC4AD] p-4">
           <ButtonLink href={addHref} variant="secondary" icon="plus">Add a photo or run video</ButtonLink>
           <p className="text-[14.5px] text-muted">I&apos;ll tag the horse, rider and event from what I see and the date.</p>
         </li>
@@ -341,11 +341,11 @@ export function HorseRecordView({ record, recordId, tab = "overview", photoUrl, 
   record: HorseRecordData; recordId?: string; tab?: string; photoUrl?: string | null; links?: Record<string, string>;
 }) {
   return (
-    <div className="grid gap-4 md:gap-5">
+    <div className="grid grid-cols-1 gap-4 md:gap-5">
       {(tab === "overview" || tab === "pedigree") && (
         <>
           {tab === "overview" && (
-            <div className="grid gap-4 md:grid-cols-2 md:gap-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-4">
               <PeopleCard record={record} />
               <ResultsCard record={record} />
             </div>

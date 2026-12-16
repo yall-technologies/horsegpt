@@ -13,8 +13,9 @@ export const metadata: Metadata = { title: "Results" };
 export default async function ResultsPage() {
   const r = await myResultsByHorse();
   const header = (sub?: string) => (
-    <PageHeader title="Results" sub={sub ?? "Runs, placings and money for your horses, each with its source."}
-      action={<ButtonLink href="/chat?attach=1" variant="secondary" icon="plus" size="sm">Add a report or results sheet</ButtonLink>} />
+    <PageHeader title="Results" sub={sub ?? "Runs, placings and money for your horses, each with its source."}>
+      <div className="mt-3"><ButtonLink href="/chat?attach=1" variant="secondary" icon="plus" size="sm">Add a report or results sheet</ButtonLink></div>
+    </PageHeader>
   );
   if (!r.ok) return <>{header()}<ErrorState title={r.missing ? "Results aren't switched on yet" : "Results can't be read right now"} body={r.error} /></>;
   if (!r.data.length) {
@@ -32,7 +33,7 @@ export default async function ResultsPage() {
   return (
     <>
       {header(`${r.data.length} ${r.data.length === 1 ? "horse" : "horses"} · ${runs} results · ${dollars(won)} won in HorseGPT data. Money only counts what we hold, never called lifetime.`)}
-      <div className="grid gap-5">
+      <div className="grid grid-cols-1 gap-5">
         {r.data.map((g) => <ResultHistory key={g.horse} group={g} limit={12} />)}
       </div>
     </>

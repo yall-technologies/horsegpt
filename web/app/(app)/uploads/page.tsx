@@ -23,7 +23,7 @@ export default async function UploadsPage() {
   return (
     <>
       {header}
-      <ul className="grid gap-2">
+      <ul className="grid grid-cols-1 gap-2">
         {r.data.map((u) => {
           const s = STATUS[u.status] ?? STATUS.reading;
           const href = u.status === "saved" && u.record_id ? `/records/${u.record_id}` : `/uploads/${u.id}`;

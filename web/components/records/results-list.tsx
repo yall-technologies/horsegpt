@@ -21,7 +21,7 @@ export function ResultHistory({ group, limit }: { group: HorseResults; limit?: n
           {group.recordId ? <Link href={`/records/${group.recordId}`} className="text-ink">{group.horse}</Link> : group.horse}
         </h2>
         <p className="text-[16px] font-semibold num">
-          {group.runs} {group.runs === 1 ? "result" : "results"}, {dollars(group.won)} won
+          {group.runs} {group.runs === 1 ? "result" : "results"}, {group.won ? `${dollars(group.won)} won` : "no money won"}
           <span className="font-normal text-muted"> in HorseGPT data{since ? ` since ${since}` : ""}</span>
         </p>
       </header>
@@ -56,13 +56,13 @@ function ResultItem({ r }: { r: ResultRow }) {
           {r.division?.split(" · ").map((d) => <Badge key={d} tone="neutral">{d}</Badge>)}
           {r.className && <span className="text-[14.5px] text-muted">{r.className}</span>}
           {time && r.place != null && <span className="text-[14.5px] font-semibold">{r.tie ? "T-" : ""}{ordinal(r.place)}</span>}
-          {r.rider && <span className="text-[14.5px] text-muted">· {r.rider}</span>}
+          {r.rider && <span className="text-[14.5px] text-muted">{r.division || r.className || (time && r.place != null) ? "· " : ""}{r.rider}</span>}
         </p>
       </div>
       <div className="col-start-2 mt-1.5 flex flex-wrap items-center gap-2 md:col-start-3 md:row-span-2 md:row-start-1 md:mt-0 md:flex-col md:items-end">
         <span className="text-[18px] font-bold num">{r.money ? dollars(r.money) : <span className="text-[15px] font-normal text-muted">No check</span>}</span>
         <SourceTag source={r.source} />
-        <span className="text-[13px] text-muted">{STATUS_WORDS[r.status]}</span>
+        {r.source.label !== STATUS_WORDS[r.status] && <span className="text-[13px] text-muted">{STATUS_WORDS[r.status]}</span>}
       </div>
     </li>
   );
@@ -74,7 +74,7 @@ export function EventCardView({ e, now }: { e: EventCard; now?: Date }) {
   const s = eventStatus(e, now);
   const dates = e.startsOn ? (e.endsOn && e.endsOn !== e.startsOn ? `${shortDate(e.startsOn)} to ${shortDate(e.endsOn)}` : shortDate(e.startsOn)) : "Dates not posted";
   return (
-    <li className="grid gap-2 rounded-[16px] border border-line bg-card p-4 md:p-5">
+    <li className="grid grid-cols-1 gap-2 rounded-[16px] border border-line bg-card p-4 md:p-5">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={s.tone}><Icon name={TONE_ICON[s.key]} size={15} />{s.label}</Badge>
         {e.entered && <Badge tone="teal"><Icon name="check" size={15} />You&apos;re entered</Badge>}
@@ -85,6 +85,11 @@ export function EventCardView({ e, now }: { e: EventCard; now?: Date }) {
         <p className="text-[15px]"><strong>Entries close {new Date(e.entriesCloseAt!).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</strong></p>
       ) : null}
       {e.source && <p className="text-[13.5px] text-muted">Source: {e.source}</p>}
+      {(s.key === "results" || s.key === "final") && e.entered && (
+        <Link href="/results" className="inline-flex min-h-12 items-center font-semibold text-teal-dark underline underline-offset-4">
+          See your results<span className="sr-only"> from {e.name}</span>
+        </Link>
+      )}
     </li>
   );
 }

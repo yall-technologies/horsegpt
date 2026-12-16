@@ -107,7 +107,7 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
         <div className="min-w-0 flex-1">
           <h2 className="sr-only">HorseGPT said:</h2>
           {(phase === "sending" || phase === "reading") && (
-            <div className="grid gap-3">
+            <div className="grid grid-cols-1 gap-3">
               <p className="text-[16px] font-semibold text-muted" aria-live="polite">
                 {phase === "sending" ? `Sending ${files.length === 1 ? "the file" : `${files.length} files`}…` : `Reading ${files.length === 1 ? "the file" : `${files.length} files`} and checking the horse registry…`}
               </p>

@@ -24,7 +24,7 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
   const links = await signedLinks(rec.media.map((m) => m.path).filter((p): p is string => Boolean(p)));
   const photo = rec.media.find((m) => m.kind === "photo" && m.path && links[m.path]);
   return (
-    <div className="mx-auto grid max-w-[1000px] gap-5 pt-2 md:gap-6">
+    <div className="mx-auto grid max-w-[1000px] grid-cols-1 gap-5 pt-2 md:gap-6">
       <RecordHeader record={rec} photoUrl={photo?.path ? links[photo.path] : null} />
       {rec.summary && <SavedSummary summary={rec.summary} />}
       <div>

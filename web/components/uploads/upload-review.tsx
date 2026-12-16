@@ -69,12 +69,12 @@ export function UploadReview({ uploadId, proposal, onState, onSaved, saveRef }: 
   const n = (s: Step) => steps.indexOf(s) + 1;
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <p className="flex items-start gap-2 text-[15.5px] text-muted"><Icon name="check" className="mt-1" />{proposal.checked}</p>
       <p className="text-[17px] leading-relaxed md:text-[16.5px]"><Rich text={proposal.intro} /></p>
       <span className="sr-only" aria-live="polite">{done ? "All checked. Ready to save." : current ? `Check ${n(current)} of ${steps.length}: ${current.title}` : ""}</span>
 
-      <ol className="grid gap-3">
+      <ol className="grid grid-cols-1 gap-3">
         {steps.map((s) => {
           const a = answers[s.id];
           if (s === current) return <li key={s.id}><StepCard step={s} n={n(s)} headingRef={currentRef} onAnswer={(id) => answer(s, id)} chosen={a} /></li>;
@@ -99,7 +99,7 @@ export function UploadReview({ uploadId, proposal, onState, onSaved, saveRef }: 
       )}
 
       {done && !saved && (
-        <div className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
+        <div className="grid grid-cols-1 gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
           <p className="text-[17px] font-semibold">That&apos;s everything. Ready to save?</p>
           <p className="text-muted">Only what you said yes to is saved, each fact with its source. You can undo it from the upload later.</p>
           {error && <ErrorState title="Not saved yet" body={error} onRetry={save} retryLabel="Save again" />}
@@ -111,7 +111,7 @@ export function UploadReview({ uploadId, proposal, onState, onSaved, saveRef }: 
       )}
 
       {saved && (
-        <div role="status" className="grid gap-3 rounded-[16px] border border-line bg-side p-4 md:p-5">
+        <div role="status" className="grid grid-cols-1 gap-3 rounded-[16px] border border-line bg-side p-4 md:p-5">
           <p className="flex items-start gap-2 text-[17px]"><Icon name="check" className="mt-1 text-ok" />
             <span><strong>Saved.</strong> {saved.recordId ? `${proposal.counts.creates} new pages, ${proposal.counts.links} linked, ${proposal.counts.duplicates} duplicates avoided.` : "Nothing was added."}</span></p>
           {saved.note && <p className="text-muted">{saved.note}</p>}
@@ -130,7 +130,7 @@ function StepCard({ step, n, onAnswer, chosen, headingRef }: {
   const rows = step.rows ?? [];
   const shown = all ? rows : rows.slice(0, 10);
   return (
-    <section aria-labelledby={`step-${step.id}`} className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
+    <section aria-labelledby={`step-${step.id}`} className="grid grid-cols-1 gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <h3 id={`step-${step.id}`} ref={headingRef} tabIndex={-1} className="text-[19px] outline-none md:text-[18px]">{n}. {step.title}</h3>
         <SourceTags sources={step.sources} />
@@ -141,7 +141,7 @@ function StepCard({ step, n, onAnswer, chosen, headingRef }: {
       )}
       {step.quote && <QuoteBox label={step.quote.label} text={step.quote.text} />}
       {step.stats && (
-        <ul className="grid gap-1.5">
+        <ul className="grid grid-cols-1 gap-1.5">
           {step.stats.map((s) => (
             <li key={s.text} className="flex gap-3 text-[15.5px]"><span className="w-10 shrink-0 text-right text-[20px] font-bold leading-tight num">{s.n}</span><span className="pt-0.5">{s.text}</span></li>
           ))}
