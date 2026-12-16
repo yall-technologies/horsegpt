@@ -23,7 +23,7 @@ export type PedigreeResult = { byPath: Map<string, Ancestor>; problem: string | 
 export type HealthItem = { id: string; kind: string; title: string; done_on: string | null; due_on: string | null; note?: string | null };
 export type ResultItem = { id: string; event_name: string; event_date: string | null; class_name: string | null; placing: string | null; time_text: string | null };
 export type FileItem = { id: string; title: string; kind: string | null; added_at: string; url?: string | null; is_pdf?: boolean; mine?: boolean };
-export type MyHorse = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; foal_year: number | null; registry_ref: string | null };
+export type MyHorse = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; foal_year: number | null; registry_ref: string | null; sale_status?: string | null };
 
 const isMemberRef = (ref: string) => /^a-[0-9a-f-]{36}$/.test(ref);
 

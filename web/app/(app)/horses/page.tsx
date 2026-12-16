@@ -118,7 +118,7 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
               <ButtonLink href="/profiles" variant="secondary" icon="farm">Go to your pages</ButtonLink>
             </EmptyState>
           ) : (
-            <MyHorsesList rows={mine.rows.map((h) => ({ id: h.id, href: horseHref(h), name: h.name, callName: h.barn_name,
+            <MyHorsesList rows={mine.rows.map((h) => ({ id: h.id, href: horseHref(h), name: h.name, callName: h.barn_name, past: h.sale_status === "sold",
               details: horseLine(h.breed, h.foal_year, [h.color, h.sex].filter(Boolean).join(" ")) }))} />
           )}
         </section>

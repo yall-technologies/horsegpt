@@ -51,8 +51,9 @@ export default async function HorsePage({ params, searchParams }: {
   const access = await getHorseAccess(ref, horse.photoPath);
   const canEdit = access.canEdit;
 
+  const saleStatus = programAnimalId(horse.source, ref, mineRows) ? ((await sb.from("animals").select("sale_status").eq("id", programAnimalId(horse.source, ref, mineRows)!).maybeSingle()).data?.sale_status ?? null) : null;
   // 1.32: incentive programs this horse is in (program_enrollments), shown on the horse itself.
-  const programAnimal = horse.source === "member" ? ref.slice(2) : (mineRows?.[0]?.id ?? null);
+  const programAnimal = programAnimalId(horse.source, ref, mineRows);
   let programRows: HorseProgram[] = [];
   let programNames: string[] = [];
   if (programAnimal) {
@@ -75,6 +76,11 @@ export default async function HorsePage({ params, searchParams }: {
     <article className="mx-auto grid max-w-[952px] gap-1">
       {added && <p role="status" className="notice mb-3">Added to your horses.</p>}
       {msg === "edited" && <p role="status" className="notice mb-3">Saved. Your changes show below.</p>}
+      {saleStatus === "sold" && canEdit && (
+        <p className="notice mb-3">{horse.callName || horse.name} is marked sold.{" "}
+          <Link href={`/horses/${encodeURIComponent(ref)}/people/new?${new URLSearchParams({ ...(name ? { name } : {}), role: "owner" }).toString()}`} className="font-semibold underline">Invite the buyer</Link>{" "}
+          so they get the records and join HorseGPT.</p>
+      )}
       <header className="grid gap-3 md:grid-cols-[168px_1fr] md:gap-6">
         <div className="flex items-center gap-3 md:block">
           <HorsePhoto url={access.photoUrl} name={horse.name} animalId={access.animalId} canEdit={canEdit} />
@@ -160,6 +166,10 @@ export default async function HorsePage({ params, searchParams }: {
       )}
     </article>
   );
+}
+
+function programAnimalId(source: string, ref: string, mineRows: { id: string }[] | null) {
+  return source === "member" ? ref.slice(2) : (mineRows?.[0]?.id ?? null);
 }
 
 function Title({ horse }: { horse: HorseRecord }) {

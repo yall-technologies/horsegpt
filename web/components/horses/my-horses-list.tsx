@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui";
 // registered or barn name), a star on each horse (Starred show first), "Most used" (the horses you open most from
 // here), and an A–Z jump bar. Stars and use counts are kept on this phone or computer (localStorage); syncing them
 // across devices needs a database column, which waits on Kinnon's yes.
-export type MyHorseRow = { id: string; href: string; name: string; callName: string | null; details: string };
+export type MyHorseRow = { id: string; href: string; name: string; callName: string | null; details: string; past?: boolean };
 
 const FAV = "hg.horses.starred";
 const USE = "hg.horses.used";
@@ -15,7 +15,10 @@ const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 const letterOf = (s: string) => { const c = s.trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : "#"; };
 
-export function MyHorsesList({ rows }: { rows: MyHorseRow[] }) {
+export function MyHorsesList({ rows: all }: { rows: MyHorseRow[] }) {
+  // 2.26: sold horses leave the main list but stay in your records under "Past and sold".
+  const rows = useMemo(() => all.filter((h) => !h.past), [all]);
+  const past = useMemo(() => all.filter((h) => h.past).sort((a, b) => a.name.localeCompare(b.name)), [all]);
   const [q, setQ] = useState("");
   const [fav, setFav] = useState<string[]>([]);
   const [used, setUsed] = useState<Record<string, number>>({});
@@ -99,6 +102,12 @@ export function MyHorsesList({ rows }: { rows: MyHorseRow[] }) {
           </ul>
         )}
       </section>
+      {past.length > 0 && (
+        <details className="rounded-[14px] border border-line bg-side">
+          <summary className="flex min-h-12 cursor-pointer items-center px-3.5 font-semibold">Past and sold ({past.length})</summary>
+          <ul className="grid gap-2 p-3 md:grid-cols-2">{past.map((h) => card(h, undefined))}</ul>
+        </details>
+      )}
     </div>
   );
 }

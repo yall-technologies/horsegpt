@@ -29,7 +29,7 @@ export default async function EditHorse({ params, searchParams }: { params: Prom
     );
   }
   const sb = await supabaseServer();
-  const { data } = await sb.from("animals").select("id,name,barn_name,breed,sex,color,foal_year,sire,dam,markings").eq("id", access.animalId).maybeSingle();
+  const { data } = await sb.from("animals").select("id,name,barn_name,breed,sex,color,foal_year,sire,dam,markings,sale_status").eq("id", access.animalId).maybeSingle();
   if (!data) notFound();
   return (
     <div className="mx-auto grid max-w-[640px] gap-5">

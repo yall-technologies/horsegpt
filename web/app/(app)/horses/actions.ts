@@ -49,6 +49,8 @@ async function editableAnimal(id: string) {
   return data === true ? sb : null;
 }
 
+const SALE = ["not_for_sale", "for_sale", "for_lease", "sold", "leased"];
+
 export async function updateHorse(_: EditState, form: FormData): Promise<EditState> {
   const me = await getMe();
   if (!me) return { error: "Sign in again." };
@@ -70,6 +72,7 @@ export async function updateHorse(_: EditState, form: FormData): Promise<EditSta
     name, barn_name: barnName, breed: normalizeBreed(clip(form.get("breed"), 60)), color: clip(form.get("color"), 40),
     sex: SEXES.includes(sex) ? sex : null, foal_year: year, sire: clip(form.get("sire"), 120), dam: clip(form.get("dam"), 120),
     markings: clip(form.get("markings"), 300),
+    ...(SALE.includes(String(form.get("sale_status"))) ? { sale_status: String(form.get("sale_status")) } : {}),
   }).eq("id", id);
   if (error) return { error: "That didn't save. Check your signal and try again." };
   revalidatePath("/horses", "layout");

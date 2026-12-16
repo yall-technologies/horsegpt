@@ -5,8 +5,10 @@ import { updateHorse, type EditState } from "@/app/(app)/horses/actions";
 import { Button, ButtonLink } from "@/components/ui";
 
 type Values = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null;
-  foal_year: number | null; sire: string | null; dam: string | null; markings: string | null };
+  foal_year: number | null; sire: string | null; dam: string | null; markings: string | null; sale_status?: string | null };
 const SEXES = [["", "Not set"], ["mare", "Mare"], ["gelding", "Gelding"], ["stallion", "Stallion"], ["filly", "Filly"], ["colt", "Colt"], ["unknown", "Don't know"]];
+
+const STATUSES = [["not_for_sale", "Mine, not for sale"], ["for_sale", "For sale"], ["for_lease", "For lease"], ["sold", "Sold (past horse)"], ["leased", "Leased out"]];
 
 export function HorseEditForm({ back, values: v }: { back: string; values: Values }) {
   const [s, action, pending] = useActionState<EditState, FormData>(updateHorse, {});
@@ -41,6 +43,13 @@ export function HorseEditForm({ back, values: v }: { back: string; values: Value
         {text("dam", "Dam")}
       </div>
       {text("markings", "Markings", { max: 300, hint: "optional" })}
+      {/* 2.26 / 2.27: past and sold horses stay in your records (moved to "Past and sold" on Horses), and you can invite the buyer. */}
+      <div className="field max-w-sm">
+        <label htmlFor="sale_status">Status</label>
+        <select id="sale_status" name="sale_status" defaultValue={v.sale_status ?? "not_for_sale"} className={box}>
+          {STATUSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+      </div>
       <div className="grid gap-2 sm:flex">
         <Button type="submit" variant="primary" disabled={pending} className="w-full sm:w-auto">{pending ? "Saving…" : "Save changes"}</Button>
         <ButtonLink href={back} variant="secondary" className="w-full sm:w-auto">Back to the horse</ButtonLink>
