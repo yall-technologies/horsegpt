@@ -7,8 +7,9 @@ import { getSwitches } from "@/lib/switches";
 
 export const metadata: Metadata = { title: "Chat" };
 
-export default async function ChatPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ChatPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string }> }) {
   const { id } = await params;
+  const { q } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const sb = await supabaseServer();
   const [{ data, error }, { data: list }, sw] = await Promise.all([
@@ -21,7 +22,7 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
   if (msgs.length === 0) notFound();
   const title = ((list ?? []) as { id: string; title: string }[]).find((c) => c.id === id)?.title;
   return (
-    <ChatView key={id} conversationId={id} title={title} deepAvailable={deepAvailable()}
+    <ChatView key={id} conversationId={id} title={title} deepAvailable={deepAvailable()} draft={q?.slice(0, 600)}
       switches={{ voice: sw.voice, camera: sw.camera, video: sw.video }} paused={sw.stopAi}
       initial={msgs.map((m) => ({ role: m.role, content: m.content, citations: m.citations, actions: m.actions, model: m.model }))} />
   );
