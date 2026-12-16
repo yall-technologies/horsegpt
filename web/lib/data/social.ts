@@ -7,29 +7,20 @@ import type { Audience, Reaction } from "@/lib/social-core";
 // Every read returns Loaded<T> ({ rows, state }): state "missing" when the table/function isn't built yet
 // (screens show "not switched on yet"), "error" when it exists but the call failed.
 //
-// Assumed backend (schema horsegpt). Nothing here exists yet; another thread builds it.
-//   posts      id uuid, author_id uuid (auth.users), body text (<= 3000), media jsonb [{path,kind,name,type}],
-//              audience text ('members'|'followers'|'private'), horse_id uuid null (animals), profile_id uuid null (profiles),
-//              event_id uuid null (events), result_id uuid null (results), hidden_at timestamptz, created_at timestamptz
-//   post_comments  id, post_id, author_id, body (<= 1000), hidden_at, created_at
-//   post_reactions post_id, user_id, reaction text ('like'|'well_done'|'helpful'), primary key (post_id, user_id)
-//   notifications  id, user_id, kind text ('follow'|'comment'|'mention'|'reaction'|'message_request'|'role_claim'|'result_dispute'|'safety'),
-//              actor_id uuid null, body text, link text null (same-site path), created_at, read_at
-//   Storage bucket "social" (private): <user id>/<post id>/<n>-<file name>, same layout as the "records" bucket.
-// Row security: per audience; hidden rows only to their owner and admins; blocked members' rows hidden from the blocker.
-//
-// Database functions (security invoker unless noted), all filter blocks and hidden rows:
-//   feed_list(p_scope text 'following'|'everyone', p_before timestamptz null, p_limit int) -> setof FeedPost
-//     ('following' = posts by people the member follows, and posts tagging a followed farm/page, horse or event)
-//   post_get(p_post uuid) -> setof FeedPost (0 rows when hidden, deleted or not allowed)
-//   post_comments(p_post uuid, p_limit int) -> setof Comment (oldest first)
-//   post_create(p_body text, p_media jsonb, p_audience text, p_horse uuid, p_profile uuid, p_event uuid, p_result uuid, p_id uuid) -> uuid
-//     (raises HG_POST_LIMIT past the daily limit; turns @handles into mention notifications)
-//   post_delete(p_post uuid), comment_add(p_post uuid, p_body text) -> uuid, comment_delete(p_comment uuid)
-//   post_react(p_post uuid, p_reaction text null)  (null takes the member's reaction away)
-//   notifications_list(p_limit int) -> setof Notification;  notifications_read_all()
-//   result_share_card(p_result uuid) -> setof ResultCard (a result the member can see, to share in a post)
-// Tag choices for a new post read tables that exist: animals (own), profiles, events.
+// Real backend (migration 20261216140000_horsegpt_profiles_social.sql), row security on every table:
+//   posts (id, author, body <= 5000, media text[] of paths in the private "post-media" bucket (<author id>/...),
+//          audience 'everyone'|'followers'|'team', team_profile_id, share_kind 'chat_answer'|'profile'|'animal'|'result'|
+//          'event'|'listing', share_ref, share_snapshot jsonb, created_at, hidden_at). Members insert body, media, audience,
+//          team_profile_id, share_*; delete their own. 30 a day (HG_RATE_LIMIT).
+//   post_tags (post_id, tag_kind 'member'|'profile'|'animal', tag_id), post_comments (id, post_id, author, body <= 2000,
+//          created_at, hidden_at; 100 a day), post_reactions (post_id, user_id, kind 'like'|'love'|'congrats').
+//   my_feed(p_before, p_limit) -> (id, author, author_name, body, media, audience, team_profile_id, share_kind, share_ref,
+//          share_snapshot, created_at, comments, reactions, my_reaction, hidden)  = the Following feed.
+//   notifications (id, user_id, category, kind, title, body, link, actor, ref_kind, ref_id, created_at, read_at);
+//          notifications_mark_read(p_ids null = all). member_card(p_user) for names.
+// How the screens' words map: audience members->everyone, followers->followers ("Only me" is not in the backend);
+// reactions like->like, well_done->congrats, helpful->love (the backend has no "helpful"); an event tag is saved as
+// share_kind 'event' (post_tags has no event kind); notification links /posts/<id> open /feed/<id>.
 
 export type MediaItem = { path: string; kind: "photo" | "video" | "pdf" | "sheet" | "other"; name: string; type?: string; url?: string | null };
 export type ResultCard = { id: string; horse_name: string | null; event_name: string; class_name: string | null; place: number | null; time_text: string | null; event_date: string | null };
@@ -49,7 +40,7 @@ export type Notification = { id: string; kind: string; actor_name: string | null
 export type TagOption = { id: string; name: string };
 
 export const FEED_PAGE = 20;
-export const SOCIAL_BUCKET = "social";
+export const SOCIAL_BUCKET = "post-media";
 
 async function withLinks(posts: FeedPost[]): Promise<FeedPost[]> {
   const paths = posts.flatMap((p) => (p.media ?? []).map((m) => m.path)).filter(Boolean);
@@ -68,32 +59,144 @@ export async function signedLinks(paths: string[]): Promise<Record<string, strin
   }
 }
 
+type PostRow = { id: string; author: string; body: string | null; media: string[] | null; audience: string; share_kind: string | null;
+  share_ref: string | null; share_snapshot: Record<string, unknown> | null; created_at: string };
+const POST_COLS = "id,author,body,media,audience,share_kind,share_ref,share_snapshot,created_at";
+
+const REACTION_IN: Record<string, Reaction> = { like: "like", congrats: "well_done", love: "helpful" };
+const REACTION_OUT: Record<Reaction, string> = { like: "like", well_done: "congrats", helpful: "love" };
+const AUDIENCE_IN: Record<string, Audience> = { everyone: "members", followers: "followers", team: "team" as Audience };
+const mediaKind = (path: string): MediaItem["kind"] => (/\.(mp4|mov|m4v|webm|avi)$/i.test(path) ? "video" : /\.pdf$/i.test(path) ? "pdf" : "photo");
+
+// Names and member numbers for authors and actors.
+async function cards(ids: string[]): Promise<Map<string, { name: string; member_no: number | null }>> {
+  const sb = await supabaseServer();
+  const uniq = [...new Set(ids.filter(Boolean))].slice(0, 100);
+  const out = new Map<string, { name: string; member_no: number | null }>();
+  await Promise.all(uniq.map(async (id) => {
+    const r = await loadRows<{ display_name: string; member_no: number }>(sb.rpc("member_card", { p_user: id }));
+    if (r.rows[0]) out.set(id, { name: r.rows[0].display_name, member_no: r.rows[0].member_no });
+  }));
+  return out;
+}
+
+// Turns post rows into what the cards show: author, tags, shared result or event, counts and my reaction.
+async function enrich(rows: PostRow[], counts?: Map<string, { comments: number; reactions: number; mine: string | null }>): Promise<FeedPost[]> {
+  if (!rows.length) return [];
+  const sb = await supabaseServer();
+  const { data: auth } = await sb.auth.getUser();
+  const me = auth.user?.id ?? "";
+  const ids = rows.map((r) => r.id);
+  const [tags, people, reacts, comments] = await Promise.all([
+    loadRows<{ post_id: string; tag_kind: string; tag_id: string }>(sb.from("post_tags").select("post_id,tag_kind,tag_id").in("post_id", ids)),
+    cards(rows.map((r) => r.author)),
+    counts ? Promise.resolve(null) : loadRows<{ post_id: string; user_id: string; kind: string }>(sb.from("post_reactions").select("post_id,user_id,kind").in("post_id", ids).limit(5000)),
+    counts ? Promise.resolve(null) : loadRows<{ post_id: string }>(sb.from("post_comments").select("post_id").in("post_id", ids).limit(5000)),
+  ]);
+  const animalIds = tags.rows.filter((t) => t.tag_kind === "animal").map((t) => t.tag_id);
+  const profileIds = tags.rows.filter((t) => t.tag_kind === "profile").map((t) => t.tag_id);
+  const eventIds = rows.filter((r) => r.share_kind === "event" && r.share_ref).map((r) => r.share_ref as string);
+  const [animals, profiles, events] = await Promise.all([
+    animalIds.length ? loadRows<{ id: string; name: string }>(sb.from("animals").select("id,name").in("id", animalIds)) : null,
+    profileIds.length ? loadRows<{ id: string; name: string; slug: string }>(sb.from("profiles").select("id,name,slug").in("id", profileIds)) : null,
+    eventIds.length ? loadRows<{ id: string; name: string }>(sb.from("events").select("id,name").in("id", eventIds)) : null,
+  ]);
+  return rows.map((r) => {
+    const t = tags.rows.filter((x) => x.post_id === r.id);
+    const horse = t.find((x) => x.tag_kind === "animal");
+    const page = t.find((x) => x.tag_kind === "profile");
+    const prof = page ? profiles?.rows.find((p) => p.id === page.tag_id) : undefined;
+    const ev = r.share_kind === "event" ? events?.rows.find((e) => e.id === r.share_ref) : undefined;
+    const snap = r.share_snapshot ?? {};
+    const c = counts?.get(r.id);
+    const myReact = c ? c.mine : reacts?.rows.find((x) => x.post_id === r.id && x.user_id === me)?.kind ?? null;
+    const byKind: Partial<Record<Reaction, number>> = {};
+    for (const x of reacts?.rows.filter((y) => y.post_id === r.id) ?? []) {
+      const k = REACTION_IN[x.kind];
+      if (k) byKind[k] = (byKind[k] ?? 0) + 1;
+    }
+    return {
+      id: r.id, author_id: r.author, author_name: people.get(r.author)?.name ?? "Member", author_member_no: people.get(r.author)?.member_no ?? null,
+      mine: r.author === me, body: r.body ?? "", media: (r.media ?? []).map((path) => ({ path, kind: mediaKind(path), name: path.split("/").pop() ?? "file" })),
+      audience: AUDIENCE_IN[r.audience] ?? "members", created_at: r.created_at,
+      horse_id: horse?.tag_id ?? null, horse_name: horse ? animals?.rows.find((a) => a.id === horse.tag_id)?.name ?? null : null,
+      profile_id: page?.tag_id ?? null, profile_name: prof?.name ?? null, profile_slug: prof?.slug ?? null,
+      event_id: ev?.id ?? null, event_name: ev?.name ?? null,
+      result: r.share_kind === "result" && r.share_ref ? {
+        id: r.share_ref, horse_name: (snap.horse_name as string) ?? null, event_name: String(snap.event_name ?? ""), class_name: (snap.class_name as string) ?? null,
+        place: snap.place == null ? null : Number(snap.place), time_text: (snap.time_text as string) ?? null, event_date: (snap.event_date as string) ?? null,
+      } : null,
+      comment_count: c ? c.comments : comments?.rows.filter((x) => x.post_id === r.id).length ?? 0,
+      reactions: c ? (c.reactions ? { like: c.reactions } : null) : byKind,
+      my_reaction: myReact ? REACTION_IN[myReact] ?? null : null,
+      reason: null,
+    };
+  });
+}
+
 export async function listFeed(scope: "following" | "everyone", before?: string | null): Promise<Loaded<FeedPost>> {
   const sb = await supabaseServer();
-  const r = await loadRows<FeedPost>(sb.rpc("feed_list", { p_scope: scope, p_before: before ?? null, p_limit: FEED_PAGE }));
-  return { ...r, rows: await withLinks(r.rows) };
+  if (scope === "following") {
+    const r = await loadRows<PostRow & { comments: number; reactions: number; my_reaction: string | null; hidden: boolean }>(
+      sb.rpc("my_feed", { p_before: before ?? null, p_limit: FEED_PAGE }));
+    const counts = new Map(r.rows.map((x) => [x.id, { comments: Number(x.comments ?? 0), reactions: Number(x.reactions ?? 0), mine: x.my_reaction }]));
+    // my_feed gives totals only; read the reactions themselves so each word shows its own count.
+    const posts = await enrich(r.rows.filter((x) => !x.hidden));
+    for (const p of posts) p.comment_count = counts.get(p.id)?.comments ?? p.comment_count;
+    return { state: r.state, rows: await withLinks(posts) };
+  }
+  // Everyone: every post the member may see (row security applies the audience, blocks and hidden rules).
+  let q = sb.from("posts").select(POST_COLS).is("hidden_at", null).order("created_at", { ascending: false }).limit(FEED_PAGE);
+  if (before) q = q.lt("created_at", before);
+  const r = await loadRows<PostRow>(q);
+  return { state: r.state, rows: await withLinks(await enrich(r.rows)) };
 }
 
 export async function getPost(id: string): Promise<Loaded<FeedPost>> {
   const sb = await supabaseServer();
-  const r = await loadRows<FeedPost>(sb.rpc("post_get", { p_post: id }));
-  return { ...r, rows: await withLinks(r.rows) };
+  const r = await loadRows<PostRow>(sb.from("posts").select(POST_COLS).eq("id", id).is("hidden_at", null).limit(1));
+  return { state: r.state, rows: await withLinks(await enrich(r.rows)) };
 }
 
 export async function listComments(postId: string, limit = 20): Promise<Loaded<Comment>> {
   const sb = await supabaseServer();
-  return loadRows<Comment>(sb.rpc("post_comments", { p_post: postId, p_limit: limit }));
+  const { data: auth } = await sb.auth.getUser();
+  const r = await loadRows<{ id: string; author: string; body: string; created_at: string }>(
+    sb.from("post_comments").select("id,author,body,created_at").eq("post_id", postId).is("hidden_at", null).order("created_at").limit(limit));
+  const people = await cards(r.rows.map((c) => c.author));
+  return { state: r.state, rows: r.rows.map((c) => ({ id: c.id, author_id: c.author, author_name: people.get(c.author)?.name ?? "Member",
+    author_member_no: people.get(c.author)?.member_no ?? null, body: c.body, created_at: c.created_at, mine: c.author === auth.user?.id })) };
 }
 
+// Backend notification kinds -> the words the list shows (lib/social-core NOTIF_KINDS).
+const NOTIF_KIND: Record<string, string> = { new_follower: "follow", new_comment: "comment", mentioned: "mention", new_reaction: "reaction",
+  urgent_report: "safety", claim_approved: "role_claim" };
 export async function listNotifications(limit = 60): Promise<Loaded<Notification>> {
   const sb = await supabaseServer();
-  return loadRows<Notification>(sb.rpc("notifications_list", { p_limit: limit }));
+  const r = await loadRows<{ id: string; kind: string; actor: string | null; title: string; body: string | null; link: string | null; created_at: string; read_at: string | null }>(
+    sb.from("notifications").select("id,kind,actor,title,body,link,created_at,read_at").order("created_at", { ascending: false }).limit(limit));
+  const people = await cards(r.rows.map((n) => n.actor ?? ""));
+  return {
+    state: r.state,
+    rows: r.rows.map((n) => ({
+      id: n.id, kind: NOTIF_KIND[n.kind] ?? n.kind, actor_name: n.actor ? people.get(n.actor)?.name ?? null : null,
+      actor_member_no: n.actor ? people.get(n.actor)?.member_no ?? null : null,
+      body: n.body ? `${n.title}: ${n.body}` : n.title, link: n.link ? n.link.replace(/^\/posts\//, "/feed/") : null,
+      created_at: n.created_at, read_at: n.read_at,
+    })),
+  };
 }
 
+// A result the member can see, to share in a post (results row security decides).
 export async function getResultCard(id: string): Promise<ResultCard | null> {
   const sb = await supabaseServer();
-  const r = await loadRows<ResultCard>(sb.rpc("result_share_card", { p_result: id }));
-  return r.rows[0] ?? null;
+  const r = await loadRows<{ id: string; horse_name: string | null; place: number | null; time_text: string | null;
+    events: { name: string; starts_on: string | null } | null; classes: { name: string } | null }>(
+    sb.from("results").select("id,horse_name,place,time_text,events(name,starts_on),classes(name)").eq("id", id).limit(1));
+  const x = r.rows[0];
+  if (!x) return null;
+  return { id: x.id, horse_name: x.horse_name, event_name: x.events?.name ?? "", class_name: x.classes?.name ?? null, place: x.place,
+    time_text: x.time_text, event_date: x.events?.starts_on ?? null };
 }
 
 // Choices for "Tag a horse / farm or person / event" on a new post.
@@ -122,10 +225,9 @@ function fail(error: { code?: string; message?: string }, limitMsg?: string): { 
   return { ok: false, error: FAILED };
 }
 
-async function call<T>(fn: string, args: Record<string, unknown>, limitMsg?: string): Promise<Done<T>> {
+async function run<T>(q: PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>, limitMsg?: string): Promise<Done<T>> {
   try {
-    const sb = await supabaseServer();
-    const { data, error } = await sb.rpc(fn, args);
+    const { data, error } = await q;
     if (error) return fail(error, limitMsg);
     return { ok: true, data: data as T };
   } catch {
@@ -145,14 +247,47 @@ export async function storePostMedia(userId: string, postId: string, n: number, 
   return { ok: true, data: { path, kind: file.type.startsWith("video/") ? "video" : "photo", name: file.name, type: file.type } };
 }
 
-export function createPost(p: { id: string; body: string; media: MediaItem[]; audience: Audience; horse: string | null; profile: string | null; event: string | null; result: string | null }) {
-  return call<string>("post_create", {
-    p_id: p.id, p_body: p.body, p_media: p.media.map(({ path, kind, name, type }) => ({ path, kind, name, type })), p_audience: p.audience,
-    p_horse: p.horse, p_profile: p.profile, p_event: p.event, p_result: p.result,
-  }, "You've posted a lot today. You can post again tomorrow.");
+export async function createPost(p: { id: string; body: string; media: MediaItem[]; audience: Audience; horse: string | null; profile: string | null; event: string | null; result: string | null }): Promise<Done<string>> {
+  if (p.audience === "private") return { ok: false, missing: true, error: "\"Only me\" posts aren't switched on yet. Pick Everyone or Followers." };
+  const sb = await supabaseServer();
+  const result = p.result ? await getResultCard(p.result) : null;
+  const share = result ? { share_kind: "result", share_ref: result.id, share_snapshot: result }
+    : p.event ? { share_kind: "event", share_ref: p.event, share_snapshot: null } : { share_kind: null, share_ref: null, share_snapshot: null };
+  const made = await run<{ id: string }>(sb.from("posts").insert({
+    body: p.body || null, media: p.media.map((m) => m.path), audience: p.audience === "followers" ? "followers" : "everyone",
+    share_kind: share.share_kind, share_ref: share.share_ref, share_snapshot: share.share_snapshot,
+  }).select("id").single(), "You've posted a lot today. You can post again tomorrow.");
+  if (!made.ok) return made;
+  const tags = [
+    ...(p.horse ? [{ post_id: made.data.id, tag_kind: "animal", tag_id: p.horse }] : []),
+    ...(p.profile ? [{ post_id: made.data.id, tag_kind: "profile", tag_id: p.profile }] : []),
+  ];
+  if (tags.length) await sb.from("post_tags").insert(tags); // a tag that isn't allowed is left off; the post stays
+  return { ok: true, data: made.data.id };
 }
-export const deletePost = (id: string) => call("post_delete", { p_post: id });
-export const addComment = (postId: string, body: string) => call<string>("comment_add", { p_post: postId, p_body: body }, "You've commented a lot today. Try again tomorrow.");
-export const deleteComment = (id: string) => call("comment_delete", { p_comment: id });
-export const reactToPost = (postId: string, reaction: Reaction | null) => call("post_react", { p_post: postId, p_reaction: reaction });
-export const readAllNotifications = () => call("notifications_read_all", {});
+export async function deletePost(id: string): Promise<Done> {
+  const sb = await supabaseServer();
+  return run(sb.from("posts").delete().eq("id", id));
+}
+export async function addComment(postId: string, body: string): Promise<Done<string>> {
+  const sb = await supabaseServer();
+  const r = await run<{ id: string }>(sb.from("post_comments").insert({ post_id: postId, body }).select("id").single(), "You've commented a lot today. Try again tomorrow.");
+  return r.ok ? { ok: true, data: r.data.id } : r;
+}
+export async function deleteComment(id: string): Promise<Done> {
+  const sb = await supabaseServer();
+  return run(sb.from("post_comments").delete().eq("id", id));
+}
+// One reaction per member per post: take the old one away, then add the new one (null = just take it away).
+export async function reactToPost(postId: string, reaction: Reaction | null): Promise<Done> {
+  const sb = await supabaseServer();
+  const { data: auth } = await sb.auth.getUser();
+  if (!auth.user) return { ok: false, error: FAILED };
+  const off = await run(sb.from("post_reactions").delete().eq("post_id", postId).eq("user_id", auth.user.id));
+  if (!off.ok || !reaction) return off;
+  return run(sb.from("post_reactions").insert({ post_id: postId, kind: REACTION_OUT[reaction] }));
+}
+export async function readAllNotifications(): Promise<Done> {
+  const sb = await supabaseServer();
+  return run(sb.rpc("notifications_mark_read", { p_ids: null }));
+}

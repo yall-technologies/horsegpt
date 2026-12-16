@@ -84,8 +84,8 @@ export async function answerAction(form: FormData) {
 }
 
 // ---- reporting a post, comment or message ----
-// Uses the existing report_item function. Until it takes these kinds (reports.target_kind allows
-// profile, animal, member today), the report goes in about the member who wrote it, with the item named in the note.
+// report_item(p_kind 'post'|'comment'|'message'|'member'|..., p_id, p_reason, p_note) takes these kinds (migration
+// 20261216140000). If the item is gone, the report goes in about the member who wrote it, with the item named in the note.
 const KINDS = ["post", "comment", "message", "member"] as const;
 export async function reportSocialAction(_: FormState, form: FormData): Promise<FormState> {
   const kind = String(form.get("kind") ?? "");
