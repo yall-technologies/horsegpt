@@ -1,17 +1,17 @@
 "use client";
 import { useMemo, useState } from "react";
-import { useLocal } from "./use-local";
+import { useAccount, whereNote } from "./use-account";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { budgetRows, parseBudgets, type Budgets } from "@/lib/money-plus";
 import { EXPENSE_KINDS, KIND_LABEL, dollars, type ExpenseKind } from "@/lib/expense-csv";
 
-// Monthly budget for each category, kept in this browser only (localStorage "hg-budgets:<user id>"): there is no table for it.
-// Over or under is worked out from this month's spending, which the page passes in. Changing browsers means setting them again.
+// Monthly budget for each category, saved on the account (horsegpt.member_settings.budgets).
+// Over or under is worked out from this month's spending, which the page passes in.
 export function BudgetPanel({ userId, spent }: { userId: string; spent: Record<string, number> }) {
   const key = `hg-budgets:${userId}`;
-  const [stored, store] = useLocal(key);
+  const [stored, store, where] = useAccount("budgets", key);
   const b = useMemo<Budgets>(() => parseBudgets(stored), [stored]);
   const [edit, setEdit] = useState(false);
   const save = (fd: FormData) => {
@@ -25,7 +25,7 @@ export function BudgetPanel({ userId, spent }: { userId: string; spent: Record<s
     <Card>
       <div className="mb-2 flex flex-wrap items-center gap-3"><h3 className="flex-1 text-[18px]">Monthly budget</h3>
         <Button size="sm" variant="secondary" onClick={() => setEdit((e) => !e)}>{edit ? "Close" : rows.length ? "Change budget" : "Set a budget"}</Button></div>
-      <p className="mb-3 text-[14.5px] text-muted">Saved on this phone or computer only. Compared with what you spent this month.</p>
+      <p className="mb-3 text-[14.5px] text-muted">{whereNote(where)} Compared with what you spent this month.</p>
       {edit && (
         <form action={save} className="mb-4 grid gap-2 sm:grid-cols-2" aria-label="Monthly budget by category">
           {EXPENSE_KINDS.map((k) => (

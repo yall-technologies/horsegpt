@@ -49,7 +49,7 @@ export const FEATURES: Record<string, Action> = {
   run_timer: { label: "Run timer", href: "/tools/timer" },
   run_log: { label: "Run log and analysis", href: "/tools/runs" },
   strides: { label: "Course walk and strides", href: "/tools/strides" },
-  arena_designer: { label: "Arena and course designer", href: "/tools/arena" },
+  arena_designer: { label: "Arena and course designer", href: "/arena" },
   qr_codes: { label: "QR codes", href: "/tools/qr" },
   emergency_contacts: { label: "Emergency contacts", href: "/tools/emergency" },
   stall_card: { label: "Stall card", href: "/tools/stall-card" },
