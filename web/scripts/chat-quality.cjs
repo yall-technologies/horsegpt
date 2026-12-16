@@ -8,7 +8,8 @@ const BASE = process.env.BASE, OUT = process.env.OUT || "chat-shots";
 const acct = JSON.parse(fs.readFileSync((process.env.ACCOUNTS || "").replace(/^~/, os.homedir()), "utf8"))[process.env.ACCOUNT || "producer"];
 const email = acct.email, pw = acct.password || acct.pw;
 
-const QUESTIONS = [
+// QUESTIONS_JSON='["q1","q1"]' asks your own list instead (the horse wiki proof asks one question twice).
+const DEFAULT_QUESTIONS = [
   "who won the nfr",
   "Who are the 2026 PRCA world champions in every event?",
   "Who leads the WPRA barrel racing world standings?",
@@ -26,6 +27,7 @@ const QUESTIONS = [
   "Is phenylbutazone allowed at AQHA shows and what is the withdrawal time?",
   "Find barrel races near Stephenville, Texas in January",
 ];
+const QUESTIONS = process.env.QUESTIONS_JSON ? JSON.parse(process.env.QUESTIONS_JSON) : DEFAULT_QUESTIONS;
 const REFUSE = /\b(I cannot|I can't|I am unable|I'm unable|cannot provide|can't provide|I don't have access)\b/i;
 const only = (process.argv[2] || "").split(",").filter(Boolean).map(Number);
 const devs = (process.env.DEVS || "phone,laptop").split(",");
@@ -55,9 +57,10 @@ const devs = (process.env.DEVS || "phone,laptop").split(",");
       await p.waitForTimeout(1500);
       const answer = await p.locator("main").innerText().catch(() => "");
       const sources = await p.locator("main a[href^='http']").evaluateAll((as) => [...new Set(as.map((a) => new URL(a.href).hostname.replace(/^www\./, "")))]);
+      const wiki = /saved research/i.test(answer);
       const chips = await p.locator("main li button").allInnerTexts().catch(() => []);
       const ms = Date.now() - t0;
-      const row = { n: i + 1, dev, q, ms, sites: sources, sourceCount: sources.length, chips, refused: REFUSE.test(answer), error: /went wrong|can't reach|cut off/i.test(answer),
+      const row = { n: i + 1, dev, q, ms, sites: sources, sourceCount: sources.length, chips, fromSavedResearch: wiki, refused: REFUSE.test(answer), error: /went wrong|can't reach|cut off/i.test(answer),
         excerpt: answer.replace(/\s+/g, " ").slice(answer.replace(/\s+/g, " ").indexOf(q) + q.length, answer.replace(/\s+/g, " ").indexOf(q) + q.length + 500) };
       report.push(row);
       console.log(JSON.stringify(row));

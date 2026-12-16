@@ -27,6 +27,7 @@ export type Action = { label: string; href: string };
 export type Msg = { role: "user" | "assistant"; content: string; citations?: Source[]; actions?: Action[]; model?: string | null; upload?: { key: string; files: File[]; note: string | null } };
 
 const TOOL_STATUS: Record<string, string> = {
+  saved_facts: "Checking HorseGPT's saved research",
   web_search: "Searching the web",
   search_horses: "Looking up the horse registry",
   horse_pedigree: "Reading the pedigree",
