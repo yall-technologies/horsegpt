@@ -80,6 +80,14 @@ const SCREENS = [
   { name: "member-following", path: "/members/2101/following" },
   { name: "member-followers-empty", path: "/members/2101/followers", mode: "empty" },
   { name: "member-followers-error", path: "/members/2101/followers", mode: "fail" },
+  // find people + page follower counts
+  { name: "people", path: "/people" },
+  { name: "people-results", path: "/people?q=sa" },
+  { name: "people-none", path: "/people?q=zzzz" },
+  { name: "page-with-counts", path: "/profiles/twin-pines-training" },
+  { name: "page-followers", path: "/profiles/twin-pines-training/followers" },
+  { name: "page-followers-empty", path: "/profiles/twin-pines-training/followers", mode: "empty" },
+  { name: "feed-find-people", path: "/feed" },
   // safety
   { name: "safety", path: "/safety" },
   { name: "safety-empty", path: "/safety", mode: "empty" },

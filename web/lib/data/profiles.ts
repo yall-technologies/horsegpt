@@ -22,3 +22,28 @@ export async function getFollowing(profileId: string): Promise<{ following: bool
   const res = await loadRows<{ id: string }>(sb.from("follows").select("id").eq("follower", me.userId).eq("target_kind", "profile").eq("target_id", profileId).limit(1));
   return { following: res.rows.length > 0, open: res.state === "ok" };
 }
+
+// Follower count of a farm, business or event page (public follows only). null = not switched on / not visible.
+export async function getPageFollowCount(profileId: string): Promise<number | null> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("profile_follow_count", { p_profile: profileId });
+  return error || data == null ? null : Number(data);
+}
+
+export type PageFollower = { user_id: string; name: string | null; member_no: number | null; followed_at: string };
+export async function listPageFollowers(profileId: string): Promise<Loaded<PageFollower>> {
+  const sb = await supabaseServer();
+  return loadRows<PageFollower>(sb.rpc("profile_followers", { p_profile: profileId, p_limit: 200 }));
+}
+
+// Find people: members and pages by name, for the /people search.
+export type FoundMember = { user_id: string; member_no: number; display_name: string; city: string | null; residence_state: string | null };
+export type FoundPage = { id: string; kind: string; slug: string; name: string; city: string | null; state: string | null };
+export async function findPeople(term: string): Promise<{ members: Loaded<FoundMember>; pages: Loaded<FoundPage> }> {
+  const sb = await supabaseServer();
+  const [members, pages] = await Promise.all([
+    loadRows<FoundMember>(sb.rpc("member_search", { p_q: term, p_limit: 20 })),
+    loadRows<FoundPage>(sb.rpc("page_search", { p_q: term, p_kinds: null, p_state: null, p_limit: 20 })),
+  ]);
+  return { members, pages };
+}

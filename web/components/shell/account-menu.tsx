@@ -31,7 +31,8 @@ export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () =
       {open && (
         <div role="menu" aria-label={t("account.menuLabel")}
           className="absolute bottom-full left-0 right-0 z-30 mb-2 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
-          {item("/account", t("account.profile"), "user")}
+          {item(`/members/${me.memberNo}`, "My public profile", "user")}
+          {item("/account", t("account.profile"), "settings")}
           {item("/account#look", t("account.lookLang"), "settings")}
           {item("/plans", t("account.plans"), "ribbon")}
           {item("/producer", "Run events", "flag")}

@@ -20,6 +20,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       <PageHeader title="Feed" sub="Rides, results, horses and barn news from who you follow."
         action={<ButtonLink href="/feed/new" variant="primary" icon="plus" className="max-md:hidden">New post</ButtonLink>} />
       <ButtonLink href="/feed/new" variant="primary" icon="plus" className="mb-2 w-full md:hidden">New post</ButtonLink>
+      <Link href="/people" className="mb-2 inline-flex min-h-12 items-center gap-1 justify-self-start font-semibold underline">Find people to follow</Link>
       <Tabs label="Which posts" current={scope} items={[
         { key: "following", label: "Following", href: "/feed" },
         { key: "everyone", label: "Everyone", href: "/feed?show=everyone" },

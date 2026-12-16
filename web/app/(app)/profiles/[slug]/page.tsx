@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { KIND_LABEL, type Profile } from "@/lib/profiles";
 import { US_STATES } from "@/lib/states";
-import { getFollowing } from "@/lib/data/profiles";
+import { getFollowing, getPageFollowCount } from "@/lib/data/profiles";
 import { getLines, getPageState } from "@/lib/data/page-people";
 import { deleteAnimal, deleteProfile } from "../actions";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -36,7 +36,7 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
     : { data: [] as Animal[], error: null };
   const horses = (animals ?? []) as Animal[];
   const peoplePage = { kind: "profile" as const, ref: p.id };
-  const [lines, pst, follow] = await Promise.all([getLines(peoplePage), getPageState(peoplePage), getFollowing(p.id)]);
+  const [lines, pst, follow, followers] = await Promise.all([getLines(peoplePage), getPageState(peoplePage), getFollowing(p.id), getPageFollowCount(p.id)]);
   // Until shared ownership is switched on, the member who made the page manages it.
   const peopleState = pst.load === "missing" && mine ? { ...pst.state, my_access: "Full owner" as const } : pst.state;
   const place = [p.city, stateName(p.state)].filter(Boolean).join(", ");
@@ -64,6 +64,11 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
               {pst.state.frozen && <Badge tone="danger">Disputed: evidence under review</Badge>}
             </p>
             <h1 className="text-[28px] leading-[1.12] md:text-[30px] long-text">{p.name}</h1>
+            {followers != null && (
+              <p className="flex flex-wrap items-center gap-4 text-[16px]">
+                <Link href={`/profiles/${p.slug}/followers`} className="inline-flex min-h-11 items-center gap-1 underline"><strong className="num">{followers}</strong> {followers === 1 ? "follower" : "followers"}</Link>
+              </p>
+            )}
             {(place || hasHorses) && (
               <p className="flex flex-wrap items-center gap-1.5 text-muted">
                 {place && <><Icon name="pin" size={18} /><span>{place}</span></>}

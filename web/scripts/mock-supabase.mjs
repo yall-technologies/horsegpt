@@ -14,7 +14,8 @@ import { handleR7 } from "./mock-data-r7.mjs";
 import { r8Route } from "./mock-data-r8.mjs";
 import { RIDING_TABLES, ridingTables, upsert, weatherRoute } from "./mock-riding.mjs";
 import { W2B_TABLES, afterW2bWrite, rpcW2b, w2bTables } from "./mock-w2b.mjs";
-import { learnRoute } from "./mock-learn.mjs";
+// mock-learn.mjs was never committed (6b21208); load it only if it is there.
+const { learnRoute } = await import("./mock-learn.mjs").catch(() => ({ learnRoute: () => false }));
 import { communityRoute } from "./mock-b.mjs";
 import { w2cMock } from "./mock-w2c.mjs"; // wave 2 group c: vitals, medicine plans, alerts, expenses
 import { w2dMock } from "./mock-w2d.mjs"; // wave 2 group d: vet practice tools, barn invoices, a Stripe look-alike
