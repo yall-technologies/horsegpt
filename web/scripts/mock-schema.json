@@ -3182,6 +3182,39 @@
    "created_at",
    "updated_at"
   ],
+  "sport_result_upload_log": [
+   "id",
+   "upload_id",
+   "actor",
+   "action",
+   "note",
+   "evidence_url",
+   "created_at"
+  ],
+  "sport_result_uploads": [
+   "id",
+   "discipline_id",
+   "event_name",
+   "event_date",
+   "location",
+   "class_name",
+   "place",
+   "horse_name",
+   "rider_name",
+   "extra_person",
+   "score_text",
+   "money",
+   "source_url",
+   "source_note",
+   "trust_level",
+   "status",
+   "submitted_by",
+   "reviewed_by",
+   "reviewed_at",
+   "review_note",
+   "appealed_at",
+   "created_at"
+  ],
   "stall_bookings": [
    "id",
    "event_id",
@@ -4795,6 +4828,21 @@
     "required": [
      "p_page",
      "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_sport_result_decide": [
+   {
+    "args": [
+     "p_id",
+     "p_decision",
+     "p_note"
+    ],
+    "required": [
+     "p_id",
+     "p_decision"
     ],
     "returns": "void",
     "type": "void"
@@ -15762,6 +15810,92 @@
     "required": [],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "sport_result_appeal": [
+   {
+    "args": [
+     "p_id",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "sport_result_counts": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "discipline_id",
+     "reviewed",
+     "waiting"
+    ]
+   }
+  ],
+  "sport_result_dispute": [
+   {
+    "args": [
+     "p_id",
+     "p_reason",
+     "p_evidence_url"
+    ],
+    "required": [
+     "p_id",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "sport_result_log_no_change": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "sport_result_submit": [
+   {
+    "args": [
+     "p_discipline",
+     "p_event",
+     "p_date",
+     "p_location",
+     "p_class",
+     "p_place",
+     "p_horse",
+     "p_rider",
+     "p_extra_person",
+     "p_score",
+     "p_money",
+     "p_source_url",
+     "p_source_note"
+    ],
+    "required": [
+     "p_discipline",
+     "p_event",
+     "p_date",
+     "p_location",
+     "p_class",
+     "p_place",
+     "p_horse",
+     "p_rider",
+     "p_extra_person",
+     "p_score",
+     "p_money",
+     "p_source_url",
+     "p_source_note"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "stallion_booking_request": [

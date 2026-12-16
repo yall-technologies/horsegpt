@@ -38,6 +38,7 @@ export default async function AddResultsPage({ searchParams }: { searchParams: P
           <p>You check each row and match the horse. Then it shows as <strong>Pending</strong> for 14 days and becomes official unless someone disputes it with proof.</p>
           <p className="flex flex-wrap items-center gap-1.5">With a photo, PDF or sheet: <TrustChip level={4} /></p>
           <p className="flex flex-wrap items-center gap-1.5">Typed with no proof: <TrustChip level={5} /></p>
+          <p>Vaulting, Arabian racing, mule racing, mounted shooting or working equitation? <Link href="/add-results/sports">Add those here</Link>.</p>
           <p>Running the event? <Link href="/producer">Use the producer dashboard</Link> and your results count as Producer verified.</p>
         </Card>
       </div>
