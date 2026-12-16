@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getMe } from "@/lib/supabase/server";
+import { normName } from "@/lib/entity-core";
 import { searchHorses, getFoals, RegistryUnavailable, REGISTRY_SOURCE, type HorseHit, type Foal } from "@/lib/registry";
 import { getMyHorses, horseHref } from "@/lib/data/horses";
 import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
@@ -23,6 +24,11 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
   }
   const mine = await getMyHorses();
   const searching = Boolean(foals) || query.length >= 2;
+  // 2.106: searching used to look only in the registry and hid your own horses. Your horses that match (registered or
+  // barn name) now come first, so "Bear" finds BRAZILLIONAIRE.
+  const want = normName(query);
+  const myHits = searching && !foals && want && mine.state !== "error"
+    ? mine.rows.filter((h) => [h.name, h.barn_name].some((n) => n && normName(n).includes(want))) : [];
 
   return (
     <div className="mx-auto grid max-w-[960px] gap-6">
@@ -43,6 +49,17 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
         </div>
         <p id="q-hint" className="text-[14px] text-muted">Source: {REGISTRY_SOURCE}. Shows up to 25 matches.</p>
       </form>
+      {myHits.length > 0 && (
+        <section aria-labelledby="mine-hits" className="grid gap-3">
+          <h2 id="mine-hits">Your horses</h2>
+          <ul className="grid gap-2 md:grid-cols-2">
+            {myHits.map((h) => (
+              <HorseCard key={h.id} href={horseHref(h)} name={h.name} callName={h.barn_name}
+                details={horseLine(h.breed, h.foal_year, [h.color, h.sex].filter(Boolean).join(" "))} />
+            ))}
+          </ul>
+        </section>
+      )}
 
       {problem && (
         <div role="alert" className="error-box">
