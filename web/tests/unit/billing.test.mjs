@@ -120,8 +120,8 @@ test("return links only go to our own https site (or localhost)", () => {
   assert.throws(() => safeOrigin("http://evil.test/api/x"));
 });
 
-test("the endpoint's 9 subscribed events are all handled", () => {
-  assert.equal(HANDLED_EVENTS.size, 9);
+test("the endpoint's 15 subscribed events are all handled", () => {
+  assert.equal(HANDLED_EVENTS.size, 15);
   for (const e of ["checkout.session.completed", "customer.subscription.updated", "invoice.paid", "charge.refunded"]) {
     assert.ok(HANDLED_EVENTS.has(e));
   }

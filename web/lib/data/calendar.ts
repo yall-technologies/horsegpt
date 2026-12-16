@@ -1,84 +1,142 @@
 import "server-only";
 import { isAreaSlug, type AreaSlug } from "@/lib/areas";
-import { addDays, occurrences, parseRepeat, stepDate, ymdIn } from "@/lib/care-dates";
+import { addDays, parseRepeat, todayIn, ymdIn } from "@/lib/care-dates";
+import { getTz } from "@/lib/tz";
 import { db, loaded, savedError, type Loaded, type Saved } from "./db";
 
-// The one calendar. Expected tables (horsegpt schema):
-//   calendar_items: id, barn_id, animal_id, area, kind, title, notes, starts_at, ends_at, all_day, repeat_rule,
-//                   series_end (date), source_kind, source_id, status ('open'|'done'|'skipped'), assigned_to,
-//                   visibility, created_by, created_at
-//     A repeating item keeps one row: starts_at is the next open date; marking it done moves starts_at on.
-//   reminders: id, calendar_item_id, user_id, before_minutes, channel ('app'|'email'), sent_at
+// The one calendar. Backend: 20261216130000_horsegpt_barn_care.sql (schema horsegpt).
+//   calendar_events: one row per item (repeat_freq none|hourly|daily|weekly|monthly|yearly, repeat_interval,
+//     repeat_count, repeat_until, tz, status, source_table/source_id). Members insert their own rows.
+//   calendar_range(p_from, p_to, p_barn, p_animals, p_areas) expands repeats into dates (at most 400 days a call)
+//     with each date's own status (calendar_occurrences).
+//   calendar_complete(p_event, p_occurs_at, p_action 'done'|'skip'|'move'|'reopen', p_move_to, ...) closes or moves
+//     ONE date. Items the app makes have no record_kind, so the app writes the care record itself (no duplicates).
+//   calendar_set_reminders(p_event, p_minutes[], p_channel) replaces my reminders on an item (event_reminders).
 
 export type CalendarItem = {
   id: string; animalId: string | null; area: AreaSlug; kind: string; title: string; notes: string | null;
   startsAt: string; allDay: boolean; repeatRule: string | null; seriesEnd: string | null;
   sourceKind: string | null; sourceId: string | null; status: "open" | "done" | "skipped";
+  /** The date this occurrence was scheduled for (before any move): what calendar_complete needs. */
+  occursAt: string;
 };
 
 /** One date of an item on the calendar (a repeating item has many). */
 export type Occurrence = CalendarItem & { on: string; next: boolean };
 
-type Row = {
-  id: string; animal_id: string | null; area: string; kind: string | null; title: string; notes: string | null; starts_at: string;
-  all_day: boolean | null; repeat_rule: string | null; series_end: string | null; source_kind: string | null; source_id: string | null; status: string | null;
+type RangeRow = {
+  event_id: string; occurs_at: string; original_at: string; title: string; kind: string; area_code: string; animal_id: string | null;
+  status: string; all_day: boolean; repeat_freq: string; record_kind: string | null; notes: string | null;
 };
-const COLS = "id,animal_id,area,kind,title,notes,starts_at,all_day,repeat_rule,series_end,source_kind,source_id,status";
-const toItem = (r: Row): CalendarItem => ({
-  id: r.id, animalId: r.animal_id, area: isAreaSlug(r.area) ? r.area : "calendar", kind: r.kind ?? "event", title: r.title, notes: r.notes,
-  startsAt: r.starts_at, allDay: r.all_day ?? false, repeatRule: r.repeat_rule, seriesEnd: r.series_end,
-  sourceKind: r.source_kind, sourceId: r.source_id, status: r.status === "done" || r.status === "skipped" ? r.status : "open",
-});
+type EventRow = {
+  id: string; animal_id: string | null; area_code: string; kind: string; title: string; notes: string | null; starts_at: string; all_day: boolean;
+  repeat_freq: string; repeat_interval: number; repeat_count: number | null; repeat_until: string | null; source_table: string | null; source_id: string | null; status: string;
+};
+const EVENT_COLS = "id,animal_id,area_code,kind,title,notes,starts_at,all_day,repeat_freq,repeat_interval,repeat_count,repeat_until,source_table,source_id,status";
+
+const FREQ: Record<string, string> = { daily: "DAILY", weekly: "WEEKLY", monthly: "MONTHLY", yearly: "YEARLY" };
+const toRule = (e: Pick<EventRow, "repeat_freq" | "repeat_interval" | "repeat_count">) =>
+  FREQ[e.repeat_freq] ? `FREQ=${FREQ[e.repeat_freq]};INTERVAL=${e.repeat_interval ?? 1}${e.repeat_count ? `;COUNT=${e.repeat_count}` : ""}` : null;
+const sourceKind = (t: string | null) => (t === "care_records" ? "care_record" : t);
+const status = (s: string) => (s === "done" || s === "skipped" ? s : "open") as CalendarItem["status"];
+const area = (a: string): AreaSlug => (isAreaSlug(a) ? a : "calendar");
 
 export type CalendarFilter = { horseIds?: string[]; areas?: AreaSlug[] };
 
-function matches(i: CalendarItem, f: CalendarFilter) {
+function matches(i: Pick<CalendarItem, "area" | "animalId">, f: CalendarFilter) {
   if (f.areas?.length && !f.areas.includes(i.area)) return false;
   // Barn-wide items (no horse) show under every horse filter.
   if (f.horseIds?.length && i.animalId && !f.horseIds.includes(i.animalId)) return false;
   return true;
 }
 
-/**
- * Open items with a date in [from, to] (YYYY-MM-DD in tz), repeating ones expanded, sorted by time.
- * Items before `from` that are still open come back too when includeOverdue is set.
- */
-export async function listCalendar(from: string, to: string, tz: string, f: CalendarFilter = {}, opts: { includeOverdue?: boolean; limit?: number } = {}): Promise<Loaded<Occurrence>> {
-  const { sb, userId } = await db();
-  if (!userId) return { rows: [], failed: false };
-  // A day's edges in any zone are within 14 hours of UTC midnight.
-  const lo = `${addDays(from, -1)}T00:00:00Z`;
-  const hi = `${addDays(to, 2)}T00:00:00Z`;
-  const one = sb.from("calendar_items").select(COLS).eq("status", "open").is("repeat_rule", null).lte("starts_at", hi);
-  const [single, repeating] = await Promise.all([
-    (opts.includeOverdue ? one : one.gte("starts_at", lo)).order("starts_at").limit(opts.limit ?? 2000),
-    sb.from("calendar_items").select(COLS).eq("status", "open").not("repeat_rule", "is", null).lte("starts_at", hi).limit(1000),
-  ]);
-  const a = loaded((single.data ?? []) as Row[], single.error, "listCalendar");
-  const b = loaded((repeating.data ?? []) as Row[], repeating.error, "listCalendar repeating");
-  const out: Occurrence[] = [];
-  for (const it of a.rows.map(toItem)) {
-    if (!matches(it, f)) continue;
-    const on = ymdIn(it.startsAt, tz);
-    if (on <= to && (opts.includeOverdue || on >= from)) out.push({ ...it, on, next: true });
+// calendar_range over any span (split into calls of at most 390 days).
+async function range(fromIso: string, toIso: string, areas?: AreaSlug[]): Promise<Loaded<RangeRow>> {
+  const { sb } = await db();
+  const rows: RangeRow[] = [];
+  let failed = false;
+  const step = 390 * 86_400_000;
+  for (let a = Date.parse(fromIso); a < Date.parse(toIso); a += step) {
+    const b = Math.min(a + step, Date.parse(toIso));
+    const { data, error } = await sb.rpc("calendar_range", {
+      p_from: new Date(a).toISOString(), p_to: new Date(b).toISOString(), p_barn: null, p_animals: null, p_areas: areas?.length ? areas : null,
+    });
+    const out = loaded((data ?? []) as RangeRow[], error, "calendar_range");
+    rows.push(...out.rows);
+    failed ||= out.failed;
+    if (out.failed) break;
   }
-  for (const it of b.rows.map(toItem)) {
-    if (!matches(it, f)) continue;
-    const first = ymdIn(it.startsAt, tz);
-    if (opts.includeOverdue && first < from) out.push({ ...it, on: first, next: true });
-    for (const on of occurrences(first, it.repeatRule, from, to, it.seriesEnd)) out.push({ ...it, on, next: on === first });
-  }
-  out.sort((x, y) => x.on.localeCompare(y.on) || (x.allDay === y.allDay ? x.startsAt.slice(11).localeCompare(y.startsAt.slice(11)) : x.allDay ? -1 : 1));
-  return { rows: out, failed: a.failed || b.failed };
+  return { rows, failed };
 }
 
+// Extra details the range doesn't return (repeat rule, series end, source), by event id.
+async function eventDetails(ids: string[]): Promise<Map<string, EventRow>> {
+  const { sb } = await db();
+  const out = new Map<string, EventRow>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await sb.from("calendar_events").select(EVENT_COLS).in("id", ids.slice(i, i + 200));
+    if (error) { console.error("[care data] calendar_events:", error.message); break; }
+    for (const e of (data ?? []) as EventRow[]) out.set(e.id, e);
+  }
+  return out;
+}
+
+const LOOKBACK_DAYS = 365; // open dates older than this no longer count as overdue
+
+/**
+ * Open items with a date in [from, to] (YYYY-MM-DD in tz), repeating ones expanded, sorted by time.
+ * Open dates before `from` (up to a year back) come back too when includeOverdue is set.
+ * `next` marks each item's earliest open date: the one Done, Skip and Move act on.
+ */
+export async function listCalendar(from: string, to: string, tz: string, f: CalendarFilter = {}, opts: { includeOverdue?: boolean; limit?: number } = {}): Promise<Loaded<Occurrence>> {
+  const { userId } = await db();
+  if (!userId) return { rows: [], failed: false };
+  const today = todayIn(tz);
+  // A day's edges in any zone are within 14 hours of UTC midnight. Always look back, so `next` is the true earliest open date.
+  const lo = `${addDays(from < today ? from : today, -LOOKBACK_DAYS)}T00:00:00Z`;
+  const hi = `${addDays(to, 2)}T00:00:00Z`;
+  const res = await range(lo, hi, f.areas);
+  const open = res.rows.filter((r) => status(r.status) === "open" && matches({ area: area(r.area_code), animalId: r.animal_id }, f));
+  open.sort((x, y) => x.original_at.localeCompare(y.original_at));
+  const details = await eventDetails([...new Set(open.map((r) => r.event_id))]);
+  const seen = new Set<string>();
+  const out: Occurrence[] = [];
+  for (const r of open) {
+    const first = !seen.has(r.event_id);
+    seen.add(r.event_id);
+    const on = ymdIn(r.occurs_at, tz);
+    if (on > to || (on < from && !opts.includeOverdue)) continue;
+    const e = details.get(r.event_id);
+    out.push({
+      id: r.event_id, animalId: r.animal_id, area: area(r.area_code), kind: r.kind, title: r.title, notes: r.notes,
+      startsAt: r.occurs_at, allDay: r.all_day, repeatRule: e ? toRule(e) : null, seriesEnd: e?.repeat_until ?? null,
+      sourceKind: sourceKind(e?.source_table ?? null), sourceId: e?.source_id ?? null, status: "open", occursAt: r.original_at,
+      on, next: first,
+    });
+  }
+  out.sort((x, y) => x.on.localeCompare(y.on) || (x.allDay === y.allDay ? x.startsAt.slice(11).localeCompare(y.startsAt.slice(11)) : x.allDay ? -1 : 1));
+  return { rows: opts.limit ? out.slice(0, opts.limit) : out, failed: res.failed };
+}
+
+/** An item at its earliest open date (what Done, Skip and Move act on). Null when it has no open date left. */
 export async function getCalendarItem(id: string): Promise<CalendarItem | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const { sb, userId } = await db();
   if (!userId) return null;
-  const { data, error } = await sb.from("calendar_items").select(COLS).eq("id", id).maybeSingle();
+  const { data, error } = await sb.from("calendar_events").select(EVENT_COLS).eq("id", id).maybeSingle();
   if (error || !data) return null;
-  return toItem(data as Row);
+  const e = data as EventRow;
+  const tz = await getTz();
+  const today = todayIn(tz);
+  const from = `${addDays(today, -LOOKBACK_DAYS)}T00:00:00Z` > e.starts_at ? `${addDays(today, -LOOKBACK_DAYS)}T00:00:00Z` : e.starts_at;
+  // Look up to two years ahead for the next open date.
+  const res = await range(from, `${addDays(today, 730)}T00:00:00Z`, [area(e.area_code)]);
+  const occ = res.rows.filter((r) => r.event_id === id && status(r.status) === "open").sort((x, y) => x.original_at.localeCompare(y.original_at))[0];
+  if (!occ) return null;
+  return {
+    id, animalId: e.animal_id, area: area(e.area_code), kind: e.kind, title: e.title, notes: e.notes, startsAt: occ.occurs_at, allDay: e.all_day,
+    repeatRule: toRule(e), seriesEnd: e.repeat_until, sourceKind: sourceKind(e.source_table), sourceId: e.source_id, status: "open", occursAt: occ.original_at,
+  };
 }
 
 export type NewCalendarItem = {
@@ -90,54 +148,45 @@ export type NewCalendarItem = {
 export async function addCalendarItem(i: NewCalendarItem): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
-  const { data, error } = await sb.from("calendar_items").insert({
-    barn_id: i.barnId ?? null, animal_id: i.animalId, area: i.area, kind: i.kind, title: i.title, notes: i.notes ?? null,
-    starts_at: i.startsAt, all_day: i.allDay, repeat_rule: i.repeatRule ?? null, series_end: i.seriesEnd ?? null,
-    source_kind: i.sourceKind ?? null, source_id: i.sourceId ?? null, status: "open", visibility: "barn", created_by: userId,
+  const r = parseRepeat(i.repeatRule);
+  const kind = /^[a-z_]{2,30}$/.test(i.kind) ? i.kind : "item";
+  const { data, error } = await sb.from("calendar_events").insert({
+    barn_id: i.barnId ?? null, animal_id: i.animalId, area_code: i.area, kind, title: i.title.slice(0, 200), notes: i.notes ?? null,
+    starts_at: i.startsAt, all_day: i.allDay, tz: await getTz(),
+    repeat_freq: r ? r.freq.toLowerCase() : "none", repeat_interval: r?.interval ?? 1, repeat_count: r?.count ?? null, repeat_until: i.seriesEnd ?? null,
+    source_table: i.sourceKind === "care_record" ? "care_records" : i.sourceKind ?? null, source_id: i.sourceId ?? null, visibility: "shared",
   }).select("id").single();
   if (error || !data) return savedError(error, "addCalendarItem");
   return { ok: true, id: (data as { id: string }).id };
 }
 
-/**
- * Close an item (done or skipped). A repeating item moves on to its next date instead, and stays open
- * until its series ends.
- */
-export async function closeCalendarItem(item: CalendarItem, status: "done" | "skipped", tz: string): Promise<Saved> {
+/** Close one date of an item (done or skipped). A repeating item stays open for its later dates. */
+export async function closeCalendarItem(item: CalendarItem, s: "done" | "skipped", _tz?: string): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
-  const r = parseRepeat(item.repeatRule);
-  let patch: Record<string, unknown> = { status };
-  if (r) {
-    const first = ymdIn(item.startsAt, tz);
-    const next = stepDate(first, r);
-    const left = r.count ? r.count - 1 : undefined;
-    const ended = (item.seriesEnd && next > item.seriesEnd) || left === 0;
-    if (!ended) {
-      const shift = new Date(item.startsAt).getTime() + (Date.parse(`${next}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`));
-      patch = { starts_at: new Date(shift).toISOString(), repeat_rule: left ? item.repeatRule!.replace(/COUNT=\d+/, `COUNT=${left}`) : item.repeatRule };
-    }
-  }
-  const { error } = await sb.from("calendar_items").update(patch).eq("id", item.id);
+  const { error } = await sb.rpc("calendar_complete", { p_event: item.id, p_occurs_at: item.occursAt, p_action: s === "done" ? "done" : "skip" });
   if (error) return savedError(error, "closeCalendarItem");
   return { ok: true, id: item.id };
 }
 
-/** Move an open item to another day, keeping its time. */
+/** Move one open date to another day, keeping its time. */
 export async function moveCalendarItem(item: CalendarItem, toYmd: string, tz: string): Promise<Saved> {
   const { sb } = await db();
   const from = ymdIn(item.startsAt, tz);
   const shift = new Date(item.startsAt).getTime() + (Date.parse(`${toYmd}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`));
-  const { error } = await sb.from("calendar_items").update({ starts_at: new Date(shift).toISOString() }).eq("id", item.id);
+  const { error } = await sb.rpc("calendar_complete", { p_event: item.id, p_occurs_at: item.occursAt, p_action: "move", p_move_to: new Date(shift).toISOString() });
   if (error) return savedError(error, "moveCalendarItem");
   return { ok: true, id: item.id };
 }
 
+/** Add reminders to an item (keeps the ones already set on that channel). */
 export async function addReminders(itemId: string, beforeMinutes: number[], channel: "app" | "email" = "app"): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
   if (!beforeMinutes.length) return { ok: true, id: itemId };
-  const { error } = await sb.from("reminders").insert(beforeMinutes.map((m) => ({ calendar_item_id: itemId, user_id: userId, before_minutes: m, channel })));
+  const { data: have } = await sb.from("event_reminders").select("minutes_before").eq("event_id", itemId).eq("user_id", userId).eq("channel", channel);
+  const minutes = [...new Set([...((have ?? []) as { minutes_before: number }[]).map((r) => r.minutes_before), ...beforeMinutes.map((m) => Math.max(0, Math.min(525600, Math.round(m))))])];
+  const { error } = await sb.rpc("calendar_set_reminders", { p_event: itemId, p_minutes: minutes, p_channel: channel });
   if (error) return savedError(error, "addReminders");
   return { ok: true, id: itemId };
 }
