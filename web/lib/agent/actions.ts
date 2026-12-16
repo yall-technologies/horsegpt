@@ -254,6 +254,7 @@ export const AGENT_ACTIONS = {
       if (!page) return { error: "That event wasn't found." };
       const c = page.classes.find((x) => x.id === a.class_id);
       if (!c) return { error: "That class isn't at this event." };
+      if (c.status !== "open") return { error: `Entries aren't open for ${c.name} right now. Pick a class that is open, or check with the show office.` };
       const h = await horseFor(a.horse);
       if (isErr(h)) return h;
       const fee = c.entry_fee_cents + c.office_fee_cents;

@@ -37,8 +37,8 @@ export function agentTools(actions: Action[], conversationId: () => string | nul
         const pages = await Promise.all(rows.slice(0, 4).map((e) => getEventPage(e.slug)));
         return rows.slice(0, 4).map((e, i) => ({
           event: e.name, event_slug: e.slug, starts_on: e.starts_on, place: [e.venue, e.city, e.state].filter(Boolean).join(", "),
-          entries_close_at: e.entries_close_at, status: e.status_tag,
-          classes: (pages[i].page?.classes ?? []).filter((c) => c.status !== "closed").slice(0, 25)
+          entries_close_at: e.entries_close_at, status: e.status_tag, note_if_no_classes: "No class is open for entries right now.",
+          classes: (pages[i].page?.classes ?? []).filter((c) => c.status === "open").slice(0, 25)
             .map((c) => ({ class_id: c.id, name: c.name, entry_fee: (c.entry_fee_cents + c.office_fee_cents) / 100 })),
         }));
       },
