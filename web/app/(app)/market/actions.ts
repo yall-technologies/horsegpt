@@ -93,7 +93,7 @@ export async function featureAction(_: Done, form: FormData): Promise<Done> {
   if (!isUuid(id) || (days !== 7 && days !== 30)) return { ok: false, message: "Pick 7 or 30 days." };
   const r = await startFeature(id, days);
   if (!r.ok) return { ok: false, message: r.error };
-  if (r.data.free) { revalidatePath("/market/mine"); revalidatePath("/market"); return { ok: true, message: "Featured, free with your first month on a paid plan. Your ad now shows first in browse." }; }
+  if (r.data.free) { revalidatePath("/market/mine"); revalidatePath("/market"); return { ok: true, message: "Featured for free. Your ad now shows first in browse." }; }
   if (r.data.url) redirect(r.data.url);
   return { ok: false, message: "Your featured-ad order is saved, but the payment page isn't switched on yet. Nothing was charged. Try again later." };
 }

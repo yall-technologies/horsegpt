@@ -79,7 +79,7 @@ export function FeatureForm({ id, title }: { id: string; title: string }) {
   return (
     <form action={run} className="grid gap-2 rounded-[12px] border border-gold-line bg-gold-soft p-3">
       <input type="hidden" name="id" value={id} />
-      <p className="text-[15px]">Featured ads show first in browse with a small Featured label. Free in your first month on a paid plan; after that you see the price on the secure checkout page before you pay.</p>
+      <p className="text-[15px]">Featured ads show first in browse with a small Featured label. Featuring is free for now.</p>
       <div className="flex flex-wrap gap-2">
         <button type="submit" name="days" value="7" disabled={pending} className={buttonClass("primary", "sm")}>Feature for 7 days</button>
         <button type="submit" name="days" value="30" disabled={pending} className={buttonClass("secondary", "sm")}>Feature for 30 days</button>
