@@ -26,6 +26,7 @@ export const es: Dict = {
   "account.legal": "Aviso legal y privacidad",
   "account.signOut": "Cerrar sesión",
   "account.freePlan": "Plan gratis",
+  "account.namedPlan": "Plan {name}",
 
   "prefs.title": "Apariencia e idioma",
   "prefs.look": "Apariencia",

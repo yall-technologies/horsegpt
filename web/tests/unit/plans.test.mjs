@@ -5,7 +5,7 @@ import {
   REPLACES, SOURCES_SHEET_URL, PRICES_CHECKED, totalMonthlyCents, totalYearlyCents, coverage, coveredItems,
   monthlyDifferenceCents, replacesOneLiner, usd, INVITE_EARN_TEXT,
 } from "../../lib/plans/replaces.ts";
-import { checkoutGate, consentText, parseSeats, toCatalog, priceFor, orderTotalCents, DEFAULT_PLAN_ROWS, AI_LIMITS, FREE_FOR_EVERYONE, STORAGE_GB } from "../../lib/plans/catalog.ts";
+import { checkoutGate, consentText, parseSeats, toCatalog, priceFor, orderTotalCents, DEFAULT_PLAN_ROWS, AI_LIMITS, FREE_FOR_EVERYONE, STORAGE_GB, accountPlanName } from "../../lib/plans/catalog.ts";
 
 test("replaces: the seven sourced prices add up to $44.28 a month and $531.40 a year", () => {
   assert.equal(REPLACES.length, 7);
@@ -124,4 +124,13 @@ test("storage: Kinnon's GB per plan (Dec 16) shows on every plan card", () => {
   const cat = toCatalog(DEFAULT_PLAN_ROWS);
   for (const p of cat) assert.ok(p.features.some((f) => f.startsWith(`${STORAGE_GB[p.slug].toLocaleString("en-US")} GB for photos and videos`)), p.slug);
   assert.ok(cat.find((p) => p.slug === "business").features.includes("100 GB for photos and videos for each seat"));
+});
+
+test("account menu plan label: paid subscription wins, else the account's plan_code, else Free (null)", () => {
+  assert.equal(accountPlanName("plus", "Plus", "pro"), "Plus");
+  assert.equal(accountPlanName("free", "Free", "pro"), "Pro"); // vetfarrier test account: plan_code pro, no subscription
+  assert.equal(accountPlanName(null, null, "max"), "Max");
+  assert.equal(accountPlanName("free", "Free", null), null);
+  assert.equal(accountPlanName(undefined, undefined, "free"), null);
+  assert.equal(accountPlanName(null, null, "nonsense"), null);
 });

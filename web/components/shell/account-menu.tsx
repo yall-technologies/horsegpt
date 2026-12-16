@@ -9,7 +9,7 @@ import { useShell } from "./shell-context";
 import { useT } from "@/lib/i18n/client";
 import { forgetOfflinePages } from "@/components/sw-register";
 
-export type ShellMe = { firstName: string; lastName: string; handle: string; isAdmin: boolean; isPro?: boolean; unread?: number };
+export type ShellMe = { firstName: string; lastName: string; handle: string; isAdmin: boolean; isPro?: boolean; unread?: number; planName?: string | null };
 
 // Account and plan, bottom-left (like ChatGPT and Claude). Opens a small menu upward.
 export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () => void }) {
@@ -59,7 +59,7 @@ export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () =
         <Avatar initials={initialsOf(me.firstName, me.lastName)} />
         <span className="min-w-0 flex-1 leading-[1.3]">
           <span className="block truncate text-[15px] font-bold">{me.firstName} {me.lastName}</span>
-          <span className="block text-[13.5px] text-muted">{t("account.freePlan")}</span>
+          <span className="block text-[13.5px] text-muted">{me.planName ? t("account.namedPlan", { name: me.planName }) : t("account.freePlan")}</span>
         </span>
         <Icon name="settings" className="text-muted" />
         <span className="sr-only">{t("account.menu")}</span>

@@ -27,6 +27,7 @@ export const en = {
   "account.legal": "Legal and privacy",
   "account.signOut": "Sign out",
   "account.freePlan": "Free plan",
+  "account.namedPlan": "{name} plan",
 
   // Look and language
   "prefs.title": "Look and language",

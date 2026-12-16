@@ -47,6 +47,8 @@ export type Me = {
   handle: string;
   isAdmin: boolean;
   setupDone: boolean;
+  /** horsegpt.accounts.plan_code: the plan the chat limit uses (chat_quota -> plan_of). Null = Free. */
+  planCode: string | null;
 };
 
 // The signed-in member, or null (signed out, or signed in without an active HorseGPT account).
@@ -56,7 +58,7 @@ export async function getMe(): Promise<Me | null> {
   if (!auth.user) return null;
   const { data: acc } = await sb
     .from("accounts")
-    .select("first_name,last_name,member_no,public_handle,status,setup_done_at")
+    .select("first_name,last_name,member_no,public_handle,status,setup_done_at,plan_code")
     .eq("user_id", auth.user.id)
     .maybeSingle();
   if (!acc || acc.status !== "active") return null;
@@ -71,5 +73,6 @@ export async function getMe(): Promise<Me | null> {
     handle: acc.public_handle,
     isAdmin: Boolean(admin),
     setupDone: Boolean(acc.setup_done_at),
+    planCode: (acc as { plan_code?: string | null }).plan_code ?? null,
   };
 }

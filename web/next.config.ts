@@ -3,16 +3,6 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: { unoptimized: true },
-  // Sentry 11 loads @sentry/server-runtime-injection (and its deps) at runtime via a dynamic
-  // import that Next's file tracing can't see; without it Vercel logs "Channel-based integrations
-  // will not record spans" on every request. Ship the packages with every server route.
-  outputFileTracingIncludes: {
-    "/**/*": [
-      "./node_modules/@sentry/server-runtime-injection/**/*",
-      "./node_modules/@sentry/server-utils/**/*",
-      "./node_modules/@sentry/core/**/*",
-    ],
-  },
   async headers() {
     return [
       {

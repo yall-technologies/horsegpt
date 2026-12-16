@@ -3,7 +3,12 @@ import { sentryOptions } from "@/lib/sentry-options";
 
 // Server and edge error reporting (Sentry). Does nothing without NEXT_PUBLIC_SENTRY_DSN.
 export async function register() {
-  if (process.env.NEXT_RUNTIME === "nodejs" || process.env.NEXT_RUNTIME === "edge") Sentry.init(sentryOptions());
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    // Sentry's runtime module hooks can't load on Vercel's traced server bundle, so it logged a
+    // "Channel-based integrations will not record spans" warning on every request. Those spans
+    // never recorded on Vercel anyway; errors are still captured. Turn the hook off.
+    Sentry.init({ ...sentryOptions(), enableRuntimeChannelInjection: false });
+  } else if (process.env.NEXT_RUNTIME === "edge") Sentry.init(sentryOptions());
 }
 
 export const onRequestError = Sentry.captureRequestError;

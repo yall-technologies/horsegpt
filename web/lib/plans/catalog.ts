@@ -141,3 +141,10 @@ export function checkoutGate(i: GateInput): GateResult {
 export function orderTotalCents(price: number, seats: number): number {
   return price * seats;
 }
+
+/** The plan name the account menu shows, or null for Free. A paid subscription/seat wins, else accounts.plan_code. */
+export function accountPlanName(subSlug: string | null | undefined, subName: string | null | undefined, planCode: string | null | undefined): string | null {
+  if (subSlug && subSlug !== "free") return subName ?? DEFAULT_PLAN_ROWS.find((r) => r.slug === subSlug)?.name ?? null;
+  if (planCode && planCode !== "free") return DEFAULT_PLAN_ROWS.find((r) => r.slug === planCode)?.name ?? null;
+  return null;
+}
