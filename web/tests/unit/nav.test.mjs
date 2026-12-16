@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { NAV_GROUPS } from "../../components/shell/nav.ts";
+import { NAV_GROUPS, titleFor } from "../../components/shell/nav.ts";
 
 const items = NAV_GROUPS.flatMap((g) => g.items);
 const page = (href) => `app/(app)${href}/page.tsx`;
@@ -28,4 +28,10 @@ test("menu labels are all different, and every group has a name", () => {
 test("the vet page is the only menu item hidden from non-pros, and notifications carries the unread badge", () => {
   assert.deepEqual(items.filter((n) => n.pro).map((n) => n.href), ["/vet"]);
   assert.deepEqual(items.filter((n) => n.badge).map((n) => n.href), ["/notifications"]);
+});
+
+test("top-bar title uses the most specific menu item", () => {
+  assert.equal(titleFor("/event/tickets"), "My tickets");
+  assert.equal(titleFor("/event"), "Event visits and live");
+  assert.equal(titleFor("/events"), "Events");
 });

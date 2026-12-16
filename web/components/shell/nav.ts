@@ -115,7 +115,8 @@ export function isActive(path: string, href: string) {
 }
 
 export function titleFor(path: string) {
-  const hit = NAV.find((n) => isActive(path, n.href));
+  // Longest match wins, so /event/tickets is "My tickets", not the /event page's title.
+  const hit = NAV.filter((n) => isActive(path, n.href)).sort((a, b) => b.href.length - a.href.length)[0];
   if (hit) return hit.title ?? hit.label;
   return EXTRA_TITLES.find(([p]) => isActive(path, p))?.[1] ?? "HorseGPT";
 }
