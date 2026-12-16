@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useRef, useState } from "react";
 import { TopBar } from "@/components/shell/top-bar";
 import { useDismiss } from "@/components/shell/use-dismiss";
 import { deleteChat } from "@/app/(app)/chat/actions";
@@ -13,6 +13,8 @@ import { Icon } from "@/components/ui/icons";
 import { SourceList, type Source } from "@/components/ui/source";
 import { cx } from "@/components/ui/cx";
 import { citedIds, splitFollowUps } from "@/lib/answer-format";
+import { answerLabel, tidySources } from "./answer-sources";
+import { renameChat, type RenameState } from "@/app/(app)/chat/actions";
 import { Composer, type ModelChoice } from "./composer";
 import { UploadSession, type SessionReady } from "@/components/uploads/upload-session";
 import type { ReviewState } from "@/components/uploads/upload-review";
@@ -27,7 +29,7 @@ import { useT } from "@/lib/i18n/client";
 
 export type Action = { label: string; href: string };
 // upload: files the member added in this visit (kept on the phone until read; the review is saved on the upload).
-export type Msg = { role: "user" | "assistant"; content: string; citations?: Source[]; actions?: Action[]; model?: string | null; upload?: { key: string; files: File[]; note: string | null } };
+export type Msg = { role: "user" | "assistant"; content: string; citations?: Source[]; actions?: Action[]; model?: string | null; modelLabel?: string | null; stopped?: boolean; upload?: { key: string; files: File[]; note: string | null } };
 
 const TOOL_STATUS: Record<string, string> = {
   saved_facts: "Checking HorseGPT's saved research",
@@ -63,7 +65,31 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft 
   const stopper = useRef<AbortController | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
+  const idRef = useRef<string | null>(conversationId);
   const busy = live !== null;
+
+  // Only the message list may scroll. When a phone keyboard opens or closes the browser can slide the whole page
+  // up (leaving a blank strip under the composer): follow the visible area's height and put the page back at the top.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    const fit = () => {
+      if (vv && vv.height < window.innerHeight - 1) root.style.setProperty("--app-h", `${Math.round(vv.height)}px`);
+      else root.style.removeProperty("--app-h");
+      const top = document.scrollingElement;
+      if (top && top.scrollTop !== 0) top.scrollTo(0, 0);
+    };
+    fit();
+    window.addEventListener("scroll", fit);
+    vv?.addEventListener("resize", fit);
+    vv?.addEventListener("scroll", fit);
+    return () => {
+      window.removeEventListener("scroll", fit);
+      vv?.removeEventListener("resize", fit);
+      vv?.removeEventListener("scroll", fit);
+      root.style.removeProperty("--app-h");
+    };
+  }, []);
 
   // Keep the newest words in view while the answer streams, unless the member scrolled up to read.
   useEffect(() => {
@@ -84,7 +110,8 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft 
     let id = convId;
     let saved = false;
     let shown: Live = { text: "", sources: [], status: null };
-    const show = (next: Partial<Live>) => { shown = { ...shown, ...next }; setLive(shown); };
+    let kept = ""; // the last words that were on screen, so Stop never loses them
+    const show = (next: Partial<Live>) => { shown = { ...shown, ...next }; if (shown.text.trim()) kept = shown.text; setLive(shown); };
     try {
       const res = await fetch("/api/chat", {
         method: "POST",
@@ -109,11 +136,12 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft 
           buf = buf.slice(nl + 1);
           if (!line) continue;
           const ev = JSON.parse(line);
-          if (ev.type === "meta") { id = ev.conversationId; setConvId(ev.conversationId); }
+          if (ev.type === "meta") { id = ev.conversationId; idRef.current = id; setConvId(ev.conversationId); }
           else if (ev.type === "step") show({ text: "" });
           else if (ev.type === "text") show({ text: shown.text + ev.text, status: null });
           else if (ev.type === "tool") show({ status: TOOL_STATUS[ev.name] ?? "Looking that up" });
           else if (ev.type === "sources") show({ sources: ev.citations });
+          else if (ev.type === "stopped") { finished = saved = true; setMessages((m) => [...m, { ...ev.reply, stopped: true }]); }
           else if (ev.type === "done") { finished = saved = true; setMessages((m) => [...m, ev.reply]); }
           else if (ev.type === "error") throw new Error(ev.error);
         }
@@ -122,7 +150,8 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft 
     } catch (e) {
       if (ctrl.signal.aborted) {
         saved = true;
-        if (shown.text.trim()) setMessages((m) => [...m, { role: "assistant", content: shown.text + "\n\n_(Stopped)_", citations: shown.sources }]);
+        // Keep what was already written, with a plain "Stopped" note under it (the server may swap in its saved copy).
+        setMessages((m) => [...m, { role: "assistant", content: splitFollowUps(kept).body, citations: shown.sources, stopped: true }]);
       } else {
         setError({ msg: navigator.onLine ? (e as Error).message : "No signal. Your question wasn't sent. Send it again when you're back online.", question: q });
         setText((t) => t || q);
@@ -139,7 +168,11 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft 
     }
   }, [convId, conversationId, model, router]);
 
-  const stop = () => stopper.current?.abort();
+  const stop = () => {
+    stopper.current?.abort();
+    // Tell the server to stop too, so a refresh shows the same partial answer. Fire and forget.
+    fetch("/api/chat/stop", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: idRef.current }), keepalive: true }).catch(() => {});
+  };
   const sendFiles = () => {
     const note = text.trim() || null;
     setMessages((m) => [...m, { role: "user", content: note ?? "", upload: { key: crypto.randomUUID(), files, note } }]);
@@ -175,7 +208,7 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft 
             <Link href="/chat" aria-label={t("shell.newChat")} className="grid h-12 w-12 place-items-center rounded-[10px] text-ink no-underline hover:bg-soft md:hidden">
               <Icon name="newChat" size={24} />
             </Link>
-            {convId && <ChatOptions id={convId} />}
+            {convId && <ChatOptions id={convId} title={title ?? t("shell.newChat")} />}
           </>
         )}
       </TopBar>
@@ -245,18 +278,13 @@ function UserBubble({ text }: { text: string }) {
   );
 }
 
-// "ollama/glm-5.4 · tools" -> "glm-5.4". Shows which model answered (smart routing).
-function modelLabel(model: string) {
-  return model.replace(/^ollama\//, "").replace(/ · .*$/, "").replace(/^google\//, "");
-}
-
 function Logo() {
   return <Image src="/logo-96.png" alt="" width={30} height={30} className="mt-0.5 hidden h-[30px] w-[30px] shrink-0 rounded-[8px] md:block" />;
 }
 
 function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean; onAsk: (q: string) => void; onRetry?: () => void }) {
-  const { body, followUps } = splitFollowUps(msg.content);
-  const sources = msg.citations ?? [];
+  const { body: rawBody, followUps } = splitFollowUps(msg.content);
+  const { text: body, sources } = tidySources(rawBody, msg.citations ?? []);
   const [showSources, setShowSources] = useState(true);
   const [copied, setCopied] = useState(false);
   const t = useT();
@@ -278,6 +306,11 @@ function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean; onAsk:
         )}
         <MarkdownAnswer text={body} sources={sources} />
         {showSources && <div className="mt-3.5"><SourceList sources={sources} /></div>}
+        {msg.stopped && (
+          <p role="status" className="mt-2 inline-flex items-center gap-2 rounded-full bg-soft px-3 py-1 text-[14px] font-semibold text-muted">
+            <Icon name="stop" size={12} />Stopped
+          </p>
+        )}
         {/* "Do it for me" cards: what the AI did (Undo) or wants to do (Confirm / Cancel). */}
         {msg.actions?.some((a) => a.href.startsWith(AGENT)) && (
           <div className="mt-3 grid gap-2">
@@ -303,7 +336,7 @@ function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean; onAsk:
             </button>
           )}
           <span className="sr-only" aria-live="polite">{copied ? "Answer copied." : ""}</span>
-          {msg.model && <span className="ml-auto self-center pr-1 text-[13px]" data-testid="answer-model">{modelLabel(msg.model)}</span>}
+          {answerLabel(msg) && <span className="ml-auto self-center pr-1 text-[13px]" data-testid="answer-model">{answerLabel(msg)}</span>}
         </div>
         {last && followUps.length > 0 && (
           <div className="mt-2">
@@ -319,7 +352,8 @@ function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean; onAsk:
 }
 
 function LiveAnswer({ live }: { live: Live }) {
-  const { body } = splitFollowUps(live.text);
+  const { body: rawBody } = splitFollowUps(live.text);
+  const { text: body, sources } = tidySources(rawBody, live.sources);
   const ids = citedIds(body);
   return (
     <li className="mb-2 flex gap-3.5" aria-busy="true">
@@ -335,7 +369,7 @@ function LiveAnswer({ live }: { live: Live }) {
             </span>
           </p>
         )}
-        {body && <MarkdownAnswer text={body} sources={live.sources.filter((s) => ids.has(s.id))} />}
+        {body && <MarkdownAnswer text={body} sources={sources.filter((s) => ids.has(s.id))} />}
       </div>
     </li>
   );
@@ -351,12 +385,18 @@ function ChatError({ error, onRetry }: { error: { msg: string }; onRetry: () => 
   );
 }
 
-// Laptop "…" menu in the top bar for the open chat. Rename lives in the sidebar's menu for each chat.
-function ChatOptions({ id }: { id: string }) {
+// Laptop "…" menu in the top bar for the open chat: rename, copy the link, delete.
+function ChatOptions({ id, title }: { id: string; title: string }) {
   const [open, setOpen] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const [copied, setCopied] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => { setOpen(false); setRenaming(false); }, []);
   useDismiss(box, open, close);
+  const copy = async () => {
+    // Chats are private to their owner, so this link opens the chat only for the person who is signed in as its owner.
+    try { await navigator.clipboard.writeText(`${window.location.origin}/chat/${id}`); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ }
+  };
   return (
     <div ref={box} className="relative hidden md:block">
       <button type="button" aria-label="Chat options" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}
@@ -364,15 +404,48 @@ function ChatOptions({ id }: { id: string }) {
         <Icon name="more" size={22} />
       </button>
       {open && (
-        <div role="menu" aria-label="Chat options" className="absolute right-0 top-full z-30 mt-1 w-56 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
-          <form action={deleteChat}>
-            <input type="hidden" name="id" value={id} />
-            <input type="hidden" name="current" value="1" />
-            <ConfirmButton role="menuitem" label="Delete this chat" confirmLabel="Tap again to delete"
-              className="flex min-h-11 w-full items-center rounded-[10px] px-3 text-left text-[15px] font-semibold text-error hover:bg-error-soft" />
-          </form>
+        <div role="menu" aria-label="Chat options" className="absolute right-0 top-full z-30 mt-1 w-64 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
+          {renaming ? <RenameForm id={id} title={title} done={close} /> : (
+            <>
+              <button role="menuitem" type="button" onClick={() => setRenaming(true)}
+                className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[15px] hover:bg-soft">
+                <Icon name="pencil" className="text-muted" />Rename
+              </button>
+              <button role="menuitem" type="button" onClick={copy} title="Only you can open this link"
+                className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[15px] hover:bg-soft">
+                <Icon name={copied ? "check" : "copy"} className="text-muted" />{copied ? "Link copied" : "Copy link"}
+              </button>
+              <form action={deleteChat}>
+                <input type="hidden" name="id" value={id} />
+                <input type="hidden" name="current" value="1" />
+                <ConfirmButton role="menuitem" label="Delete this chat" confirmLabel="Tap again to delete"
+                  className="flex min-h-11 w-full items-center rounded-[10px] px-3 text-left text-[15px] font-semibold text-error hover:bg-error-soft" />
+              </form>
+            </>
+          )}
         </div>
       )}
     </div>
+  );
+}
+
+function RenameForm({ id, title, done }: { id: string; title: string; done: () => void }) {
+  const [state, action, pending] = useActionState<RenameState, FormData>(renameChat, {});
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { input.current?.select(); }, []);
+  useEffect(() => { if (state.ok) done(); }, [state.ok, done]);
+  return (
+    <form action={action} className="grid gap-1 p-1">
+      <input type="hidden" name="id" value={id} />
+      <label htmlFor="rename-open-chat" className="sr-only">New name for this chat</label>
+      <input ref={input} id="rename-open-chat" name="title" defaultValue={title} maxLength={120} required
+        onKeyDown={(e) => { if (e.key === "Escape") done(); }}
+        className="min-h-11 w-full rounded-[10px] border-[1.5px] border-teal bg-card px-3 text-[15px]" />
+      <div className="flex gap-1">
+        <button className="min-h-11 rounded-[10px] bg-teal px-4 text-[14px] font-semibold text-white" disabled={pending}>{pending ? "Saving…" : "Save"}</button>
+        <button type="button" onClick={done} className="min-h-11 rounded-[10px] px-4 text-[14px] font-semibold hover:bg-soft">Cancel</button>
+      </div>
+      {state.error && <p role="alert" className="text-[14px] font-semibold text-error">{state.error}</p>}
+    </form>
   );
 }
