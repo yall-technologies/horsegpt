@@ -169,7 +169,11 @@ export function ComposeForm({ tags, result, initial }: {
 
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-[16.5px] font-bold">Who can see this?</legend>
-        {AUDIENCES.map((a) => (
+        {AUDIENCES.map((a) => a.value === "private" ? (
+          <div key={a.value} className="flex min-h-14 items-start gap-3 rounded-[14px] border-[1.5px] border-dashed border-line px-4 py-3 text-muted">
+            <span><span className="block font-semibold">{a.label}</span><span className="block text-[15px]">Not built yet</span></span>
+          </div>
+        ) : (
           <label key={a.value} className="flex min-h-14 cursor-pointer items-start gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-4 py-3 has-[:checked]:border-ink has-[:checked]:bg-soft">
             <input type="radio" name="audience" value={a.value} checked={audience === a.value} onChange={() => setAudience(a.value)} className="mt-1 h-5 w-5 accent-[var(--color-teal)]" />
             <span><span className="block font-semibold">{a.label}</span><span className="block text-[15px] text-muted">{a.hint}</span></span>

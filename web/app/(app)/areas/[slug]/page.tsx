@@ -30,6 +30,13 @@ const SHORTCUTS: Partial<Record<string, { label: string; href: string }>> = {
   vaccines: { label: "Shots by horse", href: "/care" },
 };
 
+// Things an area's blurb mentions that are not built yet. Shown plainly instead of promised.
+const NOT_BUILT: Partial<Record<string, string>> = {
+  training: "GPS trail ride tracking",
+  money: "Invoices, online payments and the QuickBooks or Xero link",
+  travel: "Trip packing lists",
+};
+
 // One area: its helper, what's coming up, its records, a direct add form, and what it covers.
 export default async function AreaPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ all?: string; add?: string }> }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
@@ -54,6 +61,7 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
         <div className="min-w-0 flex-1 basis-64">
           <h1>{a.name}</h1>
           <p className="mt-1 max-w-3xl text-muted">{a.covers}</p>
+          {NOT_BUILT[slug] && <p className="mt-1 max-w-3xl text-[15px] text-muted"><b>Not built yet:</b> {NOT_BUILT[slug]}.</p>}
         </div>
         <div className="flex w-full flex-wrap gap-2 md:w-auto">
           <ButtonLink href={chatHref(slug, "", null)} icon="chat" className="max-md:flex-1">{a.askLabel}</ButtonLink>
