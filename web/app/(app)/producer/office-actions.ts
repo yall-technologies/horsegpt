@@ -4,9 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
 import { getTz } from "@/lib/tz";
+import { gateCoggins } from "@/lib/coggins-scan";
 import { safeTz, zonedToUtc } from "@/lib/care-dates";
 import {
-  addLedger, addStaff, applyProducer, classById, createEvent, deleteDraftEvent, deleteRow, drawClass, eventEntries, eventForOffice,
+  addLedger, addStaff, applyProducer, classById, createEvent, deleteDraftEvent, deleteRow, drawClass, eventEntries, eventForOffice, gateCogginsFor,
   finalizeClass, insertRow, postArenaStatus, postUpdate, removeStaff, saveRun, storeEventImage, updateEvent, updateRow, type EventAccess, type EventInput,
 } from "@/lib/data/producer";
 import {
@@ -456,7 +457,12 @@ export async function checkInAction(_: OfficeResult, f: FormData): Promise<Offic
   }
   refresh(o.a.event.id);
   const names = todo.map((e) => `${e.rider_name ?? "Rider"} on ${e.horse_name ?? "horse"}`).join(", ");
-  return done(`Checked in: ${names}${todo.length > 1 ? ` (${todo.length} runs)` : ""}.`);
+  // Papers check at the gate: the horse's Coggins on file (or not), on today's date where the event is.
+  const cg = await gateCogginsFor(o.a.event.id);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: safeTz(o.a.event.timezone ?? (await getTz())) });
+  const c = cg.failed ? null : gateCoggins((() => { const r = cg.byEntry.get(todo[0].id); return r ? { testedOn: r.tested_on, expiresOn: r.expires_on } : null; })(), today);
+  const papers = c ? ` ${c.words}${c.state === "expired" || c.state === "none" ? ": check papers before they run." : "."}` : "";
+  return done(`Checked in: ${names}${todo.length > 1 ? ` (${todo.length} runs)` : ""}.${papers}`);
 }
 
 export async function stallAction(_: OfficeResult, f: FormData): Promise<OfficeResult> {

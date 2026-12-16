@@ -1,0 +1,70 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { readStructured } from "@/lib/ai";
+import { addCareRecord, callName, listHorses } from "@/lib/data/care";
+import { db } from "@/lib/data/db";
+import { todayIn } from "@/lib/care-dates";
+import { getTz } from "@/lib/tz";
+import { checkCoggins, COGGINS_SYSTEM, CogginsReading, formFromReading, type CogginsForm } from "@/lib/coggins-scan";
+import { addHorseFiles, type HorseFileIn } from "@/app/(app)/horses/actions";
+
+// Coggins scan: (1) the phone puts the photo or PDF in the member's own folder of the private "records" bucket,
+// (2) readCogginsAction files it on the horse (Files, kind Coggins) and asks the AI to read the key fields,
+// (3) the member checks them and saveCogginsAction saves one Coggins care record with the good-until date as its
+// next due date, so it shows in Due soon, on the calendar and in Reminders before it runs out.
+
+export type ReadResult = { ok: true; form: CogginsForm; read: boolean; message: string } | { ok: false; message: string };
+const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
+const MAX_READ_BYTES = 12_000_000;
+
+export async function readCogginsAction(animalId: string, file: HorseFileIn): Promise<ReadResult> {
+  if (!isUuid(animalId)) return { ok: false, message: "Pick a horse." };
+  const { sb, userId } = await db();
+  if (!userId) return { ok: false, message: "Sign in again." };
+  if (!file.path.startsWith(`${userId}/horse-files/`)) return { ok: false, message: "That file didn't upload. Try again." };
+  const kept = await addHorseFiles(animalId, "coggins", "Coggins", [file]);
+  if (kept.error) return { ok: false, message: kept.error };
+  const blank = formFromReading(null);
+  const { data, error } = await sb.storage.from("records").download(file.path);
+  if (error || !data) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. The AI couldn't open it: type the dates below." };
+  if (data.size > MAX_READ_BYTES) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. It's too big for the AI to read: type the dates below." };
+  const bytes = new Uint8Array(await data.arrayBuffer());
+  const mediaType = file.type === "application/pdf" ? "application/pdf" : "image/jpeg";
+  try {
+    const { output } = await readStructured({
+      system: COGGINS_SYSTEM, schema: CogginsReading, usage: { userId },
+      messages: [{ role: "user", content: [{ type: "text", text: "Read this Coggins test." }, { type: "file", data: bytes, mediaType }] }],
+    });
+    if (output.is_coggins === false) return { ok: true, form: blank, read: false, message: "This doesn't look like a Coggins test. It's saved to the horse's files: type the dates if it is one." };
+    const form = formFromReading(output);
+    return { ok: true, form, read: true, message: form.testDate ? "Check what the AI read, fix anything wrong, then tap Save." : "The AI couldn't find the test date: type it below." };
+  } catch (e) {
+    console.error("[coggins] read failed:", (e as Error).message.slice(0, 300));
+    return { ok: true, form: blank, read: false, message: "Saved to the horse's files. The AI is busy right now: type the dates below." };
+  }
+}
+
+export type SaveResult = { ok: boolean; message: string } | null;
+export async function saveCogginsAction(_: SaveResult, f: FormData): Promise<SaveResult> {
+  const v = (k: string, max = 160) => String(f.get(k) ?? "").trim().slice(0, max);
+  const animalId = v("horse", 40);
+  if (!isUuid(animalId)) return { ok: false, message: "Pick a horse." };
+  const today = todayIn(await getTz());
+  const c = checkCoggins({ testDate: v("testDate", 20), expiresOn: v("expiresOn", 20), result: v("result", 20) }, today);
+  if (!c.ok) return c;
+  const horses = await listHorses();
+  const h = horses.rows.find((x) => x.id === animalId);
+  if (!h) return { ok: false, message: "That horse isn't on your list." };
+  const details: Record<string, unknown> = { from: "coggins_scan", expires_on: c.expiresOn };
+  if (c.result) details.result = c.result;
+  for (const [k, key] of [["lab", "lab"], ["accessionNo", "accession_no"], ["vetName", "givenBy"]] as const) if (v(k)) details[key] = v(k);
+  if (v("filePath", 300)) details.file_path = v("filePath", 300);
+  const saved = await addCareRecord({ animalId, area: "travel", kind: "coggins", title: "Coggins test", date: c.testDate, details, nextDueOn: c.expiresOn });
+  if (!saved.ok) return { ok: false, message: saved.error };
+  // care_record_add sets next_due_on; keep expires_on in step so trips and the show gate read the same date.
+  const { sb } = await db();
+  await sb.from("care_records").update({ expires_on: c.expiresOn }).eq("id", saved.id);
+  for (const p of ["/health/shots", "/health/coggins", "/reminders", "/calendar", "/today", `/horses/${animalId}`]) revalidatePath(p);
+  const warn = c.result === "positive" ? " It reads POSITIVE: call your vet now; a positive horse can't travel or show." : "";
+  return { ok: true, message: `Saved: ${callName(h)}'s Coggins, tested ${c.testDate}, good until ${c.expiresOn}. A reminder is on the calendar.${warn}` };
+}

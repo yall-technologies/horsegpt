@@ -63,6 +63,7 @@ export default async function ShotsPage() {
                       <Badge tone={s.coggins.status.state === "expired" ? "danger" : s.coggins.status.state === "soon" ? "warn" : "ok"}>
                         {s.coggins.status.state === "expired" ? `Expired ${-s.coggins.status.days} days ago` : `${s.coggins.status.days} days left`}</Badge></p>
                   ) : <p className="text-muted">No Coggins test on file.</p>}
+                  <p><Link href={`/health/coggins?horse=${h.id}`} className="font-semibold text-teal-dark underline underline-offset-4">Scan a Coggins</Link></p>
                 </div>
                 <div className="grid gap-2">
                   <h3 className="text-[17px]">Deworming</h3>
