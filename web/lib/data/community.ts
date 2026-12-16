@@ -10,44 +10,23 @@ import { BUCKET, storeFile, type Result } from "./uploads";
 // table/function isn't built yet (screens show their empty state), "error" when it failed. Every write
 // returns { ok, data } or { ok: false, error, missing }. Records are free: nothing here checks a plan.
 //
-// Assumed backend (schema horsegpt; may be views over the plan's `records` schema). Row security on all.
-//   record_claims        id uuid, filed_by uuid default auth.uid(), target_kind text ('result'|'horse'|'parentage'|'event'),
-//                        target_id text, target_label text, field text (ClaimField), current_value text, proposed_value text,
-//                        reason text (<=280), link text, evidence jsonb [{path,name,kind,size}], status text (ClaimStatus),
-//                        posted_at date, expected_by date, decided_at timestamptz, decision_reason text, appealed bool,
-//                        votes_agree int, votes_disagree int, votes_cant_tell int, created_at, updated_at.
-//                        Members read their own rows.
-//   record_claim_events  claim_id uuid, at timestamptz, kind text ('filed'|'question'|'in_review'|'vote'|'producer_reply'|
-//                        'decided'|'appealed'|'withdrawn'), note text, by_label text ("A reviewer", "The producer")
-//   record_votes         claim_id uuid, voter uuid default auth.uid(), vote text ('agree'|'disagree'|'cant_tell'), note text,
-//                        created_at. Unique (claim_id, voter). Insert checks rights, recusal and 30 a day.
-//   record_reputation    user_id uuid, rights_level text ('new'|'voter'|'trusted'|'producer'|'staff'), accepted_count int,
-//                        rejected_count int, agreement_rate numeric null, open_claims int, votes_today int,
-//                        account_days int, suspended_until date null
-//   record_submissions   id uuid, filed_by uuid, method text ('photo'|'pdf'|'csv'|'typed'), file_name text, event_name text,
-//                        rows_count int, pending_count int, official_count int, disputed_count int, trust_level int,
-//                        official_on date, upload_id uuid null, created_at
-//   record_producers     user_id uuid default auth.uid(), name text, website text, note text,
-//                        status text ('pending'|'verified'|'rejected'), created_at, verified_at
-//   event_claims         event_id uuid, claimed_by uuid default auth.uid(), note text, status text ('pending'|'verified'|'rejected'), created_at
-//   events               (exists in lib/data/results.ts) id, name, starts_on, city, producer
-//   sire_stats_v         sire_key text, sire_name text, reg_no text, foal_year int, offspring_count int, earners int,
-//                        total_money numeric, last_pulled_at timestamptz, coverage_note text
-//                        (counts only T4+ parentage and Official/Upheld results, plan section 10)
-//   sire_offspring_results_v  sire_key, horse_name, record_id, foal_year, dam_name, parentage_trust int, event_name,
-//                        event_date, discipline, division, place, money, trust_level int, status text (RecordStatus),
-//                        source_label text, from_member bool
-// Functions (rpc):
-//   records_file_claim(p jsonb) -> { id, status, expected_by }       (enforces 3 open claims, deadlines, recusal)
-//   records_withdraw_claim(p_claim uuid)
-//   records_appeal_claim(p_claim uuid, p_reason text)                 (one appeal, within 10 days)
-//   records_audit_queue(p_limit int) -> AuditItem[]                   (claims for this member to check, with recusal)
-//   records_decide_claim(p_claim uuid, p_outcome text, p_reason text) (trusted auditors: simple claims; staff: all)
-//   records_add_results(p_method text, p_file jsonb, p_event jsonb, p_rows jsonb) -> { submission_id, added, pending, duplicates }
-//   records_producer_events() -> ProducerEvent[]
-//   records_producer_disputes() -> ProducerDispute[]
-//   records_publish_event(p_event uuid) -> int                        (raises the event's results to T2, official)
-//   records_producer_respond(p_claim uuid, p_answer text ('confirm'|'correct'|'comment'), p_value text, p_note text)
+// Real backend (migration 20261216120000_horsegpt_horses_results.sql), row security on every table:
+//   data_fixes (id, reporter, target_kind 'animal'|'registry_horse'|'event'|'class'|'result'|'rider_profile'|'standing',
+//       target_id <= 80, kind 'fix'|'same_horse'|'merge'|'wrong_pedigree'|'wrong_result'|'hide_name'|'other', field,
+//       suggested_value <= 500, other_target_id, note <= 1000, status 'open'|'accepted'|'rejected'|'done', reviewed_by,
+//       reviewed_at, review_note, created_at). Members insert and read their own; event runners read fixes on their events;
+//       admins decide with admin_review_fix(p_fix, p_status, p_note).  = "This is wrong" claims.
+//       The claim's label, current value, reason, link, posted date and proof paths are kept in note, one per line.
+//   app_runs (member-added runs, private by default, verification 'unverified'|'pending'|'verified'|'rejected').
+//       = results a member types or maps from a sheet; one batch = the rows saved together (same created_at).
+//   producer_applications (user_id, profile_id, org_name, about, website https only, status 'pending'|'approved'|'rejected').
+//   events (owner_id, name, starts_on, ends_on, city), results (event_id, status), result_uploads (event_id, status,
+//       published_at) and publish_upload(p_upload, p_force) for a producer's own events.
+// NOT in the backend (the screens say "not switched on yet"; names kept so the checker lists them):
+//   votes, reputation / rights levels and the audit queue (record_votes, record_reputation, records_audit_queue),
+//   withdrawing and appealing a claim (records_withdraw_claim, records_appeal_claim), member claims to run an event
+//   (event_claims), producer replies to claims (records_producer_respond), sire summaries (sire_stats_v,
+//   sire_offspring_results_v), and community trust levels T1 to T5 stored per record.
 // Storage: private bucket `records`: evidence at <user id>/evidence/<claim id>/<n>-<name>,
 //          results sheets at <user id>/sheets/<sheet id>/<n>-<name>.
 
@@ -60,7 +39,7 @@ function fail<T>(e: PgError, what: string): Result<T> {
   return { ok: false, missing, error: missing ? `${what} isn't switched on yet. Nothing was lost.` : own ?? `${what} didn't go through. Check your signal and try again.` };
 }
 
-// ---------- Claims ----------
+// ---------- Claims (data_fixes) ----------
 
 export type Evidence = { path: string; name: string; kind: string; size: number; url?: string | null };
 export type Claim = {
@@ -70,29 +49,63 @@ export type Claim = {
   appealed: boolean; votes_agree: number; votes_disagree: number; votes_cant_tell: number; created_at: string;
 };
 export type ClaimEvent = { claim_id: string; at: string; kind: string; note: string | null; by_label: string | null };
-const CLAIM_COLS = "id,target_kind,target_id,target_label,field,current_value,proposed_value,reason,link,evidence,status,posted_at,expected_by,decided_at,decision_reason,appealed,votes_agree,votes_disagree,votes_cant_tell,created_at";
 
+type FixRow = { id: string; target_kind: string; target_id: string; kind: string; field: string | null; suggested_value: string | null;
+  note: string | null; status: string; reviewed_at: string | null; review_note: string | null; created_at: string };
+const FIX_COLS = "id,target_kind,target_id,kind,field,suggested_value,note,status,reviewed_at,review_note,created_at";
+const NOTE_KEYS = { label: "About", current: "Was", reason: "Why", link: "Link", posted: "Posted", proof: "Proof" } as const;
+
+// The claim's extra parts, one "Key: value" line each, in data_fixes.note (1000 letters at most).
+function packNote(c: { target_label: string; current_value: string | null; reason: string | null; link: string | null; posted_at: string | null }, proof: Evidence[]) {
+  const line = (k: string, v: string | null | undefined) => (v ? `${k}: ${v.replace(/\s+/g, " ").trim()}` : null);
+  const proofLine = proof.length ? `${NOTE_KEYS.proof}: ${proof.map((e) => `${e.path}|${e.kind}|${e.size}`).join(" ; ")}` : null;
+  const head = [line(NOTE_KEYS.label, c.target_label.slice(0, 200)), line(NOTE_KEYS.current, c.current_value?.slice(0, 120)), line(NOTE_KEYS.link, c.link),
+    line(NOTE_KEYS.posted, c.posted_at), proofLine].filter(Boolean).join("\n");
+  const room = 1000 - head.length - 6;
+  return [head, c.reason ? line(NOTE_KEYS.reason, c.reason.slice(0, Math.max(0, room))) : null].filter(Boolean).join("\n").slice(0, 1000);
+}
+function unpackNote(note: string | null) {
+  const get = (k: string) => (note ?? "").split("\n").find((l) => l.startsWith(`${k}: `))?.slice(k.length + 2) ?? null;
+  const proof = (get(NOTE_KEYS.proof) ?? "").split(" ; ").filter(Boolean).map((x): Evidence => {
+    const [path, kind, size] = x.split("|");
+    return { path, name: path.split("/").pop()?.replace(/^\d+-/, "") ?? "file", kind: kind || "file", size: Number(size) || 0 };
+  });
+  return { label: get(NOTE_KEYS.label), current: get(NOTE_KEYS.current), reason: get(NOTE_KEYS.reason), link: get(NOTE_KEYS.link), posted: get(NOTE_KEYS.posted), proof };
+}
+// Rows from a claims function that returns the full claim shape (the audit queue, when it exists).
 const fixClaim = <T extends Claim>(c: T): T => ({ ...c, evidence: Array.isArray(c.evidence) ? c.evidence : [], appealed: Boolean(c.appealed),
   votes_agree: Number(c.votes_agree ?? 0), votes_disagree: Number(c.votes_disagree ?? 0), votes_cant_tell: Number(c.votes_cant_tell ?? 0) });
+const STATUS_OF: Record<string, ClaimStatus> = { accepted: "corrected", done: "corrected", rejected: "rejected" };
+function toClaim(f: FixRow): Claim {
+  const n = unpackNote(f.note);
+  const kind: Claim["target_kind"] = f.kind === "wrong_pedigree" ? "parentage" : f.target_kind === "result" ? "result" : f.target_kind === "event" ? "event" : "horse";
+  return {
+    id: f.id, target_kind: kind, target_id: f.target_id, target_label: n.label ?? f.target_id, field: (f.field ?? "not_real") as ClaimField,
+    current_value: n.current, proposed_value: f.suggested_value, reason: n.reason, link: n.link, evidence: n.proof,
+    status: STATUS_OF[f.status] ?? (n.proof.length || n.link ? "filed" : "question"), posted_at: n.posted, expected_by: null,
+    decided_at: f.reviewed_at, decision_reason: f.review_note, appealed: false, votes_agree: 0, votes_disagree: 0, votes_cant_tell: 0, created_at: f.created_at,
+  };
+}
 
 export async function myClaims(): Promise<Loaded<Claim>> {
   const sb = await supabaseServer();
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return { rows: [], state: "ok" };
-  const r = await loadRows<Claim>(sb.from("record_claims").select(CLAIM_COLS).eq("filed_by", u.user.id).order("created_at", { ascending: false }).limit(200));
-  return { ...r, rows: r.rows.map(fixClaim) };
+  const r = await loadRows<FixRow>(sb.from("data_fixes").select(FIX_COLS).eq("reporter", u.user.id).order("created_at", { ascending: false }).limit(200));
+  return { ...r, rows: r.rows.map(toClaim) };
 }
 
 export async function getClaim(id: string): Promise<{ claim: Claim | null; events: ClaimEvent[]; state: Loaded<Claim>["state"] }> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { claim: null, events: [], state: "ok" };
   const sb = await supabaseServer();
-  const [c, ev] = await Promise.all([
-    loadRows<Claim>(sb.from("record_claims").select(CLAIM_COLS).eq("id", id).limit(1)),
-    loadRows<ClaimEvent>(sb.from("record_claim_events").select("claim_id,at,kind,note,by_label").eq("claim_id", id).order("at", { ascending: true }).limit(100)),
-  ]);
-  const claim = c.rows[0] ? fixClaim(c.rows[0]) : null;
-  if (claim) claim.evidence = await withLinks(claim.evidence);
-  return { claim, events: ev.rows, state: c.state };
+  const c = await loadRows<FixRow>(sb.from("data_fixes").select(FIX_COLS).eq("id", id).limit(1));
+  const claim = c.rows[0] ? toClaim(c.rows[0]) : null;
+  if (!claim) return { claim: null, events: [], state: c.state };
+  claim.evidence = await withLinks(claim.evidence);
+  // The backend keeps when it was sent and when it was decided; that is the whole timeline.
+  const events: ClaimEvent[] = [{ claim_id: id, at: claim.created_at, kind: claim.status === "question" ? "question" : "filed", note: null, by_label: null }];
+  if (claim.decided_at) events.push({ claim_id: id, at: claim.decided_at, kind: "decided", note: claim.decision_reason, by_label: "A reviewer" });
+  return { claim, events, state: c.state };
 }
 
 async function withLinks(list: Evidence[]): Promise<Evidence[]> {
@@ -112,8 +125,17 @@ export type NewClaim = {
   proposed_value: string; reason: string; link: string | null; posted_at: string | null;
 };
 
-// Stores the proof first (member's private folder), then files the claim. The backend sets the status:
-// "question" with no proof, "filed" with proof; it also checks the open-claim limit and deadlines.
+const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+// Our record kinds -> data_fixes.target_kind / kind. A horse page id is "a-<uuid>"; anything else is a registry id.
+function fixTarget(c: NewClaim): { target_kind: string; target_id: string; kind: string } {
+  const id = c.target_id.replace(/^a-/, "").slice(0, 80);
+  if (c.target_kind === "result") return { target_kind: "result", target_id: id, kind: "wrong_result" };
+  if (c.target_kind === "event") return { target_kind: "event", target_id: id, kind: c.field === "not_real" ? "other" : "fix" };
+  const horse = isUuid(id) ? "animal" : "registry_horse";
+  return { target_kind: horse, target_id: id, kind: c.target_kind === "parentage" ? "wrong_pedigree" : c.field === "not_real" ? "other" : "fix" };
+}
+
+// Stores the proof first (member's private folder), then files the claim as a data_fixes row for a person to review.
 export async function fileClaim(userId: string, claimId: string, c: NewClaim, files: File[]): Promise<Result<{ id: string; status: ClaimStatus; expected_by: string | null }>> {
   const evidence: Evidence[] = [];
   for (const [i, f] of files.entries()) {
@@ -121,11 +143,14 @@ export async function fileClaim(userId: string, claimId: string, c: NewClaim, fi
     if (!s.ok) return s;
     evidence.push({ path: s.data.path!, name: s.data.name, kind: s.data.kind, size: s.data.size });
   }
+  const t = fixTarget(c);
   const sb = await supabaseServer();
-  const { data, error } = await sb.rpc("records_file_claim", { p: { id: claimId, ...c, evidence } });
+  const { data, error } = await sb.from("data_fixes").insert({
+    target_kind: t.target_kind, target_id: t.target_id, kind: t.kind, field: c.field, suggested_value: c.proposed_value.slice(0, 500),
+    note: packNote(c, evidence),
+  }).select("id").single();
   if (error) return fail(error, "Sending claims");
-  const row = (Array.isArray(data) ? data[0] : data) as { id?: string; status?: ClaimStatus; expected_by?: string | null } | null;
-  return ok({ id: row?.id ?? claimId, status: row?.status ?? (evidence.length ? "filed" : "question"), expected_by: row?.expected_by ?? null });
+  return ok({ id: (data as { id: string } | null)?.id ?? claimId, status: evidence.length || c.link ? "filed" : "question", expected_by: null });
 }
 
 export async function withdrawClaim(id: string): Promise<Result<null>> {
@@ -183,9 +208,11 @@ export async function castVote(claimId: string, vote: "agree" | "disagree" | "ca
   return error ? fail(error, "Voting") : ok(null);
 }
 
+// Staff (admins) close a claim with admin_review_fix. Trusted community auditors are not in the backend yet.
 export async function decideClaim(claimId: string, outcome: "corrected" | "upheld" | "rejected", reason: string): Promise<Result<null>> {
   const sb = await supabaseServer();
-  const { error } = await sb.rpc("records_decide_claim", { p_claim: claimId, p_outcome: outcome, p_reason: reason });
+  // corrected = the fix was made; upheld (the record stays) and rejected both close the claim as rejected.
+  const { error } = await sb.rpc("admin_review_fix", { p_fix: claimId, p_status: outcome === "corrected" ? "done" : "rejected", p_note: reason });
   return error ? fail(error, "Closing claims") : ok(null);
 }
 
@@ -196,20 +223,35 @@ export type Submission = {
   pending_count: number; official_count: number; disputed_count: number; trust_level: TrustLevel; official_on: string | null; upload_id: string | null; created_at: string;
 };
 
+type RunRow = { id: string; event_name: string | null; source: string; proof_path: string | null; verification: string; upload_id: string | null; created_at: string };
+
+// One submission = the runs saved together (one insert shares one created_at).
 export async function mySubmissions(): Promise<Loaded<Submission>> {
   const sb = await supabaseServer();
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return { rows: [], state: "ok" };
-  const r = await loadRows<Submission>(sb.from("record_submissions")
-    .select("id,method,file_name,event_name,rows_count,pending_count,official_count,disputed_count,trust_level,official_on,upload_id,created_at")
-    .eq("filed_by", u.user.id).order("created_at", { ascending: false }).limit(100));
-  return { ...r, rows: r.rows.map((s) => ({ ...s, trust_level: asTrust(s.trust_level) ?? 5 })) };
+  const r = await loadRows<RunRow>(sb.from("app_runs").select("id,event_name,source,proof_path,verification,upload_id,created_at")
+    .eq("owner_id", u.user.id).order("created_at", { ascending: false }).limit(2000));
+  const groups = new Map<string, RunRow[]>();
+  for (const x of r.rows) groups.set(x.created_at, [...(groups.get(x.created_at) ?? []), x]);
+  const rows = [...groups.values()].slice(0, 100).map((g): Submission => {
+    const first = g[0];
+    const file = first.proof_path?.split("/").pop()?.replace(/^\d+-/, "") ?? null;
+    const method: Submission["method"] = first.source === "photo" ? "photo" : file && /\.(csv|xlsx?|tsv)$/i.test(file) ? "csv" : file && /\.pdf$/i.test(file) ? "pdf" : "typed";
+    return {
+      id: first.id, method, file_name: file, event_name: first.event_name, rows_count: g.length,
+      pending_count: g.filter((x) => x.verification === "unverified" || x.verification === "pending").length,
+      official_count: g.filter((x) => x.verification === "verified").length, disputed_count: g.filter((x) => x.verification === "rejected").length,
+      trust_level: (first.proof_path ? 4 : 5) as TrustLevel, official_on: null, upload_id: first.upload_id, created_at: first.created_at,
+    };
+  });
+  return { state: r.state, rows };
 }
 
 export type AddedResults = { submission_id: string; added: number; pending: number; duplicates: number };
 
-// Saves results a member typed or mapped from a sheet. The sheet itself is kept as proof (T4); typed rows
-// with no proof come in as T5 (unproven) until proof is added. Verified producers' own events become T2.
+// Saves results a member typed or mapped from a sheet as their own runs (app_runs, private, "unverified").
+// The sheet itself is kept as proof. Owner, sire, dam and registration number go in the run's notes.
 export async function addCommunityResults(userId: string, method: "csv" | "typed", event: { id?: string | null; name: string; date: string | null },
   rows: ResultDraft[], file: File | null): Promise<Result<AddedResults>> {
   let stored: { path: string; name: string; size: number } | null = null;
@@ -219,14 +261,19 @@ export async function addCommunityResults(userId: string, method: "csv" | "typed
     stored = { path: s.data.path!, name: s.data.name, size: s.data.size };
   }
   const sb = await supabaseServer();
-  const { data, error } = await sb.rpc("records_add_results", {
-    p_method: method, p_file: stored, p_event: { id: event.id ?? null, name: event.name, date: event.date },
-    p_rows: rows.map((r) => ({ line: r.line, horse_name: r.horse, rider: r.rider, owner: r.owner, place: r.place, tie: r.tie, time_text: r.time,
-      money: r.money, class_name: r.className, division: r.division, event_date: r.date, event_name: r.event, sire: r.sire, dam: r.dam, reg_no: r.regNo })),
-  });
+  const evId = event.id && isUuid(event.id) ? event.id : null;
+  const payload = rows.map((r) => ({
+    horse_name: r.horse.slice(0, 120), rider_name: r.rider?.slice(0, 120) ?? null, event_id: evId,
+    event_name: (r.event || event.name || "").slice(0, 160) || null, class_name: r.className?.slice(0, 120) ?? null, division: r.division?.slice(0, 20) ?? null,
+    run_on: r.date ?? event.date, time_text: r.time?.slice(0, 20) ?? null, place: r.place, money_cents: r.money == null ? 0 : Math.round(r.money * 100),
+    source: "typed", proof_path: stored?.path ?? null, visibility: "private",
+    notes: [r.owner && `Owner: ${r.owner}`, r.sire && `Sire: ${r.sire}`, r.dam && `Dam: ${r.dam}`, r.regNo && `Reg: ${r.regNo}`, r.tie && "Tie", `Line ${r.line} (${method})`]
+      .filter(Boolean).join("; ").slice(0, 1000),
+  }));
+  const { data, error } = await sb.from("app_runs").insert(payload).select("id");
   if (error) return fail(error, "Adding results");
-  const row = (Array.isArray(data) ? data[0] : data) as Partial<AddedResults> | null;
-  return ok({ submission_id: row?.submission_id ?? "", added: Number(row?.added ?? rows.length), pending: Number(row?.pending ?? rows.length), duplicates: Number(row?.duplicates ?? 0) });
+  const ids = ((data ?? []) as { id: string }[]).map((d) => d.id);
+  return ok({ submission_id: ids[0] ?? "", added: ids.length, pending: ids.length, duplicates: 0 });
 }
 
 // ---------- Producers and event organizers ----------
@@ -243,19 +290,48 @@ export async function producerAccount(): Promise<{ account: ProducerAccount | nu
   const sb = await supabaseServer();
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return { account: null, state: "ok" };
-  const r = await loadRows<ProducerAccount>(sb.from("record_producers").select("name,status,created_at,verified_at").eq("user_id", u.user.id).limit(1));
-  return { account: r.rows[0] ?? null, state: r.state };
+  const r = await loadRows<{ org_name: string; status: string; created_at: string; reviewed_at: string | null }>(
+    sb.from("producer_applications").select("org_name,status,created_at,reviewed_at").eq("user_id", u.user.id).order("created_at", { ascending: false }).limit(1));
+  const x = r.rows[0];
+  return { state: r.state, account: x ? { name: x.org_name, status: x.status === "approved" ? "verified" : (x.status as "pending" | "rejected"), created_at: x.created_at,
+    verified_at: x.status === "approved" ? x.reviewed_at : null } : null };
 }
 
+// The producer's own events (events.owner_id) with result counts and the last publish.
 export async function producerEvents(): Promise<Loaded<ProducerEvent>> {
   const sb = await supabaseServer();
-  return loadRows<ProducerEvent>(sb.rpc("records_producer_events"));
+  const { data: u } = await sb.auth.getUser();
+  if (!u.user) return { rows: [], state: "ok" };
+  const ev = await loadRows<{ id: string; name: string; starts_on: string | null; ends_on: string | null; city: string | null }>(
+    sb.from("events").select("id,name,starts_on,ends_on,city").eq("owner_id", u.user.id).order("starts_on", { ascending: false }).limit(100));
+  const ids = ev.rows.map((e) => e.id);
+  if (!ids.length) return { rows: [], state: ev.state };
+  const [res, ups, fixes] = await Promise.all([
+    loadRows<{ event_id: string; status: string }>(sb.from("results").select("event_id,status").in("event_id", ids).limit(20000)),
+    loadRows<{ event_id: string; published_at: string | null }>(sb.from("result_uploads").select("event_id,published_at").in("event_id", ids).not("published_at", "is", null)),
+    loadRows<{ target_id: string }>(sb.from("data_fixes").select("target_id").eq("target_kind", "event").eq("status", "open").in("target_id", ids)),
+  ]);
+  return {
+    state: ev.state,
+    rows: ev.rows.map((e) => {
+      const r = res.rows.filter((x) => x.event_id === e.id);
+      const pub = ups.rows.filter((x) => x.event_id === e.id).map((x) => x.published_at as string).sort().pop() ?? null;
+      return { event_id: e.id, name: e.name, starts_on: e.starts_on, ends_on: e.ends_on, city: e.city, claim_status: "verified",
+        results_count: r.length, official_count: r.filter((x) => x.status === "official" || x.status === "corrected").length,
+        pending_count: r.filter((x) => x.status === "unofficial").length, disputed_count: fixes.rows.filter((x) => x.target_id === e.id).length,
+        member_added_count: 0, published_at: pub };
+    }),
+  };
 }
 
+// "This is wrong" claims about the producer's own events (row security shows event fixes to whoever runs the event).
 export async function producerDisputes(): Promise<Loaded<ProducerDispute>> {
   const sb = await supabaseServer();
-  const r = await loadRows<ProducerDispute>(sb.rpc("records_producer_disputes"));
-  return { ...r, rows: r.rows.map(fixClaim) };
+  const ev = await producerEvents();
+  const ids = ev.rows.map((e) => e.event_id);
+  if (!ids.length) return { rows: [], state: ev.state };
+  const r = await loadRows<FixRow>(sb.from("data_fixes").select(FIX_COLS).eq("target_kind", "event").in("target_id", ids).order("created_at", { ascending: false }).limit(200));
+  return { state: r.state, rows: r.rows.map((f) => ({ ...toClaim(f), event_id: f.target_id, event_name: ev.rows.find((e) => e.event_id === f.target_id)?.name ?? "", horse_name: null })) };
 }
 
 export async function findEventsToClaim(q: string): Promise<Loaded<EventPick>> {
@@ -263,16 +339,18 @@ export async function findEventsToClaim(q: string): Promise<Loaded<EventPick>> {
   const term = q.replace(/[%_,()]/g, " ").trim().slice(0, 80);
   if (term.length < 2) return { rows: [], state: "ok" };
   const [ev, mine] = await Promise.all([
-    loadRows<Omit<EventPick, "my_claim">>(sb.from("events").select("id,name,starts_on,city,producer").ilike("name", `%${term}%`).order("starts_on", { ascending: false }).limit(20)),
+    loadRows<{ id: string; name: string; starts_on: string | null; city: string | null }>(sb.from("events").select("id,name,starts_on,city").ilike("name", `%${term}%`).order("starts_on", { ascending: false }).limit(20)),
     loadRows<{ event_id: string; status: EventPick["my_claim"] }>(sb.from("event_claims").select("event_id,status").limit(200)),
   ]);
   const by = new Map(mine.rows.map((m) => [m.event_id, m.status]));
-  return { rows: ev.rows.map((e) => ({ ...e, my_claim: by.get(e.id) ?? null })), state: ev.state };
+  return { rows: ev.rows.map((e) => ({ ...e, producer: null, my_claim: by.get(e.id) ?? null })), state: ev.state };
 }
 
 export async function applyAsProducer(name: string, website: string | null, note: string | null): Promise<Result<null>> {
   const sb = await supabaseServer();
-  const { error } = await sb.from("record_producers").insert({ name, website, note, status: "pending" });
+  const https = website && /^https:\/\/\S+$/.test(website) ? website : null;
+  const about = [note, website && !https ? `Website: ${website}` : null].filter(Boolean).join("\n").slice(0, 2000) || null;
+  const { error } = await sb.from("producer_applications").insert({ org_name: name, website: https, about });
   if (error?.code === "23505") return { ok: false, error: "You already asked. We'll let you know when you're checked." };
   return error ? fail(error, "Producer accounts") : ok(null);
 }
@@ -284,10 +362,18 @@ export async function claimEvent(eventId: string, note: string | null): Promise<
   return error ? fail(error, "Claiming events") : ok(null);
 }
 
+// Publishes every results upload of the event that isn't published yet (publish_upload checks the producer runs it).
 export async function publishEvent(eventId: string): Promise<Result<number>> {
   const sb = await supabaseServer();
-  const { data, error } = await sb.rpc("records_publish_event", { p_event: eventId });
-  return error ? fail(error, "Publishing results") : ok(Number(data ?? 0));
+  const ups = await loadRows<{ id: string }>(sb.from("result_uploads").select("id").eq("event_id", eventId).is("published_at", null).is("revoked_at", null).limit(50));
+  if (ups.state !== "ok") return { ok: false, error: "Publishing results didn't go through. Check your signal and try again." };
+  let n = 0;
+  for (const u of ups.rows) {
+    const { data, error } = await sb.rpc("publish_upload", { p_upload: u.id, p_force: false });
+    if (error) return fail(error, "Publishing results");
+    n += Number(data ?? 0);
+  }
+  return ok(n);
 }
 
 export async function respondToDispute(claimId: string, answer: "confirm" | "correct" | "comment", value: string | null, note: string | null): Promise<Result<null>> {

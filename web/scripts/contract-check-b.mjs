@@ -26,18 +26,13 @@ const ALLOW = {
   rpc: {
     // community records: votes, audit queue, appeals and producer replies have no backend yet
     records_audit_queue: "community audit queue (who checks which claim, recusal)",
-    records_decide_claim: "trusted auditors close a community claim",
     records_appeal_claim: "one appeal on a decided claim",
-    records_producer_events: "producer's events with official / pending / disputed counts",
-    records_producer_disputes: "claims about a producer's events",
-    records_publish_event: "producer publishes an event's results as official (needs result_uploads per event)",
+    records_withdraw_claim: "member withdraws their own open claim (data_fixes has no member update or delete)",
     records_producer_respond: "producer confirms / corrects / comments on a claim",
     // people: no share percentages, primary contact or access requests for pages in the backend
     ownership_change_propose: "owner share changes (percentages) need everyone's yes",
     people_make_primary: "one Primary contact per page",
     page_access_request: "ask a business page for a team seat",
-    // social
-    post_create: "make a post with media, tags and audience in one step (posts table is insert-only through RLS today)",
   },
   table: {
     record_votes: "community votes on a claim (agree / disagree / can't tell)",
