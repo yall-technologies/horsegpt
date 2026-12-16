@@ -41,6 +41,33 @@ const ACRES_FOALS = [
 const wantsSpanish = (body) => JSON.stringify(body.messages ?? []).includes("Answer in Spanish");
 const spanish = (src) => `GUNS R FOR THUNDER es un **caballo Cuarto de Milla** nacido en 2016 [${src}]. Su padre es SHAWNE BAY y su madre es THUNDERS FIRST LADY [${src}].\n\n<<follow-ups>> ¿Quiénes son sus abuelos? | ¿Tiene potros registrados?`;
 
+// Video and photo AI (lib/vision): one fixed, valid answer per kind, picked by the marker line in the prompt.
+const VISION = {
+  ride: { summary: "A steady, forward ride. Your horse stays relaxed and you keep a soft contact.", went_well: ["Even rhythm on the straight", "Eyes up through the turn"],
+    work_on: [{ title: "Sit deeper in the turn", why: "Your weight tips forward as you turn.", try_this: "Ride circles at a walk, keeping your belt buckle up." },
+      { title: "Quieter hands", why: "Your hands rise when you ask for speed.", try_this: "Hold a short crop under both thumbs for a few laps." },
+      { title: "Straighter approach", why: "The horse drifts out before the turn.", try_this: "Set two cones as a gate on the line in." }],
+    rider_position: ["Heels down and steady", "Shoulders a little ahead of the hips"], horse_notes: ["Ears forward and willing", "Good push from behind"],
+    frames: [{ frame: 1, note: "Nice straight start, eyes up." }, { frame: 2, note: "Hands lift here: keep them low." }], retake_tips: [] },
+  gait: { summary: "The trot looks even in most frames. In picture 2 the head is higher than in picture 1.", symmetry: "Steps look similar in length on both sides in these frames.",
+    head_nod: "A small head lift may show in picture 2.", hip_hike: "Nothing clear in these frames.", frames: [{ frame: 1, note: "Trotting away, both hind legs reach evenly." }, { frame: 2, note: "Head a little higher here." }],
+    call_vet_if: ["The horse won't put weight on a leg", "You find heat or swelling"], tell_your_vet: "I filmed a trot away and back on hard ground today. The head looked a little higher in one part of the clip.", retake_tips: [] },
+  hoof: { summary: "The hoof looks fairly balanced side to side in these photos.", views: [{ view: "Bottom of the hoof", notes: ["Frog looks full and healthy", "Small chip at the toe"] }],
+    balance: "Looks fairly even side to side.", angles: "Hoof and pastern look close to in line.", flares_and_cracks: ["A small flare on the outside wall"], ask_your_farrier: ["Is the outside flare something to address at the next trim?"], retake_tips: [] },
+  saddle: { summary: "The saddle sits behind the shoulder and looks fairly level.", bridging: "No clear gap in the middle in this photo.", wither_clearance: "Looks like about two fingers of clearance.",
+    level_seat: "The lowest point of the seat looks to be in the middle.", other: [], ask_your_fitter: ["Is the tree width right for this horse's withers?"], retake_tips: [] },
+  conformation: { summary: "A well-balanced horse with a strong hip.", strengths: ["Strong hindquarters", "Good length of neck"], watch_points: ["Slightly long back"],
+    by_area: [{ area: "Hip", note: "Deep and well-muscled." }, { area: "Legs", note: "Look straight from this angle." }], caveat: "Photos depend on angle and how the horse stands.", retake_tips: [] },
+  body_condition: { score: 5, sure: "likely", by_area: [{ area: "Ribs", note: "Can't see ribs, likely can feel them." }, { area: "Tailhead", note: "Fat around the tailhead feels spongy-looking." },
+    { area: "Neck", note: "Blends smoothly into the body." }, { area: "Withers", note: "Rounded over the top." }, { area: "Loin", note: "Back is level." }, { area: "Behind the shoulder", note: "Blends smoothly." }],
+    reasoning: "The horse looks moderate: smooth lines, level back, ribs not visible.", next_steps: ["Feel the ribs and crest by hand to check", "Check again in 4 weeks"],
+    caveat: "A photo can't feel fat cover.", retake_tips: [] },
+  breed: { breeds: [{ name: "Quarter Horse", sure: "likely", why: "Muscular hindquarters and short back." }], color: { name: "Sorrel", sure: "likely", why: "Red coat with a matching mane and tail." },
+    markings: "A star and one hind sock.", caveat: "Only papers or a DNA test can prove breed.", retake_tips: [] },
+  markings: { color: "Sorrel", face: ["Star"], legs: [{ leg: "Left hind", marking: "Sock" }], other: [], matches: [{ horse_number: 1, sure: "likely", why: "Sorrel with a star, like the markings on file." }],
+    caveat: "Markings can match more than one horse.", retake_tips: [] },
+};
+
 function json(res, code, body) { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); }
 
 // The same two-step answer, streamed the way OpenAI-style servers stream (server-sent events).
@@ -93,6 +120,11 @@ http.createServer((req, res) => {
         return json(res, 200, (CTX.foals[normName(body.p_parent_name)] ?? []).map((f) => ({ ...f, breed: "QUARTER HORSE", parent: "S" })));
       }
       return json(res, 404, {});
+    }
+    const visionKind = req.url === "/v1/chat/completions" && /\[HorseGPT vision task: (\w+)\]/.exec(JSON.stringify(body.messages ?? []))?.[1];
+    if (visionKind && VISION[visionKind]) {
+      return setTimeout(() => json(res, 200, { id: "mock", object: "chat.completion", created: 0, model: body.model, usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(VISION[visionKind]) } }] }), 300);
     }
     if (req.url === "/v1/chat/completions" && JSON.stringify(body.messages ?? []).includes("You read horse papers")) {
       const read = fileReadFor(body.messages);
