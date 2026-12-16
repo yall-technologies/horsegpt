@@ -12,6 +12,13 @@ export const NAV: NavItem[] = [
   { href: "/feed", label: "Feed", icon: "newsfeed" },
   { href: "/messages", label: "Messages", icon: "envelope" },
   { href: "/notifications", label: "Notifications", icon: "bell" },
+  { href: "/groups", label: "Groups", icon: "profiles" },
+  { href: "/learn", label: "Learn", icon: "help" },
+  { href: "/news", label: "News", icon: "newsfeed" },
+  { href: "/directory", label: "Find a vet or farrier", icon: "profiles", title: "Directory" },
+  { href: "/jobs", label: "Jobs", icon: "doc" },
+  { href: "/coaching", label: "Coaching", icon: "chat" },
+  { href: "/fan", label: "Fan games", icon: "ribbon" },
   { href: "/results", label: "Results", icon: "ribbon" },
   { href: "/events", label: "Events", icon: "flag" },
   { href: "/uploads", label: "Uploads", icon: "doc" },
@@ -37,6 +44,10 @@ const EXTRA_TITLES: [string, string][] = [
   ["/audit", "Audit queue"],
   ["/producer", "Producer"],
   ["/trust", "Record labels"],
+  ["/barn-announcements", "Barn announcements"],
+  ["/meet", "Meet horse people"],
+  ["/services", "Services"],
+  ["/sponsors", "Sponsors"],
 ];
 
 export function isActive(path: string, href: string) {

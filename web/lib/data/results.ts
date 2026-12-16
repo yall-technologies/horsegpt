@@ -1,112 +1,193 @@
 import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
-import type { ExistingResult, ResultRow, SourceKind } from "@/lib/extract/core";
+import { SOURCE, type ExistingResult, type ResultRow, type SourceTag } from "@/lib/extract/core";
 import { groupByHorse, type EventCard, type HorseResults } from "@/lib/results-core";
 import type { Result } from "./uploads";
 
 // Results and events reads/writes. Plain results: { ok, data } or { ok: false, error, missing }.
-//
-// Assumed backend (schema horsegpt):
-//   results  id uuid, owner_id uuid null (null = shared data), record_id uuid null, horse_name text, event_name text,
-//            event_date date, city text, producer text, class_name text, division text, place int, tie bool,
-//            money numeric, time_text text, rider text, source_kind text ('paper'|'report'|'registry'|'upload'|'confirmed'|'web'),
-//            source_label text, status text ('official'|'unofficial'|'from-upload'|'added-by-rider'|'confirmed'),
-//            has_pedigree bool, upload_id uuid, created_at
-//   events   id uuid, name text, starts_on date, ends_on date, city text, producer text, entries_close_at timestamptz,
-//            results_status text ('none'|'in'|'final'), source_label text, upload_id uuid
-//   event_entries  event_id uuid, owner_id uuid default auth.uid(), horse_name text  (the member's own entries)
-// Row security: members read shared rows (owner_id null) and their own; they write only their own.
-type Row = {
-  id: string; record_id: string | null; horse_name: string | null; event_name: string; event_date: string | null; city: string | null;
-  producer: string | null; class_name: string | null; division: string | null; place: number | null; tie: boolean | null; money: number | string | null;
-  time_text: string | null; rider: string | null; source_kind: string | null; source_label: string | null; status: string | null; has_pedigree: boolean | null;
+// Backend: 20261216120000_horsegpt_horses_results.sql (schema horsegpt).
+//   results   shared, read-only for members (producers and offices write them): event_id -> events, class_id -> classes,
+//             data_source_id -> data_sources, place, tie_count, money_cents, time_text, no_time_code, horse_name,
+//             animal_id, rider_name, division, status ('unofficial'|'official'|'corrected'|...).
+//   app_runs  the member's own runs (typed, or rows read from their uploaded report): owner_id, animal_id, horse_name,
+//             rider_name, event_name, class_name, division, run_on (required), time_text, place, money_cents, source
+//             ('typed'|'photo'|'report_equistat'|'report_other'...), upload_id, matched_result_id (= "that's my horse"
+//             on a shared result), verification. Private by default.
+//   events    name, starts_on, ends_on, city, state, entries_close_at, status ('published'|'live'|'results_in'|'final'...),
+//             producer_profile_id -> profiles; my_entries() lists the member's entries.
+//   upload_link_record(p_upload, p_target_kind, p_target_id, p_action) records that an upload linked a result.
+
+type Ev = { name: string; starts_on: string | null; city: string | null; state: string | null; profiles: { name: string } | null } | null;
+type SharedRow = {
+  id: string; place: number | null; tie_count: number | null; money_cents: number | null; time_text: string | null; no_time_code: string | null;
+  horse_name: string | null; animal_id: string | null; registry_horse_id: string | null; rider_name: string | null; division: string | null; status: string;
+  events: Ev; classes: { name: string } | null; data_sources: { name: string } | null;
 };
-const COLS = "id,record_id,horse_name,event_name,event_date,city,producer,class_name,division,place,tie,money,time_text,rider,source_kind,source_label,status,has_pedigree";
+const SHARED = "id,place,tie_count,money_cents,time_text,no_time_code,horse_name,animal_id,registry_horse_id,rider_name,division,status,events(name,starts_on,city,state,profiles(name)),classes(name),data_sources(name)";
+type RunRow = {
+  id: string; animal_id: string | null; horse_name: string | null; rider_name: string | null; event_name: string | null; class_name: string | null;
+  division: string | null; run_on: string; time_text: string | null; place: number | null; money_cents: number; source: string; matched_result_id: string | null; notes: string | null;
+};
+const RUN = "id,animal_id,horse_name,rider_name,event_name,class_name,division,run_on,time_text,place,money_cents,source,matched_result_id,notes";
 
 function failed<T>(e: { message?: string; code?: string } | null, what: string): Result<T> {
   const missing = e?.code === "PGRST205" || e?.code === "42P01" || /does not exist|schema cache/i.test(e?.message ?? "");
   return { ok: false, missing, error: missing ? `${what} aren't switched on yet.` : `${what} can't be read right now. Try again in a minute.` };
 }
 
-function toRow(r: Row): ResultRow & { horse: string; recordId: string | null } {
-  const kind = (r.source_kind ?? "registry") as SourceKind;
+const money = (c: number | null | undefined) => (c == null ? null : Number(c) / 100);
+const sharedSource = (r: SharedRow): SourceTag => ({ kind: "report", label: r.data_sources?.name ?? "Event results" });
+function fromShared(r: SharedRow): ResultRow & { horse: string; recordId: string | null } {
   return {
-    id: r.id, horse: r.horse_name ?? "Horse not named", recordId: r.record_id, date: r.event_date, event: r.event_name, city: r.city, producer: r.producer,
-    className: r.class_name, division: r.division, place: r.place, tie: Boolean(r.tie), money: r.money == null ? null : Number(r.money),
-    rider: r.rider, time: r.time_text, source: { kind, label: r.source_label ?? "Registry data" },
-    status: (r.status ?? "official") as ResultRow["status"],
+    id: r.id, horse: r.horse_name ?? "Horse not named", recordId: r.animal_id, date: r.events?.starts_on ?? null, event: r.events?.name ?? "Event",
+    city: [r.events?.city, r.events?.state].filter(Boolean).join(", ") || null, producer: r.events?.profiles?.name ?? null, className: r.classes?.name ?? null,
+    division: r.division, place: r.place, tie: (r.tie_count ?? 1) > 1, money: money(r.money_cents), rider: r.rider_name, time: r.time_text ?? r.no_time_code,
+    source: sharedSource(r), status: r.status === "unofficial" ? "unofficial" : "official",
   };
+}
+const RUN_SOURCE: Record<string, SourceTag> = {
+  report_equistat: SOURCE.report, report_other: SOURCE.upload, report_nrha: SOURCE.upload, report_aqha: SOURCE.upload, photo: SOURCE.upload,
+  typed: { kind: "confirmed", label: "Added by you" },
+};
+function fromRun(r: RunRow): ResultRow & { horse: string; recordId: string | null } {
+  return {
+    id: r.id, horse: r.horse_name ?? "Horse not named", recordId: r.animal_id, date: r.run_on, event: r.event_name ?? "Event", city: null,
+    producer: r.notes, className: r.class_name, division: r.division, place: r.place, tie: false, money: money(r.money_cents), rider: r.rider_name,
+    time: r.time_text, source: r.matched_result_id ? SOURCE.confirmed : RUN_SOURCE[r.source] ?? SOURCE.upload,
+    status: r.matched_result_id ? "confirmed" : r.source === "typed" ? "added-by-rider" : "from-upload",
+  };
+}
+// Shared rows plus the member's runs, without counting a confirmed shared row twice.
+function merge(shared: SharedRow[], runs: RunRow[]) {
+  const confirmed = new Set(runs.map((r) => r.matched_result_id).filter(Boolean));
+  return [...shared.filter((s) => !confirmed.has(s.id)).map(fromShared), ...runs.map(fromRun)]
+    .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
 }
 
 // Results we already hold for these horses (and rider-only rows for their riders), for matching an upload.
 export async function findExistingResults(horseNames: string[], riders: string[]): Promise<Result<ExistingResult[]>> {
   const sb = await supabaseServer();
-  const names = [...new Set(horseNames.map((n) => n.toUpperCase()))].slice(0, 30);
+  const names = [...new Set(horseNames.flatMap((n) => [n, n.toUpperCase()]))].slice(0, 60);
   const ppl = [...new Set(riders)].slice(0, 20);
-  const q1 = names.length ? await sb.from("results").select(COLS).in("horse_name", names).limit(500) : { data: [], error: null };
+  const q1 = names.length ? await sb.from("results").select(SHARED).in("horse_name", names).limit(500) : { data: [], error: null };
   if (q1.error) return failed(q1.error, "Results");
-  const q2 = ppl.length ? await sb.from("results").select(COLS).is("horse_name", null).in("rider", ppl).limit(200) : { data: [], error: null };
+  const q2 = ppl.length ? await sb.from("results").select(SHARED).is("horse_name", null).in("rider_name", ppl).limit(200) : { data: [], error: null };
   if (q2.error) return failed(q2.error, "Results");
-  const rows = [...((q1.data ?? []) as Row[]), ...((q2.data ?? []) as Row[])];
+  const rows = [...((q1.data ?? []) as unknown as SharedRow[]), ...((q2.data ?? []) as unknown as SharedRow[])];
   return {
     ok: true,
     data: rows.map((r) => ({
-      id: r.id, horse_name: r.horse_name, rider: r.rider, event: r.event_name, place_name: r.city, date: r.event_date, place: r.place,
-      money: r.money == null ? null : Number(r.money), producer: r.producer, source: r.source_label ?? "Registry data", class_name: r.class_name,
-      time: r.time_text, division: r.division, has_pedigree: r.has_pedigree ?? true,
+      id: r.id, horse_name: r.horse_name, rider: r.rider_name, event: r.events?.name ?? "Event", place_name: r.events?.city ?? null, date: r.events?.starts_on ?? null,
+      place: r.place, money: money(r.money_cents), producer: r.events?.profiles?.name ?? null, source: sharedSource(r).label, class_name: r.classes?.name ?? null,
+      time: r.time_text ?? r.no_time_code, division: r.division, has_pedigree: Boolean(r.animal_id || r.registry_horse_id),
     })),
   };
 }
 
-// The member's result history, grouped by horse, across producers and sources.
+// The member's result history, grouped by horse, across producers and sources: their own runs, and shared
+// results on horses they own or are tied to (my_horses()).
 export async function myResultsByHorse(): Promise<Result<HorseResults[]>> {
   const sb = await supabaseServer();
-  const { data, error } = await sb.from("results").select(COLS).not("record_id", "is", null).order("event_date", { ascending: false }).limit(1000);
-  if (error) return failed(error, "Results");
-  return { ok: true, data: groupByHorse(((data ?? []) as Row[]).map(toRow)) };
+  const { data: auth } = await sb.auth.getUser();
+  if (!auth.user) return { ok: true, data: [] };
+  const [mine, runs] = await Promise.all([
+    sb.rpc("my_horses"),
+    sb.from("app_runs").select(RUN).eq("owner_id", auth.user.id).order("run_on", { ascending: false }).limit(1000),
+  ]);
+  if (mine.error) return failed(mine.error, "Results");
+  if (runs.error) return failed(runs.error, "Results");
+  const ids = ((mine.data ?? []) as { id: string }[]).map((h) => h.id).slice(0, 300);
+  const shared = ids.length ? await sb.from("results").select(SHARED).in("animal_id", ids).limit(1000) : { data: [], error: null };
+  if (shared.error) return failed(shared.error, "Results");
+  return { ok: true, data: groupByHorse(merge((shared.data ?? []) as unknown as SharedRow[], (runs.data ?? []) as RunRow[])) };
 }
 
+// Everything on one horse (recordId = horsegpt.animals id).
 export async function resultsForRecord(recordId: string): Promise<Result<ResultRow[]>> {
+  if (!/^[0-9a-f-]{36}$/i.test(recordId)) return { ok: true, data: [] };
   const sb = await supabaseServer();
-  const { data, error } = await sb.from("results").select(COLS).eq("record_id", recordId).order("event_date", { ascending: false }).limit(500);
-  if (error) return failed(error, "Results");
-  return { ok: true, data: ((data ?? []) as Row[]).map(toRow) };
+  const [shared, runs] = await Promise.all([
+    sb.from("results").select(SHARED).eq("animal_id", recordId).limit(500),
+    sb.from("app_runs").select(RUN).eq("animal_id", recordId).order("run_on", { ascending: false }).limit(500),
+  ]);
+  if (shared.error) return failed(shared.error, "Results");
+  if (runs.error) return failed(runs.error, "Results");
+  return { ok: true, data: merge((shared.data ?? []) as unknown as SharedRow[], (runs.data ?? []) as RunRow[]) };
 }
 
-// Saves rows read from an upload (after the member said Add all), labelled with where they came from.
-export async function addResults(recordId: string, uploadId: string, horse: string, rows: ResultRow[]): Promise<Result<number>> {
-  if (!rows.length) return { ok: true, data: 0 };
+const clip = (s: string | null | undefined, n: number) => (s ? s.trim().slice(0, n) || null : null);
+function runSource(s: SourceTag): string {
+  if (s.kind === "report") return /equi-?stat/i.test(s.label) ? "report_equistat" : "report_other";
+  return s.kind === "confirmed" ? "typed" : "photo";
+}
+
+// Saves rows read from an upload (after the member said Add all) as the member's own runs, labelled with where
+// they came from. Rows without a date are left out (a run needs its date).
+export async function addResults(recordId: string, uploadId: string | null, horse: string, rows: ResultRow[]): Promise<Result<number>> {
+  const dated = rows.filter((r) => r.date);
+  if (!dated.length) return { ok: true, data: 0 };
   const sb = await supabaseServer();
-  const { error } = await sb.from("results").insert(rows.map((r) => ({
-    record_id: recordId, upload_id: uploadId, horse_name: horse.toUpperCase(), event_name: r.event, event_date: r.date, city: r.city ?? null,
-    producer: r.producer ?? null, class_name: r.className ?? null, division: r.division ?? null, place: r.place, tie: r.tie ?? false,
-    money: r.money, time_text: r.time ?? null, rider: r.rider, source_kind: r.source.kind, source_label: r.source.label, status: r.status, has_pedigree: true,
+  const { error } = await sb.from("app_runs").insert(dated.map((r) => ({
+    animal_id: recordId, horse_name: clip(horse, 120), rider_name: clip(r.rider, 120), event_name: clip(r.event, 160), class_name: clip(r.className, 120),
+    division: clip(r.division, 20), run_on: r.date, time_text: clip(r.time, 20), place: r.place && r.place >= 1 ? Math.floor(r.place) : null,
+    money_cents: Math.max(0, Math.round((r.money ?? 0) * 100)), source: runSource(r.source), upload_id: uploadId,
+    notes: clip([r.producer, r.city, r.note].filter(Boolean).join(" · "), 1000),
   })));
-  return error ? failed(error, "Results") : { ok: true, data: rows.length };
+  return error ? failed(error, "Results") : { ok: true, data: dated.length };
 }
 
-// "Yes, that's him" on a possible match: the shared row is tied to the member's horse.
-export async function confirmResults(recordId: string, ids: string[]): Promise<Result<number>> {
-  if (!ids.length) return { ok: true, data: 0 };
+// "Yes, that's him" on a shared result: kept as the member's run pointing at it (app_runs.matched_result_id), and
+// recorded on the upload that found it (upload_link_record) when there is one.
+export async function confirmResults(recordId: string, ids: string[], uploadId?: string | null): Promise<Result<number>> {
+  const want = ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+  if (!want.length) return { ok: true, data: 0 };
   const sb = await supabaseServer();
-  const { error } = await sb.rpc("results_confirm_for_record", { p_record: recordId, p_result_ids: ids });
-  return error ? failed(error, "Results") : { ok: true, data: ids.length };
+  const [shared, have] = await Promise.all([
+    sb.from("results").select(SHARED).in("id", want),
+    sb.from("app_runs").select("matched_result_id").eq("animal_id", recordId).in("matched_result_id", want),
+  ]);
+  if (shared.error) return failed(shared.error, "Results");
+  if (have.error) return failed(have.error, "Results");
+  const done = new Set(((have.data ?? []) as { matched_result_id: string }[]).map((r) => r.matched_result_id));
+  const rows = ((shared.data ?? []) as unknown as SharedRow[]).filter((r) => !done.has(r.id) && r.events?.starts_on);
+  if (rows.length) {
+    const { error } = await sb.from("app_runs").insert(rows.map((r) => ({
+      animal_id: recordId, horse_name: clip(r.horse_name, 120), rider_name: clip(r.rider_name, 120), event_name: clip(r.events?.name, 160),
+      class_name: clip(r.classes?.name, 120), division: clip(r.division, 20), run_on: r.events!.starts_on, time_text: clip(r.time_text ?? r.no_time_code, 20),
+      place: r.place, money_cents: Math.max(0, Number(r.money_cents ?? 0)), source: "typed", matched_result_id: r.id, upload_id: uploadId ?? null,
+    })));
+    if (error) return failed(error, "Results");
+  }
+  if (uploadId) {
+    for (const id of want) {
+      const { error } = await sb.rpc("upload_link_record", { p_upload: uploadId, p_target_kind: "run", p_target_id: id, p_action: "linked" });
+      // Refused while the backend is still reading the file (status queued/reading): the run above keeps the link.
+      if (error) console.error("[results] upload_link_record:", error.message);
+    }
+  }
+  return { ok: true, data: want.length };
 }
 
-type EventRow = { id: string; name: string; starts_on: string | null; ends_on: string | null; city: string | null; producer: string | null;
-  entries_close_at: string | null; results_status: string | null; source_label: string | null; event_entries?: { horse_name: string }[] };
+type EventRow = {
+  id: string; name: string; starts_on: string | null; ends_on: string | null; city: string | null; state: string | null; entries_close_at: string | null;
+  status: string; profiles: { name: string } | null; data_sources: { name: string } | null;
+};
 
 export async function listEvents(): Promise<Result<EventCard[]>> {
   const sb = await supabaseServer();
-  const { data, error } = await sb.from("events")
-    .select("id,name,starts_on,ends_on,city,producer,entries_close_at,results_status,source_label,event_entries(horse_name)")
-    .order("starts_on", { ascending: false }).limit(300);
-  if (error) return failed(error, "Events");
+  const [ev, mine] = await Promise.all([
+    sb.from("events").select("id,name,starts_on,ends_on,city,state,entries_close_at,status,profiles(name),data_sources(name)")
+      .neq("status", "draft").neq("status", "cancelled").is("hidden_at", null).order("starts_on", { ascending: false }).limit(300),
+    sb.rpc("my_entries"),
+  ]);
+  if (ev.error) return failed(ev.error, "Events");
+  const entered = new Set(((mine.data ?? []) as { event_id: string }[]).map((e) => e.event_id));
   return {
     ok: true,
-    data: ((data ?? []) as EventRow[]).map((e) => ({
-      id: e.id, name: e.name, startsOn: e.starts_on, endsOn: e.ends_on, city: e.city, producer: e.producer, entriesCloseAt: e.entries_close_at,
-      resultsStatus: (e.results_status ?? "none") as EventCard["resultsStatus"], entered: (e.event_entries ?? []).length > 0, source: e.source_label,
+    data: ((ev.data ?? []) as unknown as EventRow[]).map((e) => ({
+      id: e.id, name: e.name, startsOn: e.starts_on, endsOn: e.ends_on, city: [e.city, e.state].filter(Boolean).join(", ") || null,
+      producer: e.profiles?.name ?? null, entriesCloseAt: e.entries_close_at,
+      resultsStatus: e.status === "final" ? "final" : e.status === "results_in" ? "in" : "none", entered: entered.has(e.id), source: e.data_sources?.name ?? null,
     })),
   };
 }

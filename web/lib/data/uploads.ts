@@ -7,21 +7,23 @@ import type { Decisions, ExistingRecord, Extraction, FileInfo, HorseRecordData, 
 // result: { ok: true, data } or { ok: false, error, missing } so screens can show an empty or error state
 // instead of crashing. `missing` is true when the table or storage bucket doesn't exist yet.
 //
-// Assumed backend (schema horsegpt, row security: owner only):
-//   storage bucket  records (private)            path  <user id>/<upload id>/<n>-<file name>
-//   uploads         id uuid, owner_id uuid default auth.uid(), files jsonb, note text, status text
-//                   ('reading'|'needs_review'|'saved'|'failed'|'cancelled'), proposal jsonb, extractions jsonb,
-//                   decisions jsonb, record_id uuid, created_at, saved_at
-//   extraction_jobs id, upload_id, file_name, model, status ('done'|'failed'), ms int, error text, created_at
-//   records         id uuid, owner_id, kind ('horse'|'person'), name, reg_no, registry_ids text[], role text,
-//                   data jsonb, upload_id, created_at, updated_at
+// Backend: 20261216110000_horsegpt_uploads.sql (schema horsegpt, private bucket "records", path <user id>/...).
+//   upload_create(p_file_path, p_mime, p_size, p_sha256, p_file_name, p_kind_hint, p_animal_id, p_visibility,
+//     p_batch_id, p_source) -> {upload_id, duplicate, first_added_at}: one uploads row per file, queued for the
+//     backend reader (extraction_jobs). The app's own upload id is the batch id that groups a turn's files.
+//   my_uploads(p_status, p_batch) -> the member's files with status queued|reading|needs_review|needs_retake|saved|failed|undone.
+//   upload_find_duplicate(p_sha256). Members may update uploads.animal_id (and title, visibility, kind_hint) only.
+//   The horse a saved upload made is a horsegpt.animals row; its results are app_runs (lib/data/results.ts).
+// Not in the backend (see the report to the backend thread): a place to keep the app's own review (proposal and
+// answers) between reading and saving, so the review card can be reopened later; until then the phone sends the
+// review back with the answers, and /uploads/[id] can't reopen an unsaved review.
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; missing?: boolean };
 
 export const BUCKET = "records";
 const ok = <T>(data: T): Result<T> => ({ ok: true, data });
 function fail<T>(e: { message?: string; code?: string } | null | undefined, what: string): Result<T> {
   const msg = e?.message ?? "";
-  const missing = e?.code === "PGRST205" || e?.code === "42P01" || /does not exist|not found|schema cache/i.test(msg);
+  const missing = e?.code === "PGRST205" || e?.code === "PGRST202" || e?.code === "42P01" || /does not exist|could not find the function|schema cache/i.test(msg);
   return { ok: false, missing, error: missing ? `${what} isn't switched on yet.` : `${what} couldn't be reached. Try again in a minute.` };
 }
 
@@ -33,17 +35,33 @@ export type UploadRow = {
 
 const safeName = (n: string) => n.replace(/[^\w.-]+/g, "_").slice(-80) || "file";
 
+// The file types the records bucket and uploads table accept. Phones sometimes send no type: go by the name.
+const MIME_BY_EXT: Record<string, string> = {
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", heic: "image/heic", heif: "image/heif", webp: "image/webp",
+  mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", pdf: "application/pdf", doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", csv: "text/csv",
+};
+const ALLOWED = new Set(Object.values(MIME_BY_EXT));
+export function mimeOf(type: string, name: string): string | null {
+  if (ALLOWED.has(type)) return type;
+  return MIME_BY_EXT[name.split(".").pop()?.toLowerCase() ?? ""] ?? null;
+}
+export const sha256Of = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+
 // Stores one file in the member's private folder. Fails plainly when the bucket isn't there yet.
 export async function storeFile(userId: string, uploadId: string, n: number, file: File): Promise<Result<UploadFile>> {
+  const mime = mimeOf(file.type, file.name);
+  if (!mime) return { ok: false, error: `${file.name} isn't a file type I can keep. Send a photo, PDF, video, Word or Excel file.` };
   const sb = await supabaseServer();
   const bytes = new Uint8Array(await file.arrayBuffer());
   const path = `${userId}/${uploadId}/${n}-${safeName(file.name)}`;
-  const { error } = await sb.storage.from(BUCKET).upload(path, bytes, { contentType: file.type || "application/octet-stream", upsert: false });
+  const { error } = await sb.storage.from(BUCKET).upload(path, bytes, { contentType: mime, upsert: false });
   if (error) {
     const missing = /bucket not found|not found/i.test(error.message);
     return { ok: false, missing, error: missing ? "File storage isn't switched on yet, so nothing was uploaded." : "The file didn't upload. Check your signal and try again." };
   }
-  return ok({ name: file.name, kind: kindOf(file.type, file.name), size: file.size, path, type: file.type, sha256: createHash("sha256").update(bytes).digest("hex") });
+  return ok({ name: file.name, kind: kindOf(mime, file.name), size: file.size, path, type: mime, sha256: sha256Of(bytes) });
 }
 
 // Reads back a stored file (for a file sent straight to storage from the phone, too big for one request).
@@ -66,90 +84,144 @@ export function newUploadId() {
   return randomUUID();
 }
 
-export async function createUpload(id: string, files: UploadFile[], note: string | null): Promise<Result<string>> {
+export type Registered = { name: string; uploadId: string; duplicate: boolean; firstAddedAt: string };
+
+// Registers each stored file (upload_create), grouped under the app's upload id as the batch. A file added before
+// comes back as duplicate (the earlier row); the new copy is taken out of storage again.
+export async function createUpload(batchId: string, files: UploadFile[], source = "chat"): Promise<Result<Registered[]>> {
   const sb = await supabaseServer();
-  const { error } = await sb.from("uploads").insert({ id, files, note, status: "reading" });
-  return error ? fail(error, "Saving uploads") : ok(id);
+  const out: Registered[] = [];
+  for (const f of files) {
+    const { data, error } = await sb.rpc("upload_create", {
+      p_file_path: f.path, p_mime: f.type, p_size: f.size, p_sha256: f.sha256, p_file_name: f.name.slice(0, 200),
+      p_kind_hint: null, p_animal_id: null, p_visibility: "private", p_batch_id: batchId, p_source: source,
+    });
+    if (error) {
+      if (/HG_UPLOAD_LIMIT/.test(error.message ?? "")) return { ok: false, error: "That's 200 files today, the daily limit. Add the rest tomorrow." };
+      return fail(error, "Saving uploads");
+    }
+    const row = (Array.isArray(data) ? data[0] : data) as { upload_id: string; duplicate: boolean; first_added_at: string };
+    if (row.duplicate && f.path) await sb.storage.from(BUCKET).remove([f.path]);
+    out.push({ name: f.name, uploadId: row.upload_id, duplicate: row.duplicate, firstAddedAt: row.first_added_at });
+  }
+  return ok(out);
 }
 
 // Same file added before? Returns the earlier upload so the member is told instead of getting duplicates.
 export async function findSameFile(sha256: string): Promise<Result<{ id: string; created_at: string } | null>> {
   const sb = await supabaseServer();
-  const { data, error } = await sb.from("uploads").select("id,created_at,files").contains("files", JSON.stringify([{ sha256 }])).neq("status", "cancelled").limit(1);
+  const { data, error } = await sb.rpc("upload_find_duplicate", { p_sha256: sha256 });
   if (error) return fail(error, "Uploads");
-  const row = (data ?? [])[0] as { id: string; created_at: string } | undefined;
-  return ok(row ? { id: row.id, created_at: row.created_at } : null);
+  const row = ((data ?? []) as { upload_id: string; first_added_at: string; status: string }[]).find((r) => r.status !== "undone");
+  return ok(row ? { id: row.upload_id, created_at: row.first_added_at } : null);
 }
 
-export async function logExtraction(uploadId: string, fileName: string, model: string | null, ms: number, error: string | null) {
-  const sb = await supabaseServer();
-  await sb.from("extraction_jobs").insert({ upload_id: uploadId, file_name: fileName, model, status: error ? "failed" : "done", ms, error: error?.slice(0, 500) ?? null });
-}
+type MyUpload = { id: string; file_name: string | null; mime_type: string; kind: string; status: string; animal_id: string | null; created_at: string; batch_id: string | null };
 
-export async function saveProposal(uploadId: string, proposal: Proposal, extractions: Extraction[]): Promise<Result<null>> {
-  const sb = await supabaseServer();
-  const { error } = await sb.from("uploads").update({ proposal, extractions, status: "needs_review" }).eq("id", uploadId);
-  return error ? fail(error, "Saving the review") : ok(null);
-}
-
-export async function markFailed(uploadId: string) {
-  const sb = await supabaseServer();
-  await sb.from("uploads").update({ status: "failed" }).eq("id", uploadId);
+// One app upload (a batch of files) from its rows. Saved = the app tied the files to a horse (animal_id).
+function batchOf(id: string, rows: MyUpload[]): UploadRow {
+  const st = rows.map((r) => r.status);
+  const animal = rows.find((r) => r.animal_id)?.animal_id ?? null;
+  const status: UploadRow["status"] = animal || st.every((s) => s === "saved") ? "saved"
+    : st.includes("needs_review") ? "needs_review"
+    : st.some((s) => s === "queued" || s === "reading") ? "reading"
+    : st.every((s) => s === "undone") ? "cancelled" : "failed";
+  return {
+    id, note: null, status, proposal: null, extractions: null, decisions: null, record_id: animal,
+    created_at: rows.map((r) => r.created_at).sort()[0],
+    files: rows.map((r) => ({ name: r.file_name ?? "File", kind: kindOf(r.mime_type, r.file_name ?? ""), size: 0, path: null, type: r.mime_type, sha256: "" })),
+  };
 }
 
 export async function getUpload(id: string): Promise<Result<UploadRow | null>> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return ok(null);
   const sb = await supabaseServer();
-  const { data, error } = await sb.from("uploads").select("id,files,note,status,proposal,extractions,decisions,record_id,created_at").eq("id", id).maybeSingle();
-  return error ? fail(error, "Uploads") : ok((data as UploadRow | null) ?? null);
+  const { data, error } = await sb.rpc("my_uploads", { p_status: null, p_batch: id });
+  if (error) return fail(error, "Uploads");
+  let rows = (data ?? []) as MyUpload[];
+  if (!rows.length) {
+    const all = await sb.rpc("my_uploads", { p_status: null, p_batch: null });
+    if (all.error) return fail(all.error, "Uploads");
+    rows = ((all.data ?? []) as MyUpload[]).filter((r) => r.id === id);
+  }
+  return ok(rows.length ? batchOf(id, rows) : null);
+}
+
+// The uploads rows (one per file) of an app upload, for linking what it made.
+export async function uploadRowIds(batchId: string): Promise<string[]> {
+  const sb = await supabaseServer();
+  const { data } = await sb.rpc("my_uploads", { p_status: null, p_batch: batchId });
+  return ((data ?? []) as MyUpload[]).map((r) => r.id);
 }
 
 export async function listUploads(limit = 30): Promise<Result<Pick<UploadRow, "id" | "files" | "status" | "created_at" | "record_id">[]>> {
   const sb = await supabaseServer();
-  const { data, error } = await sb.from("uploads").select("id,files,status,created_at,record_id").order("created_at", { ascending: false }).limit(limit);
-  return error ? fail(error, "Uploads") : ok((data ?? []) as Pick<UploadRow, "id" | "files" | "status" | "created_at" | "record_id">[]);
+  const { data, error } = await sb.rpc("my_uploads", { p_status: null, p_batch: null });
+  if (error) return fail(error, "Uploads");
+  const groups = new Map<string, MyUpload[]>();
+  for (const r of (data ?? []) as MyUpload[]) {
+    const k = r.batch_id ?? r.id;
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  return ok([...groups.entries()].map(([k, rows]) => batchOf(k, rows)).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit));
 }
 
-// The member's own horse and person records, for matching before anything is created.
+// The member's own horses, for matching before anything is created.
 export async function myRecordsForMatching(): Promise<Result<ExistingRecord[]>> {
   const sb = await supabaseServer();
-  const { data, error } = await sb.from("records").select("id,kind,name,reg_no").limit(500);
+  const { data, error } = await sb.rpc("my_horses");
   if (error) return fail(error, "Your records");
-  return ok((data ?? []) as ExistingRecord[]);
+  return ok(((data ?? []) as { id: string; name: string; registry_ref: string | null }[]).map((h) => ({ id: h.id, kind: "horse" as const, name: h.name, reg_no: h.registry_ref })));
 }
 
-// Writes what the member said yes to, as typed rows. Called only after the review is answered.
-export async function saveConfirmed(uploadId: string, decisions: Decisions, record: HorseRecordData, plan: WritePlan): Promise<Result<{ recordId: string | null }>> {
+const SEXES = new Set(["mare", "stallion", "gelding", "filly", "colt"]);
+
+// Writes what the member said yes to. Called only after the review is answered.
+// The horse becomes (or reuses) one of the member's horsegpt.animals rows, and the upload's files are tied to it.
+// Ancestors and people from the paper are shown on the review only: the backend has no way yet to keep a
+// pedigree horse or a person by name alone (see the report to the backend thread). Sire and dam names go on the horse.
+export async function saveConfirmed(batchId: string, _decisions: Decisions, record: HorseRecordData, plan: WritePlan): Promise<Result<{ recordId: string | null }>> {
+  if (!plan.saveHorse) return ok({ recordId: null }); // nothing saved; the files stay in Uploads to review later
   const sb = await supabaseServer();
-  if (!plan.saveHorse) {
-    const { error } = await sb.from("uploads").update({ decisions, status: "cancelled" }).eq("id", uploadId);
-    return error ? fail(error, "Saving") : ok({ recordId: null });
+  const { data: auth } = await sb.auth.getUser();
+  if (!auth.user) return { ok: false, error: "Sign in again to save." };
+  const reg = plan.horse.registry_ids[0] ?? null;
+  const name = plan.horse.name.trim().slice(0, 120) || record.name.slice(0, 120);
+  // The same horse already on the member's list (same registry record, or same name): use it.
+  const mine = await sb.from("animals").select("id,name,registry_ref").eq("owner_id", auth.user.id).is("hidden_at", null).limit(1000);
+  if (mine.error) return fail(mine.error, "Saving the horse");
+  const same = ((mine.data ?? []) as { id: string; name: string; registry_ref: string | null }[])
+    .find((h) => (reg && h.registry_ref === reg) || h.name.trim().toUpperCase() === name.toUpperCase());
+  let recordId = same?.id ?? null;
+  if (!recordId) {
+    const foaled = record.facts.find((f) => /^foaled$/i.test(f.label))?.value.match(/\b(19[5-9]\d|20\d\d)\b/)?.[1];
+    const sex = record.sex?.toLowerCase().trim() ?? "";
+    const { data, error } = await sb.from("animals").insert({
+      name, registry_ref: reg, sex: SEXES.has(sex) ? sex : null, foal_year: foaled ? Number(foaled) : null,
+      sire: record.pedigree.find((p) => p.path === "S")?.name.slice(0, 120) ?? null, dam: record.pedigree.find((p) => p.path === "D")?.name.slice(0, 120) ?? null,
+    }).select("id").single();
+    if (error || !data) return fail(error, "Saving the horse");
+    recordId = (data as { id: string }).id;
   }
-  const { data: horse, error } = await sb.from("records")
-    .insert({ kind: "horse", name: plan.horse.name, reg_no: plan.horse.reg_no, registry_ids: plan.horse.registry_ids, role: "subject", data: record, upload_id: uploadId })
-    .select("id").single();
-  if (error || !horse) return fail(error, "Saving the horse");
-  const recordId = (horse as { id: string }).id;
-  const rows = [
-    ...plan.createHorses.map((h) => ({ kind: "horse", name: h.name, reg_no: h.reg_no, role: h.role, registry_ids: [], data: { createdFrom: recordId }, upload_id: uploadId })),
-    ...plan.linkHorses.map((h) => ({ kind: "horse", name: h.name, reg_no: null, role: h.role, registry_ids: h.registry_ids, data: { linkedFrom: recordId }, upload_id: uploadId })),
-    ...plan.people.filter((p) => p.link).map((p) => ({ kind: "person", name: p.name, reg_no: null, role: p.roles.join(", "), registry_ids: [], data: { linkedFrom: recordId }, upload_id: uploadId })),
-  ];
-  if (rows.length) {
-    const { error: e2 } = await sb.from("records").insert(rows);
-    if (e2) return fail(e2, "Saving linked pages");
-  }
-  const { error: e3 } = await sb.from("uploads").update({ decisions, status: "saved", record_id: recordId, saved_at: new Date().toISOString() }).eq("id", uploadId);
-  if (e3) return fail(e3, "Saving");
+  const { error: e2 } = await sb.from("uploads").update({ animal_id: recordId }).eq("batch_id", batchId).eq("owner_id", auth.user.id);
+  if (e2) return fail(e2, "Saving");
   return ok({ recordId });
 }
 
-export type HorseRecordRow = { id: string; name: string; data: HorseRecordData; upload_id: string | null; created_at: string };
-export async function getHorseRecord(id: string): Promise<Result<HorseRecordRow | null>> {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return ok(null);
+// Is this one of the horses the member can open (horsegpt.animals)? Saved uploads open on the horse page.
+export async function isHorse(id: string): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return false;
   const sb = await supabaseServer();
-  const { data, error } = await sb.from("records").select("id,name,data,upload_id,created_at").eq("id", id).eq("kind", "horse").maybeSingle();
-  return error ? fail(error, "Horse records") : ok((data as HorseRecordRow | null) ?? null);
+  const { data } = await sb.from("animals").select("id").eq("id", id).maybeSingle();
+  return Boolean(data);
+}
+
+export type HorseRecordRow = { id: string; name: string; data: HorseRecordData; upload_id: string | null; created_at: string };
+// The backend keeps no assembled record page (the horse, its facts and runs live in their own tables), so there is
+// nothing to show here: /records/[id] sends the member to the horse page instead.
+export async function getHorseRecord(id: string): Promise<Result<HorseRecordRow | null>> {
+  void id;
+  return ok(null);
 }
 
 // Signed links (10 minutes) so the member can open their own original files. Never public links.

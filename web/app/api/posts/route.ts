@@ -12,7 +12,7 @@ const opt = (v: FormDataEntryValue | null) => (isUuid(String(v ?? "")) ? String(
 
 // POST multipart form: postId (uuid made by the phone), body, audience, horse, profile, event, result,
 // file (photos and short videos, up to 4 MB each in this request), stored (JSON: bigger files the phone
-// already put in the member's folder in the "social" bucket). Same pattern as /api/uploads, without the reading step.
+// already put in the member's folder in the private "post-media" bucket). Same pattern as /api/uploads, without the reading step.
 export async function POST(req: Request) {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: "Sign in to post." }, { status: 401 });

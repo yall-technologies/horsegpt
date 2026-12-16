@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { findGroups, myGroups, recentRides, rideStats } from "@/lib/data/groups";
+import { meetStatus } from "@/lib/data/meet";
 import { GROUP_KINDS, isGroupKind, isState, milesFromMeters, minutesText, monthName } from "@/lib/groups-core";
 import { Badge, Button, ButtonLink, Card, EmptyState, PageHeader, Tabs } from "@/components/ui";
 import { LoadFailed } from "@/components/social/states";
@@ -13,6 +14,7 @@ const NOT_ON = { title: "Groups aren't switched on yet", body: "Clubs, teams and
 
 export default async function GroupsPage({ searchParams }: { searchParams: Promise<{ show?: string; q?: string; state?: string; kind?: string }> }) {
   const sp = await searchParams;
+  const meet = (await meetStatus()).rows[0]?.status; // "not_allowed" for under 18 or no age on file: no link at all
   const show = sp.show === "find" ? "find" : "mine";
   const q = (sp.q ?? "").trim().slice(0, 80);
   const state = isState((sp.state ?? "").toUpperCase()) ? (sp.state ?? "").toUpperCase() : null;
@@ -27,6 +29,9 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
         { key: "find", label: "Find groups", href: "/groups?show=find" },
       ]} />
       {show === "mine" ? <Mine /> : <Find q={q} state={state} kind={kind} />}
+      {meet === "on" || meet === "off" ? (
+        <p className="mt-6 text-sm text-muted">Looking to meet other horse people (18 and over)? <Link href="/meet" className="underline">Open Meet</Link></p>
+      ) : null}
     </div>
   );
 }

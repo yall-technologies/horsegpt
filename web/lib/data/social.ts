@@ -84,7 +84,7 @@ export async function signedLinks(paths: string[]): Promise<Record<string, strin
 
 async function posts(args: { p_scope: string; p_before?: string | null; p_limit?: number; p_post?: string; p_author?: string }): Promise<Loaded<FeedPost>> {
   const sb = await supabaseServer();
-  const r = await loadRows<PostRow>(sb.rpc("social_posts", { p_before: null, p_limit: FEED_PAGE, ...args }));
+  const r = await loadRows<PostRow>(sb.rpc("social_posts", { p_scope: args.p_scope, p_before: args.p_before ?? null, p_limit: args.p_limit ?? FEED_PAGE, p_post: args.p_post, p_author: args.p_author }));
   return { ...r, rows: await withLinks(r.rows.map(toPost)) };
 }
 export const listFeed = (scope: "following" | "everyone", before?: string | null) => posts({ p_scope: scope, p_before: before ?? null });
@@ -225,11 +225,12 @@ export async function createPost(p: { id: string; body: string; media: MediaItem
   if (!aud) return { ok: false, error: "Pick who can see this post." };
   const result = p.result ? await getResultCard(p.result) : null;
   const event = !result && p.event ? await getEventCard(p.event) : null;
-  const share = result
-    ? { share_kind: "result", share_ref: result.id, share_snapshot: { horse_name: result.horse_name, event_name: result.event_name, class_name: result.class_name, place: result.place, time_text: result.time_text, event_date: result.event_date } }
-    : event ? { share_kind: "event", share_ref: event.id, share_snapshot: { name: event.name, slug: event.slug, starts_on: event.starts_on } } : {};
+  const share: { kind: string | null; ref: string | null; snap: Record<string, unknown> | null } = result
+    ? { kind: "result", ref: result.id, snap: { horse_name: result.horse_name, event_name: result.event_name, class_name: result.class_name, place: result.place, time_text: result.time_text, event_date: result.event_date } }
+    : event ? { kind: "event", ref: event.id, snap: { name: event.name, slug: event.slug, starts_on: event.starts_on } } : { kind: null, ref: null, snap: null };
   const made = await run<{ id: string }>((sb) => sb.from("posts").insert({
-    body: p.body || null, media: p.media.map((m) => m.path), audience: aud.audience, team_profile_id: aud.team, ...share,
+    body: p.body || null, media: p.media.map((m) => m.path), audience: aud.audience, team_profile_id: aud.team,
+    share_kind: share.kind, share_ref: share.ref, share_snapshot: share.snap,
   }).select("id").single(), "You've posted a lot today. You can post again tomorrow.");
   if (!made.ok) return made;
   const id = made.data.id;
