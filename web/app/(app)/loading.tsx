@@ -1,4 +1,4 @@
-import { LoadingRows } from "@/components/states";
+import { LoadingPage } from "@/components/ui/skeleton";
 export default function Loading() {
-  return <LoadingRows label="Loading…" />;
+  return <LoadingPage />;
 }

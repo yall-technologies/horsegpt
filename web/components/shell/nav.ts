@@ -1,0 +1,33 @@
+import type { IconName } from "@/components/ui/icons";
+
+// The app's main places. The sidebar shows all of them; the phone tab bar shows the ones marked tab
+// (plus "More", which opens the full menu). Add new screens here so every agent's screen shows up the same way.
+export type NavItem = { href: string; label: string; icon: IconName; tab?: boolean; title?: string };
+
+export const NAV: NavItem[] = [
+  { href: "/chat", label: "Chat", icon: "chat", tab: true },
+  { href: "/today", label: "Today", icon: "today", tab: true },
+  { href: "/horses", label: "Horses", icon: "horse", tab: true },
+  { href: "/calendar", label: "Calendar", icon: "calendar", tab: true },
+  { href: "/areas", label: "All areas", icon: "areas" },
+  { href: "/profiles", label: "Profiles", icon: "profiles" },
+  { href: "/invite", label: "Invite", icon: "invite" },
+];
+
+// Top-bar titles for places that are not in the main list.
+const EXTRA_TITLES: [string, string][] = [
+  ["/account", "Your profile"],
+  ["/admin", "Admin"],
+  ["/members", "Member"],
+  ["/safety", "Safety"],
+];
+
+export function isActive(path: string, href: string) {
+  return path === href || path.startsWith(href + "/");
+}
+
+export function titleFor(path: string) {
+  const hit = NAV.find((n) => isActive(path, n.href));
+  if (hit) return hit.title ?? hit.label;
+  return EXTRA_TITLES.find(([p]) => isActive(path, p))?.[1] ?? "HorseGPT";
+}

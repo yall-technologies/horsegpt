@@ -1,0 +1,74 @@
+"use client";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { cx } from "@/components/ui/cx";
+import type { ShellMe } from "./account-menu";
+import type { ChatSummary } from "./chat-history";
+import { titleFor } from "./nav";
+import { ShellContext } from "./shell-context";
+import { Sidebar } from "./sidebar";
+import { TabBar } from "./tab-bar";
+import { TopBar } from "./top-bar";
+
+// Frame for every signed-in screen.
+// Laptop: cream sidebar on the left (can be closed). Phone: top bar with a menu button that opens the
+// sidebar as a drawer, and a bottom tab bar.
+// Chat screens draw their own top bar and composer and fill the height ("bare"); every other screen
+// gets the standard top bar and a centered, scrolling page column.
+export function AppShell({ me, chats, children }: { me: ShellMe; chats: ChatSummary[]; children: ReactNode }) {
+  const path = usePathname();
+  const bare = path === "/chat" || path.startsWith("/chat/");
+  const [drawer, setDrawer] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const openDrawer = useCallback(() => setDrawer(true), []);
+  const closeDrawer = useCallback(() => setDrawer(false), []);
+  const ctx = useMemo(() => ({ openDrawer, sidebarCollapsed: collapsed, setSidebarCollapsed: setCollapsed }), [openDrawer, collapsed]);
+
+  return (
+    <ShellContext.Provider value={ctx}>
+      <div className="flex h-dvh overflow-hidden bg-main">
+        {!collapsed && (
+          <aside aria-label="Sidebar" className="hidden w-[288px] shrink-0 border-r border-line md:block">
+            <Sidebar me={me} chats={chats} />
+          </aside>
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col" inert={drawer || undefined}>
+          {bare ? (
+            <main id="main" className="flex min-h-0 flex-1 flex-col">{children}</main>
+          ) : (
+            <>
+              <TopBar title={titleFor(path)} />
+              <main id="main" className="min-h-0 flex-1 overflow-y-auto">
+                <div className="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-1.5 md:px-8 md:pt-3.5">{children}</div>
+              </main>
+              <TabBar />
+            </>
+          )}
+        </div>
+
+        {drawer && <Drawer onClose={closeDrawer}><Sidebar me={me} chats={chats} inDrawer onClose={closeDrawer} /></Drawer>}
+      </div>
+    </ShellContext.Provider>
+  );
+}
+
+function Drawer({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null;
+    panel.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("keydown", onKey); back?.focus?.(); };
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-40 md:hidden">
+      <div className="absolute inset-0 bg-ink/40" onClick={onClose} aria-hidden="true" />
+      <div ref={panel} role="dialog" aria-modal="true" aria-label="Menu"
+        className={cx("absolute inset-y-0 left-0 w-[86%] max-w-[320px] border-r border-line shadow-[var(--shadow-pop)]")}>
+        {children}
+      </div>
+    </div>
+  );
+}
