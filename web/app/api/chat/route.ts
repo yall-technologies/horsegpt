@@ -2,22 +2,39 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { ModelMessage } from "ai";
 import { supabaseServer, getMe } from "@/lib/supabase/server";
-import { answer, NoModelAvailable } from "@/lib/ai";
+import { answer, streamAnswer, NoModelAvailable } from "@/lib/ai";
 import { buildTools, systemPrompt, type Action, type Citation } from "@/lib/chat-tools";
+import { citedIds } from "@/lib/answer-format";
 
 export const maxDuration = 60;
 
 const Body = z.object({
   conversationId: z.string().uuid().nullable().optional(),
   message: z.string().trim().min(1).max(2000),
+  model: z.enum(["fast", "deep"]).optional(),
+  // true: answer as a stream of JSON lines (the chat screen). Otherwise one JSON reply (scripts, tests).
+  stream: z.boolean().optional(),
 });
 
+const EMPTY = "I couldn't put an answer together that time. Ask again, maybe with a few more details.";
+const BUSY = "The answer service is busy right now. Wait a minute and send it again.";
+const FAILED = "Something went wrong answering. Send it again.";
+
+// Lines sent while streaming:
+//   {type:"meta", conversationId}          first line
+//   {type:"step"}                          new model step: drop text shown so far
+//   {type:"text", text}                    more answer text
+//   {type:"tool", name}                    looking something up (web, registry, rulebooks…)
+//   {type:"sources", citations}            sources found so far
+//   {type:"done", reply}                   final saved answer
+//   {type:"error", error}                  plain-words problem
 export async function POST(req: Request) {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: "Sign in to chat." }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Type a question first (up to 2,000 characters)." }, { status: 400 });
   const { message } = parsed.data;
+  const choice = parsed.data.model ?? "fast";
   const sb = await supabaseServer();
 
   const { data: quota } = await sb.rpc("chat_quota");
@@ -43,22 +60,63 @@ export async function POST(req: Request) {
   ];
   const citations: Citation[] = [];
   const actions: Action[] = [];
+  const tools = buildTools(sb, citations, actions);
 
-  try {
-    const result = await answer({ system: systemPrompt(), messages, tools: buildTools(sb, citations, actions) });
-    const text = result.text.trim() || "I couldn't put an answer together that time. Ask again, maybe with a few more details.";
-    const used = citations.filter((c) => text.includes(`[${c.id}]`));
+  async function save(text: string, model: string | null) {
+    const ids = citedIds(text);
+    const used = citations.filter((c) => ids.has(c.id));
     await sb.rpc("chat_add_message", {
       p_conversation: conversationId, p_role: "assistant", p_content: text,
-      p_citations: used, p_actions: actions, p_model: result.model,
+      p_citations: used, p_actions: actions, p_model: model,
     });
-    return NextResponse.json({ conversationId, reply: { role: "assistant", content: text, citations: used, actions, model: result.model } });
-  } catch (e) {
-    const busy = e instanceof NoModelAvailable;
-    console.error("chat failed", (e as Error).message);
-    return NextResponse.json(
-      { conversationId, error: busy ? "The answer service is busy right now. Wait a minute and send it again." : "Something went wrong answering. Send it again." },
-      { status: 503 },
-    );
+    return { role: "assistant" as const, content: text, citations: used, actions, model };
   }
+
+  if (!parsed.data.stream) {
+    try {
+      const result = await answer({ system: systemPrompt(), messages, tools, choice });
+      const reply = await save(result.text.trim() || EMPTY, result.model);
+      return NextResponse.json({ conversationId, reply });
+    } catch (e) {
+      console.error("chat failed", (e as Error).message);
+      return NextResponse.json({ conversationId, error: e instanceof NoModelAvailable ? BUSY : FAILED }, { status: 503 });
+    }
+  }
+
+  const stop = new AbortController();
+  req.signal.addEventListener("abort", () => stop.abort());
+  const enc = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (o: unknown) => { try { controller.enqueue(enc.encode(JSON.stringify(o) + "\n")); } catch { /* reader gone */ } };
+      send({ type: "meta", conversationId });
+      let text = "";
+      let sourcesSent = 0;
+      try {
+        let model = "";
+        for await (const ev of streamAnswer({ system: systemPrompt(), messages, tools, choice, signal: stop.signal })) {
+          if (ev.type === "step") { text = ""; send({ type: "step" }); }
+          else if (ev.type === "text") { text += ev.text; send({ type: "text", text: ev.text }); }
+          else if (ev.type === "tool") send({ type: "tool", name: ev.name });
+          else if (ev.type === "tool-done" && citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); }
+          else if (ev.type === "done") model = ev.model;
+        }
+        send({ type: "done", reply: await save(text.trim() || EMPTY, model) });
+      } catch (e) {
+        if (stop.signal.aborted) {
+          // Stopped by the member: keep what was written so far, so the chat reads the same next time.
+          if (text.trim()) await save(text.trim() + "\n\n_(Stopped)_", null).catch(() => {});
+        } else {
+          console.error("chat failed", (e as Error).message);
+          send({ type: "error", error: e instanceof NoModelAvailable ? BUSY : FAILED });
+        }
+      } finally {
+        try { controller.close(); } catch { /* already closed */ }
+      }
+    },
+    cancel() { stop.abort(); },
+  });
+  return new Response(body, {
+    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
+  });
 }

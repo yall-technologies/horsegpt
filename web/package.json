@@ -13,14 +13,14 @@
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.106",
-    "@fontsource-variable/public-sans": "^5.3.1",
-    "@fontsource/zilla-slab": "^5.3.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "ai": "^7.1.6",
     "next": "^16.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
