@@ -11,6 +11,8 @@ export default defineConfig({
     baseURL: process.env.BASE_URL ?? "http://localhost:3000",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // Local runs can use an installed Chrome instead of Playwright's download: CHROME=/usr/bin/google-chrome
+    ...(process.env.CHROME ? { launchOptions: { executablePath: process.env.CHROME } } : {}),
   },
   projects: [
     { name: "phone", use: { ...devices["Pixel 7"] } },

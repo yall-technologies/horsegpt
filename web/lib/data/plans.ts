@@ -1,6 +1,7 @@
 import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import { loadRows } from "./safe";
+import type { PlanRow } from "@/lib/plans/catalog";
 
 export type PlanKey = "free" | "starter" | "plus" | "pro" | "max" | "business";
 const KEYS = ["free", "starter", "plus", "pro", "max", "business"] as const;
@@ -11,7 +12,8 @@ const KEYS = ["free", "starter", "plus", "pro", "max", "business"] as const;
 //   horsegpt.plan_allows(p_feature text) -> boolean   (feature keys in horsegpt.plan_features)
 // No row (or an unknown slug) means Free.
 export type MyPlan = {
-  plan_slug: string | null; plan_name: string | null; status: string | null; billing_interval: string | null;
+  plan_slug: string | null; plan_name: string | null; source: string | null; status: string | null; billing_interval: string | null;
+  seats: number | null;
   daily_cap: number | null; questions_left_today: number | null; current_period_end: string | null; cancel_at_period_end: boolean | null;
 };
 
@@ -31,4 +33,12 @@ export async function planAllows(feature: string): Promise<boolean> {
   const sb = await supabaseServer();
   const res = await loadRows<boolean>(sb.rpc("plan_allows", { p_feature: feature }));
   return res.rows[0] === true;
+}
+
+/** The plans as members see them (horsegpt.plans; members can read it). Falls back to the seeded rows. */
+export async function getPlanRows(): Promise<PlanRow[] | null> {
+  const sb = await supabaseServer();
+  const res = await loadRows<PlanRow>(
+    sb.from("plans").select("slug,name,tagline,price_cents,yearly_price_cents,per_seat,price_note,daily_cap,fair_use,recommended,active,sort").order("sort"));
+  return res.state === "ok" && res.rows.length ? res.rows : null;
 }
