@@ -5,6 +5,7 @@ import { stripe, stripeReady } from "@/lib/billing/stripe";
 import { applyBarnInvoicePayment } from "@/lib/billing/barn-invoice";
 import { isBarnInvoiceSession, type PaidSession } from "@/lib/invoices";
 import { handleLearnEvent } from "@/lib/billing/learn-webhook";
+import { handleTicketEvent } from "@/lib/billing/ticket-webhook";
 
 export const dynamic = "force-dynamic";
 
@@ -14,8 +15,9 @@ type StripeEvent = { id: string; type: string; livemode: boolean; created: numbe
 //  1. accept only a valid Stripe-Signature (STRIPE_WEBHOOK_SECRET; previews may also set STRIPE_WEBHOOK_SECRET_PREVIEW,
 //     the signing secret of the TEST-mode endpoint that points at the preview, Kinnon 2026-12-16 06:54Z);
 //  2. re-fetch the event from Stripe by id, so only Stripe's own copy is written;
-//  2a. Learn payments, memberships, refunds and disputes go to lib/billing/learn-webhook.ts and stop there;
-//  2b. a Checkout for a barn invoice (metadata kind=barn_invoice) goes to lib/billing/barn-invoice.ts instead;
+//  2a. card ticket sales (metadata kind=event_ticket) and their full refunds go to lib/billing/ticket-webhook.ts and stop there;
+//  2b. Learn payments, memberships, refunds and disputes go to lib/billing/learn-webhook.ts and stop there;
+//  2c. a Checkout for a barn invoice (metadata kind=barn_invoice) goes to lib/billing/barn-invoice.ts instead;
 //  3. hand it to horsegpt.stripe_apply_event, which records it once (duplicates answer "duplicate"),
 //     refuses live mode, mirrors the subscription and keeps the member's plan and daily cap in step.
 // A non-2xx answer makes Stripe retry, so database failures answer 500.
@@ -41,6 +43,9 @@ export async function POST(req: Request) {
 
   try {
     const event = await stripe<StripeEvent>("GET", `/events/${claimed.id}`);
+    // A spectator ticket bought by card: save the order once (keyed on the Checkout session), or mark it refunded.
+    const ticket = await handleTicketEvent(svc, event);
+    if (ticket) return NextResponse.json({ received: true, result: ticket });
     // Paid Learn content (a lesson, a video or a creator membership): its own books. Never reaches stripe_apply_event, which would change the AI plan.
     const learn = await handleLearnEvent(svc, event);
     if (learn) return NextResponse.json({ received: true, result: learn });
