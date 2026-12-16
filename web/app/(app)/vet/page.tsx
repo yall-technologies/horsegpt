@@ -24,8 +24,8 @@ export default async function VetHome() {
     return (
       <>
         <PageHeader title="Vet practice" sub="A page for vets, farriers and other pros that horse owners share horses with." />
-        <EmptyState icon="shield" title="This page is for vets" body={<>It shows the horses owners shared with a vet, with visit logs and billing. If you are a vet, ask an owner to share a horse with your email as their vet and it will open here. Looking after your own horses? See <Link href="/care">Health and schedule</Link>.</>}
-          action={{ label: "Back to Health tools", href: "/health" }} />
+        <EmptyState icon="shield" title="This page is for vets" body={<>It shows the horses owners shared with a vet, with visit logs and billing. If you are a vet, ask an owner to share a horse with your email as their vet and it will open here. Looking after your own horses? See <Link href="/care">Health and schedule</Link>. Not a vet? Send yours a link, or ask them for your records.</>}
+          action={{ label: "Ask my vet", href: "/vet/ask" }} />
       </>
     );
   }
@@ -39,6 +39,7 @@ export default async function VetHome() {
     <>
       <TzCookie current={tz} />
       <PageHeader title="Vet practice" sub="Horses their owners shared with you: log exams and treatments, see each horse's visit history, and bill the owner." />
+      <p className="-mt-2 mb-4"><Link href="/vet/ask" className="inline-flex min-h-11 items-center font-semibold">Own horses? Ask my vet to add or send records</Link></p>
       {pat.state === "missing" ? <NotSwitchedOn what="Sharing a horse with a vet" /> : pat.state === "error" ? (
         <ErrorState title="Your patients didn't load." body="It may be a weak signal. Reload the page to try again." />
       ) : pat.rows.length === 0 ? (
