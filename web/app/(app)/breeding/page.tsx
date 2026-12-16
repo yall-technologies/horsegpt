@@ -3,6 +3,7 @@ import Link from "next/link";
 import { todayIn, shortDate, longDate } from "@/lib/care-dates";
 import { getTz } from "@/lib/tz";
 import { dueFrom, nextHeat } from "@/lib/breeding/dates";
+import { watchGroup } from "@/lib/breeding/foal-watch";
 import {
   boardItem, boardOrder, horseLabel, isMareLike, listBreedingRecords, listBreedings, myHorses, myStallions, soonest, methodLabel,
   type BoardItem, type BreedingRecord,
@@ -35,6 +36,7 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
   const shown = all.rows.filter((b) => (season ? b.season_year === season : live(b.status) || b.season_year >= thisYear || (b.status === "foaled" && b.foaled_on && b.foaled_on >= `${thisYear - 1}-07-01`)));
   const items = shown.map((b) => boardItem(b, records.rows, mine, today)).sort(boardOrder);
   const top = soonest(items, today, 2);
+  const onWatch = all.rows.filter((b) => live(b.status)).map((b) => boardItem(b, records.rows, mine, today)).filter((i) => i.side === "mare" && watchGroup(i.count) === "watch").length;
   const mares = horses.rows.filter((h) => h.sex === "mare");
   const anyMare = horses.rows.some((h) => isMareLike(h));
   const bredMares = new Set(all.rows.filter((b) => live(b.status)).map((b) => b.mare_animal_id));
@@ -63,6 +65,15 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
         : off ? <EmptyState icon="heart" title="Breeding records aren't switched on yet" body="They're being set up. Your horses and care records are safe." action={{ label: "See my horses", href: "/horses" }} />
         : (
           <>
+            <Link href="/breeding/watch" className="flex min-h-16 items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-side">
+              <Icon name="eye" className="text-teal" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">Foal watch</span>
+                <span className="block text-[15px] text-muted num">{onWatch ? `${onWatch} mare${onWatch === 1 ? "" : "s"} on watch now` : "No mares on watch now. Open it to log signs."}</span>
+              </span>
+              <Icon name="chevronRight" className="text-muted" />
+            </Link>
+
             {top.length > 0 && (
               <section aria-labelledby="next-h" className="grid gap-3">
                 <h2 id="next-h">Coming up first</h2>

@@ -27,7 +27,7 @@ export const metadata: Metadata = { title: "Breeding timeline" };
 
 const KIND_WORDS: Record<string, string> = {
   heat_cycle: "Heat", breeding: "Bred", ultrasound: "Ultrasound", pregnancy_check: "Pregnancy check", foaling: "Foaling", foal_check: "Foal",
-  foal_registration: "Registration", stallion_booking: "Stud fee", collection: "Collection", semen_shipment: "Semen arrived", semen_order: "Semen ordered",
+  foal_registration: "Registration", foal_watch_sign: "Foal watch", stallion_booking: "Stud fee", collection: "Collection", semen_shipment: "Semen arrived", semen_order: "Semen ordered",
 };
 
 // One breeding, start to finish: heat, breeding dates, checks, due date, foaling, foal milestones, contract and fee.
@@ -94,6 +94,9 @@ export default async function BreedingTimeline({ params, searchParams }: { param
         {count && due ? (
           <>
             <DueCountdown count={count} due={due} today={today} />
+            {(count.phase === "late" || count.phase === "foal_watch" || count.phase === "overdue" || count.phase === "past_range") && isMare && (
+              <p><Link href="/breeding/watch" className="inline-flex min-h-12 items-center gap-2 font-semibold"><Icon name="eye" size={18} />Foal watch: log signs and night checks</Link></p>
+            )}
             {nextPlanned && (
               <div className="grid gap-2 border-t border-line pt-3">
                 <p><span className="text-muted">Next: </span><span className="font-semibold">{nextPlanned.label}</span> · <span className="num">{shortDate(nextPlanned.on, today)}, {daysWords(dayDiff(today, nextPlanned.on))}</span></p>
