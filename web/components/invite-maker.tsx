@@ -42,6 +42,10 @@ export function InviteMaker() {
           <label htmlFor="label">Note for you <span className="font-normal text-muted">(optional)</span></label>
           <input id="label" name="label" className={big} maxLength={60} placeholder="Met at the Ogden barrel race" />
         </div>
+        <label className="flex items-start gap-3 text-[16px]">
+          <input type="checkbox" name="send_email" defaultChecked className="mt-1 size-5" />
+          <span>Email the invite for me <span className="block text-[14.5px] text-muted">HorseGPT sends it from updates.horsegpt.com. You can still copy or text the link too.</span></span>
+        </label>
         <Button type="submit" variant="primary" icon="link" disabled={pending} className="w-full sm:w-auto sm:justify-self-start">
           {pending ? "Making link…" : "Make invite link"}
         </Button>
@@ -49,6 +53,8 @@ export function InviteMaker() {
       {s.link && (
         <div className="grid max-w-xl gap-3 rounded-[16px] border border-line bg-side p-4" role="status">
           <p className="font-semibold long-text">Invite link for {s.email} is ready.</p>
+          {s.emailed && <p className="long-text">We emailed it to {s.email}.</p>}
+          {s.emailFailed && <p role="alert" className="font-semibold text-error long-text">The email didn&rsquo;t send. Copy the link or send it by text instead.</p>}
           <p data-testid="invite-link" className="long-text rounded-[12px] border border-line bg-card p-3 text-[15px] tabular-nums">{full}</p>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" icon={copied === full ? "check" : "copy"} onClick={copy}>{copied === full ? "Copied" : "Copy link"}</Button>
@@ -59,7 +65,7 @@ export function InviteMaker() {
               onClick={() => s.id && markSent(s.id, "email")}>Send by email</a>
           </div>
           {copyFailed && <p role="alert" className="font-semibold text-error">Copy didn&rsquo;t work here. Press and hold the link above to copy it.</p>}
-          <p className="text-[14.5px] text-muted">Sending opens your own phone&rsquo;s text or email app. HorseGPT doesn&rsquo;t send anything for you.</p>
+          <p className="text-[14.5px] text-muted">&ldquo;Send by text&rdquo; and &ldquo;Send by email&rdquo; open your own phone&rsquo;s apps.</p>
         </div>
       )}
     </div>
