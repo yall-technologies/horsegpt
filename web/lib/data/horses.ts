@@ -20,7 +20,7 @@ export type HorseRecord = {
 
 export type PedigreeResult = { byPath: Map<string, Ancestor>; problem: string | null };
 
-export type HealthItem = { id: string; kind: string; title: string; done_on: string | null; due_on: string | null };
+export type HealthItem = { id: string; kind: string; title: string; done_on: string | null; due_on: string | null; note?: string | null };
 export type ResultItem = { id: string; event_name: string; event_date: string | null; class_name: string | null; placing: string | null; time_text: string | null };
 export type FileItem = { id: string; title: string; kind: string | null; added_at: string; url?: string | null; is_pdf?: boolean; mine?: boolean };
 export type MyHorse = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; foal_year: number | null; registry_ref: string | null };
@@ -96,9 +96,10 @@ export async function getHorseHealth(ref: string): Promise<Loaded<HealthItem>> {
   const id = await animalIdFor(ref);
   if (!id || id === "error") return none(id);
   const sb = await supabaseServer();
-  const res = await loadRows<{ id: string; kind: string; title: string | null; occurred_on: string | null; next_due_on: string | null }>(
-    sb.from("care_records").select("id,kind,title,occurred_on,next_due_on").eq("animal_id", id).order("occurred_on", { ascending: false }).limit(200));
-  return { ...res, rows: res.rows.map((r) => ({ id: r.id, kind: r.kind.replace(/_/g, " "), title: r.title ?? r.kind.replace(/_/g, " "), done_on: r.occurred_on, due_on: r.next_due_on })) };
+  const res = await loadRows<{ id: string; kind: string; title: string | null; occurred_on: string | null; next_due_on: string | null; details: { findings?: string; givenBy?: string } | null }>(
+    sb.from("care_records").select("id,kind,title,occurred_on,next_due_on,details").eq("animal_id", id).order("occurred_on", { ascending: false }).limit(200));
+  return { ...res, rows: res.rows.map((r) => ({ id: r.id, kind: r.kind.replace(/_/g, " "), title: r.title ?? r.kind.replace(/_/g, " "), done_on: r.occurred_on, due_on: r.next_due_on,
+    note: [r.details?.findings, r.details?.givenBy ? `By ${r.details.givenBy}` : null].filter(Boolean).join(" · ") || null })) };
 }
 
 // results joined to their event and class (events.name, events.starts_on, classes.name).

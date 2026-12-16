@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { TabLink } from "./tab-link";
 import { cx } from "./cx";
 
 // Underlined section tabs that are links (each tab has its own address, so Back works).
@@ -10,11 +10,11 @@ export function Tabs({ label, items, current }: { label: string; items: { href: 
           const on = t.key === current;
           return (
             <li key={t.key}>
-              <Link href={t.href} aria-current={on ? "page" : undefined}
+              <TabLink href={t.href} aria-current={on ? "page" : undefined}
                 className={cx("-mb-px inline-flex min-h-12 items-center border-b-2 px-3.5 font-semibold no-underline",
                   on ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink")}>
                 {t.label}
-              </Link>
+              </TabLink>
             </li>
           );
         })}
