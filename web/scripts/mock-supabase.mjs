@@ -23,9 +23,19 @@ import { r8Route, seedR8 } from "./mock-data-r8.mjs";
 import { buildProposal } from "../lib/extract/core.ts";
 import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
 
+import { w2a } from "./mock-w2a.mjs"; // wave 2 group a: barn team, chores, reminders, calendar link
+import { w2cMock } from "./mock-w2c.mjs"; // wave 2 group c: vitals, medicine plans, alerts, expenses
+import { w2dMock } from "./mock-w2d.mjs"; // wave 2 group d: vet practice tools, barn invoices, a Stripe look-alike
+import { communityRoute } from "./mock-b.mjs";
+// mock-learn.mjs was never committed (6b21208); load it only if it is there.
+const { learnRoute } = await import("./mock-learn.mjs").catch(() => ({ learnRoute: () => false }));
+
 const PORT = Number(process.env.MOCK_SUPABASE_PORT ?? 4011);
 const USER = { id: "00000000-0000-4000-8000-000000000001", aud: "authenticated", role: "authenticated", email: "sample.rider@example.test" };
 const ME = USER.id;
+const w2aRoute = w2a(USER.id);
+const w2cHandle = w2cMock(USER.id);
+const w2dHandle = w2dMock(USER.id, PORT);
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const TOKEN = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: USER.id, role: "authenticated", aud: "authenticated", exp: 4102444800 })}.mock`;
 const SESSION = { access_token: TOKEN, refresh_token: "mock-refresh", token_type: "bearer", expires_in: 3600 * 24 * 365, expires_at: 4102444800, user: USER };
@@ -301,6 +311,17 @@ http.createServer((req, res) => {
       seedCare();
       return send(res, 200, { mode: careMode });
     }
+    // Wave 2 and community sample data (own routes; they answer only after their own reset call).
+    if (url.pathname === "/__w2a" || url.pathname === "/__care" || url.pathname === "/__w2b" || url.pathname === "/__w2d") w2cHandle.off();
+    if (url.pathname === "/__care" || url.pathname === "/__w2b" || url.pathname === "/__w2c" || url.pathname === "/__w2d") w2aRoute.off();
+    if (url.pathname === "/__w2a" || url.pathname === "/__care" || url.pathname === "/__w2b" || url.pathname === "/__w2c") w2dHandle.off();
+    // A stand-in that throws on arguments it doesn't know falls through to the table engine.
+    const tryHandle = (fn) => { try { return fn(); } catch (e) { console.error(`[mock] sample handler skipped: ${e.message}`); return false; } };
+    if (tryHandle(() => w2dHandle(req, res, url, body, send, raw))) return;
+    if (tryHandle(() => w2cHandle(req, res, url, body, send))) return;
+    if (tryHandle(() => learnRoute(req, res, url, body, send, USER.id))) return;
+    if (tryHandle(() => communityRoute(req, res, url, body, raw, send))) return;
+    { const w = tryHandle(() => w2aRoute(req, url, body)); if (w) return send(res, w[0], w[1]); }
     if (url.pathname === "/__cookie") return send(res, 200, { name: "sb-localhost-auth-token", value: `base64-${b64(SESSION)}` });
     // Auth.
     if (url.pathname === "/auth/v1/user") return req.headers.authorization === `Bearer ${TOKEN}` ? send(res, 200, USER) : send(res, 401, { message: "not signed in" });
