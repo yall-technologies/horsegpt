@@ -52,6 +52,7 @@ export default async function ConversationPage({ params, searchParams }: { param
         <section aria-labelledby="req-h" className="grid gap-3 rounded-[16px] border border-gold-line bg-gold-soft p-4">
           <h2 id="req-h" className="flex items-center gap-2"><Icon name="shield" className="text-gold-ink" />{t.other_name} wants to message you</h2>
           <p>You don&rsquo;t follow them. They can&rsquo;t see that you read this. If you accept, you can write back. If something feels wrong, decline, block or report. A parent, coach or trainer can help.</p>
+          <p className="text-[15px]">Never send a deposit, money or a sign-in code to someone you haven&rsquo;t met. HorseGPT will never ask you for a code.</p>
           <div className="flex flex-wrap gap-2">
             <form action={answerAction}><input type="hidden" name="thread" value={id} /><input type="hidden" name="accept" value="1" />
               <Button type="submit" variant="primary" icon="check">Accept</Button></form>

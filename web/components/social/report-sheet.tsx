@@ -16,7 +16,7 @@ export function ReportSheet({ kind, id, owner, what, open, compact }: {
   }
   return (
     <details className="group" open={open}>
-      <summary className={cx(buttonClass("ghost", "sm", "list-none text-error hover:text-error [&::-webkit-details-marker]:hidden"), compact && "px-3")}>
+      <summary className={cx(buttonClass(compact ? "ghost" : "secondary", "sm", "list-none [&::-webkit-details-marker]:hidden"), compact && "px-3")}>
         <Icon name="flag" size={18} />Report
       </summary>
       <form action={action} className="mt-2 grid gap-3 rounded-[16px] border border-line bg-card p-4">

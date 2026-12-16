@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { listNotifications, type Notification } from "@/lib/data/social";
 import { readAllAction } from "@/lib/data/social-actions";
 import { NOTIF_KINDS, timeAgo } from "@/lib/social-core";
-import { safeBack } from "@/lib/safety";
 import { Badge, Button, EmptyState, Icon, PageHeader, Tabs, cx } from "@/components/ui";
 import { LoadFailed } from "@/components/social/states";
 
@@ -54,13 +53,13 @@ function Group({ title, items, now, id }: { title: string; items: Notification[]
       <ul className="grid divide-y divide-line overflow-hidden rounded-[16px] border border-line bg-card">
         {items.map((n) => {
           const k = NOTIF_KINDS[n.kind] ?? { label: "Update", icon: "bell" as const };
-          const href = n.link ? safeBack(n.link, "") : "";
+          const href = n.link && /^\/(?!\/)[^\s\\]*$/.test(n.link) ? n.link : ""; // same-site paths only
           const inner = (
             <>
               <span className={cx("grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line", n.read_at ? "bg-card text-muted" : "bg-side text-ink")}>
                 <Icon name={k.icon} size={20} />
               </span>
-              <span className="grid min-w-0 flex-1 gap-0.5">
+              <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0.5">
                 <span className="text-[14px] font-semibold text-muted">{k.label}</span>
                 <span className={cx("long-text", !n.read_at && "font-semibold")}>{n.body}</span>
                 <time dateTime={n.created_at} className="text-[14px] text-muted">{timeAgo(n.created_at, now)}</time>

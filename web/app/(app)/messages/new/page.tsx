@@ -68,7 +68,7 @@ export default async function NewMessagePage({ searchParams }: { searchParams: P
             <li key={p.user_id}>
               <Link href={`/messages/new?to=${p.user_id}`} className="flex min-h-[72px] items-center gap-3 px-4 py-3 text-ink no-underline hover:bg-soft">
                 <Avatar initials={initials(p.display_name)} size={44} />
-                <span className="grid min-w-0 flex-1">
+                <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)]">
                   <span className="truncate font-semibold">{p.display_name}</span>
                   <span className="truncate text-[14.5px] text-muted">{p.context ?? (p.member_no ? `Member #${p.member_no}` : "Member")}</span>
                 </span>

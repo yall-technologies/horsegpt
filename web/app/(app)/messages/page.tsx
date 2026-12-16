@@ -43,18 +43,20 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
             <li key={t.thread_id}>
               <Link href={`/messages/${t.thread_id}`} className="flex min-h-[72px] items-center gap-3 px-4 py-3 text-ink no-underline hover:bg-soft">
                 <Avatar initials={initials(t.other_name)} size={44} />
-                <span className="grid min-w-0 flex-1">
+                <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0.5">
                   <span className="flex items-baseline gap-2">
-                    <span className={cx("truncate", t.unread > 0 ? "font-bold" : "font-semibold")}>{t.other_name}</span>
-                    {t.last_at && <time dateTime={t.last_at} className="ml-auto shrink-0 text-[14px] text-muted">{timeAgo(t.last_at, now)}</time>}
+                    <span className={cx("min-w-0 flex-1 truncate", t.unread > 0 ? "font-bold" : "font-semibold")}>{t.other_name}</span>
+                    {t.last_at && <time dateTime={t.last_at} className="shrink-0 text-[14px] text-muted">{timeAgo(t.last_at, now)}</time>}
                   </span>
-                  <span className={cx("truncate text-[15px]", t.unread > 0 ? "text-ink" : "text-muted")}>
-                    {t.blocked ? "You blocked this member" : `${t.last_from_me ? "You: " : ""}${t.last_body ?? ""}`}
+                  <span className="flex items-center gap-2">
+                    <span className={cx("min-w-0 flex-1 truncate text-[15px]", t.unread > 0 ? "text-ink" : "text-muted")}>
+                      {t.blocked ? "You blocked this member" : `${t.last_from_me ? "You: " : ""}${t.last_body ?? ""}`}
+                    </span>
+                    {t.status === "sent_request" && <Badge>Waiting</Badge>}
+                    {t.unread > 0 && <Badge tone="teal"><span className="num">{t.unread}</span> new</Badge>}
                   </span>
                 </span>
-                {t.status === "sent_request" && <Badge>Waiting</Badge>}
-                {t.unread > 0 && <Badge tone="teal"><span className="num">{t.unread}</span> new</Badge>}
-                <Icon name="chevronRight" size={18} className="text-muted" />
+                <Icon name="chevronRight" size={18} className="text-muted max-md:hidden" />
               </Link>
             </li>
           ))}
