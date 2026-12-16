@@ -18,8 +18,8 @@ export function RichText({ text, className }: { text: string; className?: string
   );
 }
 
-function AuthorLink({ name, memberNo }: { name: string; memberNo: number | null }) {
-  return memberNo ? <Link href={`/members/${memberNo}`} className="font-semibold text-ink">{name}</Link> : <span className="font-semibold">{name}</span>;
+function AuthorLink({ name, handle }: { name: string; handle: string | null }) {
+  return handle ? <Link href={`/members/${handle}`} className="font-semibold text-ink">{name}</Link> : <span className="font-semibold">{name}</span>;
 }
 
 // One post in the feed (full = on its own page: no folding, open report).
@@ -27,7 +27,7 @@ export function PostCard({ post, now, full, reportOpen }: { post: FeedPost; now:
   const long = !full && post.body.length > LONG;
   const tags = post.tags.map((t) => ({
     key: `${t.kind}-${t.id}`,
-    href: t.kind === "animal" ? `/horses/a-${t.id}` : t.kind === "profile" ? (t.slug ? `/profiles/${t.slug}` : "") : (t.member_no ? `/members/${t.member_no}` : ""),
+    href: t.kind === "animal" ? `/horses/a-${t.id}` : t.kind === "profile" ? (t.slug ? `/profiles/${t.slug}` : "") : (t.handle ? `/members/${t.handle}` : ""),
     label: t.name, icon: t.kind === "animal" ? ("horse" as const) : t.kind === "profile" ? ("farm" as const) : ("user" as const),
     kind: t.kind === "animal" ? "Horse" : t.kind === "profile" ? "Page" : "Member",
   })).filter((t) => t.href);
@@ -40,7 +40,7 @@ export function PostCard({ post, now, full, reportOpen }: { post: FeedPost; now:
       <header className="flex items-start gap-3">
         <Avatar initials={initials(post.author_name)} size={44} />
         <div className="min-w-0 flex-1">
-          <h2 id={`post-${post.id}`} className="text-[16.5px] leading-6"><AuthorLink name={post.author_name} memberNo={post.author_member_no} /></h2>
+          <h2 id={`post-${post.id}`} className="text-[16.5px] leading-6"><AuthorLink name={post.author_name} handle={post.author_handle} /></h2>
           <p className="flex flex-wrap items-center gap-x-2 text-[14.5px] text-muted">
             <time dateTime={post.created_at}>{timeAgo(post.created_at, now)}</time>
             <span aria-hidden="true">·</span>

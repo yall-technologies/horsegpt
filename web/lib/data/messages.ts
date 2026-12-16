@@ -1,4 +1,5 @@
 import "server-only";
+import { memberHandles } from "./handles";
 import { supabaseServer } from "@/lib/supabase/server";
 import { isMissing, loadRows, type Loaded } from "./safe";
 
@@ -15,11 +16,11 @@ import { isMissing, loadRows, type Loaded } from "./safe";
 
 export type Thread = { thread_id: string; other_id: string; other_name: string; last_body: string | null; last_at: string | null; unread: number };
 export type ThreadCard = {
-  thread_id: string; other_id: string; other_name: string; other_member_no: number | null; i_follow: boolean; follows_me: boolean;
+  thread_id: string; other_id: string; other_name: string; other_handle: string | null; i_follow: boolean; follows_me: boolean;
   blocked: boolean; can_message: string; other_read_at: string | null;
 };
 export type Message = { id: string; from_me: boolean; body: string; sent_at: string; hidden: boolean };
-export type Person = { user_id: string; display_name: string; member_no: number | null; context: string | null; follows_me?: boolean; can_message?: string };
+export type Person = { user_id: string; display_name: string; context: string | null; follows_me?: boolean; can_message?: string };
 
 export const MESSAGES_PAGE = 40;
 
@@ -32,8 +33,9 @@ export async function listThreads(): Promise<Loaded<Thread>> {
 
 export async function getThread(id: string): Promise<Loaded<ThreadCard>> {
   const sb = await supabaseServer();
-  const r = await loadRows<ThreadCard>(sb.rpc("dm_thread_card", { p_thread: id }));
-  return { ...r, rows: r.rows.map((t) => ({ ...t, other_member_no: t.other_member_no == null ? null : Number(t.other_member_no) })) };
+  const r = await loadRows<ThreadCard & { other_member_no?: unknown }>(sb.rpc("dm_thread_card", { p_thread: id }));
+  const h = await memberHandles(r.rows.map((t) => t.other_id));
+  return { ...r, rows: r.rows.map(({ other_member_no: _n, ...t }) => ({ ...t, other_handle: h.get(t.other_id) ?? null })) };
 }
 
 // Oldest first for showing; reads newest-first pages from the database.
@@ -59,7 +61,7 @@ export async function searchMembers(q: string): Promise<Loaded<Person>> {
   return {
     ...r,
     rows: r.rows.map((p) => ({
-      user_id: p.user_id, display_name: p.display_name, member_no: Number(p.member_no),
+      user_id: p.user_id, display_name: p.display_name,
       context: [p.roles?.slice(0, 2).join(", "), [p.city, p.residence_state].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || null,
     })),
   };
@@ -88,7 +90,7 @@ export async function findRecipient(by: { memberNo?: string; profileSlug?: strin
     const c = card.rows[0];
     if (!c) return null;
     const r = rel.rows[0];
-    return { user_id: userId, display_name: c.display_name, member_no: Number(c.member_no), context, follows_me: r?.follows_me ?? false, can_message: r?.can_message ?? "ok" };
+    return { user_id: userId, display_name: c.display_name, context, follows_me: r?.follows_me ?? false, can_message: r?.can_message ?? "ok" };
   } catch {
     return null;
   }

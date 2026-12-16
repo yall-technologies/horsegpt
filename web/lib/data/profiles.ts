@@ -1,5 +1,6 @@
 import "server-only";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { memberHandles } from "./handles";
 import { loadRows, type Loaded } from "./safe";
 import type { PersonRow } from "@/components/people/people-list";
 
@@ -30,19 +31,24 @@ export async function getPageFollowCount(profileId: string): Promise<number | nu
   return error || data == null ? null : Number(data);
 }
 
-export type PageFollower = { user_id: string; name: string | null; member_no: number | null; followed_at: string };
+export type PageFollower = { user_id: string; name: string | null; handle: string | null; followed_at: string };
 export async function listPageFollowers(profileId: string): Promise<Loaded<PageFollower>> {
   const sb = await supabaseServer();
-  return loadRows<PageFollower>(sb.rpc("profile_followers", { p_profile: profileId, p_limit: 200 }));
+  const r = await loadRows<PageFollower & { member_no?: unknown }>(sb.rpc("profile_followers", { p_profile: profileId, p_limit: 200 }));
+  const h = await memberHandles(r.rows.map((x) => x.user_id));
+  return { ...r, rows: r.rows.map(({ member_no: _n, ...x }) => ({ ...x, handle: h.get(x.user_id) ?? null })) };
 }
 
 // Find people: members and pages by name, for the /people search.
-export type FoundMember = { user_id: string; member_no: number; display_name: string; city: string | null; residence_state: string | null };
+export type FoundMember = { user_id: string; handle: string | null; display_name: string; city: string | null; residence_state: string | null };
 export type FoundPage = { id: string; kind: string; slug: string; name: string; city: string | null; state: string | null };
 export async function findPeople(term: string): Promise<{ members: Loaded<FoundMember>; pages: Loaded<FoundPage> }> {
   const sb = await supabaseServer();
   const [members, pages] = await Promise.all([
-    loadRows<FoundMember>(sb.rpc("member_search", { p_q: term, p_limit: 20 })),
+    loadRows<FoundMember & { member_no?: unknown }>(sb.rpc("member_search", { p_q: term, p_limit: 20 })).then(async (m) => {
+      const h = await memberHandles(m.rows.map((x) => x.user_id));
+      return { ...m, rows: m.rows.map(({ member_no: _n, ...x }) => ({ ...x, handle: h.get(x.user_id) ?? null })) } as Loaded<FoundMember>;
+    }),
     loadRows<FoundPage>(sb.rpc("page_search", { p_q: term, p_kinds: null, p_state: null, p_limit: 20 })),
   ]);
   return { members, pages };

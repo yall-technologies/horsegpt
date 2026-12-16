@@ -70,9 +70,10 @@ async function member() {
   await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [id, email, meta]);
   return id;
 }
+// The label a member gets in the market: "Member " + the first 6 characters of their public handle (never the member number).
 async function memberNo(uid) {
   await asOwner();
-  return (await one(`select member_no from horsegpt.accounts where user_id = $1`, [uid])).member_no;
+  return (await one(`select upper(left(public_handle, 6)) h from horsegpt.accounts where user_id = $1`, [uid])).h;
 }
 // An ad as the seller. Active ads need a photo in the seller's own folder.
 async function ad(seller, extra = {}) {

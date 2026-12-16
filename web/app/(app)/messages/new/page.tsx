@@ -27,7 +27,7 @@ export default async function NewMessagePage({ searchParams }: { searchParams: P
           <Avatar initials={initials(picked.display_name)} size={48} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[17px] font-semibold">To: {picked.display_name}</p>
-            <p className="text-[14.5px] text-muted">{picked.context ?? (picked.member_no ? `Member #${picked.member_no}` : "Member")}</p>
+            <p className="text-[14.5px] text-muted">{picked.context ?? "Member"}</p>
           </div>
           <Link href="/messages/new" className="inline-flex min-h-12 items-center px-2 font-semibold">Change</Link>
         </div>
@@ -71,7 +71,7 @@ export default async function NewMessagePage({ searchParams }: { searchParams: P
                 <Avatar initials={initials(p.display_name)} size={44} />
                 <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)]">
                   <span className="truncate font-semibold">{p.display_name}</span>
-                  <span className="truncate text-[14.5px] text-muted">{p.context ?? (p.member_no ? `Member #${p.member_no}` : "Member")}</span>
+                  <span className="truncate text-[14.5px] text-muted">{p.context ?? "Member"}</span>
                 </span>
                 <span className="sr-only">Message {p.display_name}</span>
                 <Icon name="chevronRight" size={18} className="text-muted" />
