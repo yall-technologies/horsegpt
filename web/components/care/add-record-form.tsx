@@ -4,6 +4,7 @@ import { addRecordAction, type FormResult } from "@/app/(app)/care/actions";
 import { Button } from "@/components/ui/button";
 import type { AreaSlug } from "@/lib/areas";
 import type { CareKind } from "@/lib/care-kinds";
+import { VITALS, outOfRange, type VitalKey } from "@/lib/vitals";
 import { Field, FormNote, Select, TextArea, TextInput } from "./fields";
 
 export type HorseOption = { id: string; name: string };
@@ -33,6 +34,9 @@ export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, 
   const [kindKey, setKindKey] = useState(first?.key ?? "note");
   const kind = kinds.find((k) => k.key === kindKey) ?? first;
   const id = useId();
+  const [vit, setVit] = useState<Partial<Record<VitalKey, string>>>({});
+  const isVitals = kind?.key === "vitals";
+  const off = isVitals ? outOfRange(vit) : [];
   const suggested = kind?.nextWeeks ? `${kind.nextWeeks}w` : kind?.nextMonths ? `${kind.nextMonths}m` : "";
   const nextWords = (v: string) => (v.endsWith("w") ? `In ${parseInt(v)} weeks` : `In ${parseInt(v)} months`);
 
@@ -54,7 +58,13 @@ export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, 
         <Field label="Date" htmlFor={`${id}-date`}>
           <TextInput id={`${id}-date`} name="date" type="date" required defaultValue={today} max={today} />
         </Field>
-        {(kind?.fields ?? []).filter((f) => f !== "findings").map((f) => (
+        {isVitals && VITALS.map((v) => (
+          <Field key={v.key} label={v.label} hint={v.hint} htmlFor={`${id}-v-${v.key}`}>
+            <TextInput id={`${id}-v-${v.key}`} name={`v_${v.key}`} inputMode="decimal" maxLength={7} autoComplete="off" aria-describedby={`${id}-v-${v.key}-hint`}
+              value={vit[v.key] ?? ""} onChange={(e) => setVit((p) => ({ ...p, [v.key]: e.target.value }))} />
+          </Field>
+        ))}
+        {(kind?.fields ?? []).filter((f) => f !== "findings" && !(isVitals && f === "result")).map((f) => (
           <Field key={f} label={LABELS[f][0]} hint={LABELS[f][1]} htmlFor={`${id}-${f}`}>
             <TextInput id={`${id}-${f}`} name={f} type={f === "until" ? "date" : "text"} maxLength={200} aria-describedby={`${id}-${f}-hint`}
               autoComplete="off" />
@@ -70,6 +80,11 @@ export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, 
           </Select>
         </Field>
       </div>
+      {off.length > 0 && (
+        <p role="status" className="notice">
+          Outside the normal range for an adult horse: {off.map((o) => `${o.label.replace(/ \(.*/, "").toLowerCase()} ${o.value}`).join(", ")}. It will still be saved. Call your vet if the horse seems off.
+        </p>
+      )}
       <Field label={LABELS.findings[0]} hint={LABELS.findings[1]} htmlFor={`${id}-findings`}>
         <TextArea id={`${id}-findings`} name="findings" maxLength={2000} aria-describedby={`${id}-findings-hint`} />
       </Field>
