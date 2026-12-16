@@ -1,0 +1,1 @@
+-- re-run the member_card block of 20261217135000_horsegpt_member_handles.sql

@@ -1,4 +1,4 @@
-// Test accounts hidden from members, public member handles, under-18 card rule, wiki subject dedupe
+// Test accounts hidden from members, public member handles, wiki subject dedupe
 // (migrations 20261217134000, 20261217135000, 20261217136000). Run AS the signed-in role, never as the owner.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_test_accounts_handles.mjs
 import pg from "pg";
@@ -153,21 +153,13 @@ await check("coach member-number lookup still works for members (kept for now)",
   assert((await one(`select horsegpt.member_lookup($1) u`, [member_no])).u === a, "member_lookup broke");
 });
 
-await check("an under-18 member's card and handle are hidden from an adult who is not connected; connected, admin and self still see it", async () => {
+await check("MINORS-1: an under-18 member's card and handle are visible to other members like anyone else's", async () => {
   const teen = await member({ is_18_plus: false, birth_date: birthDate(15) });
-  const adult = await member(); const friend = await member(); const adm = await admin();
+  const adult = await member();
   await as("authenticated", adult);
-  assert((await rows(`select * from horsegpt.member_card($1)`, [teen])).length === 0, "minor card leaked to a stranger");
-  assert((await rows(`select * from horsegpt.member_handles($1)`, [[teen]])).length === 0, "minor handle leaked");
-  assert((await one(`select horsegpt.member_by_handle(a.public_handle) u from horsegpt.accounts a where a.user_id = $1`, [teen]))?.u == null, "minor resolved by handle");
-  assert((await rows(`select * from horsegpt.member_profile($1)`, [teen])).length === 0, "minor profile leaked");
-  await as("authenticated", teen);
-  assert((await rows(`select * from horsegpt.member_card($1)`, [teen])).length === 1, "minor can't see themselves");
-  await as("authenticated", adm);
-  assert((await rows(`select * from horsegpt.member_card($1)`, [teen])).length === 1, "admin can't see the minor");
-  await follow(friend, teen); await follow(teen, friend);
-  await as("authenticated", friend);
-  assert((await rows(`select * from horsegpt.member_card($1)`, [teen])).length === 1, "connected member lost the minor card");
+  assert((await rows(`select * from horsegpt.member_card($1)`, [teen])).length === 1, "minor card hidden from a member");
+  assert((await rows(`select * from horsegpt.member_handles($1)`, [[teen]])).length === 1, "minor handle hidden");
+  assert((await one(`select horsegpt.member_by_handle(a.public_handle) u from horsegpt.accounts a where a.user_id = $1`, [teen]))?.u === teen, "minor not found by handle");
 });
 
 await check("auction_contact gives the counterpart's handle, not only the number", async () => {
