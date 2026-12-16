@@ -73,7 +73,7 @@ export function SetupForm({ acc }: { acc: Acc }) {
         </div>
       </fieldset>
 
-      <fieldset className="grid gap-2.5">
+      {(roles.length === 0 || roles.some((r) => ["rider", "trainer", "fan"].includes(r))) && <fieldset className="grid gap-2.5">
         <legend className="mb-2.5 font-semibold">Events <span className="font-normal text-muted">(optional) pick any</span></legend>
         <div className="flex flex-wrap gap-2">
           {EVENTS.filter((e) => e !== "Other (type it)").map((e) => {
@@ -87,7 +87,7 @@ export function SetupForm({ acc }: { acc: Acc }) {
             );
           })}
         </div>
-      </fieldset>
+      </fieldset>}
 
       <div className="grid gap-3">
         <div className="flex flex-wrap gap-2">
