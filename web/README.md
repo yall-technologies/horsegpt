@@ -216,3 +216,12 @@ test member, on the phone (Pixel 7) and laptop projects, with an axe check on ea
   (needs the backend migrations); row security test `supabase/test/rls_e.mjs`.
 - Checks: `npm run test:unit`; `tests/e2e/e.spec.ts` (four flows, phone and laptop). Screens: `scripts/screens-e.mjs`
   (sample data `scripts/mock-e.mjs`, `GET /__e?mode=normal|empty|fail`, `/__e_admin?on=1`); recordings: `scripts/videos-e.mjs`.
+
+## Barn team, assigned chores, reminders, phone calendar (wave 2, group a)
+- `/barn/team` (tabs Team, Chores, Assigned to me; invite accept page at `/barn/join/[code]`), `/reminders`, and the "Phone calendar link" card on `/settings`. Data functions: `lib/data/barn-team.ts`; pure words and rules: `lib/barn-team.ts`.
+- Backend (all in `20261216130000_horsegpt_barn_care.sql`, no new migration): `my_barns`, `barn_team`, `care_invite_create/peek/accept`, `barn_member_update/remove`, `calendar_events.assignees`, `my_reminders`, `reminder_dismiss`, `calendar_set_reminders`, `calendar_feed_create/revoke`.
+- Invites: the owner or a manager makes a link and sends it themselves (HorseGPT does not email it). It works once, only for the invited email, for 7 days.
+- Checklists have no assignee column, so assigning a checklist makes a barn calendar item (`kind chore`, `source_table checklists`) with the assignees.
+- Email reminders: `GET /api/cron/reminders` with `Authorization: Bearer <CRON_SECRET>` reads `reminders_email_batch`, sends with Resend only when `RESEND_API_KEY` and `EMAIL_FROM` are set (otherwise it only returns the count and leaves them due), then calls `reminders_mark_sent`. There is no `vercel.json`, so schedule it yourself: in Vercel add `{ "crons": [{ "path": "/api/cron/reminders", "schedule": "*/15 * * * *" }] }` to a new `vercel.json` (Vercel sends the `CRON_SECRET` as the Bearer token), or call it from any scheduler. `care_tick()` (database job) must also run every 5 minutes to make reminders due.
+- Phone calendar link: the secret URL is `<project>/functions/v1/calendar-feed?token=...` (edge function `supabase/functions/calendar-feed`, deployed with `--no-verify-jwt`). It is shown once when made.
+- Tests: `tests/unit/barn.test.mjs`, `tests/e2e/w2a.spec.ts`; screenshots `scripts/screens-w2a.mjs` with sample data in `scripts/mock-w2a.mjs`.
