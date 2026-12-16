@@ -56,7 +56,7 @@ test("time a run from video: nose across the timer line at start and finish, sav
   await expect(page.getByText(/Start: nose crossed the line at 0\.8\d\d s/)).toBeVisible();
   await shot(page, info, "2-result");
 
-  await page.getByLabel("Horse").selectOption(h.id);
+  await page.getByLabel("Horse", { exact: true }).selectOption(h.id);
   await page.getByRole("button", { name: "Save to run log" }).click();
   await expect(page.getByRole("link", { name: "run log" })).toBeVisible();
   const [row] = await sql<{ source: string; run_time_ms: number; notes: string }>(
