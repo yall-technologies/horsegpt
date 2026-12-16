@@ -17,7 +17,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const { data: mine } = await sb.from("profiles").select("slug,name,kind").eq("owner_id", me.userId).order("name");
   const { data: blocks } = await sb.rpc("my_blocks");
   const blockList = (blocks ?? []) as { blocked: string; member_no: number; display_name: string }[];
-  // null = the setting isn't in the database yet (migration 20261217060000 not applied): shown as "opens soon".
+  // null = the setting isn't in the database yet (migration 20261217080000 not applied): shown as "opens soon".
   const { data: tr, error: trErr } = await sb.from("accounts").select("ai_training_opt_out").eq("user_id", me.userId).single();
   const optedOut = trErr ? null : Boolean((tr as { ai_training_opt_out?: boolean } | null)?.ai_training_opt_out);
   const share = `/members/${me.memberNo}`;

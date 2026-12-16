@@ -56,6 +56,9 @@ export const AI_LIMITS: Record<PlanSlug, AiLimits> = {
   business: { photoPdfPerDay: 25, deepPerDay: "all", paperReadsPerDay: 100, researchPerMonth: 10, modelChoice: true, priority: "none" },
 };
 
+/** Photo and video storage per plan, in GB (Kinnon, Dec 16, 2026). Business is per seat. */
+export const STORAGE_GB: Record<PlanSlug, number> = { free: 5, starter: 25, plus: 100, pro: 500, max: 1000, business: 100 };
+
 /** What every member gets on every plan, Free included. Nothing here is ever behind a paid plan. */
 export const FREE_FOR_EVERYONE: readonly { area: string; items: string }[] = [
   { area: "Horses", items: "Horse pages, pedigrees, registry lookups, sire stats, co-owners and roles" },
@@ -82,6 +85,7 @@ export function featuresFor(slug: PlanSlug, cap: number, fairUse: boolean): stri
   if (a.modelChoice) out.push("Choose the AI model");
   if (a.priority === "busy") out.push("Ahead of the line when HorseGPT is busy");
   if (a.priority === "first") out.push("First in line when HorseGPT is busy");
+  out.push(`${n(STORAGE_GB[slug])} GB for photos and videos${each}`);
   if (slug === "business") out.push("Seats you manage, one bill");
   return out;
 }

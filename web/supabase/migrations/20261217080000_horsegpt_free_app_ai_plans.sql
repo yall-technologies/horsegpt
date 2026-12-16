@@ -10,14 +10,18 @@
 --      uploads, exports, invites, breeding, sales, projects, history, sharing, registry) is included on every plan.
 --   3. AI limits per plan go in plan_features.limit_value (per day unless the feature name says a month;
 --      null on an included AI feature = no separate limit beyond the daily question cap).
---   4. Storage allowance per plan (GB) is stored as status 'decision_pending' (Kinnon has not said yes),
---      so plan_allows() never treats it as decided and nothing enforces it yet.
+--   4. Storage allowance per plan (GB), approved by Kinnon 2026-12-16 03:38 UTC: 5 / 25 / 100 / 500 / 1000 / 100 a seat.
 --   5. horsegpt.accounts.ai_training_opt_out (default false) + when it changed; members can update it.
---      horsegpt.ai_training_allowed(user) = account is 13 or older (age_group set), not opted out.
---      Under-13 children never have accounts (parent-managed accounts come later and must default to "no").
+--      horsegpt.ai_training_scope(user) = 'none' | 'horse_only' | 'full' (Kinnon 2026-12-16 03:38 UTC):
+--        adults 'full' (private details stripped); teens 13-17 'horse_only' (horse and riding info only, scrubbed,
+--        never linked back) while setting ai_training_teens is true, else 'none'; opted out or no 13+ age group 'none'.
+--      Under-13 children never have accounts (parent-managed accounts come later and must default to "none").
+--   6. Owner-only setting ai_training_teens (default true): Kinnon's one switch to take teens fully out.
 --
 -- UNDO (run as one block):
 --   drop function if exists horsegpt.ai_training_allowed(uuid);
+--   drop function if exists horsegpt.ai_training_scope(uuid);
+--   delete from horsegpt.system_settings where key = 'ai_training_teens';
 --   drop trigger if exists accounts_ai_training_stamp on horsegpt.accounts;
 --   drop function if exists horsegpt.accounts_ai_training_stamp();
 --   revoke update (ai_training_opt_out) on horsegpt.accounts from authenticated;
@@ -73,7 +77,7 @@ insert into horsegpt.features (key, name, grp, status, note, sort) values
   ('uploads', 'Upload photos, videos and papers', 'app', 'decided', 'free-app-2026-12-16; storage allowance per plan', 450),
   ('exports', 'Download or export everything that is yours', 'app', 'decided', 'free-app-2026-12-16', 451),
   ('invites', 'Invite people; earn when they pay for an AI plan', 'app', 'decided', 'free-app-2026-12-16', 460),
-  ('storage_gb', 'Photo and video storage (GB)', 'storage', 'decision_pending', 'free-app-2026-12-16; amounts wait on Kinnon', 600)
+  ('storage_gb', 'Photo and video storage (GB)', 'storage', 'decided', 'free-app-2026-12-16; amounts approved by Kinnon 2026-12-16 03:38 UTC', 600)
 on conflict (key) do nothing;
 
 -- 2-4. Plan rows: rebuild from one table so every plan x feature is explicit.
@@ -98,7 +102,7 @@ from (values
   ('pro','model_choice',true,null), ('max','model_choice',true,null), ('business','model_choice',true,null),
   ('free','priority_queue',false,null), ('starter','priority_queue',false,null), ('plus','priority_queue',false,null),
   ('pro','priority_queue',true,1), ('max','priority_queue',true,2), ('business','priority_queue',false,null),
-  -- Storage (GB), pending Kinnon's yes
+  -- Storage (GB), approved by Kinnon 2026-12-16 03:38 UTC
   ('free','storage_gb',true,5), ('starter','storage_gb',true,25), ('plus','storage_gb',true,100),
   ('pro','storage_gb',true,500), ('max','storage_gb',true,1000), ('business','storage_gb',true,100),
   -- Business seats
@@ -133,12 +137,31 @@ $$;
 create trigger accounts_ai_training_stamp before update of ai_training_opt_out on horsegpt.accounts
   for each row execute function horsegpt.accounts_ai_training_stamp();
 
--- Server-side only (training jobs). Never true for an account without a 13+ age group, or one that opted out.
+-- 6. Kinnon's switch for teens (owner only).
+insert into horsegpt.system_settings (key, value, is_public, owner_only, description)
+values ('ai_training_teens', 'true'::jsonb, false, true,
+        'Teens 13-17: true = their horse and riding info may train the AI after scrubbing (never linked back); false = teens fully out (Kinnon 2026-12-16).')
+on conflict (key) do nothing;
+
+-- Server-side only (training jobs). What a member's entries may be used for:
+--   'full'       adult, not opted out (private details stripped first)
+--   'horse_only' teen 13-17, not opted out, ai_training_teens = true (scrubbed, horse and riding fields only)
+--   'none'       everyone else (opted out, no 13+ age group, teens while the switch is off)
+create or replace function horsegpt.ai_training_scope(p_user uuid)
+returns text language sql stable security definer set search_path = '' as $$
+  select coalesce((
+    select case
+      when a.ai_training_opt_out then 'none'
+      when a.age_group = '18_plus' then 'full'
+      when a.age_group = '13_17' and coalesce((select s.value = 'true'::jsonb from horsegpt.system_settings s where s.key = 'ai_training_teens'), false) then 'horse_only'
+      else 'none' end
+    from horsegpt.accounts a where a.user_id = p_user), 'none');
+$$;
+revoke all on function horsegpt.ai_training_scope(uuid) from public, anon, authenticated;
+
 create or replace function horsegpt.ai_training_allowed(p_user uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (
-    select 1 from horsegpt.accounts a
-    where a.user_id = p_user and a.age_group in ('13_17', '18_plus') and not a.ai_training_opt_out);
+  select horsegpt.ai_training_scope(p_user) <> 'none';
 $$;
 revoke all on function horsegpt.ai_training_allowed(uuid) from public, anon, authenticated;
 

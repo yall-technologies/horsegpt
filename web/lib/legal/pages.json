@@ -89,7 +89,7 @@
        "list": [
         "**You own your content.** Your chats, uploads, posts, photos, records and other things you add stay yours.",
         "**You give us a licence to run the Service.** You give us a non-exclusive, worldwide, royalty-free licence to host, store, copy, process, show and share your content as needed to run and improve the Service, in line with your settings. The licence ends when you delete the content or your account, except for copies we must keep by law, content others already shared, and backups that are cleared on their normal schedule.",
-        "**Your content helps improve HorseGPT's AI.** Unless you turn it off, we may use what you upload and add (for example papers, photos, videos, results, records and corrections) to improve HorseGPT's AI answers and features. We remove private details first. You can turn this off at any time in your profile under Privacy. We never use information from a child under 13 for this without a parent's OK. See the [Privacy Policy](/legal/privacy).",
+        "**Your content helps improve HorseGPT's AI.** Unless you turn it off, we may use what you upload and add (for example papers, photos, videos, results, records and corrections) to improve HorseGPT's AI answers and features. We remove private details first. You can turn this off at any time in your profile under Privacy. We never use information from a child under 13 for this. For riders 13 to 17 we use only horse and riding information, with the teen's name and other identifying details removed. See the [Privacy Policy](/legal/privacy).",
         "**You are responsible for what you add.** Only add things you have the right to add.",
         "**Records you add to shared pages** (results, pedigrees, corrections) can stay on the public record after you leave, without your name if you ask. See [Community Records and Corrections](/legal/community-records)."
        ]
@@ -322,7 +322,8 @@
        "list": [
         "**What we may use:** papers, photos, videos, results, records, corrections and other entries you add. We don't use your private messages for this.",
         "**Private details come out first:** before anything is used, we remove names of children, phone numbers, email addresses, home addresses, photo location data, member and account numbers, and payment details.",
-        "**Children:** we never use information from a child under 13 for this without a parent's OK.",
+        "**Teens 13 to 17:** we use only horse and riding information (horse names, pedigree, breed, results, times, events and care records), and only after we remove the teen's name, account and member numbers, phone, email, photos of people, location finer than the state, school, and any free-text notes. What we use is never linked back to the teen who added it. We can switch teens out of this completely at any time.",
+        "**Children under 13:** we never use a child's information for this.",
         "**Turning it off:** in your profile under Privacy, with the [privacy request form](/legal/requests), or by emailing support@horsegpt.com. Turning it off stops future use. What was already used to improve the AI can't always be taken back out of it.",
         "**We don't sell it.** Using your content to improve HorseGPT is not a sale of your personal information."
        ]
@@ -398,7 +399,7 @@
      "heading": "7. Children and teens",
      "blocks": [
       {
-       "text": "Riders under 18 use HorseGPT. Riders 13 to 17 can have their own account. A rider under 13 uses an account that a parent or guardian sets up and manages, and we don't collect personal information from a child under 13 without a parent's consent. A parent can see, change or delete their child's information at any time. See [Age and Parental Consent](/legal/age-and-parents). We never use information from a child under 13 to improve HorseGPT's AI without a parent's OK."
+       "text": "Riders under 18 use HorseGPT. Riders 13 to 17 can have their own account. A rider under 13 uses an account that a parent or guardian sets up and manages, and we don't collect personal information from a child under 13 without a parent's consent. A parent can see, change or delete their child's information at any time. See [Age and Parental Consent](/legal/age-and-parents). We never use information from a child under 13 to improve HorseGPT's AI. For riders 13 to 17 we use only scrubbed horse and riding information, never linked back to them (see section \"Using your content to improve HorseGPT's AI\")."
       }
      ]
     },
@@ -742,7 +743,7 @@
         "The parent sets up the child's profile and chooses what is shared. A parent can see, change or delete it at any time.",
         "The parent can withdraw consent at any time, and we then delete the child's account information.",
         "We collect only what the child's account needs, and don't use a child's information for advertising.",
-        "The parent decides whether the child's uploads and entries may help improve HorseGPT's AI. Until the parent says yes, they are not used."
+        "A child's uploads and entries are never used to improve HorseGPT's AI. For riders 13 to 17, only horse and riding information is used, with the teen's name and other identifying details removed, and a parent can turn it off in the teen's profile or by emailing support@horsegpt.com."
        ]
       }
      ]

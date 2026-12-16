@@ -33,7 +33,7 @@ export function ReplacesSection() {
             <p className="long-text">{r.app}, {r.plan}</p>
             {r.note && <p className="text-[14.5px] text-muted long-text">{r.note}</p>}
             <p className="text-[15px]"><span className="text-muted">In HorseGPT: </span><Cover c={coverage("free", r.key)} /></p>
-            <p className="text-[13.5px] text-muted">Source: {r.sourceName}, {r.sourceChecked}</p>
+            <p className="text-[13.5px] text-muted">Source: <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer">{r.sourceName} price page</a>, {r.sourceChecked}</p>
           </li>
         ))}
         <li className="flex items-center justify-between gap-3 rounded-[14px] border-2 border-ink bg-card p-3.5 font-bold">
@@ -61,7 +61,7 @@ export function ReplacesSection() {
                 <td className="p-3">
                   {r.app}, {r.plan}
                   {r.note && <span className="block text-[14.5px] text-muted">{r.note}</span>}
-                  <span className="block text-[13.5px] text-muted">Source: {r.sourceName}, {r.sourceChecked}</span>
+                  <span className="block text-[13.5px] text-muted">Source: <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer">{r.sourceName} price page</a>, {r.sourceChecked}</span>
                 </td>
                 <td className="p-3 text-right font-semibold tabular-nums">{usd(r.monthlyCents, { cents: true })}</td>
                 <td className="p-3"><Cover c={coverage("free", r.key)} /></td>
