@@ -4,21 +4,21 @@ import { assignAction, choreAction, choreEditAction, claimAction, doneAction, in
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
 import { Badge, Button } from "@/components/ui";
-import { accessWords, assigneeNames, ROLES, ROLE_WORDS, roleLabel, toggleAssignee } from "@/lib/barn-team";
+import { accessWords, assigneeNames, ROLES, ROLE_WORDS, roleLabel, rolePreset, toggleAssignee } from "@/lib/barn-team";
 import { DAY_NAMES } from "@/lib/barn-shared";
 import { repeatWords } from "@/lib/barn-hours";
 import { CopyField } from "./copy-field";
 
 export type Person = { userId: string; name: string };
-export type TeamRow = { memberId: string | null; userId: string; name: string; role: string; health: boolean; money: boolean; edit: boolean; all: boolean; acts: boolean };
+export type TeamRow = { memberId: string | null; userId: string; name: string; role: string; health: boolean; money: boolean; edit: boolean; all: boolean; acts: boolean; healthAreas?: string[] };
 
-function Switches({ role, defaults, moneyAllowed }: { role: string; defaults: { health: boolean; edit: boolean; money: boolean }; moneyAllowed: boolean }) {
+function Switches({ role, defaults, moneyAllowed }: { role: string; defaults: { health: boolean; edit: boolean; money: boolean; hoof?: boolean }; moneyAllowed: boolean }) {
   const id = useId();
   if (role === "client") return <p className="text-[15px] text-muted">Clients see only their own horses at this barn.</p>;
   return (
     <fieldset className="grid gap-1">
       <legend className="mb-1 font-semibold">What they can do</legend>
-      {([["health", "See health records", defaults.health, true], ["edit", "Add and change things", defaults.edit, true], ["money", "See money (owner only)", defaults.money, moneyAllowed]] as const).map(([n, l, d, ok]) => (
+      {([["health", "See vet and health records", defaults.health, true], ["hoof", "See farrier and hoof care records", Boolean(defaults.health || defaults.hoof), true], ["edit", "Add and change things", defaults.edit, true], ["money", "See money (owner only)", defaults.money, moneyAllowed]] as const).map(([n, l, d, ok]) => (
         <label key={n} className="flex min-h-12 items-center gap-3">
           <input type="checkbox" name={n} defaultChecked={d} disabled={!ok} className="h-5 w-5" id={`${id}-${n}`} />{l}
         </label>
@@ -45,7 +45,7 @@ export function InviteForm({ barn, owner }: { barn: string; owner: boolean }) {
           </Select>
         </Field>
       </div>
-      <Switches key={role} role={role} defaults={{ health: true, edit: role === "staff" || role === "trainer", money: false }} moneyAllowed={owner} />
+      <Switches key={role} role={role} defaults={{ ...rolePreset(role), hoof: rolePreset(role).healthAreas.includes("farrier") }} moneyAllowed={owner} />
       <div><Button type="submit" variant="primary" icon="invite" disabled={pending}>{pending ? "Making the link..." : "Make invite link"}</Button></div>
       <Note r={r} />
       {r?.ok && r.link && <CopyField label="Invite link" value={r.link} />}
@@ -66,7 +66,7 @@ export function MemberCard({ m, canManage, owner, isMe }: { m: TeamRow; canManag
         <h3 className="mr-1 text-[17px]">{m.name}{isMe ? " (you)" : ""}</h3>
         <Badge tone={m.role === "owner" ? "teal" : "neutral"}>{roleLabel(m.role)}</Badge>
       </div>
-      <p className="text-[15px] text-muted">{accessWords({ role: m.role, can_see_health: m.health, can_see_money: m.money, can_edit: m.edit, all_horses: m.all, acts_for_owner: m.acts }).join(". ")}.</p>
+      <p className="text-[15px] text-muted">{accessWords({ role: m.role, can_see_health: m.health, can_see_money: m.money, can_edit: m.edit, all_horses: m.all, acts_for_owner: m.acts, health_areas: m.healthAreas }).join(". ")}.</p>
       {isMe && m.memberId && m.role !== "owner" && (
         <form action={action} className="flex flex-wrap gap-2">
           <input type="hidden" name="member" value={m.memberId} />
@@ -87,7 +87,7 @@ export function MemberCard({ m, canManage, owner, isMe }: { m: TeamRow; canManag
               {ROLES.filter((x) => owner || x !== "manager").map((x) => <option key={x} value={x}>{ROLE_WORDS[x].label}</option>)}
             </Select>
           </Field>
-          <Switches role={m.role} defaults={{ health: m.health, edit: m.edit, money: m.money }} moneyAllowed={owner} />
+          <Switches role={m.role} defaults={{ health: m.health, edit: m.edit, money: m.money, hoof: Boolean(m.healthAreas?.includes("farrier")) }} moneyAllowed={owner} />
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="primary" disabled={pending}>{pending ? "Saving..." : "Save changes"}</Button>
             <Button onClick={() => setOpen(false)}>Close</Button>

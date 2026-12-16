@@ -18,7 +18,7 @@ export type MyBarn = {
 };
 export type TeamMember = {
   member_id: string | null; user_id: string; display_name: string; role: string; can_see_health: boolean; can_see_money: boolean;
-  can_edit: boolean; all_horses: boolean; horse_ids: string[]; acts_for_owner: boolean; accepted_at: string | null;
+  can_edit: boolean; all_horses: boolean; horse_ids: string[]; acts_for_owner: boolean; accepted_at: string | null; health_areas?: string[] | null;
 };
 export type Reminder = { id: string; kind: string; title: string; event_id: string | null; occurs_at: string | null; due_at: string; status: string };
 export type Feed = { id: string; label: string | null; barn_id: string | null; created_at: string; last_used_at: string | null };
@@ -51,17 +51,42 @@ export async function barnTeam(barn: string): Promise<Loaded<TeamMember>> {
   return loadRows<TeamMember>(sb.rpc("barn_team", { p_barn: barn }));
 }
 
-export async function createInvite(i: { barn: string; email: string; role: string; canSeeHealth: boolean; canEdit: boolean; canSeeMoney: boolean }): Promise<{ ok: true; code: string; expires: string } | { ok: false; error: string }> {
+export async function createInvite(i: { barn: string; email: string; role: string; canSeeHealth: boolean; healthAreas?: string[]; canEdit: boolean; canSeeMoney: boolean }): Promise<{ ok: true; code: string; expires: string } | { ok: false; error: string }> {
   const { sb } = await db();
   const { data, error } = await sb.rpc("care_invite_create", {
     p_email: i.email, p_role: i.role, p_barn: i.barn, p_can_see_health: i.canSeeHealth, p_can_see_money: i.canSeeMoney, p_can_edit: i.canEdit,
+    p_health_areas: i.healthAreas ?? [],
   });
   const row = (Array.isArray(data) ? data[0] : data) as { code?: string; expires_at?: string } | null;
   if (error || !row?.code) return { ok: false, error: isMissing(error) ? "Team invites aren't switched on yet." : friendly(error?.message) };
   return { ok: true, code: row.code, expires: row.expires_at ?? "" };
 }
 
-export type InvitePeek = { target: string; target_name: string | null; role: string | null; inviter_name: string | null; status: string };
+export type InvitePeek = { target: string; target_name: string | null; role: string | null; inviter_name: string | null; status: string;
+  can_see_health?: boolean | null; can_see_money?: boolean | null; can_edit?: boolean | null; health_areas?: string[] | null };
+
+// ---- one-horse share links (owner only) ------------------------------------------
+export type HorseShare = { kind: "share" | "link"; id: string; display_name: string; role: string; can_see_health: boolean; can_see_money: boolean;
+  can_edit: boolean; health_areas: string[] | null; for_email: boolean; created_at: string; expires_at: string | null; code: string | null };
+export async function horseShares(animalId: string): Promise<Loaded<HorseShare>> {
+  const { sb } = await db();
+  return loadRows<HorseShare>(sb.rpc("horse_share_list", { p_animal: animalId }));
+}
+export async function createHorseShare(i: { animalId: string; role: string; email: string | null; canSeeHealth: boolean; healthAreas: string[]; canEdit: boolean }): Promise<{ ok: true; code: string; expires: string } | { ok: false; error: string }> {
+  const { sb } = await db();
+  const { data, error } = await sb.rpc("care_invite_create", {
+    p_email: i.email, p_role: i.role, p_animal: i.animalId, p_can_see_health: i.canSeeHealth, p_can_see_money: false, p_can_edit: i.canEdit,
+    p_health_areas: i.healthAreas, p_label: `${i.role[0].toUpperCase()}${i.role.slice(1)} link`,
+  });
+  const row = (Array.isArray(data) ? data[0] : data) as { code?: string; expires_at?: string } | null;
+  if (error || !row?.code) return { ok: false, error: isMissing(error) ? "Sharing isn't switched on yet." : friendly(error?.message) };
+  return { ok: true, code: row.code, expires: row.expires_at ?? "" };
+}
+export async function removeHorseShare(animalId: string, kind: "share" | "link", id: string): Promise<Done> {
+  const { sb } = await db();
+  const { error } = await sb.rpc("horse_share_remove", { p_animal: animalId, p_kind: kind, p_id: id });
+  return error ? { ok: false, error: friendly(error.message) } : { ok: true };
+}
 export async function peekInvite(code: string): Promise<{ state: "ok" | "missing" | "error"; peek: InvitePeek | null }> {
   const { sb } = await db();
   const r = await loadRows<InvitePeek>(sb.rpc("care_invite_peek", { p_code: code }));
@@ -74,10 +99,11 @@ export async function acceptInvite(code: string): Promise<Done> {
   return error ? { ok: false, error: friendly(error.message) } : { ok: true };
 }
 
-export async function updateMember(id: string, p: { role?: string; canSeeHealth?: boolean; canEdit?: boolean; canSeeMoney?: boolean }): Promise<Done> {
+export async function updateMember(id: string, p: { role?: string; canSeeHealth?: boolean; healthAreas?: string[]; canEdit?: boolean; canSeeMoney?: boolean }): Promise<Done> {
   const { sb } = await db();
   const { error } = await sb.rpc("barn_member_update", {
     p_member: id, p_role: p.role ?? null, p_can_see_health: p.canSeeHealth ?? null, p_can_see_money: p.canSeeMoney ?? null, p_can_edit: p.canEdit ?? null,
+    p_health_areas: p.healthAreas ?? null,
   });
   return error ? { ok: false, error: friendly(error.message) } : { ok: true };
 }

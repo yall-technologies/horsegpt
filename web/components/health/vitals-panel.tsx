@@ -1,5 +1,6 @@
 "use client";
-import { useId, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition, type ComponentProps } from "react";
+import { Sheet } from "@/components/care/sheet";
 import { useSubmit } from "./use-submit";
 import { deleteVitalsAction, saveVitalsAction, type ActionResult } from "@/app/(app)/health/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
@@ -10,8 +11,8 @@ import { AGE_GROUPS, ATTITUDE_WORDS, DP_WORDS, FEET, examFlags, GUM_WORDS, GUT_W
 import type { TempUnit, WeightUnit } from "@/lib/units";
 
 // Log vitals and weight (any of the five numbers), and the list of readings with remove.
-export function VitalsForm({ horseId, today, temp, weight, age = "adult" }: { horseId: string; today: string; temp: TempUnit; weight: WeightUnit; age?: AgeGroup }) {
-  const { result, pending, onSubmit } = useSubmit((fd) => saveVitalsAction(null, fd));
+export function VitalsForm({ horseId, today, temp, weight, age = "adult", onDone }: { horseId: string; today: string; temp: TempUnit; weight: WeightUnit; age?: AgeGroup; onDone?: (message: string) => void }) {
+  const { result, pending, onSubmit } = useSubmit((fd) => saveVitalsAction(null, fd), onDone ? (r) => onDone(r.message) : undefined);
   const id = useId();
   const [ageNow, setAgeNow] = useState<AgeGroup>(age);
   const t = vitalSpec("temp", ageNow), p = vitalSpec("pulse", ageNow), r = vitalSpec("resp", ageNow);
@@ -109,5 +110,27 @@ export function ReadingList({ readings, horseId }: { readings: Reading[]; horseI
       </ul>
       <Note r={result} />
     </div>
+  );
+}
+
+// "Log vitals or weight" in a sheet (design row 162): after a save the sheet closes and the result shows as a short
+// message at the top of the page for 6 seconds.
+export function VitalsSheet({ label, title, form }: { label: string; title: string; form: Omit<ComponentProps<typeof VitalsForm>, "onDone"> }) {
+  const [n, setN] = useState(0);
+  const [toast, setToast] = useState("");
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 6000);
+    return () => clearTimeout(t);
+  }, [toast]);
+  return (
+    <>
+      <Sheet label={label} title={title} variant="primary" closeKey={n}>
+        <VitalsForm {...form} onDone={(m) => { setN((x) => x + 1); setToast(m); }} />
+      </Sheet>
+      {toast && (
+        <p role="status" data-testid="vitals-toast" className="fixed inset-x-4 top-4 z-50 mx-auto max-w-[560px] rounded-[14px] border border-line bg-card px-4 py-3 text-[16px] font-semibold text-ink shadow-[var(--shadow-pop)]">{toast}</p>
+      )}
+    </>
   );
 }

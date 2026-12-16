@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { VitalsCharts } from "@/components/health/vitals-charts";
 import { PlanForm, Plans, WithdrawalNote } from "@/components/health/meds-panel";
-import { ReadingList, VitalsForm } from "@/components/health/vitals-panel";
+import { ReadingList, VitalsSheet } from "@/components/health/vitals-panel";
 import { Sheet } from "@/components/care/sheet";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -39,9 +39,8 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
       <section id="vitals" aria-labelledby="h-vitals" className="min-w-0 scroll-mt-4">
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <h2 id="h-vitals" className="flex-1">Vitals and weight</h2>
-          <Sheet label="Log vitals or weight" title={`Log vitals or weight for ${name}`} variant="primary">
-            <VitalsForm horseId={horse.id} today={today} temp={units.temp} weight={units.weight} age={age} />
-          </Sheet>
+          <VitalsSheet label="Log vitals or weight" title={`Log vitals or weight for ${name}`}
+            form={{ horseId: horse.id, today, temp: units.temp, weight: units.weight, age }} />
         </div>
         {read.state === "missing" ? <NotSwitchedOn what="Vitals and weight" />
           : read.state === "error" ? <ErrorState title="Vitals didn't load." body="It may be a weak signal. Reload the page to try again." />

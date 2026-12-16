@@ -8,21 +8,58 @@ export const ROLE_WORDS: Record<Role, { label: string; about: string }> = {
   manager: { label: "Manager", about: "Runs the barn day to day: can invite and change the team. Only the owner can add one." },
   staff: { label: "Staff", about: "Does the daily care and sees the team calendar." },
   trainer: { label: "Trainer", about: "Sees and plans the care and riding for the horses." },
-  vet: { label: "Vet", about: "Sees the horses they care for." },
-  farrier: { label: "Farrier", about: "Sees the horses they care for." },
+  vet: { label: "Vet", about: "Sees the horses they care for, with their vet and health records." },
+  farrier: { label: "Farrier", about: "Sees the horses they care for and their hoof care records. No vet or health records unless you turn them on." },
   client: { label: "Client", about: "Sees only their own horses at this barn." },
 };
 
 export const isRole = (s: unknown): s is Role => typeof s === "string" && (ROLES as readonly string[]).includes(s);
-export const roleLabel = (r: string) => (r === "owner" ? "Owner" : ROLE_WORDS[r as Role]?.label ?? "Team member");
+export const roleLabel = (r: string) => (r === "owner" ? "Owner" : r === "family" ? "Family" : ROLE_WORDS[r as Role]?.label ?? "Team member");
+
+// ---- per-role default access ------------------------------------------------
+// Health-type record areas. A person with the health switch off can still be given some of these (a farrier gets
+// "farrier"). The database (horsegpt.role_default_health / role_default_health_areas) holds the same presets.
+export const HEALTH_AREAS = ["health", "vaccines", "farrier", "dental", "breeding"] as const;
+export type HealthArea = (typeof HEALTH_AREAS)[number];
+export const HEALTH_AREA_WORDS: Record<HealthArea, string> = {
+  health: "Vet and health records", vaccines: "Shots and deworming", farrier: "Farrier and hoof care", dental: "Dental", breeding: "Breeding and foaling",
+};
+export const isHealthArea = (s: unknown): s is HealthArea => typeof s === "string" && (HEALTH_AREAS as readonly string[]).includes(s);
+
+export type Preset = { health: boolean; healthAreas: HealthArea[]; edit: boolean; money: boolean };
+/** What a role sees by default. The owner can still change each switch per invite. */
+export function rolePreset(role: string): Preset {
+  if (role === "farrier") return { health: false, healthAreas: ["farrier"], edit: false, money: false };
+  if (role === "vet") return { health: true, healthAreas: [], edit: false, money: false };
+  if (role === "family" || role === "other") return { health: true, healthAreas: [], edit: false, money: false };
+  return { health: true, healthAreas: [], edit: role === "staff" || role === "trainer", money: false };
+}
+
+/** Roles a horse owner can share ONE horse with, in the order the share screen shows them. */
+export const SHARE_ROLES = ["vet", "farrier", "trainer", "family"] as const;
+export type ShareRole = (typeof SHARE_ROLES)[number];
+export const isShareRole = (s: unknown): s is ShareRole => typeof s === "string" && (SHARE_ROLES as readonly string[]).includes(s);
+export const SHARE_ROLE_WORDS: Record<ShareRole, { label: string; sees: string }> = {
+  vet: { label: "Vet", sees: "The horse, its vet and health records, shots, hoof care, dental and breeding. No money." },
+  farrier: { label: "Farrier", sees: "The horse and its farrier and hoof care records. No vet or health records, no money." },
+  trainer: { label: "Trainer", sees: "The horse, its health records and riding logs. No money." },
+  family: { label: "Family", sees: "The horse and its health records. No money." },
+};
+
+/** Plain words for what one set of switches lets someone see. */
+export function healthWords(health: boolean, areas: readonly string[] | null | undefined): string {
+  if (health) return "Sees health records";
+  const a = (areas ?? []).filter(isHealthArea);
+  return a.length ? `Health: only ${a.map((x) => HEALTH_AREA_WORDS[x].toLowerCase()).join(", ")}` : "No health records";
+}
 
 /** Short plain list of what a person can do, from their switches. */
-export function accessWords(m: { role: string; can_see_health: boolean; can_see_money: boolean; can_edit: boolean; all_horses: boolean; acts_for_owner?: boolean }): string[] {
+export function accessWords(m: { role: string; can_see_health: boolean; can_see_money: boolean; can_edit: boolean; all_horses: boolean; acts_for_owner?: boolean; health_areas?: readonly string[] | null }): string[] {
   if (m.role === "owner") return ["Everything at this barn"];
   const out: string[] = [];
   out.push(m.all_horses ? "All horses" : "Chosen horses only");
   if (m.role === "client") return [...out, "Sees their own horses"];
-  out.push(m.can_see_health ? "Sees health records" : "No health records");
+  out.push(healthWords(m.can_see_health, m.health_areas));
   out.push(m.can_edit ? "Can edit" : "View only");
   if (m.can_see_money) out.push("Sees money");
   if (m.acts_for_owner) out.push("Acts for the owner");
