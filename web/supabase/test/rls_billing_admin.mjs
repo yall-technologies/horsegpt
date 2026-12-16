@@ -244,7 +244,7 @@ await check("plans: six plans with the PRD prices and caps; members read them; n
   await as("authenticated", a);
   const r = await db.query(`select slug, price_cents, yearly_price_cents, daily_cap, per_seat, recommended from horsegpt.plans order by sort`);
   const got = r.rows.map((x) => `${x.slug}:${x.price_cents}:${x.daily_cap}`).join(",");
-  if (got !== "free:0:3,starter:800:30,plus:2000:100,pro:10000:300,max:20000:600,business:null:100") throw new Error(got);
+  if (got !== "free:0:3,starter:800:30,plus:2000:100,pro:10000:300,max:20000:600,business:2500:100") throw new Error(got);
   if (!r.rows.find((x) => x.slug === "business").per_seat) throw new Error("business not per seat");
   await mustFail(`update horsegpt.plans set price_cents = 1 where slug = 'plus'`, [], /permission denied/);
   await mustFail(`insert into horsegpt.plans (slug, name, daily_cap) values ('hack', 'Hack', 1)`, [], /permission denied/);
@@ -288,6 +288,8 @@ await check("Free plan: 3 questions a day, count goes down, plan_allows follows 
 
 await check("checkout refusals: no renewal consent, Free, price not set, paused sign-ups, seats on a single plan", async () => {
   const a = await member();
+  // live plans carry Stripe test price ids since 20261216180000; clear them here to test "price not set"
+  await db.query(`update horsegpt.plans set stripe_price_id_month = null, stripe_price_id_year = null`);
   await as("authenticated", a);
   await mustFail(`select horsegpt.billing_start_checkout('plus', 'month', 1, true, 'v1', $1)`, [HASH], /HG_PLAN_NOT_READY/);
   await setPrices();
