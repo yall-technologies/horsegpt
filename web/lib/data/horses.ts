@@ -17,13 +17,6 @@ export type HorseRecord = {
 
 export type PedigreeResult = { byPath: Map<string, Ancestor>; problem: string | null };
 
-export type HorsePerson = {
-  id: string; name: string; kind: string | null; // "farm", "business", "trainer"... (company or page name, never a private person's details)
-  roles: string[];             // owner, breeder, trainer, rider, agent, vet... many per person
-  slug: string | null;         // their HorseGPT page, when they have one
-  confirmed: boolean;          // false = listed but not yet approved (claim rules come from the backend thread)
-};
-
 export type HealthItem = { id: string; kind: string; title: string; done_on: string | null; due_on: string | null };
 export type ResultItem = { id: string; event_name: string; event_date: string | null; class_name: string | null; placing: string | null; time_text: string | null };
 export type FileItem = { id: string; title: string; kind: string | null; added_at: string };
@@ -74,31 +67,53 @@ export async function getOffspring(name: string): Promise<{ rows: Foal[]; proble
   catch (e) { return { rows: [], problem: e instanceof RegistryUnavailable ? e.message : "Horse records could not be read right now." }; }
 }
 
-// NEW (backend thread): horsegpt.horse_people(p_horse_ref text) -> setof {id, name, kind, roles text[], slug, confirmed}
-export async function getHorsePeople(ref: string): Promise<Loaded<HorsePerson>> {
+// Backend (20261216120000_horsegpt_horses_results.sql, 20261216110000_horsegpt_uploads.sql). A registry horse
+// has records only once a member's horse is tied to it (animals.registry_ref); a member horse is "a-<uuid>".
+// Row security decides who sees what: a member's own records are never behind a paid plan.
+async function animalIdFor(ref: string): Promise<string | null | "error"> {
+  if (isMemberRef(ref)) return ref.slice(2);
   const sb = await supabaseServer();
-  return loadRows<HorsePerson>(sb.rpc("horse_people", { p_horse_ref: ref }));
+  const { data, error } = await sb.from("animals").select("id").eq("registry_ref", ref).is("hidden_at", null).limit(1);
+  if (error) return "error";
+  return (data?.[0]?.id as string | undefined) ?? null;
+}
+const none = <T,>(id: string | null | "error"): Loaded<T> => ({ rows: [], state: id === "error" ? "error" : "ok" });
+
+// care_records (area_code, kind, occurred_on, title, next_due_on), newest first.
+export async function getHorseHealth(ref: string): Promise<Loaded<HealthItem>> {
+  const id = await animalIdFor(ref);
+  if (!id || id === "error") return none(id);
+  const sb = await supabaseServer();
+  const res = await loadRows<{ id: string; kind: string; title: string | null; occurred_on: string | null; next_due_on: string | null }>(
+    sb.from("care_records").select("id,kind,title,occurred_on,next_due_on").eq("animal_id", id).order("occurred_on", { ascending: false }).limit(200));
+  return { ...res, rows: res.rows.map((r) => ({ id: r.id, kind: r.kind.replace(/_/g, " "), title: r.title ?? r.kind.replace(/_/g, " "), done_on: r.occurred_on, due_on: r.next_due_on })) };
 }
 
-// NEW (backend thread): horse_health_list / horse_results_list / horse_files_list (p_horse_ref text).
-// A member's own records are never behind a paid plan.
-export async function getHorseHealth(ref: string) {
+// results joined to their event and class (events.name, events.starts_on, classes.name).
+export async function getHorseResults(ref: string): Promise<Loaded<ResultItem>> {
+  const id = await animalIdFor(ref);
+  if (!id || id === "error") return none(id);
   const sb = await supabaseServer();
-  return loadRows<HealthItem>(sb.rpc("horse_health_list", { p_horse_ref: ref }));
-}
-export async function getHorseResults(ref: string) {
-  const sb = await supabaseServer();
-  return loadRows<ResultItem>(sb.rpc("horse_results_list", { p_horse_ref: ref }));
-}
-export async function getHorseFiles(ref: string) {
-  const sb = await supabaseServer();
-  return loadRows<FileItem>(sb.rpc("horse_files_list", { p_horse_ref: ref }));
+  type Row = { id: string; place: number | null; time_text: string | null; no_time_code: string | null; events: { name: string; starts_on: string | null } | null; classes: { name: string } | null };
+  const res = await loadRows<Row>(sb.from("results").select("id,place,time_text,no_time_code,events(name,starts_on),classes(name)").eq("animal_id", id).order("created_at", { ascending: false }).limit(500));
+  return { ...res, rows: res.rows.map((r) => ({ id: r.id, event_name: r.events?.name ?? "Event", event_date: r.events?.starts_on ?? null, class_name: r.classes?.name ?? null,
+    placing: r.place ? `Place ${r.place}` : null, time_text: r.time_text ?? r.no_time_code })) };
 }
 
-// Existing table: the horses this member added.
-export async function getMyHorses(userId: string): Promise<Loaded<MyHorse>> {
+// uploads about this horse (the member's own and ones shared with them).
+export async function getHorseFiles(ref: string): Promise<Loaded<FileItem>> {
+  const id = await animalIdFor(ref);
+  if (!id || id === "error") return none(id);
   const sb = await supabaseServer();
-  return loadRows<MyHorse>(sb.from("animals").select("id,name,barn_name,breed,sex,color,foal_year,registry_ref").eq("owner_id", userId).order("name").limit(200));
+  const res = await loadRows<{ id: string; title: string | null; file_name: string | null; kind_detected: string | null; kind_hint: string | null; created_at: string }>(
+    sb.from("uploads").select("id,title,file_name,kind_detected,kind_hint,created_at").eq("animal_id", id).neq("status", "undone").order("created_at", { ascending: false }).limit(200));
+  return { ...res, rows: res.rows.map((r) => ({ id: r.id, title: r.title ?? r.file_name ?? "File", kind: (r.kind_detected ?? r.kind_hint)?.replace(/_/g, " ") ?? null, added_at: r.created_at.slice(0, 10) })) };
+}
+
+// horsegpt.my_horses(): horses the member owns or is tied to (co-owner, rider, trainer...).
+export async function getMyHorses(): Promise<Loaded<MyHorse>> {
+  const sb = await supabaseServer();
+  return loadRows<MyHorse>(sb.rpc("my_horses"));
 }
 
 export function horseHref(h: { id: string; name: string; registry_ref?: string | null }) {
