@@ -12,7 +12,7 @@
 --    for that email, as before.
 -- 3. horse_share_list / horse_share_remove so the horse owner can see and stop shares and open links.
 --
--- UNDO: web/supabase/undo/UNDO_20261217270000_horsegpt_role_share_links.sql (restores the old functions and drops the column).
+-- UNDO: web/supabase/undo/UNDO_20261217271000_horsegpt_role_share_links.sql (restores the old functions and drops the column).
 
 -- ---- columns -----------------------------------------------------------------
 alter table horsegpt.barn_members add column if not exists health_areas text[] not null default '{}'

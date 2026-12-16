@@ -1,4 +1,4 @@
--- UNDO for 20261217270000_horsegpt_role_share_links.sql: puts back the functions exactly as in 20261216130000_horsegpt_barn_care.sql
+-- UNDO for 20261217271000_horsegpt_role_share_links.sql: puts back the functions exactly as in 20261216130000_horsegpt_barn_care.sql
 -- and drops health_areas. Open share links without an email are turned off first (the old rule needs an email on every invite).
 begin;
 update horsegpt.care_invites set revoked_at = coalesce(revoked_at, now()) where invitee_email_hash is null;
