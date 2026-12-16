@@ -2256,7 +2256,10 @@
    "barn_lat",
    "barn_lon",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "recurring_bills",
+   "budgets",
+   "first_aid_kit"
   ],
   "memberships": [
    "id",

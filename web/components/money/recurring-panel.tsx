@@ -1,6 +1,6 @@
 "use client";
 import { useId, useMemo, useState, useTransition } from "react";
-import { useLocal } from "./use-local";
+import { useAccount, whereNote } from "./use-account";
 import { makeMonthAction, type MoneyResult } from "@/app/(app)/money/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
@@ -9,11 +9,11 @@ import { Card } from "@/components/ui/card";
 import { EXPENSE_KINDS, KIND_LABEL, dollars } from "@/lib/expense-csv";
 import { parseRecurring, type Recurring } from "@/lib/money-plus";
 
-// Recurring bills (board, insurance...) are kept in this browser (localStorage "hg-recurring:<user id>"): there is no table for them.
+// Recurring bills (board, insurance...) are saved on the account (horsegpt.member_settings.recurring_bills), so they follow the member between devices.
 // "Make this month's bills" sends them to the server, which adds the month's expenses once (a bill already made for the month is skipped).
 export function RecurringPanel({ userId, horses, month }: { userId: string; horses: { id: string; name: string }[]; month: string }) {
   const key = `hg-recurring:${userId}`;
-  const [stored, store] = useLocal(key);
+  const [stored, store, where] = useAccount("recurring_bills", key);
   const list = useMemo<Recurring[]>(() => parseRecurring(stored), [stored]);
   const [picked, setPicked] = useState<string[]>([]);
   const [result, setResult] = useState<MoneyResult>(null);
@@ -34,7 +34,7 @@ export function RecurringPanel({ userId, horses, month }: { userId: string; hors
     <div className="grid gap-6">
       <Card>
         <h2 className="mb-1 text-[19px]">Your recurring bills</h2>
-        <p className="mb-3 text-[14.5px] text-muted">Saved on this phone or computer only.</p>
+        <p className="mb-3 text-[14.5px] text-muted" data-testid="recurring-where">{whereNote(where)}</p>
         {list.length === 0 ? <p className="text-muted">None yet. Add board, insurance or anything that repeats each month.</p> : (
           <ul className="mb-4 grid gap-2">
             {list.map((r) => (

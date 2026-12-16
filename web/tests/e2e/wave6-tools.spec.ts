@@ -153,48 +153,15 @@ test("time a run with splits, save it, then see it in the analysis", async ({ pa
   await shot(page, "runs");
 });
 
-test("design an arena, measure it, save it and open it again", async ({ page }) => {
+test("old arena designer links open the one arena designer", async ({ page }) => {
+  // PRD gap fix Dec 16: /tools/arena and /arena were two designers saving to different tables. /arena is the one
+  // (its full flow is tested in d.spec.ts); old links redirect there.
   await signUpMember(page, "tools-arena");
   await page.goto("/tools/arena");
-  await checkA11y(page, "arena-list");
-  await page.getByRole("link", { name: /Barrel cloverleaf/ }).click();
-  await expect(page.getByTestId("arena-item-0")).toBeVisible();
-  await page.getByRole("button", { name: "Measure distance" }).click();
-  await page.getByTestId("arena-item-0").focus();
-  await page.keyboard.press("Enter");
-  await page.getByTestId("arena-item-1").focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByTestId("arena-status")).toContainText("Distance: 90 ft");
-  await page.getByRole("button", { name: "Measure distance" }).click();
-  // Add a cone and move it with the keyboard, and drag barrel 3 with the pointer.
-  await page.getByRole("button", { name: "Cone", exact: true }).click();
-  await page.getByTestId("arena-item-4").focus();
-  await page.keyboard.press("Shift+ArrowRight");
-  await expect(page.getByTestId("arena-status")).toContainText("Cone 1");
-  const b3 = page.getByTestId("arena-item-2");
-  const box = (await b3.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 20, box.y + box.height / 2 + 20, { steps: 5 });
-  await page.mouse.up();
-  await page.getByLabel("Name").fill("Tuesday barrels");
-  await checkA11y(page, "arena-editor");
-  await page.getByRole("button", { name: "Save design" }).click();
-  await expect(page).toHaveURL(/\/tools\/arena\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("heading", { name: "Tuesday barrels", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("arena-item-4")).toBeVisible();
-  await shot(page, "arena-editor");
-  await page.getByRole("link", { name: "All designs" }).click();
-  await expect(page.getByTestId("design-list")).toContainText("Tuesday barrels");
-  await expect(page.getByTestId("design-list")).toContainText("5 items");
-  await page.getByRole("button", { name: "Rename Tuesday barrels" }).click();
-  await page.getByLabel("New name").fill("Thursday barrels");
-  await page.getByRole("button", { name: "Save name" }).click();
-  await expect(page.getByTestId("design-list")).toContainText("Thursday barrels");
-  await shot(page, "arena-list");
-  await page.getByRole("link", { name: "Thursday barrels" }).click();
-  await expect(page.getByRole("heading", { name: "Thursday barrels", level: 1 })).toBeVisible();
-  await expect(page.getByTestId("arena-item-4")).toBeVisible();
+  await expect(page).toHaveURL(/\/arena$/);
+  await page.goto("/tools/arena/new?preset=cloverleaf");
+  await expect(page).toHaveURL(/\/arena$/);
+  await expect(page.getByRole("heading", { name: "Arena and course designer", level: 1 })).toBeVisible();
 });
 
 test("add an emergency contact and open a stall card", async ({ page }) => {

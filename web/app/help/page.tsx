@@ -21,7 +21,7 @@ const ARTICLES: Article[] = [
       <p>A link stops working when it was already used, after 30 days, or when the person who made it turned it off. It also only works for the email address it was made for.</p>
       <p>Ask the person who invited you for a new link for your email address. If you think it should still work, email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> with the address you used.</p></> },
   { id: "sign-in", group: "Getting started", title: "Sign in, or forgot your password", words: "login password forgot reset email",
-    body: <p>Go to the <Link href="/sign-in">sign-in page</Link> and use the email and password you joined with. Forgot your password? Email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> from the email on your account and we&rsquo;ll help you set a new one. We never ask for your old password.</p> },
+    body: <p>Go to the <Link href="/sign-in">sign-in page</Link> and use the email and password you joined with. Forgot your password? Open <Link href="/forgot-password">Reset your password</Link>, type the email on your account, and we&rsquo;ll send a link to set a new one. We never ask for your old password.</p> },
   { id: "setup", group: "Getting started", title: "Set up your profile", words: "setup questions profile roles rider trainer breeder farm",
     body: <p>After you join, HorseGPT asks a few short questions: what you do with horses, your events and associations, and your horses. Tap an answer or type your own. Every question can be skipped and changed later from <strong>Your profile</strong>.</p> },
   { id: "ask", group: "Getting started", title: "Ask a question", words: "chat question answer source cite number limit",

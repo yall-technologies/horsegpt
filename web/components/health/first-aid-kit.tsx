@@ -1,19 +1,17 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import { KIT, KIT_NOTE, kitStatus } from "@/lib/first-aid";
+import { useAccount, whereNote } from "@/components/money/use-account";
 
 const KEY = "hg-firstaid-kit";
 
-// The kit list, with a tick for each item you have. The ticks stay on this phone only (browser storage). To keep real
-// counts, look up each item by name on the Stock page.
+// The kit list, with a tick for each item you have. Ticks are saved on the account (horsegpt.member_settings.first_aid_kit),
+// so they show on phone and laptop. To keep real counts, look up each item by name on the Stock page.
 export function FirstAidKit() {
-  const [have, setHave] = useState<Set<string>>(new Set());
-  useEffect(() => {
-    const t = setTimeout(() => { try { setHave(new Set(JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[])); } catch { /* none saved */ } }, 0);
-    return () => clearTimeout(t);
-  }, []);
-  const flip = (id: string) => setHave((h) => { const n = new Set(h); if (n.has(id)) n.delete(id); else n.add(id); try { localStorage.setItem(KEY, JSON.stringify([...n])); } catch { /* storage full */ } return n; });
+  const [stored, store, where] = useAccount("first_aid_kit", KEY);
+  const have = useMemo(() => { try { const a = JSON.parse(stored ?? "[]"); return new Set<string>(Array.isArray(a) ? a.filter((x): x is string => typeof x === "string") : []); } catch { return new Set<string>(); } }, [stored]);
+  const flip = (id: string) => { const n = new Set(have); if (n.has(id)) n.delete(id); else n.add(id); store(JSON.stringify([...n])); };
   const st = kitStatus(have);
   return (
     <div className="grid max-w-3xl gap-4">
@@ -30,7 +28,8 @@ export function FirstAidKit() {
         ))}
       </ul>
       <p className="text-muted">{KIT_NOTE}</p>
-      <p>Count what you have in <Link href="/barn/stock">Feed and supply stock</Link> (add each item by the name shown above). Ticks here stay on this device only.</p>
+      <p>Count what you have in <Link href="/barn/stock">Feed and supply stock</Link> (add each item by the name shown above).</p>
+      <p className="text-[14.5px] text-muted" data-testid="kit-where">{whereNote(where)}</p>
       <p className="text-[14.5px] text-muted">Kit contents follow the University of Minnesota and University of Florida first aid pages (checked 2026-12-16).</p>
     </div>
   );
