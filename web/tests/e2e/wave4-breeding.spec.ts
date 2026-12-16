@@ -111,3 +111,46 @@ test("breeding tools: plan a cross and the foal color calculator", async ({ page
   await expect(results).toContainText("Cremello");
   await checkA11y(page, "breeding-color");
 });
+
+test("breeding link: a prefilled link starts tracking, then 'Undo this record' takes it back", async ({ page }) => {
+  test.setTimeout(120_000);
+  const email = await signUpMember(page, "breedlink");
+  const mareId = await seedMare(email, "Sample Link Mare");
+  const bredOn = daysAgo(10);
+
+  // "bred Sample Link Mare to FAMOUS BAY on <date>" in the Marketplace box lands here with everything filled in.
+  await page.goto(`/breeding/new?mare=${mareId}&stallion=${encodeURIComponent("FAMOUS BAY")}&date=${bredOn}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Track a breeding" })).toBeVisible();
+  await expect(page.getByLabel("Mare", { exact: true })).toHaveValue(mareId);
+  await expect(page.getByLabel("Or type his name")).toHaveValue("FAMOUS BAY");
+  await expect(page.getByLabel("Bred on")).toHaveValue(bredOn);
+  await checkA11y(page, "breeding-new-prefilled");
+  await page.getByText("Fresh cooled", { exact: true }).click();
+  await page.getByRole("button", { name: "Start tracking" }).click();
+
+  // Timeline, with the one-tap way back.
+  await expect(page).toHaveURL(/\/breeding\/[0-9a-f-]{36}\?new=1/);
+  const breedingId = page.url().match(/breeding\/([0-9a-f-]{36})/)![1];
+  await expect(page.getByRole("heading", { name: "Sample Link Mare × FAMOUS BAY" })).toBeVisible();
+  await expect(page.getByText("Tracking started.")).toBeVisible();
+  await expect(page.getByText(/\d+ days to go/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo this record" })).toBeVisible();
+  await checkA11y(page, "breeding-link-timeline");
+  const [saved] = await sql<{ status: string; mare_animal_id: string; stallion_name: string | null; bred_dates: string }>(
+    `select status, mare_animal_id, stallion_name, bred_dates::text from horsegpt.breedings where id = $1`, [breedingId]);
+  expect(saved).toMatchObject({ status: "bred", mare_animal_id: mareId, stallion_name: "FAMOUS BAY" });
+  expect(saved.bred_dates).toContain(bredOn);
+  const openChecks = () => sql<{ n: string }>(
+    `select count(*) n from horsegpt.calendar_events where source_table = 'breedings' and source_id = $1 and status = 'open' and kind in ('due', 'foal_watch', 'check')`, [breedingId]);
+  expect(Number((await openChecks())[0].n)).toBeGreaterThan(0);
+
+  // Undo: the record stays but is cancelled, the countdown and the undo bar go away.
+  await page.getByRole("button", { name: "Undo this record" }).click();
+  await expect(page.getByText("Cancelled", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo this record" })).toHaveCount(0);
+  await expect(page.getByText(/\d+ days to go/)).toHaveCount(0);
+  const [undone] = await sql<{ status: string }>(`select status from horsegpt.breedings where id = $1`, [breedingId]);
+  expect(undone.status).toBe("cancelled");
+  expect(Number((await openChecks())[0].n)).toBe(0); // the checks come off the calendar
+  await checkA11y(page, "breeding-link-undone");
+});

@@ -201,3 +201,139 @@ test("contact a seller: request a trial ride, open the conversation, seller sees
   await expect(page.getByText("Your review is posted.")).toBeVisible();
   await checkA11y(page, "market-review");
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// Rebuilt marketplace flows: describe what you want in a sentence, ask a seller, research a listed horse, post an
+// ad from one of my horses.
+
+test("search by sentence: 'barrel mare in Texas under 20k' sets the filters and shows only the matching ad", async ({ page, browser }) => {
+  const s = await seller(browser);
+  const tag = Date.now().toString(36);
+  await seedListing(s.id, { kind: "horse_sale", title: `Sentence match ${tag}`, price_cents: 1_500_000, state: "TX", sex: "mare", breed: "Quarter Horse", foal_year: 2017, disciplines: ["Barrel racing"] });
+  await seedListing(s.id, { kind: "horse_sale", title: `Sentence too dear ${tag}`, price_cents: 3_000_000, state: "TX", sex: "mare", breed: "Quarter Horse", foal_year: 2017, disciplines: ["Barrel racing"] });
+  await seedListing(s.id, { kind: "horse_sale", title: `Sentence wrong state ${tag}`, price_cents: 1_500_000, state: "OK", sex: "mare", breed: "Quarter Horse", foal_year: 2017, disciplines: ["Barrel racing"] });
+  await seedListing(s.id, { kind: "horse_sale", title: `Sentence gelding ${tag}`, price_cents: 1_500_000, state: "TX", sex: "gelding", breed: "Quarter Horse", foal_year: 2017, disciplines: ["Barrel racing"] });
+  await s.ctx.close();
+
+  await signUpMember(page, "sentence");
+  await page.goto("/market");
+  await expect(page.getByRole("heading", { level: 1, name: "Marketplace" })).toBeVisible();
+  const box = page.locator("#ask-box");
+  await expect(box.locator("xpath=ancestor::form")).toHaveAccessibleName("Describe what you want");
+  await checkA11y(page, "market-ask");
+  await box.fill("barrel mare in Texas under 20k");
+  await page.getByRole("button", { name: "Find it" }).click();
+
+  // The sentence became filters in the address (and the box keeps a plain way back).
+  await expect(page).toHaveURL(/state=TX/);
+  const url = new URL(page.url());
+  expect(url.searchParams.get("kind")).toBe("horse_sale");
+  expect(url.searchParams.get("sex")).toBe("mare");
+  expect(url.searchParams.get("state")).toBe("TX");
+  expect(url.searchParams.get("max")).toBe("20000");
+  expect(url.searchParams.get("discipline")).toBe("Barrel racing");
+  expect(url.searchParams.get("ask")).toBeNull();
+  await expect(page.getByRole("link", { name: `Sentence match ${tag}` })).toBeVisible();
+  for (const t of ["Sentence too dear", "Sentence wrong state", "Sentence gelding"]) {
+    await expect(page.getByRole("link", { name: `${t} ${tag}` })).toHaveCount(0);
+  }
+  await checkA11y(page, "market-ask-results");
+
+  // A sentence that is a job to do, not a search, offers the next step instead.
+  await page.goto("/market");
+  await page.locator("#ask-box").fill("I want to sell my mare Dobe");
+  await page.getByRole("button", { name: "Find it" }).click();
+  await expect(page.getByText("That sounds like something to do, not a search.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Post an ad for Dobe" })).toHaveAttribute("href", /\/market\/new\?horse=Dobe/);
+});
+
+test("ask seller: ?ask=1 opens the written message, send it, the seller gets the lead", async ({ page, browser }) => {
+  const s = await seller(browser);
+  const tag = Date.now().toString(36);
+  const id = await seedListing(s.id, { kind: "horse_sale", title: `Ask mare ${tag}`, price_cents: 1_800_000, state: "TX", sex: "mare", breed: "Quarter Horse", foal_year: 2015, disciplines: ["Barrel racing"] });
+
+  await signUpMember(page, "asker2");
+  // The "Ask seller" link on a listing card/page lands here with the form already open.
+  await page.goto(`/market/${id}?ask=1`);
+  await expect(page.getByRole("heading", { level: 1, name: `Ask mare ${tag}` })).toBeVisible();
+  const body = page.locator("#c-body");
+  await expect(body).toBeVisible();
+  await expect(body).toHaveValue(new RegExp(`^Hi, is Ask mare ${tag} still available\\?`));
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeFocused();
+  await checkA11y(page, "market-ask-seller");
+
+  // Add a line of my own at the end, then send.
+  await body.focus();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type("\nI can come see her this weekend.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText(/The seller gets it in Messages/).first()).toBeVisible();
+  const [q] = await sql<{ kind: string; body: string }>(`select kind, body from horsegpt.listing_inquiries where listing_id = $1`, [id]);
+  expect(q.kind).toBe("question");
+  expect(q.body).toMatch(/^Hi, is Ask mare .* still available\?/);
+  expect(q.body).toContain("I can come see her this weekend.");
+  await checkA11y(page, "market-ask-seller-sent");
+
+  // Seller: the question is in My ads > leads.
+  await s.page.goto("/market/mine?tab=leads");
+  await expect(s.page.getByText("I can come see her this weekend.")).toBeVisible();
+  await s.ctx.close();
+});
+
+test("research a listed horse: the link opens the chat with the horse, sire and dam filled in", async ({ page, browser }) => {
+  const s = await seller(browser);
+  const tag = Date.now().toString(36);
+  const id = await seedListing(s.id, { kind: "horse_sale", title: `Research mare ${tag}`, price_cents: 2_500_000, state: "TX", sex: "mare", breed: "Quarter Horse", foal_year: 2016, disciplines: ["Barrel racing"] });
+  await sql(`update horsegpt.listings set sire = 'FAMOUS LIL JET', dam = 'SIX MOVES BABE' where id = $1`, [id]);
+  await s.ctx.close();
+
+  await signUpMember(page, "researcher");
+  await page.goto(`/market/${id}`);
+  await expect(page.getByRole("heading", { level: 1, name: `Research mare ${tag}` })).toBeVisible();
+  const link = page.getByRole("link", { name: "Research this horse" });
+  await expect(link).toHaveAttribute("href", /^\/chat\?q=/);
+  await link.click();
+  await expect(page).toHaveURL(/\/chat\?q=/);
+  const ask = page.getByRole("textbox").filter({ visible: true }).first();
+  await expect(ask).toHaveValue(`Research Research mare ${tag} (by FAMOUS LIL JET out of SIX MOVES BABE): pedigree, race and show record, and offspring earnings, with sources.`);
+  await checkA11y(page, "market-research-chat");
+});
+
+test("post an ad from my horse: ?horse= fills the facts and a price to start from, then publish", async ({ page }) => {
+  test.setTimeout(120_000);
+  const email = await signUpMember(page, "fromhorse");
+  const me = await userId(email);
+  const [h] = await sql<{ id: string }>(
+    `insert into horsegpt.animals (owner_id, name, sex, breed, color, foal_year, sire, dam) values ($1, 'Sample Dobe', 'mare', 'Quarter Horse', 'Sorrel', 2018, 'FAMOUS LIL JET', 'SIX MOVES BABE') returning id`, [me]);
+
+  await page.goto(`/market/new?horse=${h.id}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Post: horse for sale" })).toBeVisible();
+  await expect(page.getByText("Filled in from Sample Dobe.")).toBeVisible();
+  // Horse facts arrive filled in.
+  await expect(page.getByLabel(/^Title/)).toHaveValue("Sample Dobe");
+  await expect(page.getByLabel("Breed", { exact: true })).toHaveValue("Quarter Horse");
+  await expect(page.getByLabel("Sex")).toHaveValue("mare");
+  await expect(page.getByLabel("Year foaled")).toHaveValue("2018");
+  await expect(page.getByLabel("Sire")).toHaveValue("FAMOUS LIL JET");
+  await expect(page.getByLabel("Dam")).toHaveValue("SIX MOVES BABE");
+  // The price starts from comparable sales by the same sire (registry stand-in), with the reason in words.
+  const price = page.getByLabel("Price in dollars");
+  await expect(page.getByRole("note").filter({ hasText: /Starting price \$[\d,]+: the middle of \d+ similar horses by the same sire/ })).toBeVisible();
+  await expect(price).toHaveValue(/^\d{4,6}$/);
+  // "Write my ad" runs on arrival.
+  await expect(page.getByLabel("What buyers should know")).not.toHaveValue("", { timeout: 40_000 });
+  await checkA11y(page, "market-new-from-horse");
+
+  await page.locator('input[type="file"]').setInputFiles({ name: "dobe.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.getByRole("img", { name: /New photo 1/ })).toBeVisible();
+  await price.fill("18000");
+  await page.getByLabel("State").selectOption("TX");
+  await page.getByRole("button", { name: "Publish ad" }).click();
+  await expect(page).toHaveURL(/\/market\/[0-9a-f-]{36}\?posted=1/, { timeout: 30_000 });
+  await expect(page.getByText("Your ad is live.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Sample Dobe" })).toBeVisible();
+  const [ad] = await sql<{ status: string; animal_id: string | null; sire: string | null; sex: string | null; price_cents: string; state: string }>(
+    `select status, animal_id, sire, sex, price_cents, state from horsegpt.listings where seller_id = $1 and title = 'Sample Dobe'`, [me]);
+  expect(ad).toMatchObject({ status: "active", animal_id: h.id, sire: "FAMOUS LIL JET", sex: "mare", state: "TX" });
+  expect(Number(ad.price_cents)).toBe(1_800_000);
+});
