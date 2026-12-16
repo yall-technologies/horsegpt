@@ -67,7 +67,10 @@ export async function POST(req: Request) {
   const system = systemPrompt(isLang(savedLang) ? savedLang : await getLang());
   const citations: Citation[] = [];
   const actions: Action[] = [];
-  const tools = buildTools(sb, citations, actions);
+  const background: Promise<unknown>[] = [];
+  const tools = buildTools(sb, citations, actions, { question: message, conversationId, background });
+  // Horse wiki: pages and facts found in this answer are saved after it is sent.
+  const learned = () => Promise.allSettled(background);
 
   async function save(text: string, model: string | null) {
     const ids = citedIds(text);
@@ -83,6 +86,7 @@ export async function POST(req: Request) {
     try {
       const result = await answer({ system, messages, tools, choice });
       const reply = await save(result.text.trim() || EMPTY, result.model);
+      after(learned);
       return NextResponse.json({ conversationId, reply });
     } catch (e) {
       console.error("chat failed", (e as Error).message);
@@ -97,7 +101,7 @@ export async function POST(req: Request) {
   const enc = new TextEncoder();
   let finish: () => void = () => {};
   const finished = new Promise<void>((r) => { finish = r; });
-  after(() => finished);
+  after(() => finished.then(learned));
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (o: unknown) => { try { controller.enqueue(enc.encode(JSON.stringify(o) + "\n")); } catch { /* reader gone */ } };

@@ -1,5 +1,7 @@
 import "server-only";
 import { webSearch } from "@/lib/web-search";
+import { savedSearch, saveSearch } from "@/lib/research-memory";
+import { findFacts, learnFacts } from "@/lib/fact-memory";
 import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { searchHorses, getPedigree, getFoals, pathLabel, REGISTRY_SOURCE, RegistryUnavailable } from "@/lib/registry";
@@ -23,7 +25,10 @@ export const FEATURES: Record<string, Action> = {
   show_patterns: { label: "Show patterns and practice", href: "/rules/patterns" },
 };
 
-export function buildTools(sb: Sb, citations: Citation[], actions: Action[]): ToolSet {
+// question + background: the horse wiki saves pages and learns facts after the answer (route.ts waits for them).
+export type WikiCtx = { question: string; conversationId: string | null; background: Promise<unknown>[] };
+
+export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wiki?: WikiCtx): ToolSet {
   const cite = (label: string, href: string) => {
     const found = citations.find((c) => c.href === href);
     if (found) return found.id;
@@ -185,16 +190,48 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[]): To
         };
       },
     }),
+    saved_facts: tool({
+      description: "HorseGPT's own horse wiki: facts we already found and saved from earlier research (winners, champions, times, money, sires, dates, rules), each with its source page and the date it was true. Call this FIRST for any factual question, with the names of the horses, people and events (and the year). Use fresh facts directly. Only call web_search when a fact is missing, marked stale, or the question needs more.",
+      inputSchema: z.object({ about: z.string().min(2).max(300).describe("Names and year, e.g. '2026 Kentucky Derby winner' or 'Kassie Mowry 2026 NFR'") }),
+      execute: async ({ about }) => {
+        const facts = await findFacts(about);
+        if (facts === null) return { error: "Saved facts could not be read right now. Use web_search." };
+        if (facts.length === 0) return { found: 0, note: "Nothing saved yet. Use web_search; what it finds is saved for next time." };
+        return {
+          found: facts.length,
+          note: "From HorseGPT's saved research. fresh=false means it may be out of date: check with web_search. other_values = a source said something different; mention it.",
+          facts: facts.map((f) => ({
+            about: f.subject, field: f.field, value: f.value, unit: f.unit ?? undefined, as_of: f.as_of ?? undefined, fresh: f.fresh,
+            pages_agreeing: f.sources_count, checked: f.checked, other_values: f.other_values.length ? f.other_values : undefined,
+            source: f.url ? cite(`${f.title || f.url} (saved ${f.checked})`, f.url) : undefined,
+          })),
+        };
+      },
+    }),
     web_search: tool({
-      description: "Search the live web like Perplexity: many sites, fresh results. Give 2 to 4 different phrasings in queries, always with the year for anything seasonal (for example ['2026 NFR world champions', 'Wrangler NFR 2026 results every event', 'PRCA 2026 world champion barrel racing']). Use for champions and winners, current events, news, dates, prices, care and health, breeds, history, people and places, and whenever our own data is missing or may be out of date.",
+      description: "Search the live web like Perplexity: many sites, fresh results. Give 2 to 4 different phrasings in queries, always with the year for anything seasonal (for example ['2026 NFR world champions', 'Wrangler NFR 2026 results every event', 'PRCA 2026 world champion barrel racing']). Use for champions and winners, current events, news, dates, prices, care and health, breeds, history, people and places, and whenever our own data or saved facts are missing or out of date. Every page found is saved to HorseGPT's horse wiki.",
       inputSchema: z.object({
         queries: z.array(z.string().min(2).max(200)).min(1).max(4),
         recency: z.enum(["day", "week", "month", "year"]).optional().describe("Only for news or 'latest' questions."),
       }),
       execute: async ({ queries, recency }) => {
         try {
-          const { hits, failed } = await webSearch(queries, { recency });
+          // The same searches inside their reuse window come back from what we saved: no new web search.
+          const saved = await savedSearch(queries);
+          if (saved) {
+            return { from: `HorseGPT saved research, checked ${saved.checked}`, results: saved.hits.map((h) => ({ title: h.title, checked: h.date, text: h.text, source: cite(h.title, h.url) })) };
+          }
+          const { hits, failed, providers } = await webSearch(queries, { recency });
           if (hits.length === 0) return { found: 0, note: failed.length ? "Web search did not answer. Try once more with other words." : "No web results. Try different words." };
+          if (wiki) {
+            // Save the pages, then pull facts out of them, after the answer is on screen.
+            const provider = (providers[0] ?? "web").toLowerCase().replace(/[^a-z0-9_.-]+/g, "_").slice(0, 40) || "web";
+            wiki.background.push(
+              saveSearch(queries, hits, provider.length >= 2 ? provider : "web", wiki.conversationId)
+                .then((ids) => learnFacts(wiki.question, hits, ids))
+                .catch((e) => console.error("horse wiki", (e as Error).message)),
+            );
+          }
           return hits.map((h) => ({ title: h.title, date: h.date, text: h.text, source: cite(h.title, h.url) }));
         } catch {
           return { error: "Web search is not answering right now." };
@@ -219,6 +256,7 @@ export function systemPrompt(lang: "en" | "es" = "en") {
 Answer ANY question about horses, rodeo, barrel racing, roping, cutting, reining, racing, shows, breeding, care, feeding, health, tack, training, events, people and history. Never say "I cannot provide" or refuse a question that can be answered: look it up, and if one source falls short, search again with better words.
 How to look things up (work like Perplexity: check, then answer):
 - Our own data first, when it fits: standings (PRCA world standings for every event, WPRA, barrel horses, discipline money leaders), find_events + event_placings (who won an event), search_published_results (how a horse or rider has done), sire_progeny (a sire's offspring), sales_and_payouts (sale prices, incentive payouts), search_horses / horse_pedigree / horse_foals (registry and pedigree), search_rules_and_results (rulebooks), search_member_pages (member farms, riders, events).
+- HorseGPT's own horse wiki: call saved_facts first for any factual question (winners, champions, results, people, horses, pedigrees, rules, dates). If it returns fresh facts that answer the question, answer from them and cite them; say once, briefly, that it is from HorseGPT's saved research and the date checked. If facts are stale, missing or only partly answer it, go on to web_search.
 - Then the web, in the same answer, for anything current or anything our data does not fully cover: call web_search with 2 to 4 different phrasings. Put the year in seasonal questions. "Who won the NFR" with no year means the most recent NFR (it runs in early December in Las Vegas; today is ${today}), and the answer is the world champion in EVERY event, plus the average winners if found.
 - Our data may stop before the latest season. If our standings are older than what the question needs, say which season we hold and use web_search for the newest.
 - Follow-up questions (they, it, that horse, his, her): write the full name of the horse, person, farm or event from the conversation into every search query, never a bare pronoun.

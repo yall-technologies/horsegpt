@@ -55,9 +55,11 @@ export async function savedSearch(queries: string[]): Promise<{ hits: WebHit[]; 
 }
 
 // Save what a web search found. Never blocks or breaks the answer: errors are only logged.
-export async function saveSearch(queries: string[], hits: WebHit[], provider: string, conversationId?: string | null) {
+// Returns the saved page id for each link, so facts pulled from a page can point at it.
+export async function saveSearch(queries: string[], hits: WebHit[], provider: string, conversationId?: string | null): Promise<Map<string, string>> {
+  const byUrl = new Map<string, string>();
   const sb = supabaseService();
-  if (!sb || hits.length === 0) return;
+  if (!sb || hits.length === 0) return byUrl;
   try {
     const cls = refreshClassFor(queries.join(" "));
     const ids: string[] = [];
@@ -68,9 +70,9 @@ export async function saveSearch(queries: string[], hits: WebHit[], provider: st
       });
       if (error) { console.error("research memory save page", error.message); continue; }
       const id = ((data ?? []) as { source_id: string }[])[0]?.source_id;
-      if (id) ids.push(id);
+      if (id) { ids.push(id); byUrl.set(h.url, id); }
     }
-    if (ids.length === 0) return;
+    if (ids.length === 0) return byUrl;
     for (const q of queries) {
       const { error } = await sb.rpc("svc_search_record", {
         p_query: q, p_provider: provider, p_source_ids: ids, p_result_count: ids.length,
@@ -81,4 +83,5 @@ export async function saveSearch(queries: string[], hits: WebHit[], provider: st
   } catch (e) {
     console.error("research memory", (e as Error).message);
   }
+  return byUrl;
 }
