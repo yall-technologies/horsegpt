@@ -1,4 +1,5 @@
 "use server";
+import { getTz } from "@/lib/tz";
 import { revalidatePath } from "next/cache";
 import { saveForm, signForm } from "@/lib/data/waivers";
 
@@ -31,6 +32,6 @@ export async function signAction(_: WaiverResult, f: FormData): Promise<WaiverRe
     const r = await signForm({ form, typedName: name, forMinor: str(f, "for_minor", 120) || null, horse: str(f, "horse", 120) || null });
     if (!r.ok) return { ok: false, message: r.error };
     revalidatePath(`/waiver/${form}`); revalidatePath("/barn/waivers");
-    return { ok: true, message: `Signed by ${name}, ${new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}. A copy is kept below.`, id: r.id };
+    return { ok: true, message: `Signed by ${name}, ${new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: await getTz() })}. A copy is kept below.`, id: r.id };
   } catch { return { ok: false, message: OFFLINE }; }
 }

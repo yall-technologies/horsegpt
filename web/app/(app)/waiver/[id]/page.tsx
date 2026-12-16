@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTz } from "@/lib/tz";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/ui/page-header";
 import { getForm, mySignatures } from "@/lib/data/waivers";
@@ -6,9 +7,10 @@ import { SignForm } from "../../barn/waivers/forms";
 
 // Read and sign a barn's waiver or agreement. Signing keeps a frozen copy of this exact text with the typed name and time.
 export const metadata: Metadata = { title: "Sign a form" };
-const when = (s: string) => new Date(s).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+const when = (s: string, tz: string) => new Date(s).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: tz });
 
 export default async function SignWaiver({ params }: { params: Promise<{ id: string }> }) {
+  const tz = await getTz();
   const { id } = await params;
   const form = await getForm(id);
   if (!form) notFound();
@@ -21,7 +23,7 @@ export default async function SignWaiver({ params }: { params: Promise<{ id: str
       {mine.rows.length > 0 && (
         <section className="grid gap-1">
           <h2 className="text-[17px]">You signed this</h2>
-          <ul className="grid gap-1">{mine.rows.map((s) => <li key={s.id} className="text-[15px]">{s.typed_name}{s.for_minor_name ? ` for ${s.for_minor_name}` : ""} · {when(s.signed_at)}</li>)}</ul>
+          <ul className="grid gap-1">{mine.rows.map((s) => <li key={s.id} className="text-[15px]">{s.typed_name}{s.for_minor_name ? ` for ${s.for_minor_name}` : ""} · {when(s.signed_at, tz)}</li>)}</ul>
         </section>
       )}
     </div>

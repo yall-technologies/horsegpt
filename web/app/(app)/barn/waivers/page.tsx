@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTz } from "@/lib/tz";
 import Link from "next/link";
 import { BarnTabs } from "@/components/barn/barn-tabs";
 import { Badge } from "@/components/ui/badge";
@@ -10,9 +11,10 @@ import { FormEditor } from "./forms";
 
 // Waivers and contracts for a barn: write the form, send its sign link, see who signed what and when.
 export const metadata: Metadata = { title: "Waivers and contracts" };
-const when = (s: string) => new Date(s).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+const when = (s: string, tz: string) => new Date(s).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: tz });
 
 export default async function BarnWaivers() {
+  const tz = await getTz();
   const mine = await myBarns();
   const barn = mine.rows.find((b) => b.my_role === "owner" || b.my_role === "admin") ?? null;
   const [forms, sigs] = barn ? await Promise.all([pageForms(barn.barn_id), pageSignatures(barn.barn_id)]) : [null, null];
@@ -49,7 +51,7 @@ export default async function BarnWaivers() {
                 {sigs.rows.map((s) => (
                   <li key={s.id} className="grid gap-0.5 px-4 py-3">
                     <span className="font-semibold">{s.typed_name}{s.for_minor_name ? ` for ${s.for_minor_name}` : ""}</span>
-                    <span className="text-[14.5px] text-muted">{s.title_signed} · {when(s.signed_at)}{s.horse_name ? ` · ${s.horse_name}` : ""} · text check {s.body_sha256.slice(0, 12)}</span>
+                    <span className="text-[14.5px] text-muted">{s.title_signed} · {when(s.signed_at, tz)}{s.horse_name ? ` · ${s.horse_name}` : ""} · text check {s.body_sha256.slice(0, 12)}</span>
                   </li>
                 ))}
               </ul>
