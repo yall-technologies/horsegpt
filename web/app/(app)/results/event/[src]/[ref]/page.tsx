@@ -57,8 +57,8 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
                   <li key={i} className="grid grid-cols-[56px_1fr_auto] items-start gap-x-3 px-4 py-3 md:px-5">
                     <p className="text-[20px] font-bold leading-tight num">{placeLabel(p.place)}</p>
                     <div className="min-w-0">
-                      <p className="font-semibold long-text">{p.horse ? (p.horse_ref ? <Link href={historyHref("horse", src, p.horse_ref)} className="underline">{p.horse}</Link> : p.horse) : "Horse not listed"}</p>
-                      {p.rider && <p className="text-[14.5px]">Rider: {p.rider_ref ? <Link href={historyHref("rider", src, p.rider_ref)} className="underline">{p.rider}</Link> : p.rider}</p>}
+                      <p className="font-semibold long-text">{p.horse ? (p.horse_ref ? <Link href={historyHref("horse", src, p.horse_ref, p.horse)} className="underline">{p.horse}</Link> : p.horse) : "Horse not listed"}</p>
+                      {p.rider && <p className="text-[14.5px]">Rider: {p.rider_ref ? <Link href={historyHref("rider", src, p.rider_ref, p.rider)} className="underline">{p.rider}</Link> : p.rider}</p>}
                       {(ts || p.source_url) && (
                         <p className="text-[14px] text-muted">{ts}{ts && p.source_url ? " · " : ""}
                           {p.source_url && <a href={p.source_url} target="_blank" rel="noopener noreferrer" className="underline">Source<span className="sr-only"> (opens a new tab)</span></a>}</p>

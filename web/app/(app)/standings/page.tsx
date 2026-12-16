@@ -82,7 +82,7 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
               );
               return (
                 <li key={`${r.rank}-${r.ref ?? r.name}`}>
-                  {r.ref ? <Link href={historyHref(r.kind, r.src, r.ref)} className="flex min-h-14 items-center gap-3 px-4 py-2.5 text-ink no-underline hover:bg-side md:px-5">{inner}</Link>
+                  {r.ref ? <Link href={historyHref(r.kind, r.src, r.ref, r.name)} className="flex min-h-14 items-center gap-3 px-4 py-2.5 text-ink no-underline hover:bg-side md:px-5">{inner}</Link>
                     : <div className="flex min-h-14 items-center gap-3 px-4 py-2.5 md:px-5">{inner}</div>}
                 </li>
               );

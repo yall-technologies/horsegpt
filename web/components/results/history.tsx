@@ -63,20 +63,22 @@ async function boardsFor(kind: Kind, src: Src, ref: string, lines: ResultLine[])
   return got.filter((x) => x != null).sort((a, b) => b.season - a.season || a.rank - b.rank);
 }
 
-export async function ResultHistoryPage({ kind, src, refId: ref, showAll }: { kind: Kind; src: Src; refId: string; showAll: boolean }) {
+export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHint }: { kind: Kind; src: Src; refId: string; showAll: boolean; nameHint?: string }) {
   const r = await resultsFor(kind, src, ref, LIMIT);
   const back = <p><Link href="/results/find" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Find results</Link></p>;
   if (!r.ok) {
     return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<ErrorState title={r.offline ? "Published results aren't connected yet" : "These results didn't load"} body={r.error} /></div>;
   }
   const lines = r.data;
-  const name = (kind === "horse" ? lines.find((l) => l.horse)?.horse : lines.find((l) => l.rider)?.rider) ?? ref;
+  const name = (kind === "horse" ? lines.find((l) => l.horse)?.horse : lines.find((l) => l.rider)?.rider) ?? (nameHint?.trim().slice(0, 120) || ref);
   if (!lines.length) {
     return (
       <div className="mx-auto grid max-w-[1000px] gap-4">
         {back}
         <PageHeader title={name} sub={`${kind === "horse" ? "Horse" : "Rider"} · ${SRC_LABEL[src]}`} />
-        <EmptyState icon="ribbon" title="No published results here yet" body="We don't hold any results under this name from this source. Try another spelling in Find results." action={{ label: "Find results", href: "/results/find" }} />
+        <EmptyState icon="ribbon" title="No published results here yet"
+          body={nameHint ? `We hold season standings for ${name} but no single results from this source yet. See where they rank in Standings.` : "We don't hold any results under this name from this source. Try another spelling in Find results."}
+          action={nameHint ? { label: "See standings", href: "/standings" } : { label: "Find results", href: "/results/find" }} />
       </div>
     );
   }

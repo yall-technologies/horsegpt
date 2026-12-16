@@ -68,7 +68,7 @@ function HorseAnswer({ q, hits, horses, top, races }: { q: string; hits: L<FindH
   if (!top) return <p className="rounded-[12px] border border-line bg-card px-4 py-3 text-[15.5px]">No race or show records for a horse named “{q}”. Sale results, if any, are below.</p>;
   return (
     <div className="grid gap-2">
-      <h3 className="text-[18px]">Race and show records for <Link href={historyHref("horse", "equine", top.ref)} className="underline">{top.name}</Link></h3>
+      <h3 className="text-[18px]">Race and show records for <Link href={historyHref("horse", "equine", top.ref, top.name)} className="underline">{top.name}</Link></h3>
       {top.detail && <p className="text-[14.5px] text-muted">{top.detail}</p>}
       {races && !races.ok ? <ErrorState title="These results didn't load" body={races.error} />
         : !races?.data.length ? <p className="text-[15.5px]">No published results for this horse yet.</p>
@@ -88,7 +88,7 @@ function HorseAnswer({ q, hits, horses, top, races }: { q: string; hits: L<FindH
           </ol>
         )}
       {horses.length > 1 && (
-        <p className="text-[15px]">Other horses with this name: {horses.slice(1, 6).map((h, i) => <span key={h.ref}>{i ? ", " : ""}<Link href={historyHref("horse", "equine", h.ref)} className="underline">{h.name}{h.detail ? ` (${h.detail})` : ""}</Link></span>)}</p>
+        <p className="text-[15px]">Other horses with this name: {horses.slice(1, 6).map((h, i) => <span key={h.ref}>{i ? ", " : ""}<Link href={historyHref("horse", "equine", h.ref, h.name)} className="underline">{h.name}{h.detail ? ` (${h.detail})` : ""}</Link></span>)}</p>
       )}
     </div>
   );
