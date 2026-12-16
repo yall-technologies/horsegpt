@@ -43,6 +43,8 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
   const det = extra?.details ?? null;
   const horseInfo = new Map((extra?.horses ?? []).map((h) => [h.horse_key, h]));
   const riderInfo = new Map((extra?.riders ?? []).map((r) => [r.rider_key, r]));
+  const ptsKey = (rider: string, t: number | null) => `${rider}|${t == null ? "" : Number(t).toFixed(3)}`;
+  const pointsOf = new Map((extra?.points ?? []).map((r) => [ptsKey(r.rider_key, r.time_sec), Number(r.points)]));
   const riders = new Set(pl.data.map((p) => (p.rider ?? p.rider_ref)?.toLowerCase()).filter(Boolean)).size;
   const horses = new Set(pl.data.map((p) => (p.horse ?? p.horse_ref)?.toLowerCase()).filter(Boolean)).size;
   const paid = pl.data.reduce((a, p) => a + (p.money ?? 0), 0);
@@ -109,7 +111,8 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
             <h2 id={`g-${gi}`} className="text-[19px] long-text">{g} <span className="text-[15px] font-normal text-muted">({rows.length})</span></h2>
             <ol className="divide-y divide-line rounded-[16px] border border-line bg-card">
               {rows.map((p, i) => {
-                const ts = timeOrScore(p.time_sec, p.score);
+                const pts = p.rider_ref ? pointsOf.get(ptsKey(p.rider_ref, p.time_sec)) : undefined;
+                const ts = [timeOrScore(p.time_sec, p.score), pts != null && !Number.isNaN(pts) ? `${pts} pts` : ""].filter(Boolean).join(" · ");
                 return (
                   <li key={i} className="grid grid-cols-[56px_1fr_auto] items-start gap-x-3 px-4 py-3 md:px-5">
                     <p className="text-[20px] font-bold leading-tight num">{placeLabel(p.place)}</p>

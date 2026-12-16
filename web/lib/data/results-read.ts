@@ -80,6 +80,7 @@ export type EventExtra = {
   } | null;
   horses: { horse_key: string; reg_no: string | null; sire: string | null; dam: string | null; dam_sire: string | null; owner: string | null; breeder: string | null }[];
   riders: { rider_key: string; hometown: string | null; member_no: string | null }[];
+  points?: { rider_key: string; time_sec: number | null; points: number | string }[];
 };
 // Extra event details from every source we hold (registry 20261216m_event_details.sql). Null when the lookup isn't there yet.
 export const eventExtra = async (src: Src, ref: string): Promise<EventExtra | null> => {
