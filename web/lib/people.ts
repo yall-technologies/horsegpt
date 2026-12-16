@@ -23,8 +23,9 @@ export const ROLE_LABEL: Record<Role, string> = {
 };
 export const roleName = (r: string) => ROLE_LABEL[r as Role] ?? r.replace(/_/g, " ").replace(/^./, (m) => m.toUpperCase());
 
-// What someone can be on each kind of page (R1). Breeder is set from papers (R13), so it is not offered here.
-export const HORSE_ROLES: Role[] = ["owner", "lessee", "trainer", "rider", "lives_at", "care_provider", "agent", "nominator", "stands_at", "stallion_manager"];
+// What someone can be on each kind of page (R1). Breeder also comes from papers (R13), but an owner must be able to add one by
+// hand when there are no papers yet (Kinnon 2.112 / 2.103: "I can't add a breeder to this horse").
+export const HORSE_ROLES: Role[] = ["owner", "breeder", "lessee", "trainer", "rider", "lives_at", "care_provider", "agent", "nominator", "stands_at", "stallion_manager"];
 export const PAGE_ROLES: Role[] = ["owner", "manager", "staff", "trainer", "client", "agent"];
 export const EVENT_ROLES: Role[] = ["owner", "producer", "manager", "staff", "sponsor"];
 
