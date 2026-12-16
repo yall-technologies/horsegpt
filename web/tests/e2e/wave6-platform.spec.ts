@@ -103,6 +103,9 @@ test("Spanish: the menus, Today and sign-in change, and the chat answers in Span
   await openMenuIfPhone(page, info);
   const side = (info.project.name === "phone" ? page.getByRole("dialog", { name: "Menú" }) : page.getByRole("complementary", { name: "Barra lateral" }))
     .getByRole("navigation", { name: "Principal" });
+  // the menu groups fold up now; open them all (Spanish label) before checking every place name
+  const showAll = side.getByRole("button", { name: "Mostrar todos los lugares" });
+  if (await showAll.isVisible()) await showAll.click();
   for (const label of ["Hoy", "Caballos", "Calendario", "Monta y entrenamiento", "IA de video y foto", "Herramientas", "Viajes y transporte"])
     await expect(side.getByRole("link", { name: label, exact: true })).toBeVisible();
   if (info.project.name === "phone") await page.getByRole("button", { name: "Cerrar menú" }).click();

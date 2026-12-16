@@ -74,14 +74,14 @@ test.describe("Wave 3: published results", () => {
     await expect(page.getByRole("link", { name: /FAMOUS EFFORT BUG/ })).toBeVisible();
     await checkA11y(page, "standings");
     await page.getByLabel("Board", { exact: true }).selectOption("eq_reining");
-    await page.getByRole("button", { name: "Show" }).click();
+    await page.getByRole("button", { name: "Show", exact: true }).click(); // not the menu's "Show all places"
     await expect(page.getByRole("heading", { name: "Reining, 2025" })).toBeVisible();
     await expect(page.getByText(/Money won per horse in reining/)).toBeVisible();
     await expect(page.getByText("No standings for 2025 yet")).toBeVisible();
     await page.getByLabel("Board", { exact: true }).selectOption("barrel_horses");
-    await page.getByRole("button", { name: "Show" }).click();
+    await page.getByRole("button", { name: "Show", exact: true }).click();
     await page.getByLabel("Season", { exact: true }).selectOption("2023");
-    await page.getByRole("button", { name: "Show" }).click();
+    await page.getByRole("button", { name: "Show", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Barrel horses, 2023" })).toBeVisible();
     await page.getByRole("link", { name: /FAMOUS EFFORT BUG/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "FAMOUS EFFORT BUG" })).toBeVisible();
