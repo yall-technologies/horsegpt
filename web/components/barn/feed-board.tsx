@@ -1,18 +1,23 @@
 "use client";
 import { useOptimistic, useState, useTransition } from "react";
-import { addFeedItemAction, deleteFeedItemAction, feedTickAction, type ActionResult } from "@/app/(app)/barn/actions";
+import { addFeedItemAction, feedTickAction, type ActionResult } from "@/app/(app)/barn/actions";
+import { changeFeedAction, stopFeedAction } from "@/app/(app)/barn/feed/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Badge, Button, EmptyState, Icon } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
 import { FEED_KINDS, TIMES, TIME_LABEL, type BoardRow, type FeedLine, type FeedPlan } from "@/lib/barn-shared";
 import { Bar } from "@/components/riding/dialog";
 import { FormDialog, Note } from "./kit";
+import { ButtonLink } from "@/components/ui";
+
+/** Extra facts for the board: who fed and when, which feedings are late, and what changed in the last 3 days (by plan id). */
+export type BoardInfo = { fedBy: Record<string, string>; late: string[]; changes: Record<string, { text: string; tone: string }[]> };
 
 type Horse = { id: string; name: string };
 const line = (i: FeedLine) => `${i.amount != null ? `${i.amount}${i.unit ? ` ${i.unit}` : ""} ` : ""}${i.product}${i.soaked ? " (soaked)" : ""}`;
 
 /** The whole-barn feed board: each feeding, each horse, what it gets, one tap to tick it. */
-export function FeedBoard({ rows, hasPlans }: { rows: BoardRow[]; hasPlans: boolean }) {
+export function FeedBoard({ rows, hasPlans, info }: { rows: BoardRow[]; hasPlans: boolean; info?: BoardInfo }) {
   const [shown, change] = useOptimistic(rows, (cur: BoardRow[], c: { plan: string; on: boolean }) => cur.map((r) => (r.planId === c.plan ? { ...r, ticked: c.on } : r)));
   const [, start] = useTransition();
   const [note, setNote] = useState<ActionResult | null>(null);
@@ -32,6 +37,12 @@ export function FeedBoard({ rows, hasPlans }: { rows: BoardRow[]; hasPlans: bool
   return (
     <div className="grid gap-6">
       <Note r={note} />
+      <div className="flex flex-wrap gap-2">
+        <ButtonLink href="/barn/feed?view=tv" icon="eye">Aisle TV screen</ButtonLink>
+        <ButtonLink href="/print/barn-feed?view=sheet" icon="doc">Print the feed chart</ButtonLink>
+        <ButtonLink href="/print/barn-feed?view=cards" icon="doc">Print stall cards</ButtonLink>
+        <ButtonLink href="/barn/feed?view=switch" icon="newsfeed">Switch feeds slowly</ButtonLink>
+      </div>
       {times.map((t) => {
         const list = shown.filter((r) => r.time === t);
         const done = list.filter((r) => r.ticked).length;
@@ -47,11 +58,14 @@ export function FeedBoard({ rows, hasPlans }: { rows: BoardRow[]; hasPlans: bool
               {list.map((r) => (
                 <li key={r.planId}>
                   <button type="button" role="checkbox" aria-checked={r.ticked} aria-label={`${r.name}, ${TIME_LABEL[t]}`} onClick={() => toggle(r, !r.ticked)}
-                    className={cx("flex min-h-16 w-full items-center gap-3 rounded-[14px] border-[1.5px] px-3.5 py-2 text-left transition-colors", r.ticked ? "border-[#B9D8BF] bg-ok-soft" : "border-line bg-card hover:bg-soft")}>
+                    className={cx("flex min-h-16 w-full items-center gap-3 rounded-[14px] border-[1.5px] px-3.5 py-2 text-left transition-colors", r.ticked ? "border-[#B9D8BF] bg-ok-soft" : info?.late.includes(r.planId) ? "border-[#D9A5A0] bg-[#FBEDEC] hover:bg-[#F8E1DF]" : "border-line bg-card hover:bg-soft")}>
                     <span aria-hidden="true" className={cx("grid h-8 w-8 shrink-0 place-items-center rounded-[9px] border-2", r.ticked ? "border-ok bg-ok text-white" : "border-line bg-white")}>{r.ticked && <Icon name="check" size={20} />}</span>
                     <span className="min-w-0 flex-1">
                       <span className={cx("block text-[17px] font-semibold long-text", r.ticked && "text-muted")}>{r.name}</span>
                       <span className="block text-[15px] text-muted long-text">{r.items.length ? r.items.map(line).join(" · ") : "Nothing on the plan today"}</span>
+                      {(info?.changes[r.planId] ?? []).map((c) => <span key={c.text} className="block text-[15px] font-semibold text-gold-ink long-text">{c.text}</span>)}
+                      {r.ticked && info?.fedBy[r.planId] && <span className="block text-[14px] text-ok">Fed by {info.fedBy[r.planId]}</span>}
+                      {!r.ticked && info?.late.includes(r.planId) && <span className="block text-[14px] font-semibold text-[#9A2F26]">Not fed yet, and it is past its time</span>}
                     </span>
                     {r.ticked && <span className="text-[14px] font-semibold text-ok">Fed</span>}
                   </button>
@@ -66,11 +80,12 @@ export function FeedBoard({ rows, hasPlans }: { rows: BoardRow[]; hasPlans: bool
 }
 
 /** Feed plans: what each horse gets at each feeding. */
-export function FeedPlans({ plans, horses }: { plans: FeedPlan[]; horses: Horse[] }) {
+export function FeedPlans({ plans, horses }: { plans: (FeedPlan & { upcoming?: number })[]; horses: Horse[] }) {
   const [note, setNote] = useState<ActionResult | null>(null);
   const [adding, setAdding] = useState<string | "any" | null>(null);
   const [, start] = useTransition();
-  const remove = (id: string) => start(async () => setNote(await deleteFeedItemAction(id)));
+  const [changing, setChanging] = useState<FeedPlan["items"][number] | null>(null);
+  const remove = (id: string) => start(async () => setNote(await stopFeedAction(id)));
   if (horses.length === 0) return <EmptyState icon="horse" title="Add a horse first" body="Feed plans belong to a horse." action={{ label: "Add a horse", href: "/horses" }} />;
   return (
     <div className="grid gap-5">
@@ -90,17 +105,34 @@ export function FeedPlans({ plans, horses }: { plans: FeedPlan[]; horses: Horse[
                     {(mine.find((p) => p.time === t)?.items ?? []).map((i) => (
                       <li key={i.id} className="flex min-h-12 items-center gap-2 px-3 py-1">
                         <span className="min-w-0 flex-1 long-text">{line({ ...i })}</span>
+                        <Button size="sm" variant="ghost" onClick={() => setChanging(i)} aria-label={`Change ${i.product} for ${h.name}, ${TIME_LABEL[t]}`}>Change</Button>
                         <Button size="sm" variant="ghost" onClick={() => remove(i.id)} aria-label={`Remove ${i.product} from ${h.name}, ${TIME_LABEL[t]}`}>Remove</Button>
                       </li>
                     ))}
                     {(mine.find((p) => p.time === t)?.items.length ?? 0) === 0 && <li className="px-3 py-2 text-muted">Nothing yet.</li>}
                   </ul>
+                  {(mine.find((p) => p.time === t)?.upcoming ?? 0) > 0 && <p className="mt-1 text-[14.5px] text-muted">{mine.find((p) => p.time === t)?.upcoming} dated steps are still to come (a slow switch).</p>}
                 </div>
               ))}
             </li>
           );
         })}
       </ul>
+      <FormDialog open={changing !== null} onClose={() => setChanging(null)} title="Change this feed" action={changeFeedAction} submitLabel="Save change" onDone={(r) => { setNote(r); setChanging(null); }}>
+        {changing && (
+          <>
+            <input type="hidden" name="id" value={changing.id} />
+            <p className="text-muted">The old amount stops yesterday and the new one starts today. The feed board shows what changed for 3 days.</p>
+            <Field label="Kind" htmlFor="ch-kind"><Select id="ch-kind" name="kind" defaultValue={changing.kind}>{FEED_KINDS.map((k) => <option key={k} value={k}>{k[0].toUpperCase() + k.slice(1)}</option>)}</Select></Field>
+            <Field label="What" htmlFor="ch-product"><TextInput id="ch-product" name="product" required maxLength={120} defaultValue={changing.product} /></Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Amount" htmlFor="ch-amount"><TextInput id="ch-amount" name="amount" type="number" inputMode="decimal" min={0} step="any" defaultValue={changing.amount ?? ""} /></Field>
+              <Field label="Unit" htmlFor="ch-unit"><TextInput id="ch-unit" name="unit" maxLength={20} defaultValue={changing.unit ?? ""} /></Field>
+            </div>
+            <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="soaked" defaultChecked={changing.soaked} className="h-5 w-5" />Soaked</label>
+          </>
+        )}
+      </FormDialog>
       <FormDialog open={adding !== null} onClose={() => setAdding(null)} title="Add feed" action={addFeedItemAction} submitLabel="Add to plan" onDone={(r) => { setNote(r); setAdding(null); }}>
         {adding !== null && (
           <>
