@@ -58,6 +58,10 @@ const PATHS = {
   camera: <><path d="M4 8.5a1.5 1.5 0 0 1 1.5-1.5h2.2L9.2 5h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" /><circle cx="12" cy="12.8" r="3.3" /></>,
   video: <><rect x="3.5" y="6" width="12" height="12" rx="2" /><path d="M15.5 10.5l5-3v9l-5-3" /></>,
   flag: <><path d="M5.5 21V4" /><path d="M5.5 4.5h11l-2 4 2 4h-11" /></>,
+  gavel: <><path d="M13.5 4.5l6 6M10.5 7.5l6 6M12 6l-4.5 4.5 6 6L18 12" /><path d="M10 13l-6.5 6.5" /><path d="M3.5 21h9" /></>,
+  ticket: <><path d="M3.5 8a1.5 1.5 0 0 1 1.5-1.5h14A1.5 1.5 0 0 1 20.5 8v2a2 2 0 0 0 0 4v2a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 16v-2a2 2 0 0 0 0-4z" /><path d="M14 6.5v11" strokeDasharray="2 2" /></>,
+  map: <><path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z" /><path d="M9 4.5v13M15 6.5v13" /></>,
+  play: <><circle cx="12" cy="12" r="8.5" /><path d="M10 8.8v6.4l5.3-3.2z" /></>,
 } as const;
 
 export type IconName = keyof typeof PATHS;

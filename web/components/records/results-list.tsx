@@ -74,19 +74,21 @@ export function EventCardView({ e, now }: { e: EventCard; now?: Date }) {
   const s = eventStatus(e, now);
   const dates = e.startsOn ? (e.endsOn && e.endsOn !== e.startsOn ? `${shortDate(e.startsOn)} to ${shortDate(e.endsOn)}` : shortDate(e.startsOn)) : "Dates not posted";
   return (
-    <li className="grid grid-cols-1 gap-2 rounded-[16px] border border-line bg-card p-4 md:p-5">
+    <li className="relative grid grid-cols-1 gap-2 rounded-[16px] border border-line bg-card p-4 hover:border-teal md:p-5">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={s.tone}><Icon name={TONE_ICON[s.key]} size={15} />{s.label}</Badge>
         {e.entered && <Badge tone="teal"><Icon name="check" size={15} />You&apos;re entered</Badge>}
       </div>
-      <h3 className="text-[18px] long-text">{e.name}</h3>
+      <h3 className="text-[18px] long-text">
+        <Link href={`/events/${e.id}`} className="text-ink no-underline hover:underline after:absolute after:inset-0 after:content-['']">{e.name}</Link>
+      </h3>
       <p className="text-[15px] text-muted">{[dates, e.city, e.producer].filter(Boolean).join(" · ")}</p>
       {s.key === "closes" || s.key === "open" ? (
         <p className="text-[15px]"><strong>Entries close {new Date(e.entriesCloseAt!).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</strong></p>
       ) : null}
       {e.source && <p className="text-[13.5px] text-muted">Source: {e.source}</p>}
       {(s.key === "results" || s.key === "final") && e.entered && (
-        <Link href="/results" className="inline-flex min-h-12 items-center font-semibold text-teal-dark underline underline-offset-4">
+        <Link href="/results" className="relative z-10 inline-flex min-h-12 items-center font-semibold text-teal-dark underline underline-offset-4">
           See your results<span className="sr-only"> from {e.name}</span>
         </Link>
       )}
