@@ -128,8 +128,10 @@ function batchOf(id: string, rows: MyUpload[], reviews: ReviewRow[] = []): Uploa
   const animal = rows.find((r) => r.animal_id)?.animal_id ?? null;
   const mine = reviews.find((r) => r.review?.proposal) ?? null;
   const nothing = reviews.length > 0 && reviews.every((r) => r.member_status === "nothing_saved");
+  // A review the app already built (chat files waiting on the member's answers) means "Needs your review", not "Reading",
+  // even while the backend's own reader still has the files queued.
   const status: UploadRow["status"] = nothing ? "cancelled" : animal || st.every((s) => s === "saved") ? "saved"
-    : st.includes("needs_review") ? "needs_review"
+    : mine || st.includes("needs_review") ? "needs_review"
     : st.some((s) => s === "queued" || s === "reading") ? "reading"
     : st.every((s) => s === "undone") ? "cancelled" : "failed";
   return {
@@ -186,7 +188,15 @@ export async function listUploads(limit = 30): Promise<Result<Pick<UploadRow, "i
     const k = r.batch_id ?? r.id;
     groups.set(k, [...(groups.get(k) ?? []), r]);
   }
-  return ok([...groups.entries()].map(([k, rows]) => batchOf(k, rows)).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit));
+  // Which batches have a review waiting or were answered "nothing saved" (only a flag of the proposal, not the whole review).
+  const batchIds = [...groups.keys()].filter((k) => /^[0-9a-f-]{36}$/i.test(k)).slice(0, 300);
+  const reviews = new Map<string, ReviewRow[]>();
+  if (batchIds.length) {
+    const rev = await sb.from("uploads").select("id,batch_id,note,member_status,has:review->proposal->>version").in("batch_id", batchIds).neq("status", "undone");
+    for (const r of (rev.data ?? []) as { id: string; batch_id: string; note: string | null; member_status: string | null; has: string | null }[])
+      reviews.set(r.batch_id, [...(reviews.get(r.batch_id) ?? []), { id: r.id, note: r.note, member_status: r.member_status, review: r.has ? { proposal: {} as Proposal } : null }]);
+  }
+  return ok([...groups.entries()].map(([k, rows]) => batchOf(k, rows, reviews.get(k) ?? [])).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit));
 }
 
 // The member's own horses, for matching before anything is created.
