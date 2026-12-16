@@ -14,14 +14,19 @@ const dollars = (c: number) => String(Math.round(c / 100));
 
 // The lots of one online sale. Countdowns tick every second on the phone; the lots refresh every 5 seconds
 // while the page is open and visible, and right after a bid. Bidding opens a confirm sheet.
-export function LotsBoard({ auctionId, initial, canBid, whyNot, serverNow }: {
-  auctionId: string; initial: Lot[]; canBid: boolean; whyNot: string | null; serverNow: number;
+export function LotsBoard({ auctionId, initial, canBid, whyNot, serverNow, openLot = null, presetBid = null }: {
+  auctionId: string; initial: Lot[]; canBid: boolean; whyNot: string | null; serverNow: number; openLot?: number | null; presetBid?: string | null;
 }) {
   const [lots, setLots] = useState(initial);
   const [skew] = useState(() => serverNow - Date.now()); // trust the server clock for countdowns
   const [now, setNow] = useState(serverNow);
   const [stale, setStale] = useState(false);
-  const [bidding, setBidding] = useState<Lot | null>(null);
+  // /auctions/<id>?lot=12&bid=8000 opens lot 12's confirm sheet with the amount filled in.
+  const [bidding, setBidding] = useState<Lot | null>(() => {
+    const l = openLot != null ? initial.find((x) => x.lot_no === openLot) : null;
+    return l && canBid && l.status === "open" ? l : null;
+  });
+  const [preset, setPreset] = useState<string | null>(presetBid);
   const anyOpen = lots.some((l) => l.status === "open");
 
   useEffect(() => {
@@ -56,7 +61,7 @@ export function LotsBoard({ auctionId, initial, canBid, whyNot, serverNow }: {
       <ol className="grid gap-3 md:grid-cols-2" aria-label="Lots">
         {lots.map((l) => <LotCard key={l.lot_id} lot={l} now={now} canBid={canBid} whyNot={whyNot} onBid={() => setBidding(l)} />)}
       </ol>
-      <BidSheet lot={bidding ? lots.find((l) => l.lot_id === bidding.lot_id) ?? bidding : null} now={now} onClose={() => setBidding(null)} onDone={afterBid} />
+      <BidSheet lot={bidding ? lots.find((l) => l.lot_id === bidding.lot_id) ?? bidding : null} now={now} preset={preset} onClose={() => { setBidding(null); setPreset(null); }} onDone={afterBid} />
     </>
   );
 }
@@ -109,7 +114,7 @@ function LotCard({ lot: l, now, canBid, whyNot, onBid }: { lot: Lot; now: number
   );
 }
 
-function BidSheet({ lot, now, onClose, onDone }: { lot: Lot | null; now: number; onClose: () => void; onDone: () => Promise<void> }) {
+function BidSheet({ lot, now, preset, onClose, onDone }: { lot: Lot | null; now: number; preset: string | null; onClose: () => void; onDone: () => Promise<void> }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [typed, setTyped] = useState<string | null>(null);
@@ -124,7 +129,7 @@ function BidSheet({ lot, now, onClose, onDone }: { lot: Lot | null; now: number;
     if (lotId && d && !d.open) d.showModal();
   }, [lotId]);
   // The amount starts at the lowest bid the lot takes now (and follows it) until the member types their own.
-  const amount = typed ?? (min ? dollars(min) : "");
+  const amount = typed ?? (preset && Number(preset) * 100 >= min ? preset : min ? dollars(min) : "");
 
   const close = () => { ref.current?.close(); };
   const submit = () => start(async () => {
@@ -188,7 +193,7 @@ function BidSheet({ lot, now, onClose, onDone }: { lot: Lot | null; now: number;
               {result && !result.ok && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 font-semibold">{result.message}</p>}
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" variant="primary" disabled={pending || !open} aria-busy={pending} className="flex-1 md:flex-none">
-                  {pending ? "Placing bid…" : !open ? "Bidding closed" : `Place ${Number.isFinite(cents) && cents > 0 ? usd(cents) : ""} bid`.replace("  ", " ")}
+                  {pending ? "Placing bid…" : !open ? "Bidding closed" : (Number.isFinite(cents) && cents > 0 ? `Place bid ${usd(cents)}` : "Place bid")}
                 </Button>
                 <Button variant="ghost" onClick={close}>Cancel</Button>
               </div>

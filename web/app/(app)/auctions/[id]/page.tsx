@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Online auction" };
 
 // One online sale: its lots with live bids and countdowns, terms, and the bid sheet. Bids are binding
 // offers; HorseGPT takes no payment.
-export default async function AuctionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ hosted?: string; reserves?: string }> }) {
+export default async function AuctionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ hosted?: string; reserves?: string; lot?: string; bid?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const [{ auction: a, state, me }, lots, tz] = await Promise.all([getAuction(id), auctionLots(id), getTz()]);
@@ -50,7 +50,8 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
       {lots.state === "error" ? <ErrorState title="The lots didn't load" body="Bids already placed still count. Try again in a minute." />
         : lots.state === "missing" ? <EmptyState icon="clock" title="Bidding isn't switched on yet" body="The lots show here once it is." action={{ label: "See sale results", href: "/sales" }} />
         : !lots.rows.length ? <EmptyState icon="horse" title="No lots in this sale yet" body={isHost ? "Add lots from your active listings." : "Lots appear when the host adds them."} action={isHost ? { label: "Post a listing", href: "/market/new" } : { label: "See other sales", href: "/auctions" }} />
-        : <LotsBoard auctionId={a.id} initial={lots.rows} canBid={!isHost && phase === "live"} whyNot={whyNot} serverNow={now} />}
+        : <LotsBoard auctionId={a.id} initial={lots.rows} canBid={!isHost && phase === "live"} whyNot={whyNot} serverNow={now}
+          openLot={/^\d{1,4}$/.test(sp.lot ?? "") ? Number(sp.lot) : null} presetBid={/^\d{1,8}$/.test(sp.bid ?? "") ? sp.bid! : null} />}
 
       <Card tone="cream" className="grid gap-2 text-[15.5px]">
         <h2 className="text-[17px]">How bidding works</h2>
