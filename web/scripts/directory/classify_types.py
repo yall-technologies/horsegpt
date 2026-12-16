@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Give every directory listing one main type + extra type tags (HorseGPT, 2026-12-16).
+
+Reads listings.csv (export.sql), writes types.csv:
+  listing_id, main_type, type_tags (| list), type_basis, type_score
+Signals, strongest first: Google type list (first type counts most), the name, the description,
+the shop's product list, the older service tags. When nothing clear points one way the listing is
+"unsure" (never a guess). Plain script, no AI: same input -> same output.
+"""
+import csv, re, sys, collections
+
+csv.field_size_limit(10**9)
+
+LABEL = {
+    "vet": "Veterinarian", "farrier": "Farrier", "dentist": "Equine dentist",
+    "bodywork": "Chiropractor, massage or bodywork", "trainer": "Trainer", "lessons": "Riding lessons or camp",
+    "trail_rides": "Trail rides, rentals or carriage", "boarding_barn": "Boarding barn", "breeder": "Breeder or stud farm",
+    "feed_store": "Feed or farm store", "tack_store": "Tack or western store", "trailer_dealer": "Trailer dealer",
+    "hauler": "Horse hauling", "venue": "Arena, venue or showground", "club": "Club or association",
+    "rescue": "Rescue or sanctuary", "trail_park": "Trail, park or campground", "guest_ranch": "Guest ranch or lodging",
+    "therapy_riding": "Therapeutic riding", "insurance": "Insurance", "photographer": "Photographer or video",
+    "farm_ranch": "Horse farm or ranch (services not listed)", "non_horse": "Non-horse business",
+    "other": "Other horse business", "unsure": "Unsure",
+}
+
+# Google types (lower case) -> (type, weight). First Google type gets the full weight, later ones 60%.
+G = {}
+def g(t, w, *names):
+    for n in names: G[n] = (t, w)
+g("vet", 4, "veterinarian", "veterinary care", "animal hospital", "emergency veterinarian service", "equine hospital", "veterinary pharmacy", "animal clinic")
+g("farrier", 4, "horseshoe smith", "farrier", "blacksmith")
+g("bodywork", 3, "massage therapist", "chiropractor", "animal therapist", "physical therapist", "acupuncturist")
+g("trainer", 3.5, "horse trainer", "trainer", "training centre", "training center", "dog trainer")
+g("lessons", 3.5, "horse riding school", "riding school", "children's camp", "summer camp", "camp", "summer camp organizer")
+g("trail_rides", 3.5, "horseback riding service", "horse rental service", "horse riding", "horseback riding", "horse-riding service",
+  "carriage ride service", "horse-drawn carriage service", "pony ride service", "horseback riding center", "tour operator", "hunting and fishing outfitter", "outfitter")
+g("boarding_barn", 3.5, "horse boarding stable", "horse boarding", "stable")
+g("boarding_barn", 1.5, "equestrian facility", "equestrian center", "equestrian centre", "outdoor equestrian facility", "horse riding field", "horsestable studfarm")
+g("breeder", 3.5, "horse breeder", "stud farm", "breeder", "livestock breeder", "cattle farm")
+g("feed_store", 3.5, "feed store", "animal feed store", "farm supply", "agricultural supply store", "hay supplier", "pet supply store", "garden center", "hardware store", "farm equipment supplier", "grain elevator")
+g("tack_store", 3.5, "tack shop", "equestrian store", "saddlery", "western apparel store", "leather goods store", "boot store", "clothing store", "shoe store", "sporting goods store", "harness maker", "saddler")
+g("trailer_dealer", 3.5, "trailer dealer", "horse trailer dealer", "trailer manufacturer", "trailer rental service", "rv dealer", "car dealer", "trailer repair shop")
+g("hauler", 3.5, "horse transport supplier", "transportation service", "moving company", "trucking company", "livestock transport")
+g("venue", 3.5, "rodeo", "event venue", "arena", "racetrack", "race course", "racecourse", "fairground", "fairgrounds", "stadium", "wedding venue",
+  "banquet hall", "exhibition and trade centre", "convention center", "show ground", "sports complex", "polo club", "producer", "event planner", "event management company")
+g("club", 3, "equestrian club", "association or organization", "sports club", "club", "community", "non-profit organization", "nonprofit organization",
+  "non-governmental organization", "youth organization", "4-h club", "charity", "foundation", "social club", "riding club", "sports & recreation", "community group", "community organization")
+g("rescue", 4, "animal rescue service", "animal shelter", "animal protection organization", "wildlife refuge")
+g("trail_park", 3.5, "park", "hiking area", "campground", "state park", "national park", "national forest", "recreation area", "rv park", "nature preserve", "trailhead", "city park", "county park")
+g("guest_ranch", 3.5, "dude ranch", "bed & breakfast", "hotel", "lodging", "guest house", "resort hotel", "inn", "cabin rental agency", "vacation home rental agency", "motel", "cottage", "lodge")
+g("therapy_riding", 3.5, "mental health service", "mental health clinic", "counselor", "psychotherapist", "therapists")
+g("insurance", 4, "insurance agency", "insurance company", "insurance broker")
+g("photographer", 4, "photographer", "photography service", "videographer", "video production service", "photography studio", "media")
+g("farm_ranch", 1.0, "ranch", "farm", "horse farm", "hobby farm", "agricultural service", "livestock farm")
+
+# Text rules: (type, regex). Name hits weigh 2.5, description hits 1.0, product list hits 1.5.
+R = [
+    ("vet", r"\b(vets?|veterinar\w*|animal hospital|equine hospital|equine clinic|equine medic\w*|equine practice|dvm|equine surgery|large animal (clinic|services?|practice))\b"),
+    ("farrier", r"\b(farrier\w*|horseshoe(r|rs|ing)|shoeing|hoof care|blacksmith\w*|barefoot trim\w*|hoof trim\w*)\b"),
+    ("dentist", r"\b(equine dent\w*|horse dent\w*|dentistry|teeth floating)\b"),
+    ("bodywork", r"\b(chiropract\w*|massage|bodywork|acupunct\w*|myofascial|equine rehab\w*|physiotherap\w*|equine sports therapy|kinesio\w*|red light)\b"),
+    ("therapy_riding", r"\b(therapeutic riding|hippotherap\w*|equine[- ]assisted|adaptive riding|healing (horses?|hooves|reins)|equine facilitated|horses? (for|and) (heroes|veterans|hope)|path intl|special needs riding)\b"),
+    ("trainer", r"\b(training|trainers?|horsemanship|colt starting|starting colts|performance horses|reining horses|cutting horses|show horses|dressage|eventing|hunters?/jumpers?|jumpers?|barrel horses|reined cow|natural horsemanship|clinician)\b"),
+    ("lessons", r"\b(riding school|riding academy|lessons?|equitation|riding instruct\w*|horse camps?|riding camps?|summer camps?|pony club)\b"),
+    ("trail_rides", r"\b(trail rides?|horseback rid\w*|horse rentals?|guided rides?|carriage\w*|pony rides?|wagon rides?|hay rides?|sleigh rides?|pack trips?|outfitters?|beach rides?)\b"),
+    ("boarding_barn", r"\b(boarding|stables?|livery|equestrian cent(er|re)|barn)\b"),
+    ("breeder", r"\b(breed\w*|stud|stallions?|foal\w*|bloodstock|quarter horses|paints|arabians|morgans|friesians|warmbloods|appaloosas|mustangs|thoroughbreds|sport horses|horses for sale|mares)\b"),
+    ("feed_store", r"\b(feeds?|hay|grain|farm (supply|store|center)|ranch supply|co-?op|tractor supply|feed mill|agri\w*|seed|pet (food|supply))\b"),
+    ("tack_store", r"\b(tack|saddlery|saddle (shop|maker|company)|saddles|western (wear|store|outfitters)|boot barn|cavender|equestrian (store|shop|outfitters)|horse supply|leather|boots)\b"),
+    ("trailer_dealer", r"\b(trailers?)\b"),
+    ("hauler", r"\b(horse transport\w*|equine transport\w*|hauling|horse shipping|livestock transport\w*)\b"),
+    ("venue", r"\b(arena|event cent(er|re)|expo|fairgrounds?|showgrounds?|show grounds|coliseum|race ?track|race ?course|downs|rodeo|park ?(and|&) ?arena|horse park|polo)\b"),
+    ("club", r"\b(club|association|assn|society|federation|4-?h|saddle club|riders|posse|council|league|alliance|chapter)\b"),
+    ("rescue", r"\b(rescue|sanctuary|adoption|retirement|retired (race)?horses|second chance|rehom\w*)\b"),
+    ("trail_park", r"\b(state park|national forest|trail ?head|horse camp(ground)?|campground|equestrian camp|trail system|wilderness|recreation area)\b"),
+    ("guest_ranch", r"\b(guest ranch|dude ranch|lodge|resort|b ?& ?b|bed and breakfast|cabins|vacation rental)\b"),
+    ("insurance", r"\b(insurance|insurers?|underwrit\w*)\b"),
+    ("photographer", r"\b(photograph\w*|photos?|video\w*|media)\b"),
+]
+R = [(t, re.compile(p, re.I)) for t, p in R]
+
+# Product list words (store evidence)
+P = [("tack_store", re.compile(r"\b(saddle|bridle|halter|bit|breeches|show shirt|boots?|spurs|girth|cinch|pad|bell boots|wraps|tack|jeans|hat|apparel|western)\b", re.I)),
+     ("feed_store", re.compile(r"\b(feed|hay|grain|pellets?|supplements?|dewormer|seed|fertili[sz]er|chicken|poultry|cattle feed|pet food|bedding|shavings)\b", re.I)),
+     ("trailer_dealer", re.compile(r"\b(trailer|gooseneck|bumper pull|living quarters)\b", re.I))]
+
+# Old service tags -> type (small weight; they came from the same words)
+S = {"Veterinary": "vet", "Farrier": "farrier", "Dentist": "dentist", "Chiropractic and bodywork": "bodywork", "Training": "trainer",
+     "Lessons": "lessons", "Boarding": "boarding_barn", "Breeding": "breeder", "Feed": "feed_store", "Tack": "tack_store",
+     "Saddle maker": "tack_store", "Trailers": "trailer_dealer", "Hauling": "hauler", "Arena or venue": "venue", "Rescue": "rescue",
+     "Insurance": "insurance", "Photography": "photographer"}
+
+HORSE = re.compile(r"\b(horse\w*|equine|equestrian|riding|stables?|ranch|tack|saddle\w*|farrier|rodeo|pony|ponies|barrel|roping|reining|dressage|hunter|jumper|polo|foal|stallion|mare|hoof|carriage|bridle)\b", re.I)
+
+def classify(row):
+    sc = collections.defaultdict(float)
+    why = collections.defaultdict(list)
+    gtypes = [x.strip().lower().replace("_", " ") for x in (row["google_types"] or row["type_label"]).split(",") if x.strip()]
+    if not gtypes and row["type_label"]:
+        gtypes = [row["type_label"].lower()]
+    for i, gt in enumerate(gtypes[:6]):
+        if gt in G:
+            t, w = G[gt]
+            w = w if i == 0 else w * 0.6
+            sc[t] += w; why[t].append(f"google:{gt}")
+    name = row["name"] or ""
+    desc = row["description"] or ""
+    for t, rx in R:
+        if rx.search(name):
+            sc[t] += 2.5; why[t].append("name")
+        if desc and rx.search(desc):
+            sc[t] += 1.0; why[t].append("description")
+    nprod = int(row["n_products"] or 0)
+    if nprod >= 3:
+        cats = row["product_cats"] or ""
+        for t, rx in P:
+            hits = len(rx.findall(cats))
+            if hits >= 2:
+                sc[t] += 1.5 + min(1.5, hits / 10); why[t].append(f"products:{nprod}")
+    for s in (row["services"] or "").split("|"):
+        if s in S:
+            sc[S[s]] += 0.5; why[S[s]].append("service tag")
+
+    # Conflicts that words alone get wrong
+    if "therapy_riding" in sc and sc.get("bodywork"):
+        sc["bodywork"] -= 1.0
+    if sc.get("tack_store", 0) and sc.get("trailer_dealer", 0) and re.search(r"\btrailers?\b", name, re.I) and not re.search(r"\btack\b", name, re.I):
+        sc["tack_store"] -= 1.0
+    if sc.get("boarding_barn", 0) > 0 and re.search(r"\b(stables?)\b", name, re.I) and sc.get("trail_rides", 0) >= 3.5:
+        sc["boarding_barn"] -= 1.0  # "X Stables" that Google calls a riding service = trail rides
+    if re.search(r"\b(vet|veterinar\w*)\b", name, re.I) and sc.get("vet", 0) < 2.5 and re.search(r"\b(supply|supplies)\b", name, re.I):
+        sc["vet"] = 0; sc["feed_store"] += 2  # "Vet supply" is a store
+
+    non_horse_list = row["listing_group"] == "non_equine"
+    horse_words = bool(HORSE.search(name + " " + desc[:400] + " " + " ".join(gtypes)))
+
+    ranked = sorted(((v, t) for t, v in sc.items() if v > 0 and t != "farm_ranch"), reverse=True)
+    if non_horse_list and not horse_words:
+        main, basis, top = "non_horse", "from the non-horse contact list", 9.0
+    elif ranked and ranked[0][0] >= 2.5 and (len(ranked) == 1 or ranked[0][0] - ranked[1][0] >= 0.5 or ranked[0][0] >= 3.5):
+        top, main = ranked[0]
+        basis = ", ".join(dict.fromkeys(why[main]))
+    elif ranked and ranked[0][0] >= 2.5:
+        # two types about equal: keep the one that is a more specific service
+        order = ["vet", "farrier", "dentist", "therapy_riding", "rescue", "bodywork", "hauler", "trailer_dealer", "insurance", "photographer",
+                 "feed_store", "tack_store", "breeder", "trainer", "lessons", "trail_rides", "guest_ranch", "venue", "trail_park", "club", "boarding_barn"]
+        tied = [t for v, t in ranked if ranked[0][0] - v < 0.5]
+        main = min(tied, key=lambda t: order.index(t) if t in order else 99)
+        top = sc[main]
+        basis = "close call: " + ", ".join(dict.fromkeys(why[main]))
+    elif sc.get("farm_ranch", 0) >= 1.0 and not ranked:
+        main, top, basis = "farm_ranch", sc["farm_ranch"], ", ".join(why["farm_ranch"])
+    elif ranked and ranked[0][0] >= 1.5 and any(w.startswith("google:") for w in why[ranked[0][1]]):
+        top, main = ranked[0]
+        basis = "weak: " + ", ".join(dict.fromkeys(why[main]))
+    elif non_horse_list:
+        main, basis, top = "non_horse", "from the non-horse contact list", 9.0
+    else:
+        main, basis, top = "unsure", "no clear sign", ranked[0][0] if ranked else 0.0
+
+    tags = [t for v, t in ranked if t != main and v >= 2.5][:4]
+    return main, tags, basis[:200], round(top, 2)
+
+def main():
+    src, out = sys.argv[1], sys.argv[2]
+    n = collections.Counter()
+    with open(src, newline="") as f, open(out, "w", newline="") as o:
+        w = csv.writer(o)
+        w.writerow(["listing_id", "main_type", "type_tags", "type_basis", "type_score"])
+        for row in csv.DictReader(f):
+            m, tags, basis, top = classify(row)
+            n[m] += 1
+            w.writerow([row["listing_id"], m, "{" + ",".join(tags) + "}", basis, top])
+    for t, c in n.most_common():
+        print(f"{c:7d}  {t}  ({LABEL[t]})")
+    print(sum(n.values()), "total")
+
+if __name__ == "__main__":
+    main()
