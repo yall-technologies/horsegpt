@@ -77,3 +77,11 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
 - Data: `lib/data/admin.ts`, `admin-moderation.ts`, `admin-quality.ts`, `support.ts`. The top of each lists the tables and functions it expects;
   missing ones show "not switched on yet".
 - Screens: `GET /__r7?on=1` on the mock turns on the sample data in `scripts/mock-data-r7.mjs`; `node scripts/screens-r7.mjs` takes the shots.
+## Social: feed, posts, messages, notifications
+- Screens: `/feed` (Following and Everyone), `/feed/new` (photos or video, tag a horse, page or event, choose who sees it;
+  `?result=ID` shares a result), `/feed/[id]` (comments, reactions in plain words, report), `/messages` (inbox and Requests),
+  `/messages/[id]` (Report and Block always at the top), `/messages/new` (`?q=`, `?member=NO`, `?profile=SLUG`), `/notifications`.
+- Safety: a first message from someone the recipient doesn't follow lands in Requests (accept, decline, block or report). Same rule for every age.
+- Data: `lib/data/social.ts` and `lib/data/messages.ts` list the tables, bucket (`social`) and functions they expect; until those exist the
+  screens show "not switched on yet". Actions are in `lib/data/social-actions.ts`; posts with files go to `app/api/posts` (same pattern as uploads).
+- Screens: sample data in `scripts/mock-data-r8.mjs` (`GET /__r8?mode=empty|missing|fail`), then `node scripts/screens-r8.mjs`.

@@ -1,0 +1,187 @@
+"use client";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { supabaseBrowser } from "@/lib/supabase/client";
+import type { ResultCard, TagOption } from "@/lib/data/social";
+import { AUDIENCES, POST_FILES_MAX, POST_MAX, ordinal, type Audience } from "@/lib/social-core";
+import { Button, Icon, buttonClass, cx } from "@/components/ui";
+
+const DIRECT_OVER = 4 * 1024 * 1024; // bigger files go straight to the member's folder from the phone, like uploads
+type Picked = { key: string; file: File; url: string; state: "ready" | "sending" | "failed" };
+
+export function ComposeForm({ tags, result, initial }: {
+  tags: { horses: TagOption[]; profiles: TagOption[]; events: TagOption[] };
+  result: ResultCard | null;
+  initial: { horse: string; profile: string; event: string; body: string };
+}) {
+  const router = useRouter();
+  const id = useId();
+  const postId = useRef("");
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [body, setBody] = useState(initial.body);
+  const [files, setFiles] = useState<Picked[]>([]);
+  const [audience, setAudience] = useState<Audience>("followers");
+  const [horse, setHorse] = useState(initial.horse);
+  const [profile, setProfile] = useState(initial.profile);
+  const [event, setEvent] = useState(initial.event);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [tagsOpen, setTagsOpen] = useState(Boolean(initial.horse || initial.profile || initial.event));
+  useEffect(() => () => files.forEach((f) => URL.revokeObjectURL(f.url)), [files]);
+  const empty = !body.trim() && files.length === 0 && !result;
+  const left = POST_MAX - body.length;
+  const tagCount = [horse, profile, event].filter(Boolean).length;
+
+  function add(list: FileList | null) {
+    if (!list) return;
+    const ok = [...list].filter((f) => /^(image|video)\//.test(f.type));
+    if (ok.length < list.length) setError("Only photos and videos can go on a post. Other files were left out.");
+    else setError(null);
+    setFiles((cur) => [...cur, ...ok.map((file) => ({ key: crypto.randomUUID(), file, url: URL.createObjectURL(file), state: "ready" as const }))].slice(0, POST_FILES_MAX));
+    if (fileInput.current) fileInput.current.value = "";
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (empty || sending) return;
+    setSending(true);
+    setError(null);
+    postId.current ||= crypto.randomUUID();
+    setFiles((cur) => cur.map((f) => ({ ...f, state: "sending" })));
+    const form = new FormData();
+    form.set("postId", postId.current);
+    form.set("body", body);
+    form.set("audience", audience);
+    for (const [k, v] of Object.entries({ horse, profile, event, result: result?.id ?? "" })) if (v) form.set(k, v);
+    const stored: { path: string; name: string; type: string }[] = [];
+    try {
+      const big = files.filter((f) => f.file.size > DIRECT_OVER);
+      if (big.length) {
+        const sb = supabaseBrowser();
+        const { data } = await sb.auth.getUser();
+        if (!data.user) throw new Error("Sign in again to post.");
+        for (const [i, f] of big.entries()) {
+          const path = `${data.user.id}/${postId.current}/big-${i}-${f.file.name.replace(/[^\w.-]+/g, "_").slice(-80)}`;
+          const { error: up } = await sb.storage.from("social").upload(path, f.file, { contentType: f.file.type, upsert: true });
+          if (up) {
+            setFiles((cur) => cur.map((x) => (x.key === f.key ? { ...x, state: "failed" } : x)));
+            throw new Error(/not found/i.test(up.message) ? "Photo and video storage isn't switched on yet, so nothing was posted." : `${f.file.name} didn't upload. Check your signal and try again.`);
+          }
+          stored.push({ path, name: f.file.name, type: f.file.type });
+        }
+      }
+      for (const f of files) if (f.file.size <= DIRECT_OVER) form.append("file", f.file);
+      form.set("stored", JSON.stringify(stored));
+      const res = await fetch("/api/posts", { method: "POST", body: form });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (data.file) setFiles((cur) => cur.map((x) => (x.file.name === data.file ? { ...x, state: "failed" } : { ...x, state: "ready" })));
+        throw new Error(data.error ?? "The post didn't send. Check your signal and try again.");
+      }
+      router.push(`/feed/${data.id}`);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The post didn't send. Try again.");
+      setFiles((cur) => cur.map((f) => (f.state === "sending" ? { ...f, state: "ready" } : f)));
+      setSending(false);
+    }
+  }
+
+  const selects = useMemo(() => [
+    { key: "horse", label: "Horse", none: "No horse", list: tags.horses, value: horse, set: setHorse, emptyNote: "Add a horse first to tag it." },
+    { key: "profile", label: "Farm, business or person", none: "No page", list: tags.profiles, value: profile, set: setProfile, emptyNote: "No pages to tag yet." },
+    { key: "event", label: "Event", none: "No event", list: tags.events, value: event, set: setEvent, emptyNote: "No events yet." },
+  ], [tags, horse, profile, event]);
+
+  return (
+    <form onSubmit={submit} className="grid gap-5" aria-busy={sending}>
+      <div className="field">
+        <label htmlFor={`${id}-body`}>Your post</label>
+        <textarea id={`${id}-body`} rows={5} maxLength={POST_MAX} value={body} onChange={(e) => setBody(e.target.value)}
+          placeholder="How did the run go? Use @ to name a horse, farm or rider."
+          className="input resize-y py-3 text-[16.5px] leading-7" aria-describedby={`${id}-count`} />
+        <p id={`${id}-count`} className="hint" aria-live="polite">{left < 300 ? `${left} characters left` : "Tip: write @ and a name to tag someone."}</p>
+      </div>
+
+      {result && (
+        <div className="flex gap-3 rounded-[14px] border border-line bg-side p-3.5">
+          <Icon name="ribbon" size={24} className="mt-0.5 text-gold-ink" />
+          <div>
+            <p className="font-semibold">Sharing a result: {result.place ? `${ordinal(result.place)} place` : "result"}{result.time_text ? ` · ${result.time_text}` : ""}</p>
+            <p className="text-[15px] text-muted">{[result.horse_name, result.class_name, result.event_name].filter(Boolean).join(" · ")}</p>
+          </div>
+        </div>
+      )}
+
+      <section aria-labelledby={`${id}-media`} className="grid gap-2">
+        <h2 id={`${id}-media`} className="text-[16.5px]">Photos and video</h2>
+        {files.length > 0 && (
+          <ul className="grid grid-cols-3 gap-2">
+            {files.map((f) => (
+              <li key={f.key} className="relative overflow-hidden rounded-[12px] border border-line bg-soft">
+                <div className="relative aspect-square">
+                  {f.file.type.startsWith("video/")
+                    ? <video src={f.url} muted className="h-full w-full object-cover" aria-label={f.file.name} />
+                    : <Image src={f.url} alt={f.file.name} fill sizes="200px" className="object-cover" />}
+                </div>
+                <p className={cx("px-2 py-1 text-[13px] font-semibold", f.state === "failed" ? "bg-error-soft text-error" : "bg-card")}>
+                  {f.state === "sending" ? "Sending…" : f.state === "failed" ? "Didn't upload" : f.file.type.startsWith("video/") ? "Video" : "Photo"}
+                </p>
+                {!sending && (
+                  <button type="button" onClick={() => setFiles((cur) => cur.filter((x) => x.key !== f.key))} aria-label={`Remove ${f.file.name}`}
+                    className="absolute right-1 top-1 grid h-12 w-12 place-items-center rounded-full bg-card/95 text-ink">
+                    <Icon name="close" size={20} />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {files.length < POST_FILES_MAX && (
+          <label className={buttonClass("secondary", "md", "cursor-pointer justify-self-start")}>
+            <Icon name="photo" size={20} />Add photos or video
+            <input ref={fileInput} type="file" accept="image/*,video/*" multiple className="sr-only" onChange={(e) => add(e.target.files)} disabled={sending} />
+          </label>
+        )}
+        <p className="hint text-[14.5px] text-muted">Up to {POST_FILES_MAX}. Big videos take longer on a weak signal.</p>
+      </section>
+
+      <section aria-labelledby={`${id}-tags`} className="grid gap-2">
+        <h2 id={`${id}-tags`} className="text-[16.5px]">Tags{tagCount ? ` (${tagCount})` : ""}</h2>
+        {!tagsOpen ? (
+          <Button size="sm" icon="plus" className="justify-self-start" onClick={() => setTagsOpen(true)}>Tag a horse, page or event</Button>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-3">
+            {selects.map((s) => (
+              <div key={s.key} className="field">
+                <label htmlFor={`${id}-${s.key}`}>{s.label}</label>
+                <select id={`${id}-${s.key}`} value={s.value} onChange={(e) => s.set(e.target.value)} className="input" disabled={!s.list.length}>
+                  <option value="">{s.list.length ? s.none : s.emptyNote}</option>
+                  {s.list.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <fieldset className="grid gap-2">
+        <legend className="mb-2 text-[16.5px] font-bold">Who can see this?</legend>
+        {AUDIENCES.map((a) => (
+          <label key={a.value} className="flex min-h-14 cursor-pointer items-start gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-4 py-3 has-[:checked]:border-ink has-[:checked]:bg-soft">
+            <input type="radio" name="audience" value={a.value} checked={audience === a.value} onChange={() => setAudience(a.value)} className="mt-1 h-5 w-5 accent-[var(--color-teal)]" />
+            <span><span className="block font-semibold">{a.label}</span><span className="block text-[15px] text-muted">{a.hint}</span></span>
+          </label>
+        ))}
+      </fieldset>
+
+      {error && <p role="alert" className="error-box">{error}</p>}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" variant="primary" icon="send" disabled={empty || sending} className="w-full sm:w-auto">{sending ? "Posting…" : "Post"}</Button>
+        <Link href="/feed" className={buttonClass("ghost", "md", "w-full sm:w-auto")}>Cancel</Link>
+      </div>
+    </form>
+  );
+}
