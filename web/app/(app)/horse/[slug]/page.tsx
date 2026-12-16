@@ -11,7 +11,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ClaimBadge, ClaimPanel, claimState } from "@/components/entities/claim-panel";
 import { SourceLink } from "@/components/stallions/bits";
 import { count, day, usd } from "@/components/results/format";
-import { BackLink, Figure, NameLink, Note, Section } from "@/components/entities/bits";
+import { BackLink, Figure, NameLink, Note } from "@/components/entities/bits";
+import { Collapsible, ShowMore } from "@/components/entities/collapsible";
+import { groupNameVariants } from "@/lib/name-variants";
 import { ResultsBlock } from "@/components/entities/results-block";
 import { MaybeSameSection } from "@/components/entities/maybe-same";
 import { entityHref } from "@/lib/entity-core";
@@ -49,7 +51,7 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
         <Figure label="Sales on file" value={count(x.sales ?? sales.rows.length)} />
       </div>
 
-      <Section id="ped-h" title="Pedigree">
+      <Collapsible id="ped-h" title="Pedigree">
         <dl className="grid gap-x-6 gap-y-3 rounded-[16px] border border-line bg-card p-4 sm:grid-cols-2 md:p-5">
           <div><dt className="text-[14.5px] font-semibold text-muted">Sire</dt><dd><NameLink name={x.sire_name} slug={x.sire_slug} /></dd></div>
           <div><dt className="text-[14.5px] font-semibold text-muted">Dam</dt><dd><NameLink name={x.dam_name} slug={x.dam_slug} /></dd></div>
@@ -62,15 +64,15 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
             {x.is_sire && <li><Link href={`/sires/${encodeURIComponent(x.name)}`} className="flex min-h-14 items-center gap-3 rounded-[14px] border border-line bg-card px-4 text-ink no-underline hover:bg-side hover:text-ink"><Icon name="ribbon" className="text-teal" /><span className="flex-1 font-semibold">Offspring results (sire page)</span><Icon name="chevronRight" className="text-muted" /></Link></li>}
           </ul>
         )}
-      </Section>
+      </Collapsible>
 
       <MaybeSameSection kind="horse" slug={x.slug} />
 
-      <Section id="res-h" title="Published results">
+      <Collapsible id="res-h" title="Published results" count={x.results}>
         <ResultsBlock kind="horse" refs={refs} />
-      </Section>
+      </Collapsible>
 
-      <Section id="ppl-h" title="People">
+      <Collapsible id="ppl-h" title="People" count={people.rows.length ? byRole.reduce((t, [, ps]) => t + groupNameVariants(ps).length, 0) : 0}>
         {people.state === "error" ? <ErrorState title="People can't be read right now" body="Try again in a minute." />
           : !byRole.length ? <Note>No riders, owners or breeders are linked to this horse yet.</Note>
           : (
@@ -79,10 +81,18 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
                 <li key={role} className="grid gap-1 px-4 py-3 md:grid-cols-[150px_1fr] md:px-5">
                   <h3 className="text-[16px]">{roleLabel(role)}</h3>
                   <ul className="flex flex-wrap gap-x-5 gap-y-1">
-                    {ps.map((p) => (
-                      <li key={p.slug}>
-                        <Link href={entityHref("person", p.slug)} className="inline-flex min-h-11 items-center font-semibold underline">{p.name}</Link>
-                        {p.n ? <span className="text-[14.5px] text-muted num"> · {p.n} {p.n === 1 ? "entry" : "entries"}</span> : null}
+                    {groupNameVariants(ps).map((g) => (
+                      <li key={g.primary.slug}>
+                        <Link href={entityHref("person", g.primary.slug)} className="inline-flex min-h-11 items-center font-semibold underline">{g.primary.name}</Link>
+                        {g.n ? <span className="text-[14.5px] text-muted num"> · {g.n} {g.n === 1 ? "entry" : "entries"}</span> : null}
+                        {g.variants.length > 0 && (
+                          <details className="text-[14.5px] text-muted">
+                            <summary className="min-h-8 cursor-pointer">Also listed as {g.variants.length} other {g.variants.length === 1 ? "spelling" : "spellings"}</summary>
+                            <ul className="ml-4 list-disc pb-1">
+                              {g.variants.map((v) => <li key={v.slug}><Link href={entityHref("person", v.slug)}>{v.name}</Link>{v.n ? ` · ${v.n}` : ""}</li>)}
+                            </ul>
+                          </details>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -90,14 +100,14 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
               ))}
             </ul>
           )}
-      </Section>
+      </Collapsible>
 
-      <Section id="kid-h" title={`Offspring${kids.rows.length ? ` (${kids.rows.length})` : ""}`}>
+      <Collapsible id="kid-h" title="Offspring" count={kids.rows.length}>
         {kids.state === "error" ? <ErrorState title="Offspring can't be read right now" body="Try again in a minute." />
           : !kids.rows.length ? <Note>No offspring on file.</Note>
           : (
             <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">
-              {kids.rows.map((k) => (
+              <ShowMore label="offspring">{kids.rows.map((k) => (
                 <li key={k.slug}>
                   <Link href={entityHref("horse", k.slug)} className="flex min-h-14 items-center gap-3 px-4 py-2.5 text-ink no-underline hover:bg-side md:px-5">
                     <span className="min-w-0 flex-1">
@@ -108,17 +118,17 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
                     <Icon name="chevronRight" size={18} className="text-muted" />
                   </Link>
                 </li>
-              ))}
+              ))}</ShowMore>
             </ul>
           )}
-      </Section>
+      </Collapsible>
 
-      <Section id="sale-h" title="Sales">
+      <Collapsible id="sale-h" title="Sales" count={sales.rows.length}>
         {sales.state === "error" ? <ErrorState title="Sales can't be read right now" body="Try again in a minute." />
           : !sales.rows.length ? <Note>No public sale results on file.</Note>
           : (
             <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">
-              {sales.rows.map((s, i) => (
+              <ShowMore label="sales">{sales.rows.map((s, i) => (
                 <li key={i} className="grid gap-0.5 px-4 py-3 md:grid-cols-[1fr_auto] md:items-center md:px-5">
                   <span className="min-w-0">
                     <span className="block font-semibold long-text">{s.sale_name ?? "Sale"}</span>
@@ -127,11 +137,11 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
                   </span>
                   <span className="font-bold num">{s.price != null ? usd(s.price) : <Badge>No price listed</Badge>}</span>
                 </li>
-              ))}
+              ))}</ShowMore>
             </ul>
           )}
         {paid.length > 0 && <p className="text-[15px] text-muted">Prices are as published by the sale. Buyer and consignor names are not shown.</p>}
-      </Section>
+      </Collapsible>
     </div>
   );
 }
