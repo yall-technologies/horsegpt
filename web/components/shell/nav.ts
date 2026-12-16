@@ -18,6 +18,7 @@ export const NAV: NavItem[] = [
   { href: "/needs-you", label: "Needs you", icon: "bell" },
   { href: "/sires", label: "Sires", icon: "database" },
   { href: "/claims", label: "My claims", icon: "flag" },
+  { href: "/learn", label: "Learn", icon: "book" },
   { href: "/areas", label: "All areas", icon: "areas" },
   { href: "/goals", label: "Goals", icon: "trophy" },
   { href: "/profiles", label: "Profiles", icon: "profiles" },

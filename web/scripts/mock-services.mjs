@@ -72,6 +72,9 @@ http.createServer((req, res) => {
     try { body = raw ? JSON.parse(raw) : {}; } catch { return json(res, 400, { message: "bad json" }); }
     const w = weatherRoute(new URL(req.url, "http://127.0.0.1"), `http://127.0.0.1:${process.env.MOCK_SERVICES_PORT ?? 4010}`);
     if (w) return json(res, w[0], w[1]);
+    // Learn: sample RSS/Atom/podcast feeds for the News tests (the app is started with LEARN_FEEDS_ALLOW_LOCAL=1).
+    const feed = /^\/feeds\/(rss|atom|podcast)\.xml(\?.*)?$/.exec(req.url);
+    if (feed) { res.writeHead(200, { "Content-Type": "application/rss+xml" }); return res.end(readFileSync(new URL(`../tests/fixtures/feeds/${feed[1]}.xml`, import.meta.url))); }
     if (req.url.startsWith("/rest/v1/rpc/")) {
       if (body.p_key !== "test-lookup-key") return json(res, 403, { message: "not allowed" });
       if (req.url.endsWith("horsegpt_horse_search")) {
