@@ -62,6 +62,7 @@ export default async function BarnPage() {
           <ul className="grid gap-1 text-[16px]">
             <li><Link href="/barn/places">Stalls, pastures and horse moves</Link></li>
             <li><Link href="/barn/tack">Tack and fit notes</Link></li>
+            <li><Link href="/barn/billing">Billing: monthly invoices and online payments</Link></li>
             <li><Link href="/tools/ration">Feed ration calculator</Link></li>
             <li><Link href="/weather">Weather at the barn</Link></li>
           </ul>
