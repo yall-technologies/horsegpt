@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Icon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { EntityLinkCard } from "@/components/entities/bits";
+import { horseNameBySource } from "@/lib/data/entities";
 import { ResultsTabs } from "./results-tabs";
 import { MoneyCell } from "./money-cell";
 import { SRC_LABEL, count, day, eventHref, historyHref, isRepeat, timeOrScore, usd } from "./format";
@@ -70,15 +71,18 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
     return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<ErrorState title={r.offline ? "Published results aren't connected yet" : "These results didn't load"} body={r.error} /></div>;
   }
   const lines = r.data;
-  const name = (kind === "horse" ? lines.find((l) => l.horse)?.horse : lines.find((l) => l.rider)?.rider) ?? (nameHint?.trim().slice(0, 120) || ref);
+  let name = (kind === "horse" ? lines.find((l) => l.horse)?.horse : lines.find((l) => l.rider)?.rider) ?? (nameHint?.trim().slice(0, 120) || ref);
   if (!lines.length) {
+    // bare links (shared, typed, search engines) carry no ?n=: look the horse up in the entity index by its source key
+    const known = nameHint?.trim() || (kind === "horse" ? await horseNameBySource(src, ref) : null);
+    if (known && name === ref) name = known.slice(0, 120);
     return (
       <div className="mx-auto grid max-w-[1000px] gap-4">
         {back}
         <PageHeader title={name} sub={`${kind === "horse" ? "Horse" : "Rider"} · ${SRC_LABEL[src]}`} />
         <EmptyState icon="ribbon" title="No published results here yet"
-          body={nameHint ? `We hold season standings for ${name} but no single results from this source yet. See where they rank in Standings.` : "We don't hold any results under this name from this source. Try another spelling in Find results."}
-          action={nameHint ? { label: "See standings", href: "/standings" } : { label: "Find results", href: "/results/find" }} />
+          body={name !== ref ? `We hold season standings for ${name} but no single results from this source yet. See where they rank in Standings.` : "We don't hold any results under this name from this source. Try another spelling in Find results."}
+          action={name !== ref ? { label: "See standings", href: "/standings" } : { label: "Find results", href: "/results/find" }} />
       </div>
     );
   }
