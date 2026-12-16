@@ -43,8 +43,8 @@ g("trailer_dealer", 3.5, "trailer dealer", "horse trailer dealer", "trailer manu
 g("hauler", 3.5, "horse transport supplier", "transportation service", "moving company", "trucking company", "livestock transport")
 g("venue", 3.5, "rodeo", "event venue", "arena", "racetrack", "race course", "racecourse", "fairground", "fairgrounds", "stadium", "wedding venue",
   "banquet hall", "exhibition and trade centre", "convention center", "show ground", "sports complex", "polo club", "producer", "event planner", "event management company")
-g("club", 3, "equestrian club", "sports club", "club", "youth organization", "4-h club", "social club", "riding club", "amateur sports team")
-g("club", 2, "association or organization", "community", "non-profit organization", "nonprofit organization", "non-governmental organization",
+g("club", 3, "equestrian club", "sports club", "club", "4-h club", "social club", "riding club", "amateur sports team")
+g("club", 2, "youth organization", "association or organization", "community", "non-profit organization", "nonprofit organization", "non-governmental organization",
   "charity", "charity organization", "foundation", "sports & recreation", "community group", "community organization")
 g("sales_auction", 3.5, "livestock auction house", "auction house", "auctioneer")
 g("other", 3.5, "kennel", "farmers market", "church", "baptist church", "restaurant", "bar", "tobacco shop", "power station", "gym/physical fitness center",
@@ -63,15 +63,16 @@ R = [
     ("farrier", r"\b(farrier\w*|horseshoe(r|rs|ing)|shoeing|hoof care|blacksmith\w*|barefoot trim\w*|hoof trim\w*)\b"),
     ("dentist", r"\b(equine dent\w*|horse dent\w*|dentistry|teeth floating)\b"),
     ("bodywork", r"\b(chiropract\w*|massage|bodywork|acupunct\w*|myofascial|equine rehab\w*|physiotherap\w*|equine sports therapy|kinesio\w*|red light)\b"),
-    ("therapy_riding", r"\b(equitherap\w*|therapy program|counsel\w*|psychotherap\w*|therapeutic (horseback )?riding|therapeutic|hippotherap\w*|equine[- ]assisted|equine therapy|equine[- ]facilitated|adaptive riding|healing (horses?|hooves|reins)|equine facilitated|horses? (for|and) (heroes|veterans|hope)|path intl|special needs riding)\b"),
+    ("therapy_riding", r"\b(emotional|disabilit\w*|mental health|trauma|veterans|at-risk|resilience|healing|equitherap\w*|therapy program|counsel\w*|psychotherap\w*|therapeutic (horseback )?riding|therapeutic|hippotherap\w*|equine[- ]assisted|equine therapy|equine[- ]facilitated|adaptive riding|healing (horses?|hooves|reins)|equine facilitated|horses? (for|and) (heroes|veterans|hope)|path intl|special needs riding)\b"),
     ("trainer", r"\b(training|trainers?|horsemanship|colt starting|starting colts|performance horses|reining horses|cutting horses|show horses|dressage|eventing|hunters?/jumpers?|jumpers?|barrel horses|reined cow|natural horsemanship|clinician)\b"),
     ("lessons", r"\b(riding school|riding academy|lessons?|equitation|riding instruct\w*|horse camps?|riding camps?|summer camps?|pony club)\b"),
     ("trail_rides", r"\b(trail rides?|horseback rid\w*|horse rentals?|guided rides?|carriage\w*|pony rides?|wagon rides?|hay rides?|sleigh rides?|pack trips?|outfitters?|beach rides?)\b"),
     ("boarding_barn", r"\b(boarding|stables?|livery|equestrian cent(er|re)|barn)\b"),
     ("breeder", r"\b(breed\w*|stud|stallions?|foal\w*|bloodstock|quarter horses|paints|arabians|morgans|friesians|warmbloods|appaloosas|mustangs|thoroughbreds|sport horses|horses for sale|mares)\b"),
-    ("feed_store", r"\b(feeds?|hay|grain|farm (supply|store|center)|ranch supply|co-?op|tractor supply|feed mill|agri\w*|seed|pet (food|supply))\b"),
+    ("feed_store", r"\b(shavings|bedding|feeds?|hay|grain|farm (supply|store|center)|ranch supply|co-?op|tractor supply|feed mill|agri\w*|seed|pet (food|supply))\b"),
     ("tack_store", r"\b(tack|saddlery|saddle (shop|maker|company)|saddles|western (wear|store|outfitters)|boot barn|cavender|equestrian (store|shop|outfitters)|horse supply|leather|boots)\b"),
     ("trailer_dealer", r"\b(trailers?)\b"),
+    ("other", r"\b(produce|orchards?|vegetables|eggs|farmers market|farm market|nursery|garden cent\w*|fishing|tackle shop|bait|lawn|landscap\w*|wealth|security|church|parking|saloon|pub|grill|cafe|bakery|salon|winery|vineyard|brewery|interiors?)\b"),
     ("sales_auction", r"\b(horse sales?|auction\w*|sale company|production sale)\b"),
     ("hauler", r"\b(horse transport\w*|equine transport\w*|hauling|horse shipping|livestock transport\w*)\b"),
     ("venue", r"\b(arena|event cent(er|re)|expo|fairgrounds?|showgrounds?|show grounds|coliseum|race ?track|race ?course|downs|rodeo|park ?(and|&) ?arena|horse park|polo)\b"),
@@ -99,16 +100,22 @@ SPAM = re.compile(r"\b(slot|casino|togel|gacor|judi|poker|betting|jackpot)\b", r
 FARMNAME = re.compile(r"\b(farms?|ranch\w*|acres|equestrian|homestead|meadows?|hollow|stables?)\b", re.I)
 HORSE = re.compile(r"\b(horses?|horseback|horsemanship|equine|equestrian|riding|stables?|ranch|tack|saddle\w*|farrier|rodeo|pony|ponies|barrel|roping|reining|dressage|hunter|jumper|polo|foal|stallion|mare|hoof|carriage|bridle)\b", re.I)
 
+DESC_W = {"therapy_riding": 1.75, "rescue": 1.75, "vet": 1.75, "farrier": 1.75, "other": 2.5}
+LOWER_SRC = {"feed_store": 1.5, "stud_farm": 2.5, "trainer": 2.5, "farrier": 3.0, "trailer_dealer": 2.5}
+
 def classify(row):
     sc = collections.defaultdict(float)
     why = collections.defaultdict(list)
     gtypes = [x.strip().lower().replace("_", " ") for x in (row["google_types"] or row["type_label"]).split(",") if x.strip()]
     if not gtypes and row["type_label"]:
         gtypes = [row["type_label"].lower()]
+    raw_first = (row["google_types"] or "").split(",")[0].strip()
     for i, gt in enumerate(gtypes[:6]):
         if gt in G:
             t, w = G[gt]
             w = w if i == 0 else w * 0.6
+            if i == 0 and raw_first in LOWER_SRC:
+                w = LOWER_SRC[raw_first]  # older source list, less exact than Google
             sc[t] += w; why[t].append(f"google:{gt}")
     name = row["name"] or ""
     desc = row["description"] or ""
@@ -119,7 +126,7 @@ def classify(row):
         if rx.search(name):
             sc[t] += 3.0; why[t].append("name")
         if desc and rx.search(desc):
-            sc[t] += 1.25; why[t].append("description")
+            sc[t] += DESC_W.get(t, 1.25); why[t].append("description")
         if unknown_g and rx.search(unknown_g):
             sc[t] += 2.0; why[t].append("google words")
     nprod = int(row["n_products"] or 0)
@@ -151,7 +158,9 @@ def classify(row):
              "feed_store", "tack_store", "sales_auction", "breeder", "trainer", "lessons", "trail_rides", "guest_ranch", "venue", "trail_park", "club", "boarding_barn"]
     def pick():
         tied = [t for v, t in ranked if ranked[0][0] - v < 0.6]
-        return min(tied, key=lambda t: order.index(t) if t in order else 99), len(tied) > 1
+        named = [t for t in tied if "name" in why[t]]  # what the business calls itself wins a close call
+        pool = named or tied
+        return min(pool, key=lambda t: order.index(t) if t in order else 99), len(tied) > 1
     if non_horse_list and not horse_words:
         main, basis, top = "non_horse", "from the non-horse contact list", 9.0
     elif ranked and ranked[0][0] >= 2.0:
