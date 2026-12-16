@@ -1,0 +1,323 @@
+import "server-only";
+import { z } from "zod";
+import { randomUUID } from "node:crypto";
+import { db } from "@/lib/data/db";
+import { listHorses, addCareRecord, callName, type Horse } from "@/lib/data/care";
+import { addCalendarItem } from "@/lib/data/calendar";
+import { addReading, deleteReading } from "@/lib/data/health";
+import { addExpense, deleteExpense } from "@/lib/data/money";
+import { addLog, deleteLog, addGoal, deleteGoal } from "@/lib/data/ride";
+import { enterClass, changeEntry, getEventPage } from "@/lib/data/events";
+import { saveListing, setListingStatus } from "@/lib/data/market";
+import { CARE_KINDS, kindOf } from "@/lib/care-kinds";
+import { EXPENSE_KINDS, type ExpenseKind } from "@/lib/expense-csv";
+import { LOG_KINDS, GOAL_KINDS, type GoalKind } from "@/lib/ride-core";
+import { KINDS as AD_KINDS, priceToCents, priceModesFor, type Kind as AdKind } from "@/lib/market/core";
+import { zonedToUtc } from "@/lib/care-dates";
+import { dayOf, matchHorse, type ActionSpec } from "./policy";
+
+// Everything the member's AI can do in HorseGPT, one entry per action. Each one calls the same data functions
+// the app's own screens use, with the member's own sign-in, so row security decides what they may touch.
+// To add an action: add an entry here (spec + input + run + undo). Inventory with every app action and its
+// status: tab "AI agent actions" on the wave 1 checklist sheet.
+
+export type Ctx = { today: string; tz: string };
+export type Done = { ok: true; summary: string; result: Record<string, unknown>; link?: string } | { ok: false; error: string };
+export type AgentAction<S extends z.ZodTypeAny = z.ZodTypeAny> = ActionSpec & {
+  describe: string;
+  input: S;
+  /** One plain sentence for the card, written before it runs (confirm cards show this). */
+  preview: (a: z.infer<S>, ctx: Ctx) => Promise<string | { error: string }>;
+  run: (a: z.infer<S>, ctx: Ctx) => Promise<Done>;
+  undo?: (result: Record<string, unknown>) => Promise<{ ok: boolean; error?: string }>;
+};
+
+// The registry's loose shape (each entry keeps its own exact input type through define()).
+export type AnyAgentAction = ActionSpec & {
+  describe: string; input: z.ZodTypeAny;
+  preview: (a: any, ctx: Ctx) => Promise<string | { error: string }>;
+  run: (a: any, ctx: Ctx) => Promise<Done>;
+  undo?: (result: Record<string, unknown>) => Promise<{ ok: boolean; error?: string }>;
+};
+
+const define = <S extends z.ZodTypeAny>(a: AgentAction<S>) => a;
+const str = (n: number) => z.string().trim().min(1).max(n);
+const opt = (n: number) => z.string().trim().max(n).optional();
+
+async function horseFor(said: string | undefined | null): Promise<Horse | null | { error: string }> {
+  if (!said?.trim()) return null;
+  const { rows, failed } = await listHorses();
+  if (failed) return { error: "Your horses could not be read right now. Try again in a minute." };
+  const m = matchHorse(rows, said);
+  if (m === "many") return { error: `More than one of your horses matches "${said}". Say the full name.` };
+  if (!m) return { error: `"${said}" isn't one of your horses. Add it first, or say the name as it is on your horse list.` };
+  return m;
+}
+const isErr = (x: unknown): x is { error: string } => !!x && typeof x === "object" && "error" in x;
+const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
+
+async function deleteRow(table: string, id: unknown) {
+  if (typeof id !== "string") return { ok: false, error: "Nothing to undo." };
+  const { sb } = await db();
+  const { data, error } = await sb.from(table).delete().eq("id", id).select("id");
+  if (error) return { ok: false, error: "Undo didn't go through. Try again, or delete it from its page." };
+  return data?.length ? { ok: true } : { ok: false, error: "It was already removed." };
+}
+
+const CARE_KEYS = CARE_KINDS.map((k) => k.key) as [string, ...string[]];
+
+export const AGENT_ACTIONS = {
+  add_horse: define({
+    key: "add_horse", label: "Add a horse", area: "horses", risk: "auto", reach: "private",
+    describe: "Add a horse to the member's own horse list (private to them until they share it). Only for a horse they own or care for.",
+    input: z.object({
+      name: str(120).describe("Registered or show name"), barn_name: opt(60).describe("Nickname around the barn"),
+      breed: opt(60), sex: z.enum(["mare", "gelding", "stallion", "filly", "colt"]).optional(), color: opt(40),
+      foal_year: z.number().int().min(1950).max(2100).optional(), sire: opt(120), dam: opt(120),
+    }),
+    preview: async (a) => `Add ${a.name}${a.barn_name ? ` ("${a.barn_name}")` : ""} to your horses`,
+    run: async (a) => {
+      const { sb, userId } = await db();
+      if (!userId) return { ok: false, error: "Sign in again." };
+      const { rows } = await listHorses();
+      const dup = rows.find((h) => h.name.toLowerCase() === a.name.toLowerCase());
+      if (dup) return { ok: false, error: `${a.name} is already on your horse list.` };
+      const year = a.foal_year && a.foal_year <= new Date().getUTCFullYear() ? a.foal_year : null;
+      const { data, error } = await sb.from("animals").insert({
+        name: a.name, barn_name: a.barn_name || null, breed: a.breed || null, sex: a.sex ?? null, color: a.color || null,
+        foal_year: year, sire: a.sire || null, dam: a.dam || null, visibility: "private",
+      }).select("id").single();
+      if (error?.message?.includes("HG_RATE_LIMIT")) return { ok: false, error: "You've added 50 horses today. You can add more tomorrow." };
+      if (error || !data) return { ok: false, error: "The horse didn't save. Try again." };
+      const id = (data as { id: string }).id;
+      return { ok: true, summary: `Added ${a.name} to your horses`, result: { table: "animals", id }, link: `/care/${id}` };
+    },
+    undo: (r) => deleteRow("animals", r.id),
+  }),
+
+  log_care: define({
+    key: "log_care", label: "Log care", area: "barn care", risk: "auto", reach: "private",
+    describe: `Save a care record that already happened on one of the member's horses: shots, Coggins, deworming, farrier, dental, vet visit, medication, feed change, note. kind is one of: ${CARE_KEYS.join(", ")}.`,
+    input: z.object({
+      horse: str(120).describe("The horse's name as the member said it"), kind: z.enum(CARE_KEYS),
+      date: opt(10).describe("YYYY-MM-DD, or today / yesterday. Default today"), title: opt(120),
+      product: opt(120).describe("Vaccine, dewormer or medicine name"), dose: opt(60), given_by: opt(120).describe("Vet or farrier name"),
+      findings: opt(1000).describe("What was found or done, in the member's words"), cost: z.number().min(0).max(100000).optional().describe("Dollars"),
+      next_in_weeks: z.number().int().min(1).max(104).optional().describe("When the next one is due, in weeks, if the member said"),
+    }),
+    preview: async (a, ctx) => {
+      const h = await horseFor(a.horse);
+      if (isErr(h)) return h;
+      return `Log ${kindOf(a.kind)?.label ?? a.kind}${a.product ? ` (${a.product})` : ""} for ${h ? callName(h) : a.horse}, ${dayOf(a.date, ctx.today) ?? a.date}`;
+    },
+    run: async (a, ctx) => {
+      const h = await horseFor(a.horse);
+      if (isErr(h)) return { ok: false, error: h.error };
+      if (!h) return { ok: false, error: "Say which horse." };
+      const date = dayOf(a.date, ctx.today);
+      if (!date) return { ok: false, error: "Say the date like 2026-12-14, today or yesterday." };
+      if (date > ctx.today) return { ok: false, error: "That date is in the future. Ask me to add a reminder instead." };
+      const k = kindOf(a.kind)!;
+      const details: Record<string, string> = {};
+      if (a.product) details.product = a.product;
+      if (a.dose) details.dose = a.dose;
+      if (a.given_by) details.givenBy = a.given_by;
+      if (a.findings) details.findings = a.findings;
+      const title = a.title || (a.product ? a.product : k.label);
+      const saved = await addCareRecord({ animalId: h.id, area: k.area, kind: a.kind, title, date, details, cost: a.cost ?? null });
+      if (!saved.ok) return { ok: false, error: saved.error };
+      let dueId: string | null = null;
+      if (a.next_in_weeks) {
+        const d = new Date(date + "T12:00:00Z");
+        d.setUTCDate(d.getUTCDate() + a.next_in_weeks * 7);
+        const due = await addCalendarItem({
+          animalId: h.id, area: k.area, kind: a.kind, title: `${title} due`, startsAt: zonedToUtc(d.toISOString().slice(0, 10), null, ctx.tz),
+          allDay: true, sourceKind: "care_record", sourceId: saved.id,
+        });
+        if (due.ok) dueId = due.id;
+      }
+      return { ok: true, summary: `Logged ${title} for ${callName(h)} on ${date}${dueId ? `, next one on the calendar` : ""}`, result: { table: "care_records", id: saved.id, due: dueId }, link: `/care/${h.id}` };
+    },
+    undo: async (r) => {
+      const { sb } = await db();
+      if (typeof r.due === "string") await sb.from("calendar_events").delete().eq("id", r.due);
+      await sb.from("expenses").delete().eq("care_record_id", String(r.id));
+      return deleteRow("care_records", r.id);
+    },
+  }),
+
+  log_vitals: define({
+    key: "log_vitals", label: "Log vitals", area: "health", risk: "auto", reach: "private",
+    describe: "Save a temperature (F), pulse, breathing rate, weight (lb) or body score for one of the member's horses.",
+    input: z.object({
+      horse: str(120), date: opt(10), temp_f: z.number().min(90).max(110).optional(), pulse: z.number().int().min(10).max(200).optional(),
+      resp: z.number().int().min(4).max(120).optional(), weight_lb: z.number().min(50).max(3000).optional(), bcs: z.number().min(1).max(9).optional(), note: opt(500),
+    }),
+    preview: async (a) => `Save vitals for ${a.horse}`,
+    run: async (a, ctx) => {
+      const h = await horseFor(a.horse);
+      if (isErr(h)) return { ok: false, error: h.error };
+      if (!h) return { ok: false, error: "Say which horse." };
+      if (a.temp_f == null && a.pulse == null && a.resp == null && a.weight_lb == null && a.bcs == null) return { ok: false, error: "Give at least one number." };
+      const date = dayOf(a.date, ctx.today) ?? ctx.today;
+      const r = await addReading(h.id, date, { vitals: true, temp_f: a.temp_f, pulse: a.pulse, resp: a.resp, weight_lb: a.weight_lb, bcs: a.bcs, note: a.note });
+      if (!r.ok) return { ok: false, error: r.error };
+      const bits = [a.temp_f != null && `${a.temp_f}°F`, a.pulse != null && `pulse ${a.pulse}`, a.resp != null && `breathing ${a.resp}`, a.weight_lb != null && `${a.weight_lb} lb`, a.bcs != null && `body score ${a.bcs}`].filter(Boolean);
+      return { ok: true, summary: `Saved ${callName(h)}'s vitals: ${bits.join(", ")}`, result: { table: "care_records", id: r.id }, link: `/health/${h.id}` };
+    },
+    undo: async (r) => { const x = await deleteReading(String(r.id)); return x.ok ? { ok: true } : { ok: false, error: x.error }; },
+  }),
+
+  add_reminder: define({
+    key: "add_reminder", label: "Add a reminder", area: "calendar", risk: "auto", reach: "private",
+    describe: "Put something coming up on the member's calendar (farrier, shots due, show, lesson), optionally for one horse.",
+    input: z.object({
+      title: str(200), date: str(10).describe("YYYY-MM-DD, today or tomorrow"), time: z.string().regex(/^\d{2}:\d{2}$/).optional().describe("24-hour HH:MM"),
+      horse: opt(120), repeat: z.enum(["none", "weekly", "monthly", "yearly"]).optional(),
+    }),
+    preview: async (a) => `Add "${a.title}" to your calendar on ${a.date}`,
+    run: async (a, ctx) => {
+      const h = await horseFor(a.horse);
+      if (isErr(h)) return { ok: false, error: h.error };
+      const date = dayOf(a.date, ctx.today);
+      if (!date) return { ok: false, error: "Say the date like 2026-12-20." };
+      const rule = a.repeat && a.repeat !== "none" ? `FREQ=${a.repeat.toUpperCase()}` : null;
+      const r = await addCalendarItem({
+        animalId: h?.id ?? null, area: "health", kind: "item", title: a.title, startsAt: zonedToUtc(date, a.time ?? null, ctx.tz),
+        allDay: !a.time, repeatRule: rule,
+      });
+      if (!r.ok) return { ok: false, error: r.error };
+      return { ok: true, summary: `Added "${a.title}" on ${date}${a.time ? ` at ${a.time}` : ""}${h ? ` for ${callName(h)}` : ""}`, result: { table: "calendar_events", id: r.id }, link: `/calendar` };
+    },
+    undo: (r) => deleteRow("calendar_events", r.id),
+  }),
+
+  add_expense: define({
+    key: "add_expense", label: "Add an expense", area: "money", risk: "auto", reach: "private",
+    describe: `Record money the member spent. kind is one of: ${EXPENSE_KINDS.join(", ")}.`,
+    input: z.object({
+      amount: z.number().positive().max(1_000_000).describe("Dollars"), kind: z.enum(EXPENSE_KINDS), date: opt(10), vendor: opt(120), notes: opt(500), horse: opt(120),
+    }),
+    preview: async (a) => `Record ${money(Math.round(a.amount * 100))} for ${a.kind}`,
+    run: async (a, ctx) => {
+      const h = await horseFor(a.horse);
+      if (isErr(h)) return { ok: false, error: h.error };
+      const date = dayOf(a.date, ctx.today) ?? ctx.today;
+      const cents = Math.round(a.amount * 100);
+      const r = await addExpense({ date, kind: a.kind as ExpenseKind, cents, vendor: a.vendor || null, notes: a.notes || null, horses: h ? [{ id: h.id, cents }] : [] });
+      if (!r.ok) return { ok: false, error: r.error };
+      return { ok: true, summary: `Recorded ${money(cents)} ${a.kind}${a.vendor ? ` at ${a.vendor}` : ""}${h ? ` for ${callName(h)}` : ""}`, result: { table: "expenses", id: r.id }, link: "/money" };
+    },
+    undo: async (r) => { const x = await deleteExpense(String(r.id)); return x.ok ? { ok: true } : { ok: false, error: x.error }; },
+  }),
+
+  log_ride: define({
+    key: "log_ride", label: "Log a ride", area: "riding", risk: "auto", reach: "private",
+    describe: `Save a ride, lesson or workout the member did. kind is one of: ${LOG_KINDS.map((k) => k[0]).join(", ")}. how_it_went is 1 (rough) to 5 (great).`,
+    input: z.object({
+      kind: z.enum(LOG_KINDS.map((k) => k[0]) as [string, ...string[]]), horse: opt(120), date: opt(10),
+      minutes: z.number().int().min(1).max(1440).optional(), what: opt(200), how_it_went: z.number().int().min(1).max(5).optional(), notes: opt(1000),
+    }),
+    preview: async (a) => `Log a ${a.kind}${a.horse ? ` on ${a.horse}` : ""}`,
+    run: async (a, ctx) => {
+      const h = await horseFor(a.horse);
+      if (isErr(h)) return { ok: false, error: h.error };
+      const date = dayOf(a.date, ctx.today) ?? ctx.today;
+      const r = await addLog({ animalId: h?.id ?? null, kind: a.kind, onDate: date, minutes: a.minutes ?? null, what: a.what || null, howItWent: a.how_it_went ?? null, notes: a.notes || null, clientRef: randomUUID() });
+      if (!r.ok) return { ok: false, error: r.error };
+      return { ok: true, summary: `Logged a ${a.kind}${a.minutes ? ` (${a.minutes} min)` : ""}${h ? ` on ${callName(h)}` : ""}, ${date}`, result: { table: "training_logs", id: r.id }, link: "/ride/log" };
+    },
+    undo: async (r) => { const x = await deleteLog(String(r.id)); return x.ok ? { ok: true } : { ok: false, error: x.error }; },
+  }),
+
+  add_goal: define({
+    key: "add_goal", label: "Set a riding goal", area: "riding", risk: "auto", reach: "private",
+    describe: `Set a riding goal. kind is one of: ${GOAL_KINDS.map((k) => k[0]).join(", ")}.`,
+    input: z.object({ kind: z.enum(GOAL_KINDS.map((k) => k[0]) as [string, ...string[]]), title: str(120), target: z.number().min(0).max(100000).optional(), horse: opt(120), ends_on: opt(10) }),
+    preview: async (a) => `Set goal: ${a.title}`,
+    run: async (a, ctx) => {
+      const h = await horseFor(a.horse);
+      if (isErr(h)) return { ok: false, error: h.error };
+      const r = await addGoal({ animalId: h?.id ?? null, kind: a.kind as GoalKind, title: a.title, target: a.target ?? null, startsOn: ctx.today, endsOn: dayOf(a.ends_on, ctx.today) && a.ends_on ? dayOf(a.ends_on, ctx.today) : null });
+      if (!r.ok) return { ok: false, error: r.error };
+      return { ok: true, summary: `Set goal: ${a.title}`, result: { table: "rider_goals", id: r.id }, link: "/ride/goals" };
+    },
+    undo: async (r) => { const x = await deleteGoal(String(r.id)); return x.ok ? { ok: true } : { ok: false, error: x.error }; },
+  }),
+
+  enter_show: define({
+    key: "enter_show", label: "Enter a show", area: "events", risk: "confirm", reach: "sends",
+    describe: "Send an entry for one of the member's horses into a class at an event (it goes to the show office, so the member must confirm). Get event_slug and class_id from find_show first.",
+    input: z.object({ event_slug: z.string().regex(/^[a-z0-9-]{3,90}$/), class_id: z.string().uuid(), horse: str(120), rider_name: opt(120), start_pref: z.enum(["early", "middle", "late", "none"]).optional(), notes: opt(500) }),
+    preview: async (a) => {
+      const { page } = await getEventPage(a.event_slug);
+      if (!page) return { error: "That event wasn't found." };
+      const c = page.classes.find((x) => x.id === a.class_id);
+      if (!c) return { error: "That class isn't at this event." };
+      const h = await horseFor(a.horse);
+      if (isErr(h)) return h;
+      const fee = c.entry_fee_cents + c.office_fee_cents;
+      return `Enter ${h ? callName(h) : a.horse} in ${c.name} at ${page.event.name} (${page.event.starts_on})${fee ? `, ${money(fee)} entry` : ""}`;
+    },
+    run: async (a) => {
+      const { page } = await getEventPage(a.event_slug);
+      if (!page) return { ok: false, error: "That event wasn't found." };
+      const c = page.classes.find((x) => x.id === a.class_id);
+      if (!c) return { ok: false, error: "That class isn't at this event." };
+      const h = await horseFor(a.horse);
+      if (isErr(h)) return { ok: false, error: h.error };
+      const r = await enterClass({ eventId: page.event.id, classId: c.id, animalId: h?.id ?? null, horseName: h ? null : a.horse, riderName: a.rider_name || null, startPref: a.start_pref ?? "none", notes: a.notes || null });
+      if (!r.ok) return { ok: false, error: r.error };
+      return { ok: true, summary: `Entered ${h ? callName(h) : a.horse} in ${c.name} at ${page.event.name}. The show office has it`, result: { table: "entries", id: r.id, slug: a.event_slug }, link: `/events/${a.event_slug}` };
+    },
+    undo: async (r) => { const x = await changeEntry(String(r.id), { status: "scratched" }); return x.ok ? { ok: true } : { ok: false, error: x.error }; },
+  }),
+
+  post_listing: define({
+    key: "post_listing", label: "Post a marketplace ad", area: "marketplace", risk: "confirm", reach: "public",
+    describe: `Write and post a marketplace ad for the member (it goes public, so they must confirm). kind is one of: ${AD_KINDS.join(", ")}. price_mode: fixed, obo, call, free, adoption_fee, auction (as fits the kind). Horse ads need a photo: if there is none the ad is saved as a draft and the member adds photos.`,
+    input: z.object({
+      kind: z.enum(AD_KINDS), title: z.string().trim().min(3).max(120), description: opt(5000),
+      price: z.number().min(0).max(10_000_000).optional().describe("Dollars"), price_mode: z.string().max(20).optional(),
+      state: z.string().length(2).describe("Two-letter US state"), city: opt(60), horse: opt(120).describe("For a horse ad: one of the member's horses"),
+    }),
+    preview: async (a) => `Post "${a.title}"${a.price != null ? ` for ${money(Math.round(a.price * 100))}` : ""} on the marketplace`,
+    run: async (a) => {
+      const { userId } = await db();
+      if (!userId) return { ok: false, error: "Sign in again." };
+      const kind = a.kind as AdKind;
+      const modes = priceModesFor(kind) as readonly string[];
+      const mode = a.price_mode && modes.includes(a.price_mode) ? a.price_mode : a.price != null && modes.includes("fixed") ? "fixed" : modes.includes("call") ? "call" : modes[0];
+      const isHorse = ["horse_sale", "horse_lease", "horse_share", "rehome", "stallion_service"].includes(kind);
+      const h = isHorse ? await horseFor(a.horse) : null;
+      if (isErr(h)) return { ok: false, error: h.error };
+      const id = randomUUID();
+      const row = {
+        id, kind, status: "active" as const, title: a.title, description: a.description || null,
+        price_cents: mode === "call" || mode === "free" ? null : priceToCents(String(a.price ?? "")), price_mode: mode,
+        animal_id: h?.id ?? null, registry_horse_id: null, profile_id: null,
+        breed: isHorse ? h?.breed ?? null : null, sex: isHorse ? h?.sex ?? null : null, color: isHorse ? h?.color ?? null : null,
+        foal_year: isHorse ? h?.foalYear ?? null : null, height_hands: null, disciplines: [], sire: null, dam: null,
+        city: a.city || null, state: a.state.toUpperCase(), details: {}, photos: [], video_url: null, share_records: false,
+      };
+      let r = await saveListing(row, true);
+      let draft = false;
+      if (!r.ok && /photo/i.test(r.error)) {
+        r = await saveListing({ ...row, status: "draft" }, true);
+        draft = true;
+      }
+      if (!r.ok) return { ok: false, error: r.error };
+      return draft
+        ? { ok: true, summary: `Saved "${a.title}" as a draft. Add a photo and tap Post to put it live`, result: { table: "listings", id, draft: true }, link: `/market/${id}/edit` }
+        : { ok: true, summary: `Posted "${a.title}" on the marketplace`, result: { table: "listings", id }, link: `/market/${id}` };
+    },
+    undo: async (r) => {
+      if (r.draft) return deleteRow("listings", r.id);
+      const x = await setListingStatus(String(r.id), "withdrawn");
+      return x.ok ? { ok: true } : { ok: false, error: x.error };
+    },
+  }),
+} satisfies Record<string, AnyAgentAction>;
+
+export type AgentKey = keyof typeof AGENT_ACTIONS;
+export const isAgentKey = (k: string): k is AgentKey => k in AGENT_ACTIONS;
