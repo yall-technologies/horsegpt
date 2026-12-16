@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Proposal } from "@/lib/extract/core";
+import type { Extraction, Proposal } from "@/lib/extract/core";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { ErrorState } from "@/components/ui/error-state";
 import { LoadingRows } from "@/components/ui/skeleton";
@@ -18,7 +18,7 @@ function kindOf(f: File) {
   return "other" as const;
 }
 
-export type SessionReady = { uploadId: string; proposal: Proposal };
+export type SessionReady = { uploadId: string; proposal: Proposal; extractions: Extraction[] };
 
 // One "here are some files" turn in chat: the files, the member's note, then reading, then the review.
 export function UploadSession({ files, note, onReady, onState, saveRef }: {
@@ -44,7 +44,7 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
     const form = new FormData();
     form.set("uploadId", uploadId.current);
     if (note) form.set("note", note);
-    const stored: { path: string; name: string; size: number; type: string }[] = [];
+    const stored: { path: string; name: string; size: number; type: string; sha256: string }[] = [];
     try {
       const big = files.filter((f) => f.size > DIRECT_OVER);
       if (big.length) {
@@ -53,9 +53,11 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
         if (!data.user) throw new Error("Sign in again to send big files.");
         for (const [i, f] of big.entries()) {
           const path = `${data.user.id}/${uploadId.current}/big-${i}-${f.name.replace(/[^\w.-]+/g, "_").slice(-80)}`;
-          const { error: e } = await sb.storage.from("records").upload(path, f, { contentType: f.type || "application/octet-stream" });
+          const { error: e } = await sb.storage.from("records").upload(path, f, { contentType: f.type || ({ heic: "image/heic", heif: "image/heif", mov: "video/quicktime", mp4: "video/mp4", m4v: "video/mp4", pdf: "application/pdf" } as Record<string, string>)[f.name.split(".").pop()?.toLowerCase() ?? ""] || "application/octet-stream" });
           if (e) throw new Error(/not found/i.test(e.message) ? "File storage isn't switched on yet, so nothing was uploaded." : "A big file didn't upload. Check your signal and try again.");
-          stored.push({ path, name: f.name, size: f.size, type: f.type });
+          // The file's fingerprint, so the same file added twice is caught without reading it back on the server.
+          const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer())), (b) => b.toString(16).padStart(2, "0")).join("");
+          stored.push({ path, name: f.name, size: f.size, type: f.type, sha256: hash });
         }
       }
       for (const f of files) if (f.size <= DIRECT_OVER) form.append("file", f, f.name);
@@ -76,7 +78,7 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
         const s = data.seenBefore[0];
         setSeen(`You added ${s.name} before, on ${new Date(s.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}. Matching keeps it from making duplicates.`);
       }
-      const r = { uploadId: data.uploadId as string, proposal: data.proposal as Proposal };
+      const r = { uploadId: data.uploadId as string, proposal: data.proposal as Proposal, extractions: (data.extractions ?? []) as Extraction[] };
       setReady(r);
       setPhase("review");
       onReady?.(r);
@@ -117,7 +119,7 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
           )}
           {phase === "error" && error && <ErrorState title={error.title} body={error.body} onRetry={error.retry ? run : undefined} />}
           {seen && <p className="mb-2 rounded-[12px] bg-side px-3.5 py-2.5 text-[15px]">{seen}</p>}
-          {phase === "review" && ready && <UploadReview uploadId={ready.uploadId} proposal={ready.proposal} onState={onState} saveRef={saveRef} />}
+          {phase === "review" && ready && <UploadReview uploadId={ready.uploadId} proposal={ready.proposal} extractions={ready.extractions} onState={onState} saveRef={saveRef} />}
         </div>
       </li>
     </>

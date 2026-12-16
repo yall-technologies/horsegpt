@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { getHorseRecord, signedLinks } from "@/lib/data/uploads";
+import { redirect } from "next/navigation";
+import { getHorseRecord, isHorse, signedLinks } from "@/lib/data/uploads";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Tabs } from "@/components/ui/tabs";
@@ -19,6 +20,8 @@ export default async function RecordPage({ params, searchParams }: { params: Pro
   const tab = TABS.some((x) => x.key === t) ? t! : "overview";
   const r = await getHorseRecord(horseId);
   if (!r.ok) return <div className="mt-4"><ErrorState title={r.missing ? "Horse records aren't switched on yet" : "This horse page didn't load"} body={r.error} /></div>;
+  // Horses saved from uploads are horsegpt.animals rows: they open on the horse page.
+  if (!r.data && (await isHorse(horseId))) redirect(`/horses/a-${horseId}`);
   if (!r.data) return <EmptyState className="mt-4" icon="horse" title="No horse page here" body="It may have been removed, or the link is wrong. Add papers in chat and I'll make the page." action={{ label: "Add papers in chat", href: "/chat?attach=1" }} />;
   const rec = r.data.data;
   const links = await signedLinks(rec.media.map((m) => m.path).filter((p): p is string => Boolean(p)));
