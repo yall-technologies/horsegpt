@@ -4,6 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { getInvitePreview } from "@/lib/data/invites";
 import { SetupFrame } from "@/components/setup/setup-frame";
 import { JoinForm } from "./form";
+import { enabledProviders } from "@/lib/auth/providers";
 
 export const metadata: Metadata = { title: "Join" };
 
@@ -40,7 +41,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
               {preview.from ? <><span className="font-semibold text-ink long-text">{preview.from}</span> sent you an invite.</> : "A member sent you an invite."} Make your account to finish.
             </p>
           </div>
-          <JoinForm code={safe} lockedEmail={preview.email} />
+          <JoinForm code={safe} lockedEmail={preview.email} providers={enabledProviders()} />
         </div>
       ) : (
         <div className="grid gap-4">

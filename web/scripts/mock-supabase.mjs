@@ -12,6 +12,15 @@ import { rpcR5, restR5, controlR5 } from "./mock-data-r5.mjs";
 import { r6Mode, restR6, rpcR6 } from "./mock-data-r6.mjs";
 import { handleR7 } from "./mock-data-r7.mjs";
 import { r8Route } from "./mock-data-r8.mjs";
+import { RIDING_TABLES, ridingTables, upsert, weatherRoute } from "./mock-riding.mjs";
+import { W2B_TABLES, afterW2bWrite, rpcW2b, w2bTables } from "./mock-w2b.mjs";
+import { learnRoute } from "./mock-learn.mjs";
+import { communityRoute } from "./mock-b.mjs";
+import { w2cMock } from "./mock-w2c.mjs"; // wave 2 group c: vitals, medicine plans, alerts, expenses
+import { w2dMock } from "./mock-w2d.mjs"; // wave 2 group d: vet practice tools, barn invoices, a Stripe look-alike
+import { routeC, seedC } from "./mock-c.mjs"; // group c: event visit, video, timing files, auctions
+import { eMock } from "./mock-e.mjs"; // group E: race picks, stock, for sale, business
+import { w2a } from "./mock-w2a.mjs"; // wave 2 group a: barn team, chores, reminders, calendar link
 import { readFileSync } from "node:fs";
 import { applyDecisions, buildProposal, normName } from "../lib/extract/core.ts";
 import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
@@ -22,8 +31,17 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const TOKEN = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: USER.id, role: "authenticated", aud: "authenticated", exp: 4102444800 })}.mock`;
 const SESSION = { access_token: TOKEN, refresh_token: "mock-refresh", token_type: "bearer", expires_in: 3600 * 24 * 365, expires_at: 4102444800, user: USER };
 
-let care = careTables(USER.id);
+let care = { ...careTables(USER.id), ...ridingTables(USER.id) };
+const barnOf = () => care.profiles?.find((p) => p.kind === "farm")?.id ?? null;
+let w2bGone = false; // GET /__w2b?missing=1: the barn care tables answer "not there yet"
+Object.assign(care, w2bTables(USER.id, "normal", barnOf()));
+let ridingGone = false; // GET /__riding?missing=1: the riding tables answer "not there yet"
 let careFail = false;
+const eHandle = eMock(USER.id, () => care);
+const w2aRoute = w2a(USER.id);
+const w2cHandle = w2cMock(USER.id);
+const w2dHandle = w2dMock(USER.id, PORT);
+let eAdmin = false; // GET /__e_admin?on=1: the sample member is an admin (admin screens)
 const ago = (h) => new Date(Date.now() - h * 3600_000).toISOString();
 const chats = new Map();
 function addChat(title, hoursAgo, msgs = []) {
@@ -58,7 +76,7 @@ addChat("Pole bending pattern drills", 24 * 45);
 
 // Smart uploads, results and events: a small in-memory table store with the PostgREST filters the app uses.
 // Seeded with the worked example (BRAZILLIONAIRE's paper and his dam's Equistat report).
-const tables = { uploads: [], extraction_jobs: [], records: [], results: [], events: [], event_entries: [] };
+const tables = { uploads: [], extraction_jobs: [], records: [], results: [], events: [], entries: [] };
 {
   const ex = JSON.parse(readFileSync(new URL("../tests/fixtures/extracted-example.json", import.meta.url), "utf8"));
   const extractions = exampleExtractions(ex);
@@ -83,16 +101,18 @@ const tables = { uploads: [], extraction_jobs: [], records: [], results: [], eve
     source_kind: r.source.kind, source_label: r.source.label, status: "from-upload", has_pedigree: true });
   const day = (d) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
   tables.events.push(
-    { id: randomUUID(), name: "The BROTY 2026", starts_on: "2026-07-15", ends_on: "2026-07-19", city: "Fort Worth, TX", producer: "Wild West Promotions", entries_close_at: null, results_status: "in", source_label: "Registry data" },
-    { id: randomUUID(), name: "Xtreme Mini Million Grand Prix", starts_on: "2026-02-19", ends_on: "2026-02-22", city: "Stephenville, TX", producer: null, entries_close_at: null, results_status: "final", source_label: "Registry data" },
-    { id: randomUUID(), name: "Diamond Classic 2024", starts_on: "2024-04-15", ends_on: "2024-04-15", city: "Abilene, TX", producer: null, entries_close_at: null, results_status: "final", source_label: "Registry data" },
-    { id: randomUUID(), name: "Xtreme Las Vegas Fall Classic", starts_on: "2023-10-31", ends_on: "2023-10-31", city: "Las Vegas, NV", producer: "Burns Events LLC", entries_close_at: null, results_status: "final", source_label: "Registry data" },
-    { id: "44444444-4444-4444-8444-444444444444", name: "Sample: Winter Series barrel race", starts_on: day(9), ends_on: day(10), city: "Sample town, TX", producer: "Sample producer", entries_close_at: `${day(3)}T23:00:00Z`, results_status: "none", source_label: "Sample data" },
-    { id: randomUUID(), name: "Sample: weekend jackpot", starts_on: day(0), ends_on: day(1), city: "Sample town, TX", producer: "Sample producer", entries_close_at: null, results_status: "none", source_label: "Sample data" },
-    { id: randomUUID(), name: "Sample: spring futurity", starts_on: day(60), ends_on: day(63), city: "Sample town, OK", producer: "Sample producer", entries_close_at: `${day(40)}T23:00:00Z`, results_status: "none", source_label: "Sample data" },
+    { id: randomUUID(), name: "The BROTY 2026", starts_on: "2026-07-15", ends_on: "2026-07-19", city: "Fort Worth, TX", producer: "Wild West Promotions", entries_close_at: null, status: "results_in" },
+    { id: randomUUID(), name: "Xtreme Mini Million Grand Prix", starts_on: "2026-02-19", ends_on: "2026-02-22", city: "Stephenville, TX", producer: null, entries_close_at: null, status: "final" },
+    { id: randomUUID(), name: "Diamond Classic 2024", starts_on: "2024-04-15", ends_on: "2024-04-15", city: "Abilene, TX", producer: null, entries_close_at: null, status: "final" },
+    { id: randomUUID(), name: "Xtreme Las Vegas Fall Classic", starts_on: "2023-10-31", ends_on: "2023-10-31", city: "Las Vegas, NV", producer: "Burns Events LLC", entries_close_at: null, status: "final" },
+    { id: "44444444-4444-4444-8444-444444444444", name: "Sample: Winter Series barrel race", starts_on: day(9), ends_on: day(10), city: "Sample town, TX", producer: "Sample producer", entries_close_at: `${day(3)}T23:00:00Z`, status: "published" },
+    { id: randomUUID(), name: "Sample: weekend jackpot", starts_on: day(0), ends_on: day(1), city: "Sample town, TX", producer: "Sample producer", entries_close_at: null, status: "published" },
+    { id: randomUUID(), name: "Sample: spring futurity", starts_on: day(60), ends_on: day(63), city: "Sample town, OK", producer: "Sample producer", entries_close_at: `${day(40)}T23:00:00Z`, status: "published" },
   );
-  tables.event_entries.push({ event_id: "44444444-4444-4444-8444-444444444444", owner_id: USER.id, horse_name: "BRAZILLIONAIRE" });
+  tables.entries.push({ id: randomUUID(), event_id: "44444444-4444-4444-8444-444444444444", entrant_id: USER.id, horse_name: "BRAZILLIONAIRE" });
 }
+
+seedC(tables, USER.id);
 
 // Screens of a first upload turn this on, so the example's saved rows don't count as "already here".
 const seeded = structuredClone(tables); // /__reset puts this back, so screen runs don't leak into each other
@@ -118,7 +138,7 @@ function tableRoute(req, res, name, url, body) {
   const rows = tables[name];
   const filtered = () => rows.filter((r) => [...url.searchParams.entries()].every(([k, v]) => matches(r, k, v)));
   const wantObject = String(req.headers.accept ?? "").includes("vnd.pgrst.object");
-  const embed = (r) => (name === "events" ? { ...r, event_entries: tables.event_entries.filter((e) => e.event_id === r.id) } : r);
+  const embed = (r) => r;
   if (req.method === "GET") {
     let out = filtered();
     if (name === "results" && fresh) out = out.filter((r) => r.status !== "from-upload");
@@ -179,9 +199,21 @@ http.createServer((req, res) => {
     const url = new URL(req.url, `http://localhost:${PORT}`);
     let body = {};
     try { body = raw ? JSON.parse(raw) : {}; } catch { body = {}; }
+    if (url.pathname === "/__w2a" || url.pathname === "/__care" || url.pathname === "/__w2b" || url.pathname === "/__w2d") w2cHandle.off();
+    if (url.pathname === "/__care" || url.pathname === "/__w2b" || url.pathname === "/__w2c" || url.pathname === "/__w2d") w2aRoute.off();
+    if (url.pathname === "/__w2a" || url.pathname === "/__care" || url.pathname === "/__w2b" || url.pathname === "/__w2c") w2dHandle.off();
+    if (w2dHandle(req, res, url, body, send, raw)) return; // wave 2 group d sample data (vet practice, barn invoices, Stripe look-alike)
+    if (w2cHandle(req, res, url, body, send)) return; // wave 2 group c sample data (own animals, care records, expenses...)
     if (url.pathname === "/__r5") return send(res, 200, controlR5(url));
     if (handleR7(req, res, url, body)) return; // wave R7 sample data, off until GET /__r7?on=1
     if (r8Route(req, res, url, body, send)) return; // social screens (feed, messages, notifications)
+    if (learnRoute(req, res, url, body, send, USER.id)) return;
+    if (communityRoute(req, res, url, body, raw, send)) return;
+    if (routeC(req, res, url, body, tables)) return;
+    if (url.pathname === "/__e_admin") { eAdmin = url.searchParams.get("on") === "1"; return send(res, 200, { eAdmin }); }
+    if (url.pathname === "/rest/v1/admins" && eAdmin) return send(res, 200, one(req, { user_id: USER.id }));
+    if (eHandle(req, url, body, (c, b) => send(res, c, b))) return;
+    { const w = w2aRoute(req, url, body); if (w) return send(res, w[0], w[1]); }
     if (url.pathname === "/__nobucket") { noBucket = url.searchParams.get("on") === "1"; return send(res, 200, { noBucket }); }
     if (url.pathname === "/__reset") { for (const k of Object.keys(tables)) tables[k] = structuredClone(seeded[k]); return send(res, 200, { reset: true }); }
     if (url.pathname === "/__fresh") { fresh = url.searchParams.get("on") === "1"; return send(res, 200, { fresh }); }
@@ -193,6 +225,8 @@ http.createServer((req, res) => {
     if (url.pathname.startsWith("/auth/v1/")) return send(res, 200, {});
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const name = url.pathname.slice("/rest/v1/rpc/".length);
+      if (!w2bGone) { const w2 = rpcW2b(name, body, care); if (w2 !== undefined) { if (w2 && typeof w2 === "object" && "__error" in w2) return send(res, 400, { message: w2.__error }); return send(res, 200, w2); } }
+      else if (["checklist_progress", "checklist_tick", "checklist_all_done", "feed_board", "feed_tick", "inventory_low"].includes(name)) return send(res, 404, { code: "PGRST202", message: `Could not find the function horsegpt.${name}` });
       const r6 = rpcR6(name, body);
       if (r6) return send(res, r6.code, r6.body);
       const r5 = rpcR5(name, body);
@@ -208,15 +242,22 @@ http.createServer((req, res) => {
     }
     if (url.pathname === "/__care") {
       const mode = url.searchParams.get("mode") ?? "normal";
-      care = careTables(USER.id, mode === "fail" ? "normal" : mode);
+      care = { ...careTables(USER.id, mode === "fail" ? "normal" : mode), ...ridingTables(USER.id, mode === "fail" ? "normal" : mode) };
+      Object.assign(care, w2bTables(USER.id, mode === "fail" ? "normal" : mode, barnOf()));
       careFail = mode === "fail";
       return send(res, 200, { mode });
     }
+    if (url.pathname === "/__w2b") { w2bGone = url.searchParams.get("missing") === "1"; if (url.searchParams.get("empty") === "1") Object.assign(care, w2bTables(USER.id, "empty", barnOf())); return send(res, 200, { w2bGone }); }
+    const w = weatherRoute(url, `http://localhost:${PORT}`);
+    if (w) return send(res, w[0], w[1]);
+    if (url.pathname === "/__riding") { ridingGone = url.searchParams.get("missing") === "1"; if (url.searchParams.get("empty") === "1") Object.assign(care, ridingTables(USER.id, "empty")); return send(res, 200, { ridingGone }); }
     const table = url.pathname.slice("/rest/v1/".length);
     const r5rows = req.method === "GET" ? restR5(table, url) : undefined;
     if (r5rows) return send(res, 200, String(req.headers.accept ?? "").includes("vnd.pgrst.object") ? r5rows[0] : r5rows);
     const r6 = url.pathname.startsWith("/rest/v1/") ? restR6(table, url, req.method, body) : undefined;
     if (r6) return send(res, r6.code, r6.body);
+    if (w2bGone && W2B_TABLES.includes(table)) return send(res, 404, { code: "PGRST205", message: `Could not find the table 'horsegpt.${table}' in the schema cache` });
+    if (ridingGone && RIDING_TABLES.includes(table)) return send(res, 404, { code: "PGRST205", message: `Could not find the table 'horsegpt.${table}' in the schema cache` });
     if (url.pathname.startsWith("/rest/v1/") && table in tables) return tableRoute(req, res, table, url, body);
     if (url.pathname.startsWith("/rest/v1/") && table in care) {
       if (careFail && table !== "profiles") return send(res, 500, { code: "XX000", message: "sample failure" });
@@ -226,14 +267,18 @@ http.createServer((req, res) => {
         return send(res, 200, single ? rows[0] ?? null : rows);
       }
       if (req.method === "POST") {
+        const up = upsert(care[table], url, body);
+        if (up) return send(res, 201, single ? up[0] : up);
         const now = new Date().toISOString();
         const added = (Array.isArray(body) ? body : [body]).map((r) => ({ id: randomUUID(), created_at: now, ...r }));
         care[table].push(...added);
+        afterW2bWrite(table, added);
         return send(res, 201, single ? added[0] : added);
       }
       if (req.method === "PATCH") {
         const hit = query(care[table], url.searchParams);
         hit.forEach((r) => Object.assign(r, body));
+        afterW2bWrite(table, hit);
         return send(res, 200, single ? hit[0] ?? null : hit);
       }
       if (req.method === "DELETE") {

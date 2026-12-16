@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AreaTile } from "@/components/care/area-icon";
 import { TzCookie } from "@/components/care/tz-cookie";
+import { ToolsCards } from "@/components/riding/tools-cards";
 import { buttonClass } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
@@ -29,6 +30,8 @@ export default async function AllAreasPage() {
           <Icon name="alert" className="text-error" />Upcoming counts didn&apos;t load, so every area may show nothing coming up. <Link href="/areas">Try again</Link>
         </p>
       )}
+      <ToolsCards />
+      <h2 className="mb-3">All 21 areas</h2>
       <ul className="grid gap-3.5 md:grid-cols-2 xl:grid-cols-3">
         {AREAS.map((a) => {
           const s = byArea.get(a.slug);

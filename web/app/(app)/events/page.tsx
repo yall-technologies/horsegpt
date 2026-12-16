@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { listEvents } from "@/lib/data/results";
+import { savedEvents } from "@/lib/data/events-extra";
+import { ButtonLink } from "@/components/ui/button";
 import { eventStatus } from "@/lib/results-core";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -11,13 +13,19 @@ import { EventCardView } from "@/components/records";
 export const metadata: Metadata = { title: "Events" };
 
 export default async function EventsPage() {
-  const r = await listEvents();
-  if (!r.ok) return <><PageHeader title="Events" /><ErrorState title={r.missing ? "Events aren't switched on yet" : "Events can't be read right now"} body={r.error} /></>;
+  const [r, saved] = await Promise.all([listEvents(), savedEvents()]);
+  const actions = (
+    <div className="flex flex-wrap gap-2">
+      <ButtonLink href="/events/live" icon="video" variant="secondary">Live now</ButtonLink>
+      <ButtonLink href="/events/new" icon="plus" variant="secondary">Add an event</ButtonLink>
+    </div>
+  );
+  if (!r.ok) return <><PageHeader title="Events" action={actions} /><ErrorState title={r.missing ? "Events aren't switched on yet" : "Events can't be read right now"} body={r.error} /></>;
   if (!r.data.length) {
     return (
       <>
-        <PageHeader title="Events" />
-        <EmptyState icon="flag" title="No events yet" body="Events from your results and uploads show here, with when entries close. Add a flyer or a results sheet in chat." action={{ label: "Add a flyer in chat", href: "/chat?attach=1" }} />
+        <PageHeader title="Events" action={actions} />
+        <EmptyState icon="flag" title="No events yet" body="Published events show here, with tickets, maps, video and when entries close. Run one? Add it." action={{ label: "Add an event", href: "/events/new" }} />
       </>
     );
   }
@@ -35,7 +43,7 @@ export default async function EventsPage() {
   );
   return (
     <>
-      <PageHeader title="Events" sub="Live now, entries closing, and results from your horses' events." />
+      <PageHeader title="Events" sub="Live now, entries closing, tickets, maps and results." action={actions} />
       {closing.length > 0 && (
         <div role="status" className="mb-5 flex gap-3 rounded-[16px] border border-gold-line bg-gold-soft px-4 py-3.5">
           <Icon name="bell" className="mt-1 text-gold-ink" />
@@ -48,6 +56,7 @@ export default async function EventsPage() {
         </div>
       )}
       <div className="grid grid-cols-1 gap-7">
+        {saved.rows.length > 0 && list("Saved", withStatus.filter((x) => saved.rows.some((v) => v.id === x.e.id)), "saved")}
         {list("Live now", live, "live")}
         {list("Entries closing", closing, "closing")}
         {list("Coming up", ahead, "ahead")}
