@@ -13,6 +13,7 @@ export const NAV: NavItem[] = [
   { href: "/events", label: "Events", icon: "flag" },
   { href: "/uploads", label: "Uploads", icon: "doc" },
   { href: "/areas", label: "All areas", icon: "areas" },
+  { href: "/goals", label: "Goals", icon: "trophy" },
   { href: "/profiles", label: "Profiles", icon: "profiles" },
   { href: "/invite", label: "Invite", icon: "invite" },
 ];
@@ -26,6 +27,11 @@ const EXTRA_TITLES: [string, string][] = [
   ["/members", "Member"],
   ["/safety", "Safety"],
   ["/plans", "Plans"],
+  ["/arena", "Arena designer"],
+  ["/lesson-horses", "Lesson horses"],
+  ["/weather", "Weather"],
+  ["/genetics", "Foal colors"],
+  ["/settings", "Settings"],
 ];
 
 export function isActive(path: string, href: string) {

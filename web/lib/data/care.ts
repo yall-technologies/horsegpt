@@ -1,7 +1,9 @@
 import "server-only";
 import { cache } from "react";
 import { isAreaSlug, type AreaSlug } from "@/lib/areas";
+import { convertText } from "@/lib/units";
 import { db, loaded, savedError, type Loaded, type Saved } from "./db";
+import { getUnits } from "./riding";
 
 // Horses, care records and helper answers. Expected tables (horsegpt schema):
 //   animals (exists): id, owner_id, name, barn_name, breed, sex, color, foal_year, registry_ref, hidden_at
@@ -73,7 +75,10 @@ export async function listCareRecords(opts: { horseId?: string; areas?: AreaSlug
   if (opts.kinds?.length) q = q.in("kind", opts.kinds);
   const { data, error } = await q.order("date", { ascending: false }).order("created_at", { ascending: false }).limit(Math.min(opts.limit ?? 200, 2000));
   const out = loaded((data ?? []) as RecordRow[], error, "listCareRecords");
-  return { rows: out.rows.map(toRecord), failed: out.failed };
+  // Weights, heights, distances and temperatures typed in the record show in the member's units.
+  const u = await getUnits();
+  const inUnits = (d: CareDetails): CareDetails => ({ ...d, ...Object.fromEntries((["amount", "result", "dose", "findings"] as const).filter((k) => d[k]).map((k) => [k, convertText(d[k]!, u)])) });
+  return { rows: out.rows.map(toRecord).map((r) => ({ ...r, details: inUnits(r.details) })), failed: out.failed };
 }
 
 export type NewCareRecord = {

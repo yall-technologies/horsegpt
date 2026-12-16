@@ -74,6 +74,8 @@ jobs:
           OLLAMA_BASE_URL: http://127.0.0.1:4010/v1
           OLLAMA_API_KEY: test
           OLLAMA_MODEL: mock
+          WEATHER_API_BASE: http://127.0.0.1:4010/weather
+          GEOCODE_API_BASE: http://127.0.0.1:4010/geo
           NEXT_TELEMETRY_DISABLED: "1"
         run: |
           node scripts/mock-services.mjs &

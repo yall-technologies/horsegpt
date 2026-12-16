@@ -57,6 +57,11 @@ const PATHS = {
   photo: <><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M20.5 16l-5-5-8.5 8" /></>,
   camera: <><path d="M4 8.5a1.5 1.5 0 0 1 1.5-1.5h2.2L9.2 5h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" /><circle cx="12" cy="12.8" r="3.3" /></>,
   video: <><rect x="3.5" y="6" width="12" height="12" rx="2" /><path d="M15.5 10.5l5-3v9l-5-3" /></>,
+  trophy: <><path d="M8 4.5h8v5a4 4 0 0 1-8 0z" /><path d="M8 6.5H5a2.5 2.5 0 0 0 3 3.5M16 6.5h3a2.5 2.5 0 0 1-3 3.5M12 13.5v3.5M8.5 20.5h7M9.5 17h5v3.5h-5z" /></>,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></>,
+  ruler: <><rect x="3" y="7.5" width="18" height="9" rx="1.5" /><path d="M7 7.5v3M11 7.5v4.5M15 7.5v3M19 7.5v4.5" /></>,
+  dna: <><path d="M7 3.5c0 5.5 10 5.5 10 8.5s-10 3-10 8.5M17 3.5c0 5.5-10 5.5-10 8.5s10 3 10 8.5" /><path d="M8.5 6.5h7M8.5 17.5h7" /></>,
+  gauge: <><path d="M4 17a8 8 0 1 1 16 0" /><path d="M12 17l4-5.5" /><circle cx="12" cy="17" r="1.2" fill="currentColor" /></>,
   flag: <><path d="M5.5 21V4" /><path d="M5.5 4.5h11l-2 4 2 4h-11" /></>,
 } as const;
 

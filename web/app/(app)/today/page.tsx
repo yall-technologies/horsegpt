@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AreaHelper } from "@/components/care/area-helper";
 import { DueList, HorseStatus } from "@/components/care/due-list";
 import { QuickAdd } from "@/components/care/quick-add";
+import { RidingToday } from "@/components/riding/today-cards";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -47,6 +48,8 @@ export default async function TodayPage() {
           <ButtonLink href="/today" size="sm" icon="retry" className="justify-self-start">Try again</ButtonLink>
         </div>
       )}
+
+      <RidingToday today={today} />
 
       {c.failed && horses.length === 0 ? null : horses.length === 0 ? (
         <EmptyState icon="horse" title="Add your first horse"

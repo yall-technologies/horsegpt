@@ -1,0 +1,2 @@
+{ "properties": { "forecast": "MOCKBASE/gridpoints/FWD/60,80/forecast", "forecastHourly": "MOCKBASE/gridpoints/FWD/60,80/forecast/hourly",
+  "relativeLocation": { "properties": { "city": "Sample Town", "state": "TX" } } } }
