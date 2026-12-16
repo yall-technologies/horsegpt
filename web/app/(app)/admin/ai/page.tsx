@@ -12,8 +12,9 @@ export default async function AiCost({ searchParams }: { searchParams: Promise<{
   await requireAdmin();
   const { days: raw = "30" } = await searchParams;
   const days = RANGES.some(([k]) => k === raw) ? Number(raw) : 30;
-  const [{ usage, top }, runs] = await Promise.all([aiUsage(days), listRuns(50)]);
+  const [{ usage, top, capUsd }, runs] = await Promise.all([aiUsage(days), listRuns(50)]);
   const models = configuredModels();
+  const cap = capUsd ?? models.capUsd; // the admin setting first, then the environment setting
   const byModel = new Map<string, { calls: number; tin: number; tout: number; cents: number }>();
   for (const r of usage.rows) {
     const m = byModel.get(r.model) ?? { calls: 0, tin: 0, tout: 0, cents: 0 };
@@ -37,7 +38,7 @@ export default async function AiCost({ searchParams }: { searchParams: Promise<{
             </Card>
           ))}
         </div>
-        <p className="text-[15px] text-muted">Monthly AI cap: {models.capUsd ? <strong className="text-ink">{usd(models.capUsd * 100)}</strong> : "not set (AI_MONTHLY_CAP_USD)"}.
+        <p className="text-[15px] text-muted">Monthly AI cap: {cap ? <strong className="text-ink">{usd(cap * 100)}</strong> : "not set (setting ai_monthly_cap_usd)"}.
           {seen.length > 0 && <> Models seen in answer test runs: {seen.join(", ")}.</>}</p>
       </Section>
       <Section id="usage" title="Usage and cost">

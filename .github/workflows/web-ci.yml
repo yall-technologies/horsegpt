@@ -47,6 +47,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
           APPLY_MIGRATIONS: "1"
+      # Every table, function, argument and column the app code uses must exist in the migrated database.
+      - run: npm run test:contract
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
 
   e2e:
     name: click-through + accessibility

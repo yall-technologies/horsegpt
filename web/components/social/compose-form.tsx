@@ -64,7 +64,7 @@ export function ComposeForm({ tags, result, initial }: {
         if (!data.user) throw new Error("Sign in again to post.");
         for (const [i, f] of big.entries()) {
           const path = `${data.user.id}/${postId.current}/big-${i}-${f.file.name.replace(/[^\w.-]+/g, "_").slice(-80)}`;
-          const { error: up } = await sb.storage.from("social").upload(path, f.file, { contentType: f.file.type, upsert: true });
+          const { error: up } = await sb.storage.from("post-media").upload(path, f.file, { contentType: f.file.type, upsert: true });
           if (up) {
             setFiles((cur) => cur.map((x) => (x.key === f.key ? { ...x, state: "failed" } : x)));
             throw new Error(/not found/i.test(up.message) ? "Photo and video storage isn't switched on yet, so nothing was posted." : `${f.file.name} didn't upload. Check your signal and try again.`);

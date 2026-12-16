@@ -21,7 +21,7 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
   } catch (e) {
     problem = e instanceof RegistryUnavailable ? e.message : "Horse records could not be read right now.";
   }
-  const mine = await getMyHorses(me.userId);
+  const mine = await getMyHorses();
   const searching = Boolean(foals) || query.length >= 2;
 
   return (
