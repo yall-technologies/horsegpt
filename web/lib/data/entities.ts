@@ -62,3 +62,16 @@ export async function entityForName(name: string, kind: "horse" | "person"): Pro
   const m = exactMatches(r.rows.filter((h) => (kind === "person" ? h.kind === "person" : h.kind !== "person")), name);
   return m.length === 1 ? m[0] : null;
 }
+
+/** Name of the horse behind a results source key (e.g. equine 217403), from the entity index. The index slug is
+ *  md5("<src>:<key>") cut to 12 when that source key leads the horse's group; we check the sources list so a slug
+ *  collision or a different lead source never shows a wrong name. Returns null when unknown. */
+export async function horseNameBySource(src: string, ref: string): Promise<string | null> {
+  if (!/^(equine|barrel|roping)$/.test(src) || !ref) return null;
+  const { createHash } = await import("node:crypto");
+  const r = await getHorse(createHash("md5").update(`${src}:${ref}`).digest("hex").slice(0, 12));
+  const h = r.state === "ok" ? r.rows[0] : null;
+  if (!h || !h.name) return null;
+  const keys = (h.sources && typeof h.sources === "object" ? (h.sources as Record<string, unknown>)[src] : null);
+  return Array.isArray(keys) && keys.map(String).includes(ref) ? h.name : null;
+}
