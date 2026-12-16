@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { REGISTRY_SOURCE } from "@/lib/registry";
-import { getHorse, getHorseFiles, getHorseHealth, getHorsePedigree, getHorseResults, getOffspring, type HorseRecord } from "@/lib/data/horses";
+import { getHorse, getHorseAccess, getHorseFiles, getHorseHealth, getHorsePedigree, getHorseResults, getOffspring, type HorseRecord } from "@/lib/data/horses";
 import { getLines, getPageState } from "@/lib/data/page-people";
 import { fmtDay } from "@/lib/care-dates";
 import { peopleBase } from "@/lib/people";
@@ -11,6 +11,8 @@ import type { Loaded } from "@/lib/data/safe";
 import { PedigreeTree, pedigreeLine } from "@/components/horses/pedigree";
 import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
 import { AddHorseButton } from "@/components/horses/add-horse-button";
+import { HorsePhoto } from "@/components/horses/horse-photo";
+import { HorseFilesUpload } from "@/components/horses/horse-files-upload";
 import { PeopleLists } from "@/components/people/people-lists";
 import { Flash } from "@/components/people/flash";
 import { ReportForm } from "@/components/report-form";
@@ -37,6 +39,8 @@ export default async function HorsePage({ params, searchParams }: {
     ? await sb.from("animals").select("id").eq("owner_id", me.userId).eq("registry_ref", ref).limit(1)
     : await sb.from("animals").select("id").eq("owner_id", me.userId).eq("id", ref.slice(2)).limit(1);
   const isMine = Boolean(mineRows?.length);
+  const access = await getHorseAccess(ref, horse.photoPath);
+  const canEdit = access.canEdit;
 
   const ped = await getHorsePedigree(horse);
   const line = pedigreeLine(ped.byPath);
@@ -48,7 +52,7 @@ export default async function HorsePage({ params, searchParams }: {
       {added && <p role="status" className="notice mb-3">Added to your horses.</p>}
       <header className="grid gap-3 md:grid-cols-[168px_1fr] md:gap-6">
         <div className="flex items-center gap-3 md:block">
-          <PhotoSpot canEdit={isMine} />
+          <HorsePhoto url={access.photoUrl} name={horse.name} animalId={access.animalId} canEdit={canEdit} />
           <div className="min-w-0 md:hidden"><Title horse={horse} /></div>
         </div>
         <div className="grid content-start gap-4">
@@ -72,6 +76,12 @@ export default async function HorsePage({ params, searchParams }: {
               <AddHorseButton horse={{ ref, name: horse.name, breed: horse.breed, color: horse.color, sex: horse.sex, foaled: horse.foaled }} />
             )}
             {isMine && <Badge tone="ok"><Icon name="check" size={14} />In your horses</Badge>}
+            {canEdit && access.animalId && (
+              <ButtonLink href={`/horses/${encodeURIComponent(ref)}/edit${name ? `?name=${encodeURIComponent(name)}` : ""}`} variant="primary" icon="pencil">Edit horse</ButtonLink>
+            )}
+            {canEdit && access.animalId && (
+              <ButtonLink href={tabHref("files")} variant="secondary" icon="file">Add papers or files</ButtonLink>
+            )}
             <ButtonLink href={`/chat?q=${encodeURIComponent(`Tell me about ${horse.name}`)}`} variant="secondary" >
               Ask about this horse
             </ButtonLink>
@@ -86,9 +96,14 @@ export default async function HorsePage({ params, searchParams }: {
       <Tabs label="Horse sections" current={tab} items={TABS.map(([k, l]) => ({ key: k, label: l, href: tabHref(k) }))} />
 
       {tab === "info" && <InfoTab horse={horse} ped={ped} />}
-      {tab === "health" && <RecordsTab what="health" horse={horse} isMine={isMine} load={getHorseHealth(ref)} />}
-      {tab === "results" && <RecordsTab what="results" horse={horse} isMine={isMine} load={getHorseResults(ref)} />}
-      {tab === "files" && <RecordsTab what="files" horse={horse} isMine={isMine} load={getHorseFiles(ref)} />}
+      {tab === "health" && <RecordsTab what="health" horse={horse} isMine={canEdit} load={getHorseHealth(ref)} />}
+      {tab === "results" && <RecordsTab what="results" horse={horse} isMine={canEdit} load={getHorseResults(ref)} />}
+      {tab === "files" && (
+        <div className="grid gap-5">
+          {canEdit && access.animalId && <HorseFilesUpload animalId={access.animalId} horseName={horse.callName || horse.name} />}
+          <RecordsTab what="files" horse={horse} isMine={canEdit} load={getHorseFiles(ref)} />
+        </div>
+      )}
       {tab === "people" && <PeopleTab horse={horse} msg={msg} nameParam={name} />}
 
       {horse.source === "member" && !isMine && (
@@ -106,17 +121,6 @@ function Title({ horse }: { horse: HorseRecord }) {
       <p className="flex items-center gap-1.5 text-[14.5px] text-muted">
         <Icon name="file" size={17} />{horse.source === "registry" ? "Registry data" : "Added by a member"}
       </p>
-    </div>
-  );
-}
-
-function PhotoSpot({ canEdit }: { canEdit: boolean }) {
-  return (
-    <div className="grid shrink-0 justify-items-center gap-2">
-      <div aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-[14px] border border-line bg-card text-muted sm:h-20 sm:w-20 md:h-[168px] md:w-[168px] md:rounded-[16px]">
-        <Icon name="image" size={28} />
-      </div>
-      {canEdit && <span className="text-[14px] font-semibold">Add photo</span>}
     </div>
   );
 }
@@ -189,7 +193,7 @@ const RECORD_COPY = {
 
 async function RecordsTab({ what, horse, isMine, load }: {
   what: keyof typeof RECORD_COPY; horse: HorseRecord; isMine: boolean;
-  load: Promise<Loaded<Record<string, string | null>>>;
+  load: Promise<Loaded<Record<string, string | boolean | null | undefined>>>;
 }) {
   const res = await load;
   const copy = RECORD_COPY[what];
@@ -197,7 +201,7 @@ async function RecordsTab({ what, horse, isMine, load }: {
   if (res.rows.length === 0) {
     return (
       <EmptyState icon={copy.icon} title={copy.title}
-        body={<>{copy.body} {isMine ? "Your own records are free on every plan." : `Only people listed on ${horse.name} can add them.`}</>}>
+        body={<>{copy.body} {isMine ? (what === "files" ? "Add the first one above." : "Your own records are free on every plan.") : `Only people listed on ${horse.name} can add them.`}</>}>
         {!isMine && horse.source === "registry" && <p className="text-[14.5px] text-muted">Is this your horse? Add it to your horses first.</p>}
       </EmptyState>
     );
@@ -206,8 +210,12 @@ async function RecordsTab({ what, horse, isMine, load }: {
     <ul className="grid gap-2">
       {res.rows.map((r) => (
         <li key={String(r.id)} className="rounded-[14px] border border-line bg-card p-3.5">
-          <p className="font-semibold long-text">{String(r.title ?? r.event_name ?? "Record")}</p>
-          <p className="text-[15px] text-muted tabular-nums">{[r.kind, r.class_name, r.placing, r.time_text, fmtDay(r.done_on ?? r.event_date ?? r.added_at)].filter(Boolean).join(" · ")}</p>
+          {r.url ? (
+            <a href={String(r.url)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 font-semibold underline long-text">
+              <Icon name={r.is_pdf ? "doc" : "image"} size={18} />{String(r.title ?? "File")}
+            </a>
+          ) : <p className="font-semibold long-text">{String(r.title ?? r.event_name ?? "Record")}</p>}
+          <p className="text-[15px] text-muted tabular-nums">{[r.kind, r.class_name, r.placing, r.time_text, fmtDay((r.done_on ?? r.event_date ?? r.added_at) as string | null)].filter(Boolean).join(" · ")}</p>
         </li>
       ))}
     </ul>

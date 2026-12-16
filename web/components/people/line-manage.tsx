@@ -6,6 +6,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { PartyMark } from "./party-mark";
 import { FrozenBanner } from "./people-lists";
 import { SectionLabel } from "./sub-page";
+import { SendInvite } from "./send-invite";
 
 const SOURCE: Record<string, string> = {
   invite: "Invited", claim: "Claimed with proof", upload: "From uploaded papers", sale: "Bought", share_sale: "Bought a share", lease: "Lease",
@@ -13,7 +14,7 @@ const SOURCE: Record<string, string> = {
 };
 
 // One person or business on a page: what they can do, Primary contact, and removing them (R4, R7, R9).
-export function LineManage({ line: l, state, here, back, what }: { line: Line | undefined; state: PageState; here: string; back: string; what: string }) {
+export function LineManage({ line: l, state, here, back, what, to }: { line: Line | undefined; state: PageState; here: string; back: string; what: string; to?: string }) {
   if (!l) {
     return (
       <EmptyState icon="profiles" title="This person isn't on the list anymore"
@@ -41,6 +42,10 @@ export function LineManage({ line: l, state, here, back, what }: { line: Line | 
         </div>
         <Badge tone={tag.tone === "ok" ? "teal" : tag.tone === "warn" ? "warn" : "neutral"}>{tag.text}</Badge>
       </Card>
+
+      {!l.on_horsegpt && !state.frozen && (owner || state.my_access === "Can edit") && (
+        <SendInvite who={l.name} what={what} startEmail={to && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) ? to : ""} phoneOn={process.env.PHONE_SIGNIN === "1"} />
+      )}
 
       {l.status === "invited" && (
         <div className="notice grid gap-2">
