@@ -18,7 +18,7 @@ const START: { href: string; kind: ReviewKind | "identify"; title: string; blurb
   ...(["ride", "gait", "hoof", "saddle", "conformation", "body_condition", "breed"] as const).map((k) => ({
     href: `/video/new/${k}`, kind: k, title: KINDS[k].title, blurb: KINDS[k].blurb, icon: KINDS[k].icon,
   })),
-  { href: "/video/run-clock", kind: "identify", title: "Time a run from video", blurb: "Barrel run time from the video itself: nose across the timer line, frame by frame, plus barrel turns.", icon: "video" },
+  { href: "/video/run-clock", kind: "identify", title: "Time a run from video", blurb: "Barrel run time from the video itself: nose across the timer line, frame by frame.", icon: "video" },
   { href: "/video/identify", kind: "identify", title: "Identify a horse", blurb: "Look up a microchip number, or match a horse's markings to your horses.", icon: "search" },
 ];
 
