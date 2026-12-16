@@ -8,7 +8,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { todayIn } from "@/lib/care-dates";
+import { dayShort, todayIn } from "@/lib/care-dates";
 import { callName, type Horse } from "@/lib/data/care";
 import { listReadings } from "@/lib/data/health";
 import { myName } from "@/lib/data/medicine";
