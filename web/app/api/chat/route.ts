@@ -9,7 +9,7 @@ import { intentAction, parseIntent } from "@/lib/market/intent";
 import { tidyCitations } from "@/lib/citations";
 import { memberLabel } from "@/lib/model-route";
 import { monthlyCap } from "@/lib/ai-usage";
-import { appRecordsFor, askedAbout } from "@/lib/app-records";
+import { appRecordsFor, askedAbout, memberRecordsFor } from "@/lib/app-records";
 import { agentTools, AGENT_PROMPT } from "@/lib/agent/tools";
 import { pageNote } from "@/lib/page-helper";
 import { getLang } from "@/lib/i18n/server";
@@ -88,14 +88,15 @@ export async function POST(req: Request) {
   // These lookups run side by side. Language: the member's saved setting, else this device's choice.
   // Horse wiki: HorseGPT's saved facts; app records: the horse named by the "Ask about this horse" button.
   const about = askedAbout(message);
-  const [prefs, saved, appRecords, deviceLang] = await Promise.all([
+  const [prefs, saved, appRecords, mine, deviceLang] = await Promise.all([
     sb.rpc("settings_get"),
     savedResearchFor(message, citations).catch(() => null),
     about ? appRecordsFor(sb, about, cite).catch(() => null) : Promise.resolve(null),
+    memberRecordsFor(sb, me.userId, cite).catch(() => null),
     getLang(),
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
-  const system = systemPrompt(isLang(savedLang) ? savedLang : deviceLang) + AGENT_PROMPT + (parsed.data.page ? pageNote(parsed.data.page) : "") + (appRecords ?? "") + (saved ?? "");
+  const system = systemPrompt(isLang(savedLang) ? savedLang : deviceLang) + AGENT_PROMPT + (parsed.data.page ? pageNote(parsed.data.page) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "");
   const usage = { userId: me.userId, conversationId };
   const tools = {
     ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),

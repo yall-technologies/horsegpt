@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eventFileUrl, getEventPage, myHorses, papersFor, type EventPage, type Live, type MyHorse } from "@/lib/data/events";
+import { eventPhase } from "@/lib/event-status";
 import { getTz } from "@/lib/tz";
 import { getMe } from "@/lib/supabase/server";
 import { pickId } from "@/lib/chat-shortcuts-core";
@@ -54,7 +55,7 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
 
   return (
     <div className="mx-auto grid max-w-[1000px] gap-6">
-      {e.status === "live" && <LiveRefresh />}
+      {e.status === "live" && eventPhase({ startsOn: e.starts_on, endsOn: e.ends_on }) === "live" && <LiveRefresh />}
       <nav aria-label="Breadcrumb" className="text-[15px]"><Link href="/events" className="font-semibold text-teal-dark underline underline-offset-4">Events</Link> <span aria-hidden="true">/</span> <span>{e.name}</span></nav>
       {e.status === "draft" && (
         <Card tone="cream" className="flex flex-wrap items-center gap-3">
@@ -65,7 +66,8 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
       <header className="grid gap-2">
         <div className="flex flex-wrap gap-1.5">
           <Badge>{KIND_LABEL[e.kind as keyof typeof KIND_LABEL] ?? e.kind}</Badge>
-          {e.status === "live" && <Badge tone="teal">Live now</Badge>}
+          {e.status === "live" && eventPhase({ startsOn: e.starts_on, endsOn: e.ends_on }) === "live" && <Badge tone="teal">Live now</Badge>}
+          {e.status === "live" && eventPhase({ startsOn: e.starts_on, endsOn: e.ends_on }) === "upcoming" && <Badge>Coming up</Badge>}
           {e.status === "cancelled" && <Badge tone="danger">Cancelled</Badge>}
           {(e.status === "results_in" || e.status === "final") && <Badge tone="ok">{e.status === "final" ? "Final results" : "Results in"}</Badge>}
           {activeEntries.length > 0 && <Badge tone="ok"><Icon name="check" size={14} />You&apos;re entered</Badge>}
