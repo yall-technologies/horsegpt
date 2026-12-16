@@ -12,6 +12,9 @@ import {
   KIND_LABEL, cleanRoute, distWords, isGoalKind, isLogKind, mondayOf, rideStats, toMetres, ymdAdd, type Gaits,
 } from "@/lib/ride-core";
 import { EXERCISE_BY_KEY, FITNESS_BY_KEY, fitnessWhat } from "@/lib/ride-exercises";
+import { saveLinks } from "@/lib/data/links";
+import { parseLinks } from "@/lib/links";
+import { parseMoney } from "@/lib/csv-results";
 import { getTz } from "@/lib/tz";
 
 export type FormResult = { ok: boolean; message: string; id?: string } | null;
@@ -34,7 +37,22 @@ async function checkHorse(raw: string): Promise<{ ok: true; id: string | null; n
   return { ok: true, id, name: callName(h) };
 }
 
-type LogFields = { animalId: string | null; horseName: string | null; kind: string; onDate: string; minutes: number | null; what: string | null; howItWent: number | null; notes: string | null };
+type Billing = { ridingFor: string | null; rateCents: number | null; ratePer: "ride" | "hour" | null; billable: boolean };
+function readBilling(get: (k: string) => string): { ok: true; v: Billing } | { ok: false; message: string } {
+  const billable = get("billable") === "on";
+  const ridingFor = get("ridingFor").trim().slice(0, 120) || null;
+  if (!billable) return { ok: true, v: { ridingFor, rateCents: null, ratePer: null, billable: false } };
+  const raw = get("rate").trim();
+  let rateCents: number | null = null;
+  if (raw) {
+    const n = parseMoney(raw);
+    if (n == null || Number.isNaN(n) || n < 0 || n > 100000) return { ok: false, message: "Enter your rate as a number, like 45 or 45.50." };
+    rateCents = Math.round(n * 100);
+  }
+  return { ok: true, v: { ridingFor, rateCents, ratePer: get("ratePer") === "hour" ? "hour" : "ride", billable: true } };
+}
+
+type LogFields = Billing & { animalId: string | null; horseName: string | null; kind: string; onDate: string; minutes: number | null; what: string | null; howItWent: number | null; notes: string | null };
 
 async function readLogForm(f: FormData): Promise<{ ok: true; v: LogFields } | { ok: false; message: string }> {
   const today = todayIn(await getTz());
@@ -52,9 +70,11 @@ async function readLogForm(f: FormData): Promise<{ ok: true; v: LogFields } | { 
   if (how !== null && !(how >= 1 && how <= 5)) return { ok: false, message: "Pick how it went, from 1 to 5." };
   const horse = kind === "fitness" ? { ok: true as const, id: null, name: null } : await checkHorse(str(f, "horse", 40));
   if (!horse.ok) return horse;
+  const bill = readBilling((k) => str(f, k, 40));
+  if (!bill.ok) return bill;
   return {
     ok: true,
-    v: { animalId: horse.id, horseName: horse.name, kind, onDate, minutes, what: str(f, "what", 500) || null, howItWent: how, notes: str(f, "notes", 4000) || null },
+    v: { ...bill.v, animalId: horse.id, horseName: horse.name, kind, onDate, minutes, what: str(f, "what", 500) || null, howItWent: how, notes: str(f, "notes", 4000) || null },
   };
 }
 
@@ -66,6 +86,8 @@ export async function logSessionAction(_: FormResult, f: FormData): Promise<Form
     const v = r.v;
     const saved = await addLog({ ...v, source: "manual" });
     if (!saved.ok) return { ok: false, message: saved.error };
+    const lk = await saveLinks("ride", saved.id, parseLinks(str(f, "links", 6000)));
+    if (!lk.ok) { refresh(); return { ok: true, id: saved.id, message: "Session saved, but the extra links didn't attach. Open it and try again." }; }
     refresh();
     return { ok: true, id: saved.id, message: `${KIND_LABEL[v.kind]}${v.horseName ? ` on ${v.horseName}` : ""}, ${longDate(v.onDate)}${v.minutes ? `, ${v.minutes} minutes` : ""}.` };
   } catch { return { ok: false, message: NO_SIGNAL }; }
@@ -79,6 +101,8 @@ export async function updateLogAction(_: FormResult, f: FormData): Promise<FormR
     if (!r.ok) return r;
     const saved = await updateLog(id, r.v);
     if (!saved.ok) return { ok: false, message: saved.error };
+    const lk = await saveLinks("ride", id, parseLinks(str(f, "links", 6000)));
+    if (!lk.ok) return { ok: false, message: "Changes saved, but the links didn't change. Try again." };
     refresh();
     return { ok: true, id, message: "Changes saved." };
   } catch { return { ok: false, message: NO_SIGNAL }; }
@@ -96,6 +120,7 @@ export type TrackedRide = {
   clientRef: string; startedAt: number; endedAt: number; activeMs: number; breaks: number[];
   route: { type: "LineString"; coordinates: [number, number, number][] }; accuracyM: number | null;
   horse: string; kind: string; how: string; notes: string;
+  links?: string; ridingFor?: string; billable?: boolean; rate?: string; ratePer?: string;
 };
 
 /** Saves a finished GPS ride. Distance, speeds and gaits are worked out again here from the points. */
@@ -119,13 +144,16 @@ export async function saveTrackedRideAction(t: TrackedRide): Promise<FormResult>
     const onDate = Number.isFinite(started) && started > 0 && started <= Date.now() + 60_000 ? ymdIn(new Date(started), tz) : todayIn(tz);
     const acc = Number(t.accuracyM);
     const gaits: Gaits = stats.gaits;
+    const bill = readBilling((k) => (k === "billable" ? (t.billable ? "on" : "") : k === "ridingFor" ? String(t.ridingFor ?? "") : k === "rate" ? String(t.rate ?? "") : String(t.ratePer ?? "")));
+    if (!bill.ok) return bill;
     const saved = await addLog({
       animalId: horse.id, kind, onDate: isYmd(onDate) ? onDate : todayIn(tz), minutes, what: kind === "trail" ? "Trail ride (GPS)" : "Ride (GPS)",
       howItWent: how >= 1 && how <= 5 ? how : null, notes: String(t.notes ?? "").trim().slice(0, 4000) || null, source: "gps",
       distanceM: Math.round(stats.distanceM * 10) / 10, avgMps: Math.round(stats.avgMps * 100) / 100, maxMps: Math.round(stats.maxMps * 100) / 100,
-      accuracyM: Number.isFinite(acc) && acc >= 0 ? Math.round(acc * 10) / 10 : null, gaits, route, clientRef,
+      accuracyM: Number.isFinite(acc) && acc >= 0 ? Math.round(acc * 10) / 10 : null, gaits, route, clientRef, ...bill.v,
     });
     if (!saved.ok) return { ok: false, message: saved.error };
+    await saveLinks("ride", saved.id, parseLinks(String(t.links ?? "").slice(0, 6000)));
     refresh();
     const u = await getUnits();
     return { ok: true, id: saved.id, message: `Ride saved: ${distWords(stats.distanceM, u)} in ${minutes} minutes${horse.name ? ` on ${horse.name}` : ""}.` };

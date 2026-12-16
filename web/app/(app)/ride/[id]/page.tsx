@@ -9,9 +9,11 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
+import { linksFor } from "@/lib/data/links";
+import { LinkChips } from "@/components/links/link-picker";
 import { getLog, getUnits } from "@/lib/data/ride";
 import { db } from "@/lib/data/db";
-import { HOW_LABEL, KIND_LABEL, clock, distWords, mapsLink, minutesWords, runWords, speedWords } from "@/lib/ride-core";
+import { rideAmountCents, HOW_LABEL, KIND_LABEL, clock, distWords, mapsLink, minutesWords, runWords, speedWords } from "@/lib/ride-core";
 import { getTz } from "@/lib/tz";
 import { deleteLogAction } from "../actions";
 
@@ -22,6 +24,8 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
   const sp = await searchParams;
   const [log, horses, units, tz, { userId }] = await Promise.all([getLog(id), listHorses(), getUnits(), getTz(), db()]);
   if (!log) notFound();
+  const rideLinks = (await linksFor("ride", [log.id])).get(log.id) ?? [];
+  const amount = rideAmountCents(log);
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
   const horse = log.animal_id ? names.get(log.animal_id) ?? "A horse you can see" : null;
   const pts = log.route?.coordinates ?? [];
@@ -59,6 +63,8 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
               {stats.map(([k, v]) => <div key={k}><dt className="text-[14px] font-semibold text-muted">{k}</dt><dd className="num font-semibold">{v}</dd></div>)}
               {log.gaits && log.source === "gps" && <div><dt className="text-[14px] font-semibold text-muted">Moving</dt><dd className="num font-semibold">{clock(((log.gaits.walk_s ?? 0) + (log.gaits.trot_s ?? 0) + (log.gaits.canter_s ?? 0) + (log.gaits.gallop_s ?? 0)) * 1000)}</dd></div>}
             </dl>
+            {rideLinks.length > 0 && <div className="mt-4"><h3 className="mb-1">Linked to</h3><LinkChips links={rideLinks} /></div>}
+            {log.riding_for && <p className="mt-4"><span className="font-semibold">Riding for {log.riding_for}.</span> {log.billable ? `Billable${amount != null ? `: $${(amount / 100).toFixed(2)}` : log.rate_cents != null ? "" : ", no rate set"}.` : "Not billed."}</p>}
             {log.notes && <><h3 className="mb-1 mt-4">Notes</h3><p className="whitespace-pre-wrap long-text">{log.notes}</p></>}
           </Card>
         </div>
@@ -68,7 +74,7 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
               <details>
                 <summary className="flex min-h-12 cursor-pointer items-center font-semibold">Change this session</summary>
                 <div className="mt-3">
-                  <LogForm horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} today={todayIn(tz)} initial={log} />
+                  <LogForm horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} today={todayIn(tz)} initial={log} links={rideLinks} />
                 </div>
               </details>
             </Card>
