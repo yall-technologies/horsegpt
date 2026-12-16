@@ -62,11 +62,11 @@ export function usd(cents: number, opts: { cents?: boolean } = {}): string {
   return `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 })}`;
 }
 
-// Which areas a plan covers. Free: chat only, and only 3 questions a day. Starter and up: every area.
-// (Free never locks a member's own horses, records or files; it just isn't counted as replacing these apps.)
+// Which areas a plan covers. Every app feature is free on every plan (Kinnon, Dec 16, 2026), so Free covers
+// every area. Only AI chat is limited on Free (3 questions a day); paid plans raise the AI limits.
 export type Coverage = "yes" | "limited" | "no";
 export function coverage(plan: string, key: ReplaceKey): Coverage {
-  if (plan === "free") return key === "chat" ? "limited" : "no";
+  if (plan === "free" && key === "chat") return "limited";
   return "yes";
 }
 export function coveredItems(plan: string): ReplaceItem[] {
@@ -79,10 +79,10 @@ export function monthlyDifferenceCents(horsegptMonthlyCents: number, items: read
 }
 
 /** One line for the invite message and the plans page. */
-export function replacesOneLiner(starterMonthlyCents = 800): string {
-  return `The horse apps HorseGPT replaces cost ${usd(totalMonthlyCents(), { cents: true })} a month together (${PRICES_CHECKED}). HorseGPT Starter covers the same areas for ${usd(starterMonthlyCents, { cents: true })} a month, and there is a free plan.`;
+export function replacesOneLiner(): string {
+  return `The horse apps HorseGPT replaces cost ${usd(totalMonthlyCents(), { cents: true })} a month together (${PRICES_CHECKED}). Everything in HorseGPT is free; you pay only if you want more AI.`;
 }
 
 /** The "Earn from invites" short block, as plain text (the invite message) — the page renders its own version. */
 export const INVITE_EARN_TEXT =
-  "HorseGPT members earn from the paid accounts they invite, through Yalls Affiliates. Earnings: coming soon.";
+  "HorseGPT members earn when people they invite pay for an AI plan, through Yalls Affiliates. Earnings: coming soon.";

@@ -1,4 +1,4 @@
-// The six plans as the Plans page shows them, and the checkout gate (renewal consent, seats).
+// The six plans as the Plans page shows them (every app feature free; plans differ only in AI use), and the checkout gate (renewal consent, seats).
 // Pure (no network), unit-tested in tests/unit/plans.test.mjs. Prices come from horsegpt.plans; the
 // defaults below are the same rows the migrations seed (20261216150000 + 20261216180000), used only
 // when the table can't be read.
@@ -31,17 +31,59 @@ export const DEFAULT_PLAN_ROWS: PlanRow[] = [
 
 const SLUGS: readonly PlanSlug[] = ["free", "starter", "plus", "pro", "max", "business"];
 
-// What each plan includes, in plain words (from horsegpt.plan_features: chat, history, horse records and
-// registry lookup on every plan; photo and PDF questions from Plus up; team seats on Business).
-function featuresFor(slug: PlanSlug, cap: number, fairUse: boolean): string[] {
-  const q = slug === "business" ? `${cap} questions a day for each seat` : fairUse ? `${cap} questions a day (fair use)` : `${cap} questions a day`;
-  const base = [q, "Saved chat history", "Your horses, records and files"];
-  if (slug === "free") return base;
-  const horse = ["Registry and pedigree lookups", "Results, barn care, calendar and event entries"];
-  if (slug === "starter") return [...base, ...horse];
-  const files = ["Ask about a photo or a PDF"];
-  if (slug === "business") return [...base, ...horse, ...files, "Team seats you manage, one bill"];
-  return [...base, ...horse, ...files];
+// Kinnon's pricing model (Dec 16, 2026 03:19 UTC): every app feature is free on every plan. Paid plans only
+// raise how much AI a member can use. Limits marked PICK in the sources sheet tab "AI limits per plan (Dec 16)"
+// (1WPafDcfvDx1RKgA9hn-kk_5guUj03ey_NwNuFrax7_8) are Claude's picks; change them there first, then here.
+export type AiLimits = {
+  /** Of the daily questions, how many may be about a photo or a PDF. */
+  photoPdfPerDay: number;
+  /** HorseGPT Deep answers a day; "all" = every question may use Deep. */
+  deepPerDay: number | "all";
+  /** Uploaded papers the AI reads into your records each day (not counted as questions). */
+  paperReadsPerDay: number;
+  /** Deep research reports a month (not built yet; shown as "coming"). */
+  researchPerMonth: number;
+  modelChoice: boolean;
+  priority: "none" | "busy" | "first";
+};
+
+export const AI_LIMITS: Record<PlanSlug, AiLimits> = {
+  free: { photoPdfPerDay: 1, deepPerDay: 0, paperReadsPerDay: 10, researchPerMonth: 0, modelChoice: false, priority: "none" },
+  starter: { photoPdfPerDay: 5, deepPerDay: 10, paperReadsPerDay: 25, researchPerMonth: 2, modelChoice: false, priority: "none" },
+  plus: { photoPdfPerDay: 25, deepPerDay: "all", paperReadsPerDay: 100, researchPerMonth: 10, modelChoice: true, priority: "none" },
+  pro: { photoPdfPerDay: 100, deepPerDay: "all", paperReadsPerDay: 300, researchPerMonth: 50, modelChoice: true, priority: "busy" },
+  max: { photoPdfPerDay: 200, deepPerDay: "all", paperReadsPerDay: 600, researchPerMonth: 150, modelChoice: true, priority: "first" },
+  business: { photoPdfPerDay: 25, deepPerDay: "all", paperReadsPerDay: 100, researchPerMonth: 10, modelChoice: true, priority: "none" },
+};
+
+/** What every member gets on every plan, Free included. Nothing here is ever behind a paid plan. */
+export const FREE_FOR_EVERYONE: readonly { area: string; items: string }[] = [
+  { area: "Horses", items: "Horse pages, pedigrees, registry lookups, sire stats, co-owners and roles" },
+  { area: "Results", items: "Results and standings, add your results, fix wrong records with proof, events and entries" },
+  { area: "Barn", items: "Barn care and health records, calendar and reminders, your Today list, barn announcements" },
+  { area: "Business", items: "Farm and business pages, the business directory, services, jobs and sponsors" },
+  { area: "Buy and sell", items: "Marketplace listings, sales and auction results, breeding and stallions, incentives" },
+  { area: "People", items: "Your profile, feed, posts, groups, messages, coaching and lessons" },
+  { area: "Files", items: "Upload photos, videos and papers; download or export everything that's yours" },
+  { area: "Invites", items: "Invite people and earn when they pay for an AI plan (Yalls Affiliates, coming soon)" },
+];
+
+const n = (v: number) => v.toLocaleString("en-US");
+
+/** The plan's AI limits in plain words, for the Plans page and Stripe product descriptions. */
+export function featuresFor(slug: PlanSlug, cap: number, fairUse: boolean): string[] {
+  const a = AI_LIMITS[slug];
+  const each = slug === "business" ? " for each seat" : "";
+  const out = [`${n(cap)} AI questions a day${fairUse ? " (fair use)" : ""}${each}, with sources`];
+  out.push(`${n(a.photoPdfPerDay)} of them about a photo or PDF`);
+  out.push(a.deepPerDay === "all" ? "HorseGPT Deep on every question" : a.deepPerDay > 0 ? `${n(a.deepPerDay)} HorseGPT Deep answers a day` : "HorseGPT Fast answers");
+  out.push(`AI reads ${n(a.paperReadsPerDay)} uploaded papers a day into your records`);
+  if (a.researchPerMonth > 0) out.push(`${n(a.researchPerMonth)} deep research reports a month (coming soon)`);
+  if (a.modelChoice) out.push("Choose the AI model");
+  if (a.priority === "busy") out.push("Ahead of the line when HorseGPT is busy");
+  if (a.priority === "first") out.push("First in line when HorseGPT is busy");
+  if (slug === "business") out.push("Seats you manage, one bill");
+  return out;
 }
 
 export function toCatalog(rows: PlanRow[] | null | undefined): CatalogPlan[] {

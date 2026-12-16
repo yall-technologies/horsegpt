@@ -4,6 +4,7 @@ import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { AccountForm } from "@/components/account-form";
 import { CopyButton } from "@/components/copy-button";
 import { BlockButton } from "@/components/block-button";
+import { AiTrainingForm } from "@/components/ai-training-form";
 
 export const metadata: Metadata = { title: "Your profile" };
 
@@ -16,6 +17,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const { data: mine } = await sb.from("profiles").select("slug,name,kind").eq("owner_id", me.userId).order("name");
   const { data: blocks } = await sb.rpc("my_blocks");
   const blockList = (blocks ?? []) as { blocked: string; member_no: number; display_name: string }[];
+  // null = the setting isn't in the database yet (migration 20261217060000 not applied): shown as "opens soon".
+  const { data: tr, error: trErr } = await sb.from("accounts").select("ai_training_opt_out").eq("user_id", me.userId).single();
+  const optedOut = trErr ? null : Boolean((tr as { ai_training_opt_out?: boolean } | null)?.ai_training_opt_out);
   const share = `/members/${me.memberNo}`;
   const isWelcome = welcome === "1" || !me.setupDone;
 
@@ -41,6 +45,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         ) : (
           <ul className="grid gap-1">{(mine ?? []).map((p) => <li key={p.slug}><Link href={`/profiles/${p.slug}`} className="inline-flex min-h-11 items-center">{p.name}</Link></li>)}</ul>
         )}
+      </section>
+
+      <section className="grid gap-2" aria-labelledby="privacy">
+        <h2 id="privacy">Privacy</h2>
+        <AiTrainingForm optedOut={optedOut} />
       </section>
 
       <section className="grid gap-2" aria-labelledby="blocked">

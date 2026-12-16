@@ -30,7 +30,7 @@ test("free member: monthly/yearly, every tier, the renewal box gates checkout", 
   await expect(page.getByRole("heading", { level: 1, name: "Plans" })).toBeVisible();
   for (const name of ["Free", "Starter", "Plus", "Pro", "Max", "Business"]) await expect(page.locator(`label[data-plan]`, { hasText: name }).first()).toBeVisible();
   await expect(page.locator('label[data-plan="plus"]')).toContainText("$20");
-  await expect(page.locator('label[data-plan="free"]')).toContainText("3 questions a day");
+  await expect(page.locator('label[data-plan="free"]')).toContainText("3 AI questions a day");
   await checkA11y(page, "plans");
 
   await page.getByText("Yearly", { exact: true }).click();
@@ -84,11 +84,13 @@ test("business: seat count, per-seat total, and server errors are shown", async 
 test("what each plan replaces, and earn from invites", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/plans");
-  await expect(page.getByRole("heading", { name: "What each plan replaces" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Free on every plan" })).toBeVisible();
+  await expect(visible(page, "Everything in HorseGPT is free. You pay only if you want more AI.")).toBeVisible();
+  await expect(visible(page, /Featured marketplace ads are free for everyone for now/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Free instead of the $44.28 a month you pay for these apps now" })).toBeVisible();
   await expect(visible(page, "$44.28")).toBeVisible();
   await expect(visible(page, "$531.40 a year")).toBeVisible();
-  await expect(visible(page, "$44.28 − $8.00 = $36.28 less than the seven apps")).toBeVisible();
-  await expect(visible(page, "$100.00 − $44.28 = $55.72 more than the seven apps")).toBeVisible();
+  await expect(visible(page, "Paid HorseGPT plans only add more AI on top")).toBeVisible();
   await expect(page.getByRole("link", { name: "See all sources" })).toHaveAttribute("href", /docs\.google\.com\/spreadsheets\/d\/1WPToRo4LrG5YbuxZ82Ge1c5vXEPwKPNU2F4NyJkKuuk/);
   await expect(page.getByRole("heading", { name: "Earn from invites" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Yalls Affiliates" })).toHaveAttribute("href", "/legal/invite-program");
