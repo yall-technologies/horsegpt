@@ -96,8 +96,11 @@ grant execute on function horsegpt.member_handle_of(uuid), horsegpt.member_handl
 -- accounts is read by members only through its own-row policy; the handle column rides on the existing select grant.
 
 -- Sold-lot contact (winner <-> seller): also hands back the other side's handle so the page link is not a member number.
-drop function if exists horsegpt.auction_contact(uuid);
-create function horsegpt.auction_contact(p_lot uuid)
+-- event_auction_lots is not live everywhere yet (event auctions are switched off): only touch it when it exists.
+do $guard$ begin
+  if to_regclass('horsegpt.event_auction_lots') is not null then
+    execute $g$drop function if exists horsegpt.auction_contact(uuid)$g$;
+    execute $g$create function horsegpt.auction_contact(p_lot uuid)
 returns table (role text, member_no bigint, name text, handle text)
 language sql stable security definer set search_path = '' as $$
   select case when l.seller_id = (select auth.uid()) then 'winner' else 'seller' end,
@@ -106,9 +109,11 @@ language sql stable security definer set search_path = '' as $$
   join horsegpt.accounts a on a.user_id = case when l.seller_id = (select auth.uid()) then l.winner_id else l.seller_id end
   where l.id = p_lot and l.result = 'sold' and horsegpt.is_member()
     and (select auth.uid()) in (l.seller_id, l.winner_id);
-$$;
-revoke all on function horsegpt.auction_contact(uuid) from public, anon;
-grant execute on function horsegpt.auction_contact(uuid) to authenticated;
+$$$g$;
+    execute $g$revoke all on function horsegpt.auction_contact(uuid) from public, anon$g$;
+    execute $g$grant execute on function horsegpt.auction_contact(uuid) to authenticated$g$;
+  end if;
+end $guard$;
 
 -- Notifications written before this change (and by the triggers that still write "/members/<number>") are shown with the
 -- handle address: the link is rewritten when read; no link is given when the member may not be seen.

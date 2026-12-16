@@ -79,9 +79,14 @@ create policy listings_hide_test on horsegpt.listings as restrictive for select 
 drop policy if exists auctions_hide_test on horsegpt.auctions;
 create policy auctions_hide_test on horsegpt.auctions as restrictive for select to authenticated
   using (horsegpt.test_row_visible(host_id));
-drop policy if exists event_auction_lots_hide_test on horsegpt.event_auction_lots;
-create policy event_auction_lots_hide_test on horsegpt.event_auction_lots as restrictive for select to authenticated
-  using (horsegpt.test_row_visible(seller_id));
+-- event_auction_lots is not live everywhere yet (event auctions are switched off): only touch it when it exists.
+do $guard$ begin
+  if to_regclass('horsegpt.event_auction_lots') is not null then
+    execute $g$drop policy if exists event_auction_lots_hide_test on horsegpt.event_auction_lots$g$;
+    execute $g$create policy event_auction_lots_hide_test on horsegpt.event_auction_lots as restrictive for select to authenticated
+  using (horsegpt.test_row_visible(seller_id))$g$;
+  end if;
+end $guard$;
 drop policy if exists learn_courses_hide_test on horsegpt.learn_courses;
 create policy learn_courses_hide_test on horsegpt.learn_courses as restrictive for select to authenticated
   using (horsegpt.test_row_visible(author_id));
@@ -120,12 +125,17 @@ returns boolean language sql stable security definer set search_path = '' as $$
           and not horsegpt.blocked_either(l.seller_id))));
 $$;
 
-create or replace function horsegpt.can_see_lot(p_lot uuid)
+-- event_auction_lots is not live everywhere yet (event auctions are switched off): only touch it when it exists.
+do $guard$ begin
+  if to_regclass('horsegpt.event_auction_lots') is not null then
+    execute $g$create or replace function horsegpt.can_see_lot(p_lot uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.event_auction_lots l where l.id = p_lot
     and horsegpt.test_row_visible(l.seller_id)
     and (l.seller_id = (select auth.uid()) or (horsegpt.is_member() and not horsegpt.blocked_by_me(l.seller_id))));
-$$;
+$$$g$;
+  end if;
+end $guard$;
 
 create or replace function horsegpt.learn_item_visible(p_author uuid, p_barn uuid, p_status text, p_hidden timestamptz)
 returns boolean language sql stable security definer set search_path = '' as $$
