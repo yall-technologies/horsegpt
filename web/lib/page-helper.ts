@@ -9,7 +9,8 @@
 
 export type PageAction =
   | "add_horse" | "log_care" | "log_vitals" | "add_reminder" | "add_expense" | "log_ride" | "add_goal" | "enter_show" | "post_listing"
-  | "add_calendar_item" | "move_calendar_item" | "mark_item_done" | "update_horse";
+  | "add_calendar_item" | "move_calendar_item" | "mark_item_done" | "update_horse"
+  | "mark_goal_met" | "save_market_search" | "set_ad_status";
 
 export type PageHelp = {
   /** Path prefix this entry covers, e.g. "/calendar". "" is the fallback for any page. */
@@ -40,6 +41,9 @@ export const ACTION_WORDS: Record<PageAction, { words: string; confirm: boolean 
   add_goal: { words: "Set a riding or training goal", confirm: false },
   enter_show: { words: "Enter a show class (you tap Confirm first)", confirm: true },
   post_listing: { words: "Post a sale or service ad (you tap Confirm first)", confirm: true },
+  mark_goal_met: { words: "Mark a goal met", confirm: false },
+  save_market_search: { words: "Save a marketplace search so new matching ads show up", confirm: false },
+  set_ad_status: { words: "Mark your ad sold or sale pending, take it down or put it back up (you tap Confirm first)", confirm: true },
 };
 
 const CARE: PageAction[] = ["log_care", "log_vitals", "add_reminder", "add_calendar_item"];
@@ -78,12 +82,12 @@ export const PAGE_HELP: PageHelp[] = [
     ask: ["Normal ranges and what a reading means", "When to call the vet"],
     next: ["Start a health check from photos (Undo)", "Send a report to your vet (Confirm)"],
     tries: ["Log temp 101.2 for my horse this morning", "Is a heart rate of 48 normal?"] },
-  { prefix: "/ride", label: "Riding and training", do: ["log_ride", "add_goal", "add_calendar_item"],
+  { prefix: "/ride", label: "Riding and training", do: ["log_ride", "add_goal", "mark_goal_met", "add_calendar_item"],
     ask: ["Your ride history and totals", "Drills and plans for a goal"],
     next: ["Build a training plan (Undo)", "Send a ride to a coach (Confirm)"],
     tries: ["Log a 30 minute barrel practice today", "Make me a plan to tighten my first barrel"] },
-  { prefix: "/goals", label: "Goals", do: ["add_goal", "log_ride"], ask: ["How close you are to each goal"],
-    next: ["Mark a goal met (Undo)"], tries: ["Set a goal: run a 1D by June", "How am I doing on my goals?"] },
+  { prefix: "/goals", label: "Goals", do: ["add_goal", "mark_goal_met", "log_ride"], ask: ["How close you are to each goal"],
+    next: [], tries: ["Set a goal: run a 1D by June", "Mark my 1D goal met", "How am I doing on my goals?"] },
   { prefix: "/money", label: "Money", do: ["add_expense"], ask: ["What you spent by horse, kind and month"],
     next: ["Import a bank CSV (Undo)", "Budget alerts (Undo)"],
     tries: ["Log $65 farrier for my horse today", "What did I spend on feed this month?"] },
@@ -96,9 +100,9 @@ export const PAGE_HELP: PageHelp[] = [
   { prefix: "/results", label: "Results", do: [], ask: ["Results, times, placings and earnings on file", "Who won and by how much"],
     next: ["Add a missing result (Confirm, then checked)"], tries: ["Top 10 barrel horses this year", "Show my horse's results"] },
   { prefix: "/standings", label: "Standings", do: [], ask: ["Where a rider or horse stands"], next: [], tries: ["Who leads the standings?"] },
-  { prefix: "/market", label: "Marketplace", do: ["post_listing"], ask: ["Horses and gear for sale, price ranges"],
-    next: ["Mark sold or pause an ad (Confirm)", "Message a seller (Confirm)"],
-    tries: ["Sell my gelding for $8,500 (I'll confirm)", "What do finished barrel horses sell for?"] },
+  { prefix: "/market", label: "Marketplace", do: ["post_listing", "set_ad_status", "save_market_search"], ask: ["Horses and gear for sale, price ranges"],
+    next: ["Message a seller (Confirm)"],
+    tries: ["Save a search for barrel horses in Texas under $15,000", "Mark my gelding ad sold (I'll confirm)", "What do finished barrel horses sell for?"] },
   { prefix: "/breeding", label: "Breeding", do: ["add_reminder", "add_calendar_item", "log_care"],
     ask: ["Foaling dates, heat cycles, cross ideas"],
     next: ["Book a breeding (Confirm)", "Log a heat or ultrasound (Undo)"],
