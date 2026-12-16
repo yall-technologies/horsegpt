@@ -4,6 +4,7 @@ import type { ModelMessage } from "ai";
 import { supabaseServer, getMe } from "@/lib/supabase/server";
 import { answer, streamAnswer, NoModelAvailable } from "@/lib/ai";
 import { buildTools, systemPrompt, type Action, type Citation } from "@/lib/chat-tools";
+import { intentAction, parseIntent } from "@/lib/market/intent";
 import { citedIds } from "@/lib/answer-format";
 import { getLang } from "@/lib/i18n/server";
 import { isLang } from "@/lib/i18n";
@@ -67,6 +68,11 @@ export async function POST(req: Request) {
   const citations: Citation[] = [];
   const actions: Action[] = [];
   const tools = buildTools(sb, citations, actions);
+  // A sentence that is a job to do ("bid $8,000 on lot 12", "sell Dobe") always carries the button that does it.
+  const intent = parseIntent(message);
+  const intentBtn = intent ? intentAction(intent) : null;
+  if (intentBtn) actions.push(intentBtn);
+  const HERE = "Here's what you asked for. Tap the button to carry on; it opens filled in, so one more tap finishes it.";
 
   async function save(text: string, model: string | null) {
     const ids = citedIds(text);
@@ -85,6 +91,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ conversationId, reply });
     } catch (e) {
       console.error("chat failed", (e as Error).message);
+      if (intentBtn && e instanceof NoModelAvailable) return NextResponse.json({ conversationId, reply: await save(HERE, null) });
       return NextResponse.json({ conversationId, error: e instanceof NoModelAvailable ? BUSY : FAILED }, { status: 503 });
     }
   }
@@ -114,6 +121,11 @@ export async function POST(req: Request) {
           if (text.trim()) await save(text.trim() + "\n\n_(Stopped)_", null).catch(() => {});
         } else {
           console.error("chat failed", (e as Error).message);
+          if (intentBtn && e instanceof NoModelAvailable) {
+            send({ type: "text", text: HERE });
+            send({ type: "done", reply: await save(HERE, null) });
+            return;
+          }
           send({ type: "error", error: e instanceof NoModelAvailable ? BUSY : FAILED });
         }
       } finally {

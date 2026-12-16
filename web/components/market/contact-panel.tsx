@@ -32,7 +32,10 @@ export function ContactPanel({ listingId, title, horse, threadId, draft, autoAsk
       else if (b) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
     }, 0);
   };
-  useEffect(() => { if (autoAsk) fill("question"); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  // Arriving from "Ask seller" (?ask=1): the form is already open with the message in it; just put the cursor on Send.
+  useEffect(() => {
+    if (autoAsk) form.current?.querySelector<HTMLButtonElement>("button[type=submit]")?.focus();
+  }, [autoAsk]);
 
   if (r?.ok) {
     return (

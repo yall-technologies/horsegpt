@@ -5,6 +5,8 @@ import { z } from "zod";
 import { searchHorses, getPedigree, getFoals, pathLabel, REGISTRY_SOURCE, RegistryUnavailable } from "@/lib/registry";
 import type { supabaseServer } from "@/lib/supabase/server";
 import { findResults, resultsFor } from "@/lib/data/results-read";
+import { searchListings } from "@/lib/data/market";
+import { factsLine, KINDS, parseFilters, placeLine, priceLabel } from "@/lib/market/core";
 
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 
@@ -133,6 +135,30 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[]): To
         }
       },
     }),
+    search_marketplace: tool({
+      description: "Search the HorseGPT marketplace for horses, leases, rehoming, stallion service, tack, trailers and property for sale. Use for any 'find me a horse / saddle / trailer for sale' question. Prices are whole dollars.",
+      inputSchema: z.object({
+        kind: z.enum(KINDS).optional().describe("horse_sale when the member wants a horse to buy"),
+        q: z.string().max(80).optional(), breed: z.string().max(40).optional(),
+        sex: z.enum(["mare", "gelding", "stallion", "filly", "colt"]).optional(), discipline: z.string().max(40).optional(),
+        state: z.string().length(2).optional().describe("Two-letter US state"),
+        min_price: z.number().int().min(0).optional(), max_price: z.number().int().min(0).optional(),
+        min_age: z.number().int().min(0).max(40).optional(), max_age: z.number().int().min(0).max(40).optional(),
+      }),
+      execute: async (a) => {
+        const f = parseFilters({ kind: a.kind, q: a.q, breed: a.breed, sex: a.sex, discipline: a.discipline, state: a.state,
+          min: a.min_price == null ? undefined : String(a.min_price), max: a.max_price == null ? undefined : String(a.max_price),
+          min_age: a.min_age == null ? undefined : String(a.min_age), max_age: a.max_age == null ? undefined : String(a.max_age), sort: "new" });
+        const r = await searchListings(f, 6);
+        if (r.state === "missing") return { error: "The marketplace isn't switched on yet." };
+        if (r.state === "error") return { error: "The marketplace could not be read right now." };
+        if (!r.rows.length) return { found: 0, note: "No ads match. Suggest fewer filters." };
+        return r.rows.slice(0, 6).map((c) => ({
+          title: c.title, price: priceLabel(c.price_cents, c.price_mode, c.kind), facts: factsLine(c), place: placeLine(c),
+          source: cite(`${c.title}, marketplace ad`, `/market/${c.id}`),
+        }));
+      },
+    }),
     open_feature: tool({
       description: `Offer the member a button that opens an app feature. Features: ${Object.keys(FEATURES).join(", ")}.`,
       inputSchema: z.object({ feature: z.enum(Object.keys(FEATURES) as [string, ...string[]]) }),
@@ -154,6 +180,7 @@ How to answer:
 - A specific registered horse, its pedigree or foals: use search_horses, horse_pedigree and horse_foals. Famous horses can also be checked with web_search.
 - How a horse or rider has done, their results, money or placings: call search_published_results first. Money there only counts results we hold; never call it lifetime earnings.
 - Rules (NBHA, WPRA, PRCA, AQHA and others): call search_rules_and_results, and also web_search when it finds nothing.
+- Horses, tack, trailers or property for sale, lease or rehoming: call search_marketplace, and cite each ad.
 - Farms, riders, trainers, events and producers who are members: search_member_pages.
 - You may call several tools, and more than once with better words, before answering.
 Sources:

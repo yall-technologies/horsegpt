@@ -269,7 +269,7 @@ function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean; onAsk:
         {showSources && <div className="mt-3.5"><SourceList sources={sources} /></div>}
         {(msg.actions?.length ?? 0) > 0 && (
           <div className="mt-3 flex flex-wrap gap-2">
-            {msg.actions!.map((a) => <ButtonLink key={a.href} href={a.href} variant="secondary" size="sm" icon="chevronRight">{a.label}</ButtonLink>)}
+            {msg.actions!.map((a) => <ButtonLink key={a.href} href={a.href} variant={msg.actions!.length === 1 ? "primary" : "secondary"} size="sm" icon="chevronRight" className="min-h-12">{a.label}</ButtonLink>)}
           </div>
         )}
         <div className="mt-1 flex gap-0.5 text-muted">
