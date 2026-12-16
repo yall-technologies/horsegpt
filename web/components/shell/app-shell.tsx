@@ -8,6 +8,7 @@ import { titleFor } from "./nav";
 import { ShellContext } from "./shell-context";
 import { Sidebar } from "./sidebar";
 import { TabBar } from "./tab-bar";
+import { PageHelper } from "@/components/agent/page-helper";
 import { TopBar } from "./top-bar";
 import { PhoneBanner } from "./phone-banner";
 import { FeedbackSheet } from "@/components/feedback/feedback-sheet";
@@ -59,6 +60,7 @@ export function AppShell({ me, chats, feedback = null, phoneBanner = false, chil
               </main>
               {feedback && <FeedbackFooter onOpen={openFeedback} />}
               <TabBar />
+              <PageHelper key={path} />
             </>
           )}
         </div>

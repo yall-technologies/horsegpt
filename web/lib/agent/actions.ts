@@ -3,7 +3,9 @@ import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { db } from "@/lib/data/db";
 import { listHorses, addCareRecord, callName, type Horse } from "@/lib/data/care";
-import { addCalendarItem } from "@/lib/data/calendar";
+import { addCalendarItem, listCalendar, getCalendarItem, moveCalendarItem, type Occurrence } from "@/lib/data/calendar";
+import { addDays } from "@/lib/care-dates";
+import { AREAS, type AreaSlug } from "@/lib/areas";
 import { addReading, deleteReading } from "@/lib/data/health";
 import { addExpense, deleteExpense } from "@/lib/data/money";
 import { addLog, deleteLog, addGoal, deleteGoal } from "@/lib/data/ride";
@@ -63,6 +65,27 @@ async function deleteRow(table: string, id: unknown) {
   if (error) return { ok: false, error: "Undo didn't go through. Try again, or delete it from its page." };
   return data?.length ? { ok: true } : { ok: false, error: "It was already removed." };
 }
+
+
+// A calendar item the member named ("the farrier", "Lucy's vet visit"), among open items from 60 days back to a year ahead.
+async function itemFor(said: string, horse: string | undefined, on: string | undefined, ctx: Ctx): Promise<Occurrence | { error: string }> {
+  const h = await horseFor(horse);
+  if (isErr(h)) return h;
+  const { rows, failed } = await listCalendar(addDays(ctx.today, -60), addDays(ctx.today, 365), ctx.tz, h ? { horseIds: [h.id] } : {}, { includeOverdue: true, limit: 500 });
+  if (failed) return { error: "Your calendar could not be read right now. Try again in a minute." };
+  const words = said.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !["the", "for", "and", "visit", "appointment"].includes(w));
+  let hits = rows.filter((r) => words.every((w) => r.title.toLowerCase().includes(w) || r.kind.toLowerCase().includes(w)));
+  if (!hits.length) hits = rows.filter((r) => words.some((w) => r.title.toLowerCase().includes(w)));
+  const day = on ? dayOf(on, ctx.today) : null;
+  if (day) hits = hits.filter((r) => r.on === day);
+  // Same item repeating: act on its next open date.
+  const seen = new Set<string>();
+  hits = hits.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
+  if (!hits.length) return { error: `Nothing open on your calendar matches "${said}"${day ? ` on ${day}` : ""}.` };
+  if (hits.length > 1) return { error: `More than one calendar item matches "${said}": ${hits.slice(0, 4).map((r) => `${r.title} (${r.on})`).join(", ")}. Say which one, or give its date.` };
+  return hits[0];
+}
+const AREA_KEYS = AREAS.map((a) => a.slug) as [AreaSlug, ...AreaSlug[]];
 
 const CARE_KEYS = CARE_KINDS.map((k) => k.key) as [string, ...string[]];
 
@@ -316,6 +339,125 @@ export const AGENT_ACTIONS = {
       if (r.draft) return deleteRow("listings", r.id);
       const x = await setListingStatus(String(r.id), "withdrawn");
       return x.ok ? { ok: true } : { ok: false, error: x.error };
+    },
+  }),
+
+  add_calendar_item: define({
+    key: "add_calendar_item", label: "Add to the calendar", area: "calendar", risk: "auto", reach: "private",
+    describe: `Put a plan on the member's calendar for one horse or several (farrier, vet, shots, show, lesson, haul). One item per horse when they name several. area is one of: ${AREA_KEYS.join(", ")}.`,
+    input: z.object({
+      title: str(200), date: str(10).describe("YYYY-MM-DD, today or tomorrow"), time: z.string().regex(/^\d{2}:\d{2}$/).optional().describe("24-hour HH:MM"),
+      horses: z.array(str(120)).max(30).optional().describe("Horse names; leave out for a barn-wide item"), area: z.enum(AREA_KEYS).optional(),
+      repeat: z.enum(["none", "weekly", "monthly", "yearly"]).optional(), notes: opt(500),
+    }),
+    preview: async (a) => `Put "${a.title}" on your calendar on ${a.date}${a.horses?.length ? ` for ${a.horses.join(", ")}` : ""}`,
+    run: async (a, ctx) => {
+      const date = dayOf(a.date, ctx.today);
+      if (!date) return { ok: false, error: "Say the date like 2026-12-20, today or tomorrow." };
+      const horses: (Horse | null)[] = [];
+      for (const said of a.horses?.length ? a.horses : [""]) {
+        const h = await horseFor(said);
+        if (isErr(h)) return { ok: false, error: h.error };
+        horses.push(h);
+      }
+      const rule = a.repeat && a.repeat !== "none" ? `FREQ=${a.repeat.toUpperCase()}` : null;
+      const ids: string[] = [];
+      for (const h of horses) {
+        const r = await addCalendarItem({ animalId: h?.id ?? null, area: a.area ?? "health", kind: "item", title: a.title, notes: a.notes || null,
+          startsAt: zonedToUtc(date, a.time ?? null, ctx.tz), allDay: !a.time, repeatRule: rule });
+        if (!r.ok) { for (const id of ids) await deleteRow("calendar_events", id); return { ok: false, error: r.error }; }
+        ids.push(r.id);
+      }
+      const who = horses.filter(Boolean).map((h) => callName(h!));
+      return { ok: true, summary: `Put "${a.title}" on ${date}${a.time ? ` at ${a.time}` : ""}${who.length ? ` for ${who.join(", ")}` : ""}`, result: { table: "calendar_events", ids }, link: "/calendar" };
+    },
+    undo: async (r) => {
+      const ids = Array.isArray(r.ids) ? (r.ids as string[]) : [];
+      if (!ids.length) return { ok: false, error: "Nothing to undo." };
+      for (const id of ids) { const x = await deleteRow("calendar_events", id); if (!x.ok && x.error !== "It was already removed.") return x; }
+      return { ok: true };
+    },
+  }),
+
+  move_calendar_item: define({
+    key: "move_calendar_item", label: "Move a calendar item", area: "calendar", risk: "auto", reach: "private",
+    describe: "Move one open item on the member's calendar (its next open date, or the date they name) to another day. Keeps the time.",
+    input: z.object({ item: str(200).describe("What it is called, e.g. farrier, vet visit"), horse: opt(120), from_date: opt(10), to_date: str(10).describe("YYYY-MM-DD, today or tomorrow") }),
+    preview: async (a) => `Move "${a.item}" to ${a.to_date}`,
+    run: async (a, ctx) => {
+      const to = dayOf(a.to_date, ctx.today);
+      if (!to) return { ok: false, error: "Say the new date like 2026-12-20." };
+      const hit = await itemFor(a.item, a.horse, a.from_date, ctx);
+      if (isErr(hit)) return { ok: false, error: hit.error };
+      const item = await getCalendarItem(hit.id);
+      if (!item) return { ok: false, error: "That item has no open date left." };
+      const r = await moveCalendarItem(item, to, ctx.tz);
+      if (!r.ok) return { ok: false, error: r.error };
+      return { ok: true, summary: `Moved "${item.title}" from ${hit.on} to ${to}`, result: { event: item.id, occurs_at: item.occursAt }, link: "/calendar" };
+    },
+    undo: async (r) => {
+      const { sb } = await db();
+      // Put the date back where it was: drop the move for that one date.
+      const { error } = await sb.rpc("calendar_complete", { p_event: r.event, p_occurs_at: r.occurs_at, p_action: "move", p_move_to: r.occurs_at });
+      return error ? { ok: false, error: "Undo didn't go through. Move it back on the calendar." } : { ok: true };
+    },
+  }),
+
+  mark_item_done: define({
+    key: "mark_item_done", label: "Mark a calendar item done", area: "calendar", risk: "auto", reach: "private",
+    describe: "Mark an open item on the member's calendar done (its next open date, or the date they name). For care items this also writes it on the horse's record and books the next one, like the Done button.",
+    input: z.object({ item: str(200), horse: opt(120), date: opt(10).describe("The item's date if they said") }),
+    preview: async (a) => `Mark "${a.item}" done`,
+    run: async (a, ctx) => {
+      const hit = await itemFor(a.item, a.horse, a.date, ctx);
+      if (isErr(hit)) return { ok: false, error: hit.error };
+      const item = await getCalendarItem(hit.id);
+      if (!item) return { ok: false, error: "That item is already done." };
+      const { sb } = await db();
+      const { data, error } = await sb.rpc("calendar_complete", { p_event: item.id, p_occurs_at: item.occursAt, p_action: "done" });
+      if (error) return { ok: false, error: "That didn't save. Try again, or tap Done on the calendar." };
+      const out = (data ?? {}) as { record_id?: string | null; next_event_id?: string | null };
+      return { ok: true, summary: `Marked "${item.title}" (${hit.on}) done${out.record_id ? " and logged it on the record" : ""}`,
+        result: { event: item.id, occurs_at: item.occursAt, record_id: out.record_id ?? null, next_event_id: out.next_event_id ?? null }, link: "/calendar" };
+    },
+    undo: async (r) => {
+      const { sb } = await db();
+      const { error } = await sb.rpc("calendar_complete", { p_event: r.event, p_occurs_at: r.occurs_at, p_action: "reopen" });
+      if (error) return { ok: false, error: "Undo didn't go through. Reopen it on the calendar." };
+      if (typeof r.record_id === "string") await deleteRow("care_records", r.record_id);
+      if (typeof r.next_event_id === "string") await deleteRow("calendar_events", r.next_event_id);
+      return { ok: true };
+    },
+  }),
+
+  update_horse: define({
+    key: "update_horse", label: "Fix a horse's details", area: "horses", risk: "auto", reach: "private",
+    describe: "Change details on one of the member's own horses: barn name, breed, sex, color, foal year, sire, dam. Only fields they said.",
+    input: z.object({
+      horse: str(120), barn_name: opt(60), breed: opt(60), sex: z.enum(["mare", "gelding", "stallion", "filly", "colt"]).optional(), color: opt(40),
+      foal_year: z.number().int().min(1950).max(2100).optional(), sire: opt(120), dam: opt(120),
+    }),
+    preview: async (a) => `Update ${a.horse}'s details`,
+    run: async (a) => {
+      const h = await horseFor(a.horse);
+      if (isErr(h)) return { ok: false, error: h.error };
+      if (!h) return { ok: false, error: "Say which horse." };
+      const keys = ["barn_name", "breed", "sex", "color", "foal_year", "sire", "dam"] as const;
+      const patch: Record<string, unknown> = {};
+      for (const k of keys) if (a[k] !== undefined && a[k] !== "") patch[k] = a[k];
+      if (!Object.keys(patch).length) return { ok: false, error: "Say what to change (breed, color, foal year, sire, dam...)." };
+      const { sb, userId } = await db();
+      const { data: before } = await sb.from("animals").select(Object.keys(patch).join(",")).eq("id", h.id).maybeSingle();
+      const { data, error } = await sb.from("animals").update(patch).eq("id", h.id).eq("owner_id", userId).select("id");
+      if (error || !data?.length) return { ok: false, error: "Only the horse's owner can change its details." };
+      const said = Object.entries(patch).map(([k, v]) => `${k.replace("_", " ")} ${v}`).join(", ");
+      return { ok: true, summary: `Updated ${callName(h)}: ${said}`, result: { id: h.id, before: before ?? {} }, link: `/horses/${h.id}` };
+    },
+    undo: async (r) => {
+      if (typeof r.id !== "string" || !r.before || typeof r.before !== "object") return { ok: false, error: "Nothing to undo." };
+      const { sb } = await db();
+      const { error } = await sb.from("animals").update(r.before as Record<string, unknown>).eq("id", r.id);
+      return error ? { ok: false, error: "Undo didn't go through. Change it back on the horse's page." } : { ok: true };
     },
   }),
 } satisfies Record<string, AnyAgentAction>;
