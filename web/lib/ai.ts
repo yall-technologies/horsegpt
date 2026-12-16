@@ -43,6 +43,7 @@ export async function answer(opts: AnswerOpts) {
         messages: opts.messages,
         tools: opts.tools,
         stopWhen: isStepCount(8),
+        prepareStep: ({ stepNumber }) => (stepNumber >= 6 ? { toolChoice: "none" as const } : undefined),
         maxRetries: 0,
         timeout: 45_000,
       });
@@ -67,6 +68,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
   const errors: string[] = [];
   for (const slot of slots(opts.choice)) {
     let wrote = false;
+    const trace: string[] = [];
     try {
       const result = streamText({
         model: slot.model,
@@ -74,6 +76,8 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         messages: opts.messages,
         tools: opts.tools,
         stopWhen: isStepCount(8),
+        // The last two steps may not call tools, so a long lookup always ends in a written answer.
+        prepareStep: ({ stepNumber }) => (stepNumber >= 6 ? { toolChoice: "none" as const } : undefined),
         maxRetries: 0,
         timeout: { totalMs: 55_000, firstChunkMs: 20_000 },
         abortSignal: opts.signal,
@@ -84,8 +88,12 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         else if (part.type === "text-delta") { if (part.text) { wrote = true; yield { type: "text", text: part.text }; } }
         else if (part.type === "tool-call") yield { type: "tool", name: part.toolName };
         else if (part.type === "tool-result") yield { type: "tool-done", name: part.toolName };
+        else if (part.type === "tool-error") { trace.push(`${part.toolName}:error:${String((part.error as Error)?.message ?? part.error).slice(0, 120)}`); yield { type: "tool-done", name: part.toolName }; }
+        else if (part.type === "finish-step") trace.push(`step:${part.finishReason}`);
         else if (part.type === "error") throw part.error instanceof Error ? part.error : new Error(String(part.error));
       }
+      // One line per answer for the logs: how the steps ended and which tools failed. No member text.
+      console.info("chat steps", slot.label, wrote ? "wrote" : "no-text", trace.join(" "));
       yield { type: "done", model: slot.label };
       return;
     } catch (e) {

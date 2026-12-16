@@ -17,6 +17,7 @@ const Body = z.object({
 });
 
 const EMPTY = "I couldn't put an answer together that time. Ask again, maybe with a few more details.";
+const READY = "Here's what I found. Tap a button below to open it, already filled in.";
 const BUSY = "The answer service is busy right now. Wait a minute and send it again.";
 const FAILED = "Something went wrong answering. Send it again.";
 
@@ -75,7 +76,7 @@ export async function POST(req: Request) {
   if (!parsed.data.stream) {
     try {
       const result = await answer({ system: systemPrompt(), messages, tools, choice });
-      const reply = await save(result.text.trim() || EMPTY, result.model);
+      const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
       return NextResponse.json({ conversationId, reply });
     } catch (e) {
       console.error("chat failed", (e as Error).message);
@@ -101,7 +102,7 @@ export async function POST(req: Request) {
           else if (ev.type === "tool-done" && citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); }
           else if (ev.type === "done") model = ev.model;
         }
-        send({ type: "done", reply: await save(text.trim() || EMPTY, model) });
+        send({ type: "done", reply: await save(text.trim() || (actions.length ? READY : EMPTY), model) });
       } catch (e) {
         if (stop.signal.aborted) {
           // Stopped by the member: keep what was written so far, so the chat reads the same next time.
