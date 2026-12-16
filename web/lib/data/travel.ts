@@ -302,7 +302,7 @@ export async function stopStats(ids: string[]): Promise<Map<string, StopStats>> 
 export async function addStay(stopId: string, on: string, note: string | null): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId || !isId(stopId)) return { ok: false, error: "Sign in again." };
-  const { error } = await sb.from("travel_stop_stays").upsert({ stop_id: stopId, user_id: userId, stayed_on: on, note }, { onConflict: "stop_id,user_id,stayed_on" });
+  const { error } = await sb.from("travel_stop_stays").upsert({ stop_id: stopId, user_id: userId, stayed_on: on, note }, { onConflict: "stop_id,user_id,stayed_on", ignoreDuplicates: true }); // same stop + day again = already logged (members have no UPDATE grant)
   if (error) return savedError(error, "addStay");
   return { ok: true, id: stopId };
 }
