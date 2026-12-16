@@ -115,7 +115,7 @@ export async function createAuction(a: NewAuction): Promise<Result<{ id: string;
   if (!id) return { ok: false, error: "The sale didn't save. Try again." };
   const lots = await sb.from("auction_lots").insert(a.lots.map((l, i) => ({
     auction_id: id, listing_id: l.listing_id, lot_no: i + 1, opening_cents: l.opening_cents, increment_cents: l.increment_cents,
-    ends_at: staggeredEnd(a.ends_at, i), current_cents: null, bid_count: 0, status: "open",
+    ends_at: staggeredEnd(a.ends_at, i),
   }))).select("id,listing_id");
   if (lots.error) {
     await sb.from("auctions").update({ status: "cancelled" }).eq("id", id);

@@ -72,6 +72,8 @@ http.createServer((req, res) => {
     try { body = raw ? JSON.parse(raw) : {}; } catch { return json(res, 400, { message: "bad json" }); }
     if (req.url.startsWith("/rest/v1/rpc/")) {
       if (body.p_key !== "test-lookup-key") return json(res, 403, { message: "not allowed" });
+      const w4 = wave4Registry(req.url.split("/").pop(), body); // wave 4 stand-ins answer first (sample pedigrees for mating plans)
+      if (w4) return json(res, w4.code, w4.body);
       if (req.url.endsWith("horsegpt_horse_search")) {
         if (/thunder|guns/i.test(body.p_q)) return json(res, 200, [HORSE]);
         if (/acres|docsanna/i.test(body.p_q)) return json(res, 200, [ACRES]);
@@ -89,8 +91,6 @@ http.createServer((req, res) => {
         if (/shawne bay/i.test(body.p_parent_name)) return json(res, 200, [{ horse_id: "39616", name: HORSE.name, breed: HORSE.breed, foaled: "2016", parent: "S" }]);
         return json(res, 200, (CTX.foals[normName(body.p_parent_name)] ?? []).map((f) => ({ ...f, breed: "QUARTER HORSE", parent: "S" })));
       }
-      const w4 = wave4Registry(req.url.split("/").pop(), body);
-      if (w4) return json(res, w4.code, w4.body);
       return json(res, 404, {});
     }
     if (req.url === "/v1/chat/completions" && JSON.stringify(body.messages ?? []).includes("You read horse papers")) {

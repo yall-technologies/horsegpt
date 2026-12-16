@@ -133,6 +133,8 @@ export function registry(name, body) {
   if (name === "__w4stallions") { regMode = body.mode ?? "normal"; return { code: 200, body: { mode: regMode } }; }
   const mine = ["horsegpt_stallions", "horsegpt_stallion_programs", "horsegpt_stallion_in_foal", "horsegpt_incentive_programs", "horsegpt_incentive_fees", "horsegpt_incentive_eligibility"];
   const stats = name === "horsegpt_sale_price_stats" && byName(body.p_sire);
+  if (name === "horsegpt_stallion_programs" && !byName(body.p_stallion)) return undefined; // the sales stand-in answers its own sires
+  if (name === "horsegpt_sale_price_stats" && !stats) return undefined;
   if (!mine.includes(name) && !stats) return undefined;
   if (regMode === "fail") return { code: 500, body: { message: "sample failure" } };
   if (regMode === "missing") return { code: 404, body: { code: "PGRST202", message: `Could not find the function ${name}` } };
@@ -152,9 +154,9 @@ export function registry(name, body) {
 // Members' own stallions standing at stud (sample farms, no people).
 const MEMBER_STALLIONS = [
   { animal_id: "22222222-2222-4222-8222-000000000001", name: "SHAWNE BAY", breed: "Quarter Horse", color: "Bay", foal_year: 2005, fee_cents: 250000, fee_year: Y + 1,
-    methods: ["cooled", "frozen"], incentives: ["Royal Crown", "Future Fortunes"], station_name: "Sample Ranch", state: "TX", standing_profile_slug: "sample-ranch", registry_ref: "39616" },
+    methods: ["fresh_cooled", "frozen"], incentives: ["Royal Crown", "Future Fortunes"], station_name: "Sample Ranch", state: "TX", standing_profile_slug: "sample-ranch", registry_ref: "39616" },
   { animal_id: "22222222-2222-4222-8222-000000000002", name: "Sample Dun It Again", breed: "Quarter Horse", color: "Dun", foal_year: 2017, fee_cents: 120000, fee_year: Y + 1,
-    methods: ["live_cover", "fresh", "cooled"], incentives: ["Pink Buckle"], station_name: "Sample Creek Stallion Station", state: "OK", standing_profile_slug: "sample-creek", registry_ref: null },
+    methods: ["live_cover", "ai_on_farm", "fresh_cooled"], incentives: ["Pink Buckle"], station_name: "Sample Creek Stallion Station", state: "OK", standing_profile_slug: "sample-creek", registry_ref: null },
   { animal_id: "22222222-2222-4222-8222-000000000003", name: "BLUE BEN", breed: "Quarter Horse", color: "Blue roan", foal_year: 2012, fee_cents: null, fee_year: null,
     methods: ["frozen"], incentives: [], station_name: "Sample High Plains Equine", state: "CO", standing_profile_slug: null, registry_ref: null },
 ];

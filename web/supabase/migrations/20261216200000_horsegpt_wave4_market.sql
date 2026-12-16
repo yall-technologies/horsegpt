@@ -261,7 +261,7 @@ grant update (profile_id, kind, status, title, description, price_cents, price_m
   color, foal_year, height_hands, disciplines, sire, dam, city, state, details, photos, video_url, share_records)
   on horsegpt.listings to authenticated;
 grant select, insert (listing_id), delete on horsegpt.listing_saves to authenticated;
-grant select, insert (label, filters), update (label, filters), delete on horsegpt.listing_alerts to authenticated;
+grant select, insert (label, filters), update (label, filters, last_matched_at), delete on horsegpt.listing_alerts to authenticated;
 revoke all on function horsegpt.member_label(uuid, uuid), horsegpt.member_page_slug(uuid, uuid),
   horsegpt.can_view_listing(uuid), horsegpt.listing_is_mine(uuid), horsegpt.guard_listing(),
   horsegpt.listing_photo_visible(text) from public, anon;
@@ -549,17 +549,43 @@ end $$;
 -- The seller's leads view: inquiries on my ads (buyer shown by member label, never a name).
 create or replace function horsegpt.my_listing_inquiries()
 returns table (id uuid, listing_id uuid, listing_title text, buyer_label text, kind text, body text, offer_cents bigint,
-  status text, dm_thread_id uuid, created_at timestamptz)
+  status text, dm_thread_id uuid, created_at timestamptz, lead_id uuid, lead_status text)
 language sql stable security definer set search_path = '' as $$
   select i.id, i.listing_id, l.title, horsegpt.member_label(i.buyer_id, null), i.kind, i.body, i.offer_cents, i.status,
-         i.dm_thread_id, i.created_at
+         i.dm_thread_id, i.created_at, ld.id, ld.status
   from horsegpt.listing_inquiries i join horsegpt.listings l on l.id = i.listing_id
+  left join lateral (select sl.id, sl.status from horsegpt.sales_leads sl
+                     where sl.listing_ref = i.listing_id and sl.buyer_user_id = i.buyer_id
+                     order by sl.created_at desc limit 1) ld on true
   where horsegpt.is_member() and (l.seller_id = (select auth.uid())
         or (l.profile_id is not null and horsegpt.is_team_admin(l.profile_id)))
     and not horsegpt.blocked_by_me(i.buyer_id)
   order by i.created_at desc
   limit 500;
 $$;
+
+-- Records a seller chose to share on an active ad (share_records = true): health/vet/hoof/dental care records and
+-- uploaded papers for the ad's horse. Titles, kinds and dates only; files themselves stay private.
+create or replace function horsegpt.listing_shared_records(p_listing uuid)
+returns table (section text, id uuid, kind text, title text, on_date date)
+language sql stable security definer set search_path = '' as $$
+  with l as (
+    select li.animal_id from horsegpt.listings li
+    where li.id = p_listing and li.share_records and li.animal_id is not null and horsegpt.is_member()
+      and (li.status = 'active' and li.expires_at > now() or li.seller_id = (select auth.uid()))
+  )
+  (select 'health'::text, c.id, c.kind, coalesce(c.title, c.kind), c.occurred_on
+     from horsegpt.care_records c join l on l.animal_id = c.animal_id
+    where c.area_code in ('health', 'vaccines', 'farrier', 'dental', 'breeding')
+    order by c.occurred_on desc nulls last limit 200)
+  union all
+  (select 'file'::text, u.id, coalesce(u.kind_detected, u.kind_hint), coalesce(u.title, u.file_name, 'File'), u.created_at::date
+     from horsegpt.uploads u join l on l.animal_id = u.animal_id
+    where u.status <> 'undone'
+    order by u.created_at desc limit 200);
+$$;
+revoke all on function horsegpt.listing_shared_records(uuid) from public, anon;
+grant execute on function horsegpt.listing_shared_records(uuid) to authenticated;
 
 -- Start a featured-ad order (7 or 30 days). The app then calls the stripe-checkout edge function (kind 'featured_ad').
 create or replace function horsegpt.feature_listing_start(p_listing uuid, p_days int)
@@ -956,13 +982,14 @@ end $$;
 create or replace function horsegpt.auction_lots_view(p_auction uuid)
 returns table (lot_id uuid, lot_no int, listing_id uuid, title text, photo_path text, opening_cents bigint,
   increment_cents bigint, current_cents bigint, bid_count int, ends_at timestamptz, status text, reserve_met boolean,
-  you_lead boolean, your_max_cents bigint)
+  you_lead boolean, your_max_cents bigint, has_reserve boolean)
 language sql stable security definer set search_path = '' as $$
   select l.id, l.lot_no, l.listing_id, li.title, li.photos -> 0 ->> 'path', l.opening_cents, l.increment_cents,
          l.current_cents, l.bid_count, l.ends_at, l.status,
          case when r.reserve_cents is null then true else coalesce(l.current_cents >= r.reserve_cents, false) end,
          coalesce(ld.bidder_id = (select auth.uid()), false),
-         (select max(b.max_cents) from horsegpt.auction_bids b where b.lot_id = l.id and b.bidder_id = (select auth.uid()))
+         (select max(b.max_cents) from horsegpt.auction_bids b where b.lot_id = l.id and b.bidder_id = (select auth.uid())),
+         r.reserve_cents is not null
   from horsegpt.auction_lots l
   join horsegpt.listings li on li.id = l.listing_id
   left join horsegpt_lockbox.auction_reserves r on r.lot_id = l.id

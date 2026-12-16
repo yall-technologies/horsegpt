@@ -224,7 +224,9 @@ export function programSlug(name: string) {
 // ---------- Stallion directory ----------
 
 export const METHODS: Record<string, string> = {
-  live_cover: "Live cover", fresh: "Fresh (on the farm)", cooled: "Cooled shipped", frozen: "Frozen", embryo: "Embryo transfer",
+  // Same keys as horsegpt.stallion_details.methods and breedings.method.
+  live_cover: "Live cover", ai_on_farm: "AI on the farm", fresh_cooled: "Fresh cooled shipped", frozen: "Frozen",
+  embryo_transfer: "Embryo transfer", icsi: "ICSI",
 };
 export const methodLabel = (m: string) => METHODS[m] ?? m.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 

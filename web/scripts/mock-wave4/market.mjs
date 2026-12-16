@@ -238,12 +238,23 @@ function table(req, url, name, body) {
       if (m === "GET" && (url.searchParams.get("select") ?? "").includes("sire,dam") && url.searchParams.get("owner_id") === `eq.${ME}`) return out(MY_HORSES);
       return undefined;
     }
+    case "listing_shared_records": {
+      const l = st.listings.find((x) => x.id === b.p_listing);
+      if (!l || !l.share_records || !l.animal_id) return ok([]);
+      return ok([
+        { section: "health", id: randomUUID(), kind: "vaccine", title: "Spring vaccines (EWT, WNV, rabies)", on_date: "2026-04-02" },
+        { section: "health", id: randomUUID(), kind: "coggins", title: "Coggins negative", on_date: "2026-03-18" },
+        { section: "health", id: randomUUID(), kind: "farrier", title: "Reset, front shoes", on_date: "2026-11-20" },
+        { section: "file", id: randomUUID(), kind: "xray", title: "Pre-purchase X-rays (front feet, hocks)", on_date: "2026-10-05" },
+        { section: "file", id: randomUUID(), kind: "registration", title: "Registration papers", on_date: "2026-01-12" },
+      ]);
+    }
     default: return undefined;
   }
 }
 
 const MARKET_TABLES = new Set(["listings", "listing_saves", "listing_alerts", "listing_inquiries", "seller_reviews", "listing_feature_orders"]);
-const MARKET_FNS = new Set(["market_search", "market_listing", "listing_contact", "my_listing_inquiries", "feature_listing_start"]);
+const MARKET_FNS = new Set(["market_search", "market_listing", "listing_contact", "my_listing_inquiries", "feature_listing_start", "listing_shared_records"]);
 
 // ---------- Sample photos (drawn, no real photos) ----------
 const COATS = ["#6B3E26", "#8A4B2A", "#3B2A22", "#C99A4B", "#A0A0A0", "#7A5230"];

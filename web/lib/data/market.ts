@@ -1,7 +1,7 @@
 import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getPageState } from "@/lib/data/page-people";
-import { getHorseFiles, getHorseHealth, type FileItem, type HealthItem } from "@/lib/data/horses";
+import type { FileItem, HealthItem } from "@/lib/data/horses";
 import { filtersFromAlert, newSince, searchArgs, type Filters, type InquiryKind, type Kind, type LeadStatus, type ListingStatus } from "@/lib/market/core";
 import { isMissing, loadRows, type Loaded } from "./safe";
 
@@ -116,12 +116,18 @@ export async function sellerVerified(slug: string | null | undefined): Promise<b
   return st.load === "ok" && Boolean(st.state.claimed) && !st.state.frozen;
 }
 
-// Health, vet and X-ray records the seller chose to share with buyers.
+// Health, vet and X-ray records the seller chose to share with buyers (horsegpt.listing_shared_records: titles,
+// kinds and dates only, and only while the ad is live with share_records on).
+type SharedRow = { section: "health" | "file"; id: string; kind: string | null; title: string; on_date: string | null };
 export async function sharedRecords(l: Listing): Promise<{ health: HealthItem[]; files: FileItem[]; state: Loaded<HealthItem>["state"] }> {
-  const ref = l.registry_horse_id || (l.animal_id ? `a-${l.animal_id}` : null);
-  if (!l.share_records || !ref) return { health: [], files: [], state: "ok" };
-  const [h, f] = await Promise.all([getHorseHealth(ref), getHorseFiles(ref)]);
-  return { health: h.rows.slice(0, 30), files: f.rows.slice(0, 30), state: h.state === "ok" ? f.state : h.state };
+  if (!l.share_records || !l.animal_id) return { health: [], files: [], state: "ok" };
+  const sb = await supabaseServer();
+  const r = await loadRows<SharedRow>(sb.rpc("listing_shared_records", { p_listing: l.id }));
+  const health = r.rows.filter((x) => x.section === "health").slice(0, 30)
+    .map((x) => ({ id: x.id, kind: x.kind ?? "record", title: x.title, done_on: x.on_date, due_on: null }));
+  const files = r.rows.filter((x) => x.section === "file").slice(0, 30)
+    .map((x) => ({ id: x.id, kind: x.kind, title: x.title, added_at: x.on_date ?? "" }));
+  return { health, files, state: r.state };
 }
 
 // ---------- Saving ----------
@@ -130,8 +136,9 @@ export async function setSaved(listingId: string, on: boolean): Promise<Result<b
   const { sb, uid } = await me();
   if (!uid) return { ok: false, error: "Sign in to save ads." };
   const { error } = on
-    ? await sb.from("listing_saves").upsert({ user_id: uid, listing_id: listingId }, { onConflict: "user_id,listing_id", ignoreDuplicates: true })
+    ? await sb.from("listing_saves").insert({ listing_id: listingId })
     : await sb.from("listing_saves").delete().eq("user_id", uid).eq("listing_id", listingId);
+  if (error?.code === "23505") return ok(on); // already saved
   return error ? fail(error, "Saving ads") : ok(on);
 }
 
@@ -191,7 +198,7 @@ export async function matchesForYou(alerts: Alert[], max = 8): Promise<Card[]> {
 export async function addAlert(label: string, filters: Record<string, unknown>): Promise<Result<string>> {
   const { sb, uid } = await me();
   if (!uid) return { ok: false, error: "Sign in to save searches." };
-  const { data, error } = await sb.from("listing_alerts").insert({ owner_id: uid, label, filters, last_matched_at: new Date().toISOString() }).select("id").single();
+  const { data, error } = await sb.from("listing_alerts").insert({ label, filters }).select("id").single();
   return error ? fail(error, "Saved searches") : ok((data as { id: string }).id);
 }
 

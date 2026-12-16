@@ -364,8 +364,13 @@ export async function deletePlannedCross(id: string): Promise<Saved> {
 export async function saveStallionDetails(animalId: string, d: Omit<StallionDetails, "animal_id">): Promise<Saved> {
   const { sb, userId } = await me();
   if (!userId) return { ok: false, error: "Sign in again to save." };
-  const { error } = await sb.from("stallion_details").upsert({ animal_id: animalId, ...d }, { onConflict: "animal_id" });
-  if (error) return failed(error, "stallion_details upsert");
+  // Update first (members can't change animal_id); insert when this stallion has no row yet.
+  const up = await sb.from("stallion_details").update(d).eq("animal_id", animalId).select("animal_id");
+  if (up.error) return failed(up.error, "stallion_details update");
+  if (!up.data?.length) {
+    const { error } = await sb.from("stallion_details").insert({ animal_id: animalId, ...d });
+    if (error) return failed(error, "stallion_details insert");
+  }
   return { ok: true, id: animalId };
 }
 

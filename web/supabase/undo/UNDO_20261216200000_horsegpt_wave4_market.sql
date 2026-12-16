@@ -26,6 +26,7 @@ drop function if exists horsegpt.auction_lot_set_reserve(uuid, bigint);
 drop function if exists horsegpt.svc_feature_order_paid(uuid, text);
 drop function if exists horsegpt.feature_listing_start(uuid, int);
 drop function if exists horsegpt.my_listing_inquiries();
+drop function if exists horsegpt.listing_shared_records(uuid);
 drop function if exists horsegpt.listing_contact(uuid, text, text, bigint);
 drop function if exists horsegpt.market_listing(uuid);
 drop function if exists horsegpt.market_search(text, text, text, text, text, text, bigint, bigint, int, int, text, int, int);

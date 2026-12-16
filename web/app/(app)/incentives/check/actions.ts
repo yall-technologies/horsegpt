@@ -26,7 +26,7 @@ export async function saveNomination(_: NominateState, form: FormData): Promise<
   if ((had ?? []).some((e) => String(e.program_name ?? "").toLowerCase() === program.toLowerCase() && Number(e.year) === year)) {
     return { ok: true, message: `${program} ${year} is already in this horse's records.` };
   }
-  const { error } = await sb.from("program_enrollments").insert({ animal_id: animal, program_name: program, year, paid_status: paid, created_by: me.userId });
+  const { error } = await sb.from("program_enrollments").insert({ animal_id: animal, program_name: program, year, paid_status: paid });
   if (error) {
     const notBuilt = ["42P01", "PGRST205", "PGRST204", "42703"].includes(error.code ?? "");
     return { error: notBuilt ? "Saving nominations isn't switched on yet. Nothing was lost." : "That didn't save. Check your signal and try again." };
