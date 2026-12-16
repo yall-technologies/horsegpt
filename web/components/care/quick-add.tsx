@@ -7,8 +7,8 @@ import { AddEventForm } from "./add-event-form";
 import { AddRecordForm, type HorseOption } from "./add-record-form";
 import { Sheet } from "./sheet";
 
-// Quick add: one button that logs something that happened, or puts something coming up on the calendar.
-export function QuickAdd({ horses, today, label = "Quick add", area, defaultHorse, mode: startMode = "record", buttonClassName, startOpen }: {
+// Quick add (1.48: renamed on screen to "Log care or add a reminder" so it says what it does): one button that logs something that happened, or puts something coming up on the calendar.
+export function QuickAdd({ horses, today, label = "Log care or add a reminder", area, defaultHorse, mode: startMode = "record", buttonClassName, startOpen }: {
   horses: HorseOption[]; today: string; label?: React.ReactNode; area?: AreaSlug; defaultHorse?: string | null; mode?: "record" | "event"; buttonClassName?: string; startOpen?: boolean;
 }) {
   const [mode, setMode] = useState<"record" | "event">(startMode);
