@@ -67,7 +67,7 @@ R = [
     ("trainer", r"\b(training|trainers?|horsemanship|colt starting|starting colts|performance horses|reining horses|cutting horses|show horses|dressage|eventing|hunters?/jumpers?|jumpers?|barrel horses|reined cow|natural horsemanship|clinician)\b"),
     ("lessons", r"\b(riding school|riding academy|lessons?|equitation|riding instruct\w*|horse camps?|riding camps?|summer camps?|pony club)\b"),
     ("trail_rides", r"\b(trail rides?|horseback rid\w*|horse rentals?|guided rides?|carriage\w*|pony rides?|wagon rides?|hay rides?|sleigh rides?|pack trips?|outfitters?|beach rides?)\b"),
-    ("boarding_barn", r"\b(boarding|stables?|livery|equestrian cent(er|re)|barn)\b"),
+    ("boarding_barn", r"\b(boarding|livery|horse hotel|layovers?|overnight stabling)\b"),
     ("breeder", r"\b(breed\w*|stud|stallions?|foal\w*|bloodstock|quarter horses|paints|arabians|morgans|friesians|warmbloods|appaloosas|mustangs|thoroughbreds|sport horses|horses for sale|mares)\b"),
     ("feed_store", r"\b(shavings|bedding|feeds?|hay|grain|farm (supply|store|center)|ranch supply|co-?op|tractor supply|feed mill|agri\w*|seed|pet (food|supply))\b"),
     ("tack_store", r"\b(tack|saddlery|saddle (shop|maker|company)|saddles|western (wear|store|outfitters)|boot barn|cavender|equestrian (store|shop|outfitters)|horse supply|leather|boots)\b"),
@@ -100,6 +100,7 @@ SPAM = re.compile(r"\b(slot|casino|togel|gacor|judi|poker|betting|jackpot)\b", r
 FARMNAME = re.compile(r"\b(farms?|ranch\w*|acres|equestrian|homestead|meadows?|hollow|stables?)\b", re.I)
 HORSE = re.compile(r"\b(horses?|horseback|horsemanship|equine|equestrian|riding|stables?|ranch|tack|saddle\w*|farrier|rodeo|pony|ponies|barrel|roping|reining|dressage|hunter|jumper|polo|foal|stallion|mare|hoof|carriage|bridle)\b", re.I)
 
+GENERIC_BARN = re.compile(r"\b(stables?|barn|equestrian cent(er|re))\b", re.I)
 DESC_W = {"therapy_riding": 1.75, "rescue": 1.75, "vet": 1.75, "farrier": 1.75, "other": 2.5}
 LOWER_SRC = {"feed_store": 1.5, "stud_farm": 2.5, "trainer": 2.5, "farrier": 3.0, "trailer_dealer": 2.5}
 
@@ -122,6 +123,10 @@ def classify(row):
     if SPAM.search(desc):
         desc = ""
     unknown_g = " ".join(gt for gt in gtypes[:6] if gt not in G)
+    if GENERIC_BARN.search(name):
+        sc["boarding_barn"] += 1.5; why["boarding_barn"].append("name (stable/barn)")
+    if desc and GENERIC_BARN.search(desc):
+        sc["boarding_barn"] += 0.5; why["boarding_barn"].append("description (stable/barn)")
     for t, rx in R:
         if rx.search(name):
             sc[t] += 3.0; why[t].append("name")
