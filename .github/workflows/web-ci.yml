@@ -51,6 +51,10 @@ jobs:
       - run: npm run test:contract
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      # The screenshot mock (scripts/mock-supabase.mjs) answers only the migrated names, in their shapes.
+      - run: npm run test:mock
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
 
   e2e:
     name: click-through + accessibility

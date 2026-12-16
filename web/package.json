@@ -10,6 +10,7 @@
     "test:db": "node scripts/rls-test.mjs",
     "test:contract": "node scripts/contract-check.mjs && node scripts/contract-check-b.mjs",
     "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:mock": "node scripts/mock-schema-gen.mjs --check && node scripts/mock-check.mjs",
     "test:e2e": "playwright test",
     "lint": "eslint ."
   },
