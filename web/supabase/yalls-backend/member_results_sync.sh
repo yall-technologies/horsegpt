@@ -2,6 +2,7 @@
 # Copy decided member results from HorseGPT APP into yalls-backend equine_db.results; refresh coverage only if something changed.
 # Usage: sync.sh [--refresh]   (log: sync.log)
 cd ~/equine_load/member_sync || exit 1
+export PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH  # launchd has a bare PATH (op lives in /opt/homebrew/bin)
 exec >> sync.log 2>&1
 echo "=== sync $(date -u +%FT%TZ)"
 source ~/equine_load/db_secret.sh || exit 1
