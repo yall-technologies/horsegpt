@@ -1,6 +1,6 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-import { checkA11y, signUpMember, sql } from "./helpers";
+import { checkA11y, signUpMember, sql, REAL, realHorses, signInReal } from "./helpers";
 
 // Wave 2, group c: vitals and weight chart, medicine plans, laminitis checklist, outbreak alerts, first aid,
 // expenses with splits, money report, QuickBooks/Xero CSV and import, care report (print page and CSV).
@@ -19,6 +19,13 @@ async function member(page: Page, tag: string, o: Opts = {}) {
     const base = test.info().project.use.baseURL ?? process.env.BASE_URL ?? "http://localhost:3000";
     await page.context().addCookies([{ name: c.name, value: c.value, url: base }, { name: "tz", value: "America/Chicago", url: base }]);
     for (const h of o.horses ?? []) ids[h] = MOCK_HORSE[h];
+    return ids;
+  }
+  if (REAL) {
+    test.skip(!!o.admin || !!o.state, "needs direct database access");
+    await signInReal(page, test.info().project.use.baseURL ?? process.env.BASE_URL ?? "http://localhost:3000");
+    const real = realHorses();
+    for (const h of o.horses ?? []) ids[h] = real[h];
     return ids;
   }
   const email = await signUpMember(page, tag);

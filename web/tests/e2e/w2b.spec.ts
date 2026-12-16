@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { checkA11y, signUpMember, sql } from "./helpers";
+import { checkA11y, signUpMember, sql, REAL, signInReal } from "./helpers";
 import { seedCedarDraw } from "./w2b-seed";
 
 // Barn care (wave 2, group b): daily checklists, feed board and plans, stalls and pastures with move history,
@@ -9,6 +9,7 @@ import { seedCedarDraw } from "./w2b-seed";
 // (the stand-in has a sample barn "Cedar Draw" with horses; weather comes from scripts/mock-riding.mjs).
 const MOCK = process.env.MOCK_SUPABASE;
 const HORSE = MOCK ? "Pepper" : "Sample Pony";
+const baseOf = () => test.info().project.use.baseURL ?? process.env.BASE_URL ?? "http://localhost:3000";
 
 async function member(page: Page, tag: string): Promise<string> {
   if (MOCK) {
@@ -21,6 +22,7 @@ async function member(page: Page, tag: string): Promise<string> {
     await page.context().addCookies([{ name: c.name, value: c.value, url: base }, { name: "tz", value: "America/Chicago", url: base }]);
     return HORSE;
   }
+  if (REAL) { await signInReal(page, baseOf()); return HORSE; }
   const email = await signUpMember(page, tag);
   await sql(`insert into horsegpt.profiles (kind, slug, name, owner_id) select 'farm', $2, 'Sample Farm', id from auth.users where email = $1`, [email, `sample-farm-${tag}-${Date.now()}`]);
   await sql(`insert into horsegpt.animals (owner_id, name, sex) select id, $2, 'gelding' from auth.users where email = $1`, [email, HORSE]);
@@ -48,6 +50,8 @@ test("daily rounds: make a checklist, tick items (saved on reload), mark all don
   await card.getByRole("checkbox", { name: "Water" }).click();
   await expect(card.getByRole("checkbox", { name: "Water" })).toHaveAttribute("aria-checked", "true");
   await expect(card.getByText("1 of 3 done")).toBeVisible();
+  // The count shows at once; wait for the save to land before reloading (this was the 3-of-4 flake).
+  await expect(page.getByTestId("tick-status")).toHaveText("Saved.");
   await page.reload();
   await expect(card.getByText("1 of 3 done")).toBeVisible();
   await expect(card.getByRole("checkbox", { name: "Water" })).toHaveAttribute("aria-checked", "true");

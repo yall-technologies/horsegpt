@@ -1,5 +1,5 @@
 "use client";
-import { useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { allDoneAction, deleteChecklistAction, tickAction, type ActionResult } from "@/app/(app)/barn/actions";
 import { saveRoundAction, tickHorseAction } from "@/app/(app)/barn/checklists/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
@@ -15,6 +15,16 @@ type Change = { key: string; on: boolean } | { all: string };
 const hmWords = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
 /** Daily rounds: one tap per item, per-horse items with "something's wrong", one tap for "All done". */
+/** While a save is on its way, ask before the page is left or reloaded. */
+function useLeaveGuard(busy: boolean) {
+  useEffect(() => {
+    if (!busy) return;
+    const stay = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", stay);
+    return () => window.removeEventListener("beforeunload", stay);
+  }, [busy]);
+}
+
 export function ChecklistBoard({ lists, ticks, horses, today, barn }: { lists: RoundList[]; ticks: RoundTick[]; horses: Horse[]; today: string; barn: string | null }) {
   const todays = ticks.filter((t) => t.onDate === today);
   const plain = todays.filter((t) => !/_h[0-9a-f]{12}$/.test(t.itemKey)).map((t) => `${t.checklistId}:${t.itemKey}`);
@@ -24,7 +34,11 @@ export function ChecklistBoard({ lists, ticks, horses, today, barn }: { lists: R
     else if (c.on) next.add(c.key); else next.delete(c.key);
     return next;
   });
-  const [, start] = useTransition();
+  const [saving, start] = useTransition();
+  const [saved, setSaved] = useState(false);
+  // A tick shows at once but saves a moment later. Warn before leaving the page while a save is still on its way,
+  // so a quick reload or back tap can't lose it (the tick was lost on reload in 3 of 4 test runs before this).
+  useLeaveGuard(saving);
   const [note, setNote] = useState<ActionResult | null>(null);
   const [editing, setEditing] = useState<RoundList | "new" | null>(null);
   const [different, setDifferent] = useState<Record<string, boolean>>({});
@@ -33,12 +47,17 @@ export function ChecklistBoard({ lists, ticks, horses, today, barn }: { lists: R
 
   const toggle = (l: RoundList, key: string, on: boolean) => start(async () => {
     change({ key: `${l.id}:${key}`, on });
+    setSaved(false);
     const r = await tickAction(l.id, key, on, !!different[l.id]);
     setNote(r.ok ? null : r);
+    setSaved(r.ok);
   });
   const finish = (l: RoundList) => start(async () => {
     change({ all: l.id });
-    setNote(await allDoneAction(l.id, !!different[l.id], text[l.id] ?? ""));
+    setSaved(false);
+    const r = await allDoneAction(l.id, !!different[l.id], text[l.id] ?? "");
+    setNote(r);
+    setSaved(r.ok);
   });
   const scheduled = lists.filter((l) => runsOn(l, today));
   const later = lists.filter((l) => !runsOn(l, today));
@@ -97,6 +116,7 @@ export function ChecklistBoard({ lists, ticks, horses, today, barn }: { lists: R
         <Button variant="primary" icon="plus" onClick={() => setEditing("new")} className="max-md:w-full">Make a checklist</Button>
       </div>
       <Note r={note} />
+      <p role="status" aria-live="polite" data-testid="tick-status" className="min-h-6 text-[15px] text-muted">{saving ? "Saving…" : saved ? "Saved." : ""}</p>
       {lists.length === 0 ? (
         <EmptyState icon="check" title="No checklists yet" body="Start from a ready-made round: morning, night check, weekend, show day or foaling watch. Or make your own.">
           <Button variant="primary" onClick={() => setEditing("new")}>Make a checklist</Button>
@@ -129,6 +149,7 @@ function PerHorse({ list, item, state, horses, dayTicks, barn, onNote }: { list:
   const [words, setWords] = useState("");
   const [photo, setPhoto] = useState(false);
   const [pending, start] = useTransition();
+  useLeaveGuard(pending);
   const tickOf = (h: Horse) => dayTicks.find((t) => t.itemKey === `${item.key}_h${horseCode(h.id)}`);
   const send = (h: Horse, on: boolean, problem: boolean) => start(async () => {
     const r = await tickHorseAction(list.id, item.key, h.id, on, problem ? { problem: true, note: words, photo, round: list.name, item: item.label, barn } : undefined);
