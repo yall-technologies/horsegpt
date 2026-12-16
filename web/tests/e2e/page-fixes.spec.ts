@@ -47,7 +47,7 @@ test("menu: past chats under New chat, labelled groups, distinct names, unread b
   const clean = names.map((n) => n.replace(/\s*\d+\s*unread$/i, "").replace(/^\d+\s*unread$/i, "").trim());
   expect(new Set(clean).size).toBe(clean.length);
   expect(clean).toContain("Find a pro");
-  expect(clean).toContain("Event auctions");
+  expect(clean).not.toContain("Event auctions"); // folded into Online auctions (/event-auctions redirects to /auctions)
   expect(clean).not.toContain("Vet practice"); // hidden from members who are not vets
   expect(clean.length).toBeGreaterThan(35);
   await shot(page, "menu", info);
@@ -72,13 +72,6 @@ test("switched-off pages hide their buttons and give one way back", async ({ pag
     await sql(`alter table horsegpt.${table} rename to ${table}_off`);
     try { await run(); } finally { await sql(`alter table horsegpt.${table}_off rename to ${table}`); }
   };
-  await off("event_auction_lots", async () => {
-    await page.goto("/event-auctions");
-    await expect(page.getByRole("heading", { level: 2, name: /switched on yet/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /List a lot/ })).toHaveCount(0);
-    await expect(page.getByRole("main").getByRole("link", { name: "Back to Events" })).toBeVisible();
-    await shot(page, "event-auctions-off", info);
-  });
   await off("race_cards", async () => {
     await page.goto("/race-picks");
     await expect(page.getByRole("heading", { level: 2, name: /switched on yet/ })).toBeVisible();
