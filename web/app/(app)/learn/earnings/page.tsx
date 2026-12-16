@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getMe } from "@/lib/supabase/server";
-import { earningsSummary, myCreatorPlan, myEarnings, myPrices } from "@/lib/data/learn";
+import { affiliateSummary, earningsSummary, myCreatorPlan, myEarnings, myPrices } from "@/lib/data/learn";
 import { money, monthlyWords, priceChip } from "@/lib/learn-pay";
 import { setCreatorPlan } from "../actions";
 import { Badge, Card, PageHeader, buttonClass } from "@/components/ui";
@@ -18,7 +18,7 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const me = await getMe();
   const back = <BackLink href="/learn" label="Learn" />;
-  const [sum, rows, prices, plan] = await Promise.all([earningsSummary(), myEarnings(100), myPrices(), me ? myCreatorPlan(me.userId) : Promise.resolve(null)]);
+  const [sum, rows, prices, plan, aff] = await Promise.all([earningsSummary(), myEarnings(100), myPrices(), me ? myCreatorPlan(me.userId) : Promise.resolve(null), affiliateSummary()]);
   if (sum.state === "missing") return <div className="mx-auto max-w-[880px]">{back}<NotOnYet what="Earnings" /></div>;
   if (sum.state === "error") return <div className="mx-auto max-w-[880px]">{back}<LoadFailed what="your earnings" href="/learn/earnings" /></div>;
   const s = sum.row;
@@ -51,6 +51,21 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
           <p>Payouts to your wallet are coming soon.</p>
           {s.payout_route === "parent" && <p>Because you are under 13, your earnings go to your parent&rsquo;s account.</p>}
         </Card>
+      )}
+
+      {aff.state === "ok" && aff.row && (
+        <section aria-labelledby="invited" className="grid gap-3">
+          <SectionTitle><span id="invited">From people you invited</span></SectionTitle>
+          <Card className="grid gap-2 text-[15.5px]">
+            <p className="text-[24px] font-bold">{money(Number(aff.row.earned_cents))}{aff.row.test_only && aff.row.sales > 0 ? <span className="ml-2 align-middle"><Badge tone="sample">Test sales</Badge></span> : null}</p>
+            <p className="text-muted">
+              {aff.row.sales} sale{aff.row.sales === 1 ? "" : "s"} · {money(Number(aff.row.pending_cents))} waiting out the refund window · {money(Number(aff.row.available_cents))} ready
+            </p>
+            <p>
+              When someone you invited buys a course, video or membership, {(aff.row.pool_bps / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}% of HorseGPT&rsquo;s fee is shared with the people who invited them, up to 4 levels: {(aff.row.tier_bps ?? []).map((b) => `${b / 100}%`).join(" / ")}.
+            </p>
+          </Card>
+        </section>
       )}
 
       <section aria-labelledby="plan" className="grid gap-3">

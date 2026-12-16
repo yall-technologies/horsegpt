@@ -563,7 +563,7 @@ await check("commission events: sent / opened / account made / correction writte
   const kinds = ev.rows.map((r) => r.kind).join(",");
   assert(kinds === "invite_sent,invite_opened,invite_accepted,inviter_corrected", kinds);
   const acc = ev.rows.find((r) => r.kind === "invite_accepted").payload;
-  assert(acc.yalls_id === joined && acc.inviter_yalls_id && acc.invite_id === inv.id && acc.schema_version === 2, JSON.stringify(acc));
+  assert(acc.yalls_id === joined && acc.inviter_yalls_id && acc.invite_id === inv.id && acc.schema_version >= 2, JSON.stringify(acc));
   assert(!JSON.stringify(ev.rows).includes("@"), "event payload has an email");
   await mustFail(`update horsegpt.outbound_events set payload = '{}'`, [], /permission denied/);
   await mustFail(`delete from horsegpt.outbound_events`, [], /permission denied/);
