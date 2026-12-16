@@ -1,43 +1,65 @@
 "use client";
 import { useActionState, useState } from "react";
 import { makeInvite, markSent, type InviteState } from "@/app/(app)/invite/actions";
+import { Button, Icon, buttonClass } from "@/components/ui";
 
+// Make a one-time invite link for one email, then copy it, share it, or send it from your own phone.
 export function InviteMaker() {
   const [s, action, pending] = useActionState<InviteState, FormData>(makeInvite, {});
   const [copied, setCopied] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
   const full = s.link ? (s.link.startsWith("http") ? s.link : `${typeof window !== "undefined" ? window.location.origin : ""}${s.link}`) : "";
   const message = `You're invited to HorseGPT. This link is just for you (${s.email}) and works once: ${full}`;
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  const big = "input min-h-14 text-[17px] md:min-h-12 md:text-base";
 
   async function copy() {
-    await navigator.clipboard.writeText(full);
-    setCopied(full);
-    if (s.id) await markSent(s.id, "copy");
+    try {
+      await navigator.clipboard.writeText(full);
+      setCopied(full);
+      setCopyFailed(false);
+      if (s.id) await markSent(s.id, "copy");
+    } catch {
+      setCopyFailed(true);
+    }
+  }
+  async function share() {
+    try {
+      await navigator.share({ title: "Your HorseGPT invite", text: message });
+      if (s.id) await markSent(s.id, "other");
+    } catch { /* closed the share sheet */ }
   }
   return (
     <div className="grid gap-4">
-      <form action={action} className="grid gap-3 max-w-xl" noValidate>
+      <form action={action} className="grid max-w-xl gap-4" noValidate>
         {s.error && <p role="alert" className="error-box">{s.error}</p>}
         <div className="field">
           <label htmlFor="email">Their email</label>
+          <input id="email" name="email" type="email" inputMode="email" autoComplete="off" className={big} required aria-describedby="inv-hint" />
           <span className="hint" id="inv-hint">The link only works for this email, and only once.</span>
-          <input id="email" name="email" type="email" className="input" required aria-describedby="inv-hint" />
         </div>
         <div className="field">
-          <label htmlFor="label">Note for you (optional)</label>
-          <input id="label" name="label" className="input" maxLength={60} placeholder="For example: met at the Ogden barrel race" />
+          <label htmlFor="label">Note for you <span className="font-normal text-muted">(optional)</span></label>
+          <input id="label" name="label" className={big} maxLength={60} placeholder="For example: met at the Ogden barrel race" />
         </div>
-        <button className="btn btn-primary justify-self-start" disabled={pending}>{pending ? "Making link…" : "Make invite link"}</button>
+        <Button type="submit" variant="primary" icon="link" disabled={pending} className="w-full sm:w-auto sm:justify-self-start">
+          {pending ? "Making link…" : "Make invite link"}
+        </Button>
       </form>
       {s.link && (
-        <div className="panel p-4 grid gap-3" role="status">
-          <p className="font-semibold">Invite link for {s.email} is ready.</p>
-          <p className="long-text num bg-sand rounded-lg p-2">{full}</p>
+        <div className="grid max-w-xl gap-3 rounded-[16px] border border-line bg-side p-4" role="status">
+          <p className="font-semibold long-text">Invite link for {s.email} is ready.</p>
+          <p data-testid="invite-link" className="long-text rounded-[12px] border border-line bg-card p-3 text-[15px] tabular-nums">{full}</p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn btn-primary" onClick={copy}>{copied === full ? "Copied" : "Copy link"}</button>
-            <a className="btn btn-secondary" href={`sms:?&body=${encodeURIComponent(message)}`} onClick={() => s.id && markSent(s.id, "text")}>Send by text</a>
-            <a className="btn btn-secondary" href={`mailto:${s.email}?subject=${encodeURIComponent("Your HorseGPT invite")}&body=${encodeURIComponent(message)}`} onClick={() => s.id && markSent(s.id, "email")}>Send by email</a>
+            <Button variant="primary" icon={copied === full ? "check" : "copy"} onClick={copy}>{copied === full ? "Copied" : "Copy link"}</Button>
+            {canShare && <Button variant="secondary" icon="share" onClick={share}>Share</Button>}
+            <a className={buttonClass("secondary")} href={`sms:?&body=${encodeURIComponent(message)}`} onClick={() => s.id && markSent(s.id, "text")}>
+              <Icon name="chat" />Send by text</a>
+            <a className={buttonClass("secondary")} href={`mailto:${s.email}?subject=${encodeURIComponent("Your HorseGPT invite")}&body=${encodeURIComponent(message)}`}
+              onClick={() => s.id && markSent(s.id, "email")}>Send by email</a>
           </div>
-          <p className="text-sm text-muted">Sending opens your own phone’s text or email app. HorseGPT doesn’t send anything for you.</p>
+          {copyFailed && <p role="alert" className="font-semibold text-error">Copy didn&rsquo;t work here. Press and hold the link above to copy it.</p>}
+          <p className="text-[14.5px] text-muted">Sending opens your own phone&rsquo;s text or email app. HorseGPT doesn&rsquo;t send anything for you.</p>
         </div>
       )}
     </div>

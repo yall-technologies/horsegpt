@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { supabaseServer, getMe } from "@/lib/supabase/server";
 import { InviteMaker } from "@/components/invite-maker";
-import { EmptyState, ErrorBox } from "@/components/states";
+import { Badge, EmptyState, Icon, PageHeader } from "@/components/ui";
 import { revokeInvite } from "./actions";
 
 export const metadata: Metadata = { title: "Invite" };
 
 type Inv = { id: string; email: string | null; label: string | null; channel: string; created_at: string; sent_at: string | null; opened_at: string | null; used_at: string | null; status: string };
 type Counts = { made: number; sent: number; opened: number; joined: number };
-type Link = { depth: number; display_name: string; member_no: number };
+type ChainLink = { depth: number; display_name: string; member_no: number };
 
-const STATUS: Record<string, string> = { ok: "Waiting", used: "Joined", expired: "Expired", revoked: "Turned off", unknown: "UNKNOWN" };
-const d = (s: string | null) => (s ? new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "—");
+const STATUS: Record<string, { label: string; tone: "neutral" | "ok" | "warn" | "danger" }> = {
+  ok: { label: "Waiting", tone: "warn" }, used: { label: "Joined", tone: "ok" }, expired: { label: "Expired", tone: "neutral" },
+  revoked: { label: "Turned off", tone: "neutral" }, unknown: { label: "UNKNOWN", tone: "neutral" },
+};
+const d = (s: string | null) => (s ? new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null);
 
 export default async function InvitePage() {
   const me = await getMe();
@@ -19,58 +23,68 @@ export default async function InvitePage() {
   const [inv, cnt, chain] = await Promise.all([sb.rpc("my_invites"), sb.rpc("my_invite_counts"), sb.rpc("invite_chain")]);
   const invites = (inv.data ?? []) as Inv[];
   const c = ((cnt.data ?? []) as Counts[])[0] ?? { made: 0, sent: 0, opened: 0, joined: 0 };
-  const up = ((chain.data ?? []) as Link[]).filter((l) => l.depth > 0);
+  const up = ((chain.data ?? []) as ChainLink[]).filter((l) => l.depth > 0).sort((a, b) => b.depth - a.depth);
 
   return (
-    <div className="grid gap-6">
-      <h1>Invite someone</h1>
+    <div className="mx-auto grid max-w-[880px] gap-8">
+      <PageHeader title="Invite someone" sub="HorseGPT is invite-only. Each link is for one email and works once. Riders of any age can join with an invite." />
       <InviteMaker />
 
-      <section aria-labelledby="counts" className="grid gap-2">
+      <section aria-labelledby="counts" className="grid gap-3">
         <h2 id="counts">Your invites so far</h2>
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {([["Made", c.made], ["Sent", c.sent], ["Opened", c.opened], ["Joined", c.joined]] as const).map(([k, v]) => (
-            <div key={k} className="panel p-3"><dt className="text-muted text-sm">{k}</dt><dd className="text-2xl font-bold num">{v}</dd></div>
+            <div key={k} className="rounded-[14px] border border-line bg-card p-3.5"><dt className="text-[14.5px] text-muted">{k}</dt><dd className="text-[26px] font-bold tabular-nums">{v}</dd></div>
           ))}
         </dl>
       </section>
 
-      <section aria-labelledby="list" className="grid gap-2">
+      <section aria-labelledby="list" className="grid gap-3">
         <h2 id="list">Your invite links</h2>
-        {inv.error ? <ErrorBox title="Your invites didn't load" body="Reload the page to try again." /> :
-          invites.length === 0 ? <EmptyState title="No invites yet" body="Make your first invite link above. Each one works once, for the email you type." /> : (
-          <div className="panel overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <caption className="sr-only">Your invite links</caption>
-              <thead className="bg-sand"><tr>
-                <th scope="col" className="p-2">Email</th><th scope="col" className="p-2">Status</th><th scope="col" className="p-2">Made</th>
-                <th scope="col" className="p-2">Sent</th><th scope="col" className="p-2">Opened</th><th scope="col" className="p-2">Joined</th><th scope="col" className="p-2"><span className="sr-only">Actions</span></th>
-              </tr></thead>
-              <tbody>
-                {invites.map((i) => (
-                  <tr key={i.id} className="border-t border-line">
-                    <td className="p-2 long-text">{i.email}{i.label && <span className="block text-muted">{i.label}</span>}</td>
-                    <td className="p-2">{STATUS[i.status] ?? i.status}</td>
-                    <td className="p-2 num">{d(i.created_at)}</td>
-                    <td className="p-2 num">{i.sent_at ? `${d(i.sent_at)} (${i.channel})` : "—"}</td>
-                    <td className="p-2 num">{d(i.opened_at)}</td>
-                    <td className="p-2 num">{d(i.used_at)}</td>
-                    <td className="p-2">{i.status === "ok" && (
-                      <form action={revokeInvite}><input type="hidden" name="id" value={i.id} /><button className="btn btn-danger text-sm">Turn off</button></form>
-                    )}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        {inv.error ? <p role="alert" className="error-box">Your invites didn&rsquo;t load. Check your signal and reload the page.</p> :
+          invites.length === 0 ? <EmptyState icon="invite" title="No invites yet" body="Make your first invite link above. Each one works once, for the email you type." /> : (
+          <ul className="grid gap-2">
+            {invites.map((i) => {
+              const st = STATUS[i.status] ?? STATUS.unknown;
+              return (
+                <li key={i.id} className="grid gap-2 rounded-[14px] border border-line bg-card p-3.5 sm:flex sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <h3 className="long-text text-[16.5px]">{i.email ?? "UNKNOWN"}</h3>
+                    {i.label && <p className="text-[15px] text-muted long-text">{i.label}</p>}
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px] text-muted tabular-nums">
+                      <Badge tone={st.tone}>{st.label}</Badge>
+                      <span>Made {d(i.created_at)}</span>
+                      {i.sent_at && <span>Sent {d(i.sent_at)} by {i.channel}</span>}
+                      {i.opened_at && <span>Opened {d(i.opened_at)}</span>}
+                      {i.used_at && <span>Joined {d(i.used_at)}</span>}
+                    </p>
+                  </div>
+                  {i.status === "ok" && (
+                    <form action={revokeInvite}><input type="hidden" name="id" value={i.id} />
+                      <button className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-error bg-card px-4 font-semibold text-error hover:bg-error-soft">Turn off</button>
+                    </form>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </section>
 
-      <section aria-labelledby="chain" className="grid gap-2">
-        <h2 id="chain">Who invited you</h2>
-        {up.length === 0 ? <p className="text-muted">You joined from a setup invite{me?.isAdmin ? " as an admin" : ""}.</p> : (
-          <ol className="grid gap-1">
-            {up.map((l) => <li key={l.member_no}><span className="num text-muted">{l.depth === 1 ? "Invited you" : `${l.depth} steps up`}:</span> {l.display_name} <span className="text-muted num">(member #{l.member_no})</span></li>)}
+      <section aria-labelledby="chain" className="grid gap-3">
+        <h2 id="chain">How you got here</h2>
+        {chain.error ? <p role="alert" className="error-box">This didn&rsquo;t load. Reload the page to try again.</p> : up.length === 0 ? (
+          <p className="text-muted">You joined from a setup invite{me?.isAdmin ? " as an admin" : ""}.</p>
+        ) : (
+          <ol className="grid gap-0 border-l-[3px] border-line pl-4">
+            {up.map((l) => (
+              <li key={l.member_no} className="flex min-h-12 items-center gap-2">
+                <Icon name="user" size={18} className="text-muted" />
+                <Link href={`/members/${l.member_no}`} className="font-semibold">{l.display_name}</Link>
+                <span className="text-[14.5px] text-muted">{l.depth === 1 ? "invited you" : `${l.depth} steps up`} · <span className="tabular-nums">#{l.member_no}</span></span>
+              </li>
+            ))}
+            <li className="flex min-h-12 items-center gap-2 font-semibold"><Icon name="check" size={18} className="text-teal" />You</li>
           </ol>
         )}
       </section>

@@ -126,9 +126,9 @@ test("members invite by email; admin sees all invites and downloads them", async
   await page.getByLabel("Their email").fill(friend);
   await page.getByRole("button", { name: "Make invite link" }).click();
   await expect(page.getByText(`Invite link for ${friend} is ready.`)).toBeVisible();
-  const link = await page.locator("p.long-text.num").innerText();
+  const link = await page.getByTestId("invite-link").innerText();
   await page.reload();
-  await expect(page.getByRole("cell", { name: friend })).toBeVisible();
+  await expect(page.getByRole("heading", { name: friend })).toBeVisible();
 
   await sql(`insert into horsegpt.admins (user_id) select id from auth.users where email = $1 on conflict do nothing`, [email]);
   await page.goto("/admin/invites");
