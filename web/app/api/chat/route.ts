@@ -17,7 +17,7 @@ const Body = z.object({
 });
 
 const EMPTY = "I couldn't put an answer together that time. Ask again, maybe with a few more details.";
-const BUSY = "The answer service is busy right now. Wait a minute and send it again.";
+const BUSY = "HorseGPT can't reach its answer service right now. Send it again in a minute. If it keeps happening, email support@horsegpt.com.";
 const FAILED = "Something went wrong answering. Send it again.";
 
 // Lines sent while streaming:
