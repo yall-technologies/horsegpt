@@ -52,8 +52,11 @@ export type BarrelGates = { found: boolean; entrance?: Gate; exit?: Gate; t: num
 
 const MAX_GAP_S = 0.5; // frames with no horse found in between: still placed by straight-line math, with a wider ±
 const MIN_TURN_S = 0.4, MAX_TURN_S = 2.5;
-/** Spread of entrance/exit vs the hand-timed key at Castle Rock (Dec 16): most within 0.03 s, worst 0.06 s. */
-export const GATE_PM_S = 0.06;
+/**
+ * Honest ± for one entrance or exit: the worst miss measured against the hand-timed Castle Rock key on the
+ * preview (Dec 16, Addie, phone + laptop: barrel 3 exit 0.166 s early; most crossings within 0.03 s).
+ */
+export const GATE_PM_S = 0.17;
 
 /**
  * Front-edge crossings of the barrel line: the right edge crossing it while the horse moves right, or the left
