@@ -34,7 +34,7 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
     <div className="mx-auto grid max-w-[880px] gap-5">
       <div>{back}
         <PageHeader title="Your earnings" sub="Sell your own courses and videos. You pick the price." />
-        {s?.test_only !== false && <Badge tone="sample">Test sales</Badge>}
+        {s && s.sales > 0 && s.test_only !== false && <Badge tone="sample">Test sales</Badge>}
       </div>
 
       {s && (
