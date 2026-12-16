@@ -98,3 +98,18 @@ test("dropRepeats removes the copied frames of a 60 fps screen recording", () =>
   const doubled = frames.flatMap((f, i) => [f, { t: f.t + 1 / 60, g: f.g }]);
   assert.equal(dropRepeats(doubled).length, 6);
 });
+
+test("greyArea averages every source pixel (a proper area shrink, not sampling)", async () => {
+  const { greyArea } = await import("../../lib/vision/run-clock.ts");
+  // 8x4 RGBA picture, k = 4 -> 2x1 grey. Left block: a fine checkerboard 0/255 -> about 128 (sampling would give 0 or 255).
+  const k = 4, w = 2, h = 1, px = new Uint8ClampedArray(w * k * h * k * 4);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) {
+    const v = x < 4 ? ((x + y) % 2 ? 255 : 0) : 200, j = (y * 8 + x) * 4;
+    px[j] = px[j + 1] = px[j + 2] = v; px[j + 3] = 255;
+  }
+  const g = greyArea(px, w, h, k);
+  assert.ok(Math.abs(g[0] - 128) <= 1, `checkerboard -> ${g[0]}`);
+  assert.ok(Math.abs(g[1] - 200) <= 1, `flat 200 -> ${g[1]}`);
+  // k = 1 is the plain grey conversion
+  assert.equal(greyArea(new Uint8ClampedArray([10, 20, 30, 255]), 1, 1, 1)[0], (10 * 77 + 20 * 150 + 30 * 29 + 128) >> 8);
+});

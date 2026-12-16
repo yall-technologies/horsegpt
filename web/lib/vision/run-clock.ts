@@ -31,6 +31,25 @@ export type RunResult = {
 const IDENTITY: Motion = { s: 1, tx: 0, ty: 0, ok: true };
 
 // ---- small image helpers ------------------------------------------------------------------------------
+/** RGBA picture (w*k by h*k) -> grey w by h, each output pixel the average of its k x k block. */
+export function greyArea(px: Uint8ClampedArray, w: number, h: number, k: number): Uint8Array {
+  const W = w * k, n = k * k, g = new Uint8Array(w * h);
+  const row = new Uint32Array(w);
+  for (let y = 0; y < h; y++) {
+    row.fill(0);
+    for (let dy = 0; dy < k; dy++) {
+      let j = ((y * k + dy) * W) * 4;
+      for (let x = 0; x < w; x++) {
+        let s = 0;
+        for (let dx = 0; dx < k; dx++, j += 4) s += px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29;
+        row[x] += s;
+      }
+    }
+    for (let x = 0; x < w; x++) g[y * w + x] = (row[x] / n + 128) >> 8;
+  }
+  return g;
+}
+
 function half(g: Uint8Array, w: number, h: number): { g: Uint8Array; w: number; h: number } {
   const w2 = w >> 1, h2 = h >> 1;
   const out = new Uint8Array(w2 * h2);
