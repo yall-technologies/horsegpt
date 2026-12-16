@@ -5,15 +5,15 @@ import { useSyncExternalStore } from "react";
 const KEY = "hg-cookie-notice-ok";
 const listeners = new Set<() => void>();
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => listeners.delete(fn); };
-const seen = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return true; } };
+const seen = () => { try { return localStorage.getItem(KEY) !== null; } catch { return true; } };
 
 // A short cookie notice on public pages. US-only service with no ad cookies, so it informs rather than asks.
 // Hidden on the server and once dismissed (stored in this browser only).
 export function CookieNotice() {
   const dismissed = useSyncExternalStore(subscribe, seen, () => true);
   if (dismissed) return null;
-  const close = () => {
-    try { localStorage.setItem(KEY, "1"); } catch { /* private mode: just hide for now */ }
+  const close = (choice: "1" | "0") => {
+    try { localStorage.setItem(KEY, choice); } catch { /* private mode: just hide for now */ }
     listeners.forEach((fn) => fn());
   };
   return (
@@ -22,7 +22,10 @@ export function CookieNotice() {
         <p className="flex-1 min-w-[16rem]">
           We use cookies to keep you signed in and to see which features get used. No advertising cookies. <Link href="/legal/cookies">Cookie Policy</Link>
         </p>
-        <button type="button" onClick={close} className="btn btn-secondary min-h-11">OK</button>
+        <div className="flex gap-3">
+          <button type="button" onClick={() => close("0")} className="btn btn-secondary min-h-11">Decline</button>
+          <button type="button" onClick={() => close("1")} className="btn btn-secondary min-h-11">Accept</button>
+        </div>
       </div>
     </section>
   );

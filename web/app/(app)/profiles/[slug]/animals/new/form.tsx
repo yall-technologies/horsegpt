@@ -36,8 +36,8 @@ export function AnimalForm({ slug }: { slug: string }) {
       </div>
       <fieldset className="grid gap-2">
         <legend className="label">Who can see this horse?</legend>
-        <label className="flex items-center gap-2 min-h-11"><input type="radio" name="visibility" value="members" defaultChecked className="h-5 w-5 accent-teal" /> All HorseGPT members</label>
-        <label className="flex items-center gap-2 min-h-11"><input type="radio" name="visibility" value="private" className="h-5 w-5 accent-teal" /> Only me</label>
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-4 has-[:checked]:border-ink has-[:checked]:bg-soft"><input type="radio" name="visibility" value="members" defaultChecked  /> All HorseGPT members</label>
+        <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-4 has-[:checked]:border-ink has-[:checked]:bg-soft"><input type="radio" name="visibility" value="private"  /> Only me</label>
       </fieldset>
       <button className="btn btn-primary justify-self-start" disabled={pending}>{pending ? "Saving…" : "Add horse"}</button>
     </form>

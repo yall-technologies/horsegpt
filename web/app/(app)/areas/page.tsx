@@ -24,7 +24,7 @@ export default async function AllAreasPage() {
       <TzCookie current={tz} />
       <PageHeader title="All areas"
         sub="Every part of caring for horses and running a barn, in one place. Each area has a helper that asks you questions and puts dates on the one calendar." />
-      <p className="-mt-2 mb-5 text-[15px] text-muted">21 areas. Upcoming counts are for the next 30 days.</p>
+      <p className="-mt-2 mb-5 text-[16px] text-muted md:text-[15px]">21 areas. Upcoming counts are for the next 30 days.</p>
       {failed && (
         <p role="alert" className="mb-4 flex items-center gap-2 rounded-[12px] border border-error-line bg-error-soft p-3">
           <Icon name="alert" className="text-error" />Upcoming counts didn&apos;t load, so every area may show nothing coming up. <Link href="/areas">Try again</Link>
@@ -40,12 +40,12 @@ export default async function AllAreasPage() {
               <div>
                 <h2 className="flex items-center gap-3 text-[17.5px]">
                   <AreaTile area={a.slug} size={44} />
-                  <Link href={`/areas/${a.slug}`} className="text-ink no-underline hover:text-ink hover:underline">{a.name}</Link>
+                  <Link href={`/areas/${a.slug}`} className="inline-flex min-h-11 items-center text-ink no-underline hover:text-ink hover:underline">{a.name}</Link>
                 </h2>
-                <p className="mt-2.5 line-clamp-2 text-[15px] text-muted">{a.covers}</p>
+                <p className="mt-2.5 line-clamp-2 text-[16px] text-muted md:text-[15px]">{a.covers}</p>
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <p className="min-w-0 flex-1 text-[14.5px] leading-snug">
+                <p className="min-w-0 flex-1 text-[16px] leading-snug md:text-[14.5px]">
                   {s ? (
                     <><span className="block font-semibold">{s.count} coming up</span>{s.next && <span className="block truncate text-muted">Next: {shortDate(s.next.on, today)}, {s.next.title}</span>}</>
                   ) : <span className="text-muted">Nothing coming up</span>}

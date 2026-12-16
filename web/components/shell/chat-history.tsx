@@ -64,7 +64,7 @@ function ChatRow({ chat, onNavigate }: { chat: ChatSummary; onNavigate?: () => v
     <li ref={box}>
       <div className="group relative">
       <Link href={href} onClick={onNavigate} aria-current={current ? "page" : undefined}
-        className={cx("block truncate rounded-[10px] py-2.5 pl-3 pr-11 text-[15px] text-ink no-underline hover:bg-soft hover:text-ink",
+        className={cx("block min-h-11 truncate rounded-[10px] py-2.5 pl-3 pr-11 text-[15px] text-ink no-underline hover:bg-soft hover:text-ink",
           current && "bg-soft font-semibold")}>
         {chat.title}
       </Link>

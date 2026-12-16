@@ -47,7 +47,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           )}
           <OAuthButtons providers={enabledProviders()} next={to} />
           <p className="text-muted">
-            <a href="/forgot-password">{t("auth.forgot")}</a> {t("auth.forgotAfter")} <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.
+            <a className="tap-link" href="/forgot-password">{t("auth.forgot")}</a> {t("auth.forgotAfter")} <a className="tap-link" href="mailto:support@horsegpt.com">support@horsegpt.com</a>.
           </p>
         </>
       )}
