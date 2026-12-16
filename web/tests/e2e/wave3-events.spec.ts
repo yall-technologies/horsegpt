@@ -132,8 +132,9 @@ test("enter a class with my own horse, see the total and the organizer's pay lin
   await expect(page.getByTestId("total-owed")).toHaveText("$50");
   await expect(page.getByText("HorseGPT doesn't take card payments.")).toBeVisible();
   await expect(page.getByRole("link", { name: /Pay the organizer/ })).toHaveAttribute("href", "https://example.org/pay-entries");
-  const [row] = await sql<{ status: string; fee_cents: string }>("select status, fee_cents from horsegpt.entries where entrant_id = $1", [w.memberId]);
-  expect(row).toEqual({ status: "pending", fee_cents: "5000" });
+  const [row] = await sql<{ status: string; fee_cents: string; horse_name: string }>("select status, fee_cents, horse_name from horsegpt.entries where entrant_id = $1", [w.memberId]);
+  // The office's check-in, draw and live board read entries.horse_name, so a horse picked from the list must be named there too.
+  expect(row).toEqual({ status: "pending", fee_cents: "5000", horse_name: w.horse1 });
 });
 
 test("book a stall and add a sidepot: the total follows", async () => {

@@ -216,8 +216,15 @@ const ENTRY_ERRORS: [RegExp, string][] = [
 export async function enterClass(i: { eventId: string; classId: string; animalId: string | null; horseName: string | null; riderName: string | null; startPref: string; notes: string | null }): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to enter." };
+  // Keep the horse's name on the entry too: the office's check-in, draw, live board and scored results read entries.horse_name.
+  let horseName = i.horseName;
+  if (i.animalId && !horseName) {
+    const { data: a } = await sb.from("animals").select("name, barn_name").eq("id", i.animalId).maybeSingle();
+    const row = a as { name: string | null; barn_name: string | null } | null;
+    horseName = row?.name || row?.barn_name || null;
+  }
   const { data, error } = await sb.from("entries").insert({
-    event_id: i.eventId, class_id: i.classId, animal_id: i.animalId, horse_name: i.horseName, rider_name: i.riderName,
+    event_id: i.eventId, class_id: i.classId, animal_id: i.animalId, horse_name: horseName, rider_name: i.riderName,
     start_pref: i.startPref, notes: i.notes,
   }).select("id").single();
   if (error || !data) return err(error, "enterClass", ENTRY_ERRORS);
