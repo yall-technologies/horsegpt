@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { findDuplicate, normalizeBreed } from "@/lib/horse-names";
 
 export type AddState = { error?: string };
 
@@ -25,7 +26,7 @@ export async function addRegistryHorse(_: AddState, form: FormData): Promise<Add
   const { data: existing } = await sb.from("animals").select("id").eq("owner_id", me.userId).eq("registry_ref", ref).limit(1);
   if (!existing?.length) {
     const { error } = await sb.from("animals").insert({
-      name, registry_ref: ref, breed: clip(form.get("breed"), 60), color: clip(form.get("color"), 40),
+      name, registry_ref: ref, breed: normalizeBreed(clip(form.get("breed"), 60)), color: clip(form.get("color"), 40),
       sex: SEXES.includes(sex) ? sex : null, foal_year: year >= 1950 && year <= 2100 ? year : null,
     });
     if (error) return { error: "The horse wasn't added. Check your signal and try again." };
@@ -60,8 +61,13 @@ export async function updateHorse(_: EditState, form: FormData): Promise<EditSta
   const year = yearRaw ? Number(yearRaw) : null;
   if (year !== null && !(Number.isInteger(year) && year >= 1950 && year <= new Date().getFullYear() + 1)) return { error: "Type the year foaled as 4 digits, like 2019." };
   const sex = String(form.get("sex") ?? "").toLowerCase();
+  const barnName = clip(form.get("barn_name"), 60);
+  // 2.98: the same horse twice on one account (typo or second copy) is caught before it saves.
+  const { data: mine } = await sb.from("animals").select("id,name,barn_name").eq("owner_id", me.userId).limit(500);
+  const dup = findDuplicate(mine ?? [], name, barnName, id);
+  if (dup) return { error: `You already have a horse called ${dup.barn_name || dup.name}. Use a different name, or open that horse instead.` };
   const { error } = await sb.from("animals").update({
-    name, barn_name: clip(form.get("barn_name"), 60), breed: clip(form.get("breed"), 60), color: clip(form.get("color"), 40),
+    name, barn_name: barnName, breed: normalizeBreed(clip(form.get("breed"), 60)), color: clip(form.get("color"), 40),
     sex: SEXES.includes(sex) ? sex : null, foal_year: year, sire: clip(form.get("sire"), 120), dam: clip(form.get("dam"), 120),
     markings: clip(form.get("markings"), 300),
   }).eq("id", id);

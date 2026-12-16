@@ -1,3 +1,4 @@
+import { findDuplicate, normalizeBreed, splitBarnName } from "@/lib/horse-names";
 import "server-only";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
@@ -118,11 +119,13 @@ export const AGENT_ACTIONS = {
       const { sb, userId } = await db();
       if (!userId) return { ok: false, error: "Sign in again." };
       const { rows } = await listHorses();
-      const dup = rows.find((h) => h.name.toLowerCase() === a.name.toLowerCase());
-      if (dup) return { ok: false, error: `${a.name} is already on your horse list.` };
+      // 2.98 / 2.99: a second copy of a horse (case, spaces, barn name) is caught; "X or Y" barn names split.
+      const barn = splitBarnName(a.barn_name).barn;
+      const dup = findDuplicate(rows.map((h) => ({ id: String(h.id), name: h.name ?? null, barn_name: (h as { barn_name?: string | null }).barn_name ?? null })), a.name, barn);
+      if (dup) return { ok: false, error: `We already have ${dup.barn_name || dup.name} on your horse list. Open that horse instead of adding a second one.` };
       const year = a.foal_year && a.foal_year <= new Date().getUTCFullYear() ? a.foal_year : null;
       const { data, error } = await sb.from("animals").insert({
-        name: a.name, barn_name: a.barn_name || null, breed: a.breed || null, sex: a.sex ?? null, color: a.color || null,
+        name: a.name, barn_name: barn, breed: normalizeBreed(a.breed), sex: a.sex ?? null, color: a.color || null,
         foal_year: year, sire: a.sire || null, dam: a.dam || null, visibility: "private",
       }).select("id").single();
       if (error?.message?.includes("HG_RATE_LIMIT")) return { ok: false, error: "You've added 50 horses today. You can add more tomorrow." };
@@ -460,6 +463,8 @@ export const AGENT_ACTIONS = {
       const keys = ["barn_name", "breed", "sex", "color", "foal_year", "sire", "dam"] as const;
       const patch: Record<string, unknown> = {};
       for (const k of keys) if (a[k] !== undefined && a[k] !== "") patch[k] = a[k];
+      if (typeof patch.breed === "string") patch.breed = normalizeBreed(patch.breed);
+      if (typeof patch.barn_name === "string") patch.barn_name = splitBarnName(patch.barn_name).barn;
       if (!Object.keys(patch).length) return { ok: false, error: "Say what to change (breed, color, foal year, sire, dam...)." };
       const { sb, userId } = await db();
       const { data: before } = await sb.from("animals").select(Object.keys(patch).join(",")).eq("id", h.id).maybeSingle();

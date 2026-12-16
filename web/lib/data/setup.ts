@@ -1,4 +1,5 @@
 "use server";
+import { splitBarnName } from "@/lib/horse-names";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -88,7 +89,8 @@ export async function saveChatSetup(p: ChatSetupPayload): Promise<ChatSetupResul
   const horse = one("O2a");
   if (horse) {
     const barn = one("O2b") === "Barn name";
-    const { error } = await sb.from("animals").insert({ name: horse, barn_name: barn ? horse.slice(0, 60) : null, farm_id: farmId, visibility: "members" });
+    // 2.99: "Baby Bear or crook" typed as a barn name became one name; the first is the barn name.
+    const { error } = await sb.from("animals").insert({ name: horse, barn_name: barn ? splitBarnName(horse).barn : null, farm_id: farmId, visibility: "members" });
     if (error) problems.push(horse);
   }
   const stallion = one("B2");

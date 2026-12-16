@@ -1,4 +1,5 @@
 "use client";
+import { BREED_NAMES } from "@/lib/horse-names";
 import { useActionState } from "react";
 import { updateHorse, type EditState } from "@/app/(app)/horses/actions";
 import { Button, ButtonLink } from "@/components/ui";
@@ -10,10 +11,10 @@ const SEXES = [["", "Not set"], ["mare", "Mare"], ["gelding", "Gelding"], ["stal
 export function HorseEditForm({ back, values: v }: { back: string; values: Values }) {
   const [s, action, pending] = useActionState<EditState, FormData>(updateHorse, {});
   const box = "input min-h-14 md:min-h-12";
-  const text = (id: keyof Values, label: string, opt?: { max?: number; hint?: string; mode?: "numeric" }) => (
+  const text = (id: keyof Values, label: string, opt?: { max?: number; hint?: string; mode?: "numeric"; list?: string }) => (
     <div className="field">
       <label htmlFor={id}>{label}{opt?.hint && <span className="font-normal text-muted"> {opt.hint}</span>}</label>
-      <input id={id} name={id} defaultValue={v[id] == null ? "" : String(v[id])} maxLength={opt?.max ?? 120} inputMode={opt?.mode} className={box} />
+      <input id={id} name={id} defaultValue={v[id] == null ? "" : String(v[id])} maxLength={opt?.max ?? 120} inputMode={opt?.mode} list={opt?.list} className={box} />
     </div>
   );
   return (
@@ -25,7 +26,9 @@ export function HorseEditForm({ back, values: v }: { back: string; values: Value
       {text("name", "Registered name")}
       {text("barn_name", "Barn or call name", { max: 60, hint: "optional" })}
       <div className="grid gap-4 sm:grid-cols-2">
-        {text("breed", "Breed", { max: 60 })}
+        {text("breed", "Breed", { max: 60, list: "breed-names" })}
+        {/* 2.98: pick the one spelling we use; any other breed is still allowed and tidied on save. */}
+        <datalist id="breed-names">{BREED_NAMES.map((b) => <option key={b} value={b} />)}</datalist>
         {text("color", "Color", { max: 40 })}
         <div className="field">
           <label htmlFor="sex">Sex</label>
