@@ -12,6 +12,15 @@
 set statement_timeout = 0;
 begin;
 \ir 20261216k_entity_fill_src.sql
+-- "Last, First" people -> "First Last" so they meet the page that already exists
+update g_n set nm = btrim(split_part(nm, ',', 2)) || ' ' || btrim(split_part(nm, ',', 1))
+  where k like 'p%' and nm ~ '^[A-Za-z''. -]+, [A-Za-z''. -]+$';
+update g_n set n = horsegpt_read.ent_norm(nm) where k like 'p%';
+-- lines that are not names: money, reg numbers, headings, places, placeholders
+delete from g_n where nm ~ '[$*:@#]' or nm ~* '^\s*q-?\d' or n ~ '^[0-9 ]+$' or nm ~* 'season|non member|draw.in|scratch|pending|^open |^youth |^novice |division|go round'
+  or n in ('horse','rider','roper','n a','na','none','unknown','tbd','no horse','no name','x','header','heeler','owner','trainer','breeder')
+  or nm ~ '^[A-Z][a-z]+( [A-Z][a-z]+)?, [A-Z][a-z]{1,4}\.$';
+delete from g_n where k like 'p%' and nm ~ '[0-9]';
 create index on g_n (k, n);
 -- PRCA contestants: keep their id so the person page shows their PRCA results
 create temp table f_prca as
