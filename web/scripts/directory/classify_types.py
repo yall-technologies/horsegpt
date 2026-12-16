@@ -170,6 +170,8 @@ def classify(row):
         return min(pool, key=lambda t: order.index(t) if t in order else 99), len(tied) > 1
     if non_horse_list and not horse_words:
         main, basis, top = "non_horse", "from the non-horse contact list", 9.0
+    elif g_non_horse and not horse_words:
+        main, top, basis = "other", 0.0, "google:" + g_first + " (no horse words)"
     elif ranked and ranked[0][0] >= 2.0:
         main, close = pick(); top = sc[main]
         basis = ("close call: " if close else "") + ", ".join(dict.fromkeys(why[main]))
