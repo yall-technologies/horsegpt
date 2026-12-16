@@ -85,8 +85,11 @@ async function block(a, b) {
   await db.query(`insert into horsegpt.blocks (blocked) values ($1)`, [b.id]);
 }
 
-const TABLES = ["fundraisers", "fundraiser_donations", "jobs", "job_saves", "job_applications", "rehoming_listings",
-  "rehoming_enquiries", "meet_cards", "meet_waves", "community_fan_scores", "fantasy_teams"];
+// Jobs, Meet, fan judging and fantasy are the Wave 5 tables now (the first community versions were replaced):
+// jobs -> job_posts/job_contacts/job_reports, meet_cards/meet_waves -> meet_profiles/meet_choices,
+// community_fan_scores -> fan_scores, fantasy_teams -> fantasy_picks.
+const TABLES = ["fundraisers", "fundraiser_donations", "job_posts", "job_contacts", "job_reports", "rehoming_listings",
+  "rehoming_enquiries", "meet_profiles", "meet_choices", "fan_scores", "fantasy_picks"];
 
 await check("every community table has row-level security on and forced", async () => {
   await asOwner();
@@ -99,8 +102,8 @@ await check("every community table has row-level security on and forced", async 
 await check("signed-out visitors read no community table and run no community function", async () => {
   await as("anon", null);
   for (const t of TABLES) await mustFail(`select 1 from horsegpt.${t} limit 1`, [], /permission denied/);
-  for (const f of ["horsegpt.meet_browse('buddy')", "horsegpt.community_events()", "horsegpt.fundraiser_progress('{}')",
-    `horsegpt.fantasy_board('${randomUUID()}')`, `horsegpt.job_applicants('${randomUUID()}')`]) {
+  for (const f of ["horsegpt.meet_cards(20)", "horsegpt.fan_events(20)", "horsegpt.fundraiser_progress('{}')",
+    `horsegpt.fantasy_leaderboard('${randomUUID()}', 20)`, `horsegpt.job_get('${randomUUID()}')`]) {
     await mustFail(`select * from ${f}`, [], /permission denied/);
   }
 });
@@ -183,42 +186,24 @@ await check("fundraisers: a member who is blocked doesn't see it", async () => {
 
 // ---------------------------------------------------------------------------
 // Jobs
-await check("jobs: post, browse, save, apply; the poster sees applicants; strangers can't edit or read applications", async () => {
-  const P = await member(); const A = await member(); const X = await member();
-  await as("authenticated", P.id);
-  const j = (await one(`insert into horsegpt.jobs (kind, role, discipline, state, housing) values ('working_student', 'Working student', 'Dressage', 'TX', true) returning id`)).id;
-  await mustFail(`select horsegpt.job_apply($1, 'me')`, [j], /HG_OWN_ITEM/);
-  await as("authenticated", A.id);
-  eq(await cnt(`select count(*) n from horsegpt.jobs`), 1, "member sees job");
-  await db.query(`insert into horsegpt.job_saves (job_id) values ($1)`, [j]);
-  await mustFail(`insert into horsegpt.job_saves (user_id, job_id) values ($1, $2)`, [X.id, j], /row-level security/);
-  await db.query(`select horsegpt.job_apply($1, 'I can ride every day.')`, [j]);
-  eq((await db.query(`update horsegpt.jobs set role = 'x' where id = $1`, [j])).rowCount, 0, "applicant edits job");
-  await mustFail(`insert into horsegpt.job_applications (job_id, note) values ($1, 'direct')`, [j], /permission denied/);
-  await as("authenticated", X.id);
-  eq(await cnt(`select count(*) n from horsegpt.job_applications`), 0, "stranger reads applications");
-  eq(await cnt(`select count(*) n from horsegpt.job_applicants($1)`, [j]), 0, "stranger lists applicants");
-  eq(await cnt(`select count(*) n from horsegpt.job_saves`), 0, "stranger sees saves");
-  await as("authenticated", P.id);
-  const ap = await rows(`select name, note from horsegpt.job_applicants($1)`, [j]);
-  eq(ap.map((r) => r.note), ["I can ride every day."], "poster sees application");
-  await db.query(`update horsegpt.jobs set status = 'filled', filled_at = now() where id = $1`, [j]);
-  await as("authenticated", X.id);
-  await mustFail(`select horsegpt.job_apply($1, 'late')`, [j], /HG_CLOSED/);
-  await as("authenticated", P.id);
-  eq((await db.query(`delete from horsegpt.jobs where id = $1`, [j])).rowCount, 1, "poster deletes");
-});
-
-await check("jobs: posting for a page needs to be its admin; blocked members don't see posts", async () => {
+// Posting, browsing, contacting the poster, the poster's contact list and strangers not editing are tested on the
+// current job_posts table in rls_wave5_content.mjs ("jobs: adults post ..." and "jobs: blocks hide posts ...").
+const JOB = `insert into horsegpt.job_posts (title, kind, description, profile_id) values ('Groom', 'day_work', 'Feeding and turnout, mornings and weekends.', $1) returning id`;
+await check("jobs: posting for a page needs to own it; blocked members don't see posts", async () => {
   const P = await member(); const X = await member();
   const farm = await page(P);
   await as("authenticated", X.id);
-  await mustFail(`insert into horsegpt.jobs (role, profile_id) values ('Groom', $1)`, [farm], /row-level security/);
+  await mustFail(JOB, [farm], /HG_NOT_YOUR_PAGE/);
   await as("authenticated", P.id);
-  await db.query(`insert into horsegpt.jobs (role, profile_id) values ('Groom', $1)`, [farm]);
+  const j = (await one(JOB, [farm])).id;
+  await as("authenticated", X.id);
+  eq(await cnt(`select count(*) n from horsegpt.job_posts where id = $1`, [j]), 1, "member sees job");
+  eq((await db.query(`update horsegpt.job_posts set title = 'x' where id = $1`, [j])).rowCount, 0, "stranger edits job");
+  eq((await db.query(`delete from horsegpt.job_posts where id = $1`, [j])).rowCount, 0, "stranger deletes job");
   await block(P, X);
   await as("authenticated", X.id);
-  eq(await cnt(`select count(*) n from horsegpt.jobs`), 0, "blocked sees job");
+  eq(await cnt(`select count(*) n from horsegpt.job_posts where id = $1`, [j]), 0, "blocked sees job");
+  eq(await cnt(`select count(*) n from horsegpt.job_list() where id = $1`, [j]), 0, "blocked lists job");
 });
 
 // ---------------------------------------------------------------------------
@@ -255,53 +240,32 @@ await check("rescue: enquiries reach the lister only; adopted horses take no mor
 
 // ---------------------------------------------------------------------------
 // Meet horse people
-await check("ride buddies: cards are found through meet_browse only; a mutual wave connects; a block hides", async () => {
+// Meet is one 18+ opt-in now (meet_profiles + meet_choices); ride-buddy and dating cards were merged into it.
+// Mutual interest, messaging, reports and more are tested in rls_wave5_groups.mjs ("meet: ...").
+const MEET_ON = `select horsegpt.meet_set(true, 'Trail rides on weekends', '{riding_buddy}', 'Trail', 'TX')`;
+await check("meet: 18+ both ways; under-18s can't switch on or see cards; a block hides; turning out under 18 hides at once", async () => {
   const A = await member(); const B = await member(); const K = await minor();
-  for (const m of [A, B, K]) {
-    await as("authenticated", m.id);
-    await db.query(`insert into horsegpt.meet_cards (kind, headline, state, disciplines, looking_for) values ('buddy', 'Trail rides', 'TX', '{Trail}', '{riding_buddy}')`);
-  }
+  await as("authenticated", A.id); await db.query(MEET_ON);
+  await as("authenticated", B.id); await db.query(MEET_ON);
+  await as("authenticated", K.id);
+  await mustFail(MEET_ON, [], /HG_ADULTS_ONLY/);
+  let kidSees = 0;
+  try { kidSees = await cnt(`select count(*) n from horsegpt.meet_cards(50)`); } catch { kidSees = 0; }
+  eq(kidSees, 0, "under-18 sees Meet cards");
+  eq(await cnt(`select count(*) n from horsegpt.meet_profiles where user_id = any($1)`, [[A.id, B.id]]), 0, "under-18 reads Meet profiles");
+  await mustFail(`insert into horsegpt.meet_profiles (user_id, is_on) values ($1, true)`, [K.id], /permission denied|row-level security/);
   await as("authenticated", A.id);
-  eq(await cnt(`select count(*) n from horsegpt.meet_cards`), 1, "only my own card by direct read");
-  eq(await cnt(`select count(*) n from horsegpt.meet_browse('buddy')`), 2, "browse sees the other two");
-  eq(await cnt(`select count(*) n from horsegpt.meet_browse('buddy', 'OK')`), 0, "state filter");
-  const kid = await one(`select name from horsegpt.meet_browse('buddy') where user_id = $1`, [K.id]);
-  eq(kid.name, "S. R.", "an under-18 member shows initials only");
-  eq((await one(`select horsegpt.meet_wave($1, 'buddy') m`, [B.id])).m, false, "first wave isn't mutual");
-  await mustFail(`insert into horsegpt.meet_waves (to_id, kind) values ($1, 'buddy')`, [B.id], /permission denied/);
-  await as("authenticated", B.id);
-  eq(await cnt(`select count(*) n from horsegpt.meet_inbox('buddy')`), 1, "B sees A's wave");
-  eq((await one(`select horsegpt.meet_wave($1, 'buddy') m`, [A.id])).m, true, "second wave is mutual");
-  eq(await cnt(`select count(*) n from horsegpt.meet_connections('buddy')`), 1, "connected");
+  eq(await cnt(`select count(*) n from horsegpt.meet_cards(50) where user_id = $1`, [B.id]), 1, "adult sees adult card");
   await block(B, A);
   await as("authenticated", A.id);
-  eq(await cnt(`select count(*) n from horsegpt.meet_browse('buddy') where user_id = $1`, [B.id]), 0, "blocked card hidden");
-  eq(await cnt(`select count(*) n from horsegpt.meet_connections('buddy')`), 0, "blocked connection hidden");
-  await mustFail(`select horsegpt.meet_wave($1, 'buddy')`, [B.id], /HG_NOT_FOUND/);
-});
-
-await check("dating: adults only both ways; under-18s can't make a card, can't see one and can't be seen", async () => {
-  const A = await member(); const B = await member(); const C = await member(); const K = await minor();
-  for (const m of [A, B]) {
-    await as("authenticated", m.id);
-    await db.query(`insert into horsegpt.meet_cards (kind, headline, adult_confirmed_at) values ('dating', 'Rodeo fan', now())`);
-  }
+  eq(await cnt(`select count(*) n from horsegpt.meet_cards(50) where user_id = $1`, [B.id]), 0, "blocked card shown");
+  const C = await member();
+  await as("authenticated", C.id); await db.query(MEET_ON);
   await as("authenticated", A.id);
-  await mustFail(`insert into horsegpt.meet_cards (kind, headline) values ('dating', 'no confirm')`, [], /duplicate key|meet_cards_dating_adult/);
-  await as("authenticated", C.id);
-  await mustFail(`insert into horsegpt.meet_cards (kind, headline) values ('dating', 'no confirm')`, [], /meet_cards_dating_adult/);
-  eq(await cnt(`select count(*) n from horsegpt.meet_browse('dating')`), 0, "no dating card of your own: you see none");
-  await as("authenticated", K.id);
-  await mustFail(`insert into horsegpt.meet_cards (kind, headline, adult_confirmed_at) values ('dating', 'kid', now())`, [], /row-level security/);
-  eq(await cnt(`select count(*) n from horsegpt.meet_browse('dating')`), 0, "under-18 sees dating cards");
-  await mustFail(`select horsegpt.meet_wave($1, 'dating')`, [A.id], /HG_NO_CARD/);
+  eq(await cnt(`select count(*) n from horsegpt.meet_cards(50) where user_id = $1`, [C.id]), 1, "adult sees second card");
+  await setAdultOn(C.id, 30);   // the account turns out to be under 18
   await as("authenticated", A.id);
-  eq(await cnt(`select count(*) n from horsegpt.meet_browse('dating')`), 1, "adult with a card sees the other adult");
-  // A card made before a member's age was known stays invisible once the account shows under 18.
-  await setAdultOn(B.id, 30);
-  await as("authenticated", A.id);
-  eq(await cnt(`select count(*) n from horsegpt.meet_browse('dating')`), 0, "under-18 account hidden");
-  await mustFail(`select horsegpt.meet_wave($1, 'dating')`, [B.id], /HG_NOT_FOUND/);
+  eq(await cnt(`select count(*) n from horsegpt.meet_cards(50) where user_id = $1`, [C.id]), 0, "under-18 account still in Meet");
 });
 
 // ---------------------------------------------------------------------------
@@ -324,73 +288,9 @@ async function show(startsInDays = 3) {
   return { owner, ev, cls, entries };
 }
 
-await check("fan judging: members score runs; official scores show after results; no changing a score after", async () => {
-  const s = await show(0);
-  const F = await member(); const G = await member();
-  await as("authenticated", F.id);
-  await db.query(`insert into horsegpt.community_fan_scores (class_id, entry_id, score) values ($1, $2, 72.5)`, [s.cls, s.entries[0]]);
-  await mustFail(`insert into horsegpt.community_fan_scores (user_id, class_id, entry_id, score) values ($1, $2, $3, 70)`, [G.id, s.cls, s.entries[1]], /row-level security/);
-  const runs = await rows(`select entry_id, rider, my_score, official_score from horsegpt.fan_judge_runs($1)`, [s.cls]);
-  eq(runs.length, 6, "runs listed");
-  eq([runs[0].rider, Number(runs[0].my_score), runs[0].official_score], ["S. R.", 72.5, null], "my score, rider initials, no official yet");
-  await as("authenticated", G.id);
-  eq(await cnt(`select count(*) n from horsegpt.community_fan_scores`), 0, "others' scores are private");
-  await db.query(`insert into horsegpt.community_fan_scores (class_id, entry_id, score) values ($1, $2, 74.5)`, [s.cls, s.entries[0]]);
-  await asOwner();
-  await db.query(`insert into horsegpt.results (event_id, class_id, entry_id, place, score, status, horse_name) values ($1, $2, $3, 1, 73.5, 'official', 'SAMPLE STAR')`, [s.ev, s.cls, s.entries[0]]);
-  await as("authenticated", F.id);
-  const after = await one(`select official_score, official_place, crowd_avg, crowd_n from horsegpt.fan_judge_runs($1) where entry_id = $2`, [s.cls, s.entries[0]]);
-  eq([Number(after.official_score), after.official_place, Number(after.crowd_avg), after.crowd_n], [73.5, 1, 73.5, 2], "official + crowd");
-  await mustFail(`update horsegpt.community_fan_scores set score = 73.5 where entry_id = $1`, [s.entries[0]], /row-level security/);
-  await mustFail(`insert into horsegpt.community_fan_scores (class_id, entry_id, score) values ($1, $2, 70) on conflict (user_id, entry_id) do update set score = 70`,
-    [s.cls, s.entries[0]], /row-level security/);
-});
-
-await check("fantasy: pick within 5 and 100 points before the start; others' teams show only after it starts", async () => {
-  const s = await show(3);
-  const F = await member(); const G = await member();
-  // Make one horse expensive: four top-3 finishes in the last year → 30 points.
-  await as("authenticated", s.owner.id);
-  const past = (await one(`insert into horsegpt.events (name, slug, starts_on, status) values ('Past Show', $1, current_date - 30, 'final') returning id`,
-    [`past-${randomUUID().slice(0, 8)}`])).id;
-  const pc = (await one(`insert into horsegpt.classes (event_id, name, show_on_horsegpt) values ($1, 'Past class', true) returning id`, [past])).id;
-  await asOwner();
-  for (let i = 0; i < 4; i++) await db.query(`insert into horsegpt.results (event_id, class_id, place, status, horse_name) values ($1, $2, 1, 'official', 'SAMPLE STAR')`, [past, pc]);
-  await as("authenticated", F.id);
-  const costs = await rows(`select horse_name, cost from horsegpt.fantasy_entries($1)`, [s.ev]);
-  eq(costs.find((c) => c.horse_name === "SAMPLE STAR").cost, 30, "form-based cost");
-  eq(costs.find((c) => c.horse_name === "SAMPLE DOC").cost, 10, "base cost");
-  eq((await one(`select horsegpt.fantasy_save($1, $2::uuid[]) c`, [s.ev, s.entries.slice(0, 5)])).c, 70, "five picks cost 70");
-  await mustFail(`select horsegpt.fantasy_save($1, $2::uuid[])`, [s.ev, s.entries], /HG_PICKS/);
-  await mustFail(`select horsegpt.fantasy_save($1, $2::uuid[])`, [s.ev, [s.entries[0], s.entries[0]]], /HG_DUPLICATE/);
-  await mustFail(`insert into horsegpt.fantasy_teams (event_id, picks, cost) values ($1, $2::uuid[], 0)`, [s.ev, [s.entries[1]]], /permission denied/);
-  await as("authenticated", G.id);
-  await db.query(`select horsegpt.fantasy_save($1, $2::uuid[])`, [s.ev, [s.entries[1]]]);
-  eq(await cnt(`select count(*) n from horsegpt.fantasy_board($1)`, [s.ev]), 1, "before the start: only my team");
-  eq(await cnt(`select count(*) n from horsegpt.fantasy_teams`), 1, "direct read: only my team");
-  await asOwner();
-  await db.query(`update horsegpt.events set starts_on = current_date where id = $1`, [s.ev]);
-  await db.query(`insert into horsegpt.results (event_id, class_id, entry_id, place, status, horse_name) values ($1, $2, $3, 1, 'official', 'SAMPLE STAR')`, [s.ev, s.cls, s.entries[0]]);
-  await as("authenticated", G.id);
-  eq(await cnt(`select count(*) n from horsegpt.fantasy_board($1)`, [s.ev]), 2, "after the start: everyone");
-  await mustFail(`select horsegpt.fantasy_save($1, $2::uuid[])`, [s.ev, [s.entries[2]]], /HG_LOCKED/);
-  eq(await cnt(`select count(*) n from horsegpt.fantasy_results($1)`, [s.ev]), 1, "official results for scoring");
-});
-
-await check("fantasy: over the 100-point budget is refused", async () => {
-  const s = await show(3);
-  await as("authenticated", s.owner.id);
-  const past = (await one(`insert into horsegpt.events (name, slug, starts_on, status) values ('Past', $1, current_date - 10, 'final') returning id`,
-    [`past-${randomUUID().slice(0, 8)}`])).id;
-  const pc = (await one(`insert into horsegpt.classes (event_id, name, show_on_horsegpt) values ($1, 'Past', true) returning id`, [past])).id;
-  await asOwner();
-  for (const h of ["SAMPLE STAR", "SAMPLE DOC", "SAMPLE JET"]) {
-    for (let i = 0; i < 6; i++) await db.query(`insert into horsegpt.results (event_id, class_id, place, status, horse_name) values ($1, $2, 2, 'official', $3)`, [past, pc, h]);
-  }
-  const F = await member();
-  await as("authenticated", F.id);
-  await mustFail(`select horsegpt.fantasy_save($1, $2::uuid[])`, [s.ev, s.entries.slice(0, 3)], /HG_BUDGET/);
-});
+// Fan judging (fan_scores) and fantasy (fantasy_picks: up to 5 picks, closed at the start, points from real results)
+// are tested on the current tables in rls_wave5_groups.mjs ("fantasy: ..." and "fan judging: ...").
+// The first version's 100-point fantasy budget is not in the Wave 5 design (fantasy_pick has no cost), so it is not tested.
 
 await check("games: draft events and their runs stay hidden from members", async () => {
   const s = await show(3);
@@ -398,10 +298,11 @@ await check("games: draft events and their runs stay hidden from members", async
   await db.query(`update horsegpt.events set status = 'draft' where id = $1`, [s.ev]);
   const F = await member();
   await as("authenticated", F.id);
-  eq(await cnt(`select count(*) n from horsegpt.community_events() where id = $1`, [s.ev]), 0, "draft event listed");
-  eq(await cnt(`select count(*) n from horsegpt.fan_judge_runs($1)`, [s.cls]), 0, "draft runs listed");
-  eq(await cnt(`select count(*) n from horsegpt.fantasy_entries($1)`, [s.ev]), 0, "draft entries listed");
-  await mustFail(`insert into horsegpt.community_fan_scores (class_id, entry_id, score) values ($1, $2, 70)`, [s.cls, s.entries[0]], /row-level security/);
+  eq((await rows(`select id from horsegpt.fan_events(50)`)).filter((r) => r.id === s.ev).length, 0, "draft event listed");
+  const hidden = async (sql) => { try { return await cnt(sql, [s.ev]); } catch (e) { if (/HG_NOT_FOUND|42501|permission/.test(e.message)) return 0; throw e; } };
+  eq(await hidden(`select count(*) n from horsegpt.fan_classes($1)`), 0, "draft runs listed");
+  eq(await hidden(`select count(*) n from horsegpt.fantasy_field($1)`), 0, "draft entries listed");
+  await mustFail(`insert into horsegpt.fan_scores (user_id, result_id, score) values ($1, gen_random_uuid(), 70)`, [F.id], /permission denied/);
 });
 
 await db.end();
