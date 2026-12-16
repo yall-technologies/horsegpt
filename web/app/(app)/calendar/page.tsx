@@ -124,18 +124,19 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   );
 }
 
-function ItemChip({ o, names, tz }: { o: Occurrence; names: Map<string, string>; tz?: string }) {
+function ItemChip({ o, names, tz, href }: { o: Occurrence; names: Map<string, string>; tz?: string; href: string }) {
   const a = AREA_BY_SLUG[o.area];
   const who = o.animalId ? names.get(o.animalId) : null;
   return (
-    <li style={areaStyle(o.area)} title={`${a.short}: ${o.title}${who ? ` · ${who}` : ""}`}
-      className="flex items-start gap-1 rounded-[6px] border-l-[3px] border-[var(--ac)] bg-[color-mix(in_srgb,var(--ac)_9%,#fff)] px-1.5 py-1 text-[13px] leading-[1.25] text-ink">
+    <li style={areaStyle(o.area)} title={`${a.short}: ${o.title}${who ? ` · ${who}` : ""}`}>
+      <Link href={href} className="flex items-start gap-1 rounded-[6px] border-l-[3px] border-[var(--ac)] bg-[color-mix(in_srgb,var(--ac)_9%,#fff)] px-1.5 py-1 text-[13px] leading-[1.25] text-ink no-underline hover:text-ink hover:brightness-95">
       <AreaGlyph area={o.area} size={14} className="mt-[1px] text-[var(--ac)]" />
       <span className="line-clamp-2 min-w-0 break-words">
         <span className="sr-only">{a.short}: </span>
         {tz && !o.allDay && <span className="num font-semibold">{timeIn(o.startsAt, tz)} </span>}
         {o.title}{who ? ` · ${who}` : ""}
       </span>
+      </Link>
     </li>
   );
 }
@@ -167,7 +168,7 @@ function MonthGrid({ start, month, today, on, names, more }: {
                     </p>
                     {items.length > 0 && (
                       <ul className="grid gap-1">
-                        {items.slice(0, PER_CELL).map((o) => <ItemChip key={`${o.id}:${o.on}`} o={o} names={names} />)}
+                        {items.slice(0, PER_CELL).map((o) => <ItemChip key={`${o.id}:${o.on}`} o={o} names={names} href={more(x)} />)}
                       </ul>
                     )}
                     {items.length > PER_CELL && (
@@ -194,7 +195,7 @@ function WeekGrid({ start, today, on, names, tz }: { start: string; today: strin
             {weekdayShort(x)} <span className={cx("num", x === today && "rounded-[6px] bg-teal px-1.5 text-white")}>{Number(x.slice(8))}</span>{x === today && <span className="sr-only"> (today)</span>}
           </h2>
           <ul className="grid gap-1 p-1.5">
-            {on(x).map((o) => <ItemChip key={`${o.id}:${o.on}`} o={o} names={names} tz={tz} />)}
+            {on(x).map((o) => <ItemChip key={`${o.id}:${o.on}`} o={o} names={names} tz={tz} href={`/calendar?view=list&d=${x}`} />)}
           </ul>
         </li>
       ))}

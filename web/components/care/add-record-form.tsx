@@ -24,7 +24,8 @@ export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, 
   horses: HorseOption[]; kinds: CareKind[]; area: AreaSlug; defaultHorse?: string | null; defaultKind?: string | null; today: string; onDone?: () => void;
 }) {
   const [result, action, pending] = useActionState<FormResult, FormData>(async (prev, fd) => {
-    const r = await addRecordAction(prev, fd);
+    let r: FormResult;
+    try { r = await addRecordAction(prev, fd); } catch { r = { ok: false, message: "No signal, or the server didn't answer. Nothing was saved: try again when you're back online." }; }
     if (r?.ok) onDone?.();
     return r;
   }, null);

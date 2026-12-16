@@ -11,7 +11,8 @@ export function AddEventForm({ horses, defaultArea = "health", defaultHorse, def
   horses: HorseOption[]; defaultArea?: AreaSlug; defaultHorse?: string | null; defaultDate: string; onDone?: () => void;
 }) {
   const [result, action, pending] = useActionState<FormResult, FormData>(async (prev, fd) => {
-    const r = await addEventAction(prev, fd);
+    let r: FormResult;
+    try { r = await addEventAction(prev, fd); } catch { r = { ok: false, message: "No signal, or the server didn't answer. Nothing was saved: try again when you're back online." }; }
     if (r?.ok) onDone?.();
     return r;
   }, null);
