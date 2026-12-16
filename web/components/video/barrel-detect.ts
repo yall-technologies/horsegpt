@@ -74,6 +74,9 @@ export async function barrelGates(
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     const input = new Float32Array(3 * SIZE * SIZE);
     const out: (BarrelResult | null)[] = [];
+    // what each barrel was timed from, for checking a result against the hand-timed key (read in the browser console)
+    const seen: { tap: number; rows: (GateRow & { painted: number | null })[] }[] = [];
+    (globalThis as unknown as { __barrelRows?: typeof seen }).__barrelRows = seen;
     let done = 0;
     for (const m of marks) {
       if (!m) { out.push(null); continue; }
@@ -82,7 +85,8 @@ export async function barrelGates(
       while (lo > 1 && t0 - frames[lo - 1].t <= WINDOW_S) lo--;
       while (hi < frames.length - 1 && frames[hi + 1].t - t0 <= WINDOW_S) hi++;
       const P = carry(tr.motions, m.frame, m.p, lo, hi);
-      const rows: GateRow[] = [];
+      const rows: (GateRow & { painted: number | null })[] = [];
+      seen.push({ tap: t0, rows });
       let prev: { cx: number; cy: number } | null = null;
       for (let i = lo; i <= hi; i++) {
         if (signal?.aborted) throw new Error("Stopped.");
@@ -108,7 +112,7 @@ export async function barrelGates(
         if (!boxes.length && prev) boxes = await detect(bx, bp.y * sy); // lost it: look around the barrel again
         const pick = pickHorse(boxes, prev?.cx ?? null, vw / 640);
         if (pick) {
-          rows.push({ i, t: frames[i].t, L: pick.x0 - bx, R: pick.x1 - bx });
+          rows.push({ i, t: frames[i].t, L: pick.x0 - bx, R: pick.x1 - bx, painted });
           prev = { cx: (pick.x0 + pick.x1) / 2, cy: (pick.y0 + pick.y1) / 2 };
         }
         onProgress?.((done + (i - lo + 1) / (hi - lo + 1)) / todo);
