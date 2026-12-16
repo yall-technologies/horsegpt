@@ -9,8 +9,12 @@ const PRICES: Record<string, Price> = {
   "gpt-oss:120b": { in: 0.15, out: 0.6 },
   "glm-5.4": { in: 1.4, out: 4.4 },
   "kimi-k3": { in: 3, out: 15 },
-  // DeepSeek list price at peak hours (off-peak is half), https://api-docs.deepseek.com/quick_start/pricing, checked 2026-12-16. Ollama's own price for it is UNKNOWN, so this is the upper estimate.
+  // Ollama's peak price (off-peak is $0.15 / $0.60), https://ollama.com/pricing, checked 2026-12-16 09:20Z. We record the peak price, so this is the upper estimate.
   "deepseek-v4.1-flash": { in: 0.3, out: 1.2 },
+  // https://ollama.com/pricing lists "gemma4" at $0.14 in / $0.40 out (cached input $0.05), checked 2026-12-16 09:20Z.
+  // The page names no size; we run gemma4:31b (read:vision), so that tag uses the one gemma4 price listed.
+  "gemma4": { in: 0.14, out: 0.4 },
+  "gemma4:31b": { in: 0.14, out: 0.4 },
 };
 
 export const DEFAULT_CAP_USD = 500;

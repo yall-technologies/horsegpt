@@ -12,6 +12,7 @@ test("cost uses the price table and never invents a price", () => {
   assert.equal(estimateCostUsd("ollama/glm-5.4", 1_000_000, 1_000_000), 5.8);
   assert.equal(estimateCostUsd("ollama/unknown-model", 5000, 5000), 0);
   assert.equal(estimateCostUsd("ollama/deepseek-v4.1-flash", 1_000_000, 1_000_000), 1.5);
+  assert.equal(estimateCostUsd("ollama/gemma4:31b", 5798, 7111).toFixed(6), "0.003656");
   assert.equal(priceFor("x", '{"x":{"in":1,"out":2}}')?.out, 2);
   assert.equal(priceFor("x", "not json"), null);
 });
