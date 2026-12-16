@@ -149,7 +149,7 @@ async function meta() {
     where ns.nspname = any($1) and p.prokind = 'f'`, [SCHEMAS])).rows) {
     const inputs = r.names.map((n, i) => ({ n, t: r.types[i], m: r.modes[i] ?? "i" })).filter((x) => ["i", "b", "v"].includes(x.m));
     const o = { inputs, required: new Set(inputs.slice(0, r.pronargs - r.pronargdefaults).map((x) => x.n)), set: r.proretset,
-      composite: r.rettype === "c" || r.retname === "record", void: r.retname === "void" };
+      composite: r.rettype === "c" || r.retname === "record" || r.modes.includes("t"), void: r.retname === "void" };
     if (!fns.has(r.k)) fns.set(r.k, []);
     fns.get(r.k).push(o);
   }
@@ -356,7 +356,8 @@ async function rest(req, res, url, body) {
     const call = `${schema}.${ident(fname)}(${named.join(", ")})`;
     const out = await asCaller(caller, async (c) => {
       if (o.set || o.composite) {
-        const rows = (await c.query(`select coalesce(json_agg(r), '[]'::json) as v from ${call} r`, params)).rows[0].v;
+        // A subquery keeps one-column RETURNS TABLE rows as objects ({ col: value }), as PostgREST returns them.
+        const rows = (await c.query(`select coalesce(json_agg(r), '[]'::json) as v from ${o.composite ? `(select * from ${call})` : call} r`, params)).rows[0].v;
         if (o.set) return rows;
         const one = rows[0] ?? null;
         return one && Object.values(one).every((v) => v === null) ? null : one;
