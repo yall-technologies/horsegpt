@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { JoinCard } from "@/components/barn/accept-invite";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { ButtonLink, Card, ErrorState, PageHeader } from "@/components/ui";
-import { isInviteCode, roleLabel } from "@/lib/barn";
-import { peekInvite } from "@/lib/data/barn";
+import { isInviteCode, roleLabel } from "@/lib/barn-team";
+import { peekInvite } from "@/lib/data/barn-team";
 
 export const metadata: Metadata = { title: "Join a barn team" };
 
@@ -13,7 +13,7 @@ export default async function JoinBarnPage({ params }: { params: Promise<{ code:
   const bad = (
     <Card className="grid gap-3">
       <p>This invite link isn&apos;t right. Ask the barn owner or manager for a new one.</p>
-      <ButtonLink href="/barn" className="justify-self-start">Back to the barn team</ButtonLink>
+      <ButtonLink href="/barn/team" className="justify-self-start">Back to the barn team</ButtonLink>
     </Card>
   );
   if (!isInviteCode(code)) return (<><PageHeader title="Join a barn team" />{bad}</>);

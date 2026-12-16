@@ -180,7 +180,7 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
   (sample data `scripts/mock-e.mjs`, `GET /__e?mode=normal|empty|fail`, `/__e_admin?on=1`); recordings: `scripts/videos-e.mjs`.
 
 ## Barn team, assigned chores, reminders, phone calendar (wave 2, group a)
-- `/barn` (tabs Team, Chores, Assigned to me; invite accept page at `/barn/join/[code]`), `/reminders`, and the "Phone calendar link" card on `/settings`. Data functions: `lib/data/barn.ts`; pure words and rules: `lib/barn.ts`.
+- `/barn/team` (tabs Team, Chores, Assigned to me; invite accept page at `/barn/join/[code]`), `/reminders`, and the "Phone calendar link" card on `/settings`. Data functions: `lib/data/barn-team.ts`; pure words and rules: `lib/barn-team.ts`.
 - Backend (all in `20261216130000_horsegpt_barn_care.sql`, no new migration): `my_barns`, `barn_team`, `care_invite_create/peek/accept`, `barn_member_update/remove`, `calendar_events.assignees`, `my_reminders`, `reminder_dismiss`, `calendar_set_reminders`, `calendar_feed_create/revoke`.
 - Invites: the owner or a manager makes a link and sends it themselves (HorseGPT does not email it). It works once, only for the invited email, for 7 days.
 - Checklists have no assignee column, so assigning a checklist makes a barn calendar item (`kind chore`, `source_table checklists`) with the assignees.

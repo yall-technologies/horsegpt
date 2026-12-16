@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { feedUrl, webcalUrl } from "@/lib/barn";
-import { createFeed, revokeFeed } from "@/lib/data/barn";
+import { feedUrl, webcalUrl } from "@/lib/barn-team";
+import { createFeed, revokeFeed } from "@/lib/data/barn-team";
 import { supabaseConfig } from "@/lib/env";
 
 // Calendar link for Google / Apple Calendar. The secret is shown once, right after it is made: only a hash is kept.

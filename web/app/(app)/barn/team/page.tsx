@@ -4,16 +4,16 @@ import { TzCookie } from "@/components/care/tz-cookie";
 import { AssignedRow, ChoreForm, InviteForm, MemberCard, type Person } from "@/components/barn/team-forms";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { Card, EmptyState, ErrorState, PageHeader, Tabs } from "@/components/ui";
-import { teamPowers } from "@/lib/barn";
+import { teamPowers } from "@/lib/barn-team";
 import { dayShort, timeIn, todayIn, ymdIn } from "@/lib/care-dates";
-import { assignedItems, barnTeam, listChecklists, me as whoAmI, myBarns } from "@/lib/data/barn";
+import { assignedItems, barnTeam, listChecklists, me as whoAmI, myBarns } from "@/lib/data/barn-team";
 import { getTz } from "@/lib/tz";
 
 export const metadata: Metadata = { title: "Barn team" };
 
 type SP = { tab?: string; barn?: string };
 
-// The barn team, the chores people are assigned, and "Assigned to me". Backend: lib/data/barn.ts.
+// The barn team, the chores people are assigned, and "Assigned to me". Backend: lib/data/barn-team.ts.
 export default async function BarnPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const tab = sp.tab === "chores" || sp.tab === "mine" ? sp.tab : "team";
@@ -22,7 +22,7 @@ export default async function BarnPage({ searchParams }: { searchParams: Promise
   const [barns, meId] = await Promise.all([myBarns(), whoAmI()]);
   const list = barns.rows;
   const barn = list.find((b) => b.barn_id === sp.barn) ?? list[0] ?? null;
-  const q = (extra: string) => `/barn?${barn ? `barn=${barn.barn_id}&` : ""}${extra}`;
+  const q = (extra: string) => `/barn/team?${barn ? `barn=${barn.barn_id}&` : ""}${extra}`;
   const tabs = [
     { key: "team", label: "Team", href: q("tab=team") },
     { key: "chores", label: "Chores", href: q("tab=chores") },
@@ -41,7 +41,7 @@ export default async function BarnPage({ searchParams }: { searchParams: Promise
           {list.length > 1 && (
             <nav aria-label="Pick a barn" className="mb-3 flex flex-wrap gap-2">
               {list.map((b) => (
-                <Link key={b.barn_id} href={`/barn?barn=${b.barn_id}&tab=${tab}`} aria-current={b.barn_id === barn?.barn_id ? "page" : undefined}
+                <Link key={b.barn_id} href={`/barn/team?barn=${b.barn_id}&tab=${tab}`} aria-current={b.barn_id === barn?.barn_id ? "page" : undefined}
                   className={`inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] px-4 font-semibold no-underline ${b.barn_id === barn?.barn_id ? "border-ink bg-ink text-white hover:text-white" : "border-line bg-card text-ink hover:bg-soft hover:text-ink"}`}>
                   {b.name}
                 </Link>

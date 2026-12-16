@@ -27,25 +27,25 @@ const invite = async (p) => {
 };
 
 const SCREENS = [
-  { name: "team", path: "/barn", full: true },
-  { name: "team-change", path: "/barn", run: async (p) => { await p.getByRole("button", { name: /^Change Sample H/ }).click(); await p.waitForTimeout(250); } },
-  { name: "team-invite-link", path: "/barn", run: async (p) => { await invite(p); await p.getByLabel("Invite link").scrollIntoViewIfNeeded(); } },
-  { name: "team-staff-view", path: "/barn", as: "staff" },
-  { name: "team-no-barn", path: "/barn", mode: "empty" },
-  { name: "team-missing", path: "/barn", mode: "missing" },
-  { name: "team-error", path: "/barn", mode: "fail" },
-  { name: "join", path: "/barn/join/w2aInviteCode0001abcd", pre: async (p) => { await p.goto("/barn"); await invite(p); } },
-  { name: "join-done", path: "/barn/join/w2aInviteCode0001abcd", pre: async (p) => { await p.goto("/barn"); await invite(p); }, run: async (p) => { await p.getByRole("button", { name: "Join the team" }).click(); await p.getByText("You're on the team.").waitFor(); } },
+  { name: "team", path: "/barn/team", full: true },
+  { name: "team-change", path: "/barn/team", run: async (p) => { await p.getByRole("button", { name: /^Change Sample H/ }).click(); await p.waitForTimeout(250); } },
+  { name: "team-invite-link", path: "/barn/team", run: async (p) => { await invite(p); await p.getByLabel("Invite link").scrollIntoViewIfNeeded(); } },
+  { name: "team-staff-view", path: "/barn/team", as: "staff" },
+  { name: "team-no-barn", path: "/barn/team", mode: "empty" },
+  { name: "team-missing", path: "/barn/team", mode: "missing" },
+  { name: "team-error", path: "/barn/team", mode: "fail" },
+  { name: "join", path: "/barn/join/w2aInviteCode0001abcd", pre: async (p) => { await p.goto("/barn/team"); await invite(p); } },
+  { name: "join-done", path: "/barn/join/w2aInviteCode0001abcd", pre: async (p) => { await p.goto("/barn/team"); await invite(p); }, run: async (p) => { await p.getByRole("button", { name: "Join the team" }).click(); await p.getByText("You're on the team.").waitFor(); } },
   { name: "join-bad-link", path: "/barn/join/not-a-real-code-at-all-0000" },
-  { name: "chores", path: "/barn?tab=chores", full: true },
-  { name: "chores-added", path: "/barn?tab=chores", run: async (p) => {
+  { name: "chores", path: "/barn/team?tab=chores", full: true },
+  { name: "chores-added", path: "/barn/team?tab=chores", run: async (p) => {
       await p.getByLabel("Chore", { exact: true }).fill("Sample evening feed");
       await p.getByRole("checkbox", { name: /Sample H\./ }).check();
       await p.getByRole("button", { name: "Add chore" }).click(); await p.getByText(/^Added "Sample evening feed"/).waitFor();
     } },
-  { name: "assigned-to-me", path: "/barn?tab=mine" },
-  { name: "assigned-to-me-empty", path: "/barn?tab=mine", mode: "empty" },
-  { name: "assigned-done", path: "/barn?tab=mine", run: async (p) => { await p.getByRole("button", { name: /^Mark done: Check water/ }).click(); await p.getByText("Done", { exact: true }).first().waitFor(); } },
+  { name: "assigned-to-me", path: "/barn/team?tab=mine" },
+  { name: "assigned-to-me-empty", path: "/barn/team?tab=mine", mode: "empty" },
+  { name: "assigned-done", path: "/barn/team?tab=mine", run: async (p) => { await p.getByRole("button", { name: /^Mark done: Check water/ }).click(); await p.getByText("Done", { exact: true }).first().waitFor(); } },
   { name: "reminders", path: "/reminders" },
   { name: "reminders-set", path: "/reminders", run: async (p) => { await p.getByLabel("Which date").selectOption({ index: 1 }); await p.getByRole("button", { name: "Set reminder" }).click(); await p.getByText("Reminder set.").waitFor(); } },
   { name: "reminders-dismissed", path: "/reminders", run: async (p) => { await p.getByRole("button", { name: /^Dismiss: Dash/ }).click(); await p.waitForTimeout(600); } },

@@ -1,16 +1,16 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { inviteLink, isEmail, isInviteCode, isRole } from "@/lib/barn";
+import { inviteLink, isEmail, isInviteCode, isRole } from "@/lib/barn-team";
 import { isYmd } from "@/lib/care-dates";
-import { acceptInvite, addChore, completeAssigned, createInvite, removeMember, setAssignees, updateMember } from "@/lib/data/barn";
+import { acceptInvite, addChore, completeAssigned, createInvite, removeMember, setAssignees, updateMember } from "@/lib/data/barn-team";
 
 // Barn team, invites and assigned chores. Each returns plain words the screen shows.
 export type Result = { ok: boolean; message: string; link?: string; barnId?: string };
 const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";
 const str = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
-const refresh = () => { revalidatePath("/barn"); revalidatePath("/calendar"); revalidatePath("/today"); };
+const refresh = () => { revalidatePath("/barn/team"); revalidatePath("/calendar"); revalidatePath("/today"); };
 
 async function origin() {
   const h = await headers();

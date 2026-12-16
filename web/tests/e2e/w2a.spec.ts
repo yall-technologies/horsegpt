@@ -32,7 +32,7 @@ async function newMember(browser: Browser, tag: string) {
 test("team: invite someone, they accept from the link, change their role, remove them", async ({ page, browser }) => {
   await owner(page, "w2a-team");
   const invitee = await newMember(browser, "w2a-invitee");
-  await page.goto("/barn");
+  await page.goto("/barn/team");
   await expect(page.getByRole("heading", { name: /Cedar Draw.*:/ })).toBeVisible();
   await checkA11y(page, "barn-team");
   await page.getByLabel("Their email").fill(invitee.email);
@@ -52,7 +52,7 @@ test("team: invite someone, they accept from the link, change their role, remove
   await invitee.page.reload();
   await expect(invitee.page.getByText(/already used|isn't for the email/)).toBeVisible();
   // The owner sees the new person and changes, then removes them.
-  await page.goto("/barn");
+  await page.goto("/barn/team");
   await expect(page.getByRole("heading", { name: /Cedar Draw.*: (3|4|2) people/ })).toBeVisible();
   const card = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^Change / }) }).last();
   await card.getByRole("button", { name: /^Change / }).click();
@@ -73,7 +73,7 @@ test("team: invite someone, they accept from the link, change their role, remove
 
 test("chores: assign a chore, see it under Assigned to me, mark it done", async ({ page }) => {
   await owner(page, "w2a-chore");
-  await page.goto("/barn?tab=chores");
+  await page.goto("/barn/team?tab=chores");
   await checkA11y(page, "barn-chores");
   const title = `Evening feed test ${Date.now() % 100000}`;
   await page.getByLabel("Chore", { exact: true }).fill(title);
@@ -90,7 +90,7 @@ test("chores: assign a chore, see it under Assigned to me, mark it done", async 
   // It is on the shared calendar too.
   await page.goto("/calendar?view=list");
   await expect(page.getByText(title).filter({ visible: true }).first()).toBeVisible();
-  await page.goto("/barn?tab=mine");
+  await page.goto("/barn/team?tab=mine");
   await page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: title }) }).getByRole("button", { name: `Mark done: ${title}` }).click();
   await expect(page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: title }) }).getByText("Done", { exact: true })).toBeVisible();
 });

@@ -1,7 +1,7 @@
 // Barn team words, assignee list, and calendar link helpers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accessWords, assigneeNames, feedUrl, inviteLink, isEmail, isInviteCode, roleLabel, teamPowers, toggleAssignee, webcalUrl, reminderKind, cronAuthorized } from "../../lib/barn.ts";
+import { accessWords, assigneeNames, feedUrl, inviteLink, isEmail, isInviteCode, roleLabel, teamPowers, toggleAssignee, webcalUrl, reminderKind, cronAuthorized } from "../../lib/barn-team.ts";
 
 test("team powers: owner and delegate manage, manager manages, staff only sees the team", () => {
   assert.deepEqual(teamPowers({ my_role: "owner", acts_for_owner: true }), { owner: true, manage: true, team: true, edit: true });

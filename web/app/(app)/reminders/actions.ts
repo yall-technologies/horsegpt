@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { addReminders } from "@/lib/data/calendar";
-import { dismissReminder } from "@/lib/data/barn";
+import { dismissReminder } from "@/lib/data/barn-team";
 
 export type Result = { ok: boolean; message: string };
 const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";

@@ -4,7 +4,7 @@ import { createFeedAction, revokeFeedAction } from "@/app/(app)/settings/feed-ac
 import { Field, Select } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
 import { Button } from "@/components/ui";
-import { APPLE_STEPS, GOOGLE_STEPS } from "@/lib/barn";
+import { APPLE_STEPS, GOOGLE_STEPS } from "@/lib/barn-team";
 import { CopyField } from "./copy-field";
 
 export type FeedRow = { id: string; label: string | null; barnName: string | null; created: string; lastUsed: string | null };

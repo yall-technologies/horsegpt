@@ -18,20 +18,20 @@ const pause = (p, ms = 700) => p.waitForTimeout(ms);
 
 const FLOWS = {
   team: async (p) => {
-    await p.goto("/barn"); await pause(p);
+    await p.goto("/barn/team"); await pause(p);
     await p.getByLabel("Their email").pressSequentially("sample.helper@example.test", { delay: 25 });
     await p.getByLabel("Role").selectOption("staff"); await pause(p, 400);
     await p.getByRole("button", { name: "Make invite link" }).click(); await p.getByLabel("Invite link").waitFor(); await pause(p, 1200);
     const url = new URL(await p.getByLabel("Invite link").inputValue()).pathname;
     await p.goto(url); await pause(p, 1000);
     await p.getByRole("button", { name: "Join the team" }).click(); await p.getByText("You're on the team.").waitFor(); await pause(p, 1000);
-    await p.goto("/barn"); await pause(p, 1000);
+    await p.goto("/barn/team"); await pause(p, 1000);
     await p.getByRole("button", { name: /^Change Sample N/ }).click(); await pause(p, 500);
     const edit = p.locator("form", { has: p.getByRole("button", { name: "Save changes" }) });
     await edit.getByLabel("Role").selectOption("trainer"); await edit.getByRole("button", { name: "Save changes" }).click(); await pause(p, 1200);
   },
   chores: async (p) => {
-    await p.goto("/barn?tab=chores"); await pause(p);
+    await p.goto("/barn/team?tab=chores"); await pause(p);
     await p.getByLabel("Chore", { exact: true }).pressSequentially("Sample evening feed", { delay: 30 });
     await p.getByRole("checkbox", { name: /\(you\)/ }).check(); await pause(p, 400);
     await p.getByRole("button", { name: "Add chore" }).click(); await p.getByText(/^Added "Sample evening feed"/).waitFor(); await pause(p, 1000);

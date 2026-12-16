@@ -1,10 +1,10 @@
 "use client";
 import { useActionState, useId, useState } from "react";
-import { assignAction, choreAction, doneAction, inviteAction, memberAction } from "@/app/(app)/barn/actions";
+import { assignAction, choreAction, doneAction, inviteAction, memberAction } from "@/app/(app)/barn/team/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
 import { Badge, Button } from "@/components/ui";
-import { accessWords, assigneeNames, ROLES, ROLE_WORDS, roleLabel, toggleAssignee } from "@/lib/barn";
+import { accessWords, assigneeNames, ROLES, ROLE_WORDS, roleLabel, toggleAssignee } from "@/lib/barn-team";
 import { CopyField } from "./copy-field";
 
 export type Person = { userId: string; name: string };

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { cronAuthorized } from "@/lib/barn";
+import { cronAuthorized } from "@/lib/barn-team";
 import { supabaseService } from "@/lib/supabase/service";
 
 // Email reminders. Call this every 5-15 minutes with  Authorization: Bearer <CRON_SECRET>.

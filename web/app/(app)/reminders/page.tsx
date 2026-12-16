@@ -4,9 +4,9 @@ import { ReminderRow, SetReminderForm } from "@/components/barn/reminders-ui";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
-import { reminderKind } from "@/lib/barn";
+import { reminderKind } from "@/lib/barn-team";
 import { dayShort, timeIn, todayIn, ymdIn, addDays } from "@/lib/care-dates";
-import { myReminders } from "@/lib/data/barn";
+import { myReminders } from "@/lib/data/barn-team";
 import { listCalendar } from "@/lib/data/calendar";
 import { getTz } from "@/lib/tz";
 
