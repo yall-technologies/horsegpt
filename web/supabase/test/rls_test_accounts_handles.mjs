@@ -219,6 +219,9 @@ await check("wiki: the merge moves old spellings onto the most used one and reti
   await db.query(`select set_config('horsegpt.wiki_merge', 'on', true)`);   // let the test create the old twin spellings
   await insertFact("Cloverleaf barrel racing pattern", "description", "Three barrels");
   await insertFact("Cloverleaf barrel racing pattern", "origin", "Rodeo");
+  // A third fact makes this spelling the clear "most used" one; with a 2-2 tie the winner depends on the
+  // database's text sort (C locale vs en_US), so the test passed locally and failed in CI.
+  await insertFact("Cloverleaf barrel racing pattern", "history", "Popular since the 1930s");
   const move = await insertFact("cloverleaf barrel racing pattern", "judging", "Fastest time wins");
   const dup = await insertFact("cloverleaf barrel racing pattern", "description", "three barrels");
   await db.query(`select set_config('horsegpt.wiki_merge', 'off', true)`);
@@ -232,7 +235,7 @@ await check("wiki: the merge moves old spellings onto the most used one and reti
   assert(fm.subject_ref === "Cloverleaf barrel racing pattern", `moved fact is "${fm.subject_ref}"`);
   const fd = await one(`select status, subject_ref from horsegpt.known_facts where id = $1`, [dup.id]);
   assert(fd.status === "retired", `duplicate status ${fd.status}`);
-  assert((await one(`select count(*)::int n from horsegpt.known_facts where lower(subject_ref) like 'cloverleaf%'`)).n === 4, "a fact was deleted");
+  assert((await one(`select count(*)::int n from horsegpt.known_facts where lower(subject_ref) like 'cloverleaf%'`)).n === 5, "a fact was deleted");
   assert((await one(`select count(distinct subject_ref)::int n from horsegpt.known_facts where lower(subject_ref) like 'cloverleaf%' and status <> 'retired'`)).n === 1, "still two spellings");
   assert((await one(`select count(*)::int n from horsegpt.wiki_merge_log`)).n === 2, "merge log");
 });
