@@ -45,6 +45,8 @@ test("daily rounds: make a checklist, tick items (saved on reload), mark all don
   await card.getByRole("checkbox", { name: "Water" }).click();
   await expect(card.getByRole("checkbox", { name: "Water" })).toHaveAttribute("aria-checked", "true");
   await expect(card.getByText("1 of 3 done")).toBeVisible();
+  // The count shows at once; wait for the save to land before reloading (this was the 3-of-4 flake).
+  await expect(page.getByTestId("tick-status")).toHaveText("Saved.");
   await page.reload();
   await expect(card.getByText("1 of 3 done")).toBeVisible();
   await expect(card.getByRole("checkbox", { name: "Water" })).toHaveAttribute("aria-checked", "true");
