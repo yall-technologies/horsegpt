@@ -288,6 +288,8 @@ await check("a member cannot make themselves admin or change their status or inv
 await check("chat limit: 10 questions a minute per member", async () => {
   await asOwner();
   const a = await member();
+  // Free is 3 questions a day (20261217137000), so use a paid plan to reach the per-minute cap.
+  await db.query(`update horsegpt.accounts set plan_code = 'max' where user_id = $1`, [a]);
   await as("authenticated", a);
   const c = await db.query(`select horsegpt.chat_new('Limit') id`);
   for (let i = 0; i < 10; i++) await db.query(`select horsegpt.chat_add_message($1,'user','q')`, [c.rows[0].id]);

@@ -61,7 +61,11 @@ function eq(got, want, msg) {
 }
 function ok(cond, msg) { if (!cond) throw new Error(msg); }
 
-const TABLES = ["event_ticket_types", "event_visit_info", "venue_map_pins", "event_saves", "event_streams", "event_auction_lots", "event_auction_bids"];
+// Online auctions were cut from 20261216330000 (switched off until they ship): test them only when the tables exist.
+const HAS_AUCTIONS = (await db.query(`select to_regclass('horsegpt.event_auction_lots') is not null as x`)).rows[0].x;
+if (!HAS_AUCTIONS) console.log("skip - online auction tables are not in the migrations (switched off)");
+const TABLES = ["event_ticket_types", "event_visit_info", "venue_map_pins", "event_saves", "event_streams",
+  ...(HAS_AUCTIONS ? ["event_auction_lots", "event_auction_bids"] : [])];
 
 // P an approved producer with a published event (and a draft one), M and N members, X a stranger member.
 async function world() {
@@ -107,8 +111,9 @@ await check("signed-out visitors read no new table and run no new function", asy
   await as("anon", null);
   for (const t of TABLES) await mustFail(`select 1 from horsegpt.${t} limit 1`, [], /permission denied/);
   const z = "00000000-0000-0000-0000-000000000000";
-  for (const f of [`horsegpt.auction_place_bid('${z}', 100)`, `horsegpt.auction_close('${z}')`, `horsegpt.auction_contact('${z}')`,
-    `horsegpt.auction_bid_history('${z}')`, `horsegpt.timing_upload_publish('${z}', 'x')`, `horsegpt.auction_close_due()`]) {
+  const auctionFns = HAS_AUCTIONS ? [`horsegpt.auction_place_bid('${z}', 100)`, `horsegpt.auction_close('${z}')`, `horsegpt.auction_contact('${z}')`,
+    `horsegpt.auction_bid_history('${z}')`, `horsegpt.auction_close_due()`] : [];
+  for (const f of [...auctionFns, `horsegpt.timing_upload_publish('${z}', 'x')`]) {
     await mustFail(`select * from ${f}`, [], /permission denied/);
   }
 });
@@ -187,7 +192,7 @@ await check("timing file: the event runner stages rows, confirms and publishes t
   await mustFail(`select horsegpt.timing_upload_publish($1, 'Sample Producer')`, [up], /HG_BAD_STATUS/);
 });
 
-await check("auction: bid rules are enforced in the database (start, step, own lot, already high, closed, too high)", async () => {
+if (HAS_AUCTIONS) await check("auction: bid rules are enforced in the database (start, step, own lot, already high, closed, too high)", async () => {
   const w = await world();
   const L = await lot(w.P, { start: 100000, step: 5000 });
   await as("authenticated", w.M.id);
@@ -213,7 +218,7 @@ await check("auction: bid rules are enforced in the database (start, step, own l
   eq(await cnt(`select count(*) n from horsegpt.event_auction_bids`), 2, "seller sees all bids");
 });
 
-await check("auction: seller can't change prices, times or cancel after the first bid; can before", async () => {
+if (HAS_AUCTIONS) await check("auction: seller can't change prices, times or cancel after the first bid; can before", async () => {
   const w = await world();
   const L = await lot(w.P);
   await as("authenticated", w.P.id);
@@ -236,7 +241,7 @@ await check("auction: seller can't change prices, times or cancel after the firs
   await mustFail(`insert into horsegpt.event_auction_lots (title, starting_cents, increment_cents, starts_at, ends_at, photo_paths) values ('Bad photo', 100, 100, now(), now() + interval '2 hours', array['someone-else/x.jpg'])`, [], /HG_AUCTION_BAD_PHOTO/);
 });
 
-await check("auction: soft close pushes the end out on a late bid", async () => {
+if (HAS_AUCTIONS) await check("auction: soft close pushes the end out on a late bid", async () => {
   const w = await world();
   const L = await lot(w.P, { endsIn: 1 });
   await as("authenticated", w.M.id);
@@ -246,7 +251,7 @@ await check("auction: soft close pushes the end out on a late bid", async () => 
   ok(new Date(r.ends_at) > new Date(before), "later end");
 });
 
-await check("auction: closing names the winner when the reserve is met; contact shows only to winner and seller", async () => {
+if (HAS_AUCTIONS) await check("auction: closing names the winner when the reserve is met; contact shows only to winner and seller", async () => {
   const w = await world();
   const L = await lot(w.P, { reserve: 150000 });
   const L2 = await lot(w.P, { reserve: 500000 });

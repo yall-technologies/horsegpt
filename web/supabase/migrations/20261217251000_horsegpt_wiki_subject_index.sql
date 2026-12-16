@@ -132,4 +132,9 @@ grant execute on function horsegpt.wiki_stats() to authenticated;
 grant execute on function horsegpt.wiki_subjects(text, text, integer, integer) to authenticated;
 
 select horsegpt.wiki_index_refresh();
-select cron.schedule('horsegpt-wiki-index-refresh', '*/10 * * * *', 'select horsegpt.wiki_index_refresh()');
+-- Guarded like the other cron jobs: the CI test database has no pg_cron.
+do $$ begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.schedule('horsegpt-wiki-index-refresh', '*/10 * * * *', 'select horsegpt.wiki_index_refresh()');
+  end if;
+end $$;
