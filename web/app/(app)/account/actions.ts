@@ -35,7 +35,7 @@ export async function saveAccount(_: AState, form: FormData): Promise<AState> {
 export type TState = { error?: string; saved?: boolean; optedOut?: boolean };
 
 // Settings > Privacy: "Help improve HorseGPT's AI" (Kinnon, Dec 16, 2026). On by default; members can turn it off.
-// Backend: horsegpt.accounts.ai_training_opt_out (20261217060000_horsegpt_free_app_ai_plans.sql).
+// Backend: horsegpt.accounts.ai_training_opt_out (20261217080000_horsegpt_free_app_ai_plans.sql).
 export async function saveAiTraining(_: TState, form: FormData): Promise<TState> {
   const me = await getMe();
   if (!me) return { error: "Sign in again." };

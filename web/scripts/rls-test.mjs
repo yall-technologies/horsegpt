@@ -544,8 +544,8 @@ await check("free app: every app feature is on every plan; plans differ only in 
   const caps = Object.fromEntries(lim.rows.map((r) => [r.plan_slug, r.limit_value]));
   const plans = await db.query(`select slug, daily_cap from horsegpt.plans`);
   for (const p of plans.rows) if (caps[p.slug] !== p.daily_cap) throw new Error(`questions limit for ${p.slug} is ${caps[p.slug]}, plans.daily_cap ${p.daily_cap}`);
-  const pending = await db.query(`select status from horsegpt.features where key = 'storage_gb'`);
-  if (pending.rows[0]?.status !== "decision_pending") throw new Error("storage amounts must wait on Kinnon");
+  const gb = await db.query(`select plan_slug, limit_value from horsegpt.plan_features where feature_key = 'storage_gb' order by limit_value`);
+  if (gb.rows.map((r) => r.limit_value).join() !== "5,25,100,100,500,1000") throw new Error("storage GB per plan: " + JSON.stringify(gb.rows));
   const a = await member();
   await as("authenticated", a);
   for (const k of ["results", "barn_care", "marketplace", "social", "uploads", "exports", "registry_lookup"]) {
@@ -569,6 +569,21 @@ await check("AI training: members can opt out; only 13+ accounts that didn't opt
   await asOwner();
   const after = await db.query(`select horsegpt.ai_training_allowed($1) ok, ai_training_opt_out_at is not null stamped from horsegpt.accounts where user_id = $1`, [a]);
   if (after.rows[0].ok !== false || after.rows[0].stamped !== true) throw new Error("opt-out not honoured or not stamped");
+});
+
+await check("AI training scope: adults full, teens horse-only until Kinnon's switch is off, opted out none", async () => {
+  await asOwner();
+  const adult = await member();
+  const teen = await member();
+  await db.query(`update horsegpt.accounts set age_group = '18_plus' where user_id = $1`, [adult]);
+  await db.query(`update horsegpt.accounts set age_group = '13_17' where user_id = $1`, [teen]);
+  const scope = async (u) => (await db.query(`select horsegpt.ai_training_scope($1) s`, [u])).rows[0].s;
+  if ((await scope(adult)) !== "full") throw new Error("adult not full");
+  if ((await scope(teen)) !== "horse_only") throw new Error("teen not horse_only");
+  await db.query(`update horsegpt.system_settings set value = 'false'::jsonb where key = 'ai_training_teens'`);
+  if ((await scope(teen)) !== "none") throw new Error("teen switch off ignored");
+  if ((await scope(adult)) !== "full") throw new Error("switch touched adults");
+  if ((await scope("00000000-0000-4000-8000-00000000dead")) !== "none") throw new Error("unknown user not none");
 });
 
 await db.end();

@@ -18,7 +18,7 @@ export function AiTrainingForm({ optedOut }: { optedOut: boolean | null }) {
         <input type="checkbox" name="ai_training" defaultChecked={ready ? on : false} disabled={!ready} className="mt-1 h-5 w-5 accent-teal" />
         <span>
           <span className="font-semibold">Help improve HorseGPT&rsquo;s AI with my uploads and entries</span>
-          <span className="block text-muted">We remove private details first: names of children, phone numbers, emails, home addresses, photo location data and payment details. Turning this off stops future use. <Link href="/legal/privacy#ai-training">How it works</Link></span>
+          <span className="block text-muted">We remove private details first: names of children, phone numbers, emails, home addresses, photo location data and payment details. Turning this off stops future use. <Link href="/legal/privacy#s4">How it works</Link></span>
         </span>
       </label>
       {!ready && <p className="text-[15px] text-muted">This setting opens soon. Until it does, nothing you add is used to improve the AI.</p>}

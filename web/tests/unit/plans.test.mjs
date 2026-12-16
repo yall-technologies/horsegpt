@@ -5,7 +5,7 @@ import {
   REPLACES, SOURCES_SHEET_URL, PRICES_CHECKED, totalMonthlyCents, totalYearlyCents, coverage, coveredItems,
   monthlyDifferenceCents, replacesOneLiner, usd, INVITE_EARN_TEXT,
 } from "../../lib/plans/replaces.ts";
-import { checkoutGate, consentText, parseSeats, toCatalog, priceFor, orderTotalCents, DEFAULT_PLAN_ROWS, AI_LIMITS, FREE_FOR_EVERYONE } from "../../lib/plans/catalog.ts";
+import { checkoutGate, consentText, parseSeats, toCatalog, priceFor, orderTotalCents, DEFAULT_PLAN_ROWS, AI_LIMITS, FREE_FOR_EVERYONE, STORAGE_GB } from "../../lib/plans/catalog.ts";
 
 test("replaces: the seven sourced prices add up to $44.28 a month and $531.40 a year", () => {
   assert.equal(REPLACES.length, 7);
@@ -23,7 +23,7 @@ test("replaces: every row names its source and the check date, and links the sou
   for (const r of REPLACES) {
     assert.ok(r.sourceName.length > 1, r.key);
     assert.equal(r.sourceChecked, "prices checked Dec 16, 2026");
-    assert.equal(r.sourceUrl, SOURCES_SHEET_URL);
+    assert.match(r.sourceUrl, /^https:\/\/(apps\.apple\.com\/us\/app\/|sirelyequine\.com|stablesecretary\.com|trello\.com|gemini\.google)/);
   }
   assert.match(SOURCES_SHEET_URL, /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1WPToRo4LrG5YbuxZ82Ge1c5vXEPwKPNU2F4NyJkKuuk\//);
   assert.equal(PRICES_CHECKED, "prices checked Dec 16, 2026");
@@ -117,4 +117,11 @@ test("invite message: link, what it replaces, and the invite-earnings block", as
   assert.ok(m.includes("I may earn from subscriptions on HorseGPT."), "disclosure from /legal/invite-program");
   assert.ok(m.includes("https://horsegpt.com/legal/invite-program"));
   assert.ok(!/\$\d+(\.\d\d)? (earned|in earnings)/i.test(m), "no earnings amounts");
+});
+
+test("storage: Kinnon's GB per plan (Dec 16) shows on every plan card", () => {
+  assert.deepEqual(STORAGE_GB, { free: 5, starter: 25, plus: 100, pro: 500, max: 1000, business: 100 });
+  const cat = toCatalog(DEFAULT_PLAN_ROWS);
+  for (const p of cat) assert.ok(p.features.some((f) => f.startsWith(`${STORAGE_GB[p.slug].toLocaleString("en-US")} GB for photos and videos`)), p.slug);
+  assert.ok(cat.find((p) => p.slug === "business").features.includes("100 GB for photos and videos for each seat"));
 });
