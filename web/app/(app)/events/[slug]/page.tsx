@@ -41,7 +41,8 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
   // A link from chat can arrive with the entry form filled in: only ids that really are an open class here and a horse of the member's count.
   const preClass = pickId(classParam, page.classes.filter((c) => c.status === "open").map((c) => c.id));
   const preHorse = pickId(horseParam, horses.rows.map((h) => h.id));
-  const me = preClass || preHorse ? await getMe() : null;
+  // The rider name always comes from the stored profile (design row #170), not only on links from chat.
+  const me = await getMe();
   const preRider = me ? `${me.firstName} ${me.lastName}`.trim() : "";
   const preShift = pickId(shiftParam, page.shifts.filter((s) => s.volunteer_id == null && s.status === "open").map((s) => s.id));
   const enteredHorseIds = [...new Set(page.entries.filter((x) => x.animal_id && canScratch(x.status) || x.status === "checked_in").map((x) => x.animal_id!).filter(Boolean))];
