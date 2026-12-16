@@ -14,6 +14,7 @@ import { handleR7 } from "./mock-data-r7.mjs";
 import { r8Route } from "./mock-data-r8.mjs";
 import { RIDING_TABLES, ridingTables, upsert, weatherRoute } from "./mock-riding.mjs";
 import { learnRoute } from "./mock-learn.mjs";
+import { communityRoute } from "./mock-b.mjs";
 import { readFileSync } from "node:fs";
 import { applyDecisions, buildProposal, normName } from "../lib/extract/core.ts";
 import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
@@ -186,6 +187,7 @@ http.createServer((req, res) => {
     if (handleR7(req, res, url, body)) return; // wave R7 sample data, off until GET /__r7?on=1
     if (r8Route(req, res, url, body, send)) return; // social screens (feed, messages, notifications)
     if (learnRoute(req, res, url, body, send, USER.id)) return;
+    if (communityRoute(req, res, url, body, raw, send)) return;
     if (url.pathname === "/__nobucket") { noBucket = url.searchParams.get("on") === "1"; return send(res, 200, { noBucket }); }
     if (url.pathname === "/__reset") { for (const k of Object.keys(tables)) tables[k] = structuredClone(seeded[k]); return send(res, 200, { reset: true }); }
     if (url.pathname === "/__fresh") { fresh = url.searchParams.get("on") === "1"; return send(res, 200, { fresh }); }

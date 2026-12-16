@@ -21,6 +21,7 @@ export const NAV: NavItem[] = [
   { href: "/learn", label: "Learn", icon: "book" },
   { href: "/areas", label: "All areas", icon: "areas" },
   { href: "/goals", label: "Goals", icon: "trophy" },
+  { href: "/community", label: "Community", icon: "heart" },
   { href: "/profiles", label: "Profiles", icon: "profiles" },
   { href: "/invite", label: "Invite", icon: "invite" },
 ];
