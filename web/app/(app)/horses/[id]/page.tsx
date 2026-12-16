@@ -13,6 +13,7 @@ import { JournalForm } from "@/components/horses/journal-form";
 import { peopleBase } from "@/lib/people";
 import type { Loaded } from "@/lib/data/safe";
 import { PedigreeTree, pedigreeLine } from "@/components/horses/pedigree";
+import { ParentName, parentHrefs } from "@/components/horses/parent-link";
 import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
 import { AddHorseButton } from "@/components/horses/add-horse-button";
 import { HorsePhoto } from "@/components/horses/horse-photo";
@@ -51,6 +52,7 @@ export default async function HorsePage({ params, searchParams }: {
 
   const ped = await getHorsePedigree(horse);
   const line = pedigreeLine(ped.byPath);
+  const parents = line ? await parentHrefs([line.sire, line.dam, line.damSire], me.userId) : new Map<string, string>();
   const base = `/horses/${encodeURIComponent(ref)}?${new URLSearchParams(name ? { name } : {}).toString()}`;
   const tabHref = (k: string) => `${base}${name ? "&" : ""}tab=${k}`;
 
@@ -67,9 +69,9 @@ export default async function HorsePage({ params, searchParams }: {
           <div className="hidden md:block"><Title horse={horse} /></div>
           {line && (
             <p className="text-[16px] long-text">
-              <span className="text-muted">By </span><span className="font-semibold">{line.sire}</span>
-              <span className="text-muted"> out of </span><span className="font-semibold">{line.dam}</span>
-              {line.damSire && <><span className="text-muted">, by </span><span className="font-semibold">{line.damSire}</span></>}
+              <span className="text-muted">By </span><ParentName name={line.sire} href={parents.get(line.sire)} />
+              <span className="text-muted"> out of </span><ParentName name={line.dam} href={parents.get(line.dam)} />
+              {line.damSire && <><span className="text-muted">, by </span><ParentName name={line.damSire} href={parents.get(line.damSire)} /></>}
             </p>
           )}
           <dl className="flex flex-wrap gap-x-5 gap-y-2 sm:gap-x-8 sm:flex-wrap sm:gap-x-8">
