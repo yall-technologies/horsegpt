@@ -36,6 +36,10 @@ language sql immutable set search_path to '' as $f$
     when p_name ~* '^vendor\s*\(' or p_name ~* '\(p\.s\.\)' then 'sale vendor line'
     when p_name ~ '\d{4,}' and btrim(p_name) !~ '^[^\d$]+\s\d{4}$' then 'number in name'
     when p_name ~* '\mseason\M' then 'heading'
+    -- "Tx Brittany Pozzi Tonozzi - Lampasas": state code + name + hometown from incentive sheets (the clean name has its own page)
+    when p_name ~ '^(AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|AB|BC|SK|MB|ON)\s[A-Z][A-Za-z''. -]+\s-\s[A-Za-z .]+$'
+         or p_name ~ '^(Al|Ak|Az|Ar|Ca|Co|Ct|De|Fl|Ga|Hi|Id|Il|In|Ia|Ks|Ky|La|Me|Md|Ma|Mi|Mn|Ms|Mo|Mt|Ne|Nv|Nh|Nj|Nm|Ny|Nc|Nd|Oh|Ok|Or|Pa|Ri|Sc|Sd|Tn|Tx|Ut|Vt|Va|Wa|Wv|Wi|Wy|Ab|Bc|Sk|Mb|On)\s[A-Z][A-Za-z''. -]+\s-\s[A-Za-z .]+$'
+      then 'state and town in name'
     when length(regexp_replace(p_name, '[^A-Za-z]', '', 'g')) < 3 then 'too short'
     when p_name ~ '\S\s{3,}\S' and p_name ~ '\d' then 'spilled table row'
     when length(p_name) > 120 then 'too long'

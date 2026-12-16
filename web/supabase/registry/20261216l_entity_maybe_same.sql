@@ -14,7 +14,7 @@
 -- UNDO: drop function public.horsegpt_entity_maybe_same(text,text,text);
 --       drop function public.horsegpt_entity_maybe_same_queue(text,text,text,int,int);
 --       drop function public.horsegpt_entity_maybe_same_decide(text,text,text,text,text,text,text);
---       drop function horsegpt_read.ent_dupkey(text); drop function horsegpt_read.ent_dupbase(text);
+--       drop function horsegpt_read.ent_dupbase(text); drop table horsegpt_read.ent_nick;
 --       drop table horsegpt_read.ent_maybe_same;
 set statement_timeout = 0;
 begin;
@@ -37,29 +37,31 @@ create or replace function horsegpt_read.ent_dupbase(n text) returns text langua
   select nullif(btrim(regexp_replace(regexp_replace(regexp_replace(' '||coalesce(n,'')||' ',
     ' (usa|us|can|aus|nz|bra|brz|ita|mex|gb|ire|fr|ger|arg|chi|jpn|saf) $', ' '),
     ' (jr|sr|ii|iii|iv) ', ' ', 'g'),
-    ' [a-z](?= )', '', 'g')),'') $$;
+    ' ([a-z] )+', ' ', 'g')),'') $$;
 
--- nickname first word + last word
-create or replace function horsegpt_read.ent_dupkey(n text) returns text language sql immutable parallel safe as $$
-  with b as (select regexp_split_to_array(horsegpt_read.ent_dupbase(n), ' ') w)
-  select case when array_length(w,1) >= 2 then
-    coalesce((select f from (values ('bob','robert'),('bobby','robert'),('rob','robert'),('bill','william'),('billy','william'),('will','william'),
-      ('jim','james'),('jimmy','james'),('mike','michael'),('tom','thomas'),('tommy','thomas'),('dick','richard'),('rick','richard'),('ricky','richard'),
-      ('dave','david'),('steve','steven'),('stephen','steven'),('joe','joseph'),('joey','joseph'),('dan','daniel'),('danny','daniel'),('chris','christopher'),
-      ('matt','matthew'),('tony','anthony'),('andy','andrew'),('drew','andrew'),('ed','edward'),('eddie','edward'),('ted','edward'),('jeff','jeffrey'),
-      ('greg','gregory'),('ron','ronald'),('ronnie','ronald'),('don','donald'),('donnie','donald'),('larry','lawrence'),('jerry','gerald'),('ken','kenneth'),
-      ('kenny','kenneth'),('charlie','charles'),('chuck','charles'),('pat','patrick'),('nick','nicholas'),('sam','samuel'),('ben','benjamin'),
-      ('kate','katherine'),('katie','katherine'),('kathy','katherine'),('liz','elizabeth'),('beth','elizabeth'),('betty','elizabeth'),('sue','susan'),
-      ('jenny','jennifer'),('jen','jennifer'),('becky','rebecca'),('patty','patricia'),('trish','patricia'),('cindy','cynthia'),('mandy','amanda'),
-      ('terri','teresa'),('terry','teresa'),('peggy','margaret'),('maggie','margaret'),('kim','kimberly'),('debbie','deborah'),('deb','deborah'),
-      ('vicki','victoria'),('vickie','victoria'),('sandy','sandra'),('jackie','jacqueline'),('tina','christina'))
-      v(nick,f) where nick = w[1] limit 1), w[1]) || ' ' || w[array_length(w,1)] end
-  from b $$;
+-- nickname -> formal first name
+create table if not exists horsegpt_read.ent_nick (nick text primary key, formal text not null);
+insert into horsegpt_read.ent_nick values ('bob','robert'),('bobby','robert'),('rob','robert'),('bill','william'),('billy','william'),('will','william'),
+  ('jim','james'),('jimmy','james'),('mike','michael'),('tom','thomas'),('tommy','thomas'),('dick','richard'),('rick','richard'),('ricky','richard'),
+  ('dave','david'),('steve','steven'),('stephen','steven'),('joe','joseph'),('joey','joseph'),('dan','daniel'),('danny','daniel'),('chris','christopher'),
+  ('matt','matthew'),('tony','anthony'),('andy','andrew'),('drew','andrew'),('ed','edward'),('eddie','edward'),('ted','edward'),('jeff','jeffrey'),
+  ('greg','gregory'),('ron','ronald'),('ronnie','ronald'),('don','donald'),('donnie','donald'),('larry','lawrence'),('jerry','gerald'),('ken','kenneth'),
+  ('kenny','kenneth'),('charlie','charles'),('chuck','charles'),('pat','patrick'),('nick','nicholas'),('sam','samuel'),('ben','benjamin'),
+  ('kate','katherine'),('katie','katherine'),('kathy','katherine'),('liz','elizabeth'),('beth','elizabeth'),('betty','elizabeth'),('sue','susan'),
+  ('jenny','jennifer'),('jen','jennifer'),('becky','rebecca'),('patty','patricia'),('trish','patricia'),('cindy','cynthia'),('mandy','amanda'),
+  ('terri','teresa'),('terry','teresa'),('peggy','margaret'),('maggie','margaret'),('kim','kimberly'),('debbie','deborah'),('deb','deborah'),
+  ('vicki','victoria'),('vickie','victoria'),('sandy','sandra'),('jackie','jacqueline'),('tina','christina')
+on conflict do nothing;
+revoke all on horsegpt_read.ent_nick from anon, authenticated;
 
-create temp table d_p as
-select slug, name, name_norm n, horsegpt_read.ent_dupbase(name_norm) base, horsegpt_read.ent_dupkey(name_norm) k,
-  regexp_split_to_array(name_norm, ' ') w
+create temp table d_p0 as
+select slug, name, name_norm n, horsegpt_read.ent_dupbase(name_norm) base, regexp_split_to_array(name_norm, ' ') w
 from horsegpt_read.ent_person where name_norm ~ ' ';
+create temp table d_p as
+select d.slug, d.name, d.n, d.base, d.w,
+  case when array_length(bw,1) >= 2 then coalesce(nk.formal, bw[1]) || ' ' || bw[array_length(bw,1)] end k
+from (select *, regexp_split_to_array(base, ' ') bw from d_p0) d
+left join horsegpt_read.ent_nick nk on nk.nick = d.bw[1];
 create index on d_p (k);
 create temp table d_big as select k from d_p where k is not null group by k having count(*) > 8;
 

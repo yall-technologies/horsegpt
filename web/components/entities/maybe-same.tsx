@@ -22,7 +22,7 @@ export async function MaybeSameSection({ kind, slug }: { kind: "person" | "horse
                 <span className="flex flex-wrap items-center gap-2"><span className="font-semibold underline long-text">{m.name}</span>{m.status === "same" ? <Badge tone="ok">Checked: same {what}</Badge> : <Badge tone="warn">Not checked yet</Badge>}</span>
                 <span className="block text-[14.5px] text-muted">{m.reason}</span>
               </span>
-              <span className="shrink-0 text-right text-[14.5px] text-muted num">{m.money ? <strong className="block text-ink">{usd(m.money)}</strong> : null}{m.results ? `${count(m.results)} results` : ""}</span>
+              <span className="shrink-0 text-right text-[14.5px] text-muted num">{m.money ? <strong className="block text-ink">{usd(m.money)}</strong> : null}{m.results ? `${count(m.results)} result${m.results === 1 ? "" : "s"}` : ""}</span>
               <Icon name="chevronRight" size={18} className="text-muted" />
             </Link>
           </li>
