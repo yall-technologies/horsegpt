@@ -3768,6 +3768,10 @@
    "times_used",
    "updated_at"
   ],
+  "wiki_dirty": [
+   "sk",
+   "sref"
+  ],
   "wiki_merge_log": [
    "fact_id",
    "old_subject_ref",
@@ -3782,7 +3786,12 @@
    "people",
    "events",
    "from_our_data",
-   "refreshed_at"
+   "refreshed_at",
+   "subjects"
+  ],
+  "wiki_stats_delta": [
+   "id",
+   "from_our_data"
   ],
   "wiki_subject_index": [
    "sk",
@@ -3870,6 +3879,14 @@
     "columns": [
      "user_id"
     ]
+   }
+  ],
+  "_calendar_bump": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "_event_can": [
@@ -3991,6 +4008,14 @@
     ],
     "returns": "value",
     "type": "smallint"
+   }
+  ],
+  "_wiki_mark_dirty": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "account_active": [
@@ -6545,6 +6570,14 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "calendar_stamp": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "bigint"
    }
   ],
   "can_act_for": [
@@ -17611,7 +17644,9 @@
   ],
   "wiki_index_refresh": [
    {
-    "args": [],
+    "args": [
+     "p_full"
+    ],
     "required": [],
     "returns": "void",
     "type": "void"
