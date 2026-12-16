@@ -54,7 +54,7 @@ export function AgentCard({ id, label, initial }: { id: string; label: string; i
         {link && status === "done" && <Link href={link} className="inline-flex min-h-11 items-center gap-1 px-2 text-[15px] underline">Open<Icon name="chevronRight" size={16} /></Link>}
       </div>
       <p className="sr-only" aria-live="polite">{note ?? ""}</p>
-      {note && <p className="mt-1.5 text-[13px] text-muted">{note}</p>}
+      {note && note !== row?.summary && <p className="mt-1.5 text-[13px] text-muted">{note}</p>}
     </div>
   );
 }
