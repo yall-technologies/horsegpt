@@ -108,6 +108,7 @@ test("care report: a saved reading shows on the printable report", async ({ page
   await expect(page.getByRole("dialog").getByText(/^Saved for Sample Pepper/)).toBeVisible({ timeout: 20_000 });
   await page.goto(`/care/${id}/report`);
   await expect(page.getByRole("heading", { name: "Sample Pepper: care report" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: /Temp °F: 100.6; Weight lb: 1107/ }).first()).toBeVisible();
+  // Vitals sit in their own table: date, temperature, ..., weight.
+  await expect(page.getByRole("row", { name: /^\d{4}-\d{2}-\d{2} 100\.6 1107$/ }).first()).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("care-report.png"), fullPage: true });
 });
