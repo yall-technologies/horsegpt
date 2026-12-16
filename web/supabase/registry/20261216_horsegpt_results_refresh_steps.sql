@@ -39,7 +39,9 @@ select 'wpra_barrels', season, rk, 'rider', 'barrel', rider_norm, rider, null, m
          row_number() over (partition by season order by sum(payoff) desc, rider_norm)::int rk
   from (select horsegpt_read.season_for('wpra', horsegpt_read.d(p.start_date), p.rodeo_label, p.sanction_kind) season,
                p.rider_norm, p.rider, p.payoff
-        from barrel_db.wpra_placings p where p.payoff > 0 and p.rider_norm is not null) w
+        from barrel_db.wpra_placings p where p.payoff > 0 and p.rider_norm is not null
+          -- side classes (Calgary Qualifier, Open 4D, sidepots) don't count: regex kept as data in season_rules
+          and coalesce(p.class_name,'') !~* coalesce((select r.exclude_class_regex from horsegpt_read.season_rules r where r.assoc='wpra'), '^$x')) w
   where season is not null group by season, rider_norm) x
 where rk <= 100
 on conflict do nothing;
