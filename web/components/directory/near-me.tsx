@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui";
 
 // "Near me": asks the browser for a rough location (rounded to about 1 km, never saved) and sorts by distance.
-export function NearMeButton() {
+export function NearMeButton({ basePath = "/directory" }: { basePath?: string } = {}) {
   const router = useRouter();
   const sp = useSearchParams();
   const [msg, setMsg] = useState<string | null>(null);
@@ -14,7 +14,8 @@ export function NearMeButton() {
     if (on) {
       const p = new URLSearchParams(sp.toString());
       p.delete("lat"); p.delete("lng");
-      router.push(`/directory${p.size ? `?${p}` : ""}`);
+      p.delete("page");
+      router.push(`${basePath}${p.size ? `?${p}` : ""}`);
       return;
     }
     if (!("geolocation" in navigator)) { setMsg("This browser can't share a location. Pick your state and town instead."); return; }
@@ -24,7 +25,8 @@ export function NearMeButton() {
       p.set("lat", pos.coords.latitude.toFixed(2));
       p.set("lng", pos.coords.longitude.toFixed(2));
       setBusy(false);
-      router.push(`/directory?${p}`);
+      p.delete("page");
+      router.push(`${basePath}?${p}`);
     }, () => {
       setBusy(false);
       setMsg("Location is off for HorseGPT. Pick your state and town instead.");

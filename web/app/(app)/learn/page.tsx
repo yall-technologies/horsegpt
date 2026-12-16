@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getMe } from "@/lib/supabase/server";
-import { continueLearning, listCourses, reviewQueue } from "@/lib/data/learn";
+import { continueLearning, listCourses, priceTags, reviewQueue } from "@/lib/data/learn";
 import { GLOSSARY_QUIZ_ID, TOPICS, isTopic, lessonHref, topicLabel } from "@/lib/learn-core";
 import { ButtonLink, Card, EmptyState, PageHeader, cx } from "@/components/ui";
 import { LoadFailed } from "@/components/social/states";
@@ -14,7 +14,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const topic = isTopic(sp.topic) ? sp.topic : null;
   const me = await getMe();
-  const [courses, cont, queue] = await Promise.all([listCourses(topic), continueLearning(3), reviewQueue(Boolean(me?.isAdmin))]);
+  const [courses, cont, queue, prices] = await Promise.all([listCourses(topic), continueLearning(3), reviewQueue(Boolean(me?.isAdmin)), priceTags()]);
   const mine = courses.rows.filter((c) => c.mine);
   const others = courses.rows.filter((c) => !c.mine);
   const topicsInUse = new Set(courses.rows.map((c) => c.topic));
@@ -88,11 +88,11 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
               {mine.length > 0 && (
                 <>
                   <h3 className="mb-2 text-muted">Yours</h3>
-                  <ul className="mb-6 grid gap-3 md:grid-cols-2">{mine.map((c) => <li key={c.id}><CourseCard c={c} /></li>)}</ul>
+                  <ul className="mb-6 grid gap-3 md:grid-cols-2">{mine.map((c) => <li key={c.id}><CourseCard c={c} price={prices.get(`course:${c.id}`)} /></li>)}</ul>
                 </>
               )}
               {mine.length > 0 && others.length > 0 && <h3 className="mb-2 text-muted">From HorseGPT and members</h3>}
-              <ul className="grid gap-3 md:grid-cols-2">{others.map((c) => <li key={c.id}><CourseCard c={c} /></li>)}</ul>
+              <ul className="grid gap-3 md:grid-cols-2">{others.map((c) => <li key={c.id}><CourseCard c={c} price={prices.get(`course:${c.id}`)} /></li>)}</ul>
             </>
           )}
         </>
@@ -105,6 +105,7 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
           { href: `/learn/quiz/${GLOSSARY_QUIZ_ID}`, icon: "quiz" as const, title: "Horse words quiz", body: "Eight quick questions. Your best score is saved." },
           { href: "/learn/patterns", icon: "steps" as const, title: "Patterns and tests", body: "Learn a dressage test or a reining or barrel pattern step by step, read aloud." },
           { href: "/learn/videos", icon: "play" as const, title: "Videos", body: "Training videos from YouTube, Vimeo and members." },
+          { href: "/learn/earnings", icon: "book" as const, title: "Sell your lessons / Your earnings", body: "Put a price on your own courses and videos, and see what you have earned." },
           { href: "/learn/voice", icon: "speaker" as const, title: "Voice notes from your coach", body: "Short recorded notes you can play in the arena with big buttons." },
         ].map((x) => (
           <li key={x.href}>

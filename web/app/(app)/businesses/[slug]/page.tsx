@@ -3,10 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBusiness } from "@/lib/directory";
 import {
-  CLAIM_MESSAGES, DIRECTORY_KIND_LABEL, HORSE_TIE_ROLES, LINK_KIND_LABEL, LINK_ROLES, LINK_ROLE_COUNT, LINK_ROLE_LABEL, mailHref, NON_EQUINE_LABEL, safeWebsite, telHref, websiteLabel,
+  CLAIM_MESSAGES, DIRECTORY_KIND_LABEL, typeLabel, directionsHref, ratingText, shortDate, smsHref, HORSE_TIE_ROLES, LINK_KIND_LABEL, LINK_ROLES, LINK_ROLE_COUNT, LINK_ROLE_LABEL, mailHref, NON_EQUINE_LABEL, safeWebsite, telHref, websiteLabel,
   type ListingLinks,
-  type LinkRole, type Listing,
+  type LinkRole, type Listing, PRECISION_TEXT,
 } from "@/lib/directory-core";
+import { BusinessMap } from "@/components/businesses/business-map";
 import { claimBusiness, linkMe, tieHorse, unlinkMe } from "@/lib/data/business-directory";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { US_STATES } from "@/lib/states";
@@ -57,6 +58,15 @@ export default async function BusinessPage({ params, searchParams }: { params: P
     .flatMap((k) => (b.links?.[k] ?? []).slice(0, 3).map((u) => ({ k, u: safeWebsite(u) })))
     .filter((l): l is { k: keyof ListingLinks; u: string } => Boolean(l.u));
   const place = [b.city, stateName(b.state)].filter(Boolean).join(", ");
+  const call = phones.map(telHref).find(Boolean) ?? null;
+  const text = phones.map(smsHref).find(Boolean) ?? null;
+  const email = emails.map(mailHref).find(Boolean) ?? null;
+  const directions = directionsHref(b);
+  const rating = ratingText(b);
+  const asOf = shortDate(b.google_as_of);
+  const services = (b.services ?? []).filter(Boolean);
+  const people = (b.people ?? []).filter((p) => p && p.name).slice(0, 12);
+  const actionCls = "inline-flex min-h-[48px] min-w-[44px] flex-1 items-center justify-center rounded-[12px] border-[1.5px] border-line bg-card px-4 font-semibold text-ink no-underline hover:bg-soft hover:text-ink";
   const flash = msg ? CLAIM_MESSAGES[msg] : undefined;
   const confirmed = summary.filter((s) => s.confirmed > 0);
   const mine = summary.filter((s) => s.mine_status);
@@ -66,7 +76,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
       <Link href="/businesses" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" />Business directory</Link>
       <header className="grid gap-2">
         <p className="flex flex-wrap gap-2">
-          <Badge>{b.type_label ?? DIRECTORY_KIND_LABEL[b.page_kind]}</Badge>
+          <Badge>{typeLabel(b.main_type) ?? b.type_label ?? DIRECTORY_KIND_LABEL[b.page_kind]}</Badge>
           {b.listing_group === "non_equine" && <Badge tone="neutral">{NON_EQUINE_LABEL}</Badge>}
           {claimed ? <Badge tone="ok"><Icon name="check" size={14} />Claimed by the business</Badge>
             : pending ? <Badge tone="warn">Claim being checked</Badge>
@@ -74,14 +84,25 @@ export default async function BusinessPage({ params, searchParams }: { params: P
         </p>
         <h1 className="long-text">{b.name}</h1>
         {place && <p className="flex items-center gap-1.5 text-muted"><Icon name="pin" size={18} />{place}</p>}
+        {rating && <p className="text-[16px]"><span className="font-semibold">{rating}</span><span className="block text-[14.5px] text-muted">{asOf ? `Google rating as of ${asOf}` : "Google rating"}</span></p>}
+        {b.closed && <p role="status" className="notice">Permanently closed (per Google)</p>}
       </header>
+
+      <nav aria-label="Contact this business" className="flex flex-wrap gap-2">
+        {call && <a href={call} className={actionCls}>Call</a>}
+        {text && <a href={text} className={actionCls}>Text</a>}
+        {email && <a href={email} className={actionCls}>Email</a>}
+        {directions && <a href={directions} target="_blank" rel="noopener noreferrer" className={actionCls}>Directions</a>}
+        {site && <a href={site} target="_blank" rel="noopener noreferrer nofollow ugc" className={actionCls}>Website</a>}
+      </nav>
 
       {flash && (flash.error ? <p role="alert" className="error-box">{flash.text}</p> : <p role="status" className="notice">{flash.text}</p>)}
 
       <Card className="grid gap-3">
         <h2>About this business</h2>
         <dl className="grid gap-2 text-[16px]">
-          <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Kind</dt><dd>{b.type_label ?? DIRECTORY_KIND_LABEL[b.page_kind]}</dd></div>
+          <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Type</dt><dd>{typeLabel(b.main_type) ?? "Not sure yet"}{(b.type_tags ?? []).length > 0 && <span className="text-muted">{" · also "}{(b.type_tags ?? []).map(typeLabel).filter(Boolean).join(", ").toLowerCase()}</span>}</dd></div>
+          {b.type_label && <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Listed as</dt><dd>{b.type_label}</dd></div>}
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Town</dt><dd>{place || "Not listed"}</dd></div>
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Disciplines</dt><dd>{b.disciplines?.length ? b.disciplines.join(", ") : "Not listed yet"}</dd></div>
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Website</dt>
@@ -103,10 +124,32 @@ export default async function BusinessPage({ params, searchParams }: { params: P
               <li key={l.u}><a href={l.u} target="_blank" rel="noopener noreferrer nofollow ugc" className="underline long-text">{LINK_KIND_LABEL[l.k]}: {websiteLabel(l.u)}</a></li>
             ))}</ul></dd></div>}
         </dl>
+        {b.lat != null && b.lng != null && (
+          <div className="grid gap-1">
+            <BusinessMap single={{ lat: Number(b.lat), lng: Number(b.lng), name: b.name, exact: b.geo_precision === "street" || b.geo_precision === "admin" }} />
+            {b.geo_precision && <p className="text-[14.5px] text-muted">{PRECISION_TEXT[b.geo_precision]}. <Link href={`/businesses?lat=${Number(b.lat).toFixed(2)}&lng=${Number(b.lng).toFixed(2)}&mi=25`} className="underline">More businesses near here</Link></p>}
+          </div>
+        )}
         {b.description && <p className="text-[16px] long-text">{b.description}</p>}
         {claimed && hg && <ButtonLink href={`/profiles/${hg.slug}`} icon="arrowRight" className="w-full sm:w-auto sm:justify-self-start">Open their HorseGPT page</ButtonLink>}
         <p className="text-[14.5px] text-muted">From public business information (business websites and public maps). Is this your business? Claim it below to fix or hide any of it. To ask for removal, use <Link href="/legal/requests" className="underline">the remove-my-info form</Link>.</p>
       </Card>
+
+      {services.length > 0 && (
+        <section aria-labelledby="services-h" className="grid gap-2">
+          <h2 id="services-h">Services</h2>
+          <ul className="flex flex-wrap gap-2">{services.map((s) => <li key={s}><Badge tone="neutral">{s}</Badge></li>)}</ul>
+        </section>
+      )}
+
+      {people.length > 0 && (
+        <section aria-labelledby="people-h" className="grid gap-2">
+          <h2 id="people-h">People</h2>
+          <Card><ul className="grid gap-1 text-[16px]">
+            {people.map((p) => <li key={`${p.name}-${p.role}`}><span className="font-semibold">{p.name}</span>{p.role ? <span className="text-muted"> · {p.role}</span> : null}</li>)}
+          </ul></Card>
+        </section>
+      )}
 
       <section aria-labelledby="link-h" id="link" className="grid gap-2">
         <h2 id="link-h">Riders and horses</h2>

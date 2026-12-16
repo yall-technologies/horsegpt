@@ -94,6 +94,7 @@ export const en = {
   "chat.model": "Model",
   "chat.fastSub": "Quick answers with sources. Best for most questions.",
   "chat.deepSub": "Takes longer and digs deeper.",
+  "chat.savedResearch": "From HorseGPT's saved research",
   "chat.searchedWeb": "Searched the web",
   "chat.checkedRecords": "Checked HorseGPT records",
   "chat.source": "source",

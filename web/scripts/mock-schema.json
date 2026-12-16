@@ -895,6 +895,29 @@
    "all_businesses",
    "opted_out_at"
   ],
+  "creator_earnings": [
+   "id",
+   "creator_id",
+   "entry_kind",
+   "source_kind",
+   "purchase_id",
+   "membership_id",
+   "buyer_id",
+   "item_title",
+   "gross_cents",
+   "platform_fee_bps",
+   "platform_fee_cents",
+   "net_cents",
+   "currency",
+   "creator_age_group",
+   "payout_route",
+   "available_on",
+   "test_mode",
+   "stripe_ref",
+   "payout_id",
+   "paid_out_at",
+   "created_at"
+  ],
   "data_fix_events": [
    "id",
    "fix_id",
@@ -1281,7 +1304,8 @@
    "corrected_fact_id",
    "resolved_by",
    "resolved_at",
-   "created_at"
+   "created_at",
+   "proposed_value"
   ],
   "fact_proposals": [
    "id",
@@ -1299,6 +1323,13 @@
    "reviewed_by",
    "reviewed_at",
    "created_at"
+  ],
+  "fact_votes": [
+   "fact_id",
+   "voter",
+   "vote",
+   "created_at",
+   "updated_at"
   ],
   "facts": [
    "id",
@@ -1711,7 +1742,8 @@
    "team_profile_id",
    "team_role",
    "expiry_reminded_at",
-   "unopened_reminded_at"
+   "unopened_reminded_at",
+   "invitee_phone_hash"
   ],
   "invite_share_links": [
    "user_id",
@@ -1883,7 +1915,8 @@
    "proposal_id",
    "appeal_ref",
    "created_via",
-   "created_at"
+   "created_at",
+   "app_path"
   ],
   "learn_courses": [
    "id",
@@ -1903,6 +1936,13 @@
    "created_at",
    "updated_at"
   ],
+  "learn_creator_plans": [
+   "creator_id",
+   "monthly_cents",
+   "blurb",
+   "active",
+   "updated_at"
+  ],
   "learn_lessons": [
    "id",
    "course_id",
@@ -1916,6 +1956,20 @@
    "video_key",
    "created_at",
    "updated_at"
+  ],
+  "learn_memberships": [
+   "id",
+   "member_id",
+   "creator_id",
+   "monthly_cents",
+   "status",
+   "stripe_session_id",
+   "stripe_subscription_id",
+   "current_period_end",
+   "test_mode",
+   "created_at",
+   "started_at",
+   "canceled_at"
   ],
   "learn_patterns": [
    "id",
@@ -1938,12 +1992,38 @@
    "created_at",
    "updated_at"
   ],
+  "learn_prices": [
+   "item_kind",
+   "item_id",
+   "creator_id",
+   "access",
+   "price_cents",
+   "currency",
+   "updated_at"
+  ],
   "learn_progress": [
    "user_id",
    "lesson_id",
    "course_id",
    "opened_at",
    "done_at"
+  ],
+  "learn_purchases": [
+   "id",
+   "buyer_id",
+   "creator_id",
+   "item_kind",
+   "item_id",
+   "item_title",
+   "amount_cents",
+   "currency",
+   "status",
+   "stripe_session_id",
+   "stripe_payment_intent",
+   "test_mode",
+   "created_at",
+   "paid_at",
+   "refunded_at"
   ],
   "learn_quiz_attempts": [
    "id",
@@ -3988,19 +4068,6 @@
   "admin_decide_claim": [
    {
     "args": [
-     "p_transfer",
-     "p_approve",
-     "p_note"
-    ],
-    "required": [
-     "p_transfer",
-     "p_approve"
-    ],
-    "returns": "value",
-    "type": "text"
-   },
-   {
-    "args": [
      "p_claim",
      "p_decision",
      "p_note"
@@ -4011,6 +4078,19 @@
     ],
     "returns": "void",
     "type": "void"
+   },
+   {
+    "args": [
+     "p_transfer",
+     "p_approve",
+     "p_note"
+    ],
+    "required": [
+     "p_transfer",
+     "p_approve"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "admin_decide_event_claim": [
@@ -4720,6 +4800,33 @@
     ]
    }
   ],
+  "admin_wiki_queue": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "dispute_id",
+     "fact_id",
+     "subject_kind",
+     "subject_ref",
+     "field",
+     "value",
+     "trust_level",
+     "fact_status",
+     "proposed_value",
+     "reason",
+     "evidence_url",
+     "created_at",
+     "up",
+     "down",
+     "source_url"
+    ]
+   }
+  ],
   "affiliate_payload": [
    {
     "args": [
@@ -4819,6 +4926,18 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "ai_training_scope": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "ai_usage_log": [
@@ -10230,6 +10349,37 @@
     ]
    }
   ],
+  "learn_add_earning": [
+   {
+    "args": [
+     "p_creator",
+     "p_entry",
+     "p_source",
+     "p_purchase",
+     "p_membership",
+     "p_buyer",
+     "p_title",
+     "p_gross",
+     "p_ref",
+     "p_test",
+     "p_fee_bps"
+    ],
+    "required": [
+     "p_creator",
+     "p_entry",
+     "p_source",
+     "p_purchase",
+     "p_membership",
+     "p_buyer",
+     "p_title",
+     "p_gross",
+     "p_ref",
+     "p_test"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "learn_admin_set": [
    {
     "args": [
@@ -10244,6 +10394,18 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "learn_age_group": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "learn_attempt_get": [
@@ -10275,6 +10437,20 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "learn_bought": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "learn_choices_ok": [
@@ -10353,6 +10529,22 @@
     ]
    }
   ],
+  "learn_course_totals": [
+   {
+    "args": [
+     "p_course"
+    ],
+    "required": [
+     "p_course"
+    ],
+    "returns": "row",
+    "type": "record",
+    "columns": [
+     "lesson_count",
+     "minutes"
+    ]
+   }
+  ],
   "learn_course_visible": [
    {
     "args": [
@@ -10390,6 +10582,28 @@
     ]
    }
   ],
+  "learn_creator_plan_set": [
+   {
+    "args": [
+     "p_monthly_cents",
+     "p_blurb",
+     "p_active"
+    ],
+    "required": [
+     "p_monthly_cents"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "learn_fee_bps": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "learn_file_ok": [
    {
     "args": [
@@ -10408,6 +10622,32 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "learn_is_preview": [
+   {
+    "args": [
+     "p_lesson"
+    ],
+    "required": [
+     "p_lesson"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "learn_item_author": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "learn_item_visible": [
@@ -10481,6 +10721,20 @@
     "type": "trigger"
    }
   ],
+  "learn_lesson_open": [
+   {
+    "args": [
+     "p_lesson",
+     "p_course"
+    ],
+    "required": [
+     "p_lesson",
+     "p_course"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "learn_lessons_list": [
    {
     "args": [
@@ -10500,7 +10754,88 @@
      "has_audio",
      "has_video",
      "done",
-     "opened"
+     "opened",
+     "locked",
+     "preview"
+    ]
+   }
+  ],
+  "learn_membership_start": [
+   {
+    "args": [
+     "p_creator"
+    ],
+    "required": [
+     "p_creator"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "membership_id",
+     "monthly_cents",
+     "creator_name"
+    ]
+   }
+  ],
+  "learn_my_earnings": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "entry_kind",
+     "source_kind",
+     "item_title",
+     "gross_cents",
+     "platform_fee_cents",
+     "net_cents",
+     "available_on",
+     "status",
+     "test_mode",
+     "created_at"
+    ]
+   }
+  ],
+  "learn_my_earnings_summary": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "sales",
+     "gross_cents",
+     "fee_cents",
+     "net_cents",
+     "pending_cents",
+     "available_cents",
+     "paid_out_cents",
+     "members",
+     "fee_bps",
+     "hold_days",
+     "payout_route",
+     "test_only"
+    ]
+   }
+  ],
+  "learn_my_prices": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "item_kind",
+     "item_id",
+     "title",
+     "access",
+     "price_cents",
+     "sales",
+     "link"
     ]
    }
   ],
@@ -10558,6 +10893,47 @@
     ]
    }
   ],
+  "learn_paywall": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "access",
+     "price_cents",
+     "creator_id",
+     "creator_name",
+     "membership_cents",
+     "unlocked",
+     "bought",
+     "is_creator"
+    ]
+   }
+  ],
+  "learn_price_set": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_access",
+     "p_price_cents"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_access"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "learn_progress_set": [
    {
     "args": [
@@ -10569,6 +10945,26 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "learn_purchase_start": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "purchase_id",
+     "amount_cents",
+     "item_title",
+     "creator_name"
+    ]
    }
   ],
   "learn_question_add": [
@@ -10695,6 +11091,20 @@
     ],
     "required": [
      "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "learn_unlocked": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
     ],
     "returns": "value",
     "type": "boolean"
@@ -11347,6 +11757,18 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "member_age_group": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "member_card": [
@@ -12565,6 +12987,18 @@
      "event_name",
      "source"
     ]
+   }
+  ],
+  "phone_hash": [
+   {
+    "args": [
+     "p_phone"
+    ],
+    "required": [
+     "p_phone"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "pick_key": [
@@ -15024,6 +15458,36 @@
     ]
    }
   ],
+  "svc_fact_record_db": [
+   {
+    "args": [
+     "p_subject_kind",
+     "p_subject_ref",
+     "p_field",
+     "p_value",
+     "p_unit",
+     "p_as_of",
+     "p_source_url",
+     "p_quote",
+     "p_trust_level",
+     "p_refresh_class",
+     "p_app_path",
+     "p_source_title"
+    ],
+    "required": [
+     "p_subject_kind",
+     "p_subject_ref",
+     "p_field",
+     "p_value"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "fact_id",
+     "outcome"
+    ]
+   }
+  ],
   "svc_feature_order_paid": [
    {
     "args": [
@@ -15045,6 +15509,139 @@
     ],
     "required": [
      "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "svc_learn_mark_paid_out": [
+   {
+    "args": [
+     "p_ids",
+     "p_payout_id"
+    ],
+    "required": [
+     "p_ids",
+     "p_payout_id"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "svc_learn_membership_for": [
+   {
+    "args": [
+     "p_member",
+     "p_creator"
+    ],
+    "required": [
+     "p_member",
+     "p_creator"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "stripe_subscription_id",
+     "status"
+    ]
+   }
+  ],
+  "svc_learn_membership_paid": [
+   {
+    "args": [
+     "p_membership",
+     "p_invoice",
+     "p_amount",
+     "p_currency",
+     "p_subscription",
+     "p_period_end",
+     "p_session",
+     "p_livemode"
+    ],
+    "required": [
+     "p_membership",
+     "p_invoice",
+     "p_amount",
+     "p_currency",
+     "p_subscription",
+     "p_period_end",
+     "p_session",
+     "p_livemode"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "svc_learn_membership_status": [
+   {
+    "args": [
+     "p_subscription",
+     "p_status",
+     "p_period_end"
+    ],
+    "required": [
+     "p_subscription",
+     "p_status",
+     "p_period_end"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "svc_learn_purchase_paid": [
+   {
+    "args": [
+     "p_purchase",
+     "p_session",
+     "p_amount",
+     "p_currency",
+     "p_payment_intent",
+     "p_livemode"
+    ],
+    "required": [
+     "p_purchase",
+     "p_session",
+     "p_amount",
+     "p_currency",
+     "p_payment_intent",
+     "p_livemode"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "svc_learn_refund": [
+   {
+    "args": [
+     "p_kind",
+     "p_ref",
+     "p_payment_intent",
+     "p_sale_ref",
+     "p_amount"
+    ],
+    "required": [
+     "p_kind",
+     "p_ref",
+     "p_payment_intent",
+     "p_sale_ref",
+     "p_amount"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "svc_learn_session_created": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_session"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_session"
     ],
     "returns": "void",
     "type": "void"
@@ -15847,6 +16444,89 @@
      "since",
      "opted_out"
     ]
+   }
+  ],
+  "wiki_challenge": [
+   {
+    "args": [
+     "p_fact",
+     "p_reason",
+     "p_proposed_value",
+     "p_evidence_url"
+    ],
+    "required": [
+     "p_fact",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "wiki_stats": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "facts",
+     "horses",
+     "people",
+     "events",
+     "from_our_data",
+     "open_reviews"
+    ]
+   }
+  ],
+  "wiki_subject": [
+   {
+    "args": [
+     "p_kind",
+     "p_ref"
+    ],
+    "required": [
+     "p_kind",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "wiki_subjects": [
+   {
+    "args": [
+     "p_kind",
+     "p_q",
+     "p_limit",
+     "p_offset"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "subject_kind",
+     "subject_ref",
+     "facts",
+     "fields",
+     "disputed",
+     "last_checked",
+     "sample_fields",
+     "total"
+    ]
+   }
+  ],
+  "wiki_vote": [
+   {
+    "args": [
+     "p_fact",
+     "p_vote"
+    ],
+    "required": [
+     "p_fact",
+     "p_vote"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "withdraw_claim": [

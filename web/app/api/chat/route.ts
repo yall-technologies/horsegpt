@@ -1,14 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import type { ModelMessage } from "ai";
 import { supabaseServer, getMe } from "@/lib/supabase/server";
 import { answer, streamAnswer, NoModelAvailable } from "@/lib/ai";
-import { buildTools, systemPrompt, type Action, type Citation } from "@/lib/chat-tools";
+import { buildTools, savedResearchFor, systemPrompt, type Action, type Citation } from "@/lib/chat-tools";
 import { citedIds } from "@/lib/answer-format";
 import { getLang } from "@/lib/i18n/server";
 import { isLang } from "@/lib/i18n";
 
-export const maxDuration = 60;
+// Several searches plus a long answer can take over a minute.
+export const maxDuration = 120;
 
 const Body = z.object({
   conversationId: z.string().uuid().nullable().optional(),
@@ -63,10 +64,15 @@ export async function POST(req: Request) {
   // Answer in the member's language: their saved setting, else this device's choice.
   const { data: prefs } = await sb.rpc("settings_get");
   const savedLang = ((Array.isArray(prefs) ? prefs[0] : prefs) as { language?: string | null } | null)?.language;
-  const system = systemPrompt(isLang(savedLang) ? savedLang : await getLang());
   const citations: Citation[] = [];
   const actions: Action[] = [];
-  const tools = buildTools(sb, citations, actions);
+  const background: Promise<unknown>[] = [];
+  // Horse wiki: check HorseGPT's saved facts before anything else (never blocks the answer if it fails).
+  const saved = await savedResearchFor(message, citations).catch(() => null);
+  const system = systemPrompt(isLang(savedLang) ? savedLang : await getLang()) + (saved ?? "");
+  const tools = buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved });
+  // Horse wiki: pages and facts found in this answer are saved after it is sent.
+  const learned = () => Promise.allSettled(background);
 
   async function save(text: string, model: string | null) {
     const ids = citedIds(text);
@@ -82,6 +88,7 @@ export async function POST(req: Request) {
     try {
       const result = await answer({ system, messages, tools, choice });
       const reply = await save(result.text.trim() || EMPTY, result.model);
+      after(learned);
       return NextResponse.json({ conversationId, reply });
     } catch (e) {
       console.error("chat failed", (e as Error).message);
@@ -89,9 +96,14 @@ export async function POST(req: Request) {
     }
   }
 
+  // The answer is always finished and saved, even when the member leaves the page, locks the phone or presses
+  // Stop: next time they open the chat the full answer is there. (Before 2026-12-16 a closed page threw the
+  // answer away and left the question with no reply.)
   const stop = new AbortController();
-  req.signal.addEventListener("abort", () => stop.abort());
   const enc = new TextEncoder();
+  let finish: () => void = () => {};
+  const finished = new Promise<void>((r) => { finish = r; });
+  after(() => finished.then(learned));
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (o: unknown) => { try { controller.enqueue(enc.encode(JSON.stringify(o) + "\n")); } catch { /* reader gone */ } };
@@ -118,9 +130,10 @@ export async function POST(req: Request) {
         }
       } finally {
         try { controller.close(); } catch { /* already closed */ }
+        finish();
       }
     },
-    cancel() { stop.abort(); },
+    cancel() { /* reader gone: keep answering so the reply is saved */ },
   });
   return new Response(body, {
     headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },

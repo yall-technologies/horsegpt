@@ -24,10 +24,13 @@ const BUSINESSES = [
   { listing_id: "mock-1", slug: "double-m-stables-abc123", name: "Double M Stables", type_label: "Horse boarding stable", page_kind: "farm",
     disciplines: ["Barrel racing", "Boarding"], city: "Dallas", state: "TX", website: "https://dmstables.example",
     phone: "(555) 123-4567", phones: ["(555) 123-4567"], emails: ["info@dmstables.example"], address: "12 Main St, Dallas, TX 75001",
-    hours: "Mon to Sat 8am to 6pm", links: { facebook: ["https://facebook.com/dmstables"] }, description: "Boarding and barrel racing lessons." },
+    hours: "Mon to Sat 8am to 6pm", links: { facebook: ["https://facebook.com/dmstables"] }, description: "Boarding and barrel racing lessons.",
+    google_rating: 4.7, google_reviews: 52, closed: false, google_as_of: "2026-06-30", services: ["Boarding", "Lessons"],
+    people: [{ name: "Jane Roe", role: "Owner" }] },
   { listing_id: "mock-2", slug: "lone-star-feed-def456", name: "Lone Star Feed", type_label: "Feed store", page_kind: "business",
     disciplines: ["Feed and tack"], city: "Fort Worth", state: "TX", website: null,
-    phone: null, phones: [], emails: [], address: null, hours: null, links: {}, description: null },
+    phone: null, phones: [], emails: [], address: null, hours: null, links: {}, description: null,
+    google_rating: null, google_reviews: null, closed: false, google_as_of: null, services: ["Feed"], people: [] },
 ];
 const HORSE = { horse_id: "39616", name: "GUNS R FOR THUNDER", breed: "QUARTER HORSE", sex: null, color: "SORREL", foaled: "2016", reg_no: null, source_url: null };
 const PEDIGREE = [
@@ -178,7 +181,9 @@ http.createServer((req, res) => {
         const q = String(body.p_q ?? "").toLowerCase();
         const hits = BUSINESSES.filter((b) => (!q || b.name.toLowerCase().includes(q) || (b.city ?? "").toLowerCase() === q)
           && (!body.p_state || b.state === body.p_state) && (!body.p_kind || b.page_kind === body.p_kind)
-          && (!body.p_discipline || b.disciplines.includes(body.p_discipline)));
+          && (!body.p_discipline || b.disciplines.includes(body.p_discipline))
+          && (!body.p_service || b.services.includes(body.p_service)) && (!body.p_open_only || !b.closed));
+        if (body.p_sort === "rating") hits.sort((a, b) => (b.google_rating ?? 0) - (a.google_rating ?? 0));
         return json(res, 200, hits.map((b) => ({ ...b, total: hits.length })));
       }
       if (req.url.endsWith("horsegpt_business_get")) {
@@ -186,7 +191,8 @@ http.createServer((req, res) => {
       }
       if (req.url.endsWith("horsegpt_business_facets")) {
         return json(res, 200, [{ facet: "state", value: "TX", n: 2 }, { facet: "kind", value: "farm", n: 1 },
-          { facet: "discipline", value: "Barrel racing", n: 1 }, { facet: "total", value: "shown", n: BUSINESSES.length }]);
+          { facet: "discipline", value: "Barrel racing", n: 1 }, { facet: "service", value: "Boarding", n: 1 }, { facet: "service", value: "Lessons", n: 1 },
+          { facet: "total", value: "shown", n: BUSINESSES.length }, { facet: "total", value: "rated", n: 1 }, { facet: "total", value: "closed", n: 0 }]);
       }
       if (req.url.endsWith("horsegpt_business_phone_match")) {
         const digits = String(body.p_phone ?? "").replace(/\D/g, "").slice(-10);

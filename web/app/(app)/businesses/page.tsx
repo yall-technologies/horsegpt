@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getFacets, searchBusinesses, PAGE_SIZE, type Facet } from "@/lib/directory";
-import { DIRECTORY_KINDS, DIRECTORY_KIND_LABEL, directoryHref, type DirectoryKind, type Listing, NON_EQUINE_LABEL } from "@/lib/directory-core";
+import { Suspense } from "react";
+import { BUSINESS_TYPES, DIRECTORY_KINDS, DIRECTORY_KIND_LABEL, RADIUS_MILES, directoryHref, isBusinessType, milesText, typeLabel, type DirectoryKind, type Listing, NON_EQUINE_LABEL, ratingText } from "@/lib/directory-core";
+import { NearMeButton } from "@/components/directory/near-me";
+import { BusinessMap } from "@/components/businesses/business-map";
 import { US_STATES } from "@/lib/states";
 import { Badge, EmptyState, Icon, PageHeader, cx } from "@/components/ui";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -11,27 +14,39 @@ export const metadata: Metadata = { title: "Business directory" };
 const stateName = (c: string | null) => US_STATES.find(([k]) => k === c)?.[1] ?? c;
 
 export default async function DirectoryPage({ searchParams }: {
-  searchParams: Promise<{ q?: string; state?: string; kind?: string; discipline?: string; group?: string; page?: string; msg?: string }>;
+  searchParams: Promise<{ q?: string; state?: string; kind?: string; type?: string; discipline?: string; group?: string; service?: string; sort?: string; open?: string; page?: string; msg?: string; lat?: string; lng?: string; mi?: string; view?: string }>;
 }) {
   const sp = await searchParams;
   const q = (sp.q ?? "").slice(0, 80);
   const state = sp.state && /^[A-Z]{2}$/.test(sp.state) ? sp.state : null;
   const kind = DIRECTORY_KINDS.includes(sp.kind as DirectoryKind) ? (sp.kind as DirectoryKind) : null;
+  const type = isBusinessType(sp.type) ? sp.type : null;
   const discipline = sp.discipline ? sp.discipline.slice(0, 40) : null;
   const group = sp.group === "equine" || sp.group === "non_equine" ? sp.group : null;
+  const service = sp.service ? sp.service.slice(0, 40) : null;
+  const sort = sp.sort === "rating" ? "rating" : null;
+  const openOnly = sp.open === "1";
   const page = Math.max(0, Math.min(199, Number.parseInt(sp.page ?? "0", 10) || 0));
+  // "Near me": the phone's rough location (rounded to about 1 km by the button, never saved)
+  const latN = Number(sp.lat), lngN = Number(sp.lng);
+  const near = sp.lat != null && sp.lng != null && Number.isFinite(latN) && Number.isFinite(lngN) && Math.abs(latN) <= 90 && Math.abs(lngN) <= 180;
+  const lat = near ? latN : null, lng = near ? lngN : null;
+  const mi = RADIUS_MILES.includes(Number(sp.mi) as (typeof RADIUS_MILES)[number]) ? Number(sp.mi) : 50;
+  const view = sp.view === "map" ? "map" : null;
 
   let rows: Listing[] = [];
   let total = 0;
   let facets: Facet[] = [];
   let failed = false;
   try {
-    [{ rows, total }, facets] = await Promise.all([searchBusinesses({ q, state, kind, discipline, group, page }), getFacets()]);
+    [{ rows, total }, facets] = await Promise.all([searchBusinesses({ q, state, kind, type, discipline, group, service, sort, openOnly, page, lat, lng, radiusKm: mi / 0.621371 }), getFacets()]);
   } catch {
     failed = true;
   }
   const states = facets.filter((f) => f.facet === "state").sort((a, b) => a.value.localeCompare(b.value));
   const disciplines = facets.filter((f) => f.facet === "discipline").sort((a, b) => Number(b.n) - Number(a.n));
+  const services = facets.filter((f) => f.facet === "service").sort((a, b) => a.value.localeCompare(b.value));
+  const typeCount = new Map(facets.filter((f) => f.facet === "type_any").map((f) => [f.value, Number(f.n)]));
   const shown = Number(facets.find((f) => f.facet === "total" && f.value === "shown")?.n ?? 0);
 
   // Which of these already have a HorseGPT page (claimed or not)
@@ -41,7 +56,7 @@ export default async function DirectoryPage({ searchParams }: {
     const { data } = await sb.rpc("directory_pages_for", { p_refs: rows.map((r) => r.listing_id) });
     for (const r of (data ?? []) as { directory_ref: string; claim_status: string }[]) claimed.set(r.directory_ref, r.claim_status);
   }
-  const filters = { q, state, kind, discipline, group };
+  const filters = { q, state, kind, type, discipline, group, service, sort, open: openOnly, lat, lng, mi: near ? mi : null };
 
   return (
     <div className="mx-auto grid max-w-[960px] gap-5">
@@ -66,6 +81,13 @@ export default async function DirectoryPage({ searchParams }: {
             </select>
           </div>
           <div className="field">
+            <label htmlFor="type">Type of business</label>
+            <select id="type" name="type" defaultValue={type ?? ""} className="input min-h-14 md:min-h-12">
+              <option value="">All types</option>
+              {BUSINESS_TYPES.map(([k, l]) => <option key={k} value={k}>{l}{typeCount.has(k) ? ` (${typeCount.get(k)!.toLocaleString("en-US")})` : ""}</option>)}
+            </select>
+          </div>
+          <div className="field">
             <label htmlFor="kind">Kind</label>
             <select id="kind" name="kind" defaultValue={kind ?? ""} className="input min-h-14 md:min-h-12">
               <option value="">All kinds</option>
@@ -87,17 +109,59 @@ export default async function DirectoryPage({ searchParams }: {
               <option value="non_equine">{NON_EQUINE_LABEL}s</option>
             </select>
           </div>
+          <div className="field">
+            <label htmlFor="service">Service</label>
+            <select id="service" name="service" defaultValue={service ?? ""} className="input min-h-14 md:min-h-12">
+              <option value="">Any service</option>
+              {services.map((s) => <option key={s.value} value={s.value}>{s.value} ({Number(s.n).toLocaleString("en-US")})</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="sort">Sort by</label>
+            <select id="sort" name="sort" defaultValue={sort ?? ""} className="input min-h-14 md:min-h-12">
+              <option value="">Best match</option>
+              <option value="rating">Highest rated</option>
+            </select>
+          </div>
+          {near && (
+            <div className="field">
+              <label htmlFor="mi">Distance</label>
+              <select id="mi" name="mi" defaultValue={String(mi)} className="input min-h-14 md:min-h-12">
+                {RADIUS_MILES.map((m) => <option key={m} value={m}>Within {m} miles</option>)}
+              </select>
+            </div>
+          )}
+          <label htmlFor="open" className="flex min-h-14 items-center gap-3 md:min-h-12">
+            <input id="open" name="open" type="checkbox" value="1" defaultChecked={openOnly} className="h-6 w-6" />
+            <span>Open only</span>
+          </label>
+        </div>
+        {near && <><input type="hidden" name="lat" value={String(lat)} /><input type="hidden" name="lng" value={String(lng)} /></>}
+        {view && <input type="hidden" name="view" value="map" />}
+        <div className="flex flex-wrap items-start gap-2">
+          <Suspense fallback={null}><NearMeButton basePath="/businesses" /></Suspense>
+          <nav aria-label="Show as" className="ml-auto flex gap-1 rounded-[12px] border border-line bg-card p-1">
+            <Link href={directoryHref({ ...filters, view: null })} aria-current={!view ? "page" : undefined}
+              className={cx("inline-flex min-h-11 items-center gap-1 rounded-[9px] px-4 font-semibold no-underline", !view ? "bg-ink text-white hover:text-white" : "text-ink")}>List</Link>
+            <Link href={directoryHref({ ...filters, view: "map" })} aria-current={view ? "page" : undefined}
+              className={cx("inline-flex min-h-11 items-center gap-1 rounded-[9px] px-4 font-semibold no-underline", view ? "bg-ink text-white hover:text-white" : "text-ink")}><Icon name="pin" size={18} />Map</Link>
+          </nav>
         </div>
       </form>
+
+      {view === "map" && !failed && (
+        <BusinessMap filters={{ q, state, kind, type, group, service, open: openOnly }} center={near ? [lng!, lat!] : null}
+          zoom={near ? (mi <= 10 ? 10 : mi <= 25 ? 9 : mi <= 50 ? 8 : mi <= 100 ? 7 : 5.5) : undefined} />
+      )}
 
       {failed ? (
         <p role="alert" className="error-box">The directory didn&rsquo;t load. Check your signal and reload the page.</p>
       ) : rows.length === 0 ? (
-        <EmptyState icon="search" title="No businesses match" body="Try another name, a nearby town, or fewer filters." />
+        <EmptyState icon="search" title="No businesses match" body={near ? `Nothing within ${mi} miles. Pick a bigger distance, or turn off Near me.` : "Try another name, a nearby town, or fewer filters."} />
       ) : (
         <>
           <p className="text-[15px] text-muted" aria-live="polite">
-            {total.toLocaleString("en-US")} {total === 1 ? "business" : "businesses"} · showing {page * PAGE_SIZE + 1} to {Math.min(total, (page + 1) * PAGE_SIZE)}
+            {total.toLocaleString("en-US")} {total === 1 ? "business" : "businesses"}{near ? ` within ${mi} miles, nearest first` : ""} · showing {page * PAGE_SIZE + 1} to {Math.min(total, (page + 1) * PAGE_SIZE)}
           </p>
           <ul className="grid gap-2 md:grid-cols-2">
             {rows.map((b) => {
@@ -111,9 +175,13 @@ export default async function DirectoryPage({ searchParams }: {
                     <span className="min-w-0 flex-1">
                       <span className="block font-bold long-text">{b.name}</span>
                       <span className="block text-[15px] text-muted long-text">
-                        {[b.type_label, [b.city, b.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+                        {[typeLabel(b.main_type) ?? b.type_label, [b.city, b.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
                       </span>
+                      {milesText(b.distance_km) && <span className="block text-[15px] font-semibold">{milesText(b.distance_km)}{b.geo_precision === "town" ? " (town centre)" : ""}</span>}
+                      {ratingText(b) && <span className="block text-[15px]">{ratingText(b)}</span>}
                       {b.phone && <span className="block text-[15px] text-muted">{b.phone}</span>}
+                      {b.closed && <Badge tone="warn" className="mt-1">Closed</Badge>}
+                      {(b.type_tags ?? []).map(typeLabel).filter(Boolean).slice(0, 3).map((t) => <Badge key={t!} tone="neutral" className="mr-1 mt-1">Also: {t}</Badge>)}
                       {b.listing_group === "non_equine" && <Badge tone="neutral" className="mt-1">{NON_EQUINE_LABEL}</Badge>}
                       {(status === "claimed" || status === "verified") && <Badge tone="ok" className="mt-1"><Icon name="check" size={14} />On HorseGPT</Badge>}
                     </span>
