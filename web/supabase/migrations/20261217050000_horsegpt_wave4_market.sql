@@ -25,7 +25,7 @@
 --   * pg_cron job "horsegpt-market-tick" every minute (closes ended auction lots, expires old ads), only if pg_cron exists.
 --
 -- APPLY: in four pieces (see web/supabase/wave4/APPLY_NOTES.md); each piece ends with row security on and anon revoked.
--- UNDO:  web/supabase/undo/UNDO_20261216200000_horsegpt_wave4_market.sql
+-- UNDO:  web/supabase/undo/UNDO_20261217050000_horsegpt_wave4_market.sql
 -- ===========================================================================
 
 -- ===========================================================================

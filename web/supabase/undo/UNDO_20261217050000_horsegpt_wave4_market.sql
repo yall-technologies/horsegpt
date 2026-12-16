@@ -1,4 +1,4 @@
--- Undo for 20261216200000_horsegpt_wave4_market.sql (HorseGPT APP project).
+-- Undo for 20261217050000_horsegpt_wave4_market.sql (HorseGPT APP project).
 -- Export listings, inquiries, reviews, auctions, bids and featured-ad orders first if they hold rows you need.
 -- Sales leads made by "contact seller" stay in horsegpt.sales_leads (source 'HorseGPT market'); delete them by hand if wanted.
 -- Breedings made by booking requests stay (status 'booked'); only the five new columns are dropped.

@@ -3,7 +3,7 @@ import { checkA11y, signUpMember, sql } from "./helpers";
 
 // Wave 4 marketplace flows, phone and laptop: browse and filter horses for sale (232), post an ad / sell a horse (254),
 // contact a seller / request a trial (249). Runs against a local Supabase with every migration, including
-// 20261216200000_horsegpt_wave4_market.sql (listings, saves, alerts, inquiries, reviews, private bucket `listings`).
+// 20261217050000_horsegpt_wave4_market.sql (listings, saves, alerts, inquiries, reviews, private bucket `listings`).
 
 async function userId(email: string) {
   const [u] = await sql<{ id: string }>(`select id from auth.users where email = $1`, [email]);

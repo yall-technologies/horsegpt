@@ -69,6 +69,22 @@ async function invoiceExtras(key: string, invoice: Json): Promise<Json> {
   return extra;
 }
 
+async function serviceRpc(fn: string, args: Json): Promise<unknown> {
+  const url = Deno.env.get("SUPABASE_URL");
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !service) throw new GuardError("no_supabase", "SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set");
+  const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: {
+      apikey: service, authorization: `Bearer ${service}`, "content-type": "application/json",
+      "content-profile": "horsegpt", "accept-profile": "horsegpt",
+    },
+    body: JSON.stringify(args),
+  });
+  if (!res.ok) throw new Error(`${fn} failed: ${res.status}`);
+  return await res.json().catch(() => null);
+}
+
 async function applyEvent(event: Json, extra: Json): Promise<string> {
   const url = Deno.env.get("SUPABASE_URL");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -124,6 +140,18 @@ Deno.serve(async (req: Request) => {
   } catch (e) {
     if (e instanceof GuardError) return reply(400, { error: e.code });
     return reply(502, { error: "stripe_fetch_failed" }); // Stripe retries
+  }
+  // Featured market ads are one-time payments outside the plan tables: mark the order paid and stop here.
+  const fresh = (event.data as Json).object as Json;
+  const meta = (fresh.metadata ?? {}) as Json;
+  if (type === "checkout.session.completed" && meta.kind === "featured_ad" && typeof meta.feature_order_id === "string") {
+    if (fresh.payment_status !== "paid") return reply(200, { result: "featured_ad_unpaid" });
+    try {
+      await serviceRpc("svc_feature_order_paid", { p_order: meta.feature_order_id, p_stripe_session_id: String(fresh.id) });
+      return reply(200, { result: "featured_ad_paid" });
+    } catch (_e) {
+      return reply(500, { error: "apply_failed" }); // Stripe retries; the function is safe to repeat
+    }
   }
   try {
     const result = await applyEvent(event, extra);

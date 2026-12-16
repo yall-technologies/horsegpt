@@ -1,5 +1,5 @@
 // Row-level security tests for wave 4: market ads, inquiries, reviews, featured ads, online auctions,
-// stallion directory, booking requests and breeding additions (migration 20261216200000_horsegpt_wave4_market.sql).
+// stallion directory, booking requests and breeding additions (migration 20261217050000_horsegpt_wave4_market.sql).
 // Run AS the signed-in role, never as the service key.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_wave4.mjs
 import pg from "pg";

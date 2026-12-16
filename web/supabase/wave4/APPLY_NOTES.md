@@ -9,8 +9,8 @@ read-only on yalls-backend; the app migration was tested on a local Postgres.
 |---|---|---|
 | `web/supabase/wave4/registry_wave4_reads.sql` (29 KB) | **yalls-backend** (`wrzrymnfrtfskgvzbkwh`) | Section A: 10 key-gated read functions in `horsegpt_read`, private helpers, 1 private view and 6 private materialized views, a nightly refresh job |
 | `web/supabase/wave4/UNDO_registry_wave4_reads.sql` | yalls-backend | Removes all of the above |
-| `web/supabase/migrations/20261216200000_horsegpt_wave4_market.sql` (77 KB) | **HorseGPT APP** | Section B: market ads, saves, alerts, inquiries, reviews, featured-ad orders, online auctions, breeding columns, stallion directory, booking requests, breeding board, `listings` storage bucket, every-minute closing job |
-| `web/supabase/undo/UNDO_20261216200000_horsegpt_wave4_market.sql` | HorseGPT APP | Removes all of the above |
+| `web/supabase/migrations/20261217050000_horsegpt_wave4_market.sql` (77 KB) | **HorseGPT APP** | Section B: market ads, saves, alerts, inquiries, reviews, featured-ad orders, online auctions, breeding columns, stallion directory, booking requests, breeding board, `listings` storage bucket, every-minute closing job |
+| `web/supabase/undo/UNDO_20261217050000_horsegpt_wave4_market.sql` | HorseGPT APP | Removes all of the above |
 | `web/supabase/test/rls_wave4.mjs` | local test DB | 15 checks on the app migration |
 
 ## Run order
@@ -38,7 +38,7 @@ read-only on yalls-backend; the app migration was tested on a local Postgres.
 
 ## Undo
 
-- App: run `web/supabase/undo/UNDO_20261216200000_horsegpt_wave4_market.sql`. Empty the `listings` bucket from the
+- App: run `web/supabase/undo/UNDO_20261217050000_horsegpt_wave4_market.sql`. Empty the `listings` bucket from the
   dashboard first (the bucket row is deleted only if it is empty). Sales leads and booked breedings made through
   the new functions stay as ordinary rows.
 - yalls-backend: run `web/supabase/wave4/UNDO_registry_wave4_reads.sql`.

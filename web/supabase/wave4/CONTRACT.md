@@ -43,7 +43,7 @@ breeding year (foal year minus 1) or the foal year, and foal nominated; always c
 
 ## B. HorseGPT APP (lbzgwhyuvgtrixmhymtu): new tables and functions, schema horsegpt
 
-Migration: web/supabase/migrations/20261216200000_horsegpt_wave4_market.sql (+ supabase/undo/UNDO_...).
+Migration: web/supabase/migrations/20261217050000_horsegpt_wave4_market.sql (+ supabase/undo/UNDO_...).
 RLS forced on every table, anon revoked, tests in supabase/test/rls_wave4.mjs.
 
 Tables
