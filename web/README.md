@@ -90,3 +90,17 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
 - Data: `lib/data/social.ts` and `lib/data/messages.ts` list the tables, bucket (`social`) and functions they expect; until those exist the
   screens show "not switched on yet". Actions are in `lib/data/social-actions.ts`; posts with files go to `app/api/posts` (same pattern as uploads).
 - Screens: sample data in `scripts/mock-data-r8.mjs` (`GET /__r8?mode=empty|missing|fail`), then `node scripts/screens-r8.mjs`.
+## Riding tools (goals, arena designer, units, lesson horses, weather, foal colors)
+- Screens: `/goals`, `/arena`, `/arena/[id]`, `/arena/[id]/print`, `/lesson-horses`, `/weather`, `/genetics`, `/settings`
+  (units and barn location). Today shows a weather card and a goals card; All areas has a "Riding tools" row of cards.
+- Tables (migration `supabase/migrations/20261216300000_horsegpt_riding_tools.sql`, owner-only RLS, nothing for anon):
+  `member_settings`, `goals`, `goal_logs`, `arena_layouts`, `horse_limits`, `horse_uses`. `npm run test:db` also runs
+  `supabase/test/rls_riding.mjs`. Reads and writes go through `lib/data/riding.ts`; missing tables show "not switched on yet".
+- Pure logic with unit tests: `lib/units.ts` (also used by care records), `lib/goals.ts` (progress, streaks, badges),
+  `lib/workload.ts`, `lib/arena.ts` (distances, strides, cloverleaf and jump templates), `lib/genetics.ts`, `lib/weather-core.ts`.
+- Weather is US only, from api.weather.gov (no key; cached 15 min, places a day). ZIP or town lookup uses OpenStreetMap
+  Nominatim with attribution. Env names: `WEATHER_API_BASE`, `GEOCODE_API_BASE` (point at the mock in tests),
+  `WEATHER_CACHE_SECONDS` (0 for screenshot runs).
+- Dev: sample rows in `scripts/mock-riding.mjs` (`/__riding?empty=1|missing=1`, `/__weather?mode=hot|cold|down`).
+  Screens: `OUT=... PREFIX=md node scripts/screens-d.mjs`; videos: `OUT=... node scripts/videos-d.mjs` (needs ffmpeg).
+  E2E: `tests/e2e/d.spec.ts`.

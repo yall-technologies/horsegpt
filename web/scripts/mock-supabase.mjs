@@ -12,6 +12,7 @@ import { rpcR5, restR5, controlR5 } from "./mock-data-r5.mjs";
 import { r6Mode, restR6, rpcR6 } from "./mock-data-r6.mjs";
 import { handleR7 } from "./mock-data-r7.mjs";
 import { r8Route } from "./mock-data-r8.mjs";
+import { RIDING_TABLES, ridingTables, upsert, weatherRoute } from "./mock-riding.mjs";
 import { readFileSync } from "node:fs";
 import { applyDecisions, buildProposal, normName } from "../lib/extract/core.ts";
 import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
@@ -22,7 +23,8 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const TOKEN = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: USER.id, role: "authenticated", aud: "authenticated", exp: 4102444800 })}.mock`;
 const SESSION = { access_token: TOKEN, refresh_token: "mock-refresh", token_type: "bearer", expires_in: 3600 * 24 * 365, expires_at: 4102444800, user: USER };
 
-let care = careTables(USER.id);
+let care = { ...careTables(USER.id), ...ridingTables(USER.id) };
+let ridingGone = false; // GET /__riding?missing=1: the riding tables answer "not there yet"
 let careFail = false;
 const ago = (h) => new Date(Date.now() - h * 3600_000).toISOString();
 const chats = new Map();
@@ -208,15 +210,19 @@ http.createServer((req, res) => {
     }
     if (url.pathname === "/__care") {
       const mode = url.searchParams.get("mode") ?? "normal";
-      care = careTables(USER.id, mode === "fail" ? "normal" : mode);
+      care = { ...careTables(USER.id, mode === "fail" ? "normal" : mode), ...ridingTables(USER.id, mode === "fail" ? "normal" : mode) };
       careFail = mode === "fail";
       return send(res, 200, { mode });
     }
+    const w = weatherRoute(url, `http://localhost:${PORT}`);
+    if (w) return send(res, w[0], w[1]);
+    if (url.pathname === "/__riding") { ridingGone = url.searchParams.get("missing") === "1"; if (url.searchParams.get("empty") === "1") Object.assign(care, ridingTables(USER.id, "empty")); return send(res, 200, { ridingGone }); }
     const table = url.pathname.slice("/rest/v1/".length);
     const r5rows = req.method === "GET" ? restR5(table, url) : undefined;
     if (r5rows) return send(res, 200, String(req.headers.accept ?? "").includes("vnd.pgrst.object") ? r5rows[0] : r5rows);
     const r6 = url.pathname.startsWith("/rest/v1/") ? restR6(table, url, req.method, body) : undefined;
     if (r6) return send(res, r6.code, r6.body);
+    if (ridingGone && RIDING_TABLES.includes(table)) return send(res, 404, { code: "PGRST205", message: `Could not find the table 'horsegpt.${table}' in the schema cache` });
     if (url.pathname.startsWith("/rest/v1/") && table in tables) return tableRoute(req, res, table, url, body);
     if (url.pathname.startsWith("/rest/v1/") && table in care) {
       if (careFail && table !== "profiles") return send(res, 500, { code: "XX000", message: "sample failure" });
@@ -226,6 +232,8 @@ http.createServer((req, res) => {
         return send(res, 200, single ? rows[0] ?? null : rows);
       }
       if (req.method === "POST") {
+        const up = upsert(care[table], url, body);
+        if (up) return send(res, 201, single ? up[0] : up);
         const now = new Date().toISOString();
         const added = (Array.isArray(body) ? body : [body]).map((r) => ({ id: randomUUID(), created_at: now, ...r }));
         care[table].push(...added);

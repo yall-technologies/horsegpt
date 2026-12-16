@@ -4,6 +4,7 @@ import http from "node:http";
 import { readFileSync } from "node:fs";
 import { normName } from "../lib/extract/core.ts";
 import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
+import { weatherRoute } from "./mock-riding.mjs";
 
 // The worked example (BRAZILLIONAIRE's paper, HEAVENS SAKES's Equistat PDF) for smart uploads:
 // what the model "reads" from each file and what the registry returns for each name.
@@ -69,6 +70,8 @@ http.createServer((req, res) => {
   req.on("end", () => {
     let body;
     try { body = raw ? JSON.parse(raw) : {}; } catch { return json(res, 400, { message: "bad json" }); }
+    const w = weatherRoute(new URL(req.url, "http://127.0.0.1"), `http://127.0.0.1:${process.env.MOCK_SERVICES_PORT ?? 4010}`);
+    if (w) return json(res, w[0], w[1]);
     if (req.url.startsWith("/rest/v1/rpc/")) {
       if (body.p_key !== "test-lookup-key") return json(res, 403, { message: "not allowed" });
       if (req.url.endsWith("horsegpt_horse_search")) {

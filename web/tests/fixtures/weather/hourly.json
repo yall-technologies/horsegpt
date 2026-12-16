@@ -1,0 +1,4 @@
+{ "properties": { "periods": [
+  { "number": 1, "startTime": "2026-12-16T09:00:00-06:00", "isDaytime": true, "temperature": 28, "temperatureUnit": "F",
+    "relativeHumidity": { "unitCode": "wmoUnit:percent", "value": 70 }, "windSpeed": "15 mph", "shortForecast": "Mostly Cloudy", "icon": null }
+] } }
