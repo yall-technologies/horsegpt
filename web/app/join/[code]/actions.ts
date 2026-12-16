@@ -2,8 +2,9 @@
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { isState } from "@/lib/states";
+import { isAgeGroup } from "@/lib/legal/requests";
 
-export type JoinState = { error?: string; field?: string; fields?: Record<string, string> };
+export type JoinState = { error?: string; field?: string; fields?: Record<string, string>; under13?: boolean };
 
 export async function join(_: JoinState, form: FormData): Promise<JoinState> {
   const code = String(form.get("code") ?? "");
@@ -12,7 +13,12 @@ export async function join(_: JoinState, form: FormData): Promise<JoinState> {
   const first = String(form.get("first_name") ?? "").trim();
   const last = String(form.get("last_name") ?? "").trim();
   const state = String(form.get("state") ?? "");
-  const fields = { email, first_name: first, last_name: last, state };
+  const age = String(form.get("age_group") ?? "");
+  const fields = { email, first_name: first, last_name: last, state, age_group: age };
+
+  // Age first: a rider under 13 needs a parent-managed account, so nothing they typed is sent or kept.
+  if (!isAgeGroup(age)) return { error: "Pick your age group.", field: "age_group", fields };
+  if (age === "under_13") return { under13: true };
 
   if (!first || !last) return { error: "Type your first and last name.", field: first ? "last_name" : "first_name", fields };
   if (first.length > 60 || last.length > 60) return { error: "Names can be up to 60 letters.", field: "first_name", fields };
@@ -29,7 +35,7 @@ export async function join(_: JoinState, form: FormData): Promise<JoinState> {
   const { error } = await sb.auth.signUp({
     email,
     password,
-    options: { data: { invite_code: code, first_name: first, last_name: last, residence_state: state || null } },
+    options: { data: { invite_code: code, first_name: first, last_name: last, residence_state: state || null, age_group: age } },
   });
   if (error) {
     if (/already registered|already exists/i.test(error.message)) return { error: "That email already has an account. Sign in instead.", fields };

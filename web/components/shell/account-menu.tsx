@@ -30,7 +30,7 @@ export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () =
           {item("/plans", "Plans", "ribbon")}
           {me.isAdmin && item("/admin", "Admin", "shield")}
           {item("/support", "Help and support", "help")}
-          {item("/privacy", "Privacy", "lock")}
+          {item("/legal", "Legal and privacy", "lock")}
           <form action={signOut}>
             <button role="menuitem" className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[15px] hover:bg-soft">
               <Icon name="signOut" className="text-muted" />Sign out

@@ -45,7 +45,7 @@ const ARTICLES: Article[] = [
   { id: "data", group: "Plans and your data", title: "Download or delete your data", words: "delete account data export download privacy remove",
     body: <>
       <p>Signed in, open <strong>Help and support</strong>, then <strong>Your data</strong>. You can download your data right away, ask for a full copy, fix something, hide a name, or ask us to delete your account.</p>
-      <p>We finish every request within 30 days. You can also email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>. See the <Link href="/privacy">privacy page</Link>.</p></> },
+      <p>We finish every request within 30 days. You can also email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>. See the <Link href="/legal/privacy">privacy page</Link>.</p></> },
   { id: "report", group: "Safety", title: "Report something", words: "report fake spam harassment abuse welfare wrong",
     body: <>
       <p>Open the page, horse or member and tap <strong>Report</strong>. Pick a reason, add a note if you like, and send. A person reviews every report.</p>
