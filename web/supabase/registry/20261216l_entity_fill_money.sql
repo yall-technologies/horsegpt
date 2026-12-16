@@ -7,6 +7,9 @@
 --   * Cleaned rows only: payout > 0, parsed with horsegpt_read.ent_num; raw.cutting_racing row_type 'race' only;
 --     raw."45col" row_type run/race/result only (no draw, summary, aggregate lines); US dollars only
 --     (AUD rows of raw.abcra_apra, raw.sgp_brasil (Brazil), raw.bpitaly / raw.ncha_italy (Italy) are left out).
+--   * barrel incentives from barrel_db.incentive_payouts_clean (the raw table holds "Total Paid Out" / late-fee / cumulative lines).
+--   * Jackpot team roping (USTRC, WSTR): money is the team payout, so each roper gets half.
+--   * Each row rounded to the cent before adding.
 --   * Lifetime totals: the WPRA/PRCA season rules (horsegpt_read.season_for) decide which season money belongs to;
 --     a lifetime total is the same whichever season a run counts in, so they do not change these numbers.
 --   * Owners / trainers / breeders who never rode: money stays empty (a horse's winnings are not the owner's).
@@ -18,6 +21,10 @@
 set statement_timeout = 0;
 begin;
 
+-- start clean so a rerun never keeps an old pick
+update horsegpt_read.ent_person set money = null, sources = sources - 'money_src' where sources ? 'fill_20261216k';
+update horsegpt_read.ent_horse  set money = null, sources = sources - 'money_src' where sources ? 'fill_20261216k';
+
 create temp table m_src as
 select * from (
  select 'barrel_db.wpra_placings' src,'p' k, rider nm, payoff m from barrel_db.wpra_placings
@@ -28,8 +35,10 @@ select * from (
  union all select 'barrel_db.public_event_results','h',horse, horsegpt_read.ent_num(payout) from barrel_db.public_event_results
  union all select 'barrel_db.bhn_top_placings','p',rider, horsegpt_read.ent_num(money_usd) from barrel_db.bhn_top_placings
  union all select 'barrel_db.bhn_top_placings','h',horse, horsegpt_read.ent_num(money_usd) from barrel_db.bhn_top_placings
- union all select 'barrel_db.incentive_payouts','p',rider, horsegpt_read.ent_num(payout_usd) from barrel_db.incentive_payouts
- union all select 'barrel_db.incentive_payouts','h',horse, horsegpt_read.ent_num(payout_usd) from barrel_db.incentive_payouts
+ union all select 'barrel_db.incentive_payouts_clean','p',rider, payout_num from barrel_db.incentive_payouts_clean
+   where coalesce(rider,'') !~* 'total|paid out|late fee|added money|purse'
+ union all select 'barrel_db.incentive_payouts_clean','h',horse, payout_num from barrel_db.incentive_payouts_clean
+   where coalesce(horse,'') !~* 'total|paid out|late fee|added money|purse'
  union all select 'barrel_db.runs','p',rider_name, payoff_grid from barrel_db.runs
  union all select 'raw.wpra_results','p',rider, horsegpt_read.ent_num(payoff) from raw.wpra_results
  union all select 'raw.wpra_results','h',horse, horsegpt_read.ent_num(payoff) from raw.wpra_results
@@ -49,8 +58,9 @@ select * from (
    where row_type = 'race' and coalesce(payout_currency,'USD') = 'USD'
  union all select 'raw.cutting_racing','h',horse, horsegpt_read.ent_num(payout) from raw.cutting_racing
    where row_type = 'race' and coalesce(payout_currency,'USD') = 'USD'
- union all select 'roping_db.jackpot_results','p',header, money from roping_db.jackpot_results
- union all select 'roping_db.jackpot_results','p',heeler, money from roping_db.jackpot_results
+ -- jackpot money is the TEAM payout (TRJ: "the duo took home $342,000"); each roper is credited half
+ union all select 'roping_db.jackpot_results','p',header, round(money/2, 2) from roping_db.jackpot_results
+ union all select 'roping_db.jackpot_results','p',heeler, round(money/2, 2) from roping_db.jackpot_results
  union all select 'roping_db.gbf_results','p',rider, money from roping_db.gbf_results
  union all select 'roping_db.gbf_results','h',horse, money from roping_db.gbf_results
  union all select 'roping_db.wpra_breakaway','p',roper_name, payoff from roping_db.wpra_breakaway
@@ -64,7 +74,7 @@ create temp table m_n as
 select src, k,
   horsegpt_read.ent_norm(case when k = 'p' and nm ~ '^[A-Za-z''. -]+, [A-Za-z''. -]+$'
        then btrim(split_part(nm, ',', 2)) || ' ' || btrim(split_part(nm, ',', 1)) else nm end) n,
-  count(*) rows, coalesce(sum(m) filter (where m > 0), 0) money
+  count(*) rows, coalesce(sum(round(m, 2)) filter (where m > 0), 0) money
 from m_src group by 1, 2, 3;
 create index on m_n (k, n);
 
@@ -80,7 +90,7 @@ from prca_db.history_results where contestant_id is not null group by 1;
 create index on m_prca (id);
 
 update horsegpt_read.ent_person p
-set money = x.money, sources = p.sources || jsonb_build_object('money_src', 'prca_db.history_results')
+set money = round(x.money, 2), sources = p.sources || jsonb_build_object('money_src', 'prca_db.history_results')
 from m_prca x
 where p.sources ? 'fill_20261216k' and p.sources ? 'prca' and x.id = p.sources->'prca'->>0;
 
