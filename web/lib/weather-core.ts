@@ -2,8 +2,10 @@
 // Pure logic (no app imports; unit-tested in tests/unit/weather.test.mjs). All temperatures here are °F.
 
 export type Now = { tempF: number | null; humidity: number | null; windMph: number | null; text: string; icon: string | null; at: string | null };
-export type Day = { date: string; name: string; highF: number | null; lowF: number | null; text: string; rainPct: number | null };
-export type Forecast = { place: string; now: Now; days: Day[] };
+export type Day = { date: string; name: string; highF: number | null; lowF: number | null; text: string; rainPct: number | null; windMph?: number | null };
+/** Tonight's period for today (the forecast days start tomorrow). */
+export type Tonight = { lowF: number | null; text: string; rainPct: number | null; windMph: number | null };
+export type Forecast = { place: string; now: Now; days: Day[]; tonight?: Tonight | null };
 export type Alert = { level: "info" | "caution" | "danger"; title: string; tips: string[] };
 
 /** NWS heat index (Rothfusz with the usual adjustments), °F. Below 80 °F it is about the temperature. */
@@ -38,7 +40,7 @@ type NwsPeriod = {
 const toF = (t: number | null | undefined, unit?: string) => (t == null ? null : unit === "C" ? Math.round((t * 9) / 5 + 32) : t);
 
 /** Turn the /points, /forecast and /forecast/hourly answers into what the screens show: now and the next 3 days. */
-export function readForecast(points: unknown, daily: unknown, hourly: unknown, today: string): Forecast {
+export function readForecast(points: unknown, daily: unknown, hourly: unknown, today: string, maxDays = 3): Forecast {
   const rel = (points as { properties?: { relativeLocation?: { properties?: { city?: string; state?: string } } } })?.properties?.relativeLocation?.properties;
   const place = rel?.city ? `${rel.city}${rel.state ? `, ${rel.state}` : ""}` : "";
   const hp = ((hourly as { properties?: { periods?: NwsPeriod[] } })?.properties?.periods ?? [])[0];
@@ -48,19 +50,25 @@ export function readForecast(points: unknown, daily: unknown, hourly: unknown, t
   };
   const periods = (daily as { properties?: { periods?: NwsPeriod[] } })?.properties?.periods ?? [];
   const byDate = new Map<string, Day>();
+  let tonight: Tonight | null = null;
   for (const p of periods) {
+    if ((p.startTime ?? "").slice(0, 10) === today && p.isDaytime === false) {
+      tonight = { lowF: toF(p.temperature, p.temperatureUnit), text: p.shortForecast ?? "", rainPct: p.probabilityOfPrecipitation?.value ?? null, windMph: parseWind(p.windSpeed) };
+    }
     const date = (p.startTime ?? "").slice(0, 10);
     if (!date || date < today) continue;
     const d = byDate.get(date) ?? { date, name: "", highF: null, lowF: null, text: "", rainPct: null };
     const t = toF(p.temperature, p.temperatureUnit);
     if (p.isDaytime) { d.highF = t; d.text = p.shortForecast ?? d.text; d.name = p.name ?? d.name; }
     else { d.lowF = t; if (!d.text) d.text = p.shortForecast ?? ""; if (!d.name) d.name = p.name ?? ""; }
+    const wind = parseWind(p.windSpeed);
+    if (wind != null) d.windMph = Math.max(d.windMph ?? 0, wind);
     const rain = p.probabilityOfPrecipitation?.value;
     if (rain != null) d.rainPct = Math.max(d.rainPct ?? 0, rain);
     byDate.set(date, d);
   }
-  const days = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).filter((d) => d.date > today).slice(0, 3);
-  return { place, now, days };
+  const days = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)).filter((d) => d.date > today).slice(0, maxDays);
+  return { place, now, days, tonight };
 }
 
 /**
