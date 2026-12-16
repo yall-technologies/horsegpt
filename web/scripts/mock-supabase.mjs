@@ -6,6 +6,9 @@
 //   then set the cookie from GET http://localhost:4011/__cookie (name + value) in the browser.
 import http from "node:http";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { applyDecisions, buildProposal, normName } from "../lib/extract/core.ts";
+import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
 
 const PORT = Number(process.env.MOCK_SUPABASE_PORT ?? 4011);
 const USER = { id: "00000000-0000-4000-8000-000000000001", aud: "authenticated", role: "authenticated", email: "sample.rider@example.test" };
@@ -45,6 +48,92 @@ addChat("Trailer tire pressure for a 3-horse", 24 * 12);
 addChat("Breakaway roping entry fees", 24 * 20);
 addChat("Pole bending pattern drills", 24 * 45);
 
+// Smart uploads, results and events: a small in-memory table store with the PostgREST filters the app uses.
+// Seeded with the worked example (BRAZILLIONAIRE's paper and his dam's Equistat report).
+const tables = { uploads: [], extraction_jobs: [], records: [], results: [], events: [], event_entries: [] };
+{
+  const ex = JSON.parse(readFileSync(new URL("../tests/fixtures/extracted-example.json", import.meta.url), "utf8"));
+  const extractions = exampleExtractions(ex);
+  const ctx = exampleContext(ex);
+  const p = buildProposal(extractions, ctx);
+  const yes = { horse: "yes", dam: "link", sire: "create", people: "link", results: "add" };
+  for (const st of p.steps) if (st.kind === "possible") yes[st.id] = "yes";
+  const { record } = applyDecisions(p, yes, extractions);
+  const RECORD = "11111111-1111-4111-8111-111111111111";
+  tables.records.push({ id: RECORD, kind: "horse", name: "BRAZILLIONAIRE", reg_no: "6013271", data: record, upload_id: "22222222-2222-4222-8222-222222222222", created_at: ago(1) });
+  for (const r of ctx.records) tables.records.push({ ...r, id: randomUUID(), reg_no: null, data: {} });
+  tables.uploads.push({ id: "22222222-2222-4222-8222-222222222222", files: p.files.map((f) => ({ ...f, sha256: "" })), note: "Here are his papers and an Equistat report",
+    status: "saved", proposal: p, extractions, decisions: yes, record_id: RECORD, created_at: ago(1) });
+  tables.uploads.push({ id: "33333333-3333-4333-8333-333333333333", files: p.files.map((f) => ({ ...f, sha256: "" })), note: "Here are his papers and an Equistat report",
+    status: "needs_review", proposal: p, extractions, decisions: null, record_id: null, created_at: ago(0.5) });
+  const row = (r, extra) => ({ id: r.id, owner_id: null, record_id: null, horse_name: r.horse_name, event_name: r.event, event_date: r.date, city: r.place_name ?? null,
+    producer: r.producer ?? null, class_name: r.class_name ?? null, division: r.division ?? null, place: r.place, tie: false, money: r.money, time_text: r.time ?? null,
+    rider: r.rider, source_kind: "registry", source_label: r.source, status: "official", has_pedigree: r.has_pedigree, ...extra });
+  for (const r of ctx.results) tables.results.push(row(r, normName(r.horse_name ?? "") === "HEAVENS SAKES" ? { record_id: RECORD } : r.horse_name === "BRAZILLIONAIRE" ? { record_id: RECORD, source_kind: "confirmed", source_label: "You confirmed", status: "confirmed" } : {}));
+  for (const r of p.reportResults) tables.results.push({ id: randomUUID(), owner_id: USER.id, record_id: RECORD, horse_name: "HEAVENS SAKES", event_name: r.event, event_date: r.date,
+    city: null, producer: null, class_name: r.className, division: r.division, place: r.place, tie: r.tie, money: r.money, time_text: null, rider: r.rider,
+    source_kind: r.source.kind, source_label: r.source.label, status: "from-upload", has_pedigree: true });
+  const day = (d) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
+  tables.events.push(
+    { id: randomUUID(), name: "The BROTY 2026", starts_on: "2026-07-15", ends_on: "2026-07-19", city: "Fort Worth, TX", producer: "Wild West Promotions", entries_close_at: null, results_status: "in", source_label: "Registry data" },
+    { id: randomUUID(), name: "Xtreme Mini Million Grand Prix", starts_on: "2026-02-19", ends_on: "2026-02-22", city: "Stephenville, TX", producer: null, entries_close_at: null, results_status: "final", source_label: "Registry data" },
+    { id: randomUUID(), name: "Diamond Classic 2024", starts_on: "2024-04-15", ends_on: "2024-04-15", city: "Abilene, TX", producer: null, entries_close_at: null, results_status: "final", source_label: "Registry data" },
+    { id: randomUUID(), name: "Xtreme Las Vegas Fall Classic", starts_on: "2023-10-31", ends_on: "2023-10-31", city: "Las Vegas, NV", producer: "Burns Events LLC", entries_close_at: null, results_status: "final", source_label: "Registry data" },
+    { id: "44444444-4444-4444-8444-444444444444", name: "Sample: Winter Series barrel race", starts_on: day(9), ends_on: day(10), city: "Sample town, TX", producer: "Sample producer", entries_close_at: `${day(3)}T23:00:00Z`, results_status: "none", source_label: "Sample data" },
+    { id: randomUUID(), name: "Sample: weekend jackpot", starts_on: day(0), ends_on: day(1), city: "Sample town, TX", producer: "Sample producer", entries_close_at: null, results_status: "none", source_label: "Sample data" },
+    { id: randomUUID(), name: "Sample: spring futurity", starts_on: day(60), ends_on: day(63), city: "Sample town, OK", producer: "Sample producer", entries_close_at: `${day(40)}T23:00:00Z`, results_status: "none", source_label: "Sample data" },
+  );
+  tables.event_entries.push({ event_id: "44444444-4444-4444-8444-444444444444", owner_id: USER.id, horse_name: "BRAZILLIONAIRE" });
+}
+
+// Screens of a first upload turn this on, so the example's saved rows don't count as "already here".
+const seeded = structuredClone(tables); // /__reset puts this back, so screen runs don't leak into each other
+let fresh = false;
+let noBucket = false; // screens of the "storage not switched on yet" state
+const unq = (v) => v.replace(/^"|"$/g, "");
+function matches(row, key, expr) {
+  if (["select", "order", "limit", "offset", "on_conflict", "columns"].includes(key)) return true;
+  const val = row[key];
+  const [op, ...rest] = expr.split(".");
+  const arg = rest.join(".");
+  switch (op) {
+    case "eq": return String(val) === unq(arg);
+    case "neq": return String(val) !== unq(arg);
+    case "is": return arg === "null" ? val == null : String(val) === arg;
+    case "not": { const [op2, ...r2] = arg.split("."); return !matches(row, key, `${op2}.${r2.join(".")}`); }
+    case "in": { const list = arg.replace(/^\(|\)$/g, "").split(",").map(unq); return list.includes(String(val)); }
+    case "cs": { let want; try { want = JSON.parse(arg); } catch { return false; } return Array.isArray(val) && want.every((w) => val.some((x) => Object.entries(w).every(([k, v]) => x[k] === v))); }
+    default: return true;
+  }
+}
+function tableRoute(req, res, name, url, body) {
+  const rows = tables[name];
+  const filtered = () => rows.filter((r) => [...url.searchParams.entries()].every(([k, v]) => matches(r, k, v)));
+  const wantObject = String(req.headers.accept ?? "").includes("vnd.pgrst.object");
+  const embed = (r) => (name === "events" ? { ...r, event_entries: tables.event_entries.filter((e) => e.event_id === r.id) } : r);
+  if (req.method === "GET") {
+    let out = filtered();
+    if (name === "results" && fresh) out = out.filter((r) => r.status !== "from-upload");
+    const order = url.searchParams.get("order");
+    if (order) { const [col, dir] = order.split("."); out = [...out].sort((a, b) => String(a[col] ?? "").localeCompare(String(b[col] ?? "")) * (dir === "desc" ? -1 : 1)); }
+    const limit = Number(url.searchParams.get("limit") ?? 0);
+    if (limit) out = out.slice(0, limit);
+    out = out.map(embed);
+    return send(res, 200, wantObject ? (out[0] ?? null) : out);
+  }
+  if (req.method === "POST") {
+    const list = (Array.isArray(body) ? body : [body]).map((r) => ({ id: randomUUID(), created_at: new Date().toISOString(), owner_id: USER.id, ...r }));
+    rows.push(...list);
+    return send(res, 201, wantObject ? list[0] : list);
+  }
+  if (req.method === "PATCH") {
+    const hit = filtered();
+    for (const r of hit) Object.assign(r, body);
+    return send(res, 200, wantObject ? hit[0] ?? null : hit);
+  }
+  return send(res, 405, { message: "not here" });
+}
+
 function send(res, code, body) {
   res.writeHead(code, { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" });
   res.end(body === undefined ? "" : JSON.stringify(body));
@@ -70,6 +159,7 @@ function rpc(name, body) {
     case "invite_open": return body.p_code === "sampleInviteCode" ? "ok" : "unknown";
     case "my_blocks": return [];
     case "my_invites": return [];
+    case "results_confirm_for_record": return null;
     default: return [];
   }
 }
@@ -79,7 +169,11 @@ http.createServer((req, res) => {
   req.on("data", (c) => (raw += c));
   req.on("end", () => {
     const url = new URL(req.url, `http://localhost:${PORT}`);
-    const body = raw ? JSON.parse(raw) : {};
+    let body = {};
+    try { body = raw ? JSON.parse(raw) : {}; } catch { body = {}; }
+    if (url.pathname === "/__nobucket") { noBucket = url.searchParams.get("on") === "1"; return send(res, 200, { noBucket }); }
+    if (url.pathname === "/__reset") { for (const k of Object.keys(tables)) tables[k] = structuredClone(seeded[k]); return send(res, 200, { reset: true }); }
+    if (url.pathname === "/__fresh") { fresh = url.searchParams.get("on") === "1"; return send(res, 200, { fresh }); }
     if (url.pathname === "/__cookie") return send(res, 200, { name: "sb-localhost-auth-token", value: `base64-${b64(SESSION)}` });
     if (url.pathname === "/auth/v1/user") {
       return (req.headers.authorization === `Bearer ${TOKEN}`) ? send(res, 200, USER) : send(res, 401, { message: "not signed in" });
@@ -94,7 +188,12 @@ http.createServer((req, res) => {
       return send(res, 200, one(req, { user_id: USER.id, first_name: "Sample", last_name: "Rider", member_no: 1024, status: "active",
         setup_done_at: ago(100), city: null, residence_state: "TX", roles: ["rider"], photo_path: null }));
     }
+    const table = url.pathname.slice("/rest/v1/".length);
+    if (url.pathname.startsWith("/rest/v1/") && table in tables) return tableRoute(req, res, table, url, body);
     if (url.pathname.startsWith("/rest/v1/")) return send(res, 200, one(req, null));
+    if (url.pathname.startsWith("/storage/v1/object/sign/")) return send(res, 200, (body.paths ?? []).map((p) => ({ path: p, signedURL: null, error: "mock" })));
+    if (url.pathname.startsWith("/storage/v1/object/") && req.method === "POST" && noBucket) return send(res, 400, { statusCode: "404", error: "Bucket not found", message: "Bucket not found" });
+    if (url.pathname.startsWith("/storage/v1/object/") && req.method === "POST") return send(res, 200, { Id: randomUUID(), Key: url.pathname.slice("/storage/v1/object/".length) });
     if (url.pathname.startsWith("/storage/v1/")) return send(res, 200, {});
     send(res, 404, { message: "unknown mock route" });
   });
