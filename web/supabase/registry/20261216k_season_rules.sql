@@ -28,12 +28,12 @@ create table if not exists horsegpt_read.season_event_rules (
 
 insert into horsegpt_read.season_rules as r (assoc, season_start_mmdd, nfr_counts_to, circuit_finals_counts_to, count_jackpots, max_counted_rodeos, source_urls, note)
 values
- ('wpra','10-01','date','date',false,null,
+ ('wpra','10-01','ending','date',false,null,
   array['https://www.si.com/fannation/rodeo/news/2026-prca-wpra-world-standings-leaders-dawn-new-year',
         'https://services.wpra.com/api/file/rodeo/5330/2025%20Circuit%20Finals%20Ground%20Rulesv2.pdf',
         'https://wpra.com/pdfs/WPRA0128-Rulebook_2025.pdf'],
-  'Season Oct 1 - Sep 30. NFR follows Kinnon (date rule). Rodeo cap UNKNOWN.'),
- ('prca','10-01','date','date',false,null,
+  'Season Oct 1 - Sep 30. NFR counts to the season that just ended (Kinnon card 08:32Z Dec 16: match official WPRA). Rodeo cap UNKNOWN.'),
+ ('prca','10-01','ending','date',false,null,
   array['https://www.si.com/fannation/rodeo/news/2026-prca-wpra-world-standings-leaders-dawn-new-year',
         'https://services.wpra.com/api/file/rodeo/5330/2025%20Circuit%20Finals%20Ground%20Rulesv2.pdf'],
   'Same calendar as WPRA. PRCA boards show the published world standings as is.')
@@ -42,7 +42,8 @@ on conflict (assoc) do update set season_start_mmdd = excluded.season_start_mmdd
   max_counted_rodeos = excluded.max_counted_rodeos, source_urls = excluded.source_urls, note = excluded.note, updated_at = now();
 
 insert into horsegpt_read.season_event_rules values
- ('wpra','nfr','Las Vegas, NV %',11,12),
+ ('wpra','nfr','Las Vegas, NV %',12,12),
+ ('prca','nfr','Las Vegas, NV %',12,12),
  ('wpra','circuit_finals','%Circuit Finals%',1,12)
 on conflict do nothing;
 
