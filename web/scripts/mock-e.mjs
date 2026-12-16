@@ -10,7 +10,7 @@ const OTHER = ["00000000-0000-4000-8000-0000000000a1", "00000000-0000-4000-8000-
 const WHO = { [OTHER[0]]: "A. B. · #2001", [OTHER[1]]: "C. D. · #2002", [OTHER[2]]: "E. F. · #2003" };
 export const E_IDS = { card: "e0000000-0000-4000-8000-000000000001", past: "e0000000-0000-4000-8000-000000000002", steer: "e0000000-0000-4000-8000-000000000011" };
 
-function seed(userId, mode) {
+export function eSeed(userId, mode) {
   const t = { race_cards: [], race_entries: [], race_picks: [], stock_animals: [], stock_use_log: [], stock_health_notes: [],
     featured_kinds: [], featured_placements: [], business_enquiries: [], __form: [] };
   t.featured_kinds.push({ kind: "horse_sale", label: "Horse for sale or lease", price_7_cents: 500, price_30_cents: 1500, active: true },
@@ -72,7 +72,7 @@ const OTHER_LISTINGS = [
 ];
 
 export function eMock(userId, getCare) {
-  let t = seed(userId, "normal");
+  let t = eSeed(userId, "normal");
   let fail = false;
   const TABLES = new Set(["race_cards", "race_entries", "race_picks", "stock_animals", "stock_use_log", "stock_health_notes", "business_enquiries"]);
   const RPCS = new Set(["race_card_picks", "race_leaderboard_rows", "race_entry_form", "race_card_results", "business_enquiry_create"]);
@@ -129,7 +129,7 @@ export function eMock(userId, getCare) {
   return function handle(req, url, body, send) {
     if (url.pathname === "/__e") {
       const mode = url.searchParams.get("mode") ?? "normal";
-      t = seed(userId, mode === "fail" ? "normal" : mode);
+      t = eSeed(userId, mode === "fail" ? "normal" : mode);
       fail = mode === "fail";
       send(200, { mode });
       return true;
