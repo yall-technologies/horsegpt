@@ -27,6 +27,7 @@ import { w2a } from "./mock-w2a.mjs"; // wave 2 group a: barn team, chores, remi
 import { w2cMock } from "./mock-w2c.mjs"; // wave 2 group c: vitals, medicine plans, alerts, expenses
 import { w2dMock } from "./mock-w2d.mjs"; // wave 2 group d: vet practice tools, barn invoices, a Stripe look-alike
 import { communityRoute } from "./mock-b.mjs";
+import { seedW2b, seedRiding, seedC, seedE, seedPlans, rpcPort, missing, afterWrite, gateTable, routePort } from "./mock-port.mjs"; // barn care, riding, events, race picks, stock, plans
 // mock-learn.mjs was never committed (6b21208); load it only if it is there.
 const { learnRoute } = await import("./mock-learn.mjs").catch(() => ({ learnRoute: () => false }));
 
@@ -87,6 +88,8 @@ function seedCare() {
   for (const name of ["care_records", "calendar_events", "expenses", "event_reminders", "care_helper_asks"]) setRows(name, t[name]);
   merge("animals", t.animals);
   merge("profiles", t.profiles);
+  seedW2b(ME, careMode === "fail" ? "normal" : careMode);
+  seedRiding(ME, careMode === "fail" ? "normal" : careMode);
 }
 
 // Smart uploads, results and events, from the worked example (BRAZILLIONAIRE's paper and his dam's Equistat report).
@@ -148,6 +151,9 @@ function seedAll() {
   for (const t of ["horse_links", "animal_ties", "animal_transfers", "org_members"]) setRows(t, r5[t]);
   seedCare();
   seedResults();
+  seedC(ME);
+  seedE(ME);
+  seedPlans();
   seedR8();
   r6Mode("normal");
 }
@@ -265,7 +271,10 @@ function answerRpc(req, res, name, body) {
   if (!hasFunction(name)) return send(res, 404, notFoundFn(name));
   const gate = r6Gate(name);
   if (gate) return send(res, gate.code, gate.body);
-  let out = rpcR6(name, body);
+  const port = rpcPort(name, body, ME);
+  if (port === missing) return send(res, 404, notFoundFn(name));
+  if (port && port.__fail) return send(res, 500, fail);
+  let out = port !== undefined ? port : rpcR6(name, body);
   if (out === undefined) out = rpcR2(name, body);
   if (out === undefined) out = rpc(name, body);
   if (out === undefined) { const e = emptyAnswer(name); return send(res, e.status, e.body); }
@@ -279,6 +288,8 @@ function answerTable(req, res, table, url, body) {
   if (!hasTable(table)) return send(res, 404, notFoundTable(table));
   const gate = r6Gate(table);
   if (gate) return send(res, gate.code, gate.body);
+  const g = gateTable(table, req.method);
+  if (g) return send(res, g[0], g[1]);
   if (r5Fails(table) || (careMode === "fail" && CARE_TABLES.has(table) && req.method === "GET")) return send(res, 500, fail);
   if (fresh && table === "app_runs" && req.method === "GET") { // a first upload: the example's saved runs don't count as "already here"
     const keep = rows("app_runs");
@@ -288,6 +299,7 @@ function answerTable(req, res, table, url, body) {
     return send(res, r.status, r.body, { ...(r.headers ?? {}), "Access-Control-Expose-Headers": "Content-Range" });
   }
   const r = tableRequest(table, req.method, url, body, req.headers, ME);
+  if (req.method !== "GET" && r.status < 300) afterWrite(table);
   return send(res, r.status, r.body, { ...(r.headers ?? {}), "Access-Control-Expose-Headers": "Content-Range" });
 }
 
@@ -322,6 +334,7 @@ http.createServer((req, res) => {
     if (tryHandle(() => learnRoute(req, res, url, body, send, USER.id))) return;
     if (tryHandle(() => communityRoute(req, res, url, body, raw, send))) return;
     { const w = tryHandle(() => w2aRoute(req, url, body)); if (w) return send(res, w[0], w[1]); }
+    { const pr = routePort(url, `http://localhost:${PORT}`, ME); if (pr) return send(res, pr[0], pr[1]); }
     if (url.pathname === "/__cookie") return send(res, 200, { name: "sb-localhost-auth-token", value: `base64-${b64(SESSION)}` });
     // Auth.
     if (url.pathname === "/auth/v1/user") return req.headers.authorization === `Bearer ${TOKEN}` ? send(res, 200, USER) : send(res, 401, { message: "not signed in" });
