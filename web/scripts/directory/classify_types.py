@@ -69,7 +69,7 @@ R = [
     ("trail_rides", r"\b(trail rides?|horseback rid\w*|horse rentals?|guided rides?|carriage\w*|pony rides?|wagon rides?|hay rides?|sleigh rides?|pack trips?|outfitters?|beach rides?)\b"),
     ("boarding_barn", r"\b(boarding|livery|horse hotel|layovers?|overnight stabling)\b"),
     ("breeder", r"\b(breed\w*|stud|stallions?|foal\w*|bloodstock|quarter horses|paints|arabians|morgans|friesians|warmbloods|appaloosas|mustangs|thoroughbreds|sport horses|horses for sale|mares)\b"),
-    ("feed_store", r"\b(shavings|bedding|supply|supplies|farm (and|&) garden|feed (and|&) seed|ag|mill|elevator|feeds?|hay|grain|farm (supply|store|center)|ranch supply|co-?op|tractor supply|feed mill|agri-?(products|power|supply|center)|seed|pet (food|supply))\b"),
+    ("feed_store", r"\b(shavings|bedding|supply|supplies|farm (and|&) garden|feed (and|&) seed|ag|mill|elevator|feeds?|hay|grain|farm (supply|store|center)|ranch supply|co-?op|cooperative|farm (and|&) home|rural king|wilco|runnings|bomgaars|atwoods|orscheln|murdoch'?s|north 40|big r|tractor supply|feed mill|agri-?(products|power|supply|center)|seed|pet (food|supply))\b"),
     ("tack_store", r"\b(harness (shop|maker)|tack|saddlery|saddle (shop|maker|company)|saddles|western (wear|store|outfitters)|boot barn|cavender|equestrian (store|shop|outfitters)|horse supply|leather|boots)\b"),
     ("trailer_dealer", r"\b(trailers?)\b"),
     ("other", r"\b(farm stand|fruit|u-?pick|pick your own|produce|orchards?|vegetables|eggs|farmers market|farm market|nursery|garden cent\w*|fishing|tackle shop|bait|lawn|landscap\w*|wealth|security|church|parking|saloon|pub|grill|cafe|bakery|salon|winery|vineyard|brewery|interiors?)\b"),
@@ -184,6 +184,8 @@ def classify(row):
         main, basis, top = "non_horse", "from the non-horse contact list", 9.0
     elif g_non_horse:
         main, top, basis = "other", 0.0, "google:" + g_first
+    elif raw_first == "feed_store" and not horse_words:
+        main, top, basis = "other", 0.0, "farm or market from a loose store list, no horse words"
     elif sc.get("farm_ranch", 0) >= 1.0 or FARMNAME.search(name):
         main, top, basis = "farm_ranch", sc.get("farm_ranch", 0.0), ", ".join(why["farm_ranch"]) or "name says farm or ranch"
     elif gtypes and not horse_words:
