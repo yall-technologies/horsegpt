@@ -63,7 +63,7 @@ export function LineManage({ line: l, state, here, back, what }: { line: Line | 
               <legend className="sr-only">Access for {l.name}</legend>
               {levels.map((a) => (
                 <label key={a} className="flex min-h-14 cursor-pointer items-start gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-3.5 py-3 has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-                  <input type="radio" name="access" value={a} defaultChecked={a === l.access} className="mt-0.5 h-5 w-5 accent-[#0B6E66]" />
+                  <input type="radio" name="access" value={a} defaultChecked={a === l.access} className="mt-0.5 h-5 w-5 accent-teal" />
                   <span className="grid"><span className="font-semibold">{a}</span><span className="text-[14.5px] text-muted">{ACCESS_HELP[a]}</span></span>
                 </label>
               ))}

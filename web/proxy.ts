@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
-const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/offline$/, /^\/help$/, /^\/privacy$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/];
+const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/];
 
 // In production only these hosts show the site; Vercel's extra addresses (they carry the team name) get a plain 404.
 // Previews keep their own addresses (they are behind Vercel sign-in).

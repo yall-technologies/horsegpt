@@ -27,18 +27,18 @@ export function SellForm({ owners, what, page, back, today, leaseOpen, lien }: {
         <label htmlFor="buyer_who" className="text-[15px] text-muted">Their name on HorseGPT, their business, or their email</label>
         <input id="buyer_who" name="buyer_who" value={buyer} onChange={(e) => setBuyer(e.target.value)} maxLength={120} className="input min-h-14 md:min-h-12" />
         <div className="flex flex-wrap gap-x-5">
-          <label className="inline-flex min-h-12 items-center gap-2"><input type="radio" name="party_kind" value="person" checked={kind === "person"} onChange={() => setKind("person")} className="h-5 w-5 accent-[#0B6E66]" />A person</label>
-          <label className="inline-flex min-h-12 items-center gap-2"><input type="radio" name="party_kind" value="business" checked={kind === "business"} onChange={() => setKind("business")} className="h-5 w-5 accent-[#0B6E66]" />A business</label>
+          <label className="inline-flex min-h-12 items-center gap-2"><input type="radio" name="party_kind" value="person" checked={kind === "person"} onChange={() => setKind("person")} className="h-5 w-5 accent-teal" />A person</label>
+          <label className="inline-flex min-h-12 items-center gap-2"><input type="radio" name="party_kind" value="business" checked={kind === "business"} onChange={() => setKind("business")} className="h-5 w-5 accent-teal" />A business</label>
         </div>
       </fieldset>
 
       <fieldset className="grid gap-2">
         <legend className="label mb-1">2. What&rsquo;s sold</legend>
         <label className="flex min-h-14 items-center gap-3 rounded-[14px] border-[1.5px] border-line px-3.5 has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-          <input type="radio" name="what" checked={all} onChange={() => setAll(true)} className="h-5 w-5 accent-[#0B6E66]" />All of {what} (100%)
+          <input type="radio" name="what" checked={all} onChange={() => setAll(true)} className="h-5 w-5 accent-teal" />All of {what} (100%)
         </label>
         <label className="flex min-h-14 items-center gap-3 rounded-[14px] border-[1.5px] border-line px-3.5 has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-          <input type="radio" name="what" checked={!all} onChange={() => setAll(false)} className="h-5 w-5 accent-[#0B6E66]" />Part of {what}
+          <input type="radio" name="what" checked={!all} onChange={() => setAll(false)} className="h-5 w-5 accent-teal" />Part of {what}
         </label>
         {all ? <input type="hidden" name="sold" value="100" /> : (
           <div className="field max-w-xs">

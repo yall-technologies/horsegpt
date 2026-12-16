@@ -9,6 +9,8 @@ import { ShellContext } from "./shell-context";
 import { Sidebar } from "./sidebar";
 import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
+import { navLabel } from "@/lib/i18n";
+import { useLang, useT } from "@/lib/i18n/client";
 
 // Frame for every signed-in screen.
 // Laptop: cream sidebar on the left (can be closed). Phone: top bar with a menu button that opens the
@@ -19,6 +21,8 @@ export function AppShell({ me, chats, children }: { me: ShellMe; chats: ChatSumm
   const path = usePathname();
   const bare = path === "/chat" || path.startsWith("/chat/");
   const [drawer, setDrawer] = useState(false);
+  const lang = useLang();
+  const t = useT();
   const [collapsed, setCollapsed] = useState(false);
   const openDrawer = useCallback(() => setDrawer(true), []);
   const closeDrawer = useCallback(() => setDrawer(false), []);
@@ -28,7 +32,7 @@ export function AppShell({ me, chats, children }: { me: ShellMe; chats: ChatSumm
     <ShellContext.Provider value={ctx}>
       <div className="flex h-dvh overflow-hidden bg-main">
         {!collapsed && (
-          <aside aria-label="Sidebar" className="hidden w-[288px] shrink-0 border-r border-line md:block">
+          <aside aria-label={t("shell.sidebar")} className="hidden w-[288px] shrink-0 border-r border-line md:block">
             <Sidebar me={me} chats={chats} />
           </aside>
         )}
@@ -38,7 +42,7 @@ export function AppShell({ me, chats, children }: { me: ShellMe; chats: ChatSumm
             <main id="main" className="flex min-h-0 flex-1 flex-col">{children}</main>
           ) : (
             <>
-              <TopBar title={titleFor(path)} />
+              <TopBar title={navLabel(lang, titleFor(path))} />
               <main id="main" className="min-h-0 flex-1 overflow-y-auto">
                 <div className="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-1.5 md:px-8 md:pt-3.5">{children}</div>
               </main>
@@ -47,13 +51,13 @@ export function AppShell({ me, chats, children }: { me: ShellMe; chats: ChatSumm
           )}
         </div>
 
-        {drawer && <Drawer onClose={closeDrawer}><Sidebar me={me} chats={chats} inDrawer onClose={closeDrawer} /></Drawer>}
+        {drawer && <Drawer onClose={closeDrawer} label={t("shell.menu")}><Sidebar me={me} chats={chats} inDrawer onClose={closeDrawer} /></Drawer>}
       </div>
     </ShellContext.Provider>
   );
 }
 
-function Drawer({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+function Drawer({ onClose, label, children }: { onClose: () => void; label: string; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null;
@@ -65,7 +69,7 @@ function Drawer({ onClose, children }: { onClose: () => void; children: ReactNod
   return (
     <div className="fixed inset-0 z-40 md:hidden">
       <div className="absolute inset-0 bg-ink/40" onClick={onClose} aria-hidden="true" />
-      <div ref={panel} role="dialog" aria-modal="true" aria-label="Menu"
+      <div ref={panel} role="dialog" aria-modal="true" aria-label={label}
         className={cx("absolute inset-y-0 left-0 w-[86%] max-w-[320px] border-r border-line shadow-[var(--shadow-pop)]")}>
         {children}
       </div>

@@ -46,7 +46,7 @@ export default async function YourData() {
 
       <section aria-labelledby="delete" className="mb-6 grid gap-3">
         <h2 id="delete">Delete your account</h2>
-        <Card className="grid gap-3 border-[#E7B8B1]">
+        <Card className="grid gap-3 border-error-line">
           <p>This removes your profile, your pages, your horses and your chats. It can&rsquo;t be undone. Any paid plan stops. We email you to confirm before anything is deleted.</p>
           <DeleteRequestForm />
         </Card>

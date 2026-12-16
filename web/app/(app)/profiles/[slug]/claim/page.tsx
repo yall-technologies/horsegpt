@@ -46,7 +46,7 @@ export default async function Claim({ params, searchParams }: { params: Promise<
                 <legend className="text-[15px] text-muted">Pick one way to show it. Most take a minute.</legend>
                 {METHODS.map(([v, label, help], i) => (
                   <label key={v} className="flex min-h-14 cursor-pointer items-start gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-3.5 py-3 has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-                    <input type="radio" name="method" value={v} defaultChecked={i === 0} className="mt-0.5 h-5 w-5 accent-[#0B6E66]" />
+                    <input type="radio" name="method" value={v} defaultChecked={i === 0} className="mt-0.5 h-5 w-5 accent-teal" />
                     <span className="grid"><span className="font-semibold">{label}</span><span className="text-[14.5px] text-muted">{help}</span></span>
                   </label>
                 ))}

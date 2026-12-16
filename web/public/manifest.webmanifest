@@ -1,15 +1,26 @@
 {
-  "id": "/chat",
+  "id": "/today",
   "name": "HorseGPT",
   "short_name": "HorseGPT",
-  "description": "Ask about horses, look up pedigrees, and find farms, riders and events.",
-  "start_url": "/chat",
+  "description": "Ask about horses, look up pedigrees, and keep your horses' care, riding and travel in one place.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/today",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#FBF7EE",
-  "theme_color": "#0B6E66",
+  "orientation": "any",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "categories": ["lifestyle", "sports", "utilities"],
   "icons": [
     { "src": "/logo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "/logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/logo-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/logo-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "New chat", "url": "/chat", "icons": [{ "src": "/logo-96.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Today", "url": "/today", "icons": [{ "src": "/logo-96.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Horses", "url": "/horses", "icons": [{ "src": "/logo-96.png", "sizes": "96x96", "type": "image/png" }] }
   ]
 }

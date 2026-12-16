@@ -14,7 +14,7 @@ export function ReportForm({ kind, id, what }: { kind: ReportKind; id: string; w
   const key = `${kind}-${id}`;
   if (s.sent) {
     return (
-      <p role="status" className="grid gap-1 rounded-[14px] border border-[#B9D8BF] bg-ok-soft px-4 py-3">
+      <p role="status" className="grid gap-1 rounded-[14px] border border-ok-line bg-ok-soft px-4 py-3">
         <span className="font-semibold text-ok">Thanks. Your report about {what} was sent.</span>
         <span>A person reviews it. <Link href="/safety">See what happened to your reports</Link>.</span>
       </p>

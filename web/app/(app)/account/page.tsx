@@ -4,6 +4,9 @@ import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { AccountForm } from "@/components/account-form";
 import { CopyButton } from "@/components/copy-button";
 import { BlockButton } from "@/components/block-button";
+import { LookLangForm } from "@/components/prefs/look-lang";
+import { asLang, asLook } from "@/lib/i18n";
+import { getLang, getLook, getT } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "Your profile" };
 
@@ -15,6 +18,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const photoUrl = acc?.photo_path ? (await sb.storage.from("photos").createSignedUrl(acc.photo_path, 3600)).data?.signedUrl ?? null : null;
   const { data: mine } = await sb.from("profiles").select("slug,name,kind").eq("owner_id", me.userId).order("name");
   const { data: blocks } = await sb.rpc("my_blocks");
+  const { data: settings } = await sb.rpc("settings_get");
+  const saved = (Array.isArray(settings) ? settings[0] : settings) as { look?: string; language?: string | null } | null;
+  const [look, lang, t] = [saved?.look ? asLook(saved.look) : await getLook(), saved?.language ? asLang(saved.language) : await getLang(), await getT()];
   const blockList = (blocks ?? []) as { blocked: string; member_no: number; display_name: string }[];
   const share = `/members/${me.memberNo}`;
   const isWelcome = welcome === "1" || !me.setupDone;
@@ -25,6 +31,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       {isWelcome && <p className="notice">Set up your profile so other members know who you are. You can change it any time.</p>}
       <AccountForm welcome={isWelcome} acc={{ userId: me.userId, first_name: acc?.first_name ?? me.firstName, last_name: acc?.last_name ?? me.lastName,
         city: acc?.city ?? null, residence_state: acc?.residence_state ?? null, roles: acc?.roles ?? [], photoUrl }} />
+
+      <section id="look" className="panel grid scroll-mt-4 gap-3 p-4" aria-labelledby="look-h">
+        <h2 id="look-h">{t("prefs.title")}</h2>
+        <LookLangForm look={look} lang={lang} />
+      </section>
 
       <section className="panel p-4 grid gap-2" aria-labelledby="ids">
         <h2 id="ids">Your member number and share link</h2>

@@ -4,10 +4,10 @@ import { cx } from "./cx";
 const TONES = {
   neutral: "bg-soft text-ink border-line",
   sample: "bg-gold-soft text-gold-ink border-gold-line",
-  ok: "bg-ok-soft text-ok border-[#B9D8BF]",
+  ok: "bg-ok-soft text-ok border-ok-line",
   warn: "bg-gold-soft text-gold-ink border-gold-line",
-  danger: "bg-error-soft text-error border-[#E7B8B1]",
-  teal: "bg-teal-soft text-teal-dark border-[#BFDDD8]",
+  danger: "bg-error-soft text-error border-error-line",
+  teal: "bg-teal-soft text-teal-dark border-teal-line",
   gold: "bg-gold text-ink border-gold",
 } as const;
 

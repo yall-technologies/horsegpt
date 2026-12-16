@@ -4,7 +4,7 @@ import { Icon, Skeleton } from "@/components/ui";
 // Couldn't load: plain words and a Try again link (works from server pages, no script needed).
 export function LoadFailed({ what, href }: { what: string; href: string }) {
   return (
-    <div role="alert" className="grid gap-2 rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4 md:p-5">
+    <div role="alert" className="grid gap-2 rounded-[16px] border border-error-line bg-error-soft p-4 md:p-5">
       <p className="flex items-center gap-2 font-semibold"><Icon name="alert" className="text-error" />We couldn&rsquo;t load {what}.</p>
       <p>It may be a weak signal or a problem on our side. Nothing you wrote was lost.</p>
       <Link href={href} className="inline-flex min-h-12 items-center gap-2 justify-self-start font-semibold"><Icon name="retry" size={18} />Try again</Link>

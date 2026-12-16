@@ -61,7 +61,7 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
       </div>
 
       {c.failed && (
-        <p role="alert" className="mb-4 flex items-center gap-2 rounded-[12px] border border-[#E7B8B1] bg-error-soft p-3">
+        <p role="alert" className="mb-4 flex items-center gap-2 rounded-[12px] border border-error-line bg-error-soft p-3">
           <Icon name="alert" className="text-error" />Some of this area didn&apos;t load. It may be a weak signal. <Link href={`/areas/${slug}`}>Try again</Link>
         </p>
       )}

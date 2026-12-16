@@ -23,7 +23,7 @@ export function FileAdd({ kind }: { kind: "photo" | "pdf" }) {
   return (
     <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); if (files.length) setGo(Date.now()); }}>
       <label htmlFor={`${id}-f`}
-        className="grid min-h-40 cursor-pointer place-items-center gap-2 rounded-[16px] border-[1.5px] border-dashed border-[#9AA3A1] bg-side px-4 py-6 text-center hover:bg-soft">
+        className="grid min-h-40 cursor-pointer place-items-center gap-2 rounded-[16px] border-[1.5px] border-dashed border-dash bg-side px-4 py-6 text-center hover:bg-soft">
         <Icon name={kind === "photo" ? "camera" : "file"} size={32} className="text-teal-dark" />
         <span className="text-[17px] font-semibold">{kind === "photo" ? "Take or pick a photo of the posted results" : "Pick the results PDF"}</span>
         <span className="text-[15px] text-muted">{kind === "photo" ? "The whole sheet in the frame, flat and in focus. Up to 6 photos." : "Results sheet, time sheet or the producer's emailed results."}</span>

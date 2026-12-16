@@ -5,6 +5,8 @@ import { supabaseServer, getMe } from "@/lib/supabase/server";
 import { answer, streamAnswer, NoModelAvailable } from "@/lib/ai";
 import { buildTools, systemPrompt, type Action, type Citation } from "@/lib/chat-tools";
 import { citedIds } from "@/lib/answer-format";
+import { getLang } from "@/lib/i18n/server";
+import { isLang } from "@/lib/i18n";
 
 export const maxDuration = 60;
 
@@ -58,6 +60,10 @@ export async function POST(req: Request) {
     ...((history ?? []) as { role: "user" | "assistant"; content: string }[]).slice(-20).map((m) => ({ role: m.role, content: m.content })),
     { role: "user", content: message },
   ];
+  // Answer in the member's language: their saved setting, else this device's choice.
+  const { data: prefs } = await sb.rpc("settings_get");
+  const savedLang = ((Array.isArray(prefs) ? prefs[0] : prefs) as { language?: string | null } | null)?.language;
+  const system = systemPrompt(isLang(savedLang) ? savedLang : await getLang());
   const citations: Citation[] = [];
   const actions: Action[] = [];
   const tools = buildTools(sb, citations, actions);
@@ -74,7 +80,7 @@ export async function POST(req: Request) {
 
   if (!parsed.data.stream) {
     try {
-      const result = await answer({ system: systemPrompt(), messages, tools, choice });
+      const result = await answer({ system, messages, tools, choice });
       const reply = await save(result.text.trim() || EMPTY, result.model);
       return NextResponse.json({ conversationId, reply });
     } catch (e) {
@@ -94,7 +100,7 @@ export async function POST(req: Request) {
       let sourcesSent = 0;
       try {
         let model = "";
-        for await (const ev of streamAnswer({ system: systemPrompt(), messages, tools, choice, signal: stop.signal })) {
+        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal })) {
           if (ev.type === "step") { text = ""; send({ type: "step" }); }
           else if (ev.type === "text") { text += ev.text; send({ type: "text", text: ev.text }); }
           else if (ev.type === "tool") send({ type: "tool", name: ev.name });

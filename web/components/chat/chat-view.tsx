@@ -19,6 +19,7 @@ import type { ReviewState } from "@/components/uploads/upload-review";
 import { AddsBar, AddsPanel } from "@/components/uploads/adds-panel";
 import { ReviewProgress } from "@/components/uploads/progress";
 import { MarkdownAnswer } from "./markdown-answer";
+import { useT } from "@/lib/i18n/client";
 
 export type Action = { label: string; href: string };
 // upload: files the member added in this visit (kept on the phone until read; the review is saved on the upload).
@@ -41,6 +42,7 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft 
   draft?: string;
 }) {
   const router = useRouter();
+  const t = useT();
   const openAttach = useSearchParams().get("attach") === "1";
   const [messages, setMessages] = useState<Msg[]>(initial);
   const [files, setFiles] = useState<File[]>([]);
@@ -154,7 +156,7 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft 
 
   return (
     <>
-      <TopBar title={title ?? (review ? `${review.proposal.subject || "Your files"}` : "New chat")} phoneTitle="HorseGPT">
+      <TopBar title={title ?? (review ? `${review.proposal.subject || "Your files"}` : t("shell.newChat"))} phoneTitle="HorseGPT">
         {reviewing ? (
           <>
             <ReviewProgress answered={reviewing.state!.answered} total={reviewing.state!.total} />
@@ -165,7 +167,7 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft 
           </>
         ) : (
           <>
-            <Link href="/chat" aria-label="New chat" className="grid h-12 w-12 place-items-center rounded-[10px] text-ink no-underline hover:bg-soft md:hidden">
+            <Link href="/chat" aria-label={t("shell.newChat")} className="grid h-12 w-12 place-items-center rounded-[10px] text-ink no-underline hover:bg-soft md:hidden">
               <Icon name="newChat" size={24} />
             </Link>
             {convId && <ChatOptions id={convId} />}
@@ -176,17 +178,17 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft 
       {empty ? (
         <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 md:justify-center md:px-6 md:pb-24">
           <div className="flex flex-1 items-center justify-center md:mb-8 md:flex-none">
-            <h1 className="text-center text-[26px] md:text-[30px]">What do you want to know?</h1>
+            <h1 className="text-center text-[26px] md:text-[30px]">{t("chat.ask")}</h1>
           </div>
           <div className="mx-auto w-full max-w-[768px]">
             {error && <ChatError error={error} onRetry={() => send(error.question)} />}
             {composer}
-            <p className="mt-2 hidden text-center text-[13px] text-muted md:block">HorseGPT can be wrong. Check sources before you haul or treat.</p>
+            <p className="mt-2 hidden text-center text-[13px] text-muted md:block">{t("chat.canBeWrong")}</p>
           </div>
         </div>
       ) : (
         <>
-          <h1 className="sr-only">{title ?? "New chat"}</h1>
+          <h1 className="sr-only">{title ?? t("shell.newChat")}</h1>
           {showAdds && <AddsBar proposal={showAdds.proposal} />}
           <div className="flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
@@ -206,7 +208,7 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft 
           <div className="shrink-0 px-2.5 pb-3 pt-1.5 md:px-6 md:pb-[18px] md:pt-2">
             <div className="mx-auto max-w-[768px]">
               {composer}
-              <p className="mt-2 hidden text-center text-[13px] text-muted md:block">HorseGPT can be wrong. Check sources before you haul or treat.</p>
+              <p className="mt-2 hidden text-center text-[13px] text-muted md:block">{t("chat.canBeWrong")}</p>
             </div>
           </div>
           </div>
@@ -247,6 +249,7 @@ function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean; onAsk:
   const sources = msg.citations ?? [];
   const [showSources, setShowSources] = useState(true);
   const [copied, setCopied] = useState(false);
+  const t = useT();
   const web = sources.some((s) => /^https?:/.test(s.href));
   return (
     <li className="mb-2 flex gap-3.5">
@@ -257,7 +260,7 @@ function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean; onAsk:
           <button type="button" onClick={() => setShowSources((v) => !v)} aria-expanded={showSources}
             className="mb-2 inline-flex min-h-11 items-center gap-2 rounded-[10px] text-[15px] text-muted hover:text-ink">
             <Icon name={web ? "globe" : "search"} size={18} />
-            {web ? "Searched the web" : "Checked HorseGPT records"} · {sources.length} {sources.length === 1 ? "source" : "sources"}
+            {web ? t("chat.searchedWeb") : t("chat.checkedRecords")} · {sources.length} {sources.length === 1 ? t("chat.source") : t("chat.sources")}
             <Icon name="chevronDown" size={16} className={cx("transition-transform", !showSources && "-rotate-90")} />
           </button>
         )}
@@ -269,13 +272,13 @@ function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean; onAsk:
           </div>
         )}
         <div className="mt-1 flex gap-0.5 text-muted">
-          <button type="button" aria-label={copied ? "Copied" : "Copy answer"} title="Copy answer"
+          <button type="button" aria-label={copied ? t("chat.copied") : t("chat.copy")} title={t("chat.copy")}
             onClick={async () => { await navigator.clipboard?.writeText(body).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
             className="grid h-11 w-11 place-items-center rounded-[10px] hover:bg-soft hover:text-ink">
             <Icon name={copied ? "check" : "copy"} />
           </button>
           {onRetry && (
-            <button type="button" aria-label="Ask again" title="Ask again" onClick={onRetry}
+            <button type="button" aria-label={t("chat.askAgain")} title={t("chat.askAgain")} onClick={onRetry}
               className="grid h-11 w-11 place-items-center rounded-[10px] hover:bg-soft hover:text-ink">
               <Icon name="retry" />
             </button>
@@ -320,7 +323,7 @@ function LiveAnswer({ live }: { live: Live }) {
 
 function ChatError({ error, onRetry }: { error: { msg: string }; onRetry: () => void }) {
   return (
-    <div role="alert" className="mb-3 mt-2 flex flex-wrap items-center gap-3 rounded-[14px] border border-[#E7B8B1] bg-error-soft px-4 py-3">
+    <div role="alert" className="mb-3 mt-2 flex flex-wrap items-center gap-3 rounded-[14px] border border-error-line bg-error-soft px-4 py-3">
       <Icon name="alert" className="text-error" />
       <p className="min-w-0 flex-1 font-semibold">{error.msg}</p>
       <button type="button" onClick={onRetry} className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-card px-4 text-[15px] font-semibold hover:bg-soft">Send it again</button>

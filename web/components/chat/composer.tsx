@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { Icon } from "@/components/ui/icons";
 import { cx } from "@/components/ui/cx";
 import { useDismiss } from "@/components/shell/use-dismiss";
+import { useT } from "@/lib/i18n/client";
 
 export type ModelChoice = "fast" | "deep";
 export const MODEL_LABEL: Record<ModelChoice, string> = { fast: "HorseGPT Fast", deep: "HorseGPT Deep" };
@@ -32,6 +33,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
   files?: File[]; onFiles?: (files: File[]) => void; placeholder?: string; openAttach?: boolean;
 }) {
   const area = useRef<HTMLTextAreaElement>(null);
+  const t = useT();
   const [note, setNote] = useState<string | null>(null);
   const canDictate = useSyncExternalStore(noop, () => recognitionCtor() !== null, () => false);
   const [listening, setListening] = useState(false);
@@ -53,7 +55,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
     const Ctor = recognitionCtor();
     if (!Ctor) return;
     const r = new Ctor();
-    r.lang = navigator.language || "en-US";
+    r.lang = document.documentElement.lang === "es" ? "es-US" : navigator.language || "en-US";
     r.interimResults = true;
     r.continuous = false;
     base.current = value ? value.replace(/\s*$/, " ") : "";
@@ -63,7 +65,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
       onChange(base.current + heard);
     };
     r.onend = () => { setListening(false); area.current?.focus(); };
-    r.onerror = () => { setListening(false); setNote("The mic didn't pick that up. Check the browser's mic permission, or type instead."); };
+    r.onerror = () => { setListening(false); setNote(t("chat.micFailed")); };
     rec.current = r;
     setNote(null);
     setListening(true);
@@ -73,7 +75,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
   function addFiles(list: FileList | File[] | null) {
     if (!list || !onFiles) return;
     const next = [...files, ...Array.from(list)].slice(0, MAX_FILES);
-    setNote(files.length + Array.from(list).length > MAX_FILES ? `Up to ${MAX_FILES} files at a time. The first ${MAX_FILES} are added.` : null);
+    setNote(files.length + Array.from(list).length > MAX_FILES ? t("chat.tooMany", { n: MAX_FILES }) : null);
     onFiles(next);
   }
   const [dragging, setDragging] = useState(false);
@@ -86,15 +88,15 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
         onDragOver={onFiles ? (e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } } : undefined}
         onDragLeave={() => setDragging(false)}
         onDrop={onFiles ? (e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); } : undefined}
-        className={cx("rounded-[28px] border bg-card shadow-[var(--shadow-composer)] focus-within:border-[#CFC4AD]", dragging ? "border-teal border-dashed" : "border-line")}
+        className={cx("rounded-[28px] border bg-card shadow-[var(--shadow-composer)] focus-within:border-line-strong", dragging ? "border-teal border-dashed" : "border-line")}
       >
         {files.length > 0 && (
-          <ul aria-label="Files to send" className="flex flex-wrap gap-2 px-3 pt-3">
+          <ul aria-label={t("chat.filesToSend")} className="flex flex-wrap gap-2 px-3 pt-3">
             {files.map((f, i) => (
               <li key={`${f.name}-${i}`} className="flex min-h-12 max-w-full items-center gap-2 rounded-[14px] border border-line bg-side py-1 pl-3 pr-1">
                 <Icon name={f.type.startsWith("video/") ? "video" : f.type === "application/pdf" || /\.pdf$/i.test(f.name) ? "doc" : "photo"} size={18} className="text-teal-dark" />
                 <span className="max-w-[180px] truncate text-[15px] font-semibold" title={f.name}>{f.name}</span>
-                <button type="button" aria-label={`Remove ${f.name}`} onClick={() => onFiles?.(files.filter((_, j) => j !== i))}
+                <button type="button" aria-label={t("chat.remove", { name: f.name })} onClick={() => onFiles?.(files.filter((_, j) => j !== i))}
                   className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-soft hover:text-ink">
                   <Icon name="close" size={16} />
                 </button>
@@ -102,7 +104,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
             ))}
           </ul>
         )}
-        <label htmlFor="question" className="sr-only">Your question</label>
+        <label htmlFor="question" className="sr-only">{t("chat.yourQuestion")}</label>
         <textarea
           id="question" ref={area} value={value} rows={big ? 2 : 1} maxLength={2000}
           onChange={(e) => onChange(e.target.value)}
@@ -113,7 +115,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
               if (canSend) onSend();
             }
           }}
-          placeholder={placeholder ?? (files.length ? "Add a note, or just send" : "Ask HorseGPT anything")}
+          placeholder={placeholder ?? (files.length ? t("chat.placeholderFiles") : t("chat.placeholder"))}
           className={cx("block w-full resize-none bg-transparent px-[18px] pb-1.5 pt-4 text-[16.5px] leading-[1.5] outline-none placeholder:text-muted",
             big ? "min-h-[76px]" : "min-h-[58px]")}
         />
@@ -123,19 +125,19 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
           <span className="flex-1" />
           {canDictate && (
             <button type="button" onClick={toggleMic} aria-pressed={listening}
-              aria-label={listening ? "Stop listening" : "Talk instead of typing"}
+              aria-label={listening ? t("chat.stopListening") : t("chat.talk")}
               className={cx("grid h-12 w-12 place-items-center rounded-full md:h-11 md:w-11",
                 listening ? "bg-error-soft text-error" : "text-muted hover:bg-soft")}>
               <Icon name="mic" size={22} />
             </button>
           )}
           {busy ? (
-            <button type="button" onClick={onStop} aria-label="Stop answering"
+            <button type="button" onClick={onStop} aria-label={t("chat.stop")}
               className="grid h-[52px] w-[52px] place-items-center rounded-full bg-ink text-white md:h-11 md:w-11">
               <Icon name="stop" size={18} />
             </button>
           ) : (
-            <button type="submit" aria-label="Send message" aria-disabled={!canSend || undefined}
+            <button type="submit" aria-label={t("chat.send")} aria-disabled={!canSend || undefined}
               className="grid h-[52px] w-[52px] place-items-center rounded-full bg-teal text-white hover:bg-teal-dark aria-disabled:cursor-not-allowed md:h-11 md:w-11">
               <Icon name="send" size={22} />
             </button>
@@ -143,7 +145,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
         </div>
       </form>
       <div aria-live="polite">
-        {listening && <p className="mt-2 text-center text-[14px] font-semibold text-ink">Listening… tap the mic again to stop.</p>}
+        {listening && <p className="mt-2 text-center text-[14px] font-semibold text-ink">{t("chat.listening")}</p>}
         {note && <p id="composer-note" className="mt-2 text-center text-[14px] text-muted">{note}</p>}
       </div>
     </div>
@@ -157,6 +159,7 @@ function AttachMenu({ onPick, startOpen }: { onPick: (files: FileList | null) =>
   const box = useRef<HTMLDivElement>(null);
   const pick = useRef<HTMLInputElement>(null);
   const cam = useRef<HTMLInputElement>(null);
+  const t = useT();
   const close = useCallback(() => setOpen(false), []);
   useDismiss(box, open, close);
   const item = (icon: "photo" | "camera", label: string, sub: string, input: React.RefObject<HTMLInputElement | null>) => (
@@ -168,7 +171,7 @@ function AttachMenu({ onPick, startOpen }: { onPick: (files: FileList | null) =>
   );
   return (
     <div ref={box} className="relative">
-      <button type="button" aria-label="Add photos, papers or videos" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}
+      <button type="button" aria-label={t("chat.addFiles")} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}
         className="grid h-12 w-12 place-items-center rounded-full text-ink hover:bg-soft md:h-11 md:w-11">
         <Icon name="plus" size={22} />
       </button>
@@ -177,10 +180,10 @@ function AttachMenu({ onPick, startOpen }: { onPick: (files: FileList | null) =>
       <input ref={cam} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true"
         onChange={(e) => { onPick(e.target.files); e.target.value = ""; }} />
       {open && (
-        <div role="menu" aria-label="Add files"
+        <div role="menu" aria-label={t("chat.addFilesMenu")}
           className="absolute bottom-full left-0 z-30 mb-2 w-72 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
-          {item("photo", "Photos and files", "Papers, PDFs, photos, videos", pick)}
-          {item("camera", "Take a photo", "Lay the paper flat and fill the screen", cam)}
+          {item("photo", t("chat.photosFiles"), t("chat.photosFilesSub"), pick)}
+          {item("camera", t("chat.takePhoto"), t("chat.takePhotoSub"), cam)}
         </div>
       )}
     </div>
@@ -192,6 +195,7 @@ function ModelPicker({ model, onModel, deepAvailable }: { model: ModelChoice; on
   const box = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(box, open, close);
+  const t = useT();
   const option = (m: ModelChoice, sub: string, disabled = false) => (
     <button type="button" role="menuitemradio" aria-checked={model === m} aria-disabled={disabled || undefined}
       onClick={() => { if (!disabled) { onModel(m); setOpen(false); } }}
@@ -206,15 +210,15 @@ function ModelPicker({ model, onModel, deepAvailable }: { model: ModelChoice; on
   return (
     <div ref={box} className="relative">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open}
-        aria-label={`${MODEL_LABEL[model]}, change model`}
+        aria-label={t("chat.changeModel", { model: MODEL_LABEL[model] })}
         className="inline-flex h-12 items-center gap-1.5 rounded-full px-2.5 text-[15px] font-semibold text-ink hover:bg-soft md:h-11">
         {MODEL_LABEL[model]}<Icon name="chevronDown" size={16} className="text-muted" />
       </button>
       {open && (
-        <div role="menu" aria-label="Model"
+        <div role="menu" aria-label={t("chat.model")}
           className="absolute bottom-full left-0 z-30 mb-2 w-72 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
-          {option("fast", "Quick answers with sources. Best for most questions.")}
-          {option("deep", deepAvailable ? "Takes longer and digs deeper." : "Not switched on yet. HorseGPT Fast answers for now.", !deepAvailable)}
+          {option("fast", t("chat.fastSub"))}
+          {option("deep", deepAvailable ? t("chat.deepSub") : t("chat.deepOff"), !deepAvailable)}
         </div>
       )}
     </div>

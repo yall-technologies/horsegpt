@@ -6,7 +6,7 @@ import { Button } from "@/components/ui";
 export function MemberReply({ id }: { id: string }) {
   const [s, run, pending] = useActionState<SendState, FormData>(replyAsMember, {});
   const [body, setBody] = useState("");
-  if (s.done) return <p role="status" className="rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold text-ok">{s.done}</p>;
+  if (s.done) return <p role="status" className="rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold text-ok">{s.done}</p>;
   return (
     <form className="grid gap-3" onSubmit={(e) => {
       e.preventDefault();
