@@ -72,7 +72,7 @@ const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
     body: (
       <>
         <p>You can delete your own pages, horses and chats in the app at any time.</p>
-        <p>To delete your whole account and all your data, email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> from the email on your account. We answer within 30 days. See the <Link href="/privacy">privacy page</Link> for details.</p>
+        <p>To delete your whole account and all your data, email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> from the email on your account. We answer within 30 days. See the <Link href="/legal/privacy">Privacy Policy</Link> for details.</p>
       </>
     ),
   },

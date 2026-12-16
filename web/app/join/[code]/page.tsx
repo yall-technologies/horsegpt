@@ -22,7 +22,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
   const preview = status === "ok" ? await getInvitePreview(safe) : { from: null, email: null };
   const footer = (
     <p className="mt-8 max-w-[692px] text-[14.5px] text-muted">
-      HorseGPT is invite-only. Lost your invite? Ask the person who sent it for a new one. Read how we handle your data on the <Link href="/privacy">privacy page</Link>.
+      HorseGPT is invite-only. Lost your invite? Ask the person who sent it for a new one. By joining you agree to the <Link href="/legal/terms">Terms of Service</Link> and <Link href="/legal/privacy">Privacy Policy</Link>.
     </p>
   );
   return (
