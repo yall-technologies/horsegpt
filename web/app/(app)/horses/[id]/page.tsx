@@ -57,6 +57,7 @@ export default async function HorsePage({ params, searchParams }: {
   return (
     <article className="mx-auto grid max-w-[952px] gap-1">
       {added && <p role="status" className="notice mb-3">Added to your horses.</p>}
+      {msg === "edited" && <p role="status" className="notice mb-3">Saved. Your changes show below.</p>}
       <header className="grid gap-3 md:grid-cols-[168px_1fr] md:gap-6">
         <div className="flex items-center gap-3 md:block">
           <HorsePhoto url={access.photoUrl} name={horse.name} animalId={access.animalId} canEdit={canEdit} />

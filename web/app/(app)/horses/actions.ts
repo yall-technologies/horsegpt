@@ -67,6 +67,14 @@ export async function updateHorse(_: EditState, form: FormData): Promise<EditSta
   }).eq("id", id);
   if (error) return { error: "That didn't save. Check your signal and try again." };
   revalidatePath("/horses", "layout");
+  // 2.101: on a phone the "Saved" line sat at the top of the form, under the keyboard, so a good save looked like nothing
+  // happened. Go back to the horse and say so there, where the new values show.
+  const back = String(form.get("back") ?? "");
+  if (/^\/horses\/[^?#]+(\?[^#]*)?$/.test(back) && !back.includes("..")) {
+    const [path, qs = ""] = back.split("?");
+    const q = new URLSearchParams(qs); q.set("msg", "edited");
+    redirect(`${path}?${q.toString()}`);
+  }
   return { saved: true };
 }
 

@@ -19,6 +19,7 @@ export function HorseEditForm({ back, values: v }: { back: string; values: Value
   return (
     <form action={action} className="grid gap-4" noValidate data-testid="horse-edit-form">
       <input type="hidden" name="animal" value={v.id} />
+      <input type="hidden" name="back" value={back} />
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
       {s.saved && <p role="status" className="notice">Saved. <a href={back} className="font-semibold underline">Back to the horse</a></p>}
       {text("name", "Registered name")}
