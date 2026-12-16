@@ -16,8 +16,14 @@ export default defineConfig({
     ...(process.env.PW_EXECUTABLE_PATH ? { launchOptions: { executablePath: process.env.PW_EXECUTABLE_PATH } } : {}),
     screenshot: "only-on-failure",
   },
-  projects: [
-    { name: "phone", use: { ...devices["Pixel 7"] } },
-    { name: "laptop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } } },
-  ],
+  projects: process.env.PW_RECORD
+    // Screen recordings (scripts/record-flow.mjs): video on, at the checklist's phone and laptop sizes.
+    ? [
+      { name: "record-phone", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, video: { mode: "on", size: { width: 390, height: 844 } } } },
+      { name: "record-laptop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, video: { mode: "on", size: { width: 1440, height: 900 } } } },
+    ]
+    : [
+      { name: "phone", use: { ...devices["Pixel 7"] } },
+      { name: "laptop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } } },
+    ],
 });
