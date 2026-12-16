@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { BUSINESS_TYPES, DIRECTORY_KINDS, DIRECTORY_KIND_LABEL, RADIUS_MILES, directoryHref, isBusinessType, milesText, typeLabel, type DirectoryKind, type Listing, NON_EQUINE_LABEL, ratingText } from "@/lib/directory-core";
 import { NearMeButton } from "@/components/directory/near-me";
 import { BusinessMap } from "@/components/businesses/business-map";
+import { TrackOnView } from "@/components/track";
 import { US_STATES } from "@/lib/states";
 import { Badge, EmptyState, Icon, PageHeader, cx } from "@/components/ui";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -163,6 +164,7 @@ export default async function DirectoryPage({ searchParams }: {
           zoom={near ? (mi <= 10 ? 10 : mi <= 25 ? 9 : mi <= 50 ? 8 : mi <= 100 ? 7 : 5.5) : undefined} />
       )}
 
+      {!failed && <TrackOnView event="directory_search" props={{ surface: "businesses", view: view === "map" ? "map" : "list", has_query: Boolean(q.trim()), state, kind, type, discipline, breed, service, group, sort, open_only: openOnly, near_me: near, radius_mi: near ? mi : null, results: total, page }} />}
       {failed ? (
         <p role="alert" className="error-box">The directory didn&rsquo;t load. Check your signal and reload the page.</p>
       ) : rows.length === 0 ? (
