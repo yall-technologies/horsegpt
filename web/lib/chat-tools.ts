@@ -2,6 +2,8 @@ import "server-only";
 import { webSearch } from "@/lib/web-search";
 import { savedSearch, saveSearch } from "@/lib/research-memory";
 import { findFacts, learnFacts } from "@/lib/fact-memory";
+import { saveDbFacts } from "@/lib/wiki-db-facts";
+import { fromPlacings, fromProgeny, fromSales, fromStandings, type DbFact } from "@/lib/wiki-db-core";
 import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { searchHorses, getPedigree, getFoals, pathLabel, REGISTRY_SOURCE, RegistryUnavailable } from "@/lib/registry";
@@ -57,6 +59,8 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wik
     citations.push({ id, label, href });
     return id;
   };
+  // Horse wiki: facts read from our own results database are saved too (after the answer), so the wiki keeps growing.
+  const keep = (facts: DbFact[]) => { if (wiki && facts.length) wiki.background.push(saveDbFacts(facts)); };
   const registryError = (e: unknown) => ({
     error: e instanceof RegistryUnavailable ? e.message : "Horse records could not be read right now.",
   });
@@ -160,6 +164,7 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wik
         if (!r.ok) return { error: r.error };
         const label = boardLabel(board);
         const id = cite(`${label.title} standings ${yr}`, `/standings?board=${encodeURIComponent(board)}&season=${yr}`);
+        keep(fromStandings(board, label.title, yr, r.data));
         return { board: label.title, season: yr, latest_season_we_hold: Math.max(...b.seasons), note: label.note, source: id,
           rows: r.data.slice(0, top ?? 15).map((x) => ({ rank: x.rank, name: x.name, detail: x.detail, money: x.money })) };
       },
@@ -183,6 +188,7 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wik
         if (!r.ok) return { error: r.error };
         const page = `/results/event/${src}/${encodeURIComponent(ref)}`;
         const id = cite(`${name ?? "Event"}, published results`, page);
+        keep(fromPlacings(name, src, ref, r.data));
         return { source: id, count: r.data.length, placings: r.data.slice(0, 40).map((p) => ({
           class_name: p.class_name, go_round: p.go_round, place: placeLabel(p.place), horse: p.horse, rider: p.rider, time_sec: p.time_sec, score: p.score, money: p.money,
           ...(p.source_url ? { source: cite(`${name ?? "Event"} results`, p.source_url) } : {}),
@@ -197,6 +203,7 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wik
         if (!r.ok) return { error: r.error };
         if (!r.data.length) return { found: 0, note: "No offspring by that sire name in our results. Names must match the registered name." };
         const id = cite(`Offspring of ${sire} in published results`, `/results/find?q=${encodeURIComponent(sire)}`);
+        keep(fromProgeny(sire, r.data));
         return { source: id, count: r.data.length, offspring: r.data.slice(0, 25) };
       },
     }),
@@ -205,6 +212,7 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wik
       inputSchema: z.object({ name: z.string().min(2).max(120), sire: z.string().max(120).optional() }),
       execute: async ({ name, sire }) => {
         const [sales, pays] = await Promise.all([findSales(name), incentivePayouts(name, sire)]);
+        keep(fromSales(sales.ok ? sales.data : [], pays.ok ? pays.data : []));
         return {
           sales: sales.ok ? sales.data.slice(0, 15).map((x) => ({ ...x, source: x.source_url ? cite(`${x.sale_name ?? "Sale"}, ${x.source_label}`, x.source_url) : undefined })) : { error: sales.error },
           payouts: pays.ok ? pays.data.slice(0, 15).map((x) => ({ ...x, source: x.source_url ? cite(`${x.program ?? "Payout"} ${x.year ?? ""}`.trim(), x.source_url) : undefined })) : { error: pays.error },
