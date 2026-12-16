@@ -512,7 +512,8 @@
    "invited_by",
    "invited_at",
    "accepted_at",
-   "removed_at"
+   "removed_at",
+   "health_areas"
   ],
   "barn_messages": [
    "id",
@@ -766,7 +767,8 @@
    "expires_at",
    "used_by",
    "used_at",
-   "revoked_at"
+   "revoked_at",
+   "health_areas"
   ],
   "care_notification_prefs": [
    "user_id",
@@ -1700,7 +1702,8 @@
    "granted_by",
    "created_at",
    "expires_at",
-   "revoked_at"
+   "revoked_at",
+   "health_areas"
   ],
   "horse_uses": [
    "id",
@@ -5790,7 +5793,8 @@
      "p_can_edit",
      "p_all_horses",
      "p_horse_ids",
-     "p_acts_for_owner"
+     "p_acts_for_owner",
+     "p_health_areas"
     ],
     "required": [
      "p_member"
@@ -5836,7 +5840,8 @@
      "all_horses",
      "horse_ids",
      "acts_for_owner",
-     "accepted_at"
+     "accepted_at",
+     "health_areas"
     ]
    }
   ],
@@ -6761,7 +6766,8 @@
      "p_can_edit",
      "p_all_horses",
      "p_horse_ids",
-     "p_label"
+     "p_label",
+     "p_health_areas"
     ],
     "required": [
      "p_email",
@@ -6791,7 +6797,11 @@
      "target_name",
      "role",
      "inviter_name",
-     "status"
+     "status",
+     "can_see_health",
+     "can_see_money",
+     "can_edit",
+     "health_areas"
     ]
    }
   ],
@@ -9959,6 +9969,48 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "horse_share_list": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "display_name",
+     "role",
+     "can_see_health",
+     "can_see_money",
+     "can_edit",
+     "health_areas",
+     "for_email",
+     "created_at",
+     "expires_at",
+     "code"
+    ]
+   }
+  ],
+  "horse_share_remove": [
+   {
+    "args": [
+     "p_animal",
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_animal",
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "hours_summary": [
@@ -14928,6 +14980,30 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "role_default_health": [
+   {
+    "args": [
+     "p_role"
+    ],
+    "required": [
+     "p_role"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "role_default_health_areas": [
+   {
+    "args": [
+     "p_role"
+    ],
+    "required": [
+     "p_role"
+    ],
+    "returns": "value",
+    "type": "text[]"
    }
   ],
   "run_booking_reminders": [
