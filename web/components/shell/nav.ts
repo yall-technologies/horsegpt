@@ -13,6 +13,7 @@ export const NAV: NavItem[] = [
   { href: "/events", label: "Events", icon: "flag" },
   { href: "/uploads", label: "Uploads", icon: "doc" },
   { href: "/areas", label: "All areas", icon: "areas" },
+  { href: "/community", label: "Community", icon: "heart" },
   { href: "/profiles", label: "Profiles", icon: "profiles" },
   { href: "/invite", label: "Invite", icon: "invite" },
 ];

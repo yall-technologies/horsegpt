@@ -49,3 +49,23 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
   and function they expect; until those exist the pages show a plain "not switched on yet" state.
 - `npm run test:unit` checks the extraction parser and matcher on the worked example in `tests/fixtures`.
 - Screens: `node scripts/screens-uploads.mjs [name]` (same mock setup as above).
+
+## Community (group b): fundraisers, jobs, rescue, meet horse people, show games
+
+- **Where:** `/community` (in the nav as Community). Screens in `app/(app)/community/`, parts in `components/community/`,
+  reads and writes in `lib/data/community.ts`, server actions in `app/(app)/community/actions.ts`.
+- **Data:** `supabase/migrations/20261216320000_horsegpt_community.sql` (needs the backend migrations first). Every table has
+  forced row-level security, nothing for signed-out visitors. Test it with `supabase/test/rls_community.mjs`.
+- **Fundraisers:** a farm, rescue or club page starts one; members give through Stripe Checkout in **test mode only**
+  (`STRIPE_SECRET_KEY` must start with `sk_test_`; otherwise the page says payments aren't switched on). `STRIPE_API_BASE`
+  can point at the local stand-in. The gift is marked paid only after the server checks the Checkout session.
+- **Jobs** and **rescue/rehoming:** post, filter, save, reply or ask (stored in-app), mark filled or adopted.
+- **Meet horse people:** ride buddies for every member (under-18s show as initials). Dating is **adults only**: hidden from
+  and to accounts under 18, and needs an "I am 18 or older" tick. Waves are mutual; block and report reuse the safety parts.
+  "Message" links go to `/messages/new?to=…` (from the messages work).
+- **Games:** fan judging (score each run, compare once results are official) and a fantasy stable (5 picks, 100 points;
+  scoring in `lib/fantasy.ts`, tests in `tests/unit/fantasy.test.mjs`).
+- **Try it without Supabase:** `node scripts/mock-supabase.mjs` (sample world in `scripts/mock-b.mjs`, reset with
+  `/__community?mode=normal|empty|fail|minor`), start the app with `STRIPE_SECRET_KEY=sk_test_mock
+  STRIPE_API_BASE=<mock url>`, then `E2E_MOCK_SUPABASE=<mock url> npx playwright test tests/e2e/community.spec.ts`
+  and `node scripts/screens-b.mjs` for screenshots.
