@@ -446,7 +446,8 @@ await check("invite note, join-page preview (live invites only), one-tap resend 
   await mustFail(`select * from horsegpt.invite_resend($1)`, [inv.id], /Not your invite/);
   await as("anon", null);
   const pv = await one(`select * from horsegpt.invite_preview($1)`, [inv.code]);
-  assert(pv.status === "ok" && pv.inviter_name === "Emily S." && pv.note === "I trained your horse", JSON.stringify(pv));
+  // no personal name or note before sign-in (Kinnon: nothing personal public)
+  assert(pv.status === "ok" && pv.inviter_name === null && pv.note === null, JSON.stringify(pv));
   const unk = await one(`select * from horsegpt.invite_preview('nope-nope-nope')`);
   assert(unk.status === "unknown" && unk.inviter_name === null, "unknown code leaked data");
   await as("authenticated", a);
