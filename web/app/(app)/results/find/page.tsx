@@ -44,7 +44,7 @@ export default async function FindResultsPage({ searchParams }: { searchParams: 
 function HitRow({ h }: { h: FindHit }) {
   return (
     <li>
-      <Link href={historyHref(h.kind, h.src, h.ref)} className="flex min-h-16 items-center gap-3 px-4 py-3 text-ink no-underline hover:bg-side md:px-5">
+      <Link href={historyHref(h.kind, h.src, h.ref, h.name)} className="flex min-h-16 items-center gap-3 px-4 py-3 text-ink no-underline hover:bg-side md:px-5">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border border-line bg-side text-teal">
           <Icon name={h.kind === "horse" ? "horse" : "user"} size={20} />
         </span>

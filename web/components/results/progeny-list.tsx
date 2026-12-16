@@ -10,7 +10,7 @@ export function ProgenyList({ rows, money, sire, hideSireLink }: { rows: Progeny
       <ol className="divide-y divide-line rounded-[16px] border border-line bg-card">
         {rows.slice(0, 100).map((p) => (
           <li key={`${p.src}-${p.ref}`}>
-            <Link href={historyHref("horse", p.src, p.ref)} className="flex min-h-14 flex-wrap items-center gap-x-3 px-4 py-2.5 text-ink no-underline hover:bg-side md:px-5">
+            <Link href={historyHref("horse", p.src, p.ref, p.horse)} className="flex min-h-14 flex-wrap items-center gap-x-3 px-4 py-2.5 text-ink no-underline hover:bg-side md:px-5">
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold underline long-text">{p.horse}</span>
                 <span className="block text-[14.5px] text-muted">{[p.discipline, p.dam ? `out of ${p.dam}` : null, p.best_place ? `best ${placeLabel(String(p.best_place))}` : null, p.last_date ? `last ${day(p.last_date)}` : null].filter(Boolean).join(" · ")}</span>

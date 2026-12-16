@@ -10,7 +10,9 @@ export function day(iso: string | null | undefined): string {
 }
 
 // "/results/horse/barrel/famous%20effort%20bug"
-export const historyHref = (kind: "horse" | "rider", src: string, ref: string) => `/results/${kind}/${src}/${encodeURIComponent(ref)}`;
+// name (optional) rides along as ?n= so the page can still show the name when we hold no result rows for it (e.g. standings-only horses).
+export const historyHref = (kind: "horse" | "rider", src: string, ref: string, name?: string | null) =>
+  `/results/${kind}/${src}/${encodeURIComponent(ref)}${name ? `?n=${encodeURIComponent(name.slice(0, 120))}` : ""}`;
 export const eventHref = (src: string, ref: string) => `/results/event/${src}/${encodeURIComponent(ref)}`;
 
 // Route params can arrive still encoded; decode once, safely.
