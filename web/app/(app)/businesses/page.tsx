@@ -150,7 +150,7 @@ export default async function DirectoryPage({ searchParams }: {
       </form>
 
       {view === "map" && !failed && (
-        <BusinessMap filters={{ q, state, kind, type, group, service, open: openOnly }} center={near ? [lng!, lat!] : null}
+        <BusinessMap filters={{ q, state, kind, type, group, service, discipline, open: openOnly }} center={near ? [lng!, lat!] : null}
           zoom={near ? (mi <= 10 ? 10 : mi <= 25 ? 9 : mi <= 50 ? 8 : mi <= 100 ? 7 : 5.5) : undefined} />
       )}
 

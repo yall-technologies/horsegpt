@@ -72,7 +72,7 @@ export async function phoneMatches(listingId: string, verifiedPhone: string): Pr
 }
 
 // Map points inside a box (south, west, north, east), same filters as the list. At most 2,500.
-export type MapArgs = Omit<SearchArgs, "page" | "sort" | "lat" | "lng" | "radiusKm" | "discipline" | "limit"> & { south: number; west: number; north: number; east: number; limit?: number };
+export type MapArgs = Omit<SearchArgs, "page" | "sort" | "lat" | "lng" | "radiusKm" | "limit"> & { south: number; west: number; north: number; east: number; limit?: number };
 export async function mapPoints(a: MapArgs): Promise<MapPoint[]> {
   return rpc<MapPoint[]>("horsegpt_business_map", {
     p_south: a.south, p_west: a.west, p_north: a.north, p_east: a.east,
@@ -83,6 +83,7 @@ export async function mapPoints(a: MapArgs): Promise<MapPoint[]> {
     p_service: a.service ? a.service.slice(0, 40) : null,
     p_open_only: Boolean(a.openOnly),
     ...(isBusinessType(a.type) ? { p_type: a.type } : {}),
+    ...(a.discipline ? { p_discipline: a.discipline.slice(0, 40) } : {}),
     p_limit: Math.min(1000, Math.max(1, a.limit ?? 1000)), // the API answers at most 1,000 rows
   });
 }
