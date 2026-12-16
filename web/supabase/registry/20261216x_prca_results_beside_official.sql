@@ -14,31 +14,37 @@ create table if not exists horsegpt_read.prca_season_money (
 alter table horsegpt_read.prca_season_money enable row level security;
 revoke all on horsegpt_read.prca_season_money from public, anon, authenticated;
 
+-- Team roping: PRCA's feed gives one combined team roping total per roper (heading + heeling rows summed), while the
+-- boards are split (prca_trhd heading, prca_trhl heeling). Both boards read the combined 'tr' row and return its official
+-- figure, so the page compares like with like and says when it's heading + heeling together.
 -- Standings page: our results sum for every contestant on one PRCA board + season (refs = contestant ids).
+drop function if exists public.horsegpt_prca_board_sums(text, text, int);
 create or replace function public.horsegpt_prca_board_sums(p_key text, p_board text, p_season int)
-returns table (ref text, our_sum numeric, inferred numeric, rodeos int)
+returns table (ref text, our_sum numeric, inferred numeric, rodeos int, official numeric)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
   if left(p_board, 5) <> 'prca_' then return; end if;
-  return query select m.contestant_id, m.our_sum, m.inferred, m.rodeos from horsegpt_read.prca_season_money m
-  where m.event_code = substr(p_board, 6) and m.season = p_season;
+  return query select m.contestant_id, m.our_sum, m.inferred, m.rodeos, m.official from horsegpt_read.prca_season_money m
+  where m.event_code = (case when p_board in ('prca_trhd', 'prca_trhl') then 'tr' else substr(p_board, 6) end) and m.season = p_season;
 end $$;
 revoke all on function public.horsegpt_prca_board_sums(text, text, int) from public;
 grant execute on function public.horsegpt_prca_board_sums(text, text, int) to anon, authenticated;
 
--- Rider page: every PRCA season + event for one contestant, official total (board) beside our results sum.
+-- Rider page: every PRCA season + event for one contestant, official total beside our results sum (team roping combined).
 create or replace function public.horsegpt_prca_rider_seasons(p_key text, p_ref text)
 returns table (season int, event_code text, official numeric, rank int, our_sum numeric, inferred numeric, rodeos int)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
   return query
-  select coalesce(l.season, m.season), coalesce(substr(l.board, 6), m.event_code), coalesce(l.money, m.official), l.rank,
+  select coalesce(m.season, l.season), coalesce(m.event_code, l.ev), coalesce(m.official, l.money), l.rank,
          m.our_sum, m.inferred, m.rodeos
-  from (select * from horsegpt_read.leaderboards x where x.board like 'prca\_%' and x.ref = left(p_ref, 120)) l
+  from (select x.season, case when x.board in ('prca_trhd', 'prca_trhl') then 'tr' else substr(x.board, 6) end as ev,
+               sum(x.money) as money, min(x.rank) as rank
+        from horsegpt_read.leaderboards x where x.board like 'prca\_%' and x.ref = left(p_ref, 120) group by 1, 2) l
   full join (select * from horsegpt_read.prca_season_money y where y.contestant_id = left(p_ref, 120)) m
-    on m.season = l.season and m.event_code = substr(l.board, 6)
+    on m.season = l.season and m.event_code = l.ev
   order by 1 desc, 2 limit 60;
 end $$;
 revoke all on function public.horsegpt_prca_rider_seasons(text, text) from public;

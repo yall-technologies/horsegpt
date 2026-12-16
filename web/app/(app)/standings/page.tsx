@@ -102,10 +102,13 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
 // Under each PRCA name: the rodeo results we hold for the season, beside the official total.
 function PrcaBeside({ official, sum }: { official: number | null; sum: PrcaSum | undefined }) {
   if (!sum) return <span className="block text-[14px] text-muted" data-testid="prca-beside">Rodeo results we have: not added up yet</span>;
+  // Team roping boards are split by side, but PRCA gives one combined team roping total per roper: compare with that.
+  const combined = official != null && Math.abs(sum.official - official) >= 0.005;
   return (
     <span className="block text-[14px] text-muted" data-testid="prca-beside">
       Rodeo results we have: <span className="font-semibold text-ink num">{usd(sum.our_sum)}</span>
-      {official != null ? `, ${prcaGapLabel(official, sum.our_sum, usd)}` : ""}
+      {combined ? ` (heading + heeling together; official together ${usd(sum.official)})` : ""}
+      {`, ${prcaGapLabel(sum.official, sum.our_sum, usd)}`}
       {sum.inferred ? ` (includes ${usd(sum.inferred)} estimated)` : ""}
     </span>
   );
