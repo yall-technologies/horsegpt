@@ -25,6 +25,8 @@ async function makeWorld(page: Page): Promise<World> {
   const tag = `c${randomUUID().slice(0, 6)}`;
   const email = await signUpMember(page, "chatshort");
   const [{ id: memberId }] = await sql<{ id: string }>("select id from auth.users where email = $1", [email]);
+  // This member asks chat more than the Free plan's 3 questions a day, so the test puts them on Starter (30 a day).
+  await sql("update horsegpt.accounts set plan_code = 'starter' where user_id = $1", [memberId]);
   const owner = randomUUID();
   const show = `${tag}-barrel-bash`;
   const horse1 = `DASH ${tag.toUpperCase()}`;

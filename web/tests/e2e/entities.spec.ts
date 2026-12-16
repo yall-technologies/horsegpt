@@ -14,7 +14,7 @@ test("search every horse and person, open a horse and follow pedigree, people an
   await expect(page.getByText(/1,284,331 horses/)).toBeVisible();
   await page.getByLabel("Horse or person name").fill("famous e");
   await expect(page.getByRole("link", { name: /FAMOUS EFFORT BUG/ })).toBeVisible();
-  await page.getByRole("link", { name: "People" }).click();
+  await page.getByRole("link", { name: "People", exact: true }).click();
   await expect(page).toHaveURL(/kind=person/);
   await page.getByRole("link", { name: "All", exact: true }).click();
   await page.getByRole("link", { name: /FAMOUS EFFORT BUG/ }).click();

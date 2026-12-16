@@ -383,7 +383,7 @@ test("team: clock in and out, hand-off note, claim a chore, edit one day, shifts
   await deepMember(page, "teamdeep");
   await page.goto("/barn/team?tab=mine");
   await checkA11y(page, "team-mine");
-  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Clock in" }).click();
   await expect(page.getByTestId("clock-state")).toContainText("clocked in since");
   await page.getByRole("button", { name: "Clock out" }).click();

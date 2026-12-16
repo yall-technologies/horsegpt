@@ -116,6 +116,8 @@ test("a rider shares a ride video; the coach comments at a time; the rider sees 
   await page.getByLabel("Video of your ride").setInputFiles({ name: "ride.mp4", mimeType: "video/mp4", buffer: MP4 });
   await page.getByLabel("What was the ride?").fill("Pattern 4 practice");
   await page.getByLabel(/Your notes/).fill("Late lead change after the second barrel.");
+  // The coach picker searches by name first; the member-number box is one tap away.
+  await page.getByRole("button", { name: "I know their member number" }).click();
   await page.getByLabel("Coach’s member number").fill(String(c.no));
   await page.getByLabel(/Note to your coach/).fill("Watch the second barrel please.");
   await page.getByRole("button", { name: "Share with my coach" }).click();

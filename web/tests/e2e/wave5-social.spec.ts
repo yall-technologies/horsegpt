@@ -6,7 +6,7 @@ import { checkA11y, signUpMember, sql } from "./helpers";
 // notification settings, who has me, hidden-post appeal, under-18 messaging rule). Each test signs up its own
 // member through the app; other members it needs are made straight in the test database with made-up names.
 
-type Seeded = { id: string; no: number; email: string; name: string };
+type Seeded = { id: string; no: number; handle: string; email: string; name: string };
 
 // A member made in the database (never signs in). Adult unless a birth date is given.
 async function seedMember(first: string, birthDate?: string): Promise<Seeded> {
@@ -15,12 +15,13 @@ async function seedMember(first: string, birthDate?: string): Promise<Seeded> {
   const id = randomUUID();
   const meta = { invite_code: inv.code, first_name: first, last_name: "Sample", residence_state: "TX", ...(birthDate ? { is_18_plus: false, birth_date: birthDate } : { is_18_plus: true }) };
   await sql(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [id, email, meta]);
-  const [a] = await sql<{ member_no: string }>(`select member_no from horsegpt.accounts where user_id = $1`, [id]);
-  return { id, no: Number(a.member_no), email, name: `${first} S.` };
+  const [a] = await sql<{ member_no: string; public_handle: string }>(`select member_no, public_handle from horsegpt.accounts where user_id = $1`, [id]);
+  return { id, no: Number(a.member_no), handle: a.public_handle, email, name: `${first} S.` };
 }
 async function me(email: string) {
-  const [r] = await sql<{ id: string; member_no: string }>(`select u.id, a.member_no from auth.users u join horsegpt.accounts a on a.user_id = u.id where u.email = $1`, [email]);
-  return { id: r.id, no: Number(r.member_no) };
+  // Member pages live at /members/<public handle>; the old numeric address is a 404 for other members.
+  const [r] = await sql<{ id: string; member_no: string; public_handle: string }>(`select u.id, a.member_no, a.public_handle from auth.users u join horsegpt.accounts a on a.user_id = u.id where u.email = $1`, [email]);
+  return { id: r.id, no: Number(r.member_no), handle: r.public_handle };
 }
 async function seedPost(author: string, body: string, audience = "everyone"): Promise<string> {
   // The phone and laptop runs share one database and the same wording; clear the earlier run's copy so the
@@ -79,7 +80,7 @@ test("post with a photo to followers: a follower sees it, a non-follower doesn't
   const other = await secondMember(browser, "watcher");
   await other.page.goto(`/feed/${postId}`);
   await expect(other.page.getByRole("heading", { name: "This post isn't here" })).toBeVisible();
-  await other.page.goto(`/members/${a.no}`);
+  await other.page.goto(`/members/${a.handle}`);
   await other.page.getByRole("button", { name: /^Follow/ }).click();
   await expect(other.page.getByRole("button", { name: /Following/ })).toBeVisible();
   await other.page.goto(`/feed/${postId}`);
@@ -135,7 +136,7 @@ test("under-18 rule: an adult can't start a message with a young rider who doesn
   await page.goto(`/messages/new?member=${teen.no}`);
   await expect(page.getByText(/Members under 18 only get messages from people they follow/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Send", exact: true })).toHaveCount(0);
-  await page.goto(`/members/${teen.no}`);
+  await page.goto(`/members/${teen.handle}`);
   await expect(page.getByRole("link", { name: "Message", exact: true })).toHaveCount(0);
 });
 
@@ -163,7 +164,7 @@ test("block a member: their posts go; undo in Safety brings them back", async ({
   await signUpMember(page, "blocker");
   await page.goto("/feed?show=everyone");
   await expect(page.getByText("Post from the member who gets blocked")).toBeVisible();
-  await page.goto(`/members/${loud.no}`);
+  await page.goto(`/members/${loud.handle}`);
   await page.getByRole("button", { name: "Block this member" }).click();
   await page.getByRole("button", { name: /Tap again to block/ }).click();
   await expect(page.getByText("You blocked this member.").first()).toBeVisible();
@@ -184,7 +185,7 @@ test("mute a member: their posts leave the feed; unmute in Safety", async ({ pag
   await sql(`insert into horsegpt.follows (follower, target_kind, target_id) values ($1, 'member', $2)`, [m.id, chatty.id]);
   await page.goto("/feed");
   await expect(page.getByText("Daily update from the chatty member")).toBeVisible();
-  await page.goto(`/members/${chatty.no}`);
+  await page.goto(`/members/${chatty.handle}`);
   await page.getByRole("button", { name: "Mute", exact: true }).click();
   await expect(page.getByText(/You muted/)).toBeVisible();
   await page.goto("/feed");
