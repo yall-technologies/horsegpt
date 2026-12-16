@@ -56,6 +56,28 @@ for (const r of (await db.query(
   if (!fns.has(r.proname)) fns.set(r.proname, []);
   fns.get(r.proname).push({ params: inputs, required });
 }
+// What the signed-in role may do (column privileges include table-wide grants).
+const colPriv = new Map(); // "table.col" -> Set("SELECT"|"INSERT"|"UPDATE")
+for (const r of (await db.query(
+  `select c.relname, a.attname, p.priv from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+   cross join (values ('SELECT'), ('INSERT'), ('UPDATE')) p(priv)
+   where n.nspname = $1 and c.relkind in ('r','v','m','p','f') and has_column_privilege('authenticated', c.oid, a.attnum, p.priv)`, [SCHEMA])).rows) {
+  const k = `${r.relname}.${r.attname}`;
+  if (!colPriv.has(k)) colPriv.set(k, new Set());
+  colPriv.get(k).add(r.priv);
+}
+const tablePriv = new Map(); // table -> Set("DELETE"...)
+for (const r of (await db.query(
+  `select c.relname, p.priv from pg_class c join pg_namespace n on n.oid = c.relnamespace
+   cross join (values ('DELETE'), ('SELECT')) p(priv)
+   where n.nspname = $1 and c.relkind in ('r','v','m','p','f') and has_table_privilege('authenticated', c.oid, p.priv)`, [SCHEMA])).rows) {
+  if (!tablePriv.has(r.relname)) tablePriv.set(r.relname, new Set());
+  tablePriv.get(r.relname).add(r.priv);
+}
+const memberCanRun = new Set((await db.query(
+  `select distinct p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = $1 and (has_function_privilege('authenticated', p.oid, 'EXECUTE') or has_function_privilege('anon', p.oid, 'EXECUTE'))`, [SCHEMA])).rows.map((r) => r.proname));
 const buckets = new Set((await db.query(`select id from storage.buckets`).catch(() => ({ rows: [] }))).rows.map((r) => r.id));
 await db.end();
 
@@ -153,6 +175,8 @@ const seen = { rpc: new Set(), table: new Set(), bucket: new Set() };
 for (const path of [...files(join(ROOT, "lib")), ...files(join(ROOT, "app"))]) {
   const file = relative(ROOT, path);
   const src = readFileSync(path, "utf8");
+  // Files that use the service key (lib/supabase/service) are not limited by the member's grants.
+  const service = /supabase\/service/.test(src);
   const lineOf = (i) => src.slice(0, i).split("\n").length;
   const re = /\.\s*(rpc|from)\s*(?:<[^>()]*>)?\s*\(/g;
   let m;
@@ -181,6 +205,7 @@ for (const path of [...files(join(ROOT, "lib")), ...files(join(ROOT, "app"))]) {
         const sigs = overloads.map((o) => `(${o.params.map((p) => (o.required.has(p) ? p : `${p}?`)).join(", ")})`).join(" or ");
         bad(`${name}({ ${keys.join(", ")} }) does not match ${SCHEMA}.${name}${sigs}`);
       }
+      if (!service && !memberCanRun.has(name)) bad(`${SCHEMA}.${name}() is not callable by signed-in members (no execute grant)`);
       continue;
     }
     // table or view
@@ -188,7 +213,11 @@ for (const path of [...files(join(ROOT, "lib")), ...files(join(ROOT, "app"))]) {
     const cols = rels.get(name);
     if (!cols) { bad(`table or view ${SCHEMA}.${name} does not exist`); continue; }
     for (const c of chainAfter(src, close)) {
-      const check = (col, how) => { if (col && !col.includes(".") && !cols.has(col)) bad(`${name}.${col} does not exist (${how})`); };
+      const check = (col, how, priv = "SELECT") => {
+        if (!col || col.includes(".")) return;
+        if (!cols.has(col)) bad(`${name}.${col} does not exist (${how})`);
+        else if (!service && !colPriv.get(`${name}.${col}`)?.has(priv)) bad(`members have no ${priv} grant on ${name}.${col} (${how})`);
+      };
       if (c.name === "select" && literal(c.args[0]) !== null) {
         const { cols: sc, embeds } = selectColumns(literal(c.args[0]));
         sc.forEach((x) => check(x, "select"));
@@ -196,7 +225,10 @@ for (const path of [...files(join(ROOT, "lib")), ...files(join(ROOT, "app"))]) {
       } else if (FILTERS.has(c.name)) {
         check(literal(c.args[0]), c.name);
       } else if (["insert", "update", "upsert"].includes(c.name) && c.args[0]) {
-        (objectKeys(c.args[0]) ?? []).forEach((k) => check(k, c.name));
+        (objectKeys(c.args[0]) ?? []).forEach((k) => check(k, c.name, c.name === "update" ? "UPDATE" : "INSERT"));
+        if (c.name === "upsert" && !/ignoreDuplicates:\s*true/.test(c.args[1] ?? "")) (objectKeys(c.args[0]) ?? []).forEach((k) => check(k, "upsert", "UPDATE"));
+      } else if (c.name === "delete" && !service && !tablePriv.get(name)?.has("DELETE")) {
+        bad(`members have no DELETE grant on ${name}`);
       }
     }
   }
