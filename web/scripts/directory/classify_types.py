@@ -123,7 +123,7 @@ def horse_text(*parts):
 DISC = [
     ("Barrel racing", r"\b(barrel (rac\w*|horses?|futurit\w*|prospects?)|barrels|barrel racer)\b"),
     ("Pole bending", r"\bpole bending\b"),
-    ("Roping", r"\b(team roping|tie[- ]down|calf roping|breakaway|rop(ing|er|ers)|heading and heeling|heel(ing|er) horses?|head(ing|er) horses?)\b"),
+    ("Roping", r"\b(team roping|tie[- ]down (roping|ropers?|calf)|calf roping|breakaway|rop(ing|er|ers)|heading and heeling|heel(ing|er) horses?|head(ing|er) horses?)\b"),
     ("Reining", r"\b(reining|reiners?|nrha)\b"),
     ("Cutting", r"\b(cutting (horses?|horse training|futurity)|ncha|cutters)\b"),
     ("Reined cow horse", r"\b(reined cow horse|working cow horse|cow horse|nrcha|boxing)\b"),
@@ -195,12 +195,45 @@ BODY_ONLY_FOR = {"Feed": {"feed_store"}, "Tack": {"tack_store"}, "Veterinary": {
                  "Rescue": {"rescue"}, "Events and shows": {"venue", "club", "sales_auction"}, "Trailers": {"trailer_dealer"},
                  "Hauling": {"hauler"}, "Insurance": {"insurance"}, "Photography": {"photographer"}, "Lodging": {"guest_ranch", "trail_park"},
                  "Horses for sale": {"breeder", "trainer", "sales_auction"}}
+# Breeds (mainly for breeders and trainers: "Quarter Horses", "Friesians"...). Same 2-mentions rule for page text.
+BREEDS = [
+    ("Quarter Horse", r"\b(quarter horses?|aqha)\b"),
+    ("Paint Horse", r"\b(paint horses?|apha)\b"),
+    ("Appaloosa", r"\b(appaloosas?|aphc)\b"),
+    ("Arabian", r"\b(arabians?|half[- ]arabians?|straight egyptian)\b"),
+    ("Thoroughbred", r"\b(thoroughbreds?|ottbs?)\b"),
+    ("Morgan", r"\bmorgan (horses?|show|farm|breed\w*)\b"),
+    ("Tennessee Walking Horse", r"\b(tennessee walk\w*|walking horses?)\b"),
+    ("Missouri Fox Trotter", r"\b(fox ?trotters?)\b"),
+    ("Paso Fino", r"\b(paso finos?|peruvian pasos?)\b"),
+    ("Rocky Mountain Horse", r"\b(rocky mountain horses?|kentucky mountain)\b"),
+    ("Saddlebred", r"\b(saddlebreds?)\b"),
+    ("Standardbred", r"\b(standardbreds?)\b"),
+    ("Friesian", r"\b(friesians?)\b"),
+    ("Andalusian and Lusitano", r"\b(andalusians?|lusitanos?|pre horses?|iberian horses?)\b"),
+    ("Warmblood", r"\b(warmbloods?|hanoverians?|oldenburgs?|kwpn|dutch warmbloods?|holsteiners?|trakehners?|westphalians?|swedish warmbloods?|sport horses?)\b"),
+    ("Draft horse", r"\b(draft horses?|draught horses?|percherons?|belgians?|brabants?|clydesdales?|shires?|suffolk punch)\b"),
+    ("Gypsy Vanner", r"\b(gypsy vanners?|gypsy horses?|gypsy cobs?|vanners?)\b"),
+    ("Haflinger", r"\b(haflingers?)\b"),
+    ("Icelandic", r"\b(icelandics?|icelandic horses?)\b"),
+    ("Mustang", r"\b(mustangs?|blm horses?|wild horses?)\b"),
+    ("Miniature horse", r"\b(miniature horses?|mini horses?|minis)\b"),
+    ("Ponies", r"\b(welsh (ponies|pony|cobs?)|connemaras?|shetlands?|dales ponies|dales pony|pony of the americas|chincoteague)\b"),
+    ("Mules and donkeys", r"\b(mules?|donkeys?|burros?)\b"),
+    ("Akhal-Teke", r"\b(akhal[- ]tekes?)\b"),
+    ("Curly horse", r"\b(curly horses?|bashkir)\b"),
+]
+BREEDS = [(d, re.compile(p, re.I)) for d, p in BREEDS]
+# Services the main type itself says the business offers (skipped when the type was only a weak guess)
+TYPE_SERVICE = {"trainer": "Training", "lessons": "Lessons", "breeder": "Breeding", "boarding_barn": "Boarding",
+                "trail_rides": "Trail rides", "therapy_riding": "Therapeutic riding", "guest_ranch": "Lodging"}
+
 NO_DISC_TYPES = {"non_horse", "other", "feed_store", "tack_store", "trailer_dealer", "insurance", "photographer", "vet", "farrier", "dentist"}
 
-def disciplines_and_services(row, main):
-    """Disciplines (riding) and services from name, description and website. Body text needs 2 mentions."""
+def disciplines_and_services(row, main, basis=""):
+    """Disciplines (riding), services and breeds from name, description and website. Body text needs 2 mentions."""
     if main in ("non_horse", "other"):
-        return [], []
+        return [], [], []
     name = row["name"] or ""
     desc = row["description"] or ""
     if SPAM.search(desc):
@@ -219,7 +252,14 @@ def disciplines_and_services(row, main):
         body_ok = d not in BODY_ONLY_FOR or main in BODY_ONLY_FOR[d]
         if rx.search(name + " . " + desc + " . " + head) or (body_ok and body and len(rx.findall(body)) >= 2):
             serv.append(d)
-    return disc[:8], serv[:12]
+    if main in TYPE_SERVICE and not basis.startswith("weak:") and TYPE_SERVICE[main] not in serv:
+        serv.append(TYPE_SERVICE[main])
+    breeds = []
+    if main not in NO_DISC_TYPES:
+        for d, rx in BREEDS:
+            if rx.search(strong) or (body and len(rx.findall(body)) >= 2):
+                breeds.append(d)
+    return disc[:8], serv[:12], breeds[:6]
 
 def classify(row):
     sc = collections.defaultdict(float)
@@ -332,21 +372,21 @@ def main():
     n = collections.Counter()
     with open(src, newline="") as f, open(out, "w", newline="") as o:
         w = csv.writer(o)
-        w.writerow(["listing_id", "main_type", "type_tags", "type_basis", "type_score", "disciplines", "services_found", "site_status"])
-        nd = ns = 0
+        w.writerow(["listing_id", "main_type", "type_tags", "type_basis", "type_score", "disciplines", "services_found", "site_status", "breeds"])
+        nd = ns = nb = 0
         for row in csv.DictReader(f):
             site = SITE.get(row["listing_id"])
             if site:
                 row.update(site_status=site.get("status"), site_title=site.get("title"), site_meta=site.get("meta"), site_text=site.get("text"))
             m, tags, basis, top = classify(row)
-            disc, serv = disciplines_and_services(row, m)
-            nd += bool(disc); ns += bool(serv)
+            disc, serv, breeds = disciplines_and_services(row, m, basis)
+            nd += bool(disc); ns += bool(serv); nb += bool(breeds)
             n[m] += 1
             arr = lambda xs: "{" + ",".join('"' + x.replace('"', '') + '"' for x in xs) + "}"
-            w.writerow([row["listing_id"], m, "{" + ",".join(tags) + "}", basis, top, arr(disc), arr(serv), row.get("site_status") or ""])
+            w.writerow([row["listing_id"], m, "{" + ",".join(tags) + "}", basis, top, arr(disc), arr(serv), row.get("site_status") or "", arr(breeds)])
     for t, c in n.most_common():
         print(f"{c:7d}  {t}  ({LABEL[t]})")
-    print(sum(n.values()), "total;", nd, "with a discipline;", ns, "with services;", len(SITE), "website rows read")
+    print(sum(n.values()), "total;", nd, "with a discipline;", ns, "with services;", nb, "with a breed;", len(SITE), "website rows read")
 
 if __name__ == "__main__":
     main()

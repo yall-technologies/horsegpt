@@ -9,7 +9,7 @@ import { typeLabel } from "@/lib/directory-core";
 // numbered circles; tap a circle to zoom in, tap a pin to see the business and open its page.
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
 
-export type MapFilters = { q?: string; state?: string | null; kind?: string | null; type?: string | null; group?: string | null; service?: string | null; discipline?: string | null; open?: boolean };
+export type MapFilters = { q?: string; state?: string | null; kind?: string | null; type?: string | null; group?: string | null; service?: string | null; discipline?: string | null; breed?: string | null; open?: boolean };
 
 export function BusinessMap({ filters, center, zoom, single }: {
   filters?: MapFilters;

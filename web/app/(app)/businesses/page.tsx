@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Business directory" };
 const stateName = (c: string | null) => US_STATES.find(([k]) => k === c)?.[1] ?? c;
 
 export default async function DirectoryPage({ searchParams }: {
-  searchParams: Promise<{ q?: string; state?: string; kind?: string; type?: string; discipline?: string; group?: string; service?: string; sort?: string; open?: string; page?: string; msg?: string; lat?: string; lng?: string; mi?: string; view?: string }>;
+  searchParams: Promise<{ q?: string; state?: string; kind?: string; type?: string; discipline?: string; breed?: string; group?: string; service?: string; sort?: string; open?: string; page?: string; msg?: string; lat?: string; lng?: string; mi?: string; view?: string }>;
 }) {
   const sp = await searchParams;
   const q = (sp.q ?? "").slice(0, 80);
@@ -22,6 +22,7 @@ export default async function DirectoryPage({ searchParams }: {
   const kind = DIRECTORY_KINDS.includes(sp.kind as DirectoryKind) ? (sp.kind as DirectoryKind) : null;
   const type = isBusinessType(sp.type) ? sp.type : null;
   const discipline = sp.discipline ? sp.discipline.slice(0, 40) : null;
+  const breed = sp.breed ? sp.breed.slice(0, 40) : null;
   const group = sp.group === "equine" || sp.group === "non_equine" ? sp.group : null;
   const service = sp.service ? sp.service.slice(0, 40) : null;
   const sort = sp.sort === "rating" ? "rating" : null;
@@ -39,12 +40,13 @@ export default async function DirectoryPage({ searchParams }: {
   let facets: Facet[] = [];
   let failed = false;
   try {
-    [{ rows, total }, facets] = await Promise.all([searchBusinesses({ q, state, kind, type, discipline, group, service, sort, openOnly, page, lat, lng, radiusKm: mi / 0.621371 }), getFacets()]);
+    [{ rows, total }, facets] = await Promise.all([searchBusinesses({ q, state, kind, type, discipline, breed, group, service, sort, openOnly, page, lat, lng, radiusKm: mi / 0.621371 }), getFacets()]);
   } catch {
     failed = true;
   }
   const states = facets.filter((f) => f.facet === "state").sort((a, b) => a.value.localeCompare(b.value));
   const disciplines = facets.filter((f) => f.facet === "discipline").sort((a, b) => Number(b.n) - Number(a.n));
+  const breeds = facets.filter((f) => f.facet === "breed").sort((a, b) => Number(b.n) - Number(a.n));
   const services = facets.filter((f) => f.facet === "service").sort((a, b) => a.value.localeCompare(b.value));
   const typeCount = new Map(facets.filter((f) => f.facet === "type_any").map((f) => [f.value, Number(f.n)]));
   const shown = Number(facets.find((f) => f.facet === "total" && f.value === "shown")?.n ?? 0);
@@ -56,7 +58,7 @@ export default async function DirectoryPage({ searchParams }: {
     const { data } = await sb.rpc("directory_pages_for", { p_refs: rows.map((r) => r.listing_id) });
     for (const r of (data ?? []) as { directory_ref: string; claim_status: string }[]) claimed.set(r.directory_ref, r.claim_status);
   }
-  const filters = { q, state, kind, type, discipline, group, service, sort, open: openOnly, lat, lng, mi: near ? mi : null };
+  const filters = { q, state, kind, type, discipline, breed, group, service, sort, open: openOnly, lat, lng, mi: near ? mi : null };
 
   return (
     <div className="mx-auto grid max-w-[960px] gap-5">
@@ -98,7 +100,14 @@ export default async function DirectoryPage({ searchParams }: {
             <label htmlFor="discipline">Discipline</label>
             <select id="discipline" name="discipline" defaultValue={discipline ?? ""} className="input min-h-14 md:min-h-12">
               <option value="">Any</option>
-              {disciplines.map((d) => <option key={d.value} value={d.value}>{d.value}</option>)}
+              {disciplines.map((d) => <option key={d.value} value={d.value}>{d.value} ({Number(d.n).toLocaleString("en-US")})</option>)}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="breed">Breed</label>
+            <select id="breed" name="breed" defaultValue={breed ?? ""} className="input min-h-14 md:min-h-12">
+              <option value="">Any breed</option>
+              {breeds.map((d) => <option key={d.value} value={d.value}>{d.value} ({Number(d.n).toLocaleString("en-US")})</option>)}
             </select>
           </div>
           <div className="field">
@@ -150,7 +159,7 @@ export default async function DirectoryPage({ searchParams }: {
       </form>
 
       {view === "map" && !failed && (
-        <BusinessMap filters={{ q, state, kind, type, group, service, discipline, open: openOnly }} center={near ? [lng!, lat!] : null}
+        <BusinessMap filters={{ q, state, kind, type, group, service, discipline, breed, open: openOnly }} center={near ? [lng!, lat!] : null}
           zoom={near ? (mi <= 10 ? 10 : mi <= 25 ? 9 : mi <= 50 ? 8 : mi <= 100 ? 7 : 5.5) : undefined} />
       )}
 
@@ -175,7 +184,7 @@ export default async function DirectoryPage({ searchParams }: {
                     <span className="min-w-0 flex-1">
                       <span className="block font-bold long-text">{b.name}</span>
                       <span className="block text-[15px] text-muted long-text">
-                        {[typeLabel(b.main_type) ?? b.type_label, b.disciplines?.length ? b.disciplines.slice(0, 2).join(", ") : null, [b.city, b.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+                        {[typeLabel(b.main_type) ?? b.type_label, [...(b.disciplines ?? []), ...(b.breeds ?? [])].slice(0, 2).join(", ") || null, [b.city, b.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
                       </span>
                       {milesText(b.distance_km) && <span className="block text-[15px] font-semibold">{milesText(b.distance_km)}{b.geo_precision === "town" ? " (town centre)" : ""}</span>}
                       {ratingText(b) && <span className="block text-[15px]">{ratingText(b)}</span>}

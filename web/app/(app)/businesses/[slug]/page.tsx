@@ -105,6 +105,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
           {b.type_label && <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Listed as</dt><dd>{b.type_label}</dd></div>}
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Town</dt><dd>{place || "Not listed"}</dd></div>
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Disciplines</dt><dd>{b.disciplines?.length ? b.disciplines.join(", ") : "Not listed yet"}</dd></div>
+          {(b.breeds?.length ?? 0) > 0 && <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Breeds</dt><dd>{b.breeds!.join(", ")}</dd></div>}
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Website</dt>
             <dd>{site ? <a href={site} target="_blank" rel="noopener noreferrer nofollow ugc" className="underline long-text">{websiteLabel(site)}</a> : "Not listed"}</dd></div>
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Phone</dt>
