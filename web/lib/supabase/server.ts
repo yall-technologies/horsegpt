@@ -47,7 +47,7 @@ export type Me = {
   handle: string;
   isAdmin: boolean;
   setupDone: boolean;
-  /** horsegpt.accounts.plan_code: the plan the chat limit uses (chat_quota -> plan_of). Null = Free. */
+  /** horsegpt.accounts.plan_code: a read-only copy of the member's plan (kept equal to billing_plan_of). Use my_plan() for the plan. */
   planCode: string | null;
 };
 

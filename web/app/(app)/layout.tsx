@@ -22,9 +22,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { data } = await sb.rpc("chat_list");
   const chats = (data ?? []) as ChatSummary[];
   const [pro, unread, plan] = await Promise.all([isVetPro().catch(() => false), unreadCount().catch(() => 0), getMyPlanRow().catch(() => null)]);
-  // The account menu shows the member's real plan: a paid subscription or seat (my_plan()) first, else the
-  // account's plan_code, which is what the chat question limit uses. Null means Free.
-  const planName = accountPlanName(plan?.plan_slug, plan?.plan_name, me.planCode);
+  // The account menu shows the member's plan from the one plan record (my_plan(); the Plans page and the
+  // chat question limit read the same). Null means Free.
+  const planName = accountPlanName(plan?.plan_slug, plan?.plan_name);
   return (
     <AppShell me={{ firstName: me.firstName, lastName: me.lastName, handle: me.handle, isAdmin: me.isAdmin, isPro: me.isAdmin || pro, unread, planName }} chats={chats} feedback={feedback} phoneBanner={process.env.PHONE_SIGNIN === "1" && !me.phone}>
       <OfflineMember id={me.memberNo} />

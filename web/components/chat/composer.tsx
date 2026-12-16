@@ -181,7 +181,7 @@ function AttachMenu({ onPick, startOpen, camera, video }: { onPick: (files: File
   );
   return (
     <div ref={box} className="relative">
-      <button type="button" aria-label={t("chat.addFiles")} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}
+      <button type="button" aria-label={t(video ? "chat.addFiles" : "chat.addFilesNoVideo")} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}
         className="grid h-12 w-12 place-items-center rounded-full text-ink hover:bg-soft md:h-11 md:w-11">
         <Icon name="plus" size={22} />
       </button>
@@ -192,7 +192,7 @@ function AttachMenu({ onPick, startOpen, camera, video }: { onPick: (files: File
       {open && (
         <div role="menu" aria-label={t("chat.addFilesMenu")}
           className="absolute bottom-full left-0 z-30 mb-2 w-72 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
-          {item("photo", t("chat.photosFiles"), t("chat.photosFilesSub"), "pick")}
+          {item("photo", t("chat.photosFiles"), t(video ? "chat.photosFilesSub" : "chat.photosFilesSubNoVideo"), "pick")}
           {camera && item("camera", t("chat.takePhoto"), t("chat.takePhotoSub"), "cam")}
         </div>
       )}

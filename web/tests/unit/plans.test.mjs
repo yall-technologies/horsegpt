@@ -126,11 +126,10 @@ test("storage: Kinnon's GB per plan (Dec 16) shows on every plan card", () => {
   assert.ok(cat.find((p) => p.slug === "business").features.includes("100 GB for photos and videos for each seat"));
 });
 
-test("account menu plan label: paid subscription wins, else the account's plan_code, else Free (null)", () => {
-  assert.equal(accountPlanName("plus", "Plus", "pro"), "Plus");
-  assert.equal(accountPlanName("free", "Free", "pro"), "Pro"); // vetfarrier test account: plan_code pro, no subscription
-  assert.equal(accountPlanName(null, null, "max"), "Max");
-  assert.equal(accountPlanName("free", "Free", null), null);
-  assert.equal(accountPlanName(undefined, undefined, "free"), null);
-  assert.equal(accountPlanName(null, null, "nonsense"), null);
+test("account menu plan label comes from my_plan() only (one plan record), Free = null", () => {
+  assert.equal(accountPlanName("plus", "Plus"), "Plus");
+  assert.equal(accountPlanName("pro", null), "Pro"); // vetfarrier: Pro by plan grant, name from the catalog
+  assert.equal(accountPlanName("free", "Free"), null);
+  assert.equal(accountPlanName(undefined, undefined), null);
+  assert.equal(accountPlanName(null, null), null);
 });
