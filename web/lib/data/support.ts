@@ -44,9 +44,16 @@ export const TOPIC_LABEL: Record<string, string> = Object.fromEntries(TOPICS);
 export type Ticket = { id: string; topic: string; subject: string | null; page: string | null; status: "open" | "waiting" | "closed"; created_at: string; updated_at: string | null };
 export type TicketMessage = { id: string; ticket_id: string; author: "member" | "support"; body: string; created_at: string };
 
-export async function myTickets() {
+// Own rows only, even for an admin (row security lets admins read everyone's).
+async function me() {
   const sb = await supabaseServer();
-  return loadRows<Ticket>(sb.from("support_tickets").select("id,topic,subject,page,status,created_at,updated_at").order("created_at", { ascending: false }).limit(100));
+  const { data } = await sb.auth.getUser();
+  return { sb, uid: data.user?.id ?? "00000000-0000-0000-0000-000000000000" };
+}
+
+export async function myTickets() {
+  const { sb, uid } = await me();
+  return loadRows<Ticket>(sb.from("support_tickets").select("id,topic,subject,page,status,created_at,updated_at").eq("account_id", uid).order("created_at", { ascending: false }).limit(100));
 }
 
 export async function getTicket(id: string) {
@@ -118,8 +125,8 @@ export async function myBlocks() {
 export type DataKind = "export" | "delete" | "correct" | "hide";
 export type DataRequest = { id: string; kind: DataKind; note: string | null; hide_name_on_results: boolean | null; status: "open" | "in_progress" | "done" | "declined"; due_at: string | null; created_at: string; done_at: string | null };
 export async function myDataRequests() {
-  const sb = await supabaseServer();
-  return loadRows<DataRequest>(sb.from("data_requests").select("id,kind,note,hide_name_on_results,status,due_at,created_at,done_at").order("created_at", { ascending: false }).limit(50));
+  const { sb, uid } = await me();
+  return loadRows<DataRequest>(sb.from("data_requests").select("id,kind,note,hide_name_on_results,status,due_at,created_at,done_at").eq("account_id", uid).order("created_at", { ascending: false }).limit(50));
 }
 export async function createDataRequest(kind: DataKind, note: string | null, hideName: boolean | null): Promise<Saved> {
   const sb = await supabaseServer();
@@ -151,8 +158,8 @@ export async function exportMyData() {
     loadRows(sb.from("reports").select("target_kind,reason,note,status,created_at,resolved_at").eq("reporter", uid)),
     loadRows(sb.rpc("my_invites")),
     loadRows<{ id: string; title: string; updated_at: string }>(sb.rpc("chat_list")),
-    loadRows(sb.from("support_tickets").select("id,topic,subject,status,created_at")),
-    loadRows(sb.from("data_requests").select("kind,note,status,created_at,done_at")),
+    loadRows(sb.from("support_tickets").select("id,topic,subject,status,created_at").eq("account_id", uid)),
+    loadRows(sb.from("data_requests").select("kind,note,status,created_at,done_at").eq("account_id", uid)),
   ]);
   const conversations = await Promise.all(chats.rows.slice(0, 200).map(async (c) => ({
     title: c.title, updated_at: c.updated_at,

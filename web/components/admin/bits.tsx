@@ -14,7 +14,8 @@ export const usd = (cents: number | null | undefined) =>
 // A table, or a list of cards on a phone. Rows wrap; long text breaks instead of pushing the page wide.
 export function DataTable({ caption, head, children }: { caption: string; head: string[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-[16px] border border-line bg-card">
+    // Focusable so keyboard users can scroll it sideways on a phone.
+    <div className="overflow-x-auto rounded-[16px] border border-line bg-card" tabIndex={0} role="region" aria-label={caption}>
       <table className="w-full min-w-[640px] text-left text-[15px]">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-side text-[14px] text-muted">

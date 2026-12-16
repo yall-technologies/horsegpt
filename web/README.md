@@ -49,3 +49,13 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
   and function they expect; until those exist the pages show a plain "not switched on yet" state.
 - `npm run test:unit` checks the extraction parser and matcher on the worked example in `tests/fixtures`.
 - Screens: `node scripts/screens-uploads.mjs [name]` (same mock setup as above).
+
+## Admin, support and safety (wave R7)
+- Admin (`/admin`): overview (real counts only), members (`/admin/members`, `/admin/members/[no]`: hold, ban, restore with a reason; correct inviter),
+  invites, reports (decide with a reason; decision log), support tickets and ready-made replies, data requests, answer test (runs, failures, questions),
+  knowledge sources, AI models and cost, audit log. `app/(app)/admin/layout.tsx` checks admin status on the server; every page and action checks again.
+- Members: public `/help` (search), `/support` (hub and tickets), `/support/new` (contact form, keeps a draft on the phone), `/support/[id]`,
+  `/support/data` (instant JSON download, export, correct, hide, delete requests), `/safety` (report outcomes, block list).
+- Data: `lib/data/admin.ts`, `admin-moderation.ts`, `admin-quality.ts`, `support.ts`. The top of each lists the tables and functions it expects;
+  missing ones show "not switched on yet".
+- Screens: `GET /__r7?on=1` on the mock turns on the sample data in `scripts/mock-data-r7.mjs`; `node scripts/screens-r7.mjs` takes the shots.

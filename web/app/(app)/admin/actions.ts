@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { correctInviter, isAdminNow, memberIdByNo, setMemberStatus } from "@/lib/data/admin";
 import { resolveReport } from "@/lib/data/admin-moderation";
@@ -58,8 +59,8 @@ export async function resolveReportAction(_: FormState, f: FormData): Promise<Fo
   if (!r.ok) return { error: r.error };
   revalidatePath("/admin/reports");
   revalidatePath("/admin");
-  const n = r.closed > 1 ? ` ${r.closed} reports on the same item were closed.` : "";
-  return { done: (action === "hide" ? "Hidden from members." : "Left up. The reporter sees it was reviewed.") + n };
+  // The decided report leaves the open queue, so the confirmation shows at the top of the page.
+  redirect(`/admin/reports?done=${action}&n=${r.closed}`);
 }
 
 export async function revokeInviteAction(f: FormData) {

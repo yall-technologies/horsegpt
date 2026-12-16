@@ -13,14 +13,21 @@ export const metadata: Metadata = { title: "Reports (admin)" };
 const KIND: Record<string, string> = { profile: "Page", animal: "Horse", member: "Member" };
 const TABS: [ReportStatus, string][] = [["open", "Waiting for a decision"], ["hidden", "Hidden"], ["no_action", "Left up"]];
 
-export default async function AdminReports({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+export default async function AdminReports({ searchParams }: { searchParams: Promise<{ status?: string; done?: string; n?: string }> }) {
   await requireAdmin();
-  const { status: raw = "open" } = await searchParams;
+  const { status: raw = "open", done, n } = await searchParams;
+  const closed = Math.max(1, Number(n) || 1);
   const status: ReportStatus = raw === "hidden" || raw === "no_action" ? raw : "open";
   const [queue, log] = await Promise.all([reportQueue(status), reportLog(100)]);
   return (
     <>
       <PageHeader title="Reports" sub="Pages, horses and members that members reported. Decide each one with a reason; every decision is logged." />
+      {(done === "hide" || done === "no_action") && (
+        <p role="status" className="mb-4 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold text-ok">
+          {done === "hide" ? "Hidden from members." : "Left up. The member who reported it sees it was reviewed."}
+          {closed > 1 && ` ${closed} reports on the same item were closed.`} Saved in the log.
+        </p>
+      )}
       <div className="mb-4"><FilterLinks label="Report status" current={status} items={TABS.map(([k, l]) => ({ key: k, label: l, href: k === "open" ? "/admin/reports" : `/admin/reports?status=${k}` }))} /></div>
       <Section id="queue" title={TABS.find(([k]) => k === status)![1]}>
         {queue.state === "error" ? <ErrorState title="Reports didn't load" body="Reload the page to try again." />

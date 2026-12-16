@@ -39,7 +39,7 @@ export function DeleteRequestForm() {
   const [note, setNote] = useState("");
   if (s.done) return <p role="status" className={ok}>{s.done}</p>;
   const choice = (v: "yes" | "no", l: string) => (
-    <label className={cx("inline-flex min-h-14 flex-1 cursor-pointer items-center justify-center rounded-[14px] border-[1.5px] px-4 font-semibold md:min-h-12",
+    <label className={cx("inline-flex min-h-14 cursor-pointer items-center justify-center text-center rounded-[14px] border-[1.5px] px-4 font-semibold md:min-h-12",
       "has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-teal",
       hide === v ? "border-ink bg-ink text-white" : "border-line bg-card text-ink hover:bg-soft")}>
       <input type="radio" name="hide_name" value={v} checked={hide === v} onChange={() => setHide(v)} className="sr-only" />{l}
@@ -55,7 +55,7 @@ export function DeleteRequestForm() {
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
       <fieldset className="grid gap-2">
         <legend className="mb-1 font-semibold">Results pages are public records of shows. Should we also hide your name on them?</legend>
-        <div className="flex max-w-md gap-2">{choice("yes", "Yes, hide my name")}{choice("no", "No, leave results as they are")}</div>
+        <div className="grid max-w-xl gap-2 sm:grid-cols-2">{choice("yes", "Yes, hide my name")}{choice("no", "No, leave results as they are")}</div>
       </fieldset>
       <div className="field">
         <label htmlFor="del-note">Anything we should know <span className="font-normal text-muted">(optional)</span></label>

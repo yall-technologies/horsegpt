@@ -8,7 +8,6 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   await requireAdmin();
   return (
     <div>
-      <p className="mb-1 mt-1 text-[14px] font-semibold uppercase tracking-[.06em] text-muted">Admin</p>
       <AdminTabs />
       {children}
     </div>
