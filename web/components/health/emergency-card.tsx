@@ -13,11 +13,12 @@ export function EmergencyCard({ horses, barn }: { horses: CardHorse[]; barn: str
   const [hosp, setHosp] = useState(""), [hospPhone, setHospPhone] = useState(""), [address, setAddress] = useState(barn), [contact, setContact] = useState("");
   const [horseId, setHorseId] = useState(horses[0]?.id ?? "");
   useEffect(() => {
-    try {
+    const t = setTimeout(() => { try {
       const s = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, string>;
       if (s.vet) setVet(s.vet); if (s.vetPhone) setVetPhone(s.vetPhone); if (s.after) setAfter(s.after);
       if (s.hosp) setHosp(s.hosp); if (s.hospPhone) setHospPhone(s.hospPhone); if (s.address) setAddress(s.address); if (s.contact) setContact(s.contact);
-    } catch { /* nothing saved */ }
+    } catch { /* nothing saved */ } }, 0);
+    return () => clearTimeout(t);
   }, []);
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ vet, vetPhone, after, hosp, hospPhone, address, contact })); } catch { /* storage full */ } };
   const horse = horses.find((h) => h.id === horseId) ?? null;

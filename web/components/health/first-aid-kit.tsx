@@ -9,7 +9,10 @@ const KEY = "hg-firstaid-kit";
 // counts, look up each item by name on the Stock page.
 export function FirstAidKit() {
   const [have, setHave] = useState<Set<string>>(new Set());
-  useEffect(() => { try { setHave(new Set(JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[])); } catch { /* none saved */ } }, []);
+  useEffect(() => {
+    const t = setTimeout(() => { try { setHave(new Set(JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[])); } catch { /* none saved */ } }, 0);
+    return () => clearTimeout(t);
+  }, []);
   const flip = (id: string) => setHave((h) => { const n = new Set(h); if (n.has(id)) n.delete(id); else n.add(id); try { localStorage.setItem(KEY, JSON.stringify([...n])); } catch { /* storage full */ } return n; });
   const st = kitStatus(have);
   return (
