@@ -69,28 +69,7 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft,
   const idRef = useRef<string | null>(conversationId);
   const busy = live !== null;
 
-  // Only the message list may scroll. When a phone keyboard opens or closes the browser can slide the whole page
-  // up (leaving a blank strip under the composer): follow the visible area's height and put the page back at the top.
-  useEffect(() => {
-    const vv = window.visualViewport;
-    const root = document.documentElement;
-    const fit = () => {
-      if (vv && vv.height < window.innerHeight - 1) root.style.setProperty("--app-h", `${Math.round(vv.height)}px`);
-      else root.style.removeProperty("--app-h");
-      const top = document.scrollingElement;
-      if (top && top.scrollTop !== 0) top.scrollTo(0, 0);
-    };
-    fit();
-    window.addEventListener("scroll", fit);
-    vv?.addEventListener("resize", fit);
-    vv?.addEventListener("scroll", fit);
-    return () => {
-      window.removeEventListener("scroll", fit);
-      vv?.removeEventListener("resize", fit);
-      vv?.removeEventListener("scroll", fit);
-      root.style.removeProperty("--app-h");
-    };
-  }, []);
+  // Phone keyboard: the whole-app KeyboardFit (root layout) keeps this screen inside the visible part.
 
   // Keep the newest words in view while the answer streams, unless the member scrolled up to read.
   useEffect(() => {

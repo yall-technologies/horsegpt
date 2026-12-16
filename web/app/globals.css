@@ -233,3 +233,11 @@ input[type="file"]::file-selector-button:hover { background: var(--color-soft); 
 
 /* Inline links in small print: at least 44px of tap height without changing line spacing. */
 .tap-link { display: inline-block; padding-block: .8rem; margin-block: -.8rem; }
+
+/* Phone keyboard open (components/ui/keyboard-fit.tsx sets html[data-kb] and the --vv-* sizes):
+   an open sheet or dialog sits exactly in the part of the screen the keys don't cover, title on top. */
+html[data-kb] dialog[open] {
+  position: fixed; top: var(--vv-top, 0px) !important; bottom: auto !important;
+  margin-top: 0 !important; margin-bottom: 0 !important;
+  max-height: var(--vv-h, 100dvh) !important; border-radius: 0 0 20px 20px;
+}

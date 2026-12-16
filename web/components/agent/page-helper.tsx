@@ -89,7 +89,7 @@ export function PageHelper() {
       )}
       {open && (
         <section role="dialog" aria-modal="false" aria-labelledby={`${ids}-h`} data-testid="page-helper"
-          className="fixed inset-x-2 top-[64px] z-40 flex max-h-[calc(100dvh-150px)] flex-col rounded-[18px] border border-line bg-card shadow-[var(--shadow-composer)] md:inset-x-auto md:top-auto md:bottom-6 md:right-6 md:w-[400px] md:max-h-[640px]">
+          className="fixed inset-x-2 top-[64px] z-40 flex max-h-[calc(var(--vv-h,100dvh)-150px)] flex-col rounded-[18px] border border-line bg-card shadow-[var(--shadow-composer)] md:inset-x-auto md:top-auto md:bottom-6 md:right-6 md:w-[400px] md:max-h-[640px]">
           <header className="flex items-center gap-2.5 border-b border-line px-4 py-3">
             <Image src="/logo-48.png" alt="" width={28} height={28} className="rounded-[8px]" />
             <h2 id={`${ids}-h`} className="min-w-0 flex-1 text-[16.5px] font-bold">AI on {help.label}</h2>

@@ -7,7 +7,7 @@ import { matchContext, readUploadedFile, unreadableRead } from "@/lib/uploads-ai
 import { getSwitches } from "@/lib/switches";
 import { isVideoFile } from "@/lib/switches-core";
 
-export const maxDuration = 60;
+export const maxDuration = 300; // long Equi-Stat PDFs are read in pieces; 60 s timed out on real uploads (Dec 16)
 
 const MAX_FILES = 6;
 const MAX_BYTES = 25 * 1024 * 1024; // papers and photos sent through this route

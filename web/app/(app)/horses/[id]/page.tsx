@@ -21,6 +21,8 @@ import { PeopleLists } from "@/components/people/people-lists";
 import { Flash } from "@/components/people/flash";
 import { ReportForm } from "@/components/report-form";
 import { Badge, ButtonLink, EmptyState, Icon, Tabs } from "@/components/ui";
+import { AddRecordSheet } from "@/components/care/add-record-sheet";
+import { CARE_KINDS } from "@/lib/care-kinds";
 
 export const metadata: Metadata = { title: "Horse" };
 
@@ -109,7 +111,19 @@ export default async function HorsePage({ params, searchParams }: {
       <Tabs label="Horse sections" current={tab} items={TABS.map(([k, l]) => ({ key: k, label: l, href: tabHref(k) }))} />
 
       {tab === "info" && <InfoTab horse={horse} ped={ped} />}
-      {tab === "health" && <RecordsTab what="health" horse={horse} isMine={canEdit} load={getHorseHealth(ref)} />}
+      {tab === "health" && (
+        <>
+          {canEdit && access.animalId && (
+            // 2.105: health records could only be read here, not added. Same form as the care pages.
+            <div className="mb-3">
+              <AddRecordSheet label="Add a health record" buttonClassName="max-md:w-full" title={`Add a health record for ${horse.callName || horse.name}`} variant="primary"
+                form={{ horses: [{ id: access.animalId, name: horse.callName || horse.name }], kinds: CARE_KINDS.filter((k) => k.tab && k.tab !== "feed" && k.tab !== "files"),
+                  area: "health", defaultHorse: access.animalId, defaultKind: "vet_visit", today: todayIn(await getTz()) }} />
+            </div>
+          )}
+          <RecordsTab what="health" horse={horse} isMine={canEdit} load={getHorseHealth(ref)} />
+        </>
+      )}
       {tab === "results" && <RecordsTab what="results" horse={horse} isMine={canEdit} load={getHorseResults(ref)} />}
       {tab === "files" && (
         <div className="grid gap-5">
@@ -229,6 +243,7 @@ async function RecordsTab({ what, horse, isMine, load }: {
               <Icon name={r.is_pdf ? "doc" : "image"} size={18} />{String(r.title ?? "File")}
             </a>
           ) : <p className="font-semibold long-text">{String(r.title ?? r.event_name ?? "Record")}</p>}
+          {r.note && <p className="text-[15.5px] long-text">{String(r.note)}</p>}
           <p className="text-[15px] text-muted tabular-nums">{[r.kind, r.class_name, r.placing, r.time_text, fmtDay((r.done_on ?? r.event_date ?? r.added_at) as string | null)].filter(Boolean).join(" · ")}</p>
           {what === "files" && r.mine === true && (
             <RemoveFileButton uploadId={String(r.id)} horseRef={horse.ref} title={String(r.title ?? "this file")} horseName={horse.callName || horse.name} />

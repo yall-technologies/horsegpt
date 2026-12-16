@@ -66,6 +66,8 @@ Give every value a confidence from 0 to 1 and the place on the page you read it.
 Pedigree paths: S sire, D dam, SS sire's sire, SD sire's dam, DS dam's sire, DD dam's dam, then 3 letters for great-grandparents.
 For earnings reports, list every placing row and the totals as printed.
 People: names only. Never copy street addresses, phone numbers, emails, card or bank numbers.
+Owner and breeder: only a name printed AS the owner or breeder (e.g. "Owner:", "Recorded owner", "Bred by", "Breeder").
+A contact, manager, agent, standing-at or "call ..." name on an ad, flyer or sale page is NOT the owner: leave it out.
 If the photo is blurry, cut off or dark, set readable false and give a short retake tip.`;
 
 export type FileInfo = { name: string; kind: "photo" | "pdf" | "video" | "sheet" | "other"; size: number; pages?: number | null; path?: string | null };
@@ -100,6 +102,45 @@ function maskRead(read: FileRead): FileRead {
 }
 
 // Validates and cleans a model's answer for one file. Returns null when it doesn't fit the schema.
+// ---------- Long PDFs (multi-page Equi-Stat reports) ----------
+
+/** Cuts a long PDF's text into pieces of about `size` characters, at line breaks, so each piece is read on its own. */
+export function textChunks(text: string, size = 24_000): string[] {
+  const out: string[] = [];
+  let rest = text.trim();
+  while (rest.length > size) {
+    let cut = rest.lastIndexOf("\n", size);
+    if (cut < size * 0.5) cut = size;
+    out.push(rest.slice(0, cut).trim());
+    rest = rest.slice(cut).trim();
+  }
+  if (rest) out.push(rest);
+  return out;
+}
+
+/** Joins the reads of a long PDF's pieces into one: the first value found for each horse fact, every ancestor,
+ *  person and yearly total once, every placing row in page order (pieces don't overlap), the printed total. */
+export function mergeReads(parts: FileRead[]): FileRead | null {
+  const ok = parts.filter((p) => p.readable);
+  if (!ok.length) return parts[0] ?? null;
+  const first = ok[0];
+  const horse = { ...first.horse };
+  for (const k of Object.keys(horse) as (keyof FileRead["horse"])[]) {
+    if (horse[k].value == null) { const hit = ok.find((p) => p.horse[k].value != null); if (hit) horse[k] = hit.horse[k]; }
+  }
+  const uniq = <T,>(rows: T[], key: (r: T) => string) => { const seen = new Set<string>(); return rows.filter((r) => { const k = key(r); if (seen.has(k)) return false; seen.add(k); return true; }); };
+  return {
+    ...first,
+    report_date: ok.find((p) => p.report_date)?.report_date ?? null,
+    horse,
+    ancestors: uniq(ok.flatMap((p) => p.ancestors), (a) => `${a.path}|${a.name.toLowerCase()}`),
+    people: uniq(ok.flatMap((p) => p.people), (x) => `${x.role}|${x.name.toLowerCase()}`),
+    earnings_by_year: uniq(ok.flatMap((p) => p.earnings_by_year), (e) => e.year),
+    earnings_total: ok.map((p) => p.earnings_total).filter((x): x is number => x != null).pop() ?? null,
+    placings: ok.flatMap((p) => p.placings),
+  };
+}
+
 export function parseFileRead(raw: unknown): FileRead | null {
   const r = FileReadSchema.safeParse(raw);
   return r.success ? maskRead(r.data) : null;

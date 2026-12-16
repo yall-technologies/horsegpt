@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { KeyboardFit } from "@/components/ui/keyboard-fit";
 import localFont from "next/font/local";
 import "./globals.css";
 import { OfflineBanner } from "@/components/offline-banner";
@@ -42,6 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <LangProvider lang={lang}>
           <a href="#main" className="skip-link btn btn-primary">{t("shell.skip")}</a>
           <OfflineBanner />
+          <KeyboardFit />
           {children}
           <ServiceWorkerRegister />
           <DomTranslate />
