@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { db, loaded, savedError, type Loaded, type Saved } from "./db";
+import { forgetCached, shortCached } from "@/lib/user-cache";
 import { slugify, type PaperRecord, type PlanStep } from "@/lib/events-core";
 import type { DraftFromFlyer } from "@/lib/extract/flyer";
 
@@ -38,10 +39,24 @@ export type MyEntry = {
 export async function myEntries(): Promise<Loaded<MyEntry>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], failed: false };
-  const { data, error } = await sb.rpc("my_entries");
-  const out = loaded((data ?? []) as MyEntry[], error, "myEntries");
+  // Kept 30 s per member (load test Dec 16: my_entries was 18% of database time); entering or changing an entry forgets it.
+  let res: { data: unknown; error: Parameters<typeof loaded>[1] };
+  try {
+    res = { data: await shortCached(entriesKey(userId), 30_000, async () => {
+      const { data, error } = await sb.rpc("my_entries");
+      if (error) throw error;
+      return data ?? [];
+    }), error: null };
+  } catch (e) {
+    res = { data: [], error: e as Parameters<typeof loaded>[1] };
+  }
+  const out = loaded((res.data ?? []) as MyEntry[], res.error, "myEntries");
   return { ...out, rows: out.rows.map((r) => ({ ...r, fee_cents: Number(r.fee_cents) })) };
 }
+
+const entriesKey = (userId: string) => `u:${userId}:entries`;
+/** Forget a member's cached entry list (after they enter, change or scratch). */
+export function forgetMyEntries(userId: string | null | undefined) { if (userId) forgetCached(entriesKey(userId)); }
 
 export type DraftEvent = { id: string; slug: string; name: string; starts_on: string; created_at: string };
 export async function myDrafts(): Promise<Loaded<DraftEvent>> {
@@ -228,6 +243,7 @@ export async function enterClass(i: { eventId: string; classId: string; animalId
     start_pref: i.startPref, notes: i.notes,
   }).select("id").single();
   if (error || !data) return err(error, "enterClass", ENTRY_ERRORS);
+  forgetMyEntries(userId);
   return { ok: true, id: (data as { id: string }).id };
 }
 
@@ -237,6 +253,7 @@ export async function changeEntry(id: string, patch: { rider_name?: string | nul
   const { data, error } = await sb.from("entries").update(patch).eq("id", id).eq("entrant_id", userId).select("id");
   if (error) return err(error, "changeEntry", ENTRY_ERRORS);
   if (!data?.length) return { ok: false, error: "That entry wasn't found." };
+  forgetMyEntries(userId);
   return { ok: true, id };
 }
 

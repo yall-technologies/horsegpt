@@ -1,6 +1,7 @@
 import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import { db } from "./db";
+import { myEntries } from "./events";
 import { SOURCE, type ExistingResult, type ResultRow, type SourceTag } from "@/lib/extract/core";
 import { groupByHorse, type EventCard, type HorseResults } from "@/lib/results-core";
 import type { Result } from "./uploads";
@@ -178,10 +179,10 @@ export async function listEvents(): Promise<Result<EventCard[]>> {
   const [ev, mine] = await Promise.all([
     sb.from("events").select("id,name,starts_on,ends_on,city,state,entries_close_at,status,profiles(name),data_sources(name)")
       .neq("status", "draft").neq("status", "cancelled").is("hidden_at", null).order("starts_on", { ascending: false }).limit(300),
-    sb.rpc("my_entries"),
+    myEntries(),
   ]);
   if (ev.error) return failed(ev.error, "Events");
-  const entered = new Set(((mine.data ?? []) as { event_id: string }[]).map((e) => e.event_id));
+  const entered = new Set(mine.rows.map((e) => e.event_id));
   return {
     ok: true,
     data: ((ev.data ?? []) as unknown as EventRow[]).map((e) => ({
