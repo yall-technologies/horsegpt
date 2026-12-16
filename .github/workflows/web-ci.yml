@@ -58,9 +58,14 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
 
   e2e:
-    name: click-through + accessibility
+    name: click-through + accessibility (${{ matrix.project }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    # phone and laptop run side by side: one job for both went past the time limit
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [phone, laptop]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -96,10 +101,10 @@ jobs:
           npm run start -- -p 3000 &
           npx wait-on -t 60000 http://127.0.0.1:3000/sign-in
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
+      - run: npx playwright test --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: web/playwright-report
           retention-days: 14
