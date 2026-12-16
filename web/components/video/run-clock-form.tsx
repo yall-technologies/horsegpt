@@ -26,6 +26,9 @@ type BarM = { frame: number; p: NPt } | null;
 type Result = { start: Crossing & { dir?: Pt }; finish: Crossing & { dir?: Pt }; barrels: (BarrelTime | null)[]; fps: number; skipped: number };
 
 const BARRELS = ["b1", "b2", "b3"] as const;
+// Barrel splits are OFF until they are rebuilt as barrel entrance/exit crossings: the "closest to the barrel"
+// turn time was 1-2 s off the hand-timed Castle Rock key (Dec 16 preview proof). The run time itself is proven.
+const SPLITS_ON = false;
 const STEP_TEXT: Record<"start" | "finish" | "b1" | "b2" | "b3", { title: string; how: string }> = {
   start: {
     title: "Mark the timer line at the start",
@@ -227,13 +230,13 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
           {(step === "start" || step === "finish" || bIndex >= 0) && (
             <div className="flex flex-wrap gap-2">
               {step === "finish" && <Button type="button" variant="ghost" onClick={() => setStep("start")}>Back</Button>}
-              {(step === "start" || step === "finish" || step === "b1" || step === "b2") && (
+              {(step === "start" || (SPLITS_ON && (step === "finish" || step === "b1" || step === "b2"))) && (
                 <Button type="button" variant="primary" disabled={!canNext} onClick={() => { setStep(nextStep[step]); if (step === "start") setI(Math.min(frameCount - 1, Math.round(frameCount * 0.9))); }}>
                   {step === "start" ? "Next: the finish" : step === "finish" ? "Next: barrels (optional)" : "Next barrel"}
                 </Button>
               )}
               {bIndex >= 0 && <Button type="button" variant={step === "b3" ? "primary" : "secondary"} onClick={() => void timeIt()} data-testid="run-clock-time">{step === "b3" ? "Time the run" : "Skip the rest and time it"}</Button>}
-              {step === "finish" && <Button type="button" disabled={!canNext} onClick={() => void timeIt()} data-testid="run-clock-time-now">Time it now (no barrels)</Button>}
+              {step === "finish" && <Button type="button" variant={SPLITS_ON ? "secondary" : "primary"} disabled={!canNext} onClick={() => void timeIt()} data-testid="run-clock-time-now">{SPLITS_ON ? "Time it now (no barrels)" : "Time the run"}</Button>}
             </div>
           )}
         </div>

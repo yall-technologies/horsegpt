@@ -14,7 +14,7 @@ export default async function RunClockPage() {
   return (
     <>
       <p className="mb-2 text-[15px]"><Link href="/video">Video and photo AI</Link></p>
-      <PageHeader title="Time a run from video" sub="Barrel run time from the video itself: start and finish at the timer line, plus barrel turns, read frame by frame." />
+      <PageHeader title="Time a run from video" sub="Barrel run time from the video itself: the nose across the timer line at the start and the finish, read frame by frame." />
       <div className="max-w-[860px]">
         <RunClockForm horses={rows.map((h) => ({ id: h.id, name: callName(h) }))} today={todayIn(tz)} />
       </div>
