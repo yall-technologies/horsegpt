@@ -54,13 +54,15 @@ export function AppShell({ me, chats, feedback = null, phoneBanner = false, chil
             </>
           ) : (
             <>
-              <TopBar title={navLabel(lang, titleFor(path))} />
+              <TopBar title={navLabel(lang, titleFor(path))}>
+                {/* Ask AI: in the top bar on phones (nothing at the bottom to cover), bottom right on bigger screens. */}
+                <PageHelper key={path} />
+              </TopBar>
               <main id="main" className="min-h-0 flex-1 overflow-y-auto">
                 <div className="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-1.5 md:px-8 md:pt-3.5">{children}</div>
               </main>
               {feedback && <FeedbackFooter onOpen={openFeedback} />}
               <TabBar />
-              <PageHelper key={path} />
             </>
           )}
         </div>
