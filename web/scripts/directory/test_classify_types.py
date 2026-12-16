@@ -21,6 +21,7 @@ CASES = [
     (row("Gifted Horses"), "unsure"),
     (row("Muddy Horse Farms"), "farm_ranch"),
     (row("Yonies Harness Shop LLC", "Equestrian facility"), "tack_store"),
+    (row("Cades Cove Riding Stables", "Stable, Horseback riding service", desc="Ride scenic trails in the Smokies."), "trail_rides"),
 ]
 
 bad = 0

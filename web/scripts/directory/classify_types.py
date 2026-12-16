@@ -127,7 +127,7 @@ DISC = [
     ("Reining", r"\b(reining|reiners?|nrha)\b"),
     ("Cutting", r"\b(cutting (horses?|horse training|futurity)|ncha|cutters)\b"),
     ("Reined cow horse", r"\b(reined cow horse|working cow horse|cow horse|nrcha|boxing)\b"),
-    ("Ranch riding and versatility", r"\b(ranch (riding|versatility|horse|sorting)|versatility ranch)\b"),
+    ("Ranch riding and versatility", r"\b(ranch (riding|versatility|sorting)|ranch horse (versatility|shows?|association|competition)|versatility ranch|ranch trail)\b"),
     ("Team penning and sorting", r"\b(team penning|ranch sorting|cattle sorting|penning)\b"),
     ("Western pleasure", r"\bwestern pleasure\b"),
     ("Halter", r"\bhalter (horses?|class\w*|champion\w*)\b"),
@@ -165,7 +165,7 @@ SERV = [
     ("Leasing", r"\b(lease|leasing)\b"),
     ("Breeding", r"\b(breeding|stallion service|stud fee|stands? at stud|frozen semen|cooled semen|mare care)\b"),
     ("Foaling", r"\bfoal(ing| out| care)\b"),
-    ("Horses for sale", r"\b(horses? for sale|sale horses|for sale|prospects for sale)\b"),
+    ("Horses for sale", r"\b(horses? for sale|sale horses|ponies for sale|prospects for sale|(mares?|geldings?|stallions?|foals?|yearlings?) for sale)\b"),
     ("Trail rides", r"\b(trail rides?|guided rides?|horseback rides?|pony rides?)\b"),
     ("Arena rental", r"\b(arena rental|rent (the|our) arena|haul[- ]in)\b"),
     ("Indoor arena", r"\bindoor arena\b"),
@@ -317,8 +317,9 @@ def classify(row):
         sc["bodywork"] -= 1.0
     if sc.get("tack_store", 0) and sc.get("trailer_dealer", 0) and re.search(r"\btrailers?\b", name, re.I) and not re.search(r"\btack\b", name, re.I):
         sc["tack_store"] -= 1.0
-    if sc.get("boarding_barn", 0) > 0 and re.search(r"\b(stables?)\b", name, re.I) and sc.get("trail_rides", 0) >= 3.5:
-        sc["boarding_barn"] -= 1.0  # "X Stables" that Google calls a riding service = trail rides
+    riding_stable = re.search(r"\briding stables?\b", name, re.I)
+    if sc.get("boarding_barn", 0) > 0 and re.search(r"\b(stables?)\b", name, re.I) and sc.get("trail_rides", 0) >= (2.0 if riding_stable else 3.5):
+        sc["boarding_barn"] -= 3.0 if riding_stable else 1.0  # "X Stables" that Google calls a riding service = trail rides (a "Riding Stables" name counts more)
     if re.search(r"\b(vet|veterinar\w*)\b", name, re.I) and sc.get("vet", 0) < 2.5 and re.search(r"\b(supply|supplies)\b", name, re.I):
         sc["vet"] = 0; sc["feed_store"] += 2  # "Vet supply" is a store
 
