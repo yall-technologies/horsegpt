@@ -64,12 +64,14 @@ test("vitals: log vitals and weight, see the usual-range check and the chart, re
     await dlg.getByLabel("Weight", { exact: true }).fill(weight);
     await dlg.getByLabel("Body score").fill("5");
     await dlg.getByRole("button", { name: "Save reading" }).click();
-    await expect(dlg.getByText(/^Saved for Sample Pepper/)).toBeVisible();
+    // Design row 162: after a save the sheet closes and the result shows as a short message at the top of the page.
+    await expect(dlg).toBeHidden();
+    const toast = page.getByTestId("vitals-toast");
+    await expect(toast).toHaveText(/^Saved for Sample Pepper/);
     if (day === 0) {
-      await expect(dlg.getByText(/Call your vet now\..*Temperature 103\.4 °F is 103 or more/)).toBeVisible();
-      await expect(dlg.getByText(/Pulse 62 is over 60/)).toBeVisible();
-    } else await expect(dlg.getByText(/Everything you entered is in the usual range/)).toBeVisible();
-    await page.keyboard.press("Escape");
+      await expect(toast).toHaveText(/Call your vet now\..*Temperature 103\.4 °F is 103 or more/);
+      await expect(toast).toHaveText(/Pulse 62 is over 60/);
+    } else await expect(toast).toHaveText(/Everything you entered is in the usual range/);
   }
   await expect(page.getByRole("img", { name: /^Temperature: 2 readings, latest 103.4/ })).toBeVisible();
   await expect(page.getByRole("img", { name: /^Weight: 2 readings, latest 1112/ })).toBeVisible();
@@ -283,8 +285,7 @@ test("report: a horse's care report on a printable page and as CSV", async ({ pa
   await page.getByRole("dialog").getByLabel("Temperature", { exact: true }).fill("100.4");
   await page.getByRole("dialog").getByLabel("Weight", { exact: true }).fill("1105");
   await page.getByRole("dialog").getByRole("button", { name: "Save reading" }).click();
-  await expect(page.getByRole("dialog").getByText(/^Saved for Sample Pepper/)).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("vitals-toast")).toHaveText(/^Saved for Sample Pepper/); // sheet closes, message on top (row 162)
   await page.getByRole("link", { name: "Printable report" }).click();
   await expect(page).toHaveURL(new RegExp(`/care/${id}/report$`));
   const vitals = page.getByRole("region", { name: "Vitals and weight" });

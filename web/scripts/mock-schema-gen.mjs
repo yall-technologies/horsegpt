@@ -28,7 +28,7 @@ for (const r of (await db.query(`
   select p.proname, p.proretset as set, format_type(p.prorettype, null) as type, t.typtype,
     coalesce(p.proargnames, '{}')::text[] as names, coalesce(p.proargmodes::text[], '{}') as modes, p.pronargs, p.pronargdefaults
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace join pg_type t on t.oid = p.prorettype
-  where n.nspname = 'horsegpt' and p.prokind = 'f' order by p.proname, p.pronargs`)).rows) {
+  where n.nspname = 'horsegpt' and p.prokind = 'f' order by p.proname, p.pronargs, pg_get_function_identity_arguments(p.oid)`)).rows) {
   const ins = r.names.filter((_, i) => ["i", "b", "v"].includes(r.modes[i] ?? "i"));
   const outs = r.names.filter((_, i) => ["o", "b", "t"].includes(r.modes[i]));
   const returns = r.set ? "rows" : r.type === "void" ? "void" : outs.length || r.typtype === "c" ? "row" : "value";

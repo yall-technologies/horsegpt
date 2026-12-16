@@ -8,6 +8,8 @@ test("horse wiki: search finds a saved fact and opens its page", async ({ page }
   const [fact] = await sql<{ id: string }>(
     `insert into horsegpt.known_facts (subject_kind, subject_ref, field, value, trust_level, created_via, as_of)
      values ('horse', $1, 'sire', 'E2E Sample Sire', 3, 'admin', current_date) returning id`, [name]);
+  // The wiki lists from a subject index refreshed every 10 minutes (migration 20261217251000); refresh it now.
+  await sql(`select horsegpt.wiki_index_refresh()`);
   try {
     await signUpMember(page, "wiki");
     await page.goto("/wiki");
