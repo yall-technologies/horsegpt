@@ -21,12 +21,12 @@ const LABELS = {
 
 // Log something that already happened, straight from a form (no chat needed).
 export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, today, onDone }: {
-  horses: HorseOption[]; kinds: CareKind[]; area: AreaSlug; defaultHorse?: string | null; defaultKind?: string | null; today: string; onDone?: () => void;
+  horses: HorseOption[]; kinds: CareKind[]; area: AreaSlug; defaultHorse?: string | null; defaultKind?: string | null; today: string; onDone?: (message: string) => void;
 }) {
   const [result, action, pending] = useActionState<FormResult, FormData>(async (prev, fd) => {
     let r: FormResult;
     try { r = await addRecordAction(prev, fd); } catch { r = { ok: false, message: "No signal, or the server didn't answer. Nothing was saved: try again when you're back online." }; }
-    if (r?.ok) onDone?.();
+    if (r?.ok) onDone?.(r.message);
     return r;
   }, null);
   const first = kinds.find((k) => k.key === defaultKind) ?? kinds[0];

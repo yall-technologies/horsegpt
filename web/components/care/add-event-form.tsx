@@ -8,12 +8,12 @@ import { Field, FormNote, Select, TextArea, TextInput } from "./fields";
 
 // Put something on the one calendar: a visit, a due date, a show, a chore. One date or repeating, with a reminder.
 export function AddEventForm({ horses, defaultArea = "health", defaultHorse, defaultDate, onDone }: {
-  horses: HorseOption[]; defaultArea?: AreaSlug; defaultHorse?: string | null; defaultDate: string; onDone?: () => void;
+  horses: HorseOption[]; defaultArea?: AreaSlug; defaultHorse?: string | null; defaultDate: string; onDone?: (message: string) => void;
 }) {
   const [result, action, pending] = useActionState<FormResult, FormData>(async (prev, fd) => {
     let r: FormResult;
     try { r = await addEventAction(prev, fd); } catch { r = { ok: false, message: "No signal, or the server didn't answer. Nothing was saved: try again when you're back online." }; }
-    if (r?.ok) onDone?.();
+    if (r?.ok) onDone?.(r.message);
     return r;
   }, null);
   const id = useId();
