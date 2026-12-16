@@ -70,6 +70,25 @@ export const getEvent = async (src: Src, ref: string): Promise<Loaded<EventHead 
   const r = await call<EventHead>("horsegpt_event_get", { p_src: src, p_ref: ref.slice(0, 120) }, fixMoney);
   return r.ok ? { ok: true, data: r.data[0] ?? null } : r;
 };
+export type EventExtra = {
+  platform: string | null;
+  details: {
+    name: string | null; venue: string | null; venue_address: string | null; arena: string | null; producer: string | null; association: string | null;
+    start_date: string | null; end_date: string | null; city: string | null; state: string | null; total_entries: string | null; added_money: string | null;
+    entry_fee: string | null; total_paid_out: string | null; num_classes: string | null; source_url: string | null;
+  } | null;
+  horses: { horse_key: string; reg_no: string | null; sire: string | null; dam: string | null; dam_sire: string | null; owner: string | null; breeder: string | null }[];
+  riders: { rider_key: string; hometown: string | null; member_no: string | null }[];
+};
+// Extra event details from every source we hold (registry 20261216m_event_details.sql). Null when the lookup isn't there yet.
+export const eventExtra = async (src: Src, ref: string): Promise<EventExtra | null> => {
+  if (src !== "barrel") return null;
+  try {
+    return (await rpc<EventExtra | null>("horsegpt_event_extra", { p_src: src, p_ref: ref.slice(0, 120) })) ?? null;
+  } catch {
+    return null;
+  }
+};
 export const eventPlacings = (src: Src, ref: string) => call<Placing>("horsegpt_event_results", { p_src: src, p_ref: ref.slice(0, 120) }, fixPlacing);
 export const standingsBoards = () => call<Board>("horsegpt_standings_boards", {}, (b) => ({ ...b, rows: Number(b.rows) }));
 export const standings = (board: string, season: number) =>
