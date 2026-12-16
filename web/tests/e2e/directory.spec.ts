@@ -9,6 +9,11 @@ test.beforeAll(async () => {
   await sql(`insert into horsegpt.admins (user_id, note)
              select user_id, 'e2e directory holder' from horsegpt.accounts where not exists (select 1 from horsegpt.admins)
              order by created_at limit 1`);
+  // The claim test below hands the business to a member; the other project's run starts from "not claimed yet" again.
+  await sql(`delete from horsegpt.page_claims where page_id in (select id from horsegpt.profiles where directory_ref is not null)`);
+  await sql(`select set_config('horsegpt.allow_page_admin', 'on', false);
+             update horsegpt.profiles set claim_status = 'unclaimed', owner_id = (select user_id from horsegpt.admins order by created_at limit 1)
+              where directory_ref is not null and claim_status <> 'unclaimed'`);
 });
 
 test("directory search, business page shows contact details, phone needed to claim, rider link waits", async ({ page }) => {

@@ -72,7 +72,7 @@ test("cattle and stock: add a steer, log runs with a rest warning, health note, 
   await expect(page.getByText("Logged 9 runs.")).toBeVisible();
   await expect(page.getByText("9 runs today, over its limit of 8. Give it a rest.")).toBeVisible();
   await checkA11y(page, "stock-use");
-  await page.getByRole("link", { name: "Health" }).click();
+  await page.getByRole("link", { name: "Health", exact: true }).click();
   await page.getByLabel("Note", { exact: true }).fill("Horn wraps replaced");
   await page.getByRole("button", { name: "Add health note" }).click();
   await expect(page.getByText("Horn wraps replaced")).toBeVisible();
