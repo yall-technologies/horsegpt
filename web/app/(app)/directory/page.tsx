@@ -90,6 +90,8 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
           body="Soon you can find vets, farriers, trainers and barns here, and save them to your own list." action={{ label: "See your own pros", href: "/care" }} />
       ) : r.state === "error" ? (
         <LoadFailed what="the directory" href={self} />
+      ) : r.rows.length === 0 && biz.rows.length > 0 ? (
+        <p className="rounded-[16px] border border-line bg-card p-4 text-[15.5px]" role="status">No HorseGPT member pages match yet. Listed businesses that match are below.</p>
       ) : r.rows.length === 0 ? (
         <EmptyState icon="search" title={filtered ? "No one found" : "No businesses listed yet"}
           body={filtered

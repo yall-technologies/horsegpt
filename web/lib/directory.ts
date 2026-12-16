@@ -81,6 +81,6 @@ export async function mapPoints(a: MapArgs): Promise<MapPoint[]> {
     p_group: a.group === "equine" || a.group === "non_equine" ? a.group : null,
     p_service: a.service ? a.service.slice(0, 40) : null,
     p_open_only: Boolean(a.openOnly),
-    p_limit: Math.min(2500, Math.max(1, a.limit ?? 1500)),
+    p_limit: Math.min(1000, Math.max(1, a.limit ?? 1000)), // the API answers at most 1,000 rows
   });
 }
