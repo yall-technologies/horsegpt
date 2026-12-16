@@ -13,8 +13,17 @@ async function removeWith(page: Page, editName: string, deleteLabel: string) {
   await page.getByRole("button", { name: editName }).first().click();
   const dlg = page.getByRole("dialog");
   await dlg.getByRole("button", { name: deleteLabel }).click();
-  const sure = dlg.getByRole("button", { name: new RegExp(`^(Yes, )?${deleteLabel}|^Yes`) }).last();
-  if (await sure.isVisible().catch(() => false)) await sure.click();
+  await dlg.getByRole("button", { name: "Tap again to delete" }).click();
+  await expect(dlg).toBeHidden({ timeout: 20_000 });
+}
+/** Remove test rows a failed earlier run left behind (names start with the given words and say "test, not real"). */
+async function sweep(page: Page, prefix: string, deleteLabel: string) {
+  for (let n = 0; n < 10; n++) {
+    const edit = page.getByRole("button", { name: new RegExp(`^Edit ${prefix} \\(test, not real`) }).first();
+    if (!(await edit.isVisible().catch(() => false))) return;
+    const label = (await edit.getAttribute("aria-label")) ?? "";
+    await removeWith(page, label, deleteLabel);
+  }
 }
 
 test("feed board: the aisle TV screen shows this barn's feeding and leaves cleanly", async ({ page }) => {
@@ -33,6 +42,7 @@ test("night check: tick Sample Pepper fine and Sample Tuff with a problem, both 
   const dlg = page.getByRole("dialog");
   await signInReal(page, base());
   await page.goto("/barn/checklists");
+  await sweep(page, "Night check", "Delete checklist");
   await page.getByRole("button", { name: "Make a checklist" }).first().click();
   await dlg.getByRole("button", { name: "Night check" }).click();
   const name = `Night check (${tag()})`;
@@ -62,6 +72,7 @@ test("barn map: a kicker in a turnout group shows a warning, then is cleaned up"
   const dlg = page.getByRole("dialog");
   await signInReal(page, base());
   await page.goto("/barn/places");
+  await sweep(page, "Sample group", "Delete group");
   await page.getByRole("button", { name: "Turnout notes for Sample Tuff" }).click();
   await dlg.getByLabel("Kicks other horses").check();
   await dlg.getByRole("button", { name: "Save notes" }).click();
