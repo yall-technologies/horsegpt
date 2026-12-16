@@ -4,6 +4,7 @@ import http from "node:http";
 import { readFileSync } from "node:fs";
 import { normName } from "../lib/extract/core.ts";
 import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
+import { wave4Registry } from "./mock-wave4/index.mjs";
 
 // The worked example (BRAZILLIONAIRE's paper, HEAVENS SAKES's Equistat PDF) for smart uploads:
 // what the model "reads" from each file and what the registry returns for each name.
@@ -88,6 +89,8 @@ http.createServer((req, res) => {
         if (/shawne bay/i.test(body.p_parent_name)) return json(res, 200, [{ horse_id: "39616", name: HORSE.name, breed: HORSE.breed, foaled: "2016", parent: "S" }]);
         return json(res, 200, (CTX.foals[normName(body.p_parent_name)] ?? []).map((f) => ({ ...f, breed: "QUARTER HORSE", parent: "S" })));
       }
+      const w4 = wave4Registry(req.url.split("/").pop(), body);
+      if (w4) return json(res, w4.code, w4.body);
       return json(res, 404, {});
     }
     if (req.url === "/v1/chat/completions" && JSON.stringify(body.messages ?? []).includes("You read horse papers")) {
