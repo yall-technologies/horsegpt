@@ -4,12 +4,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { DISCIPLINES, isState, parseDollars, parseHands, splitList } from "@/lib/community";
 import {
-  amIMinor, applyToJob, createFundraiser, createJob, createListing, deleteCard, deleteFundraiser, deleteJob, deleteListing,
-  enquire, getFundraiser, myCards, myId, myPages, ownPhoto, saveCard, saveFanScore, saveFantasy, setDonationSession, setJobSaved,
-  startDonation, updateFundraiser, updateJob, updateListing, wave, type Done, type JobInput, type ListingInput, type MeetKind,
+  createFundraiser, createListing, deleteFundraiser, deleteListing, enquire, getFundraiser, myId, myPages, ownPhoto,
+  setDonationSession, startDonation, updateFundraiser, updateListing, type Done, type ListingInput,
 } from "@/lib/data/community-board";
-import { parseScore } from "@/lib/fan-judging";
-import { checkPicks } from "@/lib/fantasy";
 import { createCheckout, stripeReady } from "@/lib/stripe";
 
 // Every write from the community screens. Form actions return a plain-words result the form shows (and reads out).
@@ -118,78 +115,6 @@ export async function donateAction(_: FormResult, f: FormData): Promise<FormResu
 }
 
 // ---------------------------------------------------------------------------
-// Jobs
-async function jobFields(f: FormData): Promise<JobInput | { error: string }> {
-  const kind = str(f, "kind", 20) === "working_student" ? "working_student" : "job";
-  const role = str(f, "role", 120);
-  const state = str(f, "state", 2);
-  const startIn = str(f, "start_on", 10);
-  const page = uuid(str(f, "page"));
-  if (role.length < 2) return { error: "Say what the job is, for example “Barn manager”." };
-  if (state && !isState(state)) return { error: "Pick a state from the list." };
-  if (startIn && !ymd(startIn)) return { error: "Pick a start date, or leave it empty." };
-  if (page && !(await myPages()).rows.some((p) => p.id === page)) return { error: "You can only post for pages you run." };
-  return {
-    kind, role, discipline: orNull(str(f, "discipline", 60)), city: orNull(str(f, "city", 80)), state: orNull(state),
-    pay_text: orNull(str(f, "pay_text", 120)), housing: str(f, "housing") === "yes", start_on: startIn ? ymd(startIn) : null,
-    details: orNull(str(f, "details", 3000)), profile_id: page,
-  };
-}
-
-export async function createJobAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const v = await jobFields(f);
-  if ("error" in v) return bad(v.error);
-  const saved = await createJob(v);
-  if (!saved.ok) return bad(saved.error);
-  refresh();
-  redirect(`/community/jobs/${saved.id}?saved=1`);
-}
-
-export async function updateJobAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const id = uuid(str(f, "id"));
-  if (!id) return bad("Reload the page and try again.");
-  const v = await jobFields(f);
-  if ("error" in v) return bad(v.error);
-  const saved = await updateJob(id, v);
-  if (!saved.ok) return bad(saved.error);
-  refresh();
-  redirect(`/community/jobs/${id}?saved=1`);
-}
-
-export async function jobStatusAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const id = uuid(str(f, "id"));
-  const op = str(f, "op", 10);
-  if (!id) return bad("Reload the page and try again.");
-  if (op === "delete") {
-    const d = await deleteJob(id);
-    if (!d.ok) return bad(d.error);
-    refresh();
-    redirect("/community/jobs?tab=mine&deleted=1");
-  }
-  const filled = op === "filled";
-  const d = await updateJob(id, { status: filled ? "filled" : "open", filled_at: filled ? new Date().toISOString() : null });
-  refresh();
-  return said(d, filled ? "Marked filled. It's off the board now." : "Open again. It's back on the board.");
-}
-
-export async function saveJobAction(id: string, on: boolean): Promise<Done> {
-  if (!uuid(id)) return { ok: false, error: "Reload the page and try again." };
-  const d = await setJobSaved(id, on);
-  if (d.ok) refresh();
-  return d;
-}
-
-export async function applyAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const id = uuid(str(f, "id"));
-  const note = str(f, "note", 1500);
-  if (!id) return bad("Reload the page and try again.");
-  if (!note) return bad("Say a little about yourself: experience, when you can start, how to reach you on HorseGPT.");
-  const d = await applyToJob(id, note);
-  refresh();
-  return said(d, "Sent. The poster can see your note and can message you back.");
-}
-
-// ---------------------------------------------------------------------------
 // Rescue, adoption and rehoming
 async function listingFields(f: FormData): Promise<ListingInput | { error: string }> {
   const kind = str(f, "kind", 10) === "adoption" ? "adoption" : "rehoming";
@@ -261,67 +186,4 @@ export async function enquireAction(_: FormResult, f: FormData): Promise<FormRes
   const d = await enquire(id, message);
   refresh();
   return said(d, "Sent. They can see your message and can message you back.");
-}
-
-// ---------------------------------------------------------------------------
-// Meet horse people
-export async function saveCardAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const kind: MeetKind = str(f, "kind", 10) === "dating" ? "dating" : "buddy";
-  const state = str(f, "state", 2);
-  if (state && !isState(state)) return bad("Pick a state from the list.");
-  const picked = f.getAll("disciplines").map(String).filter((d) => (DISCIPLINES as readonly string[]).includes(d));
-  const disciplines = [...new Set([...picked, ...splitList(str(f, "other_disciplines", 200))])].slice(0, 6);
-  const looking_for = f.getAll("looking_for").map(String).filter((v) => ["riding_buddy", "hauling_partner", "barn_friend"].includes(v));
-  if (kind === "buddy" && looking_for.length === 0) return bad("Pick at least one thing you're looking for.");
-  const adultTick = str(f, "adult") === "yes";
-  if (kind === "dating") {
-    const minor = await amIMinor();
-    if (minor === true) return bad("Dating is for members 18 and older.");
-    if (minor === null) return bad("We couldn't check your account. Try again in a minute.");
-    const had = (await myCards()).rows.find((c) => c.kind === "dating")?.adult_confirmed_at;
-    if (!had && !adultTick) return bad("Tick the box to confirm you are 18 or older.");
-  }
-  const d = await saveCard({
-    kind, headline: orNull(str(f, "headline", 160)), about: orNull(str(f, "about", 600)), disciplines, city: orNull(str(f, "city", 80)),
-    state: orNull(state), looking_for: kind === "buddy" ? looking_for : [], visible: str(f, "visible") !== "no", adult_confirmed: adultTick,
-  });
-  if (!d.ok) return bad(d.error);
-  refresh();
-  redirect(`/community/meet?mode=${kind}&saved=1`);
-}
-
-export async function deleteCardAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const kind: MeetKind = str(f, "kind", 10) === "dating" ? "dating" : "buddy";
-  const d = await deleteCard(kind);
-  if (!d.ok) return bad(d.error);
-  refresh();
-  redirect(`/community/meet?mode=${kind}&removed=1`);
-}
-
-export async function waveAction(to: string, kind: MeetKind, on: boolean): Promise<Done<boolean>> {
-  if (!uuid(to)) return { ok: false, error: "Reload the page and try again." };
-  // No page refresh: the button keeps its own state, so a wave back doesn't make the card jump to another tab.
-  return wave(to, kind === "dating" ? "dating" : "buddy", on);
-}
-
-// ---------------------------------------------------------------------------
-// Fan judging and fantasy
-export async function scoreAction(classId: string, entryId: string, text: string): Promise<Done<number | null>> {
-  if (!uuid(classId) || !uuid(entryId)) return { ok: false, error: "Reload the page and try again." };
-  const t = text.trim();
-  const score = t ? parseScore(t) : null;
-  if (t && score == null) return { ok: false, error: "Type a score like 72.5 (0 to 1000)." };
-  const d = await saveFanScore(classId, entryId, score);
-  if (!d.ok) return d;
-  refresh();
-  return { ok: true, id: score };
-}
-
-export async function fantasyAction(eventId: string, picks: string[], costs: Record<string, number>): Promise<Done<number>> {
-  if (!uuid(eventId) || picks.some((p) => !uuid(p))) return { ok: false, error: "Reload the page and try again." };
-  const check = checkPicks(picks, new Map(Object.entries(costs)));
-  if (!check.ok) return { ok: false, error: check.error };
-  const d = await saveFantasy(eventId, picks);
-  if (d.ok) refresh();
-  return d;
 }

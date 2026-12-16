@@ -23,7 +23,6 @@ export const NAV: NavItem[] = [
   { href: "/wiki", label: "Horse wiki", icon: "book" },
   { href: "/results", label: "Results", icon: "ribbon" },
   { href: "/events", label: "Events", icon: "flag" },
-  { href: "/event-auctions", label: "Event auctions", icon: "gavel" },
   { href: "/uploads", label: "Uploads", icon: "doc" },
   { href: "/ride", label: "Riding", icon: "horse", title: "Riding and training" },
   { href: "/video", label: "Video and photo AI", icon: "video" },
