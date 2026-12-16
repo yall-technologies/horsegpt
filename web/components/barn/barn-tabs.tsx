@@ -8,5 +8,6 @@ const ITEMS = [
   { key: "stock", href: "/barn/stock", label: "Stock" },
   { key: "tack", href: "/barn/tack", label: "Tack" },
   { key: "team", href: "/barn/team", label: "Team and chores" },
+  { key: "billing", href: "/barn/billing", label: "Billing" },
 ];
 export function BarnTabs({ current }: { current: string }) { return <Tabs label="Barn care" items={ITEMS} current={current} />; }

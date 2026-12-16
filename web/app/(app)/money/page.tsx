@@ -50,6 +50,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
       <TzCookie current={tz} />
       <PageHeader title="Money" sub="What your horses cost: add expenses, split a bill between horses, and see where the money goes."
         action={<Sheet label="Add an expense" title="Add an expense" variant="primary"><ExpenseForm horses={horseOpt} today={today} /></Sheet>} />
+      <p className="mb-4"><Link href="/money/bills" className="inline-flex min-h-12 items-center font-semibold">Bills from your barn or vet</Link></p>
       <nav aria-label="Dates" className="mb-5 flex flex-wrap gap-2">
         {RANGES.map(([k, label]) => (
           <Link key={k} href={`/money?range=${k}`} aria-current={k === range ? "page" : undefined}

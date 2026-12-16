@@ -3,7 +3,8 @@ import { formEncode, keyAllowed } from "./core";
 
 // Minimal Stripe REST client (no SDK). The secret key comes only from Vercel's STRIPE_SECRET_KEY.
 // Refuses to run unless STRIPE_MODE is "test" and the key is a test key: live mode needs Kinnon's yes.
-const API = "https://api.stripe.com/v1";
+// STRIPE_API_BASE (optional, tests only) points the calls at a local stand-in; it still needs a test key and STRIPE_MODE=test.
+const API = `${(process.env.STRIPE_API_BASE || "https://api.stripe.com").replace(/\/$/, "")}/v1`;
 
 export class StripeError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string) {
