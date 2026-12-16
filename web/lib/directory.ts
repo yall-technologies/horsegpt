@@ -1,6 +1,9 @@
 import "server-only";
 import { RegistryUnavailable } from "@/lib/registry";
-import { DIRECTORY_KINDS, type Listing, type DirectoryKind } from "@/lib/directory-core";
+import { DIRECTORY_KINDS, type Listing, type DirectoryKind, type MapPoint } from "@/lib/directory-core";
+
+const near = (lat: number | null | undefined, lng: number | null | undefined): boolean =>
+  typeof lat === "number" && typeof lng === "number" && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 
 // The business directory (77,413 businesses) lives in the records database next to the horse registry.
 // Listings show everything the list has (Kinnon, 2026-12-16 03:01 UTC): name, type, town, website, phones, emails,
@@ -23,7 +26,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   return (await res.json()) as T;
 }
 
-export type SearchArgs = { q?: string; state?: string | null; kind?: DirectoryKind | null; discipline?: string | null; group?: "equine" | "non_equine" | null; service?: string | null; sort?: string | null; openOnly?: boolean; page?: number };
+export type SearchArgs = { q?: string; state?: string | null; kind?: DirectoryKind | null; discipline?: string | null; group?: "equine" | "non_equine" | null; service?: string | null; sort?: string | null; openOnly?: boolean; page?: number; lat?: number | null; lng?: number | null; radiusKm?: number | null; limit?: number };
 export const PAGE_SIZE = 25;
 
 export async function searchBusinesses(a: SearchArgs): Promise<{ rows: Listing[]; total: number }> {
@@ -37,7 +40,8 @@ export async function searchBusinesses(a: SearchArgs): Promise<{ rows: Listing[]
     ...(a.service ? { p_service: a.service.slice(0, 40) } : {}),
     ...(a.sort === "rating" ? { p_sort: "rating" } : {}),
     ...(a.openOnly ? { p_open_only: true } : {}),
-    p_limit: PAGE_SIZE,
+    ...(near(a.lat, a.lng) ? { p_lat: a.lat, p_lng: a.lng, p_radius_km: Math.min(800, Math.max(1, a.radiusKm ?? 160)) } : {}),
+    p_limit: Math.min(50, Math.max(1, a.limit ?? PAGE_SIZE)),
     p_offset: page * PAGE_SIZE,
   });
   return { rows, total: rows.length ? Number(rows[0].total) : 0 };
@@ -64,4 +68,19 @@ export async function phoneMatches(listingId: string, verifiedPhone: string): Pr
     p_listing: listingId, p_phone: verifiedPhone,
   });
   return rows[0] ?? { matched: false, numbers_on_file: 0 };
+}
+
+// Map points inside a box (south, west, north, east), same filters as the list. At most 2,500.
+export type MapArgs = Omit<SearchArgs, "page" | "sort" | "lat" | "lng" | "radiusKm" | "discipline" | "limit"> & { south: number; west: number; north: number; east: number; limit?: number };
+export async function mapPoints(a: MapArgs): Promise<MapPoint[]> {
+  return rpc<MapPoint[]>("horsegpt_business_map", {
+    p_south: a.south, p_west: a.west, p_north: a.north, p_east: a.east,
+    p_q: (a.q ?? "").trim().slice(0, 80) || null,
+    p_state: a.state && /^[A-Z]{2}$/.test(a.state) ? a.state : null,
+    p_kind: a.kind && DIRECTORY_KINDS.includes(a.kind) ? a.kind : null,
+    p_group: a.group === "equine" || a.group === "non_equine" ? a.group : null,
+    p_service: a.service ? a.service.slice(0, 40) : null,
+    p_open_only: Boolean(a.openOnly),
+    p_limit: Math.min(2500, Math.max(1, a.limit ?? 1500)),
+  });
 }

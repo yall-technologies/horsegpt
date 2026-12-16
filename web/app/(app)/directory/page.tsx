@@ -8,6 +8,25 @@ import { LoadFailed } from "@/components/social/states";
 import { DirCard } from "@/components/directory/dir-card";
 import { NearMeButton } from "@/components/directory/near-me";
 import { SERVICE_KINDS, SERVICE_LABEL, isServiceKind } from "@/components/directory/kinds";
+import { searchBusinesses } from "@/lib/directory";
+import { PRO_KIND_TO_SERVICE, directoryHref, milesText, ratingText, type Listing } from "@/lib/directory-core";
+import { Badge, Icon } from "@/components/ui";
+
+// Business directory listings that fit the same search (83k public listings, yalls-backend). Joined here so
+// "Find a pro" shows both members' own pages and every listed business nearby (Dec 16 2026, directory step 4).
+async function directoryMatches(o: { q: string; kind: string; state: string; city: string; lat: number | null; lng: number | null }): Promise<{ rows: Listing[]; total: number; failed: boolean }> {
+  const service = o.kind ? PRO_KIND_TO_SERVICE[o.kind] ?? null : null;
+  if (o.kind && o.kind !== "other" && !service) return { rows: [], total: 0, failed: false };
+  try {
+    const r = await searchBusinesses({
+      q: o.q || o.city, state: o.state || null, service, group: "equine", openOnly: true,
+      lat: o.lat, lng: o.lng, radiusKm: 160, limit: 12,
+    });
+    return { ...r, failed: false };
+  } catch {
+    return { rows: [], total: 0, failed: true };
+  }
+}
 
 export const metadata: Metadata = { title: "Find a pro" };
 
@@ -20,7 +39,12 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
   const lat = sp.lat && Math.abs(Number(sp.lat)) <= 90 ? Number(sp.lat) : null;
   const lng = sp.lng && Math.abs(Number(sp.lng)) <= 180 ? Number(sp.lng) : null;
   const near = lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng);
-  const r = await searchDirectory({ q, kind, state, city, lat: near ? lat : null, lng: near ? lng : null });
+  const [r, biz] = await Promise.all([
+    searchDirectory({ q, kind, state, city, lat: near ? lat : null, lng: near ? lng : null }),
+    directoryMatches({ q, kind, state, city, lat: near ? lat : null, lng: near ? lng : null }),
+  ]);
+  const bizService = kind ? PRO_KIND_TO_SERVICE[kind] ?? null : null;
+  const bizMore = directoryHref({ q: q || city, state: state || null, service: bizService, group: "equine", open: true, lat: near ? lat : null, lng: near ? lng : null, mi: near ? 100 : null });
   const filtered = Boolean(q || kind || state || city);
   const self = `/directory?${new URLSearchParams(Object.entries({ q, kind, state, city }).filter(([, v]) => v) as [string, string][])}`;
 
@@ -81,6 +105,35 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
           <p className="mt-4 text-[14px] text-muted">Listings are made by each business. Check licenses and references yourself before you book.</p>
         </>
       )}
+      <section aria-labelledby="biz-h" className="mt-6 grid gap-2">
+        <h2 id="biz-h">From the business directory</h2>
+        {biz.failed ? (
+          <p className="text-[15px] text-muted">The business directory didn&rsquo;t load. <Link href={bizMore} className="underline">Open it</Link> to try again.</p>
+        ) : biz.rows.length === 0 ? (
+          <p className="text-[15px] text-muted">No listed businesses match this search{near ? " within 100 miles" : ""}. <Link href="/businesses" className="underline">Browse the whole directory</Link>.</p>
+        ) : (
+          <>
+            <p className="text-[15px] text-muted" role="status">{biz.total.toLocaleString("en-US")} listed {biz.total === 1 ? "business matches" : "businesses match"}{near ? ", nearest first" : ""}. Public business details; they may not be on HorseGPT yet.</p>
+            <ul className="grid gap-2 md:grid-cols-2" aria-label="Listed businesses">
+              {biz.rows.map((b) => (
+                <li key={b.listing_id}>
+                  <Link href={`/businesses/${b.slug}`} className="flex min-h-[80px] items-center gap-3 rounded-[16px] border border-line bg-card p-3.5 text-ink no-underline hover:bg-side hover:text-ink">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-bold long-text">{b.name}</span>
+                      <span className="block text-[15px] text-muted long-text">{[b.type_label, [b.city, b.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</span>
+                      {milesText(b.distance_km) && <span className="block text-[15px] font-semibold">{milesText(b.distance_km)}</span>}
+                      {ratingText(b) && <span className="block text-[15px]">{ratingText(b)}</span>}
+                      {(b.services ?? []).slice(0, 2).map((t) => <Badge key={t} tone="neutral" className="mr-1 mt-1">{t}</Badge>)}
+                    </span>
+                    <Icon name="chevronRight" className="text-muted" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {biz.total > biz.rows.length && <Link href={bizMore} className="inline-flex min-h-12 items-center gap-1 font-semibold">See all {biz.total.toLocaleString("en-US")} in the business directory<Icon name="chevronRight" /></Link>}
+          </>
+        )}
+      </section>
       <ButtonLink href="/directory/list" icon="plus" className="mt-4 w-full md:hidden">List my business</ButtonLink>
     </div>
   );

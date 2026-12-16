@@ -21,6 +21,7 @@
     "@supabase/supabase-js": "^2.120.1",
     "ai": "^7.1.6",
     "hls.js": "1.7.5",
+    "maplibre-gl": "^5.24.2",
     "next": "^16.5.2",
     "posthog-js": "^1.462.0",
     "qrcode-generator": "^2.0.4",

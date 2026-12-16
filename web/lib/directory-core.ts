@@ -37,6 +37,37 @@ export type Listing = {
   google_as_of?: string | null;    // date, full page only
   services?: string[] | null;
   people?: ListingPerson[] | null; // full page only; name and role only
+  lat?: number | null;             // map point (step 3, Dec 16): street / ZIP area / town centre
+  lng?: number | null;
+  geo_precision?: GeoPrecision | null;
+  distance_km?: number | null;     // search results when "near me" is on
+};
+export type GeoPrecision = "street" | "zip" | "town" | "admin";
+export type MapPoint = Pick<Listing, "listing_id" | "slug" | "name" | "page_kind" | "city" | "state" | "google_rating" | "closed"> & {
+  lat: number; lng: number; geo_precision: GeoPrecision; total: number;
+};
+
+// How exact the pin is, in plain words.
+export const PRECISION_TEXT: Record<GeoPrecision, string> = {
+  street: "Pin at the street address",
+  zip: "Pin at the ZIP code area (address not exact)",
+  town: "Pin at the town centre (no street address on file)",
+  admin: "Pin placed by HorseGPT staff",
+};
+
+export const RADIUS_MILES = [10, 25, 50, 100, 250] as const;
+export const kmToMiles = (km: number) => km * 0.621371;
+export function milesText(km: number | null | undefined): string | null {
+  if (km == null || !Number.isFinite(Number(km))) return null;
+  const mi = kmToMiles(Number(km));
+  return mi < 1 ? "under 1 mile away" : `${mi < 10 ? mi.toFixed(1) : Math.round(mi)} miles away`;
+}
+
+// Find a pro kinds -> business directory service tags (same words the directory stores)
+export const PRO_KIND_TO_SERVICE: Record<string, string | null> = {
+  vet: "Veterinary", farrier: "Farrier", dentist: "Dentist", chiropractor: "Chiropractic and bodywork",
+  therapist: "Chiropractic and bodywork", trainer: "Training", boarding_barn: "Boarding", hauler: "Hauling",
+  feed_store: "Feed", tack_store: "Tack", breeding_station: "Breeding", insurance: "Insurance", other: null,
 };
 export type ListingPerson = { name: string; role: string };
 
@@ -155,7 +186,7 @@ export function websiteLabel(url: string): string {
   }
 }
 
-export function directoryHref(p: { q?: string; state?: string | null; kind?: string | null; discipline?: string | null; group?: string | null; service?: string | null; sort?: string | null; open?: boolean | null; page?: number }) {
+export function directoryHref(p: { q?: string; state?: string | null; kind?: string | null; discipline?: string | null; group?: string | null; service?: string | null; sort?: string | null; open?: boolean | null; page?: number; lat?: number | null; lng?: number | null; mi?: number | null; view?: string | null }) {
   const s = new URLSearchParams();
   if (p.q) s.set("q", p.q);
   if (p.state) s.set("state", p.state);
@@ -165,6 +196,9 @@ export function directoryHref(p: { q?: string; state?: string | null; kind?: str
   if (p.service) s.set("service", p.service);
   if (p.sort) s.set("sort", p.sort);
   if (p.open) s.set("open", "1");
+  if (p.lat != null && p.lng != null) { s.set("lat", String(p.lat)); s.set("lng", String(p.lng)); }
+  if (p.mi) s.set("mi", String(p.mi));
+  if (p.view) s.set("view", p.view);
   if (p.page) s.set("page", String(p.page));
   const qs = s.toString();
   return `/businesses${qs ? `?${qs}` : ""}`;
