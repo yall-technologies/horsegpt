@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getMe } from "@/lib/supabase/server";
 import { searchHorses, getFoals, RegistryUnavailable, REGISTRY_SOURCE, type HorseHit, type Foal } from "@/lib/registry";
-import { EmptyState, ErrorBox } from "@/components/states";
+import { getMyHorses, horseHref } from "@/lib/data/horses";
+import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
+import { ButtonLink, EmptyState, Icon, PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Horses" };
 
 export default async function HorsesPage({ searchParams }: { searchParams: Promise<{ q?: string; foals?: string }> }) {
   const { q = "", foals } = await searchParams;
   const query = q.trim();
+  const me = (await getMe())!;
   let hits: HorseHit[] = [];
   let foalRows: Foal[] = [];
   let problem: string | null = null;
@@ -17,68 +21,93 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
   } catch (e) {
     problem = e instanceof RegistryUnavailable ? e.message : "Horse records could not be read right now.";
   }
+  const mine = await getMyHorses(me.userId);
+  const searching = Boolean(foals) || query.length >= 2;
 
   return (
-    <div className="grid gap-5 max-w-3xl">
-      <h1>Look up a horse</h1>
-      <form role="search" className="flex flex-wrap gap-2 items-end">
-        <div className="field flex-1 min-w-56">
-          <label htmlFor="q">Registered name</label>
-          <input id="q" name="q" defaultValue={query} minLength={2} maxLength={80} className="input" placeholder="For example: Guns R For Thunder" />
-        </div>
-        <button className="btn btn-primary">Search horses</button>
-      </form>
-      <p className="text-sm text-muted">Source: {REGISTRY_SOURCE}. Shows up to 25 matches.</p>
+    <div className="mx-auto grid max-w-[960px] gap-6">
+      <PageHeader title="Horses" sub="Look up any registered horse and its pedigree, or open one of yours." />
 
-      {problem && <ErrorBox title="Search didn't work" body={`${problem} Try again in a minute.`} />}
+      <form role="search" aria-label="Horse registry" className="grid gap-2">
+        <label htmlFor="q" className="font-semibold">Registered name</label>
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+            <input id="q" name="q" type="search" defaultValue={query} minLength={2} maxLength={80} autoComplete="off"
+              aria-describedby="q-hint" placeholder="For example: Guns R For Thunder"
+              className="input min-h-14 pl-12 text-[17px] md:min-h-12 md:text-base" />
+          </div>
+          <button className="inline-flex min-h-14 items-center justify-center rounded-[12px] border-[1.5px] border-teal bg-teal px-5 font-semibold text-white hover:bg-teal-dark md:min-h-12">
+            Search horses
+          </button>
+        </div>
+        <p id="q-hint" className="text-[14px] text-muted">Source: {REGISTRY_SOURCE}. Shows up to 25 matches.</p>
+      </form>
+
+      {problem && (
+        <div role="alert" className="error-box">
+          <p className="font-semibold">Search didn&rsquo;t work</p>
+          <p>{problem} Check your signal and search again in a minute. Your own horses below still work.</p>
+        </div>
+      )}
 
       {!problem && foals && (
-        <section className="grid gap-2">
-          <h2 className="long-text">Foals listed under {foals}</h2>
+        <section aria-labelledby="foals" className="grid gap-3">
+          <h2 id="foals" className="long-text">Foals listed under {titleCase(foals)}</h2>
           {foalRows.length === 0 ? (
-            <EmptyState title="No foals found" body="The registry copy lists no foals with that exact sire or dam name." />
+            <EmptyState icon="horse" title="No foals found" body="The registry copy lists no foals with that exact sire or dam name."
+              action={{ label: "Search another horse", href: "/horses" }} />
           ) : (
-            <ResultsTable rows={foalRows.map((f) => ({ id: f.horse_id, name: f.name, breed: f.breed, foaled: f.foaled, extra: f.parent === "S" ? "Sire" : "Dam" }))} extraLabel="Parent" />
+            <ul className="grid gap-2 md:grid-cols-2">
+              {foalRows.map((f) => (
+                <HorseCard key={f.horse_id} href={`/horses/${encodeURIComponent(f.horse_id)}?name=${encodeURIComponent(f.name)}`} name={f.name}
+                  details={horseLine(f.breed, f.foaled, f.parent === "S" ? "by this sire" : "out of this dam")} />
+              ))}
+            </ul>
           )}
         </section>
       )}
 
       {!problem && !foals && query.length >= 2 && (
-        hits.length === 0 ? (
-          <EmptyState title={`No horses named like "${query}"`} body="Check the spelling, or try part of the name. Only registered names are in the records." />
-        ) : (
-          <ResultsTable rows={hits.map((h) => ({ id: h.horse_id, name: h.name, breed: h.breed, foaled: h.foaled, extra: h.sex ?? h.color }))} extraLabel="Sex or color" />
-        )
+        <section aria-labelledby="results" className="grid gap-3">
+          <h2 id="results">{hits.length === 0 ? "No matches" : `${hits.length} ${hits.length === 1 ? "match" : "matches"} for “${query}”`}</h2>
+          {hits.length === 0 ? (
+            <EmptyState icon="search" title={`No horses named like “${query}”`}
+              body="Check the spelling, or type part of the name. Only registered names are in the records." />
+          ) : (
+            <ul className="grid gap-2 md:grid-cols-2">
+              {hits.map((h) => (
+                <HorseCard key={h.horse_id} href={`/horses/${encodeURIComponent(h.horse_id)}?name=${encodeURIComponent(h.name)}`} name={h.name}
+                  details={horseLine(h.breed, h.foaled, h.color, h.sex)} />
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
-      {!problem && !foals && query.length < 2 && (
-        <EmptyState title="Search the registry" body="Type at least 2 letters of a horse's registered name to see matches and pedigrees." />
+      {!searching && (
+        <section aria-labelledby="mine" className="grid gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="mine">Your horses</h2>
+            {mine.rows.length > 0 && <Link href="/profiles" className="inline-flex min-h-12 items-center">Add a horse from your farm page</Link>}
+          </div>
+          {mine.state === "error" ? (
+            <p role="alert" className="error-box">Your horses didn&rsquo;t load. Reload the page to try again.</p>
+          ) : mine.rows.length === 0 ? (
+            <EmptyState icon="horse" title="No horses of yours yet"
+              body="Search a registered name above and open its page, or add a horse on your farm or business page.">
+              <ButtonLink href="/profiles" variant="secondary" icon="farm">Go to your pages</ButtonLink>
+            </EmptyState>
+          ) : (
+            <ul className="grid gap-2 md:grid-cols-2">
+              {mine.rows.map((h) => (
+                <HorseCard key={h.id} href={horseHref(h)} name={h.name} callName={h.barn_name}
+                  details={horseLine(h.breed, h.foal_year, [h.color, h.sex].filter(Boolean).join(" "))} />
+              ))}
+            </ul>
+          )}
+        </section>
       )}
-    </div>
-  );
-}
-
-function ResultsTable({ rows, extraLabel }: { rows: { id: string; name: string; breed: string | null; foaled: string | null; extra: string | null }[]; extraLabel: string }) {
-  return (
-    <div className="panel overflow-x-auto">
-      <table className="w-full text-left">
-        <caption className="sr-only">Horses found</caption>
-        <thead className="bg-sand">
-          <tr><th scope="col" className="p-3">Name</th><th scope="col" className="p-3">Breed</th><th scope="col" className="p-3">Foaled</th><th scope="col" className="p-3">{extraLabel}</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id} className="border-t border-line">
-              <td className="p-3 long-text">
-                <Link href={`/horses/${encodeURIComponent(r.id)}?name=${encodeURIComponent(r.name)}`} className="inline-flex min-h-11 items-center font-semibold">{r.name}</Link>
-              </td>
-              <td className="p-3">{r.breed ?? "UNKNOWN"}</td>
-              <td className="p-3 num">{r.foaled ?? "UNKNOWN"}</td>
-              <td className="p-3">{r.extra ?? "UNKNOWN"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }

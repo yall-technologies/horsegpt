@@ -1,74 +1,205 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getPedigree, pathLabel, RegistryUnavailable, REGISTRY_SOURCE, type Ancestor } from "@/lib/registry";
-import { EmptyState, ErrorBox } from "@/components/states";
+import { notFound } from "next/navigation";
+import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { REGISTRY_SOURCE } from "@/lib/registry";
+import { getHorse, getHorseFiles, getHorseHealth, getHorsePedigree, getHorsePeople, getHorseResults, getOffspring, type HorseRecord } from "@/lib/data/horses";
+import type { Loaded } from "@/lib/data/safe";
+import { PedigreeTree, pedigreeLine } from "@/components/horses/pedigree";
+import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
+import { AddHorseButton } from "@/components/horses/add-horse-button";
+import { PeopleList } from "@/components/people/people-list";
+import { Badge, ButtonLink, EmptyState, Icon, Tabs } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Pedigree" };
+export const metadata: Metadata = { title: "Horse" };
 
-export default async function HorsePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ name?: string }> }) {
-  const { id } = await params;
-  const { name } = await searchParams;
-  const title = name?.trim() || "This horse";
-  let rows: Ancestor[] = [];
-  let problem: string | null = null;
-  try {
-    rows = await getPedigree(decodeURIComponent(id));
-  } catch (e) {
-    problem = e instanceof RegistryUnavailable ? e.message : "Horse records could not be read right now.";
-  }
-  const byPath = new Map(rows.map((r) => [r.path, r]));
-  const gens = [1, 2, 3, 4];
+const TABS = [["info", "Info"], ["health", "Health"], ["results", "Results"], ["files", "Files"], ["people", "People"]] as const;
+type Tab = (typeof TABS)[number][0];
+
+export default async function HorsePage({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; tab?: string; added?: string }>;
+}) {
+  const { id: rawId } = await params;
+  const { name, tab: rawTab, added } = await searchParams;
+  const ref = decodeURIComponent(rawId).slice(0, 80);
+  const tab: Tab = (TABS.find(([k]) => k === rawTab)?.[0] ?? "info");
+  const { horse, problem } = await getHorse(ref, name?.trim() || undefined);
+  if (!horse) notFound();
+
+  const me = (await getMe())!;
+  const sb = await supabaseServer();
+  const { data: mineRows } = horse.source === "registry"
+    ? await sb.from("animals").select("id").eq("owner_id", me.userId).eq("registry_ref", ref).limit(1)
+    : await sb.from("animals").select("id").eq("owner_id", me.userId).eq("id", ref.slice(2)).limit(1);
+  const isMine = Boolean(mineRows?.length);
+
+  const ped = await getHorsePedigree(horse);
+  const line = pedigreeLine(ped.byPath);
+  const base = `/horses/${encodeURIComponent(ref)}?${new URLSearchParams(name ? { name } : {}).toString()}`;
+  const tabHref = (k: string) => `${base}${name ? "&" : ""}tab=${k}`;
 
   return (
-    <div className="grid gap-5">
-      <Link href="/horses" className="inline-flex min-h-11 items-center">← Look up another horse</Link>
-      <h1 className="long-text">{title}: pedigree</h1>
-      <p className="text-sm text-muted">Source: {REGISTRY_SOURCE}, record {id}. Blank spots are not in the records (UNKNOWN).</p>
-      {problem ? (
-        <ErrorBox title="Pedigree didn't load" body={`${problem} Try again in a minute.`} />
-      ) : rows.length === 0 ? (
-        <EmptyState title="No pedigree on file" body="The registry copy has no ancestors listed for this horse." action={{ label: "Look up another horse", href: "/horses" }} />
-      ) : (
-        <>
-          {/* Phone: one list per generation. Wide screens: four columns. */}
-          <div className="grid gap-4 md:grid-cols-4" aria-label="Pedigree by generation">
-            {gens.map((g) => {
-              const paths = allPaths(g);
-              return (
-                <section key={g} className="grid gap-2 content-start">
-                  <h2 className="text-base">{g === 1 ? "Parents" : g === 2 ? "Grandparents" : `Generation ${g}`}</h2>
-                  <ul className="grid gap-2">
-                    {paths.map((p) => {
-                      const a = byPath.get(p);
-                      return (
-                        <li key={p} className={`panel p-2 border-l-4 ${p.endsWith("S") ? "border-l-teal" : "border-l-gold"}`}>
-                          <span className="block text-xs text-muted">{pathLabel(p)}</span>
-                          {a?.ancestor_name ? (
-                            <Link href={`/horses?foals=${encodeURIComponent(a.ancestor_name)}`} className="font-semibold long-text inline-flex min-h-11 items-center"
-                              aria-label={`${a.ancestor_name}, ${pathLabel(p)}. See foals of ${a.ancestor_name}`}>
-                              {a.ancestor_name}
-                            </Link>
-                          ) : <span className="text-muted">UNKNOWN</span>}
-                          {a && (a.ancestor_breed || a.ancestor_foaled) && (
-                            <span className="block text-xs text-muted num">{[a.ancestor_breed, a.ancestor_foaled].filter(Boolean).join(" · ")}</span>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-              );
-            })}
+    <article className="mx-auto grid max-w-[952px] gap-1">
+      {added && <p role="status" className="notice mb-3">Added to your horses.</p>}
+      <header className="grid gap-5 md:grid-cols-[168px_1fr] md:gap-6">
+        <div className="flex items-start gap-4 md:block">
+          <PhotoSpot />
+          <div className="min-w-0 md:hidden"><Title horse={horse} /></div>
+        </div>
+        <div className="grid content-start gap-4">
+          <div className="hidden md:block"><Title horse={horse} /></div>
+          {line && (
+            <p className="text-[16px] long-text">
+              <span className="text-muted">By </span><span className="font-semibold">{line.sire}</span>
+              <span className="text-muted"> out of </span><span className="font-semibold">{line.dam}</span>
+              {line.damSire && <><span className="text-muted">, by </span><span className="font-semibold">{line.damSire}</span></>}
+            </p>
+          )}
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-8">
+            <Fact label="Breed" value={horse.breed} />
+            <Fact label="Color" value={horse.color} />
+            <Fact label="Foaled" value={horse.foaled} num />
+            {horse.sex && <Fact label="Sex" value={horse.sex} />}
+            <Fact label="Registration" value={horse.regNo} num />
+          </dl>
+          <div className="flex flex-wrap gap-2">
+            {horse.source === "registry" && !isMine && (
+              <AddHorseButton horse={{ ref, name: horse.name, breed: horse.breed, color: horse.color, sex: horse.sex, foaled: horse.foaled }} />
+            )}
+            {isMine && <Badge tone="ok"><Icon name="check" size={14} />In your horses</Badge>}
+            <ButtonLink href={`/chat?q=${encodeURIComponent(`Tell me about ${horse.name}`)}`} variant="secondary" className="hidden sm:inline-flex">
+              Ask about this horse
+            </ButtonLink>
           </div>
-          <p className="text-sm text-muted">Sire lines have a teal edge; dam lines a gold edge. Tap a name to see that horse’s foals.</p>
-        </>
+        </div>
+      </header>
+
+      {problem && (
+        <p role="alert" className="error-box mt-4">Some horse details didn&rsquo;t load: {problem} Reload the page in a minute.</p>
       )}
+
+      <Tabs label="Horse sections" current={tab} items={TABS.map(([k, l]) => ({ key: k, label: l, href: tabHref(k) }))} />
+
+      {tab === "info" && <InfoTab horse={horse} ped={ped} />}
+      {tab === "health" && <RecordsTab what="health" horse={horse} isMine={isMine} load={getHorseHealth(ref)} />}
+      {tab === "results" && <RecordsTab what="results" horse={horse} isMine={isMine} load={getHorseResults(ref)} />}
+      {tab === "files" && <RecordsTab what="files" horse={horse} isMine={isMine} load={getHorseFiles(ref)} />}
+      {tab === "people" && <PeopleTab horse={horse} />}
+    </article>
+  );
+}
+
+function Title({ horse }: { horse: HorseRecord }) {
+  return (
+    <div className="grid gap-1.5">
+      <h1 className="text-[30px] leading-[1.08] tracking-[-.02em] md:text-[32px] long-text">{horse.name}</h1>
+      {horse.callName && <p className="text-[17px]"><span className="text-muted">Called </span><span className="font-semibold">{horse.callName}</span></p>}
+      <p className="flex items-center gap-1.5 text-[14.5px] text-muted">
+        <Icon name="file" size={17} />{horse.source === "registry" ? "Registry data" : "Added by a member"}
+      </p>
     </div>
   );
 }
 
-function allPaths(gen: number): string[] {
-  let paths = [""];
-  for (let i = 0; i < gen; i++) paths = paths.flatMap((p) => [p + "S", p + "D"]);
-  return paths;
+function PhotoSpot() {
+  return (
+    <div className="grid h-[132px] w-[132px] shrink-0 place-items-center rounded-[16px] border-[1.5px] border-dashed border-gold-line text-center text-[14px] text-muted md:h-[168px] md:w-[168px]">
+      <span className="grid justify-items-center gap-1.5 px-3"><Icon name="image" size={24} />Owner adds a photo</span>
+    </div>
+  );
+}
+
+function Fact({ label, value, num }: { label: string; value: string | null; num?: boolean }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-[14px] text-muted">{label}</dt>
+      <dd className={`text-[17px] font-semibold long-text ${num ? "tabular-nums" : ""}`}>{value ? (num ? value : titleCase(value)) : <span className="font-normal text-muted">Not on file</span>}</dd>
+    </div>
+  );
+}
+
+async function InfoTab({ horse, ped }: { horse: HorseRecord; ped: Awaited<ReturnType<typeof getHorsePedigree>> }) {
+  const kids = await getOffspring(horse.name);
+  return (
+    <div className="grid gap-8">
+      <section aria-labelledby="ped" className="grid gap-3">
+        <h2 id="ped">Pedigree</h2>
+        {ped.problem ? (
+          <p role="alert" className="error-box">The pedigree didn&rsquo;t load: {ped.problem} Check your signal and reload in a minute.</p>
+        ) : ped.byPath.size === 0 ? (
+          <EmptyState icon="horse" title="No pedigree on file"
+            body={horse.source === "registry" ? "The registry copy has no ancestors listed for this horse." : "Add the sire and dam on the horse's farm page to show them here."} />
+        ) : (
+          <>
+            <PedigreeTree byPath={ped.byPath} />
+            <p className="text-[14px] text-muted">Source: {horse.source === "registry" ? `${REGISTRY_SOURCE}, record ${horse.ref}` : "the member who added this horse"}. Tap a name to look it up.</p>
+          </>
+        )}
+      </section>
+
+      <section aria-labelledby="kids" className="grid gap-3">
+        <h2 id="kids">Offspring</h2>
+        {kids.problem ? (
+          <p role="alert" className="error-box">Offspring didn&rsquo;t load: {kids.problem}</p>
+        ) : kids.rows.length === 0 ? (
+          <p className="text-muted">No foals on record under this name.</p>
+        ) : (
+          <>
+            <ul className="grid gap-2 md:grid-cols-2">
+              {kids.rows.slice(0, 12).map((f) => (
+                <HorseCard key={f.horse_id} href={`/horses/${encodeURIComponent(f.horse_id)}?name=${encodeURIComponent(f.name)}`} name={f.name}
+                  details={horseLine(f.breed, f.foaled)} />
+              ))}
+            </ul>
+            {kids.rows.length > 12 && <Link href={`/horses?foals=${encodeURIComponent(horse.name)}`} className="inline-flex min-h-12 items-center">See all {kids.rows.length} foals</Link>}
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
+
+const RECORD_COPY = {
+  health: { title: "No health records yet", icon: "shield", body: "Shots, Coggins, farrier visits and vet notes for this horse show here." },
+  results: { title: "No results yet", icon: "ribbon", body: "Runs, placings and times for this horse show here." },
+  files: { title: "No files yet", icon: "file", body: "Papers, Coggins, X-rays and photos for this horse show here." },
+} as const;
+
+async function RecordsTab({ what, horse, isMine, load }: {
+  what: keyof typeof RECORD_COPY; horse: HorseRecord; isMine: boolean;
+  load: Promise<Loaded<Record<string, string | null>>>;
+}) {
+  const res = await load;
+  const copy = RECORD_COPY[what];
+  if (res.state === "error") return <p role="alert" className="error-box">These records didn&rsquo;t load. Reload the page to try again.</p>;
+  if (res.rows.length === 0) {
+    return (
+      <EmptyState icon={copy.icon} title={copy.title}
+        body={<>{copy.body} {isMine ? "Your own records are free on every plan." : `Only people listed on ${horse.name} can add them.`}</>}>
+        {!isMine && horse.source === "registry" && <p className="text-[14.5px] text-muted">Is this your horse? Add it to your horses first.</p>}
+      </EmptyState>
+    );
+  }
+  return (
+    <ul className="grid gap-2">
+      {res.rows.map((r) => (
+        <li key={String(r.id)} className="rounded-[14px] border border-line bg-card p-3.5">
+          <p className="font-semibold long-text">{String(r.title ?? r.event_name ?? "Record")}</p>
+          <p className="text-[15px] text-muted tabular-nums">{[r.kind, r.class_name, r.placing, r.time_text, r.done_on ?? r.event_date ?? r.added_at].filter(Boolean).join(" · ")}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+async function PeopleTab({ horse }: { horse: HorseRecord }) {
+  const people = await getHorsePeople(horse.ref);
+  return (
+    <section aria-labelledby="people" className="grid gap-3">
+      <h2 id="people">People</h2>
+      <p className="text-muted">Owners, breeders, trainers, riders and businesses tied to {horse.name}. One person or business can hold several roles.</p>
+      <PeopleList people={people.rows} state={people.state} what={horse.name}
+        addHref={`/horses/${encodeURIComponent(horse.ref)}/people/new?name=${encodeURIComponent(horse.name)}`} />
+    </section>
+  );
 }
