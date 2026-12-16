@@ -1,10 +1,12 @@
 "use client";
-import { useActionState, useId, useState } from "react";
-import { assignAction, choreAction, doneAction, inviteAction, memberAction } from "@/app/(app)/barn/team/actions";
+import { useActionState, useId, useState, useTransition } from "react";
+import { assignAction, choreAction, choreEditAction, claimAction, doneAction, inviteAction, memberAction, skipOnceAction, type Result } from "@/app/(app)/barn/team/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
 import { Badge, Button } from "@/components/ui";
 import { accessWords, assigneeNames, ROLES, ROLE_WORDS, roleLabel, toggleAssignee } from "@/lib/barn-team";
+import { DAY_NAMES } from "@/lib/barn-shared";
+import { repeatWords } from "@/lib/barn-hours";
 import { CopyField } from "./copy-field";
 
 export type Person = { userId: string; name: string };
@@ -143,22 +145,27 @@ export function ChoreForm({ barn, people, checklists, today, me }: { barn: strin
   );
 }
 
-export type AssignedRowData = { eventId: string; originalAt: string; title: string; when: string; horse: string | null; assignees: string[]; done: boolean };
+export type AssignedRowData = { eventId: string; originalAt: string; title: string; when: string; horse: string | null; assignees: string[]; done: boolean;
+  repeat?: string; byday?: number[]; time?: string | null; date?: string; notes?: string | null; barn?: string | null };
 
 // One assigned item: who it is for, a Done button, and a way to change who.
-export function AssignedRow({ a, people, me, canAssign, mine }: { a: AssignedRowData; people: Person[]; me: string | null; canAssign: boolean; mine: boolean }) {
+export function AssignedRow({ a, people, me, canAssign, mine, canClaim = false }: { a: AssignedRowData; people: Person[]; me: string | null; canAssign: boolean; mine: boolean; canClaim?: boolean }) {
   const [r, action, pending] = useActionState(doneAction, null);
   const [r2, assign, pending2] = useActionState(assignAction, null);
   const [open, setOpen] = useState(false);
   const [who, setWho] = useState(a.assignees);
   const names = new Map(people.map((p) => [p.userId, p.name]));
+  const [cr, setCr] = useState<Result | null>(null);
+  const [claiming, startClaim] = useTransition();
+  const [editing, setEditing] = useState(false);
+  const repeating = !!a.repeat && a.repeat !== "none";
   return (
     <li className="grid gap-2 rounded-[16px] border border-line bg-card p-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="mr-1 text-[17px]">{a.title}</h3>
         {a.done && <Badge tone="ok">Done</Badge>}
       </div>
-      <p className="text-[15px] text-muted">{a.when}{a.horse ? ` · ${a.horse}` : ""} · For: {assigneeNames(a.assignees, names, me)}</p>
+      <p className="text-[15px] text-muted">{a.when}{a.horse ? ` · ${a.horse}` : ""} · For: {assigneeNames(a.assignees, names, me)}{repeating ? ` · ${repeatWords(a.repeat!, a.byday ?? [])}` : ""}</p>
       <div className="flex flex-wrap gap-2">
         {mine && !a.done && (
           <form action={action}>
@@ -166,8 +173,13 @@ export function AssignedRow({ a, people, me, canAssign, mine }: { a: AssignedRow
             <Button type="submit" variant="primary" size="sm" icon="check" disabled={pending} aria-label={`Mark done: ${a.title}`}>Done</Button>
           </form>
         )}
+        {canClaim && !mine && !a.done && <Button size="sm" variant="primary" icon="user" disabled={claiming} onClick={() => startClaim(async () => setCr(await claimAction(a.eventId, true)))} aria-label={`Take this chore: ${a.title}`}>{a.assignees.length ? "Take it too" : "Take it"}</Button>}
+        {canClaim && mine && !a.done && <Button size="sm" disabled={claiming} onClick={() => startClaim(async () => setCr(await claimAction(a.eventId, false)))} aria-label={`Give back: ${a.title}`}>Give back</Button>}
         {canAssign && !open && <Button size="sm" icon="user" onClick={() => setOpen(true)} aria-label={`Change who it is for: ${a.title}`}>Change who</Button>}
+        {canAssign && a.date && !editing && <Button size="sm" icon="pencil" onClick={() => setEditing(true)} aria-label={`Edit chore: ${a.title}`}>Edit</Button>}
       </div>
+      <Note r={cr} />
+      {canAssign && editing && a.date && <ChoreEdit a={a} people={people} me={me} onClose={() => setEditing(false)} />}
       {canAssign && open && (
         <form action={assign} className="grid gap-2 border-t border-line pt-3">
           <input type="hidden" name="event" value={a.eventId} />
@@ -188,3 +200,60 @@ export function AssignedRow({ a, people, me, canAssign, mine }: { a: AssignedRow
   );
 }
 
+
+/** Edit a chore: this day only, or the whole series. */
+function ChoreEdit({ a, people, me, onClose }: { a: AssignedRowData; people: Person[]; me: string | null; onClose: () => void }) {
+  const repeating = !!a.repeat && a.repeat !== "none";
+  const [scope, setScope] = useState<"once" | "series">(repeating ? "once" : "series");
+  const [who, setWho] = useState(a.assignees);
+  const [rep, setRep] = useState(a.repeat === "daily" || a.repeat === "weekly" ? a.repeat : "none");
+  const [days, setDays] = useState<number[]>(a.byday ?? []);
+  const [r, run, pending] = useActionState<Result | null, FormData>(choreEditAction, null);
+  const [r2, setR2] = useState<Result | null>(null);
+  const [skipping, startSkip] = useTransition();
+  return (
+    <form action={run} className="grid gap-3 border-t border-line pt-3" aria-label={`Edit ${a.title}`}>
+      <input type="hidden" name="event" value={a.eventId} /><input type="hidden" name="at" value={a.originalAt} /><input type="hidden" name="barn" value={a.barn ?? ""} />
+      <input type="hidden" name="scope" value={scope} />
+      {who.map((w) => <input key={w} type="hidden" name="assignee" value={w} />)}
+      {days.map((d) => <input key={d} type="hidden" name="byday" value={d} />)}
+      {repeating && (
+        <fieldset className="grid gap-1">
+          <legend className="mb-1 font-semibold">Change which?</legend>
+          <label className="flex min-h-12 items-center gap-3"><input type="radio" className="h-5 w-5" checked={scope === "once"} onChange={() => setScope("once")} />Only {a.when}</label>
+          <label className="flex min-h-12 items-center gap-3"><input type="radio" className="h-5 w-5" checked={scope === "series"} onChange={() => setScope("series")} />Every time it repeats</label>
+        </fieldset>
+      )}
+      <Field label="Chore" htmlFor={`ce-${a.eventId}-t`}><TextInput id={`ce-${a.eventId}-t`} name="title" required maxLength={120} defaultValue={a.title} /></Field>
+      <div className="grid gap-3 md:grid-cols-3">
+        <Field label={scope === "series" && repeating ? "First date" : "Date"} htmlFor={`ce-${a.eventId}-d`}><TextInput id={`ce-${a.eventId}-d`} name="date" type="date" required defaultValue={a.date} /></Field>
+        <Field label="Time (optional)" htmlFor={`ce-${a.eventId}-h`}><TextInput id={`ce-${a.eventId}-h`} name="time" type="time" defaultValue={a.time ?? ""} /></Field>
+        {scope === "series" && (
+          <Field label="Repeats" htmlFor={`ce-${a.eventId}-r`}>
+            <Select id={`ce-${a.eventId}-r`} name="repeat" value={rep} onChange={(e) => setRep(e.target.value)}><option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekly">Every week</option></Select>
+          </Field>
+        )}
+      </div>
+      {scope === "series" && rep === "weekly" && (
+        <fieldset className="flex flex-wrap gap-2"><legend className="mb-1 w-full font-semibold">On these days</legend>
+          {DAY_NAMES.map((d, i) => (
+            <label key={d} className="inline-flex min-h-12 min-w-14 cursor-pointer items-center justify-center gap-2 rounded-[12px] border-[1.5px] border-line px-3 has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
+              <input type="checkbox" checked={days.includes(i)} onChange={(e) => setDays(e.target.checked ? [...days, i] : days.filter((x) => x !== i))} className="h-5 w-5" />{d}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <fieldset className="grid gap-1">
+        <legend className="mb-1 font-semibold">Who is it for</legend>
+        {people.map((p) => <label key={p.userId} className="flex min-h-12 items-center gap-3"><input type="checkbox" checked={who.includes(p.userId)} onChange={() => setWho(toggleAssignee(who, p.userId))} className="h-5 w-5" />{p.name}{p.userId === me ? " (you)" : ""}</label>)}
+      </fieldset>
+      <Field label="Notes (optional)" htmlFor={`ce-${a.eventId}-n`}><TextArea id={`ce-${a.eventId}-n`} name="notes" maxLength={2000} defaultValue={a.notes ?? ""} /></Field>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" size="sm" disabled={pending}>{pending ? "Saving..." : scope === "once" ? "Save for this day only" : "Save for the whole series"}</Button>
+        {repeating && <Button size="sm" disabled={skipping} onClick={() => startSkip(async () => setR2(await skipOnceAction(a.eventId, a.originalAt)))}>Skip only this day</Button>}
+        <Button size="sm" onClick={onClose}>Close</Button>
+      </div>
+      <Note r={r ?? r2} />
+    </form>
+  );
+}
