@@ -105,7 +105,7 @@ test("horse and barn care actions save for real and Undo takes them back", async
   const [after] = await sql<{ color: string | null }>("select color from horsegpt.animals where id = $1", [horse.result!.id]);
   expect(after.color, `update_horse ${upd.id}: Undo puts the old color back`).toBeNull();
 
-  await savedThenUndone("/barn", "Farrier did his feet today", "log_care", { horse: w.horse, kind: "farrier", findings: "TEST trim" });
+  await savedThenUndone("/barn", "Farrier did his feet today", "log_care", { horse: w.horse, kind: "trim", findings: "TEST trim" });
   await savedThenUndone("/health", "Temp 100.4 this morning", "log_vitals", { horse: w.horse, temp_f: 100.4, pulse: 36 });
   await savedThenUndone("/reminders", "Remind me to order feed", "add_reminder", { title: `TEST order feed ${w.tag}`, date: day(2) });
   await savedThenUndone("/money", "Spent 45 on fly spray", "add_expense", { amount: 45, kind: "supplements", vendor: "TEST store" });
