@@ -14,7 +14,8 @@ export function PickForm({ cardId, options, mine }: { cardId: string; options: O
   }, null);
   const id = useId();
   const sel = (name: string, label: string, value: string | null | undefined, hint?: string) => (
-    <Field label={label} htmlFor={`${id}-${name}`} hint={hint}>
+    // Keyed on the saved value: React clears a form after a save, and without this the fields would clear to the old pick.
+    <Field key={`${name}:${value ?? ""}`} label={label} htmlFor={`${id}-${name}`} hint={hint}>
       <Select id={`${id}-${name}`} name={name} defaultValue={value ?? ""} aria-describedby={hint ? `${id}-${name}-hint` : undefined}>
         <option value="">No pick</option>
         {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
@@ -34,7 +35,7 @@ export function PickForm({ cardId, options, mine }: { cardId: string; options: O
         {sel("ex2", "Exacta: second", mine?.exacta_second)}
       </div>
       <Field label="Why (optional)" htmlFor={`${id}-note`} hint="A short note others can read. 280 letters.">
-        <TextInput id={`${id}-note`} name="note" maxLength={280} defaultValue={mine?.note ?? ""} aria-describedby={`${id}-note-hint`} autoComplete="off" />
+        <TextInput key={mine?.note ?? ""} id={`${id}-note`} name="note" maxLength={280} defaultValue={mine?.note ?? ""} aria-describedby={`${id}-note-hint`} autoComplete="off" />
       </Field>
       <div><Button type="submit" variant="primary" icon="check" disabled={pending}>{pending ? "Saving…" : mine ? "Update my pick" : "Save my pick"}</Button></div>
       <FormNote result={result} />

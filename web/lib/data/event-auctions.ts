@@ -54,7 +54,9 @@ export async function getLot(id: string): Promise<{ lot: Lot | null; state: Load
   // Bidding time is up but no one closed it yet (pg_cron does it each minute): close it now.
   if (lot && lot.status === "active" && Date.parse(lot.ends_at) <= Date.now()) {
     await sb.rpc("auction_close", { p_lot: id });
-    r = await loadRows<Lot>(sb.from("event_auction_lots").select(COLS).eq("id", id).maybeSingle());
+    // The limit makes this a different request from the first read: Next.js reuses an identical GET within one page
+    // render, which would hand back the lot as it was before it closed.
+    r = await loadRows<Lot>(sb.from("event_auction_lots").select(COLS).eq("id", id).limit(1).maybeSingle());
   }
   return { lot: r.rows[0] ? num(r.rows[0]) : null, state: r.state, me: userId };
 }

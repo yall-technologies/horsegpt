@@ -30,6 +30,8 @@ const uuidOk = (v: string) => /^[0-9a-f-]{36}$/.test(v);
 
 test("start a club; a second member joins, posts and chats; a non-member can't read either", async ({ page, browser }) => {
   await signUpMember(page, "clubowner");
+  // The phone and laptop runs share one database and send the same words; count only this run's message below.
+  await sql(`delete from horsegpt_lockbox.group_messages where body = 'Who is hauling Saturday?'`);
   const name = `Sample E2E Club ${randomUUID().slice(0, 6)}`;
   await page.goto("/groups");
   await checkA11y(page, "groups-empty");

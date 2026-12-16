@@ -144,6 +144,9 @@ test("lesson horses: set limits, log lessons, see the at-limit and over-limit wa
   await page.getByRole("button", { name: "Log it" }).click();
   await page.getByRole("button", { name: "Log anyway" }).click();
   await expect(card.getByText("Over limit", { exact: true })).toBeVisible();
+  // The list updates at once; wait for the third ride to be saved before reloading, or the reload can beat it.
+  await expect.poll(async () => (await sql<{ n: number }>(
+    `select count(*)::int as n from horsegpt.horse_uses u where u.animal_id = (select id from horsegpt.animals where name = $1 order by created_at desc limit 1)`, [horse]))[0].n).toBe(3);
   await page.reload();
   await expect(card.getByText("Over limit", { exact: true })).toBeVisible();
   await checkA11y(page, "lesson-over");

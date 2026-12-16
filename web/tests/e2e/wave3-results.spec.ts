@@ -116,6 +116,7 @@ test.describe("Wave 3: published results", () => {
     await page.getByRole("link", { name: "Sire page" }).click();
     await expect(page.getByRole("heading", { name: "Published results" })).toBeVisible();
     await expect(page.getByRole("link", { name: /FAMOUS EFFORT BUG/ })).toBeVisible();
+    await expect(page).toHaveTitle(/Sire/);
     await checkA11y(page, "sire page");
   });
 
@@ -137,7 +138,7 @@ test.describe("Wave 3: published results", () => {
     await page.getByRole("button", { name: "Save nomination" }).click();
     await expect(page.getByText(/Saved\. It's under Your nominations/)).toBeVisible();
     await expect(page.getByRole("list", { name: "Your nominations" }).getByText("Test Nominee Bay", { exact: true })).toBeVisible();
-    await page.getByRole("link", { name: "Incentives", exact: true }).first().click();
+    await page.getByRole("navigation", { name: "Results sections" }).getByRole("link", { name: "Incentives", exact: true }).click();
     const mine = page.getByRole("list", { name: "Your nominations" });
     await expect(mine.getByText("Test Nominee Bay", { exact: true })).toBeVisible();
     await expect(mine.getByText(/Barrel Futurities of America · 2026 · No\. N-1234/)).toBeVisible();

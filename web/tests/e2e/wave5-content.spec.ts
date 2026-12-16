@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { checkA11y, signUpMember, sql } from "./helpers";
+import { checkA11y, pageAlert, signUpMember, sql } from "./helpers";
 
 // Wave 5 content flows on the real database: find a vet or farrier and message them, the jobs board (post, answer by
 // message), remote coaching on a ride video, the done-for-you entry service request, plus news and sponsors.
@@ -78,7 +78,7 @@ test("post a job; another member answers it by message and the poster sees it", 
   await page.getByLabel("What the job is").fill("Email me at barn@example.test for details about riding and feeding.");
   await page.getByLabel(/only for people 18 or older/).check();
   await page.getByRole("button", { name: "Post the job" }).click();
-  await expect(page.getByRole("alert")).toContainText("Take out phone numbers and emails");
+  await expect(pageAlert(page)).toContainText("Take out phone numbers and emails");
   await page.getByLabel("What the job is").fill("Ride three horses a day, help with feeding and turnout. Lessons included.");
   await page.getByLabel(/only for people 18 or older/).check();
   await page.getByRole("button", { name: "Post the job" }).click();
@@ -132,7 +132,7 @@ test("a rider shares a ride video; the coach comments at a time; the rider sees 
   await expect(coach.page.getByText("Late lead change")).toHaveCount(0); // the rider's own notes stay private
   await checkA11y(coach.page, "coaching-coach");
   await coach.page.getByLabel("At (min:sec)").fill("0:05");
-  await coach.page.getByLabel("Comment").fill("Sit back and lift your inside hand here.");
+  await coach.page.getByLabel("Comment", { exact: true }).fill("Sit back and lift your inside hand here.");
   await coach.page.getByRole("button", { name: "Add comment at 0:05" }).click();
   await expect(coach.page.getByText("Sit back and lift your inside hand here.")).toBeVisible();
   await coach.close();
