@@ -169,7 +169,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
 // Fills a schema from one message (text, a photo or a PDF), starting with the vision model.
 // Used by smart uploads to read papers. Ollama ignores JSON schemas, so (like extractJson) the shape goes in the
 // instructions and the reply is parsed and checked here. A model that can't read the input is skipped.
-export async function readStructured<T extends z.ZodType>(opts: { system: string; messages: ModelMessage[]; schema: T; choice?: ModelChoice; usage?: UsageCtx }) {
+export async function readStructured<T extends z.ZodType>(opts: { system: string; messages: ModelMessage[]; schema: T; choice?: ModelChoice; usage?: UsageCtx; repair?: (raw: unknown) => unknown }) {
   const errors: string[] = [];
   const shape = JSON.stringify(z.toJSONSchema(opts.schema));
   const system = `${opts.system}\nReply with ONLY one JSON object, no other words, that matches this JSON schema:\n${shape}`;
@@ -178,9 +178,11 @@ export async function readStructured<T extends z.ZodType>(opts: { system: string
     try {
       const result = await generateText({ model: slot.model, system, messages: opts.messages, maxRetries: 0, timeout: 55_000 });
       await recordUsage({ label: slot.label, route: "vision", job: "read", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, ms: Date.now() - t0 }, opts.usage);
-      const checked = opts.schema.safeParse(parseJsonObject(result.text));
+      const raw = parseJsonObject(result.text);
+      let checked = opts.schema.safeParse(raw);
+      if (!checked.success && opts.repair && raw) checked = opts.schema.safeParse(opts.repair(raw));
       if (checked.success) return { output: checked.data as z.infer<T>, model: slot.label };
-      errors.push(`${slot.label}: reply did not match the schema`);
+      errors.push(`${slot.label}: reply did not match the schema${raw ? ` (${checked.error.issues.slice(0, 2).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")})` : " (not JSON)"}`);
     } catch (e) {
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
       await recordUsage({ label: slot.label, route: "vision", job: "read", ms: Date.now() - t0, outcome: "failed" }, opts.usage);

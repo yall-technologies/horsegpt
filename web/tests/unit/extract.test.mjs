@@ -195,3 +195,21 @@ test("mergeReads fills horse facts from any piece and keeps all placing rows in 
   assert.deepEqual(m.placings, base.placings);
   assert.equal(m.earnings_total, 1234.5);
 });
+
+test("near-miss model reply (missing lists, 95 confidence, odd kind, one bad row) is repaired, not thrown away", () => {
+  const raw = {
+    document_kind: "whiteboard", document_title: "Pasture list", readable: true,
+    horse: { name: { value: "BEAR", confidence: 95, region: "top", quote: "BEAR" }, breed: "Quarter Horse" },
+    placings: [{ date: "1/2/26", show: "Test", place: "2", tie: false, money: "$100" }, { nonsense: true }],
+  };
+  const r = parseFileRead(raw);
+  assert.ok(r);
+  assert.equal(r.document_kind, "other");
+  assert.equal(r.horse.name.value, "BEAR");
+  assert.equal(r.horse.name.confidence, 0.95);
+  assert.equal(r.horse.breed.value, "Quarter Horse");
+  assert.equal(r.horse.reg_no.value, null);
+  assert.deepEqual(r.ancestors, []);
+  assert.equal(r.placings.length, 1);
+  assert.equal(r.placings[0].money, 100);
+});

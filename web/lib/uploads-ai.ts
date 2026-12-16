@@ -1,7 +1,7 @@
 import "server-only";
 import type { ModelMessage } from "ai";
 import { readStructured } from "@/lib/ai";
-import { EXTRACT_SYSTEM, FileReadSchema, mergeReads, parseFileRead, textChunks, personName, type FileRead, type MatchContext, type RegistryFoal, type RegistryHit, normName, type Extraction } from "@/lib/extract/core";
+import { EXTRACT_SYSTEM, FileReadSchema, mergeReads, parseFileRead, repairFileRead, textChunks, personName, type FileRead, type MatchContext, type RegistryFoal, type RegistryHit, normName, type Extraction } from "@/lib/extract/core";
 import { FLYER_SYSTEM, FlyerReadSchema, type FlyerRead } from "@/lib/extract/flyer";
 import { pdfWords } from "@/lib/pdf-words";
 import { getFoals, getPedigree, searchHorses } from "@/lib/registry";
@@ -80,7 +80,7 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
     content = [intro, { type: "text", text: new TextDecoder().decode(bytes.slice(0, 200_000)) }];
   }
   const attempt = async (c: typeof content) => {
-    const { output, model } = await readStructured({ system: EXTRACT_SYSTEM, messages: [{ role: "user", content: c }], schema: FileReadSchema });
+    const { output, model } = await readStructured({ system: EXTRACT_SYSTEM, messages: [{ role: "user", content: c }], schema: FileReadSchema, repair: repairFileRead });
     return { read: parseFileRead(output), model };
   };
   try {
@@ -103,7 +103,7 @@ async function readInPieces(file: UploadFile, chunks: string[], n: number, t0: n
     for (let i = next++; i < chunks.length; i = next++) {
       const text = `File name: ${file.name}, part ${i + 1} of ${chunks.length} of a ${n || "?"}-page PDF. Read this part and fill the schema; list every placing row in this part.`;
       try {
-        const r = await readStructured({ system: EXTRACT_SYSTEM, messages: [{ role: "user", content: [{ type: "text", text }, { type: "text", text: chunks[i] }] }], schema: FileReadSchema });
+        const r = await readStructured({ system: EXTRACT_SYSTEM, messages: [{ role: "user", content: [{ type: "text", text }, { type: "text", text: chunks[i] }] }], schema: FileReadSchema, repair: repairFileRead });
         reads[i] = parseFileRead(r.output); model = r.model;
       } catch (e) { error = (e as Error).message; }
     }
