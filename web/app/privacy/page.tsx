@@ -55,7 +55,7 @@ export default function PrivacyPage() {
 
       <section className="grid gap-2" aria-labelledby="age">
         <h2 id="age">Age</h2>
-        <p>HorseGPT is for people 18 and older. We do not knowingly collect data from children under 13. If you think a child gave us data, email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> and we will delete it.</p>
+        <p>Riders of every age can use HorseGPT. Riders under 13 can only join through an account a parent or guardian sets up and manages, with the parent's consent. We do not knowingly collect data from a child under 13 without that consent. If you think a child gave us data without it, email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> and we will delete it.</p>
       </section>
 
       <section className="grid gap-2" aria-labelledby="security">
