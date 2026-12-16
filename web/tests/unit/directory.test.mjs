@@ -77,3 +77,11 @@ test("every Find a pro kind maps to a directory type and back", () => {
 test("type stays in directory links", () => {
   assert.equal(dHref({ type: "farrier", state: "TX" }), "/businesses?state=TX&type=farrier");
 });
+test("discipline list matches the classifier", async () => {
+  const { DISCIPLINES } = await import("../../lib/directory-core.ts");
+  const { readFileSync } = await import("node:fs");
+  const py = readFileSync(new URL("../../scripts/directory/classify_types.py", import.meta.url), "utf8");
+  const block = py.slice(py.indexOf("DISC = ["), py.indexOf("DISC = [(d"));
+  const names = [...block.matchAll(/\("([^"]+)", r"/g)].map((m) => m[1]);
+  assert.deepEqual([...DISCIPLINES].sort(), names.sort());
+});
