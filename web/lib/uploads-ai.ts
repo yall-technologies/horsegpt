@@ -43,6 +43,7 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
   if (!bytes) return { read: null, model: null, error: "File not readable", ms: 0, pages: null };
   const intro = { type: "text" as const, text: `File name: ${file.name}. Read it and fill the schema.` };
   let pages: number | null = null;
+  let pdfTextOnly: Extract<ModelMessage, { role: "user" }>["content"] | null = null; // a short PDF's text, if sending the PDF itself fails
   let content: Extract<ModelMessage, { role: "user" }>["content"];
   if (file.kind === "photo") {
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
@@ -57,16 +58,23 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
   } else if (file.kind === "pdf") {
     const { text, pages: n } = await pdfWords(bytes);
     pages = n || null;
-    content = text.replace(/\s+/g, "").length > 300
-      ? [intro, { type: "text", text: `Text of the PDF (${n || "?"} pages):\n${text}` }]
+    if (text.trim()) pdfTextOnly = [intro, { type: "text", text: `Text of the PDF (${n || "?"} pages):\n${text}` }];
+    content = text.replace(/\s+/g, "").length > 300 && pdfTextOnly
+      ? pdfTextOnly
       : [intro, { type: "file", data: bytes, mediaType: "application/pdf" }];
   } else {
     content = [intro, { type: "text", text: new TextDecoder().decode(bytes.slice(0, 200_000)) }];
   }
+  const attempt = async (c: typeof content) => {
+    const { output, model } = await readStructured({ system: EXTRACT_SYSTEM, messages: [{ role: "user", content: c }], schema: FileReadSchema });
+    return { read: parseFileRead(output), model };
+  };
   try {
-    const { output, model } = await readStructured({ system: EXTRACT_SYSTEM, messages: [{ role: "user", content }], schema: FileReadSchema });
-    const read = parseFileRead(output);
-    return { read, model, error: read ? null : "The model's answer didn't fit the form", ms: Date.now() - t0, pages };
+    let r = await attempt(content).catch((e: Error) => ({ read: null, model: null, err: e.message }));
+    // Some reading models refuse a PDF file (or a damaged one): a PDF with any text layer is then read from its text.
+    if (!r.read && pdfTextOnly && content !== pdfTextOnly) r = await attempt(pdfTextOnly);
+    if ("err" in r) return { read: null, model: null, error: String(r.err), ms: Date.now() - t0, pages };
+    return { read: r.read, model: r.model, error: r.read ? null : "The model's answer didn't fit the form", ms: Date.now() - t0, pages };
   } catch (e) {
     return { read: null, model: null, error: (e as Error).message, ms: Date.now() - t0, pages };
   }
