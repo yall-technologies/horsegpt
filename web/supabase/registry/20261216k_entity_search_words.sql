@@ -1,5 +1,5 @@
 -- Search v2: a name matches when every typed word starts a word in the name (any order), so last names and middle words work.
--- Adds p_offset for paging. Exact name first, then names that start with what was typed, then most results.
+-- Adds p_offset for paging. Exact name first, then most results, then names that start with what was typed.
 begin;
 drop function if exists public.horsegpt_entity_search(text, text, text, int);
 create or replace function public.horsegpt_entity_search(p_key text, p_q text, p_kind text default null, p_limit int default 40, p_offset int default 0)
@@ -30,7 +30,7 @@ begin
                   case when h.offspring > 0 then h.offspring||' offspring' end) detail,
         h.results, h.money, (h.name_norm = $1) ex, (h.name_norm like $1 || '%%') st, h.name_norm nn
       from horsegpt_read.ent_horse h where true %s %s
-      order by 7 desc, 8 desc, h.results desc nulls last, h.name_norm limit $2 + $3)$h$,
+      order by 7 desc, h.results desc nulls last, 8 desc, h.name_norm limit $2 + $3)$h$,
       hp, case k when 'stallion' then 'and (h.is_sire or h.sex=''stallion'')' when 'mare' then 'and (h.is_dam or h.sex=''mare'')' else '' end);
   end if;
   if k is null or k in ('person','rider','breeder','owner') then
@@ -38,12 +38,12 @@ begin
         concat_ws(' · ', nullif(concat_ws(', ', p.city, p.state),''), array_to_string(p.roles, ', ')) detail,
         p.results, p.money, (p.name_norm = $1) ex, (p.name_norm like $1 || '%%') st, p.name_norm nn
       from horsegpt_read.ent_person p where true %s %s
-      order by 7 desc, 8 desc, p.results desc nulls last, p.name_norm limit $2 + $3)$p$,
+      order by 7 desc, p.results desc nulls last, 8 desc, p.name_norm limit $2 + $3)$p$,
       pp, case k when 'rider' then 'and p.roles && array[''rider'',''roper'']' when 'breeder' then 'and ''breeder'' = any(p.roles)'
              when 'owner' then 'and p.roles && array[''owner'',''stallion_owner'']' else '' end);
   end if;
   sql := 'select u.kind, u.slug, u.name, u.detail, u.results, u.money from (' || concat_ws(' union all ', nullif(hsql,''), nullif(psql,'')) ||
-         ') u order by u.ex desc, u.st desc, u.results desc nulls last, u.nn, u.slug offset $3 limit $2';
+         ') u order by u.ex desc, u.results desc nulls last, u.st desc, u.nn, u.slug offset $3 limit $2';
   return query execute sql using q, lim, off;
 end $f$;
 revoke all on function public.horsegpt_entity_search(text, text, text, int, int) from public;
