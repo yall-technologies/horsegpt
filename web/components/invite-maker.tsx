@@ -2,6 +2,7 @@
 import { useActionState, useState } from "react";
 import { makeInvite, markSent, type InviteState } from "@/app/(app)/invite/actions";
 import { Button, Icon, buttonClass } from "@/components/ui";
+import { inviteMessage } from "@/lib/plans/invite-message";
 
 // Make a one-time invite link for one email, then copy it, share it, or send it from your own phone.
 export function InviteMaker() {
@@ -9,7 +10,8 @@ export function InviteMaker() {
   const [copied, setCopied] = useState<string | null>(null);
   const [copyFailed, setCopyFailed] = useState(false);
   const full = s.link ? (s.link.startsWith("http") ? s.link : `${typeof window !== "undefined" ? window.location.origin : ""}${s.link}`) : "";
-  const message = `You're invited to HorseGPT. This link is just for you (${s.email}) and works once: ${full}`;
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const message = inviteMessage({ email: s.email ?? "", link: full, origin });
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const big = "input min-h-14 text-[17px] md:min-h-12 md:text-base";
 
@@ -64,6 +66,10 @@ export function InviteMaker() {
             <a className={buttonClass("secondary")} href={`mailto:${s.email}?subject=${encodeURIComponent("Your HorseGPT invite")}&body=${encodeURIComponent(message)}`}
               onClick={() => s.id && markSent(s.id, "email")}>Send by email</a>
           </div>
+          <details className="text-[15px]">
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold">What your text or email says</summary>
+            <p data-testid="invite-message" className="long-text whitespace-pre-line rounded-[12px] border border-line bg-card p-3">{message}</p>
+          </details>
           {copyFailed && <p role="alert" className="font-semibold text-error">Copy didn&rsquo;t work here. Press and hold the link above to copy it.</p>}
           <p className="text-[14.5px] text-muted">&ldquo;Send by text&rdquo; and &ldquo;Send by email&rdquo; open your own phone&rsquo;s apps.</p>
         </div>
