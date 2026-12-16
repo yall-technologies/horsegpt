@@ -161,3 +161,20 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
 - Mock and screens: sample data in `scripts/mock-c.mjs` (`GET /__c?mode=empty|fail|normal`), then
   `OUT=... PREFIX=mc node scripts/screens-c.mjs` and `OUT=... PREFIX=mc node scripts/videos-c.mjs` (one laptop video a flow).
   Click-through tests: `tests/e2e/c.spec.ts` (needs the local Supabase stack, as in CI).
+## Race picks, cattle and stock, for sale, HorseGPT for your business (group E)
+- Screens: `/racing` (races and `?tab=leaders`), `/racing/new` (type, paste or read a CSV), `/racing/[cardId]` (the field with each
+  horse's past results from our own results tables, your pick, members' picks, results); `/stock`, `/stock/new`,
+  `/stock/[id]?tab=use|health|details`; `/featured` (for sale, featured first) and `/featured/return`; `/business`; `/admin/business`.
+- HorseGPT doesn't take bets: picks are points only (`lib/race-picks.ts`: win 5, place 3, show 2, exacta in order 10) and no
+  betting links anywhere.
+- Stock is its own table (`stock_animals`), not `animals`: horse lists read `animals` without a species filter.
+  Rest warnings (`lib/stock-use.ts`): over the animal's "most runs a day" (default 8) or 3 days in a row.
+- Featured listings: `featured_kinds` says which tables can be featured and the price (7 days $5, 30 days $15);
+  other listing types (jobs, rescue, auctions) add one row there and call `featured_active(kind)` + `sortFeaturedFirst()`
+  (`lib/featured.ts`). Payment is Stripe Checkout, TEST mode only (`STRIPE_SECRET_KEY` must start with `sk_test_`;
+  otherwise "Payments aren't switched on yet"). Expiry: `featured_until > now()`; `featured_expire()` tidies old rows.
+- Enquiries are saved in `business_enquiries` and copied into a support ticket.
+- Data: `lib/data/racing.ts`, `stock.ts`, `featured.ts`, `business.ts`; migration `20261216340000_horsegpt_racing_cattle_ads.sql`
+  (needs the backend migrations); row security test `supabase/test/rls_e.mjs`.
+- Checks: `npm run test:unit`; `tests/e2e/e.spec.ts` (four flows, phone and laptop). Screens: `scripts/screens-e.mjs`
+  (sample data `scripts/mock-e.mjs`, `GET /__e?mode=normal|empty|fail`, `/__e_admin?on=1`); recordings: `scripts/videos-e.mjs`.

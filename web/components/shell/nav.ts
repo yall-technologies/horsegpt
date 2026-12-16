@@ -23,6 +23,9 @@ export const NAV: NavItem[] = [
   { href: "/areas", label: "All areas", icon: "areas" },
   { href: "/goals", label: "Goals", icon: "trophy" },
   { href: "/community", label: "Community", icon: "heart" },
+  { href: "/racing", label: "Race picks", icon: "flag" },
+  { href: "/stock", label: "Cattle and stock", icon: "farm" },
+  { href: "/featured", label: "For sale", icon: "pin" },
   { href: "/profiles", label: "Profiles", icon: "profiles" },
   { href: "/invite", label: "Invite", icon: "invite" },
 ];
@@ -46,6 +49,7 @@ const EXTRA_TITLES: [string, string][] = [
   ["/weather", "Weather"],
   ["/genetics", "Foal colors"],
   ["/settings", "Settings"],
+  ["/business", "HorseGPT for your business"],
 ];
 
 export function isActive(path: string, href: string) {

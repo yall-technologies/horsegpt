@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { getMyPlan } from "@/lib/data/plans";
 import { PlanPicker, type Plan } from "@/components/plans/plan-picker";
@@ -23,6 +24,7 @@ export default async function PlansPage() {
       <PageHeader title="Choose a plan" sub={<>You&rsquo;re on {name}. Paid plans open soon; nothing is charged today.</>} />
       <PlanPicker plans={PLANS} current={current} />
       <p className="mt-4 text-[15px] text-muted">Your own horses, records and files stay yours to open and download on every plan, including Free.</p>
+      <p className="text-[15px]">Running an association, show or breed registry? <Link href="/business" className="underline">HorseGPT for your business</Link></p>
     </div>
   );
 }
