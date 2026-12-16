@@ -2,11 +2,12 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { getMe } from "@/lib/supabase/server";
+import { PublicPage } from "@/components/public-page";
 
 export default async function Home() {
   if (await getMe()) redirect("/chat");
   return (
-    <main id="main" className="mx-auto max-w-xl px-4 py-10 grid gap-8">
+    <PublicPage className="mx-auto max-w-xl px-4 py-10 grid gap-8">
       <Logo />
       <section className="grid gap-4">
         <h1>Ask about any horse. Look up pedigrees. Find farms, riders and events.</h1>
@@ -22,6 +23,6 @@ export default async function Home() {
         <p>Open the link from your text or email. It takes you straight to your sign-up page and works once.</p>
         <p className="text-muted">No invite yet? Ask a member to send you one from their Invite page.</p>
       </section>
-    </main>
+    </PublicPage>
   );
 }

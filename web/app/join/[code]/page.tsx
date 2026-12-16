@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { supabaseServer } from "@/lib/supabase/server";
 import { JoinForm } from "./form";
+import { PublicPage } from "@/components/public-page";
 
 export const metadata: Metadata = { title: "Join" };
 
@@ -18,7 +19,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
   const sb = await supabaseServer();
   const { data: status, error } = await sb.rpc("invite_open", { p_code: code.slice(0, 40) });
   return (
-    <main id="main" className="mx-auto max-w-md px-4 py-10 grid gap-6">
+    <PublicPage className="mx-auto max-w-md px-4 py-10 grid gap-6">
       <Logo />
       {error ? (
         <p role="alert" className="error-box">We couldn’t check this invite right now. Wait a minute and reload the page.</p>
@@ -38,6 +39,6 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
           <p>Already a member? <Link href="/sign-in">Sign in</Link>.</p>
         </>
       )}
-    </main>
+    </PublicPage>
   );
 }

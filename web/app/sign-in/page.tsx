@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
 import { Logo } from "@/components/logo";
 import { SignInForm } from "./form";
+import { PublicPage } from "@/components/public-page";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
   return (
-    <main id="main" className="mx-auto max-w-md px-4 py-10 grid gap-6">
+    <PublicPage className="mx-auto max-w-md px-4 py-10 grid gap-6">
       <Logo />
       <h1>Sign in</h1>
       <SignInForm next={next ?? "/chat"} />
       <p className="text-muted">
         Forgot your password? Email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> from the email on your account and we will help you set a new one.
       </p>
-    </main>
+    </PublicPage>
   );
 }
