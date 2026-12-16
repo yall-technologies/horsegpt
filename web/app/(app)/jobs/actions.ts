@@ -94,7 +94,12 @@ export async function setJobStatus(form: FormData) {
     revalidatePath("/jobs");
     redirect("/jobs?show=mine");
   }
-  if (["open", "filled", "closed"].includes(what)) await sb.from("job_posts").update({ status: what }).eq("id", job);
+  if (!["open", "filled", "closed"].includes(what)) return;
+  // .select() so a refused update (not the poster) comes back as zero rows instead of a silent no-op.
+  const { data, error } = await sb.from("job_posts").update({ status: what }).eq("id", job).select("id");
   revalidatePath("/jobs");
   revalidatePath(`/jobs/${job}`);
+  // A redirect makes every browser (laptop included) draw the page again with the new status, instead of
+  // relying on the action's refresh, which left the old buttons on screen on the laptop until a reload.
+  redirect(`/jobs/${job}?done=${error || !data?.length ? "failed" : what}`);
 }

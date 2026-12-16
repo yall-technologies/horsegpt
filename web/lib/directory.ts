@@ -16,13 +16,25 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const pub = process.env.REGISTRY_PUBLISHABLE_KEY;
   const key = process.env.HORSE_LOOKUP_KEY;
   if (!url || !pub || !key) throw new RegistryUnavailable("The business directory is not connected yet.");
-  const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
+  // Under load the records database sometimes answers slowly or with a 5xx once (press walk, Dec 16: "didn't
+  // load" one time). One quick retry turns that blip into a normal page; a second failure shows the error box.
+  const once = (ms: number) => fetch(`${url}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: { apikey: pub, "Content-Type": "application/json" },
     body: JSON.stringify({ p_key: key, ...args }),
     ...sharedFetchCache(fn),
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(ms),
   });
+  let res: Response;
+  try {
+    res = await once(6000);
+    if (res.status >= 500 || res.status === 429) { await new Promise((r) => setTimeout(r, 300)); res = await once(6000); }
+  } catch (e) {
+    console.error(`[directory] ${fn} first try failed:`, e instanceof Error ? e.name : e);
+    try { res = await once(6000); } catch (e2) {
+      throw new RegistryUnavailable(`The business directory did not answer (${e2 instanceof Error ? e2.name : "error"}).`);
+    }
+  }
   if (!res.ok) throw new RegistryUnavailable(`The business directory did not answer (${res.status}).`);
   return (await res.json()) as T;
 }

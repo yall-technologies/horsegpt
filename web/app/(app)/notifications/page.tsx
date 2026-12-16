@@ -5,6 +5,7 @@ import { readAllAction } from "@/lib/data/social-actions";
 import { ACTION_CATEGORIES, NOTIF_CATEGORIES, notificationHref, timeAgo } from "@/lib/social-core";
 import { Badge, Button, EmptyState, Icon, PageHeader, Tabs, cx } from "@/components/ui";
 import { LoadFailed } from "@/components/social/states";
+import { UnreadSync } from "@/components/social/unread-sync";
 
 export const metadata: Metadata = { title: "Notifications" };
 
@@ -20,7 +21,10 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   return (
     <div className="mx-auto grid max-w-[760px] gap-1">
       <PageHeader title="Notifications" sub={<>Messages, follows, comments, tags and safety. <Link href="/notifications/settings" className="underline">Choose what you get</Link>.</>}
-        action={unread > 0 ? <form action={readAllAction}><Button type="submit" icon="check">Mark all as read</Button></form> : undefined} />
+        action={unread > 0
+          ? <form action={readAllAction}><Button type="submit" icon="check">Mark all as read</Button></form>
+          : all.state === "ok" && all.rows.length > 0 ? <p role="status" className="inline-flex min-h-11 items-center gap-1.5 text-[15px] text-muted"><Icon name="check" size={18} />All read</p> : undefined} />
+      {all.state === "ok" && <UnreadSync count={unread} />}
       <Tabs label="Which notifications" current={show} items={[
         { key: "all", label: "All", href: "/notifications" },
         { key: "unread", label: unread ? `Unread (${unread})` : "Unread", href: "/notifications?show=unread" },

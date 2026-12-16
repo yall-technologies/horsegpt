@@ -1,5 +1,6 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useEffect, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { saveOffer, type BookState } from "@/app/(app)/book/actions";
 import { Button, Card, Icon } from "@/components/ui";
 import { DAY_SHORT } from "@/lib/booking-core";
@@ -10,6 +11,10 @@ const ZONES = ["America/Denver", "America/Chicago", "America/New_York", "America
 // what, how long, price, which days and hours you're open.
 export function OfferForm({ initial, onDone }: { initial?: { fields: Record<string, string>; sameHours: boolean }; onDone?: () => void } = {}) {
   const [s, run, pending] = useActionState<BookState, FormData>(saveOffer, {});
+  const router = useRouter();
+  const [, startRefresh] = useTransition();
+  // Saved: show it at once, then bring the list up to date without holding the button.
+  useEffect(() => { if (s.done) startRefresh(() => router.refresh()); }, [s, router]);
   const editing = !!initial;
   const v = s.fields ?? (s.done && editing ? initial.fields : s.done ? {} : initial?.fields ?? {});
   const perDay = editing && !initial.sameHours;
@@ -76,6 +81,7 @@ export function OfferForm({ initial, onDone }: { initial?: { fields: Record<stri
       {!editing && <p className="text-[14.5px] text-muted">Riders pay you directly. You get an alert for each request and confirm with one tap.</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" icon="check" disabled={pending}>{pending ? "Saving…" : editing ? "Save changes" : "Open for booking"}</Button>
+        {s.done && !pending && <p role="status" className="inline-flex min-h-12 items-center gap-1.5 font-semibold text-teal"><Icon name="check" size={18} />Saved</p>}
         {editing && onDone && <button type="button" onClick={onDone} className="inline-flex min-h-12 items-center rounded-[12px] border border-line px-4 font-semibold">Done</button>}
       </div>
     </form>

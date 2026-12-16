@@ -1,6 +1,6 @@
 // The note a Quick log save hands back so Undo can remove exactly what was made. Pure, so it is unit-tested.
-export type UndoKind = "reading" | "care" | "feed" | "event" | "expense" | "invoice" | "share";
-const KINDS: UndoKind[] = ["reading", "care", "feed", "event", "expense", "invoice", "share"];
+export type UndoKind = "reading" | "care" | "feed" | "event" | "expense" | "invoice" | "share" | "ride";
+const KINDS: UndoKind[] = ["reading", "care", "feed", "event", "expense", "invoice", "share", "ride"];
 const UUID = /^[0-9a-f-]{36}$/i;
 const SHARE = /^[0-9a-f-]{36}\/care-share\/\d+-[A-Za-z0-9_-]+\.csv$/;
 export function decodeToken(raw: string): { k: UndoKind; ids: string[] } | null {

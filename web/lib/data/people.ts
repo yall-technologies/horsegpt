@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
-import { isAccess, isRole, type Access, type Role } from "@/lib/people";
+import { isAccess, isRole, roleName, type Access, type Role } from "@/lib/people";
 import { isMissing } from "./safe";
 
 // Writes for the People screens (shared ownership and roles). Reads are in lib/data/page-people.ts, with the tables
@@ -28,7 +28,7 @@ import { isMissing } from "./safe";
 //   horse as a sale to a new owner (a share change gives the new owner a share instead).
 //   Storage: proof files go to the private "records" bucket at <user id>/ownership/<uuid>/<file name>.
 
-type Code = "ok" | "not_ready" | "failed" | "frozen" | "not_allowed" | "cooldown" | "over_100";
+type Code = "ok" | "not_ready" | "failed" | "frozen" | "not_allowed" | "cooldown" | "over_100" | "already" | "too_many";
 
 async function call(fn: string, args: Record<string, unknown>): Promise<{ code: Code; data: unknown }> {
   try {
@@ -39,6 +39,8 @@ async function call(fn: string, args: Record<string, unknown>): Promise<{ code: 
     const m = (error.message ?? "").toLowerCase();
     if (m.includes("frozen") || m.includes("under review")) return { code: "frozen", data: null };
     if (m.includes("hg_cool_down")) return { code: "cooldown", data: null };
+    if (m.includes("hg_already")) return { code: "already", data: null };
+    if (m.includes("hg_too_many")) return { code: "too_many", data: null };
     if (m.includes("hg_shares_100")) return { code: "over_100", data: null };
     if (error.code === "42501" || m.includes("not allowed") || m.includes("hg_not_allowed") || m.includes("hg_owner_only")) return { code: "not_allowed", data: null };
     if (m.includes("cool")) return { code: "cooldown", data: null };
@@ -78,6 +80,15 @@ function teamRole(role: Role, access: Access): string {
   if (role === "client") return "client";
   if (role === "care_provider") return "vet";
   return access === "Full owner" || access === "Can edit" ? "admin" : access === "Can add records" ? "staff" : "viewer";
+}
+// What a join request asks for: owners and managers ask to run the page (admin), workers to add records (staff).
+// The page's owner says yes or no; they can change the access after.
+function joinRole(role: Role): string {
+  if (role === "client") return "client";
+  if (role === "care_provider") return "vet";
+  if (role === "owner" || role === "manager") return "admin";
+  if (role === "staff" || role === "trainer" || role === "agent") return "staff";
+  return "viewer";
 }
 const TEAM_ACCESS_ROLE: Record<Access, string> = { "Full owner": "admin", "Can edit": "admin", "Can add records": "staff", "Can view": "viewer" };
 
@@ -187,6 +198,7 @@ export async function answerItem(f: FormData) {
   if (kind === "tie" && UUID.test(id)) ({ code } = await call("tie_respond", { p_tie: id, p_accept: a === "yes" }));
   else if (kind === "tr" && UUID.test(id)) ({ code } = await call("animal_transfer_respond", { p_transfer: id, p_accept: a === "yes", p_note: null }));
   else if (kind === "oc" && UUID.test(id)) ({ code } = await call("ownership_change_answer", { p_change: id, p_yes: a === "yes" }));
+  else if (kind === "treq" && UUID.test(id)) ({ code } = await call("team_answer_request", { p_request: id, p_accept: a === "yes" }));
   else if (kind === "lease" && UUID.test(id)) ({ code } = await call("lease_respond", { p_lease: id, p_accept: a === "yes" }));
   else if (kind === "team" && UUID.test(id)) {
     const me = await getMe();
@@ -351,13 +363,26 @@ export async function requestAccess(f: FormData) {
   const back = safeBack(f.get("back"), "/profiles");
   const role = text(f, "role");
   if (!isRole(role)) redirect(withMsg(back, "failed"));
-  // Business pages have no join requests in the backend (people join by invite); asking for a seat on a horse is a request its managers answer.
-  if (pageKind(f) === "profile") return done(back, "not_ready", "");
+  // Farm and business pages: a join request the page's owner and admins answer in Needs you (team_join_requests).
+  if (pageKind(f) === "profile") {
+    const page = text(f, "page", 40);
+    if (!UUID.test(page)) redirect(withMsg(back, "failed"));
+    const { code } = await call("team_request_join", { p_profile: page, p_role: joinRole(role as Role), p_asked_as: roleName(role as Role), p_note: text(f, "message", 300) || null });
+    return done(back, code, "request_sent");
+  }
   const animal = await animalId(text(f, "page", 80));
   const tieRole = TIE_ROLE[role as Role];
   if (!animal || !tieRole) redirect(withMsg(back, "failed"));
   const { code } = await call("page_access_request", { p_animal: animal, p_role: tieRole, p_note: text(f, "message", 300) || null });
   done(back, code, "request_sent");
+}
+
+export async function cancelJoinRequest(f: FormData) {
+  const back = safeBack(f.get("back"), "/profiles");
+  const page = text(f, "page", 40);
+  if (!UUID.test(page)) redirect(withMsg(back, "failed"));
+  const { code } = await call("team_cancel_request", { p_profile: page });
+  done(back, code, "request_cancelled");
 }
 
 // ---------- Leases, liens and disputes on a horse (owner and managers; the backend refuses everyone else) ----------

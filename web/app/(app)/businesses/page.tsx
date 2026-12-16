@@ -40,11 +40,12 @@ export default async function DirectoryPage({ searchParams }: {
   let total = 0;
   let facets: Facet[] = [];
   let failed = false;
-  try {
-    [{ rows, total }, facets] = await Promise.all([searchBusinesses({ q, state, kind, type, discipline, breed, group, service, sort, openOnly, page, lat, lng, radiusKm: mi / 0.621371 }), getFacets()]);
-  } catch {
-    failed = true;
-  }
+  // The list is what matters; the filter counts (facets) are extra. If only the counts fail, still show the list.
+  const [list, fac] = await Promise.allSettled([searchBusinesses({ q, state, kind, type, discipline, breed, group, service, sort, openOnly, page, lat, lng, radiusKm: mi / 0.621371 }), getFacets()]);
+  if (list.status === "fulfilled") ({ rows, total } = list.value);
+  else { failed = true; console.error("[businesses] list failed:", list.reason instanceof Error ? list.reason.message : list.reason); }
+  if (fac.status === "fulfilled") facets = fac.value;
+  else console.error("[businesses] filter counts failed:", fac.reason instanceof Error ? fac.reason.message : fac.reason);
   const states = facets.filter((f) => f.facet === "state").sort((a, b) => a.value.localeCompare(b.value));
   const disciplines = facets.filter((f) => f.facet === "discipline").sort((a, b) => Number(b.n) - Number(a.n));
   const breeds = facets.filter((f) => f.facet === "breed").sort((a, b) => Number(b.n) - Number(a.n));
@@ -166,7 +167,10 @@ export default async function DirectoryPage({ searchParams }: {
 
       {!failed && <TrackOnView event="directory_search" props={{ surface: "businesses", view: view === "map" ? "map" : "list", has_query: Boolean(q.trim()), state, kind, type, discipline, breed, service, group, sort, open_only: openOnly, near_me: near, radius_mi: near ? mi : null, results: total, page }} />}
       {failed ? (
-        <p role="alert" className="error-box">The directory didn&rsquo;t load. Check your signal and reload the page.</p>
+        <div role="alert" className="error-box grid gap-2">
+          <p>The directory didn&rsquo;t load this time. Nothing is wrong with your search.</p>
+          <a href={directoryHref({ q, state, kind, type, discipline, breed, group, service, sort, open: openOnly, page, lat, lng, mi: near ? mi : null, view })} className="font-semibold underline">Try again</a>
+        </div>
       ) : rows.length === 0 ? (
         <EmptyState icon="search" title="No businesses match" body={near ? `Nothing within ${mi} miles. Pick a bigger distance, or turn off Near me.` : "Try another name, a nearby town, or fewer filters."} />
       ) : (

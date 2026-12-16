@@ -55,7 +55,7 @@ test.beforeAll(async ({ browser }: { browser: Browser }, info) => {
 });
 test.afterAll(async () => { await page?.context().close(); });
 
-type Logged = { id: string; status: string; result: { table?: string; id?: string } | null; error: string | null };
+type Logged = { id: string; status: string; result: { table?: string; id?: string; ids?: string[] } | null; error: string | null };
 async function lastLog(action: string): Promise<Logged | undefined> {
   const [row] = await sql<Logged>(
     "select id, status, result, error from horsegpt.agent_actions where user_id = $1 and action = $2 order by created_at desc limit 1", [w.memberId, action]);
@@ -115,7 +115,8 @@ test("calendar actions: add, move, mark done, each with Undo", async () => {
   test.setTimeout(240_000);
   const title = `TEST farrier ${w.tag}`;
   const { log } = await askOn("/calendar", "Put the farrier on the calendar", "add_calendar_item", { title, date: day(3), horses: [w.horse] }, "done");
-  expect(log.result?.id).toBeTruthy();
+  // add_calendar_item saves one item per horse, so its result is a list of ids (one horse here)
+  expect(log.result?.ids).toHaveLength(1);
 
   await savedThenUndone("/calendar", "Move the farrier", "move_calendar_item", { item: title, to_date: day(5) }, true);
   await savedThenUndone("/calendar", "Farrier is done", "mark_item_done", { item: title }, true);

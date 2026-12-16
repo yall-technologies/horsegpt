@@ -3449,6 +3449,18 @@
    "updated_by",
    "updated_at"
   ],
+  "team_join_requests": [
+   "id",
+   "profile_id",
+   "user_id",
+   "role",
+   "asked_as",
+   "note",
+   "status",
+   "created_at",
+   "decided_at",
+   "decided_by"
+  ],
   "team_seats": [
    "id",
    "subscription_id",
@@ -17000,6 +17012,32 @@
     "type": "uuid"
    }
   ],
+  "team_answer_request": [
+   {
+    "args": [
+     "p_request",
+     "p_accept"
+    ],
+    "required": [
+     "p_request",
+     "p_accept"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "team_cancel_request": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "team_check_seat_change": [
    {
     "args": [
@@ -17034,6 +17072,24 @@
     ]
    }
   ],
+  "team_my_request": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "role",
+     "asked_as",
+     "created_at"
+    ]
+   }
+  ],
   "team_remove": [
    {
     "args": [
@@ -17046,6 +17102,43 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "team_request_join": [
+   {
+    "args": [
+     "p_profile",
+     "p_role",
+     "p_asked_as",
+     "p_note"
+    ],
+    "required": [
+     "p_profile",
+     "p_role"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "team_requests_to_answer": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "profile_id",
+     "page_name",
+     "page_slug",
+     "user_id",
+     "member_name",
+     "role",
+     "asked_as",
+     "note",
+     "created_at",
+     "overdue"
+    ]
    }
   ],
   "team_seat_accept": [
