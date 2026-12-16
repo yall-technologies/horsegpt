@@ -7,21 +7,21 @@ import { LoadFailed } from "./states";
 
 const KIND_WORD = { member: "Member", profile: "Page", animal: "Horse" } as const;
 
-// Followers / following of one member (members/[no]/followers and /following).
-export function FollowList({ no, name, which, list }: { no: string; name: string; which: "followers" | "following"; list: Loaded<FollowRow> }) {
-  const href = (r: FollowRow) => r.kind === "member" ? (r.member_no ? `/members/${r.member_no}` : "") : r.kind === "profile" ? (r.slug ? `/profiles/${r.slug}` : "") : `/horses/a-${r.id}`;
+// Followers / following of one member (members/[handle]/followers and /following).
+export function FollowList({ handle, name, which, list }: { handle: string; name: string; which: "followers" | "following"; list: Loaded<FollowRow> }) {
+  const href = (r: FollowRow) => r.kind === "member" ? (r.handle ? `/members/${r.handle}` : "") : r.kind === "profile" ? (r.slug ? `/profiles/${r.slug}` : "") : `/horses/a-${r.id}`;
   return (
     <div className="mx-auto grid max-w-[680px] gap-1">
-      <Link href={`/members/${no}`} className="mb-1 inline-flex min-h-12 items-center gap-1 justify-self-start font-semibold"><Icon name="chevronLeft" size={18} />{name}</Link>
+      <Link href={`/members/${handle}`} className="mb-1 inline-flex min-h-12 items-center gap-1 justify-self-start font-semibold"><Icon name="chevronLeft" size={18} />{name}</Link>
       <h1 className="mb-1">{which === "followers" ? `Who follows ${name}` : `Who ${name} follows`}</h1>
       <Tabs label="Followers or following" current={which} items={[
-        { key: "followers", label: "Followers", href: `/members/${no}/followers` },
-        { key: "following", label: "Following", href: `/members/${no}/following` },
+        { key: "followers", label: "Followers", href: `/members/${handle}/followers` },
+        { key: "following", label: "Following", href: `/members/${handle}/following` },
       ]} />
       {list.state === "missing" ? (
         <EmptyState icon="user" title="Follower lists aren't switched on yet" body="Nothing to do now." />
       ) : list.state === "error" ? (
-        <LoadFailed what="this list" href={`/members/${no}/${which}`} />
+        <LoadFailed what="this list" href={`/members/${handle}/${which}`} />
       ) : list.rows.length === 0 ? (
         <EmptyState icon="user" title={which === "followers" ? "No followers you can see" : "Not following anyone you can see"}
           body="Private follows and young riders you aren't connected to aren't listed." />
@@ -34,7 +34,7 @@ export function FollowList({ no, name, which, list }: { no: string; name: string
                 <Avatar initials={initials(r.name ?? "?")} size={44} />
                 <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)]">
                   <span className="truncate font-semibold">{r.name ?? "Member"}</span>
-                  <span className="text-[14.5px] text-muted">{KIND_WORD[r.kind]}{r.member_no ? ` #${r.member_no}` : ""}</span>
+                  <span className="text-[14.5px] text-muted">{KIND_WORD[r.kind]}</span>
                 </span>
                 {to && <Icon name="chevronRight" size={18} className="text-muted" />}
               </>

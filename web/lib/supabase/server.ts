@@ -44,6 +44,7 @@ export type Me = {
   firstName: string;
   lastName: string;
   memberNo: number;
+  handle: string;
   isAdmin: boolean;
   setupDone: boolean;
 };
@@ -55,7 +56,7 @@ export async function getMe(): Promise<Me | null> {
   if (!auth.user) return null;
   const { data: acc } = await sb
     .from("accounts")
-    .select("first_name,last_name,member_no,status,setup_done_at")
+    .select("first_name,last_name,member_no,public_handle,status,setup_done_at")
     .eq("user_id", auth.user.id)
     .maybeSingle();
   if (!acc || acc.status !== "active") return null;
@@ -67,6 +68,7 @@ export async function getMe(): Promise<Me | null> {
     firstName: acc.first_name,
     lastName: acc.last_name,
     memberNo: acc.member_no,
+    handle: acc.public_handle,
     isAdmin: Boolean(admin),
     setupDone: Boolean(acc.setup_done_at),
   };

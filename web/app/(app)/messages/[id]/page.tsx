@@ -37,7 +37,7 @@ export default async function ConversationPage({ params, searchParams }: { param
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[21px] md:text-[24px]">{t.other_name}</h1>
             <p className="text-[14.5px] text-muted">
-              {t.other_member_no ? <Link href={`/members/${t.other_member_no}`} className="underline">See their profile</Link> : "Member"}
+              {t.other_handle ? <Link href={`/members/${t.other_handle}`} className="underline">See their profile</Link> : "Member"}
               {" · "}{t.follows_me ? "Follows you" : "Doesn't follow you"}
             </p>
           </div>

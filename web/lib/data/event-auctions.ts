@@ -19,7 +19,7 @@ const COLS = "id,seller_id,kind,title,description,animal_id,event_id,photo_paths
 
 export type Saved<T = string> = { ok: true; id: T } | { ok: false; error: string };
 export type BidRow = { amount_cents: number; created_at: string; bidder_label: string; is_me: boolean };
-export type Contact = { role: "winner" | "seller"; member_no: number; name: string };
+export type Contact = { role: "winner" | "seller"; handle: string; name: string };
 
 const num = (l: Lot): Lot => ({
   ...l, starting_cents: Number(l.starting_cents), increment_cents: Number(l.increment_cents), reserve_cents: l.reserve_cents == null ? null : Number(l.reserve_cents),
@@ -71,7 +71,9 @@ export async function lotContact(id: string): Promise<Contact | null> {
   const { sb } = await db();
   const r = await loadRows<Contact>(sb.rpc("auction_contact", { p_lot: id }));
   const c = r.rows[0];
-  return c ? { ...c, member_no: Number(c.member_no) } : null;
+  if (!c) return null;
+  const { member_no: _n, ...rest } = c as Contact & { member_no?: unknown };
+  return rest;
 }
 
 export async function placeBid(id: string, cents: number): Promise<{ ok: true; highBidCents: number; endsAt: string; extended: boolean; bidCount: number } | { ok: false; error: string }> {

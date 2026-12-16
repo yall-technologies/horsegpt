@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { resolveMemberRef } from "@/lib/data/handles";
 import { getMemberProfile, getNote, getRelation, listMemberPosts, type MemberProfile } from "@/lib/data/social";
 import { messageBlockedReason } from "@/lib/social-core";
 import { KIND_LABEL, type Kind } from "@/lib/profiles";
@@ -16,14 +17,12 @@ import { LoadFailed } from "@/components/social/states";
 
 export const metadata: Metadata = { title: "Member" };
 
-type Card = { user_id: string; member_no: number; display_name: string; roles: string[]; city: string | null; residence_state: string | null; photo_path: string | null };
+type Card = { user_id: string; display_name: string; roles: string[]; city: string | null; residence_state: string | null; photo_path: string | null };
 
-export default async function MemberPage({ params }: { params: Promise<{ no: string }> }) {
-  const { no } = await params;
-  if (!/^\d{1,12}$/.test(no)) notFound();
+export default async function MemberPage({ params }: { params: Promise<{ handle: string }> }) {
+  const { handle } = await params;
   const sb = await supabaseServer();
-  const { data: ids } = await sb.rpc("member_lookup", { p_member_no: Number(no) });
-  const userId = ids as string | null;
+  const userId = await resolveMemberRef(handle);
   if (!userId) notFound();
   const me = await getMe();
   const self = me?.userId === userId;
@@ -36,7 +35,7 @@ export default async function MemberPage({ params }: { params: Promise<{ no: str
   }
   if (!p) notFound();
   const blocked = Boolean(rel?.blocked);
-  const back = `/members/${no}`;
+  const back = `/members/${handle}`;
   const [photo, pages, posts] = await Promise.all([
     p.photo_path ? sb.storage.from("photos").createSignedUrl(p.photo_path, 3600).then((r) => r.data?.signedUrl ?? null) : Promise.resolve(null),
     sb.from("profiles").select("slug,name,kind").eq("owner_id", userId).order("name").then((r) => r.data ?? []),
@@ -52,21 +51,21 @@ export default async function MemberPage({ params }: { params: Promise<{ no: str
             : <div aria-hidden="true" className="h-22 w-22 shrink-0 rounded-full border border-line bg-sand" />}
           <div className="min-w-0">
             <h1 className="long-text">{p.display_name}</h1>
-            <p className="text-muted num">Member #{p.member_no}{(p.city || p.residence_state) ? ` · ${[p.city, p.residence_state].filter(Boolean).join(", ")}` : ""}</p>
+            <p className="text-muted num">{[p.city, p.residence_state].filter(Boolean).join(", ") || "HorseGPT member"}</p>
             {p.competes_as && <p className="text-[15px] text-muted">Competes as {p.competes_as}</p>}
           </div>
         </div>
         {p.followers != null && !blocked && (
           <p className="flex flex-wrap gap-x-5 gap-y-1">
-            <Link href={`/members/${no}/followers`} className="inline-flex min-h-11 items-center gap-1 underline"><strong className="num">{p.followers}</strong> {p.followers === 1 ? "follower" : "followers"}</Link>
-            <Link href={`/members/${no}/following`} className="inline-flex min-h-11 items-center gap-1 underline"><strong className="num">{p.following}</strong> following</Link>
+            <Link href={`/members/${handle}/followers`} className="inline-flex min-h-11 items-center gap-1 underline"><strong className="num">{p.followers}</strong> {p.followers === 1 ? "follower" : "followers"}</Link>
+            <Link href={`/members/${handle}/following`} className="inline-flex min-h-11 items-center gap-1 underline"><strong className="num">{p.following}</strong> following</Link>
           </p>
         )}
         {p.roles.length > 0 && <p>{p.roles.map((r) => <span key={r} className="tag mr-2">{r}</span>)}</p>}
         {!self && rel && !blocked && (
           <div className="flex flex-wrap items-start gap-2">
             <FollowMemberButton userId={userId} following={rel.i_follow} name={p.display_name} back={back} />
-            {!stop && <ButtonLink href={`/messages/new?member=${no}`} variant="secondary" icon="envelope">Message</ButtonLink>}
+            {!stop && <ButtonLink href={`/messages/new?to=${userId}`} variant="secondary" icon="envelope">Message</ButtonLink>}
             {rel.follows_me && <span className="inline-flex min-h-12 items-center text-[15px] text-muted">Follows you</span>}
           </div>
         )}

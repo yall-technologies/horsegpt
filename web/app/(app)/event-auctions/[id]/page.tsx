@@ -82,7 +82,7 @@ export default async function LotPage({ params, searchParams }: { params: Promis
                 <div className="rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3">
                   <p className="font-semibold">{contact.role === "seller" ? "The seller" : "The winner"}: {contact.name}</p>
                   <p className="text-[15.5px]">Open their page to message them and settle up. No payment was taken in HorseGPT.</p>
-                  <Link href={`/members/${contact.member_no}`} className="inline-flex min-h-12 items-center font-semibold">Open {contact.name}&apos;s page</Link>
+                  <Link href={`/members/${contact.handle}`} className="inline-flex min-h-12 items-center font-semibold">Open {contact.name}&apos;s page</Link>
                 </div>
               )}
               {lot.result === "sold" && !contact && <p className="text-[15px] text-muted">The winner and the seller see each other&apos;s page here.</p>}
