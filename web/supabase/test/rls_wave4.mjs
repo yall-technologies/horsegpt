@@ -202,7 +202,24 @@ await check("sellers edit only their own ads, cannot set featured or views, and 
   assert(vis.includes(path) && !vis.includes(hidden), "buyer sees only photos on live ads");
 });
 
-await check("featured ads: only through a paid order (service role); members start orders for their own live ad", async () => {
+await check("featured ads: free for everyone by default (Kinnon, Dec 16): featured at once, no checkout", async () => {
+  const seller = await member();
+  const id = await ad(seller);
+  await as("authenticated", seller);
+  const order = (await one(`select horsegpt.feature_listing_start($1, 7) o`, [id])).o;
+  const o = await one(`select amount_cents, status from horsegpt.listing_feature_orders where id = $1`, [order]);
+  assert(Number(o.amount_cents) === 0 && o.status === "paid", "free and featured at once");
+  const l = await one(`select featured_until from horsegpt.listings where id = $1`, [id]);
+  assert(l.featured_until && new Date(l.featured_until) > new Date(), "featured now");
+});
+
+async function setPrices(v) {
+  await asOwner();
+  await db.query(`update horsegpt.system_settings set value = $1::jsonb where key = 'featured_ad_prices'`, [JSON.stringify(v)]);
+}
+
+await check("featured ads (paid path switched on): only through a paid order (service role); members start orders for their own live ad", async () => {
+  await setPrices({ "7": 1500, "30": 4500 });
   const seller = await member();
   const other = await member();
   const id = await ad(seller);
@@ -221,7 +238,8 @@ await check("featured ads: only through a paid order (service role); members sta
   assert(s[0].id === id && s[0].featured === true, "featured ad first");
 });
 
-await check("featured ads: free in the first month of a paid plan (Kinnon, Dec 16); priced again after 30 days", async () => {
+await check("featured ads (paid path switched on): free in the first month of a paid plan; priced again after 30 days", async () => {
+  await setPrices({ "7": 1500, "30": 4500 });
   const seller = await member();
   const id = await ad(seller);
   await asOwner();

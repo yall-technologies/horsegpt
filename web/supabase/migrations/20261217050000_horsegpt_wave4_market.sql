@@ -368,12 +368,13 @@ create index listing_feature_orders_buyer_idx on horsegpt.listing_feature_orders
 create unique index listing_feature_orders_session on horsegpt.listing_feature_orders (stripe_session_id)
   where stripe_session_id is not null;
 
--- Featured ad prices in cents. Kinnon 2026-12-16 03:22Z: featured ads are FREE during a member's first month of a
--- paid subscription (feature_listing_start checks it; a free order is featured at once, no checkout). Everyone
--- else pays these prices (Claude's pick, $15 / 7 days and $45 / 30 days, until Kinnon sets them).
+-- Featured ad prices in cents. Kinnon 2026-12-16 03:27Z: featured ads are FREE FOR EVERYONE until there is a big
+-- base of paid subscribers. Price 0 = featured at once, no checkout. The paid Stripe path stays built but is off:
+-- to switch it on later, set nonzero cents here (e.g. {"7":1500,"30":4500}); members in the first month of a paid
+-- plan stay free (Kinnon 03:22Z).
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description)
-values ('featured_ad_prices', '{"7": 1500, "30": 4500}'::jsonb, false, true,
-        'Featured ad price in cents by days (7 or 30). Free in the first month of a paid subscription (Kinnon, Dec 16).')
+values ('featured_ad_prices', '{"7": 0, "30": 0}'::jsonb, false, true,
+        'Featured ad price in cents by days (7 or 30). 0 = free for everyone (Kinnon, Dec 16). Always free in the first month of a paid plan.')
 on conflict (key) do nothing;
 
 -- Lockbox: one view counted per member per ad per day.
@@ -607,7 +608,7 @@ begin
     raise exception 'HG_RATE_LIMIT: 10 orders a day; try again tomorrow' using errcode = '54000';
   end if;
   v_amount := coalesce((horsegpt.setting('featured_ad_prices') ->> p_days::text)::bigint,
-                       case p_days when 7 then 1500 else 4500 end);
+                       0);  -- no setting = free (Kinnon 03:27Z)
   -- Free in the first month of a paid subscription: a trialing/active plan whose first start is under 30 days ago.
   if exists (select 1 from horsegpt.subscriptions s
              where (s.account_id = v_me or s.beneficiary_id = v_me) and s.status in ('trialing', 'active'))
