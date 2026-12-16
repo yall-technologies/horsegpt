@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseService } from "@/lib/supabase/service";
 import { loadRows, type Loaded } from "./safe";
+import { shortCached } from "@/lib/user-cache";
 import { FEED_MAX_BYTES, FEED_TIMEOUT_MS, parseFeed, type FeedItem } from "@/lib/news-core";
 
 // Horse news and podcasts (migration 20261217040000_horsegpt_wave5_content.sql).
@@ -24,11 +25,18 @@ export type NewsSource = {
 export type NewsFollow = { kind: "source" | "topic"; target: string };
 
 export async function listNews(o: { scope: "all" | "following"; topic?: string | null; source?: string | null; podcasts?: boolean; before?: string | null; wide?: boolean }): Promise<Loaded<NewsItem>> {
+  const shared = o.scope === "all" && !o.before;
+  const key = `news:${o.topic ?? ""}:${o.source ?? ""}:${o.podcasts || o.wide ? 60 : NEWS_PAGE}`;
+  const load = async () => {
   const sb = await supabaseServer();
   const r = await loadRows<NewsItem>(sb.rpc("news_feed", {
     p_scope: o.scope, p_topic: o.topic ?? null, p_source: o.source ?? null, p_before: o.before ?? null, p_limit: o.podcasts || o.wide ? 60 : NEWS_PAGE,
   }));
-  if (o.podcasts) r.rows = r.rows.filter((x) => x.source_kind === "podcast" || x.audio_url).slice(0, NEWS_PAGE);
+  if (shared && r.state !== "ok") throw r; // never keep a failed load
+  return r;
+  };
+  const r: Loaded<NewsItem> = shared ? await shortCached(key, 60_000, load).catch((e: Loaded<NewsItem>) => e) : await load();
+  if (o.podcasts) return { ...r, rows: r.rows.filter((x) => x.source_kind === "podcast" || x.audio_url).slice(0, NEWS_PAGE) };
   return r;
 }
 
