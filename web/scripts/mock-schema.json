@@ -20,7 +20,9 @@
    "adult_on",
    "competes_as",
    "name_display",
-   "age_group"
+   "age_group",
+   "ai_training_opt_out",
+   "ai_training_opt_out_at"
   ],
   "add_later": [
    "user_id",
@@ -84,6 +86,18 @@
    "updated_at",
    "updated_by"
   ],
+  "ai_reviews": [
+   "id",
+   "user_id",
+   "animal_id",
+   "training_log_id",
+   "kind",
+   "media_paths",
+   "question",
+   "result",
+   "model",
+   "created_at"
+  ],
   "ai_usage": [
    "id",
    "user_id",
@@ -100,6 +114,45 @@
    "ms",
    "created_at"
   ],
+  "animal_disputes": [
+   "id",
+   "animal_id",
+   "opened_by",
+   "reason",
+   "status",
+   "settled_how",
+   "settled_by",
+   "settled_at",
+   "created_at"
+  ],
+  "animal_leases": [
+   "id",
+   "animal_id",
+   "lessee_user_id",
+   "lessee_name",
+   "kind",
+   "association",
+   "starts_on",
+   "ends_on",
+   "ended_early_on",
+   "points_to",
+   "money_to",
+   "status",
+   "tie_id",
+   "created_by",
+   "created_at"
+  ],
+  "animal_liens": [
+   "id",
+   "animal_id",
+   "holder_name",
+   "amount_cents",
+   "filed_on",
+   "released_on",
+   "note",
+   "created_by",
+   "created_at"
+  ],
   "animal_parentage": [
    "animal_id",
    "side",
@@ -109,7 +162,8 @@
    "source",
    "source_ref",
    "created_by",
-   "created_at"
+   "created_at",
+   "trust_level"
   ],
   "animal_photos": [
    "id",
@@ -136,7 +190,13 @@
    "visibility",
    "created_by",
    "created_at",
-   "responded_at"
+   "responded_at",
+   "party_name",
+   "share_pct",
+   "joint_no_split",
+   "is_primary",
+   "can_add_records",
+   "request_note"
   ],
   "animal_transfers": [
    "id",
@@ -306,6 +366,68 @@
    "active",
    "updated_at"
   ],
+  "arena_designs": [
+   "id",
+   "user_id",
+   "title",
+   "kind",
+   "width_m",
+   "length_m",
+   "items",
+   "notes",
+   "created_at",
+   "updated_at"
+  ],
+  "arena_layouts": [
+   "id",
+   "user_id",
+   "name",
+   "kind",
+   "unit",
+   "width",
+   "length",
+   "stride",
+   "elements",
+   "created_at",
+   "updated_at"
+  ],
+  "auction_bids": [
+   "id",
+   "lot_id",
+   "bidder_id",
+   "bidder_no",
+   "amount_cents",
+   "max_cents",
+   "is_proxy",
+   "created_at"
+  ],
+  "auction_lots": [
+   "id",
+   "auction_id",
+   "listing_id",
+   "lot_no",
+   "opening_cents",
+   "increment_cents",
+   "ends_at",
+   "current_cents",
+   "bid_count",
+   "status",
+   "created_at"
+  ],
+  "auctions": [
+   "id",
+   "host_id",
+   "profile_id",
+   "title",
+   "description",
+   "starts_at",
+   "ends_at",
+   "status",
+   "terms",
+   "buyer_premium_pct",
+   "created_at",
+   "updated_at"
+  ],
   "audit_log": [
    "id",
    "actor",
@@ -316,6 +438,28 @@
    "after",
    "reason",
    "at"
+  ],
+  "barn_announcements": [
+   "id",
+   "barn_id",
+   "sender_id",
+   "audience",
+   "title",
+   "body",
+   "sent_count",
+   "created_at",
+   "hidden_at",
+   "hidden_by"
+  ],
+  "barn_cameras": [
+   "id",
+   "created_by",
+   "barn_id",
+   "animal_id",
+   "name",
+   "stream_url",
+   "kind",
+   "created_at"
   ],
   "barn_horses": [
    "barn_id",
@@ -450,7 +594,36 @@
    "notes",
    "created_by",
    "created_at",
+   "updated_at",
+   "recipient_name",
+   "recipient_animal_id",
+   "contract_id",
+   "fee_cents",
+   "fee_paid_cents"
+  ],
+  "business_enquiries": [
+   "id",
+   "user_id",
+   "org_name",
+   "org_type",
+   "wants",
+   "size",
+   "message",
+   "status",
+   "support_ticket_id",
+   "admin_note",
+   "created_at",
    "updated_at"
+  ],
+  "business_links": [
+   "id",
+   "profile_id",
+   "user_id",
+   "role",
+   "status",
+   "created_at",
+   "responded_at",
+   "responded_by"
   ],
   "calendar_events": [
    "id",
@@ -600,7 +773,8 @@
    "version",
    "created_by",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "barn_id"
   ],
   "checklist_ticks": [
    "id",
@@ -708,10 +882,26 @@
    "created_at",
    "updated_at"
   ],
+  "community_fan_scores": [
+   "user_id",
+   "class_id",
+   "entry_id",
+   "score",
+   "created_at",
+   "updated_at"
+  ],
   "contact_optouts": [
    "user_id",
    "all_businesses",
    "opted_out_at"
+  ],
+  "data_fix_events": [
+   "id",
+   "fix_id",
+   "action",
+   "actor",
+   "note",
+   "at"
   ],
   "data_fixes": [
    "id",
@@ -727,7 +917,19 @@
    "reviewed_by",
    "reviewed_at",
    "review_note",
-   "created_at"
+   "created_at",
+   "label",
+   "current_value",
+   "reason",
+   "link",
+   "evidence",
+   "trust_level",
+   "appeal_of",
+   "withdrawn_at",
+   "producer_answer",
+   "producer_note",
+   "producer_by",
+   "producer_at"
   ],
   "data_requests": [
    "id",
@@ -759,6 +961,17 @@
    "delegate_id",
    "scope",
    "granted_at"
+  ],
+  "directory_claim_invites": [
+   "id",
+   "token_hash",
+   "listing_id",
+   "channel",
+   "created_by",
+   "created_at",
+   "expires_at",
+   "used_at",
+   "used_by"
   ],
   "entries": [
    "id",
@@ -810,6 +1023,54 @@
    "created_at",
    "updated_at"
   ],
+  "event_auction_bids": [
+   "id",
+   "lot_id",
+   "bidder_id",
+   "amount_cents",
+   "created_at"
+  ],
+  "event_auction_lots": [
+   "id",
+   "seller_id",
+   "kind",
+   "title",
+   "description",
+   "animal_id",
+   "event_id",
+   "photo_paths",
+   "location",
+   "starting_cents",
+   "increment_cents",
+   "reserve_cents",
+   "starts_at",
+   "ends_at",
+   "original_ends_at",
+   "soft_close_minutes",
+   "extend_minutes",
+   "status",
+   "high_bid_cents",
+   "high_bidder_id",
+   "bid_count",
+   "result",
+   "winner_id",
+   "closed_at",
+   "created_at",
+   "updated_at"
+  ],
+  "event_claims": [
+   "id",
+   "event_id",
+   "claimer",
+   "role",
+   "proof_link",
+   "note",
+   "status",
+   "decided_by",
+   "decided_at",
+   "decision_note",
+   "created_at"
+  ],
   "event_extras": [
    "id",
    "event_id",
@@ -846,6 +1107,11 @@
    "note",
    "created_at"
   ],
+  "event_saves": [
+   "event_id",
+   "user_id",
+   "created_at"
+  ],
   "event_schedule": [
    "id",
    "event_id",
@@ -872,6 +1138,32 @@
    "added_by",
    "created_at"
   ],
+  "event_streams": [
+   "id",
+   "event_id",
+   "class_id",
+   "day",
+   "title",
+   "kind",
+   "url",
+   "starts_at",
+   "ends_at",
+   "is_live",
+   "created_by",
+   "created_at",
+   "updated_at"
+  ],
+  "event_ticket_types": [
+   "id",
+   "event_id",
+   "name",
+   "price_cents",
+   "sale",
+   "buy_url",
+   "note",
+   "sort",
+   "created_at"
+  ],
   "event_updates": [
    "id",
    "event_id",
@@ -880,6 +1172,15 @@
    "message",
    "created_by",
    "created_at"
+  ],
+  "event_visit_info": [
+   "event_id",
+   "parking",
+   "food",
+   "gates",
+   "getting_there",
+   "accessibility",
+   "updated_at"
   ],
   "events": [
    "id",
@@ -1021,6 +1322,31 @@
    "visibility",
    "created_at"
   ],
+  "fan_scores": [
+   "user_id",
+   "result_id",
+   "class_id",
+   "score",
+   "created_at",
+   "updated_at"
+  ],
+  "fantasy_picks": [
+   "id",
+   "user_id",
+   "event_id",
+   "horse_name",
+   "rider_name",
+   "pick_key",
+   "created_at"
+  ],
+  "fantasy_teams": [
+   "user_id",
+   "event_id",
+   "picks",
+   "cost",
+   "created_at",
+   "updated_at"
+  ],
   "feature_flags": [
    "key",
    "enabled",
@@ -1128,13 +1454,105 @@
    "created_at",
    "updated_at"
   ],
+  "fundraiser_donations": [
+   "id",
+   "fundraiser_id",
+   "donor_id",
+   "amount_cents",
+   "show_name",
+   "message",
+   "status",
+   "stripe_session",
+   "created_at",
+   "paid_at"
+  ],
+  "fundraisers": [
+   "id",
+   "profile_id",
+   "created_by",
+   "title",
+   "story",
+   "goal_cents",
+   "photo_path",
+   "ends_on",
+   "thank_you",
+   "status",
+   "closed_at",
+   "created_at",
+   "updated_at"
+  ],
   "glossary_terms": [
    "id",
    "term",
    "meaning",
    "source_url",
    "language",
+   "created_at",
+   "topic"
+  ],
+  "goal_logs": [
+   "id",
+   "goal_id",
+   "user_id",
+   "on_date",
+   "amount",
+   "note",
    "created_at"
+  ],
+  "goals": [
+   "id",
+   "user_id",
+   "title",
+   "counts",
+   "target",
+   "period",
+   "source",
+   "animal_id",
+   "starts_on",
+   "ends_on",
+   "archived_at",
+   "created_at",
+   "updated_at"
+  ],
+  "group_members": [
+   "group_id",
+   "user_id",
+   "role",
+   "status",
+   "invited_by",
+   "request_note",
+   "chat_read_at",
+   "created_at",
+   "joined_at"
+  ],
+  "group_posts": [
+   "id",
+   "group_id",
+   "author",
+   "body",
+   "share_kind",
+   "share_snapshot",
+   "created_at",
+   "hidden_at",
+   "hidden_by"
+  ],
+  "groups": [
+   "id",
+   "owner_id",
+   "slug",
+   "name",
+   "kind",
+   "about",
+   "city",
+   "state",
+   "join_rule",
+   "visibility",
+   "donate_url",
+   "animal_id",
+   "created_at",
+   "updated_at",
+   "hidden_at",
+   "hidden_by"
   ],
   "handles": [
    "handle",
@@ -1194,6 +1612,17 @@
    "active",
    "updated_at"
   ],
+  "horse_limits": [
+   "animal_id",
+   "user_id",
+   "max_rides_day",
+   "max_minutes_day",
+   "max_rides_week",
+   "max_minutes_week",
+   "note",
+   "created_at",
+   "updated_at"
+  ],
   "horse_links": [
    "id",
    "animal_id",
@@ -1227,6 +1656,17 @@
    "created_at",
    "expires_at",
    "revoked_at"
+  ],
+  "horse_uses": [
+   "id",
+   "animal_id",
+   "user_id",
+   "used_on",
+   "kind",
+   "minutes",
+   "rider",
+   "note",
+   "created_at"
   ],
   "impersonation_sessions": [
    "id",
@@ -1322,6 +1762,69 @@
    "created_at",
    "updated_at"
   ],
+  "job_applications": [
+   "id",
+   "job_id",
+   "applicant_id",
+   "note",
+   "created_at"
+  ],
+  "job_contacts": [
+   "job_id",
+   "user_id",
+   "created_at"
+  ],
+  "job_posts": [
+   "id",
+   "poster_id",
+   "profile_id",
+   "title",
+   "kind",
+   "discipline",
+   "city",
+   "state",
+   "pay_text",
+   "housing",
+   "description",
+   "min_age",
+   "expires_on",
+   "status",
+   "report_count",
+   "hidden_at",
+   "hidden_by",
+   "created_at",
+   "updated_at"
+  ],
+  "job_reports": [
+   "job_id",
+   "reporter",
+   "reason",
+   "note",
+   "created_at"
+  ],
+  "job_saves": [
+   "user_id",
+   "job_id",
+   "created_at"
+  ],
+  "jobs": [
+   "id",
+   "poster_id",
+   "profile_id",
+   "kind",
+   "role",
+   "discipline",
+   "city",
+   "state",
+   "pay_text",
+   "housing",
+   "start_on",
+   "details",
+   "status",
+   "filled_at",
+   "created_at",
+   "updated_at"
+  ],
   "knowledge_chunks": [
    "id",
    "source_id",
@@ -1382,6 +1885,122 @@
    "created_via",
    "created_at"
   ],
+  "learn_courses": [
+   "id",
+   "slug",
+   "title",
+   "summary",
+   "topic",
+   "level",
+   "author_id",
+   "barn_id",
+   "status",
+   "published_at",
+   "published_by",
+   "hidden_at",
+   "hidden_by",
+   "sort",
+   "created_at",
+   "updated_at"
+  ],
+  "learn_lessons": [
+   "id",
+   "course_id",
+   "position",
+   "slug",
+   "title",
+   "minutes",
+   "body",
+   "audio_path",
+   "video_provider",
+   "video_key",
+   "created_at",
+   "updated_at"
+  ],
+  "learn_patterns": [
+   "id",
+   "title",
+   "discipline",
+   "organization",
+   "official_url",
+   "steps",
+   "notes",
+   "file_path",
+   "file_name",
+   "file_shared",
+   "author_id",
+   "barn_id",
+   "status",
+   "published_at",
+   "published_by",
+   "hidden_at",
+   "hidden_by",
+   "created_at",
+   "updated_at"
+  ],
+  "learn_progress": [
+   "user_id",
+   "lesson_id",
+   "course_id",
+   "opened_at",
+   "done_at"
+  ],
+  "learn_quiz_attempts": [
+   "id",
+   "user_id",
+   "quiz_id",
+   "score",
+   "total",
+   "answers",
+   "created_at"
+  ],
+  "learn_quiz_questions": [
+   "id",
+   "quiz_id",
+   "position",
+   "prompt",
+   "choices",
+   "answer",
+   "explanation",
+   "created_at"
+  ],
+  "learn_quizzes": [
+   "id",
+   "course_id",
+   "kind",
+   "title",
+   "summary",
+   "created_at"
+  ],
+  "learn_videos": [
+   "id",
+   "title",
+   "about",
+   "topic",
+   "provider",
+   "video_key",
+   "file_path",
+   "course_id",
+   "author_id",
+   "barn_id",
+   "status",
+   "published_at",
+   "published_by",
+   "hidden_at",
+   "hidden_by",
+   "created_at",
+   "updated_at"
+  ],
+  "learn_voice_notes": [
+   "id",
+   "coach_id",
+   "rider_id",
+   "title",
+   "file_path",
+   "seconds",
+   "created_at",
+   "played_at"
+  ],
   "legal_requests": [
    "id",
    "kind",
@@ -1392,6 +2011,74 @@
    "created_at",
    "handled_at",
    "admin_note"
+  ],
+  "listing_alerts": [
+   "id",
+   "owner_id",
+   "label",
+   "filters",
+   "created_at",
+   "last_matched_at"
+  ],
+  "listing_feature_orders": [
+   "id",
+   "listing_id",
+   "buyer_id",
+   "days",
+   "amount_cents",
+   "status",
+   "stripe_session_id",
+   "paid_at",
+   "created_at"
+  ],
+  "listing_inquiries": [
+   "id",
+   "listing_id",
+   "buyer_id",
+   "kind",
+   "body",
+   "offer_cents",
+   "status",
+   "dm_thread_id",
+   "created_at",
+   "updated_at"
+  ],
+  "listing_saves": [
+   "user_id",
+   "listing_id",
+   "created_at"
+  ],
+  "listings": [
+   "id",
+   "seller_id",
+   "profile_id",
+   "kind",
+   "status",
+   "title",
+   "description",
+   "price_cents",
+   "price_mode",
+   "animal_id",
+   "registry_horse_id",
+   "breed",
+   "sex",
+   "color",
+   "foal_year",
+   "height_hands",
+   "disciplines",
+   "sire",
+   "dam",
+   "city",
+   "state",
+   "details",
+   "photos",
+   "video_url",
+   "share_records",
+   "featured_until",
+   "views",
+   "expires_at",
+   "created_at",
+   "updated_at"
   ],
   "management_areas": [
    "code",
@@ -1422,6 +2109,56 @@
    "created_at",
    "updated_at"
   ],
+  "meet_cards": [
+   "user_id",
+   "kind",
+   "headline",
+   "about",
+   "disciplines",
+   "city",
+   "state",
+   "looking_for",
+   "adult_confirmed_at",
+   "visible",
+   "created_at",
+   "updated_at"
+  ],
+  "meet_choices": [
+   "chooser",
+   "target",
+   "choice",
+   "created_at"
+  ],
+  "meet_profiles": [
+   "user_id",
+   "about",
+   "looking_for",
+   "disciplines",
+   "state",
+   "is_on",
+   "created_at",
+   "updated_at",
+   "hidden_at",
+   "hidden_by"
+  ],
+  "meet_waves": [
+   "from_id",
+   "to_id",
+   "kind",
+   "created_at"
+  ],
+  "member_settings": [
+   "user_id",
+   "weight_unit",
+   "height_unit",
+   "distance_unit",
+   "temp_unit",
+   "barn_label",
+   "barn_lat",
+   "barn_lon",
+   "created_at",
+   "updated_at"
+  ],
   "memberships": [
    "id",
    "owner_id",
@@ -1438,6 +2175,42 @@
    "target_kind",
    "target_id",
    "created_at"
+  ],
+  "news_follows": [
+   "user_id",
+   "kind",
+   "target",
+   "created_at"
+  ],
+  "news_items": [
+   "id",
+   "source_id",
+   "guid",
+   "title",
+   "link",
+   "published_at",
+   "summary",
+   "audio_url",
+   "audio_type",
+   "fetched_at",
+   "hidden_at",
+   "hidden_by"
+  ],
+  "news_sources": [
+   "id",
+   "name",
+   "kind",
+   "site_url",
+   "feed_url",
+   "topics",
+   "status",
+   "last_fetched_at",
+   "last_ok_at",
+   "last_error",
+   "fail_count",
+   "added_by",
+   "created_at",
+   "updated_at"
   ],
   "notification_prefs": [
    "user_id",
@@ -1509,6 +2282,26 @@
    "added_by",
    "created_at"
   ],
+  "ownership_change_lines": [
+   "change_id",
+   "party_user_id",
+   "share_pct",
+   "joint_no_split",
+   "must_sign",
+   "decision",
+   "decided_at"
+  ],
+  "ownership_changes": [
+   "id",
+   "animal_id",
+   "kind",
+   "date_of_sale",
+   "status",
+   "note",
+   "created_by",
+   "created_at",
+   "decided_at"
+  ],
   "page_claims": [
    "id",
    "page_id",
@@ -1540,6 +2333,16 @@
    "visibility",
    "created_at",
    "updated_at"
+  ],
+  "people_history": [
+   "id",
+   "animal_id",
+   "actor",
+   "action",
+   "ref_id",
+   "before",
+   "after",
+   "at"
   ],
   "place_assignments": [
    "id",
@@ -1679,7 +2482,11 @@
    "verified_by",
    "made_from_upload_id",
    "disambiguation",
-   "related_links"
+   "related_links",
+   "directory_ref",
+   "service_kind",
+   "lat",
+   "lng"
   ],
   "program_deadlines": [
    "id",
@@ -1748,6 +2555,71 @@
    "member_user_id",
    "notes",
    "created_at",
+   "updated_at",
+   "source_profile_id"
+  ],
+  "race_cards": [
+   "id",
+   "created_by",
+   "track",
+   "race_date",
+   "race_no",
+   "distance",
+   "surface",
+   "race_type",
+   "status",
+   "results_at",
+   "created_at",
+   "updated_at"
+  ],
+  "race_entries": [
+   "id",
+   "card_id",
+   "program_no",
+   "horse_name",
+   "jockey",
+   "trainer",
+   "morning_line",
+   "animal_id",
+   "scratched",
+   "finish_pos",
+   "created_at"
+  ],
+  "race_picks": [
+   "id",
+   "card_id",
+   "user_id",
+   "win_entry",
+   "place_entry",
+   "show_entry",
+   "exacta_first",
+   "exacta_second",
+   "note",
+   "created_at",
+   "updated_at"
+  ],
+  "racing_partners": [
+   "id",
+   "animal_id",
+   "seq",
+   "name",
+   "share_pct",
+   "is_managing"
+  ],
+  "racing_partnerships": [
+   "animal_id",
+   "name",
+   "expense_note",
+   "updated_by",
+   "updated_at"
+  ],
+  "record_reputation": [
+   "user_id",
+   "accepted",
+   "rejected",
+   "withdrawn",
+   "votes",
+   "appeal_banned_until",
    "updated_at"
   ],
   "record_types": [
@@ -1755,6 +2627,15 @@
    "label",
    "grp",
    "sort"
+  ],
+  "record_votes": [
+   "fix_id",
+   "voter",
+   "vote",
+   "note",
+   "weight",
+   "created_at",
+   "updated_at"
   ],
   "refresh_rules": [
    "refresh_class",
@@ -1774,6 +2655,35 @@
    "status",
    "reason",
    "requested_by",
+   "created_at",
+   "updated_at"
+  ],
+  "rehoming_enquiries": [
+   "id",
+   "listing_id",
+   "sender_id",
+   "message",
+   "created_at"
+  ],
+  "rehoming_listings": [
+   "id",
+   "kind",
+   "profile_id",
+   "owner_id",
+   "horse_name",
+   "breed",
+   "sex",
+   "age_years",
+   "height_hh",
+   "color",
+   "city",
+   "state",
+   "fee_text",
+   "suited_for",
+   "story",
+   "photo_path",
+   "status",
+   "adopted_at",
    "created_at",
    "updated_at"
   ],
@@ -1935,6 +2845,19 @@
    "review_note",
    "created_at"
   ],
+  "rider_goals": [
+   "id",
+   "user_id",
+   "animal_id",
+   "kind",
+   "title",
+   "target",
+   "starts_on",
+   "ends_on",
+   "done_at",
+   "created_at",
+   "updated_at"
+  ],
   "sale_events": [
    "id",
    "kind",
@@ -2007,6 +2930,36 @@
    "last_hit_at",
    "created_at"
   ],
+  "saved_patterns": [
+   "id",
+   "owner_id",
+   "title",
+   "discipline",
+   "link_url",
+   "file_path",
+   "file_name",
+   "note",
+   "created_at"
+  ],
+  "seller_reviews": [
+   "id",
+   "seller_id",
+   "reviewer_id",
+   "listing_id",
+   "rating",
+   "body",
+   "reply",
+   "replied_at",
+   "created_at"
+  ],
+  "service_requests": [
+   "id",
+   "user_id",
+   "kind",
+   "ticket_id",
+   "details",
+   "created_at"
+  ],
   "setup_answers": [
    "user_id",
    "question_id",
@@ -2061,6 +3014,56 @@
    "created_at",
    "updated_at"
   ],
+  "sire_offspring_results_v": [
+   "sire_key",
+   "sire_animal_id",
+   "sire_registry_id",
+   "sire_name",
+   "parentage_trust",
+   "offspring_id",
+   "offspring_name",
+   "offspring_foal_year",
+   "result_id",
+   "event_id",
+   "event_name",
+   "event_date",
+   "class_id",
+   "class_name",
+   "discipline",
+   "division",
+   "go_round",
+   "place",
+   "time_seconds",
+   "score",
+   "money_cents",
+   "result_status"
+  ],
+  "sire_stats_v": [
+   "sire_key",
+   "sire_animal_id",
+   "sire_registry_id",
+   "sire_name",
+   "offspring",
+   "earners",
+   "results",
+   "total_money_cents",
+   "avg_money_cents_per_offspring",
+   "top_offspring_money_cents"
+  ],
+  "sponsors": [
+   "id",
+   "name",
+   "blurb",
+   "website",
+   "cta_label",
+   "status",
+   "starts_on",
+   "ends_on",
+   "sort",
+   "created_by",
+   "created_at",
+   "updated_at"
+  ],
   "stall_bookings": [
    "id",
    "event_id",
@@ -2105,6 +3108,42 @@
    "animal_id",
    "points",
    "money_cents",
+   "created_at"
+  ],
+  "stock_animals": [
+   "id",
+   "owner_id",
+   "tag",
+   "kind",
+   "use_for",
+   "sex",
+   "born_on",
+   "color",
+   "weight_lb",
+   "notes",
+   "max_runs_per_day",
+   "status",
+   "status_on",
+   "for_sale",
+   "created_at",
+   "updated_at"
+  ],
+  "stock_health_notes": [
+   "id",
+   "stock_id",
+   "owner_id",
+   "noted_on",
+   "note",
+   "created_at"
+  ],
+  "stock_use_log": [
+   "id",
+   "stock_id",
+   "owner_id",
+   "used_on",
+   "runs",
+   "what",
+   "notes",
    "created_at"
   ],
   "subscriptions": [
@@ -2231,6 +3270,43 @@
    "video_path",
    "client_ref",
    "created_at",
+   "updated_at",
+   "splits_ms",
+   "source",
+   "event_name"
+  ],
+  "training_plans": [
+   "id",
+   "user_id",
+   "animal_id",
+   "title",
+   "goal",
+   "starts_on",
+   "weeks",
+   "items",
+   "active",
+   "created_at",
+   "updated_at"
+  ],
+  "travel_stops": [
+   "id",
+   "created_by",
+   "name",
+   "city",
+   "state",
+   "lat",
+   "lng",
+   "phone",
+   "website",
+   "stalls",
+   "has_paddocks",
+   "rig_parking",
+   "hookups",
+   "people_lodging",
+   "price_note",
+   "notes",
+   "status",
+   "created_at",
    "updated_at"
   ],
   "trips": [
@@ -2251,6 +3327,13 @@
    "notes",
    "created_at",
    "updated_at"
+  ],
+  "trust_levels": [
+   "level",
+   "code",
+   "name",
+   "what_puts_it_there",
+   "who_can_overrule"
   ],
   "turnout_groups": [
    "id",
@@ -2364,7 +3447,20 @@
    "saved_at",
    "undone_at",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "note",
+   "review",
+   "member_status",
+   "member_status_at"
+  ],
+  "venue_map_pins": [
+   "id",
+   "event_id",
+   "kind",
+   "label",
+   "x",
+   "y",
+   "created_at"
   ],
   "video_comments": [
    "id",
@@ -2374,6 +3470,15 @@
    "body",
    "drawing",
    "created_at"
+  ],
+  "video_shares": [
+   "id",
+   "training_log_id",
+   "owner_id",
+   "coach_id",
+   "note",
+   "created_at",
+   "revoked_at"
   ],
   "volunteer_shifts": [
    "id",
@@ -2487,6 +3592,23 @@
     "type": "boolean"
    }
   ],
+  "_barn_people": [
+   {
+    "args": [
+     "p_barn",
+     "p_audience"
+    ],
+    "required": [
+     "p_barn",
+     "p_audience"
+    ],
+    "returns": "rows",
+    "type": "uuid",
+    "columns": [
+     "user_id"
+    ]
+   }
+  ],
   "_event_can": [
    {
     "args": [
@@ -2511,6 +3633,20 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "_fantasy_total": [
+   {
+    "args": [
+     "p_user",
+     "p_event"
+    ],
+    "required": [
+     "p_user",
+     "p_event"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "_horse_can": [
@@ -2582,6 +3718,18 @@
     "type": "integer"
    }
   ],
+  "_record_rights": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "smallint"
+   }
+  ],
   "account_active": [
    {
     "args": [
@@ -2592,6 +3740,14 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "accounts_ai_training_stamp": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "add_business_days": [
@@ -2857,6 +4013,21 @@
     "type": "void"
    }
   ],
+  "admin_decide_event_claim": [
+   {
+    "args": [
+     "p_claim",
+     "p_approve",
+     "p_note"
+    ],
+    "required": [
+     "p_claim",
+     "p_approve"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_decide_producer": [
    {
     "args": [
@@ -2885,6 +4056,33 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "admin_directory_invite": [
+   {
+    "args": [
+     "p_listing",
+     "p_channel"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "admin_dispute_settle": [
+   {
+    "args": [
+     "p_dispute",
+     "p_how"
+    ],
+    "required": [
+     "p_dispute",
+     "p_how"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "admin_email_changes": [
@@ -2961,11 +4159,12 @@
   "admin_find_members": [
    {
     "args": [
-     "p_q"
+     "p_q",
+     "p_status",
+     "p_limit",
+     "p_offset"
     ],
-    "required": [
-     "p_q"
-    ],
+    "required": [],
     "returns": "rows",
     "type": "record",
     "columns": [
@@ -2976,7 +4175,12 @@
      "email",
      "status",
      "plan_slug",
-     "created_at"
+     "created_at",
+     "invited_by",
+     "invited_by_name",
+     "invites_made",
+     "reports_against",
+     "total_count"
     ]
    }
   ],
@@ -3121,6 +4325,26 @@
      "target_kind",
      "target_label",
      "reason"
+    ]
+   }
+  ],
+  "admin_reported_group_item": [
+   {
+    "args": [
+     "p_report"
+    ],
+    "required": [
+     "p_report"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "author",
+     "author_name",
+     "body",
+     "created_at",
+     "hidden"
     ]
    }
   ],
@@ -3362,6 +4586,21 @@
     "type": "void"
    }
   ],
+  "admin_set_ticket_status": [
+   {
+    "args": [
+     "p_ticket",
+     "p_status",
+     "p_note"
+    ],
+    "required": [
+     "p_ticket",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_set_verified": [
    {
     "args": [
@@ -3481,6 +4720,23 @@
     ]
    }
   ],
+  "affiliate_payload": [
+   {
+    "args": [
+     "p_invite",
+     "p_inviter",
+     "p_invitee",
+     "p_extra"
+    ],
+    "required": [
+     "p_invite",
+     "p_inviter",
+     "p_invitee"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "ai_budget_state": [
    {
     "args": [],
@@ -3553,6 +4809,18 @@
     ]
    }
   ],
+  "ai_training_allowed": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "ai_usage_log": [
    {
     "args": [
@@ -3577,6 +4845,25 @@
     ],
     "returns": "value",
     "type": "bigint"
+   }
+  ],
+  "animal_ancestor_set": [
+   {
+    "args": [
+     "p_animal",
+     "p_path",
+     "p_registry_id",
+     "p_name",
+     "p_parent_animal",
+     "p_source",
+     "p_source_ref"
+    ],
+    "required": [
+     "p_animal",
+     "p_path"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "animal_claim": [
@@ -3621,6 +4908,18 @@
      "name",
      "kind"
     ]
+   }
+  ],
+  "animal_frozen": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "animal_identifier_add": [
@@ -3975,6 +5274,124 @@
     ]
    }
   ],
+  "auction_bid_history": [
+   {
+    "args": [
+     "p_lot"
+    ],
+    "required": [
+     "p_lot"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "amount_cents",
+     "created_at",
+     "bidder_label",
+     "is_me"
+    ]
+   }
+  ],
+  "auction_close": [
+   {
+    "args": [
+     "p_lot"
+    ],
+    "required": [
+     "p_lot"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "auction_close_due": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "auction_contact": [
+   {
+    "args": [
+     "p_lot"
+    ],
+    "required": [
+     "p_lot"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "role",
+     "member_no",
+     "name"
+    ]
+   }
+  ],
+  "auction_lot_set_reserve": [
+   {
+    "args": [
+     "p_lot",
+     "p_reserve_cents"
+    ],
+    "required": [
+     "p_lot",
+     "p_reserve_cents"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "auction_lots_view": [
+   {
+    "args": [
+     "p_auction"
+    ],
+    "required": [
+     "p_auction"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "lot_id",
+     "lot_no",
+     "listing_id",
+     "title",
+     "photo_path",
+     "opening_cents",
+     "increment_cents",
+     "current_cents",
+     "bid_count",
+     "ends_at",
+     "status",
+     "reserve_met",
+     "you_lead",
+     "your_max_cents",
+     "has_reserve"
+    ]
+   }
+  ],
+  "auction_place_bid": [
+   {
+    "args": [
+     "p_lot",
+     "p_amount_cents"
+    ],
+    "required": [
+     "p_lot",
+     "p_amount_cents"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "high_bid_cents",
+     "ends_at",
+     "extended",
+     "bid_count"
+    ]
+   }
+  ],
   "audit_from_admins": [
    {
     "args": [],
@@ -4021,11 +5438,81 @@
     "type": "void"
    }
   ],
+  "barn_announce": [
+   {
+    "args": [
+     "p_barn",
+     "p_audience",
+     "p_title",
+     "p_body"
+    ],
+    "required": [
+     "p_barn",
+     "p_audience",
+     "p_title",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "barn_announcement_for_me": [
+   {
+    "args": [
+     "p_barn",
+     "p_audience",
+     "p_sender"
+    ],
+    "required": [
+     "p_barn",
+     "p_audience",
+     "p_sender"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "barn_announcements_list": [
+   {
+    "args": [
+     "p_barn",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "barn_id",
+     "barn_name",
+     "audience",
+     "title",
+     "body",
+     "sender_id",
+     "sender_name",
+     "sent_count",
+     "created_at",
+     "mine"
+    ]
+   }
+  ],
   "barn_can": [
    {
     "args": [
      "p_barn",
      "p_need"
+    ],
+    "required": [
+     "p_barn"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "barn_can_announce": [
+   {
+    "args": [
+     "p_barn"
     ],
     "required": [
      "p_barn"
@@ -4290,6 +5777,53 @@
     "type": "trigger"
    }
   ],
+  "breeding_board": [
+   {
+    "args": [
+     "p_season_year"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "side",
+     "season_year",
+     "mare_animal_id",
+     "mare_name",
+     "stallion_animal_id",
+     "stallion_name",
+     "method",
+     "status",
+     "last_bred_on",
+     "due_on",
+     "days_to_due",
+     "last_check_on",
+     "last_check_kind",
+     "next_check_due",
+     "recipient_name",
+     "fee_cents",
+     "fee_paid_cents",
+     "contract_id",
+     "foaled_on",
+     "foal_animal_id",
+     "foal_sex",
+     "foal_color"
+    ]
+   }
+  ],
+  "breeding_contract_ok": [
+   {
+    "args": [
+     "p_contract"
+    ],
+    "required": [
+     "p_contract"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "breeding_report": [
    {
     "args": [
@@ -4318,6 +5852,84 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "business_enquiry_create": [
+   {
+    "args": [
+     "p_org",
+     "p_type",
+     "p_wants",
+     "p_size",
+     "p_message"
+    ],
+    "required": [
+     "p_org",
+     "p_type",
+     "p_wants",
+     "p_size",
+     "p_message"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "business_link_add": [
+   {
+    "args": [
+     "p_page",
+     "p_role"
+    ],
+    "required": [
+     "p_page",
+     "p_role"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "business_link_remove": [
+   {
+    "args": [
+     "p_link"
+    ],
+    "required": [
+     "p_link"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "business_link_respond": [
+   {
+    "args": [
+     "p_link",
+     "p_accept"
+    ],
+    "required": [
+     "p_link",
+     "p_accept"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "business_link_summary": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "role",
+     "confirmed",
+     "mine_status",
+     "mine_id"
+    ]
    }
   ],
   "cache_get": [
@@ -4494,6 +6106,19 @@
     "type": "boolean"
    }
   ],
+  "can_add_animal_records": [
+   {
+    "args": [
+     "p_animal",
+     "p_area"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "can_edit_animal": [
    {
     "args": [
@@ -4555,6 +6180,20 @@
     "type": "boolean"
    }
   ],
+  "can_review_listing": [
+   {
+    "args": [
+     "p_listing",
+     "p_seller"
+    ],
+    "required": [
+     "p_listing",
+     "p_seller"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "can_run_event": [
    {
     "args": [
@@ -4575,6 +6214,18 @@
     ],
     "required": [
      "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "can_see_lot": [
+   {
+    "args": [
+     "p_lot"
+    ],
+    "required": [
+     "p_lot"
     ],
     "returns": "value",
     "type": "boolean"
@@ -4640,6 +6291,18 @@
     "type": "boolean"
    }
   ],
+  "can_view_auction": [
+   {
+    "args": [
+     "p_auction"
+    ],
+    "required": [
+     "p_auction"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "can_view_event": [
    {
     "args": [
@@ -4647,6 +6310,18 @@
     ],
     "required": [
      "p_event"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "can_view_listing": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
     ],
     "returns": "value",
     "type": "boolean"
@@ -4777,6 +6452,24 @@
      "inviter_name",
      "status"
     ]
+   }
+  ],
+  "care_note_add": [
+   {
+    "args": [
+     "p_area",
+     "p_body",
+     "p_animal",
+     "p_barn",
+     "p_occurred_on",
+     "p_title"
+    ],
+    "required": [
+     "p_area",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "care_record_add": [
@@ -5374,6 +7067,144 @@
     "type": "numeric"
    }
   ],
+  "coach_can": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "coach_video_can": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "coaching_comments": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "at_ms",
+     "body",
+     "author_name",
+     "mine",
+     "from_rider",
+     "created_at"
+    ]
+   }
+  ],
+  "coaching_list": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "log_id",
+     "role",
+     "on_date",
+     "what",
+     "horse_name",
+     "other_names",
+     "comments",
+     "last_comment_at",
+     "shared_at"
+    ]
+   }
+  ],
+  "coaching_log": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "log_id",
+     "role",
+     "on_date",
+     "kind",
+     "what",
+     "minutes",
+     "notes",
+     "video_path",
+     "horse_name",
+     "rider_name",
+     "share_note",
+     "coaches"
+    ]
+   }
+  ],
+  "coaching_share": [
+   {
+    "args": [
+     "p_log",
+     "p_coach_no",
+     "p_note"
+    ],
+    "required": [
+     "p_log",
+     "p_coach_no"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "community_events": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "starts_on",
+     "ends_on",
+     "city",
+     "state",
+     "status",
+     "classes",
+     "runs",
+     "results_in",
+     "my_team"
+    ]
+   }
+  ],
+  "community_name": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "competition_record": [
    {
     "args": [
@@ -5405,6 +7236,18 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "contact_optout_set": [
+   {
+    "args": [
+     "p_on"
+    ],
+    "required": [
+     "p_on"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "contract_sign": [
@@ -5481,6 +7324,42 @@
     ]
    }
   ],
+  "data_fix_animal": [
+   {
+    "args": [
+     "p_kind",
+     "p_target"
+    ],
+    "required": [
+     "p_kind",
+     "p_target"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "data_fix_event": [
+   {
+    "args": [
+     "p_kind",
+     "p_target"
+    ],
+    "required": [
+     "p_kind",
+     "p_target"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "data_fixes_track": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "data_request_create": [
    {
     "args": [
@@ -5495,6 +7374,73 @@
     "type": "uuid"
    }
   ],
+  "directory_holder": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "directory_pages_for": [
+   {
+    "args": [
+     "p_refs"
+    ],
+    "required": [
+     "p_refs"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "directory_ref",
+     "slug",
+     "claim_status"
+    ]
+   }
+  ],
+  "directory_save": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "directory_search": [
+   {
+    "args": [
+     "p_q",
+     "p_kind",
+     "p_state",
+     "p_city",
+     "p_lat",
+     "p_lng",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "slug",
+     "name",
+     "page_kind",
+     "service_kind",
+     "city",
+     "state",
+     "photo_path",
+     "verified",
+     "about",
+     "distance_km",
+     "saved"
+    ]
+   }
+  ],
   "display_name": [
    {
     "args": [
@@ -5502,6 +7448,20 @@
     ],
     "required": [
      "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_answer_request": [
+   {
+    "args": [
+     "p_thread",
+     "p_accept"
+    ],
+    "required": [
+     "p_thread",
+     "p_accept"
     ],
     "returns": "value",
     "type": "text"
@@ -5543,6 +7503,27 @@
     "type": "boolean"
    }
   ],
+  "dm_inbox": [
+   {
+    "args": [
+     "p_box"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "other_user",
+     "other_name",
+     "last_message_at",
+     "preview",
+     "unread",
+     "last_from_me",
+     "other_read_at",
+     "state"
+    ]
+   }
+  ],
   "dm_mark_read": [
    {
     "args": [
@@ -5553,6 +7534,14 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "dm_member_request_state": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "dm_messages": [
@@ -5602,6 +7591,25 @@
     "type": "uuid"
    }
   ],
+  "dm_requests": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "other_user",
+     "other_name",
+     "last_message_at",
+     "preview",
+     "unread",
+     "last_from_me",
+     "other_read_at",
+     "state"
+    ]
+   }
+  ],
   "dm_send": [
    {
     "args": [
@@ -5616,6 +7624,41 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "dm_thread_card": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "other_id",
+     "other_name",
+     "other_member_no",
+     "i_follow",
+     "follows_me",
+     "blocked",
+     "can_message",
+     "other_read_at"
+    ]
+   }
+  ],
+  "dm_thread_seen": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "timestamp with time zone"
    }
   ],
   "dm_threads": [
@@ -5711,6 +7754,52 @@
     "type": "uuid"
    }
   ],
+  "donation_confirm": [
+   {
+    "args": [
+     "p_donation",
+     "p_session"
+    ],
+    "required": [
+     "p_donation",
+     "p_session"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "donation_set_session": [
+   {
+    "args": [
+     "p_donation",
+     "p_session"
+    ],
+    "required": [
+     "p_donation",
+     "p_session"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "donation_start": [
+   {
+    "args": [
+     "p_fundraiser",
+     "p_amount_cents",
+     "p_show_name",
+     "p_message"
+    ],
+    "required": [
+     "p_fundraiser",
+     "p_amount_cents",
+     "p_show_name",
+     "p_message"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "earnings_by_registry_ids": [
    {
     "args": [
@@ -5762,7 +7851,50 @@
     "type": "text"
    }
   ],
-  "emit_account_made": [
+  "emergency_contact_remove": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "emergency_contact_save": [
+   {
+    "args": [
+     "p_name",
+     "p_phone",
+     "p_relation",
+     "p_id"
+    ],
+    "required": [
+     "p_name",
+     "p_phone"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "emergency_contacts_list": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "relation",
+     "phone",
+     "sort"
+    ]
+   }
+  ],
+  "emit_account_status": [
    {
     "args": [],
     "required": [],
@@ -5803,6 +7935,22 @@
     "type": "trigger"
    }
   ],
+  "emit_joined": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "emit_sale_event": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "event_can": [
    {
     "args": [
@@ -5825,6 +7973,21 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "event_claim_submit": [
+   {
+    "args": [
+     "p_event",
+     "p_role",
+     "p_proof_link",
+     "p_note"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "event_draw_list": [
@@ -6093,6 +8256,331 @@
     ]
    }
   ],
+  "fan_class_board": [
+   {
+    "args": [
+     "p_class"
+    ],
+    "required": [
+     "p_class"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "result_id",
+     "run_order",
+     "horse_name",
+     "rider_name",
+     "my_score",
+     "official_score",
+     "official",
+     "fan_avg",
+     "fans",
+     "place"
+    ]
+   }
+  ],
+  "fan_classes": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "class_id",
+     "name",
+     "discipline",
+     "runs",
+     "scored_by_me",
+     "official_posted"
+    ]
+   }
+  ],
+  "fan_entry_ok": [
+   {
+    "args": [
+     "p_class",
+     "p_entry"
+    ],
+    "required": [
+     "p_class",
+     "p_entry"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "fan_events": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "slug",
+     "starts_on",
+     "ends_on",
+     "city",
+     "state",
+     "status",
+     "picks_open",
+     "my_picks",
+     "results_in"
+    ]
+   }
+  ],
+  "fan_judge_classes": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "discipline",
+     "runs",
+     "scored",
+     "results_in"
+    ]
+   }
+  ],
+  "fan_judge_runs": [
+   {
+    "args": [
+     "p_class"
+    ],
+    "required": [
+     "p_class"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "entry_id",
+     "draw",
+     "horse_name",
+     "rider",
+     "my_score",
+     "official_score",
+     "official_place",
+     "official_time",
+     "no_time_code",
+     "crowd_avg",
+     "crowd_n"
+    ]
+   }
+  ],
+  "fan_score_set": [
+   {
+    "args": [
+     "p_result",
+     "p_score"
+    ],
+    "required": [
+     "p_result",
+     "p_score"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fantasy_board": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "picks",
+     "mine"
+    ]
+   }
+  ],
+  "fantasy_cost": [
+   {
+    "args": [
+     "p_top3"
+    ],
+    "required": [
+     "p_top3"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "fantasy_entries": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "entry_id",
+     "class_name",
+     "horse_name",
+     "rider",
+     "top3",
+     "cost",
+     "picked"
+    ]
+   }
+  ],
+  "fantasy_field": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "horse_name",
+     "rider_name",
+     "pick_key",
+     "classes",
+     "picked"
+    ]
+   }
+  ],
+  "fantasy_leaderboard": [
+   {
+    "args": [
+     "p_event",
+     "p_limit"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "place",
+     "display_name",
+     "points",
+     "picks",
+     "is_me"
+    ]
+   }
+  ],
+  "fantasy_my_picks": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "horse_name",
+     "rider_name",
+     "pick_key",
+     "points",
+     "runs"
+    ]
+   }
+  ],
+  "fantasy_pick": [
+   {
+    "args": [
+     "p_event",
+     "p_horse",
+     "p_rider",
+     "p_remove"
+    ],
+    "required": [
+     "p_event",
+     "p_horse"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "fantasy_points": [
+   {
+    "args": [
+     "p_place",
+     "p_no_time"
+    ],
+    "required": [
+     "p_place",
+     "p_no_time"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "fantasy_results": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "entry_id",
+     "go_round",
+     "place",
+     "no_time_code"
+    ]
+   }
+  ],
+  "fantasy_save": [
+   {
+    "args": [
+     "p_event",
+     "p_picks"
+    ],
+    "required": [
+     "p_event",
+     "p_picks"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "feature_listing_start": [
+   {
+    "args": [
+     "p_listing",
+     "p_days"
+    ],
+    "required": [
+     "p_listing",
+     "p_days"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "feed_board": [
    {
     "args": [
@@ -6211,6 +8699,440 @@
     "type": "trigger"
    }
   ],
+  "fundraiser_donors": [
+   {
+    "args": [
+     "p_fundraiser"
+    ],
+    "required": [
+     "p_fundraiser"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "amount_cents",
+     "message",
+     "paid_at",
+     "mine"
+    ]
+   }
+  ],
+  "fundraiser_progress": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "fundraiser_id",
+     "raised_cents",
+     "donors"
+    ]
+   }
+  ],
+  "glossary_search": [
+   {
+    "args": [
+     "p_q",
+     "p_letter",
+     "p_topic",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "term",
+     "meaning",
+     "topic",
+     "source_url"
+    ]
+   }
+  ],
+  "group_admin": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "group_answer_request": [
+   {
+    "args": [
+     "p_group",
+     "p_user",
+     "p_accept"
+    ],
+    "required": [
+     "p_group",
+     "p_user",
+     "p_accept"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "group_chat_delete": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "group_chat_mark_read": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "group_chat_messages": [
+   {
+    "args": [
+     "p_group",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender",
+     "sender_name",
+     "mine",
+     "body",
+     "created_at"
+    ]
+   }
+  ],
+  "group_chat_send": [
+   {
+    "args": [
+     "p_group",
+     "p_body"
+    ],
+    "required": [
+     "p_group",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "group_create": [
+   {
+    "args": [
+     "p_name",
+     "p_kind",
+     "p_about",
+     "p_join_rule",
+     "p_visibility",
+     "p_city",
+     "p_state",
+     "p_donate_url",
+     "p_animal"
+    ],
+    "required": [
+     "p_name",
+     "p_kind"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "slug"
+    ]
+   }
+  ],
+  "group_invite": [
+   {
+    "args": [
+     "p_group",
+     "p_member_no"
+    ],
+    "required": [
+     "p_group",
+     "p_member_no"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "group_invite_owners": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "group_join": [
+   {
+    "args": [
+     "p_group",
+     "p_note"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "group_leave": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "group_member_list": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "display_name",
+     "member_no",
+     "role",
+     "status",
+     "request_note",
+     "joined_at",
+     "is_me",
+     "can_message",
+     "is_young"
+    ]
+   }
+  ],
+  "group_page": [
+   {
+    "args": [
+     "p_slug"
+    ],
+    "required": [
+     "p_slug"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "slug",
+     "name",
+     "kind",
+     "about",
+     "city",
+     "state",
+     "join_rule",
+     "visibility",
+     "donate_url",
+     "animal_id",
+     "animal_name",
+     "owner_id",
+     "member_count",
+     "my_role",
+     "my_status",
+     "pending_requests",
+     "created_at",
+     "hidden"
+    ]
+   }
+  ],
+  "group_post_add": [
+   {
+    "args": [
+     "p_group",
+     "p_body",
+     "p_share_kind",
+     "p_share"
+    ],
+    "required": [
+     "p_group",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "group_post_delete": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "group_post_list": [
+   {
+    "args": [
+     "p_group",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "author",
+     "author_name",
+     "body",
+     "share_kind",
+     "share_snapshot",
+     "created_at",
+     "mine",
+     "can_delete"
+    ]
+   }
+  ],
+  "group_role": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "group_search": [
+   {
+    "args": [
+     "p_q",
+     "p_state",
+     "p_kind",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "slug",
+     "name",
+     "kind",
+     "about",
+     "city",
+     "state",
+     "join_rule",
+     "member_count",
+     "my_status"
+    ]
+   }
+  ],
+  "group_set_member": [
+   {
+    "args": [
+     "p_group",
+     "p_user",
+     "p_action"
+    ],
+    "required": [
+     "p_group",
+     "p_user",
+     "p_action"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "group_slug_for": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "group_update": [
+   {
+    "args": [
+     "p_group",
+     "p_name",
+     "p_about",
+     "p_join_rule",
+     "p_visibility",
+     "p_city",
+     "p_state",
+     "p_donate_url"
+    ],
+    "required": [
+     "p_group",
+     "p_name",
+     "p_about",
+     "p_join_rule",
+     "p_visibility",
+     "p_city",
+     "p_state",
+     "p_donate_url"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "group_visible": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "guard_account_age": [
    {
     "args": [],
@@ -6235,6 +9157,46 @@
     "type": "trigger"
    }
   ],
+  "guard_auction": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_auction_lot": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_auction_lots": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_breeding_links": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_contact_optout": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_contract_signature": [
    {
     "args": [],
@@ -6243,7 +9205,23 @@
     "type": "trigger"
    }
   ],
+  "guard_data_fix_claim": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_data_fixes": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_directory_ref": [
    {
     "args": [],
     "required": [],
@@ -6291,7 +9269,47 @@
     "type": "trigger"
    }
   ],
+  "guard_job_posts": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_listing": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_listing_inquiry": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_meet_profile": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_outbound_events": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_people_freeze": [
    {
     "args": [],
     "required": [],
@@ -6315,6 +9333,14 @@
     "type": "trigger"
    }
   ],
+  "guard_seller_review": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_social_rows": [
    {
     "args": [],
@@ -6324,6 +9350,38 @@
    }
   ],
   "guard_stall_bookings": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_travel_stop_limit": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_venue_pins": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_video_shares": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_wave5_hidden": [
    {
     "args": [],
     "required": [],
@@ -6547,6 +9605,18 @@
     ]
    }
   ],
+  "in_group": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "initials": [
    {
     "args": [
@@ -6614,6 +9684,18 @@
      "invited_by",
      "joined_at"
     ]
+   }
+  ],
+  "invite_email_hint": [
+   {
+    "args": [
+     "p_code"
+    ],
+    "required": [
+     "p_code"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "invite_email_ok": [
@@ -6776,6 +9858,42 @@
     "type": "boolean"
    }
   ],
+  "is_adult_account": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "is_auction_host": [
+   {
+    "args": [
+     "p_auction"
+    ],
+    "required": [
+     "p_auction"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "is_confirmed_adult": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "is_connected": [
    {
     "args": [
@@ -6876,6 +9994,147 @@
     "type": "boolean"
    }
   ],
+  "is_under_13_account": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "job_applicants": [
+   {
+    "args": [
+     "p_job"
+    ],
+    "required": [
+     "p_job"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "applicant_id",
+     "name",
+     "note",
+     "created_at"
+    ]
+   }
+  ],
+  "job_apply": [
+   {
+    "args": [
+     "p_job",
+     "p_note"
+    ],
+    "required": [
+     "p_job",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "job_contact": [
+   {
+    "args": [
+     "p_job",
+     "p_body"
+    ],
+    "required": [
+     "p_job",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "job_get": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "kind",
+     "discipline",
+     "city",
+     "state",
+     "pay_text",
+     "housing",
+     "description",
+     "min_age",
+     "expires_on",
+     "status",
+     "created_at",
+     "poster_name",
+     "page_name",
+     "page_slug",
+     "mine",
+     "contacts",
+     "can_contact",
+     "reported"
+    ]
+   }
+  ],
+  "job_list": [
+   {
+    "args": [
+     "p_q",
+     "p_kind",
+     "p_state",
+     "p_mine",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "kind",
+     "discipline",
+     "city",
+     "state",
+     "pay_text",
+     "housing",
+     "expires_on",
+     "status",
+     "created_at",
+     "poster_name",
+     "page_name",
+     "page_slug",
+     "mine",
+     "contacts"
+    ]
+   }
+  ],
+  "job_report": [
+   {
+    "args": [
+     "p_job",
+     "p_reason",
+     "p_note"
+    ],
+    "required": [
+     "p_job",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "keep_created_by": [
    {
     "args": [],
@@ -6971,6 +10230,686 @@
     ]
    }
   ],
+  "learn_admin_set": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_action"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_action"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "learn_attempt_get": [
+   {
+    "args": [
+     "p_attempt"
+    ],
+    "required": [
+     "p_attempt"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "quiz_id",
+     "score",
+     "total",
+     "created_at",
+     "results"
+    ]
+   }
+  ],
+  "learn_author_name": [
+   {
+    "args": [
+     "p_author"
+    ],
+    "required": [
+     "p_author"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "learn_choices_ok": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "learn_continue": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "course_slug",
+     "course_title",
+     "lesson_slug",
+     "lesson_title",
+     "lesson_position",
+     "lesson_count",
+     "done_count",
+     "opened_at"
+    ]
+   }
+  ],
+  "learn_course_editable": [
+   {
+    "args": [
+     "p_course"
+    ],
+    "required": [
+     "p_course"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "learn_course_get": [
+   {
+    "args": [
+     "p_slug"
+    ],
+    "required": [
+     "p_slug"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "slug",
+     "title",
+     "summary",
+     "topic",
+     "level",
+     "status",
+     "mine",
+     "can_edit",
+     "author_name",
+     "barn_id",
+     "barn_name",
+     "hidden",
+     "quiz_id",
+     "quiz_questions",
+     "best_score",
+     "best_total",
+     "created_at"
+    ]
+   }
+  ],
+  "learn_course_visible": [
+   {
+    "args": [
+     "p_course"
+    ],
+    "required": [
+     "p_course"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "learn_courses_list": [
+   {
+    "args": [
+     "p_topic"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "slug",
+     "title",
+     "summary",
+     "topic",
+     "level",
+     "status",
+     "mine",
+     "author_name",
+     "lesson_count",
+     "done_count",
+     "minutes",
+     "last_opened_at"
+    ]
+   }
+  ],
+  "learn_file_ok": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "learn_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "learn_item_visible": [
+   {
+    "args": [
+     "p_author",
+     "p_barn",
+     "p_status",
+     "p_hidden"
+    ],
+    "required": [
+     "p_author",
+     "p_barn",
+     "p_status",
+     "p_hidden"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "learn_lesson_after": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "learn_lesson_get": [
+   {
+    "args": [
+     "p_course_slug",
+     "p_lesson_slug"
+    ],
+    "required": [
+     "p_course_slug",
+     "p_lesson_slug"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "course_id",
+     "course_slug",
+     "course_title",
+     "slug",
+     "position",
+     "title",
+     "minutes",
+     "body",
+     "audio_path",
+     "video_provider",
+     "video_key",
+     "done",
+     "lesson_number",
+     "lesson_count",
+     "prev_slug",
+     "prev_title",
+     "next_slug",
+     "next_title",
+     "can_edit",
+     "quiz_id"
+    ]
+   }
+  ],
+  "learn_lesson_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "learn_lessons_list": [
+   {
+    "args": [
+     "p_course"
+    ],
+    "required": [
+     "p_course"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "slug",
+     "position",
+     "title",
+     "minutes",
+     "has_audio",
+     "has_video",
+     "done",
+     "opened"
+    ]
+   }
+  ],
+  "learn_pattern_get": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "discipline",
+     "organization",
+     "official_url",
+     "steps",
+     "notes",
+     "file_path",
+     "file_name",
+     "file_shared",
+     "status",
+     "mine",
+     "author_name",
+     "barn_id",
+     "barn_name",
+     "hidden",
+     "created_at"
+    ]
+   }
+  ],
+  "learn_patterns_list": [
+   {
+    "args": [
+     "p_discipline"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "discipline",
+     "organization",
+     "official_url",
+     "step_count",
+     "status",
+     "mine",
+     "author_name",
+     "has_file",
+     "created_at"
+    ]
+   }
+  ],
+  "learn_progress_set": [
+   {
+    "args": [
+     "p_lesson",
+     "p_done"
+    ],
+    "required": [
+     "p_lesson"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "learn_question_add": [
+   {
+    "args": [
+     "p_course",
+     "p_prompt",
+     "p_choices",
+     "p_answer",
+     "p_explanation"
+    ],
+    "required": [
+     "p_course",
+     "p_prompt",
+     "p_choices",
+     "p_answer"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "learn_question_delete": [
+   {
+    "args": [
+     "p_question"
+    ],
+    "required": [
+     "p_question"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "learn_questions_for_editor": [
+   {
+    "args": [
+     "p_course"
+    ],
+    "required": [
+     "p_course"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "position",
+     "prompt",
+     "choices",
+     "answer",
+     "explanation"
+    ]
+   }
+  ],
+  "learn_quiz_get": [
+   {
+    "args": [
+     "p_quiz"
+    ],
+    "required": [
+     "p_quiz"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "summary",
+     "kind",
+     "course_slug",
+     "course_title",
+     "questions",
+     "best_score",
+     "best_total",
+     "attempts"
+    ]
+   }
+  ],
+  "learn_quiz_submit": [
+   {
+    "args": [
+     "p_quiz",
+     "p_answers"
+    ],
+    "required": [
+     "p_quiz",
+     "p_answers"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "learn_quiz_visible": [
+   {
+    "args": [
+     "p_quiz"
+    ],
+    "required": [
+     "p_quiz"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "learn_review_queue": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "title",
+     "author_name",
+     "created_at",
+     "link"
+    ]
+   }
+  ],
+  "learn_steps_ok": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "learn_video_get": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "about",
+     "topic",
+     "provider",
+     "video_key",
+     "file_path",
+     "status",
+     "mine",
+     "author_name",
+     "barn_id",
+     "barn_name",
+     "course_slug",
+     "course_title",
+     "hidden",
+     "created_at"
+    ]
+   }
+  ],
+  "learn_videos_list": [
+   {
+    "args": [
+     "p_topic"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "about",
+     "topic",
+     "provider",
+     "video_key",
+     "status",
+     "mine",
+     "author_name",
+     "course_slug",
+     "course_title",
+     "created_at"
+    ]
+   }
+  ],
+  "learn_voice_list": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "direction",
+     "other_name",
+     "other_member_no",
+     "title",
+     "file_path",
+     "seconds",
+     "created_at",
+     "played_at"
+    ]
+   }
+  ],
+  "learn_voice_played": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "learn_voice_send": [
+   {
+    "args": [
+     "p_rider_no",
+     "p_title",
+     "p_path",
+     "p_seconds"
+    ],
+    "required": [
+     "p_rider_no",
+     "p_title",
+     "p_path",
+     "p_seconds"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "lease_end": [
+   {
+    "args": [
+     "p_lease",
+     "p_on"
+    ],
+    "required": [
+     "p_lease"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "lease_offer": [
+   {
+    "args": [
+     "p_animal",
+     "p_lessee",
+     "p_lessee_name",
+     "p_kind",
+     "p_starts_on",
+     "p_ends_on",
+     "p_association",
+     "p_points_to",
+     "p_money_to"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "lease_respond": [
+   {
+    "args": [
+     "p_lease",
+     "p_accept"
+    ],
+    "required": [
+     "p_lease",
+     "p_accept"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "listing_contact": [
+   {
+    "args": [
+     "p_listing",
+     "p_kind",
+     "p_body",
+     "p_offer_cents"
+    ],
+    "required": [
+     "p_listing",
+     "p_kind",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "listing_is_mine": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "listing_photo_visible": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "listing_shared_records": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "section",
+     "id",
+     "kind",
+     "title",
+     "on_date"
+    ]
+   }
+  ],
   "live_class_board": [
    {
     "args": [
@@ -7057,6 +10996,108 @@
     "type": "void"
    }
   ],
+  "market_listing": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "seller_id",
+     "kind",
+     "status",
+     "title",
+     "description",
+     "price_cents",
+     "price_mode",
+     "animal_id",
+     "registry_horse_id",
+     "breed",
+     "sex",
+     "color",
+     "foal_year",
+     "height_hands",
+     "disciplines",
+     "sire",
+     "dam",
+     "city",
+     "state",
+     "details",
+     "photos",
+     "video_url",
+     "share_records",
+     "featured",
+     "views",
+     "expires_at",
+     "created_at",
+     "updated_at",
+     "seller_label",
+     "seller_profile_slug",
+     "seller_rating",
+     "seller_reviews",
+     "is_mine",
+     "saved",
+     "lot_id",
+     "lot_current_cents",
+     "lot_ends_at",
+     "lot_reserve_met"
+    ]
+   }
+  ],
+  "market_search": [
+   {
+    "args": [
+     "p_kind",
+     "p_q",
+     "p_breed",
+     "p_sex",
+     "p_discipline",
+     "p_state",
+     "p_min_cents",
+     "p_max_cents",
+     "p_min_age",
+     "p_max_age",
+     "p_sort",
+     "p_limit",
+     "p_offset"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "title",
+     "price_cents",
+     "price_mode",
+     "breed",
+     "sex",
+     "color",
+     "foal_year",
+     "city",
+     "state",
+     "photo_path",
+     "featured",
+     "saved",
+     "seller_label",
+     "created_at",
+     "total_count"
+    ]
+   }
+  ],
+  "market_tick": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "medication_plan_create": [
    {
     "args": [
@@ -7083,6 +11124,231 @@
     "type": "jsonb"
    }
   ],
+  "meet_allowed": [
+   {
+    "args": [
+     "p_other",
+     "p_kind"
+    ],
+    "required": [
+     "p_other",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "meet_browse": [
+   {
+    "args": [
+     "p_kind",
+     "p_state",
+     "p_discipline",
+     "p_looking"
+    ],
+    "required": [
+     "p_kind"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "headline",
+     "about",
+     "disciplines",
+     "city",
+     "state",
+     "looking_for",
+     "i_waved",
+     "waved_me"
+    ]
+   }
+  ],
+  "meet_cards": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "display_name",
+     "about",
+     "looking_for",
+     "disciplines",
+     "state",
+     "interested_in_me"
+    ]
+   }
+  ],
+  "meet_choose": [
+   {
+    "args": [
+     "p_user",
+     "p_choice"
+    ],
+    "required": [
+     "p_user",
+     "p_choice"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "meet_connections": [
+   {
+    "args": [
+     "p_kind"
+    ],
+    "required": [
+     "p_kind"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "headline",
+     "city",
+     "state",
+     "matched_at"
+    ]
+   }
+  ],
+  "meet_inbox": [
+   {
+    "args": [
+     "p_kind"
+    ],
+    "required": [
+     "p_kind"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "headline",
+     "city",
+     "state",
+     "waved_at"
+    ]
+   }
+  ],
+  "meet_is_match": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "meet_matches": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "display_name",
+     "about",
+     "looking_for",
+     "state",
+     "matched_at"
+    ]
+   }
+  ],
+  "meet_message": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "meet_set": [
+   {
+    "args": [
+     "p_on",
+     "p_about",
+     "p_looking_for",
+     "p_disciplines",
+     "p_state"
+    ],
+    "required": [
+     "p_on"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "meet_status": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "status",
+     "about",
+     "looking_for",
+     "disciplines",
+     "state"
+    ]
+   }
+  ],
+  "meet_unwave": [
+   {
+    "args": [
+     "p_to",
+     "p_kind"
+    ],
+    "required": [
+     "p_to",
+     "p_kind"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "meet_visible": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "meet_wave": [
+   {
+    "args": [
+     "p_to",
+     "p_kind"
+    ],
+    "required": [
+     "p_to",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "member_card": [
    {
     "args": [
@@ -7102,6 +11368,31 @@
      "residence_state",
      "photo_path"
     ]
+   }
+  ],
+  "member_initials": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "member_label": [
+   {
+    "args": [
+     "p_user",
+     "p_profile"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "member_lookup": [
@@ -7126,6 +11417,20 @@
     ],
     "returns": "value",
     "type": "bigint"
+   }
+  ],
+  "member_page_slug": [
+   {
+    "args": [
+     "p_user",
+     "p_profile"
+    ],
+    "required": [
+     "p_user",
+     "p_profile"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "member_profile": [
@@ -7286,6 +11591,21 @@
      "kind",
      "expense_cents",
      "income_cents"
+    ]
+   }
+  ],
+  "my_announce_barns": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "barn_id",
+     "name",
+     "slug",
+     "clients",
+     "staff"
     ]
    }
   ],
@@ -7504,6 +11824,25 @@
     ]
    }
   ],
+  "my_groups": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "slug",
+     "name",
+     "kind",
+     "member_count",
+     "my_role",
+     "my_status",
+     "last_activity",
+     "unread"
+    ]
+   }
+  ],
   "my_horse_groups": [
    {
     "args": [],
@@ -7580,6 +11919,28 @@
     ]
    }
   ],
+  "my_listing_inquiries": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "listing_id",
+     "listing_title",
+     "buyer_label",
+     "kind",
+     "body",
+     "offer_cents",
+     "status",
+     "dm_thread_id",
+     "created_at",
+     "lead_id",
+     "lead_status"
+    ]
+   }
+  ],
   "my_notification_prefs": [
    {
     "args": [],
@@ -7638,6 +11999,43 @@
     ]
    }
   ],
+  "my_recent_rides": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "on_date",
+     "kind",
+     "minutes",
+     "distance_m",
+     "what",
+     "horse_name"
+    ]
+   }
+  ],
+  "my_record_trust": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "accepted",
+     "rejected",
+     "withdrawn",
+     "votes",
+     "open_claims",
+     "rights_level",
+     "rights_name",
+     "appeal_banned_until"
+    ]
+   }
+  ],
   "my_reminders": [
    {
     "args": [
@@ -7655,6 +12053,42 @@
      "ref_id",
      "due_at",
      "status"
+    ]
+   }
+  ],
+  "my_reports": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "target_kind",
+     "target_id",
+     "reason",
+     "note",
+     "status",
+     "created_at",
+     "resolved_at"
+    ]
+   }
+  ],
+  "my_service_requests": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "ticket_id",
+     "ticket_no",
+     "subject",
+     "status",
+     "due_at",
+     "created_at"
     ]
    }
   ],
@@ -7705,6 +12139,42 @@
      "created_at",
      "batch_id"
     ]
+   }
+  ],
+  "news_feed": [
+   {
+    "args": [
+     "p_scope",
+     "p_topic",
+     "p_source",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "link",
+     "published_at",
+     "summary",
+     "audio_url",
+     "audio_type",
+     "source_id",
+     "source_name",
+     "source_kind",
+     "site_url",
+     "topics"
+    ]
+   }
+  ],
+  "news_follow_count": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "note_list": [
@@ -7791,6 +12261,36 @@
     "type": "uuid"
    }
   ],
+  "oauth_invite_claim": [
+   {
+    "args": [
+     "p_code",
+     "p_email",
+     "p_first",
+     "p_last",
+     "p_state",
+     "p_age"
+    ],
+    "required": [
+     "p_code",
+     "p_email",
+     "p_first",
+     "p_last",
+     "p_state",
+     "p_age"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "oauth_invite_fill": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "office_save_run": [
    {
     "args": [
@@ -7827,6 +12327,14 @@
     "type": "trigger"
    }
   ],
+  "on_video_comment": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "outbreak_alerts_near": [
    {
     "args": [
@@ -7850,6 +12358,61 @@
     ]
    }
   ],
+  "ownership_change_answer": [
+   {
+    "args": [
+     "p_change",
+     "p_yes"
+    ],
+    "required": [
+     "p_change",
+     "p_yes"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "ownership_change_propose": [
+   {
+    "args": [
+     "p_animal",
+     "p_lines",
+     "p_kind",
+     "p_date_of_sale",
+     "p_note"
+    ],
+    "required": [
+     "p_animal",
+     "p_lines"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "ownership_change_visible": [
+   {
+    "args": [
+     "p_change"
+    ],
+    "required": [
+     "p_change"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "owns_animal": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "owns_profile": [
    {
     "args": [
@@ -7860,6 +12423,21 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "page_access_request": [
+   {
+    "args": [
+     "p_animal",
+     "p_role",
+     "p_note"
+    ],
+    "required": [
+     "p_animal",
+     "p_role"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "page_search": [
@@ -7887,6 +12465,14 @@
      "verified",
      "disambiguation"
     ]
+   }
+  ],
+  "parentage_trust": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "payout_calc": [
@@ -7928,6 +12514,40 @@
     "type": "boolean"
    }
   ],
+  "people_dispute_open": [
+   {
+    "args": [
+     "p_animal",
+     "p_reason"
+    ],
+    "required": [
+     "p_animal",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "people_log": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "people_make_primary": [
+   {
+    "args": [
+     "p_tie"
+    ],
+    "required": [
+     "p_tie"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "personal_bests": [
    {
     "args": [
@@ -7944,6 +12564,42 @@
      "on_date",
      "event_name",
      "source"
+    ]
+   }
+  ],
+  "pick_key": [
+   {
+    "args": [
+     "p_horse",
+     "p_rider"
+    ],
+    "required": [
+     "p_horse",
+     "p_rider"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "place_bid": [
+   {
+    "args": [
+     "p_lot",
+     "p_amount_cents",
+     "p_max_cents"
+    ],
+    "required": [
+     "p_lot",
+     "p_amount_cents"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "current_cents",
+     "you_lead",
+     "ends_at",
+     "reserve_met",
+     "bid_count"
     ]
    }
   ],
@@ -8415,6 +13071,138 @@
     "type": "timestamp with time zone"
    }
   ],
+  "race_card_picks": [
+   {
+    "args": [
+     "p_card"
+    ],
+    "required": [
+     "p_card"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "user_id",
+     "who",
+     "is_me",
+     "win_entry",
+     "place_entry",
+     "show_entry",
+     "exacta_first",
+     "exacta_second",
+     "note",
+     "updated_at"
+    ]
+   }
+  ],
+  "race_card_results": [
+   {
+    "args": [
+     "p_card",
+     "p_finish"
+    ],
+    "required": [
+     "p_card",
+     "p_finish"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "race_entry_form": [
+   {
+    "args": [
+     "p_card"
+    ],
+    "required": [
+     "p_card"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "entry_id",
+     "event_name",
+     "event_date",
+     "class_name",
+     "place",
+     "time_text",
+     "money_cents"
+    ]
+   }
+  ],
+  "race_leaderboard_rows": [
+   {
+    "args": [
+     "p_days"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "card_id",
+     "user_id",
+     "who",
+     "is_me",
+     "win_entry",
+     "place_entry",
+     "show_entry",
+     "exacta_first",
+     "exacta_second",
+     "finish"
+    ]
+   }
+  ],
+  "race_pick_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "racing_can_edit": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "racing_can_read": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "racing_partnership_save": [
+   {
+    "args": [
+     "p_animal",
+     "p_name",
+     "p_expense_note",
+     "p_partners"
+    ],
+    "required": [
+     "p_animal",
+     "p_name",
+     "p_expense_note",
+     "p_partners"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "raise_alert": [
    {
     "args": [
@@ -8447,6 +13235,86 @@
      "mime_type",
      "file_name",
      "expires_at"
+    ]
+   }
+  ],
+  "record_vote": [
+   {
+    "args": [
+     "p_fix",
+     "p_vote",
+     "p_note"
+    ],
+    "required": [
+     "p_fix",
+     "p_vote"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "records_appeal_claim": [
+   {
+    "args": [
+     "p_fix",
+     "p_reason",
+     "p_link",
+     "p_evidence"
+    ],
+    "required": [
+     "p_fix",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "records_audit_queue": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "fix_id",
+     "target_kind",
+     "target_id",
+     "kind",
+     "field",
+     "label",
+     "current_value",
+     "suggested_value",
+     "reason",
+     "link",
+     "has_evidence",
+     "trust_level",
+     "is_appeal",
+     "producer_answer",
+     "agree",
+     "disagree",
+     "cant_tell",
+     "my_vote",
+     "created_at"
+    ]
+   }
+  ],
+  "records_claim_timeline": [
+   {
+    "args": [
+     "p_fix"
+    ],
+    "required": [
+     "p_fix"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "action",
+     "actor_name",
+     "note",
+     "at"
     ]
    }
   ],
@@ -8496,6 +13364,21 @@
     "type": "void"
    }
   ],
+  "records_producer_respond": [
+   {
+    "args": [
+     "p_fix",
+     "p_answer",
+     "p_note"
+    ],
+    "required": [
+     "p_fix",
+     "p_answer"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "records_redact_row": [
    {
     "args": [],
@@ -8514,6 +13397,18 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "records_withdraw_claim": [
+   {
+    "args": [
+     "p_fix"
+    ],
+    "required": [
+     "p_fix"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "redact_card_numbers": [
@@ -8541,6 +13436,39 @@
     "columns": [
      "registry_horse_id",
      "animal_id"
+    ]
+   }
+  ],
+  "rehoming_enquire": [
+   {
+    "args": [
+     "p_listing",
+     "p_message"
+    ],
+    "required": [
+     "p_listing",
+     "p_message"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "rehoming_enquiries_for": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender_id",
+     "name",
+     "message",
+     "created_at"
     ]
    }
   ],
@@ -8785,6 +13713,18 @@
     "type": "boolean"
    }
   ],
+  "result_visible": [
+   {
+    "args": [
+     "p_result"
+    ],
+    "required": [
+     "p_result"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "result_web_ok": [
    {
     "args": [
@@ -8837,6 +13777,62 @@
     "type": "integer"
    }
   ],
+  "ride_card": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "ride_share": [
+   {
+    "args": [
+     "p_log",
+     "p_group",
+     "p_note"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "ride_stats": [
+   {
+    "args": [
+     "p_month"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "month",
+     "rides",
+     "minutes",
+     "distance_m",
+     "horses"
+    ]
+   }
+  ],
+  "ride_stats_share": [
+   {
+    "args": [
+     "p_group",
+     "p_note"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "rider_visible": [
    {
     "args": [
@@ -8855,6 +13851,18 @@
     "required": [],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "safe_name": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "safety_alert_now": [
@@ -8933,6 +13941,24 @@
     ]
    }
   ],
+  "service_affiliate_events_since": [
+   {
+    "args": [
+     "p_after_seq",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "seq",
+     "event_id",
+     "kind",
+     "occurred_at",
+     "payload"
+    ]
+   }
+  ],
   "service_claim_website": [
    {
     "args": [
@@ -8947,6 +13973,60 @@
      "website",
      "website_code"
     ]
+   }
+  ],
+  "service_directory_claim": [
+   {
+    "args": [
+     "p_user",
+     "p_page",
+     "p_phone_matched",
+     "p_numbers_on_file",
+     "p_code"
+    ],
+    "required": [
+     "p_user",
+     "p_page",
+     "p_phone_matched",
+     "p_numbers_on_file"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "service_directory_invite_listing": [
+   {
+    "args": [
+     "p_code"
+    ],
+    "required": [
+     "p_code"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "service_directory_page": [
+   {
+    "args": [
+     "p_listing",
+     "p_kind",
+     "p_name",
+     "p_city",
+     "p_state",
+     "p_website",
+     "p_disciplines"
+    ],
+    "required": [
+     "p_listing",
+     "p_kind",
+     "p_name",
+     "p_city",
+     "p_state",
+     "p_website"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "service_emit_billing_event": [
@@ -9071,6 +14151,29 @@
     ]
    }
   ],
+  "service_request_create": [
+   {
+    "args": [
+     "p_kind",
+     "p_subject",
+     "p_body",
+     "p_details"
+    ],
+    "required": [
+     "p_kind",
+     "p_subject",
+     "p_body"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "request_id",
+     "ticket_id",
+     "ticket_no",
+     "due_at"
+    ]
+   }
+  ],
   "service_share_invite": [
    {
     "args": [
@@ -9148,7 +14251,8 @@
      "voice",
      "read_aloud",
      "look",
-     "morning_news"
+     "morning_news",
+     "units"
     ]
    }
   ],
@@ -9386,6 +14490,244 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "social_animal_visible": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_comments": [
+   {
+    "args": [
+     "p_post",
+     "p_limit"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "post_id",
+     "author",
+     "author_name",
+     "author_member_no",
+     "body",
+     "created_at",
+     "mine",
+     "hidden",
+     "hidden_reason"
+    ]
+   }
+  ],
+  "social_follow_list": [
+   {
+    "args": [
+     "p_user",
+     "p_which",
+     "p_limit"
+    ],
+    "required": [
+     "p_user",
+     "p_which"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "name",
+     "member_no",
+     "slug",
+     "followed_at"
+    ]
+   }
+  ],
+  "social_hidden_reason": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_author"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_author"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "social_my_mutes": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "target_kind",
+     "target_id",
+     "name",
+     "member_no",
+     "slug",
+     "created_at"
+    ]
+   }
+  ],
+  "social_notifications": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "category",
+     "kind",
+     "title",
+     "body",
+     "link",
+     "actor_name",
+     "actor_member_no",
+     "created_at",
+     "read_at"
+    ]
+   }
+  ],
+  "social_page_visible": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_posts": [
+   {
+    "args": [
+     "p_scope",
+     "p_before",
+     "p_limit",
+     "p_post",
+     "p_author"
+    ],
+    "required": [
+     "p_scope"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "author",
+     "author_name",
+     "author_member_no",
+     "mine",
+     "body",
+     "media",
+     "audience",
+     "team_profile_id",
+     "team_name",
+     "share_kind",
+     "share_ref",
+     "share_snapshot",
+     "created_at",
+     "comments",
+     "reactions",
+     "my_reaction",
+     "tags",
+     "reason",
+     "hidden",
+     "hidden_reason"
+    ]
+   }
+  ],
+  "social_relation": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "i_follow",
+     "follows_me",
+     "muted",
+     "blocked",
+     "can_message"
+    ]
+   }
+  ],
+  "sponsors_allowed": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stallion_booking_request": [
+   {
+    "args": [
+     "p_stallion",
+     "p_mare_animal",
+     "p_mare_name",
+     "p_mare_registry_id",
+     "p_method",
+     "p_season_year",
+     "p_note"
+    ],
+    "required": [
+     "p_stallion"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stallion_directory": [
+   {
+    "args": [
+     "p_q",
+     "p_method",
+     "p_state",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "name",
+     "breed",
+     "color",
+     "foal_year",
+     "fee_cents",
+     "fee_year",
+     "methods",
+     "incentives",
+     "station_name",
+     "state",
+     "standing_profile_slug",
+     "registry_ref"
+    ]
    }
   ],
   "stallion_search": [
@@ -9682,6 +15024,19 @@
     ]
    }
   ],
+  "svc_feature_order_paid": [
+   {
+    "args": [
+     "p_order",
+     "p_stripe_session_id"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "value",
+    "type": "timestamp with time zone"
+   }
+  ],
   "svc_job_done": [
    {
     "args": [
@@ -9723,6 +15078,40 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "svc_news_claim": [
+   {
+    "args": [
+     "p_limit",
+     "p_source"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "feed_url",
+     "kind"
+    ]
+   }
+  ],
+  "svc_news_ingest": [
+   {
+    "args": [
+     "p_source",
+     "p_ok",
+     "p_error",
+     "p_items"
+    ],
+    "required": [
+     "p_source",
+     "p_ok",
+     "p_error",
+     "p_items"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "svc_pending_jobs": [
@@ -10009,6 +15398,25 @@
     "type": "uuid"
    }
   ],
+  "tie_add_by_name": [
+   {
+    "args": [
+     "p_animal",
+     "p_role",
+     "p_name",
+     "p_email",
+     "p_share_pct",
+     "p_visibility"
+    ],
+    "required": [
+     "p_animal",
+     "p_role",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "tie_end": [
    {
     "args": [
@@ -10036,6 +15444,20 @@
     "type": "text"
    }
   ],
+  "tie_set_can_add_records": [
+   {
+    "args": [
+     "p_tie",
+     "p_on"
+    ],
+    "required": [
+     "p_tie",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "tie_set_permission": [
    {
     "args": [
@@ -10048,6 +15470,28 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "ties_claim_by_email": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "timing_upload_publish": [
+   {
+    "args": [
+     "p_upload",
+     "p_name"
+    ],
+    "required": [
+     "p_upload",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "touch_updated_at": [
@@ -10246,6 +15690,20 @@
     "type": "integer"
    }
   ],
+  "upload_set_review": [
+   {
+    "args": [
+     "p_upload",
+     "p_review"
+    ],
+    "required": [
+     "p_upload",
+     "p_review"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "upload_share_link": [
    {
     "args": [
@@ -10372,6 +15830,23 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "who_has_me": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "source",
+     "page_id",
+     "page_name",
+     "page_slug",
+     "role",
+     "since",
+     "opted_out"
+    ]
    }
   ],
   "withdraw_claim": [
