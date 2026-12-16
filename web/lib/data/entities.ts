@@ -1,0 +1,64 @@
+import "server-only";
+import { registryRows, type RegistryLoaded } from "@/lib/registry-read";
+import { exactMatches, kindFilter, type EntityTab } from "@/lib/entity-core";
+
+// Every horse, stallion, mare, rider, breeder and owner we hold, through the key-gated horsegpt_entity_* functions in the
+// results database. Public facts only (names, pedigree, results, sale prices); never contact details.
+// state "missing" = the function isn't installed yet: screens show an empty state, not an error.
+
+export type EntityHit = { kind: "horse" | "stallion" | "mare" | "person"; slug: string; name: string; detail: string | null; results: number | null; money: number | null };
+export type EntityHorse = {
+  slug: string; name: string; sex: string | null; breed: string | null; foal_year: number | null; color: string | null;
+  sire_slug: string | null; dam_slug: string | null; sire_name: string | null; dam_name: string | null; dam_sire_name: string | null;
+  breeder_slug: string | null; breeder_name: string | null; results: number | null; money: number | null; sales: number | null; offspring: number | null;
+  is_sire: boolean; is_dam: boolean; sources: unknown; first_year: number | null; last_year: number | null;
+};
+export type Offspring = { slug: string; name: string; sex: string | null; foal_year: number | null; other_parent_slug: string | null; other_parent_name: string | null; results: number | null; money: number | null };
+export type HorsePerson = { role: string; slug: string; name: string; n: number | null; first_date: string | null; last_date: string | null };
+export type EntitySale = { sale_name: string | null; sale_date: string | null; hip: string | null; price: number | null; currency: string | null; status: string | null; source_label: string | null; source_url: string | null };
+export type EntityPerson = { slug: string; name: string; roles: string[] | null; city: string | null; state: string | null; results: number | null; money: number | null; horses: number | null; sources: unknown };
+export type PersonHorse = { role: string; slug: string; name: string; sex: string | null; foal_year: number | null; sire_name: string | null; n: number | null; results: number | null; money: number | null };
+export type EntityStat = { kind: string; total: number };
+
+const n = (v: unknown) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
+const fix = <T, R>(r: RegistryLoaded<T>, f: (x: T) => R): RegistryLoaded<R> => ({ ...r, rows: r.rows.map(f) });
+const slugArg = (s: string) => s.slice(0, 40);
+
+export async function searchEntities(q: string, tab: EntityTab = "all", limit = 40) {
+  const r = await registryRows<EntityHit>("horsegpt_entity_search", { p_q: q.slice(0, 80), p_kind: kindFilter(tab), p_limit: limit });
+  return fix(r, (h) => ({ ...h, results: n(h.results), money: n(h.money) }));
+}
+export async function entityStats() {
+  const r = await registryRows<EntityStat>("horsegpt_entity_stats", {});
+  return fix(r, (s) => ({ ...s, total: Number(s.total) || 0 }));
+}
+export async function getHorse(slug: string) {
+  const r = await registryRows<EntityHorse>("horsegpt_entity_horse", { p_slug: slugArg(slug) });
+  return fix(r, (h) => ({ ...h, foal_year: n(h.foal_year), results: n(h.results), money: n(h.money), sales: n(h.sales), offspring: n(h.offspring) }));
+}
+export async function horseOffspring(slug: string, limit = 200) {
+  const r = await registryRows<Offspring>("horsegpt_entity_offspring", { p_slug: slugArg(slug), p_limit: limit });
+  return fix(r, (o) => ({ ...o, results: n(o.results), money: n(o.money) }));
+}
+export const horsePeople = (slug: string) => registryRows<HorsePerson>("horsegpt_entity_horse_people", { p_slug: slugArg(slug) });
+export async function horseSales(slug: string) {
+  const r = await registryRows<EntitySale>("horsegpt_entity_sales", { p_slug: slugArg(slug) });
+  return fix(r, (s) => ({ ...s, price: n(s.price) }));
+}
+export async function getPerson(slug: string) {
+  const r = await registryRows<EntityPerson>("horsegpt_entity_person", { p_slug: slugArg(slug) });
+  return fix(r, (p) => ({ ...p, results: n(p.results), money: n(p.money), horses: n(p.horses) }));
+}
+export async function personHorses(slug: string, limit = 300) {
+  const r = await registryRows<PersonHorse>("horsegpt_entity_person_horses", { p_slug: slugArg(slug), p_limit: limit });
+  return fix(r, (h) => ({ ...h, results: n(h.results), money: n(h.money) }));
+}
+
+/** Our page for a horse or person we already know by name (results and stallion pages): the exact-name hit, only when unambiguous. */
+export async function entityForName(name: string, kind: "horse" | "person"): Promise<EntityHit | null> {
+  if (name.trim().length < 3) return null;
+  const r = await searchEntities(name, kind === "person" ? "person" : "all", 10);
+  if (r.state !== "ok") return null;
+  const m = exactMatches(r.rows.filter((h) => (kind === "person" ? h.kind === "person" : h.kind !== "person")), name);
+  return m.length === 1 ? m[0] : null;
+}

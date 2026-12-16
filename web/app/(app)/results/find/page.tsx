@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { LiveSearch } from "@/components/results/live-search";
+import { EntityHits } from "@/components/entities/search";
 import { SRC_LABEL, count, historyHref, usd } from "@/components/results/format";
 
 export const metadata: Metadata = { title: "Find results" };
@@ -21,6 +22,7 @@ export default async function FindResultsPage({ searchParams }: { searchParams: 
       <PageHeader title="Results" sub="Published results from barrel racing, PRCA rodeo, reining, cow horse, cutting, racing and more. Each with its source." />
       <ResultsTabs current="find" />
       <LiveSearch value={q} label="Horse or rider name" placeholder="For example: Famous Effort Bug" />
+      {q.length >= 2 && <EntityHits q={q} heading="Horse and people pages" limit={8} />}
       {!r ? (
         <p className="text-[15.5px] text-muted">Type at least two letters of a horse or rider name. Names match from the start, like a registry search.</p>
       ) : !r.ok ? (
