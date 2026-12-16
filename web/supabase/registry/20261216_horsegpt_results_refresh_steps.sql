@@ -31,25 +31,14 @@ from prca_db.world_standings s where s.rank is not null and s.contestant_name is
 order by s.event_code, s.season, s.rank, s.earnings desc nulls last
 on conflict do nothing;
 
--- STEP 4. WPRA barrel racing money by rider and SEASON, top 100. Season comes from the rules table
--- horsegpt_read.season_rules via horsegpt_read.season_for (Oct 1 - Sep 30; jackpots don't count). See 20261216k_season_rules.sql.
-insert into horsegpt_read.leaderboards
-select 'wpra_barrels', season, rk, 'rider', 'barrel', rider_norm, rider, null, money, n from (
-  select season, rider_norm, max(rider) rider, sum(payoff) money, count(*) n,
-         row_number() over (partition by season order by sum(payoff) desc, rider_norm)::int rk
-  from (select horsegpt_read.season_for('wpra', horsegpt_read.d(p.start_date), p.rodeo_label, p.sanction_kind) season,
-               p.rider_norm, p.rider, p.payoff
-        from barrel_db.wpra_placings p where p.payoff > 0 and p.rider_norm is not null
-          -- side classes (Calgary Qualifier, Open 4D, sidepots) don't count: regex kept as data in season_rules
-          and coalesce(p.class_name,'') !~* coalesce((select r.exclude_class_regex from horsegpt_read.season_rules r where r.assoc='wpra'), '^$x')) w
-  where season is not null group by season, rider_norm) x
-where rk <= 100
-on conflict do nothing;
+-- STEP 4. WPRA barrel racing by rider and SEASON: run parts A and B of 20261216n_refresh_wpra_and_horses.sql
+-- (every rider's season money by the rules in horsegpt_read.season_rules into horsegpt_read.wpra_season_money;
+-- board = WPRA's published standings from barrel_db.wpra_world_standings where held, else our sum, top 100).
 
--- STEP 5a..5h. Barrel horse money per year into the scratch table, one eighth of horses at a time (k = 0..7).
+-- STEP 5a..5h. Barrel horse money per WPRA season (Oct 1 - Sep 30, NFR to the ending season; 20261216n) into the scratch table, one eighth of horses at a time (k = 0..7).
 insert into horsegpt_read.work_horse_year
 select 'barrel_horses', yr, horse_key, max(horse_name), sum(payout), count(*)
-from (select extract(year from horsegpt_read.d(r.event_date))::int yr, r.horse_key, r.horse_name, r.payout
+from (select horsegpt_read.season_for('wpra', horsegpt_read.d(r.event_date), r.event_name, 'all') yr, r.horse_key, r.horse_name, r.payout
       from barrel_db.results r
       where r.horse_key is not null and r.payout > 0 and horsegpt_read.d(r.event_date) is not null
         and abs(hashtext(r.horse_key)) % 8 = 0   -- 0, then 1 .. 7
