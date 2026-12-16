@@ -32,7 +32,7 @@ const MY_PAGES = [P_FARM, P_RESCUE];
 function world(mode) {
   const t = {
     fundraisers: [], fundraiser_donations: [], jobs: [], job_saves: [], job_applications: [], rehoming_listings: [],
-    rehoming_enquiries: [], meet_cards: [], meet_waves: [], fan_scores: [], fantasy_teams: [], entries: [], results: [], classes: [], events: [],
+    rehoming_enquiries: [], meet_cards: [], meet_waves: [], community_fan_scores: [], fantasy_teams: [], entries: [], results: [], classes: [], events: [],
   };
   if (mode === "empty") return t;
   // Fundraisers
@@ -114,8 +114,8 @@ function world(mode) {
   const off = [[73.5, 1], [71, 4], [72.5, 2], [70, 5], [72, 3], [68.5, 7], [69.5, 6], [null, null, "DQ"]];
   nowRuns.forEach((e, i) => t.results.push({ entry_id: e.id, class_id: CLS_NOW, event_id: EV_NOW, go_round: 1, score: off[i][0], place: off[i][1], no_time_code: off[i][2] ?? null }));
   const mine = [73, 71.5, 72, 70, 72.5, 69, 70];
-  nowRuns.slice(0, 7).forEach((e, i) => t.fan_scores.push({ user_id: ME, class_id: CLS_NOW, entry_id: e.id, score: mine[i] }));
-  nowRuns.slice(0, 7).forEach((e, i) => t.fan_scores.push({ user_id: U(1), class_id: CLS_NOW, entry_id: e.id, score: mine[i] + 0.5 }));
+  nowRuns.slice(0, 7).forEach((e, i) => t.community_fan_scores.push({ user_id: ME, class_id: CLS_NOW, entry_id: e.id, score: mine[i] }));
+  nowRuns.slice(0, 7).forEach((e, i) => t.community_fan_scores.push({ user_id: U(1), class_id: CLS_NOW, entry_id: e.id, score: mine[i] + 0.5 }));
   const nowAll = t.entries.filter((e) => e.event_id === EV_NOW).map((e) => e.id);
   t.fantasy_teams.push(
     { user_id: ME, event_id: EV_NOW, picks: [nowAll[0], nowAll[2], nowAll[4]], cost: 70 },
@@ -162,19 +162,19 @@ function filter(rows, params) {
   const limit = Number(params.get("limit"));
   return limit ? out.slice(0, limit) : out;
 }
-const KEYS = { job_saves: ["user_id", "job_id"], meet_cards: ["user_id", "kind"], fan_scores: ["user_id", "entry_id"], fantasy_teams: ["user_id", "event_id"] };
+const KEYS = { job_saves: ["user_id", "job_id"], meet_cards: ["user_id", "kind"], community_fan_scores: ["user_id", "entry_id"], fantasy_teams: ["user_id", "event_id"] };
 const DEFAULTS = {
   fundraisers: () => ({ id: randomUUID(), created_by: ME, status: "open", photo_path: null, thank_you: null, ends_on: null, created_at: new Date().toISOString() }),
   jobs: () => ({ id: randomUUID(), poster_id: ME, status: "open", created_at: new Date().toISOString() }),
   rehoming_listings: () => ({ id: randomUUID(), owner_id: ME, status: "available", created_at: new Date().toISOString() }),
   meet_cards: () => ({ user_id: ME, disciplines: [], looking_for: [], visible: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
   job_saves: () => ({ user_id: ME, created_at: new Date().toISOString() }),
-  fan_scores: () => ({ user_id: ME }),
+  community_fan_scores: () => ({ user_id: ME }),
 };
 const OWN = { fundraisers: (r) => MY_PAGES.includes(r.profile_id), jobs: (r) => r.poster_id === ME, rehoming_listings: (r) => r.owner_id === ME || MY_PAGES.includes(r.profile_id),
-  meet_cards: (r) => r.user_id === ME, job_saves: (r) => r.user_id === ME, fan_scores: (r) => r.user_id === ME, job_applications: (r) => r.applicant_id === ME,
+  meet_cards: (r) => r.user_id === ME, job_saves: (r) => r.user_id === ME, community_fan_scores: (r) => r.user_id === ME, job_applications: (r) => r.applicant_id === ME,
   rehoming_enquiries: (r) => r.sender_id === ME, fundraiser_donations: (r) => r.donor_id === ME };
-const VISIBLE = { meet_cards: (r) => r.user_id === ME, fan_scores: (r) => r.user_id === ME, fantasy_teams: (r) => r.user_id === ME, job_saves: (r) => r.user_id === ME,
+const VISIBLE = { meet_cards: (r) => r.user_id === ME, community_fan_scores: (r) => r.user_id === ME, fantasy_teams: (r) => r.user_id === ME, job_saves: (r) => r.user_id === ME,
   fundraiser_donations: (r) => r.donor_id === ME || MY_PAGES.includes(T.fundraisers.find((f) => f.id === r.fundraiser_id)?.profile_id) };
 
 function rest(req, table, url, body) {
@@ -261,11 +261,11 @@ function rpc(fn, b) {
     case "community_events": return T.events.map((e) => ({ ...e, classes: T.classes.filter((c) => c.event_id === e.id).length, runs: T.entries.filter((n) => n.event_id === e.id).length,
       results_in: T.results.some((r) => r.event_id === e.id), my_team: T.fantasy_teams.some((t) => t.event_id === e.id && t.user_id === ME) }));
     case "fan_judge_classes": return T.classes.filter((c) => c.event_id === b.p_event).map((c) => ({ id: c.id, name: c.name, discipline: c.discipline,
-      runs: T.entries.filter((e) => e.class_id === c.id).length, scored: T.fan_scores.filter((s) => s.class_id === c.id && s.user_id === ME).length, results_in: T.results.some((r) => r.class_id === c.id) }));
+      runs: T.entries.filter((e) => e.class_id === c.id).length, scored: T.community_fan_scores.filter((s) => s.class_id === c.id && s.user_id === ME).length, results_in: T.results.some((r) => r.class_id === c.id) }));
     case "fan_judge_runs": return T.entries.filter((e) => e.class_id === b.p_class).map((e) => {
       const off = T.results.find((r) => r.entry_id === e.id);
-      const all = T.fan_scores.filter((s) => s.entry_id === e.id);
-      return { ...entryInfo(e), draw: e.draw_position, my_score: T.fan_scores.find((s) => s.entry_id === e.id && s.user_id === ME)?.score ?? null,
+      const all = T.community_fan_scores.filter((s) => s.entry_id === e.id);
+      return { ...entryInfo(e), draw: e.draw_position, my_score: T.community_fan_scores.find((s) => s.entry_id === e.id && s.user_id === ME)?.score ?? null,
         official_score: off?.score ?? null, official_place: off?.place ?? null, official_time: null, no_time_code: off?.no_time_code ?? null,
         crowd_avg: off && all.length ? Math.round((all.reduce((s, x) => s + Number(x.score), 0) / all.length) * 100) / 100 : null, crowd_n: off ? all.length : null };
     });

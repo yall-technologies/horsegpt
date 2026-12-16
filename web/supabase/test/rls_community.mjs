@@ -86,7 +86,7 @@ async function block(a, b) {
 }
 
 const TABLES = ["fundraisers", "fundraiser_donations", "jobs", "job_saves", "job_applications", "rehoming_listings",
-  "rehoming_enquiries", "meet_cards", "meet_waves", "fan_scores", "fantasy_teams"];
+  "rehoming_enquiries", "meet_cards", "meet_waves", "community_fan_scores", "fantasy_teams"];
 
 await check("every community table has row-level security on and forced", async () => {
   await asOwner();
@@ -328,21 +328,21 @@ await check("fan judging: members score runs; official scores show after results
   const s = await show(0);
   const F = await member(); const G = await member();
   await as("authenticated", F.id);
-  await db.query(`insert into horsegpt.fan_scores (class_id, entry_id, score) values ($1, $2, 72.5)`, [s.cls, s.entries[0]]);
-  await mustFail(`insert into horsegpt.fan_scores (user_id, class_id, entry_id, score) values ($1, $2, $3, 70)`, [G.id, s.cls, s.entries[1]], /row-level security/);
+  await db.query(`insert into horsegpt.community_fan_scores (class_id, entry_id, score) values ($1, $2, 72.5)`, [s.cls, s.entries[0]]);
+  await mustFail(`insert into horsegpt.community_fan_scores (user_id, class_id, entry_id, score) values ($1, $2, $3, 70)`, [G.id, s.cls, s.entries[1]], /row-level security/);
   const runs = await rows(`select entry_id, rider, my_score, official_score from horsegpt.fan_judge_runs($1)`, [s.cls]);
   eq(runs.length, 6, "runs listed");
   eq([runs[0].rider, Number(runs[0].my_score), runs[0].official_score], ["S. R.", 72.5, null], "my score, rider initials, no official yet");
   await as("authenticated", G.id);
-  eq(await cnt(`select count(*) n from horsegpt.fan_scores`), 0, "others' scores are private");
-  await db.query(`insert into horsegpt.fan_scores (class_id, entry_id, score) values ($1, $2, 74.5)`, [s.cls, s.entries[0]]);
+  eq(await cnt(`select count(*) n from horsegpt.community_fan_scores`), 0, "others' scores are private");
+  await db.query(`insert into horsegpt.community_fan_scores (class_id, entry_id, score) values ($1, $2, 74.5)`, [s.cls, s.entries[0]]);
   await asOwner();
   await db.query(`insert into horsegpt.results (event_id, class_id, entry_id, place, score, status, horse_name) values ($1, $2, $3, 1, 73.5, 'official', 'SAMPLE STAR')`, [s.ev, s.cls, s.entries[0]]);
   await as("authenticated", F.id);
   const after = await one(`select official_score, official_place, crowd_avg, crowd_n from horsegpt.fan_judge_runs($1) where entry_id = $2`, [s.cls, s.entries[0]]);
   eq([Number(after.official_score), after.official_place, Number(after.crowd_avg), after.crowd_n], [73.5, 1, 73.5, 2], "official + crowd");
-  await mustFail(`update horsegpt.fan_scores set score = 73.5 where entry_id = $1`, [s.entries[0]], /row-level security/);
-  await mustFail(`insert into horsegpt.fan_scores (class_id, entry_id, score) values ($1, $2, 70) on conflict (user_id, entry_id) do update set score = 70`,
+  await mustFail(`update horsegpt.community_fan_scores set score = 73.5 where entry_id = $1`, [s.entries[0]], /row-level security/);
+  await mustFail(`insert into horsegpt.community_fan_scores (class_id, entry_id, score) values ($1, $2, 70) on conflict (user_id, entry_id) do update set score = 70`,
     [s.cls, s.entries[0]], /row-level security/);
 });
 
@@ -401,7 +401,7 @@ await check("games: draft events and their runs stay hidden from members", async
   eq(await cnt(`select count(*) n from horsegpt.community_events() where id = $1`, [s.ev]), 0, "draft event listed");
   eq(await cnt(`select count(*) n from horsegpt.fan_judge_runs($1)`, [s.cls]), 0, "draft runs listed");
   eq(await cnt(`select count(*) n from horsegpt.fantasy_entries($1)`, [s.ev]), 0, "draft entries listed");
-  await mustFail(`insert into horsegpt.fan_scores (class_id, entry_id, score) values ($1, $2, 70)`, [s.cls, s.entries[0]], /row-level security/);
+  await mustFail(`insert into horsegpt.community_fan_scores (class_id, entry_id, score) values ($1, $2, 70)`, [s.cls, s.entries[0]], /row-level security/);
 });
 
 await db.end();

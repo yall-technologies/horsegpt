@@ -28,7 +28,7 @@
 --   drop policy if exists horsegpt_event_media_delete on storage.objects;
 --   delete from storage.objects where bucket_id = 'event-media';
 --   delete from storage.buckets where id = 'event-media';
---   drop table if exists horsegpt.auction_bids, horsegpt.auction_lots, horsegpt.event_streams, horsegpt.event_saves,
+--   drop table if exists horsegpt.event_auction_bids, horsegpt.event_auction_lots, horsegpt.event_streams, horsegpt.event_saves,
 --     horsegpt.venue_map_pins, horsegpt.event_visit_info, horsegpt.event_ticket_types cascade;
 --   drop function if exists horsegpt.guard_auction_lots(), horsegpt.guard_venue_pins(), horsegpt.auction_place_bid(uuid, bigint),
 --     horsegpt.auction_close(uuid), horsegpt.auction_close_due(), horsegpt.auction_contact(uuid),
@@ -128,7 +128,7 @@ create trigger event_streams_touch before update on horsegpt.event_streams
 -- ---------------------------------------------------------------------------
 -- 3. Online auctions
 -- ---------------------------------------------------------------------------
-create table horsegpt.auction_lots (
+create table horsegpt.event_auction_lots (
   id uuid primary key default gen_random_uuid(),
   seller_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   kind text not null default 'horse' check (kind in ('horse', 'item')),
@@ -158,24 +158,24 @@ create table horsegpt.auction_lots (
   constraint auction_lots_times check (ends_at > starts_at),
   constraint auction_lots_reserve check (reserve_cents is null or reserve_cents >= starting_cents)
 );
-create index auction_lots_seller_idx on horsegpt.auction_lots (seller_id);
-create index auction_lots_open_idx on horsegpt.auction_lots (ends_at) where status = 'active';
-create index auction_lots_animal_idx on horsegpt.auction_lots (animal_id);
-create index auction_lots_event_idx on horsegpt.auction_lots (event_id);
-create index auction_lots_high_idx on horsegpt.auction_lots (high_bidder_id);
-create index auction_lots_winner_idx on horsegpt.auction_lots (winner_id);
-create trigger auction_lots_touch before update on horsegpt.auction_lots
+create index event_auction_lots_seller_idx on horsegpt.event_auction_lots (seller_id);
+create index event_auction_lots_open_idx on horsegpt.event_auction_lots (ends_at) where status = 'active';
+create index event_auction_lots_animal_idx on horsegpt.event_auction_lots (animal_id);
+create index event_auction_lots_event_idx on horsegpt.event_auction_lots (event_id);
+create index event_auction_lots_high_idx on horsegpt.event_auction_lots (high_bidder_id);
+create index event_auction_lots_winner_idx on horsegpt.event_auction_lots (winner_id);
+create trigger auction_lots_touch before update on horsegpt.event_auction_lots
   for each row execute function horsegpt.touch_updated_at();
 
-create table horsegpt.auction_bids (
+create table horsegpt.event_auction_bids (
   id uuid primary key default gen_random_uuid(),
-  lot_id uuid not null references horsegpt.auction_lots (id) on delete cascade,
+  lot_id uuid not null references horsegpt.event_auction_lots (id) on delete cascade,
   bidder_id uuid not null references auth.users (id) on delete cascade,
   amount_cents bigint not null check (amount_cents > 0),
   created_at timestamptz not null default now()
 );
-create index auction_bids_lot_idx on horsegpt.auction_bids (lot_id, created_at desc);
-create index auction_bids_bidder_idx on horsegpt.auction_bids (bidder_id, created_at desc);
+create index event_auction_bids_lot_idx on horsegpt.event_auction_bids (lot_id, created_at desc);
+create index event_auction_bids_bidder_idx on horsegpt.event_auction_bids (bidder_id, created_at desc);
 
 -- Sellers change their own lot, but bid fields, winner and closing move only through the functions below.
 -- Once someone has bid, only the description, photos and location can change, and the lot can't be cancelled.
@@ -184,7 +184,7 @@ returns trigger language plpgsql security definer set search_path = '' as $$
 declare v_internal boolean := coalesce(current_setting('horsegpt.auction_internal', true), 'off') = 'on';
 begin
   if tg_op = 'INSERT' then
-    if not horsegpt.is_admin() and (select count(*) from horsegpt.auction_lots l
+    if not horsegpt.is_admin() and (select count(*) from horsegpt.event_auction_lots l
         where l.seller_id = new.seller_id and l.created_at > now() - interval '1 day') >= 10 then
       raise exception 'HG_RATE_LIMIT: 10 lots a day' using errcode = '54000';
     end if;
@@ -229,13 +229,13 @@ begin
   end if;
   return new;
 end $$;
-create trigger auction_lots_guard before insert or update on horsegpt.auction_lots
+create trigger auction_lots_guard before insert or update on horsegpt.event_auction_lots
   for each row execute function horsegpt.guard_auction_lots();
 
 -- Members see lots (not of people they blocked); the seller always sees their own.
 create or replace function horsegpt.can_see_lot(p_lot uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from horsegpt.auction_lots l where l.id = p_lot
+  select exists (select 1 from horsegpt.event_auction_lots l where l.id = p_lot
     and (l.seller_id = (select auth.uid()) or (horsegpt.is_member() and not horsegpt.blocked_by_me(l.seller_id))));
 $$;
 
@@ -243,10 +243,10 @@ $$;
 create or replace function horsegpt.auction_place_bid(p_lot uuid, p_amount_cents bigint)
 returns table (high_bid_cents bigint, ends_at timestamptz, extended boolean, bid_count int)
 language plpgsql volatile security definer set search_path = '' as $$
-declare l horsegpt.auction_lots%rowtype; v_uid uuid := (select auth.uid()); v_min bigint; v_end timestamptz; v_prev uuid;
+declare l horsegpt.event_auction_lots%rowtype; v_uid uuid := (select auth.uid()); v_min bigint; v_end timestamptz; v_prev uuid;
 begin
   if v_uid is null or not horsegpt.is_member() then raise exception 'HG_NOT_ALLOWED' using errcode = '42501'; end if;
-  select * into l from horsegpt.auction_lots a where a.id = p_lot for update;
+  select * into l from horsegpt.event_auction_lots a where a.id = p_lot for update;
   if not found or horsegpt.blocked_by_me(l.seller_id) then raise exception 'HG_AUCTION_NOT_OPEN' using errcode = '22023'; end if;
   if p_amount_cents is null or p_amount_cents <= 0 then raise exception 'HG_AUCTION_BAD_AMOUNT' using errcode = '22023'; end if;
   if l.status <> 'active' or now() < l.starts_at or now() >= l.ends_at then raise exception 'HG_AUCTION_NOT_OPEN' using errcode = '22023'; end if;
@@ -255,7 +255,7 @@ begin
   v_min := coalesce(l.high_bid_cents + l.increment_cents, l.starting_cents);
   if p_amount_cents < v_min then raise exception 'HG_AUCTION_TOO_LOW: %', v_min using errcode = '22023'; end if;
   if p_amount_cents > 1000000000 then raise exception 'HG_AUCTION_TOO_HIGH' using errcode = '22023'; end if;
-  if (select count(*) from horsegpt.auction_bids b where b.bidder_id = v_uid and b.created_at > now() - interval '1 minute') >= 20 then
+  if (select count(*) from horsegpt.event_auction_bids b where b.bidder_id = v_uid and b.created_at > now() - interval '1 minute') >= 20 then
     raise exception 'HG_RATE_LIMIT' using errcode = '54000';
   end if;
   v_end := l.ends_at;
@@ -263,9 +263,9 @@ begin
     v_end := greatest(l.ends_at, least(now() + make_interval(mins => l.extend_minutes), l.original_ends_at + interval '24 hours'));
   end if;
   v_prev := l.high_bidder_id;
-  insert into horsegpt.auction_bids (lot_id, bidder_id, amount_cents, created_at) values (p_lot, v_uid, p_amount_cents, clock_timestamp());
+  insert into horsegpt.event_auction_bids (lot_id, bidder_id, amount_cents, created_at) values (p_lot, v_uid, p_amount_cents, clock_timestamp());
   perform set_config('horsegpt.auction_internal', 'on', true);
-  update horsegpt.auction_lots a set high_bid_cents = p_amount_cents, high_bidder_id = v_uid, bid_count = a.bid_count + 1, ends_at = v_end
+  update horsegpt.event_auction_lots a set high_bid_cents = p_amount_cents, high_bidder_id = v_uid, bid_count = a.bid_count + 1, ends_at = v_end
    where a.id = p_lot;
   perform set_config('horsegpt.auction_internal', 'off', true);
   if v_prev is not null then
@@ -279,9 +279,9 @@ end $$;
 -- Closes a lot whose time is up (anyone who can see it may ask; it is a no-op otherwise) and tells both sides.
 create or replace function horsegpt.auction_close(p_lot uuid)
 returns text language plpgsql volatile security definer set search_path = '' as $$
-declare l horsegpt.auction_lots%rowtype; v_result text;
+declare l horsegpt.event_auction_lots%rowtype; v_result text;
 begin
-  select * into l from horsegpt.auction_lots a where a.id = p_lot for update;
+  select * into l from horsegpt.event_auction_lots a where a.id = p_lot for update;
   if not found then return null; end if;
   if (select auth.uid()) is not null and not horsegpt.can_see_lot(p_lot) then return null; end if;
   if l.status <> 'active' or now() < l.ends_at then return coalesce(l.result, l.status); end if;
@@ -289,7 +289,7 @@ begin
                    when l.reserve_cents is not null and l.high_bid_cents < l.reserve_cents then 'no_sale'
                    else 'sold' end;
   perform set_config('horsegpt.auction_internal', 'on', true);
-  update horsegpt.auction_lots a set status = 'closed', closed_at = now(), result = v_result,
+  update horsegpt.event_auction_lots a set status = 'closed', closed_at = now(), result = v_result,
          winner_id = case when v_result = 'sold' then l.high_bidder_id end
    where a.id = p_lot;
   perform set_config('horsegpt.auction_internal', 'off', true);
@@ -313,7 +313,7 @@ create or replace function horsegpt.auction_close_due()
 returns int language plpgsql volatile security definer set search_path = '' as $$
 declare r record; v_n int := 0;
 begin
-  for r in select a.id from horsegpt.auction_lots a where a.status = 'active' and a.ends_at <= now() order by a.ends_at limit 500 loop
+  for r in select a.id from horsegpt.event_auction_lots a where a.status = 'active' and a.ends_at <= now() order by a.ends_at limit 500 loop
     perform horsegpt.auction_close(r.id);
     v_n := v_n + 1;
   end loop;
@@ -326,7 +326,7 @@ returns table (role text, member_no bigint, name text)
 language sql stable security definer set search_path = '' as $$
   select case when l.seller_id = (select auth.uid()) then 'winner' else 'seller' end,
          a.member_no::bigint, a.first_name || ' ' || left(a.last_name, 1) || '.'
-  from horsegpt.auction_lots l
+  from horsegpt.event_auction_lots l
   join horsegpt.accounts a on a.user_id = case when l.seller_id = (select auth.uid()) then l.winner_id else l.seller_id end
   where l.id = p_lot and l.result = 'sold' and horsegpt.is_member()
     and (select auth.uid()) in (l.seller_id, l.winner_id);
@@ -336,10 +336,10 @@ $$;
 create or replace function horsegpt.auction_bid_history(p_lot uuid)
 returns table (amount_cents bigint, created_at timestamptz, bidder_label text, is_me boolean)
 language sql stable security definer set search_path = '' as $$
-  with firsts as (select b.bidder_id, min(b.created_at) f from horsegpt.auction_bids b where b.lot_id = p_lot group by b.bidder_id),
+  with firsts as (select b.bidder_id, min(b.created_at) f from horsegpt.event_auction_bids b where b.lot_id = p_lot group by b.bidder_id),
        labels as (select f.bidder_id, 'Bidder ' || row_number() over (order by f.f) lbl from firsts f)
   select b.amount_cents, b.created_at, lb.lbl, b.bidder_id = (select auth.uid())
-  from horsegpt.auction_bids b join labels lb on lb.bidder_id = b.bidder_id
+  from horsegpt.event_auction_bids b join labels lb on lb.bidder_id = b.bidder_id
   where b.lot_id = p_lot and horsegpt.can_see_lot(p_lot)
   order by b.created_at desc
   limit 200;
@@ -375,10 +375,10 @@ alter table horsegpt.event_saves enable row level security;
 alter table horsegpt.event_saves force row level security;
 alter table horsegpt.event_streams enable row level security;
 alter table horsegpt.event_streams force row level security;
-alter table horsegpt.auction_lots enable row level security;
-alter table horsegpt.auction_lots force row level security;
-alter table horsegpt.auction_bids enable row level security;
-alter table horsegpt.auction_bids force row level security;
+alter table horsegpt.event_auction_lots enable row level security;
+alter table horsegpt.event_auction_lots force row level security;
+alter table horsegpt.event_auction_bids enable row level security;
+alter table horsegpt.event_auction_bids force row level security;
 
 -- Event parts: anyone who can see the event reads; the people running it write.
 create policy event_ticket_types_select on horsegpt.event_ticket_types for select to authenticated using (horsegpt.can_view_event(event_id));
@@ -403,20 +403,20 @@ create policy event_saves_insert on horsegpt.event_saves for insert to authentic
 create policy event_saves_delete on horsegpt.event_saves for delete to authenticated using (user_id = (select auth.uid()));
 
 -- Auctions: signed-in members see lots; sellers manage their own; bids only through auction_place_bid.
-create policy auction_lots_select on horsegpt.auction_lots for select to authenticated
+create policy auction_lots_select on horsegpt.event_auction_lots for select to authenticated
   using (seller_id = (select auth.uid()) or (horsegpt.is_member() and not horsegpt.blocked_by_me(seller_id)));
-create policy auction_lots_insert on horsegpt.auction_lots for insert to authenticated
+create policy auction_lots_insert on horsegpt.event_auction_lots for insert to authenticated
   with check (seller_id = (select auth.uid()) and horsegpt.is_member()
               and (animal_id is null or horsegpt.can_manage_animal(animal_id))
               and (event_id is null or horsegpt.can_view_event(event_id)));
-create policy auction_lots_update on horsegpt.auction_lots for update to authenticated
+create policy auction_lots_update on horsegpt.event_auction_lots for update to authenticated
   using (seller_id = (select auth.uid()))
   with check (seller_id = (select auth.uid()) and (animal_id is null or horsegpt.can_manage_animal(animal_id)));
-create policy auction_lots_delete on horsegpt.auction_lots for delete to authenticated
+create policy auction_lots_delete on horsegpt.event_auction_lots for delete to authenticated
   using (seller_id = (select auth.uid()) and bid_count = 0);
-create policy auction_bids_select on horsegpt.auction_bids for select to authenticated
+create policy auction_bids_select on horsegpt.event_auction_bids for select to authenticated
   using (bidder_id = (select auth.uid())
-         or exists (select 1 from horsegpt.auction_lots l where l.id = lot_id and l.seller_id = (select auth.uid())));
+         or exists (select 1 from horsegpt.event_auction_lots l where l.id = lot_id and l.seller_id = (select auth.uid())));
 
 -- ---------------------------------------------------------------------------
 -- 6. Storage: private "event-media" bucket for venue maps and lot photos. Upload into your own folder;
@@ -437,7 +437,7 @@ create policy horsegpt_event_media_delete on storage.objects for delete to authe
 -- ---------------------------------------------------------------------------
 do $$ declare t text; begin
   foreach t in array array['event_ticket_types', 'event_visit_info', 'venue_map_pins', 'event_saves', 'event_streams',
-    'auction_lots', 'auction_bids'] loop
+    'event_auction_lots', 'event_auction_bids'] loop
     execute format('revoke all on horsegpt.%I from anon, authenticated', t);
     execute format('grant all on horsegpt.%I to service_role', t);
     execute format('grant select on horsegpt.%I to authenticated', t);
@@ -454,8 +454,8 @@ grant insert (event_id, class_id, day, title, kind, url, starts_at, ends_at, is_
 grant insert (kind, title, description, animal_id, event_id, photo_paths, location, starting_cents, increment_cents, reserve_cents,
   starts_at, ends_at, soft_close_minutes, extend_minutes),
   update (kind, title, description, animal_id, photo_paths, location, starting_cents, increment_cents, reserve_cents, starts_at, ends_at,
-  soft_close_minutes, extend_minutes, status), delete on horsegpt.auction_lots to authenticated;
--- auction_bids: no insert grant; auction_place_bid is the only way in.
+  soft_close_minutes, extend_minutes, status), delete on horsegpt.event_auction_lots to authenticated;
+-- event_auction_bids: no insert grant; auction_place_bid is the only way in.
 
 revoke all on function horsegpt.guard_auction_lots(), horsegpt.guard_venue_pins(), horsegpt.auction_close_due(),
   horsegpt.can_see_lot(uuid), horsegpt.auction_place_bid(uuid, bigint), horsegpt.auction_close(uuid), horsegpt.auction_contact(uuid),

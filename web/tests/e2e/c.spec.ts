@@ -144,7 +144,7 @@ test("online auction: list a lot, another member bids, rules hold, seller edits 
   await expect(page).toHaveURL(/\/auctions\/[0-9a-f-]{36}/);
   const lotId = page.url().match(/auctions\/([0-9a-f-]{36})/)![1];
   // Bidding may open later today; open it now for the test.
-  await sql(`update horsegpt.auction_lots set starts_at = now() - interval '1 minute' where id = $1`, [lotId]);
+  await sql(`update horsegpt.event_auction_lots set starts_at = now() - interval '1 minute' where id = $1`, [lotId]);
 
   // The seller can't bid on their own lot (checked in the app and in the database).
   await page.reload();
@@ -166,7 +166,7 @@ test("online auction: list a lot, another member bids, rules hold, seller edits 
   await expect(bidder.getByText(/^You're the high bidder/).first()).toBeVisible();
   await checkA11y(bidder, "lot-bid");
   const [row] = await sql<{ high_bid_cents: number; bid_count: number }>(
-    `select high_bid_cents, bid_count from horsegpt.auction_lots where id = $1`, [lotId]);
+    `select high_bid_cents, bid_count from horsegpt.event_auction_lots where id = $1`, [lotId]);
   expect(row).toEqual({ high_bid_cents: 50000, bid_count: 1 });
 
   // After a bid the seller can't take the lot down.
@@ -175,7 +175,7 @@ test("online auction: list a lot, another member bids, rules hold, seller edits 
 
   // End it: the winner and seller see the result and each other's member page.
   await sql(`select set_config('horsegpt.auction_internal', 'on', false);
-             update horsegpt.auction_lots set ends_at = now() - interval '1 second' where id = '${lotId}'`);
+             update horsegpt.event_auction_lots set ends_at = now() - interval '1 second' where id = '${lotId}'`);
   await bidder.reload();
   await expect(bidder.getByText(/You won/i).first()).toBeVisible();
   await page.goto("/auctions?tab=mine");

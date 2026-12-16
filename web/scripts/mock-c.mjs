@@ -38,7 +38,7 @@ function seed(baseTables) {
   }
   if (mode === "empty") {
     t = { event_ticket_types: [], event_visit_info: [], venue_map_pins: [], event_saves: [], event_streams: [], classes: [], event_schedule: [],
-      result_uploads: [], result_upload_rows: [], auction_lots: [], auction_bids: [], producer_applications: [] };
+      result_uploads: [], result_upload_rows: [], event_auction_lots: [], event_auction_bids: [], producer_applications: [] };
     if (ev) ev.venue_map_path = null;
     return;
   }
@@ -79,7 +79,7 @@ function seed(baseTables) {
     ],
     result_uploads: [],
     result_upload_rows: [],
-    auction_lots: [
+    event_auction_lots: [
       lot(C_LOT_OPEN, OTHER, { title: "2019 sorrel gelding, barrel prospect", kind: "horse", location: "Sample Town, TX", description: "Started on the pattern, sound, loads and clips. Vet records available.",
         photo_paths: [`${OTHER}/lots/a.jpg`, `${OTHER}/lots/b.jpg`], starting_cents: 250000, increment_cents: 10000, reserve_cents: 400000, high_bid_cents: 380000, high_bidder_id: THIRD, bid_count: 6,
         starts_at: iso(-2 * D), ends_at: iso(26 * H + 12 * 60_000) }),
@@ -92,11 +92,11 @@ function seed(baseTables) {
       lot(C_LOT_MINE, me, { title: "Sample show halter and lead", kind: "item", location: "Sample Town, TX", photo_paths: [], starting_cents: 5000, increment_cents: 500, reserve_cents: null,
         high_bid_cents: null, high_bidder_id: null, bid_count: 0, starts_at: iso(-H), ends_at: iso(2 * D) }),
     ],
-    auction_bids: [],
+    event_auction_bids: [],
   };
   const bids = [[C_LOT_OPEN, OTHER === me ? THIRD : "00000000-0000-4000-8000-000000000004", 250000], [C_LOT_OPEN, THIRD, 300000], [C_LOT_OPEN, "00000000-0000-4000-8000-000000000004", 340000], [C_LOT_OPEN, THIRD, 380000],
     [C_LOT_WON, THIRD, 400000], [C_LOT_WON, me, 420000]];
-  bids.forEach(([lot_id, bidder_id, amount_cents], i) => t.auction_bids.push({ id: randomUUID(), lot_id, bidder_id, amount_cents, created_at: iso(-10 * H + i * 60_000) }));
+  bids.forEach(([lot_id, bidder_id, amount_cents], i) => t.event_auction_bids.push({ id: randomUUID(), lot_id, bidder_id, amount_cents, created_at: iso(-10 * H + i * 60_000) }));
 }
 
 function lot(id, seller, o) {
@@ -121,30 +121,30 @@ function rpcC(name, body, baseTables) {
   switch (name) {
     case "can_run_event": return baseTables.events.find((e) => e.id === body.p_event)?.owner_id === me;
     case "auction_bid_history": {
-      const rows = t.auction_bids.filter((b) => b.lot_id === body.p_lot);
+      const rows = t.event_auction_bids.filter((b) => b.lot_id === body.p_lot);
       const order = [...new Set([...rows].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((b) => b.bidder_id))];
       return [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((b) => ({ amount_cents: b.amount_cents, created_at: b.created_at, bidder_label: `Bidder ${order.indexOf(b.bidder_id) + 1}`, is_me: b.bidder_id === me }));
     }
     case "auction_place_bid": {
-      const l = t.auction_lots.find((x) => x.id === body.p_lot);
+      const l = t.event_auction_lots.find((x) => x.id === body.p_lot);
       if (!l) return { __error: "HG_AUCTION_NOT_OPEN" };
       const c = checkBid(rulesOf(l), me, body.p_amount_cents, new Date());
       if (!c.ok) return { __error: { not_open: "HG_AUCTION_NOT_OPEN", own_lot: "HG_AUCTION_OWN_LOT", already_high: "HG_AUCTION_ALREADY_HIGH", too_high: "HG_AUCTION_TOO_HIGH", bad_amount: "HG_AUCTION_BAD_AMOUNT",
         too_low: `HG_AUCTION_TOO_LOW: ${l.high_bid_cents == null ? l.starting_cents : l.high_bid_cents + l.increment_cents}` }[c.code] };
-      t.auction_bids.push({ id: randomUUID(), lot_id: l.id, bidder_id: me, amount_cents: body.p_amount_cents, created_at: new Date().toISOString() });
+      t.event_auction_bids.push({ id: randomUUID(), lot_id: l.id, bidder_id: me, amount_cents: body.p_amount_cents, created_at: new Date().toISOString() });
       const extended = c.endsAt !== l.ends_at;
       Object.assign(l, { high_bid_cents: body.p_amount_cents, high_bidder_id: me, bid_count: l.bid_count + 1, ends_at: c.endsAt });
       return [{ high_bid_cents: l.high_bid_cents, ends_at: l.ends_at, extended, bid_count: l.bid_count }];
     }
     case "auction_close": {
-      const l = t.auction_lots.find((x) => x.id === body.p_lot);
+      const l = t.event_auction_lots.find((x) => x.id === body.p_lot);
       if (!l || l.status !== "active" || Date.parse(l.ends_at) > Date.now()) return l?.result ?? l?.status ?? null;
       const o = outcome(rulesOf(l), new Date());
       Object.assign(l, { status: "closed", result: o.state, winner_id: o.winnerId, closed_at: new Date().toISOString() });
       return o.state;
     }
     case "auction_contact": {
-      const l = t.auction_lots.find((x) => x.id === body.p_lot);
+      const l = t.event_auction_lots.find((x) => x.id === body.p_lot);
       if (!l || l.result !== "sold" || ![l.seller_id, l.winner_id].includes(me)) return [];
       return [{ role: l.seller_id === me ? "winner" : "seller", member_no: 2048, name: "Sample S." }];
     }
@@ -206,7 +206,7 @@ export function routeC(req, res, url, body, baseTables) {
       if (table === "event_saves") row.user_id = me;
       if (table === "result_uploads") Object.assign(row, { uploaded_by: me, status: "uploaded", published_at: null });
       if (table === "result_upload_rows") row.issues = row.issues ?? [];
-      if (table === "auction_lots") Object.assign(row, { seller_id: me, status: "active", high_bid_cents: null, high_bidder_id: null, bid_count: 0, result: null, winner_id: null, closed_at: null, original_ends_at: row.ends_at });
+      if (table === "event_auction_lots") Object.assign(row, { seller_id: me, status: "active", high_bid_cents: null, high_bidder_id: null, bid_count: 0, result: null, winner_id: null, closed_at: null, original_ends_at: row.ends_at });
       return row;
     }).filter((r) => !(table === "event_saves" && t.event_saves.some((s) => s.event_id === r.event_id && s.user_id === me)));
     t[table].push(...list);

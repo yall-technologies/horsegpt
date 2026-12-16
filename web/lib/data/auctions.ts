@@ -4,7 +4,7 @@ import { isMissing, loadRows, type Loaded } from "./safe";
 import { bidErrorWords, phase } from "@/lib/auction";
 
 // Online auctions. Server only. Tables and functions (schema horsegpt), from
-// supabase/migrations/20261216330000_horsegpt_events_extra.sql: auction_lots, auction_bids, auction_place_bid,
+// supabase/migrations/20261216330000_horsegpt_events_extra.sql: event_auction_lots, event_auction_bids, auction_place_bid,
 // auction_close, auction_contact, auction_bid_history; photos in the private "event-media" bucket.
 // No payment is taken in HorseGPT: winner and seller settle up themselves.
 
@@ -31,12 +31,12 @@ export type LotFilter = "open" | "ended" | "mine" | "bids";
 export async function listLots(filter: LotFilter): Promise<Loaded<Lot> & { me: string | null }> {
   const { sb, userId } = await db();
   const now = new Date().toISOString();
-  let q = sb.from("auction_lots").select(COLS);
+  let q = sb.from("event_auction_lots").select(COLS);
   if (filter === "open") q = q.eq("status", "active").gt("ends_at", now).order("ends_at", { ascending: true });
   else if (filter === "ended") q = q.neq("status", "cancelled").lte("ends_at", now).order("ends_at", { ascending: false });
   else if (filter === "mine") q = q.eq("seller_id", userId ?? "").order("created_at", { ascending: false });
   else {
-    const b = await loadRows<{ lot_id: string }>(sb.from("auction_bids").select("lot_id").eq("bidder_id", userId ?? "").order("created_at", { ascending: false }).limit(500));
+    const b = await loadRows<{ lot_id: string }>(sb.from("event_auction_bids").select("lot_id").eq("bidder_id", userId ?? "").order("created_at", { ascending: false }).limit(500));
     if (b.state !== "ok") return { rows: [], state: b.state, me: userId };
     const ids = [...new Set(b.rows.map((x) => x.lot_id))];
     if (!ids.length) return { rows: [], state: "ok", me: userId };
@@ -49,12 +49,12 @@ export async function listLots(filter: LotFilter): Promise<Loaded<Lot> & { me: s
 export async function getLot(id: string): Promise<{ lot: Lot | null; state: Loaded<Lot>["state"]; me: string | null }> {
   const { sb, userId } = await db();
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { lot: null, state: "ok", me: userId };
-  let r = await loadRows<Lot>(sb.from("auction_lots").select(COLS).eq("id", id).maybeSingle());
+  let r = await loadRows<Lot>(sb.from("event_auction_lots").select(COLS).eq("id", id).maybeSingle());
   const lot = r.rows[0];
   // Bidding time is up but no one closed it yet (pg_cron does it each minute): close it now.
   if (lot && lot.status === "active" && Date.parse(lot.ends_at) <= Date.now()) {
     await sb.rpc("auction_close", { p_lot: id });
-    r = await loadRows<Lot>(sb.from("auction_lots").select(COLS).eq("id", id).maybeSingle());
+    r = await loadRows<Lot>(sb.from("event_auction_lots").select(COLS).eq("id", id).maybeSingle());
   }
   return { lot: r.rows[0] ? num(r.rows[0]) : null, state: r.state, me: userId };
 }
@@ -107,7 +107,7 @@ const lotWords = (m: string) =>
 
 export async function createLot(i: LotInput): Promise<Saved> {
   const { sb } = await db();
-  const { data, error } = await sb.from("auction_lots").insert({
+  const { data, error } = await sb.from("event_auction_lots").insert({
     kind: i.kind, title: i.title, description: i.description, location: i.location, starting_cents: i.startingCents, increment_cents: i.incrementCents,
     reserve_cents: i.reserveCents, starts_at: i.startsAt, ends_at: i.endsAt, soft_close_minutes: i.softCloseMinutes, extend_minutes: Math.max(1, i.softCloseMinutes || 2),
     photo_paths: i.photoPaths, animal_id: i.animalId,
@@ -122,14 +122,14 @@ export async function createLot(i: LotInput): Promise<Saved> {
 
 export async function updateLotText(id: string, description: string | null, location: string | null): Promise<Saved> {
   const { sb } = await db();
-  const { error, data } = await sb.from("auction_lots").update({ description, location }).eq("id", id).select("id");
+  const { error, data } = await sb.from("event_auction_lots").update({ description, location }).eq("id", id).select("id");
   if (!error && !(data ?? []).length) return { ok: false, error: "You can't change this lot." };
   return error ? { ok: false, error: lotWords(error.message ?? "") } : { ok: true, id };
 }
 
 export async function cancelLot(id: string): Promise<Saved> {
   const { sb } = await db();
-  const { error, data } = await sb.from("auction_lots").update({ status: "cancelled" }).eq("id", id).select("id");
+  const { error, data } = await sb.from("event_auction_lots").update({ status: "cancelled" }).eq("id", id).select("id");
   if (!error && !(data ?? []).length) return { ok: false, error: "You can't change this lot." };
   return error ? { ok: false, error: lotWords(error.message ?? "") } : { ok: true, id };
 }
