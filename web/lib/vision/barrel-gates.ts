@@ -78,31 +78,54 @@ export function steadyRows(rows: GateRow[]): GateRow[] {
 /**
  * Front-edge crossings of the barrel line: the right edge crossing it while the horse moves right, or the left
  * edge while it moves left, after one-frame spikes are removed (the box's middle is not used for direction: when
- * the horse turns toward the camera its box widens one way while its nose moves the other). The entrance/exit pair is two crossings in a row, 0.4 to 2.5 s apart:
- * the pair the tapped moment falls inside (or nearest to), then the one whose middle is nearest the tap. So the
- * same video gives the same pair whatever frame the member tapped during the turn, on any device.
+ * the horse turns toward the camera its box widens one way while its nose moves the other).
+ * A crossing is CLEAR when the edge then gets past the line by 4% of the horse's width before coming back; a mere
+ * TOUCH (it reaches the line and turns back) is used only when no clear crossing makes a pair around the tap. That
+ * keeps a box edge that brushes the line mid-turn (Vanna barrel 3 on a laptop, Dec 16) from being taken as the exit,
+ * while a horse that only just reaches the line on the way out (Addie barrel 1) is still timed.
+ * The entrance/exit pair is two crossings in a row, 0.4 to 2.5 s apart: the pair the tapped moment falls inside
+ * (or nearest to), then the one whose middle is nearest the tap. So the same video gives the same pair whatever
+ * frame the member tapped during the turn, on any device.
  */
 export function gatesFromRows(rows: GateRow[], tapT: number): BarrelGates {
   const r = steadyRows(rows);
-  const lead: Gate[] = [];
+  const clear: Gate[] = [], touch: Gate[] = [];
+  // does the edge get past the line by h before coming back across it, from row j on?
+  const holds = (j: number, edge: (x: GateRow) => number) => {
+    const h = 0.04 * Math.max(1, r[j].R - r[j].L);
+    for (let m = j; m < r.length; m++) {
+      if (m > j && r[m].t - r[m - 1].t > MAX_GAP_S) return false;
+      const e = edge(r[m]);
+      if (e >= h) return true;
+      if (e < 0) return false;
+    }
+    return false;
+  };
   for (let j = 1; j < r.length; j++) {
     const a = r[j - 1], c = r[j];
     const dt = c.t - a.t;
     if (!(dt > 0) || dt > MAX_GAP_S) continue;
     const pm = Math.max(GATE_PM_S, dt / 2);
-    if (a.R < 0 && c.R >= 0) lead.push({ t: a.t + (-a.R / (c.R - a.R)) * dt, plusMinus: pm });
-    if (a.L > 0 && c.L <= 0) lead.push({ t: a.t + (a.L / (a.L - c.L)) * dt, plusMinus: pm });
+    if (a.R < 0 && c.R >= 0) (holds(j, (x) => x.R) ? clear : touch).push({ t: a.t + (-a.R / (c.R - a.R)) * dt, plusMinus: pm });
+    if (a.L > 0 && c.L <= 0) (holds(j, (x) => -x.L) ? clear : touch).push({ t: a.t + (a.L / (a.L - c.L)) * dt, plusMinus: pm });
   }
-  lead.sort((p, q) => p.t - q.t);
-  let best = Infinity, entrance: Gate | undefined, exit: Gate | undefined;
-  for (let j = 1; j < lead.length; j++) {
-    const i0 = lead[j - 1].t, i1 = lead[j].t, d = i1 - i0;
-    if (d < MIN_TURN_S || d > MAX_TURN_S) continue;
-    const outside = Math.max(0, i0 - tapT, tapT - i1); // 0 when the tap is inside the turn
-    const s = outside * 10 + Math.abs(tapT - (i0 + i1) / 2);
-    if (s < best) { best = s; entrance = lead[j - 1]; exit = lead[j]; }
-  }
-  if (!entrance || !exit) return { found: false, t: tapT, plusMinus: MAX_TURN_S, note: "The horse's front edge wasn't seen going in and out past this barrel." };
+  const pick = (lead: Gate[]) => {
+    lead.sort((p, q) => p.t - q.t);
+    let best: { s: number; inside: boolean; entrance: Gate; exit: Gate } | null = null;
+    for (let j = 1; j < lead.length; j++) {
+      const i0 = lead[j - 1].t, i1 = lead[j].t, d = i1 - i0;
+      if (d < MIN_TURN_S || d > MAX_TURN_S) continue;
+      const outside = Math.max(0, i0 - tapT, tapT - i1); // 0 when the tap is inside the turn
+      const s = outside * 10 + Math.abs(tapT - (i0 + i1) / 2);
+      if (!best || s < best.s) best = { s, inside: outside === 0, entrance: lead[j - 1], exit: lead[j] };
+    }
+    return best;
+  };
+  const c = pick([...clear]);
+  const all = c?.inside ? null : pick([...clear, ...touch]);
+  const best = all && (!c || all.s < c.s) ? all : c;
+  if (!best) return { found: false, t: tapT, plusMinus: MAX_TURN_S, note: "The horse's front edge wasn't seen going in and out past this barrel." };
+  const { entrance, exit } = best;
   return { found: true, entrance, exit, t: (entrance.t + exit.t) / 2, plusMinus: Math.hypot(entrance.plusMinus, exit.plusMinus) / 2 };
 }
 

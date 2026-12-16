@@ -87,3 +87,18 @@ test("gatesWithSpread: ± is at least GATE_PM_S, and wider when the crossing han
   assert.equal(g.found, true);
   assert.ok(g.exit.plusMinus > GATE_PM_S, JSON.stringify(g.exit));
 });
+
+test("an edge that only touches the line mid-turn is not the exit when a clear crossing follows", () => {
+  // mid-turn the left edge dips to -1 px for one frame and comes back; the real exit is the clear crossing at ~1.933 s
+  const rows = turnRows().map((r) => (Math.abs(r.t - 1.7) < 0.01 ? { ...r, L: -1 } : r.t > 1.6 && r.t < 1.8 ? { ...r, L: 3 } : r));
+  const g = gatesFromRows(rows, 1.65);
+  assert.ok(Math.abs(g.exit.t - 1.9333) < 0.02, JSON.stringify(g));
+});
+
+test("a touch is still used when it is the only way out", () => {
+  // the horse turns toward the camera: its left edge reaches the line (0 px) and turns back, no clear crossing
+  const rows = turnRows().map((r) => (r.t >= 1.8 ? { ...r, L: Math.abs(r.t - 2.0) * 50 } : r));
+  const g = gatesFromRows(rows, 1.5);
+  assert.equal(g.found, true);
+  assert.ok(Math.abs(g.exit.t - 2.0) < 0.04, JSON.stringify(g));
+});
