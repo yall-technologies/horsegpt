@@ -8,6 +8,7 @@ import { MarkdownAnswer } from "@/components/chat/markdown-answer";
 import { Icon } from "@/components/ui/icons";
 import { cx } from "@/components/ui/cx";
 import { helpFor, canList } from "@/lib/page-helper";
+import { splitFollowUps } from "@/lib/answer-format";
 
 type Action = { label: string; href: string };
 type Turn = { who: "me" | "ai" | "problem"; text: string; actions?: Action[] };
@@ -135,7 +136,15 @@ export function PageHelper() {
                 <p key={n} role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 text-[15px]">{t.text}</p>
               ) : (
                 <div key={n} className="grid gap-2 text-[15px]">
-                  <MarkdownAnswer text={t.text} sources={[]} />
+                  <MarkdownAnswer text={splitFollowUps(t.text).body} sources={[]} />
+                  {/* The answer's suggested next questions, as taps (never shown as raw "<<follow-ups>>" text). */}
+                  {n === turns.length - 1 && splitFollowUps(t.text).followUps.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {splitFollowUps(t.text).followUps.map((f) => (
+                        <button key={f} type="button" disabled={busy} onClick={() => send(f)} className="min-h-11 rounded-full border border-line bg-side px-3.5 text-left text-[14.5px] font-semibold hover:border-teal">{f}</button>
+                      ))}
+                    </div>
+                  )}
                   {(t.actions ?? []).filter((a) => a.href.startsWith(AGENT)).map((a) => <AgentCard key={a.href} id={a.href.slice(AGENT.length)} label={a.label} />)}
                   {(t.actions ?? []).filter((a) => !a.href.startsWith(AGENT)).slice(0, 3).map((a) => (
                     <Link key={a.href} href={a.href} className="justify-self-start rounded-full border border-line px-3.5 py-2 text-[14.5px] font-semibold no-underline hover:border-teal">{a.label}</Link>
