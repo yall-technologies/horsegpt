@@ -266,9 +266,9 @@ begin
     address       = case when p_changes ? 'address' then nullif(left(btrim(p_changes->>'address'), 300), '') else b.address end,
     hours         = case when p_changes ? 'hours' then nullif(left(btrim(p_changes->>'hours'), 500), '') else b.hours end,
     description   = case when p_changes ? 'description' then nullif(left(btrim(p_changes->>'description'), 2000), '') else b.description end,
-    services      = case when p_changes ? 'services' then (select coalesce(array_agg(distinct lower(btrim(e))) filter (where btrim(e) <> ''), '{}')
+    services      = case when p_changes ? 'services' then (select coalesce(array_agg(distinct btrim(e)) filter (where btrim(e) <> ''), '{}')
                       from (select e from jsonb_array_elements_text(p_changes->'services') e limit 20) s) else b.services end,
-    disciplines   = case when p_changes ? 'disciplines' then (select coalesce(array_agg(distinct lower(btrim(e))) filter (where btrim(e) <> ''), '{}')
+    disciplines   = case when p_changes ? 'disciplines' then (select coalesce(array_agg(distinct btrim(e)) filter (where btrim(e) <> ''), '{}')
                       from (select e from jsonb_array_elements_text(p_changes->'disciplines') e limit 20) s) else b.disciplines end,
     listing_group = case when p_changes ? 'listing_group' then p_changes->>'listing_group' else b.listing_group end,
     closed        = case when p_changes ? 'closed' then coalesce((p_changes->>'closed')::boolean, false) else b.closed end,
