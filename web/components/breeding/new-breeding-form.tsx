@@ -58,7 +58,7 @@ export function NewBreedingForm({ mares, stallions, defaultMare, preset, today, 
           </Field>
         )}
         {(!mares.length || mare === "") && (
-          <Field label="Mare's name" htmlFor={`${id}-mare-name`} hint={request ? "For a booking request she can be any mare." : "To track checks and the due date, add her to My horses first."}>
+          <Field label="Mare's name" htmlFor={`${id}-mare-name`} hint={request ? "For a booking request she can be any mare." : "Not in My horses yet? We add her for you (only you see her)."}>
             <TextInput id={`${id}-mare-name`} name="mare_name" maxLength={120} autoComplete="off" aria-describedby={`${id}-mare-name-hint`} />
           </Field>
         )}

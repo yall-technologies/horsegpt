@@ -5,7 +5,7 @@ import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@/lib/tz";
 import { checkPlan, dayDiff, dueFrom, foalMilestones, isDay, lastBred, nextHeat, plusDays, semenQuality } from "@/lib/breeding/dates";
 import {
-  addBreedingEvent, addBreedingRecord, addFoalAnimal, closeBreedingEvents, createBreeding, deletePlannedCross, getBreeding, getStallion,
+  addBreedingEvent, addBreedingRecord, addFoalAnimal, addMareAnimal, closeBreedingEvents, createBreeding, deletePlannedCross, getBreeding, getStallion,
   isMethod, isUuid, money, myHorses, parseDollars, planEvents, registrySearch, requestBooking, saveStallionDetails, stallionDirectory,
   savePlannedCross, updateBreeding, type Breeding, type BreedingStatus, type Method,
 } from "@/lib/data/breeding";
@@ -86,15 +86,20 @@ export async function createBreedingAction(_: BreedingResult, f: FormData): Prom
     redirect(isUuid(r.id) ? `/breeding/${r.id}?requested=1` : "/breeding?requested=1");
   }
 
+  // A typed mare with no horse of mine on either side: add her to My horses (private) so checks and the due date have a home.
+  let mareAnimalId: string | null = mareHorse?.id ?? null;
   if (!mareHorse && !(stallion_animal_id && horses.rows.some((h) => h.id === stallion_animal_id))) {
-    return { ok: false, message: "One side has to be your own horse. Add the mare to My horses first, or pick your own stallion." };
+    let added;
+    try { added = await addMareAnimal(mareTyped); } catch { return { ok: false, message: OFFLINE }; }
+    if (!added.ok) return { ok: false, message: added.error };
+    mareAnimalId = added.id;
   }
   const status: BreedingStatus = dates.length ? "bred" : "booked";
   let r;
   try {
     r = await createBreeding({
       season_year: season >= 1950 && season <= 2100 ? season : Number(today.slice(0, 4)),
-      mare_animal_id: mareHorse?.id ?? null, mare_registry_id: mareHorse?.registry_ref && mareHorse.registry_ref !== "sample" ? mareHorse.registry_ref : null,
+      mare_animal_id: mareAnimalId, mare_registry_id: mareHorse?.registry_ref && mareHorse.registry_ref !== "sample" ? mareHorse.registry_ref : null,
       mare_name: mareHorse ? (mareHorse.barn_name?.trim() || mareHorse.name) : mareTyped,
       stallion_animal_id, stallion_registry_id, stallion_name,
       method: (method || null) as Method | null, bred_dates: dates.sort(), status, notes: note,
@@ -104,11 +109,11 @@ export async function createBreedingAction(_: BreedingResult, f: FormData): Prom
   if (!r.ok) return { ok: false, message: r.error };
   const id = r.id;
   const lb = lastBred(dates);
-  if (mareHorse && lb) {
-    await addBreedingRecord({ animalId: mareHorse.id, kind: "breeding", on: lb, title: `Bred to ${stallion_name ?? "stallion"}`, tz,
+  if (mareAnimalId && lb) {
+    await addBreedingRecord({ animalId: mareAnimalId, kind: "breeding", on: lb, title: `Bred to ${stallion_name ?? "stallion"}`, tz,
       details: { breeding_id: id, stallion_name, method: method || null, bred_dates: dates } }).catch(() => null);
   }
-  await planEvents({ id, mare_animal_id: mareHorse?.id ?? null, mare_name: mareHorse ? (mareHorse.barn_name?.trim() || mareHorse.name) : mareTyped, bred_dates: dates, due_on: null, status }, tz, today).catch(() => null);
+  await planEvents({ id, mare_animal_id: mareAnimalId, mare_name: mareHorse ? (mareHorse.barn_name?.trim() || mareHorse.name) : mareTyped, bred_dates: dates, due_on: null, status }, tz, today).catch(() => null);
   refresh();
   redirect(`/breeding/${id}?new=1${r.note ? "&w4=1" : ""}`);
 }
