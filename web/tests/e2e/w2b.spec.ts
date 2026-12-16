@@ -236,9 +236,10 @@ test("ration calculator: ranges for a 1,000 lb horse, bad weight, save as a feed
 
 test("blanket advice: weather is read, and clipping the horse changes the answer", async ({ page }) => {
   await member(page, "blanket");
-  await page.goto("/weather");
-  if (await page.getByRole("link", { name: "Set barn location" }).count()) {
-    await page.getByRole("link", { name: "Set barn location" }).click();
+  if (MOCK) await page.goto("/weather");
+  if (!MOCK || (await page.getByRole("link", { name: "Set barn location" }).count())) {
+    // A fresh member has no barn location yet. Go straight to the settings (a count() right after the page loads can run before the page has drawn its link).
+    await page.goto("/settings#barn");
     await page.getByLabel("US ZIP code or town").fill("76086");
     await page.getByRole("button", { name: "Save barn location" }).click();
     await expect(page.getByText(/Barn location saved: 76086/)).toBeVisible();
