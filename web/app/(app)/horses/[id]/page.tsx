@@ -5,6 +5,7 @@ import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { REGISTRY_SOURCE } from "@/lib/registry";
 import { getHorse, getHorseFiles, getHorseHealth, getHorsePedigree, getHorseResults, getOffspring, type HorseRecord } from "@/lib/data/horses";
 import { getLines, getPageState } from "@/lib/data/page-people";
+import { fmtDay } from "@/lib/care-dates";
 import { peopleBase } from "@/lib/people";
 import type { Loaded } from "@/lib/data/safe";
 import { PedigreeTree, pedigreeLine } from "@/components/horses/pedigree";
@@ -45,9 +46,9 @@ export default async function HorsePage({ params, searchParams }: {
   return (
     <article className="mx-auto grid max-w-[952px] gap-1">
       {added && <p role="status" className="notice mb-3">Added to your horses.</p>}
-      <header className="grid gap-5 md:grid-cols-[168px_1fr] md:gap-6">
-        <div className="flex items-start gap-4 md:block">
-          <PhotoSpot />
+      <header className="grid gap-3 md:grid-cols-[168px_1fr] md:gap-6">
+        <div className="flex items-center gap-3 md:block">
+          <PhotoSpot canEdit={isMine} />
           <div className="min-w-0 md:hidden"><Title horse={horse} /></div>
         </div>
         <div className="grid content-start gap-4">
@@ -59,10 +60,10 @@ export default async function HorsePage({ params, searchParams }: {
               {line.damSire && <><span className="text-muted">, by </span><span className="font-semibold">{line.damSire}</span></>}
             </p>
           )}
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-8">
+          <dl className="flex flex-wrap gap-x-5 gap-y-2 sm:gap-x-8 sm:flex-wrap sm:gap-x-8">
             <Fact label="Breed" value={horse.breed} />
             <Fact label="Color" value={horse.color} />
-            <Fact label="Foaled" value={horse.foaled} num />
+            <Fact label="Foaled" value={horse.foaled ? fmtDay(horse.foaled) : null} num />
             {horse.sex && <Fact label="Sex" value={horse.sex} />}
             <Fact label="Registration" value={horse.regNo} num />
           </dl>
@@ -100,7 +101,7 @@ export default async function HorsePage({ params, searchParams }: {
 function Title({ horse }: { horse: HorseRecord }) {
   return (
     <div className="grid gap-1.5">
-      <h1 className="text-[30px] leading-[1.08] tracking-[-.02em] md:text-[32px] long-text">{horse.name}</h1>
+      <h1 className="text-[26px] leading-[1.08] tracking-[-.02em] md:text-[32px] long-text">{horse.name}</h1>
       {horse.callName && <p className="text-[17px]"><span className="text-muted">Called </span><span className="font-semibold">{horse.callName}</span></p>}
       <p className="flex items-center gap-1.5 text-[14.5px] text-muted">
         <Icon name="file" size={17} />{horse.source === "registry" ? "Registry data" : "Added by a member"}
@@ -109,10 +110,13 @@ function Title({ horse }: { horse: HorseRecord }) {
   );
 }
 
-function PhotoSpot() {
+function PhotoSpot({ canEdit }: { canEdit: boolean }) {
   return (
-    <div className="grid h-[108px] w-[108px] shrink-0 place-items-center rounded-[16px] border-[1.5px] border-dashed border-gold-line text-center text-[14px] text-muted md:h-[168px] md:w-[168px]">
-      <span className="grid justify-items-center gap-1.5 px-3"><Icon name="image" size={24} />Owner adds a photo</span>
+    <div className="grid shrink-0 justify-items-center gap-2">
+      <div aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-[14px] border border-line bg-card text-muted sm:h-20 sm:w-20 md:h-[168px] md:w-[168px] md:rounded-[16px]">
+        <Icon name="image" size={28} />
+      </div>
+      {canEdit && <span className="text-[14px] font-semibold">Add photo</span>}
     </div>
   );
 }
@@ -136,7 +140,7 @@ async function InfoTab({ horse, ped }: { horse: HorseRecord; ped: Awaited<Return
           <p role="alert" className="error-box">The pedigree didn&rsquo;t load: {ped.problem} Check your signal and reload in a minute.</p>
         ) : ped.byPath.size === 0 ? (
           <EmptyState icon="horse" title="No pedigree on file"
-            body={horse.source === "registry" ? "The registry copy has no ancestors listed for this horse." : "Add the sire and dam on the horse's farm page to show them here."} />
+            body={horse.source === "registry" ? "The registry copy has no ancestors listed for this horse." : "Sire and dam appear here when they are filled in on the Add horse form (Sire and Dam boxes) on the farm page."} />
         ) : (
           <>
             <PedigreeTree byPath={ped.byPath} />
@@ -193,7 +197,7 @@ async function RecordsTab({ what, horse, isMine, load }: {
       {res.rows.map((r) => (
         <li key={String(r.id)} className="rounded-[14px] border border-line bg-card p-3.5">
           <p className="font-semibold long-text">{String(r.title ?? r.event_name ?? "Record")}</p>
-          <p className="text-[15px] text-muted tabular-nums">{[r.kind, r.class_name, r.placing, r.time_text, r.done_on ?? r.event_date ?? r.added_at].filter(Boolean).join(" · ")}</p>
+          <p className="text-[15px] text-muted tabular-nums">{[r.kind, r.class_name, r.placing, r.time_text, fmtDay(r.done_on ?? r.event_date ?? r.added_at)].filter(Boolean).join(" · ")}</p>
         </li>
       ))}
     </ul>
