@@ -17,6 +17,22 @@ function mediaOnly(kind: FileRead["document_kind"], title: string): FileRead {
   };
 }
 
+/** A file that was kept but the reader couldn't open: it still shows in the review (with a retake tip) and is counted. */
+export function unreadableRead(name: string, kind: FileRead["document_kind"] = "other"): FileRead {
+  return { ...mediaOnly(kind, name), readable: false,
+    retake_tip: `${name} is saved in your Uploads, but I couldn't read it just now. Try "Read again" later, or send a clearer photo or the original PDF.` };
+}
+
+// iPhone photos (HEIC) are turned into JPEG here when a browser sent them as they are (laptops can't convert HEIC):
+// the reading models don't take HEIC. The stored file stays the original.
+async function heicAsJpeg(bytes: Uint8Array): Promise<Uint8Array | null> {
+  try {
+    const { default: convert } = await import("heic-convert");
+    const out = await convert({ buffer: bytes, format: "JPEG", quality: 0.88 });
+    return new Uint8Array(out as ArrayBuffer);
+  } catch { return null; }
+}
+
 const IMAGE_TYPES: Record<string, string> = { heic: "image/heic", heif: "image/heif", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
 
 // Reads one stored file with the model: photos go in as pictures (vision), PDFs as their text when they
@@ -30,7 +46,14 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
   let content: Extract<ModelMessage, { role: "user" }>["content"];
   if (file.kind === "photo") {
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-    content = [intro, { type: "file", data: bytes, mediaType: file.type.startsWith("image/") ? file.type : IMAGE_TYPES[ext] ?? "image/jpeg" }];
+    let type = file.type.startsWith("image/") ? file.type : IMAGE_TYPES[ext] ?? "image/jpeg";
+    let data = bytes;
+    if (/^image\/hei[cf]$/.test(type)) {
+      const jpg = await heicAsJpeg(bytes);
+      if (!jpg) return { read: null, model: null, error: "HEIC photo couldn't be converted", ms: Date.now() - t0, pages: null };
+      data = jpg; type = "image/jpeg";
+    }
+    content = [intro, { type: "file", data, mediaType: type }];
   } else if (file.kind === "pdf") {
     const { text, pages: n } = pdfText(bytes);
     pages = n || null;

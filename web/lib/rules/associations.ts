@@ -90,7 +90,7 @@ export const ASSOCIATIONS: Association[] = [
     medication: {
       kind: "Animal Welfare and Medications Policy with medication testing",
       facts: [
-        { text: "Horses shown in NRHA approved classes are subject to medications testing (exhibition and para-reining classes are exceptions).", source: at("2026-2027 NRHA Handbook (PDF)", "https://nrha.com/wp-content/uploads/2026/04/2026-NRHA-Handbook.pdf") },
+        { text: "Horses shown in NRHA approved classes are subject to medications testing (exhibition and para-reining classes are exceptions).", source: at("2026-2027 NRHA Handbook (PDF)", "https://nrha.com/wp-content/uploads/2026/05/2026-NRHA-Handbook.pdf") },
         { text: "The 2026 Animal Welfare and Medications Policy took effect January 1, 2026.", source: at("NRHA welfare page", "https://nrha.com/welfare/") },
         { text: "NRHA says it does not condone drugs or foreign substances used to alter performance, and supports necessary treatments for the horse's health.", source: at("NRHA welfare page", "https://nrha.com/welfare/") },
       ],
@@ -181,11 +181,53 @@ export const ASSOCIATIONS: Association[] = [
     contents: ["IPRA rule book", "Event entry and draw protocols"],
     searchHint: "IPRA rodeo",
   },
+  {
+    key: "bbr", short: "BBR", name: "Better Barrel Races", sports: "Barrel racing (open, youth, senior and 1D-5D divisions at BBR-sanctioned races)",
+    rulebook: { ...at("BBR 2026 World Finals Rules & Conditions (PDF)", "https://betterbarrelraces.com/sites/default/files/2026-02/2026%20BBRWF%20Rules%20%26%20Conditions.pdf"), edition: "2026 World Finals", format: "pdf" },
+    contents: ["Rules and conditions for the 2026 BBR World Finals", "Other BBR races: conditions are on each race's flyer"],
+    searchHint: "BBR barrel better barrel races",
+  },
+  {
+    key: "ushja", short: "USHJA", name: "United States Hunter Jumper Association", sports: "Hunters, jumpers and hunter seat equitation",
+    rulebook: { ...at("USHJA Rules and Proposals", "https://www.ushja.org/competition/rules-and-proposals/overview"), edition: "2026", format: "web" },
+    more: [
+      at("USEF Hunter Division (HU) chapter", "https://www.usef.org/forms-pubs/kW5W4HBsXe4/hu-hunter-division"),
+      at("USEF Jumper Division (JP) chapter", "https://www.usef.org/forms-pubs/zDZXGvqBOTk/jp-jumper-division"),
+      at("USEF Equitation Division (EQ) chapter", "https://www.usef.org/forms-pubs/XdvTAt99tBw/eq-equitation-division"),
+      at("USHJA Know Before You Show (upcoming rule changes)", "https://www.ushja.org/competition/rules-and-proposals/upcoming-rules"),
+    ],
+    contents: ["USHJA has no rulebook of its own: hunter, jumper and equitation classes run under the USEF HU, JP and EQ chapters (linked here)",
+      "Rule change proposals, the rule change process and voting calendar", "Know Before You Show: rules coming into effect", "Microchipping rules and FAQs"],
+    searchHint: "USHJA hunter jumper equitation",
+  },
+  {
+    key: "nsba", short: "NSBA", name: "National Snaffle Bit Association", sports: "Western pleasure, all-around and hunter under saddle shows, plus NSBA hunter/jumper",
+    rulebook: { ...at("NSBA rulebook page (2026 and 2027 NSBA Rulebook PDFs)", "https://nsba.com/rulebook"), edition: "2026 (2027 also posted)", format: "web" },
+    contents: ["2026 NSBA Rulebook (PDF)", "2026 NSBA Rule Changes (PDF)", "2027 NSBA Rulebook and 2027 Rule Changes (PDFs)"],
+    searchHint: "NSBA snaffle bit western pleasure",
+  },
+  {
+    key: "aphc", short: "ApHC", name: "Appaloosa Horse Club", sports: "Appaloosa shows, racing, trail and distance, and registration",
+    rulebook: { ...at("Official 2026 Handbook of the Appaloosa Horse Club", "https://www.appaloosa.com/handbook"), edition: "2026", format: "web" },
+    more: [at("ApHC Regional Club Handbook", "https://www.appaloosa.com/regional-club-handbook")],
+    contents: ["Official 2026 ApHC Handbook (PDF linked on the page)"],
+    searchHint: "ApHC Appaloosa",
+  },
+  {
+    key: "aha", short: "AHA", name: "Arabian Horse Association", sports: "Arabian, Half-Arabian and Anglo-Arabian shows, distance riding, racing and registration",
+    rulebook: { ...at("AHA Handbook, full handbook, all chapters (PDF)", "https://www.arabianhorses.org/export/content.export/aha-docs/AHAHANDBOOK.pdf"), edition: "Last updated June 9, 2026", format: "pdf" },
+    more: [at("AHA Handbook page, chapter by chapter", "https://www.arabianhorses.org/membership/handbook.html")],
+    contents: ["Ch. 1-2: Articles of incorporation and bylaws", "Ch. 3: Code of ethics and sportsmanship (EPRB)", "Ch. 4: Delinquent payments and suspensions",
+      "Ch. 5: Committee rules and procedures", "Ch. 6: Arabian Recreational Riding Program", "Ch. 7: Membership and regional map", "Ch. 8: Annual convention",
+      "Chapters 9 and up: listed on the handbook page"],
+    searchHint: "AHA Arabian",
+  },
 ];
 
 // Associations we looked for and could not link (no free rulebook found online on CHECKED). Shown so members know.
 export const NOT_LISTED: { short: string; name: string; why: string }[] = [
   { short: "BFA", name: "Barrel Futurities of America", why: "We couldn't find its rules published free online. Ask in chat or check with the BFA office." },
+  { short: "PtHA", name: "Pinto Horse Association of America", why: "Its website (pinto.org) wasn't answering when we checked (Dec 16, 2026: secure connection failed), so we couldn't confirm a rulebook link. We'll add it once it loads." },
 ];
 
 export function findAssociation(key: string) {

@@ -13,6 +13,7 @@ import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card"
 import { AddHorseButton } from "@/components/horses/add-horse-button";
 import { HorsePhoto } from "@/components/horses/horse-photo";
 import { HorseFilesUpload } from "@/components/horses/horse-files-upload";
+import { RemoveFileButton } from "@/components/horses/remove-file-button";
 import { PeopleLists } from "@/components/people/people-lists";
 import { Flash } from "@/components/people/flash";
 import { ReportForm } from "@/components/report-form";
@@ -220,6 +221,9 @@ async function RecordsTab({ what, horse, isMine, load }: {
             </a>
           ) : <p className="font-semibold long-text">{String(r.title ?? r.event_name ?? "Record")}</p>}
           <p className="text-[15px] text-muted tabular-nums">{[r.kind, r.class_name, r.placing, r.time_text, fmtDay((r.done_on ?? r.event_date ?? r.added_at) as string | null)].filter(Boolean).join(" · ")}</p>
+          {what === "files" && r.mine === true && (
+            <RemoveFileButton uploadId={String(r.id)} horseRef={horse.ref} title={String(r.title ?? "this file")} horseName={horse.callName || horse.name} />
+          )}
         </li>
       ))}
     </ul>
