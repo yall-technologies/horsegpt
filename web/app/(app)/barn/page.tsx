@@ -6,7 +6,9 @@ import { TzCookie } from "@/components/care/tz-cookie";
 import { Bar } from "@/components/riding/dialog";
 import { Badge, ButtonLink, Icon, PageHeader } from "@/components/ui";
 import { dayTitle, todayIn } from "@/lib/care-dates";
-import { checklistProgress, feedBoard, lowStock } from "@/lib/data/barn";
+import { feedBoard, lowStock } from "@/lib/data/barn";
+import { roundOverview } from "@/lib/data/barn-deep";
+import { MissedAlert, WeeklyCard } from "@/components/barn/rounds-summary";
 import { getMyBarn } from "@/lib/data/care";
 import { getTz } from "@/lib/tz";
 
@@ -17,13 +19,15 @@ const card = "grid content-start gap-2 rounded-[16px] border border-line bg-card
 export default async function BarnPage() {
   const tz = await getTz();
   const today = todayIn(tz);
-  const [barn, prog, board, low] = await Promise.all([getMyBarn(), checklistProgress(today), feedBoard(today), lowStock()]);
+  const [barn, ov, board, low] = await Promise.all([getMyBarn(), roundOverview(today), feedBoard(today), lowStock()]);
+  const prog = { state: ov.state, rows: ov.today };
   const fed = board.rows.filter((r) => r.ticked).length;
   return (
     <>
       <TzCookie current={tz} />
       <PageHeader title={barn ? `${barn.name}: barn care` : "Barn care"} sub={`${dayTitle(today)}. Rounds, feeding, stalls, stock and tack.`} />
       <BarnTabs current="home" />
+      <div className="mb-4 grid gap-4"><MissedAlert missed={ov.missed} /></div>
       <div className="grid gap-4 lg:grid-cols-2">
         <section aria-label="Daily checklists" className={card}>
           <h2 className="text-[18px]"><Link href="/barn/checklists" className="text-ink no-underline hover:underline">Daily checklists</Link></h2>
@@ -68,6 +72,7 @@ export default async function BarnPage() {
           </ul>
         </section>
       </div>
+      {ov.lists.length > 0 && <div className="mt-4 max-w-3xl"><WeeklyCard weekly={ov.weekly} /></div>}
       <div className="mt-4 max-w-3xl"><BlanketPanel /></div>
     </>
   );
