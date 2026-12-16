@@ -1,73 +1,222 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Link from "next/link";
 import { Badge, Button, Icon, cx } from "@/components/ui";
-import type { PlanKey } from "@/lib/data/plans";
+import { startCheckout, openBillingPortal } from "@/lib/billing/client";
+import {
+  checkoutGate, consentText, orderTotalCents, parseSeats, priceFor, MAX_SEATS,
+  type CatalogPlan, type Interval, type PlanSlug,
+} from "@/lib/plans/catalog";
+import { usd } from "@/lib/plans/replaces";
 
-export type Plan = { key: PlanKey; name: string; price: string; per: string | null; short: string; features: string[]; recommended?: boolean };
+export type PaidInfo = {
+  name: string;
+  /** "subscription" = they pay (Manage billing works). "seat" = a Business seat someone else pays for. */
+  source: "subscription" | "seat";
+  interval: Interval | null;
+  renews: string | null;
+  cancelAtPeriodEnd: boolean;
+};
 
-// Laptop: a card per plan, each with its own button. Phone: a list you pick from, then one big button.
-// Payments are not open yet: choosing a plan only says so. Nothing is charged and no card is asked for.
-export function PlanPicker({ plans, current }: { plans: Plan[]; current: PlanKey }) {
-  const [pick, setPick] = useState<PlanKey>(plans.find((p) => p.recommended)?.key ?? current);
-  const [said, setSaid] = useState<string | null>(null);
-  const label = (p: Plan) => (p.key === current ? "Current plan" : p.key === "business" ? "Ask about Business" : `Choose ${p.name}`);
-  const choose = (p: Plan) => setSaid(p.key === current ? `You're on ${p.name}.` : `Plans open soon. You're on ${plans.find((x) => x.key === current)?.name ?? "Free"}.`);
-  const picked = plans.find((p) => p.key === pick)!;
+const per = (i: Interval) => (i === "year" ? "a year" : "a month");
+
+// One picker for phone and laptop: pick monthly or yearly, pick a plan, tick the renewal box, then go to
+// Stripe's own checkout page (TEST MODE). Members who already pay get "Manage billing" (Stripe's portal).
+export function PlanPicker({ plans, current, paid, checkout }: {
+  plans: CatalogPlan[]; current: PlanSlug; paid: PaidInfo | null; checkout: "done" | "cancelled" | null;
+}) {
+  const [interval, setPayInterval] = useState<Interval>(paid?.interval ?? "month");
+  const firstPaid = plans.find((p) => p.recommended && p.slug !== current) ?? plans.find((p) => p.slug !== "free" && p.slug !== current) ?? plans[0];
+  const [pick, setPick] = useState<PlanSlug>(paid ? current : firstPaid.slug);
+  const [seats, setSeats] = useState("1");
+  const [consent, setConsent] = useState(false);
+  const [fieldErr, setFieldErr] = useState<{ field: "plan" | "seats" | "consent"; error: string } | null>(null);
+  const [serverErr, setServerErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [portalErr, setPortalErr] = useState<string | null>(null);
+  const [portalBusy, setPortalBusy] = useState(false);
+  const consentRef = useRef<HTMLInputElement>(null);
+  const seatsRef = useRef<HTMLInputElement>(null);
+
+  const picked = plans.find((p) => p.slug === pick) ?? plans[0];
+  const price = priceFor(picked, interval);
+  const seatCount = picked.slug === "business" ? parseSeats(seats) : 1;
+  const terms = consentText(interval);
+
+  async function goCheckout() {
+    setServerErr(null);
+    const gate = checkoutGate({ plan: picked.slug, interval, seats, consent, price, current });
+    if (!gate.ok) {
+      setFieldErr(gate);
+      (gate.field === "consent" ? consentRef : gate.field === "seats" ? seatsRef : consentRef).current?.focus();
+      return;
+    }
+    setFieldErr(null);
+    setBusy(true);
+    try {
+      const r = await startCheckout({ plan: gate.plan, interval: gate.interval, seats: gate.seats, consentText: terms });
+      if (!r.ok) setServerErr(r.error);
+    } catch {
+      setServerErr("Checkout could not start. Check your signal and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function manage() {
+    setPortalErr(null);
+    setPortalBusy(true);
+    try {
+      const r = await openBillingPortal();
+      if (!r.ok) setPortalErr(r.error);
+    } catch {
+      setPortalErr("Could not open billing. Check your signal and try again.");
+    } finally {
+      setPortalBusy(false);
+    }
+  }
+
+  const priceText = (p: CatalogPlan) => {
+    const c = priceFor(p, interval);
+    if (c == null) return { big: "Not set", small: "price to be set" };
+    if (c === 0) return { big: "$0", small: "always" };
+    return { big: usd(c), small: p.perSeat ? `a seat ${per(interval)}` : per(interval) };
+  };
 
   return (
-    <div className="grid gap-4">
-      <p role="status" aria-live="polite" className={cx("notice flex items-center gap-2 font-semibold", !said && "sr-only")}>
-        {said && <Icon name="alert" className="text-gold-ink" />}{said}
-      </p>
+    <div className="grid gap-6">
+      {checkout === "done" && (
+        <p role="status" className="notice flex items-start gap-2 font-semibold"><Icon name="check" className="mt-0.5 text-ok" />
+          Thanks. Your plan changes as soon as Stripe confirms the payment, usually within a minute. Reload this page to see it.</p>
+      )}
+      {checkout === "cancelled" && (
+        <p role="status" className="notice flex items-start gap-2 font-semibold"><Icon name="alert" className="mt-0.5 text-gold-ink" />
+          Checkout was cancelled. Nothing was charged.</p>
+      )}
 
-      {/* Laptop */}
-      <ul className="hidden gap-4 md:grid md:grid-cols-3">
-        {plans.map((p) => (
-          <li key={p.key} className={cx("flex flex-col rounded-[16px] border bg-card p-5", p.recommended ? "border-2 border-teal" : "border-line")}>
-            <h2 className="flex flex-wrap items-center gap-2 text-[19px]">{p.name}{p.recommended && <Badge tone="gold">Recommended</Badge>}</h2>
-            <p className="mt-2"><span className="text-[32px] font-bold tabular-nums">{p.price}</span>{p.per && <span className="text-muted"> {p.per}</span>}</p>
-            <ul className="mt-4 grid flex-1 content-start gap-2">
-              {p.features.map((f) => <li key={f} className="flex gap-2.5"><Icon name="check" size={18} className="mt-0.5 text-teal" />{f}</li>)}
-            </ul>
-            <Button variant={p.recommended ? "primary" : "secondary"} className="mt-5 w-full" onClick={() => choose(p)} aria-current={p.key === current || undefined}>
-              {label(p)}
-            </Button>
-          </li>
-        ))}
-      </ul>
+      {paid && (
+        <section aria-labelledby="billing-h" className="grid gap-3 rounded-[16px] border border-line bg-side p-4 md:p-5">
+          <h2 id="billing-h" className="text-[19px]">Your plan: {paid.name}</h2>
+          {paid.source === "seat" ? (
+            <p>You have a Business seat. The person who pays for your team manages billing.</p>
+          ) : (
+            <>
+              <p className="long-text">
+                {paid.interval ? `Billed ${paid.interval === "year" ? "yearly" : "monthly"}. ` : ""}
+                {paid.renews ? (paid.cancelAtPeriodEnd ? `Ends on ${paid.renews}; it won't renew.` : `Renews on ${paid.renews} until you cancel.`) : ""}
+              </p>
+              <p className="text-[15px] text-muted">Change your card, get receipts, switch plans, change seats or cancel on Stripe&rsquo;s billing page.</p>
+              {portalErr && <p role="alert" className="error-box">{portalErr}</p>}
+              <Button variant="primary" icon="settings" onClick={manage} disabled={portalBusy} className="w-full sm:w-auto sm:justify-self-start">
+                {portalBusy ? "Opening billing…" : "Manage billing"}
+              </Button>
+            </>
+          )}
+        </section>
+      )}
 
-      {/* Phone */}
-      <fieldset className="grid gap-3 md:hidden">
-        <legend className="sr-only">Pick a plan</legend>
-        {plans.map((p) => {
-          const on = p.key === pick;
-          return (
-            <label key={p.key} className={cx("grid cursor-pointer gap-3 rounded-[16px] border p-4 has-[input:focus-visible]:outline-[3px] has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-teal", on ? "border-2 border-teal bg-soft" : "border-line bg-card")}>
-              <input type="radio" name="plan" value={p.key} checked={on} onChange={() => setPick(p.key)} className="sr-only" />
-              <span className="flex items-start justify-between gap-3">
-                <span className="min-w-0">
-                  <span className="flex flex-wrap items-center gap-2 text-[19px] font-bold">{p.name}
-                    {p.recommended && <Badge tone="gold">Recommended</Badge>}
-                    {p.key === current && <Badge>Current</Badge>}
-                  </span>
-                  {!on && <span className="block text-muted">{p.short}</span>}
-                </span>
-                <span className="shrink-0 text-right">
-                  <span className="block text-[19px] font-bold tabular-nums">{p.price}</span>
-                  {p.per && <span className="block text-[15px] text-muted">{p.per.replace("/", "per ")}</span>}
-                </span>
-              </span>
-              {on && (
-                <ul className="grid gap-2">
-                  {p.features.map((f) => <li key={f} className="flex gap-2.5"><Icon name="check" size={18} className="mt-1 text-teal" />{f}</li>)}
-                </ul>
-              )}
-              {on && <span className="sr-only">Selected</span>}
+      <fieldset className="grid gap-2">
+        <legend className="mb-2 text-[17px] font-bold">How do you want to pay?</legend>
+        <div className="grid grid-cols-2 gap-2 sm:max-w-md">
+          {(["month", "year"] as const).map((i) => (
+            <label key={i} className={cx(
+              "flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-[12px] border-[1.5px] px-3 text-center font-semibold md:min-h-12",
+              "has-[input:focus-visible]:outline-[3px] has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-teal",
+              interval === i ? "border-teal bg-teal text-white" : "border-line bg-card text-ink hover:bg-soft")}>
+              <input type="radio" name="interval" value={i} checked={interval === i} onChange={() => { setPayInterval(i); setConsent(false); }} className="sr-only" />
+              {i === "month" ? "Monthly" : "Yearly"}
             </label>
-          );
-        })}
-        <Button variant="primary" className="w-full" onClick={() => choose(picked)}>{label(picked)}</Button>
+          ))}
+        </div>
+        <p className="text-[15px] text-muted">Yearly costs the same as 10 months: you pay for 10 and get 12.</p>
       </fieldset>
+
+      <fieldset className="grid gap-3">
+        <legend className="mb-2 text-[17px] font-bold">Pick a plan</legend>
+        <div className="grid gap-3 md:grid-cols-3">
+          {plans.map((p) => {
+            const on = p.slug === pick;
+            const t = priceText(p);
+            return (
+              <label key={p.slug} data-plan={p.slug} className={cx(
+                "grid cursor-pointer content-start gap-3 rounded-[16px] border p-4 md:p-5",
+                "has-[input:focus-visible]:outline-[3px] has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-teal",
+                on ? "border-2 border-teal bg-teal-soft" : "border-line bg-card hover:bg-soft")}>
+                <input type="radio" name="plan" value={p.slug} checked={on} onChange={() => { setPick(p.slug); setFieldErr(null); setServerErr(null); }} className="sr-only" />
+                <span className="flex items-start justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="flex flex-wrap items-center gap-2 text-[19px] font-bold">{p.name}
+                      {p.recommended && <Badge tone="gold">Recommended</Badge>}
+                      {p.slug === current && <Badge tone="teal">Your plan</Badge>}
+                    </span>
+                    <span className="mt-0.5 block text-[15px] text-muted">{p.tagline}</span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block text-[24px] font-bold tabular-nums md:text-[28px]">{t.big}</span>
+                    <span className="block text-[14.5px] text-muted">{t.small}</span>
+                  </span>
+                </span>
+                <ul className={cx("gap-2 text-[15.5px]", on ? "grid" : "hidden md:grid")}>
+                  {p.features.map((f) => <li key={f} className="flex gap-2.5"><Icon name="check" size={18} className="mt-0.5 shrink-0 text-teal" />{f}</li>)}
+                </ul>
+                {on && <span className="sr-only">Selected</span>}
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+
+      <section aria-labelledby="checkout-h" className="grid gap-4 rounded-[16px] border border-line bg-card p-4 md:p-5" id="checkout">
+        <h2 id="checkout-h" className="text-[19px]">{picked.slug === "free" ? "Free" : `Your order: ${picked.name}, ${interval === "year" ? "yearly" : "monthly"}`}</h2>
+
+        {picked.slug === "free" ? (
+          <p>{current === "free" ? "You're on Free. It needs no card." : "Free needs no card. To move to Free, cancel your paid plan in Manage billing; it ends at the end of the time you paid for."}</p>
+        ) : paid ? (
+          <p>{paid.source === "seat" ? "Ask the person who pays for your team to change plans." : "You already pay for a plan. To switch plans or change seats, use Manage billing above. Stripe works out the difference."}</p>
+        ) : price == null ? (
+          <p role="alert" className="error-box">This plan&rsquo;s price isn&rsquo;t set yet, so it can&rsquo;t be bought today.</p>
+        ) : (
+          <>
+            {picked.slug === "business" && (
+              <div className="field max-w-xs">
+                <label htmlFor="seats">Number of seats</label>
+                <input id="seats" ref={seatsRef} inputMode="numeric" pattern="[0-9]*" value={seats}
+                  onChange={(e) => { setSeats(e.target.value); if (fieldErr?.field === "seats") setFieldErr(null); }}
+                  className="input min-h-14 text-[17px] tabular-nums md:min-h-12 md:text-base"
+                  aria-invalid={fieldErr?.field === "seats" || undefined} aria-describedby={cx("seats-hint", fieldErr?.field === "seats" && "seats-err")} />
+                <span className="hint" id="seats-hint">One seat for each person on your team, 1 to {MAX_SEATS}. You can change it later.</span>
+                {fieldErr?.field === "seats" && <span id="seats-err" className="font-semibold text-error">{fieldErr.error}</span>}
+              </div>
+            )}
+
+            <dl className="grid gap-1 text-[16px]">
+              <div className="flex justify-between gap-3"><dt>{picked.name}{picked.perSeat ? ` (${usd(price, { cents: true })} a seat × ${seatCount ?? "?"})` : ""}</dt>
+                <dd className="font-bold tabular-nums">{seatCount ? `${usd(orderTotalCents(price, seatCount), { cents: true })} ${per(interval)}` : "—"}</dd></div>
+            </dl>
+            <p className="-mt-3 text-[15px] text-muted">Tax, if any, is shown on Stripe&rsquo;s page before you pay.</p>
+
+            <div className="grid gap-1">
+              <label className="flex min-h-12 cursor-pointer items-start gap-3 text-[16px]">
+                <input ref={consentRef} type="checkbox" checked={consent} onChange={(e) => { setConsent(e.target.checked); if (fieldErr?.field === "consent") setFieldErr(null); }}
+                  className="mt-0.5 size-6 shrink-0 accent-teal" aria-invalid={fieldErr?.field === "consent" || undefined}
+                  aria-describedby={fieldErr?.field === "consent" ? "consent-err" : undefined} />
+                <span><span className="font-semibold">{terms}</span>
+                  <span className="block text-[15px] text-muted">See <Link href="/legal/billing">Subscriptions, Billing and Refunds</Link> for renewal, refunds and price changes.</span></span>
+              </label>
+              {fieldErr?.field === "consent" && <p id="consent-err" className="font-semibold text-error">{fieldErr.error}</p>}
+            </div>
+
+            {fieldErr?.field === "plan" && <p role="alert" className="error-box">{fieldErr.error}</p>}
+            {serverErr && <p role="alert" className="error-box">{serverErr}</p>}
+            {fieldErr && fieldErr.field !== "plan" && <p role="alert" className="sr-only">{fieldErr.error}</p>}
+
+            <Button variant="primary" icon="lock" onClick={goCheckout} disabled={busy} className="w-full sm:w-auto sm:justify-self-start">
+              {busy ? "Opening Stripe…" : "Continue to payment"}
+            </Button>
+            <p className="text-[15px] text-muted">You pay on Stripe&rsquo;s secure page. HorseGPT never sees your card number.</p>
+          </>
+        )}
+      </section>
     </div>
   );
 }

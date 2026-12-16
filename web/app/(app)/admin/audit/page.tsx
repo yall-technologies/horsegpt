@@ -10,6 +10,12 @@ const ACTION: Record<string, string> = {
   member_frozen: "Put an account on hold", member_banned: "Banned an account", member_restored: "Restored an account",
   invite_revoked: "Turned off an invite", data_request: "Data request", ticket_status: "Changed a support ticket",
   question_added: "Added a test question", question_retired: "Retired a test question", knowledge_removed: "Removed a knowledge source",
+  // names the audit log uses (horsegpt.audit_log.action)
+  "report.hide": "Hid a reported item", "report.no_action": "Left a reported item up", "inviter.correct": "Corrected an inviter",
+  "member.freeze": "Put an account on hold", "member.ban": "Banned an account", "member.unfreeze": "Restored an account",
+  "admin.insert": "Added an admin", "admin.update": "Changed an admin", "admin.delete": "Removed an admin",
+  "refund.request": "Asked for a refund", "plan.update": "Changed a plan", "plan.feature": "Changed what a plan includes",
+  "setting.update": "Changed a setting", "impersonation.start": "Opened a member's view", "impersonation.end": "Closed a member's view",
 };
 const FILTERS = [["all", "Everything"], ["report", "Reports"], ["member", "Accounts"], ["inviter", "Invites"], ["data", "Data requests"]] as const;
 const show = (v: unknown) => (v == null ? "—" : typeof v === "string" ? v : JSON.stringify(v));

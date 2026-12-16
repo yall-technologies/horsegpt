@@ -10,12 +10,11 @@ import { isMissing, loadRows } from "./safe";
 //   answer_test_results (run_id, question_id, answer, cited, sources jsonb, passed, model, ms, created_at)
 //   knowledge_sources (id, title, publisher, year, url, kind, added_by, created_at) + knowledge_chunks (source_id, ...)
 //
-// Assumed backend (NEW, not built yet):
-//   ai_usage (at timestamptz, user_id uuid, plan text, model text, route text, tokens_in int, tokens_out int, cost_cents numeric)
-//       one row per AI call, admins read (Part 2 7.3j); and
-//   admin_ai_usage(p_days int) -> table (day date, model text, calls int, tokens_in bigint, tokens_out bigint, cost_cents numeric)
-//   admin_ai_top_users(p_days int, p_limit int) -> table (member_no bigint, display_name text, calls int, cost_cents numeric)
-//   The monthly AI cap lives in env AI_MONTHLY_CAP_USD until a settings table exists.
+//   ai_usage (id, user_id, plan_code, conversation_id, message_id, job, provider, model, input_tokens, output_tokens,
+//       cost_usd, outcome, ms, created_at) one row per AI call, admins read (migration 20261216100000_horsegpt_chat_support.sql);
+//   admin_ai_usage(p_from date, p_to date) -> (day, job, model, calls, input_tokens, output_tokens, cost_usd, failures)
+//   feature_switches row 'ai_monthly_cap_usd' (value = dollars, enabled) is the monthly AI cap; ai_budget_state() enforces it.
+// Top members by AI cost are added up here from ai_usage (there is no admin_ai_top_users function).
 
 export type Run = { id: string; started_at: string; finished_at: string | null; model: string | null; passed: number | null; total: number | null; notes: string | null };
 export async function listRuns(limit = 30) {
@@ -77,13 +76,50 @@ export async function removeKnowledge(id: string): Promise<Write> {
 
 export type UsageDay = { day: string; model: string; calls: number; tokens_in: number; tokens_out: number; cost_cents: number };
 export type TopUser = { member_no: number; display_name: string; calls: number; cost_cents: number };
+type UsageRow = { day: string; job: string; model: string; calls: number; input_tokens: number; output_tokens: number; cost_usd: number; failures: number };
 export async function aiUsage(days: number) {
   const sb = await supabaseServer();
-  const [usage, top] = await Promise.all([
-    loadRows<UsageDay>(sb.rpc("admin_ai_usage", { p_days: days })),
-    loadRows<TopUser>(sb.rpc("admin_ai_top_users", { p_days: days, p_limit: 10 })),
+  const from = new Date(Date.now() - Math.max(1, days) * 86_400_000).toISOString().slice(0, 10);
+  const to = new Date().toISOString().slice(0, 10);
+  const [raw, calls, cap] = await Promise.all([
+    loadRows<UsageRow>(sb.rpc("admin_ai_usage", { p_from: from, p_to: to })),
+    loadRows<{ user_id: string | null; cost_usd: number | string | null }>(
+      sb.from("ai_usage").select("user_id,cost_usd").gte("created_at", `${from}T00:00:00Z`).not("user_id", "is", null).limit(20000)),
+    loadRows<{ value: unknown; enabled: boolean }>(sb.from("feature_switches").select("value,enabled").eq("key", "ai_monthly_cap_usd").limit(1)),
   ]);
-  return { usage, top };
+  // One line per day and model (the backend splits by job too).
+  const byDayModel = new Map<string, UsageDay>();
+  for (const r of raw.rows) {
+    const k = `${r.day}|${r.model}`;
+    const u = byDayModel.get(k) ?? { day: r.day, model: r.model, calls: 0, tokens_in: 0, tokens_out: 0, cost_cents: 0 };
+    u.calls += Number(r.calls ?? 0); u.tokens_in += Number(r.input_tokens ?? 0); u.tokens_out += Number(r.output_tokens ?? 0);
+    u.cost_cents += Number(r.cost_usd ?? 0) * 100;
+    byDayModel.set(k, u);
+  }
+  const usage = { state: raw.state, rows: [...byDayModel.values()].sort((a, b) => b.day.localeCompare(a.day) || a.model.localeCompare(b.model)) };
+  // Top 10 members by cost.
+  const per = new Map<string, { calls: number; cost: number }>();
+  for (const c of calls.rows) {
+    if (!c.user_id) continue;
+    const p = per.get(c.user_id) ?? { calls: 0, cost: 0 };
+    p.calls += 1; p.cost += Number(c.cost_usd ?? 0);
+    per.set(c.user_id, p);
+  }
+  const ten = [...per.entries()].sort((a, b) => b[1].cost - a[1].cost).slice(0, 10);
+  const ids = ten.map(([id]) => id);
+  const names = ids.length
+    ? await loadRows<{ user_id: string; first_name: string; last_name: string; member_no: number }>(
+      sb.from("accounts").select("user_id,first_name,last_name,member_no").in("user_id", ids))
+    : { rows: [], state: "ok" as const };
+  const nm = new Map(names.rows.map((n) => [n.user_id, n]));
+  const top = {
+    state: calls.state,
+    rows: ten.map(([id, p]) => ({ member_no: nm.get(id)?.member_no ?? 0, display_name: nm.get(id) ? `${nm.get(id)!.first_name} ${nm.get(id)!.last_name}` : "Removed member",
+      calls: p.calls, cost_cents: p.cost * 100 })) as TopUser[],
+  };
+  const c = cap.rows[0];
+  const capUsd = c && c.enabled && typeof c.value === "number" && c.value > 0 ? c.value : null;
+  return { usage, top, capUsd };
 }
 
 // The models the app is set to use (from environment settings; names only, never keys).

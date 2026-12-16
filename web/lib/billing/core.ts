@@ -127,9 +127,15 @@ export const HANDLED_EVENTS = new Set([
   "customer.subscription.deleted",
   "customer.subscription.trial_will_end",
   "invoice.paid",
+  "invoice.payment_succeeded",
   "invoice.payment_failed",
   "charge.refunded",
+  "refund.created",
+  "refund.updated",
+  "charge.refund.updated",
   "charge.dispute.created",
+  "charge.dispute.updated",
+  "charge.dispute.closed",
 ]);
 
 export function isInvoiceEvent(type: string) {

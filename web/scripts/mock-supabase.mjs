@@ -23,6 +23,27 @@ const TOKEN = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: USER.id, role: 
 const SESSION = { access_token: TOKEN, refresh_token: "mock-refresh", token_type: "bearer", expires_in: 3600 * 24 * 365, expires_at: 4102444800, user: USER };
 
 let care = careTables(USER.id);
+// Plans page: GET /__plan?mode=free|plus|seat|fail switches what my_plan returns (default: function missing = Free).
+let planMode = null;
+const PLAN_ROWS = [
+  ["free", "Free", "Try HorseGPT with a few questions a day.", 0, 0, false, 3, false, false, 10],
+  ["starter", "Starter", "For riders who ask a question most days.", 800, 8000, false, 30, false, false, 20],
+  ["plus", "Plus", "For riders, owners and breeders who use HorseGPT every day.", 2000, 20000, false, 100, false, true, 30],
+  ["pro", "Pro", "For trainers and busy barns.", 10000, 100000, false, 300, false, false, 40],
+  ["max", "Max", "For the heaviest users (fair use).", 20000, 200000, false, 600, true, false, 50],
+  ["business", "Business", "For farms and businesses with a team.", 2500, 25000, true, 100, false, false, 60],
+].map(([slug, name, tagline, price_cents, yearly_price_cents, per_seat, daily_cap, fair_use, recommended, sort]) =>
+  ({ slug, name, tagline, price_cents, yearly_price_cents, per_seat, price_note: per_seat ? "Per seat" : null, daily_cap, fair_use, recommended, active: true, sort }));
+function myPlan() {
+  if (planMode === "plus" || planMode === "seat") {
+    const seat = planMode === "seat";
+    return [{ plan_slug: seat ? "business" : "plus", plan_name: seat ? "Business" : "Plus", source: seat ? "seat" : "subscription", status: "active",
+      billing_interval: "month", daily_cap: 100, questions_used_today: 2, questions_left_today: 98, current_period_end: "2027-01-16T00:00:00Z",
+      cancel_at: null, cancel_at_period_end: false, seats: seat ? 5 : 1 }];
+  }
+  return [{ plan_slug: "free", plan_name: "Free", source: "free", status: "active", billing_interval: null, daily_cap: 3, questions_used_today: 0,
+    questions_left_today: 3, current_period_end: null, cancel_at: null, cancel_at_period_end: false, seats: null }];
+}
 let careFail = false;
 const ago = (h) => new Date(Date.now() - h * 3600_000).toISOString();
 const chats = new Map();
@@ -180,6 +201,9 @@ http.createServer((req, res) => {
     let body = {};
     try { body = raw ? JSON.parse(raw) : {}; } catch { body = {}; }
     if (url.pathname === "/__r5") return send(res, 200, controlR5(url));
+    if (url.pathname === "/__plan") { planMode = url.searchParams.get("mode"); if (planMode === "normal") planMode = null; return send(res, 200, { planMode }); }
+    if (planMode && url.pathname === "/rest/v1/rpc/my_plan") return planMode === "fail" ? send(res, 500, { code: "XX000", message: "sample failure" }) : send(res, 200, myPlan());
+    if (url.pathname === "/rest/v1/plans" && req.method === "GET") return planMode === "fail" ? send(res, 500, { code: "XX000", message: "sample failure" }) : send(res, 200, PLAN_ROWS);
     if (handleR7(req, res, url, body)) return; // wave R7 sample data, off until GET /__r7?on=1
     if (r8Route(req, res, url, body, send)) return; // social screens (feed, messages, notifications)
     if (url.pathname === "/__nobucket") { noBucket = url.searchParams.get("on") === "1"; return send(res, 200, { noBucket }); }

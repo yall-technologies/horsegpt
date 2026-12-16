@@ -534,6 +534,43 @@ await check("knowledge search: members search, only admins add sources and chunk
   if (none.rows[0].n !== 0) throw new Error("unrelated search returned hits");
 });
 
+await check("free app: every app feature is on every plan; plans differ only in AI limits", async () => {
+  await asOwner();
+  const missing = await db.query(`select p.slug, f.key from horsegpt.plans p cross join horsegpt.features f
+    left join horsegpt.plan_features pf on pf.plan_slug = p.slug and pf.feature_key = f.key
+    where f.grp = 'app' and coalesce(pf.included, false) = false`);
+  if (missing.rowCount) throw new Error("app feature not on every plan: " + JSON.stringify(missing.rows));
+  const lim = await db.query(`select plan_slug, limit_value from horsegpt.plan_features where feature_key = 'chat_questions' order by plan_slug`);
+  const caps = Object.fromEntries(lim.rows.map((r) => [r.plan_slug, r.limit_value]));
+  const plans = await db.query(`select slug, daily_cap from horsegpt.plans`);
+  for (const p of plans.rows) if (caps[p.slug] !== p.daily_cap) throw new Error(`questions limit for ${p.slug} is ${caps[p.slug]}, plans.daily_cap ${p.daily_cap}`);
+  const pending = await db.query(`select status from horsegpt.features where key = 'storage_gb'`);
+  if (pending.rows[0]?.status !== "decision_pending") throw new Error("storage amounts must wait on Kinnon");
+  const a = await member();
+  await as("authenticated", a);
+  for (const k of ["results", "barn_care", "marketplace", "social", "uploads", "exports", "registry_lookup"]) {
+    const r = await db.query(`select horsegpt.plan_allows($1) ok`, [k]);
+    if (r.rows[0].ok !== true) throw new Error(`Free member can't use ${k}`);
+  }
+  const deep = await db.query(`select horsegpt.plan_allows('deep_answers') ok`);
+  if (deep.rows[0].ok !== false) throw new Error("Free member got Deep answers");
+});
+
+await check("AI training: members can opt out; only 13+ accounts that didn't opt out count", async () => {
+  await asOwner();
+  const a = await member();
+  const yes = await db.query(`select horsegpt.ai_training_allowed($1) ok, (select age_group from horsegpt.accounts where user_id = $1) ag`, [a]);
+  const expect = yes.rows[0].ag === "13_17" || yes.rows[0].ag === "18_plus";
+  if (yes.rows[0].ok !== expect) throw new Error("allowed should follow the age group before opt-out");
+  await as("authenticated", a);
+  const u = await db.query(`update horsegpt.accounts set ai_training_opt_out = true where user_id = $1`, [a]);
+  if (u.rowCount !== 1) throw new Error("member couldn't opt out");
+  await mustFail(`select horsegpt.ai_training_allowed($1)`, [a], /permission denied/);
+  await asOwner();
+  const after = await db.query(`select horsegpt.ai_training_allowed($1) ok, ai_training_opt_out_at is not null stamped from horsegpt.accounts where user_id = $1`, [a]);
+  if (after.rows[0].ok !== false || after.rows[0].stamped !== true) throw new Error("opt-out not honoured or not stamped");
+});
+
 await db.end();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) process.exit(1);
