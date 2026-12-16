@@ -31,7 +31,7 @@ export function QuickLogBox({ horseId, defaultValue = "", autoFocus = false, pla
     rec.current = r; setListening(true); r.start();
   };
   return (
-    <form onSubmit={go} role="search" aria-label="Quick log" className="grid gap-2 rounded-[16px] border border-line bg-card p-3 md:p-4">
+    <form onSubmit={go} role="search" aria-label="Quick log" className="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-[16px] border border-line bg-card p-3 md:p-4">
       <label htmlFor="quick-log-input" className="text-[15px] font-semibold">Quick log</label>
       <div className="flex gap-2">
         <input id="quick-log-input" name="q" value={text} onChange={(e) => setText(e.target.value)} autoFocus={autoFocus} autoComplete="off" enterKeyHint="go" placeholder={placeholder}
