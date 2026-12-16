@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
-import type { FileInfo, Proposal } from "@/lib/extract/core";
+import type { Extraction, FileInfo, Proposal } from "@/lib/extract/core";
 import { Icon } from "@/components/ui/icons";
 import { AddsBar, AddsPanel } from "./adds-panel";
 import { FileCard } from "./file-card";
@@ -8,7 +8,7 @@ import { ReviewProgress } from "./progress";
 import { UploadReview, type ReviewState } from "./upload-review";
 
 // A saved review opened again ("Save later"), with the What this adds list beside it on wide screens.
-export function UploadReviewPage({ uploadId, proposal, files, note }: { uploadId: string; proposal: Proposal; files: FileInfo[]; note: string | null }) {
+export function UploadReviewPage({ uploadId, proposal, files, note, extractions }: { uploadId: string; proposal: Proposal; files: FileInfo[]; note: string | null; extractions?: Extraction[] }) {
   const [state, setState] = useState<ReviewState | null>(null);
   const onState = useCallback((s: ReviewState) => setState(s), []);
   const saveRef = useRef<(() => void) | null>(null);
@@ -27,7 +27,7 @@ export function UploadReviewPage({ uploadId, proposal, files, note }: { uploadId
             </div>
             {note && <p className="max-w-[88%] whitespace-pre-wrap rounded-[22px] bg-soft px-[18px] py-3 text-[16.5px] long-text">{note}</p>}
           </div>
-          <UploadReview uploadId={uploadId} proposal={proposal} onState={onState} saveRef={saveRef} />
+          <UploadReview uploadId={uploadId} proposal={proposal} extractions={extractions} onState={onState} saveRef={saveRef} />
         </div>
         {!state?.saved && (
           <aside aria-label="What this adds" className="hidden self-start rounded-[16px] border border-line bg-side p-5 lg:block">
