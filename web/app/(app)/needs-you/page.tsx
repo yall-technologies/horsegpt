@@ -84,12 +84,12 @@ function Item({ it }: { it: NeedsItem }) {
           {c.sub && <p className="text-[14.5px] text-muted tabular-nums long-text">{c.sub}</p>}
         </div>
       </div>
-      <form action={answerItem} className="grid grid-cols-2 gap-2">
+      <form action={answerItem} className="grid gap-2 sm:grid-cols-2">
         <input type="hidden" name="item" value={it.id} />
         <input type="hidden" name="item_kind" value={it.kind} />
         <input type="hidden" name="back" value="/needs-you" />
-        <Button type="submit" name="answer" value={c.noAnswer}>{c.no}</Button>
-        <Button type="submit" name="answer" value="yes" variant="primary" className="whitespace-normal text-center leading-tight">{c.yes}</Button>
+        <Button type="submit" name="answer" value={c.noAnswer} className="whitespace-normal!">{c.no}</Button>
+        <Button type="submit" name="answer" value="yes" variant="primary" className="whitespace-normal! text-center leading-tight">{c.yes}</Button>
       </form>
       {c.foot && <p className="text-[14px] text-muted">{c.foot}</p>}
     </Card>

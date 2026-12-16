@@ -8,6 +8,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { rpcR2, restR2, missing } from "./mock-data-r2.mjs";
 import { careTables, query } from "./mock-care.mjs";
+import { rpcR5, restR5, controlR5 } from "./mock-data-r5.mjs";
 import { readFileSync } from "node:fs";
 import { applyDecisions, buildProposal, normName } from "../lib/extract/core.ts";
 import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
@@ -175,6 +176,7 @@ http.createServer((req, res) => {
     const url = new URL(req.url, `http://localhost:${PORT}`);
     let body = {};
     try { body = raw ? JSON.parse(raw) : {}; } catch { body = {}; }
+    if (url.pathname === "/__r5") return send(res, 200, controlR5(url));
     if (url.pathname === "/__nobucket") { noBucket = url.searchParams.get("on") === "1"; return send(res, 200, { noBucket }); }
     if (url.pathname === "/__reset") { for (const k of Object.keys(tables)) tables[k] = structuredClone(seeded[k]); return send(res, 200, { reset: true }); }
     if (url.pathname === "/__fresh") { fresh = url.searchParams.get("on") === "1"; return send(res, 200, { fresh }); }
@@ -185,7 +187,8 @@ http.createServer((req, res) => {
     if (url.pathname.startsWith("/auth/v1/")) return send(res, 200, {});
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const name = url.pathname.slice("/rest/v1/rpc/".length);
-      const r2 = rpcR2(name, body);
+      const r5 = rpcR5(name, body);
+      const r2 = r5 !== undefined ? r5 : rpcR2(name, body);
       if (r2 === missing) return send(res, 404, { code: "PGRST202", message: `Could not find the function horsegpt.${name}` });
       const out = r2 !== undefined ? r2 : rpc(name, body);
       if (out && typeof out === "object" && "__error" in out) return send(res, 400, { message: out.__error });
@@ -202,6 +205,8 @@ http.createServer((req, res) => {
       return send(res, 200, { mode });
     }
     const table = url.pathname.slice("/rest/v1/".length);
+    const r5rows = req.method === "GET" ? restR5(table, url) : undefined;
+    if (r5rows) return send(res, 200, String(req.headers.accept ?? "").includes("vnd.pgrst.object") ? r5rows[0] : r5rows);
     if (url.pathname.startsWith("/rest/v1/") && table in tables) return tableRoute(req, res, table, url, body);
     if (url.pathname.startsWith("/rest/v1/") && table in care) {
       if (careFail && table !== "profiles") return send(res, 500, { code: "XX000", message: "sample failure" });

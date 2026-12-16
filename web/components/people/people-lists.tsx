@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type React from "react";
 import { Badge, ButtonLink, Card, EmptyState, Icon } from "@/components/ui";
 import { pct, roleName, shortDate, statusTag, type Line, type PageState } from "@/lib/people";
 import { PartyMark } from "./party-mark";
@@ -123,35 +124,31 @@ function sub(l: Line) {
 
 function Row({ line: l, href, showAccess }: { line: Line; href: string | null; showAccess: boolean }) {
   const tag = statusTag(l);
-  const inner = (
+  const tone = tag.tone === "ok" ? "teal" : tag.tone === "warn" ? "warn" : "neutral";
+  const subText = `${sub(l)}${showAccess && l.status !== "ended" ? ` · ${l.access}` : ""}`;
+  // On phones the status sits under the name so long business names keep room; from tablet up it sits on the right.
+  const body = (nameEl: React.ReactNode) => (
     <>
       <PartyMark name={l.name} kind={l.party_kind} />
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className="font-semibold leading-snug text-ink long-text">{l.name}{l.is_me && <span className="font-normal text-muted"> (you)</span>}</span>
-        <span className="text-[14px] text-muted tabular-nums long-text">{sub(l)}{showAccess && l.status !== "ended" ? ` · ${l.access}` : ""}</span>
+        {nameEl}
+        <span className="text-[14px] text-muted tabular-nums long-text">{subText}</span>
+        <span className="mt-0.5 sm:hidden"><Badge tone={tone}>{tag.text}</Badge></span>
       </span>
-      <Badge tone={tag.tone === "ok" ? "teal" : tag.tone === "warn" ? "warn" : "neutral"} className="shrink-0">{tag.text}</Badge>
+      <span className="hidden shrink-0 sm:block"><Badge tone={tone}>{tag.text}</Badge></span>
       {href && <Icon name="chevronRight" size={18} className="shrink-0 text-muted" />}
     </>
   );
+  const plainName = <span className="font-semibold leading-snug text-ink long-text">{l.name}{l.is_me && <span className="font-normal text-muted"> (you)</span>}</span>;
   return (
     <li className="border-b border-line last:border-b-0">
       {href ? (
-        <Link href={href} className="flex min-h-14 items-center gap-3 py-2 no-underline hover:bg-soft/60" aria-label={`${l.name}, ${sub(l)}, ${tag.text}. Manage`}>
-          {inner}
+        <Link href={href} className="flex min-h-14 items-center gap-3 py-2.5 no-underline hover:bg-soft/60">
+          {body(plainName)}<span className="sr-only">Manage</span>
         </Link>
       ) : (
-        <div className="flex min-h-14 items-center gap-3 py-2">
-          {l.slug ? (
-            <>
-              <PartyMark name={l.name} kind={l.party_kind} />
-              <span className="grid min-w-0 flex-1 gap-0.5">
-                <Link href={`/profiles/${l.slug}`} className="font-semibold leading-snug long-text">{l.name}</Link>
-                <span className="text-[14px] text-muted tabular-nums long-text">{sub(l)}</span>
-              </span>
-              <Badge tone={tag.tone === "ok" ? "teal" : tag.tone === "warn" ? "warn" : "neutral"} className="shrink-0">{tag.text}</Badge>
-            </>
-          ) : inner}
+        <div className="flex min-h-14 items-center gap-3 py-2.5">
+          {body(l.slug ? <Link href={`/profiles/${l.slug}`} className="font-semibold leading-snug long-text">{l.name}</Link> : plainName)}
         </div>
       )}
     </li>

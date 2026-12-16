@@ -49,3 +49,13 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
   and function they expect; until those exist the pages show a plain "not switched on yet" state.
 - `npm run test:unit` checks the extraction parser and matcher on the worked example in `tests/fixtures`.
 - Screens: `node scripts/screens-uploads.mjs [name]` (same mock setup as above).
+
+## People: shared ownership and roles
+- Every horse, farm and business page has two lists: Owners (shares add to 100%) and Working with (trainer, rider, barn, breeder...).
+  Anyone can be a person or a business. Who someone is and what they can do (Full owner, Can edit, Can add records, Can view) are kept apart.
+- Screens: horse `?tab=people`, `/horses/[id]/people/new|[line]|shares|sell|history`, `/profiles/[slug]/people` (team, horses),
+  `/profiles/[slug]/people/new|[line]|history`, `/profiles/[slug]/claim`, `/needs-you`. Chat can link to `/horses/[id]/people/shares?said=..&buyer=..&pct=..&from=<line>`.
+- Words and rules: `lib/people.ts`. Reads: `lib/data/page-people.ts`; writes: `lib/data/people.ts`. The comments at the top list every table
+  and function they expect (draft model: project files `ownership-roles/people_model.sql`, not applied). Until they exist the screens say "not switched on yet".
+- Screens: `/__r5?mode=normal|empty|fail|before&sale=0|1` on the mock Supabase switches the sample data (`scripts/mock-data-r5.mjs`),
+  then `BASE_URL=.. MOCK_SUPABASE=.. OUT=.. node scripts/screens-r5.mjs`.
