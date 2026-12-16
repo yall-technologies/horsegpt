@@ -1,4 +1,4 @@
-// Claim a horse or person page (registry_claims / registry_links, migration 20261217210000). Run AS the signed-in
+// Claim a horse or person page (registry_claims / registry_links, migration 20261217243000). Run AS the signed-in
 // role ("authenticated" with a JWT subject), as anon, and as service_role. Each check is rolled back.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_registry_claims.mjs
 import pg from "pg";
