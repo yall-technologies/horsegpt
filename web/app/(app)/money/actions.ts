@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { addDays, isYmd, todayIn } from "@/lib/care-dates";
 import { listHorses } from "@/lib/data/care";
 import { addExpense, deleteExpense, importExpenses, listExpenses, setReceipt } from "@/lib/data/money";
-import { removeReceipt, storeReceipt } from "@/lib/data/money-extra";
+import { removeReceipt } from "@/lib/data/money-extra";
 import { monthRows, parseRecurring } from "@/lib/money-plus";
 import { MILEAGE_RATE_CENTS_2026, mileageCents, mileageNotes } from "@/lib/schedule-f";
 import { EXPENSE_KINDS, equalSplit, importExpensesCsv, isKind, KIND_LABEL } from "@/lib/expense-csv";
@@ -42,16 +42,9 @@ export async function addExpenseAction(_: MoneyResult, f: FormData): Promise<Mon
     }
     const r = await addExpense({ date, kind, cents, vendor: str(f, "vendor", 120) || null, notes: str(f, "notes", 1000) || null, horses });
     if (!r.ok) return { ok: false, message: r.error };
-    let receiptNote = "";
-    const file = f.get("receipt");
-    if (file instanceof File && file.size > 0) {
-      const up = await storeReceipt(r.id, file);
-      if (up.ok) { const set = await setReceipt(r.id, up.path); if (!set.ok) { await removeReceipt(up.path); receiptNote = " The receipt wasn't kept: add it again from the list."; } }
-      else receiptNote = ` The receipt wasn't kept (${up.error}) Add it again from the list.`;
-    }
     refresh();
     const names = horses.map((h) => have.get(h.id)!.barnName?.trim() || have.get(h.id)!.name);
-    return { ok: true, message: `Saved ${dollars(cents)} for ${KIND_LABEL[kind].toLowerCase()}${names.length > 1 ? `, split between ${names.join(" and ")} (${horses.map((h) => dollars(h.cents)).join(" and ")})` : names.length ? ` for ${names[0]}` : ""}.${receiptNote}` };
+    return { ok: true, message: `Saved ${dollars(cents)} for ${KIND_LABEL[kind].toLowerCase()}${names.length > 1 ? `, split between ${names.join(" and ")} (${horses.map((h) => dollars(h.cents)).join(" and ")})` : names.length ? ` for ${names[0]}` : ""}.` };
   } catch { return { ok: false, message: OFFLINE }; }
 }
 
@@ -79,14 +72,11 @@ export async function importExpensesAction(_: MoneyResult, f: FormData): Promise
   } catch { return { ok: false, message: OFFLINE }; }
 }
 
-export async function attachReceiptAction(id: string, f: FormData): Promise<MoneyResult> {
+/** The phone sends the file straight to storage (photos are too big for a form post); this saves where it went. */
+export async function saveReceiptPathAction(id: string, path: string): Promise<MoneyResult> {
   try {
-    const file = f.get("receipt");
-    if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose a photo or PDF of the receipt first." };
-    const up = await storeReceipt(id, file);
-    if (!up.ok) return { ok: false, message: up.error };
-    const set = await setReceipt(id, up.path);
-    if (!set.ok) { await removeReceipt(up.path); return { ok: false, message: set.error }; }
+    const set = await setReceipt(id, path);
+    if (!set.ok) { await removeReceipt(path); return { ok: false, message: set.error }; }
     refresh();
     return { ok: true, message: "Receipt saved." };
   } catch { return { ok: false, message: OFFLINE }; }

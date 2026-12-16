@@ -3,7 +3,7 @@ import { getMyBarn } from "./care";
 import { db } from "./db";
 import { myResultsByHorse } from "./results";
 import { supabaseServer } from "@/lib/supabase/server";
-import { mimeOf, BUCKET } from "./uploads";
+import { BUCKET } from "./uploads";
 import { moneyReport } from "./money";
 
 // Money extras that read other areas. No new tables.
@@ -39,21 +39,6 @@ export async function incomeByHorse(from: string, to: string): Promise<{ map: Ma
   return { map, failed };
 }
 
-const safe = (n: string) => n.replace(/[^\w.-]+/g, "_").slice(-60) || "receipt";
-
-/** Store a receipt photo or PDF. Returns the storage path. */
-export async function storeReceipt(expenseId: string, file: File): Promise<{ ok: true; path: string } | { ok: false; error: string }> {
-  const { userId } = await db();
-  if (!userId) return { ok: false, error: "Sign in again to save." };
-  const mime = mimeOf(file.type, file.name);
-  if (!mime || !(mime.startsWith("image/") || mime === "application/pdf")) return { ok: false, error: "A receipt can be a photo or a PDF." };
-  if (file.size > 15_000_000) return { ok: false, error: "That file is too big. Keep receipts under 15 MB." };
-  const sb = await supabaseServer();
-  const path = `${userId}/receipts/${expenseId}-${Date.now().toString(36)}-${safe(file.name)}`;
-  const { error } = await sb.storage.from(BUCKET).upload(path, new Uint8Array(await file.arrayBuffer()), { contentType: mime, upsert: false });
-  if (error) return { ok: false, error: /not found/i.test(error.message) ? "File storage isn't switched on yet, so the receipt wasn't kept." : "The receipt didn't upload. Check your signal and try again." };
-  return { ok: true, path };
-}
 export async function removeReceipt(path: string): Promise<void> {
   const { userId } = await db();
   if (!userId || !path.startsWith(`${userId}/receipts/`)) return;

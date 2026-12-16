@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ExpenseForm, ImportForm } from "@/components/money/expense-form";
+import { BudgetPanel } from "@/components/money/budget-panel";
+import { ReceiptAttach } from "@/components/money/receipt-button";
 import { DeleteExpense } from "@/components/money/delete-expense";
 import { Sheet } from "@/components/care/sheet";
 import { NotSwitchedOn } from "@/components/riding/dialog";
@@ -12,8 +14,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { addDays, longDate, monthTitle, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
-import { listExpenses, moneyReport } from "@/lib/data/money";
+import { db } from "@/lib/data/db";
+import { listExpenses } from "@/lib/data/money";
+import { incomeByHorse } from "@/lib/data/money-extra";
+import { signedLinks } from "@/lib/data/uploads";
+import { addMonths, changeWords, compareMonths, horseByMonth, horseProfit, roiPercent } from "@/lib/money-plus";
 import { KIND_LABEL, LAYOUTS, dollars, totals, type ExpenseKind } from "@/lib/expense-csv";
+import { MILEAGE_RATE_CENTS_2026 } from "@/lib/schedule-f";
 import { getTz } from "@/lib/tz";
 
 export const metadata: Metadata = { title: "Money" };
@@ -28,21 +35,24 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   const range = RANGES.some(([k]) => k === sp.range) ? sp.range! : "year";
   const y = Number(today.slice(0, 4));
   const [from, to] = range === "last" ? [`${y - 1}-01-01`, `${y - 1}-12-31`] : range === "90" ? [addDays(today, -90), today] : range === "all" ? ["2000-01-01", today] : [`${y}-01-01`, today];
-  const [list, report, horses] = await Promise.all([listExpenses(from, to), moneyReport(from, to), listHorses()]);
+  const ym = today.slice(0, 7);
+  const [all, horses, auth] = await Promise.all([listExpenses(`${y - 1}-01-01`, today), listHorses(), db()]);
+  const list = { state: all.state, rows: all.rows.filter((e) => e.date >= from && e.date <= to) };
   const nameOf = new Map(horses.rows.map((h) => [h.id, callName(h)]));
   const horseOpt = horses.rows.map((h) => ({ id: h.id, name: callName(h) }));
-  const missing = list.state === "missing" || report.state === "missing";
-  const failed = list.state === "error";
-  const t = totals(list.rows.map((e) => ({ date: e.date, kind: e.kind, cents: e.cents, animalId: e.animalId, splits: e.splits })));
-  // By horse from the backend's money_report (costs only); by category and month from the list.
-  const byHorse = new Map<string, { name: string; cents: number }>();
-  for (const r of report.rows) {
-    if (!r.expense) continue;
-    const k = r.animalId ?? "";
-    byHorse.set(k, { name: r.name ?? "Not tied to a horse", cents: (byHorse.get(k)?.cents ?? 0) + r.expense });
-  }
-  const horseRows = [...byHorse.values()].sort((a, b) => b.cents - a.cents);
+  const missing = all.state === "missing";
+  const failed = all.state === "error";
+  const asReport = (rows: typeof all.rows) => rows.map((e) => ({ date: e.date, kind: e.kind, cents: e.cents, animalId: e.animalId, splits: e.splits }));
+  const t = totals(asReport(list.rows));
+  const cmp = compareMonths(asReport(all.rows), ym);
+  const months = [5, 4, 3, 2, 1, 0].map((n) => addMonths(ym, -n));
+  const perMonth = horseByMonth(asReport(all.rows), months);
+  const [income, links] = await Promise.all([incomeByHorse(from, to), signedLinks(list.rows.slice(0, 200).map((e) => e.receiptPath).filter((p): p is string => !!p))]);
+  const horseLabel = (id: string) => (id ? nameOf.get(id) ?? "A horse" : "Not tied to a horse");
+  const horseRows = t.byHorse.map((r) => ({ id: r.key, name: horseLabel(r.key), cents: r.cents }));
+  const profitIds = [...new Set([...horseRows.map((r) => r.id), ...[...income.map.keys()]])].filter(Boolean);
   const maxOf = (rows: { cents: number }[]) => Math.max(1, ...rows.map((r) => r.cents));
+  const mapKinds = (m: Map<string, number>) => Object.fromEntries(m);
   const q = new URLSearchParams({ from, to }).toString();
 
   return (
@@ -50,7 +60,39 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
       <TzCookie current={tz} />
       <PageHeader title="Money" sub="What your horses cost: add expenses, split a bill between horses, and see where the money goes."
         action={<Sheet label="Add an expense" title="Add an expense" variant="primary"><ExpenseForm horses={horseOpt} today={today} /></Sheet>} />
-      <p className="mb-4"><Link href="/money/bills" className="inline-flex min-h-12 items-center font-semibold">Bills from your barn or vet</Link></p>
+      <p className="mb-4 flex flex-wrap items-center gap-x-1"><Link href="/money/bills" className="inline-flex min-h-12 items-center font-semibold">Bills from your barn or vet</Link>
+        {" · "}<Link href="/money/recurring" className="inline-flex min-h-12 items-center font-semibold">Recurring bills</Link>
+        {" · "}<Link href="/money/mileage" className="inline-flex min-h-12 items-center font-semibold">Mileage log</Link>
+        {" · "}<Link href={`/money/year-end?year=${y}`} className="inline-flex min-h-12 items-center font-semibold">Year-end report</Link></p>
+      {!missing && !failed && (
+        <section aria-labelledby="m-month" className="mb-8 grid gap-4">
+          <h2 id="m-month">{monthTitle(`${ym}-01`)} so far</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Card><p className="text-muted">This month</p><p className="num text-[26px] font-semibold" data-testid="month-now">{dollars(cmp.thisMonth.all)}</p><p className="text-muted">{cmp.thisMonth.all === 0 ? "Nothing spent yet" : "\u00a0"}</p></Card>
+            <Card><p className="text-muted">{monthTitle(`${cmp.last}-01`)}</p><p className="num text-[26px] font-semibold">{dollars(cmp.lastMonth.all)}</p><p className="text-muted">This month is {changeWords(cmp.thisMonth.all, cmp.lastMonth.all)}</p></Card>
+            <Card><p className="text-muted">{monthTitle(`${cmp.lastYear}-01`)}</p><p className="num text-[26px] font-semibold">{dollars(cmp.sameLastYear.all)}</p><p className="text-muted">This month is {changeWords(cmp.thisMonth.all, cmp.sameLastYear.all)}</p></Card>
+            <Card><p className="text-muted">Year to date</p><p className="num text-[26px] font-semibold">{dollars(cmp.ytd.all)}</p><p className="text-muted">January to now</p></Card>
+          </div>
+          <Card className="overflow-x-auto">
+            <h3 className="mb-2 text-[18px]">By category</h3>
+            <table className="w-full min-w-[480px] border-collapse"><thead><tr className="border-b border-line text-left"><th scope="col" className="py-1.5 pr-3">Category</th><th scope="col" className="pr-3 text-right">This month</th><th scope="col" className="pr-3 text-right">Last month</th><th scope="col" className="text-right">Same month last year</th></tr></thead>
+              <tbody>{[...new Set([...cmp.thisMonth.byKind.keys(), ...cmp.lastMonth.byKind.keys(), ...cmp.sameLastYear.byKind.keys()])].sort((a, b) => (cmp.thisMonth.byKind.get(b) ?? 0) - (cmp.thisMonth.byKind.get(a) ?? 0)).map((k) => (
+                <tr key={k} className="border-b border-line"><th scope="row" className="py-1.5 pr-3 text-left font-semibold">{KIND_LABEL[k as ExpenseKind] ?? k}</th>
+                  <td className="num pr-3 text-right">{dollars(cmp.thisMonth.byKind.get(k) ?? 0)}</td><td className="num pr-3 text-right">{dollars(cmp.lastMonth.byKind.get(k) ?? 0)}</td><td className="num text-right">{dollars(cmp.sameLastYear.byKind.get(k) ?? 0)}</td></tr>))}</tbody></table>
+          </Card>
+          <Card className="overflow-x-auto">
+            <h3 className="mb-1 text-[18px]">Cost per horse, month by month</h3>
+            <p className="mb-2 text-[14.5px] text-muted">A shared bill counts each horse&apos;s part.</p>
+            {perMonth.size === 0 ? <p className="text-muted">Nothing in the last six months.</p> : (
+              <table className="w-full min-w-[560px] border-collapse"><thead><tr className="border-b border-line text-left"><th scope="col" className="py-1.5 pr-3">Horse</th>{months.map((m) => <th key={m} scope="col" className="pr-3 text-right">{monthTitle(`${m}-01`).replace(/ \d{4}$/, "")}</th>)}<th scope="col" className="text-right">Average</th></tr></thead>
+                <tbody>{[...perMonth].map(([h, mm]) => { const sum = months.reduce((n, m) => n + (mm.get(m) ?? 0), 0); return (
+                  <tr key={h} className="border-b border-line"><th scope="row" className="long-text py-1.5 pr-3 text-left font-semibold">{horseLabel(h)}</th>
+                    {months.map((m) => <td key={m} className="num pr-3 text-right">{mm.get(m) ? dollars(mm.get(m)!) : "-"}</td>)}<td className="num text-right font-semibold">{dollars(Math.round(sum / months.length))}</td></tr>); })}</tbody></table>
+            )}
+          </Card>
+          <BudgetPanel userId={auth.userId ?? "me"} spent={mapKinds(cmp.thisMonth.byKind)} />
+        </section>
+      )}
       <nav aria-label="Dates" className="mb-5 flex flex-wrap gap-2">
         {RANGES.map(([k, label]) => (
           <Link key={k} href={`/money?range=${k}`} aria-current={k === range ? "page" : undefined}
@@ -74,6 +116,26 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
             </div>
           </section>
 
+          <section aria-labelledby="m-pl">
+            <h2 id="m-pl" className="mb-1">Profit or loss by horse</h2>
+            <p className="mb-3 text-muted">Money in minus money spent, for {RANGES.find(([k]) => k === range)![1].toLowerCase()}. Money in counts board and lease bills that were paid, and winnings from results you hold. Anything not on file is left out, not guessed.{income.failed ? " Some income didn't load." : ""}</p>
+            <ul className="grid gap-2">
+              {profitIds.map((id) => {
+                const inc = income.map.get(id);
+                const spent = horseRows.find((r) => r.id === id)?.cents ?? 0;
+                const p = horseProfit(spent, { winnings: inc?.winnings ?? null, board: inc?.board ?? 0, other: inc?.other ?? 0 });
+                const roi = roiPercent(p.net, spent);
+                return (
+                  <li key={id} className="rounded-[14px] border border-line bg-card px-4 py-3">
+                    <div className="flex flex-wrap items-baseline gap-x-4"><span className="long-text min-w-0 flex-1 font-semibold">{horseLabel(id)}</span>
+                      <span className={`num text-[18px] font-semibold ${p.net < 0 ? "text-error" : ""}`}>{p.net < 0 ? "Loss " : "Profit "}{dollars(Math.abs(p.net))}</span></div>
+                    <p className="text-[14.5px] text-muted">Spent {dollars(spent)} · Board and lease paid {dollars(p.board)} · {p.hasWinnings ? `Winnings ${dollars(p.winnings!)} (${inc!.winningsRuns} result${inc!.winningsRuns === 1 ? "" : "s"})` : "No winnings on file"}{roi != null && (p.board > 0 || p.hasWinnings) ? ` · Return ${roi}%` : ""}</p>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
           <section aria-labelledby="m-list">
             <h2 id="m-list" className="mb-2">Expenses</h2>
             <ul className="grid gap-2">
@@ -88,6 +150,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
                     {e.splits.length > 0 && <Badge tone="teal">Split</Badge>}
                     {e.fromRecord && <Badge>From a care record</Badge>}
                     <span className="num text-[18px] font-semibold">{dollars(e.cents)}</span>
+                    {e.receiptPath && links[e.receiptPath] ? <a href={links[e.receiptPath]} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-semibold">View receipt<span className="sr-only"> for {label}</span></a> : e.receiptPath ? <Badge>Receipt saved</Badge> : <ReceiptAttach id={e.id} label={label} />}
                     <DeleteExpense id={e.id} label={label} />
                   </li>
                 );
@@ -100,14 +163,19 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
 
       <section id="files" aria-labelledby="m-files" className="mt-10 grid scroll-mt-4 gap-4 lg:grid-cols-2">
         <Card>
-          <h2 id="m-files" className="mb-1 text-[19px]">Send to QuickBooks or Xero</h2>
+          <h2 id="m-files" className="mb-1 text-[19px]">Send to QuickBooks, Xero or your accountant</h2>
           <p className="mb-3 text-muted">Download the dates shown above ({longDate(from)} to {longDate(to)}) as a CSV file.</p>
           <ul className="grid gap-3">
             {LAYOUTS.map((l) => (
               <li key={l.key}><a href={`/money/export?layout=${l.key}&${q}`} download className="inline-flex min-h-12 items-center font-semibold">Download for {l.label}</a>
                 <span className="block text-[14.5px] text-muted">{l.help}</span></li>
             ))}
+            <li><a href={`/money/export?layout=schedulef&${q}`} download className="inline-flex min-h-12 items-center font-semibold">Download Schedule F summary</a>
+              <span className="block text-[14.5px] text-muted">Your costs sorted into the IRS Schedule F expense lines (feed, veterinary, car and truck and so on). Not tax advice.</span></li>
+            <li><Link href={`/money/year-end?year=${y}`} className="inline-flex min-h-12 items-center font-semibold">Printable year-end report</Link>
+              <span className="block text-[14.5px] text-muted">By category, by horse and by Schedule F line. Use Print, then Save as PDF. Spreadsheet files open in Excel.</span></li>
           </ul>
+          <p className="mt-3 text-[14.5px] text-muted">Mileage rate for 2026: {MILEAGE_RATE_CENTS_2026} cents a mile (IRS).</p>
         </Card>
         <Card>
           <h2 className="mb-1 text-[19px]">Import expenses</h2>
