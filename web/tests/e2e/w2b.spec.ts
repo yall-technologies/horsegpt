@@ -150,7 +150,7 @@ test("stock: add hay, see the low warning, restock it, delete", async ({ page })
   const card = page.getByRole("listitem", { name });
   await expect(card).toContainText("About 2 days left");
   await expect(card.getByText("Low", { exact: true })).toBeVisible();
-  await expect(page.getByRole("alert", { name: "Running low" })).toContainText(name);
+  await expect(page.getByRole("region", { name: /Shopping list/ })).toContainText(name);
   await checkA11y(page, "stock-low");
   await page.goto("/barn");
   await expect(page.getByRole("region", { name: "Stock" })).toContainText(/running low/);
@@ -159,7 +159,7 @@ test("stock: add hay, see the low warning, restock it, delete", async ({ page })
   await dlg.getByLabel("On hand").fill("100");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("listitem", { name })).toContainText("About 50 days left");
-  await expect(page.getByRole("alert", { name: "Running low" })).not.toContainText(name);
+  await expect(page.getByRole("region", { name: /Shopping list/ })).toHaveCount(0);
   await page.getByRole("button", { name: `Edit ${name}` }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("button", { name: "Tap again to delete" }).click();
@@ -172,13 +172,13 @@ test("tack: add a saddle with a fit note for a horse, change it, delete it", asy
   const name = uniq("Test saddle");
   await page.goto("/barn/tack");
   await checkA11y(page, "tack");
-  await page.getByRole("button", { name: "Add tack" }).first().click();
+  await page.getByRole("button", { name: "Add an item" }).first().click();
   await dlg.getByLabel("Name").fill(name);
   await dlg.getByLabel("Fits horse").selectOption({ label: horse });
   await dlg.getByLabel("Brand (optional)").fill("Sample Saddle Co.");
   await dlg.getByLabel("Fit note (optional)").fill("Medium tree, thick pad, sits level.");
   await dlg.getByLabel("Serial number (optional)").fill("SS-0001");
-  await dlg.getByRole("button", { name: "Add tack" }).click();
+  await dlg.getByRole("button", { name: "Add item" }).click();
   const card = page.getByRole("listitem", { name });
   await expect(card).toContainText(`Fits ${horse}`);
   await expect(card).toContainText("Medium tree, thick pad, sits level.");

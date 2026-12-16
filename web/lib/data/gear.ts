@@ -13,10 +13,9 @@ import { loadRows, type Loaded } from "./safe";
 // the reminder emails and the phone calendar link.
 // Photos: the private storage bucket "care-files", path user/<user id>/gear-<item>-<time>.jpg, paths kept in photo_paths.
 
-export const GEAR_KINDS = ["saddle", "bridle", "tack", "blanket", "trailer", "truck", "tool", "other"] as const;
-export const GEAR_LABEL: Record<string, string> = { saddle: "Saddle", bridle: "Bridle", tack: "Other tack", blanket: "Blanket", trailer: "Trailer", truck: "Truck", tool: "Tool", other: "Other" };
+export { GEAR_KINDS, GEAR_LABEL, type Gear } from "./gear-shared";
+import type { Gear } from "./gear-shared";
 
-export type Gear = { id: string; name: string; kind: string; serial: string | null; animalId: string | null; notes: string | null; photos: string[]; details: GearDetails; raw: unknown };
 type Row = { id: string; name: string; kind: string; serial: string | null; animal_id: string | null; notes: string | null; photo_paths: string[] | null; details: unknown };
 const COLS = "id,name,kind,serial,animal_id,notes,photo_paths,details";
 const toGear = (r: Row): Gear => ({ id: r.id, name: r.name, kind: r.kind, serial: r.serial, animalId: r.animal_id, notes: r.notes, photos: r.photo_paths ?? [], details: readDetails(r.details), raw: r.details });
