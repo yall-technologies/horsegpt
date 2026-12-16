@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TopBar } from "@/components/shell/top-bar";
 import { useDismiss } from "@/components/shell/use-dismiss";
@@ -14,10 +14,15 @@ import { SourceList, type Source } from "@/components/ui/source";
 import { cx } from "@/components/ui/cx";
 import { citedIds, splitFollowUps } from "@/lib/answer-format";
 import { Composer, type ModelChoice } from "./composer";
+import { UploadSession, type SessionReady } from "@/components/uploads/upload-session";
+import type { ReviewState } from "@/components/uploads/upload-review";
+import { AddsBar, AddsPanel } from "@/components/uploads/adds-panel";
+import { ReviewProgress } from "@/components/uploads/progress";
 import { MarkdownAnswer } from "./markdown-answer";
 
 export type Action = { label: string; href: string };
-export type Msg = { role: "user" | "assistant"; content: string; citations?: Source[]; actions?: Action[] };
+// upload: files the member added in this visit (kept on the phone until read; the review is saved on the upload).
+export type Msg = { role: "user" | "assistant"; content: string; citations?: Source[]; actions?: Action[]; upload?: { key: string; files: File[]; note: string | null } };
 
 const TOOL_STATUS: Record<string, string> = {
   web_search: "Searching the web",
@@ -34,7 +39,13 @@ export function ChatView({ conversationId, title, initial, deepAvailable }: {
   conversationId: string | null; title?: string; initial: Msg[]; deepAvailable: boolean;
 }) {
   const router = useRouter();
+  const openAttach = useSearchParams().get("attach") === "1";
   const [messages, setMessages] = useState<Msg[]>(initial);
+  const [files, setFiles] = useState<File[]>([]);
+  const [review, setReview] = useState<(SessionReady & { state: ReviewState | null }) | null>(null);
+  const saveRef = useRef<(() => void) | null>(null);
+  const onReady = useCallback((r: SessionReady) => setReview({ ...r, state: null }), []);
+  const onReviewState = useCallback((st: ReviewState) => setReview((r) => (r ? { ...r, state: st } : r)), []);
   const [convId, setConvId] = useState(conversationId);
   const [text, setText] = useState("");
   const [model, setModel] = useState<ModelChoice>("fast");
@@ -120,21 +131,44 @@ export function ChatView({ conversationId, title, initial, deepAvailable }: {
   }, [convId, conversationId, model, router]);
 
   const stop = () => stopper.current?.abort();
+  const sendFiles = () => {
+    const note = text.trim() || null;
+    setMessages((m) => [...m, { role: "user", content: note ?? "", upload: { key: crypto.randomUUID(), files, note } }]);
+    setFiles([]);
+    setText("");
+    setReview(null);
+    stick.current = true;
+  };
+  const reviewing = review && review.state && !review.state.done ? review : null;
+  const showAdds = review && !review.state?.saved && review.proposal.steps.length ? review : null;
   const empty = messages.length === 0 && !busy;
   const lastAssistant = messages.findLastIndex((m) => m.role === "assistant");
 
   const composer = (
-    <Composer value={text} onChange={setText} onSend={() => send(text)} onStop={stop} busy={busy}
-      model={model} onModel={setModel} deepAvailable={deepAvailable} autoFocus big={empty} />
+    <Composer value={text} onChange={setText} onSend={() => (files.length ? sendFiles() : send(text))} onStop={stop} busy={busy}
+      model={model} onModel={setModel} deepAvailable={deepAvailable} autoFocus big={empty}
+      files={files} onFiles={setFiles} openAttach={openAttach} placeholder={reviewing && !files.length ? "Or tell me what's wrong" : undefined} />
   );
 
   return (
     <>
-      <TopBar title={title ?? "New chat"} phoneTitle="HorseGPT">
-        <Link href="/chat" aria-label="New chat" className="grid h-12 w-12 place-items-center rounded-[10px] text-ink no-underline hover:bg-soft md:hidden">
-          <Icon name="newChat" size={24} />
-        </Link>
-        {convId && <ChatOptions id={convId} />}
+      <TopBar title={title ?? (review ? `${review.proposal.subject || "Your files"}` : "New chat")} phoneTitle="HorseGPT">
+        {reviewing ? (
+          <>
+            <ReviewProgress answered={reviewing.state!.answered} total={reviewing.state!.total} />
+            <Link href="/uploads" className="ml-1 hidden min-h-11 items-center rounded-[12px] border-[1.5px] border-line px-4 font-semibold text-ink no-underline hover:bg-soft md:inline-flex">Save later</Link>
+            <Link href="/uploads" aria-label="Save later and close" className="grid h-12 w-12 place-items-center rounded-[10px] text-ink no-underline hover:bg-soft md:hidden">
+              <Icon name="close" size={24} />
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link href="/chat" aria-label="New chat" className="grid h-12 w-12 place-items-center rounded-[10px] text-ink no-underline hover:bg-soft md:hidden">
+              <Icon name="newChat" size={24} />
+            </Link>
+            {convId && <ChatOptions id={convId} />}
+          </>
+        )}
       </TopBar>
 
       {empty ? (
@@ -151,13 +185,18 @@ export function ChatView({ conversationId, title, initial, deepAvailable }: {
       ) : (
         <>
           <h1 className="sr-only">{title ?? "New chat"}</h1>
+          {showAdds && <AddsBar proposal={showAdds.proposal} />}
+          <div className="flex min-h-0 flex-1">
+          <div className="flex min-w-0 flex-1 flex-col">
           <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto"
             onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
             <ol aria-label="Conversation" className="mx-auto max-w-[768px] px-4 pb-8 pt-1 md:px-6 md:pt-2">
-              {messages.map((m, i) => m.role === "user"
+              {messages.map((m, i) => m.upload
+                ? <UploadSession key={m.upload.key} files={m.upload.files} note={m.upload.note} onReady={onReady} onState={onReviewState} saveRef={saveRef} />
+                : m.role === "user"
                 ? <UserBubble key={i} text={m.content} />
                 : <Answer key={i} msg={m} last={i === lastAssistant && !busy}
-                    onAsk={send} onRetry={i === lastAssistant ? () => { const q = [...messages.slice(0, i)].reverse().find((x) => x.role === "user"); if (q) send(q.content); } : undefined} />)}
+                    onAsk={send} onRetry={i === lastAssistant ? () => { const q = [...messages.slice(0, i)].reverse().find((x) => x.role === "user" && !x.upload); if (q) send(q.content); } : undefined} />)}
               {live && <LiveAnswer live={live} />}
             </ol>
             {error && <div className="mx-auto max-w-[768px] px-4 md:px-6"><ChatError error={error} onRetry={() => send(error.question)} /></div>}
@@ -167,6 +206,20 @@ export function ChatView({ conversationId, title, initial, deepAvailable }: {
               {composer}
               <p className="mt-2 hidden text-center text-[13px] text-muted md:block">HorseGPT can be wrong. Check sources before you haul or treat.</p>
             </div>
+          </div>
+          </div>
+          {showAdds && (
+            <aside aria-label="What this adds" className="hidden w-[380px] shrink-0 overflow-y-auto border-l border-line bg-side px-6 py-6 lg:block">
+              <AddsPanel proposal={showAdds.proposal} footer={showAdds.state?.done ? (
+                <button type="button" onClick={() => saveRef.current?.()}
+                  className="mt-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-[12px] bg-teal px-5 font-semibold text-white hover:bg-teal-dark">
+                  <Icon name="check" />Save to {showAdds.proposal.subject || "your records"}&apos;s page
+                </button>
+              ) : (
+                <p className="mt-2 text-[15px] text-muted">Answer the {showAdds.state ? showAdds.state.total - showAdds.state.answered : showAdds.proposal.steps.length} checks to save.</p>
+              )} />
+            </aside>
+          )}
           </div>
         </>
       )}
