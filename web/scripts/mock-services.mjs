@@ -37,6 +37,19 @@ const ACRES_FOALS = [
   { horse_id: "900002", name: "SAMPLE SECOND FOAL", breed: "QUARTER HORSE", foaled: "2018", parent: "D" },
 ];
 
+// Event flyer import (Wave 3): what the model "reads" from any flyer the tests send.
+const FLYER = {
+  is_event_flyer: true, name: "Cedar Draw Spring Barrel Bash", kind: "jackpot", starts_on: "2027-04-17", ends_on: "2027-04-18",
+  venue: "Cedar Draw Arena", city: "Weatherford", state: "TX", entries_close: "2027-04-10", payment_link: "https://example.org/pay",
+  contact: "Show office (817) 555-0100", about: "Two-day open barrel jackpot with youth and senior classes. Stalls and RV hookups on site.",
+  stall_price: 35, rv_price: 40,
+  classes: [
+    { name: "Open 4D", entry_fee: 50, added_money: 1000, starts: "Sat 10 AM" },
+    { name: "Youth 3D", entry_fee: 25, added_money: null, starts: "Sat 9 AM" },
+    { name: "Senior 3D", entry_fee: 30, added_money: 250, starts: "Sun 10 AM" },
+  ],
+};
+
 // Results lookups (Wave 3): canned answers in the same shape as the real functions.
 const RR = JSON.parse(readFileSync(new URL("../tests/fixtures/results-read.json", import.meta.url), "utf8"));
 function resultsRead(fn, b) {
@@ -114,6 +127,10 @@ http.createServer((req, res) => {
       const rr = resultsRead(req.url.slice("/rest/v1/rpc/".length), body);
       if (rr) return json(res, 200, rr);
       return json(res, 404, {});
+    }
+    if (req.url === "/v1/chat/completions" && JSON.stringify(body.messages ?? []).includes("This is an event flyer")) {
+      return setTimeout(() => json(res, 200, { id: "mock", object: "chat.completion", created: 0, model: body.model, usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(FLYER) } }] }), 300);
     }
     if (req.url === "/v1/chat/completions" && JSON.stringify(body.messages ?? []).includes("You read horse papers")) {
       const read = fileReadFor(body.messages);
