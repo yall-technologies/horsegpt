@@ -56,8 +56,7 @@ export function Sidebar({ me, chats, inDrawer, onClose }: { me: ShellMe; chats: 
         </ul>
       </nav>
 
-      {/* Focusable so keyboard users can scroll the chat list when the menu above fills the sidebar (axe scrollable-region-focusable). */}
-      <div tabIndex={0} className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+      <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1" tabIndex={0} role="region" aria-label="Chat history">
         <nav aria-label="Your chats">
           <ChatHistory chats={chats} onNavigate={onClose} />
         </nav>

@@ -2,6 +2,7 @@ import "server-only";
 import type { ModelMessage } from "ai";
 import { readStructured } from "@/lib/ai";
 import { EXTRACT_SYSTEM, FileReadSchema, parseFileRead, personName, type FileRead, type MatchContext, type RegistryFoal, type RegistryHit, normName, type Extraction } from "@/lib/extract/core";
+import { FLYER_SYSTEM, FlyerReadSchema, type FlyerRead } from "@/lib/extract/flyer";
 import { pdfText } from "@/lib/pdf-text";
 import { getFoals, getPedigree, searchHorses } from "@/lib/registry";
 import { findExistingResults } from "@/lib/data/results";
@@ -89,4 +90,28 @@ export async function matchContext(extractions: Extraction[]): Promise<MatchCont
     records: records.ok ? records.data : [],
     results: results.ok ? results.data : [],
   };
+}
+
+// Reads an event flyer, prize list or show bill (the 'flyer' kind): a photo goes in as a picture, a PDF as its text
+// when it has a text layer. The answer only fills a draft event the member checks before saving.
+export async function readFlyer(file: { name: string; type: string }, bytes: Uint8Array): Promise<{ read: FlyerRead | null; error: string | null }> {
+  const intro = { type: "text" as const, text: `File name: ${file.name}. This is an event flyer. Read it and fill the schema.` };
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const isPdf = file.type === "application/pdf" || ext === "pdf";
+  let content: Extract<ModelMessage, { role: "user" }>["content"];
+  if (isPdf) {
+    const { text, pages } = pdfText(bytes);
+    content = text.replace(/\s+/g, "").length > 80
+      ? [intro, { type: "text", text: `Text of the PDF (${pages || "?"} pages):\n${text.slice(0, 60_000)}` }]
+      : [intro, { type: "file", data: bytes, mediaType: "application/pdf" }];
+  } else {
+    content = [intro, { type: "file", data: bytes, mediaType: file.type.startsWith("image/") ? file.type : IMAGE_TYPES[ext] ?? "image/jpeg" }];
+  }
+  try {
+    const { output } = await readStructured({ system: FLYER_SYSTEM, messages: [{ role: "user", content }], schema: FlyerReadSchema });
+    const parsed = FlyerReadSchema.safeParse(output);
+    return parsed.success ? { read: parsed.data, error: null } : { read: null, error: "The model's answer didn't fit the form" };
+  } catch (e) {
+    return { read: null, error: (e as Error).message };
+  }
 }
