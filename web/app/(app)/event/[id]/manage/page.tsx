@@ -16,8 +16,11 @@ import { TimingImport } from "@/components/events-extra/timing-import";
 import { dollars } from "@/lib/auction";
 import { SALE_LABEL } from "@/lib/event-media";
 import {
-  eventClasses, eventStreams, getEvent, producerStatus, stagedRows, timingUploads, visitBundle, type EventRow,
+  eventClasses, eventStreams, eventTicketSales, getEvent, producerStatus, stagedRows, timingUploads, visitBundle, type EventRow, type TicketOrder,
 } from "@/lib/data/events-extra";
+import { salesTotals } from "@/lib/event-tickets";
+import { timeIn } from "../../_parts";
+import type { Loaded } from "@/lib/data/safe";
 import { getTz } from "@/lib/tz";
 import {
   addStreamAction, addTicketAction, applyProducerAction, deleteStreamAction, deleteTicketAction, discardUploadAction, mapImageAction,
@@ -112,7 +115,7 @@ async function Details({ e, hidden }: { e: EventRow; hidden: Record<string, stri
 }
 
 async function TicketsTab({ id, hidden }: { id: string; hidden: Record<string, string> }) {
-  const v = await visitBundle(id, null);
+  const [v, sales, tz] = await Promise.all([visitBundle(id, null), eventTicketSales(id), getTz()]);
   if (v.tickets.state === "missing") return <EmptyState icon="ticket" title="Tickets aren't switched on yet" body="Nothing is lost. Check back soon." />;
   const info = v.info;
   return (
@@ -156,6 +159,7 @@ async function TicketsTab({ id, hidden }: { id: string; hidden: Record<string, s
           </ActForm>
         </Card>
       </section>
+      <CardSales sales={sales} tz={tz} />
       <section aria-labelledby="v-h" className="grid gap-3">
         <h2 id="v-h">Visitor info</h2>
         <Card className="grid gap-3">
@@ -321,5 +325,35 @@ async function TimingTab({ id, hidden }: { id: string; hidden: Record<string, st
         </section>
       )}
     </>
+  );
+}
+
+// Card ticket sales for this event: the count and money taken (refunds left out), then each sale, newest first.
+function CardSales({ sales, tz }: { sales: Loaded<TicketOrder>; tz: string }) {
+  if (sales.state === "missing") return null;
+  const t = salesTotals(sales.rows);
+  return (
+    <section aria-labelledby="s-h" className="grid gap-3">
+      <h2 id="s-h">Card ticket sales</h2>
+      {sales.state === "error" ? <ErrorState title="Sales can't be read right now" />
+        : !sales.rows.length ? <p className="text-[15.5px] text-muted">No card sales yet. Sales show here as soon as someone pays.</p>
+          : (
+            <>
+              <p className="text-[16px] font-semibold" data-testid="ticket-sales-count">
+                <span className="num">{t.tickets}</span> {t.tickets === 1 ? "ticket" : "tickets"} sold in <span className="num">{t.orders}</span> {t.orders === 1 ? "sale" : "sales"} · <span className="num">{dollars(t.cents)}</span>
+                {t.refunded > 0 && <span className="font-normal text-muted"> · {t.refunded} refunded</span>}
+              </p>
+              {sales.rows.some((o) => o.test_mode) && <p className="text-[15px] text-muted">Test mode: these are test card payments, no real money moved.</p>}
+              <ul className="grid gap-2" aria-label="Card ticket sales">
+                {sales.rows.map((o) => (
+                  <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-line bg-card px-4 py-3">
+                    <span className="long-text"><span className="num">{o.qty}</span> × {o.ticket_name} · <span className="num">{dollars(o.amount_cents)}</span></span>
+                    <span className="flex items-center gap-2 text-[14px] text-muted">{timeIn(o.paid_at, tz)}{o.status === "refunded" ? <Badge tone="warn">Refunded</Badge> : <Badge tone="ok">Paid</Badge>}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+    </section>
   );
 }

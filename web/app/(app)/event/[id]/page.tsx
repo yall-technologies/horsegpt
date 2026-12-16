@@ -17,6 +17,9 @@ import { dollars } from "@/lib/auction";
 import { SALE_LABEL, stripeTestReady, streamStatus } from "@/lib/event-media";
 import { eventClasses, eventStreams, getEvent, publishedResults, visitBundle, type TicketType } from "@/lib/data/events-extra";
 import { getTz } from "@/lib/tz";
+import { recordTicketOrder } from "@/lib/billing/ticket-webhook";
+import { ticketOrderFromSession, type TicketSession } from "@/lib/event-tickets";
+import { supabaseService } from "@/lib/supabase/service";
 import { buyTicketAction } from "../actions";
 import { STATUS_WORDS, eventDates, eventPlace, timeIn } from "../_parts";
 
@@ -119,14 +122,26 @@ function Schedule({ items, tz }: { items: { id: string; starts_at: string; label
   );
 }
 
+// Back from Stripe: ask Stripe whether the session is paid, then save the order (same upsert as the webhook, so a
+// reload or the webhook arriving too changes nothing). The note shows only after the order is saved.
 async function paidNote(session: string | undefined, eventId: string): Promise<string | null> {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!session || !/^cs_test_[A-Za-z0-9]+$/.test(session) || !stripeTestReady(key)) return null;
   try {
     const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${session}`, { headers: { Authorization: `Bearer ${key}` }, cache: "no-store" });
-    const s = (await res.json()) as { payment_status?: string; metadata?: { event_id?: string } };
-    return s.metadata?.event_id === eventId && s.payment_status === "paid" ? "Test payment received. Your receipt comes from Stripe (test mode: no real money moved)." : null;
-  } catch { return null; }
+    const s = (await res.json()) as TicketSession;
+    if (s.metadata?.event_id !== eventId || s.payment_status !== "paid") return null;
+    const v = ticketOrderFromSession(s, eventId);
+    const svc = supabaseService();
+    if (v.ok && svc) {
+      await recordTicketOrder(svc, v.order);
+      return "Test payment received and your ticket is saved in My tickets. Your receipt comes from Stripe (test mode: no real money moved).";
+    }
+    return "Test payment received. Your receipt comes from Stripe (test mode: no real money moved).";
+  } catch (e) {
+    console.error("event.paidNote", e instanceof Error ? e.message : e);
+    return null;
+  }
 }
 
 async function Visit({ id, name, mapPath, tz, paid, canRun }: { id: string; name: string; mapPath: string | null; tz: string; paid?: string; canRun: boolean }) {
@@ -145,7 +160,7 @@ async function Visit({ id, name, mapPath, tz, paid, canRun }: { id: string; name
   const stripeOn = stripeTestReady(process.env.STRIPE_SECRET_KEY);
   return (
     <>
-    {note && <p role="status" className="mb-5 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold">{note}</p>}
+    {note && <p role="status" className="mb-5 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold">{note} <Link href="/event/tickets" className="underline">See My tickets</Link></p>}
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
       
       <div className="grid content-start gap-6 lg:col-start-1 lg:row-start-1">
