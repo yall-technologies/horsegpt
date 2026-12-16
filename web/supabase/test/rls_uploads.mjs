@@ -670,7 +670,9 @@ await check("visibility: members see 'all members' uploads, not 'team' (until th
   const team = await addUpload(a, { visibility: "team" });
   await addUpload(a, { visibility: "private" });
   await asOwner();
-  await db.query(`update horsegpt.uploads set barn_id = gen_random_uuid() where id = $1`, [team]);
+  // A real barn page (barn_id is a foreign key to profiles since the database audit fixes).
+  const barn = (await db.query(`insert into horsegpt.profiles (kind, slug, name) values ('business', $1, 'Test Barn') returning id`, ["barn-" + randomUUID().slice(0, 8)])).rows[0].id;
+  await db.query(`update horsegpt.uploads set barn_id = $2 where id = $1`, [team, barn]);
   await as("authenticated", b);
   const seen = await db.query(`select id from horsegpt.uploads`);
   assert(seen.rowCount === 1 && seen.rows[0].id === pub, JSON.stringify(seen.rows));

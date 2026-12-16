@@ -138,8 +138,16 @@ await check("news: members see only checked feeds; only admins add feeds; only t
   // the server (secret key) claims due feeds once, then saves a read
   await asOwner();
   await db.query(`set local role service_role`);
-  const claimed = (await db.query(`select * from horsegpt.svc_news_claim(20)`)).rows;
+  // A claim takes at most 20 feeds; there are more than 20 seeded feeds now, so the server claims in rounds.
+  const claimed = [];
+  for (let i = 0; i < 10; i++) {
+    const batch = (await db.query(`select * from horsegpt.svc_news_claim(20)`)).rows;
+    if (batch.length === 0) break;
+    assert(batch.length <= 20, "claimed more than 20 at once");
+    claimed.push(...batch);
+  }
   assert(claimed.some((c) => c.id === src), "new feed not claimed");
+  assert(new Set(claimed.map((c) => c.id)).size === claimed.length, "claimed twice within 30 minutes");
   assert((await db.query(`select * from horsegpt.svc_news_claim(20)`)).rows.length === 0, "claimed twice within 30 minutes");
   const items = [
     { guid: "a1", title: "Spring vaccine reminders", link: "https://pod.example/a1", published_at: "2026-12-10T10:00:00Z", summary: "Short.", audio_url: "https://pod.example/a1.mp3", audio_type: "audio/mpeg" },

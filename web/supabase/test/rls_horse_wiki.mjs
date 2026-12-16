@@ -127,6 +127,8 @@ await check("browse: subjects by kind and search; result facts count as events; 
   const gone = await fact("person", "Wiki Test Rider", "hometown", "Nowhere", s);
   await asOwner();
   await db.query(`update horsegpt.known_facts set status = 'retired' where id = $1`, [gone.fact_id]);
+  // The /wiki list reads wiki_subject_index (refreshed every 10 min by pg_cron); refresh it now like the cron does.
+  await db.query(`select horsegpt.wiki_index_refresh()`);
   const a = await member();
   await as("authenticated", a);
   const horses = await rows(`select * from horsegpt.wiki_subjects('horse', 'wiki test')`);

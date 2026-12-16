@@ -238,21 +238,29 @@ await check("export all and delete all: only my own chats", async () => {
 // ---------------------------------------------------------------------------
 // Limits: plan cap, question log survives deletes, monthly AI cap
 // ---------------------------------------------------------------------------
-await check("plan cap: Free = 3 a day with a soft-wall answer; no plan = only safety caps; members cannot set plan", async () => {
+await check("plan cap: Free = 3 a day with a soft-wall answer; no plan counts as Free; paid plans go past 3; members cannot set plan", async () => {
   const a = await member();
   await as("authenticated", a);
   await mustFail(`update horsegpt.accounts set plan_code = 'business' where user_id = $1`, [a], /permission denied/);
   const c = (await one(`select horsegpt.chat_new('L') id`)).id;
-  for (let i = 0; i < 4; i++) await db.query(`select horsegpt.chat_add_message($1,'user','q')`, [c]);
-  expect((await one(`select horsegpt.chat_quota() q`)).q === "ok", "no-plan member should not hit plan cap");
+  // Every feature is free; only AI is limited. A member with no plan is on Free: 3 questions a day.
+  for (let i = 0; i < 3; i++) await db.query(`select horsegpt.chat_add_message($1,'user','q')`, [c]);
+  expect((await one(`select horsegpt.chat_quota() q`)).q === "plan", "no-plan member not capped at Free's 3");
+  await mustFail(`select horsegpt.chat_add_message($1,'user','one more')`, [c], /HG_CHAT_LIMIT/);
   await asOwner();
   await db.query(`update horsegpt.accounts set plan_code = 'free' where user_id = $1`, [a]);
   await as("authenticated", a);
   expect((await one(`select horsegpt.chat_quota() q`)).q === "plan", "free plan not capped at 3");
   await mustFail(`select horsegpt.chat_add_message($1,'user','one more')`, [c], /HG_CHAT_LIMIT/);
   const lim = await one(`select * from horsegpt.chat_limits()`);
-  expect(lim.state === "plan" && lim.plan_label === "Free" && lim.daily_limit === 3 && lim.used_today === 4 && lim.resets_at, "limits wrong " + JSON.stringify(lim));
+  expect(lim.state === "plan" && lim.plan_label === "Free" && lim.daily_limit === 3 && lim.used_today === 3 && lim.resets_at, "limits wrong " + JSON.stringify(lim));
   await db.query(`select horsegpt.chat_add_message($1,'assistant','answers still save')`, [c]);
+  // A paid plan lifts the daily cap past Free's 3 (safety caps still apply).
+  await asOwner();
+  await db.query(`update horsegpt.accounts set plan_code = 'pro' where user_id = $1`, [a]);
+  await as("authenticated", a);
+  expect((await one(`select horsegpt.chat_quota() q`)).q === "ok", "paid plan still capped at 3");
+  await db.query(`select horsegpt.chat_add_message($1,'user','paid question')`, [c]);
 });
 
 await check("deleting a chat does not reset the daily count", async () => {

@@ -326,8 +326,12 @@ await check("pages from uploads start unclaimed (no duplicates), uploader can't 
   const breeder = await member();
   const rival = await member();
   const boss = await admin();
+  // made_from_upload_id is a foreign key to uploads since the database audit fixes: use a real upload.
   await as("authenticated", uploader);
-  const p1 = (await one(`select horsegpt.make_unclaimed_page('business', 'Cedar Draw Performance Horses', null, 'tx', gen_random_uuid()) id`)).id;
+  const upPath = `${uploader}/${randomUUID()}.jpg`;
+  await db.query(`insert into storage.objects (bucket_id, name, owner) values ('records', $1, $2)`, [upPath, uploader]);
+  const upId = (await one(`select upload_id from horsegpt.upload_create($1, 'image/jpeg', 1000, encode(sha256(convert_to($1, 'utf8')), 'hex'), 'paper.jpg', null, null, 'private')`, [upPath])).upload_id;
+  const p1 = (await one(`select horsegpt.make_unclaimed_page('business', 'Cedar Draw Performance Horses', null, 'tx', $1) id`, [upId])).id;
   const p2 = (await one(`select horsegpt.make_unclaimed_page('business', 'cedar draw performance horses', null, 'TX') id`)).id;
   assert(p1 === p2, "second upload made a duplicate page");
   await mustFail(`select horsegpt.make_unclaimed_page('rider', 'Kid Name')`, [], /HG_BAD_KIND/);
