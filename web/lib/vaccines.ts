@@ -1,0 +1,81 @@
+// AAEP core and risk-based vaccines with their intervals, and Coggins expiry. Pure functions, unit-tested in
+// tests/unit/vaccines.test.mjs. The vet decides what your horse needs: this only keeps the dates.
+import { addMonths, daysBetween } from "./care-dates.ts";
+
+export type Source = { id: string; label: string; url: string; supports: string; checked: string };
+export const SOURCES: Source[] = [
+  { id: "aaep-chart", label: "AAEP Adult Horse Vaccine Chart (2023 guidelines, 2026 revision)", url: "https://aaep.org/wp-content/uploads/2020/05/Revised-Adult-Horse-Vaccine-Chart-FINAL-2026.pdf",
+    supports: "core (tetanus, EEE/WEE, West Nile, rabies) and risk-based vaccines, first-year series gaps and booster intervals", checked: "checked 2026-12-16" },
+  { id: "psu-coggins", label: "Penn State Extension: What is a Coggins test?", url: "https://extension.psu.edu/what-is-a-coggins-test",
+    supports: "a Coggins result expires one year after the test date; Pennsylvania asks for a test within 12 months; every state wants proof for interstate travel", checked: "checked 2026-12-16" },
+];
+
+export type Vaccine = {
+  key: string; name: string; core: boolean;
+  /** Months to the yearly booster. */
+  boosterMonths: number;
+  /** Shorter interval the AAEP says to consider for some horses, in months. */
+  shortMonths?: number; shortWhy?: string;
+  /** First-time series, in words. */
+  series: string;
+};
+export const VACCINES: Vaccine[] = [
+  { key: "tetanus", name: "Tetanus", core: true, boosterMonths: 12, series: "2 doses 4 to 6 weeks apart. Booster after a deep wound, or before surgery if the last dose was over 6 months ago." },
+  { key: "eee_wee", name: "Eastern and Western sleeping sickness (EEE/WEE)", core: true, boosterMonths: 12, shortMonths: 6, shortWhy: "horses under 5, or where mosquito season is long", series: "2 doses 4 to 6 weeks apart. Booster each year before mosquito season." },
+  { key: "wnv", name: "West Nile", core: true, boosterMonths: 12, shortMonths: 6, shortWhy: "where mosquito season is long", series: "2 doses 4 to 6 weeks apart. Booster each year before mosquito season." },
+  { key: "rabies", name: "Rabies", core: true, boosterMonths: 12, series: "1 dose, then every year." },
+  { key: "influenza", name: "Flu (influenza)", core: false, boosterMonths: 12, shortMonths: 6, shortWhy: "horses under 5, or horses that travel and mix with others", series: "Killed vaccine: 2 or 3 doses 3 to 4 weeks apart. Nasal vaccine: 1 dose." },
+  { key: "ehv", name: "Rhino (EHV-1 and EHV-4)", core: false, boosterMonths: 12, shortMonths: 6, shortWhy: "horses under 5, breeding farms, busy show horses", series: "2 or 3 doses 3 to 4 weeks apart. Mares: 5th, 7th and 9th month of pregnancy." },
+  { key: "strangles", name: "Strangles", core: false, boosterMonths: 12, series: "Killed: 3 doses 3 weeks apart. Nasal: 2 doses 2 to 3 weeks apart. Booster yearly or before a likely exposure." },
+  { key: "botulism", name: "Botulism", core: false, boosterMonths: 12, series: "3 doses 4 weeks apart, then every year." },
+  { key: "phf", name: "Potomac horse fever", core: false, boosterMonths: 6, shortMonths: 4, shortWhy: "high-risk areas (3 to 4 months)", series: "2 doses 3 to 4 weeks apart, then every 6 to 12 months." },
+  { key: "eva", name: "Equine viral arteritis (EVA)", core: false, boosterMonths: 12, series: "Only when risk is high. Test stallions first. Breeding stallions get a yearly booster at least 3 to 4 weeks before breeding." },
+  { key: "anthrax", name: "Anthrax", core: false, boosterMonths: 12, series: "2 doses 3 to 4 weeks apart, then yearly. Only where anthrax is a risk." },
+];
+export const vaccineByKey = (k: string) => VACCINES.find((v) => v.key === k) ?? null;
+export const CORE = VACCINES.filter((v) => v.core);
+export const RISK_BASED = VACCINES.filter((v) => !v.core);
+
+/** Find a vaccine from what was typed on a record ("West Nile / EWT Innovator" -> wnv, eee_wee, tetanus). A combination shot matches several. */
+export function vaccinesIn(text: string | null | undefined): string[] {
+  const s = (text ?? "").toLowerCase();
+  const out: string[] = [];
+  const has = (...w: string[]) => w.some((x) => s.includes(x));
+  if (has("tetanus", "ewt", "4-way", "4 way", "5-way", "5 way", "innovator", "tet ")) out.push("tetanus");
+  if (has("eee", "wee", "sleeping", "encephal", "ewt", "4-way", "4 way", "5-way", "5 way", "innovator")) out.push("eee_wee");
+  if (has("west nile", "wnv", "ewt-w", "4-way", "4 way", "5-way", "5 way", "innovator")) out.push("wnv");
+  if (has("rabies")) out.push("rabies");
+  if (has("influenza", "flu", "5-way", "5 way")) out.push("influenza");
+  if (has("rhino", "ehv", "herpes", "5-way", "5 way")) out.push("ehv");
+  if (has("strangles")) out.push("strangles");
+  if (has("botulism")) out.push("botulism");
+  if (has("potomac", "phf")) out.push("phf");
+  if (has("arteritis")) out.push("eva");
+  if (has("anthrax")) out.push("anthrax");
+  return [...new Set(out)];
+}
+
+export type VaccineStatus = { vaccine: Vaccine; lastOn: string | null; dueOn: string | null; days: number | null; state: "never" | "overdue" | "soon" | "ok" };
+
+/** Where one vaccine stands for a horse. shortInterval = use the shorter AAEP interval. soonDays = how early to flag. */
+export function vaccineStatus(v: Vaccine, lastOn: string | null, today: string, shortInterval = false, soonDays = 30): VaccineStatus {
+  if (!lastOn) return { vaccine: v, lastOn: null, dueOn: null, days: null, state: "never" };
+  const months = shortInterval && v.shortMonths ? v.shortMonths : v.boosterMonths;
+  const dueOn = addMonths(lastOn, months);
+  const days = daysBetween(today, dueOn);
+  return { vaccine: v, lastOn, dueOn, days, state: days < 0 ? "overdue" : days <= soonDays ? "soon" : "ok" };
+}
+
+// ---- Coggins -----------------------------------------------------------------
+export const COGGINS_MONTHS = 12;
+export const COGGINS_STATE_NOTE = "A Coggins is usually good for 12 months, but rules vary by state and by show or barn: some ask for a newer test (often within 6 months). Check the state you are going to.";
+
+/** The day a Coggins stops counting (a year after the test). */
+export const cogginsExpiry = (testedOn: string) => addMonths(testedOn, COGGINS_MONTHS);
+
+export type CogginsStatus = { expiresOn: string; days: number; state: "expired" | "soon" | "ok" };
+export function cogginsStatus(testedOn: string, today: string, soonDays = 45): CogginsStatus {
+  const expiresOn = cogginsExpiry(testedOn);
+  const days = daysBetween(today, expiresOn);
+  return { expiresOn, days, state: days < 0 ? "expired" : days <= soonDays ? "soon" : "ok" };
+}
