@@ -178,8 +178,8 @@ test("coaching: find a coach by name, and the video limit says 500 MB", async ({
   await page.goto("/coaching");
   await expect(page.getByText(/up to 500 MB/)).toBeVisible();
   await expect(page.getByLabel("Coach's member number")).toHaveCount(0);
+  // the picker searches as you type (no Search button since the @handle search change)
   await page.getByLabel("Your coach", { exact: true }).fill("Casey");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
   const hit = page.getByRole("list", { name: "Members found" }).getByRole("button").first();
   await expect(hit).toBeVisible();
   await hit.click();

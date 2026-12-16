@@ -176,13 +176,15 @@ test("run an event as organizer: create, publish, draw, score, finalize, arena s
   await checkA11y(page, "producer-hub");
 });
 
-test("staff and volunteers: add a scorer by member number and an open volunteer shift", async ({ page }) => {
+test("staff and volunteers: add a scorer picked by name/@handle and an open volunteer shift", async ({ page }) => {
   const email = await signUpMember(page, "owner2");
   const uid = await userId(email);
-  const [helper] = await sql<{ member_no: number }>(`select member_no from horsegpt.accounts where user_id <> $1 and status = 'active' order by created_at desc limit 1`, [uid]);
+  const [helper] = await sql<{ public_handle: string }>(`select public_handle from horsegpt.accounts where user_id <> $1 and status = 'active' and public_handle is not null order by created_at desc limit 1`, [uid]);
   const [ev] = await sql<{ id: string }>(`insert into horsegpt.events (owner_id, name, slug, starts_on, kind) values ($1, 'Staff Test Show', $2, '2027-02-01', 'show') returning id`, [uid, `staff-test-${Date.now()}`]);
   await page.goto(`/producer/events/${ev.id}?tab=staff`);
-  await page.getByLabel("Member number").fill(String(helper.member_no));
+  // type-to-search person picker (no member numbers)
+  await page.getByLabel("Person", { exact: true }).fill(`@${helper.public_handle}`);
+  await page.getByRole("list", { name: "Members found" }).getByRole("button").first().click();
   await page.locator("#stf-role").selectOption("scorer");
   await page.getByRole("button", { name: "Add to staff" }).click();
   await expect(page.getByText("Added. They see this event under Producer now.")).toBeVisible();

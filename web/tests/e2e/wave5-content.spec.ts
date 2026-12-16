@@ -20,8 +20,8 @@ async function seedMember(first: string): Promise<Seeded> {
   return { id, no: Number(a.member_no), email, name: `${first} S.` };
 }
 async function me(email: string) {
-  const [r] = await sql<{ id: string; member_no: string }>(`select u.id, a.member_no from auth.users u join horsegpt.accounts a on a.user_id = u.id where u.email = $1`, [email]);
-  return { id: r.id, no: Number(r.member_no) };
+  const [r] = await sql<{ id: string; member_no: string; public_handle: string }>(`select u.id, a.member_no, a.public_handle from auth.users u join horsegpt.accounts a on a.user_id = u.id where u.email = $1`, [email]);
+  return { id: r.id, no: Number(r.member_no), handle: r.public_handle };
 }
 async function secondMember(browser: Browser, tag: string): Promise<{ page: Page; email: string; close: () => Promise<void> }> {
   const ctx = await browser.newContext();
@@ -116,9 +116,10 @@ test("a rider shares a ride video; the coach comments at a time; the rider sees 
   await page.getByLabel("Video of your ride").setInputFiles({ name: "ride.mp4", mimeType: "video/mp4", buffer: MP4 });
   await page.getByLabel("What was the ride?").fill("Pattern 4 practice");
   await page.getByLabel(/Your notes/).fill("Late lead change after the second barrel.");
-  // The coach picker searches by name first; the member-number box is one tap away.
-  await page.getByRole("button", { name: "I know their member number" }).click();
-  await page.getByLabel("Coach’s member number").fill(String(c.no));
+  // The coach picker is type-to-search (names or @handle); member numbers are never asked for.
+  await page.getByLabel("Your coach", { exact: true }).fill(`@${c.handle}`);
+  await page.getByRole("list", { name: "Members found" }).getByRole("button").first().click();
+  await expect(page.getByRole("status").filter({ hasText: "Change" })).toBeVisible();
   await page.getByLabel(/Note to your coach/).fill("Watch the second barrel please.");
   await page.getByRole("button", { name: "Share with my coach" }).click();
   await expect(page).toHaveURL(/\/coaching\/[0-9a-f-]{36}\?shared=1$/, { timeout: 20_000 });

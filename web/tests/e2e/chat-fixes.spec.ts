@@ -94,7 +94,10 @@ test("sources are de-duplicated and numbered 1..n to match the text", async ({ p
       { id: 16, label: "Barn guide copy", href: "https://example.test/a" },
     ],
   };
-  await fakeChat(page, { events: [q, { type: "done", reply }] });
+  // No "meta" event here: with a made-up conversation id the screen would move to /chat/<id> after the answer and
+  // the server (rightly) shows "Page not found" for a chat that was never saved, racing the checks below.
+  void q;
+  await fakeChat(page, { events: [{ type: "done", reply }] });
   await ask(page);
   const list = page.getByRole("list").filter({ has: page.getByRole("link", { name: /Vet notes/ }) }).last();
   await expect(list.getByRole("link")).toHaveCount(2);

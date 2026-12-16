@@ -177,7 +177,7 @@ test("the hauling board shows the daily limit in plain words", async ({ page }) 
 test("add a travel stop: it shows as waiting for review to me, and not to others", async ({ page, browser }, info) => {
   await signUpMember(page, "stops");
   await page.goto("/travel/stops");
-  await expect(page.getByRole("heading", { name: "Overnight stops", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Places to stop and haul", level: 1 })).toBeVisible();
   await checkA11y(page, "stops-empty");
   await page.getByRole("link", { name: "Add a stop" }).first().click();
   await checkA11y(page, "stop-new");

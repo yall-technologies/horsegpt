@@ -11,6 +11,7 @@ const inflight = new Map<string, Promise<unknown>>();
 const MAX = 20_000;
 
 export async function shortCached<T>(key: string, ttlMs: number, fn: () => Promise<T>): Promise<T> {
+  if (process.env.SHARED_CACHE_SECONDS === "0") return fn(); // copies off (click-through tests change data between pages)
   const now = Date.now();
   const hit = store.get(key);
   if (hit && now - hit.at < ttlMs) return hit.v as T;

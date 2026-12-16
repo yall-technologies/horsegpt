@@ -69,7 +69,7 @@ async function trackRide(page: Page, info: TestInfo, move: (lat: number, lng: nu
   await page.getByRole("button", { name: "Finish" }).click();
   await expect(page.getByRole("heading", { name: "Save this ride" })).toBeVisible();
   await checkA11y(page, "track-finished");
-  await page.getByLabel("Horse", { exact: true }).selectOption({ label: "Dash" });
+  await page.getByLabel("Main horse", { exact: true }).selectOption({ label: "Dash" });
   await page.getByText("4 · Good").click();
   await page.getByLabel("Notes (optional)").fill("Easy loop by the creek");
   await page.getByRole("button", { name: "Save ride" }).click();
@@ -314,6 +314,8 @@ test("safety check-in: pick a watcher, start, ask for help, the watcher sees it,
   await shot(page, info, "safety-start");
   await page.getByRole("button", { name: "Start check-in" }).click();
   await expect(page.getByText("Check-in is on.")).toBeVisible();
+  // the page refreshes after Start; wait for its title to be back before the accessibility scan (phone raced it)
+  await expect(page).toHaveTitle(/Safety check-in/);
   await checkA11y(page, "safety-active");
 
   // The tracker knows about the check-in and offers help.
