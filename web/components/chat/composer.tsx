@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/icons";
 import { cx } from "@/components/ui/cx";
 import { useDismiss } from "@/components/shell/use-dismiss";
 import { useT } from "@/lib/i18n/client";
+import { isVideoFile } from "@/lib/switches-core";
 
 export type ModelChoice = "fast" | "deep";
 export const MODEL_LABEL: Record<ModelChoice, string> = { fast: "HorseGPT Fast", deep: "HorseGPT Deep" };
@@ -25,12 +26,18 @@ const noop = () => () => {};
 
 // Files the + button takes: photos (HEIC from iPhones too), PDFs, videos, spreadsheets.
 const ACCEPT = "image/*,.heic,.heif,application/pdf,video/*,.mov,.mp4,.csv,.xlsx,.xls";
+const ACCEPT_NO_VIDEO = "image/*,.heic,.heif,application/pdf,.csv,.xlsx,.xls";
+
+// Admin switches (horsegpt.feature_switches): off = the button is not shown at all.
+export type ComposerSwitches = { voice: boolean; camera: boolean; video: boolean };
+const ALL_ON: ComposerSwitches = { voice: true, camera: true, video: true };
 const MAX_FILES = 6;
 
-export function Composer({ value, onChange, onSend, onStop, busy, model, onModel, deepAvailable, autoFocus, big, files = [], onFiles, placeholder, openAttach }: {
+export function Composer({ value, onChange, onSend, onStop, busy, model, onModel, deepAvailable, autoFocus, big, files = [], onFiles, placeholder, openAttach, switches = ALL_ON, disabledNote }: {
   value: string; onChange: (v: string) => void; onSend: () => void; onStop: () => void; busy: boolean;
   model: ModelChoice; onModel: (m: ModelChoice) => void; deepAvailable: boolean; autoFocus?: boolean; big?: boolean;
   files?: File[]; onFiles?: (files: File[]) => void; placeholder?: string; openAttach?: boolean;
+  switches?: ComposerSwitches; disabledNote?: string | null;
 }) {
   const area = useRef<HTMLTextAreaElement>(null);
   const t = useT();
@@ -74,13 +81,15 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
 
   function addFiles(list: FileList | File[] | null) {
     if (!list || !onFiles) return;
-    const next = [...files, ...Array.from(list)].slice(0, MAX_FILES);
-    setNote(files.length + Array.from(list).length > MAX_FILES ? t("chat.tooMany", { n: MAX_FILES }) : null);
+    const picked = Array.from(list);
+    const kept = switches.video ? picked : picked.filter((f) => !isVideoFile(f));
+    const next = [...files, ...kept].slice(0, MAX_FILES);
+    setNote(kept.length < picked.length ? t("chat.videoOff") : files.length + kept.length > MAX_FILES ? t("chat.tooMany", { n: MAX_FILES }) : null);
     onFiles(next);
   }
   const [dragging, setDragging] = useState(false);
 
-  const canSend = (value.trim().length > 0 || files.length > 0) && !busy;
+  const canSend = (value.trim().length > 0 || files.length > 0) && !busy && !disabledNote;
   return (
     <div>
       <form
@@ -120,10 +129,10 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
             big ? "min-h-[76px]" : "min-h-[58px]")}
         />
         <div className="flex items-center gap-1 px-2.5 pb-2.5 pt-1.5">
-          {onFiles ? <AttachMenu onPick={addFiles} startOpen={openAttach} /> : null}
+          {onFiles ? <AttachMenu onPick={addFiles} startOpen={openAttach} camera={switches.camera} video={switches.video} /> : null}
           <ModelPicker model={model} onModel={onModel} deepAvailable={deepAvailable} />
           <span className="flex-1" />
-          {canDictate && (
+          {canDictate && switches.voice && (
             <button type="button" onClick={toggleMic} aria-pressed={listening}
               aria-label={listening ? t("chat.stopListening") : t("chat.talk")}
               className={cx("grid h-12 w-12 place-items-center rounded-full md:h-11 md:w-11",
@@ -146,6 +155,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
       </form>
       <div aria-live="polite">
         {listening && <p className="mt-2 text-center text-[14px] font-semibold text-ink">{t("chat.listening")}</p>}
+        {disabledNote && <p role="status" data-testid="composer-paused" className="mt-2 text-center text-[14px] font-semibold text-ink">{disabledNote}</p>}
         {note && <p id="composer-note" className="mt-2 text-center text-[14px] text-muted">{note}</p>}
       </div>
     </div>
@@ -154,7 +164,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
 
 // The + button: "Photos and files" opens the file picker (several at once); "Take a photo" opens the
 // camera on phones. Laptops can also drop files on the message box.
-function AttachMenu({ onPick, startOpen }: { onPick: (files: FileList | null) => void; startOpen?: boolean }) {
+function AttachMenu({ onPick, startOpen, camera, video }: { onPick: (files: FileList | null) => void; startOpen?: boolean; camera: boolean; video: boolean }) {
   const [open, setOpen] = useState(Boolean(startOpen));
   const box = useRef<HTMLDivElement>(null);
   const pick = useRef<HTMLInputElement>(null);
@@ -162,8 +172,8 @@ function AttachMenu({ onPick, startOpen }: { onPick: (files: FileList | null) =>
   const t = useT();
   const close = useCallback(() => setOpen(false), []);
   useDismiss(box, open, close);
-  const item = (icon: "photo" | "camera", label: string, sub: string, input: React.RefObject<HTMLInputElement | null>) => (
-    <button type="button" role="menuitem" onClick={() => { setOpen(false); input.current?.click(); }}
+  const item = (icon: "photo" | "camera", label: string, sub: string, input: "pick" | "cam") => (
+    <button type="button" role="menuitem" onClick={() => { setOpen(false); (input === "cam" ? cam : pick).current?.click(); }}
       className="flex min-h-14 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left hover:bg-soft">
       <Icon name={icon} size={22} className="text-teal-dark" />
       <span><span className="block text-[15.5px] font-semibold">{label}</span><span className="block text-[13.5px] text-muted">{sub}</span></span>
@@ -175,15 +185,15 @@ function AttachMenu({ onPick, startOpen }: { onPick: (files: FileList | null) =>
         className="grid h-12 w-12 place-items-center rounded-full text-ink hover:bg-soft md:h-11 md:w-11">
         <Icon name="plus" size={22} />
       </button>
-      <input ref={pick} type="file" multiple accept={ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="attach-files"
+      <input ref={pick} type="file" multiple accept={video ? ACCEPT : ACCEPT_NO_VIDEO} className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="attach-files"
         onChange={(e) => { onPick(e.target.files); e.target.value = ""; }} />
-      <input ref={cam} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true"
-        onChange={(e) => { onPick(e.target.files); e.target.value = ""; }} />
+      {camera && <input ref={cam} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true"
+        onChange={(e) => { onPick(e.target.files); e.target.value = ""; }} />}
       {open && (
         <div role="menu" aria-label={t("chat.addFilesMenu")}
           className="absolute bottom-full left-0 z-30 mb-2 w-72 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
-          {item("photo", t("chat.photosFiles"), t("chat.photosFilesSub"), pick)}
-          {item("camera", t("chat.takePhoto"), t("chat.takePhotoSub"), cam)}
+          {item("photo", t("chat.photosFiles"), t("chat.photosFilesSub"), "pick")}
+          {camera && item("camera", t("chat.takePhoto"), t("chat.takePhotoSub"), "cam")}
         </div>
       )}
     </div>

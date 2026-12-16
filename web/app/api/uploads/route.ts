@@ -4,6 +4,8 @@ import { getMe } from "@/lib/supabase/server";
 import { buildProposal, type Extraction } from "@/lib/extract/core";
 import { createUpload, kindOf, mimeOf, readStoredFile, saveReview, sha256Of, storeFile, type UploadFile } from "@/lib/data/uploads";
 import { matchContext, readUploadedFile } from "@/lib/uploads-ai";
+import { getSwitches } from "@/lib/switches";
+import { isVideoFile } from "@/lib/switches-core";
 
 export const maxDuration = 60;
 
@@ -30,6 +32,10 @@ export async function POST(req: Request) {
   const stored = storedParsed.data;
   if (files.length + stored.length === 0) return NextResponse.json({ error: "Pick a photo, PDF or video first." }, { status: 400 });
   if (files.length + stored.length > MAX_FILES) return NextResponse.json({ error: `Add up to ${MAX_FILES} files at a time.` }, { status: 400 });
+  // Admin switches: "video" off refuses videos; "Stop AI" refuses reading files with the model.
+  const sw = await getSwitches();
+  if (sw.stopAi) return NextResponse.json({ error: "HorseGPT's AI is paused right now, so files can't be read. Try again a little later." }, { status: 503 });
+  if (!sw.video && [...files, ...stored].some((f) => isVideoFile(f))) return NextResponse.json({ error: "Videos are switched off right now. Send photos or PDFs." }, { status: 403 });
   const tooBig = files.find((f) => f.size > MAX_BYTES);
   if (tooBig) return NextResponse.json({ error: `${tooBig.name} is over 25 MB. Send a smaller photo or a PDF.` }, { status: 413 });
   const prefix = `${me.userId}/${uploadId}/`;

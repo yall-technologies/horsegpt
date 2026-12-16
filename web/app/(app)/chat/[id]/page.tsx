@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { ChatView, type Msg } from "@/components/chat/chat-view";
 import { deepAvailable } from "@/lib/ai";
+import { getSwitches } from "@/lib/switches";
 
 export const metadata: Metadata = { title: "Chat" };
 
@@ -10,9 +11,10 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const sb = await supabaseServer();
-  const [{ data, error }, { data: list }] = await Promise.all([
+  const [{ data, error }, { data: list }, sw] = await Promise.all([
     sb.rpc("chat_messages", { p_conversation: id }),
     sb.rpc("chat_list"),
+    getSwitches(),
   ]);
   if (error) throw new Error("chat load failed");
   const msgs = (data ?? []) as Msg[];
@@ -20,6 +22,7 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
   const title = ((list ?? []) as { id: string; title: string }[]).find((c) => c.id === id)?.title;
   return (
     <ChatView key={id} conversationId={id} title={title} deepAvailable={deepAvailable()}
+      switches={{ voice: sw.voice, camera: sw.camera, video: sw.video }} paused={sw.stopAi}
       initial={msgs.map((m) => ({ role: m.role, content: m.content, citations: m.citations, actions: m.actions, model: m.model }))} />
   );
 }
