@@ -56,6 +56,11 @@ test("sell: short and long forms", () => {
   assert.deepEqual(p("post an ad for my mare Dobe"), { flow: "sell", horse: "Dobe" });
   assert.deepEqual(p("I want to sell my horse"), { flow: "sell", horse: null });
 });
+test("sell: everyday put/list/post sentences are not an ad (calendar answers showed 'Post an ad')", () => {
+  for (const t of ["Put the farrier on next Tuesday for all my horses", "put the vet visit on Friday", "list my horses", "post the feeding schedule", "Put Lucy's shots on the calendar"]) assert.equal(p(t), null, t);
+  assert.deepEqual(p("put Dobe up for sale"), { flow: "sell", horse: "Dobe" });
+  assert.deepEqual(p("list Dobe on the marketplace"), { flow: "sell", horse: "Dobe" });
+});
 test("sell: horses for sale is still a search", () => assert.equal(p("horses for sale in Texas")?.flow, "browse"));
 
 test("breeding: mare and date without year is the most recent past date", () => assert.deepEqual(p("mare Dobe bred 4/12"), { flow: "breeding", mare: "Dobe", stallion: null, date: "2026-04-12" }));

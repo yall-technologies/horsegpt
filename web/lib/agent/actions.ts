@@ -8,13 +8,13 @@ import { addDays } from "@/lib/care-dates";
 import { AREAS, type AreaSlug } from "@/lib/areas";
 import { addReading, deleteReading } from "@/lib/data/health";
 import { addExpense, deleteExpense } from "@/lib/data/money";
-import { addLog, deleteLog, addGoal, deleteGoal } from "@/lib/data/ride";
+import { addLog, deleteLog, addGoal, deleteGoal, listGoals, setGoalDone } from "@/lib/data/ride";
 import { enterClass, changeEntry, getEventPage } from "@/lib/data/events";
-import { saveListing, setListingStatus } from "@/lib/data/market";
+import { saveListing, setListingStatus, myListings, addAlert, removeAlert } from "@/lib/data/market";
 import { CARE_KINDS, kindOf } from "@/lib/care-kinds";
 import { EXPENSE_KINDS, type ExpenseKind } from "@/lib/expense-csv";
 import { LOG_KINDS, GOAL_KINDS, type GoalKind } from "@/lib/ride-core";
-import { KINDS as AD_KINDS, priceToCents, priceModesFor, type Kind as AdKind } from "@/lib/market/core";
+import { KINDS as AD_KINDS, priceToCents, priceModesFor, parseFilters, describeFilters, alertFilters, nextStatuses, STATUS_LABEL, type Kind as AdKind, type ListingStatus } from "@/lib/market/core";
 import { zonedToUtc } from "@/lib/care-dates";
 import { dayOf, matchHorse, type ActionSpec } from "./policy";
 
@@ -83,6 +83,17 @@ async function itemFor(said: string, horse: string | undefined, on: string | und
   hits = hits.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
   if (!hits.length) return { error: `Nothing open on your calendar matches "${said}"${day ? ` on ${day}` : ""}.` };
   if (hits.length > 1) return { error: `More than one calendar item matches "${said}": ${hits.slice(0, 4).map((r) => `${r.title} (${r.on})`).join(", ")}. Say which one, or give its date.` };
+  return hits[0];
+}
+
+// Pick one of the member's own rows by the words they used ("my 1D goal", "the bay gelding ad").
+function pickByWords<T extends { title: string }>(rows: T[], said: string, what: string): T | { error: string } {
+  const words = said.toLowerCase().split(/[^a-z0-9$]+/).filter((w) => w.length > 1 && !["the", "my", "a", "an", "ad", "goal", "for"].includes(w));
+  const exact = rows.filter((r) => r.title.toLowerCase() === said.trim().toLowerCase());
+  let hits = exact.length ? exact : rows.filter((r) => words.every((w) => r.title.toLowerCase().includes(w)));
+  if (!hits.length && words.length) hits = rows.filter((r) => words.some((w) => r.title.toLowerCase().includes(w)));
+  if (!hits.length) return { error: `None of your ${what} matches "${said}".` };
+  if (hits.length > 1) return { error: `More than one of your ${what} matches "${said}": ${hits.slice(0, 4).map((r) => `"${r.title}"`).join(", ")}. Say which one.` };
   return hits[0];
 }
 const AREA_KEYS = AREAS.map((a) => a.slug) as [AreaSlug, ...AreaSlug[]];
@@ -458,6 +469,82 @@ export const AGENT_ACTIONS = {
       const { sb } = await db();
       const { error } = await sb.from("animals").update(r.before as Record<string, unknown>).eq("id", r.id);
       return error ? { ok: false, error: "Undo didn't go through. Change it back on the horse's page." } : { ok: true };
+    },
+  }),
+  mark_goal_met: define({
+    key: "mark_goal_met", label: "Mark a goal met", area: "riding", risk: "auto", reach: "private",
+    describe: "Mark one of the member's open riding or training goals as met (done). Name it by its title words.",
+    input: z.object({ goal: str(200).describe("The goal's title words, e.g. 'run a 1D'") }),
+    preview: async (a) => `Mark your goal "${a.goal}" met`,
+    run: async (a) => {
+      const { rows, failed } = await listGoals();
+      if (failed) return { ok: false, error: "Your goals could not be read right now. Try again in a minute." };
+      const g = pickByWords(rows.filter((r) => !r.done_at), a.goal, "open goals");
+      if (isErr(g)) return { ok: false, error: g.error };
+      const r = await setGoalDone(g.id, true);
+      if (!r.ok) return { ok: false, error: r.error };
+      return { ok: true, summary: `Marked your goal "${g.title}" met`, result: { table: "rider_goals", id: g.id }, link: "/goals" };
+    },
+    undo: async (r) => {
+      if (typeof r.id !== "string") return { ok: false, error: "Nothing to undo." };
+      const x = await setGoalDone(r.id, false);
+      return x.ok ? { ok: true } : { ok: false, error: "Undo didn't go through. Reopen it on the Goals page." };
+    },
+  }),
+
+  save_market_search: define({
+    key: "save_market_search", label: "Save a marketplace search", area: "marketplace", risk: "auto", reach: "private",
+    describe: `Save a marketplace search for the member so they see new matching ads (private to them). kind is one of: ${AD_KINDS.join(", ")}. Fill only what they said.`,
+    input: z.object({
+      kind: z.enum(AD_KINDS).optional(), words: opt(80).describe("Search words, e.g. 'barrel horse'"), breed: opt(40), discipline: opt(40),
+      state: z.string().length(2).optional().describe("Two-letter US state"), min_price: z.number().min(0).max(10_000_000).optional(), max_price: z.number().min(0).max(10_000_000).optional(),
+      max_age: z.number().int().min(0).max(40).optional(),
+    }),
+    preview: async (a) => `Save the search "${describeFilters(parseFilters({ kind: a.kind, q: a.words, breed: a.breed, discipline: a.discipline, state: a.state, min: a.min_price?.toString(), max: a.max_price?.toString(), max_age: a.max_age?.toString() }))}"`,
+    run: async (a) => {
+      const f = parseFilters({ kind: a.kind, q: a.words, breed: a.breed, discipline: a.discipline, state: a.state,
+        min: a.min_price != null ? String(Math.round(a.min_price)) : undefined, max: a.max_price != null ? String(Math.round(a.max_price)) : undefined,
+        max_age: a.max_age != null ? String(a.max_age) : undefined });
+      const label = describeFilters(f);
+      const r = await addAlert(label, alertFilters(f));
+      if (!r.ok) return { ok: false, error: r.error };
+      return { ok: true, summary: `Saved the search "${label}". New matching ads show under Saved searches`, result: { table: "listing_alerts", id: r.data }, link: "/market/saved" };
+    },
+    undo: async (r) => {
+      if (typeof r.id !== "string") return { ok: false, error: "Nothing to undo." };
+      const x = await removeAlert(r.id);
+      return x.ok ? { ok: true } : { ok: false, error: "Undo didn't go through. Remove it under Saved searches." };
+    },
+  }),
+
+  set_ad_status: define({
+    key: "set_ad_status", label: "Pause, mark sold or relist an ad", area: "marketplace", risk: "confirm", reach: "public",
+    describe: "Change one of the member's own marketplace ads: sold, pending (sale pending), withdrawn (take it down) or active (put it back up). Public, so the member taps Confirm. Name the ad by its title words.",
+    input: z.object({ ad: str(200).describe("The ad's title words"), status: z.enum(["active", "pending", "sold", "withdrawn"]) }),
+    preview: async (a) => {
+      const { rows, state } = await myListings();
+      if (state !== "ok") return { error: "Your ads could not be read right now. Try again in a minute." };
+      const ad = pickByWords(rows, a.ad, "ads");
+      if (isErr(ad)) return ad;
+      return `Change your ad "${ad.title}" from ${STATUS_LABEL[ad.status as ListingStatus]} to ${STATUS_LABEL[a.status as ListingStatus]}`;
+    },
+    run: async (a) => {
+      const { rows, state } = await myListings();
+      if (state !== "ok") return { ok: false, error: "Your ads could not be read right now. Try again in a minute." };
+      const ad = pickByWords(rows, a.ad, "ads");
+      if (isErr(ad)) return { ok: false, error: ad.error };
+      const from = ad.status as ListingStatus;
+      const to = a.status as ListingStatus;
+      if (from === to) return { ok: false, error: `"${ad.title}" is already ${STATUS_LABEL[to]}.` };
+      if (!nextStatuses(from).includes(to)) return { ok: false, error: `An ad that is ${STATUS_LABEL[from]} can't go straight to ${STATUS_LABEL[to]}. Open it under My ads.` };
+      const r = await setListingStatus(ad.id, to);
+      if (!r.ok) return { ok: false, error: r.error };
+      return { ok: true, summary: `Your ad "${ad.title}" is now ${STATUS_LABEL[to]}`, result: { table: "listings", id: ad.id, from }, link: `/market/${ad.id}` };
+    },
+    undo: async (r) => {
+      if (typeof r.id !== "string" || typeof r.from !== "string") return { ok: false, error: "Nothing to undo." };
+      const x = await setListingStatus(r.id, r.from as ListingStatus);
+      return x.ok ? { ok: true } : { ok: false, error: "Undo didn't go through. Change it back under My ads." };
     },
   }),
 } satisfies Record<string, AnyAgentAction>;

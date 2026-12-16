@@ -301,9 +301,12 @@ function parseNominate(text: string): Intent | null {
 const SELL_VERB = /^(?:please\s+)?(?:(?:i\s+(?:want|need|would\s+like)\s+to|help\s+me|let'?s|can\s+you\s+help\s+me)\s+)?(?:sell|selling|list|post|advertise|put)\b/i;
 function parseSell(text: string): Intent | null {
   if (!SELL_VERB.test(text)) return null;
-  if (/^(?:please\s+)?(?:.*?)\bpost\b/i.test(text) && !/\b(?:ad|ads|listing|advert\w*|for\s+sale|sell)\b/i.test(text) && !/^(?:please\s+)?(?:.*?)\b(?:sell|list|advertise)\b/i.test(text)) return null;
+  // "list", "post" and "put" are everyday words ("put the farrier on Tuesday", "list my horses"): they only mean
+  // selling when the sentence also says ad, listing, for sale, for lease or on the market.
+  const verb = (SELL_VERB.exec(text)?.[0] ?? "").trim().split(/\s+/).pop()?.toLowerCase() ?? "";
+  if (["list", "post", "put"].includes(verb) && !/\b(?:ad|ads|listing|advert\w*|for\s+(?:sale|lease)|sell|selling|on\s+(?:the\s+)?market(?:place)?)\b/i.test(text)) return null;
   let rest = text.replace(SELL_VERB, " ");
-  rest = rest.replace(/\b(?:an?\s+)?(?:ad|ads|listing|advertisement)\b/gi, " ").replace(/\bfor\s+sale\b/gi, " ").replace(/\b(?:up\s+)?(?:on\s+)?(?:the\s+)?(?:market(?:place)?)\b/gi, " ");
+  rest = rest.replace(/\b(?:an?\s+)?(?:ad|ads|listing|advertisement)\b/gi, " ").replace(/\b(?:up\s+)?for\s+sale\b/gi, " ").replace(/\b(?:up\s+)?(?:on\s+)?(?:the\s+)?(?:market(?:place)?)\b/gi, " ");
   rest = rest.replace(/^\s*(?:for|of|on)\s+/i, " ");
   rest = rest.replace(/\b(?:my|our|the|a|an)\b/gi, " ").replace(/\b(?:horse|mare|gelding|stallion|filly|colt|pony|foal|yearling|named|called)\b/gi, " ");
   rest = rest.replace(/\b(?:for\s+me|please|now|today|online)\b/gi, " ").replace(/^\s*for\s+/i, " ");
