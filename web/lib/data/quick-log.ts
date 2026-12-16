@@ -34,7 +34,11 @@ export async function parseFor(q: string, horseId?: string | null): Promise<{ ct
   let result = parseQuickLog(q, ctx);
   if (!result.ok && result.reason === "no_horse" && horseId) {
     const h = ctx.horses.find((x) => x.id === horseId);
-    if (h) result = parseQuickLog(q, { ...ctx, horses: [h] });
+    if (h) {
+      result = parseQuickLog(q, { ...ctx, horses: [h] });
+      // On a horse's own page the horse is implied: say that, not "your only horse".
+      if (result.ok) result = { ...result, notes: result.notes.map((n) => (/because it is your only horse/.test(n) ? `Logged for ${h.callName ?? h.name}, the horse whose page you're on.` : n)) };
+    }
   }
   return { ctx, result };
 }
