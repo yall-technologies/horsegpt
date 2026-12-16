@@ -266,9 +266,16 @@ http.createServer((req, res) => {
       const msgs = body.messages ?? [];
       const toolMsgs = msgs.filter((m) => m.role === "tool");
       const base = { id: "mock", object: "chat.completion", created: 0, model: body.model, usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } };
+      // "MOCKTOOL name {json}" works here too (the Ask AI panel asks for one JSON reply, not a stream).
+      const marked = markedTool(body);
       if (toolMsgs.length === 0) {
+        const call = marked ?? { name: "search_horses", args: { name: "Guns R For Thunder" } };
         return json(res, 200, { ...base, choices: [{ index: 0, finish_reason: "tool_calls", message: { role: "assistant", content: null,
-          tool_calls: [{ id: "call_1", type: "function", function: { name: "search_horses", arguments: JSON.stringify({ name: "Guns R For Thunder" }) } }] } }] });
+          tool_calls: [{ id: "call_1", type: "function", function: { name: call.name, arguments: JSON.stringify(call.args) } }] } }] });
+      }
+      if (marked) {
+        return json(res, 200, { ...base, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant",
+          content: `Mock reply after ${marked.name}: ${String(toolMsgs[toolMsgs.length - 1].content).slice(0, 200)}` } }] });
       }
       let src = 1;
       try { src = JSON.parse(toolMsgs[0].content)[0]?.source ?? 1; } catch { /* keep 1 */ }

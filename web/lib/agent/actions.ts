@@ -8,7 +8,9 @@ import { addDays } from "@/lib/care-dates";
 import { AREAS, type AreaSlug } from "@/lib/areas";
 import { addReading, deleteReading } from "@/lib/data/health";
 import { addExpense, deleteExpense } from "@/lib/data/money";
-import { addLog, deleteLog, addGoal, deleteGoal, listGoals, setGoalDone } from "@/lib/data/ride";
+import { addLog, deleteLog, addGoal, deleteGoal, listGoals, setGoalDone, addPlan, deletePlan as deleteTrainingPlan } from "@/lib/data/ride";
+import { addStock, deleteStock, listStock, addUse, deleteRow as deleteStockRow } from "@/lib/data/stock";
+import { STOCK_KINDS, STOCK_USES, STOCK_SEXES } from "@/lib/stock-use";
 import { enterClass, changeEntry, getEventPage } from "@/lib/data/events";
 import { saveListing, setListingStatus, myListings, addAlert, removeAlert } from "@/lib/data/market";
 import { CARE_KINDS, kindOf } from "@/lib/care-kinds";
@@ -545,6 +547,88 @@ export const AGENT_ACTIONS = {
       if (typeof r.id !== "string" || typeof r.from !== "string") return { ok: false, error: "Nothing to undo." };
       const x = await setListingStatus(r.id, r.from as ListingStatus);
       return x.ok ? { ok: true } : { ok: false, error: "Undo didn't go through. Change it back under My ads." };
+    },
+  }),
+  add_training_plan: define({
+    key: "add_training_plan", label: "Build a training plan", area: "riding", risk: "auto", reach: "private",
+    describe: "Save a training plan for the member (private): a title, optional goal and horse, a start date, how many weeks, and the exercises by day of the week (1 = first day of the week ... 7). Use the member's own exercises; if they ask you to make one up, keep it short and plain.",
+    input: z.object({
+      title: str(120), goal: opt(300), horse: opt(120).describe("The horse's name, if the plan is for one horse"),
+      starts_on: opt(10).describe("YYYY-MM-DD, or today / tomorrow. Default today"), weeks: z.number().int().min(1).max(26).default(4),
+      items: z.array(z.object({ day: z.number().int().min(1).max(7), exercise: str(120), minutes: z.number().int().min(1).max(300), note: opt(200) })).min(1).max(40),
+    }),
+    preview: async (a) => `Save the training plan "${a.title}" (${a.weeks} weeks, ${a.items.length} exercise${a.items.length === 1 ? "" : "s"} a week)`,
+    run: async (a, ctx) => {
+      const h = await horseFor(a.horse);
+      if (isErr(h)) return { ok: false, error: h.error };
+      const startsOn = a.starts_on ? dayOf(a.starts_on, ctx.today) : ctx.today;
+      if (!startsOn) return { ok: false, error: `"${a.starts_on}" isn't a date I can read. Say it like 2027-01-05.` };
+      const r = await addPlan({ animalId: h?.id ?? null, title: a.title, goal: a.goal || null, startsOn, weeks: a.weeks,
+        items: a.items.map((i) => ({ day: i.day, exercise: i.exercise, minutes: i.minutes, ...(i.note ? { note: i.note } : {}) })) });
+      if (!r.ok) return { ok: false, error: r.error };
+      return { ok: true, summary: `Saved the training plan "${a.title}"${h ? ` for ${callName(h)}` : ""}, starting ${startsOn}`, result: { table: "training_plans", id: r.id }, link: `/ride/plans/${r.id}` };
+    },
+    undo: async (r) => {
+      if (typeof r.id !== "string") return { ok: false, error: "Nothing to undo." };
+      const x = await deleteTrainingPlan(r.id);
+      return x.ok ? { ok: true } : { ok: false, error: "Undo didn't go through. Delete it on the Training plans page." };
+    },
+  }),
+
+  add_stock: define({
+    key: "add_stock", label: "Add a head of stock", area: "stock", risk: "auto", reach: "private",
+    describe: `Add one head of cattle or other stock to the member's own stock list (private), by its tag or name. kind is one of: ${STOCK_KINDS.map((k) => k[0]).join(", ")}. use_for is one of: ${STOCK_USES.map((k) => k[0]).join(", ")}. sex is one of: ${STOCK_SEXES.map((k) => k[0]).join(", ")}.`,
+    input: z.object({
+      tag: str(40).describe("Ear tag number or name"), kind: z.enum(STOCK_KINDS.map((k) => k[0]) as [string, ...string[]]).default("cattle"),
+      kind_other: opt(40).describe("What it is, when kind is other"), use_for: z.enum(STOCK_USES.map((k) => k[0]) as [string, ...string[]]).optional(),
+      sex: z.enum(STOCK_SEXES.map((k) => k[0]) as [string, ...string[]]).optional(), born_on: opt(10).describe("YYYY-MM-DD if known"),
+      color: opt(40), weight_lb: z.number().int().min(1).max(4000).optional(), notes: opt(500),
+      max_runs_per_day: z.number().int().min(1).max(50).optional().describe("Only if the member said a limit"),
+    }),
+    preview: async (a) => `Add ${a.kind === "other" && a.kind_other ? a.kind_other : a.kind} #${a.tag} to your stock`,
+    run: async (a, ctx) => {
+      const { rows, state } = await listStock();
+      if (state === "error") return { ok: false, error: "Your stock list could not be read right now. Try again in a minute." };
+      if (rows.some((s) => s.tag.toLowerCase() === a.tag.toLowerCase() && s.status !== "sold" && s.status !== "died"))
+        return { ok: false, error: `Tag ${a.tag} is already on your stock list.` };
+      const born = a.born_on ? dayOf(a.born_on, ctx.today) : null;
+      const r = await addStock({ tag: a.tag, kind: a.kind, kind_other: a.kind === "other" ? a.kind_other || null : null, use_for: a.use_for ?? null,
+        sex: a.sex ?? null, born_on: born, color: a.color || null, weight_lb: a.weight_lb ?? null, notes: a.notes || null,
+        max_runs_per_day: a.max_runs_per_day ?? 10, for_sale: false });
+      if (!r.ok) return { ok: false, error: r.error };
+      return { ok: true, summary: `Added ${a.kind === "other" && a.kind_other ? a.kind_other : a.kind} #${a.tag} to your stock`, result: { table: "stock_animals", id: r.id }, link: `/stock/${r.id}` };
+    },
+    undo: async (r) => {
+      if (typeof r.id !== "string") return { ok: false, error: "Nothing to undo." };
+      const x = await deleteStock(r.id);
+      return x.ok ? { ok: true } : { ok: false, error: "Undo didn't go through. Remove it on the Stock page." };
+    },
+  }),
+
+  log_stock_use: define({
+    key: "log_stock_use", label: "Log stock use", area: "stock", risk: "auto", reach: "private",
+    describe: "Log how many runs one head of the member's stock was used on a day (roping, cutting, practice). Name it by its tag.",
+    input: z.object({
+      tag: str(40).describe("The animal's ear tag or name"), runs: z.number().int().min(1).max(100),
+      date: opt(10).describe("YYYY-MM-DD, or today / yesterday. Default today"), what: opt(80).describe("What it was used for, e.g. team roping practice"), notes: opt(500),
+    }),
+    preview: async (a) => `Log ${a.runs} run${a.runs === 1 ? "" : "s"} for #${a.tag}`,
+    run: async (a, ctx) => {
+      const { rows, state } = await listStock();
+      if (state === "error") return { ok: false, error: "Your stock list could not be read right now. Try again in a minute." };
+      const hits = rows.filter((s) => s.tag.toLowerCase() === a.tag.trim().replace(/^#/, "").toLowerCase());
+      if (!hits.length) return { ok: false, error: `Tag ${a.tag} isn't on your stock list. Add it first.` };
+      if (hits.length > 1) return { ok: false, error: `More than one of your stock has tag ${a.tag}. Log it on its page.` };
+      const on = a.date ? dayOf(a.date, ctx.today) : ctx.today;
+      if (!on) return { ok: false, error: `"${a.date}" isn't a date I can read.` };
+      const r = await addUse({ stockId: hits[0].id, usedOn: on, runs: a.runs, what: a.what || null, notes: a.notes || null });
+      if (!r.ok) return { ok: false, error: r.error };
+      return { ok: true, summary: `Logged ${a.runs} run${a.runs === 1 ? "" : "s"} for #${hits[0].tag} on ${on}`, result: { table: "stock_use_log", id: r.id }, link: `/stock/${hits[0].id}` };
+    },
+    undo: async (r) => {
+      if (typeof r.id !== "string") return { ok: false, error: "Nothing to undo." };
+      const x = await deleteStockRow("stock_use_log", r.id);
+      return x.ok ? { ok: true } : { ok: false, error: "Undo didn't go through. Remove it on the animal's page." };
     },
   }),
 } satisfies Record<string, AnyAgentAction>;
