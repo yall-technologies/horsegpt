@@ -64,7 +64,7 @@ export async function ClaimPanel({ kind, slug, name, state, msg, wrong }: {
       {mine ? (
         <form action={leaveRegistryPage} className="flex flex-wrap items-center gap-3">
           <Hidden kind={kind} slug={slug} /><input type="hidden" name="link" value={mine.link_id ?? ""} />
-          <span className="font-semibold">You&apos;re linked here as {roleWord(mine.role).toLowerCase()}.</span>
+          <span className="font-semibold">{mine.role === "self" ? "This page is linked to you." : <>You&apos;re linked here as {roleWord(mine.role).toLowerCase()}.</>}</span>
           <Button type="submit" variant="ghost" size="sm">Take me off this page</Button>
         </form>
       ) : waiting ? (
