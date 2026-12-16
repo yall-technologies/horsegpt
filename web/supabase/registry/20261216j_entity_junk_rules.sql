@@ -30,7 +30,8 @@ language sql immutable set search_path to '' as $f$
     when btrim(p_name) ~ '^(-|–|—|#|\.|\*\*)' then 'spilled result line'
     when p_name ~ '\$\s?\d' or p_name ~ '\d+\.\d{2,3}\b' then 'spilled result line'
     when lower(regexp_replace(btrim(p_name), '[^A-Za-z ]', '', 'g')) in ('na','n a','total','totals','unknown','none','null','tba','tbd','rider',
-         'owner','breeder','name','no name','vacant','open','youth','senior','average','agent','various','other','private','private treaty','sold','rna')
+         'owner','breeder','name','no name','vacant','open','youth','senior','average','agent','various','other','private','private treaty','sold','rna',
+         'scratch','scratched','scratch scratch','no rider','tbd tbd','na na','unknown unknown','n a n a','non member','nonmember','member','horse','none none')
       then 'placeholder word'
     when p_name ~* '^vendor\s*\(' or p_name ~* '\(p\.s\.\)' then 'sale vendor line'
     when p_name ~ '\d{4,}' and btrim(p_name) !~ '^[^\d$]+\s\d{4}$' then 'number in name'
