@@ -5,6 +5,7 @@ import { AreaHelper } from "@/components/care/area-helper";
 import { AreaGlyph, AreaTag, areaStyle } from "@/components/care/area-icon";
 import { CalendarFilterPanel, CalendarFilterSelects } from "@/components/care/calendar-filters";
 import { whoFor } from "@/components/care/due-list";
+import { ItemActions } from "@/components/care/item-actions";
 import { QuickAdd } from "@/components/care/quick-add";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { buttonClass } from "@/components/ui/button";
@@ -126,7 +127,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
 function ItemChip({ o, names, tz, href }: { o: Occurrence; names: Map<string, string>; tz?: string; href: string }) {
   const a = AREA_BY_SLUG[o.area];
-  const who = o.animalId ? names.get(o.animalId) : null;
+  const who = o.animalIds.length ? whoFor(o, names) : o.animalId ? names.get(o.animalId) : null;
   return (
     <li style={areaStyle(o.area)} title={`${a.short}: ${o.title}${who ? ` · ${who}` : ""}`}>
       <Link href={href} className="flex items-start gap-1 rounded-[6px] border-l-[3px] border-[var(--ac)] bg-[color-mix(in_srgb,var(--ac)_9%,var(--color-card))] px-1.5 py-1 text-[13px] leading-[1.25] text-ink no-underline hover:text-ink hover:brightness-95">
@@ -260,6 +261,7 @@ function Agenda({ items, names, tz, today, from }: { items: Occurrence[]; names:
                       </form>
                     </div>
                   )}
+                  {o.next && <ItemActions id={o.id} title={o.title} on={o.on} />}
                 </li>
               );
             })}

@@ -211,6 +211,36 @@ export async function moveCalendarItem(item: CalendarItem, toYmd: string, tz: st
   return { ok: true, id: item.id };
 }
 
+/** Rename an item (every date of it). Row security decides who may change it. */
+export async function renameCalendarItem(id: string, title: string): Promise<Saved> {
+  const { sb, userId } = await db();
+  if (!userId) return { ok: false, error: "Sign in again to save." };
+  const { data, error } = await sb.from("calendar_events").update({ title: title.slice(0, 200) }).eq("id", id).select("id");
+  if (error) return savedError(error, "renameCalendarItem");
+  if (!data?.length) return { ok: false, error: "You can't change that item. Only the person who added it, or someone who can edit the horse, can." };
+  return { ok: true, id };
+}
+
+/** Take an item off the calendar (every date). Archived as 'cancelled', never deleted, so it can be brought back. */
+export async function cancelCalendarItem(id: string): Promise<Saved> {
+  const { sb, userId } = await db();
+  if (!userId) return { ok: false, error: "Sign in again to save." };
+  const { data, error } = await sb.from("calendar_events").update({ status: "cancelled" }).eq("id", id).select("id");
+  if (error) return savedError(error, "cancelCalendarItem");
+  if (!data?.length) return { ok: false, error: "You can't remove that item. Only the person who added it, or someone who can edit the horse, can." };
+  return { ok: true, id };
+}
+
+/** Bring a removed item back. */
+export async function restoreCalendarItem(id: string): Promise<Saved> {
+  const { sb, userId } = await db();
+  if (!userId) return { ok: false, error: "Sign in again to save." };
+  const { data, error } = await sb.from("calendar_events").update({ status: "open" }).eq("id", id).eq("status", "cancelled").select("id");
+  if (error) return savedError(error, "restoreCalendarItem");
+  if (!data?.length) return { ok: false, error: "That item is already back, or you can't change it." };
+  return { ok: true, id };
+}
+
 /** Add reminders to an item (keeps the ones already set on that channel). */
 export async function addReminders(itemId: string, beforeMinutes: number[], channel: "app" | "email" = "app"): Promise<Saved> {
   const { sb, userId } = await db();
