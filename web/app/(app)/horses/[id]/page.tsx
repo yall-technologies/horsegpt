@@ -71,6 +71,7 @@ export default async function HorsePage({ params, searchParams }: {
             <Fact label="Foaled" value={horse.foaled ? fmtDay(horse.foaled) : null} num />
             {horse.sex && <Fact label="Sex" value={horse.sex} />}
             <Fact label="Registration" value={horse.regNo} num />
+            {horse.markings && <Fact label="Markings" value={horse.markings} />}
           </dl>
           <div className="flex flex-wrap items-center gap-2">
             {horse.source === "registry" && !isMine && (

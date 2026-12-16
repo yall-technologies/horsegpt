@@ -42,7 +42,7 @@ export function PlacesBoard({ places, assignments, turnout, horses, today, flags
       <Note r={note} />
 
       {places.length > 0 && (
-        <section aria-labelledby="h-map" className="max-md:hidden">
+        <section aria-labelledby="h-map">
           <h2 id="h-map" className="mb-2.5">Barn map</h2>
           <BarnMap places={places} here={hereNames} onNote={setNote} />
         </section>
