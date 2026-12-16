@@ -13,6 +13,7 @@ import { r6Mode, restR6, rpcR6 } from "./mock-data-r6.mjs";
 import { handleR7 } from "./mock-data-r7.mjs";
 import { r8Route } from "./mock-data-r8.mjs";
 import { RIDING_TABLES, ridingTables, upsert, weatherRoute } from "./mock-riding.mjs";
+import { W2B_TABLES, afterW2bWrite, rpcW2b, w2bTables } from "./mock-w2b.mjs";
 import { learnRoute } from "./mock-learn.mjs";
 import { communityRoute } from "./mock-b.mjs";
 import { routeC, seedC } from "./mock-c.mjs"; // group c: event visit, video, timing files, auctions
@@ -29,6 +30,9 @@ const TOKEN = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: USER.id, role: 
 const SESSION = { access_token: TOKEN, refresh_token: "mock-refresh", token_type: "bearer", expires_in: 3600 * 24 * 365, expires_at: 4102444800, user: USER };
 
 let care = { ...careTables(USER.id), ...ridingTables(USER.id) };
+const barnOf = () => care.profiles?.find((p) => p.kind === "farm")?.id ?? null;
+let w2bGone = false; // GET /__w2b?missing=1: the barn care tables answer "not there yet"
+Object.assign(care, w2bTables(USER.id, "normal", barnOf()));
 let ridingGone = false; // GET /__riding?missing=1: the riding tables answer "not there yet"
 let careFail = false;
 const eHandle = eMock(USER.id, () => care);
@@ -212,6 +216,8 @@ http.createServer((req, res) => {
     if (url.pathname.startsWith("/auth/v1/")) return send(res, 200, {});
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const name = url.pathname.slice("/rest/v1/rpc/".length);
+      if (!w2bGone) { const w2 = rpcW2b(name, body, care); if (w2 !== undefined) { if (w2 && typeof w2 === "object" && "__error" in w2) return send(res, 400, { message: w2.__error }); return send(res, 200, w2); } }
+      else if (["checklist_progress", "checklist_tick", "checklist_all_done", "feed_board", "feed_tick", "inventory_low"].includes(name)) return send(res, 404, { code: "PGRST202", message: `Could not find the function horsegpt.${name}` });
       const r6 = rpcR6(name, body);
       if (r6) return send(res, r6.code, r6.body);
       const r5 = rpcR5(name, body);
@@ -228,9 +234,11 @@ http.createServer((req, res) => {
     if (url.pathname === "/__care") {
       const mode = url.searchParams.get("mode") ?? "normal";
       care = { ...careTables(USER.id, mode === "fail" ? "normal" : mode), ...ridingTables(USER.id, mode === "fail" ? "normal" : mode) };
+      Object.assign(care, w2bTables(USER.id, mode === "fail" ? "normal" : mode, barnOf()));
       careFail = mode === "fail";
       return send(res, 200, { mode });
     }
+    if (url.pathname === "/__w2b") { w2bGone = url.searchParams.get("missing") === "1"; if (url.searchParams.get("empty") === "1") Object.assign(care, w2bTables(USER.id, "empty", barnOf())); return send(res, 200, { w2bGone }); }
     const w = weatherRoute(url, `http://localhost:${PORT}`);
     if (w) return send(res, w[0], w[1]);
     if (url.pathname === "/__riding") { ridingGone = url.searchParams.get("missing") === "1"; if (url.searchParams.get("empty") === "1") Object.assign(care, ridingTables(USER.id, "empty")); return send(res, 200, { ridingGone }); }
@@ -239,6 +247,7 @@ http.createServer((req, res) => {
     if (r5rows) return send(res, 200, String(req.headers.accept ?? "").includes("vnd.pgrst.object") ? r5rows[0] : r5rows);
     const r6 = url.pathname.startsWith("/rest/v1/") ? restR6(table, url, req.method, body) : undefined;
     if (r6) return send(res, r6.code, r6.body);
+    if (w2bGone && W2B_TABLES.includes(table)) return send(res, 404, { code: "PGRST205", message: `Could not find the table 'horsegpt.${table}' in the schema cache` });
     if (ridingGone && RIDING_TABLES.includes(table)) return send(res, 404, { code: "PGRST205", message: `Could not find the table 'horsegpt.${table}' in the schema cache` });
     if (url.pathname.startsWith("/rest/v1/") && table in tables) return tableRoute(req, res, table, url, body);
     if (url.pathname.startsWith("/rest/v1/") && table in care) {
@@ -254,11 +263,13 @@ http.createServer((req, res) => {
         const now = new Date().toISOString();
         const added = (Array.isArray(body) ? body : [body]).map((r) => ({ id: randomUUID(), created_at: now, ...r }));
         care[table].push(...added);
+        afterW2bWrite(table, added);
         return send(res, 201, single ? added[0] : added);
       }
       if (req.method === "PATCH") {
         const hit = query(care[table], url.searchParams);
         hit.forEach((r) => Object.assign(r, body));
+        afterW2bWrite(table, hit);
         return send(res, 200, single ? hit[0] ?? null : hit);
       }
       if (req.method === "DELETE") {

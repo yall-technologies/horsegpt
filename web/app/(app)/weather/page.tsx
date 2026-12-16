@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BlanketPanel } from "@/components/barn/blanket-panel";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { WeatherView } from "@/components/riding/weather";
 import { PageHeader } from "@/components/ui/page-header";
@@ -19,6 +20,7 @@ export default async function WeatherPage() {
       {s.state === "missing" ? <NotSwitchedOn what="Weather at the barn" /> : (
         <div className="grid max-w-3xl gap-5">
           <WeatherView barn={s.barn} result={result} units={s.units} />
+          <BlanketPanel result={result} />
           <p className="text-[14.5px] text-muted">From the US National Weather Service (US barns only), updated about every 15 minutes. Care tips are general advice; your vet knows your horse best.</p>
         </div>
       )}
