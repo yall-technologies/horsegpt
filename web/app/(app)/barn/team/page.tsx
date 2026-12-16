@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BarnTabs } from "@/components/barn/barn-tabs";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { AssignedRow, ChoreForm, InviteForm, MemberCard, type Person } from "@/components/barn/team-forms";
 import { NotSwitchedOn } from "@/components/riding/dialog";
@@ -36,6 +37,7 @@ export default async function BarnPage({ searchParams }: { searchParams: Promise
     <>
       <TzCookie current={tz} />
       <PageHeader title="Barn team" sub="Who is on your barn, what each person can see, and who is doing which chore." />
+      <BarnTabs current="team" />
       {barns.state === "missing" ? <NotSwitchedOn what="Barn teams" /> : (
         <>
           {list.length > 1 && (

@@ -21,8 +21,9 @@ export const NAV: NavItem[] = [
   { href: "/claims", label: "My claims", icon: "flag" },
   { href: "/learn", label: "Learn", icon: "book" },
   { href: "/barn", label: "Barn care", icon: "farm" },
+  { href: "/health", label: "Health tools", icon: "shield" },
+  { href: "/money", label: "Money", icon: "database" },
   { href: "/areas", label: "All areas", icon: "areas" },
-  { href: "/barn/team", label: "Barn team", icon: "farm" },
   { href: "/reminders", label: "Reminders", icon: "bell" },
   { href: "/goals", label: "Goals", icon: "trophy" },
   { href: "/community", label: "Community", icon: "heart" },
@@ -34,6 +35,7 @@ export const NAV: NavItem[] = [
 
 // Top-bar titles for places that are not in the main list.
 const EXTRA_TITLES: [string, string][] = [
+  ["/barn/team", "Barn team"],
   ["/account", "Your profile"],
   ["/care", "Health and schedule"],
   ["/records", "Horses"],

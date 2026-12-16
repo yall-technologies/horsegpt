@@ -16,6 +16,7 @@ import { RIDING_TABLES, ridingTables, upsert, weatherRoute } from "./mock-riding
 import { W2B_TABLES, afterW2bWrite, rpcW2b, w2bTables } from "./mock-w2b.mjs";
 import { learnRoute } from "./mock-learn.mjs";
 import { communityRoute } from "./mock-b.mjs";
+import { w2cMock } from "./mock-w2c.mjs"; // wave 2 group c: vitals, medicine plans, alerts, expenses
 import { routeC, seedC } from "./mock-c.mjs"; // group c: event visit, video, timing files, auctions
 import { eMock } from "./mock-e.mjs"; // group E: race picks, stock, for sale, business
 import { w2a } from "./mock-w2a.mjs"; // wave 2 group a: barn team, chores, reminders, calendar link
@@ -37,6 +38,7 @@ let ridingGone = false; // GET /__riding?missing=1: the riding tables answer "no
 let careFail = false;
 const eHandle = eMock(USER.id, () => care);
 const w2aRoute = w2a(USER.id);
+const w2cHandle = w2cMock(USER.id);
 let eAdmin = false; // GET /__e_admin?on=1: the sample member is an admin (admin screens)
 const ago = (h) => new Date(Date.now() - h * 3600_000).toISOString();
 const chats = new Map();
@@ -195,6 +197,7 @@ http.createServer((req, res) => {
     const url = new URL(req.url, `http://localhost:${PORT}`);
     let body = {};
     try { body = raw ? JSON.parse(raw) : {}; } catch { body = {}; }
+    if (w2cHandle(req, res, url, body, send)) return; // wave 2 group c sample data (own animals, care records, expenses...)
     if (url.pathname === "/__r5") return send(res, 200, controlR5(url));
     if (handleR7(req, res, url, body)) return; // wave R7 sample data, off until GET /__r7?on=1
     if (r8Route(req, res, url, body, send)) return; // social screens (feed, messages, notifications)

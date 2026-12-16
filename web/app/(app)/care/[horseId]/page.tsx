@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CareView } from "@/components/care/care-view";
+import { HorseHealthTools } from "@/components/health/horse-health-tools";
 import { isCareTab } from "@/lib/care-kinds";
 import { callName, getHorse } from "@/lib/data/care";
 
@@ -16,7 +17,10 @@ export default async function CarePage({ params, searchParams }: {
   const horse = await getHorse(horseId);
   if (!horse) notFound();
   return (
-    <CareView horse={horse} tab={isCareTab(sp.tab) ? sp.tab : "vaccines"} basePath={`/care/${horse.id}`}
-      add={sp.add?.slice(0, 40) || null} year={sp.year?.slice(0, 4) || null} all={sp.all === "1"} />
+    <>
+      <CareView horse={horse} tab={isCareTab(sp.tab) ? sp.tab : "vaccines"} basePath={`/care/${horse.id}`}
+        add={sp.add?.slice(0, 40) || null} year={sp.year?.slice(0, 4) || null} all={sp.all === "1"} />
+      <HorseHealthTools horse={horse} />
+    </>
   );
 }
