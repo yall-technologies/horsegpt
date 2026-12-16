@@ -1,4 +1,4 @@
--- UNDO for 20261216200000_horsegpt_business_directory.sql (HorseGPT APP). Removes only what that file added.
+-- UNDO for 20261216235500_horsegpt_business_directory.sql (HorseGPT APP). Removes only what that file added.
 drop function if exists horsegpt.service_directory_page(text, text, text, text, text, text, text[]);
 drop function if exists horsegpt.service_directory_claim(uuid, uuid, boolean, integer, text);
 drop function if exists horsegpt.service_directory_invite_listing(text);
