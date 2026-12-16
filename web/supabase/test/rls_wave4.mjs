@@ -221,6 +221,27 @@ await check("featured ads: only through a paid order (service role); members sta
   assert(s[0].id === id && s[0].featured === true, "featured ad first");
 });
 
+await check("featured ads: free in the first month of a paid plan (Kinnon, Dec 16); priced again after 30 days", async () => {
+  const seller = await member();
+  const id = await ad(seller);
+  await asOwner();
+  const plan = (await one(`select slug from horsegpt.plans where slug <> 'free' order by slug limit 1`)).slug;
+  const sub = (await one(`insert into horsegpt.subscriptions (account_id, plan_slug, status, stripe_subscription_id)
+    values ($1, $2, 'active', 'sub_w4free' || substr(md5(random()::text), 1, 10)) returning id`, [seller, plan])).id;
+  await as("authenticated", seller);
+  const order = (await one(`select horsegpt.feature_listing_start($1, 30) o`, [id])).o;
+  const o = await one(`select amount_cents, status from horsegpt.listing_feature_orders where id = $1`, [order]);
+  assert(Number(o.amount_cents) === 0 && o.status === "paid", "free and paid at once in the first month");
+  const l = await one(`select featured_until from horsegpt.listings where id = $1`, [id]);
+  assert(l.featured_until && new Date(l.featured_until) > new Date(Date.now() + 29 * 86400000), "featured for 30 days");
+  await asOwner();
+  await db.query(`update horsegpt.subscriptions set created_at = now() - interval '40 days' where id = $1`, [sub]);
+  await as("authenticated", seller);
+  const order2 = (await one(`select horsegpt.feature_listing_start($1, 7) o`, [id])).o;
+  const o2 = await one(`select amount_cents, status from horsegpt.listing_feature_orders where id = $1`, [order2]);
+  assert(Number(o2.amount_cents) === 1500 && o2.status === "pending", "after the first month the price applies");
+});
+
 // ---------------------------------------------------------------------------
 // inquiries and reviews
 // ---------------------------------------------------------------------------

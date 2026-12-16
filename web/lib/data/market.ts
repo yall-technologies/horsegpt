@@ -275,11 +275,14 @@ export async function setListingStatus(id: string, status: ListingStatus): Promi
 }
 
 // Starts a featured-ad order, then asks the billing edge function for a Stripe test checkout page.
-export async function startFeature(listingId: string, days: 7 | 30): Promise<Result<{ orderId: string; url: string | null }>> {
+export async function startFeature(listingId: string, days: 7 | 30): Promise<Result<{ orderId: string; url: string | null; free?: boolean }>> {
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("feature_listing_start", { p_listing: listingId, p_days: days });
   if (error) return fail(error, "Featured ads");
   const orderId = String(Array.isArray(data) ? data[0] : data);
+  // Free while featured ads cost nothing (Kinnon's pick): the order is already paid, no checkout page.
+  const { data: o } = await sb.from("listing_feature_orders").select("status").eq("id", orderId).maybeSingle();
+  if ((o as { status?: string } | null)?.status === "paid") return ok({ orderId, url: null, free: true });
   try {
     const res = await sb.functions.invoke("stripe-checkout", { body: { action: "featured_ad", kind: "featured_ad", order_id: orderId, listing_id: listingId, days } });
     const url = (res.data as { url?: string } | null)?.url ?? null;
