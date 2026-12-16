@@ -17,10 +17,10 @@ export async function GET(req: Request) {
   if (!cronAuthorized(req.headers.get("authorization"), process.env.CRON_SECRET)) {
     return NextResponse.json({ error: "Not allowed" }, { status: 401 });
   }
-  const sb = supabaseService();
-  if (!sb) return NextResponse.json({ error: "Server settings are missing" }, { status: 503 });
+  const svc = supabaseService();
+  if (!svc) return NextResponse.json({ error: "Server settings are missing" }, { status: 503 });
 
-  const { data, error } = await sb.rpc("reminders_email_batch", { p_limit: 100 });
+  const { data, error } = await svc.rpc("reminders_email_batch", { p_limit: 100 });
   if (error) return NextResponse.json({ error: "Could not read the reminder queue" }, { status: 502 });
   const rows = (data ?? []) as Row[];
 
@@ -46,7 +46,7 @@ export async function GET(req: Request) {
       if (res.ok) sent.push(r.id); else failed.push({ id: r.id, why: `Email service answered ${res.status}` });
     } catch { failed.push({ id: r.id, why: "Email service did not answer" }); }
   }
-  if (sent.length) await sb.rpc("reminders_mark_sent", { p_ids: sent, p_error: null });
-  for (const f of failed) await sb.rpc("reminders_mark_sent", { p_ids: [f.id], p_error: f.why });
+  if (sent.length) await svc.rpc("reminders_mark_sent", { p_ids: sent, p_error: null });
+  for (const f of failed) await svc.rpc("reminders_mark_sent", { p_ids: [f.id], p_error: f.why });
   return NextResponse.json({ due: rows.length, sent: sent.length, failed: failed.length });
 }
