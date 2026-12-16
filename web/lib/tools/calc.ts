@@ -1,7 +1,7 @@
 // Barn calculators: pure functions (no network), unit-tested in tests/unit/tools.test.mjs.
 // Every number here is a standard, published rule of thumb. Sources are named next to each one.
 // Results are estimates: the screens say so and point to the vet or the product label where it matters.
-import { CM_PER_IN, IN_PER_HAND, KG_PER_LB, M3_PER_YD3, M_PER_FT } from "../units.ts";
+import { CM_PER_IN, IN_PER_HAND, KG_PER_LB, M3_PER_YD3, M_PER_FT } from "../units-system.ts";
 
 const ok = (v: number) => Number.isFinite(v) && v > 0;
 
