@@ -113,3 +113,23 @@ export function hoursText(times: OpenTime[]): string {
     return `${d} ${hrs}`;
   }).join(" · ");
 }
+
+// An offer back into form fields, so the owner can edit it. sameHours = every open day has the same hours
+// (then the form shows one From/Until pair; otherwise one pair per open day).
+export function offerToFields(o: {
+  id: string; kind: BookingKind; title: string; place: string | null; details: string | null; minutes: number; capacity: number;
+  price_cents: number | null; open_times: OpenTime[]; tz: string; active: boolean;
+}): { fields: Record<string, string>; sameHours: boolean } {
+  const f: Record<string, string> = {
+    id: o.id, kind: o.kind, title: o.title, place: o.place ?? "", details: o.details ?? "", minutes: String(o.minutes),
+    capacity: String(o.capacity), price: o.price_cents == null ? "" : String(o.price_cents / 100), tz: o.tz, active: o.active ? "on" : "off",
+  };
+  const times = o.open_times ?? [];
+  const sameHours = times.every((t) => t.start === times[0]?.start && t.end === times[0]?.end);
+  for (const t of times) {
+    f[`day_${t.dow}`] = "on";
+    f[`start_${t.dow}`] = t.start; f[`end_${t.dow}`] = t.end;
+  }
+  f.start = times[0]?.start ?? "08:00"; f.end = times[0]?.end ?? "17:00";
+  return { fields: f, sameHours };
+}

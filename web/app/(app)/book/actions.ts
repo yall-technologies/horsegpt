@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { rpcSave } from "@/lib/data/bookings";
+import { myOffers, rpcSave } from "@/lib/data/bookings";
 import { bookingError, dollarsToCents, parseOpenTimes } from "@/lib/booking-core";
 
 export type BookState = { error?: string; done?: boolean; fields?: Record<string, string> };
@@ -39,7 +39,22 @@ export async function saveOffer(_: BookState, form: FormData): Promise<BookState
   });
   if (!r.ok) return { error: bookingError(r.error), fields };
   revalidatePath("/book/manage"); revalidatePath("/book");
+  if (fields.id) revalidatePath(`/book/${fields.id}`);
   return { done: true };
+}
+
+// Close (no new bookings, existing ones stay) or reopen one of my offers, keeping everything else as is.
+export async function setOfferOpen(form: FormData): Promise<void> {
+  const id = String(form.get("id") ?? "");
+  const open = form.get("open") === "on";
+  const mine = await myOffers();
+  const o = mine.rows.find((r) => r.offer.id === id)?.offer;
+  if (!o) return;
+  await rpcSave("booking_offer_save", {
+    p_id: o.id, p_kind: o.kind, p_title: o.title, p_place: o.place, p_details: o.details, p_minutes: o.minutes, p_capacity: o.capacity,
+    p_price_cents: o.price_cents, p_open_times: o.open_times, p_tz: o.tz, p_active: open,
+  });
+  revalidatePath("/book/manage"); revalidatePath("/book"); revalidatePath(`/book/${id}`);
 }
 
 export async function setBookingStatus(form: FormData): Promise<void> {

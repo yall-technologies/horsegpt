@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { myOffers } from "@/lib/data/bookings";
-import { KIND_LABEL, STATUS_LABEL, hoursText, lengthText, priceText, whenText } from "@/lib/booking-core";
+import { KIND_LABEL, STATUS_LABEL, hoursText, offerToFields, lengthText, priceText, whenText } from "@/lib/booking-core";
 import { Badge, Card, Icon, PageHeader } from "@/components/ui";
 import { LoadFailed } from "@/components/social/states";
 import { OfferForm } from "@/components/booking/offer-form";
-import { setBookingStatus } from "../actions";
+import { OfferEdit } from "@/components/booking/offer-edit";
+import { setBookingStatus, setOfferOpen } from "../actions";
 
 export const metadata: Metadata = { title: "Take bookings" };
 
@@ -29,6 +30,13 @@ export default async function ManageBookingsPage() {
             {lengthText(o.minutes)}{priceText(o.price_cents) ? ` · ${priceText(o.price_cents)}` : ""}{o.capacity > 1 ? ` · ${o.capacity} per time` : ""} ·{" "}
             {hoursText(o.open_times)}
           </p>
+          {!o.active && <p className="text-[15.5px]">Closed: riders can&rsquo;t book new times. Bookings already made stay as they are.</p>}
+          <div className="flex flex-wrap gap-2">
+            <OfferEdit initial={offerToFields(o)} title={o.title} />
+            <form action={setOfferOpen}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="open" value={o.active ? "off" : "on"} />
+              <button type="submit" className="inline-flex min-h-12 items-center gap-2 rounded-[12px] border border-line px-4 font-semibold">
+                {o.active ? "Close bookings" : "Reopen bookings"}</button></form>
+          </div>
           {bookings.length === 0 ? <p className="text-[15.5px]">No bookings yet.</p> : (
             <ul className="grid gap-2" aria-label={`Bookings for ${o.title}`}>
               {bookings.map((b) => {

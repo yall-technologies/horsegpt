@@ -49,3 +49,17 @@ test("open hours in plain words", async () => {
   assert.equal(hoursText(all), "Every day 8 AM-8 PM");
   assert.equal(hoursText([{ dow: 1, start: "08:00", end: "12:30" }, { dow: 3, start: "08:00", end: "12:30" }, { dow: 6, start: "09:00", end: "13:00" }]), "Mon, Wed 8 AM-12:30 PM · Sat 9 AM-1 PM");
 });
+
+test("offer back into edit fields round-trips through parseOpenTimes", async () => {
+  const { offerToFields } = await import("../../lib/booking-core.ts");
+  const o = { id: "x", kind: "lesson", title: "Barrel lesson", place: null, details: null, minutes: 60, capacity: 1, price_cents: 4550,
+    open_times: [{ dow: 1, start: "08:00", end: "12:00" }, { dow: 3, start: "08:00", end: "12:00" }], tz: "America/Denver", active: false };
+  const { fields, sameHours } = offerToFields(o);
+  assert.equal(sameHours, true);
+  assert.equal(fields.price, "45.5");
+  assert.equal(fields.active, "off");
+  assert.deepEqual(parseOpenTimes(form(fields)), { ok: true, times: o.open_times });
+  const mixed = offerToFields({ ...o, open_times: [{ dow: 2, start: "09:00", end: "10:00" }, { dow: 5, start: "13:00", end: "18:00" }] });
+  assert.equal(mixed.sameHours, false);
+  assert.deepEqual(parseOpenTimes(form(mixed.fields)).times, [{ dow: 2, start: "09:00", end: "10:00" }, { dow: 5, start: "13:00", end: "18:00" }]);
+});
