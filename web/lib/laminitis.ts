@@ -196,19 +196,19 @@ export const DISCLAIMER = "This checklist is not a diagnosis. Only a vet can tel
 const sum = (items: Item[], ids: Iterable<string>) => { const on = new Set(ids); return items.reduce((n, i) => n + (on.has(i.id) ? i.points : 0), 0); };
 
 /** Score the ticked boxes. Pain signs weigh the most; any strong sign (or two small ones) sends you to the vet today. */
-export function laminitisCheck(signs: Iterable<string>, risks: Iterable<string>): Result {
+export function laminitisCheck(signs: Iterable<string>, risks: Iterable<string>, obel = 0): Result {
   const signIds = new Set(signs), riskIds = new Set(risks);
   const signScore = sum(SIGNS, signIds), riskScore = sum(RISKS, riskIds);
   const score = signScore * 2 + riskScore;
   const strong = SIGNS.some((s) => s.points >= 4 && signIds.has(s.id));
-  if (strong || signScore >= 6) {
+  if (strong || signScore >= 6 || obel >= 3) {
     return { level: "now", score, signScore, riskScore, title: "Call your vet now",
       why: "These signs can mean the hoof is hurting inside. Laminitis can get worse in hours.",
       do: ["Call your vet now and say you are worried about laminitis.", "Move your horse as little as you can. Do not force it to walk.",
         "Stand it on soft ground, such as deep sand or shavings, if it can be done without making it walk far.", "Take away all grain, rich hay and grass until your vet says otherwise.",
         "Do not give medicine unless your vet tells you to."] };
   }
-  if (signScore >= 2 || (signScore > 0 && riskScore >= 4) || riskScore >= 8) {
+  if (signScore >= 2 || (signScore > 0 && riskScore >= 4) || riskScore >= 8 || obel >= 1) {
     return { level: "high", score, signScore, riskScore, title: "Call your vet today",
       why: "One sign or a stack of risk factors is enough to have it looked at before it turns into foot pain.",
       do: ["Call your vet today and tell them what you ticked.", "Keep your horse off lush grass and away from grain.", "Check the digital pulse and hoof warmth twice a day and write it down.",

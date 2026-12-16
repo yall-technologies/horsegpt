@@ -159,8 +159,8 @@ export async function saveLaminitisCheckAction(_: ActionResult, f: FormData): Pr
     if (!isYmd(date) || date > addDays(today, 1)) return { ok: false, message: "Pick the day of the check. It can't be in the future." };
     const ids = (k: string) => f.getAll(k).map(String).filter((x) => /^[a-z]{2,12}$/.test(x)).slice(0, 40);
     const signs = ids("sign"), risks = ids("risk");
-    const r = laminitisCheck(signs, risks); // the result is worked out again here, never trusted from the form
     const obelN = Number(str(f, "obel", 1));
+    const r = laminitisCheck(signs, risks, obelFor(obelN) ? obelN : 0); // the result is worked out again here, never trusted from the form
     const tested = str(f, "tested", 10);
     if (tested && (!isYmd(tested) || tested > today)) return { ok: false, message: "The blood test day can't be in the future." };
     const saved = await addLaminitisCheck(horse.id, date, {

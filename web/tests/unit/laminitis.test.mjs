@@ -123,3 +123,11 @@ test("every rule has a source line; the testing guide names the groups and years
   assert.ok(LAMINITIS_NUMBER_SOURCES.some((x) => /2021/.test(x.supports) && /2022/.test(x.supports)));
   assert.match(ENDO_GUIDE.note, /2021/); assert.match(ENDO_GUIDE.note, /2022/);
 });
+
+test("an Obel grade raises the result: 1 or 2 is call today, 3 or 4 is call now", () => {
+  assert.equal(laminitisCheck([], [], 1).level, "high");
+  assert.equal(laminitisCheck([], [], 2).level, "high");
+  assert.equal(laminitisCheck([], [], 3).level, "now");
+  assert.equal(laminitisCheck([], [], 4).level, "now");
+  assert.equal(laminitisCheck([], [], 0).level, "low");
+});

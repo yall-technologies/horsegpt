@@ -169,6 +169,10 @@ test("alerts: see alerts for my state, change state, an admin adds and removes o
   const list = page.getByRole("list", { name: "Alerts for Texas" });
   await expect(list.getByRole("heading", { name: /^Strangles confirmed/ })).toBeVisible();
   await expect(list.getByRole("link", { name: "Read the report" }).first()).toHaveAttribute("href", /^https:\/\/example\.test\/alerts\//);
+  // Oklahoma borders Texas, so its alert shows too, labeled with its own state. "This state only" hides it.
+  await expect(list.getByRole("heading", { name: /^Strangles reported at a show barn/ })).toBeVisible();
+  await expect(list.getByText(/Last checked|not on file/).first()).toBeVisible();
+  await page.goto("/health/alerts?near=0");
   await expect(page.getByRole("heading", { name: /^Strangles reported at a show barn/ })).toHaveCount(0);
   await checkA11y(page, "alerts");
   await page.getByLabel("State", { exact: true }).first().selectOption("OK");
