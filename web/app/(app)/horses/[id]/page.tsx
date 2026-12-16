@@ -9,6 +9,7 @@ import { PedigreeTree, pedigreeLine } from "@/components/horses/pedigree";
 import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
 import { AddHorseButton } from "@/components/horses/add-horse-button";
 import { PeopleList } from "@/components/people/people-list";
+import { ReportForm } from "@/components/report-form";
 import { Badge, ButtonLink, EmptyState, Icon, Tabs } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Horse" };
@@ -85,6 +86,10 @@ export default async function HorsePage({ params, searchParams }: {
       {tab === "results" && <RecordsTab what="results" horse={horse} isMine={isMine} load={getHorseResults(ref)} />}
       {tab === "files" && <RecordsTab what="files" horse={horse} isMine={isMine} load={getHorseFiles(ref)} />}
       {tab === "people" && <PeopleTab horse={horse} />}
+
+      {horse.source === "member" && !isMine && (
+        <div className="mt-8 max-w-md"><ReportForm kind="animal" id={ref.slice(2)} what={horse.name} /></div>
+      )}
     </article>
   );
 }
