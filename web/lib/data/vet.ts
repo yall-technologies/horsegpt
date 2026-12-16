@@ -122,3 +122,14 @@ export async function isClientOf(practice: string, ownerId: string): Promise<boo
   const t = await barnTeam(practice);
   return t.rows.some((m) => m.user_id === ownerId && m.role === "client");
 }
+
+/** Is this member a vet or other pro: a horse is shared with them in a pro role, or they are listed as a provider? Admins count. */
+export async function isVetPro(): Promise<boolean> {
+  const { sb, userId } = await db();
+  if (!userId) return false;
+  const [shares, pros] = await Promise.all([
+    loadRows<{ role: string }>(sb.from("horse_shares").select("role").eq("user_id", userId).is("revoked_at", null).limit(50)),
+    loadRows<{ id: string }>(sb.from("providers").select("id").eq("member_user_id", userId).limit(1)),
+  ]);
+  return shares.rows.some((s) => ["vet", "farrier", "dentist", "chiropractor", "therapist", "trainer"].includes(s.role)) || pros.rows.length > 0;
+}

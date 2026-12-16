@@ -28,7 +28,7 @@ export async function runVision(opts: { kind: ReviewKind; images: VisionImage[];
   });
   const schema = SCHEMAS[opts.kind] as z.ZodType<Record<string, unknown>>;
   try {
-    const { output, model } = await readStructured<Record<string, unknown>>({ system: systemFor(opts.kind), messages: [{ role: "user", content }], schema, choice: choice() });
+    const { output, model } = await readStructured({ system: systemFor(opts.kind), messages: [{ role: "user", content }], schema, choice: choice() });
     const parsed = schema.safeParse(output);
     if (!parsed.success) return { ok: false, error: "The AI's answer came back in a shape we couldn't use. Try again." };
     const answer = opts.kind === "gait" ? noSoundClaims(parsed.data) : parsed.data;

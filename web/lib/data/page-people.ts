@@ -417,7 +417,7 @@ export async function searchParties(q: string): Promise<Loaded<PartyHit>> {
     state: people.state === "ok" || pages.state === "ok" ? "ok" : people.state,
     rows: [
       ...people.rows.map((p): PartyHit => ({ party_id: `u:${p.user_id}:${p.member_no}`, name: p.display_name, kind: "person", slug: null,
-        detail: [`Member #${p.member_no}`, where(p.city, p.residence_state)].filter(Boolean).join(" · ") })),
+        detail: [where(p.city, p.residence_state) ?? "Member"].join(" · ") })),
       ...pages.rows.map((p): PartyHit => ({ party_id: `p:${p.id}`, name: p.name, kind: "business", slug: p.slug, detail: where(p.city, p.state) })),
     ],
   };

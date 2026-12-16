@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Field, TextInput } from "@/components/care/fields";
 import { TrustLegendLink } from "@/components/records/trust-chip";
 
-export const metadata: Metadata = { title: "Sires" };
+export const metadata: Metadata = { title: "Find a sire" };
 
 const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
@@ -19,14 +19,14 @@ export default async function SiresPage({ searchParams }: { searchParams: Promis
   const r = await searchSires(q);
   return (
     <div className="mx-auto grid max-w-[900px] gap-4">
-      <PageHeader title="Sires" sub={<>Offspring results from published results and member uploads, each figure with its source. Free to look up. <TrustLegendLink /></>} />
+      <PageHeader title="Find a sire" sub={<>Offspring results from published results and member uploads, each figure with its source. Free to look up. <TrustLegendLink /></>} />
       <form method="get" role="search" className="flex flex-wrap items-end gap-2">
         <Field label="Sire name" htmlFor="sire-q" className="min-w-0 flex-1"><TextInput id="sire-q" name="q" defaultValue={q} autoComplete="off" placeholder="Registered name" /></Field>
         <button type="submit" className={buttonClass("primary", "md", "w-full md:w-auto")}><Icon name="search" size={20} />Find sire</button>
       </form>
       {r.state === "error" ? <ErrorState title="Sires can't be read right now" body="Nothing is lost. Try again in a minute." />
         : r.state === "missing" ? <EmptyState icon="horse" title="Sire pages aren't switched on yet" body="They fill in as results are matched to sires. Your own horses' results are on the Results page." action={{ label: "See your results", href: "/results" }} />
-        : !r.rows.length ? <EmptyState icon="search" title={q ? `No sire matches "${q}"` : "No sires yet"} body="Check the spelling of the registered name. Sires show up once at least one offspring's sire is backed by papers or a registry." />
+        : !r.rows.length ? <EmptyState icon="search" title={q ? `No sire matches "${q}"` : "No sires yet"} body={q ? "Check the spelling of the registered name. Sires show up once at least one offspring's sire is backed by papers or a registry." : "Sires show up once at least one offspring's sire is backed by papers or a registry."} />
         : (
           <ul className="grid gap-2">
             {r.rows.map((s) => (

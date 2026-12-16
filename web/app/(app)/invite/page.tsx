@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { supabaseServer, getMe } from "@/lib/supabase/server";
+import { memberHandles } from "@/lib/data/handles";
 import { InviteMaker } from "@/components/invite-maker";
 import { Badge, EmptyState, Icon, PageHeader } from "@/components/ui";
 import { revokeInvite } from "./actions";
 import { formatPhone, isE164 } from "@/lib/auth/phone";
 
-export const metadata: Metadata = { title: "Invite" };
+export const metadata: Metadata = { title: "Invite someone" };
 
 type Inv = { id: string; email: string | null; label: string | null; channel: string; created_at: string; sent_at: string | null; opened_at: string | null; used_at: string | null; status: string };
 type Counts = { made: number; sent: number; opened: number; joined: number };
-type ChainLink = { depth: number; display_name: string; member_no: number };
+type ChainLink = { depth: number; user_id: string; display_name: string; handle?: string | null };
 
 const STATUS: Record<string, { label: string; tone: "neutral" | "ok" | "warn" | "danger" }> = {
   ok: { label: "Waiting", tone: "warn" }, used: { label: "Joined", tone: "ok" }, expired: { label: "Expired", tone: "neutral" },
@@ -25,7 +26,9 @@ export default async function InvitePage() {
   const phoneOn = process.env.PHONE_SIGNIN === "1";
   const invites = (inv.data ?? []) as Inv[];
   const c = ((cnt.data ?? []) as Counts[])[0] ?? { made: 0, sent: 0, opened: 0, joined: 0 };
-  const up = ((chain.data ?? []) as ChainLink[]).filter((l) => l.depth > 0).sort((a, b) => b.depth - a.depth);
+  const upRaw = ((chain.data ?? []) as ChainLink[]).filter((l) => l.depth > 0).sort((a, b) => b.depth - a.depth);
+  const hs = await memberHandles(upRaw.map((l) => l.user_id));
+  const up = upRaw.map((l) => ({ ...l, handle: hs.get(l.user_id) ?? null }));
 
   return (
     <div className="mx-auto grid max-w-[880px] gap-8">
@@ -80,10 +83,10 @@ export default async function InvitePage() {
         ) : (
           <ol className="grid gap-0 border-l-[3px] border-line pl-4">
             {up.map((l) => (
-              <li key={l.member_no} className="flex min-h-12 items-center gap-2">
+              <li key={l.user_id} className="flex min-h-12 items-center gap-2">
                 <Icon name="user" size={18} className="text-muted" />
-                <Link href={`/members/${l.member_no}`} className="font-semibold">{l.display_name}</Link>
-                <span className="text-[14.5px] text-muted">{l.depth === 1 ? "invited you" : `${l.depth} steps up`} · <span className="tabular-nums">#{l.member_no}</span></span>
+                {l.handle ? <Link href={`/members/${l.handle}`} className="font-semibold">{l.display_name}</Link> : <span className="font-semibold">{l.display_name}</span>}
+                <span className="text-[14.5px] text-muted">{l.depth === 1 ? "invited you" : `${l.depth} steps up`}</span>
               </li>
             ))}
             <li className="flex min-h-12 items-center gap-2 font-semibold"><Icon name="check" size={18} className="text-teal" />You</li>

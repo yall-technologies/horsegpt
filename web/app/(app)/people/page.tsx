@@ -29,7 +29,7 @@ const place = (a: string | null, b: string | null) => [a, b].filter(Boolean).joi
 export default async function PeoplePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const q = ((await searchParams).q ?? "").trim().slice(0, 80);
   const res = q.length >= 2 ? await findPeople(q) : null;
-  const members: FoundMember[] = res?.members.state === "ok" ? res.members.rows : [];
+  const members: FoundMember[] = res?.members.state === "ok" ? res.members.rows.filter((m) => m.handle) : [];
   const pages: FoundPage[] = res?.pages.state === "ok" ? res.pages.rows : [];
   const failed = res && res.members.state === "error" && res.pages.state === "error";
   const off = res && res.members.state === "missing" && res.pages.state === "missing";
@@ -57,8 +57,8 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
               <h2 id="h-members" className="mb-2 text-[17px]">Members</h2>
               <ul className="grid divide-y divide-line overflow-hidden rounded-[16px] border border-line bg-card">
                 {members.map((m) => (
-                  <Row key={m.user_id} href={`/members/${m.member_no}`} name={m.display_name}
-                    sub={[`Member #${m.member_no}`, place(m.city, m.residence_state)].filter(Boolean).join(" · ")} />
+                  <Row key={m.user_id} href={`/members/${m.handle}`} name={m.display_name}
+                    sub={[place(m.city, m.residence_state) || "Member"].join(" · ")} />
                 ))}
               </ul>
             </section>

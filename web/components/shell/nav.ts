@@ -2,58 +2,77 @@ import type { IconName } from "@/components/ui/icons";
 
 // The app's main places. The sidebar shows all of them; the phone tab bar shows the ones marked tab
 // (plus "More", which opens the full menu). Add new screens here so every agent's screen shows up the same way.
-export type NavItem = { href: string; label: string; icon: IconName; tab?: boolean; title?: string };
+export type NavItem = { href: string; label: string; icon: IconName; tab?: boolean; title?: string; pro?: boolean; badge?: "unread" };
+export type NavGroup = { key: string; label: string; items: NavItem[] };
 
-export const NAV: NavItem[] = [
-  { href: "/chat", label: "Chat", icon: "chat", tab: true },
-  { href: "/today", label: "Today", icon: "today", tab: true },
-  { href: "/horses", label: "Horses", icon: "horse", tab: true },
-  { href: "/calendar", label: "Calendar", icon: "calendar", tab: true },
-  { href: "/feed", label: "Feed", icon: "newsfeed" },
-  { href: "/messages", label: "Messages", icon: "envelope" },
-  { href: "/people", label: "Find people", icon: "user" },
-  { href: "/notifications", label: "Notifications", icon: "bell" },
-  { href: "/groups", label: "Groups", icon: "profiles" },
-  { href: "/learn", label: "Learn", icon: "help" },
-  { href: "/news", label: "News", icon: "newsfeed" },
-  { href: "/directory", label: "Find a vet or farrier", icon: "profiles", title: "Directory" },
-  { href: "/jobs", label: "Jobs", icon: "doc" },
-  { href: "/coaching", label: "Coaching", icon: "chat" },
-  { href: "/fan", label: "Fan games", icon: "ribbon" },
-  { href: "/wiki", label: "Horse wiki", icon: "book" },
-  { href: "/results", label: "Results", icon: "ribbon" },
-  { href: "/events", label: "Events", icon: "flag" },
-  { href: "/uploads", label: "Uploads", icon: "doc" },
-  { href: "/ride", label: "Riding", icon: "horse", title: "Riding and training" },
-  { href: "/video", label: "Video and photo AI", icon: "video" },
-  { href: "/tools", label: "Tools", icon: "settings", title: "Tools and calculators" },
-  { href: "/travel", label: "Travel", icon: "pin", title: "Travel and hauling" },
-  { href: "/needs-you", label: "Needs you", icon: "bell" },
-  { href: "/sires", label: "Sires", icon: "database" },
-  { href: "/rules", label: "Rules", icon: "doc" },
-  { href: "/market", label: "Market", icon: "farm" },
-  { href: "/breeding", label: "Breeding", icon: "heart" },
-  { href: "/horse", label: "Horses & people", icon: "horse", title: "Horses and people" },
-  { href: "/stallions", label: "Stallions", icon: "horse" },
-  { href: "/incentives", label: "Incentives", icon: "ribbon" },
-  { href: "/sales", label: "Sale results", icon: "database" },
-  { href: "/auctions", label: "Auctions", icon: "clock" },
-  { href: "/claims", label: "My claims", icon: "flag" },
-  { href: "/barn", label: "Barn care", icon: "farm" },
-  { href: "/health", label: "Health tools", icon: "shield" },
-  { href: "/money", label: "Money", icon: "database" },
-  { href: "/vet", label: "Vet practice", icon: "shield" },
-  { href: "/areas", label: "All areas", icon: "areas" },
-  { href: "/reminders", label: "Reminders", icon: "bell" },
-  { href: "/goals", label: "Goals", icon: "trophy" },
-  { href: "/community", label: "Community", icon: "heart" },
-  { href: "/race-picks", label: "Race picks", icon: "flag" },
-  { href: "/event", label: "Event visits and live", icon: "video" },
-  { href: "/stock", label: "Cattle and stock", icon: "farm" },
-  { href: "/profiles", label: "Profiles", icon: "profiles" },
-  { href: "/businesses", label: "Business directory", icon: "farm" },
-  { href: "/invite", label: "Invite", icon: "invite" },
+// Every label here is the page's own title (its <h1>), so the menu and the page always say the same thing.
+// tests/unit/nav.test.mjs checks this.
+export const NAV_GROUPS: NavGroup[] = [
+  { key: "today", label: "Today", items: [
+    { href: "/chat", label: "Chat", icon: "chat", tab: true },
+    { href: "/today", label: "Today", icon: "today", tab: true },
+    { href: "/calendar", label: "Calendar", icon: "calendar", tab: true },
+    { href: "/reminders", label: "Reminders", icon: "bell" },
+    { href: "/needs-you", label: "Invites and requests", icon: "bell" },
+    { href: "/notifications", label: "Notifications", icon: "bell", badge: "unread" },
+    { href: "/messages", label: "Messages", icon: "envelope" },
+  ] },
+  { key: "barn", label: "My horses and barn", items: [
+    { href: "/horses", label: "Horses", icon: "horse", tab: true },
+    { href: "/barn", label: "Barn care", icon: "farm" },
+    { href: "/health", label: "Health tools", icon: "shield" },
+    { href: "/ride", label: "Riding and training", icon: "horse" },
+    { href: "/goals", label: "Goals", icon: "trophy" },
+    { href: "/video", label: "Video and photo AI", icon: "video" },
+    { href: "/coaching", label: "Coaching", icon: "chat" },
+    { href: "/money", label: "Money", icon: "database" },
+    { href: "/stock", label: "Cattle and stock", icon: "farm" },
+    { href: "/uploads", label: "Uploads", icon: "doc" },
+    { href: "/claims", label: "My claims", icon: "flag" },
+    { href: "/vet", label: "Vet practice", icon: "shield", pro: true },
+  ] },
+  { key: "events", label: "Results and events", items: [
+    { href: "/results", label: "Results", icon: "ribbon" },
+    { href: "/events", label: "Events", icon: "flag" },
+    { href: "/event", label: "Event visits and live", icon: "video" },
+    { href: "/fan", label: "Fan games", icon: "ribbon" },
+    { href: "/race-picks", label: "Race picks", icon: "flag" },
+  ] },
+  { key: "market", label: "Breeding and market", items: [
+    { href: "/breeding", label: "Breeding", icon: "heart" },
+    { href: "/stallions", label: "Stallions", icon: "horse" },
+    { href: "/sires", label: "Find a sire", icon: "database" },
+    { href: "/incentives", label: "Incentive programs", icon: "ribbon" },
+    { href: "/sales", label: "Sale results", icon: "database" },
+    { href: "/market", label: "Marketplace", icon: "farm" },
+    { href: "/auctions", label: "Online auctions", icon: "clock" },
+  ] },
+  { key: "community", label: "Community", items: [
+    { href: "/feed", label: "Feed", icon: "newsfeed" },
+    { href: "/people", label: "Find people", icon: "user" },
+    { href: "/groups", label: "Groups", icon: "profiles" },
+    { href: "/community", label: "Community", icon: "heart" },
+    { href: "/directory", label: "Find a pro", icon: "profiles" },
+    { href: "/businesses", label: "Business directory", icon: "farm" },
+    { href: "/profiles", label: "Farms, riders and businesses", icon: "profiles" },
+    { href: "/horse", label: "Horses and people", icon: "horse" },
+    { href: "/jobs", label: "Horse jobs", icon: "doc" },
+    { href: "/invite", label: "Invite someone", icon: "invite" },
+  ] },
+  { key: "learn", label: "Learn and tools", items: [
+    { href: "/learn", label: "Learn", icon: "help" },
+    { href: "/wiki", label: "Horse wiki", icon: "book" },
+    { href: "/news", label: "News", icon: "newsfeed" },
+    { href: "/rules", label: "Rules", icon: "doc" },
+    { href: "/tools", label: "Tools", icon: "settings" },
+    { href: "/travel", label: "Travel and hauling", icon: "pin" },
+  ] },
+  { key: "account", label: "More", items: [
+    { href: "/areas", label: "All areas", icon: "areas" },
+  ] },
 ];
+
+export const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 // Top-bar titles for places that are not in the main list.
 const EXTRA_TITLES: [string, string][] = [

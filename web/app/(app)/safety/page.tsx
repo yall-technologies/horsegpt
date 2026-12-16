@@ -65,7 +65,7 @@ export default async function Safety() {
             <ul className="grid gap-2">
               {blocks.rows.map((b) => (
                 <li key={b.blocked} className="flex flex-wrap items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3">
-                  <span className="min-w-0 flex-1"><span className="font-semibold">{b.display_name}</span> <span className="text-muted tabular-nums">#{b.member_no}</span>
+                  <span className="min-w-0 flex-1"><span className="font-semibold">{b.display_name}</span>
                     <span className="block text-[14px] text-muted">Blocked {day(b.created_at)}</span></span>
                   <BlockButton userId={b.blocked} back="/safety" blocked />
                 </li>
@@ -86,7 +86,7 @@ export default async function Safety() {
               {mutes.rows.map((m) => (
                 <li key={`${m.target_kind}-${m.target_id}`} className="flex flex-wrap items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3">
                   <span className="min-w-0 flex-1">
-                    {m.member_no ? <Link href={`/members/${m.member_no}`} className="font-semibold underline">{m.name}</Link>
+                    {m.handle ? <Link href={`/members/${m.handle}`} className="font-semibold underline">{m.name}</Link>
                       : m.slug ? <Link href={`/profiles/${m.slug}`} className="font-semibold underline">{m.name}</Link> : <span className="font-semibold">{m.name}</span>}
                     <span className="block text-[14px] text-muted">{m.target_kind === "member" ? "Member" : "Page"} · muted {day(m.created_at)}</span>
                   </span>

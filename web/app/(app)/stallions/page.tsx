@@ -55,7 +55,7 @@ export default async function StallionsPage({ searchParams }: { searchParams: Pr
           The list isn&apos;t ranked: tap <span className="font-semibold">Plan this cross</span> on any stallion to see shared ancestors and the foal&apos;s inbreeding.
         </p>
       )}
-      <form method="get" role="search" aria-label="Find a stallion" className="grid grid-cols-2 gap-3 rounded-[16px] border border-line bg-side p-3.5 md:grid-cols-[2fr_2fr_1fr] lg:grid-cols-[1.5fr_1.6fr_128px_1.3fr_128px_auto] lg:items-end">
+      {r.state !== "missing" && <form method="get" role="search" aria-label="Find a stallion" className="grid grid-cols-2 gap-3 rounded-[16px] border border-line bg-side p-3.5 md:grid-cols-[2fr_2fr_1fr] lg:grid-cols-[1.5fr_1.6fr_128px_1.3fr_128px_auto] lg:items-end">
         {mareName && <input type="hidden" name="mare" value={mareName} />}
         <Field label="Stallion name" htmlFor="st-q" className="col-span-2 md:col-span-1"><TextInput id="st-q" name="q" defaultValue={f.q} autoComplete="off" placeholder="Registered name" /></Field>
         <Field label="Incentive program" htmlFor="st-p" className="col-span-2 md:col-span-1">
@@ -83,18 +83,18 @@ export default async function StallionsPage({ searchParams }: { searchParams: Pr
           </Select>
         </Field>
         <button type="submit" className={buttonClass("primary", "md", "w-full lg:w-auto")}><Icon name="search" size={20} />Find</button>
-      </form>
+      </form>}
       {filtered && <p className="-mt-1 text-[15px]"><Link href={mareName ? `/stallions?mare=${encodeURIComponent(mareName)}` : "/stallions"}>Clear filters</Link></p>}
       {(f.method || f.state) && <p className="-mt-2 text-[15px] text-muted">Breeding method and state only cover stallions standing with members, so registry-only stallions are hidden.</p>}
 
       {r.state === "error" && !r.cards.length ? (
-        <ErrorState title="Stallions can't be read right now" body={<>Nothing is lost. Try again in a minute. <Link href="/incentives" className="underline">Incentive programs</Link> may still open.</>} />
+        <ErrorState title="Stallions can't be read right now" body={<>Nothing is lost. Try again in a minute. </>} />
       ) : r.state === "missing" ? (
-        <EmptyState icon="horse" title="The stallion directory isn't switched on yet" body="It fills in from members' stallions standing at stud and the incentive programs' stallion lists." action={{ label: "See incentive programs", href: "/incentives" }} />
+        <EmptyState icon="horse" title="The stallion directory isn't switched on yet" body="It fills in from members' stallions standing at stud and the incentive programs' stallion lists." action={{ label: "Back to Breeding", href: "/breeding" }} />
       ) : !r.cards.length ? (
         <EmptyState icon="search" title={filtered ? "No stallions match these filters" : "No stallions yet"}
           body={filtered ? "Check the spelling of the registered name, or try any year and any program." : "Members' stallions show here once they stand a stallion at stud."}
-          action={filtered ? { label: "Clear filters", href: "/stallions" } : { label: "See incentive programs", href: "/incentives" }} />
+          action={filtered ? { label: "Clear filters", href: "/stallions" } : { label: "Back to Breeding", href: "/breeding" }} />
       ) : (
         <section aria-labelledby="st-list" className="grid gap-3">
           <h2 id="st-list" className="text-[17px]">

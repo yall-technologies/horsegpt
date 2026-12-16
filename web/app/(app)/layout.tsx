@@ -4,6 +4,8 @@ import { AppShell } from "@/components/shell/app-shell";
 import type { ChatSummary } from "@/components/shell/chat-history";
 import { gateConfig, isTester } from "@/lib/auth/tester-gate";
 import { appVersion } from "@/lib/feedback-core";
+import { isVetPro } from "@/lib/data/vet";
+import { unreadCount } from "@/lib/data/unread";
 import { OfflineMember } from "@/components/sw-register";
 import { myClosedAccount } from "@/lib/data/parent";
 
@@ -17,8 +19,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const sb = await supabaseServer();
   const { data } = await sb.rpc("chat_list");
   const chats = (data ?? []) as ChatSummary[];
+  const [pro, unread] = await Promise.all([isVetPro().catch(() => false), unreadCount().catch(() => 0)]);
   return (
-    <AppShell me={{ firstName: me.firstName, lastName: me.lastName, memberNo: me.memberNo, isAdmin: me.isAdmin }} chats={chats} feedback={feedback} phoneBanner={process.env.PHONE_SIGNIN === "1" && !me.phone}>
+    <AppShell me={{ firstName: me.firstName, lastName: me.lastName, handle: me.handle, isAdmin: me.isAdmin, isPro: me.isAdmin || pro, unread }} chats={chats} feedback={feedback} phoneBanner={process.env.PHONE_SIGNIN === "1" && !me.phone}>
       <OfflineMember id={me.memberNo} />
       {children}
     </AppShell>

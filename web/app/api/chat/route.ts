@@ -1,3 +1,4 @@
+import { quotaBlock } from "@/lib/chat-limit";
 import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import type { ModelMessage } from "ai";
@@ -5,7 +6,10 @@ import { supabaseServer, getMe } from "@/lib/supabase/server";
 import { answer, streamAnswer, NoModelAvailable } from "@/lib/ai";
 import { buildTools, savedResearchFor, systemPrompt, type Action, type Citation } from "@/lib/chat-tools";
 import { intentAction, parseIntent } from "@/lib/market/intent";
-import { citedIds } from "@/lib/answer-format";
+import { tidyCitations } from "@/lib/citations";
+import { memberLabel } from "@/lib/model-route";
+import { monthlyCap } from "@/lib/ai-usage";
+import { appRecordsFor, askedAbout } from "@/lib/app-records";
 import { agentTools, AGENT_PROMPT } from "@/lib/agent/tools";
 import { getLang } from "@/lib/i18n/server";
 import { isLang } from "@/lib/i18n";
@@ -25,6 +29,7 @@ const EMPTY = "I couldn't put an answer together that time. Ask again, maybe wit
 const BUSY = "HorseGPT can't reach its answer service right now. Send it again in a minute. If it keeps happening, email support@horsegpt.com.";
 const READY = "Here's what I found. Tap a button below to open it, already filled in.";
 const FAILED = "Something went wrong answering. Send it again.";
+const PAUSED = "HorseGPT's AI is paused for this month. It starts again on the 1st. Thanks for your patience.";
 
 // Lines sent while streaming:
 //   {type:"meta", conversationId}          first line
@@ -32,7 +37,8 @@ const FAILED = "Something went wrong answering. Send it again.";
 //   {type:"text", text}                    more answer text
 //   {type:"tool", name}                    looking something up (web, registry, rulebooks…)
 //   {type:"sources", citations}            sources found so far
-//   {type:"done", reply}                   final saved answer
+//   {type:"done", reply}                   final saved answer (reply.modelLabel = what members see; source numbers are final)
+//   {type:"stopped", reply}                the member pressed Stop (POST /api/chat/stop): partial answer, saved
 //   {type:"error", error}                  plain-words problem
 export async function POST(req: Request) {
   const me = await getMe();
@@ -42,10 +48,13 @@ export async function POST(req: Request) {
   const { message } = parsed.data;
   const choice = parsed.data.model ?? "fast";
   const sb = await supabaseServer();
+  const t0 = Date.now();
+
+  // Monthly AI cap (AI_MONTHLY_CAP_USD, default $500, or the admin setting): over it, no new answers.
+  if ((await monthlyCap()).paused) return NextResponse.json({ error: PAUSED }, { status: 503 });
 
   const { data: quota } = await sb.rpc("chat_quota");
-  if (quota === "minute") return NextResponse.json({ error: "That's a lot of questions at once. Wait a minute and send it again." }, { status: 429 });
-  if (quota === "day") return NextResponse.json({ error: "You've reached today's question limit. It resets within 24 hours." }, { status: 429 });
+  { const block = quotaBlock(quota); if (block) return NextResponse.json({ error: block.error }, { status: block.status }); }
 
   let conversationId = parsed.data.conversationId ?? null;
   if (!conversationId) {
@@ -64,17 +73,29 @@ export async function POST(req: Request) {
     ...((history ?? []) as { role: "user" | "assistant"; content: string }[]).slice(-20).map((m) => ({ role: m.role, content: m.content })),
     { role: "user", content: message },
   ];
-  // Answer in the member's language: their saved setting, else this device's choice.
-  const { data: prefs } = await sb.rpc("settings_get");
-  const savedLang = ((Array.isArray(prefs) ? prefs[0] : prefs) as { language?: string | null } | null)?.language;
   const citations: Citation[] = [];
   const actions: Action[] = [];
   const background: Promise<unknown>[] = [];
-  // Horse wiki: check HorseGPT's saved facts before anything else (never blocks the answer if it fails).
-  const saved = await savedResearchFor(message, citations).catch(() => null);
-  const system = systemPrompt(isLang(savedLang) ? savedLang : await getLang()) + AGENT_PROMPT + (saved ?? "");
+  const cite = (label: string, href: string) => {
+    const found = citations.find((c) => c.href === href);
+    if (found) return found.id;
+    citations.push({ id: citations.length + 1, label, href });
+    return citations.length;
+  };
+  // These lookups run side by side. Language: the member's saved setting, else this device's choice.
+  // Horse wiki: HorseGPT's saved facts; app records: the horse named by the "Ask about this horse" button.
+  const about = askedAbout(message);
+  const [prefs, saved, appRecords, deviceLang] = await Promise.all([
+    sb.rpc("settings_get"),
+    savedResearchFor(message, citations).catch(() => null),
+    about ? appRecordsFor(sb, about, cite).catch(() => null) : Promise.resolve(null),
+    getLang(),
+  ]);
+  const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
+  const system = systemPrompt(isLang(savedLang) ? savedLang : deviceLang) + AGENT_PROMPT + (appRecords ?? "") + (saved ?? "");
+  const usage = { userId: me.userId, conversationId };
   const tools = {
-    ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved }),
+    ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
     ...agentTools(actions, () => conversationId),
   };
@@ -86,19 +107,22 @@ export async function POST(req: Request) {
   if (intentBtn) actions.push(intentBtn);
   const HERE = "Here's what you asked for. Tap the button to carry on; it opens filled in, so one more tap finishes it.";
 
-  async function save(text: string, model: string | null) {
-    const ids = citedIds(text);
-    const used = citations.filter((c) => ids.has(c.id));
+  // The member sees "HorseGPT Fast" or "HorseGPT Deep" (also what is stored in messages.model, so old chats show it too).
+  // The real model id is in ai_usage (admin) and the logs.
+  const label = memberLabel(choice);
+  async function save(raw: string, modelId: string | null) {
+    const { text, citations: used } = tidyCitations(raw, citations);
     await sb.rpc("chat_add_message", {
       p_conversation: conversationId, p_role: "assistant", p_content: text,
-      p_citations: used, p_actions: actions, p_model: model,
+      p_citations: used, p_actions: actions, p_model: modelId ? label : null,
     });
-    return { role: "assistant" as const, content: text, citations: used, actions, model };
+    return { role: "assistant" as const, content: text, citations: used, actions, model: modelId ? label : null, modelLabel: modelId ? label : null };
   }
 
   if (!parsed.data.stream) {
     try {
-      const result = await answer({ system, messages, tools, choice });
+      const result = await answer({ system, messages, tools, choice, usage });
+      console.info("chat answer", `${Date.now() - t0}ms`, result.model);
       const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
       after(learned);
       return NextResponse.json({ conversationId, reply });
@@ -113,6 +137,7 @@ export async function POST(req: Request) {
   // Stop: next time they open the chat the full answer is there. (Before 2026-12-16 a closed page threw the
   // answer away and left the question with no reply.)
   const stop = new AbortController();
+  await sb.rpc("chat_stop_clear", { p_conversation: conversationId }); // a Stop from an earlier answer must not count
   const enc = new TextEncoder();
   let finish: () => void = () => {};
   const finished = new Promise<void>((r) => { finish = r; });
@@ -123,20 +148,30 @@ export async function POST(req: Request) {
       send({ type: "meta", conversationId });
       let text = "";
       let sourcesSent = 0;
+      // Stop button: another request wrote a row; look about once a second and stop the model (and its cost).
+      const watch = setInterval(async () => {
+        const { data } = await sb.rpc("chat_stop_check", { p_conversation: conversationId });
+        if (data === true) stop.abort();
+      }, 1000);
       try {
         let model = "";
-        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal })) {
+        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage })) {
           if (ev.type === "step") { text = ""; send({ type: "step" }); }
           else if (ev.type === "text") { text += ev.text; send({ type: "text", text: ev.text }); }
           else if (ev.type === "tool") send({ type: "tool", name: ev.name });
           else if (ev.type === "tool-done" && citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); }
           else if (ev.type === "done") model = ev.model;
         }
+        console.info("chat answer", `${Date.now() - t0}ms`, model);
         send({ type: "done", reply: await save(text.trim() || (actions.length ? READY : EMPTY), model) });
       } catch (e) {
         if (stop.signal.aborted) {
           // Stopped by the member: keep what was written so far, so the chat reads the same next time.
-          if (text.trim()) await save(text.trim() + "\n\n_(Stopped)_", null).catch(() => {});
+          const partial = text.trim() ? text.trim() + "\n\n_(Stopped)_" : "_(Stopped)_";
+          const reply = await save(partial, "stopped").catch(() => null);
+          if (reply) send({ type: "stopped", reply });
+          await sb.rpc("chat_stop_clear", { p_conversation: conversationId });
+          console.info("chat stopped", `${Date.now() - t0}ms`);
         } else {
           console.error("chat failed", (e as Error).message);
           if (intentBtn && e instanceof NoModelAvailable) {
@@ -147,6 +182,7 @@ export async function POST(req: Request) {
           send({ type: "error", error: e instanceof NoModelAvailable ? BUSY : FAILED });
         }
       } finally {
+        clearInterval(watch);
         try { controller.close(); } catch { /* already closed */ }
         finish();
       }

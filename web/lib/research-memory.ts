@@ -36,9 +36,9 @@ type Row = { id: string; url_canonical: string; title: string | null; snippet: s
 export async function savedSearch(queries: string[]): Promise<{ hits: WebHit[]; checked: string } | null> {
   const sb = supabaseService();
   if (!sb) return null;
+  const seen = await Promise.all(queries.map((q) => sb.rpc("svc_search_seen", { p_query: q })));
   const ids: string[] = [];
-  for (const q of queries) {
-    const { data, error } = await sb.rpc("svc_search_seen", { p_query: q });
+  for (const { data, error } of seen) {
     if (error) { console.error("research memory read", error.message); return null; }
     const got = ((data ?? []) as { source_id: string }[]).map((r) => r.source_id);
     if (got.length === 0) return null;
@@ -63,23 +63,21 @@ export async function saveSearch(queries: string[], hits: WebHit[], provider: st
   try {
     const cls = refreshClassFor(queries.join(" "));
     const ids: string[] = [];
-    for (const h of hits) {
-      const { data, error } = await sb.rpc("svc_source_upsert", {
-        p_url: h.url, p_title: h.title.slice(0, 300), p_snippet: h.text.slice(0, 2000), p_refresh_class: cls,
-        p_conversation: conversationId ?? null,
-      });
-      if (error) { console.error("research memory save page", error.message); continue; }
+    const saved = await Promise.all(hits.map((h) => sb.rpc("svc_source_upsert", {
+      p_url: h.url, p_title: h.title.slice(0, 300), p_snippet: h.text.slice(0, 2000), p_refresh_class: cls,
+      p_conversation: conversationId ?? null,
+    })));
+    saved.forEach(({ data, error }, i) => {
+      if (error) { console.error("research memory save page", error.message); return; }
       const id = ((data ?? []) as { source_id: string }[])[0]?.source_id;
-      if (id) { ids.push(id); byUrl.set(h.url, id); }
-    }
+      if (id) { ids.push(id); byUrl.set(hits[i].url, id); }
+    });
     if (ids.length === 0) return byUrl;
-    for (const q of queries) {
-      const { error } = await sb.rpc("svc_search_record", {
-        p_query: q, p_provider: provider, p_source_ids: ids, p_result_count: ids.length,
-        p_reuse: `${REUSE_SECONDS[cls]} seconds`, p_conversation: conversationId ?? null,
-      });
-      if (error) console.error("research memory save search", error.message);
-    }
+    const rec = await Promise.all(queries.map((q) => sb.rpc("svc_search_record", {
+      p_query: q, p_provider: provider, p_source_ids: ids, p_result_count: ids.length,
+      p_reuse: `${REUSE_SECONDS[cls]} seconds`, p_conversation: conversationId ?? null,
+    })));
+    for (const { error } of rec) if (error) console.error("research memory save search", error.message);
   } catch (e) {
     console.error("research memory", (e as Error).message);
   }

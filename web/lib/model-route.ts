@@ -14,3 +14,8 @@ export function pickRoute(question: string, choice: ModelChoice = "fast"): Route
   if (q.length > 280 || DEEP_WORDS.test(q)) return "deep";
   return "tools";
 }
+
+// What members see for the picker's choice. The real model id stays in the usage records (admin only).
+export function memberLabel(choice: ModelChoice = "fast") {
+  return choice === "deep" ? "HorseGPT Deep" : "HorseGPT Fast";
+}

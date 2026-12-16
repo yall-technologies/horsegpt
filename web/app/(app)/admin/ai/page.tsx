@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/data/admin";
-import { aiUsage, configuredModels, listRuns } from "@/lib/data/admin-quality";
+import { aiUsage, configuredModels, listRuns, monthToDateUsd } from "@/lib/data/admin-quality";
 import { Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
 import { DataTable, FilterLinks, NotOnYet, Section, StatTile, day, num, td, usd } from "@/components/admin/bits";
 
 export const metadata: Metadata = { title: "AI and cost (admin)" };
+const ROUTE_NAMES: Record<string, string> = { fast: "Fast route (small talk)", tools: "Default route: HorseGPT Fast (lookups and web)", deep: "HorseGPT Deep (research, plans)", vision: "Photos and papers" };
 const RANGES = [["7", "7 days"], ["30", "30 days"], ["90", "90 days"]] as const;
 
 export default async function AiCost({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   await requireAdmin();
   const { days: raw = "30" } = await searchParams;
   const days = RANGES.some(([k]) => k === raw) ? Number(raw) : 30;
-  const [{ usage, top, capUsd }, runs] = await Promise.all([aiUsage(days), listRuns(50)]);
+  const [{ usage, top, capUsd }, runs, mtd] = await Promise.all([aiUsage(days), listRuns(50), monthToDateUsd()]);
   const models = configuredModels();
-  const cap = capUsd ?? models.capUsd; // the admin setting first, then the environment setting
+  const cap = capUsd ?? models.capUsd; // the admin setting first, then AI_MONTHLY_CAP_USD, then 500
   const byModel = new Map<string, { calls: number; tin: number; tout: number; cents: number }>();
   for (const r of usage.rows) {
     const m = byModel.get(r.model) ?? { calls: 0, tin: 0, tout: 0, cents: 0 };
@@ -29,16 +30,21 @@ export default async function AiCost({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <PageHeader title="AI models and cost" sub="Which models answer, how many calls they take and what they cost. Read from the usage records; nothing is estimated." />
-      <Section id="models" title="Models in use" sub="Set in the app's environment settings. Change them there; no code change needed.">
+      <Section id="models" title="Models in use" sub="What answers really use, read from the same environment settings. Change them there; no code change needed.">
+        <p className="text-[15px]">Ollama main key: <strong>{models.keys.main ? "set" : "not set"}</strong>. Backup key: <strong>{models.keys.backup ? "set" : "not set"}</strong>.
+          {!models.keys.main && !models.keys.backup && <> <span className="font-semibold">No key means no answers: add OLLAMA_API_KEY.</span></>}</p>
         <div className="grid gap-3 md:grid-cols-2">
-          {models.list.map((m) => (
-            <Card key={m.slot} className="grid gap-1">
-              <p className="text-[14px] font-semibold text-muted">{m.slot}</p>
+          {models.routes.map((m) => (
+            <Card key={m.route} className="grid gap-1">
+              <p className="text-[14px] font-semibold text-muted">{ROUTE_NAMES[m.route]}</p>
               <p className="text-[17px] font-semibold long-text">{m.model}</p>
+              <p className="text-[14px] text-muted long-text">Tries in order (at most {models.maxSlots}, each key): {m.tries.join(", ")}</p>
             </Card>
           ))}
         </div>
-        <p className="text-[15px] text-muted">Monthly AI cap: {cap ? <strong className="text-ink">{usd(cap * 100)}</strong> : "not set (setting ai_monthly_cap_usd)"}.
+        <p className="text-[15px] text-muted">Monthly AI cap: <strong className="text-ink">{usd(cap * 100)}</strong>
+          {capUsd ? " (admin setting)" : " (AI_MONTHLY_CAP_USD, default 500)"}. Spent this month: <strong className="text-ink">{mtd == null ? "unknown" : usd(mtd * 100)}</strong>.
+          At the cap, new answers pause until the 1st. Ollama bills per token on its own plan, so cost counts only models with a known price (set more in AI_PRICES_JSON); tokens are always counted.
           {seen.length > 0 && <> Models seen in answer test runs: {seen.join(", ")}.</>}</p>
       </Section>
       <Section id="usage" title="Usage and cost">

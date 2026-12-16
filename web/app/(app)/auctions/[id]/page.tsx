@@ -48,7 +48,7 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
       {a.description && <p className="max-w-prose">{a.description}</p>}
 
       {lots.state === "error" ? <ErrorState title="The lots didn't load" body="Bids already placed still count. Try again in a minute." />
-        : lots.state === "missing" ? <EmptyState icon="clock" title="Bidding isn't switched on yet" body="The lots show here once it is." action={{ label: "See sale results", href: "/sales" }} />
+        : lots.state === "missing" ? <EmptyState icon="clock" title="Bidding isn't switched on yet" body="The lots show here once it is." action={{ label: "Back to Online auctions", href: "/auctions" }} />
         : !lots.rows.length ? <EmptyState icon="horse" title="No lots in this sale yet" body={isHost ? "Add lots from your active listings." : "Lots appear when the host adds them."} action={isHost ? { label: "Post a listing", href: "/market/new" } : { label: "See other sales", href: "/auctions" }} />
         : <LotsBoard auctionId={a.id} initial={lots.rows} canBid={!isHost && phase === "live"} whyNot={whyNot} serverNow={now}
           openLot={/^\d{1,4}$/.test(sp.lot ?? "") ? Number(sp.lot) : null} presetBid={/^\d{1,8}$/.test(sp.bid ?? "") ? sp.bid! : null} />}

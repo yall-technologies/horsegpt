@@ -208,7 +208,7 @@ function MemberRow({ m, g, admin }: { m: GroupMember; g: GroupPage; admin: boole
         <Avatar initials={initials(m.display_name)} size={40} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">
-            {m.member_no ? <Link href={`/members/${m.member_no}`}>{m.display_name}</Link> : m.display_name}
+            {m.handle ? <Link href={`/members/${m.handle}`}>{m.display_name}</Link> : m.display_name}
             {m.is_me && <span className="font-normal text-muted"> (you)</span>}
           </p>
           <p className="text-[14px] text-muted">{m.role === "owner" ? "Runs the group" : m.role === "admin" ? "Group admin" : m.status === "requested" ? "Asked to join" : m.status === "invited" ? "Invited" : "Member"}</p>
@@ -224,7 +224,7 @@ function MemberRow({ m, g, admin }: { m: GroupMember; g: GroupPage; admin: boole
               <form action={answerRequestAction}>{hidden}<input type="hidden" name="accept" value="0" /><Button type="submit" size="sm">Say no</Button></form>
             </>
           )}
-          {m.can_message && m.member_no && <ButtonLink href={`/messages/new?member=${m.member_no}`} size="sm" icon="envelope">Message</ButtonLink>}
+          {m.can_message && <ButtonLink href={`/messages/new?to=${m.user_id}`} size="sm" icon="envelope">Message</ButtonLink>}
           {admin && m.role !== "owner" && m.status === "active" && g.my_role === "owner" && !m.is_young && (
             <form action={setMemberAction}>{hidden}<input type="hidden" name="action" value={m.role === "admin" ? "member" : "admin"} />
               <Button type="submit" size="sm" variant="ghost">{m.role === "admin" ? "Remove admin" : "Make admin"}</Button></form>

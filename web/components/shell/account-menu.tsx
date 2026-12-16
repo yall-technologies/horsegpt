@@ -9,7 +9,7 @@ import { useShell } from "./shell-context";
 import { useT } from "@/lib/i18n/client";
 import { forgetOfflinePages } from "@/components/sw-register";
 
-export type ShellMe = { firstName: string; lastName: string; memberNo: number; isAdmin: boolean };
+export type ShellMe = { firstName: string; lastName: string; handle: string; isAdmin: boolean; isPro?: boolean; unread?: number };
 
 // Account and plan, bottom-left (like ChatGPT and Claude). Opens a small menu upward.
 export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () => void }) {
@@ -31,7 +31,7 @@ export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () =
       {open && (
         <div role="menu" aria-label={t("account.menuLabel")}
           className="absolute bottom-full left-0 right-0 z-30 mb-2 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
-          {item(`/members/${me.memberNo}`, "My public profile", "user")}
+          {item(`/members/${me.handle}`, "My public profile", "user")}
           {item("/account", t("account.profile"), "settings")}
           {item("/account#look", t("account.lookLang"), "settings")}
           {item("/plans", t("account.plans"), "ribbon")}
@@ -59,7 +59,7 @@ export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () =
         <Avatar initials={initialsOf(me.firstName, me.lastName)} />
         <span className="min-w-0 flex-1 leading-[1.3]">
           <span className="block truncate text-[15px] font-bold">{me.firstName} {me.lastName}</span>
-          <span className="block text-[13.5px] text-muted">{t("account.freePlan")} · <span className="tabular-nums">#{me.memberNo}</span></span>
+          <span className="block text-[13.5px] text-muted">{t("account.freePlan")}</span>
         </span>
         <Icon name="settings" className="text-muted" />
         <span className="sr-only">{t("account.menu")}</span>

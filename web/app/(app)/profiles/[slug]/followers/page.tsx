@@ -34,14 +34,14 @@ export default async function PageFollowers({ params }: { params: Promise<{ slug
                 <Avatar initials={initials(r.name ?? "?")} size={44} />
                 <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)]">
                   <span className="truncate font-semibold">{r.name ?? "Member"}</span>
-                  <span className="text-[14.5px] text-muted">Member{r.member_no ? ` #${r.member_no}` : ""}</span>
+                  <span className="text-[14.5px] text-muted">Member</span>
                 </span>
-                {r.member_no && <Icon name="chevronRight" size={18} className="text-muted" />}
+                {r.handle && <Icon name="chevronRight" size={18} className="text-muted" />}
               </>
             );
             return (
               <li key={r.user_id}>
-                {r.member_no ? <Link href={`/members/${r.member_no}`} className="flex min-h-[72px] items-center gap-3 px-4 py-3 text-ink no-underline hover:bg-soft">{inner}</Link>
+                {r.handle ? <Link href={`/members/${r.handle}`} className="flex min-h-[72px] items-center gap-3 px-4 py-3 text-ink no-underline hover:bg-soft">{inner}</Link>
                   : <div className="flex min-h-[72px] items-center gap-3 px-4 py-3">{inner}</div>}
               </li>
             );

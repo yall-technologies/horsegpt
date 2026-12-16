@@ -1,3 +1,4 @@
+import { fixedStatusTag } from "@/lib/event-status";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { findEvents, type EventHit as PastHit } from "@/lib/data/results-read";
@@ -112,7 +113,8 @@ async function Upcoming({ view, tz, today, o, filtered }: {
     view === "upcoming" ? myDrafts() : Promise.resolve({ rows: [], failed: false }),
   ]);
   if (found.failed) return <ErrorState title="Events can't be read right now" body="Nothing is lost. Try again in a minute." />;
-  const rows = found.rows.filter((e) => e.status !== "cancelled" || filtered);
+  const now = new Date();
+  const rows = found.rows.map((e) => ({ ...e, status_tag: fixedStatusTag(e.status_tag, { startsOn: e.starts_on, endsOn: e.ends_on }, now) })).filter((e) => e.status !== "cancelled" || filtered);
   if (view === "map") return <MapView rows={rows} near={o.lat != null} />;
   const live = rows.filter((e) => e.status_tag === "live_now");
   const closing = rows.filter((e) => /^closes_in_/.test(e.status_tag)).sort((a, b) => (a.entries_close_at ?? "").localeCompare(b.entries_close_at ?? ""));

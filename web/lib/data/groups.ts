@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/groups-core";
 import { isMissing, loadRows, type Loaded } from "./safe";
+import { memberHandles } from "./handles";
 
 // Groups, clubs and teams; group posts and chat; barn announcements; ride cards and stats.
 // Backend: supabase/migrations/20261217020000_horsegpt_wave5_groups.sql (functions named below).
@@ -22,7 +23,7 @@ export type FoundGroup = {
   join_rule: string; member_count: number; my_status: string | null;
 };
 export type GroupMember = {
-  user_id: string; display_name: string; member_no: number | null; role: string; status: string; request_note: string | null;
+  user_id: string; display_name: string; handle: string | null; role: string; status: string; request_note: string | null;
   joined_at: string | null; is_me: boolean; can_message: boolean; is_young: boolean;
 };
 export type GroupPost = {
@@ -50,7 +51,11 @@ export const getGroup = (slug: string) => rpc<GroupPage>("group_page", { p_slug:
 export const myGroups = () => rpc<MyGroup>("my_groups");
 export const findGroups = (q: string, state: string | null, kind: string | null) =>
   rpc<FoundGroup>("group_search", { p_q: q || null, p_state: state, p_kind: kind, p_limit: 40 });
-export const groupMembers = (groupId: string) => rpc<GroupMember>("group_member_list", { p_group: groupId });
+export async function groupMembers(groupId: string): Promise<Loaded<GroupMember>> {
+  const r = await rpc<GroupMember & { member_no?: unknown }>("group_member_list", { p_group: groupId });
+  const h = await memberHandles(r.rows.map((m) => m.user_id));
+  return { ...r, rows: r.rows.map(({ member_no: _n, ...m }) => ({ ...m, handle: h.get(m.user_id) ?? null })) };
+}
 export const groupPosts = (groupId: string, before?: string | null) =>
   rpc<GroupPost>("group_post_list", { p_group: groupId, p_before: before ?? null, p_limit: POSTS_PAGE });
 

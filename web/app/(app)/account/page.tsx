@@ -29,7 +29,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   // null = the setting isn't in the database yet (migration 20261217080000 not applied): shown as "opens soon".
   const { data: tr, error: trErr } = await sb.from("accounts").select("ai_training_opt_out").eq("user_id", me.userId).single();
   const optedOut = trErr ? null : Boolean((tr as { ai_training_opt_out?: boolean } | null)?.ai_training_opt_out);
-  const share = `/members/${me.memberNo}`;
+  const share = `/members/${me.handle}`;
   const isWelcome = welcome === "1" || !me.setupDone;
 
   return (
@@ -87,7 +87,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <ul className="grid gap-2">
             {blockList.map((b) => (
               <li key={b.blocked} className="panel p-3 flex flex-wrap items-center justify-between gap-2">
-                <span><span className="font-semibold">{b.display_name}</span> <span className="text-muted num">#{b.member_no}</span></span>
+                <span><span className="font-semibold">{b.display_name}</span></span>
                 <BlockButton userId={b.blocked} back="/account" blocked />
               </li>
             ))}

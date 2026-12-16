@@ -1,5 +1,6 @@
 import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
+import { memberHandles } from "./handles";
 import { isMissing, loadRows, type Loaded } from "./safe";
 import { mediaKind, mediaName, parseAudience, type Audience, type MediaKind, type Reaction } from "@/lib/social-core";
 
@@ -22,24 +23,24 @@ export const SOCIAL_BUCKET = "post-media";
 export const FEED_PAGE = 20;
 
 export type MediaItem = { path: string; kind: MediaKind; name: string; type?: string; url?: string | null };
-export type Tag = { kind: "animal" | "profile" | "member"; id: string; name: string; slug?: string | null; member_no?: number | null };
+export type Tag = { kind: "animal" | "profile" | "member"; id: string; name: string; slug?: string | null; handle?: string | null };
 export type ResultCard = { id: string; horse_name: string | null; event_name: string; class_name: string | null; place: number | null; time_text: string | null; event_date: string | null };
 export type EventCard = { id: string; name: string; slug: string | null; starts_on: string | null };
 
 export type FeedPost = {
-  id: string; author_id: string; author_name: string; author_member_no: number | null; mine: boolean;
+  id: string; author_id: string; author_name: string; author_handle: string | null; mine: boolean;
   body: string; media: MediaItem[]; audience: Audience; team_name: string | null; created_at: string;
   tags: Tag[]; result: ResultCard | null; event: EventCard | null;
   comment_count: number; reactions: Partial<Record<Reaction, number>>; my_reaction: Reaction | null;
   reason: string | null; // why it's in the feed: "You follow Cedar Draw Performance Horses"
   hidden: boolean; hidden_reason: string | null; // hidden by an admin; reason only for the author
 };
-export type Comment = { id: string; author_id: string; author_name: string; author_member_no: number | null; body: string; created_at: string; mine: boolean; hidden: boolean; hidden_reason: string | null };
-export type Notification = { id: string; category: string; kind: string; title: string; body: string | null; link: string | null; actor_name: string | null; actor_member_no: number | null; created_at: string; read_at: string | null };
+export type Comment = { id: string; author_id: string; author_name: string; author_handle: string | null; body: string; created_at: string; mine: boolean; hidden: boolean; hidden_reason: string | null };
+export type Notification = { id: string; category: string; kind: string; title: string; body: string | null; link: string | null; actor_name: string | null; created_at: string; read_at: string | null };
 export type TagOption = { id: string; name: string };
 
 type PostRow = {
-  id: string; author: string; author_name: string; author_member_no: number | string | null; mine: boolean; body: string | null;
+  id: string; author: string; author_name: string; mine: boolean; body: string | null;
   media: string[] | null; audience: Audience; team_profile_id: string | null; team_name: string | null; share_kind: string | null;
   share_ref: string | null; share_snapshot: Record<string, unknown> | null; created_at: string; comments: number;
   reactions: Record<string, number> | null; my_reaction: Reaction | null; tags: Tag[] | null; reason: string | null;
@@ -51,10 +52,10 @@ export function toPost(r: PostRow): FeedPost {
   const snap = r.share_snapshot ?? {};
   const str = (k: string) => (typeof snap[k] === "string" ? (snap[k] as string) : null);
   return {
-    id: r.id, author_id: r.author, author_name: r.author_name, author_member_no: num(r.author_member_no), mine: r.mine,
+    id: r.id, author_id: r.author, author_name: r.author_name, author_handle: null, mine: r.mine,
     body: r.body ?? "", audience: r.audience, team_name: r.team_name, created_at: r.created_at,
     media: (r.media ?? []).map((path) => ({ path, kind: mediaKind(path), name: mediaName(path) })),
-    tags: (r.tags ?? []).map((t) => ({ ...t, member_no: num(t.member_no ?? null) })),
+    tags: (r.tags ?? []).map(({ member_no: _n, ...t }: Tag & { member_no?: unknown }) => ({ ...t, handle: null })),
     result: r.share_kind === "result" && r.share_ref ? {
       id: r.share_ref, horse_name: str("horse_name"), event_name: str("event_name") ?? "Result", class_name: str("class_name"),
       place: typeof snap.place === "number" ? snap.place : null, time_text: str("time_text"), event_date: str("event_date"),
@@ -63,6 +64,13 @@ export function toPost(r: PostRow): FeedPost {
     comment_count: r.comments ?? 0, reactions: r.reactions ?? {}, my_reaction: r.my_reaction ?? null, reason: r.reason,
     hidden: Boolean(r.hidden), hidden_reason: r.hidden_reason,
   };
+}
+
+async function withHandles(posts: FeedPost[]): Promise<FeedPost[]> {
+  const ids = posts.flatMap((p) => [p.author_id, ...p.tags.filter((t) => t.kind === "member").map((t) => t.id)]);
+  const h = await memberHandles(ids);
+  return posts.map((p) => ({ ...p, author_handle: h.get(p.author_id) ?? null,
+    tags: p.tags.map((t) => (t.kind === "member" ? { ...t, handle: h.get(t.id) ?? null } : t)) }));
 }
 
 async function withLinks(posts: FeedPost[]): Promise<FeedPost[]> {
@@ -85,23 +93,24 @@ export async function signedLinks(paths: string[]): Promise<Record<string, strin
 async function posts(args: { p_scope: string; p_before?: string | null; p_limit?: number; p_post?: string; p_author?: string }): Promise<Loaded<FeedPost>> {
   const sb = await supabaseServer();
   const r = await loadRows<PostRow>(sb.rpc("social_posts", { p_scope: args.p_scope, p_before: args.p_before ?? null, p_limit: args.p_limit ?? FEED_PAGE, p_post: args.p_post, p_author: args.p_author }));
-  return { ...r, rows: await withLinks(r.rows.map(toPost)) };
+  return { ...r, rows: await withLinks(await withHandles(r.rows.map(toPost))) };
 }
 export const listFeed = (scope: "following" | "everyone", before?: string | null) => posts({ p_scope: scope, p_before: before ?? null });
 export const getPost = (id: string) => posts({ p_scope: "post", p_post: id, p_limit: 1 });
 export const listMemberPosts = (userId: string, before?: string | null) => posts({ p_scope: "author", p_author: userId, p_before: before ?? null });
 
-type CommentRow = Omit<Comment, "author_id" | "author_member_no"> & { author: string; author_member_no: number | string | null };
+type CommentRow = Omit<Comment, "author_id" | "author_handle"> & { author: string };
 export async function listComments(postId: string, limit = 20): Promise<Loaded<Comment>> {
   const sb = await supabaseServer();
   const r = await loadRows<CommentRow>(sb.rpc("social_comments", { p_post: postId, p_limit: limit }));
-  return { ...r, rows: r.rows.map(({ author, author_member_no, ...c }) => ({ ...c, author_id: author, author_member_no: num(author_member_no) })) };
+  const h = await memberHandles(r.rows.map((c) => c.author));
+  return { ...r, rows: r.rows.map(({ author, ...c }) => ({ ...c, author_id: author, author_handle: h.get(author) ?? null })) };
 }
 
 export async function listNotifications(limit = 60): Promise<Loaded<Notification>> {
   const sb = await supabaseServer();
-  const r = await loadRows<Notification>(sb.rpc("social_notifications", { p_limit: limit }));
-  return { ...r, rows: r.rows.map((n) => ({ ...n, actor_member_no: num(n.actor_member_no) })) };
+  const r = await loadRows<Notification & { actor_member_no?: unknown }>(sb.rpc("social_notifications", { p_limit: limit }));
+  return { ...r, rows: r.rows.map(({ actor_member_no: _n, ...n }) => n) };
 }
 
 // A result the member can see, to share in a post. Names of riders are never copied (children ride too).
@@ -147,23 +156,25 @@ export async function getRelation(userId: string): Promise<Relation | null> {
   const r = await loadRows<Relation>(sb.rpc("social_relation", { p_user: userId }));
   return r.rows[0] ?? null;
 }
-export type FollowRow = { kind: "member" | "profile" | "animal"; id: string; name: string | null; member_no: number | null; slug: string | null; followed_at: string };
+export type FollowRow = { kind: "member" | "profile" | "animal"; id: string; name: string | null; handle: string | null; slug: string | null; followed_at: string };
 export async function listFollows(userId: string, which: "followers" | "following"): Promise<Loaded<FollowRow>> {
   const sb = await supabaseServer();
-  const r = await loadRows<FollowRow>(sb.rpc("social_follow_list", { p_user: userId, p_which: which, p_limit: 300 }));
-  return { ...r, rows: r.rows.map((x) => ({ ...x, member_no: num(x.member_no) })) };
+  const r = await loadRows<FollowRow & { member_no?: unknown }>(sb.rpc("social_follow_list", { p_user: userId, p_which: which, p_limit: 300 }));
+  const h = await memberHandles(r.rows.filter((x) => x.kind === "member").map((x) => x.id));
+  return { ...r, rows: r.rows.map(({ member_no: _n, ...x }) => ({ ...x, handle: x.kind === "member" ? h.get(x.id) ?? null : null })) };
 }
-export type MuteRow = { target_kind: "member" | "profile"; target_id: string; name: string; member_no: number | null; slug: string | null; created_at: string };
+export type MuteRow = { target_kind: "member" | "profile"; target_id: string; name: string; handle: string | null; slug: string | null; created_at: string };
 export async function listMutes(): Promise<Loaded<MuteRow>> {
   const sb = await supabaseServer();
-  const r = await loadRows<MuteRow>(sb.rpc("social_my_mutes"));
-  return { ...r, rows: r.rows.map((x) => ({ ...x, member_no: num(x.member_no) })) };
+  const r = await loadRows<MuteRow & { member_no?: unknown }>(sb.rpc("social_my_mutes"));
+  const h = await memberHandles(r.rows.filter((x) => x.target_kind === "member").map((x) => x.target_id));
+  return { ...r, rows: r.rows.map(({ member_no: _n, ...x }) => ({ ...x, handle: x.target_kind === "member" ? h.get(x.target_id) ?? null : null })) };
 }
-export type MemberProfile = { user_id: string; member_no: number; display_name: string; competes_as: string | null; roles: string[]; city: string | null; residence_state: string | null; photo_path: string | null; member_since: string; is_minor: boolean; followers: number; following: number; i_follow: boolean; connected: boolean };
+export type MemberProfile = { user_id: string; display_name: string; competes_as: string | null; roles: string[]; city: string | null; residence_state: string | null; photo_path: string | null; member_since: string; is_minor: boolean; followers: number; following: number; i_follow: boolean; connected: boolean };
 export async function getMemberProfile(userId: string): Promise<Loaded<MemberProfile>> {
   const sb = await supabaseServer();
-  const r = await loadRows<MemberProfile>(sb.rpc("member_profile", { p_user: userId }));
-  return { ...r, rows: r.rows.map((x) => ({ ...x, member_no: Number(x.member_no) })) };
+  const r = await loadRows<MemberProfile & { member_no?: unknown }>(sb.rpc("member_profile", { p_user: userId }));
+  return { ...r, rows: r.rows.map(({ member_no: _n, ...x }) => x) };
 }
 export async function getNote(kind: "member" | "profile" | "animal", id: string): Promise<Loaded<{ note: string; updated_at: string }>> {
   const sb = await supabaseServer();

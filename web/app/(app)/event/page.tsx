@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Icon } from "@/components/ui/icons";
 import { EventCardView } from "@/components/records";
 
-export const metadata: Metadata = { title: "Events" };
+export const metadata: Metadata = { title: "Event visits and live" };
 
 export default async function EventsPage() {
   const [r, saved] = await Promise.all([listEvents(), savedEvents()]);
@@ -20,11 +20,11 @@ export default async function EventsPage() {
       <ButtonLink href="/event/new" icon="plus" variant="secondary">Add an event</ButtonLink>
     </div>
   );
-  if (!r.ok) return <><PageHeader title="Events" action={actions} /><ErrorState title={r.missing ? "Events aren't switched on yet" : "Events can't be read right now"} body={r.error} /></>;
+  if (!r.ok) return <><PageHeader title="Event visits and live" action={actions} /><ErrorState title={r.missing ? "Events aren't switched on yet" : "Events can't be read right now"} body={r.error} /></>;
   if (!r.data.length) {
     return (
       <>
-        <PageHeader title="Events" action={actions} />
+        <PageHeader title="Event visits and live" action={actions} />
         <EmptyState icon="flag" title="No events yet" body="Published events show here, with tickets, maps, video and when entries close. Run one? Add it." action={{ label: "Add an event", href: "/event/new" }} />
       </>
     );
@@ -43,7 +43,7 @@ export default async function EventsPage() {
   );
   return (
     <>
-      <PageHeader title="Events" sub="Live now, entries closing, tickets, maps and results." action={actions} />
+      <PageHeader title="Event visits and live" sub="Live now, entries closing, tickets, maps and results." action={actions} />
       {closing.length > 0 && (
         <div role="status" className="mb-5 flex gap-3 rounded-[16px] border border-gold-line bg-gold-soft px-4 py-3.5">
           <Icon name="bell" className="mt-1 text-gold-ink" />

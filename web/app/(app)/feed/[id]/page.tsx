@@ -48,7 +48,7 @@ export default async function PostPage({ params, searchParams }: { params: Promi
                 <Avatar initials={initials(c.author_name)} size={36} />
                 <div className="grid min-w-0 flex-1 gap-1">
                   <p className="text-[15px]">
-                    {c.author_member_no ? <Link href={`/members/${c.author_member_no}`} className="font-semibold text-ink">{c.author_name}</Link> : <strong>{c.author_name}</strong>}
+                    {c.author_handle ? <Link href={`/members/${c.author_handle}`} className="font-semibold text-ink">{c.author_name}</Link> : <strong>{c.author_name}</strong>}
                     <span className="text-muted"> · <time dateTime={c.created_at}>{timeAgo(c.created_at, now)}</time></span>
                   </p>
                   <RichText text={c.body} />
