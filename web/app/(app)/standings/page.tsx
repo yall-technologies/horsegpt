@@ -46,12 +46,13 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
             })}
           </Select>
         </Field>
-        <Field label="Season" htmlFor="st-season" hint="Seasons for the board shown now. A new board starts at its latest season.">
-          <Select id="st-season" name="season" aria-describedby="st-season-hint" defaultValue={String(season ?? "")}>
+        <Field label="Season" htmlFor="st-season">
+          <Select id="st-season" name="season" defaultValue={String(season ?? "")}>
             {board.seasons.map((s) => <option key={s} value={s}>{s}</option>)}
           </Select>
         </Field>
         <button type="submit" className={buttonClass("primary", "md", "w-full md:w-auto")}><Icon name="filter" size={20} />Show</button>
+        <p className="text-[14.5px] text-muted md:col-span-3">Seasons listed are for the board shown now. A new board starts at its latest season.</p>
       </form>
 
       <section aria-labelledby="board-h" className="grid gap-3">
