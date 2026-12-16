@@ -59,3 +59,12 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
   and function they expect (draft model: project files `ownership-roles/people_model.sql`, not applied). Until they exist the screens say "not switched on yet".
 - Screens: `/__r5?mode=normal|empty|fail|before&sale=0|1` on the mock Supabase switches the sample data (`scripts/mock-data-r5.mjs`),
   then `BASE_URL=.. MOCK_SUPABASE=.. OUT=.. node scripts/screens-r5.mjs`.
+## Community records (trust levels, claims, audits, producers, sires)
+- Plan: `community-records-plan-2026-12-16` (T1 to T5 trust, Pending to Official after 14 days, one-field claims, earned rights). Records are free; nothing here checks a plan.
+- Pages: `/trust` (what the labels mean), `/claims` and `/claims/[id]` (my reports, added results, my trust), `/audit`, `/producer`,
+  `/add-results?how=photo|pdf|csv|typed`, `/sires` and `/sires/[key]`.
+- Parts: `TrustChip` and `RecordStatusTag` in `components/records/trust-chip.tsx` (shown on results, record lines, sire and dam);
+  `WrongButton` ("This is wrong" sheet) in `components/community/wrong-sheet.tsx`. Photo and PDF use the smart uploads review (`UploadSession`).
+- Rules in `lib/community-core.ts`; CSV reading and column mapping in `lib/csv-results.ts` (unit tests in `tests/unit/community.test.mjs`).
+- Data: `lib/data/community.ts`, with every assumed table, view, function and storage path listed at the top. Writes go through `app/api/claims` and `app/api/community/results`.
+- Screens: sample data in `scripts/mock-data-r6.mjs` (`GET /__r6?mode=normal|empty|missing|fail|new` on the mock), then `node scripts/screens-r6.mjs [name]`.

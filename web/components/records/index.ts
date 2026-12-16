@@ -5,3 +5,4 @@ export { FactGrid } from "./fact-grid";
 export { QuoteBox } from "./quote-box";
 export { Rich } from "./rich";
 export { ResultHistory, EventCardView } from "./results-list";
+export { TrustChip, RecordStatusTag, TrustLegendLink } from "./trust-chip";

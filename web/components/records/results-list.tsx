@@ -5,6 +5,9 @@ import { eventStatus, runTime, type EventCard, type HorseResults } from "@/lib/r
 import { Badge } from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icons";
 import { SourceTag } from "./source-tag";
+import { TrustChip } from "./trust-chip";
+import { trustOfResult } from "@/lib/community-core";
+import { WrongButton } from "@/components/community/wrong-sheet";
 
 const STATUS_WORDS: Record<ResultRow["status"], string> = {
   official: "Official", unofficial: "Unofficial", "from-upload": "From your upload", "added-by-rider": "Added by rider", confirmed: "You confirmed",
@@ -26,7 +29,7 @@ export function ResultHistory({ group, limit }: { group: HorseResults; limit?: n
         </p>
       </header>
       <ol className="divide-y divide-line">
-        {rows.map((r) => <ResultItem key={r.id} r={r} />)}
+        {rows.map((r) => <ResultItem key={r.id} r={r} horse={group.horse} />)}
       </ol>
       {limit && group.rows.length > limit && (
         <p className="border-t border-line px-4 py-3 text-[15px] md:px-5">
@@ -37,7 +40,7 @@ export function ResultHistory({ group, limit }: { group: HorseResults; limit?: n
   );
 }
 
-function ResultItem({ r }: { r: ResultRow }) {
+function ResultItem({ r, horse }: { r: ResultRow; horse: string }) {
   const time = runTime(r.time);
   return (
     <li className="grid grid-cols-[84px_1fr] gap-x-3 px-4 py-3 md:grid-cols-[110px_1fr_auto] md:px-5">
@@ -62,7 +65,12 @@ function ResultItem({ r }: { r: ResultRow }) {
       <div className="col-start-2 mt-1.5 flex flex-wrap items-center gap-2 md:col-start-3 md:row-span-2 md:row-start-1 md:mt-0 md:flex-col md:items-end">
         <span className="text-[18px] font-bold num">{r.money ? dollars(r.money) : <span className="text-[15px] font-normal text-muted">No check</span>}</span>
         <SourceTag source={r.source} />
+        <TrustChip level={trustOfResult(r)} />
         {r.source.label !== STATUS_WORDS[r.status] && <span className="text-[13px] text-muted">{STATUS_WORDS[r.status]}</span>}
+        <WrongButton className="-mx-2 md:-mr-2" target={{
+          kind: "result", id: r.id, label: [horse, r.event, r.className].filter(Boolean).join(" · "), imported: r.source.kind === "registry",
+          current: { placing: r.place != null ? `${r.tie ? "T-" : ""}${ordinal(r.place)}` : null, time: time, money: r.money ? dollars(r.money) : null, date: shortDate(r.date) || null, rider: r.rider, horse },
+        }} />
       </div>
     </li>
   );
