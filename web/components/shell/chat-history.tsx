@@ -61,7 +61,8 @@ function ChatRow({ chat, onNavigate }: { chat: ChatSummary; onNavigate?: () => v
 
   if (renaming) return <RenameRow chat={chat} done={() => setRenaming(false)} />;
   return (
-    <li ref={box} className="group relative">
+    <li ref={box}>
+      <div className="group relative">
       <Link href={href} onClick={onNavigate} aria-current={current ? "page" : undefined}
         className={cx("block truncate rounded-[10px] py-2.5 pl-3 pr-11 text-[15px] text-ink no-underline hover:bg-soft hover:text-ink",
           current && "bg-soft font-semibold")}>
@@ -73,9 +74,10 @@ function ChatRow({ chat, onNavigate }: { chat: ChatSummary; onNavigate?: () => v
           "md:opacity-0 md:focus-visible:opacity-100 md:group-hover:opacity-100", (menu || current) && "md:opacity-100")}>
         <Icon name="more" />
       </button>
+      </div>
       {menu && (
         <div role="menu" aria-label={`Options for ${chat.title}`}
-          className="absolute right-1 top-full z-30 mt-1 w-56 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
+          className="mx-1 mb-1 mt-0.5 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
           <button role="menuitem" type="button" onClick={() => { setMenu(false); setRenaming(true); }}
             className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[15px] hover:bg-soft">
             <Icon name="pencil" className="text-muted" />Rename
@@ -83,7 +85,7 @@ function ChatRow({ chat, onNavigate }: { chat: ChatSummary; onNavigate?: () => v
           <form action={deleteChat}>
             <input type="hidden" name="id" value={chat.id} />
             <input type="hidden" name="current" value={current ? "1" : "0"} />
-            <ConfirmButton label="Delete" confirmLabel="Tap again to delete"
+            <ConfirmButton role="menuitem" label="Delete" confirmLabel="Tap again to delete"
               className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[15px] font-semibold text-error hover:bg-error-soft" />
           </form>
         </div>

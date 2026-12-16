@@ -39,9 +39,9 @@ export function AccountForm({ acc, welcome }: { acc: Acc; welcome: boolean }) {
       <div className="flex items-center gap-4">
         {preview ? <Image src={preview} alt="Your profile photo" width={88} height={88} unoptimized className="h-22 w-22 rounded-full object-cover border border-line" />
           : <div aria-hidden="true" className="h-22 w-22 rounded-full bg-sand border border-line grid place-items-center text-2xl font-bold text-muted">{acc.first_name[0]}{acc.last_name[0]}</div>}
-        <div className="field">
+        <div className="field min-w-0 flex-1">
           <label htmlFor="photo">Profile photo</label>
-          <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" className="min-h-11"
+          <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" className="min-h-11 w-full min-w-0 max-w-full"
             onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} aria-describedby="photo-hint" />
           <span id="photo-hint" className="hint">{uploading ? "Uploading…" : "JPG, PNG or WebP, up to 5 MB. Members can see it."}</span>
           {upErr && <span role="alert" className="text-error font-semibold">{upErr}</span>}

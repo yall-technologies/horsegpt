@@ -4,7 +4,7 @@ import { SiteFooter } from "@/components/site-footer";
 export function PublicPage({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-main">
-      <main id="main" className={`w-full flex-1 ${className ?? ""}`}>{children}</main>
+      <main id="main" className={`w-full flex-1 content-start ${className ?? ""}`}>{children}</main>
       <SiteFooter />
     </div>
   );

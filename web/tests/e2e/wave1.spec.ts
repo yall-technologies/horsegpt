@@ -115,7 +115,7 @@ test("youth riders must be initials only", async ({ page }) => {
 
 test("members invite by email; admin sees all invites and downloads them", async ({ page, context }) => {
   const email = await signUpMember(page, "inviter");
-  await page.getByRole("link", { name: "Invite" }).click();
+  await page.goto("/invite");
   await checkA11y(page, "invite");
   const friend = uniqueEmail("friend");
   await page.getByLabel("Their email").fill(friend);

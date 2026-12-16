@@ -109,8 +109,8 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
               <Icon name="stop" size={18} />
             </button>
           ) : (
-            <button type="submit" aria-label="Send message" disabled={!canSend}
-              className="grid h-[52px] w-[52px] place-items-center rounded-full bg-teal text-white hover:bg-teal-dark disabled:bg-[#9DBDB9] disabled:cursor-not-allowed md:h-11 md:w-11">
+            <button type="submit" aria-label="Send message" aria-disabled={!canSend || undefined}
+              className="grid h-[52px] w-[52px] place-items-center rounded-full bg-teal text-white hover:bg-teal-dark aria-disabled:cursor-not-allowed md:h-11 md:w-11">
               <Icon name="send" size={22} />
             </button>
           )}

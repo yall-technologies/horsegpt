@@ -290,7 +290,7 @@ function ChatOptions({ id }: { id: string }) {
           <form action={deleteChat}>
             <input type="hidden" name="id" value={id} />
             <input type="hidden" name="current" value="1" />
-            <ConfirmButton label="Delete this chat" confirmLabel="Tap again to delete"
+            <ConfirmButton role="menuitem" label="Delete this chat" confirmLabel="Tap again to delete"
               className="flex min-h-11 w-full items-center rounded-[10px] px-3 text-left text-[15px] font-semibold text-error hover:bg-error-soft" />
           </form>
         </div>

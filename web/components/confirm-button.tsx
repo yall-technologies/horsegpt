@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 
 // A delete button that needs a second tap, so one slip of the thumb can't remove anything.
-export function ConfirmButton({ label, confirmLabel, className = "btn btn-danger", name, value }:
-  { label: string; confirmLabel: string; className?: string; name?: string; value?: string }) {
+export function ConfirmButton({ label, confirmLabel, className = "btn btn-danger", name, value, role }:
+  { label: string; confirmLabel: string; className?: string; name?: string; value?: string; role?: string }) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     if (!armed) return;
@@ -14,6 +14,7 @@ export function ConfirmButton({ label, confirmLabel, className = "btn btn-danger
     <button
       type="submit"
       name={name}
+      role={role}
       value={value}
       className={className}
       aria-live="polite"
