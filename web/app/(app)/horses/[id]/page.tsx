@@ -256,7 +256,9 @@ async function PeopleTab({ horse, msg, nameParam }: { horse: HorseRecord; msg?: 
 // Journal: dated notes on this horse (care notes), newest first. Owners and editors add them here or in chat.
 async function JournalTab({ animalId, canEdit, name }: { animalId: string | null; canEdit: boolean; name: string }) {
   if (!animalId) return <EmptyState className="mt-6" icon="horse" title="No journal for this horse" body="Add the horse to your horses to keep a journal on it." />;
-  const [notes, tz] = await Promise.all([listCareRecords({ horseId: animalId, kinds: ["note"], limit: 200 }), getTz()]);
+  const [all, tz] = await Promise.all([listCareRecords({ horseId: animalId, limit: 1000 }), getTz()]);
+  // Notes are stored per area ("note_<area>"), so read the horse's records and keep the notes.
+  const notes = { failed: all.failed, rows: all.rows.filter((r) => r.kind === "note") };
   return (
     <div className="mt-6 grid gap-6">
       {canEdit && <section aria-labelledby="j-add" className="rounded-[16px] border border-line bg-card p-4"><h2 id="j-add" className="mb-3 text-[19px]">Add to {name}&apos;s journal</h2><JournalForm animalId={animalId} today={todayIn(tz)} /></section>}
