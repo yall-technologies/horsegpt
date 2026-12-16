@@ -362,7 +362,7 @@ export function buildProposal(extractions: Extraction[], ctx: MatchContext): Pro
 
   for (const e of extractions) {
     if (!e.read.readable)
-      steps.push({ id: `retake-${e.file.name}`, kind: "retake", title: `I couldn't read ${e.file.name}`, sources: [SOURCE.upload],
+      steps.push({ id: `retake-${e.file.name}`, kind: "retake", title: e.read.document_title === "Empty PDF" ? `${e.file.name} looks empty` : `I couldn't read ${e.file.name}`, sources: [SOURCE.upload],
         text: e.read.retake_tip ?? "Lay the paper flat in good light and fill the screen, then add the photo again.", answers: [{ id: "ok", label: "OK", primary: true }] });
   }
   const subjectE = paper && v(paper.read.horse.name) ? paper : null;
@@ -372,8 +372,11 @@ export function buildProposal(extractions: Extraction[], ctx: MatchContext): Pro
     // Count every file kept, read or not, and name any the reader couldn't open, so "saved 1" never hides the other two.
     const n = extractions.length;
     const saved = n === 1 ? "I saved the file" : `I saved all ${plural(n, "file")}`;
-    const unreadable = extractions.filter((e) => !e.read.readable).map((e) => e.file.name);
-    const notRead = unreadable.length ? ` I couldn't read ${unreadable.join(", ")} yet, so ${unreadable.length === 1 ? "it's" : "they're"} kept without details.` : "";
+    const isEmpty = (e: Extraction) => !e.read.readable && e.read.document_title === "Empty PDF"; // see emptyPdfRead
+    const unreadable = extractions.filter((e) => !e.read.readable && !isEmpty(e)).map((e) => e.file.name);
+    const emptyOnes = extractions.filter(isEmpty).map((e) => e.file.name);
+    const notRead = (unreadable.length ? ` I couldn't read ${unreadable.join(", ")} yet, so ${unreadable.length === 1 ? "it's" : "they're"} kept without details.` : "")
+      + (emptyOnes.length ? ` ${listNames(emptyOnes)} ${emptyOnes.length === 1 ? "looks" : "look"} empty (no words or pictures), so check ${emptyOnes.length === 1 ? "it's" : "they're"} the right file.` : "");
     return { version: 1, subject: "",
       intro: media ? `${saved}.${notRead} Tell me which horse ${n === 1 ? "it's" : "they're"} for, and the event or rider if there is one, and I'll tag them.`
         : `${saved}, but I couldn't find a horse's name on ${n === 1 ? "it" : "them"}.${notRead} Which horse ${n === 1 ? "is it" : "are they"} for? Type the name below.`,

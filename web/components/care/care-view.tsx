@@ -31,7 +31,8 @@ export async function CareView({ horse, tab, basePath, add, year, all }: {
   const kinds = kindsForTab(tab);
   const kindKeys = new Set(kinds.map((k) => k.key));
   const tabRecords = tab === "files" ? c.records.filter((r) => r.kind === "document" || r.details.fileName) : c.records.filter((r) => kindKeys.has(r.kind));
-  const due = c.items.filter((o) => o.next && o.animalId === horse.id);
+  // An item for several horses shows on each of their pages, not just the first horse picked.
+  const due = c.items.filter((o) => o.next && (o.animalIds.length ? o.animalIds.includes(horse.id) : o.animalId === horse.id));
   const nextDue = due.slice(0, 4);
   const prompts = pickPrompts({ area: meta.area, horses: c.horses, records: c.records, items: c.items, answers: c.answers, today, horseId: horse.id, limit: 6 });
   const allPrompts = prompts.length ? prompts : pickPrompts({ horses: c.horses, records: c.records, items: c.items, answers: c.answers, today, horseId: horse.id, limit: 6 });

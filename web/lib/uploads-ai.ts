@@ -17,6 +17,14 @@ function mediaOnly(kind: FileRead["document_kind"], title: string): FileRead {
   };
 }
 
+/** A PDF with no words and almost no bytes is empty, not unreadable: say so plainly instead of "couldn't read". */
+export const EMPTY_PDF_TITLE = "Empty PDF";
+export function emptyPdfRead(name: string): FileRead {
+  return { ...mediaOnly("other", EMPTY_PDF_TITLE), readable: false,
+    retake_tip: `${name} looks empty: it has no words or pictures in it. Check it's the right file, or send the original PDF.` };
+}
+export const isEmptyPdfRead = (r: FileRead) => !r.readable && r.document_title === EMPTY_PDF_TITLE;
+
 /** A file that was kept but the reader couldn't open: it still shows in the review (with a retake tip) and is counted. */
 export function unreadableRead(name: string, kind: FileRead["document_kind"] = "other"): FileRead {
   return { ...mediaOnly(kind, name), readable: false,
@@ -58,6 +66,8 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
   } else if (file.kind === "pdf") {
     const { text, pages: n } = await pdfWords(bytes);
     pages = n || null;
+    // No words and a tiny file: a blank page, not a scan (a scanned page is a picture of tens of KB or more).
+    if (!text.trim() && bytes.length < 25_000) return { read: emptyPdfRead(file.name), model: null, error: null, ms: Date.now() - t0, pages };
     if (text.trim()) pdfTextOnly = [intro, { type: "text", text: `Text of the PDF (${n || "?"} pages):\n${text}` }];
     content = text.replace(/\s+/g, "").length > 300 && pdfTextOnly
       ? pdfTextOnly

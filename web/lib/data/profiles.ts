@@ -45,6 +45,16 @@ export type FoundPage = { id: string; kind: string; slug: string; name: string; 
 export async function findPeople(term: string): Promise<{ members: Loaded<FoundMember>; pages: Loaded<FoundPage> }> {
   const sb = await supabaseServer();
   const [members, pages] = await Promise.all([
+    findMembers(term, sb),
+    loadRows<FoundPage>(sb.rpc("page_search", { p_q: term, p_kinds: null, p_state: null, p_limit: 20 })),
+  ]);
+  return { members, pages };
+}
+
+/** Members only (people pickers such as the coach search): skips the public-pages search it never uses. */
+export async function findMembers(term: string, client?: Awaited<ReturnType<typeof supabaseServer>>): Promise<Loaded<FoundMember>> {
+  const sb = client ?? (await supabaseServer());
+  return (
     // member_search_handles also matches @handles (and names test accounts in full); member_search (names only) is the fallback.
     loadRows<FoundMember & { member_no?: unknown }>(sb.rpc("member_search_handles", { p_q: term, p_limit: 20 }))
       .then((m) => (m.state === "missing" ? loadRows<FoundMember & { member_no?: unknown }>(sb.rpc("member_search", { p_q: term, p_limit: 20 })) : m))
@@ -55,8 +65,6 @@ export async function findPeople(term: string): Promise<{ members: Loaded<FoundM
         return { user_id: r.user_id, display_name: r.full_name ? `${r.full_name} (test account)` : r.display_name, city: r.city, residence_state: r.residence_state,
           handle: h.get(r.user_id) ?? r.public_handle ?? null };
       }) } as Loaded<FoundMember>;
-    }),
-    loadRows<FoundPage>(sb.rpc("page_search", { p_q: term, p_kinds: null, p_state: null, p_limit: 20 })),
-  ]);
-  return { members, pages };
+    })
+  );
 }

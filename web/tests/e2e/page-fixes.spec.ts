@@ -33,6 +33,10 @@ test("menu: past chats under New chat, labelled groups, distinct names, unread b
   await page.goto("/notifications");
   await expect(page.getByRole("link", { name: /^Unread \(3\)/ })).toBeVisible();
   const m = await menu(page, info);
+  // groups start folded except Today (and the current page's group); the toggle opens them all
+  await expect(m.locator('[data-nav-group="community"]')).toHaveAttribute("data-open", "false");
+  await m.getByRole("button", { name: "Show all places" }).click();
+  await expect(m.locator('[data-nav-group="community"]')).toHaveAttribute("data-open", "true");
   // order: New chat, then past chats, then the groups
   const html = await m.innerHTML();
   expect(html.indexOf("New chat")).toBeLessThan(html.indexOf("Your chats"));
