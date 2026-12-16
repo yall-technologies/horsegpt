@@ -47,3 +47,25 @@ export async function saveLinks(source: SourceKind, sourceId: string, refs: { ki
   if (error) return { ok: false, error: "That link didn't save. Check it is one of your own horses, farms or businesses and try again." };
   return { ok: true };
 }
+
+// Extra photos, screenshots and PDFs on a record (horsegpt.record_files). Files live in the member's own folder of the private "records" bucket.
+export type RecordFile = { id: string; source_id: string; file_path: string; file_name: string | null; mime_type: string | null };
+
+export async function addRecordFiles(source: "expense" | "ride" | "feed_post" | "other", sourceId: string, files: { path: string; name: string; mime: string; size: number }[]): Promise<boolean> {
+  const { sb, userId } = await db();
+  if (!userId || !files.length) return !files.length;
+  const rows = files.filter((f) => f.path.startsWith(`${userId}/`)).slice(0, 10)
+    .map((f) => ({ owner_id: userId, source_kind: source, source_id: sourceId, file_path: f.path.slice(0, 400), file_name: f.name.slice(0, 200), mime_type: f.mime.slice(0, 120), size_bytes: Math.max(0, Math.round(f.size)) }));
+  if (!rows.length) return false;
+  const { error } = await sb.from("record_files").insert(rows);
+  return !error;
+}
+
+export async function recordFilesFor(source: "expense" | "ride" | "feed_post" | "other", ids: string[]): Promise<Map<string, RecordFile[]>> {
+  const map = new Map<string, RecordFile[]>();
+  const { sb, userId } = await db();
+  if (!userId || !ids.length) return map;
+  const { data } = await sb.from("record_files").select("id,source_id,file_path,file_name,mime_type").eq("source_kind", source).in("source_id", ids.slice(0, 500));
+  for (const r of (data ?? []) as RecordFile[]) map.set(r.source_id, [...(map.get(r.source_id) ?? []), r]);
+  return map;
+}

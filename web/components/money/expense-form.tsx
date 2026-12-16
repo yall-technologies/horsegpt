@@ -4,13 +4,34 @@ import { useSubmit } from "@/components/health/use-submit";
 import { addExpenseAction, importExpensesAction } from "@/app/(app)/money/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
+import { LinkPicker } from "@/components/links/link-picker";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { EXPENSE_KINDS, KIND_LABEL } from "@/lib/expense-csv";
 
 export function ExpenseForm({ horses, today }: { horses: { id: string; name: string }[]; today: string }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [custom, setCustom] = useState(false);
-  const { result, pending, onSubmit } = useSubmit((fd) => addExpenseAction(null, fd), () => { setPicked([]); setCustom(false); });
+  const { result, pending, onSubmit } = useSubmit(async (fd) => {
+    // Photos, screenshots and PDFs go straight to private storage from the phone; the server only gets where they went.
+    const files = fd.getAll("files").filter((x): x is File => x instanceof File && x.size > 0);
+    fd.delete("files");
+    if (files.length) {
+      if (files.length > 8) return { ok: false, message: "Add up to 8 files at a time." };
+      const big = files.find((x) => x.size > 15_000_000);
+      if (big) return { ok: false, message: `${big.name} is too big. Keep each file under 15 MB.` };
+      const sb = supabaseBrowser();
+      const { data: u } = await sb.auth.getUser();
+      if (!u.user) return { ok: false, message: "Sign in again to save." };
+      for (const [i, file] of files.entries()) {
+        const path = `${u.user.id}/receipts/new-${Date.now().toString(36)}-${i}-${file.name.replace(/[^\w.-]+/g, "_").slice(-60)}`;
+        const up = await sb.storage.from("records").upload(path, file, { contentType: file.type || undefined, upsert: false });
+        if (up.error) return { ok: false, message: `${file.name} didn't upload (photos, PDFs, Word and Excel files work). Nothing was saved: try again.` };
+        fd.append("file_path", path); fd.append("file_name", file.name); fd.append("file_mime", file.type); fd.append("file_size", String(file.size));
+      }
+    }
+    return addExpenseAction(null, fd);
+  }, () => { setPicked([]); setCustom(false); });
   const id = useId();
   const toggle = (h: string) => setPicked((p) => (p.includes(h) ? p.filter((x) => x !== h) : [...p, h]));
   return (
@@ -49,6 +70,10 @@ export function ExpenseForm({ horses, today }: { horses: { id: string; name: str
           </div>
         )}
       </fieldset>
+      <LinkPicker label="Also link to a farm, business or animal" hint="Optional. Type a farm, barn, business or other animal. You can pick more than one." />
+      <Field label="Receipts, photos, screenshots or PDFs" htmlFor={`${id}-files`} hint="Optional. Pick up to 8. On a phone you can use the camera or your screenshots.">
+        <input id={`${id}-files`} name="files" type="file" multiple accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv" aria-describedby={`${id}-files-hint`} className="input min-h-14 py-3" />
+      </Field>
       <Field label="Notes" htmlFor={`${id}-notes`}><TextInput id={`${id}-notes`} name="notes" maxLength={1000} autoComplete="off" /></Field>
       <div><Button type="submit" variant="primary" disabled={pending}>{pending ? "Saving..." : "Save expense"}</Button></div>
       <Note r={result} />
