@@ -123,6 +123,15 @@ test("nomination link has the horse chosen", async () => {
   await expect(page.getByLabel("Horse", { exact: true })).toHaveValue("");
 });
 
+test("nominating the same horse twice says so and keeps my picks", async () => {
+  await page.goto(`/programs/bfa?horse=${w.horseId}#nominate`);
+  await page.getByLabel("Year", { exact: true }).selectOption("2026");
+  await page.getByRole("button", { name: "Save nomination" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /already nominated/ })).toBeVisible();
+  await expect(page.getByLabel("Horse", { exact: true })).toHaveValue(w.horseId);
+  await expect(page.getByLabel("Year", { exact: true })).toHaveValue("2026");
+});
+
 test("chat: enter my horse in the open 4D gives one button that opens the filled form", async () => {
   // Use the other horse so the class is still open to enter (the first was entered above).
   await ask(`Enter my gelding ${w.horse2} in the open 4D at the ${w.tag} Barrel Bash MOCKTOOL prepare_entry {"event":"${w.tag} Barrel Bash","class_name":"open 4D","horse":"${w.horse2}"}`);

@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { Button, type ButtonVariant, type ButtonSize } from "@/components/ui/button";
 import { cx } from "@/components/ui/cx";
 import { Icon } from "@/components/ui/icons";
@@ -15,8 +15,15 @@ export function OfficeForm({ action, submit, variant = "primary", size = "md", h
   const [result, run, pending] = useActionState(action, null);
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => { if (result?.ok && reset) ref.current?.reset(); }, [result, reset]);
+  // React clears a form after every action run, even with reset off. Post by hand so a "fix this"
+  // answer (or reset={false}) keeps what the office typed.
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+    startTransition(() => run(f));
+  };
   return (
-    <form ref={ref} action={run} aria-label={label} className={cx(inline ? "flex flex-wrap items-end gap-2" : "grid gap-3", className)}>
+    <form ref={ref} action={run} onSubmit={onSubmit} aria-label={label} className={cx(inline ? "flex flex-wrap items-end gap-2" : "grid gap-3", className)}>
       {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}
       <div className={cx("flex flex-wrap items-center gap-2", inline && "contents")}>

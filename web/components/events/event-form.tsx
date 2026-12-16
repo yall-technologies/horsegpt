@@ -18,7 +18,7 @@ export function EventForm({ action, submit, variant = "primary", size = "md", hi
   // member picked; clear it only after it went through.
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    const f = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
     startTransition(() => run(f));
   };
   useEffect(() => { if (result?.ok) formRef.current?.reset(); }, [result]);
