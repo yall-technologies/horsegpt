@@ -81,7 +81,7 @@ create table if not exists horsegpt.travel_stops (
   lat double precision check (lat is null or lat between -90 and 90),
   lng double precision check (lng is null or lng between -180 and 180),
   phone text check (phone is null or phone ~ '^[0-9+() .-]{7,25}$'),
-  website text check (website is null or website ~ '^https://[^ ]{3,300}$'),
+  website text check (website is null or (website ~ '^https://[^ ]+$' and char_length(website) between 11 and 308)),
   stalls int check (stalls is null or stalls between 0 and 2000),
   has_paddocks boolean,
   rig_parking boolean,
@@ -103,7 +103,7 @@ create table if not exists horsegpt.barn_cameras (
   barn_id uuid references horsegpt.profiles (id) on delete cascade,
   animal_id uuid references horsegpt.animals (id) on delete set null,
   name text not null check (char_length(btrim(name)) between 1 and 80),
-  stream_url text not null check (stream_url ~ '^https://[^ ]{3,500}$'),
+  stream_url text not null check (stream_url ~ '^https://[^ ]+$' and char_length(stream_url) between 11 and 508),
   kind text not null default 'page' check (kind in ('hls', 'mjpeg', 'image', 'page')),
   created_at timestamptz not null default now()
 );

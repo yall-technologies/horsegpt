@@ -368,10 +368,12 @@ create index listing_feature_orders_buyer_idx on horsegpt.listing_feature_orders
 create unique index listing_feature_orders_session on horsegpt.listing_feature_orders (stripe_session_id)
   where stripe_session_id is not null;
 
--- Featured ad prices (billing thread owns the numbers; these are placeholders until Kinnon sets them).
+-- Featured ad prices in cents. Kinnon 2026-12-16 03:22Z: featured ads are FREE during a member's first month of a
+-- paid subscription (feature_listing_start checks it; a free order is featured at once, no checkout). Everyone
+-- else pays these prices (Claude's pick, $15 / 7 days and $45 / 30 days, until Kinnon sets them).
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description)
 values ('featured_ad_prices', '{"7": 1500, "30": 4500}'::jsonb, false, true,
-        'Featured ad price in cents by days (7 or 30). Placeholder until set in billing.')
+        'Featured ad price in cents by days (7 or 30). Free in the first month of a paid subscription (Kinnon, Dec 16).')
 on conflict (key) do nothing;
 
 -- Lockbox: one view counted per member per ad per day.
@@ -606,8 +608,17 @@ begin
   end if;
   v_amount := coalesce((horsegpt.setting('featured_ad_prices') ->> p_days::text)::bigint,
                        case p_days when 7 then 1500 else 4500 end);
+  -- Free in the first month of a paid subscription: a trialing/active plan whose first start is under 30 days ago.
+  if exists (select 1 from horsegpt.subscriptions s
+             where (s.account_id = v_me or s.beneficiary_id = v_me) and s.status in ('trialing', 'active'))
+     and (select min(s.created_at) from horsegpt.subscriptions s
+          where (s.account_id = v_me or s.beneficiary_id = v_me) and s.status not in ('incomplete', 'incomplete_expired'))
+         > now() - interval '30 days' then
+    v_amount := 0;
+  end if;
   insert into horsegpt.listing_feature_orders (listing_id, buyer_id, days, amount_cents)
   values (p_listing, v_me, p_days, v_amount) returning id into v_id;
+  if v_amount = 0 then perform horsegpt.svc_feature_order_paid(v_id, null); end if; -- free: featured now
   return v_id;
 end $$;
 
