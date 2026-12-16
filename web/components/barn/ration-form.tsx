@@ -6,6 +6,8 @@ import { Button, Icon } from "@/components/ui";
 import { TIMES, TIME_LABEL } from "@/lib/barn-shared";
 import { RATION_SOURCES, ration, WORK, type Range, type Work } from "@/lib/ration";
 import { kgToLb, lbToKg, type WeightUnit } from "@/lib/units";
+import Link from "next/link";
+import { NutrientCheck } from "./nutrient-check";
 import { Note } from "./kit";
 
 type Horse = { id: string; name: string };
@@ -33,7 +35,7 @@ export function RationForm({ horses, unit }: { horses: Horse[]; unit: WeightUnit
     <div className="grid max-w-3xl gap-5">
       <form className="grid gap-4 rounded-[16px] border border-line bg-card p-4 md:p-6" onSubmit={(e) => e.preventDefault()} aria-label="Horse details">
         <div className="grid gap-3 md:grid-cols-2">
-          <Field label={`Body weight (${unit})`} htmlFor={`${id}-w`} hint={unit === "lb" ? "A weight tape is close enough. A mature horse is often 900 to 1,200 lb." : "A weight tape is close enough."}>
+          <Field label={`Body weight (${unit})`} htmlFor={`${id}-w`} hint={<>{unit === "lb" ? "A weight tape is close enough. A mature horse is often 900 to 1,200 lb." : "A weight tape is close enough."} <Link href="/tools/weight">Estimate weight from a tape</Link></>}>
             <TextInput id={`${id}-w`} type="number" inputMode="decimal" min={1} step="any" value={weight} onChange={(e) => setWeight(e.target.value)} placeholder={unit === "lb" ? "1000" : "450"} />
           </Field>
           <Field label="How hard does the horse work?" htmlFor={`${id}-k`} hint={w.hint}>
@@ -63,6 +65,8 @@ export function RationForm({ horses, unit }: { horses: Horse[]; unit: WeightUnit
           <ul className="list-disc pl-6 text-[15px]">{r.notes.map((x) => <li key={x}>{x}</li>)}</ul>
         </section>
       )}
+
+      {r && r.ok && <NutrientCheck weightLb={r.weightLb} work={work} meals={meals} horses={horses} unit={unit} />}
 
       {r && r.ok && (
         <section aria-label="Save as a feed plan" className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-6">

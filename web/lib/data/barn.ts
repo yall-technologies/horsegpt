@@ -173,9 +173,9 @@ export async function ensurePlan(animalId: string, time: string): Promise<Saved>
   if (have.data?.length) return { ok: true, id: String((have.data[0] as { id: string }).id) };
   return write(sb.from("feed_plans").insert({ animal_id: animalId, feeding_time: time }).select("id").single(), "ensurePlan");
 }
-export async function addFeedItem(plan: string, v: { kind: string; product: string; amount: number | null; unit: string | null; soaked: boolean }): Promise<Saved> {
+export async function addFeedItem(plan: string, v: { kind: string; product: string; amount: number | null; unit: string | null; soaked: boolean; nutrients?: Record<string, unknown> | null }): Promise<Saved> {
   const { sb } = await db();
-  return write(sb.from("feed_items").insert({ plan_id: plan, kind: v.kind, product: v.product, amount: v.amount, unit: v.unit, soaked: v.soaked }).select("id").single(), "addFeedItem");
+  return write(sb.from("feed_items").insert({ plan_id: plan, kind: v.kind, product: v.product, amount: v.amount, unit: v.unit, soaked: v.soaked, ...(v.nutrients ? { nutrients: v.nutrients } : {}) }).select("id").single(), "addFeedItem");
 }
 
 // ---------------------------------------------------------------- stock
@@ -209,7 +209,12 @@ export async function listTack(): Promise<Loaded<Tack>> {
 }
 export async function saveTack(id: string | null, v: { name: string; kind: string; serial: string | null; animalId: string | null; brand: string | null; size: string | null; fit: string | null; fitOn: string | null; notes: string | null }): Promise<Saved> {
   const { sb } = await db();
-  const details = Object.fromEntries(Object.entries({ brand: v.brand, size: v.size, fit: v.fit, fit_on: v.fitOn }).filter(([, x]) => x));
+  const fields = Object.fromEntries(Object.entries({ brand: v.brand, size: v.size, fit: v.fit, fit_on: v.fitOn }).filter(([, x]) => x));
+  // Keep other keys already on the item (a blanket's fill grams, waterproof and size in inches live here too).
+  let keep: Record<string, unknown> = {};
+  if (id) { const cur = await sb.from("equipment").select("details").eq("id", id).maybeSingle(); keep = (cur.data?.details as Record<string, unknown> | null) ?? {}; }
+  const { brand: _b, size: _s, fit: _f, fit_on: _o, ...other } = keep; void _b; void _s; void _f; void _o;
+  const details = { ...other, ...fields };
   const at = new Date().toISOString();
   return id ? write(sb.from("equipment").update({ name: v.name, kind: v.kind, serial: v.serial, animal_id: v.animalId, details, notes: v.notes, updated_at: at }).eq("id", id).select("id"), "saveTack")
     : write(sb.from("equipment").insert({ barn_id: await barnOf(), name: v.name, kind: v.kind, serial: v.serial, animal_id: v.animalId, details, notes: v.notes }).select("id").single(), "saveTack");
