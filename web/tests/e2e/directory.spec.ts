@@ -1,0 +1,64 @@
+import { expect, test } from "@playwright/test";
+import { checkA11y, signUpMember, sql } from "./helpers";
+
+// Business directory: public business facts only, claim by confirmed phone, riders link and wait for a yes.
+// The directory itself comes from the test stand-in (scripts/mock-services.mjs), like the horse registry.
+
+// Unclaimed directory pages are held by the first admin. Make sure the test database has one.
+test.beforeAll(async () => {
+  await sql(`insert into horsegpt.admins (user_id, note)
+             select user_id, 'e2e directory holder' from horsegpt.accounts where not exists (select 1 from horsegpt.admins)
+             order by created_at limit 1`);
+});
+
+test("directory search, business page shows only public facts, phone needed to claim, rider link waits", async ({ page }) => {
+  await signUpMember(page, "directory");
+  await sql(`insert into horsegpt.admins (user_id, note)
+             select user_id, 'e2e directory holder' from horsegpt.accounts where not exists (select 1 from horsegpt.admins)
+             order by created_at limit 1`);
+  await page.goto("/directory");
+  await expect(page.getByRole("heading", { name: "Business directory" })).toBeVisible();
+  await checkA11y(page, "directory");
+  await page.getByLabel("Business name or town").fill("double");
+  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("link", { name: /Double M Stables/ }).click();
+  await expect(page.getByRole("heading", { name: "Double M Stables" })).toBeVisible();
+  await expect(page.getByText("Dallas, Texas").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "dmstables.example" })).toBeVisible();
+  await expect(page.getByText("Not claimed yet")).toBeVisible();
+  await checkA11y(page, "directory-business");
+  // never a phone number or email on the page
+  const body = await page.locator("main").innerText();
+  expect(body).not.toMatch(/\d{3}[-. ]?\d{3}[-. ]?\d{4}/);
+  expect(body).not.toMatch(/@[a-z0-9-]+\./i);
+
+  // claim without a confirmed phone: told to confirm one first, nothing claimed
+  await page.getByRole("button", { name: "Claim this business" }).click();
+  await expect(page.getByText("Add and confirm your cell phone first")).toBeVisible();
+
+  // link yourself: waits for the business
+  await page.getByLabel("Link yourself").selectOption("rides_for");
+  await page.getByRole("button", { name: "Link me" }).click();
+  await expect(page.getByText("It shows on the business page once the business says yes.")).toBeVisible();
+  await expect(page.getByText("I ride for them · waiting for the business")).toBeVisible();
+  const [p] = await sql<{ claim_status: string; directory_ref: string }>(
+    `select claim_status, directory_ref from horsegpt.profiles where directory_ref = 'mock-1'`);
+  expect(p.claim_status).toBe("unclaimed");
+});
+
+test("a confirmed phone that matches the listed number claims the business at once", async ({ page }) => {
+  const email = await signUpMember(page, "claimer");
+  await sql(`update auth.users set phone = '15551234567', phone_confirmed_at = now() where email = $1`, [email]);
+  await page.goto("/directory/double-m-stables-abc123");
+  const already = await page.getByText("Claimed by the business").isVisible();
+  test.skip(already, "claimed by an earlier run against the same database");
+  await page.getByRole("button", { name: "Claim this business" }).click();
+  await expect(page.getByText("the page is yours now")).toBeVisible();
+  await expect(page.getByText("Claimed by the business")).toBeVisible();
+});
+
+test("a made-up claim link is refused", async ({ page }) => {
+  await signUpMember(page, "badlink");
+  await page.goto(`/directory/claim/${"0".repeat(36)}`);
+  await expect(page.getByRole("heading", { name: "This claim link is used up or expired" })).toBeVisible();
+});

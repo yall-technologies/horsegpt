@@ -1,0 +1,166 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getBusiness } from "@/lib/directory";
+import {
+  CLAIM_MESSAGES, DIRECTORY_KIND_LABEL, HORSE_TIE_ROLES, LINK_ROLES, LINK_ROLE_COUNT, LINK_ROLE_LABEL, safeWebsite, websiteLabel,
+  type LinkRole, type Listing,
+} from "@/lib/directory-core";
+import { claimBusiness, linkMe, tieHorse, unlinkMe } from "@/lib/data/directory";
+import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { US_STATES } from "@/lib/states";
+import { Badge, Button, ButtonLink, Card, Icon } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Business" };
+
+const stateName = (c: string | null) => US_STATES.find(([k]) => k === c)?.[1] ?? c;
+type Summary = { role: LinkRole; confirmed: number; mine_status: string | null; mine_id: string | null };
+
+export default async function BusinessPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ msg?: string }> }) {
+  const { slug } = await params;
+  const { msg } = await searchParams;
+  let b: Listing | null = null;
+  let failed = false;
+  try {
+    b = await getBusiness(slug);
+  } catch {
+    failed = true;
+  }
+  if (failed) {
+    return <p role="alert" className="error-box mx-auto max-w-[760px]">This business didn&rsquo;t load. Check your signal and reload the page.</p>;
+  }
+  if (!b) notFound();
+
+  const me = await getMe();
+  const sb = await supabaseServer();
+  const { data: pages } = await sb.rpc("directory_pages_for", { p_refs: [b.listing_id] });
+  const hg = ((pages ?? []) as { slug: string; claim_status: string }[])[0] ?? null;
+  const claimed = hg?.claim_status === "claimed" || hg?.claim_status === "verified";
+  const pending = hg?.claim_status === "pending";
+  let summary: Summary[] = [];
+  if (hg) {
+    const { data: pg } = await sb.from("profiles").select("id").eq("slug", hg.slug).maybeSingle();
+    if (pg) {
+      const { data } = await sb.rpc("business_link_summary", { p_page: pg.id });
+      summary = ((data ?? []) as Summary[]).map((s) => ({ ...s, confirmed: Number(s.confirmed) }));
+    }
+  }
+  const { data: horses } = me
+    ? await sb.from("animals").select("id,name").eq("owner_id", me.userId).is("hidden_at", null).order("name").limit(200)
+    : { data: [] };
+  const myHorses = (horses ?? []) as { id: string; name: string }[];
+  const site = safeWebsite(b.website);
+  const place = [b.city, stateName(b.state)].filter(Boolean).join(", ");
+  const flash = msg ? CLAIM_MESSAGES[msg] : undefined;
+  const confirmed = summary.filter((s) => s.confirmed > 0);
+  const mine = summary.filter((s) => s.mine_status);
+
+  return (
+    <article className="mx-auto grid max-w-[760px] gap-6">
+      <Link href="/directory" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" />Business directory</Link>
+      <header className="grid gap-2">
+        <p className="flex flex-wrap gap-2">
+          <Badge>{b.type_label ?? DIRECTORY_KIND_LABEL[b.page_kind]}</Badge>
+          {claimed ? <Badge tone="ok"><Icon name="check" size={14} />Claimed by the business</Badge>
+            : pending ? <Badge tone="warn">Claim being checked</Badge>
+            : <Badge tone="neutral">Not claimed yet</Badge>}
+        </p>
+        <h1 className="long-text">{b.name}</h1>
+        {place && <p className="flex items-center gap-1.5 text-muted"><Icon name="pin" size={18} />{place}</p>}
+      </header>
+
+      {flash && (flash.error ? <p role="alert" className="error-box">{flash.text}</p> : <p role="status" className="notice">{flash.text}</p>)}
+
+      <Card className="grid gap-3">
+        <h2>About this business</h2>
+        <dl className="grid gap-2 text-[16px]">
+          <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Kind</dt><dd>{b.type_label ?? DIRECTORY_KIND_LABEL[b.page_kind]}</dd></div>
+          <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Town</dt><dd>{place || "Not listed"}</dd></div>
+          <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Disciplines</dt><dd>{b.disciplines?.length ? b.disciplines.join(", ") : "Not listed yet"}</dd></div>
+          <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Website</dt>
+            <dd>{site ? <a href={site} target="_blank" rel="noopener noreferrer nofollow ugc" className="underline long-text">{websiteLabel(site)}</a> : "Not listed"}</dd></div>
+        </dl>
+        {claimed && hg && <ButtonLink href={`/profiles/${hg.slug}`} icon="arrowRight" className="w-full sm:w-auto sm:justify-self-start">Open their HorseGPT page</ButtonLink>}
+        <p className="text-[14.5px] text-muted">From public business information. HorseGPT never shows phone numbers or emails here.</p>
+      </Card>
+
+      <section aria-labelledby="link-h" id="link" className="grid gap-2">
+        <h2 id="link-h">Riders and horses</h2>
+        <Card className="grid gap-3">
+          {confirmed.length ? (
+            <ul className="grid gap-1 text-[16px]">
+              {confirmed.map((s) => <li key={s.role}>{s.confirmed} {s.confirmed === 1 ? "member" : "members"} {LINK_ROLE_COUNT[s.role]}</li>)}
+            </ul>
+          ) : <p className="text-[16px]">No members linked yet.</p>}
+          {mine.length > 0 && (
+            <ul className="grid gap-2">
+              {mine.map((s) => (
+                <li key={s.role} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-line px-3 py-2">
+                  <span>{LINK_ROLE_LABEL[s.role]} · {s.mine_status === "active" ? "confirmed" : s.mine_status === "declined" ? "not confirmed" : "waiting for the business"}</span>
+                  <form action={unlinkMe}>
+                    <input type="hidden" name="slug" value={b.slug} /><input type="hidden" name="link" value={s.mine_id ?? ""} />
+                    <Button type="submit" variant="ghost" size="sm">Remove</Button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+          <form action={linkMe} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+            <input type="hidden" name="slug" value={b.slug} />
+            <div className="field">
+              <label htmlFor="role">Link yourself</label>
+              <select id="role" name="role" defaultValue="rides_for" className="input min-h-14 md:min-h-12">
+                {LINK_ROLES.map((r) => <option key={r} value={r}>{LINK_ROLE_LABEL[r]}</option>)}
+              </select>
+            </div>
+            <Button type="submit" variant="secondary" className="w-full sm:w-auto">Link me</Button>
+          </form>
+          <p className="text-[14.5px] text-muted">The business says yes before a link shows. Only counts show here, never names.</p>
+        </Card>
+        <Card className="grid gap-3" id="horses">
+          {myHorses.length ? (
+            <form action={tieHorse} className="grid gap-3 sm:grid-cols-2">
+              <input type="hidden" name="slug" value={b.slug} />
+              <div className="field">
+                <label htmlFor="animal">Your horse</label>
+                <select id="animal" name="animal" className="input min-h-14 md:min-h-12">
+                  {myHorses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="tie-role">How it&rsquo;s connected</label>
+                <select id="tie-role" name="role" defaultValue="lives_at" className="input min-h-14 md:min-h-12">
+                  {HORSE_TIE_ROLES.map(([r, label]) => <option key={r} value={r}>{label}</option>)}
+                </select>
+              </div>
+              <Button type="submit" variant="secondary" className="w-full sm:col-span-2 sm:w-auto sm:justify-self-start">Link my horse</Button>
+            </form>
+          ) : (
+            <p className="text-[16px]">Add a horse first, then link it here. <Link href="/horses" className="underline">Go to your horses</Link></p>
+          )}
+        </Card>
+      </section>
+
+      <section aria-labelledby="claim-h" id="claim" className="grid gap-2">
+        <h2 id="claim-h">{claimed ? "Work here?" : "Is this your business?"}</h2>
+        <Card className="grid gap-3">
+          {claimed ? (
+            <>
+              <p className="text-[16px]">This business already has an owner on HorseGPT. Ask them to add you from their page.</p>
+              {hg && <ButtonLink href={`/profiles/${hg.slug}/claim`} className="w-full sm:w-auto sm:justify-self-start">Ask to be added</ButtonLink>}
+            </>
+          ) : (
+            <>
+              <p className="text-[16px]">Claim it with your cell phone. If your phone number is one of the numbers listed for this business, it&rsquo;s yours right away. If not, HorseGPT staff check it, usually within a day.</p>
+              <p className="text-[14.5px] text-muted">We never show the numbers we have on file. Your phone must be confirmed with a text code first.</p>
+              <form action={claimBusiness}>
+                <input type="hidden" name="slug" value={b.slug} />
+                <Button type="submit" variant="primary" className="w-full sm:w-auto">Claim this business</Button>
+              </form>
+            </>
+          )}
+        </Card>
+      </section>
+    </article>
+  );
+}
