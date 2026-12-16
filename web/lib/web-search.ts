@@ -1,5 +1,7 @@
 import "server-only";
 import { gateway, generateText, isStepCount } from "ai";
+import { relevantHits } from "@/lib/search-filter";
+import { recordUsage, type UsageCtx } from "@/lib/ai-usage";
 
 // Web lookups for the chat, like Perplexity: several search phrasings at once, fresh results, many sites.
 //   1. Ollama web search (OLLAMA_API_KEY, then OLLAMA_API_KEY_BACKUP): every phrasing searched at once.
@@ -120,7 +122,10 @@ function spread(hits: WebHit[], max: number) {
 
 export type SearchReport = { hits: WebHit[]; providers: string[]; failed: string[] };
 
-export async function webSearch(queries: string | string[], opts: { recency?: Recency; max?: number } = {}): Promise<SearchReport> {
+// Perplexity Search costs $5 per 1,000 requests; override with AI_PRICE_PERPLEXITY_SEARCH_USD (per request).
+const PPLX_USD = () => (Number.isFinite(Number(process.env.AI_PRICE_PERPLEXITY_SEARCH_USD)) && process.env.AI_PRICE_PERPLEXITY_SEARCH_USD ? Number(process.env.AI_PRICE_PERPLEXITY_SEARCH_USD) : 0.005);
+
+export async function webSearch(queries: string | string[], opts: { recency?: Recency; max?: number; usage?: UsageCtx } = {}): Promise<SearchReport> {
   const list = (Array.isArray(queries) ? queries : [queries]).map((s) => s.trim()).filter(Boolean).slice(0, 5);
   // Perplexity Search runs only when SEARCH_PERPLEXITY=1 (it bills the AI Gateway, which Kinnon does not use).
   const [pplx, web, wiki] = await Promise.allSettled([
@@ -128,6 +133,9 @@ export async function webSearch(queries: string | string[], opts: { recency?: Re
     ollamaSearch(list, 6),
     wikipedia(list[0], 2),
   ]);
+  const t0 = Date.now();
+  if (process.env.SEARCH_PERPLEXITY === "1")
+    await recordUsage({ label: "perplexity-search", route: "search", job: "search", ms: Date.now() - t0, costUsd: PPLX_USD() * list.length, outcome: pplx.status === "fulfilled" ? "ok" : "failed" }, opts.usage);
   const failed: string[] = [];
   const providers: string[] = [];
   const take = (name: string, r: PromiseSettledResult<WebHit[]>) => {
@@ -136,5 +144,6 @@ export async function webSearch(queries: string | string[], opts: { recency?: Re
     return r.value;
   };
   const all = [...take("perplexity", pplx), ...take("ollama", web), ...take("wikipedia", wiki)];
-  return { hits: spread(all, opts.max ?? 12), providers, failed };
+  // Pages that share no word with the question are dropped.
+  return { hits: spread(relevantHits(all, list), opts.max ?? 12), providers, failed };
 }

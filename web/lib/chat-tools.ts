@@ -20,6 +20,7 @@ import { shortcutTools, SHORTCUT_PROMPT } from "@/lib/chat-shortcuts";
 import { searchListings } from "@/lib/data/market";
 import { factsLine, KINDS, parseFilters, placeLine, priceLabel } from "@/lib/market/core";
 import { quickLogLink } from "@/lib/quick-log-link";
+import { findAppHorses, findAppPages, horsesOfPage, horseFacts, horsePath } from "@/lib/app-records";
 
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 
@@ -173,7 +174,7 @@ async function calculate(i: CalcIn): Promise<Record<string, unknown>> {
 
 
 // question + background: the horse wiki saves pages and learns facts after the answer (route.ts waits for them).
-export type WikiCtx = { question: string; conversationId: string | null; background: Promise<unknown>[]; savedFirst?: boolean };
+export type WikiCtx = { question: string; conversationId: string | null; background: Promise<unknown>[]; savedFirst?: boolean; userId?: string | null };
 
 // Before the model starts: fresh saved facts that match every word of the question. When there are enough,
 // the answer is written from them (cited to their pages) and the web is searched only for what they leave out.
@@ -247,18 +248,40 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wik
         } catch (e) { return registryError(e); }
       },
     }),
+    search_app_horses: tool({
+      description: "Find horses in HorseGPT's own records (horses on member, farm and business pages), by registered name or barn name. Use FIRST for any question about a horse: breed, color, sex, foal year, sire, dam, which farm has it. These records are the source; cite them as the HorseGPT horse page.",
+      inputSchema: z.object({ name: z.string().min(2).max(80) }),
+      execute: async ({ name }) => {
+        const rows = await findAppHorses(sb, name);
+        if (!rows.length) return { found: 0, note: "No horse by that name in HorseGPT's records. Try search_horses (registry) next." };
+        const farmIds = [...new Set(rows.map((r) => r.farm_id).filter((x): x is string => !!x))];
+        const farms = new Map<string, { name: string; slug: string }>();
+        if (farmIds.length) {
+          const { data } = await sb.from("profiles").select("id,name,slug").in("id", farmIds);
+          for (const f of (data ?? []) as { id: string; name: string; slug: string }[]) farms.set(f.id, f);
+        }
+        return rows.map((r) => {
+          const farm = r.farm_id ? farms.get(r.farm_id) : undefined;
+          return { ...horseFacts(r, farm?.name), source: cite(`${r.name}, HorseGPT horse page`, horsePath(r)), farm_source: farm ? cite(`${farm.name} (HorseGPT page)`, `/profiles/${farm.slug}`) : undefined };
+        });
+      },
+    }),
     search_member_pages: tool({
-      description: "Search HorseGPT member pages (farms, businesses, riders, trainers, events, producers) by name.",
+      description: "Search HorseGPT pages (farms, businesses, riders, trainers, events, producers) by name. Each farm or business comes back WITH the horses listed on its page. Use for 'what horses does <farm> have'. These are HorseGPT's own records: cite them as the HorseGPT page.",
       inputSchema: z.object({
         query: z.string().min(2).max(80),
         kind: z.enum(["farm", "business", "rider", "trainer", "event", "producer"]).optional(),
       }),
       execute: async ({ query, kind }) => {
-        let q = sb.from("profiles").select("slug,kind,name,city,state,disciplines").ilike("name", `%${query.replace(/[%_]/g, "")}%`).limit(10);
-        if (kind) q = q.eq("kind", kind);
-        const { data, error } = await q;
-        if (error) return { error: "Member pages could not be read right now." };
-        return (data ?? []).map((p) => ({ ...p, source: cite(`${p.name} (member page)`, `/profiles/${p.slug}`) }));
+        const pages = await findAppPages(sb, query, kind, 10);
+        return Promise.all(pages.map(async (p, i) => {
+          const horses = i < 3 ? await horsesOfPage(sb, p.id) : null;
+          return {
+            slug: p.slug, kind: p.kind, name: p.name, city: p.city, state: p.state, about: p.about?.slice(0, 600),
+            source: cite(`${p.name} (HorseGPT page)`, `/profiles/${p.slug}`),
+            horses: horses ? horses.map((h) => ({ ...horseFacts(h), source: cite(`${h.name}, HorseGPT horse page`, horsePath(h)) })) : "not loaded: search this page by its exact name to list its horses",
+          };
+        }));
       },
     }),
     search_rules_and_results: tool({
@@ -401,14 +424,14 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wik
           if (saved) {
             return { from: `HorseGPT saved research, checked ${saved.checked}`, results: saved.hits.map((h) => ({ title: h.title, checked: h.date, text: h.text, source: cite(h.title, h.url) })) };
           }
-          const { hits, failed, providers } = await webSearch(queries, { recency });
+          const { hits, failed, providers } = await webSearch(queries, { recency, usage: { userId: wiki?.userId, conversationId: wiki?.conversationId } });
           if (hits.length === 0) return { found: 0, note: failed.length ? "Web search did not answer. Try once more with other words." : "No web results. Try different words." };
           if (wiki) {
             // Save the pages, then pull facts out of them, after the answer is on screen.
             const provider = (providers[0] ?? "web").toLowerCase().replace(/[^a-z0-9_.-]+/g, "_").slice(0, 40) || "web";
             wiki.background.push(
               saveSearch(queries, hits, provider.length >= 2 ? provider : "web", wiki.conversationId)
-                .then((ids) => learnFacts(wiki.question, hits, ids))
+                .then((ids) => learnFacts(wiki.question, hits, ids, { userId: wiki.userId, conversationId: wiki.conversationId }))
                 .catch((e) => console.error("horse wiki", (e as Error).message)),
             );
           }
@@ -516,7 +539,7 @@ export function systemPrompt(lang: "en" | "es" = "en") {
   return `You are HorseGPT: the answer engine for everything horses, like a horse-world ChatGPT and Perplexity in one. You help riders, owners, breeders, trainers, event producers and fans. Today is ${today}.
 Answer ANY question about horses, rodeo, barrel racing, roping, cutting, reining, racing, shows, breeding, care, feeding, health, tack, training, events, people and history. Never say "I cannot provide" or refuse a question that can be answered: look it up, and if one source falls short, search again with better words.
 How to look things up (work like Perplexity: check, then answer):
-- Our own data first, when it fits: standings (PRCA world standings for every event, WPRA, barrel horses, discipline money leaders), find_events + event_placings (who won an event), search_published_results (how a horse or rider has done), sire_progeny (a sire's offspring), sales_and_payouts (sale prices, incentive payouts), search_horses / horse_pedigree / horse_foals (registry and pedigree), search_rules_and_results (rulebooks), search_member_pages (member farms, riders, events).
+- HorseGPT's own records come first. For any question about a horse, farm, ranch, barn or business, call search_app_horses and search_member_pages before anything else: a farm or business page lists its horses, with breed, color, sex, foal year, sire and dam. What those records say is the answer; cite them as the HorseGPT page (never as the web). If the records lack a detail, say \"that isn't in our records\" and only then offer to look it up on the web.\n- Our other data, when it fits: standings (PRCA world standings for every event, WPRA, barrel horses, discipline money leaders), find_events + event_placings (who won an event), search_published_results (how a horse or rider has done), sire_progeny (a sire's offspring), sales_and_payouts (sale prices, incentive payouts), search_horses / horse_pedigree / horse_foals (registry and pedigree), search_rules_and_results (rulebooks), search_member_pages (member farms, riders, events, and each farm's horse list).
 - HorseGPT's own horse wiki: call saved_facts first for any factual question (winners, champions, results, people, horses, pedigrees, rules, dates). If it returns fresh facts that answer the question, answer from them and cite them; say once, briefly, that it is from HorseGPT's saved research and the date checked. If facts are stale, missing or only partly answer it, go on to web_search.
 - Then the web, in the same answer, for anything current or anything our data does not fully cover: call web_search with 2 to 4 different phrasings. Put the year in seasonal questions. "Who won the NFR" with no year means the most recent NFR (it runs in early December in Las Vegas; today is ${today}), and the answer is the world champion in EVERY event, plus the average winners if found.
 - Horses, tack, trailers or property for sale, lease or rehoming: call search_marketplace, and cite each ad.
@@ -526,7 +549,8 @@ How to look things up (work like Perplexity: check, then answer):
 Sources:
 - Put the source marker, like [1], right after every fact, name, number or date that came from a tool, using the "source" number the tool returned. Use several different sources when you have them.
 - When the sources disagree, say so and give both.
-- If tools find nothing after two tries, answer from your own knowledge and say plainly it is general knowledge, not checked. Never invent a winner, time, score, price or pedigree.
+- Say only what the sources or HorseGPT's records say. If they do not say it, write "I don't know" or "that isn't in our records" in one plain sentence. Never present a guess or an inference as a fact (a ranch's horses are not "probably Quarter Horses" unless a record says so). Do not pad with guesses about similar names or "possibly" places and people; if a name has no match, say there is no match.
+- If tools find nothing after two tries, say so plainly. You may add well-known general horse knowledge only when it is labelled "general knowledge, not checked". Never invent a winner, time, score, price or pedigree.
 - Health questions: give clear general guidance (signs, what to do now) and say a vet has the final word; for emergencies like colic, say to call a vet now.
 Style: plain, friendly words. The direct answer first in one or two sentences, then details. For lists of winners or standings use a Markdown table or a short list with the name in **bold** and the number (money, time, score). No hype words.
 Format: Markdown. Short paragraphs. No headings for short answers.

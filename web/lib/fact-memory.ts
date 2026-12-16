@@ -1,6 +1,6 @@
 import "server-only";
 import { supabaseService } from "@/lib/supabase/service";
-import { extractJson } from "@/lib/ai";
+import { extractJson, type UsageCtx } from "@/lib/ai";
 import type { WebHit } from "@/lib/web-search";
 import { cleanFacts, parseJsonObject, scoreFact, searchTerms, trustFor, FACT_CLASSES, SUBJECT_KINDS, type RawFact } from "@/lib/fact-terms";
 
@@ -25,7 +25,7 @@ Reply with ONLY one JSON object, no other words, in this shape:
   "kind": "${FACT_CLASSES.join(" | ")}"}]}`;
 
 // Pulls facts from the pages one search read and saves them. Runs after the answer; never throws.
-export async function learnFacts(question: string, hits: WebHit[], sourceIds: Map<string, string>) {
+export async function learnFacts(question: string, hits: WebHit[], sourceIds: Map<string, string>, usage?: UsageCtx) {
   const sb = supabaseService();
   if (!sb || hits.length === 0 || sourceIds.size === 0) return { saved: 0 };
   const pages = hits.filter((h) => sourceIds.has(h.url)).slice(0, 12);
@@ -33,7 +33,7 @@ export async function learnFacts(question: string, hits: WebHit[], sourceIds: Ma
     pages.map((h, i) => `[${i + 1}] ${h.title}\nLink: ${h.url}\n${h.date ? `Date: ${h.date}\n` : ""}${h.text.slice(0, 1800)}`).join("\n\n");
   try {
     const { output } = await extractJson({
-      system: EXTRACT_SYSTEM, prompt,
+      system: EXTRACT_SYSTEM, prompt, usage,
       parse: (t) => { const o = parseJsonObject(t); return o && Array.isArray(o.facts) ? o : null; },
     });
     const facts = cleanFacts(((output as { facts: RawFact[] }).facts ?? []), pages.map((p) => p.url));
@@ -92,6 +92,8 @@ export async function findFacts(text: string, limit = 25): Promise<SavedFact[] |
   const now = Date.now();
   const top = [...groups.values()].sort((a, b) => b.score - a.score).slice(0, limit);
   const srcIds = [...new Set(top.flatMap((g) => g.rows.map((r) => r.source_id)).filter((x): x is string => !!x))];
+  // Pages are read in a second query on purpose: facts and pages are linked two ways (source_id and known_fact_sources),
+  // so a PostgREST embed fails with "more than one relationship". Do not embed web_sources here.
   const pages = new Map<string, { url_canonical: string; title: string | null }>();
   if (srcIds.length) {
     const { data: srcs } = await sb.from("web_sources").select("id,url_canonical,title").in("id", srcIds);

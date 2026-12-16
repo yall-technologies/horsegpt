@@ -1,6 +1,8 @@
 import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import { isMissing, loadRows } from "./safe";
+import { describeRouting } from "@/lib/ai";
+import { capUsd, monthStartUtc } from "@/lib/ai-cost";
 
 // Admin: answer quality (answer test), knowledge sources, AI model and cost.
 //
@@ -122,10 +124,17 @@ export async function aiUsage(days: number) {
   return { usage, top, capUsd };
 }
 
-// The models the app is set to use (from environment settings; names only, never keys).
+// The real routing answers use (lib/ai.ts, the same environment settings), plus the cap. Names only, never keys.
 export function configuredModels() {
-  const list: { slot: string; model: string }[] = [{ slot: "HorseGPT Fast (default)", model: process.env.FALLBACK_MODEL || "google/gemini-2.5-flash-lite" }];
-  if (process.env.OLLAMA_API_KEY && process.env.OLLAMA_MODEL) list.push({ slot: "HorseGPT Deep", model: process.env.OLLAMA_MODEL });
+  const r = describeRouting();
   const cap = Number(process.env.AI_MONTHLY_CAP_USD);
-  return { list, capUsd: Number.isFinite(cap) && cap > 0 ? cap : null };
+  return { ...r, capUsd: capUsd(null, Number.isFinite(cap) ? String(cap) : undefined) };
+}
+
+// Cost recorded since the 1st of this month (UTC), in US dollars.
+export async function monthToDateUsd(): Promise<number | null> {
+  const sb = await supabaseServer();
+  const from = monthStartUtc().slice(0, 10);
+  const r = await loadRows<{ cost_usd: number | string | null }>(sb.rpc("admin_ai_usage", { p_from: from, p_to: new Date().toISOString().slice(0, 10) }));
+  return r.state === "ok" ? r.rows.reduce((t, x) => t + Number(x.cost_usd ?? 0), 0) : null;
 }
