@@ -3901,6 +3901,41 @@
     "type": "trigger"
    }
   ],
+  "_calendar_range_core": [
+   {
+    "args": [
+     "p_from",
+     "p_to",
+     "p_barn",
+     "p_animals",
+     "p_areas"
+    ],
+    "required": [
+     "p_from",
+     "p_to"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "event_id",
+     "occurs_at",
+     "ends_at",
+     "original_at",
+     "occurrence_no",
+     "title",
+     "kind",
+     "area_code",
+     "animal_id",
+     "barn_id",
+     "status",
+     "all_day",
+     "repeat_freq",
+     "assignees",
+     "record_kind",
+     "notes"
+    ]
+   }
+  ],
   "_data_bump": [
    {
     "args": [],
