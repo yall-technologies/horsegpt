@@ -3,7 +3,7 @@ import type { ModelMessage } from "ai";
 import { readStructured } from "@/lib/ai";
 import { EXTRACT_SYSTEM, FileReadSchema, parseFileRead, personName, type FileRead, type MatchContext, type RegistryFoal, type RegistryHit, normName, type Extraction } from "@/lib/extract/core";
 import { FLYER_SYSTEM, FlyerReadSchema, type FlyerRead } from "@/lib/extract/flyer";
-import { pdfText } from "@/lib/pdf-text";
+import { pdfWords } from "@/lib/pdf-words";
 import { getFoals, getPedigree, searchHorses } from "@/lib/registry";
 import { findExistingResults } from "@/lib/data/results";
 import { myRecordsForMatching, type UploadFile } from "@/lib/data/uploads";
@@ -32,7 +32,7 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
     content = [intro, { type: "file", data: bytes, mediaType: file.type.startsWith("image/") ? file.type : IMAGE_TYPES[ext] ?? "image/jpeg" }];
   } else if (file.kind === "pdf") {
-    const { text, pages: n } = pdfText(bytes);
+    const { text, pages: n } = await pdfWords(bytes);
     pages = n || null;
     content = text.replace(/\s+/g, "").length > 300
       ? [intro, { type: "text", text: `Text of the PDF (${n || "?"} pages):\n${text}` }]
@@ -100,7 +100,7 @@ export async function readFlyer(file: { name: string; type: string }, bytes: Uin
   const isPdf = file.type === "application/pdf" || ext === "pdf";
   let content: Extract<ModelMessage, { role: "user" }>["content"];
   if (isPdf) {
-    const { text, pages } = pdfText(bytes);
+    const { text, pages } = await pdfWords(bytes);
     content = text.replace(/\s+/g, "").length > 80
       ? [intro, { type: "text", text: `Text of the PDF (${pages || "?"} pages):\n${text.slice(0, 60_000)}` }]
       : [intro, { type: "file", data: bytes, mediaType: "application/pdf" }];

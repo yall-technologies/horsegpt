@@ -7,6 +7,7 @@ import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@/lib/tz";
 import { checkCoggins, COGGINS_SYSTEM, CogginsReading, formFromReading, type CogginsForm } from "@/lib/coggins-scan";
 import { addHorseFiles, type HorseFileIn } from "@/app/(app)/horses/actions";
+import { hasWords, pdfWords } from "@/lib/pdf-words";
 
 // Coggins scan: (1) the phone puts the photo or PDF in the member's own folder of the private "records" bucket,
 // (2) readCogginsAction files it on the horse (Files, kind Coggins) and asks the AI to read the key fields,
@@ -29,11 +30,20 @@ export async function readCogginsAction(animalId: string, file: HorseFileIn): Pr
   if (error || !data) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. The AI couldn't open it: type the dates below." };
   if (data.size > MAX_READ_BYTES) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. It's too big for the AI to read: type the dates below." };
   const bytes = new Uint8Array(await data.arrayBuffer());
-  const mediaType = file.type === "application/pdf" ? "application/pdf" : "image/jpeg";
+  // PDFs go to the AI as their printed text: our vision models take photos but refuse PDF files.
+  const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+  let content: Parameters<typeof readStructured>[0]["messages"][number]["content"];
+  if (isPdf) {
+    const { text } = await pdfWords(bytes, { maxPages: 4, maxChars: 20_000, enough: 120 });
+    if (!hasWords(text)) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. This PDF is a scanned picture the AI can't read: type the dates below, or take a photo of the paper instead." };
+    content = [{ type: "text", text: `Read this Coggins test. This is the printed text of the PDF:\n\n${text}` }];
+  } else {
+    content = [{ type: "text", text: "Read this Coggins test." }, { type: "file", data: bytes, mediaType: "image/jpeg" }];
+  }
   try {
     const { output } = await readStructured({
       system: COGGINS_SYSTEM, schema: CogginsReading, usage: { userId },
-      messages: [{ role: "user", content: [{ type: "text", text: "Read this Coggins test." }, { type: "file", data: bytes, mediaType }] }],
+      messages: [{ role: "user", content } as Parameters<typeof readStructured>[0]["messages"][number]],
     });
     if (output.is_coggins === false) return { ok: true, form: blank, read: false, message: "This doesn't look like a Coggins test. It's saved to the horse's files: type the dates if it is one." };
     const form = formFromReading(output);
