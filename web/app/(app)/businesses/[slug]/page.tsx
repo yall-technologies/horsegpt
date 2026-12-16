@@ -5,8 +5,9 @@ import { getBusiness } from "@/lib/directory";
 import {
   CLAIM_MESSAGES, DIRECTORY_KIND_LABEL, directionsHref, ratingText, shortDate, smsHref, HORSE_TIE_ROLES, LINK_KIND_LABEL, LINK_ROLES, LINK_ROLE_COUNT, LINK_ROLE_LABEL, mailHref, NON_EQUINE_LABEL, safeWebsite, telHref, websiteLabel,
   type ListingLinks,
-  type LinkRole, type Listing,
+  type LinkRole, type Listing, PRECISION_TEXT,
 } from "@/lib/directory-core";
+import { BusinessMap } from "@/components/businesses/business-map";
 import { claimBusiness, linkMe, tieHorse, unlinkMe } from "@/lib/data/business-directory";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { US_STATES } from "@/lib/states";
@@ -122,6 +123,12 @@ export default async function BusinessPage({ params, searchParams }: { params: P
               <li key={l.u}><a href={l.u} target="_blank" rel="noopener noreferrer nofollow ugc" className="underline long-text">{LINK_KIND_LABEL[l.k]}: {websiteLabel(l.u)}</a></li>
             ))}</ul></dd></div>}
         </dl>
+        {b.lat != null && b.lng != null && (
+          <div className="grid gap-1">
+            <BusinessMap single={{ lat: Number(b.lat), lng: Number(b.lng), name: b.name, exact: b.geo_precision === "street" || b.geo_precision === "admin" }} />
+            {b.geo_precision && <p className="text-[14.5px] text-muted">{PRECISION_TEXT[b.geo_precision]}. <Link href={`/businesses?lat=${Number(b.lat).toFixed(2)}&lng=${Number(b.lng).toFixed(2)}&mi=25`} className="underline">More businesses near here</Link></p>}
+          </div>
+        )}
         {b.description && <p className="text-[16px] long-text">{b.description}</p>}
         {claimed && hg && <ButtonLink href={`/profiles/${hg.slug}`} icon="arrowRight" className="w-full sm:w-auto sm:justify-self-start">Open their HorseGPT page</ButtonLink>}
         <p className="text-[14.5px] text-muted">From public business information (business websites and public maps). Is this your business? Claim it below to fix or hide any of it. To ask for removal, use <Link href="/legal/requests" className="underline">the remove-my-info form</Link>.</p>
