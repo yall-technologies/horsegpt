@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/lib/data/db";
 import { getTz } from "@/lib/tz";
 import { todayIn } from "@/lib/care-dates";
-import { AGENT_ACTIONS, isAgentKey, type AnyAgentAction, type Ctx } from "./actions";
+import { AGENT_ACTIONS, ALREADY_GONE, isAgentKey, type AnyAgentAction, type Ctx } from "./actions";
 import { canMove, decide, expired, quotaLeft, QUOTA_MSG, type AgeGroup, type Quota } from "./policy";
 
 // Runs "do it for me" actions and keeps the activity log (table horsegpt.agent_actions, migration
@@ -134,7 +134,9 @@ export async function undoAction(id: string): Promise<Outcome> {
   const act = isAgentKey(row.action) ? (AGENT_ACTIONS[row.action] as AnyAgentAction) : null;
   if (!act?.undo || !row.result) return { ok: false, message: "This one can't be undone from here. Change it on its page." };
   const r = await act.undo(row.result);
-  if (!r.ok) return { ok: false, message: r.error ?? "Undo didn't go through." };
+  const gone = !r.ok && r.error === ALREADY_GONE;
+  if (!r.ok && !gone) return { ok: false, message: r.error ?? "Undo didn't go through." };
   await move(id, "undone");
+  if (gone) return { ok: true, message: "It was already removed, so this is marked undone." };
   return { ok: true, message: row.action === "enter_show" ? "Undone: the entry is scratched. Ask the office about any refund." : "Undone." };
 }

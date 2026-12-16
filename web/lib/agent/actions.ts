@@ -57,6 +57,8 @@ async function horseFor(said: string | undefined | null): Promise<Horse | null |
   if (!m) return { error: `"${said}" isn't one of your horses. Add it first, or say the name as it is on your horse list.` };
   return m;
 }
+// Undo of a record that is already gone (deleted on its page): the card is marked undone instead of failing.
+export const ALREADY_GONE = "It was already removed.";
 const isErr = (x: unknown): x is { error: string } => !!x && typeof x === "object" && "error" in x;
 const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
 
@@ -65,7 +67,7 @@ async function deleteRow(table: string, id: unknown) {
   const { sb } = await db();
   const { data, error } = await sb.from(table).delete().eq("id", id).select("id");
   if (error) return { ok: false, error: "Undo didn't go through. Try again, or delete it from its page." };
-  return data?.length ? { ok: true } : { ok: false, error: "It was already removed." };
+  return data?.length ? { ok: true } : { ok: false, error: ALREADY_GONE };
 }
 
 
@@ -387,7 +389,7 @@ export const AGENT_ACTIONS = {
     undo: async (r) => {
       const ids = Array.isArray(r.ids) ? (r.ids as string[]) : [];
       if (!ids.length) return { ok: false, error: "Nothing to undo." };
-      for (const id of ids) { const x = await deleteRow("calendar_events", id); if (!x.ok && x.error !== "It was already removed.") return x; }
+      for (const id of ids) { const x = await deleteRow("calendar_events", id); if (!x.ok && x.error !== ALREADY_GONE) return x; }
       return { ok: true };
     },
   }),
