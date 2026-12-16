@@ -55,3 +55,25 @@ test("every Find a pro kind maps to a real directory service tag", () => {
   for (const [k, v] of Object.entries(PRO_KIND_TO_SERVICE)) if (v) assert.ok(DIR_SERVICES.includes(v), `${k} -> ${v}`);
   assert.equal(Object.keys(PRECISION_TEXT).length, 4);
 });
+
+// Type sort (Dec 16 06:25 UTC ask: "does it break them down to what they actually are?")
+import { BUSINESS_TYPES, PRO_KIND_TO_TYPE, TYPE_TO_PRO_KIND, PRO_TYPES, isBusinessType, typeLabel } from "../../lib/directory-core.ts";
+import { SERVICE_KINDS } from "../../components/directory/kinds.ts";
+test("business types match the database list", () => {
+  const db = ["vet","farrier","dentist","bodywork","trainer","lessons","trail_rides","sales_auction","boarding_barn","breeder","feed_store",
+    "tack_store","trailer_dealer","hauler","venue","club","rescue","trail_park","guest_ranch","therapy_riding","insurance","photographer",
+    "farm_ranch","non_horse","other","unsure"];
+  assert.deepEqual(BUSINESS_TYPES.map(([k]) => k).sort(), [...db].sort());
+  assert.equal(typeLabel("unsure"), null);
+  assert.equal(typeLabel("vet"), "Veterinarian");
+  assert.ok(!isBusinessType("drop table"));
+});
+test("every Find a pro kind maps to a directory type and back", () => {
+  for (const [k] of SERVICE_KINDS) assert.ok(k in PRO_KIND_TO_TYPE, k);
+  for (const [k, t] of Object.entries(PRO_KIND_TO_TYPE)) if (t) assert.ok(isBusinessType(t), `${k} -> ${t}`);
+  for (const [t, k] of Object.entries(TYPE_TO_PRO_KIND)) assert.ok(SERVICE_KINDS.some(([s]) => s === k), `${t} -> ${k}`);
+  assert.ok(!PRO_TYPES.some(([k]) => k === "unsure" || k === "non_horse"));
+});
+test("type stays in directory links", () => {
+  assert.equal(dHref({ type: "farrier", state: "TX" }), "/businesses?state=TX&type=farrier");
+});

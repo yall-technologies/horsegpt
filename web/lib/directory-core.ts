@@ -41,9 +41,11 @@ export type Listing = {
   lng?: number | null;
   geo_precision?: GeoPrecision | null;
   distance_km?: number | null;     // search results when "near me" is on
+  main_type?: BusinessType | null; // what the business is (Dec 16 type sort); "unsure" when there was no clear sign
+  type_tags?: string[] | null;     // other things it also does
 };
 export type GeoPrecision = "street" | "zip" | "town" | "admin";
-export type MapPoint = Pick<Listing, "listing_id" | "slug" | "name" | "page_kind" | "city" | "state" | "google_rating" | "closed"> & {
+export type MapPoint = Pick<Listing, "listing_id" | "slug" | "name" | "page_kind" | "city" | "state" | "google_rating" | "closed" | "main_type"> & {
   lat: number; lng: number; geo_precision: GeoPrecision; total: number;
 };
 
@@ -63,12 +65,62 @@ export function milesText(km: number | null | undefined): string | null {
   return mi < 1 ? "under 1 mile away" : `${mi < 10 ? mi.toFixed(1) : Math.round(mi)} miles away`;
 }
 
-// Find a pro kinds -> business directory service tags (same words the directory stores)
+// What each listing actually is (Kinnon, Dec 16 2026 06:25 UTC: "does it break them down to what they actually are?").
+// One main type per listing plus extra type tags, set by web/scripts/directory/classify_types.py from the Google type,
+// name, description and product list. "unsure" = no clear sign (never a guess). Same keys as the directory database.
+export const BUSINESS_TYPES = [
+  ["vet", "Veterinarian"],
+  ["farrier", "Farrier"],
+  ["dentist", "Equine dentist"],
+  ["bodywork", "Chiropractor, massage or bodywork"],
+  ["trainer", "Trainer"],
+  ["lessons", "Riding lessons or camp"],
+  ["boarding_barn", "Boarding barn"],
+  ["breeder", "Breeder or stud farm"],
+  ["trail_rides", "Trail rides, rentals or carriage"],
+  ["therapy_riding", "Therapeutic riding"],
+  ["rescue", "Rescue or sanctuary"],
+  ["feed_store", "Feed or farm store"],
+  ["tack_store", "Tack or western store"],
+  ["trailer_dealer", "Trailer dealer"],
+  ["hauler", "Horse hauling"],
+  ["venue", "Arena, venue or showground"],
+  ["sales_auction", "Horse sale or auction"],
+  ["club", "Club or association"],
+  ["trail_park", "Trail, park or campground"],
+  ["guest_ranch", "Guest ranch or lodging"],
+  ["insurance", "Insurance"],
+  ["photographer", "Photographer or video"],
+  ["farm_ranch", "Horse farm or ranch (services not listed)"],
+  ["other", "Other business"],
+  ["non_horse", "Non-horse business"],
+  ["unsure", "Type not sure yet"],
+] as const;
+export type BusinessType = (typeof BUSINESS_TYPES)[number][0];
+export const BUSINESS_TYPE_LABEL: Record<string, string> = Object.fromEntries(BUSINESS_TYPES);
+export const isBusinessType = (t: unknown): t is BusinessType => typeof t === "string" && t in BUSINESS_TYPE_LABEL;
+// Short plural names for the filter list
+export const typeLabel = (t: string | null | undefined): string | null => (t && t !== "unsure" ? BUSINESS_TYPE_LABEL[t] ?? null : null);
+
+// Find a pro kinds (profiles.service_kind) -> directory type, and back. Find a pro shows the same type list.
+export const PRO_KIND_TO_TYPE: Record<string, BusinessType | null> = {
+  vet: "vet", farrier: "farrier", dentist: "dentist", chiropractor: "bodywork", therapist: "bodywork", trainer: "trainer",
+  boarding_barn: "boarding_barn", hauler: "hauler", feed_store: "feed_store", tack_store: "tack_store",
+  breeding_station: "breeder", insurance: "insurance", other: null,
+};
+// Types a member's own page can carry (their service_kind), for the member half of Find a pro
+export const TYPE_TO_PRO_KIND: Partial<Record<BusinessType, string>> = {
+  vet: "vet", farrier: "farrier", dentist: "dentist", bodywork: "therapist", trainer: "trainer", boarding_barn: "boarding_barn",
+  hauler: "hauler", feed_store: "feed_store", tack_store: "tack_store", breeder: "breeding_station", insurance: "insurance",
+};
+// Older mapping to service tags (kept for old links and tests)
 export const PRO_KIND_TO_SERVICE: Record<string, string | null> = {
   vet: "Veterinary", farrier: "Farrier", dentist: "Dentist", chiropractor: "Chiropractic and bodywork",
   therapist: "Chiropractic and bodywork", trainer: "Training", boarding_barn: "Boarding", hauler: "Hauling",
   feed_store: "Feed", tack_store: "Tack", breeding_station: "Breeding", insurance: "Insurance", other: null,
 };
+// Types offered in Find a pro (horse services a member would look for)
+export const PRO_TYPES = BUSINESS_TYPES.filter(([k]) => !["farm_ranch", "other", "non_horse", "unsure"].includes(k));
 export type ListingPerson = { name: string; role: string };
 
 // Service tags (same list as the directory database).
@@ -186,11 +238,12 @@ export function websiteLabel(url: string): string {
   }
 }
 
-export function directoryHref(p: { q?: string; state?: string | null; kind?: string | null; discipline?: string | null; group?: string | null; service?: string | null; sort?: string | null; open?: boolean | null; page?: number; lat?: number | null; lng?: number | null; mi?: number | null; view?: string | null }) {
+export function directoryHref(p: { q?: string; state?: string | null; kind?: string | null; type?: string | null; discipline?: string | null; group?: string | null; service?: string | null; sort?: string | null; open?: boolean | null; page?: number; lat?: number | null; lng?: number | null; mi?: number | null; view?: string | null }) {
   const s = new URLSearchParams();
   if (p.q) s.set("q", p.q);
   if (p.state) s.set("state", p.state);
   if (p.kind) s.set("kind", p.kind);
+  if (p.type) s.set("type", p.type);
   if (p.discipline) s.set("discipline", p.discipline);
   if (p.group) s.set("group", p.group);
   if (p.service) s.set("service", p.service);

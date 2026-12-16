@@ -2,13 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as MlMap, GeoJSONSource, MapGeoJSONFeature } from "maplibre-gl";
+import { typeLabel } from "@/lib/directory-core";
 
 // Business directory map (step 3, Dec 16 2026). Free map tiles from OpenFreeMap (OpenStreetMap data, no key, no cost).
 // Points load for the box on screen from /api/businesses/map, with the same filters as the list. Close points group into
 // numbered circles; tap a circle to zoom in, tap a pin to see the business and open its page.
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
 
-export type MapFilters = { q?: string; state?: string | null; kind?: string | null; group?: string | null; service?: string | null; open?: boolean };
+export type MapFilters = { q?: string; state?: string | null; kind?: string | null; type?: string | null; group?: string | null; service?: string | null; open?: boolean };
 
 export function BusinessMap({ filters, center, zoom, single }: {
   filters?: MapFilters;
@@ -86,10 +87,10 @@ export function BusinessMap({ filters, center, zoom, single }: {
           setStatus("Loading businesses…");
           fetch(`/api/businesses/map?${qs}`, { signal: ctl.signal })
             .then((r) => r.ok ? r.json() : Promise.reject(r.status))
-            .then((j: { points: { listing_id: string; slug: string; name: string; city: string | null; state: string | null; lat: number; lng: number; geo_precision: string; closed: boolean | null }[]; total: number }) => {
+            .then((j: { points: { listing_id: string; slug: string; name: string; city: string | null; state: string | null; lat: number; lng: number; geo_precision: string; closed: boolean | null; main_type?: string | null }[]; total: number }) => {
               (m.getSource("biz") as GeoJSONSource).setData({ type: "FeatureCollection", features: j.points.map((p) => ({
                 type: "Feature", geometry: { type: "Point", coordinates: [p.lng, p.lat] },
-                properties: { s: p.slug, n: p.name, t: [p.city, p.state].filter(Boolean).join(", "), p: p.geo_precision, c: Boolean(p.closed) },
+                properties: { s: p.slug, n: p.name, t: [typeLabel(p.main_type), [p.city, p.state].filter(Boolean).join(", ")].filter(Boolean).join(" · "), p: p.geo_precision, c: Boolean(p.closed) },
               })) });
               setStatus(j.total === 0 ? "No businesses with a map pin here. Zoom out or change the filters."
                 : j.total > j.points.length ? `Showing ${j.points.length.toLocaleString("en-US")} of ${Number(j.total).toLocaleString("en-US")} here. Zoom in to see all.`

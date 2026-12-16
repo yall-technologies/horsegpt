@@ -7,19 +7,18 @@ import { Button, ButtonLink, EmptyState, PageHeader } from "@/components/ui";
 import { LoadFailed } from "@/components/social/states";
 import { DirCard } from "@/components/directory/dir-card";
 import { NearMeButton } from "@/components/directory/near-me";
-import { SERVICE_KINDS, SERVICE_LABEL, isServiceKind } from "@/components/directory/kinds";
+import { isServiceKind } from "@/components/directory/kinds";
 import { searchBusinesses } from "@/lib/directory";
-import { PRO_KIND_TO_SERVICE, directoryHref, milesText, ratingText, type Listing } from "@/lib/directory-core";
+import { BUSINESS_TYPE_LABEL, PRO_KIND_TO_TYPE, PRO_TYPES, TYPE_TO_PRO_KIND, directoryHref, isBusinessType, milesText, ratingText, typeLabel, type BusinessType, type Listing } from "@/lib/directory-core";
 import { Badge, Icon } from "@/components/ui";
 
 // Business directory listings that fit the same search (83k public listings, yalls-backend). Joined here so
 // "Find a pro" shows both members' own pages and every listed business nearby (Dec 16 2026, directory step 4).
-async function directoryMatches(o: { q: string; kind: string; state: string; city: string; lat: number | null; lng: number | null }): Promise<{ rows: Listing[]; total: number; failed: boolean }> {
-  const service = o.kind ? PRO_KIND_TO_SERVICE[o.kind] ?? null : null;
-  if (o.kind && o.kind !== "other" && !service) return { rows: [], total: 0, failed: false };
+// Both halves use the same business types (Dec 16 type sort): the directory by its main type or extra tags.
+async function directoryMatches(o: { q: string; type: BusinessType | ""; state: string; city: string; lat: number | null; lng: number | null }): Promise<{ rows: Listing[]; total: number; failed: boolean }> {
   try {
     const r = await searchBusinesses({
-      q: o.q || o.city, state: o.state || null, service, group: "equine", openOnly: true,
+      q: o.q || o.city, state: o.state || null, type: o.type || null, group: "equine", openOnly: true,
       lat: o.lat, lng: o.lng, radiusKm: 160, limit: 12,
     });
     return { ...r, failed: false };
@@ -33,18 +32,20 @@ export const metadata: Metadata = { title: "Find a pro" };
 export default async function DirectoryPage({ searchParams }: { searchParams: Promise<{ q?: string; kind?: string; state?: string; city?: string; lat?: string; lng?: string }> }) {
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().slice(0, 80);
-  const kind = isServiceKind(sp.kind) ? sp.kind : "";
+  // ?kind= takes a business type; older links with a member page kind (chiropractor, breeding_station...) still work
+  const type: BusinessType | "" = isBusinessType(sp.kind) ? sp.kind : isServiceKind(sp.kind) ? PRO_KIND_TO_TYPE[sp.kind] ?? "" : "";
+  const kind = type;
+  const proKind = type ? TYPE_TO_PRO_KIND[type] ?? null : null;
   const state = sp.state && isState(sp.state.toUpperCase()) ? sp.state.toUpperCase() : "";
   const city = (sp.city ?? "").trim().slice(0, 80);
   const lat = sp.lat && Math.abs(Number(sp.lat)) <= 90 ? Number(sp.lat) : null;
   const lng = sp.lng && Math.abs(Number(sp.lng)) <= 180 ? Number(sp.lng) : null;
   const near = lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng);
   const [r, biz] = await Promise.all([
-    searchDirectory({ q, kind, state, city, lat: near ? lat : null, lng: near ? lng : null }),
-    directoryMatches({ q, kind, state, city, lat: near ? lat : null, lng: near ? lng : null }),
+    type && !proKind ? Promise.resolve<Awaited<ReturnType<typeof searchDirectory>>>({ rows: [], state: "ok" }) : searchDirectory({ q, kind: proKind, state, city, lat: near ? lat : null, lng: near ? lng : null }),
+    directoryMatches({ q, type, state, city, lat: near ? lat : null, lng: near ? lng : null }),
   ]);
-  const bizService = kind ? PRO_KIND_TO_SERVICE[kind] ?? null : null;
-  const bizMore = directoryHref({ q: q || city, state: state || null, service: bizService, group: "equine", open: true, lat: near ? lat : null, lng: near ? lng : null, mi: near ? 100 : null });
+  const bizMore = directoryHref({ q: q || city, state: state || null, type: type || null, group: "equine", open: true, lat: near ? lat : null, lng: near ? lng : null, mi: near ? 100 : null });
   const filtered = Boolean(q || kind || state || city);
   const self = `/directory?${new URLSearchParams(Object.entries({ q, kind, state, city }).filter(([, v]) => v) as [string, string][])}`;
 
@@ -62,7 +63,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
             <label htmlFor="dkind">Kind</label>
             <select id="dkind" name="kind" defaultValue={kind} className="input">
               <option value="">Any kind</option>
-              {SERVICE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              {PRO_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </div>
           <div className="field">
@@ -95,7 +96,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
       ) : r.rows.length === 0 ? (
         <EmptyState icon="search" title={filtered ? "No one found" : "No businesses listed yet"}
           body={filtered
-            ? `Nothing matched${kind ? ` for ${SERVICE_LABEL[kind].toLowerCase()}` : ""}${state ? ` in ${US_STATES.find(([c]) => c === state)?.[1]}` : ""}. Try a nearby town, any state, or fewer words.`
+            ? `Nothing matched${type ? ` for ${BUSINESS_TYPE_LABEL[type].toLowerCase()}` : ""}${state ? ` in ${US_STATES.find(([c]) => c === state)?.[1]}` : ""}. Try a nearby town, any state, or fewer words.`
             : "When vets, farriers, trainers and barns list their HorseGPT page, they show here."}
           action={{ label: "List my business", href: "/directory/list" }} />
       ) : (
@@ -122,10 +123,10 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
                   <Link href={`/businesses/${b.slug}`} className="flex min-h-[80px] items-center gap-3 rounded-[16px] border border-line bg-card p-3.5 text-ink no-underline hover:bg-side hover:text-ink">
                     <span className="min-w-0 flex-1">
                       <span className="block font-bold long-text">{b.name}</span>
-                      <span className="block text-[15px] text-muted long-text">{[b.type_label, [b.city, b.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</span>
+                      <span className="block text-[15px] text-muted long-text">{[typeLabel(b.main_type) ?? b.type_label, [b.city, b.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</span>
                       {milesText(b.distance_km) && <span className="block text-[15px] font-semibold">{milesText(b.distance_km)}</span>}
                       {ratingText(b) && <span className="block text-[15px]">{ratingText(b)}</span>}
-                      {(b.services ?? []).slice(0, 2).map((t) => <Badge key={t} tone="neutral" className="mr-1 mt-1">{t}</Badge>)}
+                      {(b.type_tags ?? []).map(typeLabel).filter(Boolean).slice(0, 2).map((t) => <Badge key={t!} tone="neutral" className="mr-1 mt-1">{t}</Badge>)}
                     </span>
                     <Icon name="chevronRight" className="text-muted" />
                   </Link>

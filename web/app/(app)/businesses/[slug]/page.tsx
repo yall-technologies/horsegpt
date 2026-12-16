@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBusiness } from "@/lib/directory";
 import {
-  CLAIM_MESSAGES, DIRECTORY_KIND_LABEL, directionsHref, ratingText, shortDate, smsHref, HORSE_TIE_ROLES, LINK_KIND_LABEL, LINK_ROLES, LINK_ROLE_COUNT, LINK_ROLE_LABEL, mailHref, NON_EQUINE_LABEL, safeWebsite, telHref, websiteLabel,
+  CLAIM_MESSAGES, DIRECTORY_KIND_LABEL, typeLabel, directionsHref, ratingText, shortDate, smsHref, HORSE_TIE_ROLES, LINK_KIND_LABEL, LINK_ROLES, LINK_ROLE_COUNT, LINK_ROLE_LABEL, mailHref, NON_EQUINE_LABEL, safeWebsite, telHref, websiteLabel,
   type ListingLinks,
   type LinkRole, type Listing, PRECISION_TEXT,
 } from "@/lib/directory-core";
@@ -76,7 +76,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
       <Link href="/businesses" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" />Business directory</Link>
       <header className="grid gap-2">
         <p className="flex flex-wrap gap-2">
-          <Badge>{b.type_label ?? DIRECTORY_KIND_LABEL[b.page_kind]}</Badge>
+          <Badge>{typeLabel(b.main_type) ?? b.type_label ?? DIRECTORY_KIND_LABEL[b.page_kind]}</Badge>
           {b.listing_group === "non_equine" && <Badge tone="neutral">{NON_EQUINE_LABEL}</Badge>}
           {claimed ? <Badge tone="ok"><Icon name="check" size={14} />Claimed by the business</Badge>
             : pending ? <Badge tone="warn">Claim being checked</Badge>
@@ -101,7 +101,8 @@ export default async function BusinessPage({ params, searchParams }: { params: P
       <Card className="grid gap-3">
         <h2>About this business</h2>
         <dl className="grid gap-2 text-[16px]">
-          <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Kind</dt><dd>{b.type_label ?? DIRECTORY_KIND_LABEL[b.page_kind]}</dd></div>
+          <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Type</dt><dd>{typeLabel(b.main_type) ?? "Not sure yet"}{(b.type_tags ?? []).length > 0 && <span className="text-muted">{" · also "}{(b.type_tags ?? []).map(typeLabel).filter(Boolean).join(", ").toLowerCase()}</span>}</dd></div>
+          {b.type_label && <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Listed as</dt><dd>{b.type_label}</dd></div>}
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Town</dt><dd>{place || "Not listed"}</dd></div>
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Disciplines</dt><dd>{b.disciplines?.length ? b.disciplines.join(", ") : "Not listed yet"}</dd></div>
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Website</dt>
