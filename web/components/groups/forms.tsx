@@ -1,4 +1,5 @@
 "use client";
+import { PersonPicker } from "@/components/people/person-picker";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import {
   chatSendAction, createGroupAction, inviteAction, inviteOwnersAction, postAction, shareRideAction, type FormState,
@@ -65,12 +66,8 @@ export function InviteForm({ groupId, slug }: { groupId: string; slug: string })
     <form action={run} className="grid gap-2">
       <input type="hidden" name="group" value={groupId} /><input type="hidden" name="slug" value={slug} />
       <div className="field">
-        <label htmlFor={id}>Invite by member number</label>
-        <div className="flex gap-2">
-          <input id={id} name="member_no" inputMode="numeric" autoComplete="off" maxLength={12} className="input flex-1" aria-describedby={`${id}-h`} />
-          <Button type="submit" variant="primary" disabled={pending}>{pending ? "Sending…" : "Invite"}</Button>
-        </div>
-        <p id={`${id}-h`} className="hint">Their member number is on their profile. Members under 18 can only be invited by someone they follow.</p>
+        <PersonPicker idPrefix={id} label="Invite someone" fieldName="person_handle" hint="Type a name, then tap the person. Members under 18 can only be invited by someone they follow." />
+        <Button type="submit" variant="primary" disabled={pending} className="sm:justify-self-start">{pending ? "Sending…" : "Invite"}</Button>
       </div>
       <Status s={s} />
     </form>

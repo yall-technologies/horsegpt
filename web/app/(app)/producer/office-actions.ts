@@ -290,11 +290,11 @@ export async function addSponsorAction(_: OfficeResult, f: FormData): Promise<Of
 export async function addStaffAction(_: OfficeResult, f: FormData): Promise<OfficeResult> {
   const o = await office(f, "owner");
   if (!o.a) return o.error ?? null;
-  const no_ = str(f, "member_no", 12).replace(/^#/, "");
+  const handle = str(f, "person_handle", 40).toLowerCase().replace(/[^a-z0-9]/g, "");
   const role = str(f, "role", 20);
-  if (!/^\d{1,12}$/.test(no_)) return no("Type their member number (on their member card).");
+  if (!handle) return no("Search for the person by name and tap them.");
   if (!keys(STAFF_ROLES).includes(role)) return no("Pick their job.");
-  const r = await addStaff(o.a.event.id, Number(no_), role);
+  const r = await addStaff(o.a.event.id, handle, role);
   if (!r.ok) return no(r.error);
   refresh(o.a.event.id);
   return done("Added. They see this event under Producer now.");

@@ -261,13 +261,15 @@ export async function saveVideo(input: VideoInput): Promise<FormState & { href?:
 }
 
 // ---------- voice notes ----------
-export async function sendVoiceNote(input: { memberNo: string; title: string; path: string; seconds: number }): Promise<FormState> {
-  const no = Number(input.memberNo.replace(/\D/g, ""));
-  if (!no) return { error: "Type the rider's member number." };
+export async function sendVoiceNote(input: { handle: string; title: string; path: string; seconds: number }): Promise<FormState> {
+  const handle = input.handle.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40);
+  if (!handle) return { error: "Search for the rider by name and tap them." };
   const me = await getMe();
   if (!me) return { error: "Sign in again." };
   if (!ownsPath(me.userId, input.path)) return { error: "Record the note again." };
   const sb = await supabaseServer();
+  const { data: no } = await sb.rpc("member_no_by_handle", { p_handle: handle });
+  if (no == null) return { error: "We couldn't find that rider. Search for them by name again." };
   const { error } = await sb.rpc("learn_voice_send", {
     p_rider_no: no, p_title: input.title.trim().slice(0, LIMITS.voiceTitle) || "Voice note", p_path: input.path,
     p_seconds: Math.min(LIMITS.voiceSeconds, Math.max(1, Math.round(input.seconds) || 1)),

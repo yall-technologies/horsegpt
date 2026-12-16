@@ -35,7 +35,7 @@ export default async function VoicePage() {
             <section aria-labelledby="for-you">
               <SectionTitle icon="speaker"><span id="for-you">For you</span></SectionTitle>
               {incoming.length === 0 ? (
-                <EmptyState title="No voice notes yet" body={<>When your coach sends you a note, it shows here. Give them your member number{me ? <>: <span className="font-semibold">{me.memberNo}</span></> : null}.</>} />
+                <EmptyState title="No voice notes yet" body={<>When your coach sends you a note, it shows here. They find you by your name.</>} />
               ) : (
                 <ul className="grid gap-4">
                   {incoming.map((n) => (

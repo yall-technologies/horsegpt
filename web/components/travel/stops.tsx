@@ -3,24 +3,27 @@ import { useState } from "react";
 import { addStopAction, type FormResult } from "@/app/(app)/travel/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Badge, Button, Card, Icon } from "@/components/ui";
-import type { TravelStop } from "@/lib/data/travel";
+import type { StopStats, TravelStop } from "@/lib/data/travel";
+import { STOP_TYPES, stopTypeLabel } from "@/lib/travel/stop-types";
+import { addStayAction } from "@/app/(app)/travel/actions";
 import { haversine, METERS_PER_MILE } from "@/lib/travel/gpx";
 import { US_STATES, stateName } from "@/lib/travel/states";
 import { Note, Submit, useKeepForm } from "./ui";
 
-const mapsUrl = (s: Pick<TravelStop, "name" | "city" | "state" | "lat" | "lng">) =>
-  s.lat !== null && s.lng !== null
+const mapsUrl = (s: Pick<TravelStop, "name" | "city" | "state" | "lat" | "lng" | "mapUrl">) =>
+  s.mapUrl ? s.mapUrl : s.lat !== null && s.lng !== null
     ? `https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}`
     : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([s.name, s.city, s.state].filter(Boolean).join(", "))}`;
 
 const yes = (v: boolean | null, label: string) => (v ? label : null);
 
-function StopCard({ s, miles, actions }: { s: TravelStop; miles: number | null; actions?: React.ReactNode }) {
+function StopCard({ s, miles, actions, stats, today }: { s: TravelStop; miles: number | null; actions?: React.ReactNode; stats?: StopStats; today?: string }) {
   const has = [s.stalls ? `${s.stalls} stalls` : null, yes(s.hasPaddocks, "Paddocks"), yes(s.rigParking, "Rig parking"), yes(s.hookups, "Hookups"), yes(s.peopleLodging, "Rooms for people")].filter(Boolean);
   return (
     <Card className="grid gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-[18px] long-text">{s.name}</h3>
+        <Badge>{stopTypeLabel(s.stopType)}</Badge>
         {s.status === "pending" && <Badge tone="warn"><Icon name="clock" size={14} />Waiting for review</Badge>}
         {s.status === "hidden" && <Badge tone="danger">Hidden</Badge>}
       </div>
@@ -33,13 +36,25 @@ function StopCard({ s, miles, actions }: { s: TravelStop; miles: number | null; 
         {s.phone && <a href={`tel:${s.phone.replace(/[^0-9+]/g, "")}`} className="inline-flex min-h-11 items-center font-semibold">Call {s.phone}</a>}
         {s.website && <a href={s.website} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center font-semibold">Website<span className="sr-only"> (opens in a new tab)</span></a>}
       </div>
+      {stats && stats.stays > 0 && <p className="text-[15px] text-muted">{stats.stays} {stats.stays === 1 ? "member has" : "members have"} stayed here{stats.lastOn ? `, most recently ${stats.lastOn}` : ""}.</p>}
+      {today && (s.status === "listed" || s.mine) ? (
+        <details className="group">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center gap-1 font-semibold text-teal">{stats?.mine ? "We stayed here again" : "We stayed here"}<Icon name="chevronDown" size={18} className="group-open:rotate-180" /></summary>
+          <form action={addStayAction} className="mt-2 flex flex-wrap items-end gap-2">
+            <input type="hidden" name="stop" value={s.id} />
+            <div className="field"><label htmlFor={`on-${s.id}`}>Date</label><input id={`on-${s.id}`} name="on" type="date" max={today} defaultValue={today} required className="input min-h-12" /></div>
+            <div className="field min-w-[180px] flex-1"><label htmlFor={`nt-${s.id}`}>Note (optional)</label><input id={`nt-${s.id}`} name="note" maxLength={300} className="input min-h-12" placeholder="For example: easy pull-through" /></div>
+            <Button type="submit" size="sm" variant="secondary" icon="check">Save</Button>
+          </form>
+        </details>
+      ) : null}
       {actions}
     </Card>
   );
 }
 
 // The directory list, with "nearest first" once the member shares their location.
-export function StopList({ stops, renderActions }: { stops: TravelStop[]; renderActions?: Record<string, React.ReactNode> }) {
+export function StopList({ stops, renderActions, stats, today }: { stops: TravelStop[]; renderActions?: Record<string, React.ReactNode>; stats?: Record<string, StopStats>; today?: string }) {
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const withPlace = stops.some((s) => s.lat !== null && s.lng !== null);
@@ -59,7 +74,7 @@ export function StopList({ stops, renderActions }: { stops: TravelStop[]; render
         </div>
       )}
       <ul className="grid gap-3 md:grid-cols-2">
-        {list.map((s) => <li key={s.id}><StopCard s={s} miles={dist(s)} actions={renderActions?.[s.id]} /></li>)}
+        {list.map((s) => <li key={s.id}><StopCard s={s} miles={dist(s)} actions={renderActions?.[s.id]} stats={stats?.[s.id]} today={today} /></li>)}
       </ul>
     </div>
   );
@@ -77,11 +92,17 @@ export function StopForm({ defaultState }: { defaultState?: string }) {
   );
   return (
     <form action={run} onSubmit={onSubmit} className="grid gap-4">
+      <Field label="What kind of place?" htmlFor="type">
+        <Select id="type" name="type" defaultValue="overnight">{STOP_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
+      </Field>
       <Field label="Name of the place" htmlFor="name"><TextInput id="name" name="name" required minLength={2} maxLength={120} /></Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Town" htmlFor="city"><TextInput id="city" name="city" maxLength={80} /></Field>
         <Field label="State" htmlFor="state">
           <Select id="state" name="state" required defaultValue={defaultState ?? ""}><option value="">Pick a state</option>{US_STATES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</Select>
+        </Field>
+        <Field label="Map link (optional)" htmlFor="map" hint="A Google Maps or Apple Maps link. Starts with https://">
+          <TextInput id="map" name="map" type="url" maxLength={400} pattern="https://.+" placeholder="https://" aria-describedby="map-hint" />
         </Field>
         <Field label="Phone (optional)" htmlFor="phone"><TextInput id="phone" name="phone" type="tel" maxLength={25} pattern="[0-9+() .\-]{7,25}" /></Field>
         <Field label="Website (optional)" htmlFor="website" hint="Starts with https://">

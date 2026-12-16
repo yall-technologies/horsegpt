@@ -2,13 +2,14 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Icon } from "@/components/ui";
+import { PersonPicker } from "@/components/people/person-picker";
 import { sendVoiceNote } from "@/app/(app)/learn/actions";
 import { FILE_KINDS, LIMITS, fileProblem, formatSeconds } from "@/lib/learn-core";
 import { uploadLearnFile } from "./upload";
 
 const MAX_SECONDS = 300; // short notes: up to 5 minutes
 
-// A coach records a short voice note (or picks an audio file) and sends it to a rider by member number.
+// A coach records a short voice note (or picks an audio file) and sends it to a rider picked by name.
 export function VoiceRecorder() {
   const id = useId();
   const router = useRouter();
@@ -80,7 +81,7 @@ export function VoiceRecorder() {
     setMsg({});
     const up = await uploadLearnFile(clip.blob, clip.name, "audio", "voice");
     if ("error" in up) { setMsg({ error: up.error }); setBusy(false); return; }
-    const r = await sendVoiceNote({ memberNo: to, title, path: up.path, seconds: clip.seconds }).catch(() => ({ error: "The note didn't send. Try again." }));
+    const r = await sendVoiceNote({ handle: to, title, path: up.path, seconds: clip.seconds }).catch(() => ({ error: "The note didn't send. Try again." }));
     setBusy(false);
     if (r.error) { setMsg({ error: r.error }); return; }
     setMsg({ ok: "Sent. The rider can play it from Voice notes." });
@@ -93,8 +94,7 @@ export function VoiceRecorder() {
     <form onSubmit={send} className="grid gap-4" aria-busy={busy}>
       <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
         <div className="field">
-          <label htmlFor={`${id}-to`}>Rider&rsquo;s member number</label>
-          <input id={`${id}-to`} className="input" inputMode="numeric" value={to} onChange={(e) => setTo(e.target.value)} required placeholder="For example 1024" />
+          <PersonPicker idPrefix={`${id}-to`} label="Rider" required={false} onPick={(p) => setTo(p?.handle ?? "")} />
         </div>
         <div className="field">
           <label htmlFor={`${id}-ti`}>What it&rsquo;s about</label>

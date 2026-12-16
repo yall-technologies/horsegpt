@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { isYmd, todayIn } from "@/lib/care-dates";
 import { getHorse } from "@/lib/data/care";
-import { addGoal, addGoalLog, deleteGoal, deleteGoalLog, updateGoal, type GoalInput } from "@/lib/data/riding";
+import { addGoal, addGoalLog, copyPublicGoal, deleteGoal, deleteGoalLog, setGoalPublic, updateGoal, type GoalInput } from "@/lib/data/riding";
 import { getTz } from "@/lib/tz";
 
 // Goals: add, change, delete, and log progress. Each returns plain words the screen shows (and reads out).
@@ -70,5 +70,27 @@ export async function deleteGoalAction(id: string): Promise<ActionResult> {
     if (!r.ok) return { ok: false, message: r.error };
     refresh();
     return { ok: true, message: "Goal deleted." };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+
+// Share a goal as a public program (or take it back to private).
+export async function setGoalPublicAction(id: string, isPublic: boolean, about: string): Promise<ActionResult> {
+  try {
+    if (!isUuid(id)) return { ok: false, message: "That goal is gone." };
+    const r = await setGoalPublic(id, isPublic, about.trim().slice(0, 500) || null);
+    if (!r.ok) return { ok: false, message: r.error };
+    refresh();
+    return { ok: true, message: isPublic ? "Shared. Other members can now find it under Public programs." : "It's private again." };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+
+// "Copy to my goals": makes my own copy (my own logs and streak) that credits the author.
+export async function copyPublicGoalAction(id: string): Promise<ActionResult> {
+  try {
+    if (!isUuid(id)) return { ok: false, message: "That program is gone." };
+    const r = await copyPublicGoal(id);
+    if (!r.ok) return { ok: false, message: r.error };
+    refresh();
+    return { ok: true, message: "Copied to your goals. Find it at the bottom of your goal list above.", id: r.id };
   } catch { return { ok: false, message: OFFLINE }; }
 }
