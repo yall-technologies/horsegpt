@@ -1,5 +1,5 @@
 // The plan's daily question limit, in one pure place (the database applies the same rule in horsegpt.chat_quota(),
-// migration 20261217130000). Free is 3 a day. A member whose plan isn't set counts as Free. Admins skip the plan limit
+// migration 20261217133000). Free is 3 a day. A member whose plan isn't set counts as Free. Admins skip the plan limit
 // on purpose; the per-minute and per-day safety limits still apply to everyone.
 export const FREE_DAILY_QUESTIONS = 3;
 export const PLAN_DAILY: Record<string, number | null> = { free: FREE_DAILY_QUESTIONS, starter: 30, plus: 100, pro: 300, max: 600, business: 100 };

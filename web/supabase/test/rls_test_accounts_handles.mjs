@@ -1,5 +1,5 @@
 // Test accounts hidden from members, public member handles, under-18 card rule, wiki subject dedupe
-// (migrations 20261217130000, 20261217131000, 20261217132000). Run AS the signed-in role, never as the owner.
+// (migrations 20261217134000, 20261217135000, 20261217136000). Run AS the signed-in role, never as the owner.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_test_accounts_handles.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";
@@ -224,7 +224,7 @@ await check("wiki: the merge moves old spellings onto the most used one and reti
   await as("authenticated", m);
   assert((await rows(`select * from horsegpt.wiki_subjects(null, 'cloverleaf')`)).length === 1, "list should already show one page (grouped by normalised subject)");
   await asOwner();
-  const sql = readFileSync(new URL("../migrations/20261217132000_horsegpt_wiki_subject_dedupe.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../migrations/20261217136000_horsegpt_wiki_subject_dedupe.sql", import.meta.url), "utf8");
   await db.query(sql.match(/do \$\$[\s\S]*?end \$\$;/)[0]);
   const fm = await one(`select subject_ref from horsegpt.known_facts where id = $1`, [move.id]);
   assert(fm.subject_ref === "Cloverleaf barrel racing pattern", `moved fact is "${fm.subject_ref}"`);

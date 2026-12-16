@@ -25,12 +25,11 @@ export async function shareRide(_: CoachState, form: FormData): Promise<CoachSta
   const what = String(form.get("what") ?? "").trim().slice(0, 500);
   const notes = String(form.get("notes") ?? "").trim().slice(0, 4000);
   const onDate = String(form.get("on_date") ?? "");
-  const coachNo = String(form.get("coach_no") ?? "").replace(/[^0-9]/g, "");
   const note = String(form.get("note") ?? "").trim().slice(0, 500);
   const existing = String(form.get("log_id") ?? "");
   if (!new RegExp(`^user/${auth.user.id}/coaching/[A-Za-z0-9._-]{1,120}$`).test(path)) return { error: "The video didn't upload. Try again." };
   if (!what) return { error: "Say what the ride was, for example: Pattern 4 practice." };
-  if (!coachNo) return { error: "Pick your coach by name, or type their member number." };
+  if (!hasCoach(form)) return { error: "Pick your coach by name, or type their member number." };
   let logId = UUID.test(existing) ? existing : "";
   if (!logId) {
     const { data, error } = await sb.from("training_logs").insert({
@@ -39,21 +38,31 @@ export async function shareRide(_: CoachState, form: FormData): Promise<CoachSta
     if (error || !data) return { error: /does not exist|schema cache/i.test(error?.message ?? "") ? "Ride videos aren't switched on yet." : "The ride didn't save. Try again." };
     logId = data.id as string;
   }
-  const { error } = await sb.rpc("coaching_share", { p_log: logId, p_coach_no: Number(coachNo), p_note: note || null });
+  const { error } = await shareTo(sb, logId, form, note);
   if (error) return { error: `${shareError(error.message)} Your ride and video are saved.`, logId };
   revalidatePath("/coaching");
   redirect(`/coaching/${logId}?shared=1`);
 }
 
+// The coach is picked by name (public handle) or typed as a member number.
+async function shareTo(sb: Awaited<ReturnType<typeof supabaseServer>>, log: string, form: FormData, note: string) {
+  const handle = String(form.get("coach_handle") ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+  const coachNo = String(form.get("coach_no") ?? "").replace(/[^0-9]/g, "");
+  if (handle) return sb.rpc("coaching_share_handle", { p_log: log, p_handle: handle, p_note: note || null });
+  return sb.rpc("coaching_share", { p_log: log, p_coach_no: Number(coachNo), p_note: note || null });
+}
+function hasCoach(form: FormData) {
+  return Boolean(String(form.get("coach_handle") ?? "").trim() || String(form.get("coach_no") ?? "").replace(/[^0-9]/g, ""));
+}
+
 // Share an existing ride with another coach.
 export async function shareWithCoach(_: CoachState, form: FormData): Promise<CoachState> {
   const log = String(form.get("log") ?? "");
-  const coachNo = String(form.get("coach_no") ?? "").replace(/[^0-9]/g, "");
   const note = String(form.get("note") ?? "").trim().slice(0, 500);
   if (!UUID.test(log)) return { error: "Reload and try again." };
-  if (!coachNo) return { error: "Pick your coach by name, or type their member number." };
+  if (!hasCoach(form)) return { error: "Pick your coach by name, or type their member number." };
   const sb = await supabaseServer();
-  const { error } = await sb.rpc("coaching_share", { p_log: log, p_coach_no: Number(coachNo), p_note: note || null });
+  const { error } = await shareTo(sb, log, form, note);
   if (error) return { error: shareError(error.message) };
   revalidatePath(`/coaching/${log}`);
   return { done: "Shared. Your coach gets a notice." };
@@ -83,7 +92,7 @@ export async function addVideoComment(_: CoachState, form: FormData): Promise<Co
   return { done: "Comment added." };
 }
 
-export type CoachHit = { member_no: number; name: string; place: string };
+export type CoachHit = { handle: string; name: string; place: string };
 
 // Find a coach by name (any member: there is no coach flag yet). The member number is filled in for them.
 export async function findCoaches(q: string): Promise<{ hits: CoachHit[]; error?: string }> {
@@ -92,5 +101,5 @@ export async function findCoaches(q: string): Promise<{ hits: CoachHit[]; error?
   const { findPeople } = await import("@/lib/data/profiles");
   const r = await findPeople(term);
   if (r.members.state === "error") return { hits: [], error: "Search didn't work. Check your signal and try again." };
-  return { hits: r.members.rows.slice(0, 8).map((m) => ({ member_no: m.member_no, name: m.display_name, place: [m.city, m.residence_state].filter(Boolean).join(", ") })) };
+  return { hits: r.members.rows.filter((m) => m.handle).slice(0, 8).map((m) => ({ handle: m.handle as string, name: m.display_name, place: [m.city, m.residence_state].filter(Boolean).join(", ") })) };
 }

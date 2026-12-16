@@ -1,3 +1,4 @@
+import { quotaBlock } from "@/lib/chat-limit";
 import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import type { ModelMessage } from "ai";
@@ -53,8 +54,7 @@ export async function POST(req: Request) {
   if ((await monthlyCap()).paused) return NextResponse.json({ error: PAUSED }, { status: 503 });
 
   const { data: quota } = await sb.rpc("chat_quota");
-  if (quota === "minute") return NextResponse.json({ error: "That's a lot of questions at once. Wait a minute and send it again." }, { status: 429 });
-  if (quota === "day") return NextResponse.json({ error: "You've reached today's question limit. It resets within 24 hours." }, { status: 429 });
+  { const block = quotaBlock(quota); if (block) return NextResponse.json({ error: block.error }, { status: block.status }); }
 
   let conversationId = parsed.data.conversationId ?? null;
   if (!conversationId) {

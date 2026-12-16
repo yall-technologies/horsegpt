@@ -1,6 +1,6 @@
 "use client";
 // Ride videos go straight from the phone to the member's private folder in the "care-files" bucket (limit raised
-// to 500 MB by migration 20261217130000), with progress. The server never handles the file.
+// to 500 MB by migration 20261217133000), with progress. The server never handles the file.
 export const VIDEO_LIMIT_BYTES = 500 * 1024 * 1024;
 export const VIDEO_LIMIT_WORDS = "500 MB";
 

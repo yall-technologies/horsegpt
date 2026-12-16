@@ -2,7 +2,7 @@
 import { useId, useState, useTransition } from "react";
 import { findCoaches, type CoachHit } from "@/app/(app)/coaching/actions";
 
-// Pick a coach by name. The chosen member's number goes in the hidden "coach_no" field the share forms already send.
+// Pick a coach by name. The chosen member's public handle goes in the hidden "coach_handle" field the share forms already send.
 // Typing the member number still works: tap "I know their member number".
 export function CoachPicker({ idPrefix, label = "Your coach" }: { idPrefix: string; label?: string }) {
   const [q, setQ] = useState("");
@@ -34,7 +34,7 @@ export function CoachPicker({ idPrefix, label = "Your coach" }: { idPrefix: stri
   return (
     <div className="field">
       <label htmlFor={`${idPrefix}-q`}>{label}</label>
-      <input type="hidden" name="coach_no" value={picked?.member_no ?? ""} required />
+      <input type="hidden" name="coach_handle" value={picked?.handle ?? ""} required />
       {picked ? (
         <p className="flex flex-wrap items-center gap-2 rounded-[12px] border border-teal bg-soft px-3 py-2" role="status">
           <strong>{picked.name}</strong><span className="text-muted">{picked.place}</span>
@@ -53,7 +53,7 @@ export function CoachPicker({ idPrefix, label = "Your coach" }: { idPrefix: stri
           {hits && hits.length > 0 && (
             <ul className="grid gap-1" aria-label="Members found">
               {hits.map((h) => (
-                <li key={h.member_no}>
+                <li key={h.handle}>
                   <button type="button" onClick={() => setPicked(h)} className="flex min-h-12 w-full items-center gap-2 rounded-[12px] border border-line bg-card px-3 text-left hover:bg-soft">
                     <span className="font-semibold">{h.name}</span><span className="text-[14.5px] text-muted">{h.place}</span>
                   </button>
