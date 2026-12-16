@@ -3889,6 +3889,14 @@
     "type": "trigger"
    }
   ],
+  "_data_bump": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "_event_can": [
    {
     "args": [
@@ -7919,6 +7927,14 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "data_stamp": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "bigint"
    }
   ],
   "directory_holder": [

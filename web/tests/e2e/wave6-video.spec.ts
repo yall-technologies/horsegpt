@@ -18,7 +18,7 @@ async function checkA11y(page: Page, label: string) {
 }
 
 const FIX = path.join(__dirname, "..", "fixtures");
-const PROOF = process.env.PROOF_DIR ?? "/home/claude/proof/wave6/video";
+const PROOF = process.env.PROOF_DIR ?? "test-results/proof/wave6/video"; // CI runners have no /home/claude
 
 async function shot(page: Page, info: TestInfo, name: string, top = "h1") {
   if (process.env.CI) return;

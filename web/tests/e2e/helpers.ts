@@ -69,7 +69,9 @@ export async function checkA11y(page: Page, label: string) {
   // A button that appears under the pointer fades into its hover colours; checked mid-fade, the text reads as low
   // contrast. Let running transitions finish so the check sees the colours people see.
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => undefined))));
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  // The inside of a YouTube/Vimeo player is their markup, not ours (CI loads it; it reports aria-allowed-attr there).
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .exclude('iframe[src*="youtube"]').exclude('iframe[src*="vimeo"]').analyze();
   const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(bad.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.help}`)).toEqual([]);
 }

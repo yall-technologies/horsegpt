@@ -19,7 +19,7 @@ async function checkA11y(page: Page, label: string) {
 // Wave 6 travel and connections: trips and checklists, hauling board, overnight stops, roadside help,
 // GPX / CSV imports, barn cameras and the calendar link. Real rows in the local database.
 
-const PROOF = "/home/claude/proof/wave6/travel";
+const PROOF = process.env.PROOF_DIR ?? "test-results/proof/wave6/travel"; // CI runners have no /home/claude
 async function shot(page: Page, info: TestInfo, name: string) {
   // The app shell scrolls inside <main>; let it grow for the full-page picture, then put it back.
   await page.addStyleTag({ content: ".h-dvh{height:auto!important;overflow:visible!important} #main{overflow:visible!important}", });

@@ -1,9 +1,10 @@
+import { existsSync } from "node:fs";
 // Screenshots for the wave 3 checklist (not a test): BASE_URL=... npx tsx tests/e2e/shots-producer.ts
 import { chromium, devices } from "@playwright/test";
 import { setupInvite, uniqueEmail, PASSWORD, sql } from "./helpers";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
-const OUT = "/mnt/project-files/wave3/shots/producer/";
+const OUT = existsSync("/mnt/project-files/wave3/shots") ? "/mnt/project-files/wave3/shots/producer/" : "test-results/shots/producer/"; // CI has no project folder
 
 async function main() {
   const email = uniqueEmail("shots-producer");

@@ -5,7 +5,7 @@ import { signUpMember, sql } from "./helpers";
 // Wave 6 Tools area: calculators, units, run timer and analysis, arena designer, emergency contacts and
 // stall card, dressage practice tests, QR codes. Each test signs up a fresh member and uses the real database.
 
-const PROOF = process.env.PROOF_DIR ?? "/home/claude/proof/wave6/tools";
+const PROOF = process.env.PROOF_DIR ?? "test-results/proof/wave6/tools"; // CI runners have no /home/claude
 async function shot(page: Page, name: string) {
   if (process.env.NO_PROOF) return;
   const device = test.info().project.name;

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { signUpMember } from "./helpers";
 
@@ -5,7 +6,8 @@ import { signUpMember } from "./helpers";
 // "HorseGPT Fast / Deep", and the source list is numbered 1..n without repeats.
 // The AI stream is faked in the browser (window.fetch for /api/chat) so the tests control timing and content.
 
-const SHOTS = "/mnt/project-files/click-fixes/shots/";
+// The shared project folder only exists on Claude's machines; CI keeps the pictures with the test results.
+const SHOTS = existsSync("/mnt/project-files/click-fixes/shots") ? "/mnt/project-files/click-fixes/shots/" : "test-results/shots/click-fixes/";
 
 type Reply = Record<string, unknown>;
 async function fakeChat(page: Page, script: { events: object[]; hang?: boolean }) {
