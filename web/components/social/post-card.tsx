@@ -7,6 +7,7 @@ import { Avatar, Icon, buttonClass, cx } from "@/components/ui";
 import { PostMedia } from "./media";
 import { ReportSheet } from "./report-sheet";
 import { AppealForm } from "./appeal-form";
+import { ShareOut } from "./share-out";
 
 const LONG = 360;
 
@@ -113,6 +114,7 @@ export function PostCard({ post, now, full, reportOpen }: { post: FeedPost; now:
             <Icon name="chat" size={18} />Comments{post.comment_count > 0 && <span className="num text-muted">{post.comment_count}</span>}
           </Link>
         )}
+        {!post.hidden && <ShareOut path={`/feed/${post.id}`} />}
         {!post.mine && (
           <div className={cx(full ? "basis-full" : "ml-auto has-[details[open]]:ml-0 has-[details[open]]:basis-full")}>
             <ReportSheet kind="post" id={post.id} what="this post" open={reportOpen} compact />
