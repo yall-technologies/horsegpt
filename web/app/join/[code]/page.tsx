@@ -21,9 +21,9 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   const safe = code.slice(0, 40);
   const sb = await supabaseServer();
   const { data: status, error } = await sb.rpc("invite_open", { p_code: safe });
-  const preview = status === "ok" ? await getInvitePreview(safe) : { from: null, email: null, phone: null };
+  const preview = status === "ok" ? await getInvitePreview(safe) : { from: null, emailHint: null, phone: null };
   // PHONE_SIGNIN=1: a cell number is the main ID. An invite sent to an email still opens the email form.
-  const phone = process.env.PHONE_SIGNIN === "1" && method !== "email" && !preview.email;
+  const phone = process.env.PHONE_SIGNIN === "1" && method !== "email" && !preview.emailHint;
   const footer = (
     <p className="mt-8 max-w-[692px] text-[14.5px] text-muted">
       HorseGPT is invite-only. Lost your invite? Ask the person who sent it for a new one. By joining you agree to the <Link href="/legal/terms">Terms of Service</Link> and <Link href="/legal/privacy">Privacy Policy</Link>.
@@ -51,8 +51,8 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
             </>
           ) : (
             <>
-              <JoinForm code={safe} lockedEmail={preview.email} />
-              {process.env.PHONE_SIGNIN === "1" && !preview.email && (
+              <JoinForm code={safe} emailHint={preview.emailHint} />
+              {process.env.PHONE_SIGNIN === "1" && !preview.emailHint && (
                 <p><Link href={`/join/${safe}`} className="inline-flex min-h-12 items-center font-semibold">Join with your cell number instead</Link></p>
               )}
             </>

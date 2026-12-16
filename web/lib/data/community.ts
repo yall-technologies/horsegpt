@@ -3,7 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { asTrust, type ClaimField, type ClaimStatus, type RecordStatus, type Reputation, type Rights, type SireResult, type TrustLevel } from "@/lib/community-core";
 import type { ResultDraft } from "@/lib/csv-results";
 import { loadRows, isMissing, type Loaded } from "./safe";
-import { BUCKET, storeFile, type Result } from "./uploads";
+import { BUCKET, createUpload, kindOf, storeFile, type Result, type UploadFile } from "./uploads";
 
 // Community records: "This is wrong" claims, the audit queue, producer events, member-added results,
 // sire pages and the member's own claims. Every read returns { rows, state }: state "missing" when the
@@ -22,11 +22,13 @@ import { BUCKET, storeFile, type Result } from "./uploads";
 //   producer_applications (user_id, profile_id, org_name, about, website https only, status 'pending'|'approved'|'rejected').
 //   events (owner_id, name, starts_on, ends_on, city), results (event_id, status), result_uploads (event_id, status,
 //       published_at) and publish_upload(p_upload, p_force) for a producer's own events.
-// NOT in the backend (the screens say "not switched on yet"; names kept so the checker lists them):
-//   votes, reputation / rights levels and the audit queue (record_votes, record_reputation, records_audit_queue),
-//   withdrawing and appealing a claim (records_withdraw_claim, records_appeal_claim), member claims to run an event
-//   (event_claims), producer replies to claims (records_producer_respond), sire summaries (sire_stats_v,
-//   sire_offspring_results_v), and community trust levels T1 to T5 stored per record.
+// Migration 20261216230000_horsegpt_screen_gaps.sql adds the rest, all used below:
+//   data_fixes + label, current_value, reason, link, evidence (upload ids), trust_level, appeal_of, producer_answer,
+//   producer_note, status 'withdrawn'; record_vote(p_fix, p_vote, p_note), records_audit_queue(p_limit),
+//   records_withdraw_claim(p_fix), records_appeal_claim(p_fix, p_reason, p_link, p_evidence), records_producer_respond(p_fix,
+//   p_answer, p_note), records_claim_timeline(p_fix), my_record_trust(), record_reputation (accepted, rejected, votes),
+//   event_claim_submit(p_event, p_role, p_proof_link, p_note) + event_claims, and the views sire_stats_v and
+//   sire_offspring_results_v (only T1 to T4 parentage and official or corrected results count).
 // Storage: private bucket `records`: evidence at <user id>/evidence/<claim id>/<n>-<name>,
 //          results sheets at <user id>/sheets/<sheet id>/<n>-<name>.
 
@@ -35,7 +37,8 @@ const ok = <T>(data: T): Result<T> => ({ ok: true, data });
 function fail<T>(e: PgError, what: string): Result<T> {
   const missing = isMissing(e);
   // Messages raised by the backend's own checks (limits, deadlines) are written for members: show them.
-  const own = e?.code === "P0001" && e.message ? e.message : null;
+  const hg = /^HG_[A-Z_]+: (.+)$/.exec(e?.message ?? "")?.[1];
+  const own = hg ?? (e?.code === "P0001" && e?.message ? e.message : null);
   return { ok: false, missing, error: missing ? `${what} isn't switched on yet. Nothing was lost.` : own ?? `${what} didn't go through. Check your signal and try again.` };
 }
 
@@ -51,18 +54,16 @@ export type Claim = {
 export type ClaimEvent = { claim_id: string; at: string; kind: string; note: string | null; by_label: string | null };
 
 type FixRow = { id: string; target_kind: string; target_id: string; kind: string; field: string | null; suggested_value: string | null;
-  note: string | null; status: string; reviewed_at: string | null; review_note: string | null; created_at: string };
-const FIX_COLS = "id,target_kind,target_id,kind,field,suggested_value,note,status,reviewed_at,review_note,created_at";
+  note: string | null; label: string | null; current_value: string | null; reason: string | null; link: string | null; evidence: string[] | null;
+  trust_level: number | null; appeal_of: string | null; status: string; reviewed_at: string | null; review_note: string | null; created_at: string };
+const FIX_COLS = "id,target_kind,target_id,kind,field,suggested_value,note,label,current_value,reason,link,evidence,trust_level,appeal_of,status,reviewed_at,review_note,created_at";
+// The date the result was posted is the one part with no column of its own: it stays a "Posted:" line in note.
 const NOTE_KEYS = { label: "About", current: "Was", reason: "Why", link: "Link", posted: "Posted", proof: "Proof" } as const;
 
-// The claim's extra parts, one "Key: value" line each, in data_fixes.note (1000 letters at most).
-function packNote(c: { target_label: string; current_value: string | null; reason: string | null; link: string | null; posted_at: string | null }, proof: Evidence[]) {
-  const line = (k: string, v: string | null | undefined) => (v ? `${k}: ${v.replace(/\s+/g, " ").trim()}` : null);
-  const proofLine = proof.length ? `${NOTE_KEYS.proof}: ${proof.map((e) => `${e.path}|${e.kind}|${e.size}`).join(" ; ")}` : null;
-  const head = [line(NOTE_KEYS.label, c.target_label.slice(0, 200)), line(NOTE_KEYS.current, c.current_value?.slice(0, 120)), line(NOTE_KEYS.link, c.link),
-    line(NOTE_KEYS.posted, c.posted_at), proofLine].filter(Boolean).join("\n");
-  const room = 1000 - head.length - 6;
-  return [head, c.reason ? line(NOTE_KEYS.reason, c.reason.slice(0, Math.max(0, room))) : null].filter(Boolean).join("\n").slice(0, 1000);
+// Only the posted date has no column of its own: it stays a "Posted:" line in note. Older claims (filed before the
+// columns existed) kept every part in note, so those lines are still read when a column is empty.
+function packNote(c: { posted_at: string | null }) {
+  return c.posted_at ? `${NOTE_KEYS.posted}: ${c.posted_at}`.slice(0, 1000) : null;
 }
 function unpackNote(note: string | null) {
   const get = (k: string) => (note ?? "").split("\n").find((l) => l.startsWith(`${k}: `))?.slice(k.length + 2) ?? null;
@@ -75,36 +76,62 @@ function unpackNote(note: string | null) {
 // Rows from a claims function that returns the full claim shape (the audit queue, when it exists).
 const fixClaim = <T extends Claim>(c: T): T => ({ ...c, evidence: Array.isArray(c.evidence) ? c.evidence : [], appealed: Boolean(c.appealed),
   votes_agree: Number(c.votes_agree ?? 0), votes_disagree: Number(c.votes_disagree ?? 0), votes_cant_tell: Number(c.votes_cant_tell ?? 0) });
-const STATUS_OF: Record<string, ClaimStatus> = { accepted: "corrected", done: "corrected", rejected: "rejected" };
-function toClaim(f: FixRow): Claim {
+const STATUS_OF: Record<string, ClaimStatus> = { accepted: "corrected", done: "corrected", rejected: "rejected", withdrawn: "withdrawn" };
+function toClaim(f: FixRow, files: Evidence[] = [], appealed = false): Claim {
   const n = unpackNote(f.note);
   const kind: Claim["target_kind"] = f.kind === "wrong_pedigree" ? "parentage" : f.target_kind === "result" ? "result" : f.target_kind === "event" ? "event" : "horse";
+  const evidence = files.length ? files : n.proof;
+  const link = f.link ?? n.link;
   return {
-    id: f.id, target_kind: kind, target_id: f.target_id, target_label: n.label ?? f.target_id, field: (f.field ?? "not_real") as ClaimField,
-    current_value: n.current, proposed_value: f.suggested_value, reason: n.reason, link: n.link, evidence: n.proof,
-    status: STATUS_OF[f.status] ?? (n.proof.length || n.link ? "filed" : "question"), posted_at: n.posted, expected_by: null,
-    decided_at: f.reviewed_at, decision_reason: f.review_note, appealed: false, votes_agree: 0, votes_disagree: 0, votes_cant_tell: 0, created_at: f.created_at,
+    id: f.id, target_kind: kind, target_id: f.target_id, target_label: f.label ?? n.label ?? f.target_id, field: (f.field ?? "not_real") as ClaimField,
+    current_value: f.current_value ?? n.current, proposed_value: f.suggested_value, reason: f.reason ?? n.reason, link, evidence,
+    status: STATUS_OF[f.status] ?? (f.appeal_of ? "appealed" : evidence.length || (f.evidence ?? []).length || link ? "filed" : "question"), posted_at: n.posted, expected_by: null,
+    decided_at: f.reviewed_at, decision_reason: f.review_note, appealed, votes_agree: 0, votes_disagree: 0, votes_cant_tell: 0, created_at: f.created_at,
   };
 }
+
+// The files attached as proof: the member's own uploads (data_fixes.evidence holds their ids).
+async function proofFiles(ids: string[]): Promise<Map<string, Evidence>> {
+  const out = new Map<string, Evidence>();
+  if (!ids.length) return out;
+  const sb = await supabaseServer();
+  const r = await loadRows<{ id: string; file_path: string | null; file_name: string | null; mime_type: string; size_bytes: number | null }>(
+    sb.from("uploads").select("id,file_path,file_name,mime_type,size_bytes").in("id", ids.slice(0, 200)));
+  for (const u of r.rows) out.set(u.id, { path: u.file_path ?? "", name: u.file_name ?? "File", kind: kindOf(u.mime_type, u.file_name ?? ""), size: Number(u.size_bytes ?? 0) });
+  return out;
+}
+const filesOf = (f: FixRow, by: Map<string, Evidence>): Evidence[] => (f.evidence ?? []).map((id) => by.get(id)).filter((e): e is Evidence => Boolean(e && e.path));
 
 export async function myClaims(): Promise<Loaded<Claim>> {
   const sb = await supabaseServer();
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return { rows: [], state: "ok" };
   const r = await loadRows<FixRow>(sb.from("data_fixes").select(FIX_COLS).eq("reporter", u.user.id).order("created_at", { ascending: false }).limit(200));
-  return { ...r, rows: r.rows.map(toClaim) };
+  const ids = r.rows.map((x) => x.id);
+  const appeals = ids.length ? await loadRows<{ appeal_of: string }>(sb.from("data_fixes").select("appeal_of").in("appeal_of", ids)) : { rows: [] as { appeal_of: string }[] };
+  const appealed = new Set(appeals.rows.map((a) => a.appeal_of));
+  const by = await proofFiles(r.rows.flatMap((x) => x.evidence ?? []));
+  return { ...r, rows: r.rows.map((x) => toClaim(x, filesOf(x, by), appealed.has(x.id))) };
 }
 
 export async function getClaim(id: string): Promise<{ claim: Claim | null; events: ClaimEvent[]; state: Loaded<Claim>["state"] }> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { claim: null, events: [], state: "ok" };
   const sb = await supabaseServer();
   const c = await loadRows<FixRow>(sb.from("data_fixes").select(FIX_COLS).eq("id", id).limit(1));
-  const claim = c.rows[0] ? toClaim(c.rows[0]) : null;
-  if (!claim) return { claim: null, events: [], state: c.state };
+  const row = c.rows[0];
+  if (!row) return { claim: null, events: [], state: c.state };
+  const [by, appeal, tl] = await Promise.all([
+    proofFiles(row.evidence ?? []),
+    loadRows<{ id: string }>(sb.from("data_fixes").select("id").eq("appeal_of", id).limit(1)),
+    loadRows<{ action: string; actor_name: string | null; note: string | null; at: string }>(sb.rpc("records_claim_timeline", { p_fix: id })),
+  ]);
+  const claim = toClaim(row, filesOf(row, by), appeal.rows.length > 0);
   claim.evidence = await withLinks(claim.evidence);
-  // The backend keeps when it was sent and when it was decided; that is the whole timeline.
-  const events: ClaimEvent[] = [{ claim_id: id, at: claim.created_at, kind: claim.status === "question" ? "question" : "filed", note: null, by_label: null }];
-  if (claim.decided_at) events.push({ claim_id: id, at: claim.decided_at, kind: "decided", note: claim.decision_reason, by_label: "A reviewer" });
+  // The backend keeps the whole timeline (filed, votes, producer, decision, appeal). If it can't be read, fall back to the two dates on the claim.
+  const events: ClaimEvent[] = tl.state === "ok" && tl.rows.length
+    ? tl.rows.map((e) => ({ claim_id: id, at: e.at, kind: e.action, note: e.note, by_label: e.actor_name }))
+    : [{ claim_id: id, at: claim.created_at, kind: claim.status === "question" ? "question" : "filed", note: null, by_label: null },
+      ...(claim.decided_at ? [{ claim_id: id, at: claim.decided_at, kind: "decided", note: claim.decision_reason, by_label: "A reviewer" }] : [])];
   return { claim, events, state: c.state };
 }
 
@@ -135,55 +162,68 @@ function fixTarget(c: NewClaim): { target_kind: string; target_id: string; kind:
   return { target_kind: horse, target_id: id, kind: c.target_kind === "parentage" ? "wrong_pedigree" : c.field === "not_real" ? "other" : "fix" };
 }
 
-// Stores the proof first (member's private folder), then files the claim as a data_fixes row for a person to review.
+// Stores the proof first (member's private folder, registered as uploads), then files the claim as a data_fixes row for a person to review.
 export async function fileClaim(userId: string, claimId: string, c: NewClaim, files: File[]): Promise<Result<{ id: string; status: ClaimStatus; expected_by: string | null }>> {
-  const evidence: Evidence[] = [];
+  const stored: UploadFile[] = [];
   for (const [i, f] of files.entries()) {
     const s = await storeFile(userId, `evidence/${claimId}`, i, f);
     if (!s.ok) return s;
-    evidence.push({ path: s.data.path!, name: s.data.name, kind: s.data.kind, size: s.data.size });
+    stored.push(s.data);
   }
+  const reg = stored.length ? await createUpload(claimId, stored, "other") : null;
+  if (reg && !reg.ok) return reg;
   const t = fixTarget(c);
   const sb = await supabaseServer();
   const { data, error } = await sb.from("data_fixes").insert({
     target_kind: t.target_kind, target_id: t.target_id, kind: t.kind, field: c.field, suggested_value: c.proposed_value.slice(0, 500),
-    note: packNote(c, evidence),
+    label: c.target_label.slice(0, 120), current_value: c.current_value?.slice(0, 500) ?? null, reason: c.reason?.slice(0, 280) || null,
+    link: c.link && /^https?:\/\/\S+$/.test(c.link) ? c.link.slice(0, 1000) : null, evidence: reg?.data.map((r) => r.uploadId) ?? [],
+    note: packNote(c),
   }).select("id").single();
   if (error) return fail(error, "Sending claims");
-  return ok({ id: (data as { id: string } | null)?.id ?? claimId, status: evidence.length || c.link ? "filed" : "question", expected_by: null });
+  return ok({ id: (data as { id: string } | null)?.id ?? claimId, status: stored.length || c.link ? "filed" : "question", expected_by: null });
 }
 
 export async function withdrawClaim(id: string): Promise<Result<null>> {
   const sb = await supabaseServer();
-  const { error } = await sb.rpc("records_withdraw_claim", { p_claim: id });
+  const { error } = await sb.rpc("records_withdraw_claim", { p_fix: id });
   return error ? fail(error, "Withdrawing claims") : ok(null);
 }
 
 export async function appealClaim(id: string, reason: string): Promise<Result<null>> {
   const sb = await supabaseServer();
-  const { error } = await sb.rpc("records_appeal_claim", { p_claim: id, p_reason: reason });
+  const { error } = await sb.rpc("records_appeal_claim", { p_fix: id, p_reason: reason });
   return error ? fail(error, "Appeals") : ok(null);
 }
 
 // ---------- Reputation and rights ----------
 
-type RepRow = { rights_level: string | null; accepted_count: number | null; rejected_count: number | null; agreement_rate: number | null;
-  open_claims: number | null; votes_today: number | null; account_days: number | null; suspended_until: string | null };
+type RepRow = { accepted: number | null; rejected: number | null; withdrawn: number | null; votes: number | null; open_claims: number | null;
+  rights_level: number | null; appeal_banned_until: string | null };
 export const NEW_MEMBER: Reputation = { rights: "new", accepted: 0, rejected: 0, agreement: null, openClaims: 0, votesToday: 0, accountDays: 0, suspendedUntil: null };
+// record_reputation holds the counts; my_record_trust() adds the rights level (1 new, 2 can vote, 3 trusted auditor, 4 staff).
+const RIGHTS_OF: Record<number, Rights> = { 1: "new", 2: "voter", 3: "trusted", 4: "staff" };
 
 export async function myReputation(): Promise<{ rep: Reputation; state: Loaded<RepRow>["state"] }> {
   const sb = await supabaseServer();
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return { rep: NEW_MEMBER, state: "ok" };
-  const r = await loadRows<RepRow>(sb.from("record_reputation")
-    .select("rights_level,accepted_count,rejected_count,agreement_rate,open_claims,votes_today,account_days,suspended_until").eq("user_id", u.user.id).limit(1));
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const [r, rep, votes, acct] = await Promise.all([
+    loadRows<RepRow>(sb.rpc("my_record_trust")),
+    loadRows<{ accepted: number; rejected: number }>(sb.from("record_reputation").select("accepted,rejected").eq("user_id", u.user.id).limit(1)),
+    sb.from("record_votes").select("fix_id", { count: "exact", head: true }).eq("voter", u.user.id).gte("updated_at", since),
+    loadRows<{ created_at: string }>(sb.from("accounts").select("created_at").eq("user_id", u.user.id).limit(1)),
+  ]);
   const x = r.rows[0];
   if (!x) return { rep: NEW_MEMBER, state: r.state };
-  const rights = (["new", "voter", "trusted", "producer", "staff"].includes(x.rights_level ?? "") ? x.rights_level : "new") as Rights;
+  const rd = rep.rows[0];
+  const accepted = Number(rd?.accepted ?? x.accepted ?? 0), rejected = Number(rd?.rejected ?? x.rejected ?? 0);
+  const made = acct.rows[0]?.created_at ? Math.max(0, Math.floor((Date.now() - new Date(acct.rows[0].created_at).getTime()) / 86_400_000)) : 0;
   return {
     state: r.state,
-    rep: { rights, accepted: Number(x.accepted_count ?? 0), rejected: Number(x.rejected_count ?? 0), agreement: x.agreement_rate == null ? null : Number(x.agreement_rate),
-      openClaims: Number(x.open_claims ?? 0), votesToday: Number(x.votes_today ?? 0), accountDays: Number(x.account_days ?? 0), suspendedUntil: x.suspended_until },
+    rep: { rights: RIGHTS_OF[Number(x.rights_level ?? 1)] ?? "new", accepted, rejected, agreement: accepted + rejected ? accepted / (accepted + rejected) : null,
+      openClaims: Number(x.open_claims ?? 0), votesToday: votes.count ?? 0, accountDays: made, suspendedUntil: x.appeal_banned_until },
   };
 }
 
@@ -194,17 +234,31 @@ export type AuditItem = Claim & {
   recused: boolean; recuse_reason: string | null; locked: boolean; horse_name: string | null; event_name: string | null;
 };
 
+type QueueRow = { fix_id: string; target_kind: string; target_id: string; kind: string; field: string | null; label: string | null; current_value: string | null;
+  suggested_value: string | null; reason: string | null; link: string | null; has_evidence: boolean; trust_level: number; is_appeal: boolean; producer_answer: string | null;
+  agree: number; disagree: number; cant_tell: number; my_vote: string | null; created_at: string };
+
+// Open claims by other members on horses the member can see and holds no role on (the backend leaves out claims they are recused from).
 export async function auditQueue(limit = 20): Promise<Loaded<AuditItem>> {
   const sb = await supabaseServer();
-  const r = await loadRows<AuditItem>(sb.rpc("records_audit_queue", { p_limit: limit }));
-  const rows = await Promise.all(r.rows.map(async (x) => ({ ...fixClaim(x), recused: Boolean(x.recused), locked: Boolean(x.locked), evidence: await withLinks(Array.isArray(x.evidence) ? x.evidence : []) })));
+  const r = await loadRows<QueueRow>(sb.rpc("records_audit_queue", { p_limit: limit }));
+  const rows = r.rows.map((q): AuditItem => {
+    const target_kind: Claim["target_kind"] = q.kind === "wrong_pedigree" ? "parentage" : q.target_kind === "result" ? "result" : q.target_kind === "event" ? "event" : "horse";
+    return {
+      id: q.fix_id, target_kind, target_id: q.target_id, target_label: q.label ?? q.target_id, field: (q.field ?? "not_real") as ClaimField, current_value: q.current_value,
+      proposed_value: q.suggested_value, reason: q.reason, link: q.link, evidence: [], status: q.is_appeal ? "appealed" : q.has_evidence || q.link ? "filed" : "question",
+      posted_at: null, expected_by: null, decided_at: null, decision_reason: null, appealed: q.is_appeal, votes_agree: Number(q.agree ?? 0),
+      votes_disagree: Number(q.disagree ?? 0), votes_cant_tell: Number(q.cant_tell ?? 0), created_at: q.created_at,
+      queue_reason: q.is_appeal ? "appeal" : "random", my_vote: (q.my_vote as AuditItem["my_vote"]) ?? null, recused: false, recuse_reason: null, locked: false,
+      horse_name: q.target_kind === "animal" || q.target_kind === "registry_horse" ? q.label : null, event_name: q.target_kind === "event" ? q.label : null,
+    };
+  });
   return { rows, state: r.state };
 }
 
 export async function castVote(claimId: string, vote: "agree" | "disagree" | "cant_tell", note: string | null): Promise<Result<null>> {
   const sb = await supabaseServer();
-  const { error } = await sb.from("record_votes").insert({ claim_id: claimId, vote, note });
-  if (error?.code === "23505") return { ok: false, error: "You already voted on this one." };
+  const { error } = await sb.rpc("record_vote", { p_fix: claimId, p_vote: vote, p_note: note });
   return error ? fail(error, "Voting") : ok(null);
 }
 
@@ -338,11 +392,12 @@ export async function findEventsToClaim(q: string): Promise<Loaded<EventPick>> {
   const sb = await supabaseServer();
   const term = q.replace(/[%_,()]/g, " ").trim().slice(0, 80);
   if (term.length < 2) return { rows: [], state: "ok" };
+  const { data: u } = await sb.auth.getUser();
   const [ev, mine] = await Promise.all([
     loadRows<{ id: string; name: string; starts_on: string | null; city: string | null }>(sb.from("events").select("id,name,starts_on,city").ilike("name", `%${term}%`).order("starts_on", { ascending: false }).limit(20)),
-    loadRows<{ event_id: string; status: EventPick["my_claim"] }>(sb.from("event_claims").select("event_id,status").limit(200)),
+    loadRows<{ event_id: string; status: string }>(sb.from("event_claims").select("event_id,status").eq("claimer", u.user?.id ?? "00000000-0000-0000-0000-000000000000").in("status", ["pending", "approved", "rejected"]).limit(200)),
   ]);
-  const by = new Map(mine.rows.map((m) => [m.event_id, m.status]));
+  const by = new Map(mine.rows.map((m) => [m.event_id, m.status === "approved" ? "verified" as const : m.status as "pending" | "rejected"]));
   return { rows: ev.rows.map((e) => ({ ...e, producer: null, my_claim: by.get(e.id) ?? null })), state: ev.state };
 }
 
@@ -357,7 +412,7 @@ export async function applyAsProducer(name: string, website: string | null, note
 
 export async function claimEvent(eventId: string, note: string | null): Promise<Result<null>> {
   const sb = await supabaseServer();
-  const { error } = await sb.from("event_claims").insert({ event_id: eventId, note, status: "pending" });
+  const { error } = await sb.rpc("event_claim_submit", { p_event: eventId, p_role: "producer", p_proof_link: null, p_note: note });
   if (error?.code === "23505") return { ok: false, error: "You already claimed this event." };
   return error ? fail(error, "Claiming events") : ok(null);
 }
@@ -376,9 +431,12 @@ export async function publishEvent(eventId: string): Promise<Result<number>> {
   return ok(n);
 }
 
+const PRODUCER_ANSWER = { confirm: "agree", correct: "disagree", comment: "note" } as const;
 export async function respondToDispute(claimId: string, answer: "confirm" | "correct" | "comment", value: string | null, note: string | null): Promise<Result<null>> {
   const sb = await supabaseServer();
-  const { error } = await sb.rpc("records_producer_respond", { p_claim: claimId, p_answer: answer, p_value: value, p_note: note });
+  // The backend keeps the answer and one note; a corrected value goes at the start of the note.
+  const text = [value ? `Correct value: ${value}` : null, note].filter(Boolean).join(". ").slice(0, 1000) || null;
+  const { error } = await sb.rpc("records_producer_respond", { p_fix: claimId, p_answer: PRODUCER_ANSWER[answer], p_note: text });
   return error ? fail(error, "Replying") : ok(null);
 }
 
@@ -388,32 +446,36 @@ export type SireSummary = {
   sire_key: string; sire_name: string; reg_no: string | null; foal_year: number | null; offspring_count: number; earners: number;
   total_money: number; last_pulled_at: string | null; coverage_note: string | null;
 };
-const SIRE_COLS = "sire_key,sire_name,reg_no,foal_year,offspring_count,earners,total_money,last_pulled_at,coverage_note";
-const fixSire = (s: SireSummary): SireSummary => ({ ...s, offspring_count: Number(s.offspring_count ?? 0), earners: Number(s.earners ?? 0), total_money: Number(s.total_money ?? 0) });
+type SireRow = { sire_key: string; sire_name: string | null; sire_registry_id: string | null; offspring: number | null; earners: number | null; total_money_cents: number | null };
+const SIRE_COLS = "sire_key,sire_name,sire_registry_id,offspring,earners,total_money_cents";
+const fixSire = (s: SireRow): SireSummary => ({ sire_key: s.sire_key, sire_name: s.sire_name ?? "Sire not named", reg_no: s.sire_registry_id, foal_year: null,
+  offspring_count: Number(s.offspring ?? 0), earners: Number(s.earners ?? 0), total_money: Number(s.total_money_cents ?? 0) / 100, last_pulled_at: null,
+  coverage_note: "Counts official and corrected results on horses whose sire is confirmed (levels T1 to T4)." });
 
 export async function searchSires(q: string): Promise<Loaded<SireSummary>> {
   const sb = await supabaseServer();
   const term = q.replace(/[%_,()]/g, " ").trim().slice(0, 80);
   let query = sb.from("sire_stats_v").select(SIRE_COLS);
   if (term) query = query.ilike("sire_name", `%${term}%`);
-  const r = await loadRows<SireSummary>(query.order("total_money", { ascending: false }).limit(30));
+  const r = await loadRows<SireRow>(query.order("total_money_cents", { ascending: false }).limit(30));
   return { ...r, rows: r.rows.map(fixSire) };
 }
 
 export async function getSire(key: string): Promise<{ sire: SireSummary | null; results: SireResult[]; state: Loaded<SireSummary>["state"] }> {
   const sb = await supabaseServer();
   const [s, rs] = await Promise.all([
-    loadRows<SireSummary>(sb.from("sire_stats_v").select(SIRE_COLS).eq("sire_key", key).limit(1)),
+    loadRows<SireRow>(sb.from("sire_stats_v").select(SIRE_COLS).eq("sire_key", key).limit(1)),
     loadRows<Record<string, unknown>>(sb.from("sire_offspring_results_v")
-      .select("horse_name,record_id,foal_year,dam_name,parentage_trust,event_name,event_date,discipline,division,place,money,trust_level,status,source_label,from_member")
+      .select("offspring_name,offspring_id,offspring_foal_year,parentage_trust,event_name,event_date,discipline,division,place,money_cents,result_status")
       .eq("sire_key", key).limit(5000)),
   ]);
+  // The view lists official and corrected results only, so each counts at level T3 (a published source) or better.
   const results: SireResult[] = rs.rows.map((r) => ({
-    horse: String(r.horse_name ?? "Horse not named"), recordId: (r.record_id as string) ?? null, foalYear: r.foal_year == null ? null : Number(r.foal_year),
-    dam: (r.dam_name as string) ?? null, parentageTrust: asTrust(r.parentage_trust) ?? 5, event: String(r.event_name ?? ""), date: (r.event_date as string) ?? null,
+    horse: String(r.offspring_name ?? "Horse not named"), recordId: (r.offspring_id as string) ?? null, foalYear: r.offspring_foal_year == null ? null : Number(r.offspring_foal_year),
+    dam: null, parentageTrust: asTrust(r.parentage_trust) ?? 5, event: String(r.event_name ?? ""), date: (r.event_date as string) ?? null,
     discipline: (r.discipline as string) ?? null, division: (r.division as string) ?? null, place: r.place == null ? null : Number(r.place),
-    money: r.money == null ? null : Number(r.money), trust: asTrust(r.trust_level) ?? 5, status: (r.status as RecordStatus) ?? "official",
-    source: String(r.source_label ?? "Source not listed"), fromMember: Boolean(r.from_member),
+    money: r.money_cents == null ? null : Number(r.money_cents) / 100, trust: 3, status: (r.result_status === "corrected" ? "corrected" : "official") as RecordStatus,
+    source: "Official results", fromMember: false,
   }));
   return { sire: s.rows[0] ? fixSire(s.rows[0]) : null, results, state: s.state === "ok" ? rs.state : s.state };
 }

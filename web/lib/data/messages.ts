@@ -15,10 +15,12 @@ import { isMissing, loadRows, type Loaded } from "./safe";
 //   dm_can_message(p_other) -> 'ok' | 'youth_rule' | 'unavailable' | 'self' | 'signed_out'
 //   member_search(p_q, p_limit) -> (user_id, member_no, display_name, roles, city, residence_state, photo_path)
 //   member_lookup(p_member_no) -> uuid, member_card(p_user) -> card; follows (who follows whom, public rows).
-// Safety in the backend today: blocks either way stop messages; a rider under 18 can only be messaged by people they
-// follow or share a team with (and can only message the same). NOT in the backend: the Requests box for every age
-// (first message from someone you don't follow waits for a yes), dm_answer_request, read receipts. Until then every
-// thread is "open", the Requests box says "not switched on yet" and accepting / declining says the same.
+// Migration 20261216230000_horsegpt_screen_gaps.sql adds the rest, used below:
+//   dm_inbox(p_box 'main'|'requests') -> the same columns plus last_from_me, other_read_at (read receipt) and state; a first
+//   message from someone you don't follow and don't share a team with lands in the other person's Requests box.
+//   dm_requests(), dm_answer_request(p_thread, p_accept) -> 'accepted'|'declined', dm_thread_seen(p_thread) -> when the other
+//   person last read the thread.
+// Safety: blocks either way stop messages; a rider under 18 can only be messaged by people they follow or share a team with.
 
 export type ThreadStatus = "open" | "request" | "sent_request" | "declined";
 export type Thread = {
@@ -31,7 +33,8 @@ export type Person = { user_id: string; display_name: string; member_no: number 
 
 export const MESSAGES_PAGE = 40;
 
-type ThreadRow = { thread_id: string; other_user: string; other_name: string | null; last_message_at: string | null; preview: string | null; unread: number | null };
+type ThreadRow = { thread_id: string; other_user: string; other_name: string | null; last_message_at: string | null; preview: string | null; unread: number | null;
+  last_from_me: boolean | null; other_read_at: string | null; state: string | null };
 
 // Who follows whom between me and these members (follows rows I can read: mine, and their public ones).
 async function relations(ids: string[]): Promise<Map<string, { i_follow: boolean; follows_me: boolean }>> {
@@ -52,25 +55,26 @@ async function relations(ids: string[]): Promise<Map<string, { i_follow: boolean
 function toThread(t: ThreadRow, rel?: { i_follow: boolean; follows_me: boolean }, memberNo: number | null = null): Thread {
   return {
     thread_id: t.thread_id, other_id: t.other_user, other_name: t.other_name ?? "Member", other_member_no: memberNo,
-    last_body: t.preview, last_at: t.last_message_at, last_from_me: false, unread: Number(t.unread ?? 0),
-    status: "open", blocked: false, i_follow: rel?.i_follow ?? false, follows_me: rel?.follows_me ?? false,
+    last_body: t.preview, last_at: t.last_message_at, last_from_me: Boolean(t.last_from_me), unread: Number(t.unread ?? 0),
+    status: t.state === "request" ? "request" : t.state === "declined" ? "declined" : "open", blocked: false, i_follow: rel?.i_follow ?? false, follows_me: rel?.follows_me ?? false,
   };
 }
 
 export async function listThreads(box: "inbox" | "requests"): Promise<Loaded<Thread>> {
-  // There is no Requests box in the backend yet (see the top of this file).
-  if (box === "requests") return { rows: [], state: "missing" };
   const sb = await supabaseServer();
-  const r = await loadRows<ThreadRow>(sb.rpc("dm_threads"));
+  const r = await loadRows<ThreadRow>(box === "requests" ? sb.rpc("dm_requests") : sb.rpc("dm_inbox", { p_box: "main" }));
   const rel = await relations([...new Set(r.rows.map((t) => t.other_user))].slice(0, 200));
   return { state: r.state, rows: r.rows.map((t) => toThread(t, rel.get(t.other_user))) };
 }
 
 export async function getThread(id: string): Promise<Loaded<Thread>> {
   const sb = await supabaseServer();
-  const r = await loadRows<ThreadRow>(sb.rpc("dm_threads"));
-  const t = r.rows.find((x) => x.thread_id === id);
-  if (!t) return { rows: [], state: r.state };
+  const [main, req] = await Promise.all([
+    loadRows<ThreadRow>(sb.rpc("dm_inbox", { p_box: "main" })),
+    loadRows<ThreadRow>(sb.rpc("dm_requests")),
+  ]);
+  const t = [...main.rows, ...req.rows].find((x) => x.thread_id === id);
+  if (!t) return { rows: [], state: main.state === "ok" ? req.state : main.state };
   const [rel, card] = await Promise.all([
     relations([t.other_user]),
     loadRows<{ member_no: number }>(sb.rpc("member_card", { p_user: t.other_user })),
@@ -83,8 +87,11 @@ export async function listMessages(threadId: string, before?: string | null): Pr
   const sb = await supabaseServer();
   const r = await loadRows<{ id: string; mine: boolean; body: string | null; attachments: unknown; created_at: string; hidden: boolean }>(
     sb.rpc("dm_messages", { p_thread: threadId, p_before: before ?? null, p_limit: MESSAGES_PAGE }));
+  // Read receipt: the time the other person last read the thread; my messages sent before it were read.
+  const seen = await loadRows<string>(sb.rpc("dm_thread_seen", { p_thread: threadId }));
+  const seenAt = typeof seen.rows[0] === "string" ? seen.rows[0] : null;
   const rows: Message[] = r.rows.map((m) => ({ id: m.id, from_me: Boolean(m.mine), body: m.hidden ? "(Hidden by HorseGPT)" : m.body ?? "[attachment]",
-    sent_at: m.created_at, read_at: null }));
+    sent_at: m.created_at, read_at: m.mine && seenAt && seenAt >= m.created_at ? seenAt : null }));
   return { state: r.state, rows: rows.sort((a, b) => a.sent_at.localeCompare(b.sent_at)) };
 }
 
@@ -163,7 +170,8 @@ export async function startThread(to: string, body: string): Promise<Sent<string
   return sent.ok ? { ok: true, data: opened.data } : sent;
 }
 
-// Message requests are not in the backend yet (no dm_answer_request): say so, change nothing.
-export async function answerRequest(_threadId: string, _accept: boolean): Promise<Sent<null>> {
-  return { ok: false, missing: true, error: "Message requests aren't switched on yet. Nothing changed." };
+// Accept or decline a message request (a first message from someone you don't follow waits in Requests).
+export async function answerRequest(threadId: string, accept: boolean): Promise<Sent<null>> {
+  const r = await call<string>("dm_answer_request", { p_thread: threadId, p_accept: accept });
+  return r.ok ? { ok: true, data: null } : r;
 }

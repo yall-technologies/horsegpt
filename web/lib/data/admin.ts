@@ -11,12 +11,12 @@ import { isMissing, loadRows, type Loaded } from "./safe";
 //   accounts, admins, is_admin(), invite_links, invite_list(p_search), invite_chain(p_user), revoke_invite(p_id),
 //   admin_correct_inviter(p_user, p_new_inviter, p_reason), inviter_corrections, reports, report_actions,
 //   admin_report_log(p_limit), answer_test_runs, knowledge_sources, support_tickets, data_requests,
-//   admin_find_members(p_q) -> (user_id, member_no, first_name, last_name, email, status, plan_slug, created_at), 50 rows,
+//   admin_find_members(p_q, p_status, p_limit, p_offset) -> (user_id, member_no, first_name, last_name, email, status, plan_slug, created_at,
+//       invited_by, invited_by_name, invites_made, reports_against, total_count) (migration 20261216230000_horsegpt_screen_gaps.sql),
 //   admin_set_member_status(p_user, p_status 'active'|'frozen'|'banned', p_reason >= 5 chars) -> int (queued cancels;
 //       writes audit_log 'member.freeze' | 'member.unfreeze' | 'member.ban'),
 //   admin_audit_log(p_action prefix, p_actor, p_limit) -> (id, at, actor, actor_name, action, target_kind, target_id,
 //       before, after, reason). Triggers also log 'report.<action>', 'inviter.correct' and 'admin.<op>'.
-// Not in the backend (left out): who invited each member and report counts in the members list (the member page has them).
 
 export async function requireAdmin(): Promise<Me> {
   const me = await getMe();
@@ -85,12 +85,11 @@ export async function listMembers(search: string, status: string): Promise<Loade
   const sb = await supabaseServer();
   const q = search.trim().slice(0, 80);
   const st = ["active", "frozen", "banned"].includes(status) ? status : null;
-  // admin_find_members: name, email or member number; newest 50. The status filter is applied here.
-  const res = await loadRows<Omit<MemberRow, "invited_by_name" | "invites_made" | "reports_against"> & { plan_slug: string | null }>(
-    sb.rpc("admin_find_members", { p_q: q || null }));
-  const rows = res.rows
-    .filter((r) => !st || r.status === st)
-    .map(({ plan_slug: _plan, ...r }) => ({ ...r, invited_by_name: null, invites_made: null, reports_against: null }));
+  // admin_find_members: name, email or member number, an optional status, newest first (200 at most).
+  const res = await loadRows<MemberRow & { plan_slug: string | null; total_count: number | null }>(
+    sb.rpc("admin_find_members", { p_q: q || null, p_status: st, p_limit: 200, p_offset: 0 }));
+  const rows = res.rows.map(({ plan_slug: _plan, total_count: _total, ...r }) => ({ ...r, invites_made: r.invites_made == null ? null : Number(r.invites_made),
+    reports_against: r.reports_against == null ? null : Number(r.reports_against), invited_by_name: r.invited_by_name?.trim() || null }));
   return { state: res.state, withEmail: true, rows };
 }
 

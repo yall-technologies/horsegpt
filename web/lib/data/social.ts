@@ -18,9 +18,10 @@ import type { Audience, Reaction } from "@/lib/social-core";
 //          share_snapshot, created_at, comments, reactions, my_reaction, hidden)  = the Following feed.
 //   notifications (id, user_id, category, kind, title, body, link, actor, ref_kind, ref_id, created_at, read_at);
 //          notifications_mark_read(p_ids null = all). member_card(p_user) for names.
-// How the screens' words map: audience members->everyone, followers->followers ("Only me" is not in the backend);
-// reactions like->like, well_done->congrats, helpful->love (the backend has no "helpful"); an event tag is saved as
-// share_kind 'event' (post_tags has no event kind); notification links /posts/<id> open /feed/<id>.
+// Migration 20261216230000_horsegpt_screen_gaps.sql: audience also 'only_me', reactions also 'helpful' and 'well_done', post_tags also
+// tag_kind 'event' (post_tag_insert checks the member can see the event).
+// How the screens' words map: audience members->everyone, followers->followers, private ("Only me")->only_me; reactions are saved
+// under their own names (older posts may still hold 'congrats' = well done and 'love' = helpful); notification links /posts/<id> open /feed/<id>.
 
 export type MediaItem = { path: string; kind: "photo" | "video" | "pdf" | "sheet" | "other"; name: string; type?: string; url?: string | null };
 export type ResultCard = { id: string; horse_name: string | null; event_name: string; class_name: string | null; place: number | null; time_text: string | null; event_date: string | null };
@@ -63,9 +64,9 @@ type PostRow = { id: string; author: string; body: string | null; media: string[
   share_ref: string | null; share_snapshot: Record<string, unknown> | null; created_at: string };
 const POST_COLS = "id,author,body,media,audience,share_kind,share_ref,share_snapshot,created_at";
 
-const REACTION_IN: Record<string, Reaction> = { like: "like", congrats: "well_done", love: "helpful" };
-const REACTION_OUT: Record<Reaction, string> = { like: "like", well_done: "congrats", helpful: "love" };
-const AUDIENCE_IN: Record<string, Audience> = { everyone: "members", followers: "followers", team: "team" as Audience };
+const REACTION_IN: Record<string, Reaction> = { like: "like", well_done: "well_done", helpful: "helpful", congrats: "well_done", love: "helpful" };
+const REACTION_OUT: Record<Reaction, string> = { like: "like", well_done: "well_done", helpful: "helpful" };
+const AUDIENCE_IN: Record<string, Audience> = { everyone: "members", followers: "followers", only_me: "private", team: "team" as Audience };
 const mediaKind = (path: string): MediaItem["kind"] => (/\.(mp4|mov|m4v|webm|avi)$/i.test(path) ? "video" : /\.pdf$/i.test(path) ? "pdf" : "photo");
 
 // Names and member numbers for authors and actors.
@@ -95,7 +96,8 @@ async function enrich(rows: PostRow[], counts?: Map<string, { comments: number; 
   ]);
   const animalIds = tags.rows.filter((t) => t.tag_kind === "animal").map((t) => t.tag_id);
   const profileIds = tags.rows.filter((t) => t.tag_kind === "profile").map((t) => t.tag_id);
-  const eventIds = rows.filter((r) => r.share_kind === "event" && r.share_ref).map((r) => r.share_ref as string);
+  const eventIds = [...rows.filter((r) => r.share_kind === "event" && r.share_ref).map((r) => r.share_ref as string),
+    ...tags.rows.filter((t) => t.tag_kind === "event").map((t) => t.tag_id)];
   const [animals, profiles, events] = await Promise.all([
     animalIds.length ? loadRows<{ id: string; name: string }>(sb.from("animals").select("id,name").in("id", animalIds)) : null,
     profileIds.length ? loadRows<{ id: string; name: string; slug: string }>(sb.from("profiles").select("id,name,slug").in("id", profileIds)) : null,
@@ -106,7 +108,8 @@ async function enrich(rows: PostRow[], counts?: Map<string, { comments: number; 
     const horse = t.find((x) => x.tag_kind === "animal");
     const page = t.find((x) => x.tag_kind === "profile");
     const prof = page ? profiles?.rows.find((p) => p.id === page.tag_id) : undefined;
-    const ev = r.share_kind === "event" ? events?.rows.find((e) => e.id === r.share_ref) : undefined;
+    const eventTag = t.find((x) => x.tag_kind === "event");
+    const ev = eventTag ? events?.rows.find((e) => e.id === eventTag.tag_id) : r.share_kind === "event" ? events?.rows.find((e) => e.id === r.share_ref) : undefined;
     const snap = r.share_snapshot ?? {};
     const c = counts?.get(r.id);
     const myReact = c ? c.mine : reacts?.rows.find((x) => x.post_id === r.id && x.user_id === me)?.kind ?? null;
@@ -248,19 +251,19 @@ export async function storePostMedia(userId: string, postId: string, n: number, 
 }
 
 export async function createPost(p: { id: string; body: string; media: MediaItem[]; audience: Audience; horse: string | null; profile: string | null; event: string | null; result: string | null }): Promise<Done<string>> {
-  if (p.audience === "private") return { ok: false, missing: true, error: "\"Only me\" posts aren't switched on yet. Pick Everyone or Followers." };
   const sb = await supabaseServer();
   const result = p.result ? await getResultCard(p.result) : null;
   const share = result ? { share_kind: "result", share_ref: result.id, share_snapshot: result }
-    : p.event ? { share_kind: "event", share_ref: p.event, share_snapshot: null } : { share_kind: null, share_ref: null, share_snapshot: null };
+    : { share_kind: null, share_ref: null, share_snapshot: null };
   const made = await run<{ id: string }>(sb.from("posts").insert({
-    body: p.body || null, media: p.media.map((m) => m.path), audience: p.audience === "followers" ? "followers" : "everyone",
+    body: p.body || null, media: p.media.map((m) => m.path), audience: p.audience === "followers" ? "followers" : p.audience === "private" ? "only_me" : "everyone",
     share_kind: share.share_kind, share_ref: share.share_ref, share_snapshot: share.share_snapshot,
   }).select("id").single(), "You've posted a lot today. You can post again tomorrow.");
   if (!made.ok) return made;
   const tags = [
     ...(p.horse ? [{ post_id: made.data.id, tag_kind: "animal", tag_id: p.horse }] : []),
     ...(p.profile ? [{ post_id: made.data.id, tag_kind: "profile", tag_id: p.profile }] : []),
+    ...(p.event ? [{ post_id: made.data.id, tag_kind: "event", tag_id: p.event }] : []),
   ];
   if (tags.length) await sb.from("post_tags").insert(tags); // a tag that isn't allowed is left off; the post stays
   return { ok: true, data: made.data.id };
