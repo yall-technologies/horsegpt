@@ -61,11 +61,8 @@ export async function seedCommunity(myEmail: string): Promise<CommunitySeed> {
     const me = (await c.query(`select id from auth.users where email = lower($1)`, [myEmail])).rows[0].id as string;
     const other = await member(c, "Poster");
     const jobRole = `Sample groom ${tag}`;
-    await as(c, other, `insert into horsegpt.jobs (kind, role, discipline, state, housing, pay_text) values ('job', $1, 'Reining', 'TX', false, '$16 an hour')`, [jobRole]);
     const horseName = `Sample Pony ${tag}`;
     await as(c, other, `insert into horsegpt.rehoming_listings (kind, horse_name, story, state) values ('rehoming', $1, 'Kid safe and easy to catch.', 'TX')`, [horseName]);
-    await as(c, other, `insert into horsegpt.meet_cards (kind, headline, state, disciplines, looking_for) values ('buddy', 'Trail rides most Saturdays', 'TX', '{Trail}', '{riding_buddy}')`);
-    await c.query(`insert into horsegpt.meet_waves (from_id, to_id, kind) values ($1, $2, 'buddy')`, [other, me]);
     const pageName = `Sample Farm ${tag}`;
     await as(c, me, `insert into horsegpt.profiles (kind, slug, name) values ('farm', $1, $2)`, [`sample-farm-${tag}`, pageName]);
     const producer = await member(c, "Producer");
