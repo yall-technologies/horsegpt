@@ -47,7 +47,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
   }, [value]);
-  useEffect(() => { if (autoFocus && window.matchMedia("(pointer: fine)").matches) area.current?.focus(); }, [autoFocus]);
+  useEffect(() => { if (autoFocus && window.matchMedia("(pointer: fine)").matches) area.current?.focus({ preventScroll: true }); }, [autoFocus]);
   useEffect(() => () => rec.current?.stop(), []);
 
   function toggleMic() {
@@ -64,7 +64,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
       for (let i = 0; i < e.results.length; i++) heard += e.results[i][0].transcript;
       onChange(base.current + heard);
     };
-    r.onend = () => { setListening(false); area.current?.focus(); };
+    r.onend = () => { setListening(false); area.current?.focus({ preventScroll: true }); };
     r.onerror = () => { setListening(false); setNote(t("chat.micFailed")); };
     rec.current = r;
     setNote(null);

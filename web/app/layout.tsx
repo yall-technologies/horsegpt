@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = {
   themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#111716" }, { color: "#FFFFFF" }],
-  width: "device-width", initialScale: 1,
+  width: "device-width", initialScale: 1, interactiveWidget: "resizes-content",
 };
 
 // Before the first paint: take look and language from the cookies (pages built ahead of time can't read them).
