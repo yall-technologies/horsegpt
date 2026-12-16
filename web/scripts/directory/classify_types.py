@@ -20,7 +20,7 @@ LABEL = {
     "rescue": "Rescue or sanctuary", "trail_park": "Trail, park or campground", "guest_ranch": "Guest ranch or lodging",
     "therapy_riding": "Therapeutic riding", "insurance": "Insurance", "photographer": "Photographer or video",
     "farm_ranch": "Horse farm or ranch (services not listed)", "non_horse": "Non-horse business",
-    "other": "Other horse business", "unsure": "Unsure",
+    "other": "Other business", "unsure": "Unsure",
 }
 
 # Google types (lower case) -> (type, weight). First Google type gets the full weight, later ones 60%.
@@ -55,11 +55,11 @@ g("farm_ranch", 1.0, "ranch", "farm", "horse farm", "hobby farm", "agricultural 
 
 # Text rules: (type, regex). Name hits weigh 2.5, description hits 1.0, product list hits 1.5.
 R = [
-    ("vet", r"\b(vets?|veterinar\w*|animal hospital|equine hospital|equine clinic|equine medic\w*|equine practice|dvm|equine surgery|large animal (clinic|services?|practice))\b"),
+    ("vet", r"\b(vets?|veterinar\w*|animal hospital|equine hospital|equine clinic|equine medic\w*|(equine )?sports medicine|equine associates|equine (medical|health) (center|services)|equine practice|dvm|equine surgery|large animal (clinic|services?|practice))\b"),
     ("farrier", r"\b(farrier\w*|horseshoe(r|rs|ing)|shoeing|hoof care|blacksmith\w*|barefoot trim\w*|hoof trim\w*)\b"),
     ("dentist", r"\b(equine dent\w*|horse dent\w*|dentistry|teeth floating)\b"),
     ("bodywork", r"\b(chiropract\w*|massage|bodywork|acupunct\w*|myofascial|equine rehab\w*|physiotherap\w*|equine sports therapy|kinesio\w*|red light)\b"),
-    ("therapy_riding", r"\b(therapeutic riding|hippotherap\w*|equine[- ]assisted|adaptive riding|healing (horses?|hooves|reins)|equine facilitated|horses? (for|and) (heroes|veterans|hope)|path intl|special needs riding)\b"),
+    ("therapy_riding", r"\b(therapeutic (horseback )?riding|therapeutic|hippotherap\w*|equine[- ]assisted|equine therapy|equine[- ]facilitated|adaptive riding|healing (horses?|hooves|reins)|equine facilitated|horses? (for|and) (heroes|veterans|hope)|path intl|special needs riding)\b"),
     ("trainer", r"\b(training|trainers?|horsemanship|colt starting|starting colts|performance horses|reining horses|cutting horses|show horses|dressage|eventing|hunters?/jumpers?|jumpers?|barrel horses|reined cow|natural horsemanship|clinician)\b"),
     ("lessons", r"\b(riding school|riding academy|lessons?|equitation|riding instruct\w*|horse camps?|riding camps?|summer camps?|pony club)\b"),
     ("trail_rides", r"\b(trail rides?|horseback rid\w*|horse rentals?|guided rides?|carriage\w*|pony rides?|wagon rides?|hay rides?|sleigh rides?|pack trips?|outfitters?|beach rides?)\b"),
@@ -90,6 +90,8 @@ S = {"Veterinary": "vet", "Farrier": "farrier", "Dentist": "dentist", "Chiroprac
      "Saddle maker": "tack_store", "Trailers": "trailer_dealer", "Hauling": "hauler", "Arena or venue": "venue", "Rescue": "rescue",
      "Insurance": "insurance", "Photography": "photographer"}
 
+SPAM = re.compile(r"\b(slot|casino|togel|gacor|judi|poker|betting|jackpot)\b", re.I)
+FARMNAME = re.compile(r"\b(farms?|ranch\w*|acres|equestrian|homestead|meadows?|hollow|stables?)\b", re.I)
 HORSE = re.compile(r"\b(horse\w*|equine|equestrian|riding|stables?|ranch|tack|saddle\w*|farrier|rodeo|pony|ponies|barrel|roping|reining|dressage|hunter|jumper|polo|foal|stallion|mare|hoof|carriage|bridle)\b", re.I)
 
 def classify(row):
@@ -105,11 +107,16 @@ def classify(row):
             sc[t] += w; why[t].append(f"google:{gt}")
     name = row["name"] or ""
     desc = row["description"] or ""
+    if SPAM.search(desc):
+        desc = ""
+    unknown_g = " ".join(gt for gt in gtypes[:6] if gt not in G)
     for t, rx in R:
         if rx.search(name):
             sc[t] += 2.5; why[t].append("name")
         if desc and rx.search(desc):
-            sc[t] += 1.0; why[t].append("description")
+            sc[t] += 1.25; why[t].append("description")
+        if unknown_g and rx.search(unknown_g):
+            sc[t] += 2.0; why[t].append("google words")
     nprod = int(row["n_products"] or 0)
     if nprod >= 3:
         cats = row["product_cats"] or ""
@@ -135,26 +142,25 @@ def classify(row):
     horse_words = bool(HORSE.search(name + " " + desc[:400] + " " + " ".join(gtypes)))
 
     ranked = sorted(((v, t) for t, v in sc.items() if v > 0 and t != "farm_ranch"), reverse=True)
+    order = ["vet", "farrier", "dentist", "therapy_riding", "rescue", "bodywork", "hauler", "trailer_dealer", "insurance", "photographer",
+             "feed_store", "tack_store", "breeder", "trainer", "lessons", "trail_rides", "guest_ranch", "venue", "trail_park", "club", "boarding_barn"]
+    def pick():
+        tied = [t for v, t in ranked if ranked[0][0] - v < 0.5]
+        return min(tied, key=lambda t: order.index(t) if t in order else 99), len(tied) > 1
     if non_horse_list and not horse_words:
         main, basis, top = "non_horse", "from the non-horse contact list", 9.0
-    elif ranked and ranked[0][0] >= 2.5 and (len(ranked) == 1 or ranked[0][0] - ranked[1][0] >= 0.5 or ranked[0][0] >= 3.5):
-        top, main = ranked[0]
-        basis = ", ".join(dict.fromkeys(why[main]))
-    elif ranked and ranked[0][0] >= 2.5:
-        # two types about equal: keep the one that is a more specific service
-        order = ["vet", "farrier", "dentist", "therapy_riding", "rescue", "bodywork", "hauler", "trailer_dealer", "insurance", "photographer",
-                 "feed_store", "tack_store", "breeder", "trainer", "lessons", "trail_rides", "guest_ranch", "venue", "trail_park", "club", "boarding_barn"]
-        tied = [t for v, t in ranked if ranked[0][0] - v < 0.5]
-        main = min(tied, key=lambda t: order.index(t) if t in order else 99)
-        top = sc[main]
-        basis = "close call: " + ", ".join(dict.fromkeys(why[main]))
-    elif sc.get("farm_ranch", 0) >= 1.0 and not ranked:
-        main, top, basis = "farm_ranch", sc["farm_ranch"], ", ".join(why["farm_ranch"])
-    elif ranked and ranked[0][0] >= 1.5 and any(w.startswith("google:") for w in why[ranked[0][1]]):
-        top, main = ranked[0]
+    elif ranked and ranked[0][0] >= 2.0:
+        main, close = pick(); top = sc[main]
+        basis = ("close call: " if close else "") + ", ".join(dict.fromkeys(why[main]))
+    elif ranked and ranked[0][0] >= 1.5:
+        main, close = pick(); top = sc[main]
         basis = "weak: " + ", ".join(dict.fromkeys(why[main]))
     elif non_horse_list:
         main, basis, top = "non_horse", "from the non-horse contact list", 9.0
+    elif sc.get("farm_ranch", 0) >= 1.0 or FARMNAME.search(name):
+        main, top, basis = "farm_ranch", sc.get("farm_ranch", 0.0), ", ".join(why["farm_ranch"]) or "name says farm or ranch"
+    elif gtypes and not horse_words:
+        main, top, basis = "other", 0.0, "google:" + gtypes[0]
     else:
         main, basis, top = "unsure", "no clear sign", ranked[0][0] if ranked else 0.0
 
