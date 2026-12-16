@@ -6105,6 +6105,9 @@ $$;
 revoke all on function horsegpt.ai_training_allowed(uuid) from public, anon, authenticated;
 
 
+-- ===== safety: trigger function must not be callable by signed-out visitors (dry run 05:01Z found it) =====
+revoke execute on function horsegpt.accounts_ai_training_stamp() from public, anon;
+
 -- ===== record in migration history =====
 insert into supabase_migrations.schema_migrations(version,name) values
  ('20261216230003','horsegpt_screen_gaps_p03'),('20261217010000','horsegpt_wave5_social'),('20261217020000','horsegpt_wave5_groups'),('20261217030000','horsegpt_wave5_learn'),('20261217040000','horsegpt_wave5_content'),('20261217050000','horsegpt_wave4_market'),('20261217070000','horsegpt_wave6_fixes'),('20261217080000','horsegpt_free_app_ai_plans');
