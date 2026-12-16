@@ -3,7 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { staggeredEnd } from "@/lib/sales/auction";
 import { loadRows, isMissing, type Loaded } from "./safe";
 
-// Online auctions. Contract: supabase/wave4/CONTRACT.md section B: tables auctions, auction_lots, auction_bids;
+// Online auctions. Contract: Wave 4 contract Doc https://docs.google.com/document/d/1W9c1COi9jnZBxIAjaYGAV7Vc1Z_AXrfth4AJ_u8CFtA section B: tables auctions, auction_lots, auction_bids;
 // rpc auction_lots_view(p_auction), place_bid(p_lot, p_amount_cents, p_max_cents). Bids are offers between
 // members: no money moves in HorseGPT. Bidders are never named (the host sees "Bidder 3").
 // Reserve prices live in horsegpt_lockbox.auction_reserves; members only ever see reserve_met.

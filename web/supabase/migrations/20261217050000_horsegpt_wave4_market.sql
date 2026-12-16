@@ -2,7 +2,7 @@
 -- HorseGPT Wave 4: marketplace, sales and online auctions, stallion directory and breeding additions (2026-12-16)
 -- Target: Supabase project "HorseGPT APP", schemas horsegpt and horsegpt_lockbox (+ one private storage bucket).
 -- Never touches public, fleet_ops, mail, or the registry project (yalls-backend).
--- Contract: web/supabase/wave4/CONTRACT.md section B. Tests: web/supabase/test/rls_wave4.mjs.
+-- Contract: Wave 4 contract Doc https://docs.google.com/document/d/1W9c1COi9jnZBxIAjaYGAV7Vc1Z_AXrfth4AJ_u8CFtA section B. Tests: web/supabase/test/rls_wave4.mjs.
 --
 -- WHAT THIS ADDS (plain English)
 --   * Ads (listings) for horses for sale, lease, share or rehome, stallion service, tack, trailers, property and
@@ -24,7 +24,7 @@
 --   * horsegpt.system_settings: new row 'featured_ad_prices' (only if missing; billing thread owns the numbers).
 --   * pg_cron job "horsegpt-market-tick" every minute (closes ended auction lots, expires old ads), only if pg_cron exists.
 --
--- APPLY: in four pieces (see web/supabase/wave4/APPLY_NOTES.md); each piece ends with row security on and anon revoked.
+-- APPLY: in four pieces (see Wave 4 apply Doc https://docs.google.com/document/d/1Q5a9TKhzWU8_ac3A-iZI6bEqeXu54Si7xNzFb_Cn6Pg); each piece ends with row security on and anon revoked.
 -- UNDO:  web/supabase/undo/UNDO_20261217050000_horsegpt_wave4_market.sql
 -- ===========================================================================
 

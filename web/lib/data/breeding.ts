@@ -7,7 +7,7 @@ import { checkPlan, countdown, dayDiff, dueFrom, lastBred, nextCheck, type Count
 import { isMissing, loadRows, type Loaded } from "./safe";
 
 // Breeding and foaling: the mare side and the stallion side of a member's breedings, their checks, foals,
-// stallion collections and shipments, planned crosses. Contract: supabase/wave4/CONTRACT.md (section B, breeding).
+// stallion collections and shipments, planned crosses. Contract: Wave 4 contract Doc https://docs.google.com/document/d/1W9c1COi9jnZBxIAjaYGAV7Vc1Z_AXrfth4AJ_u8CFtA (section B, breeding).
 //   breedings (20261216120000 + wave 4 columns recipient_name, recipient_animal_id, contract_id, fee_cents,
 //     fee_paid_cents): direct select / insert / update under row security (mare side and stallion side only).
 //   care_record_add(p_animal, 'breeding', p_kind, ...): heat_cycle, breeding, ultrasound, pregnancy_check, foaling,
