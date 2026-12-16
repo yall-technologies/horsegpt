@@ -304,7 +304,9 @@ function parseSell(text: string): Intent | null {
   // "list", "post" and "put" are everyday words ("put the farrier on Tuesday", "list my horses"): they only mean
   // selling when the sentence also says ad, listing, for sale, for lease or on the market.
   const verb = (SELL_VERB.exec(text)?.[0] ?? "").trim().split(/\s+/).pop()?.toLowerCase() ?? "";
-  if (["list", "post", "put"].includes(verb) && !/\b(?:ad|ads|listing|advert\w*|for\s+(?:sale|lease)|sell|selling|on\s+(?:the\s+)?market(?:place)?)\b/i.test(text)) return null;
+  // Words inside quotes are a name ("Put \"Helper ad check\" on Friday"), not the ask.
+  const unquoted = text.replace(/["“][^"”]*["”]/g, " ");
+  if (["list", "post", "put"].includes(verb) && !/\b(?:ad|ads|listing|advert\w*|for\s+(?:sale|lease)|sell|selling|on\s+(?:the\s+)?market(?:place)?)\b/i.test(unquoted)) return null;
   let rest = text.replace(SELL_VERB, " ");
   rest = rest.replace(/\b(?:an?\s+)?(?:ad|ads|listing|advertisement)\b/gi, " ").replace(/\b(?:up\s+)?for\s+sale\b/gi, " ").replace(/\b(?:up\s+)?(?:on\s+)?(?:the\s+)?(?:market(?:place)?)\b/gi, " ");
   rest = rest.replace(/^\s*(?:for|of|on)\s+/i, " ");
