@@ -11,7 +11,8 @@ export const dynamic = "force-dynamic";
 type StripeEvent = { id: string; type: string; livemode: boolean; created: number; data: { object: Record<string, unknown> } };
 
 // Stripe test webhook (endpoint we_1Un7Ut2MeX640A0insGKd5J4). Steps (BIL-25):
-//  1. accept only a valid Stripe-Signature (STRIPE_WEBHOOK_SECRET);
+//  1. accept only a valid Stripe-Signature (STRIPE_WEBHOOK_SECRET; previews may also set STRIPE_WEBHOOK_SECRET_PREVIEW,
+//     the signing secret of the TEST-mode endpoint that points at the preview, Kinnon 2026-12-16 06:54Z);
 //  2. re-fetch the event from Stripe by id, so only Stripe's own copy is written;
 //  2a. Learn payments, memberships, refunds and disputes go to lib/billing/learn-webhook.ts and stop there;
 //  2b. a Checkout for a barn invoice (metadata kind=barn_invoice) goes to lib/billing/barn-invoice.ts instead;
@@ -20,7 +21,9 @@ type StripeEvent = { id: string; type: string; livemode: boolean; created: numbe
 // A non-2xx answer makes Stripe retry, so database failures answer 500.
 export async function POST(req: Request) {
   const raw = await req.text();
-  const sig = verifyStripeSignature(raw, req.headers.get("stripe-signature"), process.env.STRIPE_WEBHOOK_SECRET ?? "");
+  const header = req.headers.get("stripe-signature");
+  const secrets = [process.env.STRIPE_WEBHOOK_SECRET, process.env.STRIPE_WEBHOOK_SECRET_PREVIEW].filter((s): s is string => Boolean(s));
+  const sig = secrets.map((s) => verifyStripeSignature(raw, header, s)).find((r) => r.ok) ?? { ok: false };
   if (!sig.ok) return NextResponse.json({ error: "bad signature" }, { status: 400 });
 
   let claimed: { id?: string; type?: string; livemode?: boolean };
