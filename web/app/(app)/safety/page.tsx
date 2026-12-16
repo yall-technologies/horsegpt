@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { myBlocks, myReports } from "@/lib/data/support";
+import { listMutes } from "@/lib/data/social";
 import { REASON_LABEL } from "@/lib/safety";
 import { Card, ErrorState, PageHeader } from "@/components/ui";
 import { BlockButton } from "@/components/block-button";
+import { MuteButton } from "@/components/social/toggle-forms";
 
-export const metadata: Metadata = { title: "Reports and blocks" };
-const KIND: Record<string, string> = { profile: "A page", animal: "A horse", member: "A member" };
+export const metadata: Metadata = { title: "Safety" };
+const KIND: Record<string, string> = { profile: "A page", animal: "A horse", member: "A member", post: "A post", comment: "A comment", message: "A message" };
 const STATUS: Record<string, { word: string; tone: string }> = {
   open: { word: "Waiting for review", tone: "bg-gold-soft text-gold-ink border-gold-line" },
   hidden: { word: "Reviewed: hidden from members", tone: "bg-ok-soft text-ok border-[#B9D8BF]" },
@@ -15,16 +17,25 @@ const STATUS: Record<string, { word: string; tone: string }> = {
 const day = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 export default async function Safety() {
-  const [reports, blocks] = await Promise.all([myReports(), myBlocks()]);
+  const [reports, blocks, mutes] = await Promise.all([myReports(), myBlocks(), listMutes()]);
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Reports and blocks" sub="What happened to the things you reported, and the members you blocked." />
+      <PageHeader title="Safety" sub="Your reports, the members you blocked or muted, who has your contact details, and what you're told about." />
+
+      <nav aria-label="More safety settings" className="mb-8 grid gap-2 sm:grid-cols-2">
+        <Link href="/safety/who-has-me" className="flex min-h-[72px] items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-soft">
+          <span className="min-w-0 flex-1"><span className="block font-semibold">Who has me</span><span className="block text-[14.5px] text-muted">Farms and businesses that list you. Opt out of all.</span></span>
+        </Link>
+        <Link href="/notifications/settings" className="flex min-h-[72px] items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-soft">
+          <span className="min-w-0 flex-1"><span className="block font-semibold">Notification settings</span><span className="block text-[14.5px] text-muted">What you&rsquo;re told about, in the app and by email.</span></span>
+        </Link>
+      </nav>
 
       <section aria-labelledby="reports" className="mb-8 grid gap-3">
         <h2 id="reports">Your reports</h2>
         {reports.state === "error" ? <ErrorState title="Your reports didn't load" body="Reload the page to try again." />
           : reports.rows.length === 0 ? (
-            <Card tone="cream"><p>You haven&rsquo;t reported anything. To report a page, a horse or a member, open it and tap <strong>Report</strong>.</p></Card>
+            <Card tone="cream"><p>You haven&rsquo;t reported anything. To report a post, comment, message, page, horse or member, open it and tap <strong>Report</strong>.</p></Card>
           ) : (
             <ul className="grid gap-2">
               {reports.rows.map((r) => {
@@ -61,12 +72,34 @@ export default async function Safety() {
               ))}
             </ul>
           )}
-        <p className="text-[15px] text-muted">Blocking hides their pages and horses from you. Unblock any time.</p>
+        <p className="text-[15px] text-muted">Blocking hides their posts, pages and horses from you and stops messages both ways. Unblock any time.</p>
+      </section>
+
+      <section aria-labelledby="muted" className="mb-8 grid gap-3">
+        <h2 id="muted">Muted</h2>
+        {mutes.state === "error" ? <ErrorState title="Your mute list didn't load" body="Reload the page to try again." />
+          : mutes.state === "missing" ? <Card tone="cream"><p>Muting isn&rsquo;t switched on yet.</p></Card>
+          : mutes.rows.length === 0 ? (
+            <Card tone="cream"><p>You haven&rsquo;t muted anyone. Muting hides someone&rsquo;s posts from your feed without blocking them. Open their member page and tap <strong>Mute</strong>.</p></Card>
+          ) : (
+            <ul className="grid gap-2">
+              {mutes.rows.map((m) => (
+                <li key={`${m.target_kind}-${m.target_id}`} className="flex flex-wrap items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3">
+                  <span className="min-w-0 flex-1">
+                    {m.member_no ? <Link href={`/members/${m.member_no}`} className="font-semibold underline">{m.name}</Link>
+                      : m.slug ? <Link href={`/profiles/${m.slug}`} className="font-semibold underline">{m.name}</Link> : <span className="font-semibold">{m.name}</span>}
+                    <span className="block text-[14px] text-muted">{m.target_kind === "member" ? "Member" : "Page"} · muted {day(m.created_at)}</span>
+                  </span>
+                  <MuteButton kind={m.target_kind} id={m.target_id} muted back="/safety" />
+                </li>
+              ))}
+            </ul>
+          )}
       </section>
 
       <Card tone="cream" className="grid gap-2">
         <h2 className="text-[17px]">Something else wrong?</h2>
-        <p>Tell us about a problem, a wrong answer, or someone&rsquo;s behavior. <Link href="/support/new?topic=safety">Contact support</Link>.</p>
+        <p>Tell us about a problem, a wrong answer, or someone&rsquo;s behavior. <Link href="/support/new?topic=safety" className="underline">Contact support</Link>.</p>
       </Card>
     </div>
   );

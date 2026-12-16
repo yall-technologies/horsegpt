@@ -12,6 +12,7 @@
 // For E2E tests against a real database use scripts/local-stack.mjs instead.
 import http from "node:http";
 import { randomUUID } from "node:crypto";
+import { w5Route } from "./mock-w5/index.mjs";
 import { readFileSync } from "node:fs";
 import { SCHEMA, hasFunction, hasTable, rows, setRows, store, tableRequest, emptyAnswer, calendarRange } from "./mock-real.mjs";
 import { rpcR2, seedR2 } from "./mock-data-r2.mjs";
@@ -317,6 +318,7 @@ http.createServer((req, res) => {
     if (url.pathname === "/rest/v1/plans" && req.method === "GET") return planMode === "fail" ? send(res, 500, { code: "XX000", message: "sample failure" }) : send(res, 200, PLAN_ROWS);
     if (url.pathname === "/__r6") return send(res, 200, r6Mode(url.searchParams.get("mode")));
     if (handleR7(req, res, url, body)) return; // wave R7 sample data, off until GET /__r7?on=1
+    if (w5Route(req, res, url, body, send)) return; // Wave 5 (social rewire, groups, learn, content); checked before r8
     if (r8Route(req, res, url, body, send)) return; // social screens (feed, messages, notifications)
     if (url.pathname === "/__nobucket") { noBucket = url.searchParams.get("on") === "1"; return send(res, 200, { noBucket }); }
     if (url.pathname === "/__reset") { for (const k of Object.keys(store)) delete store[k]; Object.assign(store, structuredClone(seeded)); return send(res, 200, { reset: true }); }

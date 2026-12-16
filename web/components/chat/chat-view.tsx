@@ -18,7 +18,7 @@ import { UploadSession, type SessionReady } from "@/components/uploads/upload-se
 import type { ReviewState } from "@/components/uploads/upload-review";
 import { AddsBar, AddsPanel } from "@/components/uploads/adds-panel";
 import { ReviewProgress } from "@/components/uploads/progress";
-import { ListenButton } from "@/components/learn/listen";
+import { ListenButton } from "@/components/learn/listen-button";
 import { MarkdownAnswer } from "./markdown-answer";
 
 export type Action = { label: string; href: string };
@@ -275,7 +275,7 @@ function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean; onAsk:
             className="grid h-11 w-11 place-items-center rounded-[10px] hover:bg-soft hover:text-ink">
             <Icon name={copied ? "check" : "copy"} />
           </button>
-          <ListenButton text={body} compact />
+          <ListenButton text={body} size="sm" what="this answer" />
           {onRetry && (
             <button type="button" aria-label="Ask again" title="Ask again" onClick={onRetry}
               className="grid h-11 w-11 place-items-center rounded-[10px] hover:bg-soft hover:text-ink">

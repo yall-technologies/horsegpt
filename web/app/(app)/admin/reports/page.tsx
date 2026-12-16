@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/data/admin";
-import { reportLog, reportQueue, type ReportStatus } from "@/lib/data/admin-moderation";
+import { reportedBody, reportLog, reportQueue, type ReportStatus } from "@/lib/data/admin-moderation";
 import { REASON_LABEL } from "@/lib/safety";
 import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
 import { DataTable, FilterLinks, NotOnYet, Section, StatusBadge, td, when } from "@/components/admin/bits";
@@ -10,7 +10,8 @@ import { resolveReportAction } from "../actions";
 
 export const metadata: Metadata = { title: "Reports (admin)" };
 
-const KIND: Record<string, string> = { profile: "Page", animal: "Horse", member: "Member" };
+const KIND: Record<string, string> = { profile: "Page", animal: "Horse", member: "Member", post: "Post", comment: "Comment", message: "Message",
+  group: "Group", group_post: "Group post", group_message: "Group chat message", meet_profile: "Meet card", barn_announcement: "Barn announcement" };
 const TABS: [ReportStatus, string][] = [["open", "Waiting for a decision"], ["hidden", "Hidden"], ["no_action", "Left up"]];
 
 export default async function AdminReports({ searchParams }: { searchParams: Promise<{ status?: string; done?: string; n?: string }> }) {
@@ -19,6 +20,7 @@ export default async function AdminReports({ searchParams }: { searchParams: Pro
   const closed = Math.max(1, Number(n) || 1);
   const status: ReportStatus = raw === "hidden" || raw === "no_action" ? raw : "open";
   const [queue, log] = await Promise.all([reportQueue(status), reportLog(100)]);
+  const bodies = new Map(await Promise.all(queue.rows.map(async (r) => [r.id, await reportedBody(r)] as const)));
   return (
     <>
       <PageHeader title="Reports" sub="Pages, horses and members that members reported. Decide each one with a reason; every decision is logged." />
@@ -48,6 +50,7 @@ export default async function AdminReports({ searchParams }: { searchParams: Pro
                       {status !== "open" && <StatusBadge status={r.status} className="ml-auto" />}
                     </div>
                     <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-[15px]">
+                      {bodies.get(r.id) && <><dt className="font-semibold">What was reported</dt><dd className="whitespace-pre-wrap long-text">{bodies.get(r.id)!.author}: {bodies.get(r.id)!.body}</dd></>}
                       <dt className="font-semibold">Reason</dt><dd>{REASON_LABEL[r.reason] ?? r.reason}</dd>
                       {r.note && <><dt className="font-semibold">Their note</dt><dd className="whitespace-pre-wrap long-text">{r.note}</dd></>}
                       <dt className="font-semibold">Reported by</dt><dd>{r.reporter_name}</dd>
