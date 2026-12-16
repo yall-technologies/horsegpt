@@ -13,7 +13,8 @@ test("every legal page opens signed out, says it's a draft, and names only the c
     await page.goto(`/legal/${slug}`);
     await expect(page.getByText("Draft, pending attorney review.")).toBeVisible();
     await expect(page.locator("main")).toContainText("Yall Technologies LLC");
-    await expect(page.locator("main")).not.toContainText(/yalls/i);
+    // Only the separate earnings program, Yalls Affiliates, may be named.
+    expect((await page.locator("main").innerText()).replace(/Yalls Affiliates/g, "")).not.toMatch(/yalls/i);
   }
   await checkA11y(page, "legal-page");
 });

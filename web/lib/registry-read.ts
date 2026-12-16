@@ -2,7 +2,7 @@ import "server-only";
 import { RegistryUnavailable } from "@/lib/registry";
 
 // Wave 4 read-only lookups in the results/registry database (yalls-backend): stallions, incentives,
-// sale results, name checks. Same key-gated pattern as lib/registry.ts. Contract: supabase/wave4/CONTRACT.md.
+// sale results, name checks. Same key-gated pattern as lib/registry.ts. Contract: Wave 4 contract Doc https://docs.google.com/document/d/1W9c1COi9jnZBxIAjaYGAV7Vc1Z_AXrfth4AJ_u8CFtA.
 export async function registryRpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const url = process.env.REGISTRY_SUPABASE_URL;
   const pub = process.env.REGISTRY_PUBLISHABLE_KEY;

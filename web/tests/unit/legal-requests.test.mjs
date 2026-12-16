@@ -67,6 +67,8 @@ test("legal pages: 19 pages, company only, no personal names, every internal lin
   const routes = new Set(["requests", "copyright-notice", "corrections", "parent-accounts"]);
   const text = JSON.stringify(data);
   assert.ok(text.includes("Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT"));
-  assert.doesNotMatch(text, /kinnon|peck|yalls|gmail/i);
+  assert.doesNotMatch(text, /kinnon|peck|gmail/i);
+  // The only Yalls name allowed is the separate earnings program, Yalls Affiliates (Kinnon, Dec 16).
+  assert.doesNotMatch(text.replace(/Yalls Affiliates/g, ""), /yalls/i);
   for (const m of text.matchAll(/\]\(\/legal\/([a-z-]+)/g)) assert.ok(slugs.has(m[1]) || routes.has(m[1]), `missing /legal/${m[1]}`);
 });
