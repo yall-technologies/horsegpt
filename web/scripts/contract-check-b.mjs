@@ -120,7 +120,7 @@ function scan(rel) {
   const src = read(rel).replace(/^\s*\/\/.*$/gm, (m) => " ".repeat(m.length)); // ignore whole-line comments
   const calls = [];
   const line = (i) => src.slice(0, i).split("\n").length;
-  for (const m of src.matchAll(/(\w+)?\s*\.rpc\(\s*["'`](\w+)["'`]\s*(,\s*)?|\bcall\(\s*["'`](\w+)["'`]\s*(,\s*)?/g)) {
+  for (const m of src.matchAll(/(\w+)?\s*\.rpc\(\s*["'`](\w+)["'`]\s*(,\s*)?|\bcall(?:<[^>()]*>)?\(\s*["'`](\w+)["'`]\s*(,\s*)?/g)) {
     const name = m[2] ?? m[4];
     const role = m[1] === "svc" ? "service_role" : "authenticated";
     const after = m.index + m[0].length;
