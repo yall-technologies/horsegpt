@@ -5,6 +5,8 @@ import { getMe, supabaseServer } from "@/lib/supabase/server";
 import {
   LIMITS, answersFromForm, courseHref, isDiscipline, isLevel, isTopic, isUuid, lessonHref, ownsPath, parseSteps, parseVideoUrl,
 } from "@/lib/learn-core";
+import { parseCents } from "@/lib/invoices";
+import { withParam } from "@/lib/learn-pay";
 
 export type FormState = { error?: string; ok?: string };
 
@@ -289,4 +291,33 @@ export async function deleteVoiceNote(form: FormData) {
   }
   revalidatePath("/learn/voice");
   redirect("/learn/voice");
+}
+
+// ---------- paid content ----------
+// A creator's price on one of their courses or videos. Answers by coming back with ?price=saved or ?price_problem=<message>.
+export async function setPrice(form: FormData) {
+  const kind = String(form.get("kind") ?? "");
+  const id = String(form.get("id") ?? "");
+  const access = String(form.get("access") ?? "free");
+  const back = safeBack(form.get("back"));
+  const fail = (m: string) => redirect(withParam(back, "price_problem", m));
+  if ((kind !== "course" && kind !== "video") || !isUuid(id) || !["free", "paid", "members"].includes(access)) return fail("Reload the page and try again.");
+  const cents = access === "paid" ? parseCents(String(form.get("price") ?? "")) : null;
+  if (access === "paid" && cents === null) return fail("HG_PRICE");
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("learn_price_set", { p_kind: kind, p_id: id, p_access: access, p_price_cents: cents });
+  if (error) return fail(error.message);
+  revalidatePath("/learn", "layout");
+  redirect(withParam(back, "price", "saved"));
+}
+
+export async function setCreatorPlan(form: FormData) {
+  const back = "/learn/earnings";
+  const cents = parseCents(String(form.get("monthly") ?? ""));
+  if (cents === null) redirect(withParam(back, "plan_problem", "HG_PRICE"));
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("learn_creator_plan_set", { p_monthly_cents: cents, p_blurb: str(form.get("blurb"), 300), p_active: form.get("active") === "1" });
+  if (error) redirect(withParam(back, "plan_problem", error.message));
+  revalidatePath("/learn", "layout");
+  redirect(withParam(back, "plan", "saved"));
 }

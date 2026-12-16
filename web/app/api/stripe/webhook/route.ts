@@ -4,6 +4,7 @@ import { HANDLED_EVENTS, isInvoiceEvent, verifyStripeSignature } from "@/lib/bil
 import { stripe, stripeReady } from "@/lib/billing/stripe";
 import { applyBarnInvoicePayment } from "@/lib/billing/barn-invoice";
 import { isBarnInvoiceSession, type PaidSession } from "@/lib/invoices";
+import { handleLearnEvent } from "@/lib/billing/learn-webhook";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ type StripeEvent = { id: string; type: string; livemode: boolean; created: numbe
 // Stripe test webhook (endpoint we_1Un7Ut2MeX640A0insGKd5J4). Steps (BIL-25):
 //  1. accept only a valid Stripe-Signature (STRIPE_WEBHOOK_SECRET);
 //  2. re-fetch the event from Stripe by id, so only Stripe's own copy is written;
+//  2a. Learn payments, memberships, refunds and disputes go to lib/billing/learn-webhook.ts and stop there;
 //  2b. a Checkout for a barn invoice (metadata kind=barn_invoice) goes to lib/billing/barn-invoice.ts instead;
 //  3. hand it to horsegpt.stripe_apply_event, which records it once (duplicates answer "duplicate"),
 //     refuses live mode, mirrors the subscription and keeps the member's plan and daily cap in step.
@@ -36,6 +38,9 @@ export async function POST(req: Request) {
 
   try {
     const event = await stripe<StripeEvent>("GET", `/events/${claimed.id}`);
+    // Paid Learn content (a lesson, a video or a creator membership): its own books. Never reaches stripe_apply_event, which would change the AI plan.
+    const learn = await handleLearnEvent(svc, event);
+    if (learn) return NextResponse.json({ received: true, result: learn });
     // A barn or vet invoice paid by card (metadata kind=barn_invoice): mark that invoice paid, not a subscription.
     if (event.type === "checkout.session.completed" && isBarnInvoiceSession(event.data.object as PaidSession)) {
       const result = await applyBarnInvoicePayment(svc, event.data.object as PaidSession, new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(event.created * 1000)));

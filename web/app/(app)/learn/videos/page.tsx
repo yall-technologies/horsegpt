@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { listVideos } from "@/lib/data/learn";
+import { listVideos, priceTags } from "@/lib/data/learn";
 import { TOPICS, isTopic, providerLabel, topicLabel } from "@/lib/learn-core";
 import { ButtonLink, EmptyState, PageHeader, cx } from "@/components/ui";
 import { LoadFailed } from "@/components/social/states";
 import { LearnTabs, NotOnYet, StatusBadge } from "@/components/learn/parts";
+import { PriceChip } from "@/components/learn/pay";
 import { LearnIcon } from "@/components/learn/icons";
 
 export const metadata: Metadata = { title: "Videos" };
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Videos" };
 export default async function VideosPage({ searchParams }: { searchParams: Promise<{ topic?: string }> }) {
   const sp = await searchParams;
   const topic = isTopic(sp.topic) ? sp.topic : null;
-  const list = await listVideos(topic);
+  const [list, prices] = await Promise.all([listVideos(topic), priceTags()]);
   const inUse = new Set(list.rows.map((v) => v.topic));
   return (
     <div className="mx-auto max-w-[880px]">
@@ -44,6 +45,7 @@ export default async function VideosPage({ searchParams }: { searchParams: Promi
                     <span className="font-bold leading-snug long-text">{v.title}</span>
                     <span className="text-[14px] text-muted">{topicLabel(v.topic)} · {providerLabel(v.provider)} · by {v.mine ? "you" : v.author_name}</span>
                     {v.status !== "published" && <span><StatusBadge status={v.status} /></span>}
+                    {prices.get(`video:${v.id}`) && <span><PriceChip access={prices.get(`video:${v.id}`)?.access} cents={prices.get(`video:${v.id}`)?.price_cents} locked={!v.mine && v.provider !== "file" && !v.video_key} /></span>}
                   </span>
                 </Link>
               </li>

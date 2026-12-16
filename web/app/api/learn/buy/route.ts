@@ -1,0 +1,43 @@
+import { NextResponse } from "next/server";
+import { safeOrigin } from "@/lib/billing/core";
+import { stripe, stripeReady } from "@/lib/billing/stripe";
+import { isId, learnUrls, problemCode, purchaseCheckoutParams, safeLearnPath, withParam } from "@/lib/learn-pay";
+import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { supabaseService } from "@/lib/supabase/service";
+
+export const dynamic = "force-dynamic";
+
+// POST (form) kind=course|video, id, back -> 303 to a Stripe Checkout page (TEST MODE) for one paid Learn item.
+// learn_purchase_start runs with the member's own sign-in (it checks the price, the block list and the rate limit) and makes a pending
+// purchase. The paid state is recorded by /learn/paid (return page) or the Stripe webhook, never by this route.
+export async function POST(req: Request) {
+  const origin = safeOrigin(req.url, process.env.APP_ORIGIN);
+  const form = await req.formData().catch(() => null);
+  const back = safeLearnPath(form?.get("back"));
+  const problem = (code: string) => NextResponse.redirect(new URL(withParam(back, "problem", code), origin), 303);
+  const me = await getMe();
+  if (!me) return NextResponse.redirect(new URL("/login", origin), 303);
+  const kind = String(form?.get("kind") ?? "");
+  const id = String(form?.get("id") ?? "");
+  if ((kind !== "course" && kind !== "video") || !isId(id)) return problem("gone");
+  const svc = supabaseService();
+  if (!svc || !stripeReady()) return problem("off");
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("learn_purchase_start", { p_kind: kind, p_id: id });
+  const row = (Array.isArray(data) ? data[0] : data) as { purchase_id: string; amount_cents: number; item_title: string; creator_name: string } | null;
+  if (error || !row) return problem(problemCode(error?.message));
+  try {
+    const params = purchaseCheckoutParams(
+      { purchaseId: row.purchase_id, buyerId: me.userId, title: row.item_title, creatorName: row.creator_name, amountCents: row.amount_cents },
+      learnUrls(origin, back),
+    );
+    const session = await stripe<{ id: string; url: string | null }>("POST", "/checkout/sessions", params, `hg-learn-buy-${row.purchase_id}`);
+    if (!session.url) return problem("failed");
+    const rec = await svc.rpc("svc_learn_session_created", { p_kind: "purchase", p_id: row.purchase_id, p_session: session.id });
+    if (rec.error) console.error("learn.buy session record", rec.error.message);
+    return NextResponse.redirect(session.url, 303);
+  } catch (e) {
+    console.error("learn.buy", e instanceof Error ? e.message : e);
+    return problem("failed");
+  }
+}
