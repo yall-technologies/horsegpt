@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getListing, myInquiriesFor, sellerVerified, sharedRecords } from "@/lib/data/market";
 import {
-  ageLabel, detailPairs, isFeatured, isHorseKind, isUuid, KIND_LABEL, nextStatuses, NO_PAYMENT_NOTE, placeLine, priceLabel, ratingLabel, sinceWords, STATUS_LABEL, titleWord, usd,
+  ageLabel, detailPairs, draftInquiry, isFeatured, isHorseKind, isUuid, KIND_LABEL, nextStatuses, NO_PAYMENT_NOTE, placeLine, priceLabel, ratingLabel, sinceWords, STATUS_LABEL, titleWord, usd,
 } from "@/lib/market/core";
+import { researchPrompt } from "@/lib/market/intent";
 import { Badge, ButtonLink, EmptyState, Icon, buttonClass, cx } from "@/components/ui";
 import { Failed, Notice, PhotoBox, Stars } from "@/components/market/bits";
 import { ContactPanel } from "@/components/market/contact-panel";
@@ -14,9 +15,9 @@ export const metadata: Metadata = { title: "Ad" };
 
 const back = <Link href="/market" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Marketplace</Link>;
 
-export default async function ListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ posted?: string }> }) {
+export default async function ListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ posted?: string; ask?: string }> }) {
   const { id } = await params;
-  const { posted } = await searchParams;
+  const { posted, ask } = await searchParams;
   if (!isUuid(id)) return <Gone />;
   const { listing: l, state } = await getListing(id);
   if (state === "error") return <div className="mx-auto max-w-[1000px]">{back}<Failed what="this ad" href={`/market/${id}`} /></div>;
@@ -89,6 +90,10 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
             </section>
           )}
 
+          {horse && (
+            <p><Link href={`/chat?q=${encodeURIComponent(researchPrompt(l.title, l.sire, l.dam))}`} className="inline-flex min-h-12 items-center gap-2 font-semibold"><Icon name="search" size={20} />Research this horse</Link></p>
+          )}
+
           {l.description && (
             <section aria-labelledby="desc-h" className="grid gap-2">
               <h2 id="desc-h" className="text-[19px]">From the seller</h2>
@@ -140,7 +145,8 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
                 </div>
                 <SaveButton id={l.id} saved={Boolean(l.saved)} title={l.title} withLabel />
               </div>
-              {live ? <ContactPanel listingId={l.id} title={l.title} horse={horse} threadId={threadId} />
+              {live ? <ContactPanel listingId={l.id} title={l.title} horse={horse} threadId={threadId} autoAsk={ask === "1"}
+                  draft={draftInquiry({ title: l.title, horse, disciplines: l.disciplines })} />
                 : <p className="text-[15px]">This ad isn&rsquo;t live, so the seller isn&rsquo;t taking questions on it. <Link href="/market" className="underline">See other ads</Link></p>}
               <p className="text-[14.5px] text-muted">{NO_PAYMENT_NOTE} Never send money before you&rsquo;ve seen the horse or item.</p>
             </div>
@@ -166,7 +172,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
       {!l.is_mine && live && (
         <div className="sticky bottom-0 z-10 -mx-4 flex items-center gap-3 border-t border-line bg-card px-4 py-2.5 lg:hidden">
           <p className="min-w-0 flex-1 truncate font-bold num">{priceLabel(l.price_cents, l.price_mode, l.kind)}</p>
-          <a href="#contact" className={buttonClass("primary", "md")}>Contact the seller</a>
+          <Link href={`/market/${l.id}?ask=1#contact`} className={buttonClass("primary", "md", "min-h-12")}>Ask seller</Link>
         </div>
       )}
     </article>
