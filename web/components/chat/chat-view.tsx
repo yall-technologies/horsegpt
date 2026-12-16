@@ -258,6 +258,8 @@ function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean; onAsk:
   const [copied, setCopied] = useState(false);
   const t = useT();
   const web = sources.some((s) => /^https?:/.test(s.href));
+  // Horse wiki: every web source came from HorseGPT's saved research (labels end "(saved <date>)").
+  const fromSaved = web && sources.filter((s) => /^https?:/.test(s.href)).every((s) => /\(saved \d{4}-\d{2}-\d{2}\)$/.test(s.label));
   return (
     <li className="mb-2 flex gap-3.5">
       <Logo />
@@ -267,7 +269,7 @@ function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean; onAsk:
           <button type="button" onClick={() => setShowSources((v) => !v)} aria-expanded={showSources}
             className="mb-2 inline-flex min-h-11 items-center gap-2 rounded-[10px] text-[15px] text-muted hover:text-ink">
             <Icon name={web ? "globe" : "search"} size={18} />
-            {web ? t("chat.searchedWeb") : t("chat.checkedRecords")} · {sources.length} {sources.length === 1 ? t("chat.source") : t("chat.sources")}
+            {fromSaved ? t("chat.savedResearch") : web ? t("chat.searchedWeb") : t("chat.checkedRecords")} · {sources.length} {sources.length === 1 ? t("chat.source") : t("chat.sources")}
             <Icon name="chevronDown" size={16} className={cx("transition-transform", !showSources && "-rotate-90")} />
           </button>
         )}

@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ModelMessage } from "ai";
 import { supabaseServer, getMe } from "@/lib/supabase/server";
 import { answer, streamAnswer, NoModelAvailable } from "@/lib/ai";
-import { buildTools, systemPrompt, type Action, type Citation } from "@/lib/chat-tools";
+import { buildTools, savedResearchFor, systemPrompt, type Action, type Citation } from "@/lib/chat-tools";
 import { citedIds } from "@/lib/answer-format";
 import { getLang } from "@/lib/i18n/server";
 import { isLang } from "@/lib/i18n";
@@ -64,11 +64,13 @@ export async function POST(req: Request) {
   // Answer in the member's language: their saved setting, else this device's choice.
   const { data: prefs } = await sb.rpc("settings_get");
   const savedLang = ((Array.isArray(prefs) ? prefs[0] : prefs) as { language?: string | null } | null)?.language;
-  const system = systemPrompt(isLang(savedLang) ? savedLang : await getLang());
   const citations: Citation[] = [];
   const actions: Action[] = [];
   const background: Promise<unknown>[] = [];
-  const tools = buildTools(sb, citations, actions, { question: message, conversationId, background });
+  // Horse wiki: check HorseGPT's saved facts before anything else (never blocks the answer if it fails).
+  const saved = await savedResearchFor(message, citations).catch(() => null);
+  const system = systemPrompt(isLang(savedLang) ? savedLang : await getLang()) + (saved ?? "");
+  const tools = buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved });
   // Horse wiki: pages and facts found in this answer are saved after it is sent.
   const learned = () => Promise.allSettled(background);
 

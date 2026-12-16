@@ -63,6 +63,7 @@ type FactRow = {
 export type SavedFact = {
   subject: string; field: string; value: string; unit: string | null; as_of: string | null; fresh: boolean;
   sources_count: number; trust: number; status: string; other_values: string[]; url: string | null; title: string | null; checked: string;
+  match: number; // share of the question's words this fact matches (1 = all)
 };
 
 // Saved facts that match the words. For each subject + field, the value with the best trust and most pages wins;
@@ -97,7 +98,7 @@ export async function findFacts(text: string, limit = 25): Promise<SavedFact[] |
     for (const p of (srcs ?? []) as { id: string; url_canonical: string; title: string | null }[]) pages.set(p.id, p);
   }
   return top
-    .map(({ rows: rs }) => {
+    .map(({ score, rows: rs }) => {
       rs.sort((a, b) => b.trust_level - a.trust_level || b.sources_count - a.sources_count || b.last_confirmed_at.localeCompare(a.last_confirmed_at));
       const best = rs[0];
       const others = [...new Set(rs.slice(1).map((r) => r.value).filter((v) => v.toLowerCase() !== best.value.toLowerCase()))];
@@ -105,7 +106,7 @@ export async function findFacts(text: string, limit = 25): Promise<SavedFact[] |
         subject: best.subject_ref, field: best.field, value: best.value, unit: best.unit, as_of: best.as_of,
         fresh: !best.refresh_after || Date.parse(best.refresh_after) > now,
         sources_count: best.sources_count, trust: best.trust_level, status: best.status, other_values: others.slice(0, 3),
-        url: (best.source_id && pages.get(best.source_id)?.url_canonical) || null, title: (best.source_id && pages.get(best.source_id)?.title) || null, checked: best.last_confirmed_at.slice(0, 10),
+        url: (best.source_id && pages.get(best.source_id)?.url_canonical) || null, title: (best.source_id && pages.get(best.source_id)?.title) || null, checked: best.last_confirmed_at.slice(0, 10), match: score,
       };
     });
 }
