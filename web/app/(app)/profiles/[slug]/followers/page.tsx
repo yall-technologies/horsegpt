@@ -25,7 +25,7 @@ export default async function PageFollowers({ params }: { params: Promise<{ slug
       ) : list.state === "error" ? (
         <LoadFailed what="this list" href={`/profiles/${page.slug}/followers`} />
       ) : list.rows.length === 0 ? (
-        <EmptyState icon="user" title="No followers you can see yet" body="Private follows and young riders you aren't connected to aren't listed." />
+        <EmptyState icon="user" title="No followers yet" body={`Nobody you can see follows ${page.name} yet. Private follows aren't listed.`} />
       ) : (
         <ul className="grid divide-y divide-line overflow-hidden rounded-[16px] border border-line bg-card" aria-label="Followers">
           {list.rows.map((r) => {

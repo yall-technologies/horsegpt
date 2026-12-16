@@ -283,3 +283,18 @@ export const CLAIM_MESSAGES: Record<string, { text: string; error?: boolean }> =
   failed: { text: "That didn't go through. Check your signal and try again.", error: true },
   bad_invite: { text: "That claim link is used up or expired. You can still claim from the business page.", error: true },
 };
+
+// Town (and state) from a one-line address like "123 Main St, Weatherford, TX 76086" or "Weatherford, TX".
+// Used when a listing's town field is empty but its address has one. Returns nulls when it can't tell.
+export function placeFromAddress(address: string | null | undefined): { city: string | null; state: string | null } {
+  const parts = (address ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  if (parts.length < 2) return { city: null, state: null };
+  let i = parts.length - 1;
+  if (/^(usa|us|united states( of america)?)$/i.test(parts[i])) i -= 1;
+  const m = parts[i]?.match(/^([A-Za-z]{2})(?:\s+\d{5}(?:-\d{4})?)?$/);
+  if (!m || i < 1) return { city: null, state: null };
+  const city = parts[i - 1];
+  // A street line ("123 Main St") is not a town.
+  if (!city || /\d/.test(city)) return { city: null, state: m[1].toUpperCase() };
+  return { city, state: m[1].toUpperCase() };
+}

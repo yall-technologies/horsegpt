@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { StopList } from "@/components/travel/stops";
 import { Button, EmptyState, Icon, PageHeader } from "@/components/ui";
 import { listStops } from "@/lib/data/travel";
@@ -12,7 +11,13 @@ export const metadata: Metadata = { title: "Review stops" };
 // Admins only: stops waiting for review. List them for everyone, or hide them.
 export default async function ReviewStopsPage() {
   const me = await getMe();
-  if (!me?.isAdmin) notFound();
+  if (!me?.isAdmin) return (
+    <div className="mx-auto grid max-w-[720px] gap-5">
+      <div><Link href="/travel/stops" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Overnight stops</Link></div>
+      <PageHeader title="Review stops" sub="Only HorseGPT reviewers can list or hide stops members add." />
+      <EmptyState icon="lock" title="Only reviewers can see this page" body="Stops you add show here for a reviewer to check. You can still browse every listed stop." action={{ label: "See overnight stops", href: "/travel/stops" }} />
+    </div>
+  );
   const stops = await listStops({ status: ["pending", "hidden"] });
   const actions = Object.fromEntries(stops.rows.map((s) => [s.id, (
     <form key={s.id} action={reviewStopAction} className="flex flex-wrap gap-2">

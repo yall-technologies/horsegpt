@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getFacets, searchBusinesses, PAGE_SIZE, type Facet } from "@/lib/directory";
 import { Suspense } from "react";
-import { BUSINESS_TYPES, DIRECTORY_KINDS, DIRECTORY_KIND_LABEL, RADIUS_MILES, directoryHref, isBusinessType, milesText, typeLabel, type DirectoryKind, type Listing, NON_EQUINE_LABEL, ratingText } from "@/lib/directory-core";
+import { BUSINESS_TYPES, DIRECTORY_KINDS, DIRECTORY_KIND_LABEL, RADIUS_MILES, directoryHref, isBusinessType, milesText, typeLabel, type DirectoryKind, type Listing, NON_EQUINE_LABEL, ratingText, placeFromAddress } from "@/lib/directory-core";
 import { NearMeButton } from "@/components/directory/near-me";
 import { BusinessMap } from "@/components/businesses/business-map";
 import { TrackOnView } from "@/components/track";
@@ -186,7 +186,7 @@ export default async function DirectoryPage({ searchParams }: {
                     <span className="min-w-0 flex-1">
                       <span className="block font-bold long-text">{b.name}</span>
                       <span className="block text-[15px] text-muted long-text">
-                        {[typeLabel(b.main_type) ?? b.type_label, [...(b.disciplines ?? []), ...(b.breeds ?? [])].slice(0, 2).join(", ") || null, [b.city, b.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+                        {[typeLabel(b.main_type) ?? b.type_label, [...(b.disciplines ?? []), ...(b.breeds ?? [])].slice(0, 2).join(", ") || null, [b.city || placeFromAddress(b.address).city, b.state || placeFromAddress(b.address).state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
                       </span>
                       {milesText(b.distance_km) && <span className="block text-[15px] font-semibold">{milesText(b.distance_km)}{b.geo_precision === "town" ? " (town centre)" : ""}</span>}
                       {ratingText(b) && <span className="block text-[15px]">{ratingText(b)}</span>}
