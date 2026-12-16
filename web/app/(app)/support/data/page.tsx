@@ -5,6 +5,7 @@ import { Card, ErrorState, Icon, PageHeader } from "@/components/ui";
 import { buttonClass } from "@/components/ui/button";
 import { StatusBadge } from "@/components/admin/bits";
 import { DataRequestForm, DeleteRequestForm } from "@/components/support/data-request";
+import { CloseAccountForm } from "@/components/support/close-account";
 
 export const metadata: Metadata = { title: "Your data" };
 const KIND: Record<string, string> = { export: "Full copy of your data", delete: "Delete account", correct: "Correct something", hide: "Hide a name" };
@@ -42,6 +43,14 @@ export default async function YourData() {
             <DataRequestForm kind="hide" label="Ask to hide it" noteLabel="Which name, and where you saw it" noteRequired />
           </Card>
         </div>
+      </section>
+
+      <section aria-labelledby="close" className="mb-6 grid gap-3">
+        <h2 id="close">Close your account</h2>
+        <Card className="grid gap-3 border-error-line">
+          <p>Your account closes right away and any paid plan stops. For 90 days you can sign in and reactivate to get everything back, including your spot with the people who invited you. After 90 days it&rsquo;s removed for good.</p>
+          <CloseAccountForm />
+        </Card>
       </section>
 
       <section aria-labelledby="delete" className="mb-6 grid gap-3">

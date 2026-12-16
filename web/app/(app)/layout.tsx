@@ -5,10 +5,11 @@ import type { ChatSummary } from "@/components/shell/chat-history";
 import { gateConfig, isTester } from "@/lib/auth/tester-gate";
 import { appVersion } from "@/lib/feedback-core";
 import { OfflineMember } from "@/components/sw-register";
+import { myClosedAccount } from "@/lib/data/parent";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await getMe();
-  if (!me) redirect("/sign-in");
+  if (!me) redirect((await myClosedAccount()) ? "/reactivate" : "/sign-in");
   // Private test build: the proxy already sends non-testers away; this is the second lock.
   const gate = gateConfig(process.env);
   if (gate.on && !isTester(gate, me)) redirect("/invite-only");
