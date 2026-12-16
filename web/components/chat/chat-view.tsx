@@ -24,9 +24,10 @@ import { useT } from "@/lib/i18n/client";
 
 export type Action = { label: string; href: string };
 // upload: files the member added in this visit (kept on the phone until read; the review is saved on the upload).
-export type Msg = { role: "user" | "assistant"; content: string; citations?: Source[]; actions?: Action[]; upload?: { key: string; files: File[]; note: string | null } };
+export type Msg = { role: "user" | "assistant"; content: string; citations?: Source[]; actions?: Action[]; model?: string | null; upload?: { key: string; files: File[]; note: string | null } };
 
 const TOOL_STATUS: Record<string, string> = {
+  saved_facts: "Checking HorseGPT's saved research",
   web_search: "Searching the web",
   search_horses: "Looking up the horse registry",
   horse_pedigree: "Reading the pedigree",
@@ -241,6 +242,11 @@ function UserBubble({ text }: { text: string }) {
   );
 }
 
+// "ollama/glm-5.4 · tools" -> "glm-5.4". Shows which model answered (smart routing).
+function modelLabel(model: string) {
+  return model.replace(/^ollama\//, "").replace(/ · .*$/, "").replace(/^google\//, "");
+}
+
 function Logo() {
   return <Image src="/logo-96.png" alt="" width={30} height={30} className="mt-0.5 hidden h-[30px] w-[30px] shrink-0 rounded-[8px] md:block" />;
 }
@@ -286,6 +292,7 @@ function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean; onAsk:
             </button>
           )}
           <span className="sr-only" aria-live="polite">{copied ? "Answer copied." : ""}</span>
+          {msg.model && <span className="ml-auto self-center pr-1 text-[13px]" data-testid="answer-model">{modelLabel(msg.model)}</span>}
         </div>
         {last && followUps.length > 0 && (
           <div className="mt-2">

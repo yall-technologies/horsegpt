@@ -20,6 +20,6 @@ export default async function ChatPage({ params }: { params: Promise<{ id: strin
   const title = ((list ?? []) as { id: string; title: string }[]).find((c) => c.id === id)?.title;
   return (
     <ChatView key={id} conversationId={id} title={title} deepAvailable={deepAvailable()}
-      initial={msgs.map((m) => ({ role: m.role, content: m.content, citations: m.citations, actions: m.actions }))} />
+      initial={msgs.map((m) => ({ role: m.role, content: m.content, citations: m.citations, actions: m.actions, model: m.model }))} />
   );
 }
