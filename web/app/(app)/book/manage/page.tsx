@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { myOffers } from "@/lib/data/bookings";
-import { DAY_SHORT, KIND_LABEL, STATUS_LABEL, lengthText, priceText, whenText } from "@/lib/booking-core";
+import { KIND_LABEL, STATUS_LABEL, hoursText, lengthText, priceText, whenText } from "@/lib/booking-core";
 import { Badge, Card, Icon, PageHeader } from "@/components/ui";
 import { LoadFailed } from "@/components/social/states";
 import { OfferForm } from "@/components/booking/offer-form";
@@ -27,7 +27,7 @@ export default async function ManageBookingsPage() {
           </div>
           <p className="text-[15.5px] text-muted">
             {lengthText(o.minutes)}{priceText(o.price_cents) ? ` · ${priceText(o.price_cents)}` : ""}{o.capacity > 1 ? ` · ${o.capacity} per time` : ""} ·{" "}
-            {o.open_times.map((t) => `${DAY_SHORT[t.dow]} ${t.start}-${t.end}`).join(", ")}
+            {hoursText(o.open_times)}
           </p>
           {bookings.length === 0 ? <p className="text-[15.5px]">No bookings yet.</p> : (
             <ul className="grid gap-2" aria-label={`Bookings for ${o.title}`}>
