@@ -5,7 +5,7 @@ import { getBusiness } from "@/lib/directory";
 import {
   CLAIM_MESSAGES, DIRECTORY_KIND_LABEL, typeLabel, directionsHref, ratingText, shortDate, smsHref, HORSE_TIE_ROLES, LINK_KIND_LABEL, LINK_ROLES, LINK_ROLE_COUNT, LINK_ROLE_LABEL, mailHref, NON_EQUINE_LABEL, safeWebsite, telHref, websiteLabel,
   type ListingLinks,
-  type LinkRole, type Listing, PRECISION_TEXT,
+  type LinkRole, type Listing, PRECISION_TEXT, placeFromAddress,
 } from "@/lib/directory-core";
 import { BusinessMap } from "@/components/businesses/business-map";
 import { TrackOnView } from "@/components/track";
@@ -60,7 +60,8 @@ export default async function BusinessPage({ params, searchParams }: { params: P
   const links = (Object.keys(LINK_KIND_LABEL) as (keyof ListingLinks)[])
     .flatMap((k) => (b.links?.[k] ?? []).slice(0, 3).map((u) => ({ k, u: safeWebsite(u) })))
     .filter((l): l is { k: keyof ListingLinks; u: string } => Boolean(l.u));
-  const place = [b.city, stateName(b.state)].filter(Boolean).join(", ");
+  const fromAddr = b.city ? null : placeFromAddress(b.address);
+  const place = [b.city || fromAddr?.city, stateName(b.state || fromAddr?.state || null)].filter(Boolean).join(", ");
   const call = phones.map(telHref).find(Boolean) ?? null;
   const text = phones.map(smsHref).find(Boolean) ?? null;
   const email = emails.map(mailHref).find(Boolean) ?? null;

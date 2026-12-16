@@ -24,7 +24,8 @@ const fieldLabel = (k: string) => CLAIM_FIELDS.find((f) => f.key === k)?.label ?
 
 // Claims for trusted members to check: the claim, the proof and the current value side by side, then a vote.
 export default async function AuditPage() {
-  const [q, rep] = await Promise.all([auditQueue(), myReputation()]);
+  // Members who can't vote yet only see how voting opens: the queue itself isn't read for them.
+  const rep = await myReputation();
   const r = rep.rep;
   const header = (
     <PageHeader title="Audit queue" sub="Check claims against their proof. Labels stay about the process: say what the proof shows, never who's at fault.">
@@ -44,6 +45,7 @@ export default async function AuditPage() {
       </div>
     );
   }
+  const q = await auditQueue();
   return (
     <div className="mx-auto grid max-w-[1000px] gap-5">
       {header}
