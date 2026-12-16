@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { checkA11y, signUpMember, sql } from "./helpers";
 
 // Group E flows, each on the phone and laptop projects: race picks (no betting), cattle and stock records,
-// featured listings (Stripe TEST mode only), and "HorseGPT for your business" enquiries.
+// "HorseGPT for your business" enquiries.
 // Needs the backend migrations and 20261216340000_horsegpt_racing_cattle_ads.sql in the test database.
 
 const uid = async (email: string) => (await sql<{ id: string }>(`select id from auth.users where email = $1`, [email]))[0].id;
@@ -86,31 +86,6 @@ test("cattle and stock: add a steer, log runs with a rest warning, health note, 
   await checkA11y(page, "stock-details");
   await page.getByRole("button", { name: "Delete this animal" }).click();
   await expect(page.getByText("Deleted.")).toBeVisible();
-});
-
-test("for sale: list a horse, see it in the list, feature it (Stripe test mode, or a plain 'not switched on'), take it down", async ({ page }, info) => {
-  const email = await signUpMember(page, `seller-${info.project.name}`);
-  await sql(`insert into horsegpt.animals (owner_id, name, barn_name) values ($1, 'SAMPLE SALE HORSE', 'Sample Smoke')`, [await uid(email)]);
-  await page.goto("/featured");
-  await checkA11y(page, "featured-empty");
-  await page.getByLabel("Horse", { exact: true }).selectOption({ label: "Sample Smoke" });
-  await page.getByLabel("Listing", { exact: true }).selectOption("for_sale");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Listed. It shows in the for-sale list now.")).toBeVisible();
-  await expect(page.getByText("Sample Smoke").first()).toBeVisible();
-  await checkA11y(page, "featured-listed");
-  if ((process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_test_")) {
-    await page.getByRole("button", { name: /Feature 7 days/ }).first().click();
-    await expect(page).toHaveURL(/checkout\.stripe\.com/, { timeout: 30_000 });
-    await page.goto("/featured");
-    await expect(page.getByText("Not paid").first()).toBeVisible();
-  } else {
-    await expect(page.getByText("Payments aren’t switched on yet")).toBeVisible();
-    await expect(page.getByRole("button", { name: /Feature 7 days/ }).first()).toBeDisabled();
-  }
-  await page.getByLabel("Listing", { exact: true }).selectOption("not_for_sale");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Taken off the for-sale list.")).toBeVisible();
 });
 
 test("HorseGPT for your business: send an enquiry, admin sees it and changes its status", async ({ page }, info) => {

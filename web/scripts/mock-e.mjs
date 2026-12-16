@@ -74,8 +74,8 @@ const OTHER_LISTINGS = [
 export function eMock(userId, getCare) {
   let t = seed(userId, "normal");
   let fail = false;
-  const TABLES = new Set(["race_cards", "race_entries", "race_picks", "stock_animals", "stock_use_log", "stock_health_notes", "featured_kinds", "featured_placements", "business_enquiries"]);
-  const RPCS = new Set(["race_card_picks", "race_leaderboard_rows", "race_entry_form", "race_card_results", "featured_listings", "featured_start", "featured_set_session", "featured_confirm", "featured_active", "business_enquiry_create"]);
+  const TABLES = new Set(["race_cards", "race_entries", "race_picks", "stock_animals", "stock_use_log", "stock_health_notes", "business_enquiries"]);
+  const RPCS = new Set(["race_card_picks", "race_leaderboard_rows", "race_entry_form", "race_card_results", "business_enquiry_create"]);
 
   function listings() {
     const care = getCare();

@@ -41,9 +41,6 @@ const SCREENS = [
   { name: "stock-new", path: "/stock/new", full: true },
   { name: "stock-empty", path: "/stock", mode: "empty" },
   { name: "stock-error", path: "/stock", mode: "fail" },
-  { name: "featured", path: "/featured", full: true },
-  { name: "featured-empty", path: "/featured", mode: "empty" },
-  { name: "featured-error", path: "/featured", mode: "fail" },
   { name: "business", path: "/business", full: true },
   { name: "business-sent", path: "/business", run: async (p) => {
       await p.getByLabel("Name of your group or business").fill("Sample Breed Registry");

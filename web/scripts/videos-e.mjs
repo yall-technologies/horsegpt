@@ -65,17 +65,6 @@ const FLOWS = {
     await p.getByRole("button", { name: "Delete this animal" }).click();
     await p.getByText("Deleted.").waitFor(); await pause(p, 1000);
   },
-  "featured-ads": async (p) => {
-    await p.goto("/featured"); await pause(p, 1200);
-    await p.getByLabel("Horse", { exact: true }).selectOption({ label: "Rio" });
-    await p.getByLabel("Listing", { exact: true }).selectOption("for_sale");
-    await p.getByRole("button", { name: "Save", exact: true }).click();
-    await p.getByText("Listed. It shows in the for-sale list now.").waitFor(); await pause(p, 1500);
-    await p.getByText("All listings").scrollIntoViewIfNeeded(); await pause(p, 1500);
-    await p.getByLabel("Listing", { exact: true }).selectOption("not_for_sale");
-    await p.getByRole("button", { name: "Save", exact: true }).click();
-    await p.getByText("Taken off the for-sale list.").waitFor(); await pause(p, 1000);
-  },
   "business-enquiry": async (p) => {
     await p.goto("/business"); await pause(p, 1200);
     await p.getByLabel("Name of your group or business").fill("Sample Breed Registry");

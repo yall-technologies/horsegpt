@@ -1,4 +1,4 @@
-// Group E (race picks, cattle and stock, featured ads, business enquiries): row-level security and function tests,
+// Group E (race picks, cattle and stock, business enquiries): row-level security and function tests,
 // run AS the signed-in role ("authenticated" with a JWT subject), never as the service key. Each check is rolled back.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_e.mjs   (needs the backend migrations + 20261216340000)
 import pg from "pg";
@@ -59,7 +59,7 @@ function eq(got, want, msg) {
 function ok(cond, msg) { if (!cond) throw new Error(msg); }
 
 const TABLES = ["race_cards", "race_entries", "race_picks", "stock_animals", "stock_use_log", "stock_health_notes",
-  "featured_kinds", "featured_placements", "business_enquiries"];
+  "business_enquiries"];
 
 let raceNo = 0;
 async function card(owner) {
@@ -82,9 +82,9 @@ await check("every new table has row-level security on and forced", async () => 
 await check("signed-out visitors read no table and run no function", async () => {
   await as("anon", null);
   for (const t of TABLES) await mustFail(`select 1 from horsegpt.${t} limit 1`, [], /permission denied/);
-  for (const f of ["horsegpt.featured_listings(null)", "horsegpt.featured_active('horse_sale')", "horsegpt.race_leaderboard_rows(90)",
+  for (const f of ["horsegpt.race_leaderboard_rows(90)",
     `horsegpt.race_card_picks('${randomUUID()}')`, `horsegpt.race_entry_form('${randomUUID()}')`,
-    `horsegpt.featured_start('horse_sale', '${randomUUID()}', 7)`, "horsegpt.business_enquiry_create('x','other','{}',null,'xxxxxxxxxxxx')"]) {
+    "horsegpt.business_enquiry_create('x','other','{}',null,'xxxxxxxxxxxx')"]) {
     await mustFail(`select * from ${f}`, [], /permission denied/);
   }
 });
@@ -155,41 +155,6 @@ await check("stock: owner adds, logs use and health; strangers see and change no
   await db.query(`update horsegpt.stock_animals set status = 'sold', status_on = current_date where id = $1`, [s.id]);
   await db.query(`delete from horsegpt.stock_animals where id = $1`, [s.id]);
   eq(await cnt(`select count(*) n from horsegpt.stock_use_log`), 0, "log removed with the animal");
-});
-
-await check("featured: only the owner of a for-sale listing starts one; paying needs the saved test session; featured sorts first; expiry", async () => {
-  const A = await member(), X = await member();
-  await as("authenticated", A.id);
-  const h = await one(`insert into horsegpt.animals (name, sale_status) values ('Sample Sale Horse', 'for_sale') returning id`);
-  const h2 = await one(`insert into horsegpt.animals (name, sale_status) values ('Sample Other Horse', 'for_lease') returning id`);
-  const notSale = await one(`insert into horsegpt.animals (name) values ('Sample Keeper') returning id`);
-  const s = await one(`insert into horsegpt.stock_animals (tag, for_sale) values ('S1', true) returning id`);
-  await mustFail(`select * from horsegpt.featured_start('horse_sale', $1, 7)`, [notSale.id], /not yours or is not for sale/);
-  await mustFail(`select * from horsegpt.featured_start('horse_sale', $1, 14)`, [h.id], /7 or 30/);
-  await mustFail(`insert into horsegpt.featured_placements (kind, item_id, title, days, amount_cents, status, featured_from, featured_until) values ('horse_sale', $1, 'x', 7, 1, 'paid', now(), now() + interval '7 days')`, [h.id], /permission denied/);
-  const p = await one(`select * from horsegpt.featured_start('horse_sale', $1, 7)`, [h.id]);
-  eq([p.title, p.amount_cents, p.days], ["Sample Sale Horse", 500, 7], "pending placement");
-  await mustFail(`select horsegpt.featured_confirm($1, 'cs_test_abcdefgh')`, [p.id], /does not match/);
-  await db.query(`select horsegpt.featured_set_session($1, 'cs_test_abcdefgh')`, [p.id]);
-  await as("authenticated", X.id);
-  await mustFail(`select * from horsegpt.featured_start('horse_sale', $1, 7)`, [h.id], /not yours/);
-  await mustFail(`select horsegpt.featured_confirm($1, 'cs_test_abcdefgh')`, [p.id], /no such payment/);
-  eq(await cnt(`select count(*) n from horsegpt.featured_placements`), 0, "stranger sees no placements");
-  await as("authenticated", A.id);
-  await db.query(`select horsegpt.featured_confirm($1, 'cs_test_abcdefgh')`, [p.id]);
-  const s2 = await one(`select * from horsegpt.featured_start('stock_sale', $1, 30)`, [s.id]);
-  eq(s2.amount_cents, 1500, "30-day price");
-  await as("authenticated", X.id);
-  const list = await rows(`select * from horsegpt.featured_listings(null)`);
-  eq(list[0].item_id, h.id, "featured first");
-  ok(list.some((l) => l.item_id === h2.id) && list.some((l) => l.item_id === s.id), "other listings shown");
-  eq(list.find((l) => l.item_id === s.id).featured_until, null, "unpaid not featured");
-  eq((await rows(`select * from horsegpt.featured_active('horse_sale')`)).length, 1, "active list");
-  await asOwner();
-  await db.query(`update horsegpt.featured_placements set featured_from = now() - interval '9 days', featured_until = now() - interval '1 day' where id = $1`, [p.id]);
-  await as("authenticated", X.id);
-  eq((await rows(`select * from horsegpt.featured_active('horse_sale')`)).length, 0, "expired not featured");
-  eq(await one(`select horsegpt.featured_expire() n`).then((r) => r.n), 1, "expire tidies one");
 });
 
 await check("business enquiries: saved with a support ticket; owner and admins read; only admins change status", async () => {

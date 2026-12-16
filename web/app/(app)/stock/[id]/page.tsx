@@ -111,7 +111,6 @@ export default async function StockPage({ params, searchParams }: { params: Prom
         <div className="grid gap-5">
           <Card><h2 className="mb-3 text-[17px]">Status</h2><StatusForm stock={s} today={today} /></Card>
           <Card><h2 className="mb-3 text-[17px]">Details</h2><StockForm stock={s} /></Card>
-          {s.for_sale && <p><ButtonLink href="/featured" icon="flag">Feature it in the for-sale list</ButtonLink></p>}
           <form action={deleteStockAction}><input type="hidden" name="id" value={s.id} /><Button type="submit" variant="danger" icon="trash">Delete this animal</Button></form>
         </div>
       )}

@@ -47,7 +47,7 @@ export async function editStockAction(_: FormResult, f: FormData): Promise<FormR
   if (typeof s === "string") return { ok: false, message: s };
   const r = await updateStock(id, s);
   if (!r.ok) return { ok: false, message: r.error };
-  revalidatePath("/stock"); revalidatePath(`/stock/${id}`); revalidatePath("/featured");
+  revalidatePath("/stock"); revalidatePath(`/stock/${id}`);
   return { ok: true, message: `Saved ${s.tag}.` };
 }
 
@@ -60,7 +60,7 @@ export async function statusAction(_: FormResult, f: FormData): Promise<FormResu
   const tz = await getTz();
   const r = await updateStock(id, { status, status_on: isYmd(on) ? on : todayIn(tz), ...(status === "sold" || status === "retired" || status === "died" ? { for_sale: false } : {}) });
   if (!r.ok) return { ok: false, message: r.error };
-  revalidatePath("/stock"); revalidatePath(`/stock/${id}`); revalidatePath("/featured");
+  revalidatePath("/stock"); revalidatePath(`/stock/${id}`);
   return { ok: true, message: "Status saved." };
 }
 
@@ -104,6 +104,6 @@ export async function deleteStockAction(f: FormData): Promise<void> {
   const id = uuid(str(f, "id"));
   if (!id) return;
   const r = await deleteStock(id);
-  revalidatePath("/stock"); revalidatePath("/featured");
+  revalidatePath("/stock");
   if (r.ok) redirect("/stock?deleted=1");
 }
