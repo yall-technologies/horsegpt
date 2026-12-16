@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getFoals, getPedigree, searchHorses, RegistryUnavailable, type Ancestor, type Foal, type HorseHit } from "@/lib/registry";
 import { loadRows, type Loaded } from "./safe";
+import { stampCached } from "./stamp";
 import { fileKindLabel } from "@/lib/horse-files";
 
 // Everything the horse screens read. Registry horses have the registry id ("39616");
@@ -156,8 +157,10 @@ export async function getHorseAccess(ref: string, photoPath?: string | null): Pr
 
 // horsegpt.my_horses(): horses the member owns or is tied to (co-owner, rider, trainer...).
 export async function getMyHorses(): Promise<Loaded<MyHorse>> {
-  const sb = await supabaseServer();
-  return loadRows<MyHorse>(sb.rpc("my_horses"));
+  return stampCached("my_horses", null, async () => {
+    const sb = await supabaseServer();
+    return loadRows<MyHorse>(sb.rpc("my_horses"));
+  }, (v) => v.state !== "ok");
 }
 
 export function horseHref(h: { id: string; name: string; registry_ref?: string | null }) {

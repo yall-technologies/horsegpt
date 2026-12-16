@@ -3,6 +3,7 @@ import { cache } from "react";
 import { isAreaSlug, type AreaSlug } from "@/lib/areas";
 import { getTz } from "@/lib/tz";
 import { db, loaded, savedError, type Loaded, type Saved } from "./db";
+import { stampCached } from "./stamp";
 
 // Horses, care records and helper answers. Backend: 20261216130000_horsegpt_barn_care.sql (schema horsegpt).
 //   my_care_horses(p_barn) -> horses the member owns or cares for (shares, barn team); details from animals.
@@ -100,6 +101,10 @@ const toRecord = (r: RecordRow): CareRecord => {
 
 /** Care records, newest first. Filter by horse, areas and kinds. */
 export async function listCareRecords(opts: { horseId?: string; areas?: AreaSlug[]; kinds?: string[]; limit?: number } = {}): Promise<Loaded<CareRecord>> {
+  return stampCached("care", opts, () => listCareRecordsFresh(opts), (v) => v.failed);
+}
+
+async function listCareRecordsFresh(opts: { horseId?: string; areas?: AreaSlug[]; kinds?: string[]; limit?: number }): Promise<Loaded<CareRecord>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], failed: false };
   let q = sb.from("care_records").select("id,animal_id,area_code,kind,title,occurred_on,details,created_at,expenses(amount_cents)");
