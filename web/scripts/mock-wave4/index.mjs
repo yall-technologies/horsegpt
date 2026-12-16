@@ -2,7 +2,7 @@
 //   registry(name, body) -> { code, body } | undefined   (yalls-backend functions, used by mock-services.mjs)
 //   supabase(req, url, body) -> { code, body } | undefined (HorseGPT APP tables/rpcs, used by mock-supabase.mjs)
 // Sample data only: no real people. Real horse names are fine (public registry facts).
-const AREAS = ["breeding", "stallions", "market", "sales"];
+const AREAS = ["breeding", "stallions", "market", "sales", "entities"];
 const mods = [];
 for (const a of AREAS) {
   try { mods.push(await import(`./${a}.mjs`)); } catch (e) { if (e?.code !== "ERR_MODULE_NOT_FOUND") throw e; }

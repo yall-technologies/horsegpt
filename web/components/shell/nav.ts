@@ -33,6 +33,7 @@ export const NAV: NavItem[] = [
   { href: "/rules", label: "Rules", icon: "doc" },
   { href: "/market", label: "Market", icon: "farm" },
   { href: "/breeding", label: "Breeding", icon: "heart" },
+  { href: "/horse", label: "Horses & people", icon: "horse", title: "Horses and people" },
   { href: "/stallions", label: "Stallions", icon: "horse" },
   { href: "/incentives", label: "Incentives", icon: "ribbon" },
   { href: "/sales", label: "Sale results", icon: "database" },
@@ -86,6 +87,7 @@ const EXTRA_TITLES: [string, string][] = [
   ["/meet", "Meet horse people"],
   ["/services", "Services"],
   ["/sponsors", "Sponsors"],
+  ["/person", "Horses and people"],
 ];
 
 export function isActive(path: string, href: string) {
