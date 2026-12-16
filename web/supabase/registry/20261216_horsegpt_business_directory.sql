@@ -173,9 +173,11 @@ select c.source_id,
        horsegpt_read.business_name_is_person(c.name),
        case when horsegpt_read.business_name_is_person(c.name) then 'looks like a person''s own name' end
 from raw.contact_list_businesses c
-where not exists (select 1 from horsegpt_read.businesses b where lower(b.name) = lower(c.name))
-  and not exists (select 1 from horsegpt_read.businesses b, unnest(string_to_array(coalesce(c.phones, ''), '|')) d
-                  where d ~ '^[0-9]{10}$' and b.phones @> array['(' || substr(d, 1, 3) || ') ' || substr(d, 4, 3) || '-' || substr(d, 7, 4)])
+where lower(c.name) not in (select lower(b.name) from horsegpt_read.businesses b)
+  and not exists (select 1 from unnest(string_to_array(coalesce(c.phones, ''), '|')) d
+                  where d ~ '^[0-9]{10}$'
+                    and '(' || substr(d, 1, 3) || ') ' || substr(d, 4, 3) || '-' || substr(d, 7, 4)
+                        in (select unnest(b.phones) from horsegpt_read.businesses b))
 on conflict do nothing;
 
 create index businesses_name_trgm on horsegpt_read.businesses using gin (lower(name) public.gin_trgm_ops) where not hidden;
@@ -258,7 +260,9 @@ begin
   select array(select distinct right(regexp_replace(x, '[^0-9]', '', 'g'), 10)
                from unnest(string_to_array(coalesce(r.phones, ''), '|')) x
                where char_length(regexp_replace(x, '[^0-9]', '', 'g')) >= 10)
-    into v_nums from raw.businesses r where r.source_id = p_listing;
+    into v_nums from (select r.phones from raw.businesses r where r.source_id = p_listing
+                      union all
+                      select c.phones from raw.contact_list_businesses c where c.source_id = p_listing) r;
   return query select v_phone = any (coalesce(v_nums, '{}')), coalesce(cardinality(v_nums), 0);
 end $$;
 
