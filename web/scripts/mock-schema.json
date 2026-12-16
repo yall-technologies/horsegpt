@@ -3624,6 +3624,26 @@
    "new_subject_ref",
    "action",
    "merged_at"
+  ],
+  "wiki_stats_cache": [
+   "id",
+   "facts",
+   "horses",
+   "people",
+   "events",
+   "from_our_data",
+   "refreshed_at"
+  ],
+  "wiki_subject_index": [
+   "sk",
+   "sref",
+   "ref",
+   "kind",
+   "n",
+   "nf",
+   "nd",
+   "lc",
+   "sf"
   ]
  },
  "functions": {
@@ -16940,6 +16960,14 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "wiki_index_refresh": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "wiki_kind_group": [

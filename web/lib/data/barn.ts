@@ -176,7 +176,7 @@ export async function ensurePlan(animalId: string, time: string): Promise<Saved>
 }
 export async function addFeedItem(plan: string, v: { kind: string; product: string; amount: number | null; unit: string | null; soaked: boolean; nutrients?: Record<string, unknown> | null }): Promise<Saved> {
   const { sb } = await db();
-  return write(sb.from("feed_items").insert({ plan_id: plan, kind: v.kind, product: v.product, amount: v.amount, unit: v.unit, soaked: v.soaked, ...(v.nutrients ? { nutrients: v.nutrients } : {}) }).select("id").single(), "addFeedItem");
+  return write(sb.from("feed_items").insert({ plan_id: plan, kind: v.kind, product: v.product, amount: v.amount, unit: v.unit, soaked: v.soaked, nutrients: v.nutrients ?? null }).select("id").single(), "addFeedItem");
 }
 
 // ---------------------------------------------------------------- stock
