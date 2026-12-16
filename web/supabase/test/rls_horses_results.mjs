@@ -884,6 +884,29 @@ await check("upload versions: a new file replaces the old one; flagged rows bloc
   expect((await one(`select status from horsegpt.result_uploads where id = $1`, [v2])).status === "revoked", "upload not revoked");
 });
 
+await check("judged class: scores with no times place highest first, ties share money (20261217061000)", async () => {
+  const p = await producer();
+  const ev = await event(p);
+  await as("authenticated", p);
+  await db.query(`insert into horsegpt.class_divisions (class_id, division, purse_cents, payout_pcts) values ($1, '1D', 100000, '{50,30,20}')`, [ev.cls]);
+  const ents = [];
+  for (let i = 0; i < 5; i++) ents.push(await enter(await member(), ev, { riderName: "Judged " + i, horseName: "Horse " + i }));
+  await as("authenticated", p);
+  const scores = [218.5, 221, 221, 215, null];
+  for (let i = 0; i < 5; i++) {
+    await db.query(`select horsegpt.office_save_run($1, null, null, $2, $3::numeric)`, [ents[i], scores[i] === null ? "NS" : null, scores[i]]);
+  }
+  expect((await one(`select horsegpt.class_finalize($1, true) n`, [ev.cls])).n === 5, "finalize count wrong");
+  const res = await q(`select score, place, tie_count, money_cents, division from horsegpt.results where class_id = $1 order by place nulls last, score desc`, [ev.cls]);
+  const s = (v) => res.filter((r) => Number(r.score) === v);
+  expect(s(221).every((r) => r.place === 1 && r.tie_count === 2 && r.money_cents === "40000"), "221 tie not 1st sharing 50%+30%: " + JSON.stringify(res));
+  expect(s(218.5)[0].place === 3 && s(218.5)[0].money_cents === "20000", "218.5 should be 3rd with 20%: " + JSON.stringify(res));
+  expect(s(215)[0].place === 4 && !(Number(s(215)[0].money_cents) > 0), "215 should be 4th, unpaid: " + JSON.stringify(res));
+  expect(res.find((r) => r.score === null).place === null, "no-score row placed");
+  const cls = await one(`select status from horsegpt.classes where id = $1`, [ev.cls]);
+  expect(cls.status === "final", "class not final");
+});
+
 await check("results privacy: youth rider page privacy, entry terms with rider opt-in, suppressions, blocked producer", async () => {
   const p = await producer(), parent = await member(), m = await member(), boss = await admin();
   const ev = await event(p);
