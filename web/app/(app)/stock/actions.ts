@@ -21,13 +21,15 @@ function readStock(f: FormData): StockIn | string {
   const max = Number(str(f, "maxRuns", 3) || 8);
   if (!tag) return "Type its tag or ear tag number.";
   if (!isOneOf(STOCK_KINDS, kind)) return "Pick what kind of animal it is.";
+  const kindOther = str(f, "kindOther", 60);
+  if (kind === "other" && !kindOther) return "Type what kind of animal it is, like llama, horse-barn cat or emu.";
   if (useFor && !isOneOf(STOCK_USES, useFor)) return "Pick what it's used for.";
   if (sex && !isOneOf(STOCK_SEXES, sex)) return "Pick its sex.";
   const bornOn = /^\d{4}-\d{2}$/.test(born) ? `${born}-01` : born;
   if (bornOn && !isYmd(bornOn)) return "Pick the month it was born, or leave it empty.";
   if (weight && !(Number(weight) > 0 && Number(weight) <= 4000)) return "Weight is in pounds, 1 to 4,000.";
   if (!Number.isInteger(max) || max < 1 || max > 100) return "Most runs a day is a number from 1 to 100.";
-  return { tag, kind, use_for: useFor || null, sex: sex || null, born_on: bornOn || null, color: str(f, "color", 40) || null,
+  return { tag, kind, kind_other: kind === "other" ? kindOther : null, use_for: useFor || null, sex: sex || null, born_on: bornOn || null, color: str(f, "color", 40) || null,
     weight_lb: weight ? Math.round(Number(weight)) : null, notes: str(f, "notes", 2000) || null, max_runs_per_day: max, for_sale: f.get("forSale") === "on" };
 }
 
