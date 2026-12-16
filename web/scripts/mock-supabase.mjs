@@ -8,6 +8,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { rpcR2, restR2, missing } from "./mock-data-r2.mjs";
 import { careTables, query } from "./mock-care.mjs";
+import { routeC, seedC } from "./mock-c.mjs"; // group c: event visit, video, timing files, auctions
 import { readFileSync } from "node:fs";
 import { applyDecisions, buildProposal, normName } from "../lib/extract/core.ts";
 import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
@@ -89,6 +90,8 @@ const tables = { uploads: [], extraction_jobs: [], records: [], results: [], eve
   );
   tables.entries.push({ id: randomUUID(), event_id: "44444444-4444-4444-8444-444444444444", entrant_id: USER.id, horse_name: "BRAZILLIONAIRE" });
 }
+
+seedC(tables, USER.id);
 
 // Screens of a first upload turn this on, so the example's saved rows don't count as "already here".
 const seeded = structuredClone(tables); // /__reset puts this back, so screen runs don't leak into each other
@@ -175,6 +178,7 @@ http.createServer((req, res) => {
     const url = new URL(req.url, `http://localhost:${PORT}`);
     let body = {};
     try { body = raw ? JSON.parse(raw) : {}; } catch { body = {}; }
+    if (routeC(req, res, url, body, tables)) return;
     if (url.pathname === "/__nobucket") { noBucket = url.searchParams.get("on") === "1"; return send(res, 200, { noBucket }); }
     if (url.pathname === "/__reset") { for (const k of Object.keys(tables)) tables[k] = structuredClone(seeded[k]); return send(res, 200, { reset: true }); }
     if (url.pathname === "/__fresh") { fresh = url.searchParams.get("on") === "1"; return send(res, 200, { fresh }); }

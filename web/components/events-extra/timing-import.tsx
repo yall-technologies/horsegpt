@@ -68,7 +68,7 @@ export function TimingImport({ eventId, classes }: { eventId: string; classes: {
           </div>
           {parsed.warnings.map((w) => <p key={w} className="text-[15px] text-muted">{w}</p>)}
           {parsed.rows.length > 0 && (
-            <div className="overflow-x-auto rounded-[12px] border border-line">
+            <div className="overflow-x-auto rounded-[12px] border border-line" tabIndex={0} role="region" aria-label="Preview of the rows read">
               <table className="w-full min-w-[620px] text-left text-[15px]">
                 <caption className="sr-only">Rows read from {file?.name}</caption>
                 <thead className="bg-side"><tr>{["Place", "Order", "Back", "Rider", "Horse", "Time", "Pen.", "Total"].map((h) => <th key={h} scope="col" className="px-3 py-2 font-semibold">{h}</th>)}</tr></thead>

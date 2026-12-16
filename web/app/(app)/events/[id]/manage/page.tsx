@@ -267,7 +267,7 @@ async function TimingTab({ id, hidden }: { id: string; hidden: Record<string, st
             <h2 id={`d-${u.id}`} className="min-w-0 flex-1 long-text">Draft: {u.class_name ?? "Class"} · {u.file_name}</h2>
             {u.flagged > 0 ? <Badge tone="warn">{u.flagged} to fix</Badge> : <Badge tone="ok">Ready to publish</Badge>}
           </div>
-          <div className="overflow-x-auto rounded-[12px] border border-line">
+          <div className="overflow-x-auto rounded-[12px] border border-line" tabIndex={0} role="region" aria-label={`Draft rows for ${u.class_name ?? "this class"}`}>
             <table className="w-full min-w-[640px] text-left text-[15px]">
               <caption className="sr-only">Draft rows for {u.class_name ?? "this class"}</caption>
               <thead className="bg-side"><tr>{["Place", "Back", "Rider", "Horse", "Time", "Match", ""].map((h, k) => <th key={k} scope="col" className="px-3 py-2 font-semibold">{h || <span className="sr-only">Actions</span>}</th>)}</tr></thead>

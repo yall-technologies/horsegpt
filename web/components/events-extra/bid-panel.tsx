@@ -92,19 +92,19 @@ export function BidPanel({ lotId, start, increment, reserveCents, isSeller }: {
               </Button>
             ))}
           </div>
-          <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
+          <form className="grid gap-1.5" onSubmit={(e) => {
             e.preventDefault();
             const c = parseDollars(amount);
             if (c == null) return setMsg({ ok: false, text: "Type a dollar amount, like 2,500." });
             place(c);
           }}>
-            <div className="field min-w-0 flex-1">
-              <label htmlFor={`${id}-a`}>Your bid</label>
-              <input id={`${id}-a`} className="input min-h-14 md:min-h-12" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)}
+            <label htmlFor={`${id}-a`} className="font-semibold">Your bid</label>
+            <div className="flex gap-2">
+              <input id={`${id}-a`} className="input min-h-14 min-w-0 flex-1 md:min-h-12" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)}
                 placeholder={`${dollars(live.minNext)} or more`} aria-describedby={`${id}-a-hint`} autoComplete="off" />
-              <p className="hint" id={`${id}-a-hint`}>Lowest bid now: {dollars(live.minNext)}. Bids go up by at least {dollars(increment)}.</p>
+              <Button type="submit" variant="primary" disabled={pending || live.youHigh}>{pending ? "Placing…" : "Place bid"}</Button>
             </div>
-            <Button type="submit" variant="primary" disabled={pending || live.youHigh} className="mb-7 md:mb-6">{pending ? "Placing…" : "Place bid"}</Button>
+            <p className="text-[14px] text-muted" id={`${id}-a-hint`}>Lowest bid now: {dollars(live.minNext)}. Bids go up by at least {dollars(increment)}.</p>
           </form>
         </>
       )}

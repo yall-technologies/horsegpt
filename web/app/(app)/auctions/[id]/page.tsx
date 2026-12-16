@@ -43,8 +43,8 @@ export default async function LotPage({ params, searchParams }: { params: Promis
         </div>
       </PageHeader>
       {listed === "1" && <p role="status" className="mb-4 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3">Listed. Members can bid {p === "upcoming" ? "once bidding opens" : "now"}.</p>}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <div className="grid content-start gap-4">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+        <div className="grid content-start gap-4 lg:col-start-1 lg:row-start-1">
           {photos.length ? (
             <ul className="grid grid-cols-2 gap-2" aria-label="Photos">
               {photos.map((u, i) => (
@@ -55,6 +55,8 @@ export default async function LotPage({ params, searchParams }: { params: Promis
               ))}
             </ul>
           ) : <div className="grid aspect-[4/3] place-items-center rounded-[14px] border border-line bg-soft text-muted"><Icon name={lot.kind === "horse" ? "horse" : "gavel"} size={48} /><span className="sr-only">No photos</span></div>}
+        </div>
+        <div className="grid content-start gap-4 lg:col-start-1 lg:row-start-2">
           {lot.description && <Card><h2 className="mb-2">About this lot</h2><p className="whitespace-pre-line long-text">{lot.description}</p></Card>}
           <Card tone="cream">
             <dl className="grid grid-cols-2 gap-3 text-[15.5px]">
@@ -65,7 +67,7 @@ export default async function LotPage({ params, searchParams }: { params: Promis
             </dl>
           </Card>
         </div>
-        <div className="grid content-start gap-4">
+        <div className="grid content-start gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {(p === "open" || p === "upcoming") && (
             <BidPanel lotId={lot.id} increment={lot.increment_cents} reserveCents={lot.reserve_cents} isSeller={isSeller}
               start={{ highBidCents: lot.high_bid_cents, bidCount: lot.bid_count, endsAt: lot.ends_at, youHigh: lot.high_bidder_id === me, phase: p,

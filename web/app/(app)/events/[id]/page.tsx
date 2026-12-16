@@ -87,7 +87,7 @@ async function About({ id, about, contact, tz }: { id: string; about: string | n
             : [...byClass.entries()].map(([cid, rows]) => (
               <Card key={cid} pad={false} className="overflow-hidden">
                 <h3 className="border-b border-line bg-side px-4 py-3">{names.get(cid) ?? "Class"}</h3>
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={`Results for ${names.get(cid) ?? "this class"}`}>
                   <table className="w-full min-w-[480px] text-left text-[15px]">
                     <caption className="sr-only">Results for {names.get(cid) ?? "this class"}</caption>
                     <thead><tr>{["Place", "Back", "Rider", "Horse", "Time"].map((h) => <th key={h} scope="col" className="px-4 py-2 font-semibold">{h}</th>)}</tr></thead>
@@ -144,15 +144,19 @@ async function Visit({ id, name, mapPath, tz, paid, canRun }: { id: string; name
   }
   const stripeOn = stripeTestReady(process.env.STRIPE_SECRET_KEY);
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      {note && <p role="status" className="rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold lg:col-span-2">{note}</p>}
-      <div className="grid content-start gap-6">
+    <>
+    {note && <p role="status" className="mb-5 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold">{note}</p>}
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+      
+      <div className="grid content-start gap-6 lg:col-start-1 lg:row-start-1">
         <section aria-labelledby="tix-h" className="grid gap-3">
           <h2 id="tix-h">Tickets</h2>
           {!v.tickets.rows.length ? <p className="text-[15.5px] text-muted">No tickets listed. Ask the producer about entry for spectators.</p> : (
             <ul className="grid gap-3">{v.tickets.rows.map((t) => <li key={t.id}><Ticket t={t} stripeOn={stripeOn} /></li>)}</ul>
           )}
         </section>
+      </div>
+      <div className="grid content-start gap-6 lg:col-start-1 lg:row-start-2">
         {infoRows.length > 0 && (
           <section aria-labelledby="info-h" className="grid gap-3">
             <h2 id="info-h">Plan your visit</h2>
@@ -169,11 +173,12 @@ async function Visit({ id, name, mapPath, tz, paid, canRun }: { id: string; name
           <section aria-labelledby="vsch-h" className="grid gap-3"><h2 id="vsch-h">Schedule</h2><Schedule items={v.schedule.rows} tz={tz} /></section>
         )}
       </div>
-      <section aria-labelledby="map-h" className="grid content-start gap-3">
+      <section aria-labelledby="map-h" className="grid content-start gap-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <h2 id="map-h">Venue map</h2>
         <VenueMap url={v.mapUrl} pins={v.pins.rows} alt={`Map of the grounds for ${name}`} />
       </section>
     </div>
+    </>
   );
 }
 
