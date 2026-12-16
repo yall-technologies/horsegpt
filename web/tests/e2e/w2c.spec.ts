@@ -152,13 +152,13 @@ test("first aid: open the guide, read a topic, find sources and the call-now lis
   await expect(page).toHaveURL(/\/health\/first-aid$/);
   await expect(page.getByRole("heading", { name: "First aid for horses" })).toBeVisible();
   await checkA11y(page, "first-aid-index");
-  await page.getByRole("link", { name: "Read: Colic signs" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Colic signs" })).toBeVisible();
+  await page.getByRole("link", { name: "Read: Colic", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Colic" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Call your vet now if" })).toBeVisible();
   await expect(page.getByRole("link", { name: /American Association of Equine Practitioners/ })).toHaveAttribute("href", /^https:\/\/aaep\.org\//);
   await checkA11y(page, "first-aid-topic");
   await page.getByRole("link", { name: "All first aid guides" }).click();
-  for (const t of ["Choke", "Wounds and bleeding", "Heat stress", "When to call the vet"]) await expect(page.getByRole("link", { name: `Read: ${t}` })).toBeVisible();
+  for (const t of ["Choke", "Heavy bleeding", "Wounds, by where they are", "Heat stress", "When to call the vet"]) await expect(page.getByRole("link", { name: `Read: ${t}` })).toBeVisible();
   await page.goto("/health/first-aid/not-a-topic");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
