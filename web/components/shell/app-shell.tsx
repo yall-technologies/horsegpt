@@ -10,6 +10,8 @@ import { Sidebar } from "./sidebar";
 import { TabBar } from "./tab-bar";
 import { PageHelper } from "@/components/agent/page-helper";
 import { TopBar } from "./top-bar";
+import { Icon } from "@/components/ui/icons";
+import Link from "next/link";
 import { PhoneBanner } from "./phone-banner";
 import { FeedbackSheet } from "@/components/feedback/feedback-sheet";
 import { navLabel } from "@/lib/i18n";
@@ -56,6 +58,10 @@ export function AppShell({ me, chats, feedback = null, phoneBanner = false, chil
             <>
               <TopBar title={navLabel(lang, titleFor(path))}>
                 {/* Ask AI: in the top bar on phones (nothing at the bottom to cover), bottom right on bigger screens. */}
+                <Link href="/search" aria-label="Search HorseGPT" title="Search"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-ink no-underline hover:bg-soft">
+                  <Icon name="search" size={22} />
+                </Link>
                 <PageHelper key={path} />
               </TopBar>
               <main id="main" className="min-h-0 flex-1 overflow-y-auto">
