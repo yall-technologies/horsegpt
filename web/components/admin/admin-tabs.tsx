@@ -13,6 +13,7 @@ export const ADMIN_SECTIONS = [
   { href: "/admin/data-requests", label: "Data requests" },
   { href: "/admin/answer-test", label: "Answer test" },
   { href: "/admin/knowledge", label: "Knowledge" },
+  { href: "/admin/wiki", label: "Wiki corrections" },
   { href: "/admin/ai", label: "AI and cost" },
   { href: "/admin/audit", label: "Audit log" },
   { href: "/admin/business", label: "Business" },

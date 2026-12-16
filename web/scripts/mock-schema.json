@@ -1304,7 +1304,8 @@
    "corrected_fact_id",
    "resolved_by",
    "resolved_at",
-   "created_at"
+   "created_at",
+   "proposed_value"
   ],
   "fact_proposals": [
    "id",
@@ -1322,6 +1323,13 @@
    "reviewed_by",
    "reviewed_at",
    "created_at"
+  ],
+  "fact_votes": [
+   "fact_id",
+   "voter",
+   "vote",
+   "created_at",
+   "updated_at"
   ],
   "facts": [
    "id",
@@ -1907,7 +1915,8 @@
    "proposal_id",
    "appeal_ref",
    "created_via",
-   "created_at"
+   "created_at",
+   "app_path"
   ],
   "learn_courses": [
    "id",
@@ -4788,6 +4797,33 @@
      "invites_sent",
      "invites_accepted",
      "paid_signups"
+    ]
+   }
+  ],
+  "admin_wiki_queue": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "dispute_id",
+     "fact_id",
+     "subject_kind",
+     "subject_ref",
+     "field",
+     "value",
+     "trust_level",
+     "fact_status",
+     "proposed_value",
+     "reason",
+     "evidence_url",
+     "created_at",
+     "up",
+     "down",
+     "source_url"
     ]
    }
   ],
@@ -15422,6 +15458,36 @@
     ]
    }
   ],
+  "svc_fact_record_db": [
+   {
+    "args": [
+     "p_subject_kind",
+     "p_subject_ref",
+     "p_field",
+     "p_value",
+     "p_unit",
+     "p_as_of",
+     "p_source_url",
+     "p_quote",
+     "p_trust_level",
+     "p_refresh_class",
+     "p_app_path",
+     "p_source_title"
+    ],
+    "required": [
+     "p_subject_kind",
+     "p_subject_ref",
+     "p_field",
+     "p_value"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "fact_id",
+     "outcome"
+    ]
+   }
+  ],
   "svc_feature_order_paid": [
    {
     "args": [
@@ -16378,6 +16444,89 @@
      "since",
      "opted_out"
     ]
+   }
+  ],
+  "wiki_challenge": [
+   {
+    "args": [
+     "p_fact",
+     "p_reason",
+     "p_proposed_value",
+     "p_evidence_url"
+    ],
+    "required": [
+     "p_fact",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "wiki_stats": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "facts",
+     "horses",
+     "people",
+     "events",
+     "from_our_data",
+     "open_reviews"
+    ]
+   }
+  ],
+  "wiki_subject": [
+   {
+    "args": [
+     "p_kind",
+     "p_ref"
+    ],
+    "required": [
+     "p_kind",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "wiki_subjects": [
+   {
+    "args": [
+     "p_kind",
+     "p_q",
+     "p_limit",
+     "p_offset"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "subject_kind",
+     "subject_ref",
+     "facts",
+     "fields",
+     "disputed",
+     "last_checked",
+     "sample_fields",
+     "total"
+    ]
+   }
+  ],
+  "wiki_vote": [
+   {
+    "args": [
+     "p_fact",
+     "p_vote"
+    ],
+    "required": [
+     "p_fact",
+     "p_vote"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "withdraw_claim": [
