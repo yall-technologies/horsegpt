@@ -46,7 +46,7 @@ export async function savedResearchFor(question: string, citations: Citation[]) 
     const more = f.other_values.length ? ` (another source says: ${f.other_values.join("; ")})` : "";
     return `- ${f.subject} | ${f.field.replace(/_/g, " ")}: ${f.value}${f.unit ? " " + f.unit : ""}${f.as_of ? ` (as of ${f.as_of})` : ""}${more}${src}`;
   });
-  return `\nHorseGPT saved research for this question (fresh, checked earlier, each with its source number):\n${lines.join("\n")}\nAnswer from these saved facts first and cite their source numbers. Start the answer with a short line "From HorseGPT's saved research (checked <date>)." Call web_search only for something these facts do not cover.`;
+  return `\nHorseGPT saved research for this question (fresh, checked earlier, each with its source number):\n${lines.join("\n")}\nAnswer from these saved facts first and cite their source numbers. Start the answer with this exact short line: "From HorseGPT's saved research (checked ${strong.map((f) => f.checked).sort().at(-1)})." Call web_search only for something these facts do not cover.`;
 }
 
 export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wiki?: WikiCtx): ToolSet {
