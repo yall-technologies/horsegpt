@@ -3,6 +3,7 @@ import { isAreaSlug, type AreaSlug } from "@/lib/areas";
 import { addDays, parseRepeat, todayIn, ymdIn } from "@/lib/care-dates";
 import { getTz } from "@/lib/tz";
 import { db, loaded, savedError, type Loaded, type Saved } from "./db";
+import { shortCached } from "@/lib/user-cache";
 
 // The one calendar. Backend: 20261216130000_horsegpt_barn_care.sql (schema horsegpt).
 //   calendar_events: one row per item (repeat_freq none|hourly|daily|weekly|monthly|yearly, repeat_interval,
@@ -68,7 +69,26 @@ async function horsesOf(ids: string[], lead: Map<string, string | null>): Promis
 }
 
 // calendar_range over any span (split into calls of at most 390 days).
+// Load test Dec 16: calendar_range was 12% of database time (Today asks for a year back + a month ahead on every visit).
+// calendar_stamp() changes whenever any calendar row (or a barn's horse list) changes, so a kept answer is only
+// reused while nothing changed; it is also dropped after 60 s (horse names, barn roles).
 async function range(fromIso: string, toIso: string, areas?: AreaSlug[]): Promise<Loaded<RangeRow>> {
+  const { sb, userId } = await db();
+  const st = userId ? await sb.rpc("calendar_stamp") : null;
+  if (!userId || !st || st.error || st.data == null) return rangeFresh(fromIso, toIso, areas);
+  const key = `u:${userId}:cal:${String(st.data)}:${fromIso}:${toIso}:${(areas ?? []).join(",")}`;
+  try {
+    return await shortCached(key, 60_000, async () => {
+      const r = await rangeFresh(fromIso, toIso, areas);
+      if (r.failed) throw new Error("calendar_range failed"); // never keep a failed answer
+      return r;
+    });
+  } catch {
+    return { rows: [], failed: true };
+  }
+}
+
+async function rangeFresh(fromIso: string, toIso: string, areas?: AreaSlug[]): Promise<Loaded<RangeRow>> {
   const { sb } = await db();
   const rows: RangeRow[] = [];
   let failed = false;
