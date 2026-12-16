@@ -17,6 +17,7 @@ import { learnRoute } from "./mock-learn.mjs";
 import { communityRoute } from "./mock-b.mjs";
 import { routeC, seedC } from "./mock-c.mjs"; // group c: event visit, video, timing files, auctions
 import { eMock } from "./mock-e.mjs"; // group E: race picks, stock, for sale, business
+import { w2a } from "./mock-w2a.mjs"; // wave 2 group a: barn team, chores, reminders, calendar link
 import { readFileSync } from "node:fs";
 import { applyDecisions, buildProposal, normName } from "../lib/extract/core.ts";
 import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
@@ -31,6 +32,7 @@ let care = { ...careTables(USER.id), ...ridingTables(USER.id) };
 let ridingGone = false; // GET /__riding?missing=1: the riding tables answer "not there yet"
 let careFail = false;
 const eHandle = eMock(USER.id, () => care);
+const w2aRoute = w2a(USER.id);
 let eAdmin = false; // GET /__e_admin?on=1: the sample member is an admin (admin screens)
 const ago = (h) => new Date(Date.now() - h * 3600_000).toISOString();
 const chats = new Map();
@@ -198,6 +200,7 @@ http.createServer((req, res) => {
     if (url.pathname === "/__e_admin") { eAdmin = url.searchParams.get("on") === "1"; return send(res, 200, { eAdmin }); }
     if (url.pathname === "/rest/v1/admins" && eAdmin) return send(res, 200, one(req, { user_id: USER.id }));
     if (eHandle(req, url, body, (c, b) => send(res, c, b))) return;
+    { const w = w2aRoute(req, url, body); if (w) return send(res, w[0], w[1]); }
     if (url.pathname === "/__nobucket") { noBucket = url.searchParams.get("on") === "1"; return send(res, 200, { noBucket }); }
     if (url.pathname === "/__reset") { for (const k of Object.keys(tables)) tables[k] = structuredClone(seeded[k]); return send(res, 200, { reset: true }); }
     if (url.pathname === "/__fresh") { fresh = url.searchParams.get("on") === "1"; return send(res, 200, { fresh }); }
