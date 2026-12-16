@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBusiness } from "@/lib/directory";
 import {
-  CLAIM_MESSAGES, DIRECTORY_KIND_LABEL, HORSE_TIE_ROLES, LINK_ROLES, LINK_ROLE_COUNT, LINK_ROLE_LABEL, safeWebsite, websiteLabel,
+  CLAIM_MESSAGES, DIRECTORY_KIND_LABEL, HORSE_TIE_ROLES, LINK_KIND_LABEL, LINK_ROLES, LINK_ROLE_COUNT, LINK_ROLE_LABEL, mailHref, safeWebsite, telHref, websiteLabel,
+  type ListingLinks,
   type LinkRole, type Listing,
 } from "@/lib/directory-core";
 import { claimBusiness, linkMe, tieHorse, unlinkMe } from "@/lib/data/directory";
@@ -50,6 +51,11 @@ export default async function BusinessPage({ params, searchParams }: { params: P
     : { data: [] };
   const myHorses = (horses ?? []) as { id: string; name: string }[];
   const site = safeWebsite(b.website);
+  const phones = (b.phones ?? []).slice(0, 5);
+  const emails = (b.emails ?? []).slice(0, 5);
+  const links = (Object.keys(LINK_KIND_LABEL) as (keyof ListingLinks)[])
+    .flatMap((k) => (b.links?.[k] ?? []).slice(0, 3).map((u) => ({ k, u: safeWebsite(u) })))
+    .filter((l): l is { k: keyof ListingLinks; u: string } => Boolean(l.u));
   const place = [b.city, stateName(b.state)].filter(Boolean).join(", ");
   const flash = msg ? CLAIM_MESSAGES[msg] : undefined;
   const confirmed = summary.filter((s) => s.confirmed > 0);
@@ -79,9 +85,26 @@ export default async function BusinessPage({ params, searchParams }: { params: P
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Disciplines</dt><dd>{b.disciplines?.length ? b.disciplines.join(", ") : "Not listed yet"}</dd></div>
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Website</dt>
             <dd>{site ? <a href={site} target="_blank" rel="noopener noreferrer nofollow ugc" className="underline long-text">{websiteLabel(site)}</a> : "Not listed"}</dd></div>
+          <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Phone</dt>
+            <dd>{phones.length ? <ul className="grid gap-1">{phones.map((ph) => {
+              const tel = telHref(ph);
+              return <li key={ph}>{tel ? <a href={tel} className="underline">{ph}</a> : ph}</li>;
+            })}</ul> : "Not listed"}</dd></div>
+          <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Email</dt>
+            <dd>{emails.length ? <ul className="grid gap-1">{emails.map((em) => {
+              const mail = mailHref(em);
+              return <li key={em} className="long-text">{mail ? <a href={mail} className="underline">{em}</a> : em}</li>;
+            })}</ul> : "Not listed"}</dd></div>
+          <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Address</dt><dd className="long-text">{b.address || "Not listed"}</dd></div>
+          {b.hours && <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Hours</dt><dd className="long-text">{b.hours}</dd></div>}
+          {links.length > 0 && <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Online</dt>
+            <dd><ul className="grid gap-1">{links.map((l) => (
+              <li key={l.u}><a href={l.u} target="_blank" rel="noopener noreferrer nofollow ugc" className="underline long-text">{LINK_KIND_LABEL[l.k]}: {websiteLabel(l.u)}</a></li>
+            ))}</ul></dd></div>}
         </dl>
+        {b.description && <p className="text-[16px] long-text">{b.description}</p>}
         {claimed && hg && <ButtonLink href={`/profiles/${hg.slug}`} icon="arrowRight" className="w-full sm:w-auto sm:justify-self-start">Open their HorseGPT page</ButtonLink>}
-        <p className="text-[14.5px] text-muted">From public business information. HorseGPT never shows phone numbers or emails here.</p>
+        <p className="text-[14.5px] text-muted">From public business information (business websites and public maps). Is this your business? Claim it below to fix or hide any of it. To ask for removal, use <Link href="/legal/requests" className="underline">the remove-my-info form</Link>.</p>
       </Card>
 
       <section aria-labelledby="link-h" id="link" className="grid gap-2">
@@ -152,7 +175,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
           ) : (
             <>
               <p className="text-[16px]">Claim it with your cell phone. If your phone number is one of the numbers listed for this business, it&rsquo;s yours right away. If not, HorseGPT staff check it, usually within a day.</p>
-              <p className="text-[14.5px] text-muted">We never show the numbers we have on file. Your phone must be confirmed with a text code first.</p>
+              <p className="text-[14.5px] text-muted">Your phone must be confirmed with a text code first.</p>
               <form action={claimBusiness}>
                 <input type="hidden" name="slug" value={b.slug} />
                 <Button type="submit" variant="primary" className="w-full sm:w-auto">Claim this business</Button>

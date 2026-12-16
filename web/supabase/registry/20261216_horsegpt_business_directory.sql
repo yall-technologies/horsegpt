@@ -1,9 +1,12 @@
 -- HorseGPT business directory, read-only, in yalls-backend (wrzrymnfrtfskgvzbkwh). 2026-12-16.
 --
 -- PLAIN-ENGLISH SUMMARY
---   * Makes one new table, horsegpt_read.businesses, copied from raw.businesses (77,413 rows). It keeps ONLY the
---     public business facts: business name, type, town, state, website, and disciplines guessed from the name,
---     type and description. It does NOT copy phone numbers, emails, street addresses, people or social links.
+--   * Makes one new table, horsegpt_read.businesses, copied from raw.businesses (77,413 rows). KINNON'S DECISION
+--     (2026-12-16 03:01 UTC): business pages show everything the list has: business name, type, town, state, website,
+--     phone numbers, emails, street address, hours, social links, contact/booking pages, short description, and
+--     disciplines guessed from the name, type and description. Cleaned: at most 5 phones (10-digit US), 5 emails
+--     (must look like an email), 3 links of each kind (http/https only). Internal fields (source, crawl flags,
+--     confidence, scrape dates) and the people list (raw.business_people) are NOT copied.
 --   * Names that look like a person's own name (for example "Jane Smith" or "Dr. Jane Smith" with no farm, ranch,
 --     stable or other business word) are marked hidden. Hidden rows never come back from the search or page lookups.
 --   * Adds 4 read-only lookup functions. Each one refuses to answer without the HorseGPT server key (the same key the
@@ -14,7 +17,7 @@
 --       horsegpt_business_phone_match -> answers ONLY yes/no (and how many numbers are on file) for "is this verified
 --                                     phone one of the business's listed numbers". It never returns a number.
 --   * Changes NO existing table, row, function or setting. raw.businesses is only read.
---   * Size: about 15 MB more in yalls-backend (about $0.002 a month at $0.125 per GB).
+--   * Size: about 40 MB more in yalls-backend (about $0.005 a month at $0.125 per GB).
 --
 -- UNDO (removes everything this file adds; nothing else changes):
 --   drop function if exists public.horsegpt_business_search(text, text, text, text, text, integer, integer);
@@ -22,6 +25,7 @@
 --   drop function if exists public.horsegpt_business_facets(text);
 --   drop function if exists public.horsegpt_business_phone_match(text, text, text);
 --   drop function if exists horsegpt_read.business_name_is_person(text);
+--   drop function if exists horsegpt_read.clean_url(text);
 --   drop table if exists horsegpt_read.businesses;
 
 -- ---------------------------------------------------------------------------------------------------------
@@ -46,8 +50,19 @@ returns boolean language sql immutable set search_path = '' as $$
        or coalesce(p_name, '') ~* '\m(dvm|vmd|retired)\M');
 $$;
 
+-- Web link tidy-up: keeps http/https links only (scheme made lower case), adds https:// to a bare domain, drops
+-- anything with spaces or an @ before the host. Returns null for anything else.
+create function horsegpt_read.clean_url(p_url text)
+returns text language sql immutable set search_path = '' as $$
+  select case
+    when btrim(coalesce(p_url, '')) ~* '^https://[^ @/]+(/[^ ]*)?$' then 'https://' || substr(btrim(p_url), 9)
+    when btrim(coalesce(p_url, '')) ~* '^http://[^ @/]+(/[^ ]*)?$' then 'http://' || substr(btrim(p_url), 8)
+    when btrim(coalesce(p_url, '')) ~* '^[a-z0-9-]+(\.[a-z0-9-]+)+(/[^ @]*)?$' then 'https://' || btrim(p_url)
+  end;
+$$;
+
 -- ---------------------------------------------------------------------------------------------------------
--- 2) The public directory table. Only public facts. No RLS policies and no grants: only the functions below read it.
+-- 2) The directory table. Only public facts. No RLS policies and no grants: only the functions below read it.
 -- ---------------------------------------------------------------------------------------------------------
 create table horsegpt_read.businesses (
   listing_id text primary key,               -- raw.businesses.source_id
@@ -59,13 +74,20 @@ create table horsegpt_read.businesses (
   city text,
   state text check (state is null or state ~ '^[A-Z]{2}$'),
   website text check (website is null or website ~ '^https?://[^ ]+$'),
+  phones text[] not null default '{}',       -- shown as (555) 123-4567
+  emails text[] not null default '{}',
+  address text,
+  hours text,
+  links jsonb not null default '{}',         -- {"facebook": [...], "instagram": [...], "contact_page": [...], ...}
+  description text,
   hidden boolean not null default false,     -- true = looks like a person's own name; never served
   hidden_reason text,
   built_at timestamptz not null default now()
 );
 alter table horsegpt_read.businesses enable row level security;   -- no policies: nobody but the functions can read it
 
-insert into horsegpt_read.businesses (listing_id, slug, name, type_label, page_kind, disciplines, city, state, website, hidden, hidden_reason)
+insert into horsegpt_read.businesses (listing_id, slug, name, type_label, page_kind, disciplines, city, state, website,
+  phones, emails, address, hours, links, description, hidden, hidden_reason)
 select b.source_id,
        left(trim(both '-' from regexp_replace(lower(unaccent_name), '[^a-z0-9]+', '-', 'g')), 50) || '-' || substr(md5(b.source_id), 1, 6),
        nm,
@@ -89,8 +111,31 @@ select b.source_id,
          where (lower(nm) || ' ' || cat || ' ' || lower(left(coalesce(b.description, ''), 2000))) ~ v.re),
        nullif(initcap(btrim(b.city)), ''),
        case when upper(btrim(b.state)) ~ '^[A-Z]{2}$' then upper(btrim(b.state)) end,
-       case when b.website ~* '^https?://[^ @]+$' then b.website
-            when b.website ~* '^[a-z0-9-]+(\.[a-z0-9-]+)+(/[^ @]*)?$' then 'https://' || b.website end,
+       horsegpt_read.clean_url(split_part(coalesce(b.website, ''), '|', 1)),
+       array(select '(' || substr(d, 1, 3) || ') ' || substr(d, 4, 3) || '-' || substr(d, 7, 4)
+             from (select distinct on (d) d, o from (
+                     select right(regexp_replace(x, '[^0-9]', '', 'g'), 10) d, o
+                     from unnest(string_to_array(coalesce(b.phones, ''), '|')) with ordinality u(x, o)
+                     where regexp_replace(x, '[^0-9]', '', 'g') ~ '^1?[2-9][0-9]{9}$') y order by d, o) z
+             order by o limit 5),
+       array(select e from (select distinct on (e) e, o from (
+                     select lower(btrim(x)) e, o
+                     from unnest(regexp_split_to_array(left(coalesce(b.emails, ''), 4000), '[|,; ]+')) with ordinality u(x, o)) y
+                   where e ~ '^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$' and char_length(e) <= 100
+                   order by e, o) z order by o limit 5),
+       nullif(left(btrim(regexp_replace(coalesce(b.business_address, ''), '\s+', ' ', 'g')), 200), ''),
+       nullif(left(btrim(coalesce(b.hours, '')), 240), ''),
+       coalesce((select jsonb_object_agg(k, v) from (
+           select k, jsonb_agg(u) v from (
+             select k, u, row_number() over (partition by k order by o) rn from (
+               select k, horsegpt_read.clean_url(x) u, o
+               from (values ('facebook', b.facebook), ('instagram', b.instagram), ('tiktok', b.tiktok), ('youtube', b.youtube),
+                            ('x', b.x), ('linkedin', b.linkedin), ('contact_page', b.contact_page_url),
+                            ('booking_page', b.booking_page_url)) as l(k, raw)
+               cross join lateral unnest(string_to_array(left(coalesce(l.raw, ''), 4000), '|')) with ordinality t(x, o)) q
+             where u is not null) r
+           where rn <= 3 group by k) s), '{}'),
+       nullif(left(btrim(regexp_replace(coalesce(b.description, ''), '\s+', ' ', 'g')), 600), ''),
        horsegpt_read.business_name_is_person(nm),
        case when horsegpt_read.business_name_is_person(nm) then 'looks like a person''s own name' end
 from raw.businesses b
@@ -107,19 +152,19 @@ create index businesses_kind_idx on horsegpt_read.businesses (page_kind) where n
 create index businesses_disc_idx on horsegpt_read.businesses using gin (disciplines) where not hidden;
 
 -- ---------------------------------------------------------------------------------------------------------
--- 3) Lookups (all need the server key; return only public columns; hidden rows never come back)
+-- 3) Lookups (all need the server key; hidden rows never come back)
 -- ---------------------------------------------------------------------------------------------------------
 create function public.horsegpt_business_search(p_key text, p_q text default null, p_state text default null,
   p_kind text default null, p_discipline text default null, p_limit integer default 25, p_offset integer default 0)
 returns table (listing_id text, slug text, name text, type_label text, page_kind text, disciplines text[], city text,
-               state text, website text, total bigint)
+               state text, website text, phone text, total bigint)
 language plpgsql stable security definer set search_path = '' as $$
 declare v_q text := nullif(lower(replace(replace(btrim(coalesce(p_q, '')), '%', ''), '_', '')), '');
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
   return query
     select b.listing_id, b.slug, b.name, b.type_label, b.page_kind, b.disciplines, b.city, b.state, b.website,
-           count(*) over ()
+           b.phones[1], count(*) over ()
     from horsegpt_read.businesses b
     where not b.hidden
       and (v_q is null or lower(b.name) like '%' || v_q || '%' or lower(coalesce(b.city, '')) = v_q)
@@ -132,12 +177,14 @@ end $$;
 
 create function public.horsegpt_business_get(p_key text, p_slug text)
 returns table (listing_id text, slug text, name text, type_label text, page_kind text, disciplines text[], city text,
-               state text, website text)
+               state text, website text, phones text[], emails text[], address text, hours text, links jsonb,
+               description text)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
   return query
-    select b.listing_id, b.slug, b.name, b.type_label, b.page_kind, b.disciplines, b.city, b.state, b.website
+    select b.listing_id, b.slug, b.name, b.type_label, b.page_kind, b.disciplines, b.city, b.state, b.website,
+           b.phones, b.emails, b.address, b.hours, b.links, b.description
     from horsegpt_read.businesses b
     where not b.hidden and (b.slug = p_slug or b.listing_id = p_slug)
     limit 1;
@@ -161,7 +208,7 @@ begin
 end $$;
 
 -- Yes/no only. p_phone = the claimant's VERIFIED phone (the HorseGPT server reads it from the sign-in system).
--- Compares the last 10 digits against the numbers on file for that one business. Never returns a number.
+-- Compares the last 10 digits against the numbers on file for that one business. Returns only yes/no and a count.
 create function public.horsegpt_business_phone_match(p_key text, p_listing text, p_phone text)
 returns table (matched boolean, numbers_on_file integer)
 language plpgsql stable security definer set search_path = '' as $$
@@ -186,4 +233,4 @@ revoke all on function public.horsegpt_business_search(text, text, text, text, t
 grant execute on function public.horsegpt_business_search(text, text, text, text, text, integer, integer),
   public.horsegpt_business_get(text, text), public.horsegpt_business_facets(text),
   public.horsegpt_business_phone_match(text, text, text) to anon, service_role;
-revoke all on function horsegpt_read.business_name_is_person(text) from public, anon, authenticated;
+revoke all on function horsegpt_read.business_name_is_person(text), horsegpt_read.clean_url(text) from public, anon, authenticated;

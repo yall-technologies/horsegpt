@@ -3,14 +3,14 @@
 -- Pairs with supabase/registry/20261216_horsegpt_business_directory.sql (the read-only directory in yalls-backend).
 --
 -- PLAIN-ENGLISH SUMMARY (for a non-programmer)
---   * The 77,413 businesses stay in the other database (yalls-backend). Only public facts are served from there:
---     business name, type, town, state, website, disciplines. Phones and emails are never copied here.
+--   * The 77,413 businesses stay in the other database (yalls-backend) and are served from there (Kinnon 03:01Z Dec 16:
+--     listings show name, type, town, state, website, disciplines, phone, email and address). None of it is copied here.
 --   * A HorseGPT page for a business is made only when someone needs it: when a member ties a horse or themselves to
 --     the business, or claims it. That page starts "unclaimed", held by the HorseGPT admin account, and nobody can edit
 --     it until its real owner claims it.
 --   * Claim this business: the member signs in with a phone number checked by a text code. If that phone is one of
 --     the business's listed numbers (and the listing has 3 numbers or fewer), the claim is approved at once. Otherwise
---     the claim waits for a HorseGPT admin. The phone number on file is never shown to anyone.
+--     the claim waits for a HorseGPT admin.
 --   * Claim invites: an admin can make a one-time "claim this business" link for one business (good for 30 days).
 --     Nothing is sent by this file; sending invites waits on Kinnon's consent plan (item 3).
 --   * Riders link themselves to a business ("I ride for / train with / board at / work for"). The link stays

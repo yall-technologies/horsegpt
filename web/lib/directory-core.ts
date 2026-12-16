@@ -11,7 +11,8 @@ export const DIRECTORY_KIND_LABEL: Record<DirectoryKind, string> = {
   event: "Rodeos and event grounds",
 };
 
-// The only fields a directory page ever shows. No phone, email, street address or people.
+// What a directory listing shows (Kinnon, 2026-12-16 03:01 UTC: everything the list has). People are never listed.
+export type ListingLinks = Partial<Record<"facebook" | "instagram" | "tiktok" | "youtube" | "x" | "linkedin" | "contact_page" | "booking_page", string[]>>;
 export type Listing = {
   listing_id: string;
   slug: string;
@@ -22,7 +23,36 @@ export type Listing = {
   city: string | null;
   state: string | null;
   website: string | null;
+  phone?: string | null;           // first phone, in search results
+  phones?: string[];               // full page only
+  emails?: string[];
+  address?: string | null;
+  hours?: string | null;
+  links?: ListingLinks | null;
+  description?: string | null;
 };
+
+export const LINK_KIND_LABEL: Record<keyof ListingLinks, string> = {
+  facebook: "Facebook",
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  youtube: "YouTube",
+  x: "X",
+  linkedin: "LinkedIn",
+  contact_page: "Contact page",
+  booking_page: "Booking page",
+};
+
+// tel: link for a US number shown as (555) 123-4567.
+export function telHref(phone: string): string | null {
+  const d = phone.replace(/\D/g, "").slice(-10);
+  return d.length === 10 ? `tel:+1${d}` : null;
+}
+
+// mailto: link only for a plain email address.
+export function mailHref(email: string): string | null {
+  return /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(email) ? `mailto:${email}` : null;
+}
 
 export const LINK_ROLES = ["rides_for", "trains_with", "boards_at", "works_for", "customer", "other"] as const;
 export type LinkRole = (typeof LINK_ROLES)[number];

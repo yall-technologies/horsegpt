@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { checkA11y, signUpMember, sql } from "./helpers";
 
-// Business directory: public business facts only, claim by confirmed phone, riders link and wait for a yes.
+// Business directory: listings show everything the list has (Kinnon 2026-12-16), claim by confirmed phone, riders link and wait for a yes.
 // The directory itself comes from the test stand-in (scripts/mock-services.mjs), like the horse registry.
 
 // Unclaimed directory pages are held by the first admin. Make sure the test database has one.
@@ -11,7 +11,7 @@ test.beforeAll(async () => {
              order by created_at limit 1`);
 });
 
-test("directory search, business page shows only public facts, phone needed to claim, rider link waits", async ({ page }) => {
+test("directory search, business page shows contact details, phone needed to claim, rider link waits", async ({ page }) => {
   await signUpMember(page, "directory");
   await sql(`insert into horsegpt.admins (user_id, note)
              select user_id, 'e2e directory holder' from horsegpt.accounts where not exists (select 1 from horsegpt.admins)
@@ -27,10 +27,11 @@ test("directory search, business page shows only public facts, phone needed to c
   await expect(page.getByRole("link", { name: "dmstables.example" })).toBeVisible();
   await expect(page.getByText("Not claimed yet")).toBeVisible();
   await checkA11y(page, "directory-business");
-  // never a phone number or email on the page
-  const body = await page.locator("main").innerText();
-  expect(body).not.toMatch(/\d{3}[-. ]?\d{3}[-. ]?\d{4}/);
-  expect(body).not.toMatch(/@[a-z0-9-]+\./i);
+  // phone, email and address show (Kinnon 2026-12-16 03:01 UTC: show it all)
+  await expect(page.getByRole("link", { name: "(555) 123-4567" })).toHaveAttribute("href", "tel:+15551234567");
+  await expect(page.getByRole("link", { name: "info@dmstables.example" })).toHaveAttribute("href", "mailto:info@dmstables.example");
+  await expect(page.getByText("12 Main St, Dallas, TX 75001")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Facebook: facebook.com\/dmstables/ })).toBeVisible();
 
   // claim without a confirmed phone: told to confirm one first, nothing claimed
   await page.getByRole("button", { name: "Claim this business" }).click();

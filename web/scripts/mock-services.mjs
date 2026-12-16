@@ -20,9 +20,12 @@ const fileReadFor = (msgs) => {
 // Business directory (fake listings for tests; public fields only, like the real lookup)
 const BUSINESSES = [
   { listing_id: "mock-1", slug: "double-m-stables-abc123", name: "Double M Stables", type_label: "Horse boarding stable", page_kind: "farm",
-    disciplines: ["Barrel racing", "Boarding"], city: "Dallas", state: "TX", website: "https://dmstables.example" },
+    disciplines: ["Barrel racing", "Boarding"], city: "Dallas", state: "TX", website: "https://dmstables.example",
+    phone: "(555) 123-4567", phones: ["(555) 123-4567"], emails: ["info@dmstables.example"], address: "12 Main St, Dallas, TX 75001",
+    hours: "Mon to Sat 8am to 6pm", links: { facebook: ["https://facebook.com/dmstables"] }, description: "Boarding and barrel racing lessons." },
   { listing_id: "mock-2", slug: "lone-star-feed-def456", name: "Lone Star Feed", type_label: "Feed store", page_kind: "business",
-    disciplines: ["Feed and tack"], city: "Fort Worth", state: "TX", website: null },
+    disciplines: ["Feed and tack"], city: "Fort Worth", state: "TX", website: null,
+    phone: null, phones: [], emails: [], address: null, hours: null, links: {}, description: null },
 ];
 const HORSE = { horse_id: "39616", name: "GUNS R FOR THUNDER", breed: "QUARTER HORSE", sex: null, color: "SORREL", foaled: "2016", reg_no: null, source_url: null };
 const PEDIGREE = [

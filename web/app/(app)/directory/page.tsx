@@ -104,6 +104,7 @@ export default async function DirectoryPage({ searchParams }: {
                       <span className="block text-[15px] text-muted long-text">
                         {[b.type_label, [b.city, b.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
                       </span>
+                      {b.phone && <span className="block text-[15px] text-muted">{b.phone}</span>}
                       {(status === "claimed" || status === "verified") && <Badge tone="ok" className="mt-1"><Icon name="check" size={14} />On HorseGPT</Badge>}
                     </span>
                     <Icon name="chevronRight" className="text-muted" />
@@ -118,7 +119,7 @@ export default async function DirectoryPage({ searchParams }: {
           </nav>
         </>
       )}
-      <p className="text-[14.5px] text-muted">Listings come from public business information (business websites and public maps). Phone numbers and emails are never shown. Is something wrong, or is this your business? Open its page.</p>
+      <p className="text-[14.5px] text-muted">Listings come from public business information (business websites and public maps). Is something wrong, or is this your business? Open its page.</p>
     </div>
   );
 }

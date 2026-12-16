@@ -3,8 +3,9 @@ import { RegistryUnavailable } from "@/lib/registry";
 import { DIRECTORY_KINDS, type Listing, type DirectoryKind } from "@/lib/directory-core";
 
 // The business directory (77,413 businesses) lives in the records database next to the horse registry.
-// Only public facts come back: name, type, town, state, website, disciplines. Phones and emails never leave that
-// database; the phone check answers yes/no only. Every call needs HORSE_LOOKUP_KEY (server only).
+// Listings show everything the list has (Kinnon, 2026-12-16 03:01 UTC): name, type, town, website, phones, emails,
+// address, hours, social links. Person-looking names stay hidden. The claim check answers yes/no only.
+// Every call needs HORSE_LOOKUP_KEY (server only).
 
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const url = process.env.REGISTRY_SUPABASE_URL;
