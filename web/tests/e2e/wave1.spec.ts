@@ -30,7 +30,6 @@ test.describe("signed out", () => {
     await page.getByLabel("Last name").fill("Wrong");
     await page.getByLabel("Email").fill(uniqueEmail("wrong"));
     await page.getByLabel("Password").fill("test-password-1234");
-    await page.getByLabel("I am 18 or older.").check();
     await page.getByRole("button", { name: "Make my account" }).click();
     await expect(page.getByRole("alert")).toContainText("sent to a different email");
   });

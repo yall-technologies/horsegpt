@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { Logo } from "@/components/logo";
+import { PublicPage } from "@/components/public-page";
 
 export const metadata: Metadata = { title: "Privacy" };
 export const dynamic = "force-static";
 
 export default function PrivacyPage() {
   return (
-    <main id="main" className="mx-auto max-w-3xl px-4 py-8 grid gap-5">
+    <PublicPage className="mx-auto max-w-3xl px-4 py-8 grid gap-5">
       <Logo />
       <p className="notice font-semibold">Draft, under legal review.</p>
       <h1>HorseGPT Privacy Policy</h1>
@@ -55,7 +56,7 @@ export default function PrivacyPage() {
 
       <section className="grid gap-2" aria-labelledby="age">
         <h2 id="age">Age</h2>
-        <p>HorseGPT is for people 18 and older. We do not knowingly collect data from children under 13. If you think a child gave us data, email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> and we will delete it.</p>
+        <p>Riders under 18 use HorseGPT too. We do not knowingly collect data from children under 13. If you think a child gave us data, email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> and we will delete it.</p>
       </section>
 
       <section className="grid gap-2" aria-labelledby="security">
@@ -67,6 +68,6 @@ export default function PrivacyPage() {
         <h2 id="changes">Changes</h2>
         <p>If we change this policy, we will update the date above and tell you in the app or by email for big changes.</p>
       </section>
-    </main>
+    </PublicPage>
   );
 }

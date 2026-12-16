@@ -30,7 +30,6 @@ export async function joinWithCode(page: Page, code: string, email: string, firs
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByLabel("State you live in").selectOption("UT");
-  await page.getByLabel("I am 18 or older.").check();
   await page.getByRole("button", { name: "Make my account" }).click();
   await expect(page).toHaveURL(/\/account\?welcome=1/);
 }

@@ -41,10 +41,6 @@ export function JoinForm({ code }: { code: string }) {
           {US_STATES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
         </select>
       </div>
-      <label className="flex items-start gap-3 min-h-11">
-        <input type="checkbox" name="is_18_plus" value="yes" className="mt-1 h-6 w-6 accent-teal" required aria-invalid={bad("is_18_plus")} />
-        <span>I am 18 or older.</span>
-      </label>
       <button className="btn btn-primary" disabled={pending}>{pending ? "Making your account…" : "Make my account"}</button>
     </form>
   );

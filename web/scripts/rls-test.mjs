@@ -84,11 +84,13 @@ await check("sign-up with someone else's invite (different email) is refused", a
   await mustFail(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'other@example.test', $2)`,
     [randomUUID(), { invite_code: code, first_name: "A", last_name: "B", is_18_plus: true }], /HG_INVITE_EMAIL/);
 });
-await check("sign-up under 18 is refused", async () => {
+await check("riders under 18 can sign up with an invite (no age answer needed)", async () => {
   await asOwner();
-  const code = await makeInvite("kid@example.test");
-  await mustFail(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'kid@example.test', $2)`,
-    [randomUUID(), { invite_code: code, first_name: "A", last_name: "B", is_18_plus: false }], /HG_UNDER_18/);
+  const id = await signUp(await makeInvite("kid@example.test"), "kid@example.test", { is_18_plus: undefined });
+  const a = await db.query(`select is_18_plus from horsegpt.accounts where user_id = $1`, [id]);
+  if (a.rowCount !== 1) throw new Error("no account row");
+  const id2 = await signUp(await makeInvite("kid2@example.test"), "kid2@example.test", { is_18_plus: false });
+  if ((await db.query(`select 1 from horsegpt.accounts where user_id = $1`, [id2])).rowCount !== 1) throw new Error("no account row (answered no)");
 });
 await check("an invite works once: account made, link marked used, second use refused", async () => {
   await asOwner();
@@ -176,9 +178,14 @@ await check("chats sit in the lockbox: each member sees only their own", async (
   if (msgs.rowCount !== 0) throw new Error("B read A's chat");
   await mustFail(`select horsegpt.chat_add_message($1,'user','injected')`, [c.rows[0].id], /Chat not found/);
   await mustFail(`select * from horsegpt_lockbox.conversations`, [], /permission denied/);
+  await mustFail(`select horsegpt.chat_rename($1, 'taken over')`, [c.rows[0].id], /Chat not found/);
   await as("authenticated", a);
   const mine = await db.query(`select * from horsegpt.chat_messages($1)`, [c.rows[0].id]);
   if (mine.rowCount !== 1) throw new Error("A could not read own chat");
+  await db.query(`select horsegpt.chat_rename($1, '  Mare pedigree  ')`, [c.rows[0].id]);
+  const renamed = await db.query(`select title from horsegpt.chat_list() where id = $1`, [c.rows[0].id]);
+  if (renamed.rows[0]?.title !== "Mare pedigree") throw new Error("rename did not save");
+  await mustFail(`select horsegpt.chat_rename($1, '   ')`, [c.rows[0].id], /HG_BAD_TITLE/);
 });
 await check("members invite by email; only admins see every invite; emails stay in the lockbox", async () => {
   await asOwner();

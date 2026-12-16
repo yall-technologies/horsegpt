@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { PublicPage } from "@/components/public-page";
 
 export const metadata: Metadata = { title: "Help" };
 export const dynamic = "force-static";
@@ -11,7 +12,7 @@ const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
     body: (
       <>
         <p>HorseGPT is invite only. A member makes a personal invite link for your email address and sends it to you by text or email.</p>
-        <p>Open the link, fill in your name, email and a password, and confirm you are 18 or older. Each link works once, only for the email it was made for, and expires after 30 days.</p>
+        <p>Open the link, fill in your name, email and a password. Each link works once, only for the email it was made for, and expires after 30 days.</p>
         <p>No invite yet? Ask someone you know who is a member to send you one.</p>
       </>
     ),
@@ -36,7 +37,7 @@ const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
   },
   {
     id: "page", title: "Make a page",
-    body: <p>Open <strong>Pages</strong> and tap <strong>Make a page</strong>. Pick what it is: a farm or ranch, a business, a rider, a trainer, an event or an event producer. Add the name, where you are and a few lines about you. You can keep a page to yourself or show it to all members. Riders under 18 are shown by initials only.</p>,
+    body: <p>Open <strong>Profiles</strong> and tap <strong>Make a page</strong>. Pick what it is: a farm or ranch, a business, a rider, a trainer, an event or an event producer. Add the name, where you are and a few lines about you. You can keep a page to yourself or show it to all members. Riders under 18 are shown by initials only.</p>,
   },
   {
     id: "add-horse", title: "Add a horse to a farm",
@@ -79,7 +80,7 @@ const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
 
 export default function HelpPage() {
   return (
-    <main id="main" className="mx-auto max-w-3xl px-4 py-8 grid gap-6">
+    <PublicPage className="mx-auto max-w-3xl px-4 py-8 grid gap-6">
       <Logo />
       <h1>Help</h1>
       <nav aria-label="Help topics" className="panel p-4">
@@ -97,6 +98,6 @@ export default function HelpPage() {
         <h2 id="contact-h">Still stuck?</h2>
         <p>Email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>. Tell us what you tried and what happened.</p>
       </section>
-    </main>
+    </PublicPage>
   );
 }

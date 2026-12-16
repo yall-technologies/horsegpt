@@ -12,7 +12,6 @@ export async function join(_: JoinState, form: FormData): Promise<JoinState> {
   const first = String(form.get("first_name") ?? "").trim();
   const last = String(form.get("last_name") ?? "").trim();
   const state = String(form.get("state") ?? "");
-  const adult = form.get("is_18_plus") === "yes";
   const fields = { email, first_name: first, last_name: last, state };
 
   if (!first || !last) return { error: "Type your first and last name.", field: first ? "last_name" : "first_name", fields };
@@ -20,7 +19,6 @@ export async function join(_: JoinState, form: FormData): Promise<JoinState> {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Type the email address this invite was sent to.", field: "email", fields };
   if (password.length < 10) return { error: "Use a password of at least 10 characters.", field: "password", fields };
   if (state && !isState(state)) return { error: "Pick your state from the list.", field: "state", fields };
-  if (!adult) return { error: "HorseGPT accounts are for people 18 or older.", field: "is_18_plus", fields };
 
   const sb = await supabaseServer();
   const { data: status } = await sb.rpc("invite_status", { p_code: code });
@@ -31,7 +29,7 @@ export async function join(_: JoinState, form: FormData): Promise<JoinState> {
   const { error } = await sb.auth.signUp({
     email,
     password,
-    options: { data: { invite_code: code, first_name: first, last_name: last, residence_state: state || null, is_18_plus: true } },
+    options: { data: { invite_code: code, first_name: first, last_name: last, residence_state: state || null } },
   });
   if (error) {
     if (/already registered|already exists/i.test(error.message)) return { error: "That email already has an account. Sign in instead.", fields };
