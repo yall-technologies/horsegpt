@@ -51,7 +51,7 @@ export default async function MedicationRules({ searchParams }: { searchParams: 
                 <li key={f.text}>
                   {f.text}{" "}
                   <span className="text-[14px] text-muted">
-                    (<a href={f.source.url} target="_blank" rel="noopener noreferrer">{f.source.label}</a>, checked {checkedLabel(f.source.checked)})
+                    (<a href={f.source.url} target="_blank" rel="noopener noreferrer" className="inline-block py-1">{f.source.label}</a>, checked {checkedLabel(f.source.checked)})
                   </span>
                 </li>
               ))}

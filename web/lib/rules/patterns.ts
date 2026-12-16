@@ -28,7 +28,7 @@ export const PATTERNS: Pattern[] = [
       "NBHA minimums: barrels 1 and 2 at least 15 feet off the side fence, at least 30 feet from barrel 3 to the back fence, at least 30 feet from the timeline to barrel 1",
     ],
     steps: [
-      "Cross the start line at speed, aiming just to the left of barrel 1.",
+      "Cross the start line at speed, heading for the inside (left side) of barrel 1, the barrel on your right.",
       "Turn barrel 1 to the right, a full circle around it.",
       "Ride across to barrel 2 and turn it to the left.",
       "Ride up to barrel 3 and turn it to the left.",

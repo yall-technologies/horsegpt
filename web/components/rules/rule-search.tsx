@@ -11,7 +11,7 @@ export const chatHref = (q: string) => `/chat?q=${encodeURIComponent(q.slice(0, 
 export function OutLink({ link, className }: { link: Src; className?: string }) {
   return (
     <span className={className}>
-      <a href={link.url} target="_blank" rel="noopener noreferrer" className="font-semibold long-text">{link.label}</a>
+      <a href={link.url} target="_blank" rel="noopener noreferrer" className="inline-block py-1 font-semibold long-text">{link.label}</a>
       <span className="text-[14px] text-muted"> · {domainOf(link.url)} · checked {checkedLabel(link.checked)}</span>
     </span>
   );

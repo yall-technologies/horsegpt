@@ -11,7 +11,7 @@ const LINE = "#C9BEA6";
 function Frame({ w, h, title, desc, children }: { w: number; h: number; title: string; desc: string; children: ReactNode }) {
   const id = `pt-${title.replace(/\W+/g, "-").toLowerCase()}`;
   return (
-    <svg viewBox={`-10 -10 ${w + 20} ${h + 20}`} role="img" aria-labelledby={`${id}-t ${id}-d`} className="h-auto w-full max-w-[520px]"
+    <svg viewBox={`-10 -10 ${w + 20} ${h + 20}`} role="img" aria-labelledby={`${id}-t ${id}-d`} className="h-auto max-h-[440px] w-full max-w-[520px]"
       style={{ fontFamily: "Inter, system-ui, sans-serif" }} data-pattern-svg>
       <title id={`${id}-t`}>{title}</title>
       <desc id={`${id}-d`}>{desc}</desc>
@@ -22,7 +22,7 @@ function Frame({ w, h, title, desc, children }: { w: number; h: number; title: s
 }
 
 const Label = ({ x, y, children, size = 7, color = INK, anchor = "middle" }: { x: number; y: number; children: ReactNode; size?: number; color?: string; anchor?: "start" | "middle" | "end" }) => (
-  <text x={x} y={y} fontSize={size} fill={color} textAnchor={anchor} fontWeight={600}>{children}</text>
+  <text x={x} y={y} fontSize={size} fill={color} textAnchor={anchor} fontWeight={600} stroke="#F8F4EA" strokeWidth={1.6} paintOrder="stroke">{children}</text>
 );
 
 const Dim = ({ x1, y1, x2, y2, text, dx = 0, dy = -3 }: { x1: number; y1: number; x2: number; y2: number; text: string; dx?: number; dy?: number }) => (
@@ -49,8 +49,8 @@ function Barrel({ x, y, n }: { x: number; y: number; n: string }) {
     </g>
   );
 }
-const Pole = ({ x, y, label }: { x: number; y: number; label?: string }) => (
-  <g><circle cx={x} cy={y} r="1.8" fill={GOLD_INK} />{label && <Label x={x + 5} y={y + 2} size={6} anchor="start">{label}</Label>}</g>
+const Pole = ({ x, y, label, dx = 5 }: { x: number; y: number; label?: string; dx?: number }) => (
+  <g><circle cx={x} cy={y} r="1.8" fill={GOLD_INK} />{label && <Label x={x + dx} y={y + 2} size={6} anchor="start">{label}</Label>}</g>
 );
 
 // Loop of radius r around (cx, cy). cw = clockwise on screen.
@@ -62,31 +62,36 @@ const loop = (cx: number, cy: number, r: number, cw: boolean, from: "s" | "w" | 
 };
 
 function Barrels() {
-  // Arena 120 x 190 ft. Start line at y = 180 (bottom). Barrels 1,2 60 ft up, 90 ft apart; barrel 3 105 ft from each.
-  const W = 120, H = 190, base = 180;
-  const b1 = { x: 15, y: base - 60 }, b2 = { x: 105, y: base - 60 };
-  const b3 = { x: 60, y: base - 60 - Math.sqrt(105 * 105 - 45 * 45) };
+  // Arena 130 x 190 ft, start line at y = 180 (bottom). Barrel 1 (right) and 2 (left) 60 ft up and 90 ft apart;
+  // barrel 3 is 105 ft from each. Route: right turn around 1, left turns around 2 and 3, then home.
+  const W = 130, H = 190, base = 180, r = 8;
+  const b1 = { x: 110, y: base - 60 }, b2 = { x: 20, y: base - 60 };
+  const b3 = { x: 65, y: base - 60 - Math.sqrt(105 * 105 - 45 * 45) };
+  const route = [
+    `M 63 ${base}`,
+    `L ${b1.x - r} ${b1.y + 2}`,                                         // up the inside of barrel 1
+    `A ${r} ${r} 0 1 1 ${b1.x - 5.6} ${b1.y + 5.7}`,                    // right turn, nearly a full circle
+    `L ${b2.x + 7.5} ${b2.y + 2.8}`,                                     // across to barrel 2
+    `A ${r} ${r} 0 1 0 ${b2.x + 5.6} ${b2.y + 5.7}`,                    // left turn
+    `L ${b3.x + r} ${b3.y + 2}`,                                         // up to barrel 3
+    `A ${r} ${r} 0 1 0 ${b3.x + 4} ${b3.y + 6.9}`,                      // left turn
+    `L 67 ${base}`,                                                      // home
+  ].join(" ");
   return (
-    <Frame w={W} h={H} title="Cloverleaf barrel pattern" desc="Three barrels in a triangle. Barrels 1 and 2 are 60 feet past the start line and 90 feet apart; barrel 3 is 105 feet from each. The route turns barrel 1 to the right, then barrels 2 and 3 to the left, then runs home.">
-      <StartLine x1={45} x2={75} y={base} />
-      <Route d={`M 60 ${base} L ${b1.x - 7} ${b1.y + 4}`} />
-      <Route d={loop(b1.x, b1.y, 7, true, "w")} />
-      <Route d={`M ${b1.x + 7} ${b1.y} L ${b2.x - 7} ${b2.y}`} />
-      <Route d={loop(b2.x, b2.y, 7, false, "w")} />
-      <Route d={`M ${b2.x} ${b2.y - 7} L ${b3.x + 7} ${b3.y}`} />
-      <Route d={loop(b3.x, b3.y, 7, false, "e")} />
-      <Route d={`M ${b3.x} ${b3.y - 7 + 14} L 60 ${base}`} />
+    <Frame w={W} h={H} title="Cloverleaf barrel pattern" desc="Three barrels in a triangle. Barrels 1 and 2 are 60 feet past the start line and 90 feet apart; barrel 3 is 105 feet from each. The route turns barrel 1 (right) to the right, then barrels 2 and 3 to the left, then runs home.">
+      <StartLine x1={50} x2={80} y={base} />
+      <Dim x1={b2.x} y1={b1.y + 22} x2={b1.x} y2={b1.y + 22} text="90 ft" dx={-22} dy={7} />
+      <Dim x1={123} y1={base} x2={123} y2={b1.y} text="60 ft" dx={-1} dy={-14} />
+      <Dim x1={b2.x} y1={b2.y} x2={b3.x} y2={b3.y} text="105 ft" dx={-13} />
+      <Dim x1={b1.x} y1={b1.y} x2={b3.x} y2={b3.y} text="105 ft" dx={13} />
+      <Route d={route} />
       <Barrel x={b1.x} y={b1.y} n="1" /><Barrel x={b2.x} y={b2.y} n="2" /><Barrel x={b3.x} y={b3.y} n="3" />
-      <Dim x1={b1.x} y1={b1.y + 14} x2={b2.x} y2={b2.y + 14} text="90 ft" dy={7} />
-      <Dim x1={20} y1={base} x2={20} y2={b1.y} text="60 ft" dx={9} dy={2} />
-      <Dim x1={b1.x} y1={b1.y} x2={b3.x} y2={b3.y} text="105 ft" dx={-12} />
-      <Dim x1={b2.x} y1={b2.y} x2={b3.x} y2={b3.y} text="105 ft" dx={12} />
     </Frame>
   );
 }
 
 function Poles() {
-  const W = 70, H = 150, base = 140, xs = 40;
+  const W = 100, H = 150, base = 140, xs = 50;
   const ys = Array.from({ length: 6 }, (_, i) => base - 21 * (i + 1));
   const weave = (from: number, to: number, startLeft: boolean) => {
     const seq = from > to ? ys.slice(to, from).reverse() : ys.slice(from, to);
@@ -95,11 +100,13 @@ function Poles() {
   };
   return (
     <Frame w={W} h={H} title="Pole bending pattern" desc="Six poles in a line, 21 feet apart, the first 21 feet past the start line. Run down beside the poles, turn the far pole, weave back, turn the first pole, weave out again, turn the far pole and run home.">
-      <StartLine x1={20} x2={60} y={base} />
-      <Route d={`M 18 ${base} L 18 ${ys[5] - 6} L ${xs + 6} ${ys[5] - 6} ${weave(5, 0, false)} L ${xs} ${ys[0] + 7} ${weave(0, 6, true)} L ${xs} ${ys[5] - 7} L 62 ${ys[5]} L 62 ${base}`} />
-      {ys.map((y, i) => <Pole key={y} x={xs} y={y} label={i === 0 || i === 5 ? `Pole ${i + 1}` : undefined} />)}
-      <Dim x1={8} y1={base} x2={8} y2={ys[0]} text="21 ft" dx={0} dy={-1} />
-      <Dim x1={8} y1={ys[0]} x2={8} y2={ys[1]} text="21 ft" dx={0} dy={-1} />
+      <StartLine x1={30} x2={70} y={base} />
+      <Route d={`M 30 ${base} L 30 ${ys[5] - 6} L ${xs + 6} ${ys[5] - 6} ${weave(5, 0, false)} L ${xs} ${ys[0] + 7} ${weave(0, 6, true)} L ${xs} ${ys[5] - 7} L 70 ${ys[5]} L 70 ${base}`} />
+      {ys.map((y) => <Pole key={y} x={xs} y={y} />)}
+      <Label x={25} y={ys[0] + 2} size={6} anchor="end">Pole 1</Label>
+      <Label x={25} y={ys[5] + 2} size={6} anchor="end">Pole 6</Label>
+      <Dim x1={88} y1={base} x2={88} y2={ys[0]} text="21 ft" dy={-1} />
+      <Dim x1={88} y1={ys[0]} x2={88} y2={ys[1]} text="21 ft" dy={-1} />
     </Frame>
   );
 }
@@ -127,7 +134,7 @@ function Stake() {
     <Frame w={W} h={H} title="Stake race pattern" desc="Two poles in a line, pole A 20 feet past the start line and pole B 120 feet past it. Ride to pole B, turn it, turn pole A the other way, turn pole B again and run home: a figure eight.">
       <StartLine x1={15} x2={45} y={base} />
       <Route d={`M 22 ${base} L 22 ${b} A 8 8 0 0 1 38 ${b} L 22 ${a} A 8 8 0 0 0 38 ${a} L 22 ${b} A 8 8 0 0 0 38 ${b - 0.1} L 38 ${base}`} />
-      <Pole x={30} y={a} label="A" /><Pole x={30} y={b} label="B" />
+      <Pole x={30} y={a} label="Pole A" dx={11} /><Pole x={30} y={b} label="Pole B" dx={11} />
       <Dim x1={8} y1={base} x2={8} y2={a} text="20 ft" />
       <Dim x1={8} y1={a} x2={8} y2={b} text="100 ft" />
     </Frame>
