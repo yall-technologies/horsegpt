@@ -2449,6 +2449,14 @@
    "included",
    "limit_value"
   ],
+  "plan_grants": [
+   "user_id",
+   "plan_slug",
+   "reason",
+   "granted_by",
+   "granted_at",
+   "expires_at"
+  ],
   "plan_limits": [
    "plan_code",
    "label",
@@ -9569,6 +9577,14 @@
    }
   ],
   "guard_people_freeze": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_plan_code": [
    {
     "args": [],
     "required": [],
