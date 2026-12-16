@@ -13,6 +13,9 @@ export async function sql<T = Record<string, unknown>>(text: string, params: unk
 
 // A setup invite (as an admin would make at launch), straight in the test database.
 export async function setupInvite(email: string): Promise<string> {
+  // Every test signs up from the same address, so clear the sign-up rate limits (20 per 10 minutes per address)
+  // the way a fresh visitor would see them. Test database only.
+  await sql(`delete from horsegpt_lockbox.rate_hits where bucket like 'invite_%'`).catch(() => {});
   const [row] = await sql<{ id: string; code: string }>(
     `insert into horsegpt.invite_links (invitee_email_hash) values (horsegpt.email_hash($1)) returning id, code`, [email]);
   await sql(`insert into horsegpt_lockbox.invite_contacts (invite_id, email) values ($1, lower($2))`, [row.id, email]);
