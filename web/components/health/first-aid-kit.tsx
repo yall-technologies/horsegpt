@@ -15,12 +15,12 @@ export function FirstAidKit() {
   const st = kitStatus(have);
   return (
     <div className="grid max-w-3xl gap-4">
-      <p role="status" aria-live="polite" className="rounded-[12px] border border-line bg-card p-3 font-semibold">{st.have} of {st.total} in your kit.{st.missing.length ? ` Still to get: ${st.missing.length}.` : " Your kit is complete."}</p>
+      <p role="status" aria-live="polite" className="rounded-[12px] border border-line bg-card p-3 font-semibold">{where === "loading" ? "Loading your kit..." : <>{st.have} of {st.total} in your kit.{st.missing.length ? ` Still to get: ${st.missing.length}.` : " Your kit is complete."}</>}</p>
       <ul className="grid gap-2">
         {KIT.map((k) => (
           <li key={k.id}>
             <label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-[12px] border border-line px-3 py-3 hover:bg-soft has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-              <input type="checkbox" checked={have.has(k.id)} onChange={() => flip(k.id)} className="mt-1 h-6 w-6 shrink-0 accent-[#095751]" />
+              <input type="checkbox" checked={have.has(k.id)} disabled={where === "loading"} onChange={() => flip(k.id)} className="mt-1 h-6 w-6 shrink-0 accent-[#095751]" />
               <span className="min-w-0"><span className="long-text block font-medium">{k.name}</span>
                 <span className="block text-[14.5px] text-muted">{k.why} In Stock, look for &ldquo;{k.stockName}&rdquo;.</span></span>
             </label>

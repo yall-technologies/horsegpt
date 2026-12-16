@@ -24,7 +24,7 @@ export function BudgetPanel({ userId, spent }: { userId: string; spent: Record<s
   return (
     <Card>
       <div className="mb-2 flex flex-wrap items-center gap-3"><h3 className="flex-1 text-[18px]">Monthly budget</h3>
-        <Button size="sm" variant="secondary" onClick={() => setEdit((e) => !e)}>{edit ? "Close" : rows.length ? "Change budget" : "Set a budget"}</Button></div>
+        <Button size="sm" variant="secondary" disabled={where === "loading"} onClick={() => setEdit((e) => !e)}>{edit ? "Close" : rows.length ? "Change budget" : "Set a budget"}</Button></div>
       <p className="mb-3 text-[14.5px] text-muted">{whereNote(where)} Compared with what you spent this month.</p>
       {edit && (
         <form action={save} className="mb-4 grid gap-2 sm:grid-cols-2" aria-label="Monthly budget by category">

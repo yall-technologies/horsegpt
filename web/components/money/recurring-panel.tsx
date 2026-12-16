@@ -35,7 +35,7 @@ export function RecurringPanel({ userId, horses, month }: { userId: string; hors
       <Card>
         <h2 className="mb-1 text-[19px]">Your recurring bills</h2>
         <p className="mb-3 text-[14.5px] text-muted" data-testid="recurring-where">{whereNote(where)}</p>
-        {list.length === 0 ? <p className="text-muted">None yet. Add board, insurance or anything that repeats each month.</p> : (
+        {where === "loading" ? <p className="text-muted">Loading your bills...</p> : list.length === 0 ? <p className="text-muted">None yet. Add board, insurance or anything that repeats each month.</p> : (
           <ul className="mb-4 grid gap-2">
             {list.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[14px] border border-line px-4 py-3">
@@ -47,7 +47,7 @@ export function RecurringPanel({ userId, horses, month }: { userId: string; hors
           </ul>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" disabled={pending || list.length === 0}
+          <Button variant="primary" disabled={pending || where === "loading" || list.length === 0}
             onClick={() => start(async () => { try { setResult(await makeMonthAction(JSON.stringify(list), month)); } catch { setResult({ ok: false, message: "No signal. Nothing was added." }); } })}>
             {pending ? "Adding..." : `Make ${month} bills`}</Button>
           <span className="text-[14.5px] text-muted">Safe to press twice: a bill is added once a month.</span>
@@ -71,7 +71,7 @@ export function RecurringPanel({ userId, horses, month }: { userId: string; hors
                   <input type="checkbox" checked={picked.includes(h.id)} onChange={() => setPicked((p) => (p.includes(h.id) ? p.filter((x) => x !== h.id) : [...p, h.id]))} className="h-6 w-6 accent-[#095751]" /><span className="long-text min-w-0 flex-1 font-medium">{h.name}</span></label></li>
               ))}
             </ul></fieldset>
-          <div><Button type="submit">Add to my list</Button></div>
+          <div><Button type="submit" disabled={where === "loading"}>Add to my list</Button></div>
           {formNote && <p role="status" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2">{formNote}</p>}
         </form>
       </Card>
