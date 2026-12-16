@@ -73,3 +73,19 @@ export async function checkA11y(page: Page, label: string) {
   const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(bad.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.help}`)).toEqual([]);
 }
+
+// Real-data runs on a deployed preview with an existing test account (no local database):
+//   REAL_EMAIL, REAL_PASSWORD (from the MacBook's local file, never printed), REAL_SHARE (Vercel share token),
+//   REAL_HORSES = JSON {"Sample Pepper": "<uuid>", ...} for sample horses already on that account.
+// Tests that need direct database access (admins, seeded rows) skip themselves in this mode.
+export const REAL = process.env.REAL_EMAIL ?? "";
+export const realHorses = (): Record<string, string> => JSON.parse(process.env.REAL_HORSES ?? "{}");
+export async function signInReal(page: Page, base: string) {
+  if (process.env.REAL_SHARE) await page.goto(`${base}/?_vercel_share=${process.env.REAL_SHARE}`);
+  await page.context().addCookies([{ name: "tz", value: "America/Chicago", url: base }]);
+  await page.goto(`${base}/sign-in`);
+  await page.fill("#email", REAL);
+  await page.fill("#password", process.env.REAL_PASSWORD ?? "");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).not.toHaveURL(/\/sign-in/, { timeout: 20_000 });
+}

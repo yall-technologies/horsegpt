@@ -114,9 +114,9 @@ export function TackBoard({ items, horses, today, photos }: { items: Gear[]; hor
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(() => markAction(g.id, "cleaned"))} aria-label={`Mark ${g.name} cleaned today`}>Cleaned today</Button>
                   <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(() => markAction(g.id, "checked"))} aria-label={`Mark ${g.name} checked today`}>Checked today</Button>
-                  {d.lent ? <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(() => returnedAction(g.id))} aria-label={`${g.name} is back`}>Back in the tack room</Button>
-                    : <Button size="sm" variant="ghost" onClick={() => setMode({ kind: "lend", g })} aria-label={`Lend ${g.name}`}>Lend out</Button>}
-                  <Button size="sm" variant="ghost" onClick={() => setMode({ kind: "repair", g })} aria-label={`Log a repair for ${g.name}`}>Log repair</Button>
+                  {d.lent ? <Button size="sm" variant="secondary" disabled={pending} onClick={() => run(() => returnedAction(g.id))} aria-label={`Back in the tack room: ${g.name}`}>Back in the tack room</Button>
+                    : <Button size="sm" variant="ghost" onClick={() => setMode({ kind: "lend", g })} aria-label={`Lend out ${g.name}`}>Lend out</Button>}
+                  <Button size="sm" variant="ghost" onClick={() => setMode({ kind: "repair", g })} aria-label={`Log repair for ${g.name}`}>Log repair</Button>
                   <Button size="sm" variant="ghost" icon="pencil" onClick={() => setMode({ kind: "edit", g })} aria-label={`Edit ${g.name}`}>Edit</Button>
                 </div>
               </li>
