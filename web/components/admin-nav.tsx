@@ -4,6 +4,7 @@ const LINKS = [
   { href: "/admin/invites", label: "All invites" },
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/support-replies", label: "Support replies" },
+  { href: "/admin/business", label: "Business enquiries" },
 ];
 
 export function AdminNav({ current }: { current: string }) {

@@ -8,6 +8,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { rpcR2, restR2, missing } from "./mock-data-r2.mjs";
 import { careTables, query } from "./mock-care.mjs";
+import { eMock } from "./mock-e.mjs"; // group E: race picks, stock, for sale, business
 import { readFileSync } from "node:fs";
 import { applyDecisions, buildProposal, normName } from "../lib/extract/core.ts";
 import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
@@ -20,6 +21,8 @@ const SESSION = { access_token: TOKEN, refresh_token: "mock-refresh", token_type
 
 let care = careTables(USER.id);
 let careFail = false;
+const eHandle = eMock(USER.id, () => care);
+let eAdmin = false; // GET /__e_admin?on=1: the sample member is an admin (admin screens)
 const ago = (h) => new Date(Date.now() - h * 3600_000).toISOString();
 const chats = new Map();
 function addChat(title, hoursAgo, msgs = []) {
@@ -175,6 +178,9 @@ http.createServer((req, res) => {
     const url = new URL(req.url, `http://localhost:${PORT}`);
     let body = {};
     try { body = raw ? JSON.parse(raw) : {}; } catch { body = {}; }
+    if (url.pathname === "/__e_admin") { eAdmin = url.searchParams.get("on") === "1"; return send(res, 200, { eAdmin }); }
+    if (url.pathname === "/rest/v1/admins" && eAdmin) return send(res, 200, one(req, { user_id: USER.id }));
+    if (eHandle(req, url, body, (c, b) => send(res, c, b))) return;
     if (url.pathname === "/__nobucket") { noBucket = url.searchParams.get("on") === "1"; return send(res, 200, { noBucket }); }
     if (url.pathname === "/__reset") { for (const k of Object.keys(tables)) tables[k] = structuredClone(seeded[k]); return send(res, 200, { reset: true }); }
     if (url.pathname === "/__fresh") { fresh = url.searchParams.get("on") === "1"; return send(res, 200, { fresh }); }
