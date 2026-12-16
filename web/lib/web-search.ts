@@ -1,11 +1,18 @@
 import "server-only";
+import { gateway, generateText, isStepCount } from "ai";
 
-// Web lookups for the chat. Wikipedia is free and needs no key; Ollama's web search is used
-// as well when OLLAMA_API_KEY is set. Results are trimmed so the model reads only what it needs.
-export type WebHit = { title: string; url: string; text: string };
+// Web lookups for the chat, like Perplexity: several search phrasings at once, fresh results, many sites.
+//   1. Perplexity Search through the AI Gateway (billed on the same gateway as the chat model; no extra key).
+//   2. Ollama web search, when OLLAMA_API_KEY is set.
+//   3. Wikipedia (free, no key) for background.
+// Results are trimmed so the model reads only what it needs.
+export type WebHit = { title: string; url: string; text: string; date?: string };
+export type Recency = "day" | "week" | "month" | "year";
 
 const UA = "HorseGPT/1.0 (support@horsegpt.com)";
 const MAX_TEXT = 6000;
+// The search runs inside one forced tool call of a small, cheap model. Change with SEARCH_DRIVER_MODEL.
+const DRIVER = () => process.env.SEARCH_DRIVER_MODEL || "google/gemini-3.1-flash-lite";
 
 function trimAround(text: string, query: string) {
   if (text.length <= MAX_TEXT) return text;
@@ -15,6 +22,36 @@ function trimAround(text: string, query: string) {
   for (const w of words) { const i = lower.indexOf(w, 400); if (i >= 0 && (at < 0 || i < at)) at = i; }
   const start = Math.max(0, at < 0 ? 0 : at - 1500);
   return text.slice(0, 1200) + "\n…\n" + text.slice(start, start + MAX_TEXT - 1200);
+}
+
+type PplxResult = { title: string; url: string; snippet: string; date?: string; lastUpdated?: string };
+
+export async function perplexity(queries: string[], recency?: Recency, limit = 10): Promise<WebHit[]> {
+  const q = queries.map((s) => s.trim()).filter(Boolean).slice(0, 5);
+  if (q.length === 0) return [];
+  const result = await generateText({
+    model: gateway(DRIVER()),
+    tools: {
+      perplexity_search: gateway.tools.perplexitySearch({
+        maxResults: limit, maxTokensPerPage: 1024, maxTokens: 12000, ...(recency ? { searchRecencyFilter: recency } : {}),
+      }),
+    },
+    toolChoice: { type: "tool", toolName: "perplexity_search" },
+    stopWhen: isStepCount(1),
+    maxRetries: 0,
+    timeout: 20_000,
+    prompt: `Call perplexity_search once with exactly this query list (an array of strings, unchanged): ${JSON.stringify(q)}`,
+  });
+  const out: WebHit[] = [];
+  for (const step of result.steps) {
+    for (const tr of step.toolResults) {
+      const o = tr.output as { results?: PplxResult[]; error?: string; message?: string };
+      if (o?.error) throw new Error(`perplexity: ${o.error} ${o.message ?? ""}`);
+      for (const r of o?.results ?? [])
+        out.push({ title: r.title || r.url, url: r.url, text: trimAround(r.snippet ?? "", q[0]), date: r.date || r.lastUpdated });
+    }
+  }
+  return out;
 }
 
 async function wikipedia(query: string, limit: number): Promise<WebHit[]> {
@@ -49,9 +86,39 @@ async function ollamaSearch(query: string, limit: number): Promise<WebHit[]> {
   return rows.map((r) => ({ title: r.title || r.url, url: r.url, text: trimAround(r.content ?? "", query) }));
 }
 
-export async function webSearch(query: string): Promise<WebHit[]> {
-  const [web, wiki] = await Promise.allSettled([ollamaSearch(query, 4), wikipedia(query, 3)]);
-  const out = [...(web.status === "fulfilled" ? web.value : []), ...(wiki.status === "fulfilled" ? wiki.value : [])];
+// One site rarely holds the whole answer: keep at most 3 pages per site so answers draw on several sources.
+function spread(hits: WebHit[], max: number) {
   const seen = new Set<string>();
-  return out.filter((h) => h.text && !seen.has(h.url) && seen.add(h.url)).slice(0, 6);
+  const perHost = new Map<string, number>();
+  const out: WebHit[] = [];
+  for (const h of hits) {
+    if (!h.text || seen.has(h.url)) continue;
+    let host = "";
+    try { host = new URL(h.url).hostname.replace(/^www\./, ""); } catch { continue; }
+    const n = perHost.get(host) ?? 0;
+    if (n >= 3) continue;
+    seen.add(h.url); perHost.set(host, n + 1); out.push(h);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+export type SearchReport = { hits: WebHit[]; providers: string[]; failed: string[] };
+
+export async function webSearch(queries: string | string[], opts: { recency?: Recency; max?: number } = {}): Promise<SearchReport> {
+  const list = (Array.isArray(queries) ? queries : [queries]).map((s) => s.trim()).filter(Boolean).slice(0, 5);
+  const [pplx, web, wiki] = await Promise.allSettled([
+    perplexity(list, opts.recency),
+    ollamaSearch(list[0], 5),
+    wikipedia(list[0], 2),
+  ]);
+  const failed: string[] = [];
+  const providers: string[] = [];
+  const take = (name: string, r: PromiseSettledResult<WebHit[]>) => {
+    if (r.status === "rejected") { failed.push(name); console.error("web search", name, String(r.reason).slice(0, 200)); return []; }
+    if (r.value.length) providers.push(name);
+    return r.value;
+  };
+  const all = [...take("perplexity", pplx), ...take("ollama", web), ...take("wikipedia", wiki)];
+  return { hits: spread(all, opts.max ?? 10), providers, failed };
 }

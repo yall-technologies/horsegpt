@@ -4,7 +4,7 @@ import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { searchHorses, getPedigree, getFoals, pathLabel, REGISTRY_SOURCE, RegistryUnavailable } from "@/lib/registry";
 import type { supabaseServer } from "@/lib/supabase/server";
-import { findResults, resultsFor } from "@/lib/data/results-read";
+import { findResults, resultsFor, findEvents, eventPlacings, standingsBoards, standings, boardLabel, sireProgeny, findSales, incentivePayouts, placeLabel } from "@/lib/data/results-read";
 
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 
@@ -120,14 +120,82 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[]): To
         }));
       },
     }),
+    standings: tool({
+      description: "Our own season standings and leaderboards: PRCA world standings for every event (all-around, bareback, bull riding, barrel racing, breakaway, saddle bronc, steer roping, steer wrestling, tie-down, team roping), WPRA barrel racing, barrel horses, and money leaders per discipline. Call with no board to list the boards and seasons we hold; then call with a board and season. Use for 'who leads', 'world champion', 'standings', 'top 15', 'NFR qualifiers'.",
+      inputSchema: z.object({ board: z.string().max(60).optional(), season: z.number().int().min(1950).max(2100).optional(), top: z.number().int().min(1).max(50).optional() }),
+      execute: async ({ board, season, top }) => {
+        const boards = await standingsBoards();
+        if (!boards.ok) return { error: boards.error };
+        if (!board) return boards.data.map((b) => ({ board: b.board, ...boardLabel(b.board), seasons: b.seasons.slice(-6), rows: b.rows }));
+        const b = boards.data.find((x) => x.board === board);
+        if (!b) return { error: `No board ${board}. Call standings with no board to list them.` };
+        const yr = season ?? Math.max(...b.seasons);
+        const r = await standings(board, yr);
+        if (!r.ok) return { error: r.error };
+        const label = boardLabel(board);
+        const id = cite(`${label.title} standings ${yr}`, `/standings?board=${encodeURIComponent(board)}&season=${yr}`);
+        return { board: label.title, season: yr, latest_season_we_hold: Math.max(...b.seasons), note: label.note, source: id,
+          rows: r.data.slice(0, top ?? 15).map((x) => ({ rank: x.rank, name: x.name, detail: x.detail, money: x.money })) };
+      },
+    }),
+    find_events: tool({
+      description: "Find events (rodeos, barrel races, futurities, shows) in our published results by name words, year, state or discipline, then get the placings for one with event_placings.",
+      inputSchema: z.object({ q: z.string().max(80).optional(), year: z.number().int().min(1950).max(2100).optional(), state: z.string().max(2).optional(), discipline: z.string().max(40).optional() }),
+      execute: async ({ q, year, state, discipline }) => {
+        const r = await findEvents({ q, year, state, discipline, limit: 15 });
+        if (!r.ok) return { error: r.error };
+        if (!r.data.length) return { found: 0, note: "No event like that in our published results. Try web_search." };
+        return r.data.map((e) => ({ src: e.src, ref: e.ref, name: e.name, start: e.start_date, city: e.city, state: e.state, discipline: e.discipline, results: e.results,
+          source: cite(`${e.name}, published results`, `/results/event/${e.src}/${encodeURIComponent(e.ref)}`) }));
+      },
+    }),
+    event_placings: tool({
+      description: "Placings (winners, times, scores, money) for one event from find_events (src + ref).",
+      inputSchema: z.object({ src: z.enum(["equine", "barrel", "prca"]), ref: z.string().min(1).max(120), name: z.string().max(160).optional() }),
+      execute: async ({ src, ref, name }) => {
+        const r = await eventPlacings(src, ref);
+        if (!r.ok) return { error: r.error };
+        const page = `/results/event/${src}/${encodeURIComponent(ref)}`;
+        const id = cite(`${name ?? "Event"}, published results`, page);
+        return { source: id, count: r.data.length, placings: r.data.slice(0, 40).map((p) => ({
+          class_name: p.class_name, go_round: p.go_round, place: placeLabel(p.place), horse: p.horse, rider: p.rider, time_sec: p.time_sec, score: p.score, money: p.money,
+          ...(p.source_url ? { source: cite(`${name ?? "Event"} results`, p.source_url) } : {}),
+        })) };
+      },
+    }),
+    sire_progeny: tool({
+      description: "Offspring of a sire that show up in our published results, with their results count, money and best placing. Use for 'best <sire> foals', 'how do <sire> babies run'.",
+      inputSchema: z.object({ sire: z.string().min(2).max(120) }),
+      execute: async ({ sire }) => {
+        const r = await sireProgeny(sire);
+        if (!r.ok) return { error: r.error };
+        if (!r.data.length) return { found: 0, note: "No offspring by that sire name in our results. Names must match the registered name." };
+        const id = cite(`Offspring of ${sire} in published results`, `/results/find?q=${encodeURIComponent(sire)}`);
+        return { source: id, count: r.data.length, offspring: r.data.slice(0, 25) };
+      },
+    }),
+    sales_and_payouts: tool({
+      description: "Horse sale prices (auctions, consignments) and incentive/futurity payouts we hold, by horse name (or sire for sales).",
+      inputSchema: z.object({ name: z.string().min(2).max(120), sire: z.string().max(120).optional() }),
+      execute: async ({ name, sire }) => {
+        const [sales, pays] = await Promise.all([findSales(name), incentivePayouts(name, sire)]);
+        return {
+          sales: sales.ok ? sales.data.slice(0, 15).map((x) => ({ ...x, source: x.source_url ? cite(`${x.sale_name ?? "Sale"}, ${x.source_label}`, x.source_url) : undefined })) : { error: sales.error },
+          payouts: pays.ok ? pays.data.slice(0, 15).map((x) => ({ ...x, source: x.source_url ? cite(`${x.program ?? "Payout"} ${x.year ?? ""}`.trim(), x.source_url) : undefined })) : { error: pays.error },
+        };
+      },
+    }),
     web_search: tool({
-      description: "Search the web (news, Wikipedia and other sites) for any horse, rodeo or equine question: champions and winners (NFR, futurities, derbies, shows), current events, records, prices, breeds, care, history, people and places. Use whenever the answer could depend on facts you are not certain of, or anything recent.",
-      inputSchema: z.object({ query: z.string().min(2).max(200) }),
-      execute: async ({ query }) => {
+      description: "Search the live web like Perplexity: many sites, fresh results. Give 2 to 4 different phrasings in queries, always with the year for anything seasonal (for example ['2026 NFR world champions', 'Wrangler NFR 2026 results every event', 'PRCA 2026 world champion barrel racing']). Use for champions and winners, current events, news, dates, prices, care and health, breeds, history, people and places, and whenever our own data is missing or may be out of date.",
+      inputSchema: z.object({
+        queries: z.array(z.string().min(2).max(200)).min(1).max(4),
+        recency: z.enum(["day", "week", "month", "year"]).optional().describe("Only for news or 'latest' questions."),
+      }),
+      execute: async ({ queries, recency }) => {
         try {
-          const hits = await webSearch(query);
-          if (hits.length === 0) return { found: 0, note: "No web results. Try different words, or answer from general knowledge and say so." };
-          return hits.map((h) => ({ title: h.title, text: h.text, source: cite(h.title, h.url) }));
+          const { hits, failed } = await webSearch(queries, { recency });
+          if (hits.length === 0) return { found: 0, note: failed.length ? "Web search did not answer. Try once more with other words." : "No web results. Try different words." };
+          return hits.map((h) => ({ title: h.title, date: h.date, text: h.text, source: cite(h.title, h.url) }));
         } catch {
           return { error: "Web search is not answering right now." };
         }
@@ -148,21 +216,20 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[]): To
 export function systemPrompt(lang: "en" | "es" = "en") {
   const today = new Date().toISOString().slice(0, 10);
   return `You are HorseGPT: the answer engine for everything horses, like a horse-world ChatGPT and Perplexity in one. You help riders, owners, breeders, trainers, event producers and fans. Today is ${today}.
-Answer ANY question about horses, rodeo, barrel racing, cutting, reining, racing, shows, breeding, care, feeding, health, tack, training, events, people and history. Never refuse a horse question because it is not in our registry; find the answer another way.
-How to answer:
-- Winners, champions, results, standings, records, news, prices, dates or anything that may have changed: call web_search first and answer from what it returns.
-- A specific registered horse, its pedigree or foals: use search_horses, horse_pedigree and horse_foals. Famous horses can also be checked with web_search.
-- How a horse or rider has done, their results, money or placings: call search_published_results first. Money there only counts results we hold; never call it lifetime earnings.
-- Rules (NBHA, WPRA, PRCA, AQHA and others): call search_rules_and_results, and also web_search when it finds nothing.
-- Farms, riders, trainers, events and producers who are members: search_member_pages.
-- You may call several tools, and more than once with better words, before answering.
+Answer ANY question about horses, rodeo, barrel racing, roping, cutting, reining, racing, shows, breeding, care, feeding, health, tack, training, events, people and history. Never say "I cannot provide" or refuse a question that can be answered: look it up, and if one source falls short, search again with better words.
+How to look things up (work like Perplexity: check, then answer):
+- Our own data first, when it fits: standings (PRCA world standings for every event, WPRA, barrel horses, discipline money leaders), find_events + event_placings (who won an event), search_published_results (how a horse or rider has done), sire_progeny (a sire's offspring), sales_and_payouts (sale prices, incentive payouts), search_horses / horse_pedigree / horse_foals (registry and pedigree), search_rules_and_results (rulebooks), search_member_pages (member farms, riders, events).
+- Then the web, in the same answer, for anything current or anything our data does not fully cover: call web_search with 2 to 4 different phrasings. Put the year in seasonal questions. "Who won the NFR" with no year means the most recent NFR (it runs in early December in Las Vegas; today is ${today}), and the answer is the world champion in EVERY event, plus the average winners if found.
+- Our data may stop before the latest season. If our standings are older than what the question needs, say which season we hold and use web_search for the newest.
+- Call several tools, and more than once with better words, before answering. A good answer usually rests on 3 or more sources.
 Sources:
-- Put the source marker, like [1], right after every fact, name, number or date that came from a tool, using the "source" number the tool returned.
-- If tools find nothing, answer from your own knowledge and say plainly it is general knowledge, not checked. Never invent a winner, time, score, price or pedigree: if you are not sure of one, say you could not confirm it.
+- Put the source marker, like [1], right after every fact, name, number or date that came from a tool, using the "source" number the tool returned. Use several different sources when you have them.
+- When the sources disagree, say so and give both.
+- If tools find nothing after two tries, answer from your own knowledge and say plainly it is general knowledge, not checked. Never invent a winner, time, score, price or pedigree.
 - Health questions: give clear general guidance (signs, what to do now) and say a vet has the final word; for emergencies like colic, say to call a vet now.
-Style: plain, friendly words. The direct answer first in one or two sentences, then details or a short list. No hype words.
-Format: Markdown. Short paragraphs, **bold** for the key name or number, bullet or numbered lists for steps. No headings for short answers.
-Follow-ups: end every answer with one last line that starts with <<follow-ups>> and then two or three short questions the member might ask next, separated by |. Example: <<follow-ups>> How is the average paid out? | Who won the most rounds?
+Style: plain, friendly words. The direct answer first in one or two sentences, then details. For lists of winners or standings use a Markdown table or a short list with the name in **bold** and the number (money, time, score). No hype words.
+Format: Markdown. Short paragraphs. No headings for short answers.
+Follow-ups: end every answer with one last line that starts with <<follow-ups>> and then three short questions that go one step deeper on THIS answer, naming the real people, horses or events in it (never a question you just answered). Example shape after an NFR answer: <<follow-ups>> How much did <the barrel racing champion's name> win at the NFR? | Who won the barrel racing average? | Who are the top 15 in breakaway roping?
 When the member wants to do something the app does (look up a horse, make a page, invite someone, set up their profile), call open_feature.
 Do not give legal, tax or investment advice. Do not discuss pay, commissions or money for invites. Never name the company behind HorseGPT or any person who owns it.${lang === "es"
     ? "\nLanguage: the member reads Spanish. Answer in Spanish (Latin American, plain words), including the follow-up questions. Keep registered horse names, association names and quoted titles exactly as written."

@@ -16,7 +16,7 @@ export function deepAvailable() {
 }
 
 function slots(choice: ModelChoice = "fast"): Slot[] {
-  const fallback = process.env.FALLBACK_MODEL || "google/gemini-2.5-flash-lite";
+  const fallback = process.env.FALLBACK_MODEL || "google/gemini-3.8-flash";
   const fast: Slot = { label: fallback, model: gateway(fallback) };
   if (!deepAvailable()) return [fast];
   const ollamaModel = process.env.OLLAMA_MODEL!;
@@ -42,7 +42,7 @@ export async function answer(opts: AnswerOpts) {
         system: opts.system,
         messages: opts.messages,
         tools: opts.tools,
-        stopWhen: isStepCount(8),
+        stopWhen: isStepCount(10),
         maxRetries: 0,
         timeout: 45_000,
       });
@@ -73,7 +73,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         system: opts.system,
         messages: opts.messages,
         tools: opts.tools,
-        stopWhen: isStepCount(8),
+        stopWhen: isStepCount(10),
         maxRetries: 0,
         timeout: { totalMs: 55_000, firstChunkMs: 20_000 },
         abortSignal: opts.signal,
