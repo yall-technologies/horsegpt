@@ -27,7 +27,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   const phone = process.env.PHONE_SIGNIN === "1" && method !== "email" && !preview.emailHint;
   const footer = (
     <p className="mt-8 max-w-[692px] text-[14.5px] text-muted">
-      HorseGPT is invite-only. Lost your invite? Ask the person who sent it for a new one. By joining you agree to the <Link href="/legal/terms">Terms of Service</Link> and <Link href="/legal/privacy">Privacy Policy</Link>.
+      HorseGPT is invite-only. Lost your invite? Ask the person who sent it for a new one. By joining you agree to the <Link href="/legal/terms">Terms of Service</Link> and <Link href="/legal/privacy">Privacy Policy</Link>. Everything in HorseGPT is free; you pay only if you want more AI. What you upload and add helps improve HorseGPT&rsquo;s AI, with private details removed first. You can turn that off any time in your profile under Privacy. We never use a child&rsquo;s information for this without a parent&rsquo;s OK.
     </p>
   );
   return (

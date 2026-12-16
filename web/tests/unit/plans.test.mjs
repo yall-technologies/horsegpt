@@ -5,7 +5,7 @@ import {
   REPLACES, SOURCES_SHEET_URL, PRICES_CHECKED, totalMonthlyCents, totalYearlyCents, coverage, coveredItems,
   monthlyDifferenceCents, replacesOneLiner, usd, INVITE_EARN_TEXT,
 } from "../../lib/plans/replaces.ts";
-import { checkoutGate, consentText, parseSeats, toCatalog, priceFor, orderTotalCents, DEFAULT_PLAN_ROWS } from "../../lib/plans/catalog.ts";
+import { checkoutGate, consentText, parseSeats, toCatalog, priceFor, orderTotalCents, DEFAULT_PLAN_ROWS, AI_LIMITS, FREE_FOR_EVERYONE } from "../../lib/plans/catalog.ts";
 
 test("replaces: the seven sourced prices add up to $44.28 a month and $531.40 a year", () => {
   assert.equal(REPLACES.length, 7);
@@ -29,10 +29,10 @@ test("replaces: every row names its source and the check date, and links the sou
   assert.equal(PRICES_CHECKED, "prices checked Dec 16, 2026");
 });
 
-test("replaces: Free covers chat only (limited); Starter and up cover every area", () => {
+test("replaces: every app area is free on every plan; only AI chat is limited on Free", () => {
   assert.equal(coverage("free", "chat"), "limited");
-  for (const r of REPLACES.filter((x) => x.key !== "chat")) assert.equal(coverage("free", r.key), "no");
-  assert.equal(coveredItems("free").length, 0);
+  for (const r of REPLACES.filter((x) => x.key !== "chat")) assert.equal(coverage("free", r.key), "yes");
+  assert.equal(coveredItems("free").length, 6);
   for (const p of ["starter", "plus", "pro", "max", "business"]) assert.equal(coveredItems(p).length, 7);
 });
 
@@ -42,8 +42,8 @@ test("replaces: differences are plain subtraction", () => {
   assert.equal(monthlyDifferenceCents(10000), -5572); // Pro costs more
   assert.equal(usd(800, { cents: true }), "$8.00");
   assert.equal(usd(800), "$8");
-  const line = replacesOneLiner(800);
-  assert.ok(line.includes("$44.28 a month") && line.includes("$8.00 a month"), line);
+  const line = replacesOneLiner();
+  assert.ok(line.includes("$44.28 a month") && /everything in horsegpt is free/i.test(line) && /more ai/i.test(line), line);
   assert.ok(!/save|%|unlock|seamless/i.test(line + INVITE_EARN_TEXT));
   assert.ok(INVITE_EARN_TEXT.includes("Yalls Affiliates") && /coming soon/i.test(INVITE_EARN_TEXT));
 });
@@ -60,8 +60,20 @@ test("catalog: six plans with the table prices; Business is per seat ($25 a mont
   // Rows from the database win; inactive or unknown plans are left out.
   const rows = DEFAULT_PLAN_ROWS.map((r) => (r.slug === "max" ? { ...r, active: false } : r)).concat([{ ...DEFAULT_PLAN_ROWS[1], slug: "mystery" }]);
   assert.deepEqual(toCatalog(rows).map((p) => p.slug), ["free", "starter", "plus", "pro", "business"]);
-  // Free still lists the member's own records (never paywalled).
-  assert.ok(plans[0].features.some((f) => /your horses, records and files/i.test(f)));
+  // Plans list AI limits only (every app feature is free on every plan).
+  assert.ok(plans[0].features[0].startsWith("3 AI questions a day"));
+  assert.ok(plans.find((p) => p.slug === "business").features[0].includes("for each seat"));
+  for (const p of plans) assert.ok(!p.features.some((f) => /records|barn|calendar|results|pedigree|lookups/i.test(f) && !/AI reads/.test(f)), p.slug);
+});
+
+test("AI limits: every limit rises (or stays) from Free to Max, and free-for-everyone lists the app areas", () => {
+  const order = ["free", "starter", "plus", "pro", "max"];
+  const num = (v) => (v === "all" ? Infinity : v);
+  for (const k of ["photoPdfPerDay", "deepPerDay", "paperReadsPerDay", "researchPerMonth"])
+    for (let i = 1; i < order.length; i++) assert.ok(num(AI_LIMITS[order[i]][k]) >= num(AI_LIMITS[order[i - 1]][k]), `${k} ${order[i]}`);
+  assert.equal(AI_LIMITS.free.deepPerDay, 0);
+  const areas = FREE_FOR_EVERYONE.map((g) => g.area);
+  for (const a of ["Horses", "Results", "Barn", "Business", "Buy and sell", "People", "Files", "Invites"]) assert.ok(areas.includes(a), a);
 });
 
 test("consent gate: the renewal box must be ticked before checkout", () => {
@@ -100,7 +112,7 @@ test("invite message: link, what it replaces, and the invite-earnings block", as
   const m = inviteMessage({ email: "pat@example.com", link: "https://horsegpt.com/join/AbC123", origin: "https://horsegpt.com" });
   assert.ok(m.startsWith("You're invited to HorseGPT. This link is just for you (pat@example.com) and works once: https://horsegpt.com/join/AbC123"));
   assert.ok(m.includes("$44.28 a month together (prices checked Dec 16, 2026)"));
-  assert.ok(m.includes("Starter covers the same areas for $8.00 a month"));
+  assert.ok(m.includes("Everything in HorseGPT is free; you pay only if you want more AI."));
   assert.ok(m.includes("through Yalls Affiliates. Earnings: coming soon."));
   assert.ok(m.includes("I may earn from subscriptions on HorseGPT."), "disclosure from /legal/invite-program");
   assert.ok(m.includes("https://horsegpt.com/legal/invite-program"));

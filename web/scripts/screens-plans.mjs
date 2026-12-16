@@ -34,7 +34,7 @@ const SCREENS = [
       await page.getByRole("alert").filter({ hasText: "Paid plans aren't open yet." }).waitFor();
     }, scrollTo: "#checkout" },
   { name: "plans-replaces", path: "/plans", scrollTo: "#replaces-h" },
-  { name: "plans-compare", path: "/plans", scrollTo: "text=Monthly cost, side by side" },
+  { name: "plans-free", path: "/plans", scrollTo: "#free-h" },
   { name: "plans-earn", path: "/plans", scrollTo: "#earn-h" },
   { name: "plans-paid", path: "/plans", mode: "plus" },
   { name: "plans-done", path: "/plans?checkout=done" },

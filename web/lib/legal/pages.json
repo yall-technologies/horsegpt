@@ -1,5 +1,5 @@
 {
- "updated": "December 15, 2026",
+ "updated": "December 16, 2026",
  "groups": [
   "Core terms",
   "Rules for using HorseGPT",
@@ -62,7 +62,7 @@
      "heading": "4. Plans and payment",
      "blocks": [
       {
-       "text": "Free and paid plans, renewal, cancelling, refunds and price changes are covered in [Subscriptions, Billing and Refunds](/legal/billing), which is part of these terms."
+       "text": "Every app feature in HorseGPT is free on every plan. Paid plans only raise how much AI you can use. Renewal, cancelling, refunds and price changes are covered in [Subscriptions, Billing and Refunds](/legal/billing), which is part of these terms."
       }
      ]
     },
@@ -89,6 +89,7 @@
        "list": [
         "**You own your content.** Your chats, uploads, posts, photos, records and other things you add stay yours.",
         "**You give us a licence to run the Service.** You give us a non-exclusive, worldwide, royalty-free licence to host, store, copy, process, show and share your content as needed to run and improve the Service, in line with your settings. The licence ends when you delete the content or your account, except for copies we must keep by law, content others already shared, and backups that are cleared on their normal schedule.",
+        "**Your content helps improve HorseGPT's AI.** Unless you turn it off, we may use what you upload and add (for example papers, photos, videos, results, records and corrections) to improve HorseGPT's AI answers and features. We remove private details first. You can turn this off at any time in your profile under Privacy. We never use information from a child under 13 for this without a parent's OK. See the [Privacy Policy](/legal/privacy).",
         "**You are responsible for what you add.** Only add things you have the right to add.",
         "**Records you add to shared pages** (results, pedigrees, corrections) can stay on the public record after you leave, without your name if you ask. See [Community Records and Corrections](/legal/community-records)."
        ]
@@ -134,10 +135,10 @@
      ]
     },
     {
-     "heading": "12. Invites and the rewards program",
+     "heading": "12. Invites and earnings",
      "blocks": [
       {
-       "text": "Every account has its own invite links. Any money earned from invites is handled by a separate rewards program under its own terms. See [Invite and Rewards Program Terms](/legal/invite-program). These terms do not promise you any earnings."
+       "text": "Every account has its own invite links. Members can earn from the paid accounts they invite through **Yalls Affiliates**, a separate program with its own terms. It is not live yet (shown as \"coming soon\"). See [Invite and Rewards Program Terms](/legal/invite-program). These terms do not promise you any earnings."
       }
      ]
     },
@@ -300,14 +301,31 @@
         "To keep it safe: stop fraud, spam, bots and abuse, and enforce our rules.",
         "To handle payments, refunds and card disputes.",
         "To answer support emails and data requests.",
-        "To improve HorseGPT: fix wrong answers and test answer quality. When a wrong answer becomes a test case, we remove or change names first.",
+        "To improve HorseGPT and its AI: fix wrong answers, test answer quality, and, unless you turn it off, learn from what members upload and add. See \"Using your content to improve HorseGPT's AI\" below.",
         "To send emails: account and security emails, receipts and renewal notices (always sent), and alerts or news (you can turn these off).",
-        "To record invites and paid plans for the separate rewards program.",
+        "To record invites and paid plans for Yalls Affiliates, the separate earnings program.",
         "To meet legal duties."
        ]
       },
       {
        "text": "**We do not sell your personal information. We do not share it for targeted advertising.** See [Do Not Sell or Share](/legal/do-not-sell)."
+      }
+     ]
+    },
+    {
+     "heading": "Using your content to improve HorseGPT's AI",
+     "blocks": [
+      {
+       "text": "HorseGPT gets better when members add real records. Unless you turn it off, we may use what you upload and add to improve HorseGPT's AI answers and features. This is on by default and you can turn it off at any time."
+      },
+      {
+       "list": [
+        "**What we may use:** papers, photos, videos, results, records, corrections and other entries you add. We don't use your private messages for this.",
+        "**Private details come out first:** before anything is used, we remove names of children, phone numbers, email addresses, home addresses, photo location data, member and account numbers, and payment details.",
+        "**Children:** we never use information from a child under 13 for this without a parent's OK.",
+        "**Turning it off:** in your profile under Privacy, with the [privacy request form](/legal/requests), or by emailing support@horsegpt.com. Turning it off stops future use. What was already used to improve the AI can't always be taken back out of it.",
+        "**We don't sell it.** Using your content to improve HorseGPT is not a sale of your personal information."
+       ]
       }
      ]
     },
@@ -326,7 +344,7 @@
       {
        "list": [
         "**People you choose.** Things you share with co-owners, your team, or the public are seen by them, including shared chat links.",
-        "**Rewards program.** If you join with someone's invite or pay for a plan, we tell the separate rewards program so it can keep its records. See [Invite and Rewards Program Terms](/legal/invite-program).",
+        "**Yalls Affiliates.** If you join with someone's invite or pay for a plan, we tell Yalls Affiliates, the separate earnings program, so it can keep its records. See [Invite and Rewards Program Terms](/legal/invite-program).",
         "**Producers and associations.** If you ask us to fix, hide or delete results, we may tell the producer or association that published them.",
         "**Legal reasons,** to follow the law or a valid legal request, or to protect people's safety or our rights. See [Law Enforcement and Legal Requests](/legal/legal-requests).",
         "**Business changes,** if HorseGPT is sold or reorganized, under this policy."
@@ -367,7 +385,8 @@
         "**Fix** information that is wrong.",
         "**Delete** your account and personal information.",
         "**Hide your name** on results pages.",
-        "**Turn off** alerts and news emails."
+        "**Turn off** alerts and news emails.",
+        "**Turn off** the use of your uploads and entries to improve HorseGPT's AI."
        ]
       },
       {
@@ -379,7 +398,7 @@
      "heading": "7. Children and teens",
      "blocks": [
       {
-       "text": "Riders under 18 use HorseGPT. Riders 13 to 17 can have their own account. A rider under 13 uses an account that a parent or guardian sets up and manages, and we don't collect personal information from a child under 13 without a parent's consent. A parent can see, change or delete their child's information at any time. See [Age and Parental Consent](/legal/age-and-parents)."
+       "text": "Riders under 18 use HorseGPT. Riders 13 to 17 can have their own account. A rider under 13 uses an account that a parent or guardian sets up and manages, and we don't collect personal information from a child under 13 without a parent's consent. A parent can see, change or delete their child's information at any time. See [Age and Parental Consent](/legal/age-and-parents). We never use information from a child under 13 to improve HorseGPT's AI without a parent's OK."
       }
      ]
     },
@@ -722,7 +741,8 @@
         "The parent gives consent before we collect anything from the child. We use a consent method the law accepts for children's privacy (COPPA).",
         "The parent sets up the child's profile and chooses what is shared. A parent can see, change or delete it at any time.",
         "The parent can withdraw consent at any time, and we then delete the child's account information.",
-        "We collect only what the child's account needs, and don't use a child's information for advertising."
+        "We collect only what the child's account needs, and don't use a child's information for advertising.",
+        "The parent decides whether the child's uploads and entries may help improve HorseGPT's AI. Until the parent says yes, they are not used."
        ]
       }
      ]
@@ -943,6 +963,14 @@
      "blocks": [
       {
        "text": "To answer you, your question and the chat so far are sent to the AI model companies on our [Subprocessors](/legal/subprocessors) page. See the [Privacy Policy](/legal/privacy)."
+      }
+     ]
+    },
+    {
+     "heading": "Your content helps improve the AI",
+     "blocks": [
+      {
+       "text": "Unless you turn it off, what you upload and add helps improve HorseGPT's AI, with private details removed first. Turn it off in your profile under Privacy. See the [Privacy Policy](/legal/privacy)."
       }
      ]
     },
@@ -1212,17 +1240,20 @@
      "heading": "Plans",
      "blocks": [
       {
+       "text": "**Every app feature is free on every plan.** Profiles, horses, pedigrees, results, records, barn care, calendar, directory, marketplace, sales, breeding, social, messages, uploads and invites cost nothing. Paid plans only raise how much AI you can use."
+      },
+      {
        "list": [
-        "**Free:** $0, with a daily question limit (3 questions a day).",
-        "**Starter:** about $8 a month.",
-        "**Plus:** $20 a month.",
-        "**Pro:** $100 a month.",
-        "**Max:** $200 a month.",
-        "**Business:** priced per seat, for farms, trainers, producers and events."
+        "**Free:** $0, 3 AI questions a day.",
+        "**Starter:** $8 a month, 30 AI questions a day.",
+        "**Plus:** $20 a month, 100 AI questions a day.",
+        "**Pro:** $100 a month, 300 AI questions a day.",
+        "**Max:** $200 a month, 600 AI questions a day (fair use).",
+        "**Business:** $25 a seat a month, 100 AI questions a day for each seat."
        ]
       },
       {
-       "text": "What each plan includes is shown on the Plans page in the app. Paid plans have fair-use limits so the Service stays fast for everyone. Prices don't include sales tax; we add it where the law requires."
+       "text": "The full AI limits for each plan (photo and PDF questions, Deep answers, reading uploaded papers, research reports) are on the Plans page in the app. Storage for photos and videos has a fair amount on each plan, shown on the Plans page. The Plans page also compares HorseGPT with the apps riders use today. Those prices are the other companies' public list prices, with sources and the date we checked; they can change at any time, and we don't promise you'll save a set amount. Featured marketplace ads are free for everyone for now. Prices don't include sales tax; we add it where the law requires."
       }
      ]
     },
@@ -1302,7 +1333,7 @@
    "slug": "invite-program",
    "title": "Invite and Rewards Program Terms",
    "group": "Core terms",
-   "summary": "How invites work, and how the separate rewards program pays on real sales only.",
+   "summary": "How invites work, and how Yalls Affiliates, a separate program, pays on real paid accounts only.",
    "sections": [
     {
      "heading": "Who we are",
@@ -1326,10 +1357,13 @@
      ]
     },
     {
-     "heading": "Rewards are a separate program",
+     "heading": "Earnings come from Yalls Affiliates, a separate program",
      "blocks": [
       {
-       "text": "Any money earned from invites is paid by a separate rewards program under its own terms and through its own wallet. HorseGPT only tells that program when someone joins with your invite or pays for a plan. These HorseGPT terms don't promise you any earnings."
+       "text": "Members can earn from the paid accounts they invite. Those earnings are run by **Yalls Affiliates**, a separate program with its own terms and its own wallet. HorseGPT only tells Yalls Affiliates when someone joins with your invite or pays for a plan. These HorseGPT terms don't promise you any earnings."
+      },
+      {
+       "text": "**Not live yet.** Yalls Affiliates is not tracking sales yet, so HorseGPT shows earnings as \"coming soon\". Nothing is earned or paid until the program is live and tracking real sales, and its own terms are published."
       }
      ]
     },
@@ -1338,10 +1372,10 @@
      "blocks": [
       {
        "list": [
-        "**Real sales only.** Rewards come only from paid subscriptions and paid use by real customers, never from signing people up.",
+        "**Real paid accounts only.** Earnings come only from paid subscriptions and paid use by real customers you invited, never from signing people up.",
         "**No purchase needed.** You never have to buy a plan or anything else to invite people or to earn. Joining costs nothing.",
         "**No income is guaranteed.** Most people earn little or nothing.",
-        "**Refunds and chargebacks** reverse any reward earned on that sale.",
+        "**Refunds and chargebacks** reverse any earnings on that sale.",
         "**Say you may earn.** When you post or message about HorseGPT, say: \"I may earn from subscriptions on HorseGPT.\"",
         "**Be truthful.** Don't make claims about HorseGPT or about earnings that aren't true."
        ]
@@ -1352,7 +1386,7 @@
      "heading": "Who can take part",
      "blocks": [
       {
-       "text": "You must be a US person with a HorseGPT account in good standing. Taking part may need identity and tax details, which the rewards program collects. Whether riders under 18 can take part is still being decided."
+       "text": "You must be a US person with a HorseGPT account in good standing. Taking part may need identity and tax details, which Yalls Affiliates collects. Whether riders under 18 can take part is still being decided."
       }
      ]
     },
@@ -1360,7 +1394,7 @@
      "heading": "Ending",
      "blocks": [
       {
-       "text": "We or the rewards program may end anyone's participation for fraud, spam, fake accounts, self-referrals or breaking these terms."
+       "text": "We or Yalls Affiliates may end anyone's participation for fraud, spam, fake accounts, self-referrals or breaking these terms."
       }
      ]
     },

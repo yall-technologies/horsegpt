@@ -4,10 +4,10 @@
 // about HorseGPT ("I may earn from subscriptions on HorseGPT.").
 import { INVITE_EARN_TEXT, replacesOneLiner } from "./replaces.ts";
 
-export function inviteMessage(p: { email: string; link: string; origin: string; starterMonthlyCents?: number }): string {
+export function inviteMessage(p: { email: string; link: string; origin: string; starterMonthlyCents?: number /* unused: every app feature is free */ }): string {
   return [
     `You're invited to HorseGPT. This link is just for you (${p.email}) and works once: ${p.link}`,
-    replacesOneLiner(p.starterMonthlyCents),
+    replacesOneLiner(),
     `${INVITE_EARN_TEXT} I may earn from subscriptions on HorseGPT. How it works: ${p.origin}/legal/invite-program`,
   ].join("\n\n");
 }
