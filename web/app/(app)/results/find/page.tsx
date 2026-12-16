@@ -24,7 +24,7 @@ export default async function FindResultsPage({ searchParams }: { searchParams: 
       <LiveSearch value={q} label="Horse or rider name" placeholder="For example: Famous Effort Bug" />
       {q.length >= 2 && <EntityHits q={q} heading="Horse and people pages" limit={8} />}
       {!r ? (
-        <p className="text-[15.5px] text-muted">Type at least two letters of a horse or rider name. Names match from the start, like a registry search.</p>
+        <p className="text-[15.5px] text-muted">Type at least two letters of a horse or rider name. Any word of the name works, like a last name.</p>
       ) : !r.ok ? (
         <ErrorState title={r.offline ? "Published results aren't connected yet" : "Published results can't be searched right now"} body={r.error} />
       ) : !r.data.length ? (
