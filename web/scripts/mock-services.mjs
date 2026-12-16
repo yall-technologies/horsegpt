@@ -37,6 +37,29 @@ const ACRES_FOALS = [
   { horse_id: "900002", name: "SAMPLE SECOND FOAL", breed: "QUARTER HORSE", foaled: "2018", parent: "D" },
 ];
 
+// Results lookups (Wave 3): canned answers in the same shape as the real functions.
+const RR = JSON.parse(readFileSync(new URL("../tests/fixtures/results-read.json", import.meta.url), "utf8"));
+function resultsRead(fn, b) {
+  const has = (v, re) => re.test(String(v ?? ""));
+  switch (fn) {
+    case "horsegpt_results_find": return has(b.p_q, /^.{0,1}$/) ? [] : RR.find.filter((h) => h.name.toLowerCase().startsWith(String(b.p_q).toLowerCase().trim()));
+    case "horsegpt_results_for": return b.p_src === "prca" ? RR.rider_prca : b.p_src === "barrel" ? RR.horse_barrel : [];
+    case "horsegpt_events_find": return RR.events.filter((e) => (!b.p_q || e.name.toLowerCase().includes(String(b.p_q).toLowerCase()))
+      && (!b.p_discipline || (b.p_discipline === "reining" ? e.src === "equine" : b.p_discipline === "barrel_racing" ? e.src !== "equine" : false)));
+    case "horsegpt_event_get": return RR.events.filter((e) => e.src === b.p_src && e.ref === b.p_ref).map((e) => ({ ...e, venue: null }));
+    case "horsegpt_event_results": return b.p_src === "barrel" && b.p_ref === "962" ? RR.placings_barrel : [];
+    case "horsegpt_standings_boards": return RR.boards;
+    case "horsegpt_standings": return b.p_board === "barrel_horses" ? RR.standings : [];
+    case "horsegpt_disciplines": return RR.disciplines;
+    case "horsegpt_programs_find": return RR.programs;
+    case "horsegpt_program_items": return b.p_slug === "bfa" ? RR.program_items : [];
+    case "horsegpt_sales_find": return has(b.p_q, /mischief|hip 12/i) ? RR.sales : [];
+    case "horsegpt_sire_progeny": return has(b.p_sire, /frenchmans guy/i) ? RR.progeny : [];
+    case "horsegpt_incentive_payouts": return has(b.p_horse, /famous effort bug/i) || has(b.p_sire, /frenchmans guy/i) ? RR.payouts : [];
+    default: return null;
+  }
+}
+
 function json(res, code, body) { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); }
 
 // The same two-step answer, streamed the way OpenAI-style servers stream (server-sent events).
@@ -88,6 +111,8 @@ http.createServer((req, res) => {
         if (/shawne bay/i.test(body.p_parent_name)) return json(res, 200, [{ horse_id: "39616", name: HORSE.name, breed: HORSE.breed, foaled: "2016", parent: "S" }]);
         return json(res, 200, (CTX.foals[normName(body.p_parent_name)] ?? []).map((f) => ({ ...f, breed: "QUARTER HORSE", parent: "S" })));
       }
+      const rr = resultsRead(req.url.slice("/rest/v1/rpc/".length), body);
+      if (rr) return json(res, 200, rr);
       return json(res, 404, {});
     }
     if (req.url === "/v1/chat/completions" && JSON.stringify(body.messages ?? []).includes("You read horse papers")) {

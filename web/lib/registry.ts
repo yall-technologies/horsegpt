@@ -16,7 +16,7 @@ export type Foal = { horse_id: string; name: string; breed: string | null; foale
 
 export class RegistryUnavailable extends Error {}
 
-async function rpc<T>(fn: string, args: Record<string, string>): Promise<T> {
+export async function rpc<T>(fn: string, args: Record<string, string | number | null>): Promise<T> {
   const url = process.env.REGISTRY_SUPABASE_URL;
   const pub = process.env.REGISTRY_PUBLISHABLE_KEY;
   const key = process.env.HORSE_LOOKUP_KEY;
