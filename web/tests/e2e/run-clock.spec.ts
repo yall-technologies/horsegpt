@@ -65,6 +65,6 @@ test("time a run from video: nose across the timer line at start and finish, sav
   expect(Math.abs(row.run_time_ms - 3333)).toBeLessThan(35);
   expect(row.notes).toContain("Timed from the video, frame by frame");
   await page.goto("/tools/runs");
-  await expect(page.getByText(/3\.3\d\d/).first()).toBeVisible();
+  await expect(page.getByText(/^3\.3\d{1,2} s/).first()).toBeVisible(); // the run log shows hundredths
   await shot(page, info, "3-run-log");
 });
