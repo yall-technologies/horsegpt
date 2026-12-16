@@ -70,6 +70,9 @@ async function rowCount(table: string, id: string): Promise<number> {
 /** Ask the page's AI helper to run one action; returns the card it made and the logged row. */
 async function askOn(path: string, words: string, action: string, args: Record<string, unknown>, expectStatus: "done" | "pending") {
   covered.add(action);
+  // This file asks ~25 questions back to back; the real 10-a-minute safety limit (chat_quota) would stop it.
+  // Age this test database's recent question stamps so the limit stays on but this run isn't throttled.
+  await sql("update horsegpt_lockbox.question_log set asked_at = asked_at - interval '2 minutes' where asked_at > now() - interval '2 minutes'");
   await page.goto(path);
   await page.getByTestId("page-helper-open").first().click();
   const panel = page.getByTestId("page-helper");
