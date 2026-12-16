@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { getMe } from "@/lib/supabase/server";
 import { sameDecide, type SameStatus } from "@/lib/directory-admin";
 import type { AdminState } from "@/app/(app)/admin/directory/actions";
@@ -18,5 +19,11 @@ export async function decidePair(_: AdminState, f: FormData): Promise<AdminState
     if (!ok) return { error: "That pair wasn't found. Reload the list." };
   } catch (e) { return { error: e instanceof Error ? e.message : "That didn't save. Try again." }; }
   revalidatePath("/admin/same-names");
-  return { ok: status === "same" ? "Marked as the same. Pages stay separate and now point to each other." : status === "different" ? "Marked as different people. The link is hidden." : "Back to not checked." };
+  // The decided pair leaves this list, so its own "saved" line would vanish with it.
+  // Go back to the same list with a confirmation the page shows at the top.
+  const back = s("back").startsWith("/admin/same-names") ? s("back") : "/admin/same-names";
+  const u = new URL(back, "https://x.invalid");
+  u.searchParams.set("done", status);
+  u.searchParams.set("pair", `${s("name_a") || s("a")} & ${s("name_b") || s("b")}`.slice(0, 160));
+  redirect(`${u.pathname}?${u.searchParams}`);
 }
