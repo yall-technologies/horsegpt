@@ -283,11 +283,11 @@ export async function reactToPost(postId: string, reaction: Reaction | null): Pr
   const sb = await supabaseServer();
   const { data: auth } = await sb.auth.getUser();
   if (!auth.user) return { ok: false, error: FAILED };
-  const off = await run(sb.from("post_reactions").delete().eq("post_id", postId).eq("user_id", auth.user.id));
+  const off = await run<null>(sb.from("post_reactions").delete().eq("post_id", postId).eq("user_id", auth.user.id));
   if (!off.ok || !reaction) return off;
   return run(sb.from("post_reactions").insert({ post_id: postId, kind: REACTION_OUT[reaction] }));
 }
 export async function readAllNotifications(): Promise<Done> {
   const sb = await supabaseServer();
-  return run(sb.rpc("notifications_mark_read", { p_ids: null }));
+  return run<null>(sb.rpc("notifications_mark_read", { p_ids: null }));
 }

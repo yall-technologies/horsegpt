@@ -32,7 +32,7 @@ const ALLOW = {
     // people: no share percentages, primary contact or access requests for pages in the backend
     ownership_change_propose: "owner share changes (percentages) need everyone's yes",
     people_make_primary: "one Primary contact per page",
-    page_access_request: "ask a business page for a team seat",
+    page_access_request: "ask a business page for a team seat (p_profile, p_role, p_message)",
   },
   table: {
     record_votes: "community votes on a claim (agree / disagree / can't tell)",
@@ -111,6 +111,7 @@ function selectCols(list) {
   return out;
 }
 
+const problemsEarly = [];
 function scan(rel) {
   const src = read(rel).replace(/^\s*\/\/.*$/gm, (m) => " ".repeat(m.length)); // ignore whole-line comments
   const calls = [];
@@ -134,7 +135,11 @@ function scan(rel) {
     if (cut >= 0) seg = seg.slice(0, cut);
     const c = { kind: "table", name, role, line: line(m.index), rel, select: null, filters: [], write: null, writeKeys: [], spread: false };
     const sel = /\.select\(\s*["'`]([^"'`]*)["'`]/.exec(seg);
+    const selConst = /\.select\(\s*([A-Z_][A-Z0-9_]*)\s*[,)]/.exec(seg);
+    const consts = Object.fromEntries([...src.matchAll(/const\s+([A-Z_][A-Z0-9_]*)\s*=\s*["'`]([^"'`]*)["'`]/g)].map((x) => [x[1], x[2]]));
     if (sel) c.select = selectCols(sel[1]);
+    else if (selConst && consts[selConst[1]] != null) c.select = selectCols(consts[selConst[1]]);
+    else if (selConst) problemsEarly.push(`${rel}:${line(m.index)} table ${name}: select(${selConst[1]}) is not a string constant in this file`);
     else if (/\.select\(/.test(seg)) c.select = { cols: [], embeds: [] };
     for (const f of seg.matchAll(/\.(eq|neq|in|is|gt|gte|lt|lte|ilike|like|order|not|contains|overlaps)\(\s*["'`](\w+)["'`]/g)) c.filters.push(f[2]);
     for (const f of seg.matchAll(/\.or\(\s*[`"']([^`"']*)[`"']/g)) for (const part of f[1].split(",")) { const k = /^(\w+)\./.exec(part.trim()); if (k) c.filters.push(k[1]); }
@@ -179,8 +184,10 @@ async function priv(role, table, how, col) {
 
 const files = [...FILES, ...DIRS.flatMap(walk)];
 const problems = [], allowed = [], ok = [];
-for (const rel of files) {
-  for (const c of scan(rel)) {
+const scanned = files.map((rel) => [rel, scan(rel)]);
+problems.push(...problemsEarly);
+for (const [, calls] of scanned) {
+  for (const c of calls) {
     const where = `${c.rel}:${c.line}`;
     if (c.kind === "rpc") {
       const list = fns.get(c.name);
