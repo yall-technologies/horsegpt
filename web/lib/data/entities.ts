@@ -24,8 +24,8 @@ const n = (v: unknown) => (v == null || v === "" ? null : Number.isFinite(Number
 const fix = <T, R>(r: RegistryLoaded<T>, f: (x: T) => R): RegistryLoaded<R> => ({ ...r, rows: r.rows.map(f) });
 const slugArg = (s: string) => s.slice(0, 40);
 
-export async function searchEntities(q: string, tab: EntityTab = "all", limit = 40) {
-  const r = await registryRows<EntityHit>("horsegpt_entity_search", { p_q: q.slice(0, 80), p_kind: kindFilter(tab), p_limit: limit });
+export async function searchEntities(q: string, tab: EntityTab = "all", limit = 40, offset = 0) {
+  const r = await registryRows<EntityHit>("horsegpt_entity_search", { p_q: q.slice(0, 80), p_kind: kindFilter(tab), p_limit: limit, ...(offset > 0 ? { p_offset: offset } : {}) });
   return fix(r, (h) => ({ ...h, results: n(h.results), money: n(h.money) }));
 }
 export async function entityStats() {
