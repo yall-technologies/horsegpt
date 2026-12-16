@@ -280,7 +280,7 @@ language sql
 stable security definer
 set search_path to ''
 as $function$
-  select last_value from horsegpt.calendar_change_seq;
+  select case when is_called then last_value else 0 end from horsegpt.calendar_change_seq;  -- the first change moves 0 -> 1
 $function$;
 revoke all on function horsegpt.calendar_stamp() from public, anon;
 grant execute on function horsegpt.calendar_stamp() to authenticated, service_role;
