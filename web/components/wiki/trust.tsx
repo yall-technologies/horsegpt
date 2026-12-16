@@ -1,0 +1,32 @@
+import { FACT_TRUST, STATUS_WORDS } from "@/lib/wiki-core";
+import { Icon, type IconName } from "@/components/ui/icons";
+import { cx } from "@/components/ui/cx";
+
+const LOOK: Record<number, { icon: IconName; cls: string }> = {
+  5: { icon: "shield", cls: "bg-ok-soft text-ok border-ok-line" },
+  4: { icon: "check", cls: "bg-ok-soft text-ok border-ok-line" },
+  3: { icon: "database", cls: "bg-info-soft text-info border-info-line" },
+  2: { icon: "globe", cls: "bg-soft text-ink border-line" },
+  1: { icon: "help", cls: "bg-card text-muted border-dashed border-dash" },
+};
+
+// How sure we are, in words: "Our results, official source". Level 5 is the highest.
+export function FactTrust({ level }: { level: number }) {
+  const l = Math.min(5, Math.max(1, Math.round(level)));
+  const look = LOOK[l];
+  return (
+    <span title={FACT_TRUST[l].what} className={cx("inline-flex items-center gap-1.5 whitespace-nowrap rounded-[8px] border px-2 py-0.5 text-[13.5px] font-semibold leading-5", look.cls)}>
+      <Icon name={look.icon} size={15} />{FACT_TRUST[l].name}
+    </span>
+  );
+}
+
+export function FactStatus({ status }: { status: string }) {
+  const warn = status === "disputed" || status === "pending";
+  return (
+    <span className={cx("inline-flex items-center gap-1.5 rounded-[8px] border px-2 py-0.5 text-[13.5px] font-semibold leading-5",
+      warn ? "bg-gold-soft text-gold-ink border-gold-line" : "bg-card text-ink border-line")}>
+      {warn && <Icon name="clock" size={15} />}{STATUS_WORDS[status] ?? status}
+    </span>
+  );
+}
