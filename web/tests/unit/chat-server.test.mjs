@@ -11,6 +11,7 @@ test("cost uses the price table and never invents a price", () => {
   assert.equal(modelName("ollama/glm-5.4 (backup key)"), "glm-5.4");
   assert.equal(estimateCostUsd("ollama/glm-5.4", 1_000_000, 1_000_000), 5.8);
   assert.equal(estimateCostUsd("ollama/unknown-model", 5000, 5000), 0);
+  assert.equal(estimateCostUsd("ollama/deepseek-v4.1-flash", 1_000_000, 1_000_000), 1.5);
   assert.equal(priceFor("x", '{"x":{"in":1,"out":2}}')?.out, 2);
   assert.equal(priceFor("x", "not json"), null);
 });
@@ -60,4 +61,9 @@ test("no source file embeds web_sources from known_facts (two links between them
     const t = readFileSync(`lib/${f}`, "utf8");
     assert.ok(!/select\([^)]*web_sources\s*[(!]/.test(t), `${f} embeds web_sources`);
   }
+});
+
+test("event page: a 'live' tag on a future event is not shown as Live now", async () => {
+  const { eventPhase } = await import("../../lib/event-status.ts");
+  assert.equal(eventPhase({ startsOn: "2027-01-15", endsOn: "2027-01-17" }, new Date("2026-12-16T10:00:00Z")), "upcoming");
 });
