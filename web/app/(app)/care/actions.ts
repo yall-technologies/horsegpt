@@ -5,7 +5,7 @@ import { isAreaSlug, type AreaSlug } from "@/lib/areas";
 import { addDays, addMonths, isYmd, longDate, repeatRule, todayIn, weekday, zonedToUtc, type Repeat } from "@/lib/care-dates";
 import { kindLabel, kindOf, writesRecord } from "@/lib/care-kinds";
 import { addCareRecord, callName, getHorse, saveHelperAnswer, updateHorseField, type CareDetails } from "@/lib/data/care";
-import { addCalendarItem, addReminders, closeCalendarItem, getCalendarItem, moveCalendarItem } from "@/lib/data/calendar";
+import { addCalendarItem, addReminders, cancelCalendarItem, closeCalendarItem, getCalendarItem, moveCalendarItem, renameCalendarItem, restoreCalendarItem } from "@/lib/data/calendar";
 import { QUESTION_BY_KEY, fillName, whenToDate, type Effect } from "@/lib/helper-questions";
 import { getTz } from "@/lib/tz";
 
@@ -148,6 +148,48 @@ export async function moveItemAction(f: FormData): Promise<void> {
   if (!item || !isYmd(to)) return;
   await moveCalendarItem(item, to, tz);
   refresh();
+}
+
+/** Change an upcoming item from the calendar: its name, and (for this date) its day. */
+export async function changeItemAction(_: FormResult, f: FormData): Promise<FormResult> {
+  const tz = await getTz();
+  const item = await getCalendarItem(str(f, "id", 40));
+  if (!item) return { ok: false, message: "That item is gone or already done." };
+  const title = str(f, "title", 200);
+  const to = str(f, "to", 10);
+  if (!title) return { ok: false, message: "Give it a name, for example 'Farrier visit'." };
+  if (to && !isYmd(to)) return { ok: false, message: "Pick a date." };
+  if (title !== item.title) {
+    const r = await renameCalendarItem(item.id, title);
+    if (!r.ok) return { ok: false, message: r.error };
+  }
+  let moved = false;
+  if (to && to !== str(f, "on", 10)) {
+    const r = await moveCalendarItem(item, to, tz);
+    if (!r.ok) { refresh(); return { ok: false, message: `Name saved, but the date didn't move: ${r.error}` }; }
+    moved = true;
+  }
+  refresh();
+  return { ok: true, message: moved ? `Saved. ${title} is now on ${longDate(to)}.` : "Saved." };
+}
+
+/** Remove an item from the calendar (all its dates). Archived, with an Undo. */
+export async function removeItemAction(_: FormResult, f: FormData): Promise<FormResult> {
+  const id = uuidOrNull(str(f, "id", 40));
+  if (!id) return { ok: false, message: "That item is gone." };
+  const r = await cancelCalendarItem(id);
+  if (!r.ok) return { ok: false, message: r.error };
+  refresh();
+  return { ok: true, message: "Removed from the calendar." };
+}
+
+export async function restoreItemAction(_: FormResult, f: FormData): Promise<FormResult> {
+  const id = uuidOrNull(str(f, "id", 40));
+  if (!id) return { ok: false, message: "That item is gone." };
+  const r = await restoreCalendarItem(id);
+  if (!r.ok) return { ok: false, message: r.error };
+  refresh();
+  return { ok: true, message: "It's back on the calendar." };
 }
 
 /** A helper answer. Re-reads the question on the server, so only its own answers can be saved. */

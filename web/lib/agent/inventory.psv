@@ -89,6 +89,9 @@ care|addRecordAction|YES: saves with Undo|log_care
 care|addEventAction|Not yet: will save with Undo|
 care|closeItemAction|Not yet: will need Confirm|
 care|moveItemAction|Not yet: will save with Undo|
+care|changeItemAction|Not yet: will save with Undo|
+care|removeItemAction|Not yet: will need Confirm|
+care|restoreItemAction|Not yet: will save with Undo|
 care|answerHelperAction|Not yet: will save with Undo|
 chat|deleteChat|Not yet: will need Confirm|
 chat|renameChat|Not yet: will save with Undo|
