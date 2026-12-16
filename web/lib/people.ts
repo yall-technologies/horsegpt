@@ -8,7 +8,7 @@ export const ACCESS_LEVELS: Access[] = ["Can view", "Can add records", "Can edit
 // Plain words with examples (2.111: "what is the permission between editors?"). Each level includes the ones below it.
 export const ACCESS_HELP: Record<Access, string> = {
   "Full owner": "Everything: who is listed, owner shares and selling. Only owners can have this.",
-  "Can edit": "Everything below, plus change the horse's facts and records (name, papers, health). Can't add or remove people or sell.",
+  "Can edit": "Everything above, plus change the horse's facts and records (name, papers, health). Can't add or remove people or sell.",
   "Can add records": "See it, and add their own entries: a ride, a shoeing, a vet note. Can't change facts or who's listed.",
   "Can view": "See the page and the records shared with them. Can't add or change anything.",
 };
