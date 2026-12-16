@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { addDays, isYmd, todayIn } from "@/lib/care-dates";
 import { listHorses } from "@/lib/data/care";
 import { addExpense, deleteExpense, importExpenses, listExpenses, setReceipt } from "@/lib/data/money";
+import { addRecordFiles, saveLinks } from "@/lib/data/links";
+import { parseLinks } from "@/lib/links";
 import { removeReceipt } from "@/lib/data/money-extra";
 import { monthRows, parseRecurring } from "@/lib/money-plus";
 import { MILEAGE_RATE_CENTS_2026, mileageCents, mileageNotes } from "@/lib/schedule-f";
@@ -42,9 +44,19 @@ export async function addExpenseAction(_: MoneyResult, f: FormData): Promise<Mon
     }
     const r = await addExpense({ date, kind, cents, vendor: str(f, "vendor", 120) || null, notes: str(f, "notes", 1000) || null, horses });
     if (!r.ok) return { ok: false, message: r.error };
+    // Files the phone already sent to storage, and what the member linked the expense to (farm, business, other animals; horses too).
+    const paths = f.getAll("file_path").map(String);
+    const names2 = f.getAll("file_name").map(String);
+    const mimes = f.getAll("file_mime").map(String);
+    const sizes = f.getAll("file_size").map(Number);
+    const files = paths.map((path, i) => ({ path, name: names2[i] || "File", mime: mimes[i] || "application/octet-stream", size: sizes[i] || 0 }));
+    const filed = await addRecordFiles("expense", r.id, files);
+    const extra = parseLinks(str(f, "links", 6000));
+    const linked = extra.length ? await saveLinks("expense", r.id, extra) : { ok: true as const };
     refresh();
+    const warn = !filed || !linked.ok ? " The expense is saved, but the files or links didn't attach. Open it and try again." : "";
     const names = horses.map((h) => have.get(h.id)!.barnName?.trim() || have.get(h.id)!.name);
-    return { ok: true, message: `Saved ${dollars(cents)} for ${KIND_LABEL[kind].toLowerCase()}${names.length > 1 ? `, split between ${names.join(" and ")} (${horses.map((h) => dollars(h.cents)).join(" and ")})` : names.length ? ` for ${names[0]}` : ""}.` };
+    return { ok: true, message: `Saved ${dollars(cents)} for ${KIND_LABEL[kind].toLowerCase()}${names.length > 1 ? `, split between ${names.join(" and ")} (${horses.map((h) => dollars(h.cents)).join(" and ")})` : names.length ? ` for ${names[0]}` : ""}.${warn}` };
   } catch { return { ok: false, message: OFFLINE }; }
 }
 

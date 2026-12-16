@@ -10,6 +10,7 @@ import {
   clock, distWords, fallStep, haversine, mapsLink, newFallState, rideStats, speedWords, type Pt, type Units,
 } from "@/lib/ride-core";
 import { HowPicker } from "./log-form";
+import { RideExtras } from "./billing-fields";
 import { RouteSvg } from "./route-svg";
 
 // GPS ride tracker. Points are kept on the phone (localStorage) while riding, so a reload, a dead
@@ -206,6 +207,8 @@ export function Tracker({ horses, units, checkin }: { horses: { id: string; name
         clientRef: r.clientRef, startedAt: r.startedAt, endedAt: Date.now(), activeMs: r.activeMs, breaks: r.breaks,
         route: { type: "LineString", coordinates: r.pts }, accuracyM: r.accN ? r.accSum / r.accN : null,
         horse: String(fd.get("horse") ?? ""), kind: String(fd.get("kind") ?? "ride"), how: String(fd.get("how") ?? ""), notes: String(fd.get("notes") ?? ""),
+        links: String(fd.get("links") ?? "[]"), ridingFor: String(fd.get("ridingFor") ?? ""), billable: fd.get("billable") === "on",
+        rate: String(fd.get("rate") ?? ""), ratePer: String(fd.get("ratePer") ?? ""),
       });
     } catch { res = { ok: false, message: "No signal, so the ride isn't saved yet. It's kept on this phone: tap Save again when you're back online." }; }
     setSaving(false);
@@ -272,7 +275,7 @@ export function Tracker({ horses, units, checkin }: { horses: { id: string; name
           <p className="text-muted">{clock(ride.activeMs)} riding · {distWords(stats?.distanceM ?? 0, units)} · top speed {speedWords(stats?.maxMps ?? 0, units)}</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="field">
-              <label htmlFor={`${id}-horse`}>Horse</label>
+              <label htmlFor={`${id}-horse`}>Main horse</label>
               <Select id={`${id}-horse`} name="horse" defaultValue={horses[0]?.id ?? ""}>
                 {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
                 <option value="">No horse picked</option>
@@ -287,6 +290,7 @@ export function Tracker({ horses, units, checkin }: { horses: { id: string; name
             </div>
           </div>
           <HowPicker />
+          <RideExtras />
           <div className="field">
             <label htmlFor={`${id}-notes`}>Notes (optional)</label>
             <TextArea id={`${id}-notes`} name="notes" maxLength={4000} />

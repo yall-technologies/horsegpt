@@ -17,6 +17,8 @@ import { callName, listHorses } from "@/lib/data/care";
 import { db } from "@/lib/data/db";
 import { listExpenses } from "@/lib/data/money";
 import { incomeByHorse } from "@/lib/data/money-extra";
+import { linksFor, recordFilesFor } from "@/lib/data/links";
+import { LinkEditor } from "@/components/links/link-picker";
 import { signedLinks } from "@/lib/data/uploads";
 import { addMonths, changeWords, compareMonths, horseByMonth, horseProfit, roiPercent } from "@/lib/money-plus";
 import { KIND_LABEL, LAYOUTS, dollars, totals, type ExpenseKind } from "@/lib/expense-csv";
@@ -47,7 +49,10 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   const cmp = compareMonths(asReport(all.rows), ym);
   const months = [5, 4, 3, 2, 1, 0].map((n) => addMonths(ym, -n));
   const perMonth = horseByMonth(asReport(all.rows), months);
-  const [income, links] = await Promise.all([incomeByHorse(from, to), signedLinks(list.rows.slice(0, 200).map((e) => e.receiptPath).filter((p): p is string => !!p))]);
+  const shown = list.rows.slice(0, 200);
+  const [expLinks, expFiles] = await Promise.all([linksFor("expense", shown.map((e) => e.id)), recordFilesFor("expense", shown.map((e) => e.id))]);
+  const filePaths = [...expFiles.values()].flat().map((f) => f.file_path);
+  const [income, links] = await Promise.all([incomeByHorse(from, to), signedLinks([...shown.map((e) => e.receiptPath).filter((p): p is string => !!p), ...filePaths])]);
   const horseLabel = (id: string) => (id ? nameOf.get(id) ?? "A horse" : "Not tied to a horse");
   const horseRows = t.byHorse.map((r) => ({ id: r.key, name: horseLabel(r.key), cents: r.cents }));
   const profitIds = [...new Set([...horseRows.map((r) => r.id), ...[...income.map.keys()]])].filter(Boolean);
@@ -152,6 +157,12 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
                     <span className="num text-[18px] font-semibold">{dollars(e.cents)}</span>
                     {e.receiptPath && links[e.receiptPath] ? <a href={links[e.receiptPath]} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center font-semibold">View receipt<span className="sr-only"> for {label}</span></a> : e.receiptPath ? <Badge>Receipt saved</Badge> : <ReceiptAttach id={e.id} label={label} />}
                     <DeleteExpense id={e.id} label={label} />
+                    <div className="basis-full grid gap-1">
+                      {(expFiles.get(e.id) ?? []).length > 0 && (
+                        <p className="text-[14.5px]">Files: {(expFiles.get(e.id) ?? []).map((f, i) => links[f.file_path] ? <a key={f.id} href={links[f.file_path]} target="_blank" rel="noopener noreferrer" className="mr-3 font-semibold">{f.file_name ?? `File ${i + 1}`}</a> : <span key={f.id} className="mr-3">{f.file_name ?? "File"}</span>)}</p>
+                      )}
+                      <LinkEditor source="expense" sourceId={e.id} initial={expLinks.get(e.id) ?? []} path="/money" />
+                    </div>
                   </li>
                 );
               })}

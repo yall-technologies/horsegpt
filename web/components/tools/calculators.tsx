@@ -2,6 +2,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { cx } from "@/components/ui/cx";
+import { SaveToHorse, useToolHorse, weightText } from "./horse-link";
 import {
   DEFAULT_TONNES_PER_M3, DEFAULT_TONS_PER_YD3, GESTATION, HENNEKE, dewormerDose, feedPerDay, foalingDates, footingMetric, footingUS,
   heightAll, trailerCheck, waterGallons, weightTapeFromCm, weightTapeLb, type Hitch, type WaterLoad,
@@ -46,6 +47,7 @@ export function WeightCalc({ units }: { units: Units }) {
   const [l, setL] = useState("");
   const u = units === "metric" ? "cm" : "in";
   const lb = units === "metric" ? weightTapeFromCm(n(g), n(l)) : weightTapeLb(n(g), n(l));
+  const horse = useToolHorse();
   return (
     <div className="grid gap-4">
       <Grid>
@@ -58,6 +60,7 @@ export function WeightCalc({ units }: { units: Units }) {
           <p>{units === "metric" ? `(${num(lb, 0)} lb)` : `(${num(lbToKg(lb), 0)} kg)`}. Most horses fall within about 5% of this. A livestock scale is the only exact way.</p>
         </>}
       </Answer>
+      {horse && lb ? <SaveToHorse kind="weight" result={`${Math.round(lb)} lb`} details={`Estimated with the weight tape: heart girth ${g} ${u}, body length ${l} ${u}. Tape estimates are within about 5%.`} /> : null}
       <Source>weight (lb) = heart girth (in) × heart girth (in) × body length (in) ÷ 330, from Carroll and Huntington, Equine Veterinary Journal, 1988. Made for adult horses: it reads off for foals, minis and heavily pregnant mares.</Source>
     </div>
   );
@@ -88,6 +91,7 @@ export function BodyConditionCalc() {
           <p className="mt-1"><span className="font-semibold">What to do: </span>{h.advice}</p>
         </>}
       </Answer>
+      {h && <SaveToHorse kind="body_condition" result={`${h.score} of 9 (${h.name})`} details="Scored by eye and hand with the Henneke scale." />}
       <details className="rounded-[14px] border border-line bg-card p-4">
         <summary className="min-h-11 cursor-pointer font-semibold">See all nine scores</summary>
         <ol className="mt-2 grid gap-2">
@@ -102,7 +106,8 @@ export function BodyConditionCalc() {
 // ---- feed per day ------------------------------------------------------------------------------------
 export function FeedCalc({ units }: { units: Units }) {
   const id = useId();
-  const [w, setW] = useState("");
+  const horse = useToolHorse();
+  const [w, setW] = useState(weightText(horse, units));
   const [pct, setPct] = useState("2");
   const lb = units === "metric" ? kgToLb(n(w)) : n(w);
   const r = feedPerDay(lb, n(pct));
@@ -132,7 +137,8 @@ export function FeedCalc({ units }: { units: Units }) {
 // ---- water -------------------------------------------------------------------------------------------
 export function WaterCalc({ units }: { units: Units }) {
   const id = useId();
-  const [w, setW] = useState("");
+  const horse = useToolHorse();
+  const [w, setW] = useState(weightText(horse, units));
   const [load, setLoad] = useState<WaterLoad>("rest");
   const lb = units === "metric" ? kgToLb(n(w)) : n(w);
   const r = waterGallons(lb, load);
@@ -164,7 +170,8 @@ export function WaterCalc({ units }: { units: Units }) {
 // ---- dewormer ----------------------------------------------------------------------------------------
 export function DewormerCalc({ units }: { units: Units }) {
   const id = useId();
-  const [w, setW] = useState("");
+  const horse = useToolHorse();
+  const [w, setW] = useState(weightText(horse, units));
   const [tube, setTube] = useState("");
   const [step, setStep] = useState(units === "metric" ? "100" : "250");
   const toLb = (v: number) => (units === "metric" ? kgToLb(v) : v);
@@ -187,6 +194,7 @@ export function DewormerCalc({ units }: { units: Units }) {
           <p className="mt-1">We round up to the next mark: under-dosing leaves worms alive and helps them become resistant. Always follow the label and your vet&rsquo;s worming plan (a fecal egg count tells you who really needs it).</p>
         </>}
       </Answer>
+      {r && <SaveToHorse kind="deworm" result={`${r.tubes > 1 ? `${r.tubes} tubes` : "1 tube"}, dosed for ${fw(r.setFor)}`} details={`Dose worked out for ${fw(r.setFor)} body weight, rounded up to the next mark. Product not recorded: add it on the care record.`} />}
       <Source>the product&rsquo;s own label. This tool only does the arithmetic: it doesn&rsquo;t know your product, so check the label for age limits, pregnant mares and how often it can be given.</Source>
     </div>
   );

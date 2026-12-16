@@ -6,14 +6,14 @@ import { loadRows, isMissing, type Loaded } from "./safe";
 // stock_health_notes. Owner-only rows.
 
 export type Stock = {
-  id: string; tag: string; kind: string; use_for: string | null; sex: string | null; born_on: string | null; color: string | null;
+  id: string; tag: string; kind: string; kind_other: string | null; use_for: string | null; sex: string | null; born_on: string | null; color: string | null;
   weight_lb: number | null; notes: string | null; max_runs_per_day: number; status: string; status_on: string | null; for_sale: boolean; created_at: string;
 };
 export type UseRow = { id: string; stock_id: string; used_on: string; runs: number; what: string | null; notes: string | null; created_at: string };
 export type HealthRow = { id: string; stock_id: string; noted_on: string; note: string; created_at: string };
 export type Saved = { ok: true; id: string } | { ok: false; error: string };
 
-const COLS = "id,tag,kind,use_for,sex,born_on,color,weight_lb,notes,max_runs_per_day,status,status_on,for_sale,created_at";
+const COLS = "id,tag,kind,kind_other,use_for,sex,born_on,color,weight_lb,notes,max_runs_per_day,status,status_on,for_sale,created_at";
 
 function writeError(e: { code?: string; message?: string } | null, where: string): { ok: false; error: string } {
   console.error(`[stock] ${where}:`, e?.message ?? e);
@@ -52,7 +52,7 @@ export async function getStock(id: string): Promise<{ state: "ok" | "missing" | 
 }
 
 export type StockIn = {
-  tag: string; kind: string; use_for: string | null; sex: string | null; born_on: string | null; color: string | null;
+  tag: string; kind: string; kind_other?: string | null; use_for: string | null; sex: string | null; born_on: string | null; color: string | null;
   weight_lb: number | null; notes: string | null; max_runs_per_day: number; for_sale: boolean;
 };
 

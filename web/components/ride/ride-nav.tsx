@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { cx } from "@/components/ui/cx";
 
 const ITEMS = [
-  ["/ride", "Overview"], ["/ride/track", "Track"], ["/ride/log", "Log"], ["/ride/routes", "Routes"], ["/ride/progress", "Progress"],
+  ["/ride", "Overview"], ["/ride/track", "Track"], ["/ride/log", "Log"], ["/ride/routes", "Routes"], ["/ride/progress", "Progress"], ["/ride/billing", "Billing"],
   ["/ride/goals", "Goals"], ["/ride/plans", "Plans"], ["/ride/fitness", "Fitness"], ["/ride/safety", "Safety"],
 ] as const;
 

@@ -65,7 +65,8 @@ export function ageText(bornOn: string | null | undefined, today: string): strin
   return [ys, ms].filter(Boolean).join(" ");
 }
 
-export const STOCK_KINDS = [["cattle", "Cattle"], ["goat", "Goat"], ["sheep", "Sheep"], ["other", "Other"]] as const;
+export const STOCK_KINDS = [["cattle", "Cattle"], ["goat", "Goat"], ["sheep", "Sheep"], ["pig", "Pig"], ["chicken", "Chicken"], ["duck", "Duck"], ["turkey", "Turkey"],
+  ["llama", "Llama"], ["alpaca", "Alpaca"], ["rabbit", "Rabbit"], ["dog", "Dog"], ["cat", "Cat"], ["other", "Other (type it in)"]] as const;
 export const STOCK_USES = [
   ["roping", "Roping"], ["team_roping", "Team roping"], ["tie_down", "Tie-down roping"], ["breakaway", "Breakaway"],
   ["steer_wrestling", "Steer wrestling"], ["cutting", "Cutting"], ["penning", "Team penning"], ["sorting", "Ranch sorting"],
@@ -73,9 +74,12 @@ export const STOCK_USES = [
 ] as const;
 export const STOCK_SEXES = [
   ["steer", "Steer"], ["heifer", "Heifer"], ["cow", "Cow"], ["bull", "Bull"], ["wether", "Wether"], ["doe", "Doe"],
-  ["buck", "Buck"], ["ewe", "Ewe"], ["ram", "Ram"], ["other", "Other"],
+  ["buck", "Buck"], ["ewe", "Ewe"], ["ram", "Ram"], ["male", "Male"], ["female", "Female"], ["other", "Other"],
 ] as const;
 export const STOCK_STATUSES = [["active", "In use"], ["resting", "Resting"], ["sold", "Sold"], ["retired", "Retired"], ["died", "Died"]] as const;
 
 export const labelOf = (list: readonly (readonly [string, string])[], v: string | null | undefined) => list.find(([k]) => k === v)?.[1] ?? null;
 export const isOneOf = (list: readonly (readonly [string, string])[], v: string) => list.some(([k]) => k === v);
+
+/** What to show for an animal's type: the typed name for "Other", else the list label. */
+export const kindText = (kind: string, other?: string | null) => (kind === "other" && other?.trim() ? other.trim() : labelOf(STOCK_KINDS, kind) ?? kind);
