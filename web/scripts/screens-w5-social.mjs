@@ -53,7 +53,7 @@ const SCREENS = [
   { name: "conversation-youth-rule", path: `/messages/${id(704)}` },
   { name: "conversation-report", path: `/messages/${id(701)}`, run: async (page) => {
       await page.locator("summary", { hasText: "Report" }).first().click();
-      await page.getByLabel("Spam or a scam").check();
+      await page.getByLabel("Spam or a scam").first().check();
     } },
   { name: "conversation-gone", path: `/messages/${id(799)}` },
   { name: "message-new", path: "/messages/new" },
@@ -99,7 +99,7 @@ for (const [size, opts] of Object.entries(SIZES)) {
     await ctx.addCookies([{ name: cookie.name, value: cookie.value, url: APP }]);
     const page = await ctx.newPage();
     await page.goto(s.path, { waitUntil: "networkidle" });
-    if (s.run) await s.run(page);
+    if (s.run) { try { await s.run(page); } catch (e) { bad++; console.log(`STEP FAIL ${s.name}-${size}: ${String(e.message).split("\n")[0]}`); } }
     if (s.bottom) await page.evaluate(() => { const m = document.querySelector("main"); if (m) m.scrollTop = m.scrollHeight; });
     await page.waitForTimeout(300);
     const file = `${OUT}/${PREFIX}-${s.name}-${size}.jpg`;

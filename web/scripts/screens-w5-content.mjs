@@ -45,8 +45,8 @@ const SCREENS = [
   { name: "directory-off", path: "/directory", mode: "missing" },
   { name: "directory-error", path: "/directory", mode: "fail" },
   { name: "directory-saved", path: "/directory?kind=vet", run: async (page) => {
-      await page.getByRole("button", { name: /Save Sample Equine Vet Clinic to my pros/ }).click();
-      await page.getByRole("button", { name: /is saved to your pros/ }).waitFor();
+      await page.getByRole("button", { name: /^Save to my pros/ }).first().click();
+      await page.getByRole("button", { name: /^Saved to my pros/ }).first().waitFor();
     } },
   { name: "directory-list", path: "/directory/list", full: true },
   { name: "directory-list-none", path: "/directory/list", mode: "empty" },
@@ -107,7 +107,7 @@ for (const [size, opts] of Object.entries(SIZES)) {
     await ctx.addCookies([{ name: cookie.name, value: cookie.value, url: APP }]);
     const page = await ctx.newPage();
     await page.goto(s.path, { waitUntil: "networkidle" });
-    if (s.run) await s.run(page);
+    if (s.run) { try { await s.run(page); } catch (e) { bad++; console.log(`STEP FAIL ${s.name}-${size}: ${String(e.message).split("\n")[0]}`); } }
     if (s.bottom) await page.evaluate(() => { const m = document.querySelector("main"); if (m) m.scrollTop = m.scrollHeight; });
     await page.waitForTimeout(300);
     const file = `${OUT}/${PREFIX}-${s.name}-${size}.jpg`;

@@ -15,7 +15,7 @@ export function PickButton({ event, horse, rider, picked, disabled }: { event: s
       <input type="hidden" name="rider" value={rider ?? ""} />
       {picked && <input type="hidden" name="remove" value="1" />}
       <Button type="submit" size="sm" variant={picked ? "secondary" : "primary"} icon={picked ? "close" : "plus"} disabled={pending || disabled}
-        aria-label={picked ? `Take ${who} off your picks` : `Pick ${who}`}>
+        aria-label={picked ? `Take off ${who} from your picks` : `Pick ${who}`}>
         {pending ? "Saving…" : picked ? "Take off" : "Pick"}
       </Button>
       {s.error && <p role="alert" className="max-w-[240px] text-right text-[14px] text-error">{s.error}</p>}

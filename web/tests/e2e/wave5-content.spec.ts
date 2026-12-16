@@ -53,8 +53,8 @@ test("find a farrier in the directory, save them to my pros, and message them", 
   await expect(card).toBeVisible();
   await expect(card.getByText("Ogden, UT")).toBeVisible();
   await checkA11y(page, "directory-results");
-  await card.getByRole("button", { name: `Save ${name} to my pros` }).click();
-  await expect(card.getByRole("button", { name: `${name} is saved to your pros` })).toBeVisible();
+  await card.getByRole("button", { name: `Save to my pros: ${name}` }).click();
+  await expect(card.getByRole("button", { name: `Saved to my pros: ${name}` })).toBeVisible();
   const saved = await sql<{ kind: string }>(`select p.kind from horsegpt.providers p join auth.users u on u.id = p.created_by
     where p.source_profile_id = $1`, [biz.id]);
   expect(saved.map((r) => r.kind)).toEqual(["farrier"]);

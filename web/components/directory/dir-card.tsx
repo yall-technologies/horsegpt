@@ -20,7 +20,7 @@ export function DirCard({ e }: { e: DirEntry }) {
         {e.about && <p className="text-[15.5px] text-muted long-text">{e.about}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
-        <ButtonLink href={`/profiles/${e.slug}`} size="sm" variant="primary" aria-label={`Open ${e.name}'s page`}>Open page</ButtonLink>
+        <ButtonLink href={`/profiles/${e.slug}`} size="sm" variant="primary" aria-label={`Open page: ${e.name}`}>Open page</ButtonLink>
         <ButtonLink href={`/messages/new?profile=${encodeURIComponent(e.slug)}`} size="sm" icon="envelope" aria-label={`Message ${e.name}`}>Message</ButtonLink>
         <SaveProButton profileId={e.id} name={e.name} saved={e.saved} />
       </div>
