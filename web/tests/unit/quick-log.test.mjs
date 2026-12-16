@@ -234,3 +234,37 @@ test("undo notes are checked before anything is deleted", () => {
   assert.equal(decodeToken(JSON.stringify({ k: "share", ids: [`${id}/care-share/1-abc.csv`] })).k, "share");
   assert.equal(decodeToken(JSON.stringify({ k: "share", ids: ["../../etc"] })), null);
 });
+
+// ---- rides (press walk Dec 16: "rode 20 minutes" was not understood)
+{
+  const H = [{ id: "h1", name: "Dobe" }, { id: "h2", name: "Lucy" }];
+  const ctx = { horses: H, today: "2026-12-16" };
+  const ride = (s, c = ctx) => { const r = parseQuickLog(s, c); assert.equal(r.ok, true, `${s}: ${r.message ?? ""}`); assert.equal(r.draft.type, "ride", s); return r.draft; };
+  test("ride: minutes, horse, kind", () => {
+    let d = ride("rode 20 minutes");
+    assert.equal(d.minutes, 20); assert.equal(d.horseId, null); assert.equal(d.kind, "ride"); assert.equal(d.date, "2026-12-16");
+    d = ride("rode Dobe 45 minutes, loping circles");
+    assert.equal(d.minutes, 45); assert.equal(d.horseId, "h1"); assert.match(d.what, /loping/);
+    d = ride("Lucy lesson yesterday 1 hr, went great");
+    assert.equal(d.kind, "lesson"); assert.equal(d.minutes, 60); assert.equal(d.date, "2026-12-15"); assert.equal(d.howItWent, 5); assert.equal(d.horseId, "h2");
+    assert.equal(ride("trail ride on Dobe an hour and a half").minutes, 90);
+    assert.equal(ride("trail ride on Dobe an hour and 15").minutes, 75);
+    assert.equal(ride("rode Dobe half an hour").minutes, 30);
+    assert.equal(ride("rode 1h 15m").minutes, 75);
+    assert.equal(ride("lunged Lucy 15 min").kind, "workout");
+    assert.equal(ride("worked barrels on Dobe 30 min, not great").howItWent, 2);
+    assert.equal(ride("rode Dobe").minutes, null);
+    assert.equal(ride("1 hr ride on Dobe").minutes, 60);
+  });
+  test("ride words never steal vitals or care", () => {
+    assert.equal(parseQuickLog("Dobe pulse 60 after riding", ctx).draft.type, "vitals");
+    assert.equal(parseQuickLog("farrier for Dobe after our ride", ctx).draft.type, "care");
+    assert.equal(parseQuickLog("spent $40 on a lesson", ctx).draft.type, "expense");
+    assert.equal(parseQuickLog("remind me Friday to ride Dobe", ctx).draft.type, "reminder");
+  });
+  test("ride card", () => {
+    const c = cardFor(ride("rode Dobe 75 minutes, good"), "2026-12-16");
+    assert.equal(c.saveLabel, "Save to ride log");
+    assert.ok(c.lines.some((l) => l.label === "How long" && l.value === "1 hr 15 min"));
+  });
+}

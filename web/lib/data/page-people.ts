@@ -340,7 +340,16 @@ export async function getNeedsMe(): Promise<Loaded<NeedsItem>> {
     out.push({ ...base, id: `team:${t.profile_id}`, kind: "invite", page_kind: "profile", page_ref: pg?.slug ?? t.profile_id, page_name: pg?.name ?? "A page",
       from_name: nm(t.added_by), role: TEAM_ROLE_IN[t.role] ?? (t.role as Role), access: TEAM_ACCESS[t.role] ?? "Can view" });
   }
-  const state = [ties.state, transfers.state, teams.state, changes.state, waiting.state].includes("error") ? "error" : "ok";
+  // Join requests on farm and business pages I own or run (team_join_requests).
+  const asks = await loadRows<{ id: string; page_name: string; page_slug: string; member_name: string; role: string; asked_as: string | null; note: string | null; created_at: string }>(
+    sb.rpc("team_requests_to_answer"));
+  for (const r of asks.rows) {
+    out.push({ ...base, id: `treq:${r.id}`, kind: "access_request", page_kind: "profile", page_ref: r.page_slug, page_name: r.page_name, from_name: r.member_name,
+      role: TEAM_ROLE_IN[r.role] ?? (r.role as Role), access: TEAM_ACCESS[r.role] ?? "Can view",
+      message: [r.asked_as ? `Asked to join as ${r.asked_as.toLowerCase()}` : null, r.note].filter(Boolean).join(" · ") || null,
+      answer_by: new Date(Date.parse(r.created_at) + 3 * 86_400_000).toISOString() });
+  }
+  const state = [ties.state, transfers.state, teams.state, changes.state, waiting.state, asks.state].includes("error") ? "error" : "ok";
   return { state, rows: out };
 }
 
@@ -438,6 +447,14 @@ export async function getBusinessHorses(profileId: string): Promise<Loaded<Busin
 
 // The profile row behind /profiles/[slug] (existing table horsegpt.profiles).
 export type PageProfile = { id: string; slug: string; name: string; kind: string; owner_id: string | null };
+/** My own open request to join a farm or business page, if any. */
+export async function getMyJoinRequest(profileId: string): Promise<{ id: string; asked_as: string | null; created_at: string } | null> {
+  if (!UUID.test(profileId)) return null;
+  const sb = await supabaseServer();
+  const r = await loadRows<{ id: string; asked_as: string | null; created_at: string }>(sb.rpc("team_my_request", { p_profile: profileId }));
+  return r.rows[0] ?? null;
+}
+
 export async function getProfileBySlug(slug: string): Promise<{ profile: PageProfile | null; failed: boolean }> {
   const sb = await supabaseServer();
   try {

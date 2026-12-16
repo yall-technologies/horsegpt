@@ -13,6 +13,13 @@ export const metadata: Metadata = { title: "Job" };
 const day = (s: string) => new Date(`${s.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const DONE: Record<string, string> = {
+  filled: "Marked as filled. It no longer takes answers.",
+  closed: "Post closed. It no longer takes answers.",
+  open: "Your post is open again.",
+  failed: "That didn't save. Check your signal and try again.",
+};
+
 const CANT: Record<string, string> = {
   minor: "Job posts are answered by members 18 or older. You can still read the board.",
   closed: "This post isn't taking answers any more.",
@@ -21,9 +28,9 @@ const CANT: Record<string, string> = {
   unavailable: "You can't message this member.",
 };
 
-export default async function JobPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ posted?: string }> }) {
+export default async function JobPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ posted?: string; done?: string }> }) {
   const { id } = await params;
-  const { posted } = await searchParams;
+  const { posted, done } = await searchParams;
   if (!UUID.test(id)) notFound();
   const { job, state } = await getJob(id);
   const back = <Link href="/jobs" className="mb-1 inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Horse jobs</Link>;
@@ -36,6 +43,9 @@ export default async function JobPage({ params, searchParams }: { params: Promis
   return (
     <div className="mx-auto grid max-w-[680px] gap-4">
       <div>{back}</div>
+      {done && job.mine && DONE[done] && (done === "failed"
+        ? <p role="alert" className="error-box">{DONE[done]}</p>
+        : <p role="status" className="rounded-[14px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 text-ok">{DONE[done]}</p>)}
       {posted && job.mine && <p role="status" className="rounded-[14px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 text-ok">Your job is posted. When someone answers, it shows up in your messages.</p>}
       <div>
         <p className="mb-2 flex flex-wrap items-center gap-2">

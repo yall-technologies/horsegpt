@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { claimPage, requestAccess } from "@/lib/data/people";
+import { cancelJoinRequest, claimPage, requestAccess } from "@/lib/data/people";
+import { getMyJoinRequest } from "@/lib/data/page-people";
 import { PAGE_ROLES, roleName } from "@/lib/people";
 import { Flash } from "@/components/people/flash";
 import { FrozenBanner } from "@/components/people/people-lists";
@@ -24,6 +25,7 @@ export default async function Claim({ params, searchParams }: { params: Promise<
   const here = `/profiles/${c.profile.slug}/claim`;
   const s = c.state;
   const name = c.profile.name;
+  const mine = s.claimed && !s.my_access ? await getMyJoinRequest(c.profile.id) : null;
   return (
     <SubPage back={c.back} backLabel={`Back to ${name}`} title={s.claimed ? `Join ${name}` : `Is ${name} yours?`}
       sub={`${c.kindLabel} · ${s.frozen ? "Disputed: evidence under review" : s.claimed ? "Claimed" : "Not claimed yet"}`}>
@@ -60,6 +62,16 @@ export default async function Claim({ params, searchParams }: { params: Promise<
       {!s.frozen && (
         <section aria-labelledby="ask-h" className="grid gap-2">
           <h2 id="ask-h">{s.claimed ? "Ask to be added" : "When someone else already claimed it"}</h2>
+          {mine ? (
+            <Card className="grid gap-3" role="status">
+              <p className="font-semibold">Request sent{mine.asked_as ? ` to join as ${mine.asked_as.toLowerCase()}` : ""}.</p>
+              <p className="text-[15px]">The page&rsquo;s owners see it in Needs you. You get a notice when they answer.</p>
+              <form action={cancelJoinRequest}>
+                <input type="hidden" name="page" value={c.profile.id} /><input type="hidden" name="back" value={here} />
+                <Button type="submit" variant="secondary" className="w-full sm:w-auto">Take back my request</Button>
+              </form>
+            </Card>
+          ) : (
           <Card className="grid gap-3">
             <p className="text-[15px]">The page&rsquo;s owners get 3 days to answer. No answer goes to HorseGPT staff with your proof. Silence never hands a page over.</p>
             <form action={requestAccess} className="grid gap-3">
@@ -77,6 +89,7 @@ export default async function Claim({ params, searchParams }: { params: Promise<
               <Button type="submit" variant={s.claimed ? "primary" : "secondary"} className="w-full sm:w-auto sm:justify-self-start">Ask to be added</Button>
             </form>
           </Card>
+          )}
         </section>
       )}
       <p className="text-[14.5px] text-muted">If two people say they own this page, it is put under review: nothing can be added, removed or sold until proof settles it. A court order or registry record decides.</p>

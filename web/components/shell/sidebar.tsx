@@ -2,6 +2,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { UNREAD_EVENT, latestUnread } from "@/components/social/unread-sync";
 import { Icon } from "@/components/ui/icons";
 import { cx } from "@/components/ui/cx";
 import { AccountMenu, type ShellMe } from "./account-menu";
@@ -15,6 +17,14 @@ import { useLang, useT } from "@/lib/i18n/client";
 // inside the drawer, on phones.
 export function Sidebar({ me, chats, inDrawer, onClose }: { me: ShellMe; chats: ChatSummary[]; inDrawer?: boolean; onClose?: () => void }) {
   const path = usePathname();
+  // On the Notifications page the page's own fresh count wins over the menu's short-lived copy.
+  const [fresh, setFresh] = useState<number | null>(latestUnread());
+  useEffect(() => {
+    const on = (e: Event) => setFresh(Number((e as CustomEvent<number>).detail) || 0);
+    window.addEventListener(UNREAD_EVENT, on);
+    return () => window.removeEventListener(UNREAD_EVENT, on);
+  }, []);
+  const unread = path?.startsWith("/notifications") && fresh != null ? fresh : me.unread ?? 0;
   const { setSidebarCollapsed } = useShell();
   const lang = useLang();
   const t = useT();
@@ -58,7 +68,7 @@ export function Sidebar({ me, chats, inDrawer, onClose }: { me: ShellMe; chats: 
                 <ul className="grid gap-0.5">
                   {items.map((n) => {
                     const on = isActive(path, n.href);
-                    const count = n.badge === "unread" ? me.unread ?? 0 : 0;
+                    const count = n.badge === "unread" ? unread : 0;
                     return (
                       <li key={n.href}>
                         <Link href={n.href} onClick={onClose} aria-current={on ? "page" : undefined}

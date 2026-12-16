@@ -30,7 +30,12 @@ export type ReminderDraft = {
 export type ExpenseDraft = { type: "expense"; kind: string; kindLabel: string; cents: number; date: string; vendor: string | null; horses: { id: string; name: string; cents: number }[]; notes: string | null };
 export type InvoiceDraft = { type: "invoice"; clientId: string; clientName: string; cents: number; description: string; date: string };
 export type ShareDraft = { type: "share"; horseId: string; horseName: string; days: 1 | 7 | 30; preset: "vet" | "sale" | "all"; presetWords: string; recipient: string | null };
-export type Draft = VitalsDraft | CareDraft | FeedDraft | ReminderDraft | ExpenseDraft | InvoiceDraft | ShareDraft;
+export type RideKind = "ride" | "lesson" | "trail" | "workout" | "pattern" | "fitness";
+export type RideDraft = {
+  type: "ride"; kind: RideKind; kindLabel: string; horseId: string | null; horseName: string | null; date: string; minutes: number | null;
+  what: string | null; howItWent: number | null; notes: string;
+};
+export type Draft = VitalsDraft | CareDraft | FeedDraft | ReminderDraft | ExpenseDraft | InvoiceDraft | ShareDraft | RideDraft;
 
 export type Fail = { ok: false; reason: "empty" | "unclear" | "no_horse" | "no_client" | "bad_number"; message: string; examples: string[]; fixHref?: string; fixLabel?: string };
 export type QuickResult = { ok: true; draft: Draft; notes: string[] } | Fail;
@@ -46,6 +51,7 @@ export const EXAMPLES = [
   "spent $85 on farrier for Dobe",
   "bill Jo $450 for December training",
   "share Dobe's health with Dr. Lee for 7 days",
+  "rode Dobe 45 minutes, loping circles",
 ];
 const fail = (reason: Fail["reason"], message: string, extra: Partial<Fail> = {}): Fail => ({ ok: false, reason, message, examples: EXAMPLES, ...extra });
 
@@ -239,10 +245,14 @@ export function parseQuickLog(input: string, ctx: QContext): QuickResult {
     case "vitals": return parseVitals(text, ctx);
     case "feed": return parseFeed(text, ctx);
     case "care": return parseCare(text, ctx);
+    case "ride": return parseRide(text, ctx);
   }
 }
 
-type Intent = "share" | "reminder" | "invoice" | "expense" | "vitals" | "feed" | "care";
+type Intent = "share" | "reminder" | "invoice" | "expense" | "vitals" | "feed" | "care" | "ride";
+// Riding words: "rode 20 minutes", "lesson on Dobe", "trail ride Saturday", "lunged Lucy 15 min", "worked barrels".
+const RIDE_RE = /\b(rode|ride|rides|riding|ridden|lessons?|trail|loped|loping|lope|trotted|trotting|cantered|cantering|galloped|schooled|schooling|lunged|lunging|longed|longeing|lunge|longe|ponied|hot ?walked|exercised|conditioning|flatwork|worked (?:on |the )?(?:barrels?|poles|cattle|cows|pattern|patterns|flatwork|circles|lead changes|spins|stops)|barrel pattern|pole pattern|reining pattern|warm(?:ed)? up)\b/i;
+const STRONG_VITAL_RE = /\b(temp(?:erature)?|pulse|heart rate|resp(?:iration|irations)?|bpm|bcs|body (?:condition )?score|condition score|weigh(?:s|ed|t)?)\b|°/i;
 const CARE_RE = /\b(vaccin\w*|shots?|flu|rhino|tetanus|west nile|wnv|rabies|strangles|eewt|booster|dewormed?|deworming|worm(?:ed|er)?|ivermectin|panacur|fenbendazole|moxidectin|pyrantel|strongid|equimax|quest|farrier|trim(?:med)?|shoes?|shod|shoeing|reset|dental|teeth|float(?:ed)?|coggins|vet|vet visit|exam(?:ined)?|checkup|check-up|chiro\w*|massage|acupuncture|injection|injected)\b/i;
 const VITAL_RE = /\b(temp(?:erature)?|pulse|heart rate|hr|resp(?:iration|irations)?|rr|breath(?:s|ing)?|bpm|bcs|body (?:condition )?score|condition score|weigh(?:s|ed|t)?|scale)\b|°|\b(?:9\d|10\d)\.\d\b/i;
 const FEED_RE = /\b(flakes?|scoops?|quarts?|qt|cups?|grain|senior|pellets?|alfalfa|timothy|beet pulp|oats|bran|smartpak|supplements?|soaked|twice a day|2x a day|bid)\b|\b\d+(?:\.\d+)?\s*(?:lb|lbs|pounds?|kg)\b.*\b(?:morning|night|noon|evening|am|pm)\b/i;
@@ -252,6 +262,7 @@ function intentOf(l: string): Intent | null {
   if (/^\s*(please\s+)?remind\b|^\s*reminder\b|\bremind me\b|^\s*every\s+\w+\s+(day|week|month|year)s?\b|^\s*set (a )?reminder\b/.test(l)) return "reminder";
   if (/\b(bill|invoice|charge)\b/.test(l) && (/\$|\bdollars?\b|\bbucks\b/.test(l) || /\d/.test(l))) return "invoice";
   if (/^\s*(i\s+)?(spent|paid|bought|expense|cost me|pay)\b/.test(l) || /\bspent\b|\bpaid\b|\bbought\b/.test(l)) return "expense";
+  if (RIDE_RE.test(l) && !STRONG_VITAL_RE.test(l) && !/\b(vaccin\w*|dewormed?|farrier|dental|coggins|shots?)\b/.test(l)) return "ride";
   const hasFeedWord = /\b(flakes?|scoops?|grain|senior|pellets?|alfalfa|timothy|smartpak|supplements?|beet pulp)\b/.test(l);
   if (VITAL_RE.test(l) && !(hasFeedWord && !/\b(temp|pulse|resp|bcs|body score|weigh)/.test(l))) return "vitals";
   if (/\b\d{3,4}\s*(?:lb|lbs|pounds?)\b/.test(l) && !CARE_RE.test(l) && !hasFeedWord) return "vitals";
@@ -319,6 +330,50 @@ function parseVitals(text: string, ctx: QContext): QuickResult {
   if (e.tempUnit === "C" && dd.temp_f != null) notes.push(`${e.temp} °C is ${dd.temp_f} °F. I save °F.`);
   if (e.weightUnit === "kg" && dd.weight_lb != null) notes.push(`${e.weight} kg is ${dd.weight_lb} lb. I save pounds.`);
   return { ok: true, draft: { type: "vitals", horseId: horse.id, horseName: hDisplay(horse), date: d.value ?? ctx.today, details: dd, flags }, notes };
+}
+
+// ---------------------------------------------------------------- rides
+const RIDE_KIND_LABEL: Record<RideKind, string> = { ride: "Ride", lesson: "Lesson", trail: "Trail ride", workout: "Workout", pattern: "Pattern work", fitness: "Rider fitness" };
+/** How long: "20 minutes", "45 min", "1 hr", "an hour and a half", "1.5 hours", "half an hour", "1h 15m", "hour and 15". */
+export function findMinutes(text: string): Found<number | null> {
+  let t = " " + text + " ";
+  let total = 0, found = false;
+  const take = (re: RegExp, f: (m: RegExpExecArray) => number) => { const m = re.exec(t); if (m) { total += f(m); found = true; t = t.replace(m[0], " "); } return !!m; };
+  take(/\bhalf an? hours?\b/i, () => 30);
+  // "an hour and 15" (minutes word left off or not)
+  take(/\b(?:an|one) hour and (\d{1,2})\b(?:\s*(?:minutes?|mins?))?/i, (m) => 60 + Number(m[1]));
+
+  take(new RegExp(`\\b${NUM}\\s*(?:and a half|& a half)\\s*(?:hours?|hrs?)\\b`, "i"), (m) => numOf(m[1].toLowerCase()) * 60 + 30);
+  take(new RegExp(`\\b${NUM}\\s*(?:hours?|hrs?|h)\\b(?:\\s*and a half\\b)?`, "i"), (m) => Math.round(numOf(m[1].toLowerCase()) * 60) + (/and a half/i.test(m[0]) ? 30 : 0));
+  if (!found) take(/\b(?:an|one) hour\b(?:\s*and a half\b)?/i, (m) => 60 + (/and a half/i.test(m[0]) ? 30 : 0));
+  take(new RegExp(`\\b(?:and\\s+)?${NUM}\\s*(?:minutes?|mins?|m)\\b`, "i"), (m) => numOf(m[1].toLowerCase()));
+  return { value: found && total > 0 && total <= 1440 ? Math.round(total) : null, rest: t.replace(/\s+/g, " ").trim() };
+}
+const HOW_WORDS: [RegExp, number][] = [[/\bnot (?:great|good)\b/i, 2], [/\b(great|awesome|amazing|perfect|best|excellent)\b/i, 5], [/\b(good|nice|solid)\b/i, 4], [/\b(ok|okay|fine|alright|so-so)\b/i, 3], [/\b(rough|hard|tough|not great|meh)\b/i, 2], [/\b(bad|terrible|awful|horrible)\b/i, 1]];
+const WHAT_WORDS = /\b(barrels?|barrel pattern|poles|pole pattern|cattle|cows|cutting|roping|reining|spins|stops|lead changes|flatwork|jumping|jumps|dressage|circles|loping|trotting|cantering|conditioning|hill work|hills|trail|pattern|groundwork|lunging|longeing|ponying|hot walking)\b/gi;
+function parseRide(text: string, ctx: QContext): QuickResult {
+  const h = pickHorses(text, ctx, { many: false, need: false });
+  if (isFail(h)) return h;
+  const mins = findMinutes(text);
+  const d = findDate(mins.rest, ctx.today, "past");
+  const l = text.toLowerCase();
+  const kind: RideKind = /\blessons?\b/.test(l) ? "lesson"
+    : /\btrail\b/.test(l) ? "trail"
+    : /\b(lunged|lunging|longed|longeing|lunge|longe|ponied|hot ?walked|exercised)\b/.test(l) ? "workout"
+    : /\b(pattern|patterns)\b/.test(l) ? "pattern"
+    : "ride";
+  const what = [...new Set((text.match(WHAT_WORDS) ?? []).map((w) => w.toLowerCase()))].slice(0, 4).join(", ") || null;
+  const how = HOW_WORDS.find(([re]) => re.test(l))?.[1] ?? null;
+  const notes: string[] = h.note ? [h.note] : [];
+  if (!h.horses.length && ctx.horses.length > 1) notes.push("No horse named, so it's saved as your ride. Add a horse's name to log it for that horse.");
+  if (mins.value == null) notes.push('No time said. Add "45 minutes" if you want the time kept.');
+  const date = d.value ?? ctx.today;
+  if (date > ctx.today) notes.push("That day is still ahead. Rides are for what already happened: use a reminder for what is coming.");
+  const horse = h.horses[0] ?? null;
+  return { ok: true, notes, draft: {
+    type: "ride", kind, kindLabel: RIDE_KIND_LABEL[kind], horseId: horse?.id ?? null, horseName: horse ? hDisplay(horse) : null, date,
+    minutes: mins.value, what, howItWent: how, notes: text.slice(0, 500),
+  } };
 }
 
 // ---------------------------------------------------------------- care records
@@ -616,6 +671,13 @@ export function cardFor(d: Draft, today: string): Card {
       return { heading: "Expense", lines: [{ label: "What", value: d.kindLabel }, { label: "Amount", value: centsWords(d.cents) }, { label: "Day", value: tidyDate(d.date, today) }, { label: "Horse", value: d.horses.length ? joinNames(d.horses.map((x) => x.name)) : "The barn" }, ...(d.vendor ? [{ label: "Paid to", value: d.vendor }] : [])], flags: [], saveLabel: "Save expense" };
     case "invoice":
       return { heading: "Draft bill", lines: [{ label: "Client", value: d.clientName }, { label: "Amount", value: centsWords(d.cents) }, { label: "For", value: d.description }], flags: [], saveLabel: "Make draft bill" };
+    case "ride": {
+      const hm = d.minutes == null ? null : d.minutes >= 60 ? `${Math.floor(d.minutes / 60)} hr${d.minutes % 60 ? ` ${d.minutes % 60} min` : ""}` : `${d.minutes} min`;
+      const HOW = ["", "Rough", "Not great", "OK", "Good", "Great"];
+      return { heading: d.kindLabel, lines: [{ label: "Horse", value: d.horseName ?? "No horse (your own log)" }, { label: "Day", value: tidyDate(d.date, today) },
+        ...(hm ? [{ label: "How long", value: hm }] : []), ...(d.what ? [{ label: "Worked on", value: d.what }] : []), ...(d.howItWent ? [{ label: "How it went", value: HOW[d.howItWent] }] : [])],
+        flags: [], saveLabel: "Save to ride log" };
+    }
     case "share":
       return { heading: "Share link", lines: [{ label: "Horse", value: d.horseName }, { label: "What", value: d.presetWords }, { label: "Works for", value: plural(d.days, "day") }, ...(d.recipient ? [{ label: "For", value: d.recipient }] : [])], flags: [], saveLabel: "Make link" };
   }

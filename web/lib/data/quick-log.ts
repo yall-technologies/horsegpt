@@ -11,6 +11,8 @@ import { addCareRecord, callName, getMyBarn, listHorses } from "./care";
 import { db, savedError, type Saved } from "./db";
 import { addReading, deleteReading } from "./health";
 import { addExpense, deleteExpense } from "./money";
+import { addLog, deleteLog } from "./ride";
+import { randomUUID } from "node:crypto";
 
 // Quick log: loads who the member can name (horses, clients), parses the sentence, and saves a confirmed draft through the data functions
 // that already exist (no database change). Every save returns an "undo" note that removes exactly what was just made.
@@ -69,6 +71,11 @@ export async function saveDraft(d: Draft, ctx: QuickCtx, origin: { shareUrl: (t:
       return { ok: true, message: "Expense saved.", undo: token("expense", [r.id]), link: { href: "/money", label: "Open money" } };
     }
     case "invoice": return saveInvoice(d, ctx);
+    case "ride": {
+      const r = await addLog({ animalId: d.horseId, kind: d.kind, onDate: d.date, minutes: d.minutes, what: d.what, howItWent: d.howItWent, notes: d.notes, clientRef: randomUUID() });
+      if (!r.ok) return fail(r);
+      return { ok: true, message: `Saved to your ride log${d.horseName ? ` for ${d.horseName}` : ""}.`, undo: token("ride", [r.id]), link: { href: "/ride/log", label: "Open ride log" } };
+    }
     case "share": {
       if (!origin) return { ok: false, error: "I couldn't make the link here." };
       const { makeShareLink } = await import("./quick-log-share");
@@ -139,6 +146,7 @@ export async function undoDraft(raw: string): Promise<Saved> {
     let r: Saved;
     if (t.k === "reading") r = await deleteReading(id);
     else if (t.k === "expense") r = await deleteExpense(id);
+    else if (t.k === "ride") r = await deleteLog(id);
     else if (t.k === "feed") r = await deleteRow("feed_items", id);
     else if (t.k === "event") { const e = await sb.from("calendar_events").delete().eq("id", id); r = e.error ? savedError(e.error, "undo event") : { ok: true, id }; }
     else if (t.k === "invoice") { const e = await sb.from("client_invoices").delete().eq("id", id).eq("status", "draft"); r = e.error ? savedError(e.error, "undo invoice") : { ok: true, id }; }

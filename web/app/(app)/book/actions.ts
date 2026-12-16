@@ -38,8 +38,9 @@ export async function saveOffer(_: BookState, form: FormData): Promise<BookState
     p_active: form.get("active") !== "off",
   });
   if (!r.ok) return { error: bookingError(r.error), fields };
-  revalidatePath("/book/manage"); revalidatePath("/book");
-  if (fields.id) revalidatePath(`/book/${fields.id}`);
+  // No revalidatePath here: it made the answer wait for the whole Take bookings page (and the app menu) to be
+  // drawn again, which took over 5 seconds on a phone. These pages read fresh data on every visit anyway; the
+  // form shows "Saved" at once and then refreshes the list in the background (components/booking/offer-form.tsx).
   return { done: true };
 }
 
