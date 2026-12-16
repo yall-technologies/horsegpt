@@ -219,7 +219,7 @@ export async function planToCalendar(plan: Plan, entries: { title: string; first
   for (const e of entries) {
     const shared = await addCalendarItem({
       animalId: plan.animal_id, area: "training", kind: "training", title: e.title, startsAt: e.startsAt, allDay: true,
-      repeatRule: `FREQ=WEEKLY;INTERVAL=1;COUNT=${plan.weeks}`, sourceKind: "training_plan", sourceId: plan.id,
+      notes: `From your plan: ${plan.title}`, repeatRule: `FREQ=WEEKLY;INTERVAL=1;COUNT=${plan.weeks}`, sourceKind: "training_plans", sourceId: plan.id,
     });
     if (shared.ok) { n++; continue; }
     const { error } = await sb.from("calendar_events").insert({
