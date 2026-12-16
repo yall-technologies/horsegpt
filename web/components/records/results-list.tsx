@@ -88,7 +88,7 @@ export function EventCardView({ e, now }: { e: EventCard; now?: Date }) {
         {e.entered && <Badge tone="teal"><Icon name="check" size={15} />You&apos;re entered</Badge>}
       </div>
       <h3 className="text-[18px] long-text">
-        <Link href={`/events/${e.id}`} className="text-ink no-underline hover:underline after:absolute after:inset-0 after:content-['']">{e.name}</Link>
+        <Link href={`/event/${e.id}`} className="text-ink no-underline hover:underline after:absolute after:inset-0 after:content-['']">{e.name}</Link>
       </h3>
       <p className="text-[15px] text-muted">{[dates, e.city, e.producer].filter(Boolean).join(" · ")}</p>
       {s.key === "closes" || s.key === "open" ? (

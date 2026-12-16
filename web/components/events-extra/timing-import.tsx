@@ -1,7 +1,7 @@
 "use client";
 import { useId, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { stageTimingAction } from "@/app/(app)/events/actions";
+import { stageTimingAction } from "@/app/(app)/event/actions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Field, Select, TextInput } from "@/components/care/fields";

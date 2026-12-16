@@ -57,7 +57,7 @@ export function Sidebar({ me, chats, inDrawer, onClose }: { me: ShellMe; chats: 
       </nav>
 
       {/* Scrolls only when there are chats: an empty scroll box has nothing to focus, so keyboards couldn't scroll it. */}
-      <div className={cx("-mx-1 min-h-0 flex-1 px-1", chats.length > 0 && "overflow-y-auto")}>
+      <div className={cx("-mx-1 min-h-0 flex-1 px-1", chats.length > 0 && "overflow-y-auto")} tabIndex={chats.length > 0 ? 0 : undefined} role={chats.length > 0 ? "region" : undefined} aria-label={chats.length > 0 ? "Chat history" : undefined}>
         <nav aria-label="Your chats">
           <ChatHistory chats={chats} onNavigate={onClose} />
         </nav>

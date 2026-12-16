@@ -23,37 +23,37 @@ const slowType = (loc, text) => loc.pressSequentially(text, { delay: 35 });
 
 const FLOWS = {
   visit: async (p) => {
-    await p.goto("/events", { waitUntil: "networkidle" }); await pause(p);
-    await p.goto(`/events/${OTHER}?tab=visit`, { waitUntil: "networkidle" }); await pause(p, 1500);
+    await p.goto("/event", { waitUntil: "networkidle" }); await pause(p);
+    await p.goto(`/event/${OTHER}?tab=visit`, { waitUntil: "networkidle" }); await pause(p, 1500);
     await p.mouse.wheel(0, 500); await pause(p, 1200);
     await p.mouse.wheel(0, -500);
     await p.getByRole("button", { name: /^Save/ }).first().click(); await pause(p, 1200);
-    await p.goto(`/events/${MINE}/manage?tab=tickets`, { waitUntil: "networkidle" }); await pause(p);
+    await p.goto(`/event/${MINE}/manage?tab=tickets`, { waitUntil: "networkidle" }); await pause(p);
     await slowType(p.getByLabel("Ticket name"), "Kids day pass");
     await slowType(p.getByLabel("Price in dollars"), "5");
     await p.getByLabel("How people buy it").selectOption("gate");
     await p.getByRole("button", { name: "Add ticket" }).click(); await pause(p, 1500);
-    await p.goto(`/events/${MINE}/manage?tab=map`, { waitUntil: "networkidle" }); await pause(p);
+    await p.goto(`/event/${MINE}/manage?tab=map`, { waitUntil: "networkidle" }); await pause(p);
     await slowType(p.getByLabel("Label", { exact: true }), "Warm-up pen");
     const img = p.locator("main img").first();
     const b = await img.boundingBox();
     if (b) { await p.mouse.click(b.x + b.width * 0.7, b.y + b.height * 0.6); }
     await pause(p, 1500);
-    await p.goto(`/events/${MINE}?tab=visit`, { waitUntil: "networkidle" }); await pause(p, 2000);
+    await p.goto(`/event/${MINE}?tab=visit`, { waitUntil: "networkidle" }); await pause(p, 2000);
   },
   watch: async (p) => {
-    await p.goto("/events/live", { waitUntil: "networkidle" }); await pause(p, 1500);
-    await p.goto(`/events/${MINE}?tab=watch`, { waitUntil: "networkidle" }); await pause(p, 2000);
-    await p.goto(`/events/${MINE}/manage?tab=video`, { waitUntil: "networkidle" }); await pause(p);
+    await p.goto("/event/live", { waitUntil: "networkidle" }); await pause(p, 1500);
+    await p.goto(`/event/${MINE}?tab=watch`, { waitUntil: "networkidle" }); await pause(p, 2000);
+    await p.goto(`/event/${MINE}/manage?tab=video`, { waitUntil: "networkidle" }); await pause(p);
     await slowType(p.getByLabel("Name", { exact: true }), "Warm-up pen cam");
     await slowType(p.getByLabel("Link", { exact: true }), "https://vimeo.com/76979871");
     await p.getByLabel("Kind", { exact: true }).selectOption("replay");
     await p.getByRole("button", { name: "Add video link" }).click(); await pause(p, 1500);
-    await p.goto(`/events/${MINE}?tab=watch`, { waitUntil: "networkidle" }); await pause(p, 1000);
+    await p.goto(`/event/${MINE}?tab=watch`, { waitUntil: "networkidle" }); await pause(p, 1000);
     await p.mouse.wheel(0, 700); await pause(p, 2000);
   },
   timing: async (p) => {
-    await p.goto(`/events/${MINE}/manage?tab=timing`, { waitUntil: "networkidle" }); await pause(p);
+    await p.goto(`/event/${MINE}/manage?tab=timing`, { waitUntil: "networkidle" }); await pause(p);
     await p.getByLabel("Timing file").setInputFiles(path.join(FIX, "barrels-header.csv")); await pause(p, 2500);
     await p.getByRole("button", { name: "Save as draft results" }).click(); await pause(p, 2000);
     await p.getByRole("button", { name: /^Remove row/ }).first().click(); await pause(p, 1500);
@@ -61,7 +61,7 @@ const FLOWS = {
     await name.scrollIntoViewIfNeeded();
     await slowType(name, "Sample Producer"); await pause(p, 600);
     await p.getByRole("button", { name: "Publish results" }).last().click(); await pause(p, 2000);
-    await p.goto(`/events/${MINE}`, { waitUntil: "networkidle" }); await pause(p, 2000);
+    await p.goto(`/event/${MINE}`, { waitUntil: "networkidle" }); await pause(p, 2000);
   },
   auction: async (p) => {
     await p.goto("/auctions", { waitUntil: "networkidle" }); await pause(p, 1200);

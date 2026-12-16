@@ -18,12 +18,14 @@ export const NAV: NavItem[] = [
   { href: "/uploads", label: "Uploads", icon: "doc" },
   { href: "/needs-you", label: "Needs you", icon: "bell" },
   { href: "/sires", label: "Sires", icon: "database" },
+  { href: "/rules", label: "Rules", icon: "doc" },
   { href: "/claims", label: "My claims", icon: "flag" },
   { href: "/learn", label: "Learn", icon: "book" },
   { href: "/areas", label: "All areas", icon: "areas" },
   { href: "/goals", label: "Goals", icon: "trophy" },
   { href: "/community", label: "Community", icon: "heart" },
-  { href: "/racing", label: "Race picks", icon: "flag" },
+  { href: "/race-picks", label: "Race picks", icon: "flag" },
+  { href: "/event", label: "Event visits and live", icon: "video" },
   { href: "/stock", label: "Cattle and stock", icon: "farm" },
   { href: "/profiles", label: "Profiles", icon: "profiles" },
   { href: "/invite", label: "Invite", icon: "invite" },
@@ -42,6 +44,7 @@ const EXTRA_TITLES: [string, string][] = [
   ["/add-results", "Add results"],
   ["/audit", "Audit queue"],
   ["/producer", "Producer"],
+  ["/tools/payout", "Payout calculator"],
   ["/trust", "Record labels"],
   ["/arena", "Arena designer"],
   ["/lesson-horses", "Lesson horses"],
@@ -49,6 +52,9 @@ const EXTRA_TITLES: [string, string][] = [
   ["/genetics", "Foal colors"],
   ["/settings", "Settings"],
   ["/business", "HorseGPT for your business"],
+  ["/standings", "Standings"],
+  ["/racing", "Race records and sales"],
+  ["/programs", "Incentives and futurities"],
 ];
 
 export function isActive(path: string, href: string) {

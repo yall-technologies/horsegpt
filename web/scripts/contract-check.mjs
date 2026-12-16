@@ -23,7 +23,9 @@ const SCHEMA = "horsegpt";
 const PENDING = new Set([]);
 // Backend gaps the screens already handle as "not switched on yet" (same list as ALLOW in contract-check-b.mjs).
 // Missing names in this set are reported as known gaps, not failures. Remove a name once the backend adds it.
-const KNOWN_GAPS = new Set([]); // every name the screens call now exists in supabase/migrations (20261216230000_horsegpt_screen_gaps.sql)
+// invite_phone_ok(p_code, p_phone): phone sign-up (PHONE_SIGNIN=1, off) asks it whether an invite is for that cell number; the screen says "not switched
+// on yet" until the backend adds it (and a phone SMS provider). Everything else the screens call exists in supabase/migrations.
+const KNOWN_GAPS = new Set(["invite_phone_ok"]);
 
 
 const url = process.env.DATABASE_URL;

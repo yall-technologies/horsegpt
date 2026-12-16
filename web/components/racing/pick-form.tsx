@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useId } from "react";
-import { savePickAction, type FormResult } from "@/app/(app)/racing/actions";
+import { savePickAction, type FormResult } from "@/app/(app)/race-picks/actions";
 import { Button } from "@/components/ui/button";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 
