@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { gateConfig, testerGate } from "@/lib/auth/tester-gate";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
-const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/offline$/, /^\/help$/, /^\/privacy$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
+const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
   // Key health check: open for tests everywhere except production (the route itself also 404s there).
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 

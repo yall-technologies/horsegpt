@@ -21,7 +21,7 @@ export function ReasonForm({ action, hidden, buttons, reasonLabel = "Reason (sav
     const t = setTimeout(() => setArmed(null), 6000);
     return () => clearTimeout(t);
   }, [armed]);
-  if (s.done) return <p role="status" className="rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold text-ok">{s.done}</p>;
+  if (s.done) return <p role="status" className="rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold text-ok">{s.done}</p>;
   return (
     <form onSubmit={(e: FormEvent<HTMLFormElement>) => {
       // Sent by hand (not the form action prop) so a failed save keeps every word that was typed.

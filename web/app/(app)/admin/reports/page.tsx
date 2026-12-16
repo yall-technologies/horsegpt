@@ -25,7 +25,7 @@ export default async function AdminReports({ searchParams }: { searchParams: Pro
     <>
       <PageHeader title="Reports" sub="Pages, horses and members that members reported. Decide each one with a reason; every decision is logged." />
       {(done === "hide" || done === "no_action") && (
-        <p role="status" className="mb-4 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold text-ok">
+        <p role="status" className="mb-4 rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold text-ok">
           {done === "hide" ? "Hidden from members." : "Left up. The member who reported it sees it was reviewed."}
           {closed > 1 && ` ${closed} reports on the same item were closed.`} Saved in the log.
         </p>

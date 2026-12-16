@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Safety" };
 const KIND: Record<string, string> = { profile: "A page", animal: "A horse", member: "A member", post: "A post", comment: "A comment", message: "A message" };
 const STATUS: Record<string, { word: string; tone: string }> = {
   open: { word: "Waiting for review", tone: "bg-gold-soft text-gold-ink border-gold-line" },
-  hidden: { word: "Reviewed: hidden from members", tone: "bg-ok-soft text-ok border-[#B9D8BF]" },
+  hidden: { word: "Reviewed: hidden from members", tone: "bg-ok-soft text-ok border-ok-line" },
   no_action: { word: "Reviewed: left up", tone: "bg-soft text-ink border-line" },
 };
 const day = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });

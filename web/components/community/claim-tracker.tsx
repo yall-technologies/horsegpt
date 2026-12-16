@@ -13,9 +13,9 @@ export function ClaimTracker({ status, expectedBy, className }: { status: ClaimS
         {steps.map((s, i) => (
           <li key={s.key} className="flex items-center gap-1">
             <span className={cx("inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[14.5px] font-semibold",
-              s.state === "done" && "border-[#B9D8BF] bg-ok-soft text-ok",
+              s.state === "done" && "border-ok-line bg-ok-soft text-ok",
               s.state === "now" && "border-ink bg-card text-ink",
-              s.state === "next" && "border-dashed border-[#9AA3A1] bg-card text-muted")}>
+              s.state === "next" && "border-dashed border-dash bg-card text-muted")}>
               {s.state === "done" ? <Icon name="check" size={15} /> : s.state === "now" ? <Icon name="clock" size={15} /> : null}
               {s.label}
               <span className="sr-only">{s.state === "done" ? " (done)" : s.state === "now" ? " (now)" : " (next)"}</span>

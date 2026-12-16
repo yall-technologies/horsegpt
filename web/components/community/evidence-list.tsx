@@ -5,7 +5,7 @@ const size = (n: number) => (n > 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` 
 
 // Proof sent with a claim: files (opened through short-lived private links) and a web link.
 export function EvidenceList({ evidence, link }: { evidence: Evidence[]; link: string | null }) {
-  if (!evidence.length && !link) return <p className="rounded-[12px] border border-dashed border-[#9AA3A1] px-3.5 py-3 text-[15.5px]">No proof was sent. Claims without proof go to whoever added the record as a question.</p>;
+  if (!evidence.length && !link) return <p className="rounded-[12px] border border-dashed border-dash px-3.5 py-3 text-[15.5px]">No proof was sent. Claims without proof go to whoever added the record as a question.</p>;
   return (
     <ul className="grid gap-2">
       {evidence.map((e) => (

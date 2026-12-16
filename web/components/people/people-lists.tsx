@@ -99,7 +99,7 @@ export function PeopleLists({ lines, state, load, what, base, q, isHorse }: {
 
 export function FrozenBanner() {
   return (
-    <div role="status" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft p-3.5">
+    <div role="status" className="rounded-[12px] border border-error-line bg-error-soft p-3.5">
       <p className="font-semibold">Disputed: evidence under review</p>
       <p className="text-[15px]">Two people say they own this page. Nothing can be added, removed or sold until it&rsquo;s settled. Both sides can upload proof. A court order or registry record decides it.</p>
     </div>

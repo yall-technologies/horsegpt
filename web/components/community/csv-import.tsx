@@ -71,7 +71,7 @@ export function CsvImport({ eventId, eventName }: { eventId?: string | null; eve
 
   if (done) {
     return (
-      <div role="status" aria-live="polite" className="grid gap-3 rounded-[16px] border border-[#B9D8BF] bg-ok-soft p-4 md:p-5">
+      <div role="status" aria-live="polite" className="grid gap-3 rounded-[16px] border border-ok-line bg-ok-soft p-4 md:p-5">
         <p className="flex items-center gap-2 text-[18px] font-semibold"><Icon name="check" className="text-ok" />Added {done.added} {done.added === 1 ? "result" : "results"}</p>
         <p>Pending: official {done.on} unless disputed.{done.duplicates ? ` ${done.duplicates} were already in HorseGPT, so they were matched instead of added again.` : ""}</p>
         <p><Link href="/claims?tab=added">See them in My claims</Link></p>
@@ -82,13 +82,13 @@ export function CsvImport({ eventId, eventName }: { eventId?: string | null; eve
   return (
     <div className="grid gap-5">
       <div className="grid gap-2">
-        <label htmlFor={`${id}-f`} className="grid min-h-32 cursor-pointer place-items-center gap-2 rounded-[16px] border-[1.5px] border-dashed border-[#9AA3A1] bg-side px-4 py-5 text-center hover:bg-soft">
+        <label htmlFor={`${id}-f`} className="grid min-h-32 cursor-pointer place-items-center gap-2 rounded-[16px] border-[1.5px] border-dashed border-dash bg-side px-4 py-5 text-center hover:bg-soft">
           <Icon name="doc" size={30} className="text-teal-dark" />
           <span className="text-[17px] font-semibold">{file ? `Picked ${file.name}` : table ? "Pick a different sheet" : "Pick the results sheet (CSV)"}</span>
           <span className="text-[15px] text-muted">The same sheet you send Equi-Stat or your association. From Excel: File, Save As, CSV.</span>
           <input id={`${id}-f`} type="file" accept=".csv,text/csv,.xls,.xlsx" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
         </label>
-        {readError && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 font-semibold">{readError}</p>}
+        {readError && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold">{readError}</p>}
       </div>
 
       {table && mapped && (
@@ -177,7 +177,7 @@ export function CsvImport({ eventId, eventName }: { eventId?: string | null; eve
               <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} className="mt-1 h-5 w-5 accent-[var(--color-teal)]" />
               <span>This sheet is mine to share (I&apos;m the producer or secretary, or these are posted results), and HorseGPT can publish the results in it.</span>
             </label>
-            {error && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 font-semibold">{error}</p>}
+            {error && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold">{error}</p>}
             <Button variant="primary" onClick={confirm} disabled={busy || !good.length} aria-busy={busy} className="w-full md:w-auto md:justify-self-start">
               {busy ? "Adding…" : `Add ${good.length} ${good.length === 1 ? "result" : "results"}`}
             </Button>

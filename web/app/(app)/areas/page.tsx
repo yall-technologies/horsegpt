@@ -26,7 +26,7 @@ export default async function AllAreasPage() {
         sub="Every part of caring for horses and running a barn, in one place. Each area has a helper that asks you questions and puts dates on the one calendar." />
       <p className="-mt-2 mb-5 text-[15px] text-muted">21 areas. Upcoming counts are for the next 30 days.</p>
       {failed && (
-        <p role="alert" className="mb-4 flex items-center gap-2 rounded-[12px] border border-[#E7B8B1] bg-error-soft p-3">
+        <p role="alert" className="mb-4 flex items-center gap-2 rounded-[12px] border border-error-line bg-error-soft p-3">
           <Icon name="alert" className="text-error" />Upcoming counts didn&apos;t load, so every area may show nothing coming up. <Link href="/areas">Try again</Link>
         </p>
       )}

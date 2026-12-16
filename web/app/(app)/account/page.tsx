@@ -5,6 +5,11 @@ import { AccountForm } from "@/components/account-form";
 import { CopyButton } from "@/components/copy-button";
 import { BlockButton } from "@/components/block-button";
 import { AiTrainingForm } from "@/components/ai-training-form";
+import { LookLangForm } from "@/components/prefs/look-lang";
+import { asLang, asLook } from "@/lib/i18n";
+import { getLang, getLook, getT } from "@/lib/i18n/server";
+import { UnitsSwitch } from "@/components/tools/units-switch";
+import { getUnits } from "@/lib/data/tools";
 
 export const metadata: Metadata = { title: "Your profile" };
 
@@ -16,6 +21,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const photoUrl = acc?.photo_path ? (await sb.storage.from("photos").createSignedUrl(acc.photo_path, 3600)).data?.signedUrl ?? null : null;
   const { data: mine } = await sb.from("profiles").select("slug,name,kind").eq("owner_id", me.userId).order("name");
   const { data: blocks } = await sb.rpc("my_blocks");
+  const { data: settings } = await sb.rpc("settings_get");
+  const saved = (Array.isArray(settings) ? settings[0] : settings) as { look?: string; language?: string | null } | null;
+  const [look, lang, t] = [saved?.look ? asLook(saved.look) : await getLook(), saved?.language ? asLang(saved.language) : await getLang(), await getT()];
   const blockList = (blocks ?? []) as { blocked: string; member_no: number; display_name: string }[];
   // null = the setting isn't in the database yet (migration 20261217080000 not applied): shown as "opens soon".
   const { data: tr, error: trErr } = await sb.from("accounts").select("ai_training_opt_out").eq("user_id", me.userId).single();
@@ -30,12 +38,23 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <AccountForm welcome={isWelcome} acc={{ userId: me.userId, first_name: acc?.first_name ?? me.firstName, last_name: acc?.last_name ?? me.lastName,
         city: acc?.city ?? null, residence_state: acc?.residence_state ?? null, roles: acc?.roles ?? [], photoUrl }} />
 
+      <section id="look" className="panel grid scroll-mt-4 gap-3 p-4" aria-labelledby="look-h">
+        <h2 id="look-h">{t("prefs.title")}</h2>
+        <LookLangForm look={look} lang={lang} />
+      </section>
+
       <section className="panel p-4 grid gap-2" aria-labelledby="ids">
         <h2 id="ids">Your member number and share link</h2>
         <p>Member number: <span className="num font-semibold">#{me.memberNo}</span>. It never changes.</p>
         <p>Your profile link (members only): <Link href={share} className="num">{share}</Link></p>
         <CopyButton path={share} label="Copy my profile link" />
         <p className="text-sm text-muted">To bring someone new in, make a personal invite link on the <Link href="/invite">Invite page</Link>.</p>
+      </section>
+
+      <section className="panel p-4 grid gap-2" aria-labelledby="units-h">
+        <h2 id="units-h">Measurements</h2>
+        <p className="text-sm text-muted">Weights, distances, speeds and heights everywhere in HorseGPT.</p>
+        <UnitsSwitch current={await getUnits()} compact />
       </section>
 
       <section className="grid gap-2" aria-labelledby="pages">

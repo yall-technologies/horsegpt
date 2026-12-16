@@ -178,7 +178,7 @@ export function WrongForm({ target, onDone }: { target: WrongTarget; onDone?: ()
         <p>The owner, rider and producer of this record are told. Up to {OPEN_CLAIMS_MAX} open claims at a time. Labels on the record describe the review, never a person.</p>
       </div>
 
-      {error && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 font-semibold">{error}</p>}
+      {error && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold">{error}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" disabled={busy} aria-busy={busy} className="w-full md:w-auto">{busy ? "Sending…" : "Send claim"}</Button>
         {onDone && <Button onClick={onDone} className="w-full md:w-auto">Cancel</Button>}

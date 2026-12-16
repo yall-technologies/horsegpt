@@ -15,7 +15,7 @@ export function AddQuestion({ action }: { action: (s: FormState, f: FormData) =>
       startTransition(() => run(fd));
     }}>
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
-      {s.done && <p role="status" className="rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold text-ok">{s.done}</p>}
+      {s.done && <p role="status" className="rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold text-ok">{s.done}</p>}
       <div className="field">
         <label htmlFor="aq-question">Question, the way a member would ask it</label>
         <textarea id="aq-question" name="question" className="input" rows={2} minLength={5} maxLength={500} required />

@@ -4,6 +4,9 @@ import "./globals.css";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import { Analytics } from "@/components/analytics";
+import { LangProvider } from "@/lib/i18n/client";
+import { makeT } from "@/lib/i18n";
+import { getLang, getLook } from "@/lib/i18n/server";
 
 // Inter, served from our own files (no outside font request at build or page load).
 const inter = localFont({ src: "./fonts/inter.woff2", weight: "400 700", variable: "--font-inter", display: "swap" });
@@ -17,17 +20,30 @@ export const metadata: Metadata = {
   other: { "apple-mobile-web-app-capable": "yes" }, // older iPhones read only this name
   robots: { index: false, follow: false },
 };
-export const viewport: Viewport = { themeColor: "#FFFFFF", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#111716" }, { color: "#FFFFFF" }],
+  width: "device-width", initialScale: 1,
+};
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+// Before the first paint: take look and language from the cookies (pages built ahead of time can't read them).
+const PREFS_SCRIPT = `try{var d=document.documentElement,c=document.cookie,m=c.match(/(?:^|; )hg_look=(light|dark|system)/),l=c.match(/(?:^|; )hg_lang=(en|es)/);if(m)d.dataset.look=m[1];if(l)d.lang=l[1]}catch(e){}`;
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const [lang, look] = await Promise.all([getLang(), getLook()]);
+  const t = makeT(lang);
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang={lang} data-look={look} className={inter.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
+      </head>
       <body className="min-h-dvh">
-        <a href="#main" className="skip-link btn btn-primary">Skip to content</a>
-        <OfflineBanner />
-        {children}
-        <ServiceWorkerRegister />
-        <Analytics />
+        <LangProvider lang={lang}>
+          <a href="#main" className="skip-link btn btn-primary">{t("shell.skip")}</a>
+          <OfflineBanner />
+          {children}
+          <ServiceWorkerRegister />
+          <Analytics />
+        </LangProvider>
       </body>
     </html>
   );

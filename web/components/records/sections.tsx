@@ -342,7 +342,7 @@ export function MediaCard({ media, links = {}, addHref = "/chat?attach=1" }: { m
             </li>
           );
         })}
-        <li className="grid grid-cols-1 content-center gap-2 rounded-[14px] border border-dashed border-[#CFC4AD] p-4">
+        <li className="grid grid-cols-1 content-center gap-2 rounded-[14px] border border-dashed border-line-strong p-4">
           <ButtonLink href={addHref} variant="secondary" icon="plus">Add a photo or run video</ButtonLink>
           <p className="text-[14.5px] text-muted">I&apos;ll tag the horse, rider and event from what I see and the date.</p>
         </li>

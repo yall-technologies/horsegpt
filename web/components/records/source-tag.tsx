@@ -5,10 +5,10 @@ import { cx } from "@/components/ui/cx";
 // Where a fact came from, in words: "From registration paper", "From Equistat PDF", "Registry data",
 // "You confirmed". The words carry the meaning; the tint only groups them.
 const LOOK: Record<SourceKind, { icon: IconName; cls: string }> = {
-  paper: { icon: "doc", cls: "bg-[#EEF1F8] text-[#283559] border-[#D5DBEC]" },
-  report: { icon: "doc", cls: "bg-[#EEF1F8] text-[#283559] border-[#D5DBEC]" },
-  upload: { icon: "doc", cls: "bg-[#EEF1F8] text-[#283559] border-[#D5DBEC]" },
-  registry: { icon: "database", cls: "bg-teal-soft text-teal-dark border-[#BFDDD8]" },
+  paper: { icon: "doc", cls: "bg-info-soft text-info border-info-line" },
+  report: { icon: "doc", cls: "bg-info-soft text-info border-info-line" },
+  upload: { icon: "doc", cls: "bg-info-soft text-info border-info-line" },
+  registry: { icon: "database", cls: "bg-teal-soft text-teal-dark border-teal-line" },
   confirmed: { icon: "check", cls: "bg-gold-soft text-ink border-gold-line" },
   web: { icon: "globe", cls: "bg-soft text-ink border-line" },
 };

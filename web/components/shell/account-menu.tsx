@@ -6,12 +6,15 @@ import { Avatar, initialsOf } from "@/components/ui/avatar";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { useDismiss } from "./use-dismiss";
 import { useShell } from "./shell-context";
+import { useT } from "@/lib/i18n/client";
+import { forgetOfflinePages } from "@/components/sw-register";
 
 export type ShellMe = { firstName: string; lastName: string; memberNo: number; isAdmin: boolean };
 
 // Account and plan, bottom-left (like ChatGPT and Claude). Opens a small menu upward.
 export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () => void }) {
   const [open, setOpen] = useState(false);
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useDismiss(box, open, close);
@@ -26,23 +29,25 @@ export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () =
   return (
     <div ref={box} className="relative mt-2 border-t border-line pt-2">
       {open && (
-        <div role="menu" aria-label="Account"
+        <div role="menu" aria-label={t("account.menuLabel")}
           className="absolute bottom-full left-0 right-0 z-30 mb-2 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
-          {item("/account", "Your profile", "user")}
-          {item("/plans", "Plans", "ribbon")}
+          {item("/account", t("account.profile"), "user")}
+          {item("/account#look", t("account.lookLang"), "settings")}
+          {item("/plans", t("account.plans"), "ribbon")}
           {item("/producer", "Run events", "flag")}
-          {me.isAdmin && item("/admin", "Admin", "shield")}
-          {item("/support", "Help and support", "help")}
-          {item("/legal", "Legal and privacy", "lock")}
+          {me.isAdmin && item("/admin", t("account.admin"), "shield")}
+          {item("/help/install", t("account.install"), "share")}
+          {item("/support", t("account.help"), "help")}
+          {item("/legal", t("account.legal"), "lock")}
           {openFeedback && (
             <button type="button" role="menuitem" aria-haspopup="dialog" onClick={() => { setOpen(false); openFeedback(); }}
               className="flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[15px] hover:bg-soft">
               <Icon name="chat" className="text-muted" />Send feedback
             </button>
           )}
-          <form action={signOut}>
+          <form action={signOut} onSubmit={forgetOfflinePages}>
             <button role="menuitem" className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[15px] hover:bg-soft">
-              <Icon name="signOut" className="text-muted" />Sign out
+              <Icon name="signOut" className="text-muted" />{t("account.signOut")}
             </button>
           </form>
         </div>
@@ -52,10 +57,10 @@ export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () =
         <Avatar initials={initialsOf(me.firstName, me.lastName)} />
         <span className="min-w-0 flex-1 leading-[1.3]">
           <span className="block truncate text-[15px] font-bold">{me.firstName} {me.lastName}</span>
-          <span className="block text-[13.5px] text-muted">Free plan · <span className="tabular-nums">#{me.memberNo}</span></span>
+          <span className="block text-[13.5px] text-muted">{t("account.freePlan")} · <span className="tabular-nums">#{me.memberNo}</span></span>
         </span>
         <Icon name="settings" className="text-muted" />
-        <span className="sr-only">Account menu</span>
+        <span className="sr-only">{t("account.menu")}</span>
       </button>
     </div>
   );

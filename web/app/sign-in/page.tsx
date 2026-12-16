@@ -7,6 +7,9 @@ import { PublicPage } from "@/components/public-page";
 import { OAuthButtons } from "@/components/oauth-buttons";
 import { enabledProviders } from "@/lib/auth/providers";
 import { safeNext } from "@/lib/auth/safe-next";
+import { LangSwitch } from "@/components/prefs/lang-switch";
+import { getLang } from "@/lib/i18n/server";
+import { makeT } from "@/lib/i18n";
 
 const OAUTH_MESSAGES: Record<string, string> = {
   not_invited: "That Google or Apple account isn\u2019t on HorseGPT yet. HorseGPT is invite-only: open your invite link and use the email it was sent to. Already a member? Sign in with your email and password, or with the Google or Apple account that uses your HorseGPT email.",
@@ -20,12 +23,14 @@ export const metadata: Metadata = { title: "Sign in" };
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string; method?: string; oauth?: string }> }) {
   const { next, method, oauth } = await searchParams;
   const to = safeNext(next);
+  const lang = await getLang();
+  const t = makeT(lang);
   const phone = process.env.PHONE_SIGNIN === "1" && method !== "email";
   const switchHref = (m: "email" | "phone") => `/sign-in?${new URLSearchParams({ ...(next ? { next: to } : {}), ...(m === "email" ? { method: "email" } : {}) })}`;
   return (
     <PublicPage className="mx-auto max-w-md px-4 py-10 grid gap-6">
-      <Logo />
-      <h1>Sign in</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2"><Logo /><LangSwitch lang={lang} /></div>
+      <h1>{t("auth.signIn")}</h1>
       {oauth && OAUTH_MESSAGES[oauth] && <p role="alert" className="error-box">{OAUTH_MESSAGES[oauth]}</p>}
       {phone ? (
         <>
@@ -42,7 +47,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           )}
           <OAuthButtons providers={enabledProviders()} next={to} />
           <p className="text-muted">
-            <a href="/forgot-password">Forgot your password?</a> We&rsquo;ll email you a link to set a new one. Still stuck? Write to <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.
+            <a href="/forgot-password">{t("auth.forgot")}</a> {t("auth.forgotAfter")} <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.
           </p>
         </>
       )}

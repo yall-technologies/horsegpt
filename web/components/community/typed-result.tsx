@@ -57,7 +57,7 @@ export function TypedResult({ eventName }: { eventName?: string | null }) {
 
   if (done) {
     return (
-      <div role="status" aria-live="polite" className="grid gap-2 rounded-[16px] border border-[#B9D8BF] bg-ok-soft p-4">
+      <div role="status" aria-live="polite" className="grid gap-2 rounded-[16px] border border-ok-line bg-ok-soft p-4">
         <p className="flex items-center gap-2 text-[18px] font-semibold"><Icon name="check" className="text-ok" />Result added</p>
         <p>Pending for {PENDING_DAYS} days, then official unless disputed. {proof ? "Your photo is kept as proof." : "Add a photo of the posted results any time so it counts in leaderboards."}</p>
         <p className="flex flex-wrap gap-4"><Link href="/claims?tab=added">See it in My claims</Link><button type="button" className="font-semibold text-teal-dark underline underline-offset-4" onClick={() => { setDone(false); setProof(null); }}>Add another</button></p>
@@ -86,7 +86,7 @@ export function TypedResult({ eventName }: { eventName?: string | null }) {
         Shows as {proof ? <TrustChip level={4} /> : <TrustChip level={5} />}
         {proof ? "because it has proof." : "until proof is added. It isn't counted in leaderboards or sire numbers until then."}
       </p>
-      {error && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 font-semibold">{error}</p>}
+      {error && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold">{error}</p>}
       <Button type="submit" variant="primary" disabled={busy} aria-busy={busy} className="w-full md:w-auto md:justify-self-start">{busy ? "Adding…" : "Add result"}</Button>
     </form>
   );

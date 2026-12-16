@@ -39,7 +39,7 @@ export function AddSomeoneForm({ pageKind, page, back, what, roles, hits, search
             {hits.map((h) => (
               <li key={h.party_id}>
                 <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-3.5 py-2 has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-                  <input type="radio" name="party" value={h.party_id} checked={party === h.party_id} onChange={() => setParty(h.party_id)} className="h-5 w-5 accent-[#0B6E66]" />
+                  <input type="radio" name="party" value={h.party_id} checked={party === h.party_id} onChange={() => setParty(h.party_id)} className="h-5 w-5 accent-teal" />
                   <PartyMark name={h.name} kind={h.kind} size={36} />
                   <span className="grid min-w-0 flex-1">
                     <span className="font-semibold long-text">{h.name}</span>
@@ -51,7 +51,7 @@ export function AddSomeoneForm({ pageKind, page, back, what, roles, hits, search
             ))}
             <li>
               <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-3.5 py-2 has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-                <input type="radio" name="party" value="" checked={party === ""} onChange={() => setParty("")} className="h-5 w-5 accent-[#0B6E66]" />
+                <input type="radio" name="party" value="" checked={party === ""} onChange={() => setParty("")} className="h-5 w-5 accent-teal" />
                 <span className="grid">
                   <span className="font-semibold long-text">{isEmail ? `Invite ${searched}` : `Add “${searched}” by name`}</span>
                   <span className="text-[14px] text-muted">{isEmail ? "They get an email invite and join to say yes." : "They show as Not on HorseGPT yet until they join."}</span>
@@ -63,8 +63,8 @@ export function AddSomeoneForm({ pageKind, page, back, what, roles, hits, search
           {party === "" && (
             <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <legend className="sr-only">Is this a person or a business?</legend>
-              <label className="inline-flex min-h-12 items-center gap-2"><input type="radio" name="party_kind" value="person" defaultChecked className="h-5 w-5 accent-[#0B6E66]" />A person</label>
-              <label className="inline-flex min-h-12 items-center gap-2"><input type="radio" name="party_kind" value="business" className="h-5 w-5 accent-[#0B6E66]" />A business</label>
+              <label className="inline-flex min-h-12 items-center gap-2"><input type="radio" name="party_kind" value="person" defaultChecked className="h-5 w-5 accent-teal" />A person</label>
+              <label className="inline-flex min-h-12 items-center gap-2"><input type="radio" name="party_kind" value="business" className="h-5 w-5 accent-teal" />A business</label>
             </fieldset>
           )}
         </fieldset>

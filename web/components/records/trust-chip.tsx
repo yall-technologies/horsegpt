@@ -6,11 +6,11 @@ import { cx } from "@/components/ui/cx";
 // Trust level on any fact (result, record line, sire, dam): "T3 Published source". The words carry the
 // meaning; the look only groups them (verified = green, published = blue-grey, community = plain, unproven = dashed).
 const LOOK: Record<TrustLevel, { icon: IconName; cls: string }> = {
-  1: { icon: "shield", cls: "bg-ok-soft text-ok border-[#B9D8BF]" },
-  2: { icon: "check", cls: "bg-ok-soft text-ok border-[#B9D8BF]" },
-  3: { icon: "globe", cls: "bg-[#EEF1F8] text-[#283559] border-[#D5DBEC]" },
+  1: { icon: "shield", cls: "bg-ok-soft text-ok border-ok-line" },
+  2: { icon: "check", cls: "bg-ok-soft text-ok border-ok-line" },
+  3: { icon: "globe", cls: "bg-info-soft text-info border-info-line" },
   4: { icon: "doc", cls: "bg-soft text-ink border-line" },
-  5: { icon: "help", cls: "bg-card text-muted border-dashed border-[#9AA3A1]" },
+  5: { icon: "help", cls: "bg-card text-muted border-dashed border-dash" },
 };
 
 export function TrustChip({ level, compact, className }: { level: TrustLevel; compact?: boolean; className?: string }) {
