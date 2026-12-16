@@ -191,6 +191,7 @@ export async function getPageState(page: PageRef): Promise<{ state: PageState; l
   const order: Access[] = ["Full owner", "Can edit", "Can add records", "Can view"];
   const best = mine.sort((x, y) => order.indexOf(x.access) - order.indexOf(y.access))[0];
   let claimed = true;
+  let ownerOfRecord = false;
   const extra: Partial<PageState> = {};
   if (page.kind === "profile" && UUID.test(page.ref)) {
     const sb = await supabaseServer();
@@ -200,12 +201,18 @@ export async function getPageState(page: PageRef): Promise<{ state: PageState; l
     const a = await animalIdOf(page.ref);
     if (a.id) {
       const sb = await supabaseServer();
-      const [disp, lease, lien, done] = await Promise.all([
+      const [disp, lease, lien, done, made] = await Promise.all([
         loadRows<{ id: string }>(sb.from("animal_disputes").select("id").eq("animal_id", a.id).eq("status", "open").limit(1)),
         loadRows<{ id: string }>(sb.from("animal_leases").select("id").eq("animal_id", a.id).in("status", ["offered", "active"]).limit(1)),
         loadRows<{ id: string }>(sb.from("animal_liens").select("id").eq("animal_id", a.id).is("released_on", null).limit(1)),
         loadRows<{ decided_at: string | null }>(sb.from("ownership_changes").select("decided_at").eq("animal_id", a.id).eq("status", "done").order("decided_at", { ascending: false }).limit(1)),
+        sb.auth.getUser().then(async ({ data }) => data.user
+          ? loadRows<{ id: string }>(sb.from("animals").select("id").eq("id", a.id!).eq("owner_id", data.user.id).limit(1))
+          : { rows: [] as { id: string }[], state: "ok" as const }),
       ]);
+      // The member who added the horse is its owner in the database (animals.owner_id: tie_add and transfers already treat
+      // them so) even before any owner line exists. The People tab gave them "ask an owner to add you" on their own horse (2.112).
+      if (made.rows.length > 0 && !best) ownerOfRecord = true;
       extra.frozen = disp.rows.length > 0;
       extra.lease_open = lease.rows.length > 0;
       extra.lien_on_file = lien.rows.length > 0;
@@ -214,7 +221,7 @@ export async function getPageState(page: PageRef): Promise<{ state: PageState; l
       extra.cooldown_until = until && until.getTime() > Date.now() ? until.toISOString().slice(0, 10) : null;
     }
   }
-  return { state: { ...EMPTY_STATE, ...extra, my_access: best?.access ?? null, my_line_id: best?.id ?? null, claimed }, load: lines.state };
+  return { state: { ...EMPTY_STATE, ...extra, my_access: best?.access ?? (ownerOfRecord ? "Full owner" : null), my_line_id: best?.id ?? null, claimed }, load: lines.state };
 }
 
 export async function getHistory(page: PageRef): Promise<Loaded<HistoryRow>> {
