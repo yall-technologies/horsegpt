@@ -162,7 +162,11 @@ function selectColumns(s) {
     const colon = part.indexOf(":");
     if (colon >= 0 && colon < (part.indexOf("(") < 0 ? Infinity : part.indexOf("("))) part = part.slice(colon + 1);
     const paren = part.indexOf("(");
-    if (paren >= 0) { embeds.push(part.slice(0, paren).replace(/!.*/, "")); continue; }
+    if (paren >= 0) {
+      const inner = selectColumns(part.slice(paren + 1, part.lastIndexOf(")")));
+      embeds.push({ name: part.slice(0, paren).replace(/!.*/, ""), ...inner });
+      continue;
+    }
     cols.push(part.replace(/::.*/, "").replace(/->.*/, ""));
   }
   return { cols, embeds };
@@ -177,6 +181,9 @@ for (const path of [...files(join(ROOT, "lib")), ...files(join(ROOT, "app"))]) {
   const src = readFileSync(path, "utf8");
   // Files that use the service key (lib/supabase/service) are not limited by the member's grants.
   const service = /supabase\/service/.test(src);
+  // String constants in the file (const COLS = "a,b"), so .select(COLS) is checked too.
+  const consts = new Map([...src.matchAll(/const\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(["'`])([^"'`$]*)\2\s*;/g)].map((x) => [x[1], x[3]]));
+  const textOf = (a) => literal(a) ?? (a && consts.has(a.trim()) ? consts.get(a.trim()) : null);
   const lineOf = (i) => src.slice(0, i).split("\n").length;
   const re = /\.\s*(rpc|from)\s*(?:<[^>()]*>)?\s*\(/g;
   let m;
@@ -218,10 +225,16 @@ for (const path of [...files(join(ROOT, "lib")), ...files(join(ROOT, "app"))]) {
         if (!cols.has(col)) bad(`${name}.${col} does not exist (${how})`);
         else if (!service && !colPriv.get(`${name}.${col}`)?.has(priv)) bad(`members have no ${priv} grant on ${name}.${col} (${how})`);
       };
-      if (c.name === "select" && literal(c.args[0]) !== null) {
-        const { cols: sc, embeds } = selectColumns(literal(c.args[0]));
+      if (c.name === "select" && textOf(c.args[0]) !== null) {
+        const { cols: sc, embeds } = selectColumns(textOf(c.args[0]));
         sc.forEach((x) => check(x, "select"));
-        embeds.forEach((e) => { if (!rels.has(e)) bad(`embedded ${SCHEMA}.${e} in select from ${name} does not exist`); });
+        const checkEmbeds = (list, parent) => list.forEach((e) => {
+          const ec = rels.get(e.name);
+          if (!ec) { bad(`embedded ${SCHEMA}.${e.name} in select from ${parent} does not exist`); return; }
+          e.cols.filter((x) => x !== "count" && !ec.has(x)).forEach((x) => bad(`${e.name}.${x} does not exist (embedded in ${parent})`));
+          checkEmbeds(e.embeds, e.name);
+        });
+        checkEmbeds(embeds, name);
       } else if (FILTERS.has(c.name)) {
         check(literal(c.args[0]), c.name);
       } else if (["insert", "update", "upsert"].includes(c.name) && c.args[0]) {

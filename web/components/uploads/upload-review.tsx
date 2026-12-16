@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { Decisions, Proposal, Step } from "@/lib/extract/core";
+import type { Decisions, Extraction, Proposal, Step } from "@/lib/extract/core";
 import { ButtonLink } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { Icon } from "@/components/ui/icons";
@@ -14,8 +14,8 @@ export type ReviewState = { answered: number; total: number; done: boolean; savi
 
 // The chat-style review after reading the files: one question at a time with big tap answers.
 // Nothing is saved until the member taps Save; then only what they said yes to is written.
-export function UploadReview({ uploadId, proposal, onState, onSaved, saveRef }: {
-  uploadId: string; proposal: Proposal;
+export function UploadReview({ uploadId, proposal, extractions = [], onState, onSaved, saveRef }: {
+  uploadId: string; proposal: Proposal; extractions?: Extraction[];
   onState?: (s: ReviewState) => void;
   onSaved?: (recordId: string | null) => void;
   saveRef?: React.MutableRefObject<(() => void) | null>;
@@ -52,7 +52,7 @@ export function UploadReview({ uploadId, proposal, onState, onSaved, saveRef }: 
     setError(null);
     try {
       const res = await fetch(`/api/uploads/${uploadId}`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ decisions: answers }),
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ decisions: answers, proposal, extractions }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "That didn't save. Try again.");
@@ -115,7 +115,7 @@ export function UploadReview({ uploadId, proposal, onState, onSaved, saveRef }: 
           <p className="flex items-start gap-2 text-[17px]"><Icon name="check" className="mt-1 text-ok" />
             <span><strong>Saved.</strong> {saved.recordId ? `${proposal.counts.creates} new pages, ${proposal.counts.links} linked, ${proposal.counts.duplicates} duplicates avoided.` : "Nothing was added."}</span></p>
           {saved.note && <p className="text-muted">{saved.note}</p>}
-          {saved.recordId && <ButtonLink href={`/records/${saved.recordId}`} variant="primary" className="md:justify-self-start" icon="chevronRight">Open {proposal.subject}</ButtonLink>}
+          {saved.recordId && <ButtonLink href={`/horses/a-${saved.recordId}`} variant="primary" className="md:justify-self-start" icon="chevronRight">Open {proposal.subject}</ButtonLink>}
         </div>
       )}
     </div>
