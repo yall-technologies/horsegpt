@@ -12,6 +12,7 @@ export function EmergencyCard({ horses, barn }: { horses: CardHorse[]; barn: str
   const [vet, setVet] = useState(""), [vetPhone, setVetPhone] = useState(""), [after, setAfter] = useState("");
   const [hosp, setHosp] = useState(""), [hospPhone, setHospPhone] = useState(""), [address, setAddress] = useState(barn), [contact, setContact] = useState("");
   const [horseId, setHorseId] = useState(horses[0]?.id ?? "");
+  const [saved, setSaved] = useState<"" | "ok" | "fail">("");
   useEffect(() => {
     const t = setTimeout(() => { try {
       const s = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, string>;
@@ -20,11 +21,11 @@ export function EmergencyCard({ horses, barn }: { horses: CardHorse[]; barn: str
     } catch { /* nothing saved */ } }, 0);
     return () => clearTimeout(t);
   }, []);
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ vet, vetPhone, after, hosp, hospPhone, address, contact })); } catch { /* storage full */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ vet, vetPhone, after, hosp, hospPhone, address, contact })); return true; } catch { return false; /* storage full or blocked */ } };
   const horse = horses.find((h) => h.id === horseId) ?? null;
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start">
-      <form className="grid gap-4 print:hidden" onSubmit={(e) => { e.preventDefault(); save(); }} aria-label="Emergency card details">
+      <form className="grid gap-4 print:hidden" onSubmit={(e) => { e.preventDefault(); setSaved(save() ? "ok" : "fail"); }} aria-label="Emergency card details">
         <Field label="Horse" htmlFor="ec-horse">
           <Select id="ec-horse" value={horseId} onChange={(e) => setHorseId(e.target.value)}>{horses.length === 0 && <option value="">No horse yet</option>}{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select>
         </Field>
@@ -36,6 +37,7 @@ export function EmergencyCard({ horses, barn }: { horses: CardHorse[]; barn: str
         <Field label="Barn address" htmlFor="ec-a"><TextInput id="ec-a" value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="off" maxLength={160} onBlur={save} /></Field>
         <Field label="Owner or emergency contact phone" htmlFor="ec-c"><TextInput id="ec-c" type="tel" inputMode="tel" value={contact} onChange={(e) => setContact(e.target.value)} autoComplete="off" maxLength={30} onBlur={save} /></Field>
         <div className="flex flex-wrap gap-3"><Button type="submit" variant="primary">Save on this device</Button><Button type="button" icon="file" onClick={() => { save(); window.print(); }}>Print the card</Button></div>
+        <p role="status" aria-live="polite" className="text-[14.5px] font-semibold">{saved === "ok" ? "Saved on this device." : saved === "fail" ? "Couldn't save on this device. Print the card instead." : ""}</p>
         <p className="text-[14.5px] text-muted">What you type stays on this device only. It is not sent anywhere.</p>
       </form>
       <section aria-label="Emergency card" className="rounded-[16px] border-2 border-ink bg-white p-5 print:border-black print:p-0">
