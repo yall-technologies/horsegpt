@@ -9,6 +9,9 @@ import { cx } from "@/components/ui/cx";
 import { FactGrid } from "./fact-grid";
 import { SourceTag, SourceTags } from "./source-tag";
 import { RecordQuestion } from "./record-question";
+import { TrustChip } from "./trust-chip";
+import { trustOfResult, type TrustLevel } from "@/lib/community-core";
+import { WrongButton } from "@/components/community/wrong-sheet";
 
 // Horse page sections built from saved uploads. Each one is exported so the horse page can mount it;
 // /records/[horseId] shows them together. Every fact shows where it came from.
@@ -108,6 +111,11 @@ export function ResultsCard({ record, title }: { record: HorseRecordData; title?
             <li key={r.id}>
               <p><strong>{r.event}</strong> <span className="text-muted">· {[r.city, longDate(r.date)].filter(Boolean).join(" · ")}</span></p>
               <p className="text-[15px] text-muted">{resultLine(r)}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <TrustChip level={trustOfResult(r)} />
+                <WrongButton className="-mx-2" target={{ kind: "result", id: r.id, label: [record.name, r.event, r.className].filter(Boolean).join(" · "), imported: r.source.kind === "registry",
+                  current: { placing: r.place != null ? `${r.tie ? "T-" : ""}${ordinal(r.place)}` : null, money: r.money ? dollars(r.money) : null, date: shortDate(r.date) || null, rider: r.rider, horse: record.name } }} />
+              </p>
             </li>
           ))}
         </ul>
@@ -124,6 +132,12 @@ function nodeStatus(n: PedNode) {
   if (n.path === "S" && n.status === "new") return "New stallion page";
   return STATUS[n.status];
 }
+// Sire and dam carry a trust level: a registry match is a published source (T3); read from a paper the
+// member sent, it's community with proof (T4) until an association record or DNA backs it.
+function parentTrust(n: PedNode): TrustLevel | null {
+  if (n.path !== "S" && n.path !== "D") return null;
+  return n.status === "linked" ? 3 : n.status === "new" ? 4 : null;
+}
 function PedCard({ n, big }: { n: PedNode | undefined; big?: boolean }) {
   if (!n) return <div className="rounded-[12px] border border-dashed border-line px-3 py-2 text-[15px] text-muted">UNKNOWN</div>;
   const line = [n.detail || n.year, n.regNo].filter(Boolean).join(" · ");
@@ -132,6 +146,7 @@ function PedCard({ n, big }: { n: PedNode | undefined; big?: boolean }) {
       <p className="font-bold leading-snug long-text">{n.name}</p>
       {line && <p className="text-[14px] text-muted num">{line}</p>}
       <p className={cx("text-[14px] font-semibold", n.status === "skipped" ? "text-muted" : "text-ink")}>{nodeStatus(n)}</p>
+      {big && parentTrust(n) && <TrustChip level={parentTrust(n)!} className="mt-1" />}
     </div>
   );
 }
