@@ -42,3 +42,10 @@ test("database errors become plain words", () => {
   assert.match(bookingError("HG_TAKEN: x"), /took that time/);
   assert.match(bookingError("weird"), /didn't save/);
 });
+
+test("open hours in plain words", async () => {
+  const { hoursText } = await import("../../lib/booking-core.ts");
+  const all = [0, 1, 2, 3, 4, 5, 6].map((dow) => ({ dow, start: "08:00", end: "20:00" }));
+  assert.equal(hoursText(all), "Every day 8 AM-8 PM");
+  assert.equal(hoursText([{ dow: 1, start: "08:00", end: "12:30" }, { dow: 3, start: "08:00", end: "12:30" }, { dow: 6, start: "09:00", end: "13:00" }]), "Mon, Wed 8 AM-12:30 PM · Sat 9 AM-1 PM");
+});
