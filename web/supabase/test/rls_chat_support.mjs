@@ -235,6 +235,14 @@ await check("export all and delete all: only my own chats", async () => {
   expect((await db.query(`select * from horsegpt.chat_list()`)).rowCount === 1, "B lost a chat");
 });
 
+// accounts.plan_code is a read-only copy of the member's plan (20261217264000). Tests give plans the
+// supported way: a horsegpt.plan_grants row; 'free' = no grant. Run as the owner.
+async function setPlan(userId, plan) {
+  if (plan === "free") await db.query(`delete from horsegpt.plan_grants where user_id = $1`, [userId]);
+  else await db.query(`insert into horsegpt.plan_grants (user_id, plan_slug, reason) values ($1, $2, 'rls test')
+    on conflict (user_id) do update set plan_slug = excluded.plan_slug`, [userId, plan]);
+}
+
 // ---------------------------------------------------------------------------
 // Limits: plan cap, question log survives deletes, monthly AI cap
 // ---------------------------------------------------------------------------
@@ -248,7 +256,7 @@ await check("plan cap: Free = 3 a day with a soft-wall answer; no plan counts as
   expect((await one(`select horsegpt.chat_quota() q`)).q === "plan", "no-plan member not capped at Free's 3");
   await mustFail(`select horsegpt.chat_add_message($1,'user','one more')`, [c], /HG_CHAT_LIMIT/);
   await asOwner();
-  await db.query(`update horsegpt.accounts set plan_code = 'free' where user_id = $1`, [a]);
+  await setPlan(a, 'free');
   await as("authenticated", a);
   expect((await one(`select horsegpt.chat_quota() q`)).q === "plan", "free plan not capped at 3");
   await mustFail(`select horsegpt.chat_add_message($1,'user','one more')`, [c], /HG_CHAT_LIMIT/);
@@ -257,7 +265,7 @@ await check("plan cap: Free = 3 a day with a soft-wall answer; no plan counts as
   await db.query(`select horsegpt.chat_add_message($1,'assistant','answers still save')`, [c]);
   // A paid plan lifts the daily cap past Free's 3 (safety caps still apply).
   await asOwner();
-  await db.query(`update horsegpt.accounts set plan_code = 'pro' where user_id = $1`, [a]);
+  await setPlan(a, 'pro');
   await as("authenticated", a);
   expect((await one(`select horsegpt.chat_quota() q`)).q === "ok", "paid plan still capped at 3");
   await db.query(`select horsegpt.chat_add_message($1,'user','paid question')`, [c]);
@@ -266,7 +274,7 @@ await check("plan cap: Free = 3 a day with a soft-wall answer; no plan counts as
 await check("deleting a chat does not reset the daily count", async () => {
   const a = await member();
   await asOwner();
-  await db.query(`update horsegpt.accounts set plan_code = 'free' where user_id = $1`, [a]);
+  await setPlan(a, 'free');
   await as("authenticated", a);
   const c = (await one(`select horsegpt.chat_new('L') id`)).id;
   for (let i = 0; i < 3; i++) await db.query(`select horsegpt.chat_add_message($1,'user','q')`, [c]);
@@ -294,8 +302,8 @@ await check("monthly AI cap: free share stops first, full cap makes everyone bus
   const payer = await member();
   const boss = await admin();
   await asOwner();
-  await db.query(`update horsegpt.accounts set plan_code = 'free' where user_id = $1`, [a]);
-  await db.query(`update horsegpt.accounts set plan_code = 'pro' where user_id = $1`, [payer]);
+  await setPlan(a, 'free');
+  await setPlan(payer, 'pro');
   await as("authenticated", a);
   expect((await db.query(`select * from horsegpt.feature_switches where key like 'ai_%'`)).rowCount === 0, "member sees AI cap");
   const sw = await db.query(`update horsegpt.feature_switches set value = '1' where key = 'ai_monthly_cap_usd'`);
@@ -330,12 +338,13 @@ await check("model switcher: jobs need the no-training check to switch on; picke
   await db.query(`update horsegpt.ai_jobs set no_training_confirmed = true, enabled = true where job in ('quick','deep','vet')`);
   await db.query(`update horsegpt.ai_jobs set plan_required = 'pro' where job = 'deep'`);
   await as("authenticated", a);
-  expect((await db.query(`select * from horsegpt.ai_job_picker()`)).rows.every((r) => !r.locked), "no-plan member locked out");
+  // No plan = Free since 20261217264000 (one plan record), so a Pro-only job is locked for a no-plan member.
+  expect((await db.query(`select * from horsegpt.ai_job_picker()`)).rows.find((r) => r.job === "deep").locked, "no-plan member not treated as Free");
   expect((await db.query(`update horsegpt.ai_jobs set model = 'x'`)).rowCount === 0, "member changed a job");
   await mustFail(`insert into horsegpt.ai_jobs (job, label, provider) values ('mine','Mine','other')`, [], /row-level security/);
   expect((await db.query(`select job from horsegpt.ai_jobs`)).rowCount === 3, "member sees switched-off jobs");
   await asOwner();
-  await db.query(`update horsegpt.accounts set plan_code = 'free' where user_id = $1`, [a]);
+  await setPlan(a, 'free');
   await as("authenticated", a);
   const pick = (await db.query(`select job, label, locked, plan_label from horsegpt.ai_job_picker()`)).rows;
   const deep = pick.find((r) => r.job === "deep");

@@ -289,7 +289,9 @@ await check("chat limit: 10 questions a minute per member", async () => {
   await asOwner();
   const a = await member();
   // Free is 3 questions a day (20261217137000), so use a paid plan to reach the per-minute cap.
-  await db.query(`update horsegpt.accounts set plan_code = 'max' where user_id = $1`, [a]);
+  // accounts.plan_code is a read-only copy now (20261217264000); give the plan the one supported way.
+  await db.query(`insert into horsegpt.plan_grants (user_id, plan_slug, reason) values ($1, 'max', 'rls-test: chat minute cap')
+    on conflict (user_id) do update set plan_slug = 'max'`, [a]);
   await as("authenticated", a);
   const c = await db.query(`select horsegpt.chat_new('Limit') id`);
   for (let i = 0; i < 10; i++) await db.query(`select horsegpt.chat_add_message($1,'user','q')`, [c.rows[0].id]);
