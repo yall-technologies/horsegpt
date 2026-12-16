@@ -50,6 +50,7 @@ export default async function RemindersPage() {
               <ul className="grid gap-3">
                 {rem.rows.map((r) => (
                   <ReminderRow key={r.id} id={r.id} kind={reminderKind(r.kind)} title={r.title}
+                    href={`/calendar?view=list&d=${ymdIn(r.occurs_at ?? r.due_at, tz)}`}
                     when={r.occurs_at ? `${dayShort(ymdIn(r.occurs_at, tz))} ${timeIn(r.occurs_at, tz)}` : dayShort(ymdIn(r.due_at, tz))} />
                 ))}
               </ul>

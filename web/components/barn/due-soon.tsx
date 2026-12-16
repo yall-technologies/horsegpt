@@ -18,13 +18,15 @@ export function DueSoon({ items, horses, today }: { items: DueRow[]; horses: { i
   const [cat, setCat] = useState("");
   const shown = useMemo(() => items.filter((i) => (!horse || i.horseId === horse || !i.horseId) && (!cat || i.category === cat)), [items, horse, cat]);
   const groups = groupDue(shown);
-  const cats = [...new Set(items.map((i) => i.category))];
+  // 1.21: the list only offered the kinds already due (often just "Farrier"), so it looked broken. Show every kind with its count.
+  const cats = Object.keys(CATEGORY_WORDS) as Category[];
+  const countOf = (c: string) => items.filter((i) => (!horse || i.horseId === horse || !i.horseId) && i.category === c).length;
   const overdue = shown.filter((i) => i.bucket === "overdue").length;
   return (
     <div className="grid gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Horse" htmlFor="due-horse"><Select id="due-horse" value={horse} onChange={(e) => setHorse(e.target.value)}><option value="">Whole barn</option>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></Field>
-        <Field label="What" htmlFor="due-cat"><Select id="due-cat" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">Everything</option>{cats.map((c) => <option key={c} value={c}>{CATEGORY_WORDS[c]}</option>)}</Select></Field>
+        <Field label="What" htmlFor="due-cat"><Select id="due-cat" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">Everything</option>{cats.map((c) => <option key={c} value={c}>{CATEGORY_WORDS[c]} ({countOf(c)})</option>)}</Select></Field>
       </div>
       {shown.length === 0 ? (
         <EmptyState icon="check" title={items.length === 0 ? "Nothing is due" : "Nothing matches that filter"} body={items.length === 0 ? "Vaccines, deworming, farrier, dental, Coggins, medicine, chores and truck dates show up here as they come due. Log a vet or farrier visit and the next date appears on its own." : "Pick a different horse or kind."} />

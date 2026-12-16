@@ -37,7 +37,8 @@ export async function MeToday({ today, tz, mine }: { today: string; tz: string; 
             {myItems.map((o) => (
               <li key={`${o.id}-${o.on}`} className="flex items-start gap-2">
                 <Icon name={o.on < today ? "alert" : "bell"} size={18} className={o.on < today ? "mt-0.5 shrink-0 text-error" : "mt-0.5 shrink-0 text-teal"} />
-                <span className="long-text">{o.title} <span className="text-[15px] text-muted">{o.on < today ? `was ${dayShort(o.on)}` : "today"}</span></span>
+                {/* 2.90: tapping a reminder opens it on its day in the calendar. */}
+                <Link href={`/calendar?view=list&d=${o.on}`} className="long-text min-h-11 content-center">{o.title} <span className="text-[15px] font-normal text-muted">{o.on < today ? `was ${dayShort(o.on)}` : "today"}</span></Link>
               </li>
             ))}
           </ul>

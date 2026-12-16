@@ -5,12 +5,13 @@ import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
 import { Badge, Button } from "@/components/ui";
 
-export function ReminderRow({ id, kind, title, when }: { id: string; kind: string; title: string; when: string }) {
+export function ReminderRow({ id, kind, title, when, href }: { id: string; kind: string; title: string; when: string; href?: string }) {
   const [r, action, pending] = useActionState(dismissAction, null);
   return (
     <li className="grid gap-2 rounded-[16px] border border-line bg-card p-4">
       <div className="flex flex-wrap items-center gap-2"><Badge tone="teal">{kind}</Badge><span className="text-[15px] text-muted">{when}</span></div>
-      <p className="font-semibold">{title}</p>
+      {/* 2.90: a reminder that went off opens its date when tapped. */}
+      {href ? <a href={href} className="font-semibold">{title}</a> : <p className="font-semibold">{title}</p>}
       <form action={action} className="flex flex-wrap items-center gap-2">
         <input type="hidden" name="id" value={id} />
         <Button type="submit" size="sm" icon="check" disabled={pending} aria-label={`Dismiss: ${title}`}>Dismiss</Button>
