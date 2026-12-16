@@ -295,9 +295,12 @@ export async function proposeChange(_: ChangeState, f: FormData): Promise<Change
     if (!animal) return { error: "This horse needs its own HorseGPT page before owners can change." };
     // Every owner on the list is a member: their tie ids come from the form, the new owner is looked up like a buyer.
     const sb = await supabaseServer();
-    const ids = f.getAll("line").map(String).slice(0, 50).filter((id) => UUID.test(id));
-    const { data: ties } = ids.length ? await sb.from("animal_ties").select("id,party_user_id").in("id", ids) : { data: [] };
+    const ids = f.getAll("line").map(String).slice(0, 50).filter((id) => UUID.test(id) || id === "me");
+    const tieIds = ids.filter((id) => id !== "me");
+    const { data: ties } = tieIds.length ? await sb.from("animal_ties").select("id,party_user_id").in("id", tieIds) : { data: [] };
     const userOf = new Map(((ties ?? []) as { id: string; party_user_id: string | null }[]).map((t) => [t.id, t.party_user_id]));
+    // "me" = the owner on record with no owner line yet (2.108); the database checks they really own the horse.
+    if (ids.includes("me")) userOf.set("me", me.userId);
     const lines: { user_id: string; share_pct: number }[] = [];
     for (const id of ids) {
       const after = Number(f.get(`after_${id}`) ?? "");
