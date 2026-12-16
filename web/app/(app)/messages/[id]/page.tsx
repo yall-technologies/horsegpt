@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getThread, listMessages, markRead, MESSAGES_PAGE } from "@/lib/data/messages";
-import { answerAction } from "@/lib/data/social-actions";
-import { initials, isUuid, timeAgo } from "@/lib/social-core";
-import { Avatar, Button, EmptyState, Icon, cx } from "@/components/ui";
+import { deleteMessageAction } from "@/lib/data/social-actions";
+import { initials, isUuid, messageBlockedReason, timeAgo } from "@/lib/social-core";
+import { Avatar, EmptyState, Icon, cx } from "@/components/ui";
 import { BlockButton } from "@/components/block-button";
+import { ConfirmButton } from "@/components/confirm-button";
 import { MessageComposer } from "@/components/social/composers";
 import { ReportSheet } from "@/components/social/report-sheet";
 import { LoadFailed } from "@/components/social/states";
@@ -21,10 +22,12 @@ export default async function ConversationPage({ params, searchParams }: { param
   const t = info.rows[0];
   if (info.state === "error") return <div className="mx-auto max-w-[760px]">{back}<LoadFailed what="this conversation" href={`/messages/${id}`} /></div>;
   if (!t) return <div className="mx-auto max-w-[760px]">{back}<NotHere notOn={info.state === "missing"} /></div>;
-  if (t.status === "open" && !t.blocked && !before) await markRead(id);
+  if (!t.blocked && !before) await markRead(id);
   const now = new Date();
   const first = msgs.rows[0];
-  const canWrite = !t.blocked && (t.status === "open");
+  const stop = t.blocked ? null : messageBlockedReason(t.can_message, t.other_name);
+  const canWrite = !t.blocked && !stop;
+  const lastMineAt = [...msgs.rows].reverse().find((m) => m.from_me)?.sent_at ?? null;
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
       <div>{back}</div>
@@ -34,38 +37,24 @@ export default async function ConversationPage({ params, searchParams }: { param
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-[21px] md:text-[24px]">{t.other_name}</h1>
             <p className="text-[14.5px] text-muted">
-              {t.other_member_no ? <Link href={`/members/${t.other_member_no}`}>See their profile</Link> : "Member"}
+              {t.other_member_no ? <Link href={`/members/${t.other_member_no}`} className="underline">See their profile</Link> : "Member"}
               {" · "}{t.follows_me ? "Follows you" : "Doesn't follow you"}
             </p>
           </div>
         </div>
         {/* Safety is always one tap away in a conversation. */}
         <div className="flex flex-wrap items-start gap-2 border-t border-line pt-3" aria-label="Safety">
-          <ReportSheet kind="member" id={t.other_id} owner={t.other_id} what={`messages from ${t.other_name}`} />
+          <ReportSheet kind="member" id={t.other_id} what={`messages from ${t.other_name}`} />
           <BlockButton userId={t.other_id} back={`/messages/${id}`} blocked={t.blocked} label="Block" />
         </div>
       </header>
 
-      {t.blocked && <p role="status" className="notice">You blocked {t.other_name}. They can&rsquo;t message you or see your posts. They aren&rsquo;t told.</p>}
-
-      {t.status === "request" && !t.blocked && (
-        <section aria-labelledby="req-h" className="grid gap-3 rounded-[16px] border border-gold-line bg-gold-soft p-4">
-          <h2 id="req-h" className="flex items-center gap-2"><Icon name="shield" className="text-gold-ink" />{t.other_name} wants to message you</h2>
-          <p>You don&rsquo;t follow them. They can&rsquo;t see that you read this. If you accept, you can write back. If something feels wrong, decline, block or report. A parent, coach or trainer can help.</p>
-          <p className="text-[15px]">Never send a deposit, money or a sign-in code to someone you haven&rsquo;t met. HorseGPT will never ask you for a code.</p>
-          <div className="flex flex-wrap gap-2">
-            <form action={answerAction}><input type="hidden" name="thread" value={id} /><input type="hidden" name="accept" value="1" />
-              <Button type="submit" variant="primary" icon="check">Accept</Button></form>
-            <form action={answerAction}><input type="hidden" name="thread" value={id} /><input type="hidden" name="accept" value="0" />
-              <Button type="submit">Decline</Button></form>
-          </div>
-        </section>
+      {t.blocked && <p role="status" className="notice">You blocked {t.other_name}. They can&rsquo;t message you or see your posts. They aren&rsquo;t told. Unblock here or in <Link href="/safety" className="underline">Safety</Link>.</p>}
+      {stop && (
+        <p role="status" className="flex gap-3 rounded-[14px] border border-gold-line bg-gold-soft px-4 py-3">
+          <Icon name="shield" className="mt-0.5 text-gold-ink" /><span>{stop}</span>
+        </p>
       )}
-      {t.status === "sent_request" && !t.blocked && (
-        <p role="status" className="flex gap-2 rounded-[14px] border border-line bg-side px-4 py-3"><Icon name="clock" className="mt-0.5" />
-          <span>{t.other_name} doesn&rsquo;t follow you, so your message went to their requests. You can send more once they accept.</span></p>
-      )}
-      {t.status === "declined" && <p role="status" className="notice">This message request was declined. Nothing more can be sent here.</p>}
 
       <section aria-label="Messages" className="grid gap-2">
         {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${id}`} /> : (
@@ -75,22 +64,32 @@ export default async function ConversationPage({ params, searchParams }: { param
             )}
             {before && <Link href={`/messages/${id}`} className="inline-flex min-h-12 items-center justify-self-center font-semibold">Back to the newest</Link>}
             {msgs.rows.length === 0 ? (
-              <p className="py-8 text-center text-muted">{canWrite ? `Say hello to ${t.other_name}.` : "No messages here."}</p>
+              <p className="py-8 text-center text-muted">{t.blocked ? "Messages are hidden while this member is blocked." : canWrite ? `Say hello to ${t.other_name}.` : "No messages here."}</p>
             ) : (
               <ol className="grid gap-2">
-                {msgs.rows.map((m, i) => {
-                  const lastMine = m.from_me && !msgs.rows.slice(i + 1).some((x) => x.from_me);
+                {msgs.rows.map((m) => {
+                  const lastMine = m.from_me && m.sent_at === lastMineAt;
+                  const read = lastMine && t.other_read_at && t.other_read_at >= m.sent_at;
                   return (
                     <li key={m.id} className={cx("flex", m.from_me ? "justify-end" : "justify-start")}>
                       <div className={cx("grid max-w-[85%] gap-1 md:max-w-[70%]", m.from_me && "justify-items-end")}>
                         <p className={cx("whitespace-pre-line rounded-[18px] border px-4 py-2.5 text-[16.5px] long-text",
                           m.from_me ? "rounded-br-[6px] border-line bg-side" : "rounded-bl-[6px] border-line bg-card")}>
-                          <span className="sr-only">{m.from_me ? "You: " : `${t.other_name}: `}</span>{m.body}
+                          <span className="sr-only">{m.from_me ? "You: " : `${t.other_name}: `}</span>{m.body || "Photo or file"}
                         </p>
-                        <p className="px-1 text-[13.5px] text-muted">
+                        {m.hidden && <p className="px-1 text-[13.5px] text-gold-ink">Hidden by an admin. {t.other_name} can&rsquo;t see it.</p>}
+                        <div className="flex flex-wrap items-center gap-1 px-1 text-[13.5px] text-muted">
                           <time dateTime={m.sent_at}>{timeAgo(m.sent_at, now)}</time>
-                          {lastMine && t.status === "open" && (m.read_at ? " · Read" : " · Sent")}
-                        </p>
+                          {lastMine && <span>{read ? " · Read" : " · Sent"}</span>}
+                          {m.from_me ? (
+                            <form action={deleteMessageAction}>
+                              <input type="hidden" name="message" value={m.id} /><input type="hidden" name="thread" value={id} />
+                              <ConfirmButton label="Delete" confirmLabel="Tap again to delete for both" className="inline-flex min-h-11 items-center rounded-[10px] px-2 font-semibold text-muted hover:bg-soft" />
+                            </form>
+                          ) : (
+                            <ReportSheet kind="message" id={m.id} what="this message" compact />
+                          )}
+                        </div>
                       </div>
                     </li>
                   );

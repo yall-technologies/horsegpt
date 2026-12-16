@@ -5,14 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { ResultCard, TagOption } from "@/lib/data/social";
-import { AUDIENCES, POST_FILES_MAX, POST_MAX, ordinal, type Audience } from "@/lib/social-core";
+import { AUDIENCES, POST_FILES_MAX, POST_MAX, isPostMediaType, ordinal, type Audience } from "@/lib/social-core";
 import { Button, Icon, buttonClass, cx } from "@/components/ui";
 
 const DIRECT_OVER = 4 * 1024 * 1024; // bigger files go straight to the member's folder from the phone, like uploads
 type Picked = { key: string; file: File; url: string; state: "ready" | "sending" | "failed" };
 
 export function ComposeForm({ tags, result, initial }: {
-  tags: { horses: TagOption[]; profiles: TagOption[]; events: TagOption[] };
+  tags: { horses: TagOption[]; profiles: TagOption[]; events: TagOption[]; teams: TagOption[] };
   result: ResultCard | null;
   initial: { horse: string; profile: string; event: string; body: string };
 }) {
@@ -23,6 +23,7 @@ export function ComposeForm({ tags, result, initial }: {
   const [body, setBody] = useState(initial.body);
   const [files, setFiles] = useState<Picked[]>([]);
   const [audience, setAudience] = useState<Audience>("followers");
+  const [team, setTeam] = useState(tags.teams[0]?.id ?? "");
   const [horse, setHorse] = useState(initial.horse);
   const [profile, setProfile] = useState(initial.profile);
   const [event, setEvent] = useState(initial.event);
@@ -36,8 +37,8 @@ export function ComposeForm({ tags, result, initial }: {
 
   function add(list: FileList | null) {
     if (!list) return;
-    const ok = [...list].filter((f) => /^(image|video)\//.test(f.type));
-    if (ok.length < list.length) setError("Only photos and videos can go on a post. Other files were left out.");
+    const ok = [...list].filter((f) => isPostMediaType(f.type));
+    if (ok.length < list.length) setError("Only JPG, PNG or WebP photos and MP4 or MOV videos can go on a post. Other files were left out. On an iPhone, pick \"Most Compatible\" in Camera settings.");
     else setError(null);
     setFiles((cur) => [...cur, ...ok.map((file) => ({ key: crypto.randomUUID(), file, url: URL.createObjectURL(file), state: "ready" as const }))].slice(0, POST_FILES_MAX));
     if (fileInput.current) fileInput.current.value = "";
@@ -46,6 +47,7 @@ export function ComposeForm({ tags, result, initial }: {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (empty || sending) return;
+    if (audience === "team" && !team) { setError("Pick which farm team can see this post."); return; }
     setSending(true);
     setError(null);
     postId.current ||= crypto.randomUUID();
@@ -53,7 +55,7 @@ export function ComposeForm({ tags, result, initial }: {
     const form = new FormData();
     form.set("postId", postId.current);
     form.set("body", body);
-    form.set("audience", audience);
+    form.set("audience", audience === "team" ? `team:${team}` : audience);
     for (const [k, v] of Object.entries({ horse, profile, event, result: result?.id ?? "" })) if (v) form.set(k, v);
     const stored: { path: string; name: string; type: string }[] = [];
     try {
@@ -64,7 +66,7 @@ export function ComposeForm({ tags, result, initial }: {
         if (!data.user) throw new Error("Sign in again to post.");
         for (const [i, f] of big.entries()) {
           const path = `${data.user.id}/${postId.current}/big-${i}-${f.file.name.replace(/[^\w.-]+/g, "_").slice(-80)}`;
-          const { error: up } = await sb.storage.from("social").upload(path, f.file, { contentType: f.file.type, upsert: true });
+          const { error: up } = await sb.storage.from("post-media").upload(path, f.file, { contentType: f.file.type, upsert: true });
           if (up) {
             setFiles((cur) => cur.map((x) => (x.key === f.key ? { ...x, state: "failed" } : x)));
             throw new Error(/not found/i.test(up.message) ? "Photo and video storage isn't switched on yet, so nothing was posted." : `${f.file.name} didn't upload. Check your signal and try again.`);
@@ -92,8 +94,8 @@ export function ComposeForm({ tags, result, initial }: {
   const selects = useMemo(() => [
     { key: "horse", label: "Horse", none: "No horse", list: tags.horses, value: horse, set: setHorse, emptyNote: "Add a horse first to tag it." },
     { key: "profile", label: "Farm, business or person", none: "No page", list: tags.profiles, value: profile, set: setProfile, emptyNote: "No pages to tag yet." },
-    { key: "event", label: "Event", none: "No event", list: tags.events, value: event, set: setEvent, emptyNote: "No events yet." },
-  ], [tags, horse, profile, event]);
+    ...(result ? [] : [{ key: "event", label: "Event", none: "No event", list: tags.events, value: event, set: setEvent, emptyNote: "No events yet." }]),
+  ], [tags, horse, profile, event, result]);
 
   return (
     <form onSubmit={submit} className="grid gap-5" aria-busy={sending}>
@@ -169,12 +171,23 @@ export function ComposeForm({ tags, result, initial }: {
 
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-[16.5px] font-bold">Who can see this?</legend>
-        {AUDIENCES.map((a) => (
-          <label key={a.value} className="flex min-h-14 cursor-pointer items-start gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-4 py-3 has-[:checked]:border-ink has-[:checked]:bg-soft">
-            <input type="radio" name="audience" value={a.value} checked={audience === a.value} onChange={() => setAudience(a.value)} className="mt-1 h-5 w-5 accent-[var(--color-teal)]" />
-            <span><span className="block font-semibold">{a.label}</span><span className="block text-[15px] text-muted">{a.hint}</span></span>
-          </label>
-        ))}
+        {AUDIENCES.map((a) => {
+          const off = a.value === "team" && tags.teams.length === 0;
+          return (
+            <label key={a.value} className={cx("flex min-h-14 items-start gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-4 py-3 has-[:checked]:border-ink has-[:checked]:bg-soft", off ? "opacity-70" : "cursor-pointer")}>
+              <input type="radio" name="audience" value={a.value} checked={audience === a.value} disabled={off} onChange={() => setAudience(a.value)} className="mt-1 h-5 w-5 accent-[var(--color-teal)]" />
+              <span><span className="block font-semibold">{a.label}</span><span className="block text-[15px] text-muted">{off ? "You're not on a farm or barn team yet." : a.hint}</span></span>
+            </label>
+          );
+        })}
+        {audience === "team" && tags.teams.length > 0 && (
+          <div className="field">
+            <label htmlFor={`${id}-team`}>Which farm team</label>
+            <select id={`${id}-team`} value={team} onChange={(e) => setTeam(e.target.value)} className="input">
+              {tags.teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          </div>
+        )}
       </fieldset>
 
       {error && <p role="alert" className="error-box">{error}</p>}

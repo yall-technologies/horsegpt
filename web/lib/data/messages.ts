@@ -2,57 +2,47 @@ import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import { isMissing, loadRows, type Loaded } from "./safe";
 
-// Direct messages between members (kept apart from AI chat).
-// Reads return Loaded<T> ({ rows, state }); a missing function counts as "not switched on yet", not an error.
-//
-// Assumed backend. Tables in the private lockbox schema (like AI chats), reached only through these
-// horsegpt functions (security definer, every one checks the caller is a member of the thread):
-//   dm_threads  id uuid, created_by uuid, created_at
-//   dm_members  thread_id, user_id, status text ('open'|'request'|'declined'), last_read_at, muted bool
-//   dm_messages id uuid, thread_id, sender uuid, body text (<= 2000), media jsonb, sent_at, hidden_at
-// Safety rule (in the database, not just here): a first message from someone the recipient does NOT follow
-// opens the thread as a 'request' for the recipient. Requests show no read status to the sender, and the sender
-// can send nothing more until the recipient accepts. Blocked members can't start or send (blocks table).
-// No age rule here: the same request rule protects every member, including riders under 18.
-//
-// Functions:
-//   dm_inbox(p_box text 'inbox'|'requests') -> setof Thread
-//   dm_thread_info(p_thread uuid) -> setof Thread (0 rows if not a member)
-//   dm_messages(p_thread uuid, p_before timestamptz null, p_limit int) -> setof Message (newest first)
-//   dm_mark_read(p_thread uuid)
-//   dm_send(p_thread uuid, p_body text) -> uuid   (raises HG_MESSAGE_LIMIT, HG_BLOCKED, HG_NOT_ACCEPTED)
-//   dm_start(p_to uuid, p_body text) -> uuid (thread id; reuses an existing thread between the two)
-//   dm_answer_request(p_thread uuid, p_accept boolean)
-//   member_search(p_q text, p_limit int) -> setof Person  (members and profile owners; never emails or phones)
-//   dm_relation(p_user uuid) -> setof { follows_me boolean, i_follow boolean }
-// Existing functions used too: member_lookup(p_member_no) -> uuid, member_card(p_user) -> card, blocked_by_me(p_owner) -> bool.
+// Direct messages between members (kept apart from AI chat), on the live backend: tables in the private lockbox,
+// reached only through these functions (security definer; each checks the caller is in the thread):
+//   dm_threads() -> thread_id, other_user, other_name, last_message_at, preview, unread   (blocked members left out)
+//   dm_thread_card(p_thread) -> other_id, other_name, other_member_no, i_follow, follows_me, blocked, can_message,
+//                               other_read_at   (wave 5)
+//   dm_messages(p_thread, p_before, p_limit) -> id, mine, body, attachments, card, created_at, hidden (newest first)
+//   dm_open(p_user) -> thread id (reuses the existing one), dm_send(p_thread, p_body, ...), dm_mark_read(p_thread)
+//   dm_can_message(p_user): 'ok' | 'youth_rule' | 'unavailable' | 'self'. Youth rule: a member under 18 only messages,
+//   and is messaged by, people they follow or share a farm or team with. Blocks either way stop messages.
+// Also: member_search(p_q, p_limit), member_lookup(p_member_no), member_card(p_user), social_relation(p_user).
 
-export type ThreadStatus = "open" | "request" | "sent_request" | "declined";
-export type Thread = {
-  thread_id: string; other_id: string; other_name: string; other_member_no: number | null;
-  last_body: string | null; last_at: string | null; last_from_me: boolean; unread: number;
-  status: ThreadStatus; blocked: boolean; i_follow: boolean; follows_me: boolean;
+export type Thread = { thread_id: string; other_id: string; other_name: string; last_body: string | null; last_at: string | null; unread: number };
+export type ThreadCard = {
+  thread_id: string; other_id: string; other_name: string; other_member_no: number | null; i_follow: boolean; follows_me: boolean;
+  blocked: boolean; can_message: string; other_read_at: string | null;
 };
-export type Message = { id: string; from_me: boolean; body: string; sent_at: string; read_at: string | null };
-export type Person = { user_id: string; display_name: string; member_no: number | null; follows_me: boolean; i_follow: boolean; context: string | null };
+export type Message = { id: string; from_me: boolean; body: string; sent_at: string; hidden: boolean };
+export type Person = { user_id: string; display_name: string; member_no: number | null; context: string | null; follows_me?: boolean; can_message?: string };
 
 export const MESSAGES_PAGE = 40;
 
-export async function listThreads(box: "inbox" | "requests"): Promise<Loaded<Thread>> {
+export async function listThreads(): Promise<Loaded<Thread>> {
   const sb = await supabaseServer();
-  return loadRows<Thread>(sb.rpc("dm_inbox", { p_box: box }));
+  type Row = { thread_id: string; other_user: string; other_name: string | null; last_message_at: string | null; preview: string | null; unread: number };
+  const r = await loadRows<Row>(sb.rpc("dm_threads"));
+  return { ...r, rows: r.rows.map((t) => ({ thread_id: t.thread_id, other_id: t.other_user, other_name: t.other_name ?? "Member", last_body: t.preview, last_at: t.last_message_at, unread: t.unread ?? 0 })) };
 }
 
-export async function getThread(id: string): Promise<Loaded<Thread>> {
+export async function getThread(id: string): Promise<Loaded<ThreadCard>> {
   const sb = await supabaseServer();
-  return loadRows<Thread>(sb.rpc("dm_thread_info", { p_thread: id }));
+  const r = await loadRows<ThreadCard>(sb.rpc("dm_thread_card", { p_thread: id }));
+  return { ...r, rows: r.rows.map((t) => ({ ...t, other_member_no: t.other_member_no == null ? null : Number(t.other_member_no) })) };
 }
 
 // Oldest first for showing; reads newest-first pages from the database.
 export async function listMessages(threadId: string, before?: string | null): Promise<Loaded<Message>> {
   const sb = await supabaseServer();
-  const r = await loadRows<Message>(sb.rpc("dm_messages", { p_thread: threadId, p_before: before ?? null, p_limit: MESSAGES_PAGE }));
-  return { ...r, rows: [...r.rows].sort((a, b) => a.sent_at.localeCompare(b.sent_at)) };
+  type Row = { id: string; mine: boolean; body: string | null; created_at: string; hidden: boolean };
+  const r = await loadRows<Row>(sb.rpc("dm_messages", { p_thread: threadId, p_before: before ?? null, p_limit: MESSAGES_PAGE }));
+  const rows = r.rows.map((m) => ({ id: m.id, from_me: m.mine, body: m.body ?? "", sent_at: m.created_at, hidden: Boolean(m.hidden) }));
+  return { ...r, rows: rows.sort((a, b) => a.sent_at.localeCompare(b.sent_at)) };
 }
 
 export async function markRead(threadId: string) {
@@ -64,10 +54,18 @@ export async function markRead(threadId: string) {
 
 export async function searchMembers(q: string): Promise<Loaded<Person>> {
   const sb = await supabaseServer();
-  return loadRows<Person>(sb.rpc("member_search", { p_q: q, p_limit: 20 }));
+  type Row = { user_id: string; member_no: number | string; display_name: string; roles: string[] | null; city: string | null; residence_state: string | null };
+  const r = await loadRows<Row>(sb.rpc("member_search", { p_q: q, p_limit: 20 }));
+  return {
+    ...r,
+    rows: r.rows.map((p) => ({
+      user_id: p.user_id, display_name: p.display_name, member_no: Number(p.member_no),
+      context: [p.roles?.slice(0, 2).join(", "), [p.city, p.residence_state].filter(Boolean).join(", ")].filter(Boolean).join(" · ") || null,
+    })),
+  };
 }
 
-// One person to write to, from a member number or a profile page (its owner).
+// One person to write to, from a member number, a profile page (its owner) or a user id.
 export async function findRecipient(by: { memberNo?: string; profileSlug?: string; userId?: string }): Promise<Person | null> {
   const sb = await supabaseServer();
   try {
@@ -83,12 +81,14 @@ export async function findRecipient(by: { memberNo?: string; profileSlug?: strin
       context = data?.name ? `Owner of ${data.name}` : null;
     }
     if (!userId) return null;
-    const card = await loadRows<{ user_id: string; display_name: string; member_no: number }>(sb.rpc("member_card", { p_user: userId }));
+    const [card, rel] = await Promise.all([
+      loadRows<{ user_id: string; display_name: string; member_no: number | string }>(sb.rpc("member_card", { p_user: userId })),
+      loadRows<{ follows_me: boolean; can_message: string }>(sb.rpc("social_relation", { p_user: userId })),
+    ]);
     const c = card.rows[0];
     if (!c) return null;
-    const rel = await loadRows<{ follows_me: boolean; i_follow: boolean }>(sb.rpc("dm_relation", { p_user: userId }));
     const r = rel.rows[0];
-    return { user_id: userId, display_name: c.display_name, member_no: c.member_no, follows_me: r?.follows_me ?? false, i_follow: r?.i_follow ?? false, context };
+    return { user_id: userId, display_name: c.display_name, member_no: Number(c.member_no), context, follows_me: r?.follows_me ?? false, can_message: r?.can_message ?? "ok" };
   } catch {
     return null;
   }
@@ -97,22 +97,32 @@ export async function findRecipient(by: { memberNo?: string; profileSlug?: strin
 // ---- writes ----
 export type Sent<T = string> = { ok: true; data: T } | { ok: false; error: string; missing?: boolean };
 
+export function sendError(error: { code?: string; message?: string }): { ok: false; error: string; missing?: boolean } {
+  const m = error.message ?? "";
+  if (isMissing(error)) return { ok: false, missing: true, error: "Messages aren't switched on yet. Nothing was sent." };
+  if (m.includes("HG_RATE_LIMIT")) return { ok: false, error: "You've sent a lot of messages today. You can send more tomorrow." };
+  if (m.includes("youth_rule")) return { ok: false, error: "Members under 18 only get messages from people they follow or share a farm or team with." };
+  if (m.includes("HG_DM_NOT_ALLOWED")) return { ok: false, error: "You can't message this member." };
+  return { ok: false, error: "Not sent. Check your signal and tap Send again." };
+}
+
 async function call<T>(fn: string, args: Record<string, unknown>): Promise<Sent<T>> {
   try {
     const sb = await supabaseServer();
     const { data, error } = await sb.rpc(fn, args);
-    if (!error) return { ok: true, data: data as T };
-    const m = error.message ?? "";
-    if (isMissing(error)) return { ok: false, missing: true, error: "Messages aren't switched on yet. Nothing was sent." };
-    if (m.includes("HG_MESSAGE_LIMIT")) return { ok: false, error: "You've sent a lot of messages today. You can send more tomorrow." };
-    if (m.includes("HG_BLOCKED")) return { ok: false, error: "You can't message this member." };
-    if (m.includes("HG_NOT_ACCEPTED")) return { ok: false, error: "They haven't accepted your message yet. You can send more once they do." };
-    return { ok: false, error: "Not sent. Check your signal and tap Send again." };
+    if (error) return sendError(error);
+    return { ok: true, data: data as T };
   } catch {
     return { ok: false, error: "Not sent. Check your signal and tap Send again." };
   }
 }
 
 export const sendMessage = (threadId: string, body: string) => call<string>("dm_send", { p_thread: threadId, p_body: body });
-export const startThread = (to: string, body: string) => call<string>("dm_start", { p_to: to, p_body: body });
-export const answerRequest = (threadId: string, accept: boolean) => call<null>("dm_answer_request", { p_thread: threadId, p_accept: accept });
+// Opens (or reuses) the conversation with a member, then sends the first message. Returns the thread id.
+export async function startThread(to: string, body: string): Promise<Sent<string>> {
+  const t = await call<string>("dm_open", { p_user: to });
+  if (!t.ok) return t;
+  const s = await sendMessage(t.data, body);
+  return s.ok ? { ok: true, data: t.data } : s;
+}
+export const deleteMessage = (id: string) => call<null>("dm_delete_message", { p_id: id });

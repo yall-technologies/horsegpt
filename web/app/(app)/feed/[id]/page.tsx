@@ -8,6 +8,8 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { PostCard, RichText } from "@/components/social/post-card";
 import { CommentForm } from "@/components/social/composers";
 import { ReportSheet } from "@/components/social/report-sheet";
+import { AppealForm } from "@/components/social/appeal-form";
+import { REASON_LABEL } from "@/lib/safety";
 import { LoadFailed } from "@/components/social/states";
 
 export const metadata: Metadata = { title: "Post" };
@@ -42,7 +44,7 @@ export default async function PostPage({ params, searchParams }: { params: Promi
         ) : (
           <ul className="grid gap-2">
             {comments.rows.map((c) => (
-              <li key={c.id} className="flex gap-3 rounded-[14px] border border-line bg-card p-3.5">
+              <li key={c.id} id={`c-${c.id}`} className="flex gap-3 rounded-[14px] border border-line bg-card p-3.5">
                 <Avatar initials={initials(c.author_name)} size={36} />
                 <div className="grid min-w-0 flex-1 gap-1">
                   <p className="text-[15px]">
@@ -50,6 +52,12 @@ export default async function PostPage({ params, searchParams }: { params: Promi
                     <span className="text-muted"> · <time dateTime={c.created_at}>{timeAgo(c.created_at, now)}</time></span>
                   </p>
                   <RichText text={c.body} />
+                  {c.hidden && (c.mine ? (
+                    <div className="grid gap-2 rounded-[12px] border border-gold-line bg-gold-soft p-3 text-[15px]">
+                      <p><strong>Hidden: only you can see this comment.</strong> Rule it broke: {REASON_LABEL[c.hidden_reason ?? "other"] ?? "Something else"}.</p>
+                      <AppealForm kind="comment" id={c.id} reason={c.hidden_reason ?? "other"} />
+                    </div>
+                  ) : <p className="text-[14.5px] text-muted">Hidden from members by an admin.</p>)}
                   <div className="flex flex-wrap gap-1">
                     {c.mine ? (
                       <form action={deleteCommentAction}>
@@ -57,7 +65,7 @@ export default async function PostPage({ params, searchParams }: { params: Promi
                         <ConfirmButton label="Delete" confirmLabel="Tap again to delete" className="inline-flex min-h-12 items-center rounded-[12px] px-3 font-semibold text-error hover:bg-error-soft" />
                       </form>
                     ) : (
-                      <ReportSheet kind="comment" id={c.id} owner={c.author_id} what="this comment" compact />
+                      <ReportSheet kind="comment" id={c.id} what="this comment" compact />
                     )}
                   </div>
                 </div>
@@ -68,7 +76,7 @@ export default async function PostPage({ params, searchParams }: { params: Promi
         {comments.rows.length >= limit && (
           <Link href={`/feed/${id}?c=${limit + 20}#comments`} className="inline-flex min-h-12 items-center font-semibold">Show more comments</Link>
         )}
-        {comments.state !== "missing" && <CommentForm postId={p.id} />}
+        {comments.state !== "missing" && !p.hidden && <CommentForm postId={p.id} />}
       </section>
     </div>
   );

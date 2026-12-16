@@ -1,18 +1,19 @@
 "use client";
 import { useActionState, useId } from "react";
+import Link from "next/link";
 import { reportSocialAction, type FormState } from "@/lib/data/social-actions";
 import { REPORT_REASONS } from "@/lib/safety";
 import { Icon, buttonClass, cx } from "@/components/ui";
 
 // "Report" opens a short list right where you are: pick a reason, Send. Two taps, note optional.
-// kind: what is reported; owner: the member who wrote it (used when the backend can't take this kind yet).
-export function ReportSheet({ kind, id, owner, what, open, compact }: {
-  kind: "post" | "comment" | "message" | "member"; id: string; owner: string; what: string; open?: boolean; compact?: boolean;
+// kind: what is reported (report_item takes posts, comments, messages and members).
+export function ReportSheet({ kind, id, what, open, compact }: {
+  kind: "post" | "comment" | "message" | "member"; id: string; what: string; open?: boolean; compact?: boolean;
 }) {
   const [s, action, pending] = useActionState<FormState, FormData>(reportSocialAction, {});
   const key = useId();
   if (s.done) {
-    return <p role="status" className="rounded-[12px] border border-line bg-side px-4 py-3 text-[15px]">Report sent. An admin will look at {what}. They won&rsquo;t be told who reported it.</p>;
+    return <p role="status" className="rounded-[12px] border border-line bg-side px-4 py-3 text-[15px]">Report sent. An admin will look at {what}. They won&rsquo;t be told who reported it. <Link href="/safety" className="underline">See your reports</Link>.</p>;
   }
   return (
     <details className="group" open={open}>
@@ -22,7 +23,6 @@ export function ReportSheet({ kind, id, owner, what, open, compact }: {
       <form action={action} className="mt-2 grid gap-3 rounded-[16px] border border-line bg-card p-4">
         <input type="hidden" name="kind" value={kind} />
         <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="owner" value={owner} />
         <fieldset className="grid gap-1.5">
           <legend className="mb-1.5 font-semibold">What&rsquo;s wrong with {what}?</legend>
           {REPORT_REASONS.map(([v, l]) => (
