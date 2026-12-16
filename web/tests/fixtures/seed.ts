@@ -21,6 +21,7 @@ export const SEED_MEMBER = {
   calendarTitle: "Farrier visit (sample)",
   uploadName: "sample-coggins.pdf",
   result: { event: "Sample Barrel Race", className: "Open 1D", time: "15.432" },
+  age: "18_plus" as "18_plus" | "13_17",
 };
 
 const dbUrl = () => process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
@@ -33,7 +34,7 @@ async function api(path: string, body: unknown) {
   return { ok: res.ok, status: res.status, json: await res.json().catch(() => null) };
 }
 
-export async function seedTestMember(m = SEED_MEMBER): Promise<{ userId: string; horseId: string }> {
+export async function seedTestMember(m: typeof SEED_MEMBER = SEED_MEMBER): Promise<{ userId: string; horseId: string }> {
   const db = new pg.Client({ connectionString: dbUrl() });
   await db.connect();
   try {
@@ -43,7 +44,7 @@ export async function seedTestMember(m = SEED_MEMBER): Promise<{ userId: string;
       const [inv] = (await db.query(`insert into horsegpt.invite_links (invitee_email_hash) values (horsegpt.email_hash($1)) returning id, code`, [m.email])).rows;
       await db.query(`insert into horsegpt_lockbox.invite_contacts (invite_id, email) values ($1, lower($2))`, [inv.id, m.email]);
       const r = await api("/signup", { email: m.email, password: m.password,
-        data: { invite_code: inv.code, first_name: m.first, last_name: m.last, residence_state: "UT", age_group: "18_plus" } });
+        data: { invite_code: inv.code, first_name: m.first, last_name: m.last, residence_state: "UT", age_group: m.age } });
       if (!r.ok) throw new Error(`test account sign-up failed (${r.status}): ${JSON.stringify(r.json)}`);
       [user] = (await db.query(`select id from auth.users where lower(email) = lower($1)`, [m.email])).rows;
     }

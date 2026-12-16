@@ -20,6 +20,11 @@ do $$ begin
 end $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated;
+create or replace function auth.role() returns text language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claim.role', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role');
+$$;
+grant execute on function auth.role() to anon, authenticated, service_role;
 -- storage stand-in (buckets, objects, foldername) for the photos bucket policies
 create schema if not exists storage;
 create table if not exists storage.buckets (
