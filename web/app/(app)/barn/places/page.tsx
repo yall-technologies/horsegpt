@@ -6,8 +6,10 @@ import { NotSwitchedOn } from "@/components/riding/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { PageHeader } from "@/components/ui/page-header";
-import { todayIn } from "@/lib/care-dates";
-import { listAssignments, listPlaces, listTurnout } from "@/lib/data/barn";
+import { flagsByHorse } from "@/lib/barn-map";
+import { todayIn, weekday } from "@/lib/care-dates";
+import { listAssignments, listTurnout } from "@/lib/data/barn";
+import { placesGeo, turnoutFlags } from "@/lib/data/barn-deep";
 import { callName, getMyBarn, listHorses } from "@/lib/data/care";
 import { getTz } from "@/lib/tz";
 
@@ -21,14 +23,15 @@ export default async function PlacesPage() {
   if (!barn) {
     return <>{head}<EmptyState icon="farm" title="Make a farm page first" body="Stalls, pastures and turnout groups belong to your barn. Make a farm page, then come back to set them up." action={{ label: "Go to profiles", href: "/profiles" }} /></>;
   }
-  const [places, assignments, turnout, horses] = await Promise.all([listPlaces(barn.id), listAssignments(barn.id), listTurnout(barn.id), listHorses()]);
+  const [places, assignments, turnout, horses, flagRows] = await Promise.all([placesGeo(barn.id), listAssignments(barn.id), listTurnout(barn.id), listHorses(), turnoutFlags()]);
   const states = [places.state, assignments.state, turnout.state];
+  const flags = Object.fromEntries(flagsByHorse(flagRows));
   return (
     <>
       {head}
       {states.includes("missing") ? <NotSwitchedOn what="Stalls and pastures" />
         : places.state === "error" ? <ErrorState title="Your stalls and pastures didn't load." body="It may be a weak signal. Reload the page to try again." />
-        : <PlacesBoard places={places.rows} assignments={assignments.rows} turnout={turnout.rows} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} today={today} />}
+        : <PlacesBoard places={places.rows} assignments={assignments.rows} turnout={turnout.rows} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h), sex: h.sex }))} today={today} flags={flags} dow={weekday(today)} />}
     </>
   );
 }

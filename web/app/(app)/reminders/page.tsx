@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DueSoon } from "@/components/barn/due-soon";
 import { ReminderRow, SetReminderForm } from "@/components/barn/reminders-ui";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
@@ -8,29 +9,44 @@ import { reminderKind } from "@/lib/barn-team";
 import { dayShort, timeIn, todayIn, ymdIn, addDays } from "@/lib/care-dates";
 import { myReminders } from "@/lib/data/barn-team";
 import { listCalendar } from "@/lib/data/calendar";
+import { callName, listHorses } from "@/lib/data/care";
+import { dueList } from "@/lib/data/due";
+import { INTERVALS, SOURCES } from "@/lib/due-rules";
 import { getTz } from "@/lib/tz";
 
 export const metadata: Metadata = { title: "Reminders" };
 
-// Reminders that are due now, with a way to dismiss each, and a form to set one on an upcoming date.
+// One Due soon list for the whole barn (vaccines, deworming, farrier, dental, Coggins, medicine, chores, truck and trailer dates),
+// the reminders that are due now, and a form to set one on an upcoming date.
 export default async function RemindersPage() {
   const tz = await getTz();
   const today = todayIn(tz);
-  const [rem, upcoming] = await Promise.all([myReminders(), listCalendar(today, addDays(today, 60), tz)]);
+  const [rem, upcoming, due, horses] = await Promise.all([myReminders(), listCalendar(today, addDays(today, 60), tz), dueList(), listHorses()]);
   const seen = new Set<string>();
   const items = upcoming.rows.filter((o) => !seen.has(o.id) && !!seen.add(o.id)).slice(0, 100)
     .map((o) => ({ id: o.id, label: `${dayShort(o.on)}: ${o.title}` }));
+  const emailOn = Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
   return (
     <>
       <TzCookie current={tz} />
-      <PageHeader title="Reminders" sub={<>What is due now. Set reminders when you add a date on the <Link href="/calendar">calendar</Link>, or pick one below.</>} />
-      <div className="grid max-w-3xl gap-6">
+      <PageHeader title="Reminders" sub={<>Everything due across the barn, in one list. Add dates on the <Link href="/calendar">calendar</Link>.</>} />
+      <div className="grid max-w-3xl gap-8">
+        <section aria-labelledby="h-soon" className="grid gap-3">
+          <h2 id="h-soon">Due soon</h2>
+          {due.failed && due.items.length === 0 ? <ErrorState title="Your due list didn't load." body="It may be a weak signal. Reload the page to try again." />
+            : <DueSoon items={due.items} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} today={today} />}
+          <p className="text-[15px] text-muted long-text">
+            Dates that are not booked yet are worked out from the last record: farrier {INTERVALS.farrier?.words.toLowerCase()}, dental {INTERVALS.dental?.words.toLowerCase()}, Coggins {INTERVALS.coggins?.words.toLowerCase()}.{" "}
+            {SOURCES.slice(0, 2).map((s, i) => <span key={s.id}>{i > 0 && "; "}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a></span>)}.
+          </p>
+        </section>
+
         {rem.state === "missing" ? <NotSwitchedOn what="Reminders" />
           : rem.state === "error" ? <ErrorState title="Your reminders didn't load." body="It may be a weak signal. Reload the page to try again." />
-          : rem.rows.length === 0 ? <EmptyState icon="bell" title="Nothing due right now" body="When a reminder you set comes due, it shows up here." />
+          : rem.rows.length === 0 ? <EmptyState icon="bell" title="No reminders have fired" body="When a reminder you set comes due, it shows up here." />
           : (
             <section aria-labelledby="h-due" className="grid gap-3">
-              <h2 id="h-due">Due now</h2>
+              <h2 id="h-due">Reminders that went off</h2>
               <ul className="grid gap-3">
                 {rem.rows.map((r) => (
                   <ReminderRow key={r.id} id={r.id} kind={reminderKind(r.kind)} title={r.title}
@@ -42,7 +58,15 @@ export default async function RemindersPage() {
         <Card className="grid gap-3">
           <h2>Set a reminder</h2>
           {items.length === 0 ? <p className="text-muted">You have no upcoming dates yet. <Link href="/calendar?add=1">Add one on the calendar</Link> first.</p> : <SetReminderForm items={items} />}
-          <p className="text-[15px] text-muted">Email reminders go to the email on your account. Text messages are not on.</p>
+        </Card>
+        <Card className="grid gap-2">
+          <h2>How reminders reach you</h2>
+          <ul className="grid gap-1.5 text-[16px] long-text">
+            <li><span className="font-semibold">In the app:</span> they show here and on Today.</li>
+            <li><span className="font-semibold">Email:</span> {emailOn ? "on. Pick Email when you set a reminder, and it goes to the email on your account." : "not switched on for this site yet. Reminders still show in the app."}</li>
+            <li><span className="font-semibold">Your phone&apos;s calendar:</span> <Link href="/settings#calendar-link">turn on the calendar link</Link> and every date here, including truck and trailer dates, shows in Google or Apple Calendar.</li>
+            <li>Text messages are not on.</li>
+          </ul>
         </Card>
       </div>
     </>

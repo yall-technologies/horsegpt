@@ -114,7 +114,7 @@ test("reminders: set one on a date, see it when due, dismiss it", async ({ page 
   // The database job (every 5 minutes) turns it into a due reminder; the test runs it once.
   if (!MOCK) await sql(`select horsegpt.care_tick()`);
   await page.reload();
-  const due = page.getByRole("listitem").filter({ hasText: label });
+  const due = page.getByRole("listitem").filter({ hasText: label }).filter({ has: page.getByRole("button", { name: /^Dismiss:/ }) });
   await expect(due.first()).toBeVisible();
   const before = await page.getByRole("button", { name: /^Dismiss:/ }).count();
   await due.first().getByRole("button", { name: /^Dismiss:/ }).click();

@@ -1,6 +1,9 @@
 import "server-only";
 import { toReading, type Reading, type VitalDetails } from "@/lib/vitals";
 import { getTz } from "@/lib/tz";
+import { ymdIn } from "@/lib/care-dates";
+import { toSavedCheck, type FootLog, type SavedCheck } from "@/lib/laminitis";
+import type { AlertView } from "@/lib/outbreak";
 import { db, savedError, type Saved } from "./db";
 import { loadRows, type Loaded } from "./safe";
 
@@ -147,6 +150,19 @@ export async function alertsNear(state: string, days = 90): Promise<Loaded<Alert
   return { state: r.state, rows: r.rows.map((a) => ({ id: a.id, disease: a.disease, state: a.state, county: a.county, reportedOn: a.reported_on, title: a.title, sourceName: a.source_name, sourceUrl: a.source_url })) };
 }
 
+type AlertRowFull = AlertRow & { created_at: string | null };
+/** Alerts for several states at once (a state and the ones next to it), newest first. addedOn is the day an admin copied it in ("last checked"). */
+export async function alertsForStates(states: string[], days = 90): Promise<Loaded<AlertView>> {
+  const { sb, userId } = await db();
+  if (!userId || states.length === 0) return { rows: [], state: "ok" };
+  const since = new Date(Date.now() - Math.max(1, Math.min(days, 730)) * 86_400_000).toISOString().slice(0, 10);
+  const r = await loadRows<AlertRowFull>(sb.from("outbreak_alerts").select("id,disease,state,county,reported_on,title,source_name,source_url,created_at")
+    .in("state", states.map((x) => x.toUpperCase())).gte("reported_on", since).order("reported_on", { ascending: false }).limit(300));
+  const tz = await getTz();
+  return { state: r.state, rows: r.rows.map((a) => ({ id: a.id, disease: a.disease, state: a.state, county: a.county, reportedOn: a.reported_on, title: a.title,
+    sourceName: a.source_name, sourceUrl: a.source_url, addedOn: a.created_at ? ymdIn(a.created_at, tz) : null })) };
+}
+
 export type NewAlert = { disease: string; state: string; county: string | null; reportedOn: string; title: string; sourceName: string; sourceUrl: string };
 export async function addAlert(a: NewAlert): Promise<Saved> {
   const { sb, userId } = await db();
@@ -195,3 +211,55 @@ export async function careReport(horseId: string, from: string | null, to: strin
     nextDue: x.next_due_on, expires: x.expires_on, files: x.file_paths?.length ?? 0 })) };
 }
 
+
+// ---------------------------------------------------------------- laminitis checks and daily foot logs
+// Saved as care records on the horse (area health): kind 'lameness_check' with details {tool: 'laminitis_check', ...}
+// and kind 'digital_pulse' with details {tool: 'foot_log', feet: {lf: {pulse, heat}, ...}}.
+export type SavedCheckRow = SavedCheck & { id: string; date: string };
+export async function listLaminitisChecks(horseId: string): Promise<Loaded<SavedCheckRow>> {
+  const { sb, userId } = await db();
+  if (!userId || !isUuid(horseId)) return { rows: [], state: "ok" };
+  const r = await loadRows<{ id: string; occurred_on: string; details: Record<string, unknown> | null }>(
+    sb.from("care_records").select("id,occurred_on,details").eq("animal_id", horseId).eq("area_code", "health").eq("kind", "lameness_check")
+      .order("occurred_on", { ascending: false }).limit(200));
+  return { state: r.state, rows: r.rows.flatMap((x) => { const c = toSavedCheck(x.details); return c ? [{ ...c, id: x.id, date: x.occurred_on }] : []; }) };
+}
+export async function addLaminitisCheck(horseId: string, date: string, d: Record<string, unknown>): Promise<Saved> {
+  const { sb, userId } = await db();
+  if (!userId) return SIGN_IN;
+  const { data, error } = await sb.rpc("care_record_add", { p_animal: horseId, p_area: "health", p_kind: "lameness_check", p_occurred_on: date, p_details: { tool: "laminitis_check", ...d }, p_title: "Laminitis check", p_tz: await getTz() });
+  const id = (data as { record_id?: string } | null)?.record_id;
+  if (error || !id) return savedError(error, "addLaminitisCheck");
+  return { ok: true, id };
+}
+
+export type FootLogRow = { id: string; date: string; feet: FootLog; note?: string };
+const PULSES = ["normal", "strong", "bounding"], HEATS = ["normal", "warm", "hot"];
+export function toFootLog(d: Record<string, unknown> | null | undefined): FootLog | null {
+  if (!d || d.tool !== "foot_log" || !d.feet || typeof d.feet !== "object") return null;
+  const out: FootLog = {};
+  for (const k of ["lf", "rf", "lh", "rh"] as const) {
+    const f = (d.feet as Record<string, { pulse?: unknown; heat?: unknown } | undefined>)[k];
+    if (!f) continue;
+    const pulse = PULSES.includes(String(f.pulse)) ? (f.pulse as "normal" | "strong" | "bounding") : undefined;
+    const heat = HEATS.includes(String(f.heat)) ? (f.heat as "normal" | "warm" | "hot") : undefined;
+    if (pulse || heat) out[k] = { pulse, heat };
+  }
+  return Object.keys(out).length ? out : null;
+}
+export async function listFootLogs(horseId: string): Promise<Loaded<FootLogRow>> {
+  const { sb, userId } = await db();
+  if (!userId || !isUuid(horseId)) return { rows: [], state: "ok" };
+  const r = await loadRows<{ id: string; occurred_on: string; details: Record<string, unknown> | null }>(
+    sb.from("care_records").select("id,occurred_on,details").eq("animal_id", horseId).eq("area_code", "health").eq("kind", "digital_pulse")
+      .order("occurred_on", { ascending: false }).limit(400));
+  return { state: r.state, rows: r.rows.flatMap((x) => { const f = toFootLog(x.details); return f ? [{ id: x.id, date: x.occurred_on, feet: f, note: typeof x.details?.note === "string" ? x.details.note : undefined }] : []; }) };
+}
+export async function addFootLog(horseId: string, date: string, feet: FootLog, note: string | null): Promise<Saved> {
+  const { sb, userId } = await db();
+  if (!userId) return SIGN_IN;
+  const { data, error } = await sb.rpc("care_record_add", { p_animal: horseId, p_area: "health", p_kind: "digital_pulse", p_occurred_on: date, p_details: { tool: "foot_log", feet, ...(note ? { note } : {}) }, p_title: "Digital pulse and hoof heat", p_tz: await getTz() });
+  const id = (data as { record_id?: string } | null)?.record_id;
+  if (error || !id) return savedError(error, "addFootLog");
+  return { ok: true, id };
+}

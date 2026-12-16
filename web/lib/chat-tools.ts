@@ -19,6 +19,7 @@ import { EXERCISES, GROUP_LABEL } from "@/lib/ride-exercises";
 import { shortcutTools, SHORTCUT_PROMPT } from "@/lib/chat-shortcuts";
 import { searchListings } from "@/lib/data/market";
 import { factsLine, KINDS, parseFilters, placeLine, priceLabel } from "@/lib/market/core";
+import { quickLogLink } from "@/lib/quick-log-link";
 
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 
@@ -489,6 +490,15 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wik
         }));
       },
     }),
+    quick_log: tool({
+      description: "Start a barn log from the member's own sentence: vitals (\"Dobe 99.8, pulse 38\"), a shot or farrier visit, a feed plan, a reminder, an expense, a draft bill, or a share link. It does NOT save anything: it gives the member a button that opens a confirm card they must tap Save on. Pass the member's words as they said them.",
+      inputSchema: z.object({ sentence: z.string().min(2).max(500) }),
+      execute: async ({ sentence }) => {
+        const a = quickLogLink(sentence);
+        if (!actions.some((x) => x.href === a.href)) actions.push(a);
+        return { shown: a.label, note: "Nothing is saved yet. The member checks the card and taps Save." };
+      },
+    }),
     open_feature: tool({
       description: `Offer the member a button that opens an app feature. Features: ${Object.keys(FEATURES).join(", ")}.`,
       inputSchema: z.object({ feature: z.enum(Object.keys(FEATURES) as [string, ...string[]]) }),
@@ -522,6 +532,7 @@ Style: plain, friendly words. The direct answer first in one or two sentences, t
 Format: Markdown. Short paragraphs. No headings for short answers.
 Follow-ups: end every answer with one last line that starts with <<follow-ups>> and then three short questions that go one step deeper on THIS answer, naming the real people, horses or events in it (never a question you just answered). Example shape after an NFR answer: <<follow-ups>> How much did <the barrel racing champion's name> win at the NFR? | Who won the barrel racing average? | Who are the top 15 in breakaway roping?
 Calculations, practice tests and lessons: use horse_calculator for any payout, weight, feed, water, dosage, height, foaling date, stride or footing question, practice_test to teach a dressage test, and lesson_steps to teach a short lesson from the exercise library. Answer with the numbers and the working right here in chat; do not just say "go to the tools page". State any assumption the tool reports (for example the payback percent or an equal division split). A button to the matching screen is added for you. When someone wants feedback on a ride or run video, link /video/new/ride with open_feature (video_ride) and tell them they can attach the video there (2 taps). For "watch a video" requests, use web_search and give the channel, the time in the video and the link.
+When the member tells you something that happened in their barn (a temperature, a shot, a farrier visit, what a horse eats), wants a reminder, expense, bill or share link, call quick_log with their words and tell them to tap the button, check the card and tap Save: you never save it yourself.
 When the member wants to do something the app does (look up a horse, make a page, invite someone, set up their profile), call open_feature.
 ${SHORTCUT_PROMPT}
 Do not give legal, tax or investment advice. Do not discuss pay, commissions or money for invites. Never name the company behind HorseGPT or any person who owns it.${lang === "es"

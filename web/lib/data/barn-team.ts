@@ -25,7 +25,7 @@ export type Feed = { id: string; label: string | null; barn_id: string | null; c
 export type Checklist = { id: string; name: string; time_of_day: string | null; items: { key: string; label: string }[] };
 export type Assigned = {
   eventId: string; occursAt: string; originalAt: string; title: string; kind: string; status: string; allDay: boolean;
-  animalName: string | null; assignees: string[]; barnId: string | null; notes: string | null;
+  animalName: string | null; assignees: string[]; barnId: string | null; notes: string | null; repeat: string;
 };
 
 export type Done = { ok: true; data?: unknown } | { ok: false; error: string };
@@ -121,15 +121,15 @@ export async function setAssignees(eventId: string, assignees: string[]): Promis
 
 type RangeRow = {
   event_id: string; occurs_at: string; original_at: string; title: string; kind: string; animal_name: string | null;
-  barn_id: string | null; status: string; all_day: boolean; assignees: string[] | null; notes: string | null;
+  barn_id: string | null; status: string; all_day: boolean; assignees: string[] | null; notes: string | null; repeat_freq?: string;
 };
 const toAssigned = (r: RangeRow): Assigned => ({
   eventId: r.event_id, occursAt: r.occurs_at, originalAt: r.original_at, title: r.title, kind: r.kind, status: r.status, allDay: r.all_day,
-  animalName: r.animal_name, assignees: r.assignees ?? [], barnId: r.barn_id, notes: r.notes,
+  animalName: r.animal_name, assignees: r.assignees ?? [], barnId: r.barn_id, notes: r.notes, repeat: r.repeat_freq ?? "none",
 });
 
 /** Calendar items in a window, with who they are assigned to. onlyMine = assigned to the signed-in member. */
-export async function assignedItems(opts: { onlyMine: boolean; barn?: string | null; days?: number }): Promise<Loaded<Assigned>> {
+export async function assignedItems(opts: { onlyMine: boolean; barn?: string | null; days?: number; includeUnassigned?: boolean }): Promise<Loaded<Assigned>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], state: "ok" };
   const tz = await getTz();
@@ -137,7 +137,7 @@ export async function assignedItems(opts: { onlyMine: boolean; barn?: string | n
   const from = `${addDays(today, -14)}T00:00:00Z`;
   const to = `${addDays(today, opts.days ?? 60)}T00:00:00Z`;
   const r = await loadRows<RangeRow>(sb.rpc("calendar_range", { p_from: from, p_to: to, p_barn: opts.barn ?? null, p_animals: null, p_areas: null }));
-  const rows = r.rows.filter((x) => (opts.onlyMine ? (x.assignees ?? []).includes(userId) : (x.assignees ?? []).length > 0)).map(toAssigned);
+  const rows = r.rows.filter((x) => (opts.onlyMine ? (x.assignees ?? []).includes(userId) : (x.assignees ?? []).length > 0 || (opts.includeUnassigned && x.kind === "chore"))).map(toAssigned);
   rows.sort((a, b) => a.occursAt.localeCompare(b.occursAt));
   return { rows, state: r.state };
 }

@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { Bar } from "@/components/riding/dialog";
 import { Badge, ButtonLink, Icon } from "@/components/ui";
-import { checklistProgress, feedBoard, lowStock } from "@/lib/data/barn";
+import { feedBoard, lowStock } from "@/lib/data/barn";
+import { roundOverview } from "@/lib/data/barn-deep";
+import { MissedAlert } from "./rounds-summary";
 
 // Today: the day's rounds, feeding and low stock, linked to the barn care screens. Fails alone; says nothing if not switched on.
 export async function BarnToday({ today }: { today: string }) {
-  const [prog, board, low] = await Promise.all([checklistProgress(today), feedBoard(today), lowStock()]);
+  const [ov, board, low] = await Promise.all([roundOverview(today), feedBoard(today), lowStock()]);
+  const prog = { state: ov.state, rows: ov.today };
   if (prog.state === "missing" && board.state === "missing") return null;
   const fed = board.rows.filter((r) => r.ticked).length;
   return (
@@ -14,6 +17,7 @@ export async function BarnToday({ today }: { today: string }) {
         <h2 className="flex-1 text-[18px]"><Link href="/barn" className="text-ink no-underline hover:underline">Barn rounds</Link></h2>
         {low.rows.length > 0 && <Link href="/barn/stock" className="no-underline"><Badge tone="warn"><Icon name="alert" size={14} />{low.rows.length} running low</Badge></Link>}
       </div>
+      <MissedAlert missed={ov.missed} />
       {prog.rows.length === 0 && board.rows.length === 0 ? (
         <>
           <p className="text-muted">Make a daily checklist for your rounds and tick it off here, one tap at a time.</p>

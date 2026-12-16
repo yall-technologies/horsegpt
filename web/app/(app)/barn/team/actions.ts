@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { inviteLink, isEmail, isInviteCode, isRole } from "@/lib/barn-team";
 import { isYmd } from "@/lib/care-dates";
+import { addShift, claimChore, clockIn, clockOut, deleteEvent, editChoreOnce, editChoreSeries, sendHandoff, skipChoreOnce } from "@/lib/data/barn-deep";
 import { acceptInvite, addChore, completeAssigned, createInvite, removeMember, setAssignees, updateMember } from "@/lib/data/barn-team";
 
 // Barn team, invites and assigned chores. Each returns plain words the screen shows.
@@ -99,5 +100,102 @@ export async function doneAction(_: Result | null, f: FormData): Promise<Result>
     if (!r.ok) return { ok: false, message: r.error };
     refresh();
     return { ok: true, message: action === "done" ? "Marked done." : "Put back on your list." };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+
+// ---- chores: claim, edit the series or one date; shifts; time clock; hand-off notes
+const readSeries = (f: FormData) => {
+  const rep = str(f, "repeat", 8);
+  return { title: str(f, "title", 120), time: str(f, "time", 5) || null, notes: str(f, "notes", 2000) || null, assignees: f.getAll("assignee").map(String).filter(isUuid),
+    repeat: (rep === "daily" || rep === "weekly" ? rep : "none") as "none" | "daily" | "weekly", byday: f.getAll("byday").map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) };
+};
+export async function claimAction(eventId: string, claim: boolean): Promise<Result> {
+  try {
+    if (!isUuid(eventId)) return { ok: false, message: "That item isn't on the calendar." };
+    const r = await claimChore(eventId, claim);
+    if (!r.ok) return { ok: false, message: r.error };
+    refresh();
+    return { ok: true, message: claim ? "It's yours now." : "Put back for someone else." };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+/** Change a chore: scope "series" changes every date, "once" changes only the date given. */
+export async function choreEditAction(_: Result | null, f: FormData): Promise<Result> {
+  try {
+    const id = str(f, "event", 40), at = str(f, "at", 40), scope = str(f, "scope", 8), barn = str(f, "barn", 40), date = str(f, "date", 10);
+    const v = readSeries(f);
+    if (!isUuid(id)) return { ok: false, message: "That chore isn't on the calendar." };
+    if (!v.title) return { ok: false, message: "Say what the chore is." };
+    if (v.time && !/^\d{2}:\d{2}$/.test(v.time)) return { ok: false, message: "Pick a time, or leave it empty for all day." };
+    if (!isYmd(date)) return { ok: false, message: "Pick a date." };
+    if (scope === "once") {
+      if (!isUuid(barn) || Number.isNaN(Date.parse(at))) return { ok: false, message: "Pick the date you want to change." };
+      const r = await editChoreOnce(id, at, v, date, barn);
+      if (!r.ok) return { ok: false, message: r.error };
+      refresh();
+      return { ok: true, message: "Changed for that day only. The rest of the series is the same." };
+    }
+    const r = await editChoreSeries(id, v, date);
+    if (!r.ok) return { ok: false, message: r.error };
+    refresh();
+    return { ok: true, message: "Changed for the whole series." };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+export async function skipOnceAction(eventId: string, at: string): Promise<Result> {
+  try {
+    if (!isUuid(eventId) || Number.isNaN(Date.parse(at))) return { ok: false, message: "That chore isn't on the calendar." };
+    const r = await skipChoreOnce(eventId, at);
+    if (!r.ok) return { ok: false, message: r.error };
+    refresh();
+    return { ok: true, message: "Skipped for that day only." };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+export async function shiftAction(_: Result | null, f: FormData): Promise<Result> {
+  try {
+    const barn = str(f, "barn", 40), date = str(f, "date", 10), start = str(f, "start", 5), end = str(f, "end", 5);
+    if (!isUuid(barn)) return { ok: false, message: "Pick a barn." };
+    if (!isYmd(date)) return { ok: false, message: "Pick a date." };
+    if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end)) return { ok: false, message: "Pick a start and end time." };
+    if (end <= start) return { ok: false, message: "The end time has to be after the start." };
+    const assignees = f.getAll("assignee").map(String).filter(isUuid);
+    if (!assignees.length) return { ok: false, message: "Pick who works this shift." };
+    const r = await addShift({ barn, date, start, end, assignees, title: str(f, "title", 80) || "Shift", repeatWeekly: f.get("weekly") === "on" });
+    if (!r.ok) return { ok: false, message: r.error };
+    refresh();
+    return { ok: true, message: "Shift added." };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+export async function deleteShiftAction(id: string): Promise<Result> {
+  try {
+    if (!isUuid(id)) return { ok: false, message: "That shift is gone." };
+    const r = await deleteEvent(id);
+    if (!r.ok) return { ok: false, message: r.error };
+    refresh();
+    return { ok: true, message: "Shift removed." };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+export async function clockAction(barn: string, dir: "in" | "out", note: string): Promise<Result> {
+  try {
+    if (!isUuid(barn)) return { ok: false, message: "Pick a barn." };
+    if (dir === "in") {
+      const r = await clockIn(barn, note.trim().slice(0, 500) || null);
+      if (!r.ok) return { ok: false, message: r.error };
+      refresh();
+      return { ok: true, message: "You're clocked in." };
+    }
+    const r = await clockOut(barn);
+    if (!r.ok) return { ok: false, message: r.error };
+    refresh();
+    return { ok: true, message: `You're clocked out. That shift was ${r.id} hours.` };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+export async function handoffAction(_: Result | null, f: FormData): Promise<Result> {
+  try {
+    const barn = str(f, "barn", 40), text = str(f, "text", 3900);
+    if (!isUuid(barn)) return { ok: false, message: "Pick a barn." };
+    if (!text) return { ok: false, message: "Write what the next person needs to know." };
+    const r = await sendHandoff(barn, text);
+    if (!r.ok) return { ok: false, message: r.error };
+    refresh();
+    return { ok: true, message: "Hand-off note saved for the next shift." };
   } catch { return { ok: false, message: OFFLINE }; }
 }
