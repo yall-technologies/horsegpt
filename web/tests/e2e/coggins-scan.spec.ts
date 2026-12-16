@@ -59,6 +59,18 @@ test.describe("Coggins scan", () => {
     expect(files[0].n).toBe(1);
   });
 
+  test("same photo picked again: the first kept copy is read (the duplicate is removed, the read still works)", async ({ page }) => {
+    const { horseId } = await memberWithHorse(page, "coggins-dup", "TEST Coggins Dup");
+    for (const round of [1, 2]) {
+      await page.goto(`/health/coggins?horse=${horseId}`);
+      await page.getByTestId("coggins-file").setInputFiles({ name: `coggins-${round}.png`, mimeType: "image/png", buffer: PNG });
+      await expect(page.getByRole("status").filter({ hasText: "Check what the AI read" })).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole("form", { name: "Check the Coggins and save" }).getByLabel("Test date (blood drawn)")).toHaveValue("2026-11-02");
+    }
+    const files = await sql<{ n: number }>(`select count(*)::int as n from horsegpt.uploads where animal_id = $1 and kind_hint = 'coggins'`, [horseId]);
+    expect(files[0].n).toBe(1);
+  });
+
   test("PDF with printed words: the AI reads it from the PDF's text, the member saves", async ({ page }) => {
     const { horseId } = await memberWithHorse(page, "cogginspdftext", "TEST Coggins Pdf Text");
     await page.goto(`/health/coggins?horse=${horseId}`);

@@ -14,7 +14,7 @@ import { hasWords, pdfWords } from "@/lib/pdf-words";
 // (3) the member checks them and saveCogginsAction saves one Coggins care record with the good-until date as its
 // next due date, so it shows in Due soon, on the calendar and in Reminders before it runs out.
 
-export type ReadResult = { ok: true; form: CogginsForm; read: boolean; message: string } | { ok: false; message: string };
+export type ReadResult = { ok: true; form: CogginsForm; read: boolean; message: string; filePath?: string } | { ok: false; message: string };
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 const MAX_READ_BYTES = 12_000_000;
 
@@ -25,9 +25,19 @@ export async function readCogginsAction(animalId: string, file: HorseFileIn): Pr
   if (!file.path.startsWith(`${userId}/horse-files/`)) return { ok: false, message: "That file didn't upload. Try again." };
   const kept = await addHorseFiles(animalId, "coggins", "Coggins", [file]);
   if (kept.error) return { ok: false, message: kept.error };
+  // A file added before (same bytes) is kept once: read the kept copy, not the new one that was just removed.
+  const path = kept.paths?.[0] ?? file.path;
+  const res = await readFile(sb, userId, path, file);
+  return { ...res, ...(res.ok ? { filePath: path } : {}) } as ReadResult;
+}
+
+async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string, path: string, file: HorseFileIn): Promise<ReadResult> {
   const blank = formFromReading(null);
-  const { data, error } = await sb.storage.from("records").download(file.path);
-  if (error || !data) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. The AI couldn't open it: type the dates below." };
+  const { data, error } = await sb.storage.from("records").download(path);
+  if (error || !data) {
+    console.error("[coggins] download failed:", path.split("/").slice(1).join("/"), (error as Error | null)?.message?.slice(0, 200) ?? "no data");
+    return { ok: true, form: blank, read: false, message: "Saved to the horse's files. The AI couldn't open it: type the dates below." };
+  }
   if (data.size > MAX_READ_BYTES) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. It's too big for the AI to read: type the dates below." };
   const bytes = new Uint8Array(await data.arrayBuffer());
   // PDFs go to the AI as their printed text: our vision models take photos but refuse PDF files.
