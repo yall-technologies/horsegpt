@@ -84,9 +84,14 @@ order by k, n, rows desc, money desc, src;
 create index on m_pick (k, n);
 
 -- PRCA people: their contestant_id total from PRCA results
+-- the PRCA pull repeats a few result lines (492 keys on Dec 16): count each rodeo/event/go/place line once
 create temp table m_prca as
-select regexp_replace(contestant_id,'\.0$','') id, count(*) rows, coalesce(sum(money) filter (where money > 0), 0) money
-from prca_db.history_results where contestant_id is not null group by 1;
+select id, count(*) rows, coalesce(sum(money) filter (where money > 0), 0) money from (
+  select distinct on (rodeo_id, event_code, go_round, contestant_id, coalesce(team_id,''), coalesce(place,''))
+    regexp_replace(contestant_id,'\.0$','') id, money
+  from prca_db.history_results where contestant_id is not null
+  order by rodeo_id, event_code, go_round, contestant_id, coalesce(team_id,''), coalesce(place,''), source) d
+group by 1;
 create index on m_prca (id);
 
 update horsegpt_read.ent_person p
