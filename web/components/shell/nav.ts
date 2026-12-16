@@ -24,7 +24,8 @@ const EXTRA_TITLES: [string, string][] = [
   ["/records", "Horses"],
   ["/admin", "Admin"],
   ["/members", "Member"],
-  ["/safety", "Safety"],
+  ["/safety", "Reports and blocks"],
+  ["/support", "Help and support"],
   ["/plans", "Plans"],
 ];
 

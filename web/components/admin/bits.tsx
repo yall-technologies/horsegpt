@@ -57,13 +57,13 @@ const STATUS_TONE: Record<string, "neutral" | "ok" | "warn" | "danger" | "teal">
   active: "ok", frozen: "warn", banned: "danger",
   ok: "teal", used: "ok", expired: "neutral", revoked: "neutral",
   open: "warn", hidden: "danger", no_action: "neutral",
-  waiting: "teal", closed: "neutral", in_progress: "teal", done: "ok", declined: "neutral",
+  waiting: "teal", replied: "teal", closed: "neutral", in_progress: "teal", done: "ok", declined: "neutral",
 };
 const STATUS_WORD: Record<string, string> = {
   active: "Active", frozen: "On hold", banned: "Banned",
   ok: "Not used yet", used: "Joined", expired: "Expired", revoked: "Turned off",
   open: "Open", hidden: "Hidden", no_action: "Left up",
-  waiting: "Waiting on member", closed: "Closed", in_progress: "In progress", done: "Done", declined: "Declined",
+  waiting: "Waiting on member", replied: "Support replied", closed: "Closed", in_progress: "In progress", done: "Done", declined: "Declined",
 };
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
   return <Badge tone={STATUS_TONE[status] ?? "neutral"} className={className}>{STATUS_WORD[status] ?? status}</Badge>;

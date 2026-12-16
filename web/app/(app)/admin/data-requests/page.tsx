@@ -11,12 +11,16 @@ export const metadata: Metadata = { title: "Data requests (admin)" };
 const TABS = [["open", "Open"], ["in_progress", "In progress"], ["done", "Done"], ["all", "All"]] as const;
 const KIND: Record<string, string> = { export: "Copy of their data", delete: "Delete account and data", correct: "Correct something", hide: "Hide their name" };
 
+// Whole days from now until a due date (negative when late).
+function daysUntil(s: string | null) {
+  return s ? Math.ceil((new Date(s).getTime() - Date.now()) / 86_400_000) : null;
+}
+
 export default async function AdminDataRequests({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   await requireAdmin();
   const { status: raw = "open" } = await searchParams;
   const status = TABS.some(([k]) => k === raw) ? raw : "open";
   const res = await adminDataRequests(status);
-  const now = Date.now();
   return (
     <>
       <PageHeader title="Data requests" sub="Members asking for a copy of their data, a correction, their name hidden, or their account deleted. Each must be finished within 30 days." />
@@ -27,7 +31,7 @@ export default async function AdminDataRequests({ searchParams }: { searchParams
         : (
           <ul className="grid gap-3">
             {[...res.rows].sort((a, b) => String(a.due_at).localeCompare(String(b.due_at))).map((r) => {
-              const daysLeft = r.due_at ? Math.ceil((new Date(r.due_at).getTime() - now) / 86_400_000) : null;
+              const daysLeft = daysUntil(r.due_at);
               const open = r.status === "open" || r.status === "in_progress";
               return (
                 <li key={r.id}>
