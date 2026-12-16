@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eventFileUrl, getEventPage, myHorses, papersFor, type EventPage, type Live, type MyHorse } from "@/lib/data/events";
 import { getTz } from "@/lib/tz";
+import { getMe } from "@/lib/supabase/server";
+import { pickId } from "@/lib/chat-shortcuts-core";
 import { safeTz, todayIn } from "@/lib/care-dates";
 import {
   ARENA_STATUS, canScratch, checkPapers, clock, dateRange, ENTRY_STATUS, EXTRA_LABEL, KIND_LABEL, money, osmLink, PAPER_LABEL, STEP_LABEL, when,
@@ -26,15 +28,21 @@ export const metadata: Metadata = { title: "Event" };
 const SECTIONS = [["live", "Live"], ["bill", "Show bill"], ["enter", "Enter"], ["owe", "What you owe"], ["stalls", "Stalls and RV"], ["papers", "Health papers"],
   ["plan", "Show-day plan"], ["volunteer", "Volunteer"], ["spectators", "Spectators"]] as const;
 
-export default async function EventDetail({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ follow?: string }> }) {
+export default async function EventDetail({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ follow?: string; class?: string; horse?: string; shift?: string }> }) {
   const { slug } = await params;
-  const { follow = "" } = await searchParams;
+  const { follow = "", class: classParam, horse: horseParam, shift: shiftParam } = await searchParams;
   const { page, failed } = await getEventPage(slug);
   if (failed) return <ErrorState title="This event can't be read right now" body="Nothing is lost. Try again in a minute." />;
   if (!page) notFound();
   const e = page.event;
   const tz = safeTz(e.timezone ?? (await getTz()));
   const [horses, flyerUrl, mapUrl] = await Promise.all([myHorses(), eventFileUrl(e.flyer_path), eventFileUrl(e.venue_map_path)]);
+  // A link from chat can arrive with the entry form filled in: only ids that really are an open class here and a horse of the member's count.
+  const preClass = pickId(classParam, page.classes.filter((c) => c.status === "open").map((c) => c.id));
+  const preHorse = pickId(horseParam, horses.rows.map((h) => h.id));
+  const me = preClass || preHorse ? await getMe() : null;
+  const preRider = me ? `${me.firstName} ${me.lastName}`.trim() : "";
+  const preShift = pickId(shiftParam, page.shifts.filter((s) => s.volunteer_id == null && s.status === "open").map((s) => s.id));
   const enteredHorseIds = [...new Set(page.entries.filter((x) => x.animal_id && canScratch(x.status) || x.status === "checked_in").map((x) => x.animal_id!).filter(Boolean))];
   const checkHorses = horses.rows.filter((h) => enteredHorseIds.includes(h.id)).concat(horses.rows.filter((h) => !enteredHorseIds.includes(h.id))).slice(0, 8);
   const papers = await papersFor(checkHorses.map((h) => h.id));
@@ -135,12 +143,12 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
         )}
       </section>
 
-      <EnterSection page={page} horses={horses.rows} tz={tz} open={open} />
+      <EnterSection page={page} horses={horses.rows} tz={tz} open={open} pre={{ classId: preClass, horseId: preHorse, rider: preRider }} />
       <OweSection page={page} />
       <StallSection page={page} horses={horses.rows} open={open} />
       <PapersSection page={page} horses={checkHorses} papers={papers.rows} failed={papers.failed} entered={enteredHorseIds} />
       <PlanSection page={page} tz={tz} horses={horses.rows} />
-      <VolunteerSection page={page} tz={tz} />
+      <VolunteerSection page={page} tz={tz} preShift={preShift} />
       <SpectatorSection page={page} mapUrl={mapUrl} />
 
       {page.sponsors.length > 0 && (
@@ -259,7 +267,7 @@ function LiveSection({ page, tz, follow, classById }: { page: EventPage; tz: str
 
 function horseLabel(h: MyHorse) { return h.barn_name && h.barn_name !== h.name ? `${h.barn_name} (${h.name})` : h.name; }
 
-function EnterSection({ page, horses, tz, open }: { page: EventPage; horses: MyHorse[]; tz: string; open: boolean }) {
+function EnterSection({ page, horses, tz, open, pre }: { page: EventPage; horses: MyHorse[]; tz: string; open: boolean; pre: { classId: string | null; horseId: string | null; rider: string } }) {
   const e = page.event;
   const classes = page.classes.filter((c) => c.status === "open");
   const closed = e.entries_close_at != null && new Date(e.entries_close_at) < new Date();
@@ -277,19 +285,27 @@ function EnterSection({ page, horses, tz, open }: { page: EventPage; horses: MyH
             <EventForm action={enterAction} hidden={hidden} submit="Send entry">
               <div className="grid gap-3 md:grid-cols-2">
                 <Field label="Class" htmlFor="en-class">
-                  <Select id="en-class" name="class" required defaultValue="">
+                  <Select id="en-class" name="class" required defaultValue={pre.classId ?? ""}>
                     <option value="" disabled>Pick a class</option>
                     {classes.map((c) => <option key={c.id} value={c.id}>{c.name} · {money(c.entry_fee_cents)}</option>)}
                   </Select>
                 </Field>
-                <Field label="Horse" htmlFor="en-horse" hint={horses.length ? "Or type a horse that isn't on HorseGPT yet." : "Type the horse's name."}>
-                  <Select id="en-horse" name="horse" defaultValue={horses[0]?.id ?? ""}>
-                    {horses.map((h) => <option key={h.id} value={h.id}>{horseLabel(h)}</option>)}
-                    <option value="">Another horse (type the name)</option>
-                  </Select>
-                </Field>
-                <Field label="Other horse's name (optional)" htmlFor="en-horse-name"><TextInput id="en-horse-name" name="horse_name" maxLength={120} autoComplete="off" /></Field>
-                <Field label="Rider" htmlFor="en-rider" hint="As it should show on the draw."><TextInput id="en-rider" name="rider_name" maxLength={120} autoComplete="name" /></Field>
+                {horses.length ? (
+                  <>
+                    <Field label="Horse" htmlFor="en-horse" hint="Or pick Another horse and type its name.">
+                      <Select id="en-horse" name="horse" defaultValue={pre.horseId ?? horses[0]?.id ?? ""}>
+                        {horses.map((h) => <option key={h.id} value={h.id}>{horseLabel(h)}</option>)}
+                        <option value="">Another horse (type the name)</option>
+                      </Select>
+                    </Field>
+                    <Field label="Another horse's name" htmlFor="en-horse-name" hint="Only if the horse isn't in the list."><TextInput id="en-horse-name" name="horse_name" maxLength={120} autoComplete="off" /></Field>
+                  </>
+                ) : (
+                  <Field label="Horse's name" htmlFor="en-horse-name" hint="You have no horses on HorseGPT yet, so type the name as it should show on the draw.">
+                    <TextInput id="en-horse-name" name="horse_name" maxLength={120} autoComplete="off" required />
+                  </Field>
+                )}
+                <Field label="Rider" htmlFor="en-rider" hint="As it should show on the draw."><TextInput id="en-rider" name="rider_name" maxLength={120} autoComplete="name" defaultValue={pre.rider} /></Field>
                 <Field label="Start preference" htmlFor="en-pref">
                   <Select id="en-pref" name="start_pref" defaultValue="none">
                     <option value="none">No preference</option><option value="early">Early</option><option value="middle">Middle</option><option value="late">Late</option>
@@ -540,7 +556,7 @@ function PlanSection({ page, tz, horses }: { page: EventPage; tz: string; horses
   );
 }
 
-function VolunteerSection({ page, tz }: { page: EventPage; tz: string }) {
+function VolunteerSection({ page, tz, preShift }: { page: EventPage; tz: string; preShift: string | null }) {
   const e = page.event;
   const mine = page.shifts.filter((s) => s.volunteer_id === page.userId);
   const openShifts = page.shifts.filter((s) => s.volunteer_id == null && s.status === "open");
@@ -551,13 +567,14 @@ function VolunteerSection({ page, tz }: { page: EventPage; tz: string }) {
           {[...mine, ...openShifts].map((s) => {
             const isMine = s.volunteer_id === page.userId;
             return (
-              <li key={s.id} className="flex flex-wrap items-center gap-2 rounded-[14px] border border-line bg-card p-4">
+              <li key={s.id} data-picked={s.id === preShift ? "true" : undefined}
+                className={`flex flex-wrap items-center gap-2 rounded-[14px] border p-4 ${s.id === preShift ? "border-gold bg-gold-soft" : "border-line bg-card"}`}>
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{s.role}{isMine && <Badge tone="ok" className="ml-2">Your shift</Badge>}</p>
+                  <p className="font-semibold">{s.role}{s.id === preShift && <Badge tone="teal" className="ml-2">Picked in chat</Badge>}{isMine && <Badge tone="ok" className="ml-2">Your shift</Badge>}</p>
                   <p className="text-[15px] text-muted">{when(s.starts_at, tz)} to {clock(s.ends_at, tz)}{s.note ? ` · ${s.note}` : ""}</p>
                 </div>
                 <EventForm key={isMine ? "m" : "o"} action={shiftAction} hidden={{ slug: e.slug, shift: s.id, do: isMine ? "drop" : "take" }} inline
-                  variant={isMine ? "ghost" : "secondary"} size="sm" submit={<>{isMine ? "Drop shift" : "Take shift"}<span className="sr-only">: {s.role}, {when(s.starts_at, tz)}</span></>} />
+                  variant={isMine ? "ghost" : "secondary"} size="sm" autoFocusSubmit={s.id === preShift} submit={<>{isMine ? "Drop shift" : "Take shift"}<span className="sr-only">: {s.role}, {when(s.starts_at, tz)}</span></>} />
               </li>
             );
           })}

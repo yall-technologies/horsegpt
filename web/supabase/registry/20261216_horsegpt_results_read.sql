@@ -360,8 +360,8 @@ begin
   select p.s, p.nm, (select array_agg(y order by y desc) from unnest(p.yrs) y where y ~ '^\d{4}$'), p.n,
          (select count(*) from barrel_db.incentive_events e where e.program_slug = p.s),
          (select count(*) from barrel_db.incentive_payouts x where x.program_slug = p.s)
-  from progs p where q = '' or lower(p.nm) like '%' || q || '%' or p.s like '%' || q || '%'
-  order by p.nm limit 40;
+  from progs p where q = '' or p.s = lower(btrim(coalesce(p_q, ''))) or lower(p.nm) like '%' || q || '%' or p.s like '%' || q || '%'
+  order by (p.s = lower(btrim(coalesce(p_q, '')))) desc, p.nm limit 60;
 end $$;
 
 create or replace function public.horsegpt_program_items(p_key text, p_slug text)

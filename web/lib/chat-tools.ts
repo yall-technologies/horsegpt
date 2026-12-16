@@ -16,6 +16,7 @@ import { strideCount, STRIDE_FT } from "@/lib/tools/strides";
 import { barrelPayout, usd, ord } from "@/lib/tools/payout";
 import { PRACTICE_TESTS, testBySlug } from "@/lib/tools/dressage";
 import { EXERCISES, GROUP_LABEL } from "@/lib/ride-exercises";
+import { shortcutTools, SHORTCUT_PROMPT } from "@/lib/chat-shortcuts";
 
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 
@@ -207,6 +208,7 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wik
   });
 
   return {
+    ...shortcutTools(sb, actions),
     search_horses: tool({
       description: "Find horses in the HorseGPT registry by registered name. Use before answering about a specific horse.",
       inputSchema: z.object({ name: z.string().min(2).max(80) }),
@@ -494,6 +496,7 @@ Format: Markdown. Short paragraphs. No headings for short answers.
 Follow-ups: end every answer with one last line that starts with <<follow-ups>> and then three short questions that go one step deeper on THIS answer, naming the real people, horses or events in it (never a question you just answered). Example shape after an NFR answer: <<follow-ups>> How much did <the barrel racing champion's name> win at the NFR? | Who won the barrel racing average? | Who are the top 15 in breakaway roping?
 Calculations, practice tests and lessons: use horse_calculator for any payout, weight, feed, water, dosage, height, foaling date, stride or footing question, practice_test to teach a dressage test, and lesson_steps to teach a short lesson from the exercise library. Answer with the numbers and the working right here in chat; do not just say "go to the tools page". State any assumption the tool reports (for example the payback percent or an equal division split). A button to the matching screen is added for you. When someone wants feedback on a ride or run video, link /video/new/ride with open_feature (video_ride) and tell them they can attach the video there (2 taps). For "watch a video" requests, use web_search and give the channel, the time in the video and the link.
 When the member wants to do something the app does (look up a horse, make a page, invite someone, set up their profile), call open_feature.
+${SHORTCUT_PROMPT}
 Do not give legal, tax or investment advice. Do not discuss pay, commissions or money for invites. Never name the company behind HorseGPT or any person who owns it.${lang === "es"
     ? "\nLanguage: the member reads Spanish. Answer in Spanish (Latin American, plain words), including the follow-up questions. Keep registered horse names, association names and quoted titles exactly as written."
     : ""}`;

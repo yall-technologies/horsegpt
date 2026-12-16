@@ -698,6 +698,21 @@ await check("draw: office draws with spacing for one rider's horses; members see
   expect(dl.length === 6 && dl[0].draw_position === 1, "draw list wrong");
 });
 
+await check("draw: the show office sees a private horse's name on its draw; other members still see 'Horse'", async () => {
+  const p = await producer(), a = await member(), m = await member();
+  const ev = await event(p);
+  const priv = await horse(a, { name: "SECRET FILLY", visibility: "private" });
+  await enter(a, ev, { animal: priv, riderName: "Owner Rider", horseName: "SECRET FILLY" });
+  await as("authenticated", p);
+  await db.query(`select horsegpt.producer_draw_class($1, 1)`, [ev.cls]);
+  const office = await q(`select horse_name from horsegpt.event_draw_list($1)`, [ev.cls]);
+  expect(office.length === 1 && office[0].horse_name === "SECRET FILLY", "office draw hides the horse: " + JSON.stringify(office));
+  await as("authenticated", m);
+  const pub = await q(`select horse_name from horsegpt.event_draw_list($1)`, [ev.cls]);
+  expect(pub.length === 1 && pub[0].horse_name === "Horse", "private horse name leaked to another member: " + JSON.stringify(pub));
+  await asOwner();
+});
+
 await check("live office: save runs offline-safe, scorer wins, live board up now / on deck, finalize divisions, ties and money", async () => {
   const p = await producer(), sec = await member(), scorer = await member(), m = await member();
   const ev = await event(p);

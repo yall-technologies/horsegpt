@@ -14,6 +14,7 @@ import { ActionForm } from "@/components/community/action-form";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { DeadlineList, NominationList } from "@/components/results/nominations";
 import { day, param } from "@/components/results/format";
+import { pickId } from "@/lib/chat-shortcuts-core";
 import { nominateAction } from "../actions";
 
 export const metadata: Metadata = { title: "Program" };
@@ -21,8 +22,9 @@ export const metadata: Metadata = { title: "Program" };
 const iso = (s: string | null) => (s && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null);
 
 // One program: fees with due dates, events, and a form to nominate one of your horses.
-export default async function ProgramPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function ProgramPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ horse?: string }> }) {
   const slug = param((await params).slug);
+  const { horse: horseParam } = await searchParams;
   const back = <p><Link href="/programs" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Incentives</Link></p>;
   const [found, items, horses, noms] = await Promise.all([findPrograms(slug), programItems(slug), myHorses(), myNominations()]);
   if (!found.ok || !items.ok) {
@@ -32,6 +34,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
   const prog = found.data.find((p) => p.slug === slug);
   if (!prog) return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<EmptyState icon="ribbon" title="No program here" body="It may have been renamed." action={{ label: "All programs", href: "/programs" }} /></div>;
 
+  const preHorse = horses.ok ? pickId(horseParam, horses.data.map((h) => h.id)) : null;
   const fees = items.data.filter((i) => i.kind === "fee");
   const events = items.data.filter((i) => i.kind === "event");
   const years = [...new Set([...(prog.years ?? []), String(new Date().getFullYear() + 1), String(new Date().getFullYear())])].filter((y) => /^\d{4}$/.test(y)).sort().reverse();
@@ -47,7 +50,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
           {source && <> · <a href={source} target="_blank" rel="noopener noreferrer" className="underline">Program website<span className="sr-only"> (opens a new tab)</span></a></>}</>} />
       <ResultsTabs current="programs" />
 
-      <section aria-labelledby="nom-h" className="grid gap-3">
+      <section id="nominate" aria-labelledby="nom-h" className="grid scroll-mt-20 gap-3">
         <h2 id="nom-h">Nominate a horse</h2>
         <Card className="grid gap-3">
           {!horses.ok ? <ErrorState title="Your horses can't be read right now" body={horses.error} />
@@ -58,7 +61,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ slug: 
                 <ActionForm action={nominateAction} hidden={{ program: prog.name, slug }} submit="Save nomination">
                   <div className="grid gap-3 md:grid-cols-2">
                     <Field label="Horse" htmlFor="nm-horse">
-                      <Select id="nm-horse" name="horse" required defaultValue="">
+                      <Select id="nm-horse" name="horse" required defaultValue={preHorse ?? ""}>
                         <option value="" disabled>Pick a horse</option>
                         {horses.data.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
                       </Select>

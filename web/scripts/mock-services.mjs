@@ -122,13 +122,39 @@ const VISION = {
 function json(res, code, body) { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); }
 
 // The same two-step answer, streamed the way OpenAI-style servers stream (server-sent events).
+// Tests can ask for any tool call by writing "MOCKTOOL name {json}" in the chat message; the reply then just points at the button.
+function markedTool(body) {
+  const last = [...(body.messages ?? [])].reverse().find((m) => m.role === "user");
+  const text = typeof last?.content === "string" ? last.content : JSON.stringify(last?.content ?? "");
+  // The message can arrive as plain text or JSON-encoded (quotes escaped), so accept both.
+  const m = /MOCKTOOL (\w+) (\{.*?\})(?=\s|$|"|\\")/s.exec(text);
+  if (!m) return null;
+  for (const raw of [m[2], m[2].replace(/\\"/g, '"')]) {
+    try { return { name: m[1], args: JSON.parse(raw) }; } catch { /* try the next form */ }
+  }
+  return null;
+}
+
 function streamReply(res, body) {
   res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
   const chunk = (delta, finish = null) =>
     res.write(`data: ${JSON.stringify({ id: "mock", object: "chat.completion.chunk", created: 0, model: body.model, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`);
   const toolMsgs = (body.messages ?? []).filter((m) => m.role === "tool");
+  const marked = markedTool(body);
+  if (marked && toolMsgs.length) {
+    const words = "Here is the button for that. Check the screen it opens, then tap the send button there.\n\n<<follow-ups>> What else can I do? | Show me the order of go".split(/(?<= )/);
+    let n = 0;
+    const t = setInterval(() => {
+      if (n < words.length) { chunk({ content: words[n++] }); return; }
+      clearInterval(t);
+      chunk({}, "stop");
+      res.end("data: [DONE]\n\n");
+    }, 10);
+    return;
+  }
   if (toolMsgs.length === 0) {
-    chunk({ role: "assistant", tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: "search_horses", arguments: JSON.stringify({ name: "Guns R For Thunder" }) } }] });
+    const call = marked ?? { name: "search_horses", args: { name: "Guns R For Thunder" } };
+    chunk({ role: "assistant", tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: call.name, arguments: JSON.stringify(call.args) } }] });
     chunk({}, "tool_calls");
     res.end("data: [DONE]\n\n");
     return;

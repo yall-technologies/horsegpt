@@ -132,8 +132,9 @@ test("enter a class with my own horse, see the total and the organizer's pay lin
   await expect(page.getByTestId("total-owed")).toHaveText("$50");
   await expect(page.getByText("HorseGPT doesn't take card payments.")).toBeVisible();
   await expect(page.getByRole("link", { name: /Pay the organizer/ })).toHaveAttribute("href", "https://example.org/pay-entries");
-  const [row] = await sql<{ status: string; fee_cents: string }>("select status, fee_cents from horsegpt.entries where entrant_id = $1", [w.memberId]);
-  expect(row).toEqual({ status: "pending", fee_cents: "5000" });
+  const [row] = await sql<{ status: string; fee_cents: string; horse_name: string }>("select status, fee_cents, horse_name from horsegpt.entries where entrant_id = $1", [w.memberId]);
+  // The office's check-in, draw and live board read entries.horse_name, so a horse picked from the list must be named there too.
+  expect(row).toEqual({ status: "pending", fee_cents: "5000", horse_name: w.horse1 });
 });
 
 test("book a stall and add a sidepot: the total follows", async () => {
@@ -235,11 +236,40 @@ test("race entries: enter with a typed horse, then scratch", async () => {
   await expect(page.getByRole("heading", { name: "Race entries" })).toBeVisible();
   await page.locator("#en-class").selectOption({ label: "350 yd Futurity Trial · $750" });
   await page.locator("#en-horse").selectOption({ label: "Another horse (type the name)" });
-  await page.getByLabel("Other horse's name (optional)").fill("QUICK SILVER JET");
+  await page.getByLabel("Another horse's name").fill("QUICK SILVER JET");
   await page.getByRole("button", { name: "Send entry" }).click();
   await expect(page.getByTestId("total-owed")).toHaveText("$750");
   await page.getByRole("button", { name: /Scratch.*350 yd Futurity Trial with QUICK SILVER JET/ }).click();
   await expect(page.getByTestId("total-owed")).toHaveText("$0");
+});
+
+test("entry form keeps my picks when something is missing", async () => {
+  await page.goto(`/events/${w.race}`);
+  await page.locator("#en-class").selectOption({ label: "350 yd Futurity Trial · $750" });
+  await page.locator("#en-horse").selectOption({ label: "Another horse (type the name)" });
+  await page.locator("#en-rider").fill("Kept Rider");
+  await page.getByRole("button", { name: "Send entry" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: /Pick your horse/ })).toHaveText(/Pick your horse, or type the horse's name/);
+  await expect(page.locator("#en-class option:checked")).toHaveText("350 yd Futurity Trial · $750");
+  await expect(page.locator("#en-rider")).toHaveValue("Kept Rider");
+});
+
+test("a member with no horses types the horse's name (required)", async ({ browser }) => {
+  const ctx = await browser.newContext({ ...test.info().project.use, baseURL: process.env.BASE_URL ?? "http://localhost:3000" });
+  const p2 = await ctx.newPage();
+  await signUpMember(p2, "nohorse");
+  await p2.goto(`/events/${w.race}`);
+  await expect(p2.locator("#en-horse")).toHaveCount(0);
+  const name = p2.getByLabel("Horse's name");
+  await expect(name).toHaveAttribute("required", "");
+  await p2.locator("#en-class").selectOption({ label: "350 yd Futurity Trial · $750" });
+  await name.fill("FIRST TIME FILLY");
+  await p2.locator("#en-rider").fill("New Rider");
+  await p2.getByRole("button", { name: "Send entry" }).click();
+  await expect(p2.getByTestId("total-owed")).toHaveText("$750");
+  await expect(p2.locator("#en-horse-name")).toHaveValue("");
+  await checkA11y(p2, "entry form, no horses");
+  await ctx.close();
 });
 
 test("flyer import: a photo becomes a draft event I can fix and save", async () => {
