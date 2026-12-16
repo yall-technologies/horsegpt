@@ -10,7 +10,9 @@ import { AreaTag } from "./area-icon";
 export type HorseNames = Map<string, string>;
 
 export function whoFor(o: Occurrence, names: HorseNames) {
-  return o.animalId ? names.get(o.animalId) ?? "A horse no longer on your list" : "All horses";
+  if (!o.animalIds.length) return "All horses";
+  const nm = o.animalIds.map((id) => names.get(id) ?? "A horse no longer on your list");
+  return nm.length > 3 ? `${nm.slice(0, 2).join(", ")} and ${nm.length - 2} more` : nm.join(", ");
 }
 
 // Rows of calendar items (due today, this week, overdue): when, area tag (icon + word + color), what, which horse,

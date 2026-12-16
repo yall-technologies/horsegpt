@@ -87,12 +87,12 @@ export async function addEventAction(_: FormResult, f: FormData): Promise<FormRe
   const areaIn = str(f, "area", 20);
   const date = str(f, "date", 10);
   const time = str(f, "time", 5);
-  const animalId = uuidOrNull(str(f, "horse"));
+  const horseIds = [...new Set(f.getAll("horse").map((v) => uuidOrNull(String(v).trim())).filter((v): v is string => !!v))].slice(0, 50);
   if (!title) return { ok: false, message: "Say what it is, for example 'Farrier visit'." };
   if (!isAreaSlug(areaIn)) return { ok: false, message: "Pick an area." };
   if (!isYmd(date)) return { ok: false, message: "Pick a date." };
   if (time && !/^\d{2}:\d{2}$/.test(time)) return { ok: false, message: "Pick a time, or leave it empty for all day." };
-  if (animalId && !(await getHorse(animalId))) return { ok: false, message: "That horse isn't on your list." };
+  for (const h of horseIds) if (!(await getHorse(h))) return { ok: false, message: "One of those horses isn't on your list." };
   const every = str(f, "repeat", 12);
   const rep: Repeat | null = every === "daily" ? { freq: "DAILY", interval: 1 }
     : /^w\d{1,2}$/.test(every) ? { freq: "WEEKLY", interval: Number(every.slice(1)) }
@@ -102,14 +102,15 @@ export async function addEventAction(_: FormResult, f: FormData): Promise<FormRe
   if (rep && countIn > 0) rep.count = Math.min(1000, Math.floor(countIn));
   const kind = str(f, "kind", 40) || "event";
   const saved = await addCalendarItem({
-    animalId, area: areaIn, kind, title, notes: str(f, "notes", 2000) || null,
+    animalId: horseIds[0] ?? null, animalIds: horseIds, area: areaIn, kind, title, notes: str(f, "notes", 2000) || null,
     startsAt: zonedToUtc(date, time || null, tz), allDay: !time, repeatRule: rep ? repeatRule(rep) : null,
   });
   if (!saved.ok) return { ok: false, message: saved.error };
   const remind = REMIND[str(f, "remind", 8)] ?? [];
   const r = await addReminders(saved.id, remind, str(f, "channel", 8) === "email" ? "email" : "app");
   refresh();
-  const hn = await horseName(animalId);
+  const names = (await Promise.all(horseIds.map((h) => horseName(h)))).filter(Boolean) as string[];
+  const hn = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
   return {
     ok: true,
     message: `Added to the calendar: ${title}${hn ? ` for ${hn}` : ""}, ${longDate(date)}${rep ? " and repeating" : ""}.${r.ok ? (remind.length ? " Reminder set." : "") : ` The reminder didn't save: ${r.error}`}`,
@@ -126,10 +127,14 @@ export async function closeItemAction(f: FormData): Promise<void> {
     const k = kindOf(item.kind)!;
     const today = todayIn(tz);
     const title = item.title.replace(/\s+due$/i, "");
-    const rec = await addCareRecord({ animalId: item.animalId, area: k.area, kind: item.kind, title, date: today });
+    let rec: Awaited<ReturnType<typeof addCareRecord>> = { ok: false, error: "No horse" };
+    for (const h of item.animalIds.length ? item.animalIds : [item.animalId]) {
+      const r = await addCareRecord({ animalId: h, area: k.area, kind: item.kind, title, date: today });
+      if (r.ok && !rec.ok) rec = r;
+    }
     if (rec.ok && !item.repeatRule && (k.nextMonths || k.nextWeeks)) {
       const next = k.nextWeeks ? addDays(today, k.nextWeeks * 7) : addMonths(today, k.nextMonths!);
-      await addCalendarItem({ animalId: item.animalId, area: item.area, kind: item.kind, title: item.title, startsAt: zonedToUtc(next, null, tz), allDay: true, sourceKind: "care_record", sourceId: rec.id });
+      await addCalendarItem({ animalId: item.animalId, animalIds: item.animalIds, area: item.area, kind: item.kind, title: item.title, startsAt: zonedToUtc(next, null, tz), allDay: true, sourceKind: "care_record", sourceId: rec.id });
     }
   }
   await closeCalendarItem(item, status, tz);
