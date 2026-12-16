@@ -5,7 +5,8 @@ import { activeFilterCount, BREEDS, DISCIPLINES, HORSE_KINDS, SEXES, SORTS, type
 
 // The filter form. A plain GET form: every filter lands in the address, so Back and sharing work with no script.
 // Phones get it folded under one "Filters" button; laptops see it open in the left column.
-export function FilterForm({ f, idp }: { f: Filters; idp: string }) {
+export function FilterForm({ f, idp, ship = "" }: { f: Filters; idp: string; ship?: string }) {
+  const stud = f.kind === "stallion_service";
   const horse = !f.kind || HORSE_KINDS.includes(f.kind);
   const id = (k: string) => `${idp}-${k}`;
   return (
@@ -28,8 +29,16 @@ export function FilterForm({ f, idp }: { f: Filters; idp: string }) {
       <Field label="State" htmlFor={id("state")}>
         <Select id={id("state")} name="state" defaultValue={f.state}><option value="">Anywhere</option>{US_STATES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</Select>
       </Field>
+      {stud && (
+        <Field label="How he's bred" htmlFor={id("ship")}>
+          <Select id={id("ship")} name="ship" defaultValue={ship}>
+            <option value="">Any way</option><option value="fresh_cooled">Cooled, shipped</option><option value="frozen">Frozen</option>
+            <option value="live_cover">Live cover</option><option value="ai_on_farm">AI on the farm</option>
+          </Select>
+        </Field>
+      )}
       <fieldset className="grid grid-cols-2 gap-2">
-        <legend className="mb-1 font-semibold">Price in dollars</legend>
+        <legend className="mb-1 font-semibold">{stud ? "Stud fee in dollars" : "Price in dollars"}</legend>
         <Field label="From" htmlFor={id("min")}><TextInput id={id("min")} name="min" inputMode="numeric" defaultValue={f.minPrice ?? ""} placeholder="0" /></Field>
         <Field label="To" htmlFor={id("max")}><TextInput id={id("max")} name="max" inputMode="numeric" defaultValue={f.maxPrice ?? ""} placeholder="Any" /></Field>
       </fieldset>
