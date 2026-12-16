@@ -18,7 +18,7 @@ const NEWBIE = "33333333-3333-4333-8333-000000000004";
 const CODE = "w2aInviteCode0001abcd";
 
 export function w2a(userId) {
-  let mode = "normal", as = "owner", s;
+  let mode = "normal", as = "owner", on = false, s; // off until GET /__w2a, so group b's checklists and the shared calendar tables stay theirs
   const fresh = () => {
     s = { events: [], feeds: [], reminders: [], team: [], invites: new Map(), reminderRows: [], checklists: [] };
     if (mode === "empty") return;
@@ -48,14 +48,16 @@ export function w2a(userId) {
   const mine = (rows) => (as === "owner" ? rows : rows.filter((e) => e.assignees.includes(userId)));
 
   /** Returns [status, body] when the call is ours, else undefined. */
-  return function route(req, url, body) {
+  const route = function route(req, url, body) {
     const p = url.pathname;
     if (p === "/__w2a") {
+      on = true;
       if (url.searchParams.get("mode")) mode = url.searchParams.get("mode");
       if (url.searchParams.get("as")) as = url.searchParams.get("as");
       fresh();
       return [200, { mode, as }];
     }
+    if (!on) return undefined;
     const rpcName = p.startsWith("/rest/v1/rpc/") ? p.slice("/rest/v1/rpc/".length) : null;
     const OURS = ["my_barns", "barn_team", "care_invite_create", "care_invite_peek", "care_invite_accept", "barn_member_update", "barn_member_remove",
       "calendar_range", "calendar_complete", "calendar_set_reminders", "my_reminders", "reminder_dismiss", "calendar_feed_create", "calendar_feed_revoke"];
@@ -148,5 +150,7 @@ export function w2a(userId) {
     }
     return [200, []];
   };
+  route.off = () => { on = false; };
+  return route;
 }
 export { BARN, CODE };

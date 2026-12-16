@@ -125,7 +125,7 @@ export function w2cMock(userId) {
     return undefined;
   }
 
-  return function route(req, res, url, body, send) {
+  const route = function route(req, res, url, body, send) {
     if (url.pathname === "/__w2c") {
       on = true;
       mode = url.searchParams.get("mode") ?? "normal";
@@ -174,4 +174,7 @@ export function w2cMock(userId) {
     }
     return false;
   };
+  // Another group's sample screens take over the shared tables (animals, calendar_range, my_care_horses): this one goes quiet again.
+  route.off = () => { on = false; };
+  return route;
 }

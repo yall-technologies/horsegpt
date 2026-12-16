@@ -197,6 +197,8 @@ http.createServer((req, res) => {
     const url = new URL(req.url, `http://localhost:${PORT}`);
     let body = {};
     try { body = raw ? JSON.parse(raw) : {}; } catch { body = {}; }
+    if (url.pathname === "/__w2a" || url.pathname === "/__care" || url.pathname === "/__w2b") w2cHandle.off();
+    if (url.pathname === "/__care" || url.pathname === "/__w2b" || url.pathname === "/__w2c") w2aRoute.off();
     if (w2cHandle(req, res, url, body, send)) return; // wave 2 group c sample data (own animals, care records, expenses...)
     if (url.pathname === "/__r5") return send(res, 200, controlR5(url));
     if (handleR7(req, res, url, body)) return; // wave R7 sample data, off until GET /__r7?on=1
