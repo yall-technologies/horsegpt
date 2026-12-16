@@ -1,6 +1,6 @@
 import "server-only";
 import { addCount, costPerMonth, daysLeft, effectiveUse, expiryState, packNotes, receive, unpackNotes, useFromFeedPlans, stockForDrug, stockTake, useFromCounts, type Count, type ExpiryState } from "@/lib/inventory-math";
-import { todayIn } from "@/lib/care-dates";
+import { todayIn, zonedToUtc } from "@/lib/care-dates";
 import { getTz } from "@/lib/tz";
 import type { Stock } from "@/lib/barn-shared";
 import { getMyBarn } from "./care";
@@ -86,19 +86,41 @@ export async function saveItem(id: string | null, v: ItemIn): Promise<Saved> {
     const { data, error } = await sb.from("inventory_items").update({ ...body, last_counted_at: at, updated_at: at }).eq("id", id).select("id");
     if (error) return savedError(error, "saveItem");
     if (!data?.length) return { ok: false, error: "That item isn't on your list any more." };
+    await syncExpiry(id, v.name, v.kind, v.exp);
     return { ok: true, id };
   }
   const barn = (await getMyBarn())?.id ?? null;
   const { data, error } = await sb.from("inventory_items").insert({ ...body, barn_id: barn }).select("id").single();
   if (error || !data) return savedError(error, "saveItem");
-  return { ok: true, id: (data as { id: string }).id };
+  const newId = (data as { id: string }).id;
+  await syncExpiry(newId, v.name, v.kind, v.exp);
+  return { ok: true, id: newId };
+}
+
+/** A medicine's expiry date goes on the calendar (one open item per stock item) with an app reminder 30 days and 7 days before, so it reaches Due soon and the phone calendar. */
+async function syncExpiry(itemId: string, name: string, kind: string, exp: string | null) {
+  const { sb } = await db();
+  const have = await sb.from("calendar_events").select("id").eq("source_table", "inventory_items").eq("source_id", itemId).eq("status", "open");
+  if (have.error) return;
+  const ids = ((have.data ?? []) as { id: string }[]).map((x) => x.id);
+  if (kind !== "medicine" || !exp) { if (ids.length) await sb.from("calendar_events").delete().in("id", ids); return; }
+  const tz = await getTz();
+  const startsAt = zonedToUtc(exp, null, tz);
+  const title = `${name} expires`.slice(0, 200);
+  if (ids.length) { await sb.from("calendar_events").update({ starts_at: startsAt, title, tz }).eq("id", ids[0]); return; }
+  const barn = (await getMyBarn())?.id ?? null;
+  const ins = await sb.from("calendar_events").insert({ barn_id: barn, animal_id: null, area_code: "health", kind: "expires", title, starts_at: startsAt, all_day: true, tz,
+    source_table: "inventory_items", source_id: itemId, visibility: "shared" }).select("id").single();
+  if (!ins.error) await sb.rpc("calendar_set_reminders", { p_event: (ins.data as { id: string }).id, p_minutes: [43200, 10080], p_channel: "app" });
 }
 
 export async function deleteItem(id: string): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
   const { error } = await sb.from("inventory_items").delete().eq("id", id);
-  return error ? savedError(error, "deleteItem") : { ok: true, id };
+  if (error) return savedError(error, "deleteItem");
+  await sb.from("calendar_events").delete().eq("source_table", "inventory_items").eq("source_id", id);
+  return { ok: true, id };
 }
 
 const EXPENSE_KIND: Record<string, string> = { hay: "feed", grain: "feed", supplement: "supplements", bedding: "bedding", medicine: "vet", fly_control: "other", other: "other" };
@@ -120,6 +142,7 @@ export async function receiveDelivery(id: string, d: { qty: number; price: numbe
   const at = new Date().toISOString();
   const up = await sb.from("inventory_items").update({ on_hand: onHand, notes: packed.notes, last_counted_at: at, updated_at: at }).eq("id", id).select("id");
   if (up.error) return savedError(up.error, "receiveDelivery");
+  if (d.exp) await syncExpiry(id, row.name, row.kind, d.exp);
   let expense = false;
   const cost = d.total ?? (price != null ? price * d.qty : null);
   if (d.asExpense && cost != null && cost > 0) {

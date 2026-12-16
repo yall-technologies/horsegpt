@@ -104,7 +104,7 @@ export function fromCalendar(items: CalendarLike[], names: Map<string, string>, 
 }
 
 const ORDER: Bucket[] = ["overdue", "today", "week", "later"];
-export function groupDue(items: DueItem[]): { bucket: Bucket; items: DueItem[] }[] {
+export function groupDue<T extends DueItem>(items: T[]): { bucket: Bucket; items: T[] }[] {
   const sorted = [...items].sort((a, b) => a.dueOn.localeCompare(b.dueOn) || (a.horseName ?? "").localeCompare(b.horseName ?? ""));
   return ORDER.map((bucket) => ({ bucket, items: sorted.filter((i) => i.bucket === bucket) })).filter((g) => g.items.length > 0);
 }

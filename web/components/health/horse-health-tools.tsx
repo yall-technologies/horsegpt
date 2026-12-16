@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { VitalsChart } from "@/components/health/vitals-chart";
-import { PlanForm, Plans, type PlanView } from "@/components/health/meds-panel";
+import { PlanForm, Plans, WithdrawalNote } from "@/components/health/meds-panel";
 import { ReadingList, VitalsForm } from "@/components/health/vitals-panel";
 import { Sheet } from "@/components/care/sheet";
 import { Badge } from "@/components/ui/badge";
@@ -8,31 +8,26 @@ import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { dayShort, timeIn, todayIn, ymdIn } from "@/lib/care-dates";
+import { todayIn } from "@/lib/care-dates";
 import { callName, type Horse } from "@/lib/data/care";
-import { listDoses, listPlans, listReadings } from "@/lib/data/health";
+import { listReadings } from "@/lib/data/health";
+import { myName } from "@/lib/data/medicine";
+import { planViews } from "@/lib/data/medicine-view";
 import { getUnits } from "@/lib/data/riding";
 import { getTz } from "@/lib/tz";
 import { VITALS, VITAL_KEYS, VITAL_SOURCES, checkVital, series, weightChange, type VitalKey } from "@/lib/vitals";
 
 const TONE = { normal: "ok", low: "warn", high: "warn", urgent: "danger", none: "neutral" } as const;
 const WORD = { normal: "Usual range", low: "A little low", high: "A little high", urgent: "Call your vet", none: "" } as const;
-const ROUTE: Record<string, string> = { oral: "by mouth", im: "shot in the muscle", iv: "into the vein", sq: "under the skin", topical: "on the skin", joint: "into a joint", eye: "in the eye", other: "" };
 
 // Under a horse's care page: vitals and weight over time, medication plans with doses to tick off, and the report links.
 export async function HorseHealthTools({ horse }: { horse: Horse }) {
   const tz = await getTz();
   const today = todayIn(tz);
   const name = callName(horse);
-  const [read, plansRes, units] = await Promise.all([listReadings(horse.id), listPlans(horse.id), getUnits()]);
-  const { doses, failed: dosesFailed } = await listDoses(plansRes.rows);
+  const [read, medicine, units, me] = await Promise.all([listReadings(horse.id), planViews(horse.id), getUnits(), myName()]);
   const charts = VITAL_KEYS.map((k) => ({ k, pts: series(read.rows, k) })).filter((c) => c.pts.length > 0);
-  const plans: PlanView[] = plansRes.rows.map((p) => {
-    const ds = (doses.get(p.id) ?? []).map((d) => ({ originalAt: d.originalAt, label: `${dayShort(ymdIn(d.occursAt, tz))}, ${timeIn(d.occursAt, tz)}`, status: d.status, no: d.no }));
-    const how = [p.dose != null ? `${p.dose}${p.doseUnit ? ` ${p.doseUnit}` : ""}` : null, p.route ? ROUTE[p.route] : null,
-      p.everyHours % 24 === 0 ? (p.everyHours === 24 ? "once a day" : `every ${p.everyHours / 24} days`) : `every ${p.everyHours} hours`].filter(Boolean).join(", ");
-    return { id: p.id, drug: p.drug, how, eventId: p.eventId, doses: ds, total: p.doseCount ?? ds.length, given: ds.filter((d) => d.status === "done").length, notes: p.notes };
-  });
+  const plans = medicine.plans;
 
   return (
     <div className="mt-10 grid gap-10">
@@ -84,17 +79,18 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <h2 id="h-meds" className="flex-1">Medicine plans</h2>
           <Sheet label="Start a medicine plan" title={`Start a medicine plan for ${name}`} variant="primary">
-            <PlanForm horseId={horse.id} today={today} />
+            <PlanForm horses={medicine.horses} defaultHorseId={horse.id} today={today} />
           </Sheet>
         </div>
-        {plansRes.state === "missing" ? <NotSwitchedOn what="Medicine plans" />
-          : plansRes.state === "error" ? <ErrorState title="Medicine plans didn't load." body="It may be a weak signal. Reload the page to try again." />
+        {medicine.state === "missing" ? <NotSwitchedOn what="Medicine plans" />
+          : medicine.state === "error" ? <ErrorState title="Medicine plans didn't load." body="It may be a weak signal. Reload the page to try again." />
           : plans.length === 0 ? (
             <EmptyState icon="bell" title={`No medicine plans for ${name}`} body="Start a plan with the medicine, how many doses and how far apart. Each dose goes on the calendar and shows here to tick off." />
           ) : (
             <>
-              {dosesFailed && <p role="alert" className="mb-3 rounded-[12px] border border-[#E7B8B1] bg-error-soft p-3">Some doses didn&apos;t load. Reload the page to try again.</p>}
-              <Plans plans={plans} horseId={horse.id} />
+              {medicine.failed && <p role="alert" className="mb-3 rounded-[12px] border border-[#E7B8B1] bg-error-soft p-3">Some doses didn&apos;t load. Reload the page to try again.</p>}
+              <Plans plans={plans} myName={me} />
+              <div className="mt-3 grid gap-2"><WithdrawalNote /><p><Link href="/health/medicine">All horses: medicine, competition clearance and series</Link> · <Link href="/health/shots">Vaccines, deworming and Coggins</Link></p></div>
             </>
           )}
       </section>

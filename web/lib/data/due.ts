@@ -33,14 +33,16 @@ export async function lastRecords(): Promise<LastRecord[]> {
     on: x.occurred_on, nextDueOn: x.next_due_on, expiresOn: x.expires_on, title: x.title ?? "" }));
 }
 
-export async function dueList(): Promise<{ items: DueItem[]; failed: boolean; today: string; tz: string }> {
+export type DueRowData = DueItem & { startsAt: string | null; allDay: boolean };
+export async function dueList(): Promise<{ items: DueRowData[]; failed: boolean; today: string; tz: string }> {
   const tz = await getTz();
   const today = todayIn(tz);
   const [cal, last, horses] = await Promise.all([listCalendar(today, addDays(today, 90), tz, {}, { includeOverdue: true }), lastRecords(), listHorses()]);
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
   // A barn-wide daily chore appears every day: keep only its next date (listCalendar marks it `next`).
   const items = buildDueList(cal.rows.map((o) => ({ id: o.id, animalId: o.animalId, area: o.area, kind: o.kind, title: o.title, on: o.on, startsAt: o.startsAt, occursAt: o.occursAt, next: o.next, sourceKind: o.sourceKind, allDay: o.allDay })), last, names, today);
-  return { items, failed: cal.failed, today, tz };
+  const meta = new Map(cal.rows.map((o) => [`c:${o.id}:${o.on}`, o]));
+  return { items: items.map((i) => ({ ...i, startsAt: meta.get(i.key)?.startsAt ?? null, allDay: meta.get(i.key)?.allDay ?? true })), failed: cal.failed, today, tz };
 }
 
 async function copyReminders(fromEvent: string | null, toEvent: string | null) {
