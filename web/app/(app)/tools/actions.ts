@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getHorse } from "@/lib/data/care";
+import { addLookToCare } from "@/lib/data/vision";
 import {
   addRun, deleteDesign, deleteRun, removeContact, renameDesign, saveContact, saveDesign, saveUnits,
 } from "@/lib/data/tools";
@@ -151,4 +152,25 @@ export async function removeContactAction(f: FormData): Promise<void> {
   const id = uuidOrNull(str(f, "id", 40));
   if (id) await removeContact(id);
   revalidatePath("/tools/emergency");
+}
+
+// ---- save a calculator's answer on a horse's record ------------------------------------------------------
+const TOOL_KINDS = { weight: { area: "health", label: "Weight" }, body_condition: { area: "health", label: "Body condition score" }, deworm: { area: "vaccines", label: "Deworming dose" } } as const;
+export async function saveToolResultAction(horseId: string, kind: string, result: string, details: string): Promise<ToolResult> {
+  try {
+    const k = (TOOL_KINDS as Record<string, { area: string; label: string }>)[kind];
+    const id = uuidOrNull(horseId);
+    if (!k || !id) return { ok: false, message: "Pick a horse first." };
+    const horse = await getHorse(id);
+    if (!horse) return { ok: false, message: "That horse isn't on your list." };
+    const text = String(result).trim().slice(0, 200);
+    if (!text) return { ok: false, message: "Fill in the calculator first." };
+    const saved = await addLookToCare({
+      animalId: id, area: k.area, kind, title: k.label, date: todayIn(await getTz()),
+      details: { result: text, findings: String(details).trim().slice(0, 1000), source: "tool" },
+    });
+    if (!saved.ok) return { ok: false, message: saved.error };
+    revalidatePath("/care/[horseId]", "page");
+    return { ok: true, message: `${k.label} saved on ${horse.barnName?.trim() || horse.name}'s record.`, id: saved.id };
+  } catch { return { ok: false, message: "No signal, or the server didn't answer. Nothing was saved: try again." }; }
 }
