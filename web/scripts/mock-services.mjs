@@ -80,9 +80,13 @@ function json(res, code, body) { res.writeHead(code, { "Content-Type": "applicat
 function markedTool(body) {
   const last = [...(body.messages ?? [])].reverse().find((m) => m.role === "user");
   const text = typeof last?.content === "string" ? last.content : JSON.stringify(last?.content ?? "");
-  const m = /MOCKTOOL (\w+) (\{.*?\})(?:\s|$|")/s.exec(text);
+  // The message can arrive as plain text or JSON-encoded (quotes escaped), so accept both.
+  const m = /MOCKTOOL (\w+) (\{.*?\})(?=\s|$|"|\\")/s.exec(text);
   if (!m) return null;
-  try { return { name: m[1], args: JSON.parse(m[2]) }; } catch { return null; }
+  for (const raw of [m[2], m[2].replace(/\\"/g, '"')]) {
+    try { return { name: m[1], args: JSON.parse(raw) }; } catch { /* try the next form */ }
+  }
+  return null;
 }
 
 function streamReply(res, body) {

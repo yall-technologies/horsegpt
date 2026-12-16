@@ -44,6 +44,8 @@ export async function signUpMember(page: Page, tag = "member") {
 
 // Automatic accessibility check (WCAG 2.2 AA rules). Fails on serious or critical problems.
 export async function checkA11y(page: Page, label: string) {
+  // Let a page that is mid-navigation finish putting its title in (still fails if it never has one).
+  await expect(page).toHaveTitle(/\S/, { timeout: 10_000 });
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(bad.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.help}`)).toEqual([]);

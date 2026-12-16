@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useEffect, useRef, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { Button, type ButtonVariant, type ButtonSize } from "@/components/ui/button";
 import { cx } from "@/components/ui/cx";
 import { Icon } from "@/components/ui/icons";
@@ -13,10 +13,19 @@ export function EventForm({ action, submit, variant = "primary", size = "md", hi
 }) {
   const [result, run, pending] = useActionState(action, null);
   const submitRef = useRef<HTMLButtonElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  // React clears a form after every action run. Post by hand instead, so a "fix this" answer keeps what the
+  // member picked; clear it only after it went through.
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    startTransition(() => run(f));
+  };
+  useEffect(() => { if (result?.ok) formRef.current?.reset(); }, [result]);
   // A link from chat can ask for this button to be ready: put the cursor on it once the page has loaded.
   useEffect(() => { if (autoFocusSubmit) submitRef.current?.focus({ preventScroll: false }); }, [autoFocusSubmit]);
   return (
-    <form action={run} className={cx(inline ? "flex flex-wrap items-center gap-2" : "grid gap-3", className)}>
+    <form ref={formRef} action={run} onSubmit={onSubmit} className={cx(inline ? "flex flex-wrap items-center gap-2" : "grid gap-3", className)}>
       {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}
       <Button type="submit" ref={submitRef} variant={variant} size={size} disabled={pending} aria-busy={pending} className={cx(!inline && "justify-self-start", buttonClassName)}>

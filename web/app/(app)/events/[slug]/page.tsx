@@ -290,13 +290,21 @@ function EnterSection({ page, horses, tz, open, pre }: { page: EventPage; horses
                     {classes.map((c) => <option key={c.id} value={c.id}>{c.name} · {money(c.entry_fee_cents)}</option>)}
                   </Select>
                 </Field>
-                <Field label="Horse" htmlFor="en-horse" hint={horses.length ? "Or type a horse that isn't on HorseGPT yet." : "Type the horse's name."}>
-                  <Select id="en-horse" name="horse" defaultValue={pre.horseId ?? horses[0]?.id ?? ""}>
-                    {horses.map((h) => <option key={h.id} value={h.id}>{horseLabel(h)}</option>)}
-                    <option value="">Another horse (type the name)</option>
-                  </Select>
-                </Field>
-                <Field label="Other horse's name (optional)" htmlFor="en-horse-name"><TextInput id="en-horse-name" name="horse_name" maxLength={120} autoComplete="off" /></Field>
+                {horses.length ? (
+                  <>
+                    <Field label="Horse" htmlFor="en-horse" hint="Or pick Another horse and type its name.">
+                      <Select id="en-horse" name="horse" defaultValue={pre.horseId ?? horses[0]?.id ?? ""}>
+                        {horses.map((h) => <option key={h.id} value={h.id}>{horseLabel(h)}</option>)}
+                        <option value="">Another horse (type the name)</option>
+                      </Select>
+                    </Field>
+                    <Field label="Another horse's name" htmlFor="en-horse-name" hint="Only if the horse isn't in the list."><TextInput id="en-horse-name" name="horse_name" maxLength={120} autoComplete="off" /></Field>
+                  </>
+                ) : (
+                  <Field label="Horse's name" htmlFor="en-horse-name" hint="You have no horses on HorseGPT yet, so type the name as it should show on the draw.">
+                    <TextInput id="en-horse-name" name="horse_name" maxLength={120} autoComplete="off" required />
+                  </Field>
+                )}
                 <Field label="Rider" htmlFor="en-rider" hint="As it should show on the draw."><TextInput id="en-rider" name="rider_name" maxLength={120} autoComplete="name" defaultValue={pre.rider} /></Field>
                 <Field label="Start preference" htmlFor="en-pref">
                   <Select id="en-pref" name="start_pref" defaultValue="none">
