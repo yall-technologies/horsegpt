@@ -30,7 +30,11 @@ export type Listing = {
   hours?: string | null;
   links?: ListingLinks | null;
   description?: string | null;
+  listing_group?: "equine" | "non_equine";
 };
+
+// Businesses from the non-horse contact lists (Kinnon, 2026-12-16 03:12 UTC) carry this tag.
+export const NON_EQUINE_LABEL = "Non-equine service";
 
 export const LINK_KIND_LABEL: Record<keyof ListingLinks, string> = {
   facebook: "Facebook",
@@ -107,12 +111,13 @@ export function websiteLabel(url: string): string {
   }
 }
 
-export function directoryHref(p: { q?: string; state?: string | null; kind?: string | null; discipline?: string | null; page?: number }) {
+export function directoryHref(p: { q?: string; state?: string | null; kind?: string | null; discipline?: string | null; group?: string | null; page?: number }) {
   const s = new URLSearchParams();
   if (p.q) s.set("q", p.q);
   if (p.state) s.set("state", p.state);
   if (p.kind) s.set("kind", p.kind);
   if (p.discipline) s.set("discipline", p.discipline);
+  if (p.group) s.set("group", p.group);
   if (p.page) s.set("page", String(p.page));
   const qs = s.toString();
   return `/directory${qs ? `?${qs}` : ""}`;

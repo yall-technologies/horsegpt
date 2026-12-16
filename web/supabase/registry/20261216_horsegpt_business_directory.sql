@@ -7,6 +7,9 @@
 --     disciplines guessed from the name, type and description. Cleaned: at most 5 phones (10-digit US), 5 emails
 --     (must look like an email), 3 links of each kind (http/https only). Internal fields (source, crawl flags,
 --     confidence, scrape dates) and the people list (raw.business_people) are NOT copied.
+--   * Also adds the businesses from Kinnon's non-horse contact lists (raw.contact_list_businesses, see
+--     20261216b_contact_list_businesses.sql; Kinnon 03:12 UTC) as listing_group 'non_equine' ("Non-equine service"),
+--     skipping any whose name or a phone is already in the horse list. Run that file and its CSV load first.
 --   * Names that look like a person's own name (for example "Jane Smith" or "Dr. Jane Smith" with no farm, ranch,
 --     stable or other business word) are marked hidden. Hidden rows never come back from the search or page lookups.
 --   * Adds 4 read-only lookup functions. Each one refuses to answer without the HorseGPT server key (the same key the
@@ -20,7 +23,7 @@
 --   * Size: about 40 MB more in yalls-backend (about $0.005 a month at $0.125 per GB).
 --
 -- UNDO (removes everything this file adds; nothing else changes):
---   drop function if exists public.horsegpt_business_search(text, text, text, text, text, integer, integer);
+--   drop function if exists public.horsegpt_business_search(text, text, text, text, text, integer, integer, text);
 --   drop function if exists public.horsegpt_business_get(text, text);
 --   drop function if exists public.horsegpt_business_facets(text);
 --   drop function if exists public.horsegpt_business_phone_match(text, text, text);
@@ -43,7 +46,12 @@ returns boolean language sql immutable set search_path = '' as $$
       || '|jumpers?|dressage|reining|cutting|barrels?|roping|eventing|carriage|driving|mules?|donkeys?|drafts?|livery|paddocks?|corral'
       || '|cowboys?|cowgirls?|ministry|ministries|team|group|studio|photography|design|insurance|transport|hauling|trailers?|bloodstock'
       || '|haras|criadero|hacienda|place|world|country|cutters|breeders?|productions?|events?|ventures?|holdings?|partners|bros|brothers'
-      || '|sons|family|kennels?|mills?|milling|nursery|garden|tractor|equipment|hardware)\M')
+      || '|sons|family|kennels?|mills?|milling|nursery|garden|tractor|equipment|hardware'
+      || '|lp|llp|pllc|construct\w*|builders?|builds?|roof\w*|plumb\w*|electric\w*|solar|landscap\w*|renovations?|remodel\w*'
+      || '|contractors?|contracting|concrete|paving|paint\w*|hvac|heating|cooling|air|homes?|custom|properties|realty|restoration'
+      || '|fenc\w*|pools?|cabinets?|floor\w*|carpets?|appliances?|supercenter|industries|systems|solutions|mechanical|glass|doors?'
+      || '|windows?|masonry|steel|signs?|lumber|tile|granite|stone|repairs?|associates|interiors?|exteriors?|excavat\w*|drywall'
+      || '|insulation|irrigation|lawn|tree|generators?|energy|security|technologies|tech|investments?|works)\M')
     or coalesce(p_name, '') ~ '[&@0-9]' or coalesce(p_name, '') ~* '(^the |\.com\M| and )')
   and (coalesce(p_name, '') ~ '^(Dr\.? )?[A-Z][a-z''-]+( [A-Z]\.?)?( [A-Z][a-z]*\.?)? [A-Z][A-Za-z''-]+(,? (DVM|VMD|DVM, ?[A-Z]+|Jr\.?|Sr\.?|II|III))?$'
        or coalesce(p_name, '') ~ '^(Dr\.? )?[A-Z][a-z''-]+( [A-Z]\.?)? [A-Z][A-Za-z''-]+, '
@@ -80,6 +88,7 @@ create table horsegpt_read.businesses (
   hours text,
   links jsonb not null default '{}',         -- {"facebook": [...], "instagram": [...], "contact_page": [...], ...}
   description text,
+  listing_group text not null default 'equine' check (listing_group in ('equine', 'non_equine')),
   hidden boolean not null default false,     -- true = looks like a person's own name; never served
   hidden_reason text,
   built_at timestamptz not null default now()
@@ -146,6 +155,29 @@ cross join lateral (select lower(coalesce(b.category_supabase, '')) as cat,
                                      'aaaaaaeeeeiiiiooooouuuuncAAAAAAEEEEIIIIOOOOOUUUUNC') as unaccent_name) c
 where char_length(nm) between 2 and 120;
 
+-- 2b) Businesses from the non-horse contact lists (Kinnon 03:12 UTC). Skips names or phones already listed above.
+insert into horsegpt_read.businesses (listing_id, slug, name, type_label, page_kind, disciplines, city, state, website,
+  phones, emails, address, hours, links, description, listing_group, hidden, hidden_reason)
+select c.source_id,
+       left(trim(both '-' from regexp_replace(lower(c.name), '[^a-z0-9]+', '-', 'g')), 50) || '-' || substr(md5(c.source_id), 1, 6),
+       c.name, c.category, 'business', '{}', null,
+       case when upper(btrim(c.state)) ~ '^[A-Z]{2}$' then upper(btrim(c.state)) end,
+       null,
+       array(select '(' || substr(d, 1, 3) || ') ' || substr(d, 4, 3) || '-' || substr(d, 7, 4)
+             from unnest(string_to_array(coalesce(c.phones, ''), '|')) with ordinality u(d, o)
+             where d ~ '^[2-9][0-9]{9}$' order by o limit 5),
+       array(select e from unnest(string_to_array(lower(coalesce(c.emails, '')), '|')) with ordinality u(e, o)
+             where e ~ '^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$' and char_length(e) <= 100 order by o limit 5),
+       nullif(left(btrim(coalesce(c.address, '')), 200), ''), null, '{}', null,
+       'non_equine',
+       horsegpt_read.business_name_is_person(c.name),
+       case when horsegpt_read.business_name_is_person(c.name) then 'looks like a person''s own name' end
+from raw.contact_list_businesses c
+where not exists (select 1 from horsegpt_read.businesses b where lower(b.name) = lower(c.name))
+  and not exists (select 1 from horsegpt_read.businesses b, unnest(string_to_array(coalesce(c.phones, ''), '|')) d
+                  where d ~ '^[0-9]{10}$' and b.phones @> array['(' || substr(d, 1, 3) || ') ' || substr(d, 4, 3) || '-' || substr(d, 7, 4)])
+on conflict do nothing;
+
 create index businesses_name_trgm on horsegpt_read.businesses using gin (lower(name) public.gin_trgm_ops) where not hidden;
 create index businesses_state_idx on horsegpt_read.businesses (state, lower(name)) where not hidden;
 create index businesses_kind_idx on horsegpt_read.businesses (page_kind) where not hidden;
@@ -155,36 +187,38 @@ create index businesses_disc_idx on horsegpt_read.businesses using gin (discipli
 -- 3) Lookups (all need the server key; hidden rows never come back)
 -- ---------------------------------------------------------------------------------------------------------
 create function public.horsegpt_business_search(p_key text, p_q text default null, p_state text default null,
-  p_kind text default null, p_discipline text default null, p_limit integer default 25, p_offset integer default 0)
+  p_kind text default null, p_discipline text default null, p_limit integer default 25, p_offset integer default 0,
+  p_group text default null)
 returns table (listing_id text, slug text, name text, type_label text, page_kind text, disciplines text[], city text,
-               state text, website text, phone text, total bigint)
+               state text, website text, phone text, listing_group text, total bigint)
 language plpgsql stable security definer set search_path = '' as $$
 declare v_q text := nullif(lower(replace(replace(btrim(coalesce(p_q, '')), '%', ''), '_', '')), '');
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
   return query
     select b.listing_id, b.slug, b.name, b.type_label, b.page_kind, b.disciplines, b.city, b.state, b.website,
-           b.phones[1], count(*) over ()
+           b.phones[1], b.listing_group, count(*) over ()
     from horsegpt_read.businesses b
     where not b.hidden
       and (v_q is null or lower(b.name) like '%' || v_q || '%' or lower(coalesce(b.city, '')) = v_q)
       and (p_state is null or b.state = upper(p_state))
       and (p_kind is null or b.page_kind = p_kind)
       and (p_discipline is null or b.disciplines @> array[p_discipline])
-    order by (v_q is not null and lower(b.name) = v_q) desc, (v_q is not null and lower(b.name) like v_q || '%') desc, b.name
+      and (p_group is null or b.listing_group = p_group)
+    order by (b.listing_group = 'equine') desc, (v_q is not null and lower(b.name) = v_q) desc, (v_q is not null and lower(b.name) like v_q || '%') desc, b.name
     limit least(greatest(coalesce(p_limit, 25), 1), 50) offset least(greatest(coalesce(p_offset, 0), 0), 5000);
 end $$;
 
 create function public.horsegpt_business_get(p_key text, p_slug text)
 returns table (listing_id text, slug text, name text, type_label text, page_kind text, disciplines text[], city text,
                state text, website text, phones text[], emails text[], address text, hours text, links jsonb,
-               description text)
+               description text, listing_group text)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
   return query
     select b.listing_id, b.slug, b.name, b.type_label, b.page_kind, b.disciplines, b.city, b.state, b.website,
-           b.phones, b.emails, b.address, b.hours, b.links, b.description
+           b.phones, b.emails, b.address, b.hours, b.links, b.description, b.listing_group
     from horsegpt_read.businesses b
     where not b.hidden and (b.slug = p_slug or b.listing_id = p_slug)
     limit 1;
@@ -199,6 +233,8 @@ begin
     select 'state', b.state, count(*) from horsegpt_read.businesses b where not b.hidden and b.state is not null group by b.state
     union all
     select 'kind', b.page_kind, count(*) from horsegpt_read.businesses b where not b.hidden group by b.page_kind
+    union all
+    select 'group', b.listing_group, count(*) from horsegpt_read.businesses b where not b.hidden group by b.listing_group
     union all
     select 'discipline', d, count(*) from horsegpt_read.businesses b, unnest(b.disciplines) d where not b.hidden group by d
     union all
@@ -227,10 +263,10 @@ begin
 end $$;
 
 -- Same access rule as the horse lookup: callable through the API only with the server key checked inside.
-revoke all on function public.horsegpt_business_search(text, text, text, text, text, integer, integer),
+revoke all on function public.horsegpt_business_search(text, text, text, text, text, integer, integer, text),
   public.horsegpt_business_get(text, text), public.horsegpt_business_facets(text),
   public.horsegpt_business_phone_match(text, text, text) from public, anon, authenticated;
-grant execute on function public.horsegpt_business_search(text, text, text, text, text, integer, integer),
+grant execute on function public.horsegpt_business_search(text, text, text, text, text, integer, integer, text),
   public.horsegpt_business_get(text, text), public.horsegpt_business_facets(text),
   public.horsegpt_business_phone_match(text, text, text) to anon, service_role;
 revoke all on function horsegpt_read.business_name_is_person(text), horsegpt_read.clean_url(text) from public, anon, authenticated;

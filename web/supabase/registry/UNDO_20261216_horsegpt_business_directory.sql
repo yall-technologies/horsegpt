@@ -1,5 +1,5 @@
 -- UNDO for 20261216_horsegpt_business_directory.sql (yalls-backend). Removes only what that file added; raw.businesses is untouched.
-drop function if exists public.horsegpt_business_search(text, text, text, text, text, integer, integer);
+drop function if exists public.horsegpt_business_search(text, text, text, text, text, integer, integer, text);
 drop function if exists public.horsegpt_business_get(text, text);
 drop function if exists public.horsegpt_business_facets(text);
 drop function if exists public.horsegpt_business_phone_match(text, text, text);

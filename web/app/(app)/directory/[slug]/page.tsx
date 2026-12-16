@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBusiness } from "@/lib/directory";
 import {
-  CLAIM_MESSAGES, DIRECTORY_KIND_LABEL, HORSE_TIE_ROLES, LINK_KIND_LABEL, LINK_ROLES, LINK_ROLE_COUNT, LINK_ROLE_LABEL, mailHref, safeWebsite, telHref, websiteLabel,
+  CLAIM_MESSAGES, DIRECTORY_KIND_LABEL, HORSE_TIE_ROLES, LINK_KIND_LABEL, LINK_ROLES, LINK_ROLE_COUNT, LINK_ROLE_LABEL, mailHref, NON_EQUINE_LABEL, safeWebsite, telHref, websiteLabel,
   type ListingLinks,
   type LinkRole, type Listing,
 } from "@/lib/directory-core";
@@ -67,6 +67,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
       <header className="grid gap-2">
         <p className="flex flex-wrap gap-2">
           <Badge>{b.type_label ?? DIRECTORY_KIND_LABEL[b.page_kind]}</Badge>
+          {b.listing_group === "non_equine" && <Badge tone="neutral">{NON_EQUINE_LABEL}</Badge>}
           {claimed ? <Badge tone="ok"><Icon name="check" size={14} />Claimed by the business</Badge>
             : pending ? <Badge tone="warn">Claim being checked</Badge>
             : <Badge tone="neutral">Not claimed yet</Badge>}
