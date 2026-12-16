@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@/lib/tz";
 import { checkPlan, dayDiff, dueFrom, foalMilestones, isDay, lastBred, nextHeat, plusDays, semenQuality } from "@/lib/breeding/dates";
+import { cleanCameraUrl, isCheckHours, signWords, typedNumber, hasAnySign, type Signs } from "@/lib/breeding/foal-watch";
 import {
   addBreedingEvent, addBreedingRecord, addFoalAnimal, addMareAnimal, closeBreedingEvents, createBreeding, deletePlannedCross, getBreeding, getStallion,
   isMethod, isUuid, money, myHorses, parseDollars, planEvents, registrySearch, requestBooking, saveStallionDetails, stallionDirectory,
@@ -494,4 +495,79 @@ export async function findHorsesAction(q: string): Promise<{ hits: HorsePick[]; 
       line: [r.breed, r.sex, r.color, r.foaled ? `foaled ${r.foaled}` : null].filter(Boolean).join(" · ").toLowerCase().replace(/^./, (c) => c.toUpperCase()) })),
     problem: reg.problem,
   };
+}
+
+// ---------- Foal watch ----------
+
+/** One sign (or a few) from the watch screen: saves a foal_watch_sign care record on the mare carrying the foal. */
+export async function logSignsAction(_: BreedingResult, f: FormData): Promise<BreedingResult> {
+  try {
+    const tz = await getTz();
+    const today = todayIn(tz);
+    const { b, error } = await mine(str(f, "breeding", 40));
+    if (!b) return { ok: false, message: error ?? "Not found." };
+    const carrier = b.recipient_animal_id ?? b.mare_animal_id;
+    if (!carrier) return { ok: false, message: "Signs are kept on the mare's own records. This mare isn't one of your horses." };
+    const quick = str(f, "quick", 20);
+    const s: Signs = {};
+    if (quick === "udder") s.udder = "full";
+    else if (quick === "waxed") s.waxed = true;
+    else if (quick === "milk") s.milk = "dripping";
+    else if (quick === "restless") s.restless = true;
+    else if (quick && quick !== "nothing") return { ok: false, message: "Pick a sign." };
+    if (!quick) {
+      const u = str(f, "udder", 20);
+      if (u && !["none", "filling", "full", "tight_shiny"].includes(u)) return { ok: false, message: "Pick how her udder looks." };
+      const m = str(f, "milk", 20);
+      if (m && !["none", "dripping", "streaming"].includes(m)) return { ok: false, message: "Pick how the milk looks." };
+      s.udder = (u || null) as Signs["udder"]; s.milk = (m || null) as Signs["milk"];
+      s.waxed = f.get("waxed") === "on"; s.relaxed = f.get("relaxed") === "on"; s.restless = f.get("restless") === "on";
+      const ca = typedNumber(str(f, "calcium_ppm", 10), 0, 2000), ph = typedNumber(str(f, "ph", 10), 5, 8.5), t = typedNumber(str(f, "temp_f", 10), 90, 108);
+      if (Number.isNaN(ca)) return { ok: false, message: "Calcium (or the hardness strip) should be a number of ppm, like 300." };
+      if (Number.isNaN(ph)) return { ok: false, message: "Milk pH should be a number between 5 and 8.5, like 6.4." };
+      if (Number.isNaN(t)) return { ok: false, message: "Temperature should be in °F, like 100.5." };
+      s.calcium_ppm = ca; s.ph = ph; s.temp_f = t;
+      s.note = str(f, "note", 500) || null;
+      if (!hasAnySign(s)) return { ok: false, message: "Pick at least one sign, or use Nothing new." };
+    }
+    const r = await addBreedingRecord({
+      animalId: carrier, kind: "foal_watch_sign", on: today, tz,
+      title: `Foal watch: ${signWords(s).replace(/^./, (c) => c.toLowerCase())}`.slice(0, 200),
+      details: { breeding_id: b.id, ...Object.fromEntries(Object.entries(s).filter(([, v]) => v !== null && v !== false)) },
+    });
+    if (!r.ok) return { ok: false, message: r.error };
+    refresh(b.id);
+    revalidatePath("/breeding/watch");
+    return { ok: true, message: `${signWords(s)}. Logged just now.` };
+  } catch (e) {
+    if (e && typeof e === "object" && "digest" in e) throw e;
+    return { ok: false, message: OFFLINE };
+  }
+}
+
+/** Night checks: how often she's looked at, and an optional link to the member's own barn camera. */
+export async function nightSettingsAction(_: BreedingResult, f: FormData): Promise<BreedingResult> {
+  try {
+    const tz = await getTz();
+    const today = todayIn(tz);
+    const { b, error } = await mine(str(f, "breeding", 40));
+    if (!b) return { ok: false, message: error ?? "Not found." };
+    const carrier = b.recipient_animal_id ?? b.mare_animal_id;
+    if (!carrier) return { ok: false, message: "Signs are kept on the mare's own records. This mare isn't one of your horses." };
+    const every = Number(str(f, "every", 3));
+    if (!isCheckHours(every)) return { ok: false, message: "Pick how often to check: every 1, 2 or 3 hours." };
+    const cam = cleanCameraUrl(str(f, "camera_url", 600));
+    if (cam === undefined) return { ok: false, message: "The camera link should start with https://" };
+    const r = await addBreedingRecord({
+      animalId: carrier, kind: "foal_watch_sign", on: today, tz, title: `Night checks: every ${every} hour${every === 1 ? "" : "s"}`,
+      details: { breeding_id: b.id, setup: true, check_every_hours: every, camera_url: cam },
+    });
+    if (!r.ok) return { ok: false, message: r.error };
+    refresh(b.id);
+    revalidatePath("/breeding/watch");
+    return { ok: true, message: `Checking every ${every} hour${every === 1 ? "" : "s"}.` };
+  } catch (e) {
+    if (e && typeof e === "object" && "digest" in e) throw e;
+    return { ok: false, message: OFFLINE };
+  }
 }

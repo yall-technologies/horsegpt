@@ -9,7 +9,7 @@ import type { IconName } from "@/components/ui/icons";
 type Action = (prev: BreedingResult, f: FormData) => Promise<BreedingResult>;
 const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again when you're back online.";
 
-function useBreedingAction(action: Action, resetOnSave: boolean) {
+export function useBreedingAction(action: Action, resetOnSave: boolean) {
   const form = useRef<HTMLFormElement>(null);
   const state = useActionState<BreedingResult, FormData>(async (prev, fd) => {
     let r: BreedingResult;
@@ -69,5 +69,19 @@ export function QuickCheck({ action, breedingId, label = "Log a check", open = f
       )}
       <FormNote result={result} />
     </div>
+  );
+}
+
+/** One tap per sign: each chip saves that sign for right now (foal watch). */
+export function QuickSigns({ action, breedingId, options }: { action: Action; breedingId: string; options: [string, string][] }) {
+  const { form, state: [result, run, pending] } = useBreedingAction(action, false);
+  return (
+    <form ref={form} action={run} className="grid gap-2" aria-label="Log a sign in one tap">
+      <input type="hidden" name="breeding" value={breedingId} />
+      <div className="flex flex-wrap gap-2">
+        {options.map(([value, label]) => <Chip key={value} type="submit" name="quick" value={value} disabled={pending}>{label}</Chip>)}
+      </div>
+      <FormNote result={result} />
+    </form>
   );
 }
