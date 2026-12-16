@@ -40,7 +40,7 @@ export function InviteMaker() {
         </div>
         <div className="field">
           <label htmlFor="label">Note for you <span className="font-normal text-muted">(optional)</span></label>
-          <input id="label" name="label" className={big} maxLength={60} placeholder="For example: met at the Ogden barrel race" />
+          <input id="label" name="label" className={big} maxLength={60} placeholder="Met at the Ogden barrel race" />
         </div>
         <Button type="submit" variant="primary" icon="link" disabled={pending} className="w-full sm:w-auto sm:justify-self-start">
           {pending ? "Making link…" : "Make invite link"}

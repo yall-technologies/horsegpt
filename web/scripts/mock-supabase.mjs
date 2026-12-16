@@ -6,6 +6,7 @@
 //   then set the cookie from GET http://localhost:4011/__cookie (name + value) in the browser.
 import http from "node:http";
 import { randomUUID } from "node:crypto";
+import { rpcR2, restR2, missing } from "./mock-data-r2.mjs";
 
 const PORT = Number(process.env.MOCK_SUPABASE_PORT ?? 4011);
 const USER = { id: "00000000-0000-4000-8000-000000000001", aud: "authenticated", role: "authenticated", email: "sample.rider@example.test" };
@@ -86,15 +87,22 @@ http.createServer((req, res) => {
     }
     if (url.pathname.startsWith("/auth/v1/")) return send(res, 200, {});
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
-      const out = rpc(url.pathname.slice("/rest/v1/rpc/".length), body);
+      const name = url.pathname.slice("/rest/v1/rpc/".length);
+      const r2 = rpcR2(name, body);
+      if (r2 === missing) return send(res, 404, { code: "PGRST202", message: `Could not find the function horsegpt.${name}` });
+      const out = r2 !== undefined ? r2 : rpc(name, body);
       if (out && typeof out === "object" && "__error" in out) return send(res, 400, { message: out.__error });
       return send(res, 200, out);
     }
     if (url.pathname === "/rest/v1/accounts") {
       return send(res, 200, one(req, { user_id: USER.id, first_name: "Sample", last_name: "Rider", member_no: 1024, status: "active",
-        setup_done_at: ago(100), city: null, residence_state: "TX", roles: ["rider"], photo_path: null }));
+        setup_done_at: ago(100), city: "Weatherford", residence_state: "TX", roles: ["rider", "farm", "breeder"], photo_path: null }));
     }
-    if (url.pathname.startsWith("/rest/v1/")) return send(res, 200, one(req, null));
+    if (url.pathname.startsWith("/rest/v1/")) {
+      const r2 = restR2(url.pathname.slice("/rest/v1/".length), url, req.method, body);
+      if (r2 !== undefined) return send(res, req.method === "POST" ? 201 : 200, String(req.headers.accept ?? "").includes("vnd.pgrst.object") ? r2[0] ?? null : r2);
+      return send(res, 200, one(req, null));
+    }
     if (url.pathname.startsWith("/storage/v1/")) return send(res, 200, {});
     send(res, 404, { message: "unknown mock route" });
   });

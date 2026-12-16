@@ -27,7 +27,7 @@ export default async function InvitePage() {
 
   return (
     <div className="mx-auto grid max-w-[880px] gap-8">
-      <PageHeader title="Invite someone" sub="HorseGPT is invite-only. Each link is for one email and works once. Riders of any age can join with an invite." />
+      <PageHeader title="Invite someone" sub="HorseGPT is invite-only. Each link is for one email and works once. Riders under 18 can join too." />
       <InviteMaker />
 
       <section aria-labelledby="counts" className="grid gap-3">

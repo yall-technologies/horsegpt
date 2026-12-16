@@ -21,4 +21,10 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
 - The signed-in frame (sidebar, phone drawer, tab bar, top bar): `components/shell`. New places go in `components/shell/nav.ts`.
 - Screenshots and axe checks without a Supabase: run `scripts/mock-supabase.mjs` and `scripts/mock-services.mjs`, build and start the app
   pointed at them, then `node scripts/screens.mjs` (see the comments at the top of each file). Dev only.
+  `scripts/screens-r2.mjs` does the same for the horse, profile, join, setup, invite and plans screens (sample data in `scripts/mock-data-r2.mjs`).
+
+## Data that is not built yet
+- Screens read new backend pieces through typed functions in `lib/data/` (horses, profiles, people, follow, setup, invites, plans).
+  Each one returns an empty result when its table or database function does not exist yet, so the screen shows its empty state.
+- Profile setup questions: `lib/setup-questions.ts` (copied from the design-reset question tree).
 

@@ -42,7 +42,7 @@ export function PlanPicker({ plans, current }: { plans: Plan[]; current: PlanKey
         {plans.map((p) => {
           const on = p.key === pick;
           return (
-            <label key={p.key} className={cx("grid cursor-pointer gap-3 rounded-[16px] border p-4", on ? "border-2 border-teal bg-soft" : "border-line bg-card")}>
+            <label key={p.key} className={cx("grid cursor-pointer gap-3 rounded-[16px] border p-4 has-[input:focus-visible]:outline-[3px] has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-teal", on ? "border-2 border-teal bg-soft" : "border-line bg-card")}>
               <input type="radio" name="plan" value={p.key} checked={on} onChange={() => setPick(p.key)} className="sr-only" />
               <span className="flex items-start justify-between gap-3">
                 <span className="min-w-0">

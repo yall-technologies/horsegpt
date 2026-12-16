@@ -21,8 +21,10 @@ export default async function ProfilesPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="mx-auto grid max-w-[960px] gap-5">
-      <PageHeader title="Farms, riders and businesses" sub="Pages members make for their farm, business, riding, training or events."
-        action={<ButtonLink href="/profiles/new" variant="primary" icon="plus">Make a page</ButtonLink>} />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <PageHeader title="Farms, riders and businesses" sub="Pages members make for their farm, business, riding, training or events." />
+        <ButtonLink href="/profiles/new" variant="primary" icon="plus" className="mb-5 w-full sm:w-auto">Make a page</ButtonLink>
+      </div>
       <form role="search" aria-label="Pages" className="flex gap-2">
         {k && <input type="hidden" name="kind" value={k} />}
         <label htmlFor="q" className="sr-only">Page name</label>

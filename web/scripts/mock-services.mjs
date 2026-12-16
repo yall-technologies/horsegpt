@@ -9,6 +9,19 @@ const PEDIGREE = [
   ["2", "DS", "FIRST DOWN DASH", "QUARTER HORSE"], ["2", "DD", "LADY THUNDER", "QUARTER HORSE"],
 ].map(([gen, path, ancestor_name, ancestor_breed]) => ({ gen, path, ancestor_name, ancestor_breed, ancestor_color: null, ancestor_foaled: null, ancestor_sex: null }));
 
+// Second sample horse with three generations (the pedigree from the approved horse-page mockup).
+const ACRES = { horse_id: "5447175", name: "ACRES OF DOCSANNA", breed: "QUARTER HORSE", sex: "MARE", color: "SORREL", foaled: "2010", reg_no: "5447175", source_url: null };
+const ACRES_PED = [
+  ["S", "ACRES OF RED", "SORREL", "1991"], ["D", "DOCASANNA", "SORREL", "1993"],
+  ["SS", "BOB ACRE DOC", "CHESTNUT", "1981"], ["SD", "DOCS RED UN", "SORREL", "1978"], ["DS", "ESPECIAL", "SORREL", "1976"], ["DD", "DOCASAN", "SORREL", "1978"],
+  ["SSS", "SON OFA DOC", "SORREL", "1975"], ["SSD", "SAPP'S SANDY", "SORREL", "1964"], ["SDS", "DOC'S LYNX", "SORREL", "1969"], ["SDD", "MISS LADY BLONDY", "PALOMINO", "1968"],
+  ["DSS", "DOC BAR", "CHESTNUT", "1956"], ["DSD", "WAR LEOS LADY", "SORREL", "1967"], ["DDS", "PEPPY SAN", "SORREL", "1959"], ["DDD", "DOCS LOBLOLLY", "BAY", "1973"],
+].map(([path, ancestor_name, ancestor_color, ancestor_foaled]) => ({ gen: String(path.length), path, ancestor_name, ancestor_breed: "QUARTER HORSE", ancestor_color, ancestor_foaled, ancestor_sex: null }));
+const ACRES_FOALS = [
+  { horse_id: "900001", name: "SAMPLE FOAL BY ACRES", breed: "QUARTER HORSE", foaled: "2016", parent: "D" },
+  { horse_id: "900002", name: "SAMPLE SECOND FOAL", breed: "QUARTER HORSE", foaled: "2018", parent: "D" },
+];
+
 function json(res, code, body) { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); }
 
 // The same two-step answer, streamed the way OpenAI-style servers stream (server-sent events).
@@ -43,8 +56,9 @@ http.createServer((req, res) => {
     try { body = raw ? JSON.parse(raw) : {}; } catch { return json(res, 400, { message: "bad json" }); }
     if (req.url.startsWith("/rest/v1/rpc/")) {
       if (body.p_key !== "test-lookup-key") return json(res, 403, { message: "not allowed" });
-      if (req.url.endsWith("horsegpt_horse_search")) return json(res, 200, /thunder|guns/i.test(body.p_q) ? [HORSE] : []);
-      if (req.url.endsWith("horsegpt_horse_pedigree")) return json(res, 200, body.p_horse_id === "39616" ? PEDIGREE : []);
+      if (req.url.endsWith("horsegpt_horse_search")) return json(res, 200, /thunder|guns/i.test(body.p_q) ? [HORSE] : /acres|docsanna/i.test(body.p_q) ? [ACRES] : []);
+      if (req.url.endsWith("horsegpt_horse_pedigree")) return json(res, 200, body.p_horse_id === "39616" ? PEDIGREE : body.p_horse_id === "5447175" ? ACRES_PED : []);
+      if (req.url.endsWith("horsegpt_horse_offspring") && /acres of docsanna/i.test(body.p_parent_name)) return json(res, 200, ACRES_FOALS);
       if (req.url.endsWith("horsegpt_horse_offspring")) return json(res, 200, /shawne bay/i.test(body.p_parent_name) ? [{ horse_id: "39616", name: HORSE.name, breed: HORSE.breed, foaled: "2016", parent: "S" }] : []);
       return json(res, 404, {});
     }
@@ -64,4 +78,4 @@ http.createServer((req, res) => {
     }
     json(res, 404, { error: "unknown mock route" });
   });
-}).listen(4010, () => console.log("mock services on :4010"));
+}).listen(Number(process.env.MOCK_SERVICES_PORT ?? 4010), () => console.log(`mock services on :${process.env.MOCK_SERVICES_PORT ?? 4010}`));

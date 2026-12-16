@@ -25,5 +25,5 @@ export const horseLine = (...parts: (string | number | null | undefined)[]) =>
 
 // Registry names are stored in capitals; details read better in normal case ("SORREL" -> "Sorrel").
 export function titleCase(s: string) {
-  return s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s/-])\p{L}/gu, (m) => m.toUpperCase()) : s;
+  return s.replace(/\b\p{Lu}{2,}\b/gu, (w) => w.charAt(0) + w.slice(1).toLowerCase());
 }

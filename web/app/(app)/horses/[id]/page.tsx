@@ -63,12 +63,12 @@ export default async function HorsePage({ params, searchParams }: {
             {horse.sex && <Fact label="Sex" value={horse.sex} />}
             <Fact label="Registration" value={horse.regNo} num />
           </dl>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {horse.source === "registry" && !isMine && (
               <AddHorseButton horse={{ ref, name: horse.name, breed: horse.breed, color: horse.color, sex: horse.sex, foaled: horse.foaled }} />
             )}
             {isMine && <Badge tone="ok"><Icon name="check" size={14} />In your horses</Badge>}
-            <ButtonLink href={`/chat?q=${encodeURIComponent(`Tell me about ${horse.name}`)}`} variant="secondary" className="hidden sm:inline-flex">
+            <ButtonLink href={`/chat?q=${encodeURIComponent(`Tell me about ${horse.name}`)}`} variant="secondary" >
               Ask about this horse
             </ButtonLink>
           </div>
@@ -108,7 +108,7 @@ function Title({ horse }: { horse: HorseRecord }) {
 
 function PhotoSpot() {
   return (
-    <div className="grid h-[132px] w-[132px] shrink-0 place-items-center rounded-[16px] border-[1.5px] border-dashed border-gold-line text-center text-[14px] text-muted md:h-[168px] md:w-[168px]">
+    <div className="grid h-[108px] w-[108px] shrink-0 place-items-center rounded-[16px] border-[1.5px] border-dashed border-gold-line text-center text-[14px] text-muted md:h-[168px] md:w-[168px]">
       <span className="grid justify-items-center gap-1.5 px-3"><Icon name="image" size={24} />Owner adds a photo</span>
     </div>
   );

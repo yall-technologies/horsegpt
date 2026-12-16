@@ -292,7 +292,7 @@ export function summary(c: Ctx): { key: SectionKey; rows: [string, string | null
       ["Events", forFun(c) ? "Just ride for fun" : answerText([...list(c, "R1"), ...list(c, "T2")].filter((x) => x !== "Other (type it)")) || t("R1") || t("T2")],
       ["Associations", t("R3")],
       ...(lvl ? [[LEVELS[lvl].label, t("R4")] as [string, string | null]] : []),
-      ...(has(c, "rider") && !has(c, "owner") ? [["Horses you ride", t("R5")] as [string, string | null]] : []),
+      ...(has(c, "rider") && !has(c, "owner") ? [["Horses you ride", String(one(c, "R5") ?? "").startsWith("Mine") ? "Your own" : t("R5")] as [string, string | null]] : []),
     ] });
   }
   if (has(c, "farm")) out.push({ key: "farm", rows: [

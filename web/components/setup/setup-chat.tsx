@@ -141,14 +141,14 @@ export function SetupChat(p: Props) {
         </Link>
         <div className="ml-auto flex items-center gap-3">
           <Progress total={pl.total} position={finishing ? pl.total + 1 : pl.position} />
-          <span className="text-[15px] font-semibold text-muted tabular-nums" aria-live="polite">
+          <span className="whitespace-nowrap text-[15px] font-semibold text-muted tabular-nums" aria-live="polite">
             {finishing ? "Review" : <><span className="md:hidden">Question {pl.position} of ~{pl.total}</span><span className="hidden md:inline">Question {pl.position} of about {pl.total}</span></>}
           </span>
           {finishing ? (
-            <Button variant="secondary" size="sm" onClick={() => setMode("chat")} disabled={!plan(ctx).next} className="hidden md:inline-flex">Back to questions</Button>
+            plan(ctx).next && <span className="hidden md:block"><Button variant="secondary" size="sm" onClick={() => setMode("chat")}>Back to questions</Button></span>
           ) : (
             <>
-              <Button variant="secondary" size="sm" onClick={() => setMode("review")} className="hidden md:inline-flex">Finish later</Button>
+              <span className="hidden md:block"><Button variant="secondary" size="sm" onClick={() => setMode("review")}>Finish later</Button></span>
               <button type="button" onClick={() => setMode("review")} aria-label="Finish later and review"
                 className="grid h-12 w-12 place-items-center rounded-[10px] text-ink hover:bg-soft md:hidden"><Icon name="close" size={24} /></button>
             </>
@@ -243,7 +243,7 @@ export function SetupChat(p: Props) {
             </>
           )}
         </main>
-        <aside aria-label={finishing ? "Save" : "Your profile"} className="hidden w-[380px] shrink-0 overflow-y-auto border-l border-line bg-side px-6 py-8 md:block">
+        <aside aria-label={finishing ? "Save" : "Your profile"} tabIndex={0} className="hidden w-[380px] shrink-0 overflow-y-auto border-l border-line bg-side px-6 py-8 md:block">
           {finishing ? (
             <SaveBox saving={saving} error={saveError} offline={offline} onSave={save} later={laterRows} onAdd={addLater} />
           ) : (
@@ -316,10 +316,10 @@ function Review({ sections, onEdit }: { sections: ReturnType<typeof summary>; on
               )}
             </div>
             <dl className="grid grid-cols-[minmax(110px,40%)_1fr] gap-x-4 gap-y-2.5">
-              {s.rows.map(([k, v]) => (
+              {s.rows.filter(([, v]) => v !== null).map(([k, v]) => (
                 <div key={k} className="contents">
                   <dt className="text-muted">{k}</dt>
-                  <dd className={cx("long-text", v && v !== "Add later" ? "font-semibold" : "text-muted")}>{v ?? "Not answered"}</dd>
+                  <dd className={cx("long-text", v !== "Add later" ? "font-semibold" : "text-muted")}>{v}</dd>
                 </div>
               ))}
             </dl>
