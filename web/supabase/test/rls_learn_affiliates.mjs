@@ -176,7 +176,8 @@ await check("membership invoices split too; teen inviter is paid directly (route
   await asService();
   assert((await one(`select horsegpt.svc_learn_membership_paid($1, 'in_a1', 900, 'usd', 'sub_a', now() + interval '30 days', 'cs_a', false) r`, [m.membership_id])).r === "paid", "paid");
   await asOwner();
-  const e = await one(`select id from horsegpt.creator_earnings where membership_id = $1`, [m.membership_id]);
+  const e = await one(`select id, item_title from horsegpt.creator_earnings where membership_id = $1`, [m.membership_id]);
+  assert(e.item_title === "Membership: Test R.", `title ${e.item_title}`);
   const s = await shares(e.id);
   const ag = (await one(`select horsegpt.learn_age_group($1) g`, [teen])).g;
   // $9 -> fee 180 -> pool 36 -> tier 1 = 14 (40%)
