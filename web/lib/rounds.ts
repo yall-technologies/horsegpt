@@ -1,6 +1,6 @@
 // Barn rounds extras (pure, no database): templates, per-horse items, due times, missed rounds, weekly completion.
 // Checklist rows keep their items as jsonb: [{ key, label, perHorse?, due? }]. A per-horse tick is saved under the key
-// "<item key>_h<first 12 letters/digits of the horse id>", so the database's own one-tick-per-item rule still holds.
+// "<item key>_h<last 12 letters/digits of the horse id>", so the database's own one-tick-per-item rule still holds.
 import { addDays, weekday } from "./care-dates.ts";
 
 export type RoundItem = { key: string; label: string; perHorse?: boolean; due?: string };
@@ -46,7 +46,7 @@ export function fromLines(text: string): { label: string; perHorse: boolean }[] 
   return text.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => (/\s\*$/.test(l) ? { label: l.replace(/\s\*$/, "").trim(), perHorse: true } : { label: l.replace(/^\*$/, ""), perHorse: false })).filter((x) => x.label);
 }
 
-export const horseCode = (id: string) => id.replace(/-/g, "").slice(0, 12).toLowerCase();
+export const horseCode = (id: string) => id.replace(/-/g, "").slice(-12).toLowerCase(); // the random end of the id
 export const horseKey = (itemKey: string, horseId: string) => `${itemKey}_h${horseCode(horseId)}`;
 export function splitKey(k: string): { item: string; horse: string | null } {
   const m = /^(.+)_h([0-9a-f]{12})$/.exec(k);

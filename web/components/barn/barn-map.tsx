@@ -49,13 +49,14 @@ export function BarnMap({ places, here, onNote }: { places: PlaceGeo[]; here: Re
           const who = here[p.id] ?? [];
           const over = p.capacity != null && who.length > p.capacity;
           return (
-            <div key={p.id} role="button" tabIndex={0} aria-label={`${p.name} on the map. ${who.length ? who.join(", ") : "Empty"}. Drag, or use the arrow keys, to move it.`}
+            <div key={p.id} role="button" tabIndex={0}
               onPointerDown={(e) => down(e, p.id)} onPointerMove={(e) => move(e, p.id)} onPointerUp={() => up(p.id)} onPointerCancel={() => up(p.id)} onKeyDown={(e) => key(e, p.id)}
               style={{ left: `${r.x / 100}%`, top: `${r.y / 100}%`, width: `${r.w / 100}%`, height: `${r.h / 100}%` }}
               className={cx("absolute grid cursor-grab content-start gap-0.5 overflow-hidden rounded-[10px] border-2 p-1.5 text-[12.5px] leading-tight shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal active:cursor-grabbing", KIND_TONE[p.kind] ?? KIND_TONE.other, over && "border-[#9A2F26]")}>
               <span className="truncate font-semibold">{p.name}</span>
               <span className="truncate text-muted">{PLACE_LABEL[p.kind] ?? p.kind}{p.capacity ? ` · ${who.length}/${p.capacity}` : ""}</span>
               {who.length > 0 && <span className="line-clamp-3 font-medium">{who.join(", ")}</span>}
+              <span className="sr-only">Drag, or use the arrow keys, to move it on the map.</span>
             </div>
           );
         })}

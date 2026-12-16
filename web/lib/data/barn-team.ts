@@ -129,7 +129,7 @@ const toAssigned = (r: RangeRow): Assigned => ({
 });
 
 /** Calendar items in a window, with who they are assigned to. onlyMine = assigned to the signed-in member. */
-export async function assignedItems(opts: { onlyMine: boolean; barn?: string | null; days?: number }): Promise<Loaded<Assigned>> {
+export async function assignedItems(opts: { onlyMine: boolean; barn?: string | null; days?: number; includeUnassigned?: boolean }): Promise<Loaded<Assigned>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], state: "ok" };
   const tz = await getTz();
@@ -137,7 +137,7 @@ export async function assignedItems(opts: { onlyMine: boolean; barn?: string | n
   const from = `${addDays(today, -14)}T00:00:00Z`;
   const to = `${addDays(today, opts.days ?? 60)}T00:00:00Z`;
   const r = await loadRows<RangeRow>(sb.rpc("calendar_range", { p_from: from, p_to: to, p_barn: opts.barn ?? null, p_animals: null, p_areas: null }));
-  const rows = r.rows.filter((x) => (opts.onlyMine ? (x.assignees ?? []).includes(userId) : (x.assignees ?? []).length > 0)).map(toAssigned);
+  const rows = r.rows.filter((x) => (opts.onlyMine ? (x.assignees ?? []).includes(userId) : (x.assignees ?? []).length > 0 || (opts.includeUnassigned && x.kind === "chore"))).map(toAssigned);
   rows.sort((a, b) => a.occursAt.localeCompare(b.occursAt));
   return { rows, state: r.state };
 }

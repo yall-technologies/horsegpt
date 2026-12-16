@@ -192,12 +192,14 @@ export async function reportProblem(o: { animalId: string; round: string; item: 
   const owner = await sb.from("animals").select("owner_id,name,barn_name").eq("id", o.animalId).limit(1);
   const a = owner.data?.[0] as { owner_id?: string; name?: string; barn_name?: string | null } | undefined;
   const horse = a?.barn_name || a?.name || "A horse";
+  let told = false;
   if (a?.owner_id && a.owner_id !== userId) {
+    told = true;
     const tz = await getTz();
     if (o.barnId) await sb.rpc("barn_message_send", { p_barn: o.barnId, p_body: `${horse}: ${title}. ${body}`.slice(0, 4000), p_to: a.owner_id, p_animal: o.animalId });
     await sb.from("calendar_events").insert({ barn_id: o.barnId, animal_id: o.animalId, area_code: "barn", kind: "problem", title: `${horse}: ${title}`.slice(0, 200), notes: body.slice(0, 2000), starts_at: zonedToUtc(o.date, new Date().toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }), tz), all_day: false, tz, assignees: [a.owner_id], visibility: "shared" });
   }
-  return rec;
+  return rec.ok ? { ok: true, id: told ? "told" : "noted" } : rec;
 }
 
 // ---------------------------------------------------------------- places and turnout

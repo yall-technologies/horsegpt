@@ -120,7 +120,7 @@ async function TeamTab({ barn, powers, team, meId }: { barn: Awaited<ReturnType<
 }
 
 async function ChoresTab({ barn, powers, people, meId, today, tz }: { barn: Awaited<ReturnType<typeof myBarns>>["rows"][number]; powers: ReturnType<typeof teamPowers>; people: Person[]; meId: string | null; today: string; tz: string }) {
-  const [items, lists, series] = await Promise.all([assignedItems({ onlyMine: false, barn: barn.barn_id, days: 30 }), listChecklists(barn.barn_id), choreSeries(barn.barn_id)]);
+  const [items, lists, series] = await Promise.all([assignedItems({ onlyMine: false, includeUnassigned: true, barn: barn.barn_id, days: 30 }), listChecklists(barn.barn_id), choreSeries(barn.barn_id)]);
   const bydays = new Map(series.map((x) => [x.eventId, x.byday]));
   const canAdd = powers.edit;
   return (

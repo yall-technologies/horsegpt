@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Bar } from "@/components/riding/dialog";
 import { Badge, Icon } from "@/components/ui";
 import { dayShort } from "@/lib/care-dates";
-import { hasPhotoFlag, plainNote, splitKey, type Missed, type RoundList, type RoundTick, type weeklyCompletion } from "@/lib/rounds";
+import { hasPhotoFlag, horseCode, plainNote, splitKey, type Missed, type RoundList, type RoundTick, type weeklyCompletion } from "@/lib/rounds";
 
 const hmWords = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
@@ -41,7 +41,7 @@ export function WeeklyCard({ weekly }: { weekly: ReturnType<typeof weeklyComplet
 /** Who ticked what and when, newest first, for the last 14 days. */
 export function HistoryList({ lists, ticks, horses, names, me, tz }: { lists: RoundList[]; ticks: RoundTick[]; horses: { id: string; name: string }[]; names: Map<string, string>; me: string | null; tz: string }) {
   const byList = new Map(lists.map((l) => [l.id, l]));
-  const horseByCode = new Map(horses.map((h) => [h.id.replace(/-/g, "").slice(0, 12).toLowerCase(), h.name]));
+  const horseByCode = new Map(horses.map((h) => [horseCode(h.id), h.name]));
   const rows = ticks.filter((t) => byList.has(t.checklistId)).sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""));
   if (rows.length === 0) return <p className="rounded-[16px] border border-line bg-card p-4 text-muted">Nothing has been ticked in the last 14 days.</p>;
   const days = [...new Set(rows.map((r) => r.onDate))].sort().reverse();

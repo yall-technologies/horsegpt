@@ -40,7 +40,7 @@ export async function tickHorseAction(list: string, itemKey: string, horse: stri
     let extra = "";
     if (on && p?.problem) {
       const rep = await reportProblem({ animalId: horse, round: p.round.slice(0, 80), item: p.item.slice(0, 80), note: note ?? "", photo: p.photo, barnId: p.barn && isUuid(p.barn) ? p.barn : null, date: isYmd(today) ? today : todayIn("UTC") });
-      extra = rep.ok ? " A note is on the horse's record and its owner was told." : " The tick saved, but the note on the horse's record did not. Add it by hand.";
+      extra = rep.ok ? (rep.id === "told" ? " A note is on the horse's record and its owner was told in the app." : " A note is on the horse's record.") : " The tick saved, but the note on the horse's record did not. Add it by hand.";
     }
     refresh();
     return { ok: true, message: `${on ? (p?.problem ? "Marked: something's wrong." : "Ticked.") : "Unticked."}${extra}` };

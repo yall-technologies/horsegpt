@@ -17,7 +17,7 @@ test("keys are short, unique and valid for the database", () => {
   const k = roundKeys([{ label: "Water" }, { label: "Water!" }, { label: "A very long item name that goes on and on and on" }]);
   assert.equal(new Set(k.map((x) => x.key)).size, 3);
   for (const x of k) assert.match(horseKey(x.key, H1), /^[A-Za-z0-9_-]{1,40}$/);
-  assert.deepEqual(splitKey(horseKey("water", H1)), { item: "water", horse: "111111111111" });
+  assert.deepEqual(splitKey(horseKey("water", H1)), { item: "water", horse: "000000000001" });
   assert.deepEqual(splitKey("water"), { item: "water", horse: null });
 });
 test("lines: a trailing star marks per horse", () => {
@@ -30,7 +30,7 @@ test("per-horse item is done only when every horse is ticked; problems are liste
   const t1 = tick(horseKey(item.key, H1), "2026-12-16"), t2 = tick(horseKey(item.key, H2), "2026-12-16", { different: true, note: "Limping" });
   assert.equal(itemState(item, [t1], [H1, H2]).done, false);
   const s = itemState(item, [t1, t2], [H1, H2]);
-  assert.equal(s.done, true); assert.deepEqual(s.problems, ["222222222222"]); assert.deepEqual(s.notes, ["Limping"]);
+  assert.equal(s.done, true); assert.deepEqual(s.problems, ["000000000002"]); assert.deepEqual(s.notes, ["Limping"]);
   assert.equal(itemState(item, [tick(item.key, "2026-12-16")], [H1, H2]).done, true);
   assert.equal(itemState(item, [], []).done, false);
   assert.deepEqual(listProgress(l, [t1, t2], "2026-12-16", [H1, H2]), { done: 1, total: 2, different: true, states: s ? listProgress(l, [t1, t2], "2026-12-16", [H1, H2]).states : [] });
