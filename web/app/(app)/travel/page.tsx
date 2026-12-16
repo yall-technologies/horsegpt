@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Travel and hauling" };
 
 const TOOLS: { href: string; icon: IconName; title: string; body: string }[] = [
   { href: "/travel/haul", icon: "share", title: "Hauling board", body: "Room in your trailer, or need a ride? Post it and message other members." },
-  { href: "/travel/stops", icon: "pin", title: "Overnight stops", body: "Horse-friendly places to stop on the road, by state. Add the ones you know." },
+  { href: "/travel/stops", icon: "pin", title: "Places to stop and haul", body: "Overnight stays, pull-over spots, arenas, vets and fuel members use, by state. Add yours and mark where you stayed." },
   { href: "/connect", icon: "link", title: "Cameras and imports", body: "Barn cameras, rides from your watch, and your calendar link." },
 ];
 

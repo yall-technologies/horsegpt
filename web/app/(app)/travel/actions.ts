@@ -5,10 +5,11 @@ import { isYmd, longDate, todayIn, addDays } from "@/lib/care-dates";
 import { getHorse } from "@/lib/data/care";
 import {
   addStop, addTrailer, closeHaulPost, createHaulPost, createTrip, deleteTrip, getHaulPost, getTrip, listTrailers, messageMember,
-  editChecklist, putTripOnCalendar, removeStop, setStopStatus,
+  editChecklist, putTripOnCalendar, removeStop, setStopStatus, addStay,
 } from "@/lib/data/travel";
 import { db } from "@/lib/data/db";
 import { getMe } from "@/lib/supabase/server";
+import { isStopType } from "@/lib/travel/stop-types";
 import { isState, stateName } from "@/lib/travel/states";
 import { keyOf, standardChecklist, type CheckItem } from "@/lib/travel/trip";
 import { getTz } from "@/lib/tz";
@@ -165,7 +166,11 @@ export async function addStopAction(_: FormResult, f: FormData): Promise<FormRes
   if (stalls !== null && (!Number.isInteger(stalls) || stalls < 0 || stalls > 2000)) return { ok: false, message: "Stalls is a number from 0 to 2000." };
   const latN = lat ? Number(lat) : null, lngN = lng ? Number(lng) : null;
   const hasPlace = latN !== null && lngN !== null && Number.isFinite(latN) && Number.isFinite(lngN) && Math.abs(latN) <= 90 && Math.abs(lngN) <= 180;
+  const typeIn = str(f, "type", 12);
+  const mapUrl = str(f, "map", 400);
+  if (mapUrl && !/^https:\/\/[^ ]{3,390}$/.test(mapUrl)) return { ok: false, message: "The map link has to start with https://" };
   const r = await addStop({
+    stopType: isStopType(typeIn) ? typeIn : "overnight", mapUrl: orNull(mapUrl),
     name, city: orNull(str(f, "city", 80)), state, lat: hasPlace ? latN : null, lng: hasPlace ? lngN : null, phone: orNull(phone),
     website: orNull(website), stalls, hasPaddocks: yesNo(f, "paddocks"), rigParking: yesNo(f, "rig"), hookups: yesNo(f, "hookups"),
     peopleLodging: yesNo(f, "lodging"), priceNote: orNull(str(f, "price", 120)), notes: orNull(str(f, "notes", 1000)),
@@ -173,6 +178,14 @@ export async function addStopAction(_: FormResult, f: FormData): Promise<FormRes
   if (!r.ok) return { ok: false, message: r.error };
   revalidatePath("/travel/stops");
   redirect(`/travel/stops?state=${state}&added=1`);
+}
+
+// "We stayed here": one tap with a date. Counts show on the stop for everyone.
+export async function addStayAction(f: FormData): Promise<void> {
+  const stop = str(f, "stop", 40), on = str(f, "on", 10), note = str(f, "note", 300);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(on)) return;
+  await addStay(stop, on, orNull(note));
+  revalidatePath("/travel/stops");
 }
 
 export async function reviewStopAction(f: FormData): Promise<void> {
