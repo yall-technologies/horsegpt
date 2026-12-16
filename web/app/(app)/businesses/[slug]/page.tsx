@@ -8,6 +8,8 @@ import {
   type LinkRole, type Listing, PRECISION_TEXT,
 } from "@/lib/directory-core";
 import { BusinessMap } from "@/components/businesses/business-map";
+import { TrackOnView } from "@/components/track";
+import { trackAttrs } from "@/lib/analytics-events";
 import { claimBusiness, linkMe, tieHorse, unlinkMe } from "@/lib/data/business-directory";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { US_STATES } from "@/lib/states";
@@ -90,13 +92,15 @@ export default async function BusinessPage({ params, searchParams }: { params: P
       </header>
 
       <nav aria-label="Contact this business" className="flex flex-wrap gap-2">
-        {call && <a href={call} className={actionCls}>Call</a>}
-        {text && <a href={text} className={actionCls}>Text</a>}
-        {email && <a href={email} className={actionCls}>Email</a>}
-        {directions && <a href={directions} target="_blank" rel="noopener noreferrer" className={actionCls}>Directions</a>}
-        {site && <a href={site} target="_blank" rel="noopener noreferrer nofollow ugc" className={actionCls}>Website</a>}
+        {call && <a href={call} className={actionCls} {...trackAttrs("directory_contact_tap", { listing_id: b.listing_id, action: "call" })}>Call</a>}
+        {text && <a href={text} className={actionCls} {...trackAttrs("directory_contact_tap", { listing_id: b.listing_id, action: "text" })}>Text</a>}
+        {email && <a href={email} className={actionCls} {...trackAttrs("directory_contact_tap", { listing_id: b.listing_id, action: "email" })}>Email</a>}
+        {directions && <a href={directions} target="_blank" rel="noopener noreferrer" className={actionCls} {...trackAttrs("directory_contact_tap", { listing_id: b.listing_id, action: "directions" })}>Directions</a>}
+        {site && <a href={site} target="_blank" rel="noopener noreferrer nofollow ugc" className={actionCls} {...trackAttrs("directory_contact_tap", { listing_id: b.listing_id, action: "website" })}>Website</a>}
       </nav>
 
+      <TrackOnView event="directory_listing_view" props={{ listing_id: b.listing_id, kind: b.page_kind, type: b.main_type ?? null, state: b.state ?? null }} />
+      {(msg === "approved" || msg === "pending") && <TrackOnView event="directory_claim_finished" props={{ listing_id: b.listing_id, outcome: msg }} />}
       {flash && (flash.error ? <p role="alert" className="error-box">{flash.text}</p> : <p role="status" className="notice">{flash.text}</p>)}
 
       <Card className="grid gap-3">
@@ -136,7 +140,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
         )}
         {b.description && <p className="text-[16px] long-text">{b.description}</p>}
         {claimed && hg && <ButtonLink href={`/profiles/${hg.slug}`} icon="arrowRight" className="w-full sm:w-auto sm:justify-self-start">Open their HorseGPT page</ButtonLink>}
-        <p className="text-[14.5px] text-muted">From public business information (business websites and public maps). Is this your business? Claim it below to fix or hide any of it. To ask for removal, use <Link href="/legal/requests" className="underline">the remove-my-info form</Link>.</p>
+        <p className="text-[14.5px] text-muted">From public business information (business websites and public maps). Is this your business? Claim it below to fix or hide any of it. To ask for removal, use <Link href="/legal/requests" className="underline" {...trackAttrs("directory_removal_request", { listing_id: b.listing_id })}>the remove-my-info form</Link>.</p>
       </Card>
 
       {services.length > 0 && (
@@ -176,7 +180,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
               ))}
             </ul>
           )}
-          <form action={linkMe} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+          <form action={linkMe} {...trackAttrs("directory_rider_link", { listing_id: b.listing_id })} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
             <input type="hidden" name="slug" value={b.slug} />
             <div className="field">
               <label htmlFor="role">Link yourself</label>
@@ -224,7 +228,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
             <>
               <p className="text-[16px]">Claim it with your cell phone. If your phone number is one of the numbers listed for this business, it&rsquo;s yours right away. If not, HorseGPT staff check it, usually within a day.</p>
               <p className="text-[14.5px] text-muted">Your phone must be confirmed with a text code first.</p>
-              <form action={claimBusiness}>
+              <form action={claimBusiness} {...trackAttrs("directory_claim_started", { listing_id: b.listing_id })}>
                 <input type="hidden" name="slug" value={b.slug} />
                 <Button type="submit" variant="primary" className="w-full sm:w-auto">Claim this business</Button>
               </form>

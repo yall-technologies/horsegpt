@@ -26,12 +26,18 @@ const BUSINESSES = [
     phone: "(555) 123-4567", phones: ["(555) 123-4567"], emails: ["info@dmstables.example"], address: "12 Main St, Dallas, TX 75001",
     hours: "Mon to Sat 8am to 6pm", links: { facebook: ["https://facebook.com/dmstables"] }, description: "Boarding and barrel racing lessons.",
     google_rating: 4.7, google_reviews: 52, closed: false, google_as_of: "2026-06-30", services: ["Boarding", "Lessons"],
-    people: [{ name: "Jane Roe", role: "Owner" }] },
+    people: [{ name: "Jane Roe", role: "Owner" }], lat: 32.78, lng: -96.8, geo_precision: "street", main_type: "boarding_barn" },
   { listing_id: "mock-2", slug: "lone-star-feed-def456", name: "Lone Star Feed", type_label: "Feed store", page_kind: "business",
     disciplines: ["Feed and tack"], city: "Fort Worth", state: "TX", website: null,
     phone: null, phones: [], emails: [], address: null, hours: null, links: {}, description: null,
-    google_rating: null, google_reviews: null, closed: false, google_as_of: null, services: ["Feed"], people: [] },
+    google_rating: null, google_reviews: null, closed: false, google_as_of: null, services: ["Feed"], people: [], lat: 32.75, lng: -97.33, geo_precision: "town", main_type: "feed_store" },
 ];
+// Distance in km between two map points (the directory search's near-me radius and the map box use these pins).
+const kmBetween = (a, b) => {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLng = (b.lng - a.lng) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+};
 const HORSE = { horse_id: "39616", name: "GUNS R FOR THUNDER", breed: "QUARTER HORSE", sex: null, color: "SORREL", foaled: "2016", reg_no: null, source_url: null };
 const PEDIGREE = [
   ["1", "S", "SHAWNE BAY", "QUARTER HORSE"], ["1", "D", "THUNDERS FIRST LADY", "QUARTER HORSE"],
@@ -210,7 +216,19 @@ http.createServer((req, res) => {
           && (!body.p_discipline || b.disciplines.includes(body.p_discipline))
           && (!body.p_service || b.services.includes(body.p_service)) && (!body.p_open_only || !b.closed));
         if (body.p_sort === "rating") hits.sort((a, b) => (b.google_rating ?? 0) - (a.google_rating ?? 0));
+        if (typeof body.p_lat === "number" && typeof body.p_lng === "number") {
+          const here = { lat: body.p_lat, lng: body.p_lng };
+          const near = hits.map((b) => ({ ...b, distance_km: kmBetween(here, b) })).filter((b) => b.distance_km <= (body.p_radius_km ?? 160))
+            .sort((a, b) => a.distance_km - b.distance_km);
+          return json(res, 200, near.map((b) => ({ ...b, total: near.length })));
+        }
         return json(res, 200, hits.map((b) => ({ ...b, total: hits.length })));
+      }
+      if (req.url.endsWith("horsegpt_business_map")) {
+        const pts = BUSINESSES.filter((b) => b.lat >= body.p_south && b.lat <= body.p_north && b.lng >= body.p_west && b.lng <= body.p_east
+          && (!body.p_state || b.state === body.p_state) && (!body.p_kind || b.page_kind === body.p_kind));
+        return json(res, 200, pts.map(({ listing_id, slug, name, page_kind, city, state, google_rating, closed, main_type, lat, lng, geo_precision }) =>
+          ({ listing_id, slug, name, page_kind, city, state, google_rating, closed, main_type, lat, lng, geo_precision, total: pts.length })));
       }
       if (req.url.endsWith("horsegpt_business_get")) {
         return json(res, 200, BUSINESSES.filter((b) => b.slug === body.p_slug || b.listing_id === body.p_slug));

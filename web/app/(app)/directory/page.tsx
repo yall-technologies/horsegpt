@@ -7,6 +7,7 @@ import { Button, ButtonLink, EmptyState, PageHeader } from "@/components/ui";
 import { LoadFailed } from "@/components/social/states";
 import { DirCard } from "@/components/directory/dir-card";
 import { NearMeButton } from "@/components/directory/near-me";
+import { TrackOnView } from "@/components/track";
 import { isServiceKind } from "@/components/directory/kinds";
 import { searchBusinesses } from "@/lib/directory";
 import { BUSINESS_TYPE_LABEL, DISCIPLINES, PRO_KIND_TO_TYPE, PRO_TYPES, TYPE_TO_PRO_KIND, directoryHref, isBusinessType, milesText, ratingText, typeLabel, type BusinessType, type Listing } from "@/lib/directory-core";
@@ -118,6 +119,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
       )}
       <section aria-labelledby="biz-h" className="mt-6 grid gap-2">
         <h2 id="biz-h">From the business directory</h2>
+        {!biz.failed && <TrackOnView event="directory_search" props={{ surface: "find_a_pro", has_query: Boolean(q || city), type: type || null, discipline: discipline || null, state: state || null, near_me: near, results: biz.total }} />}
         {biz.failed ? (
           <p className="text-[15px] text-muted">The business directory didn&rsquo;t load. <Link href={bizMore} className="underline">Open it</Link> to try again.</p>
         ) : biz.rows.length === 0 ? (
