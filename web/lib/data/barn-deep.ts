@@ -360,3 +360,20 @@ export async function feedInfo(today: string, board: { planId: string; time: str
   const late = board.filter((b) => feedLate(b.time, b.ticked, nowHm)).map((b) => b.planId);
   return { fedBy, late, changes, nowHm, names };
 }
+
+// ---------------------------------------------------------------- rounds overview (hub, Today card, checklists page)
+import { listProgress, missedRounds, runsOn, weeklyCompletion, type Missed } from "@/lib/rounds";
+import type { Progress } from "@/lib/barn-shared";
+export type RoundOverview = {
+  state: "ok" | "missing" | "error"; lists: RoundList[]; ticks: RoundTick[]; horseIds: string[];
+  today: Progress[]; missed: Missed[]; weekly: ReturnType<typeof weeklyCompletion>; nowHm: string; barnId: string | null;
+};
+export async function roundOverview(today: string): Promise<RoundOverview> {
+  const tz = await getTz();
+  const [lists, ticks, horses] = await Promise.all([roundLists(), roundTicks(addDays(today, -14), today), listHorses()]);
+  const horseIds = horses.rows.map((h) => h.id);
+  const nowHm = new Date().toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
+  const todays = lists.rows.filter((l) => runsOn(l, today)).map((l) => { const p = listProgress(l, ticks.rows, today, horseIds); return { id: l.id, name: l.name, timeOfDay: l.timeOfDay, done: p.done, total: p.total, different: p.different }; });
+  return { state: lists.state === "ok" && ticks.state === "error" ? "error" : lists.state, lists: lists.rows, ticks: ticks.rows, horseIds, today: todays,
+    missed: missedRounds(lists.rows, ticks.rows, today, nowHm, horseIds), weekly: weeklyCompletion(lists.rows, ticks.rows, today, horseIds), nowHm, barnId: lists.rows.find((l) => l.barnId)?.barnId ?? null };
+}

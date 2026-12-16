@@ -1,18 +1,24 @@
 "use client";
 import { useOptimistic, useState, useTransition } from "react";
-import { allDoneAction, deleteChecklistAction, saveChecklistAction, tickAction, type ActionResult } from "@/app/(app)/barn/actions";
+import { allDoneAction, deleteChecklistAction, tickAction, type ActionResult } from "@/app/(app)/barn/actions";
+import { saveRoundAction, tickHorseAction } from "@/app/(app)/barn/checklists/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Badge, Button, EmptyState, Icon } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
-import { STARTER_ITEMS, TIME_LABEL, type Checklist } from "@/lib/barn-shared";
 import { Bar } from "@/components/riding/dialog";
+import { DAY_NAMES, TIME_LABEL } from "@/lib/barn-shared";
+import { ROUND_DEFAULT_DUE, TEMPLATES, dueOf, horseCode, itemState, runsOn, toLines, type RoundList, type RoundTick } from "@/lib/rounds";
 import { FormDialog, Note } from "./kit";
 
+type Horse = { id: string; name: string };
 type Change = { key: string; on: boolean } | { all: string };
+const hmWords = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
-/** Daily checklists: one tap per item (shows at once, saves behind it), one tap for "All done". */
-export function ChecklistBoard({ lists, ticked }: { lists: Checklist[]; ticked: string[] }) {
-  const [shown, change] = useOptimistic(new Set(ticked), (cur: Set<string>, c: Change) => {
+/** Daily rounds: one tap per item, per-horse items with "something's wrong", one tap for "All done". */
+export function ChecklistBoard({ lists, ticks, horses, today, barn }: { lists: RoundList[]; ticks: RoundTick[]; horses: Horse[]; today: string; barn: string | null }) {
+  const todays = ticks.filter((t) => t.onDate === today);
+  const plain = todays.filter((t) => !/_h[0-9a-f]{12}$/.test(t.itemKey)).map((t) => `${t.checklistId}:${t.itemKey}`);
+  const [shown, change] = useOptimistic(new Set(plain), (cur: Set<string>, c: Change) => {
     const next = new Set(cur);
     if ("all" in c) { for (const l of lists) if (l.id === c.all) for (const i of l.items) next.add(`${l.id}:${i.key}`); }
     else if (c.on) next.add(c.key); else next.delete(c.key);
@@ -20,19 +26,70 @@ export function ChecklistBoard({ lists, ticked }: { lists: Checklist[]; ticked: 
   });
   const [, start] = useTransition();
   const [note, setNote] = useState<ActionResult | null>(null);
-  const [editing, setEditing] = useState<Checklist | "new" | null>(null);
+  const [editing, setEditing] = useState<RoundList | "new" | null>(null);
   const [different, setDifferent] = useState<Record<string, boolean>>({});
   const [text, setText] = useState<Record<string, string>>({});
+  const ids = horses.map((h) => h.id);
 
-  const toggle = (l: Checklist, key: string, on: boolean) => start(async () => {
+  const toggle = (l: RoundList, key: string, on: boolean) => start(async () => {
     change({ key: `${l.id}:${key}`, on });
     const r = await tickAction(l.id, key, on, !!different[l.id]);
-    if (!r.ok) setNote(r); else setNote(null);
+    setNote(r.ok ? null : r);
   });
-  const finish = (l: Checklist) => start(async () => {
+  const finish = (l: RoundList) => start(async () => {
     change({ all: l.id });
     setNote(await allDoneAction(l.id, !!different[l.id], text[l.id] ?? ""));
   });
+  const scheduled = lists.filter((l) => runsOn(l, today));
+  const later = lists.filter((l) => !runsOn(l, today));
+
+  const card = (l: RoundList, off = false) => {
+    const day = todays.filter((t) => t.checklistId === l.id);
+    const st = l.items.map((i) => (i.perHorse && ids.length ? itemState(i, day, ids) : { done: shown.has(`${l.id}:${i.key}`), ticked: 0, of: 1, problems: [], notes: [] }));
+    const done = st.filter((s) => s.done).length, total = l.items.length, all = total > 0 && done === total;
+    const due = dueOf(l);
+    return (
+      <li key={l.id} className={cx("grid content-start gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5", off && "opacity-80")} aria-label={l.name}>
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[18px] long-text">{l.name}</h2>
+            <p className="text-[15px] text-muted">{l.timeOfDay ? TIME_LABEL[l.timeOfDay] : "Any time"}{due ? `, done by ${hmWords(due)}` : ""}{l.days.length < 7 ? `, ${[...l.days].sort().map((d) => DAY_NAMES[d]).join(" ")}` : ""}</p>
+          </div>
+          {all && <Badge tone="ok"><Icon name="check" size={14} />All done</Badge>}
+          <Button size="sm" variant="ghost" icon="pencil" onClick={() => setEditing(l)} aria-label={`Edit ${l.name}`}>Edit</Button>
+        </div>
+        <p className="num text-[15px]" data-testid="progress">{done} of {total} done</p>
+        <Bar pct={total ? (done / total) * 100 : 0} label={`${l.name}: ${done} of ${total} done`} tone={all ? "ok" : "teal"} />
+        <ul className="grid gap-2">
+          {l.items.map((i, n) => {
+            const s = st[n];
+            if (i.perHorse && ids.length) {
+              return <PerHorse key={i.key} list={l} item={i} state={s} horses={horses} dayTicks={day} barn={barn} onNote={setNote} />;
+            }
+            return (
+              <li key={i.key}>
+                <button type="button" role="checkbox" aria-checked={s.done} onClick={() => toggle(l, i.key, !s.done)}
+                  className={cx("flex min-h-14 w-full items-center gap-3 rounded-[12px] border-[1.5px] px-3.5 text-left text-[16.5px] font-semibold transition-colors", s.done ? "border-[#B9D8BF] bg-ok-soft" : "border-line bg-card hover:bg-soft")}>
+                  <span aria-hidden="true" className={cx("grid h-7 w-7 shrink-0 place-items-center rounded-[8px] border-2", s.done ? "border-ok bg-ok text-white" : "border-line bg-white")}>{s.done && <Icon name="check" size={18} />}</span>
+                  <span className={cx("min-w-0 flex-1 long-text", s.done && "text-muted line-through")}>{i.label}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {!all && total > 0 && (
+          <details>
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-teal">All done, with a note</summary>
+            <div className="mt-2 grid gap-3">
+              <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={!!different[l.id]} onChange={(e) => setDifferent({ ...different, [l.id]: e.target.checked })} />Something was different today</label>
+              <TextInput aria-label="Note (optional)" placeholder="Note (optional)" maxLength={500} value={text[l.id] ?? ""} onChange={(e) => setText({ ...text, [l.id]: e.target.value })} />
+              <Button variant="primary" icon="check" onClick={() => finish(l)} className="justify-self-start max-md:w-full">Mark all done</Button>
+            </div>
+          </details>
+        )}
+      </li>
+    );
+  };
 
   return (
     <div className="grid gap-5">
@@ -41,63 +98,22 @@ export function ChecklistBoard({ lists, ticked }: { lists: Checklist[]; ticked: 
       </div>
       <Note r={note} />
       {lists.length === 0 ? (
-        <EmptyState icon="check" title="No checklists yet" body="Make a list for your rounds, like Morning rounds: water, feed, turnout, stalls. Tick items off through the day.">
-          <div className="flex flex-wrap justify-center gap-2">
-            <Button variant="primary" onClick={() => setEditing("new")}>Make a checklist</Button>
-          </div>
+        <EmptyState icon="check" title="No checklists yet" body="Start from a ready-made round: morning, night check, weekend, show day or foaling watch. Or make your own.">
+          <Button variant="primary" onClick={() => setEditing("new")}>Make a checklist</Button>
         </EmptyState>
       ) : (
-        <ul className="grid gap-4 lg:grid-cols-2">
-          {lists.map((l) => {
-            const done = l.items.filter((i) => shown.has(`${l.id}:${i.key}`)).length;
-            const total = l.items.length;
-            const all = total > 0 && done === total;
-            return (
-              <li key={l.id} className="grid content-start gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5" aria-label={l.name}>
-                <div className="flex items-start gap-3">
-                  <div className="min-w-0 flex-1">
-                    <h2 className="text-[18px] long-text">{l.name}</h2>
-                    <p className="text-[15px] text-muted">{l.timeOfDay ? TIME_LABEL[l.timeOfDay] : "Any time"}</p>
-                  </div>
-                  {all && <Badge tone="ok"><Icon name="check" size={14} />All done</Badge>}
-                  <Button size="sm" variant="ghost" icon="pencil" onClick={() => setEditing(l)} aria-label={`Edit ${l.name}`}>Edit</Button>
-                </div>
-                <p className="num text-[15px]" data-testid="progress">{done} of {total} done</p>
-                <Bar pct={total ? (done / total) * 100 : 0} label={`${l.name}: ${done} of ${total} done`} tone={all ? "ok" : "teal"} />
-                <ul className="grid gap-2">
-                  {l.items.map((i) => {
-                    const on = shown.has(`${l.id}:${i.key}`);
-                    return (
-                      <li key={i.key}>
-                        <button type="button" role="checkbox" aria-checked={on} onClick={() => toggle(l, i.key, !on)}
-                          className={cx("flex min-h-14 w-full items-center gap-3 rounded-[12px] border-[1.5px] px-3.5 text-left text-[16.5px] font-semibold transition-colors",
-                            on ? "border-[#B9D8BF] bg-ok-soft" : "border-line bg-card hover:bg-soft")}>
-                          <span aria-hidden="true" className={cx("grid h-7 w-7 shrink-0 place-items-center rounded-[8px] border-2", on ? "border-ok bg-ok text-white" : "border-line bg-white")}>
-                            {on && <Icon name="check" size={18} />}
-                          </span>
-                          <span className={cx("min-w-0 flex-1 long-text", on && "text-muted line-through")}>{i.label}</span>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-                {!all && total > 0 && (
-                  <details>
-                    <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-teal">All done, with a note</summary>
-                    <div className="mt-2 grid gap-3">
-                      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={!!different[l.id]} onChange={(e) => setDifferent({ ...different, [l.id]: e.target.checked })} />Something was different today</label>
-                      <TextInput aria-label="Note (optional)" placeholder="Note (optional)" maxLength={500} value={text[l.id] ?? ""} onChange={(e) => setText({ ...text, [l.id]: e.target.value })} />
-                      <Button variant="primary" icon="check" onClick={() => finish(l)} className="justify-self-start max-md:w-full">Mark all done</Button>
-                    </div>
-                  </details>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <ul className="grid gap-4 lg:grid-cols-2">{scheduled.map((l) => card(l))}</ul>
+          {later.length > 0 && (
+            <section aria-labelledby="h-notoday" className="grid gap-3">
+              <h2 id="h-notoday" className="text-[17px] text-muted">Not on today</h2>
+              <ul className="grid gap-4 lg:grid-cols-2">{later.map((l) => card(l, true))}</ul>
+            </section>
+          )}
+        </>
       )}
       <FormDialog open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" || editing === null ? "Make a checklist" : "Change checklist"}
-        action={saveChecklistAction} submitLabel={editing === "new" || editing === null ? "Save checklist" : "Save changes"}
+        action={saveRoundAction} submitLabel={editing === "new" || editing === null ? "Save checklist" : "Save changes"}
         onDone={(r) => { setNote(r); setEditing(null); }}
         deleteLabel="Delete checklist" onDelete={editing && editing !== "new" ? () => deleteChecklistAction(editing.id) : undefined}>
         {editing !== null && <ChecklistFields list={editing === "new" ? null : editing} />}
@@ -106,24 +122,107 @@ export function ChecklistBoard({ lists, ticked }: { lists: Checklist[]; ticked: 
   );
 }
 
-function ChecklistFields({ list }: { list: Checklist | null }) {
+/** One item ticked per horse. "Fine" ticks; "Something's wrong" asks for a few words and an optional photo flag. */
+function PerHorse({ list, item, state, horses, dayTicks, barn, onNote }: { list: RoundList; item: RoundList["items"][number]; state: ReturnType<typeof itemState>; horses: Horse[]; dayTicks: RoundTick[]; barn: string | null; onNote: (r: ActionResult | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const [wrong, setWrong] = useState<string | null>(null);
+  const [words, setWords] = useState("");
+  const [photo, setPhoto] = useState(false);
+  const [pending, start] = useTransition();
+  const tickOf = (h: Horse) => dayTicks.find((t) => t.itemKey === `${item.key}_h${horseCode(h.id)}`);
+  const send = (h: Horse, on: boolean, problem: boolean) => start(async () => {
+    const r = await tickHorseAction(list.id, item.key, h.id, on, problem ? { problem: true, note: words, photo, round: list.name, item: item.label, barn } : undefined);
+    onNote(r);
+    if (r.ok) { setWrong(null); setWords(""); setPhoto(false); }
+  });
+  return (
+    <li className={cx("rounded-[12px] border-[1.5px]", state.done ? "border-[#B9D8BF] bg-ok-soft" : "border-line bg-card")}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-14 w-full items-center gap-3 px-3.5 text-left text-[16.5px] font-semibold">
+        <span aria-hidden="true" className={cx("grid h-7 w-7 shrink-0 place-items-center rounded-[8px] border-2", state.done ? "border-ok bg-ok text-white" : "border-line bg-white")}>{state.done && <Icon name="check" size={18} />}</span>
+        <span className="min-w-0 flex-1 long-text">{item.label}<span className="block text-[14.5px] font-normal text-muted">Tick each horse: {state.ticked} of {state.of} done{state.problems.length ? `, ${state.problems.length} with a problem` : ""}</span></span>
+        <Icon name="more" size={20} />
+      </button>
+      {open && (
+        <ul className="grid gap-2 border-t border-line p-3" aria-label={`Horses for ${item.label}`}>
+          {horses.map((h) => {
+            const t = tickOf(h);
+            return (
+              <li key={h.id} className="grid gap-2 rounded-[10px] border border-line bg-white p-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 flex-1 font-semibold long-text">{h.name}</span>
+                  {t ? (
+                    <>
+                      <Badge tone={t.different ? "warn" : "ok"}>{t.different ? "Something's wrong" : "Fine"}</Badge>
+                      <Button size="sm" variant="ghost" disabled={pending} onClick={() => send(h, false, false)} aria-label={`Undo ${h.name}, ${item.label}`}>Undo</Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button size="sm" variant="primary" icon="check" disabled={pending} onClick={() => send(h, true, false)} aria-label={`${h.name} is fine: ${item.label}`}>Fine</Button>
+                      <Button size="sm" icon="alert" disabled={pending} onClick={() => setWrong(wrong === h.id ? null : h.id)} aria-label={`Something's wrong with ${h.name}: ${item.label}`}>Something&apos;s wrong</Button>
+                    </>
+                  )}
+                </div>
+                {t?.note && <p className="text-[15px] long-text">{t.note.replace("[photo]", "Photo taken.")}</p>}
+                {wrong === h.id && !t && (
+                  <div className="grid gap-2">
+                    <TextInput aria-label={`What looked wrong with ${h.name}`} placeholder="What did you see?" maxLength={400} value={words} onChange={(e) => setWords(e.target.value)} />
+                    <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={photo} onChange={(e) => setPhoto(e.target.checked)} />I took a photo of it</label>
+                    <p className="text-[14px] text-muted">This puts a note on {h.name}&apos;s record and tells its owner in the app.</p>
+                    <Button variant="primary" size="sm" disabled={pending || !words.trim()} onClick={() => send(h, true, true)} className="justify-self-start">Save and tell the owner</Button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+function ChecklistFields({ list }: { list: RoundList | null }) {
+  const [name, setName] = useState(list?.name ?? "");
   const [time, setTime] = useState(list?.timeOfDay ?? "morning");
-  const [items, setItems] = useState(list ? list.items.map((i) => i.label).join("\n") : "");
+  const [due, setDue] = useState(list ? dueOf(list) ?? "" : ROUND_DEFAULT_DUE.morning);
+  const [days, setDays] = useState<number[]>(list?.days ?? [0, 1, 2, 3, 4, 5, 6]);
+  const [items, setItems] = useState(list ? toLines(list.items) : "");
+  const use = (id: string) => {
+    const t = TEMPLATES.find((x) => x.id === id);
+    if (!t) return;
+    setName(t.name); setTime(t.timeOfDay); setDue(t.due); setDays(t.days);
+    setItems(t.items.map((i) => (i.perHorse ? `${i.label} *` : i.label)).join("\n"));
+  };
   return (
     <>
       {list && <input type="hidden" name="id" value={list.id} />}
-      <Field label="Name" htmlFor="cl-name"><TextInput id="cl-name" name="name" required maxLength={80} defaultValue={list?.name ?? ""} placeholder="For example: Morning rounds" /></Field>
-      <Field label="When" htmlFor="cl-time">
-        <Select id="cl-time" name="time" value={time} onChange={(e) => setTime(e.target.value)}>
-          {Object.entries(TIME_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </Select>
-      </Field>
-      <Field label="Things to check, one per line" htmlFor="cl-items" hint="Up to 60. Ticks are saved by the words, so renaming an item starts it fresh.">
-        <TextArea id="cl-items" name="items" required rows={7} value={items} onChange={(e) => setItems(e.target.value)} placeholder={"Water\nFeed\nTurnout"} />
-      </Field>
-      {!list && !items && STARTER_ITEMS[time] && (
-        <Button size="sm" onClick={() => setItems(STARTER_ITEMS[time].join("\n"))} className="justify-self-start">Start with a few ideas</Button>
+      {!list && (
+        <fieldset className="grid gap-2">
+          <legend className="mb-1 font-semibold">Start from a ready-made round</legend>
+          <div className="flex flex-wrap gap-2">{TEMPLATES.map((t) => <Button key={t.id} size="sm" onClick={() => use(t.id)} title={t.about}>{t.name}</Button>)}</div>
+        </fieldset>
       )}
+      <Field label="Name" htmlFor="cl-name"><TextInput id="cl-name" name="name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="For example: Morning rounds" /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="When" htmlFor="cl-time">
+          <Select id="cl-time" name="time" value={time} onChange={(e) => { setTime(e.target.value); if (ROUND_DEFAULT_DUE[e.target.value] && !list) setDue(ROUND_DEFAULT_DUE[e.target.value]); }}>
+            {Object.entries(TIME_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </Select>
+        </Field>
+        <Field label="Done by" htmlFor="cl-due" hint="Shows as missed after this"><TextInput id="cl-due" name="due" type="time" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
+      </div>
+      <fieldset className="grid gap-1">
+        <legend className="mb-1 font-semibold">Days</legend>
+        <div className="flex flex-wrap gap-2">
+          {DAY_NAMES.map((d, i) => (
+            <label key={d} className="inline-flex min-h-12 min-w-14 cursor-pointer items-center justify-center gap-2 rounded-[12px] border-[1.5px] border-line px-3 has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
+              <input type="checkbox" name="days" value={i} checked={days.includes(i)} onChange={(e) => setDays(e.target.checked ? [...days, i] : days.filter((x) => x !== i))} className="h-5 w-5" />{d}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Field label="Things to check, one per line" htmlFor="cl-items" hint="Up to 60. End a line with a space and a star (*) to tick it for each horse. Ticks are saved by the words, so renaming an item starts it fresh.">
+        <TextArea id="cl-items" name="items" required rows={7} value={items} onChange={(e) => setItems(e.target.value)} placeholder={"Water\nLook every horse over *\nTurnout"} />
+      </Field>
     </>
   );
 }
