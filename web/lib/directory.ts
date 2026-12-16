@@ -1,6 +1,7 @@
 import "server-only";
 import { RegistryUnavailable } from "@/lib/registry";
 import { DIRECTORY_KINDS, isBusinessType, type Listing, type DirectoryKind, type MapPoint } from "@/lib/directory-core";
+import { sharedFetchCache } from "@/lib/shared-cache";
 
 const near = (lat: number | null | undefined, lng: number | null | undefined): boolean =>
   typeof lat === "number" && typeof lng === "number" && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
@@ -19,7 +20,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
     method: "POST",
     headers: { apikey: pub, "Content-Type": "application/json" },
     body: JSON.stringify({ p_key: key, ...args }),
-    cache: "no-store",
+    ...sharedFetchCache(fn),
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new RegistryUnavailable(`The business directory did not answer (${res.status}).`);
