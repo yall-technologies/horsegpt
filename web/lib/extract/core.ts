@@ -368,8 +368,12 @@ export function buildProposal(extractions: Extraction[], ctx: MatchContext): Pro
   const subjectE = paper && v(paper.read.horse.name) ? paper : null;
   const empty: HorseRecordData = { name: "", sex: null, sources: [], facts: [], pedigree: [], pedigreeSource: null, conflictsNote: null, people: [], results: [], earnings: null, laterResults: [], question: null, offspring: [], media: [], summary: null };
   if (!subjectE) {
-    return { version: 1, subject: "", intro: "I couldn't find a horse's name on these files. Which horse are they for?", checked: "Read the files",
-      files, steps, adds: { creates, links, duplicates, files: [] }, counts: { creates: 0, links: 0, duplicates: 0 }, conflicts, pending: null, draft: empty };
+    const media = extractions.every((e) => e.file.kind === "video" || e.file.kind === "photo");
+    return { version: 1, subject: "",
+      intro: media ? `I saved ${plural(extractions.length, "file")}. Tell me which horse ${extractions.length === 1 ? "it's" : "they're"} for, and the event or rider if there is one, and I'll tag them.`
+        : "I couldn't find a horse's name on these files. Which horse are they for? Type the name below.",
+      checked: "Read the files", files, steps, adds: { creates, links, duplicates, files: [] }, counts: { creates: 0, links: 0, duplicates: 0 },
+      conflicts, pending: null, draft: empty, reportResults: [], possible: {} };
   }
   const h = subjectE.read.horse;
   const name = v(h.name)!;
