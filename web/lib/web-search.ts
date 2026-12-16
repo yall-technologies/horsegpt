@@ -2,9 +2,9 @@ import "server-only";
 import { gateway, generateText, isStepCount } from "ai";
 
 // Web lookups for the chat, like Perplexity: several search phrasings at once, fresh results, many sites.
-//   1. Perplexity Search through the AI Gateway (billed on the same gateway as the chat model; no extra key).
-//   2. Ollama web search, when OLLAMA_API_KEY is set.
-//   3. Wikipedia (free, no key) for background.
+//   1. Ollama web search (OLLAMA_API_KEY, then OLLAMA_API_KEY_BACKUP): every phrasing searched at once.
+//   2. Wikipedia (free, no key) for background.
+//   3. Perplexity Search through the AI Gateway, only when SEARCH_PERPLEXITY=1.
 // Results are trimmed so the model reads only what it needs.
 export type WebHit = { title: string; url: string; text: string; date?: string };
 export type Recency = "day" | "week" | "month" | "year";
@@ -72,18 +72,33 @@ async function wikipedia(query: string, limit: number): Promise<WebHit[]> {
     .map((p) => ({ title: `${p.title} (Wikipedia)`, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, "_"))}`, text: trimAround(p.extract!, query) }));
 }
 
-async function ollamaSearch(query: string, limit: number): Promise<WebHit[]> {
-  const key = process.env.OLLAMA_API_KEY;
-  if (!key) return [];
-  const res = await fetch("https://ollama.com/api/web_search", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ query, max_results: limit }),
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!res.ok) return [];
-  const rows = ((await res.json())?.results ?? []) as { title?: string; url: string; content?: string }[];
-  return rows.map((r) => ({ title: r.title || r.url, url: r.url, text: trimAround(r.content ?? "", query) }));
+async function ollamaOne(query: string, limit: number): Promise<WebHit[]> {
+  const keys = [process.env.OLLAMA_API_KEY, process.env.OLLAMA_API_KEY_BACKUP].filter(Boolean) as string[];
+  let lastErr = "no Ollama key";
+  for (const key of keys) {
+    const res = await fetch("https://ollama.com/api/web_search", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ query, max_results: limit }),
+      signal: AbortSignal.timeout(12000),
+    }).catch((e) => { lastErr = String(e); return null; });
+    if (!res) continue;
+    if (!res.ok) { lastErr = `HTTP ${res.status}`; continue; }
+    const rows = ((await res.json())?.results ?? []) as { title?: string; url: string; content?: string }[];
+    return rows.map((r) => ({ title: r.title || r.url, url: r.url, text: trimAround(r.content ?? "", query) }));
+  }
+  if (keys.length) throw new Error(`ollama web search: ${lastErr}`);
+  return [];
+}
+
+// Every phrasing at once; results interleaved so each phrasing's best page comes first.
+async function ollamaSearch(queries: string[], limit: number): Promise<WebHit[]> {
+  const lists = await Promise.allSettled(queries.map((q) => ollamaOne(q, limit)));
+  const ok = lists.filter((l): l is PromiseFulfilledResult<WebHit[]> => l.status === "fulfilled").map((l) => l.value);
+  if (ok.length === 0 && lists.length) throw (lists[0] as PromiseRejectedResult).reason;
+  const out: WebHit[] = [];
+  for (let i = 0; i < limit; i++) for (const l of ok) if (l[i]) out.push(l[i]);
+  return out;
 }
 
 // One site rarely holds the whole answer: keep at most 3 pages per site so answers draw on several sources.
@@ -107,9 +122,10 @@ export type SearchReport = { hits: WebHit[]; providers: string[]; failed: string
 
 export async function webSearch(queries: string | string[], opts: { recency?: Recency; max?: number } = {}): Promise<SearchReport> {
   const list = (Array.isArray(queries) ? queries : [queries]).map((s) => s.trim()).filter(Boolean).slice(0, 5);
+  // Perplexity Search runs only when SEARCH_PERPLEXITY=1 (it bills the AI Gateway, which Kinnon does not use).
   const [pplx, web, wiki] = await Promise.allSettled([
-    perplexity(list, opts.recency),
-    ollamaSearch(list[0], 5),
+    process.env.SEARCH_PERPLEXITY === "1" ? perplexity(list, opts.recency) : Promise.resolve([]),
+    ollamaSearch(list, 6),
     wikipedia(list[0], 2),
   ]);
   const failed: string[] = [];
@@ -120,5 +136,5 @@ export async function webSearch(queries: string | string[], opts: { recency?: Re
     return r.value;
   };
   const all = [...take("perplexity", pplx), ...take("ollama", web), ...take("wikipedia", wiki)];
-  return { hits: spread(all, opts.max ?? 10), providers, failed };
+  return { hits: spread(all, opts.max ?? 12), providers, failed };
 }
