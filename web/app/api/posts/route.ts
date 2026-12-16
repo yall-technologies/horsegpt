@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getMe } from "@/lib/supabase/server";
 import { createPost, storePostMedia, type MediaItem } from "@/lib/data/social";
+import { saveLinks } from "@/lib/data/links";
+import { parseLinks } from "@/lib/links";
 import { POST_FILES_MAX, POST_MAX, isAudience, isUuid } from "@/lib/social-core";
 
 export const maxDuration = 60;
@@ -49,5 +51,8 @@ export async function POST(req: Request) {
     horse: opt(form.get("horse")), profile: opt(form.get("profile")), event: opt(form.get("event")), result: opt(form.get("result")),
   });
   if (!r.ok) return NextResponse.json({ error: r.error, missing: r.missing }, { status: r.missing ? 503 : 400 });
+  // Every horse, farm, business or animal tagged (the first horse and page also show on the post itself).
+  const tagged = parseLinks(String(form.get("links") ?? "[]").slice(0, 6000));
+  if (tagged.length) await saveLinks("feed_post", r.data || postId, tagged);
   return NextResponse.json({ id: r.data || postId });
 }

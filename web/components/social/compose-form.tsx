@@ -1,15 +1,18 @@
 "use client";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { LinkPicker } from "@/components/links/link-picker";
+import { cropPhoto, rotatePhoto, CROP_LABEL, type CropShape } from "@/lib/photo-tools";
+import type { LinkRef } from "@/lib/links";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { ResultCard, TagOption } from "@/lib/data/social";
 import { AUDIENCES, POST_FILES_MAX, POST_MAX, isPostMediaType, ordinal, type Audience } from "@/lib/social-core";
 import { Button, Icon, buttonClass, cx } from "@/components/ui";
 
 const DIRECT_OVER = 4 * 1024 * 1024; // bigger files go straight to the member's folder from the phone, like uploads
-type Picked = { key: string; file: File; url: string; state: "ready" | "sending" | "failed" };
+type Picked = { key: string; file: File; original: File; url: string; caption: string; shape: CropShape; state: "ready" | "sending" | "failed" };
 
 export function ComposeForm({ tags, result, initial }: {
   tags: { horses: TagOption[]; profiles: TagOption[]; events: TagOption[]; teams: TagOption[] };
@@ -24,24 +27,37 @@ export function ComposeForm({ tags, result, initial }: {
   const [files, setFiles] = useState<Picked[]>([]);
   const [audience, setAudience] = useState<Audience>("followers");
   const [team, setTeam] = useState(tags.teams[0]?.id ?? "");
-  const [horse, setHorse] = useState(initial.horse);
-  const [profile, setProfile] = useState(initial.profile);
+  const [links, setLinks] = useState<LinkRef[]>([]);
   const [event, setEvent] = useState(initial.event);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tagsOpen, setTagsOpen] = useState(Boolean(initial.horse || initial.profile || initial.event));
+  const [editMsg, setEditMsg] = useState<string | null>(null);
   useEffect(() => () => files.forEach((f) => URL.revokeObjectURL(f.url)), [files]);
   const empty = !body.trim() && files.length === 0 && !result;
   const left = POST_MAX - body.length;
-  const tagCount = [horse, profile, event].filter(Boolean).length;
+  const tagCount = links.length + (event ? 1 : 0);
 
   function add(list: FileList | null) {
     if (!list) return;
     const ok = [...list].filter((f) => isPostMediaType(f.type));
     if (ok.length < list.length) setError("Only JPG, PNG or WebP photos and MP4 or MOV videos can go on a post. Other files were left out. On an iPhone, pick \"Most Compatible\" in Camera settings.");
     else setError(null);
-    setFiles((cur) => [...cur, ...ok.map((file) => ({ key: crypto.randomUUID(), file, url: URL.createObjectURL(file), state: "ready" as const }))].slice(0, POST_FILES_MAX));
+    setFiles((cur) => [...cur, ...ok.map((file) => ({ key: crypto.randomUUID(), file, original: file, url: URL.createObjectURL(file), caption: "", shape: "original" as CropShape, state: "ready" as const }))].slice(0, POST_FILES_MAX));
     if (fileInput.current) fileInput.current.value = "";
+  }
+
+  // Rotate or crop on the phone. Crop always starts again from the original so a shape can be changed back.
+  async function edit(key: string, what: "rotate" | CropShape) {
+    const cur = files.find((f) => f.key === key);
+    if (!cur || !cur.file.type.startsWith("image/")) return;
+    setEditMsg(null);
+    try {
+      const next = what === "rotate" ? await rotatePhoto(cur.file) : await cropPhoto(cur.original, what);
+      const url = URL.createObjectURL(next);
+      setFiles((all) => all.map((f) => (f.key === key ? { ...f, file: next, original: what === "rotate" ? next : f.original, shape: what === "rotate" ? "original" : what, url } : f)));
+      URL.revokeObjectURL(cur.url);
+    } catch (e) { setEditMsg(e instanceof Error ? e.message : "That photo can't be edited here."); }
   }
 
   async function submit(e: React.FormEvent) {
@@ -54,9 +70,13 @@ export function ComposeForm({ tags, result, initial }: {
     setFiles((cur) => cur.map((f) => ({ ...f, state: "sending" })));
     const form = new FormData();
     form.set("postId", postId.current);
-    form.set("body", body);
+    const caps = files.map((f, i) => (f.caption.trim() ? `Photo ${i + 1}: ${f.caption.trim()}` : "")).filter(Boolean);
+    form.set("body", [body.trim(), ...caps].filter(Boolean).join("\n\n").slice(0, POST_MAX));
     form.set("audience", audience === "team" ? `team:${team}` : audience);
-    for (const [k, v] of Object.entries({ horse, profile, event, result: result?.id ?? "" })) if (v) form.set(k, v);
+    const firstHorse = links.find((l) => l.kind === "horse")?.id ?? initial.horse;
+    const firstPage = links.find((l) => l.kind === "farm" || l.kind === "business")?.id ?? initial.profile;
+    for (const [k, v] of Object.entries({ horse: firstHorse, profile: firstPage, event, result: result?.id ?? "" })) if (v) form.set(k, v);
+    form.set("links", JSON.stringify(links.map((l) => ({ kind: l.kind, id: l.id }))));
     const stored: { path: string; name: string; type: string }[] = [];
     try {
       const big = files.filter((f) => f.file.size > DIRECT_OVER);
@@ -91,12 +111,6 @@ export function ComposeForm({ tags, result, initial }: {
     }
   }
 
-  const selects = useMemo(() => [
-    { key: "horse", label: "Horse", none: "No horse", list: tags.horses, value: horse, set: setHorse, emptyNote: "Add a horse first to tag it." },
-    { key: "profile", label: "Farm, business or person", none: "No page", list: tags.profiles, value: profile, set: setProfile, emptyNote: "No pages to tag yet." },
-    ...(result ? [] : [{ key: "event", label: "Event", none: "No event", list: tags.events, value: event, set: setEvent, emptyNote: "No events yet." }]),
-  ], [tags, horse, profile, event, result]);
-
   return (
     <form onSubmit={submit} className="grid gap-5" aria-busy={sending}>
       <div className="field">
@@ -120,10 +134,10 @@ export function ComposeForm({ tags, result, initial }: {
       <section aria-labelledby={`${id}-media`} className="grid gap-2">
         <h2 id={`${id}-media`} className="text-[16.5px]">Photos and video</h2>
         {files.length > 0 && (
-          <ul className="grid grid-cols-3 gap-2">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {files.map((f) => (
               <li key={f.key} className="relative overflow-hidden rounded-[12px] border border-line bg-soft">
-                <div className="relative aspect-square">
+                <div className="relative aspect-[4/3]">
                   {f.file.type.startsWith("video/")
                     ? <video src={f.url} muted className="h-full w-full object-cover" aria-label={f.file.name} />
                     : <Image src={f.url} alt={f.file.name} fill sizes="200px" className="object-cover" />}
@@ -131,6 +145,20 @@ export function ComposeForm({ tags, result, initial }: {
                 <p className={cx("px-2 py-1 text-[13px] font-semibold", f.state === "failed" ? "bg-error-soft text-error" : "bg-card")}>
                   {f.state === "sending" ? "Sending…" : f.state === "failed" ? "Didn't upload" : f.file.type.startsWith("video/") ? "Video" : "Photo"}
                 </p>
+                {!sending && (
+                  <div className="grid gap-1 bg-card px-2 pb-2">
+                    <input value={f.caption} onChange={(e) => setFiles((cur) => cur.map((x) => (x.key === f.key ? { ...x, caption: e.target.value } : x)))} maxLength={200}
+                      aria-label={`Caption for ${f.file.name}`} placeholder="Caption (optional)" className="input min-h-11 text-[15px]" />
+                    {f.file.type.startsWith("image/") && (
+                      <div className="flex flex-wrap gap-1">
+                        <button type="button" onClick={() => edit(f.key, "rotate")} className="min-h-11 rounded-[10px] border border-line px-3 text-[14.5px] font-semibold">Rotate</button>
+                        <select aria-label={`Crop ${f.file.name}`} value={f.shape} onChange={(e) => edit(f.key, e.target.value as CropShape)} className="input min-h-11 w-auto text-[14.5px]">
+                          {(Object.keys(CROP_LABEL) as CropShape[]).map((k) => <option key={k} value={k}>{k === "original" ? "Crop: none" : `Crop: ${CROP_LABEL[k]}`}</option>)}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                )}
                 {!sending && (
                   <button type="button" onClick={() => setFiles((cur) => cur.filter((x) => x.key !== f.key))} aria-label={`Remove ${f.file.name}`}
                     className="absolute right-1 top-1 grid h-12 w-12 place-items-center rounded-full bg-card/95 text-ink">
@@ -147,24 +175,27 @@ export function ComposeForm({ tags, result, initial }: {
             <input ref={fileInput} type="file" accept="image/*,video/*" multiple className="sr-only" onChange={(e) => add(e.target.files)} disabled={sending} />
           </label>
         )}
-        <p className="hint text-[14.5px] text-muted">Up to {POST_FILES_MAX}. Big videos take longer on a weak signal.</p>
+        {editMsg && <p role="alert" className="error-box">{editMsg}</p>}
+        <p className="hint text-[14.5px] text-muted">Up to {POST_FILES_MAX}. Rotate or crop a photo, and add a caption to each; captions are added under your post. Big videos take longer on a weak signal.</p>
       </section>
 
       <section aria-labelledby={`${id}-tags`} className="grid gap-2">
         <h2 id={`${id}-tags`} className="text-[16.5px]">Tags{tagCount ? ` (${tagCount})` : ""}</h2>
         {!tagsOpen ? (
-          <Button size="sm" icon="plus" className="justify-self-start" onClick={() => setTagsOpen(true)}>Tag a horse, page or event</Button>
+          <Button size="sm" icon="plus" className="justify-self-start" onClick={() => setTagsOpen(true)}>Tag horses, farms, businesses or events</Button>
         ) : (
-          <div className="grid gap-3 md:grid-cols-3">
-            {selects.map((s) => (
-              <div key={s.key} className="field">
-                <label htmlFor={`${id}-${s.key}`}>{s.label}</label>
-                <select id={`${id}-${s.key}`} value={s.value} onChange={(e) => s.set(e.target.value)} className="input" disabled={!s.list.length}>
-                  <option value="">{s.list.length ? s.none : s.emptyNote}</option>
-                  {s.list.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+          <div className="grid gap-4">
+            <LinkPicker name="tags-draft" label="Tag horses, farms, businesses or other animals" hint="Type a name and tap it. You can tag several." onChange={setLinks}
+              initial={[...tags.horses.filter((h) => h.id === initial.horse).map((h) => ({ kind: "horse" as const, id: h.id, label: h.name })), ...tags.profiles.filter((p) => p.id === initial.profile).map((p) => ({ kind: "farm" as const, id: p.id, label: p.name }))]} />
+            {!result && (
+              <div className="field">
+                <label htmlFor={`${id}-event`}>Event</label>
+                <select id={`${id}-event`} value={event} onChange={(e) => setEvent(e.target.value)} className="input" disabled={!tags.events.length}>
+                  <option value="">{tags.events.length ? "No event" : "No events yet."}</option>
+                  {tags.events.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
                 </select>
               </div>
-            ))}
+            )}
           </div>
         )}
       </section>
