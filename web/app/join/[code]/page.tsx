@@ -5,6 +5,7 @@ import { getInvitePreview } from "@/lib/data/invites";
 import { SetupFrame } from "@/components/setup/setup-frame";
 import { JoinForm } from "./form";
 import { JoinPhoneForm } from "./phone-form";
+import { enabledProviders } from "@/lib/auth/providers";
 
 export const metadata: Metadata = { title: "Join" };
 
@@ -51,7 +52,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
             </>
           ) : (
             <>
-              <JoinForm code={safe} emailHint={preview.emailHint} />
+              <JoinForm code={safe} emailHint={preview.emailHint} providers={enabledProviders()} />
               {process.env.PHONE_SIGNIN === "1" && !preview.emailHint && (
                 <p><Link href={`/join/${safe}`} className="inline-flex min-h-12 items-center font-semibold">Join with your cell number instead</Link></p>
               )}

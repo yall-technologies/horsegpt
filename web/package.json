@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:db": "node scripts/rls-test.mjs",
+    "test:db": "node scripts/rls-test.mjs && for f in supabase/test/rls_*.mjs; do node \"$f\" || exit 1; done",
     "test:contract": "node scripts/contract-check.mjs && node scripts/contract-check-b.mjs",
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:mock": "node scripts/mock-schema-gen.mjs --check && node scripts/mock-check.mjs",

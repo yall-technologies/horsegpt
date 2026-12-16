@@ -38,6 +38,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
       </div>
       <ReplacesSection plans={plans} />
       <InviteEarnings />
+      <p className="text-[15px]">Running an association, show or breed registry? <Link href="/business" className="underline">HorseGPT for your business</Link></p>
     </div>
   );
 }

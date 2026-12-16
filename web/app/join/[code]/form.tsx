@@ -1,18 +1,22 @@
 "use client";
-import { useActionState, useState } from "react";
-import { join, type JoinState } from "./actions";
+import { useActionState, useRef, useState } from "react";
+import { join, prepareOAuth, type JoinState } from "./actions";
+import { OAuthButtons } from "@/components/oauth-buttons";
+import type { OAuthProvider } from "@/lib/auth/providers";
 import Link from "next/link";
 import { Button, Icon } from "@/components/ui";
 import { AGE_GROUPS } from "@/lib/legal/requests";
 
 // Invite sign-up. Riders under 18 use HorseGPT; the age group only decides whether a parent sets the account up (under 13).
 // The invite only works for the email it was sent to; when it is locked to one, the page shows a masked hint of it (first letter and domain).
-export function JoinForm({ code, emailHint }: { code: string; emailHint: string | null }) {
+export function JoinForm({ code, emailHint, providers = [] }: { code: string; emailHint: string | null; providers?: OAuthProvider[] }) {
   const [s, action, pending] = useActionState<JoinState, FormData>(join, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  const [oauthUnder13, setOauthUnder13] = useState(false);
   const [show, setShow] = useState(false);
   const bad = (f: string) => s.field === f || undefined;
   const big = "input min-h-14 text-[17px] md:min-h-12 md:text-base";
-  if (s.under13) return (
+  if (s.under13 || oauthUnder13) return (
     <div className="grid gap-4" role="status">
       <h2>A parent or guardian sets this up</h2>
       <p>Riders under 13 are welcome on HorseGPT. The law asks us to get a parent&rsquo;s permission first, so a parent or guardian makes the account and manages it for you. We didn&rsquo;t save anything you typed.</p>
@@ -20,7 +24,7 @@ export function JoinForm({ code, emailHint }: { code: string; emailHint: string 
     </div>
   );
   return (
-    <form action={action} className="grid gap-5" noValidate>
+    <form ref={formRef} action={action} className="grid gap-5" noValidate>
       <input type="hidden" name="code" value={code} />
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
       <div className="field">
@@ -45,7 +49,7 @@ export function JoinForm({ code, emailHint }: { code: string; emailHint: string 
         </div>
       </div>
       <fieldset className="field">
-        <legend className="font-semibold">How old are you?</legend>
+        <legend id="age-legend" tabIndex={-1} className="font-semibold">How old are you?</legend>
         <div className="flex flex-wrap gap-x-6">
           {AGE_GROUPS.map(([k, l]) => (
             <label key={k} className="flex min-h-11 items-center gap-2">
@@ -70,6 +74,18 @@ export function JoinForm({ code, emailHint }: { code: string; emailHint: string 
       <Button type="submit" variant="primary" disabled={pending} className="w-full sm:w-auto sm:justify-self-start">
         {pending ? "Making your account…" : "Create account"}
       </Button>
+      {providers.length > 0 && (
+        <div className="grid gap-2">
+          <OAuthButtons providers={providers} next="/setup" divider="or skip the password"
+            beforeStart={async () => {
+              const r = await prepareOAuth(new FormData(formRef.current!));
+              if (r.under13) { setOauthUnder13(true); return "Riders under 13 join through a parent."; }
+              if (r.field) document.getElementById(r.field === "age_group" ? "age-legend" : r.field)?.focus();
+              return r.error ?? null;
+            }} />
+          <p className="hint">Fill in your email, name and age above first. The Google or Apple account must use the invite&rsquo;s email.</p>
+        </div>
+      )}
     </form>
   );
 }

@@ -4,13 +4,21 @@ import { Logo } from "@/components/logo";
 import { SignInForm } from "./form";
 import { PhoneSignInForm } from "./phone-form";
 import { PublicPage } from "@/components/public-page";
+import { OAuthButtons } from "@/components/oauth-buttons";
+import { enabledProviders } from "@/lib/auth/providers";
 import { safeNext } from "@/lib/auth/safe-next";
+
+const OAUTH_MESSAGES: Record<string, string> = {
+  not_invited: "That Google or Apple account isn\u2019t on HorseGPT yet. HorseGPT is invite-only: open your invite link and use the email it was sent to. Already a member? Sign in with your email and password, or with the Google or Apple account that uses your HorseGPT email.",
+  cancelled: "Sign-in was cancelled. Try again when you\u2019re ready.",
+  failed: "That sign-in didn\u2019t go through. Try again, or use your email and password.",
+};
 
 export const metadata: Metadata = { title: "Sign in" };
 
 // With PHONE_SIGNIN=1 the cell number is the main way in and email is one link away; otherwise email only (as before).
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string; method?: string }> }) {
-  const { next, method } = await searchParams;
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string; method?: string; oauth?: string }> }) {
+  const { next, method, oauth } = await searchParams;
   const to = safeNext(next);
   const phone = process.env.PHONE_SIGNIN === "1" && method !== "email";
   const switchHref = (m: "email" | "phone") => `/sign-in?${new URLSearchParams({ ...(next ? { next: to } : {}), ...(m === "email" ? { method: "email" } : {}) })}`;
@@ -18,10 +26,12 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
     <PublicPage className="mx-auto max-w-md px-4 py-10 grid gap-6">
       <Logo />
       <h1>Sign in</h1>
+      {oauth && OAUTH_MESSAGES[oauth] && <p role="alert" className="error-box">{OAUTH_MESSAGES[oauth]}</p>}
       {phone ? (
         <>
           <PhoneSignInForm next={to} />
           <p><Link href={switchHref("email")} className="inline-flex min-h-12 items-center font-semibold">Use email instead</Link></p>
+          <OAuthButtons providers={enabledProviders()} next={to} />
           <p className="text-muted">No account yet? HorseGPT is invite-only: use the link in your invite. Stuck? Write to <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.</p>
         </>
       ) : (
@@ -30,6 +40,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           {process.env.PHONE_SIGNIN === "1" && (
             <p><Link href={switchHref("phone")} className="inline-flex min-h-12 items-center font-semibold">Use your cell number instead</Link></p>
           )}
+          <OAuthButtons providers={enabledProviders()} next={to} />
           <p className="text-muted">
             <a href="/forgot-password">Forgot your password?</a> We&rsquo;ll email you a link to set a new one. Still stuck? Write to <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.
           </p>

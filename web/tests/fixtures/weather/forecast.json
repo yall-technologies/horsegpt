@@ -1,0 +1,11 @@
+{ "properties": { "periods": [
+  { "number": 1, "name": "Today", "startTime": "2026-12-16T06:00:00-06:00", "isDaytime": true, "temperature": 38, "temperatureUnit": "F", "probabilityOfPrecipitation": { "value": 10 }, "windSpeed": "10 to 15 mph", "shortForecast": "Mostly Cloudy" },
+  { "number": 2, "name": "Tonight", "startTime": "2026-12-16T18:00:00-06:00", "isDaytime": false, "temperature": 19, "temperatureUnit": "F", "probabilityOfPrecipitation": { "value": 0 }, "windSpeed": "10 mph", "shortForecast": "Clear" },
+  { "number": 3, "name": "Thursday", "startTime": "2026-12-17T06:00:00-06:00", "isDaytime": true, "temperature": 45, "temperatureUnit": "F", "probabilityOfPrecipitation": { "value": 20 }, "windSpeed": "5 mph", "shortForecast": "Sunny" },
+  { "number": 4, "name": "Thursday Night", "startTime": "2026-12-17T18:00:00-06:00", "isDaytime": false, "temperature": 30, "temperatureUnit": "F", "probabilityOfPrecipitation": { "value": 20 }, "windSpeed": "5 mph", "shortForecast": "Partly Cloudy" },
+  { "number": 5, "name": "Friday", "startTime": "2026-12-18T06:00:00-06:00", "isDaytime": true, "temperature": 52, "temperatureUnit": "F", "probabilityOfPrecipitation": { "value": 70 }, "windSpeed": "10 mph", "shortForecast": "Rain Likely" },
+  { "number": 6, "name": "Friday Night", "startTime": "2026-12-18T18:00:00-06:00", "isDaytime": false, "temperature": 41, "temperatureUnit": "F", "probabilityOfPrecipitation": { "value": 80 }, "windSpeed": "10 mph", "shortForecast": "Rain" },
+  { "number": 7, "name": "Saturday", "startTime": "2026-12-19T06:00:00-06:00", "isDaytime": true, "temperature": 48, "temperatureUnit": "F", "probabilityOfPrecipitation": { "value": 60 }, "windSpeed": "10 mph", "shortForecast": "Chance Showers" },
+  { "number": 8, "name": "Saturday Night", "startTime": "2026-12-19T18:00:00-06:00", "isDaytime": false, "temperature": 33, "temperatureUnit": "F", "probabilityOfPrecipitation": { "value": 20 }, "windSpeed": "5 mph", "shortForecast": "Clear" },
+  { "number": 9, "name": "Sunday", "startTime": "2026-12-20T06:00:00-06:00", "isDaytime": true, "temperature": 55, "temperatureUnit": "F", "probabilityOfPrecipitation": { "value": 0 }, "windSpeed": "5 mph", "shortForecast": "Sunny" }
+] } }

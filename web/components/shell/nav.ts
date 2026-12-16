@@ -14,11 +14,17 @@ export const NAV: NavItem[] = [
   { href: "/notifications", label: "Notifications", icon: "bell" },
   { href: "/results", label: "Results", icon: "ribbon" },
   { href: "/events", label: "Events", icon: "flag" },
+  { href: "/auctions", label: "Auctions", icon: "gavel" },
   { href: "/uploads", label: "Uploads", icon: "doc" },
   { href: "/needs-you", label: "Needs you", icon: "bell" },
   { href: "/sires", label: "Sires", icon: "database" },
   { href: "/claims", label: "My claims", icon: "flag" },
+  { href: "/learn", label: "Learn", icon: "book" },
   { href: "/areas", label: "All areas", icon: "areas" },
+  { href: "/goals", label: "Goals", icon: "trophy" },
+  { href: "/community", label: "Community", icon: "heart" },
+  { href: "/racing", label: "Race picks", icon: "flag" },
+  { href: "/stock", label: "Cattle and stock", icon: "farm" },
   { href: "/profiles", label: "Profiles", icon: "profiles" },
   { href: "/invite", label: "Invite", icon: "invite" },
 ];
@@ -37,6 +43,12 @@ const EXTRA_TITLES: [string, string][] = [
   ["/audit", "Audit queue"],
   ["/producer", "Producer"],
   ["/trust", "Record labels"],
+  ["/arena", "Arena designer"],
+  ["/lesson-horses", "Lesson horses"],
+  ["/weather", "Weather"],
+  ["/genetics", "Foal colors"],
+  ["/settings", "Settings"],
+  ["/business", "HorseGPT for your business"],
 ];
 
 export function isActive(path: string, href: string) {
