@@ -12,6 +12,9 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
 ## Checks (run on every pull request by `.github/workflows/web-ci.yml`)
 - `npm run lint`, `npm run typecheck`, `npm run build`
 - `npm run test:db` against Postgres (`DATABASE_URL=... APPLY_MIGRATIONS=1`)
+- `npm run test:contract` (same database, after test:db): every table, view, function, argument name, column and grant
+  the code in `lib/` and `app/` uses must exist in the migrated schema (`scripts/contract-check.mjs`; files another
+  thread is still rewiring are listed as "pending" and don't fail it until removed from its PENDING list)
 - `npx playwright test`: click-through and accessibility tests against a local Supabase stack
   (`supabase start`) with `scripts/mock-services.mjs` standing in for the AI model and the registry.
 
@@ -35,7 +38,8 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
 - The horse page can mount the health tabs itself: `<CareView horse={horse} tab="vaccines" basePath="/horses/ID/health" />` from `components/care/care-view.tsx`.
 - The 21 areas (features, calendar items, helper questions) are in `lib/areas.ts`, copied from `design-reset/directions/management-areas.json`. Helper questions for real horses are in `lib/helper-questions.ts`; `lib/helper-pick.ts` picks what to ask next (due items first, then what is missing).
 - All reads and writes go through `lib/data/care.ts` and `lib/data/calendar.ts`. A read returns `{ rows, failed }` and is empty on any error; a table that does not exist yet counts as empty, not failed.
-- Tables they expect (horsegpt schema): `animals` and `profiles` (exist), `care_records`, `calendar_items`, `reminders`, `helper_questions`. Columns are listed at the top of each data file.
+- Backend they use (horsegpt schema, `supabase/migrations/20261216130000_horsegpt_barn_care.sql`): `my_care_horses`, `care_record_add` into `care_records`
+  (costs also go to `expenses`), `care_helper_asks`, `calendar_events` with `calendar_range`, `calendar_complete` and `calendar_set_reminders`. The mapping is at the top of each data file.
 - Time zone: the screens set a `tz` cookie from the phone (`components/care/tz-cookie.tsx`); until then `America/Chicago`.
 - Screenshots: `MOCK_SUPABASE_PORT=4011 node scripts/mock-supabase.mjs` (sample barn in `scripts/mock-care.mjs`; `GET /__care?mode=empty|big|fail` switches it), start the app against it, then `OUT=... PREFIX=r3 node scripts/screens-care.mjs`.
 
@@ -45,8 +49,9 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
   addresses and phone numbers, and the matcher), checks the registry and our results, and returns one question at a time.
   Nothing is saved until the member answers; `app/api/uploads/[id]` saves.
 - Pages: `/records/[horseId]` (sections in `components/records`, also for the horse page), `/results`, `/events`, `/uploads`.
-- Data access: `lib/data/uploads.ts` and `lib/data/results.ts`. The comments at the top list the tables, columns, bucket
-  and function they expect; until those exist the pages show a plain "not switched on yet" state.
+- Data access: `lib/data/uploads.ts` and `lib/data/results.ts` (backend: `upload_create`, `my_uploads`, `uploads.animal_id`,
+  `app_runs` for the member's own runs, shared `results` and `events`). A saved upload opens on the horse page (`/horses/a-<id>`).
+  The review the app reads is sent back by the phone with the answers: the backend has no place to keep it yet.
 - `npm run test:unit` checks the extraction parser and matcher on the worked example in `tests/fixtures`.
 - Screens: `node scripts/screens-uploads.mjs [name]` (same mock setup as above).
 

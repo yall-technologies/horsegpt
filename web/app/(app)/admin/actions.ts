@@ -5,7 +5,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { correctInviter, isAdminNow, memberIdByNo, setMemberStatus } from "@/lib/data/admin";
 import { resolveReport } from "@/lib/data/admin-moderation";
 import { addQuestion, removeKnowledge, setQuestionActive } from "@/lib/data/admin-quality";
-import { replyTicket, setDataRequestStatus, setTicketStatus } from "@/lib/data/support";
+import { adminReplyTicket, setDataRequestStatus, setTicketStatus } from "@/lib/data/support";
 import type { FormState } from "@/components/admin/reason-form";
 
 // Every admin action checks admin status on the server first. The database checks again (is_admin()).
@@ -106,7 +106,7 @@ export async function ticketReplyAction(_: FormState, f: FormData): Promise<Form
   const body = String(f.get("body") ?? "").trim();
   if (!UUID.test(id)) return { error: "Reload the page and try again." };
   if (body.length < 2 || body.length > 8000) return { error: "Write a reply first." };
-  const r = await replyTicket(id, body);
+  const r = await adminReplyTicket(id, body);
   if (!r.ok) return { error: r.error };
   revalidatePath(`/admin/support/${id}`);
   return { done: "Reply sent. The member sees it in the app and by email." };

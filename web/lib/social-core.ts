@@ -7,7 +7,7 @@ export const AUDIENCES = [
   { value: "private", label: "Only me", hint: "A private note for yourself. Nobody else sees it." },
 ] as const;
 export type Audience = (typeof AUDIENCES)[number]["value"];
-export const AUDIENCE_LABEL: Record<string, string> = { members: "Everyone", followers: "Followers", private: "Only me" };
+export const AUDIENCE_LABEL: Record<string, string> = { members: "Everyone", followers: "Followers", private: "Only me", team: "Team" };
 export const isAudience = (v: unknown): v is Audience => AUDIENCES.some((a) => a.value === v);
 
 // Reactions are plain words, no emoji.

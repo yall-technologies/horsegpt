@@ -26,7 +26,7 @@ export default async function UploadsPage() {
       <ul className="grid grid-cols-1 gap-2">
         {r.data.map((u) => {
           const s = STATUS[u.status] ?? STATUS.reading;
-          const href = u.status === "saved" && u.record_id ? `/records/${u.record_id}` : `/uploads/${u.id}`;
+          const href = u.status === "saved" && u.record_id ? `/horses/a-${u.record_id}` : `/uploads/${u.id}`;
           return (
             <li key={u.id}>
               <Link href={href} className="flex min-h-16 items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-side">
