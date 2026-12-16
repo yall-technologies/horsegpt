@@ -1,4 +1,5 @@
 import "server-only";
+import { forgetCached } from "@/lib/user-cache";
 import { supabaseServer } from "@/lib/supabase/server";
 import { memberHandles } from "./handles";
 import { isMissing, loadRows, type Loaded } from "./safe";
@@ -264,7 +265,7 @@ export async function reactToPost(postId: string, reaction: Reaction | null): Pr
   if (upd.data?.length) return { ok: true, data: null };
   return run((sb) => sb.from("post_reactions").insert({ post_id: postId, kind: reaction }));
 }
-export const readAllNotifications = () => run((sb) => sb.rpc("notifications_mark_read", { p_ids: null }));
+export const readAllNotifications = () => { forgetCached("unread:"); return run((sb) => sb.rpc("notifications_mark_read", { p_ids: null })); };
 
 export async function setFollowRow(kind: "member" | "profile" | "animal", id: string, on: boolean): Promise<Done> {
   if (!on) return run<null>((sb) => sb.from("follows").delete().eq("target_kind", kind).eq("target_id", id));

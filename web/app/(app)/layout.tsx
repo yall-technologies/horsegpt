@@ -10,6 +10,7 @@ import { OfflineMember } from "@/components/sw-register";
 import { myClosedAccount } from "@/lib/data/parent";
 import { getMyPlanRow } from "@/lib/data/plans";
 import { accountPlanName } from "@/lib/plans/catalog";
+import { shortCached } from "@/lib/user-cache";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await getMe();
@@ -19,8 +20,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (gate.on && !isTester(gate, me)) redirect("/invite-only");
   const feedback = gate.on || process.env.FEEDBACK_BUTTON === "1" ? appVersion(process.env) : null;
   const sb = await supabaseServer();
-  // All side-menu reads at once (they used to wait on each other).
-  const [{ data }, pro, unread, plan] = await Promise.all([sb.rpc("chat_list"), isVetPro().catch(() => false), unreadCount().catch(() => 0), getMyPlanRow().catch(() => null)]);
+  // All side-menu reads at once (they used to wait on each other). The badge, unread count and plan label are
+  // kept a few seconds per member (lib/user-cache.ts): they ran on every page and were most of the database load.
+  const [{ data }, pro, unread, plan] = await Promise.all([sb.rpc("chat_list"),
+    shortCached(`pro:${me.userId}`, 60_000, () => isVetPro()).catch(() => false),
+    shortCached(`unread:${me.userId}`, 15_000, () => unreadCount()).catch(() => 0),
+    shortCached(`plan:${me.userId}`, 30_000, () => getMyPlanRow()).catch(() => null)]);
   const chats = (data ?? []) as ChatSummary[];
   // The account menu shows the member's plan from the one plan record (my_plan(); the Plans page and the
   // chat question limit read the same). Null means Free.
