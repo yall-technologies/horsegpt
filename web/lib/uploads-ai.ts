@@ -1,7 +1,7 @@
 import "server-only";
 import type { ModelMessage } from "ai";
 import { readStructured } from "@/lib/ai";
-import { EXTRACT_SYSTEM, FileReadSchema, parseFileRead, personName, type FileRead, type MatchContext, type RegistryFoal, type RegistryHit, normName, type Extraction } from "@/lib/extract/core";
+import { EXTRACT_SYSTEM, FileReadSchema, mergeReads, parseFileRead, textChunks, personName, type FileRead, type MatchContext, type RegistryFoal, type RegistryHit, normName, type Extraction } from "@/lib/extract/core";
 import { FLYER_SYSTEM, FlyerReadSchema, type FlyerRead } from "@/lib/extract/flyer";
 import { pdfWords } from "@/lib/pdf-words";
 import { getFoals, getPedigree, searchHorses } from "@/lib/registry";
@@ -64,8 +64,12 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
     }
     content = [intro, { type: "file", data, mediaType: type }];
   } else if (file.kind === "pdf") {
-    const { text, pages: n } = await pdfWords(bytes);
+    // Whole report, not just the first pages: Equi-Stat reports run to many pages.
+    const { text, pages: n } = await pdfWords(bytes, { maxPages: 300, maxChars: 1_500_000 });
     pages = n || null;
+    // A long report is read in pieces side by side (one model answer can't hold hundreds of rows), then joined.
+    const chunks = textChunks(text);
+    if (chunks.length > 1) return readInPieces(file, chunks, n, t0);
     // No words and a tiny file: a blank page, not a scan (a scanned page is a picture of tens of KB or more).
     if (!text.trim() && bytes.length < 25_000) return { read: emptyPdfRead(file.name), model: null, error: null, ms: Date.now() - t0, pages };
     if (text.trim()) pdfTextOnly = [intro, { type: "text", text: `Text of the PDF (${n || "?"} pages):\n${text}` }];
@@ -88,6 +92,27 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
   } catch (e) {
     return { read: null, model: null, error: (e as Error).message, ms: Date.now() - t0, pages };
   }
+}
+
+async function readInPieces(file: UploadFile, chunks: string[], n: number, t0: number) {
+  const reads: (FileRead | null)[] = new Array(chunks.length).fill(null);
+  let model: string | null = null;
+  let error: string | null = null;
+  let next = 0;
+  const worker = async () => {
+    for (let i = next++; i < chunks.length; i = next++) {
+      const text = `File name: ${file.name}, part ${i + 1} of ${chunks.length} of a ${n || "?"}-page PDF. Read this part and fill the schema; list every placing row in this part.`;
+      try {
+        const r = await readStructured({ system: EXTRACT_SYSTEM, messages: [{ role: "user", content: [{ type: "text", text }, { type: "text", text: chunks[i] }] }], schema: FileReadSchema });
+        reads[i] = parseFileRead(r.output); model = r.model;
+      } catch (e) { error = (e as Error).message; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, chunks.length) }, worker));
+  const got = reads.filter((r): r is FileRead => !!r);
+  if (got.length < chunks.length) console.error(`[uploads] ${file.name}: read ${got.length} of ${chunks.length} parts${error ? ` (${error})` : ""}`);
+  const read = got.length ? mergeReads(got) : null;
+  return { read, model, error: read ? null : error ?? "No part could be read", ms: Date.now() - t0, pages: n || null };
 }
 
 // Looks up everything the matcher needs: registry rows for every name read, foals of the sire and dam,

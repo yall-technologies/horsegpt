@@ -175,3 +175,23 @@ test("an empty PDF is called empty, not unreadable", () => {
   assert.doesNotMatch(p.intro, /couldn't read/);
   assert.ok(p.steps.some((s) => s.kind === "retake" && s.title === "blank.pdf looks empty"));
 });
+
+// Long Equi-Stat PDFs (Dec 16 walkthrough 1.3): read in pieces, then joined into one read.
+import { mergeReads, textChunks } from "../../lib/extract/core.ts";
+test("textChunks cuts long text at line breaks and keeps every character's line", () => {
+  const lines = Array.from({ length: 3000 }, (_, i) => `12/0${i % 9}/15 Show ${i} BROP4D ${i % 5} $${i}`);
+  const parts = textChunks(lines.join("\n"), 24_000);
+  assert.ok(parts.length > 1);
+  assert.ok(parts.every((p) => p.length <= 24_000));
+  assert.equal(parts.join("\n").split("\n").length, 3000);
+});
+test("mergeReads fills horse facts from any piece and keeps all placing rows in order", () => {
+  const base = parseFileRead(ex.files?.[0]?.read ?? extractions[0].read) ?? extractions[0].read;
+  const a = { ...base, horse: { ...base.horse, reg_no: { value: null, confidence: null, region: "", quote: "" } }, placings: base.placings.slice(0, 2), earnings_total: null };
+  const b = { ...base, placings: base.placings.slice(2), earnings_total: 1234.5 };
+  const m = mergeReads([a, b]);
+  assert.equal(m.horse.reg_no.value, base.horse.reg_no.value);
+  assert.equal(m.placings.length, base.placings.length);
+  assert.deepEqual(m.placings, base.placings);
+  assert.equal(m.earnings_total, 1234.5);
+});
