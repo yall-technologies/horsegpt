@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { AgentCard } from "@/components/agent/agent-card";
 import { MarkdownAnswer } from "@/components/chat/markdown-answer";
@@ -29,6 +29,7 @@ function readPage() {
 
 export function PageHelper() {
   const path = usePathname();
+  const router = useRouter();
   const help = helpFor(path);
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -66,7 +67,12 @@ export function PageHelper() {
       const data = await res.json().catch(() => null) as { conversationId?: string; reply?: { content: string; actions?: Action[] }; error?: string } | null;
       if (data?.conversationId) setChatId(data.conversationId);
       if (!res.ok || !data?.reply) setTurns((t) => [...t, { who: "problem", text: data?.error ?? "That didn't go through. Try again." }]);
-      else setTurns((t) => [...t, { who: "ai", text: data.reply!.content, actions: data.reply!.actions ?? [] }]);
+      else {
+        const actions = data.reply.actions ?? [];
+        setTurns((t) => [...t, { who: "ai", text: data.reply!.content, actions }]);
+        // The AI may have just saved something on this page (a calendar item, a head of stock...): reload the page's data under the panel.
+        if (actions.some((a) => a.href.startsWith(AGENT))) router.refresh();
+      }
     } catch {
       setTurns((t) => [...t, { who: "problem", text: "That didn't go through. Check your signal and try again." }]);
     } finally { setBusy(false); }
