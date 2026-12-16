@@ -4,7 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { KINDS, KIND_LABEL, type Kind, type Profile } from "@/lib/profiles";
 import { Badge, ButtonLink, EmptyState, Icon, PageHeader, cx } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Profiles" };
+export const metadata: Metadata = { title: "Farms, riders and businesses" };
 
 const KIND_ICON = { farm: "farm", business: "farm", rider: "user", trainer: "user", event: "calendar", producer: "calendar" } as const;
 

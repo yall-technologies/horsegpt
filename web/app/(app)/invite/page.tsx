@@ -6,7 +6,7 @@ import { Badge, EmptyState, Icon, PageHeader } from "@/components/ui";
 import { revokeInvite } from "./actions";
 import { formatPhone, isE164 } from "@/lib/auth/phone";
 
-export const metadata: Metadata = { title: "Invite" };
+export const metadata: Metadata = { title: "Invite someone" };
 
 type Inv = { id: string; email: string | null; label: string | null; channel: string; created_at: string; sent_at: string | null; opened_at: string | null; used_at: string | null; status: string };
 type Counts = { made: number; sent: number; opened: number; joined: number };

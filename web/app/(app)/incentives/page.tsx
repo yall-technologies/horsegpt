@@ -16,14 +16,15 @@ const big = (n: number) => (n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(1).repl
 export default async function IncentivesPage() {
   const r = await listPrograms();
   const groups = groupPrograms(r.rows);
-  const check = <ButtonLink href="/incentives/check" variant="primary" icon="check" className="max-md:w-full">Check my horse</ButtonLink>;
+  const off = r.state === "missing" || (r.state === "ok" && !groups.length);
+  const check = off ? null : <ButtonLink href="/incentives/check" variant="primary" icon="check" className="max-md:w-full">Check my horse</ButtonLink>;
   return (
     <div className="mx-auto grid max-w-[900px] gap-4">
-      <PageHeader title="Incentive programs" sub="Stallion and foal incentives for barrel racing and roping. See fees, deadlines and enrolled stallions, or check if your horse is eligible." action={<span className="max-md:hidden">{check}</span>} />
-      <div className="-mt-2 md:hidden">{check}</div>
+      <PageHeader title="Incentive programs" sub="Stallion and foal incentives for barrel racing and roping. See fees, deadlines and enrolled stallions, or check if your horse is eligible." action={check && <span className="max-md:hidden">{check}</span>} />
+      {check && <div className="-mt-2 md:hidden">{check}</div>}
       {r.state === "error" ? <ErrorState title="Programs can't be read right now" body="Nothing is lost. Try again in a minute." />
-        : r.state === "missing" ? <EmptyState icon="ribbon" title="Incentive programs aren't switched on yet" body="They fill in from the programs' published stallion, foal and fee lists." action={{ label: "Find a stallion", href: "/stallions" }} />
-        : !groups.length ? <EmptyState icon="ribbon" title="No programs on file yet" body="Programs show up once their stallion lists are pulled in." action={{ label: "Find a stallion", href: "/stallions" }} />
+        : r.state === "missing" ? <EmptyState icon="ribbon" title="Incentive programs aren't switched on yet" body="They fill in from the programs' published stallion, foal and fee lists." action={{ label: "Back to Breeding", href: "/breeding" }} />
+        : !groups.length ? <EmptyState icon="ribbon" title="No programs on file yet" body="Programs show up once their stallion lists are pulled in." action={{ label: "Back to Breeding", href: "/breeding" }} />
         : groups.map((g) => (
           <section key={g.discipline} aria-labelledby={`g-${g.discipline}`} className="grid gap-2">
             <h2 id={`g-${g.discipline}`} className="text-[19px]">{g.label} <span className="font-normal text-muted num">({g.programs.length} {g.programs.length === 1 ? "program" : "programs"})</span></h2>

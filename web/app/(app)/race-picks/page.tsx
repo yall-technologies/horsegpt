@@ -23,6 +23,16 @@ export default async function Racing({ searchParams }: { searchParams: Promise<{
   const sp = await searchParams;
   const tab = sp.tab === "leaders" ? "leaders" : "races";
   const today = todayIn(await getTz());
+  const cards = await listCards({ from: addDays(today, -60) });
+  const off = cards.state === "missing";
+  if (off) {
+    return (
+      <>
+        <PageHeader title="Race picks" sub="Read the race cards, post your picks with a short note, and see who picks best." />
+        <EmptyState icon="flag" title="Race picks aren't switched on yet" body="Nothing is lost. It opens here as soon as it's ready." action={{ label: "Back to Events", href: "/events" }} />
+      </>
+    );
+  }
   return (
     <>
       <PageHeader title="Race picks" sub="Read the race cards, post your picks with a short note, and see who picks best."
@@ -33,13 +43,12 @@ export default async function Racing({ searchParams }: { searchParams: Promise<{
         { key: "leaders", label: "Leaderboard", href: "/race-picks?tab=leaders" },
       ]} />
       {sp.deleted && <p role="status" className="mb-4 rounded-[12px] border border-line bg-ok-soft px-3 py-2">The race was deleted.</p>}
-      {tab === "races" ? <Races today={today} /> : <Leaders />}
+      {tab === "races" ? <Races today={today} r={cards} /> : <Leaders />}
     </>
   );
 }
 
-async function Races({ today }: { today: string }) {
-  const r = await listCards({ from: addDays(today, -60) });
+function Races({ today, r }: { today: string; r: Awaited<ReturnType<typeof listCards>> }) {
   if (r.state === "error") return <ErrorState title="Races didn't load." body="It may be a weak signal. Reload the page to try again." />;
   if (r.state === "missing" || r.rows.length === 0) {
     return <EmptyState icon="flag" title={r.state === "missing" ? "Race picks aren't switched on yet" : "No races yet"}

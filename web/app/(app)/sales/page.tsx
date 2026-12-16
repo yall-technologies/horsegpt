@@ -43,9 +43,9 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="mx-auto grid max-w-[1100px] gap-4">
-      <PageHeader title="Sales" sub="Published sale results, each price linked to the sale company's page. Buyers and consignors are never shown." />
-      <SalesTabs current="results" />
-      <form method="get" role="search" aria-label="Search sale results" className="grid grid-cols-2 gap-3 rounded-[16px] border border-line bg-card p-4 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
+      <PageHeader title="Sale results" sub="Published sale results, each price linked to the sale company's page. Buyers and consignors are never shown." />
+      {r.state !== "missing" && <SalesTabs current="results" />}
+      {r.state !== "missing" && <form method="get" role="search" aria-label="Search sale results" className="grid grid-cols-2 gap-3 rounded-[16px] border border-line bg-card p-4 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
         <Field label="Horse" htmlFor="s-q"><TextInput id="s-q" name="q" defaultValue={q} autoComplete="off" placeholder="Registered name" /></Field>
         <Field label="Sire" htmlFor="s-sire"><TextInput id="s-sire" name="sire" defaultValue={sire} autoComplete="off" placeholder="e.g. FAMOUS LIL JET" /></Field>
         <button type="submit" className={buttonClass("primary", "md", "col-span-2 w-full lg:col-span-1 lg:w-auto")}><Icon name="search" size={20} />Search sales</button>
@@ -68,12 +68,12 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
             </Field>
           </div>
         </details>
-      </form>
+      </form>}
 
       {sire && stats && <PriceHistory sire={sire} stats={stats} />}
 
       {r.state === "error" ? <ErrorState title="Sale results can't be read right now" body="Nothing is lost. Try again in a minute." />
-        : r.state === "missing" ? <EmptyState icon="database" title="Sale results aren't switched on yet" body="They appear here once the sale records are connected. You can still check a name or price a horse from your own facts." action={{ label: "Check a name", href: "/sales/name-check" }} />
+        : r.state === "missing" ? <EmptyState icon="database" title="Sale results aren't switched on yet" body="They appear here once the sale records are connected. Nothing is lost." action={{ label: "Back to Marketplace", href: "/market" }} />
         : !r.rows.length ? (
           <EmptyState icon="search" title={searched ? "No sale results match" : "No sale results yet"}
             body={searched ? "Check the spelling, or search by the sire instead of the horse. Not every sale company publishes every hip." : "Sale results appear here as sale companies publish them."}

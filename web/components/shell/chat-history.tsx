@@ -29,9 +29,11 @@ function groupChats(chats: ChatSummary[], now: Date) {
   return groups.filter((g) => g.items.length > 0);
 }
 
-export function ChatHistory({ chats, onNavigate }: { chats: ChatSummary[]; onNavigate?: () => void }) {
+export function ChatHistory({ chats, onNavigate, limit }: { chats: ChatSummary[]; onNavigate?: () => void; limit?: number }) {
   const mounted = useMounted();
-  const groups = mounted ? groupChats(chats, new Date()) : [{ label: "Recent chats", items: chats }];
+  const [all, setAll] = useState(false);
+  const shown = limit && !all ? chats.slice(0, limit) : chats;
+  const groups = mounted ? groupChats(shown, new Date()) : [{ label: "Recent chats", items: shown }];
   if (chats.length === 0) {
     return <p className="px-3 py-2 text-[14px] text-muted">Your chats show up here. Only you can see them.</p>;
   }
@@ -45,6 +47,12 @@ export function ChatHistory({ chats, onNavigate }: { chats: ChatSummary[]; onNav
           </ul>
         </section>
       ))}
+      {limit && chats.length > limit && (
+        <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all}
+          className="mt-1 flex min-h-11 w-full items-center rounded-[10px] px-3 text-left text-[14.5px] font-semibold text-teal-dark hover:bg-soft">
+          {all ? "Show fewer chats" : `Show all ${chats.length} chats`}
+        </button>
+      )}
     </div>
   );
 }

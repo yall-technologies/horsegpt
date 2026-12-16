@@ -8,7 +8,7 @@ import { Button, Card, EmptyState, PageHeader } from "@/components/ui";
 import { Flash } from "@/components/people/flash";
 import { PartyMark } from "@/components/people/party-mark";
 
-export const metadata: Metadata = { title: "Needs you" };
+export const metadata: Metadata = { title: "Invites and requests" };
 
 // One place for every yes (R8, R14, R23): invites, share changes, parent permission, requests to join a page, sales.
 // Decline is one tap and needs no reason. Silence never hands a page over.
@@ -18,7 +18,7 @@ export default async function NeedsYou({ searchParams }: { searchParams: Promise
   const n = items.rows.length;
   return (
     <div className="mx-auto grid w-full max-w-[720px] gap-4">
-      <PageHeader title="Needs you" sub={n ? `${n} ${n === 1 ? "thing" : "things"} to answer` : "Invites, share changes and requests you need to answer."} />
+      <PageHeader title="Invites and requests" sub={n ? `${n} ${n === 1 ? "thing" : "things"} to answer` : "Invites, share changes and requests you need to answer."} />
       <Flash msg={msg} />
       {items.state === "error" ? (
         <p role="alert" className="error-box">This list didn&rsquo;t load. It may be a weak signal. <Link href="/needs-you">Reload</Link> to try again.</p>

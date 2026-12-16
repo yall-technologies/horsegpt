@@ -1,5 +1,6 @@
 // Pure helpers for results and events (no server imports, so unit tests can load them).
 import type { ResultRow } from "./extract/core.ts";
+import { eventPhase } from "./event-status.ts";
 
 export type EventCard = {
   id: string; name: string; startsOn: string | null; endsOn: string | null; city: string | null; producer: string | null;
@@ -8,16 +9,16 @@ export type EventCard = {
 export type EventStatus = { key: "live" | "closes" | "open" | "results" | "final" | "upcoming" | "past"; label: string; tone: "teal" | "warn" | "ok" | "neutral" };
 
 const DAY = 86_400_000;
-const dayStart = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
 
 // Plain status tag for an event card: Live now, Closes in 3d, Results in, Final.
 export function eventStatus(e: EventCard, now = new Date()): EventStatus {
-  const today = dayStart(now.toISOString());
-  const start = e.startsOn ? dayStart(e.startsOn) : null;
-  const end = e.endsOn ? dayStart(e.endsOn) : start;
-  if (e.resultsStatus === "final") return { key: "final", label: "Final", tone: "neutral" };
-  if (start != null && end != null && today >= start && today <= end) return { key: "live", label: "Live now", tone: "teal" };
-  if (e.resultsStatus === "in") return { key: "results", label: "Results in", tone: "ok" };
+  const phase = eventPhase({ startsOn: e.startsOn, endsOn: e.endsOn }, now);
+  if (phase === "live") return { key: "live", label: "Live now", tone: "teal" };
+  if (phase === "finished") {
+    if (e.resultsStatus === "final") return { key: "final", label: "Final", tone: "neutral" };
+    if (e.resultsStatus === "in") return { key: "results", label: "Results in", tone: "ok" };
+    return { key: "past", label: "Finished", tone: "neutral" };
+  }
   if (e.entriesCloseAt) {
     const left = Date.parse(e.entriesCloseAt) - now.getTime();
     if (left > 0) {
@@ -26,8 +27,7 @@ export function eventStatus(e: EventCard, now = new Date()): EventStatus {
       return { key: "open", label: "Entries open", tone: "neutral" };
     }
   }
-  if (start != null && start > today) return { key: "upcoming", label: "Coming up", tone: "neutral" };
-  return { key: "past", label: "Waiting on results", tone: "neutral" };
+  return { key: "upcoming", label: "Coming up", tone: "neutral" };
 }
 
 export type HorseResults = { horse: string; recordId: string | null; rows: ResultRow[]; runs: number; placings: number; won: number; since: string | null; sources: string[] };

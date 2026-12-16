@@ -9,7 +9,7 @@ import { useShell } from "./shell-context";
 import { useT } from "@/lib/i18n/client";
 import { forgetOfflinePages } from "@/components/sw-register";
 
-export type ShellMe = { firstName: string; lastName: string; memberNo: number; isAdmin: boolean };
+export type ShellMe = { firstName: string; lastName: string; memberNo: number; isAdmin: boolean; isPro?: boolean; unread?: number };
 
 // Account and plan, bottom-left (like ChatGPT and Claude). Opens a small menu upward.
 export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () => void }) {
