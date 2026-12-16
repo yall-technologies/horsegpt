@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { supabaseServer } from "@/lib/supabase/server";
 import { JoinForm } from "./form";
+import { PhoneJoinForm } from "./phone-form";
 import { PublicPage } from "@/components/public-page";
 
 export const metadata: Metadata = { title: "Join" };
@@ -29,7 +30,14 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
             <h1>You’re invited to HorseGPT</h1>
             <p className="text-muted">Make your account to start asking about horses, looking up pedigrees and finding farms and riders.</p>
           </div>
-          <JoinForm code={code} />
+          {process.env.PHONE_SIGNUP === "on" ? (
+            <>
+              <PhoneJoinForm code={code} />
+              <details className="text-sm"><summary>Join with email instead</summary><div className="pt-4"><JoinForm code={code} /></div></details>
+            </>
+          ) : (
+            <JoinForm code={code} />
+          )}
           <p className="text-sm text-muted">Read how we handle your data on the <Link href="/privacy">privacy page</Link>.</p>
         </>
       ) : (
