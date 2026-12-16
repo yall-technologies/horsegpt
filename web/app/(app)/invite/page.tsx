@@ -4,6 +4,7 @@ import { supabaseServer, getMe } from "@/lib/supabase/server";
 import { InviteMaker } from "@/components/invite-maker";
 import { Badge, EmptyState, Icon, PageHeader } from "@/components/ui";
 import { revokeInvite } from "./actions";
+import { formatPhone, isE164 } from "@/lib/auth/phone";
 
 export const metadata: Metadata = { title: "Invite" };
 
@@ -21,14 +22,15 @@ export default async function InvitePage() {
   const me = await getMe();
   const sb = await supabaseServer();
   const [inv, cnt, chain] = await Promise.all([sb.rpc("my_invites"), sb.rpc("my_invite_counts"), sb.rpc("invite_chain")]);
+  const phoneOn = process.env.PHONE_SIGNIN === "1";
   const invites = (inv.data ?? []) as Inv[];
   const c = ((cnt.data ?? []) as Counts[])[0] ?? { made: 0, sent: 0, opened: 0, joined: 0 };
   const up = ((chain.data ?? []) as ChainLink[]).filter((l) => l.depth > 0).sort((a, b) => b.depth - a.depth);
 
   return (
     <div className="mx-auto grid max-w-[880px] gap-8">
-      <PageHeader title="Invite someone" sub="HorseGPT is invite-only. Each link is for one email and works once. Riders under 18 can join too." />
-      <InviteMaker />
+      <PageHeader title="Invite someone" sub={`HorseGPT is invite-only. Each link is for one ${phoneOn ? "cell number or email" : "email"} and works once. Riders under 18 can join too.`} />
+      <InviteMaker phoneOn={phoneOn} />
 
       <section aria-labelledby="counts" className="grid gap-3">
         <h2 id="counts">Your invites so far</h2>
@@ -42,14 +44,14 @@ export default async function InvitePage() {
       <section aria-labelledby="list" className="grid gap-3">
         <h2 id="list">Your invite links</h2>
         {inv.error ? <p role="alert" className="error-box">Your invites didn&rsquo;t load. Check your signal and reload the page.</p> :
-          invites.length === 0 ? <EmptyState icon="invite" title="No invites yet" body="Make your first invite link above. Each one works once, for the email you type." /> : (
+          invites.length === 0 ? <EmptyState icon="invite" title="No invites yet" body={`Make your first invite link above. Each one works once, for the ${phoneOn ? "number or email" : "email"} you type.`} /> : (
           <ul className="grid gap-2">
             {invites.map((i) => {
               const st = STATUS[i.status] ?? STATUS.unknown;
               return (
                 <li key={i.id} className="grid gap-2 rounded-[14px] border border-line bg-card p-3.5 sm:flex sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <h3 className="long-text text-[16.5px]">{i.email ?? "UNKNOWN"}</h3>
+                    <h3 className="long-text text-[16.5px]">{i.email && isE164(i.email) ? formatPhone(i.email) : i.email ?? "UNKNOWN"}</h3>
                     {i.label && <p className="text-[15px] text-muted long-text">{i.label}</p>}
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px] text-muted tabular-nums">
                       <Badge tone={st.tone}>{st.label}</Badge>

@@ -9,6 +9,7 @@ import { ShellContext } from "./shell-context";
 import { Sidebar } from "./sidebar";
 import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
+import { PhoneBanner } from "./phone-banner";
 import { FeedbackSheet } from "@/components/feedback/feedback-sheet";
 import { navLabel } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/client";
@@ -19,7 +20,7 @@ import { useLang, useT } from "@/lib/i18n/client";
 // Chat screens draw their own top bar and composer and fill the height ("bare"); every other screen
 // gets the standard top bar and a centered, scrolling page column.
 // feedback: the app version string when this build shows "Send feedback" (private test), otherwise null.
-export function AppShell({ me, chats, feedback = null, children }: { me: ShellMe; chats: ChatSummary[]; feedback?: string | null; children: ReactNode }) {
+export function AppShell({ me, chats, feedback = null, phoneBanner = false, children }: { me: ShellMe; chats: ChatSummary[]; feedback?: string | null; phoneBanner?: boolean; children: ReactNode }) {
   const path = usePathname();
   const bare = path === "/chat" || path.startsWith("/chat/");
   const [drawer, setDrawer] = useState(false);
@@ -44,6 +45,7 @@ export function AppShell({ me, chats, feedback = null, children }: { me: ShellMe
         )}
 
         <div className="flex min-w-0 flex-1 flex-col" inert={drawer || undefined}>
+          {phoneBanner && <PhoneBanner />}
           {bare ? (
             <>
               <main id="main" className="flex min-h-0 flex-1 flex-col">{children}</main>
