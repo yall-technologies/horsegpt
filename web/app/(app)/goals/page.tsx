@@ -8,6 +8,7 @@ import { callName, listHorses } from "@/lib/data/care";
 import { PublicPrograms } from "@/components/riding/public-programs";
 import { listGoals, listPublicGoals, myGoalExtras } from "@/lib/data/riding";
 import { getTz } from "@/lib/tz";
+import { MyOtherGoals } from "@/components/riding/my-other-goals";
 
 export const metadata: Metadata = { title: "Goals" };
 
@@ -23,6 +24,7 @@ export default async function GoalsPage({ searchParams }: { searchParams: Promis
       <PageHeader title="Goals" sub="Set a goal, log it in one tap, and keep your streak going. Badges show up as you earn them." />
       {state === "error" && goals.length === 0 ? <ErrorState title="Your goals didn't load." body="It may be a weak signal. Reload the page to try again." />
         : <GoalsBoard goals={goals} logs={Object.fromEntries(logs)} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} today={today} extras={extras} />}
+      <MyOtherGoals />
       <div className="mt-8"><PublicPrograms rows={pub.rows} state={pub.state} q={q} /></div>
     </>
   );

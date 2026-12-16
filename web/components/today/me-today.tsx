@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MyOtherGoals } from "@/components/riding/my-other-goals";
 import { Icon } from "@/components/ui/icons";
 import { dayShort, dueWords, ymdIn } from "@/lib/care-dates";
 import { assignedItems } from "@/lib/data/barn-team";
@@ -44,6 +45,7 @@ export async function MeToday({ today, tz, mine }: { today: string; tz: string; 
           </ul>
         </div>
       )}
+      <MyOtherGoals compact />
       {jobs.length > 0 && (
         <div>
           <p className="font-bold">Jobs for me</p>
