@@ -140,7 +140,7 @@ async function InfoTab({ horse, ped }: { horse: HorseRecord; ped: Awaited<Return
           <p role="alert" className="error-box">The pedigree didn&rsquo;t load: {ped.problem} Check your signal and reload in a minute.</p>
         ) : ped.byPath.size === 0 ? (
           <EmptyState icon="horse" title="No pedigree on file"
-            body={horse.source === "registry" ? "The registry copy has no ancestors listed for this horse." : "Add the sire and dam on the horse's farm page to show them here."} />
+            body={horse.source === "registry" ? "The registry copy has no ancestors listed for this horse." : "Sire and dam appear here when they are filled in on the Add horse form (Sire and Dam boxes) on the farm page."} />
         ) : (
           <>
             <PedigreeTree byPath={ped.byPath} />
