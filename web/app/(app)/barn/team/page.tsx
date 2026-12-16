@@ -100,7 +100,7 @@ async function TeamTab({ barn, powers, team, meId }: { barn: Awaited<ReturnType<
         <ul className="grid gap-3 md:grid-cols-2">
           {team.rows.map((t) => (
             <MemberCard key={t.user_id} isMe={t.user_id === meId} canManage={powers.manage} owner={powers.owner}
-              m={{ memberId: t.member_id, userId: t.user_id, name: t.display_name, role: t.role, health: t.can_see_health, money: t.can_see_money, edit: t.can_edit, all: t.all_horses, acts: t.acts_for_owner }} />
+              m={{ memberId: t.member_id, userId: t.user_id, name: t.display_name, role: t.role, health: t.can_see_health, money: t.can_see_money, edit: t.can_edit, all: t.all_horses, acts: t.acts_for_owner, healthAreas: t.health_areas ?? [] }} />
           ))}
         </ul>
       </section>

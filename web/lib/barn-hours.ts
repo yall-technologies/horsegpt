@@ -54,7 +54,7 @@ export const ROLE_TABLE: RoleView[] = [
   { role: "owner", label: "Owner", sees: "Everything at the barn, including money and the hours report.", can: "Everything. Adds managers and changes any role." },
   { role: "manager", label: "Manager", sees: "The whole barn and the team. Money only if the owner turns it on.", can: "Invites people, assigns chores, plans shifts and sees everyone's hours." },
   { role: "staff", label: "Staff", sees: "The board, rounds, stalls and their own chores and hours.", can: "Ticks off feeding and rounds, claims chores, clocks in and out. Edits only if the owner allows it." },
-  { role: "farrier", label: "Farrier", sees: "Only the horses they care for: stall, handling notes and feed.", can: "Looks. Adds their own visit notes if allowed." },
+  { role: "farrier", label: "Farrier", sees: "Only the horses they care for: farrier and hoof care records, stall, handling notes and feed. No vet or health records unless the owner turns them on.", can: "Looks. Adds their own visit notes if allowed." },
   { role: "vet", label: "Vet", sees: "Only the horses they care for: stall, feed, medicine and health notes.", can: "Looks. Adds their own notes if allowed." },
 ];
 

@@ -11,6 +11,8 @@ export type Result = { ok: boolean; message: string; link?: string; barnId?: str
 const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";
 const str = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
+// The "farrier and hoof care" box: with health off, it lets the person see only hoof care records.
+const hoofAreas = (f: FormData): string[] => (f.get("health") !== "on" && f.get("hoof") === "on" ? ["farrier"] : []);
 const refresh = () => { revalidatePath("/barn/team"); revalidatePath("/calendar"); revalidatePath("/today"); };
 
 async function origin() {
@@ -26,7 +28,7 @@ export async function inviteAction(_: Result | null, f: FormData): Promise<Resul
     if (!isUuid(barn)) return { ok: false, message: "Pick a barn." };
     if (!isEmail(email)) return { ok: false, message: "Type the email of the person you are inviting." };
     if (!isRole(role)) return { ok: false, message: "Pick a role." };
-    const r = await createInvite({ barn, email, role, canSeeHealth: f.get("health") === "on", canEdit: f.get("edit") === "on", canSeeMoney: f.get("money") === "on" });
+    const r = await createInvite({ barn, email, role, canSeeHealth: f.get("health") === "on", healthAreas: hoofAreas(f), canEdit: f.get("edit") === "on", canSeeMoney: f.get("money") === "on" });
     if (!r.ok) return { ok: false, message: r.error };
     refresh();
     return { ok: true, message: `Invite made for ${email}. Send them this link. It works once, only for that email, for 7 days.`, link: inviteLink(await origin(), r.code) };
@@ -56,7 +58,7 @@ export async function memberAction(_: Result | null, f: FormData): Promise<Resul
     }
     const role = str(f, "role", 20);
     if (!isRole(role)) return { ok: false, message: "Pick a role." };
-    const r = await updateMember(id, { role, canSeeHealth: f.get("health") === "on", canEdit: f.get("edit") === "on", canSeeMoney: f.get("money") === "on" });
+    const r = await updateMember(id, { role, canSeeHealth: f.get("health") === "on", healthAreas: hoofAreas(f), canEdit: f.get("edit") === "on", canSeeMoney: f.get("money") === "on" });
     if (!r.ok) return { ok: false, message: r.error };
     refresh();
     return { ok: true, message: "Saved changes." };
