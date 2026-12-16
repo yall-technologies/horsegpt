@@ -408,7 +408,9 @@ async function rest(req, res, url, body) {
   const cols = m.cols.get(`${schema}.${table}`);
   const finish = async (c, sql) => {
     if (!representation) { await c.query(sql, params); return null; }
-    return (await c.query(`with r as (${sql} returning *) select coalesce(json_agg(json_build_object(${projection(m, schema, table, "r", items)})), '[]'::json) as v from r`, params)).rows[0].v;
+    // Like PostgREST: return only the columns asked for (select=id), so a table with column-level select grants still works.
+    const ret = items.length && items.every((i) => !i.embed && i.col !== "*") ? [...new Set(items.map((i) => ident(i.col)))].join(", ") : "*";
+    return (await c.query(`with r as (${sql} returning ${ret}) select coalesce(json_agg(json_build_object(${projection(m, schema, table, "r", items)})), '[]'::json) as v from r`, params)).rows[0].v;
   };
   let rows;
   if (req.method === "POST") {

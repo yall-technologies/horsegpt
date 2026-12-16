@@ -77,7 +77,7 @@ test("privacy request: sent, or (before the request table exists) an email fallb
 
 test("cookie notice shows once and stays dismissed", async ({ page }) => {
   await page.goto("/legal");
-  await page.getByRole("region", { name: "Cookies" }).getByRole("button", { name: "OK" }).click();
+  await page.getByRole("region", { name: "Cookies" }).getByRole("button", { name: "Accept" }).click();
   await page.reload();
   await expect(page.getByRole("region", { name: "Cookies" })).toHaveCount(0);
 });

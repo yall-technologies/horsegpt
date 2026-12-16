@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { checkA11y, signUpMember, sql } from "./helpers";
+import { seedCedarDraw } from "./w2b-seed";
 
 // Barn care (wave 2, group b): daily checklists, feed board and plans, stalls and pastures with move history,
 // stock with low warnings, tack with fit notes, ration calculator, blanket advice.
@@ -24,6 +25,10 @@ async function member(page: Page, tag: string): Promise<string> {
   await sql(`insert into horsegpt.profiles (kind, slug, name, owner_id) select 'farm', $2, 'Sample Farm', id from auth.users where email = $1`, [email, `sample-farm-${tag}-${Date.now()}`]);
   await sql(`insert into horsegpt.animals (owner_id, name, sex) select id, $2, 'gelding' from auth.users where email = $1`, [email, HORSE]);
   return HORSE;
+}
+/** Like member(), but the barn also has the sample "Cedar Draw" plans, ticks, stock, chores and shifts (a second member "Sample H." is on the team). */
+async function deepMember(page: Page, tag: string): Promise<string> {
+  return MOCK ? member(page, tag) : seedCedarDraw(page, tag);
 }
 const uniq = (s: string) => `${s} ${Math.random().toString(36).slice(2, 6)}`;
 
@@ -53,9 +58,10 @@ test("daily rounds: make a checklist, tick items (saved on reload), mark all don
   await expect(card.getByText("3 of 3 done")).toBeVisible();
   await expect(card.getByText("All done", { exact: true })).toBeVisible();
   await page.goto("/today");
-  const rounds = page.getByRole("region", { name: "Barn rounds" });
-  await expect(rounds.getByText(name)).toBeVisible();
-  await expect(rounds.getByText("3 of 3 done").first()).toBeVisible();
+  // Today shows the day's rounds as one-tap chores (components/barn/rounds-card.tsx), all ticked after "Mark all done".
+  const rounds = page.getByRole("region", { name: "Today's rounds" });
+  await expect(rounds.getByRole("heading", { name })).toBeVisible();
+  for (const item of ["Water", "Feed", "Turnout"]) await expect(rounds.getByRole("checkbox", { name: item, checked: true })).toBeVisible();
   await page.goto("/barn/checklists");
   await page.getByRole("listitem", { name }).first().getByRole("button", { name: `Edit ${name}` }).click();
   await dlg.getByLabel("Name").fill(`${name} edited`);
@@ -256,7 +262,7 @@ test("blanket advice: weather is read, and clipping the horse changes the answer
 
 // ---- deeper barn tools (feed board TV and print, slow switch, rounds, barn map, team). Mock sample: scripts/mock-w2b.mjs.
 test("feed board: what changed and who fed, the aisle TV screen, print chart and stall cards", async ({ page }) => {
-  await member(page, "feedtv");
+  await deepMember(page, "feedtv");
   await page.goto("/barn/feed");
   await expect(page.getByText(/NEW: 2 lb less grain \(Ration balancer\) since today/).first()).toBeVisible();
   await expect(page.getByText(/Fed by/).first()).toBeVisible();
@@ -278,7 +284,7 @@ test("feed board: what changed and who fed, the aisle TV screen, print chart and
 
 test("feed plans: change an amount (shows as new), then switch feeds slowly", async ({ page }) => {
   const dlg = page.getByRole("dialog");
-  await member(page, "feedswitch");
+  await deepMember(page, "feedswitch");
   await page.goto("/barn/feed?view=plans");
   await page.getByRole("button", { name: /^Change Coastal hay for Pepper, Morning/ }).click();
   await dlg.getByLabel("Amount").fill("4");
@@ -304,7 +310,7 @@ test("feed plans: change an amount (shows as new), then switch feeds slowly", as
 
 test("rounds: start from a night check, tick one horse fine and one with a problem, see who did what and the weekly share", async ({ page }) => {
   const dlg = page.getByRole("dialog");
-  await member(page, "roundsdeep");
+  await deepMember(page, "roundsdeep");
   await page.goto("/barn/checklists");
   await expect(page.getByTestId("weekly-pct")).toBeVisible();
   await page.getByRole("button", { name: "Make a checklist" }).first().click();
@@ -333,7 +339,7 @@ test("rounds: start from a night check, tick one horse fine and one with a probl
 
 test("barn map and turnout: warnings, rest days, horse notes, drag a place on the map", async ({ page }, info) => {
   const dlg = page.getByRole("dialog");
-  await member(page, "mapdeep");
+  await deepMember(page, "mapdeep");
   await page.goto("/barn/places");
   await checkA11y(page, "places-deep");
   await expect(page.getByRole("status", { name: "Turnout warnings" })).toContainText("Tuff kicks other horses");
@@ -365,7 +371,7 @@ test("barn map and turnout: warnings, rest days, horse notes, drag a place on th
 });
 
 test("team: clock in and out, hand-off note, claim a chore, edit one day, shifts, hours report and CSV", async ({ page }) => {
-  await member(page, "teamdeep");
+  await deepMember(page, "teamdeep");
   await page.goto("/barn/team?tab=mine");
   await checkA11y(page, "team-mine");
   await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();

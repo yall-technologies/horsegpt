@@ -42,7 +42,7 @@ test("directory search, business page shows contact details, phone needed to cla
   await expect(page.getByText("Lessons", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "People" })).toBeVisible();
   await expect(page.getByText("Jane Roe")).toBeVisible();
-  await expect(page.getByText("Owner", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "People" }).getByText("Owner")).toBeVisible();
   // phone, email and address show (Kinnon 2026-12-16 03:01 UTC: show it all)
   await expect(page.getByRole("link", { name: "(555) 123-4567" })).toHaveAttribute("href", "tel:+15551234567");
   await expect(page.getByRole("link", { name: "info@dmstables.example" })).toHaveAttribute("href", "mailto:info@dmstables.example");

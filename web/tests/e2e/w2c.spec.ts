@@ -59,8 +59,8 @@ test("vitals: log vitals and weight, see the usual-range check and the chart, re
     await dlg.getByRole("button", { name: "Save reading" }).click();
     await expect(dlg.getByText(/^Saved for Sample Pepper/)).toBeVisible();
     if (day === 0) {
-      await expect(dlg.getByText(/Temperature 103.4: Well above normal.*Call your vet now/)).toBeVisible();
-      await expect(dlg.getByText(/Pulse 62: Well above normal/)).toBeVisible();
+      await expect(dlg.getByText(/Call your vet now\..*Temperature 103\.4 °F is 103 or more/)).toBeVisible();
+      await expect(dlg.getByText(/Pulse 62 is over 60/)).toBeVisible();
     } else await expect(dlg.getByText(/Everything you entered is in the usual range/)).toBeVisible();
     await page.keyboard.press("Escape");
   }
@@ -145,13 +145,13 @@ test("first aid: open the guide, read a topic, find sources and the call-now lis
   await expect(page).toHaveURL(/\/health\/first-aid$/);
   await expect(page.getByRole("heading", { name: "First aid for horses" })).toBeVisible();
   await checkA11y(page, "first-aid-index");
-  await page.getByRole("link", { name: "Read: Colic signs" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Colic signs" })).toBeVisible();
+  await page.getByRole("link", { name: "Read: Colic", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Colic", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Call your vet now if" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /American Association of Equine Practitioners/ })).toHaveAttribute("href", /^https:\/\/aaep\.org\//);
+  await expect(page.getByRole("link", { name: /Penn Vet New Bolton Center: colic/ })).toHaveAttribute("href", /^https:\/\/www\.vet\.upenn\.edu\//);
   await checkA11y(page, "first-aid-topic");
   await page.getByRole("link", { name: "All first aid guides" }).click();
-  for (const t of ["Choke", "Wounds and bleeding", "Heat stress", "When to call the vet"]) await expect(page.getByRole("link", { name: `Read: ${t}` })).toBeVisible();
+  for (const t of ["Choke", "Heavy bleeding", "Heat stress", "When to call the vet"]) await expect(page.getByRole("link", { name: `Read: ${t}` })).toBeVisible();
   await page.goto("/health/first-aid/not-a-topic");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 });
@@ -218,9 +218,9 @@ test("money: add an expense split across two horses, see the report, export CSV,
   await expect(dlg.getByText(/Saved \$120\.50 for vet, split between Sample Pepper and Sample Tuff \(\$60\.25 and \$60\.25\)/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("money-total")).toHaveText("$120.50");
-  const byHorse = page.getByRole("heading", { name: "By horse" }).locator("..");
+  const byHorse = page.getByRole("heading", { name: "By horse", exact: true }).locator("..");
   await expect(byHorse.getByText("$60.25")).toHaveCount(2);
-  await expect(page.getByRole("heading", { name: "By category" }).locator("..").getByText("Vet")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "By category", exact: true }).first().locator("..").getByText("Vet")).toBeVisible();
   await expect(page.getByText("Split", { exact: true })).toBeVisible();
   await checkA11y(page, "money-report");
   // A second expense with parts that don't add up is refused, with the numbers in the message.
@@ -280,7 +280,9 @@ test("report: a horse's care report on a printable page and as CSV", async ({ pa
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Printable report" }).click();
   await expect(page).toHaveURL(new RegExp(`/care/${id}/report$`));
-  await expect(page.getByRole("cell", { name: /Temp °F: 100.4; Weight lb: 1105/ })).toBeVisible();
+  const vitals = page.getByRole("region", { name: "Vitals and weight" });
+  await expect(vitals.getByRole("cell", { name: "100.4", exact: true })).toBeVisible();
+  await expect(vitals.getByRole("cell", { name: "1105", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Print" })).toBeVisible();
   await checkA11y(page, "report-print");
   await page.emulateMedia({ media: "print" });
@@ -290,6 +292,6 @@ test("report: a horse's care report on a printable page and as CSV", async ({ pa
   const csv = await page.request.get(`/care/${id}/report/csv`);
   expect(csv.headers()["content-disposition"]).toContain("Sample-Pepper-care-report.csv");
   const text = await csv.text();
-  expect(text.split("\r\n")[0]).toBe("Date,Area,Type,Title,Details,Provider,Next due,Expires,Files");
-  expect(text).toContain("Temp °F: 100.4; Weight lb: 1105");
+  expect(text.split("\r\n")[0]).toMatch(/^Section,Column 1,Column 2/);
+  expect(text).toMatch(/\r\nVitals and weight,\d{4}-\d\d-\d\d,100\.4,,,1105,,\r\n/);
 });

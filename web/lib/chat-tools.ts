@@ -315,8 +315,8 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wik
           rows: r.data.slice(0, top ?? 15).map((x) => ({ rank: x.rank, name: x.name, detail: x.detail, money: x.money })) };
       },
     }),
-    find_events: tool({
-      description: "Find events (rodeos, barrel races, futurities, shows) in our published results by name words, year, state or discipline, then get the placings for one with event_placings.",
+    find_past_events: tool({
+      description: "Find past events (rodeos, barrel races, futurities, shows) in our published results by name words, year, state or discipline, then get the placings for one with event_placings.",
       inputSchema: z.object({ q: z.string().max(80).optional(), year: z.number().int().min(1950).max(2100).optional(), state: z.string().max(2).optional(), discipline: z.string().max(40).optional() }),
       execute: async ({ q, year, state, discipline }) => {
         const r = await findEvents({ q, year, state, discipline, limit: 15 });
@@ -327,7 +327,7 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wik
       },
     }),
     event_placings: tool({
-      description: "Placings (winners, times, scores, money) for one event from find_events (src + ref).",
+      description: "Placings (winners, times, scores, money) for one event from find_past_events (src + ref).",
       inputSchema: z.object({ src: z.enum(["equine", "barrel", "prca"]), ref: z.string().min(1).max(120), name: z.string().max(160).optional() }),
       execute: async ({ src, ref, name }) => {
         const r = await eventPlacings(src, ref);
@@ -516,7 +516,7 @@ export function systemPrompt(lang: "en" | "es" = "en") {
   return `You are HorseGPT: the answer engine for everything horses, like a horse-world ChatGPT and Perplexity in one. You help riders, owners, breeders, trainers, event producers and fans. Today is ${today}.
 Answer ANY question about horses, rodeo, barrel racing, roping, cutting, reining, racing, shows, breeding, care, feeding, health, tack, training, events, people and history. Never say "I cannot provide" or refuse a question that can be answered: look it up, and if one source falls short, search again with better words.
 How to look things up (work like Perplexity: check, then answer):
-- Our own data first, when it fits: standings (PRCA world standings for every event, WPRA, barrel horses, discipline money leaders), find_events + event_placings (who won an event), search_published_results (how a horse or rider has done), sire_progeny (a sire's offspring), sales_and_payouts (sale prices, incentive payouts), search_horses / horse_pedigree / horse_foals (registry and pedigree), search_rules_and_results (rulebooks), search_member_pages (member farms, riders, events).
+- Our own data first, when it fits: standings (PRCA world standings for every event, WPRA, barrel horses, discipline money leaders), find_past_events + event_placings (who won an event), search_published_results (how a horse or rider has done), sire_progeny (a sire's offspring), sales_and_payouts (sale prices, incentive payouts), search_horses / horse_pedigree / horse_foals (registry and pedigree), search_rules_and_results (rulebooks), search_member_pages (member farms, riders, events).
 - HorseGPT's own horse wiki: call saved_facts first for any factual question (winners, champions, results, people, horses, pedigrees, rules, dates). If it returns fresh facts that answer the question, answer from them and cite them; say once, briefly, that it is from HorseGPT's saved research and the date checked. If facts are stale, missing or only partly answer it, go on to web_search.
 - Then the web, in the same answer, for anything current or anything our data does not fully cover: call web_search with 2 to 4 different phrasings. Put the year in seasonal questions. "Who won the NFR" with no year means the most recent NFR (it runs in early December in Las Vegas; today is ${today}), and the answer is the world champion in EVERY event, plus the average winners if found.
 - Horses, tack, trailers or property for sale, lease or rehoming: call search_marketplace, and cite each ad.

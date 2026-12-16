@@ -104,7 +104,7 @@ async function TeamTab({ barn, powers, team, meId }: { barn: Awaited<ReturnType<
           ))}
         </ul>
       </section>
-      <Card className="grid gap-2" aria-label="What each role sees">
+      <Card className="grid gap-2">
         <h2>What each role sees</h2>
         <ul className="grid gap-2">{ROLE_TABLE.map((r) => <li key={r.role}><span className="font-semibold">{r.label}.</span> {r.sees} <span className="text-muted">{r.can}</span></li>)}</ul>
       </Card>
@@ -202,7 +202,7 @@ async function HoursTab({ barn, powers, week, tz, meId }: { barn: string; powers
       </div>
       {entries.state === "error" && <ErrorState title="The hours didn't load." body="Reload the page to try again." />}
       {rows.length === 0 ? <EmptyState icon="clock" title="No hours this week" body="Hours show up here when people clock in and out on the Assigned to me tab." /> : (
-        <div className="overflow-x-auto rounded-[16px] border border-line bg-card">
+        <div className="overflow-x-auto rounded-[16px] border border-line bg-card" tabIndex={0} role="region" aria-label="Hours table, scrolls sideways">
           <table className="w-full min-w-[640px] text-left" aria-label="Hours this week">
             <thead><tr className="border-b border-line text-[14.5px] text-muted"><th scope="col" className="p-3">Person</th>{days.map((d) => <th key={d} scope="col" className="p-3">{dayShort(d).split(",")[0]}</th>)}<th scope="col" className="p-3">Total</th></tr></thead>
             <tbody>

@@ -73,14 +73,14 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
             <Card><p className="text-muted">{monthTitle(`${cmp.lastYear}-01`)}</p><p className="num text-[26px] font-semibold">{dollars(cmp.sameLastYear.all)}</p><p className="text-muted">This month is {changeWords(cmp.thisMonth.all, cmp.sameLastYear.all)}</p></Card>
             <Card><p className="text-muted">Year to date</p><p className="num text-[26px] font-semibold">{dollars(cmp.ytd.all)}</p><p className="text-muted">January to now</p></Card>
           </div>
-          <Card className="overflow-x-auto">
+          <Card className="overflow-x-auto" tabIndex={0} role="region" aria-label="This month against other months, by category">
             <h3 className="mb-2 text-[18px]">By category</h3>
             <table className="w-full min-w-[480px] border-collapse"><thead><tr className="border-b border-line text-left"><th scope="col" className="py-1.5 pr-3">Category</th><th scope="col" className="pr-3 text-right">This month</th><th scope="col" className="pr-3 text-right">Last month</th><th scope="col" className="text-right">Same month last year</th></tr></thead>
               <tbody>{[...new Set([...cmp.thisMonth.byKind.keys(), ...cmp.lastMonth.byKind.keys(), ...cmp.sameLastYear.byKind.keys()])].sort((a, b) => (cmp.thisMonth.byKind.get(b) ?? 0) - (cmp.thisMonth.byKind.get(a) ?? 0)).map((k) => (
                 <tr key={k} className="border-b border-line"><th scope="row" className="py-1.5 pr-3 text-left font-semibold">{KIND_LABEL[k as ExpenseKind] ?? k}</th>
                   <td className="num pr-3 text-right">{dollars(cmp.thisMonth.byKind.get(k) ?? 0)}</td><td className="num pr-3 text-right">{dollars(cmp.lastMonth.byKind.get(k) ?? 0)}</td><td className="num text-right">{dollars(cmp.sameLastYear.byKind.get(k) ?? 0)}</td></tr>))}</tbody></table>
           </Card>
-          <Card className="overflow-x-auto">
+          <Card className="overflow-x-auto" tabIndex={0} role="region" aria-label="Cost per horse, month by month">
             <h3 className="mb-1 text-[18px]">Cost per horse, month by month</h3>
             <p className="mb-2 text-[14.5px] text-muted">A shared bill counts each horse&apos;s part.</p>
             {perMonth.size === 0 ? <p className="text-muted">Nothing in the last six months.</p> : (

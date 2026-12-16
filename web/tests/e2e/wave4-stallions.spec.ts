@@ -94,7 +94,7 @@ test("flow 253: check a horse's incentive eligibility and save a nomination reco
   await checkA11y(page, "check-empty");
   await page.getByLabel("One of my horses").selectOption(horseId);
   await page.getByRole("button", { name: "Check eligibility" }).click();
-  await expect(page.getByText("Eligible: sire enrolled for 2023, foal nominated 2024")).toBeVisible();
+  await expect(page.getByText("Eligible: sire enrolled for 2023, foal nominated 2024").first()).toBeVisible();
   await expect(page.getByText(/Sire enrolled for 2023, foal not nominated yet: next deadline/).first()).toBeVisible();
   await expect(page.getByText(/Not enrolled/).first()).toBeVisible();
   await expect(page.getByText(/Always check the program's own rules/)).toBeVisible();

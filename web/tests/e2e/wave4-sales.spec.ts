@@ -172,7 +172,7 @@ test("flow 250: host an online sale, bid with a top bid, get outbid on the next 
   await expect(sheet.getByLabel("Your bid in dollars")).toHaveValue("5000");
   await checkA11y(page, "bid-sheet");
   await sheet.getByLabel("Top bid (optional)").fill("6500");
-  await sheet.getByRole("button", { name: "Place $5,000 bid" }).click();
+  await sheet.getByRole("button", { name: "Place bid $5,000" }).click();
   // A top bid of $6,500 reaches the $6,000 hidden reserve, so the price jumps to the reserve (as at a live sale).
   await expect(sheet.getByText(/You're winning at \$6,000/)).toBeVisible();
   await sheet.getByRole("button", { name: "Done" }).click();
@@ -181,7 +181,7 @@ test("flow 250: host an online sale, bid with a top bid, get outbid on the next 
   // Too low is refused in plain words.
   await page.getByRole("button", { name: /^Bid \$6,250 on lot 1/ }).click();
   await sheet.getByLabel("Your bid in dollars").fill("100");
-  await sheet.getByRole("button", { name: /^Place .* bid$/ }).click();
+  await sheet.getByRole("button", { name: /^Place bid / }).click();
   await expect(sheet.getByRole("alert")).toContainText("lowest bid now is $6,250");
   await sheet.getByRole("button", { name: "Cancel" }).click();
 
@@ -190,7 +190,7 @@ test("flow 250: host an online sale, bid with a top bid, get outbid on the next 
   await rival.page.goto(`/auctions/${auctionId}`);
   await rival.page.getByRole("button", { name: /^Bid .* on lot 1$/ }).click();
   await rival.page.getByRole("dialog").getByLabel("Your bid in dollars").fill("7000");
-  await rival.page.getByRole("dialog").getByRole("button", { name: "Place $7,000 bid" }).click();
+  await rival.page.getByRole("dialog").getByRole("button", { name: "Place bid $7,000" }).click();
   await expect(rival.page.getByRole("dialog").getByText(/You're winning at/)).toBeVisible();
   await expect(page.getByText("Outbid", { exact: true })).toBeVisible({ timeout: 12_000 });
   await expect(page.getByText("Reserve met")).toBeVisible();
@@ -203,7 +203,7 @@ test("flow 250: host an online sale, bid with a top bid, get outbid on the next 
   await page.reload();
   await expect(page.getByText("Bids in the last 2 minutes add 2 minutes.").first()).toBeVisible();
   await page.getByRole("button", { name: /^Bid .* on lot 1$/ }).click();
-  await sheet.getByRole("button", { name: /^Place .* bid$/ }).click();
+  await sheet.getByRole("button", { name: /^Place bid / }).click();
   await expect(sheet.getByText(/Bid placed/)).toBeVisible();
   const [after] = await sql<{ left: number }>(`select extract(epoch from ends_at - now())::int as left from horsegpt.auction_lots where id = $1`, [lot.id]);
   expect(after.left).toBeGreaterThan(100);
