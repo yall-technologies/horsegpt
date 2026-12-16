@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getLines, getOpenChange, getPageState } from "@/lib/data/page-people";
 import { OwnerChangeForm } from "@/components/people/owner-change-form";
 import { ChangeStatus } from "@/components/people/change-status";
@@ -53,6 +54,10 @@ export default async function Shares({ params, searchParams }: {
         </div>
       )}
       {body}
+      <p className="text-[15px]">
+        Horse that races?{" "}
+        <Link href={`${c.base}/shares/racing${c.q}`} className="font-semibold">See or set up its racing partnership</Link>
+      </p>
     </SubPage>
   );
 }
