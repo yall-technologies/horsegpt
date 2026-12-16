@@ -1,7 +1,7 @@
 // Unit tests for fecal-egg-count deworming and vaccine and Coggins dates.   node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classifyFec, fecPlan, reductionPercent, reductionWords, recheckOn, SOURCES as PS, HIGH_ABOVE, LOW_BELOW } from "../../lib/parasite.ts";
+import { parseEpg, classifyFec, fecPlan, reductionPercent, reductionWords, recheckOn, SOURCES as PS, HIGH_ABOVE, LOW_BELOW } from "../../lib/parasite.ts";
 import { VACCINES, CORE, RISK_BASED, vaccineStatus, vaccineByKey, vaccinesIn, cogginsExpiry, cogginsStatus, SOURCES as VS } from "../../lib/vaccines.ts";
 
 test("shedder groups: over 500 high, under 200 low", () => {
@@ -67,4 +67,12 @@ test("coggins: a year, soon in 45 days", () => {
   assert.equal(cogginsStatus("2026-01-20", "2026-12-16").state, "soon");
   assert.equal(cogginsStatus("2025-11-01", "2026-12-16").state, "expired");
   assert.equal(cogginsExpiry("2024-02-29"), "2025-02-28");
+});
+
+test("eggs per gram from typed text", () => {
+  assert.equal(parseEpg("250 eggs per gram"), 250);
+  assert.equal(parseEpg("EPG 1,150"), 1150);
+  assert.equal(parseEpg("0"), 0);
+  assert.equal(parseEpg("negative"), null);
+  assert.equal(parseEpg(null), null);
 });

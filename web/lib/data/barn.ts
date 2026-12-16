@@ -3,6 +3,7 @@ import { cache } from "react";
 import { itemKeys, isLow, type Assignment, type BoardRow, type CheckItem, type Checklist, type FeedItem, type FeedPlan, type Place, type Progress, type Stock, type Tack, type Turnout } from "@/lib/barn-shared";
 import { getMyBarn } from "./care";
 import { db, savedError, type Saved } from "./db";
+import { listStockCompat } from "./inventory";
 import { isMissing, loadRows, type Loaded } from "./safe";
 
 // Barn care (group b). Backend: 20261216130000_horsegpt_barn_care.sql (schema horsegpt).
@@ -182,10 +183,7 @@ export async function addFeedItem(plan: string, v: { kind: string; product: stri
 type StockRow = { id: string; name: string; kind: string; unit: string | null; on_hand: number | string; use_per_day: number | string | null; reorder_days: number; days_left: number | string | null; notes: string | null };
 const toStock = (r: StockRow): Stock => ({ id: r.id, name: r.name, kind: r.kind, unit: r.unit, onHand: Number(r.on_hand), usePerDay: num(r.use_per_day), reorderDays: r.reorder_days, daysLeft: num(r.days_left), notes: r.notes });
 export async function listStock(): Promise<Loaded<Stock>> {
-  const { sb, userId } = await db();
-  if (!userId) return { rows: [], state: "ok" };
-  const r = await loadRows<StockRow>(sb.from("inventory_items").select("id,name,kind,unit,on_hand,use_per_day,reorder_days,days_left,notes").order("name").limit(1000));
-  return { rows: r.rows.map(toStock), state: r.state };
+  return listStockCompat(); // days left counts the feed plans too (lib/data/inventory.ts)
 }
 export async function lowStock(): Promise<Loaded<Stock>> {
   const all = await listStock();

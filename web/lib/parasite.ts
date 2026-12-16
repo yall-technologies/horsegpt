@@ -59,3 +59,11 @@ export function reductionWords(pct: number | null): string {
   if (pct == null) return "Needs a first count above 0.";
   return pct > GOOD_REDUCTION ? `${pct}% fewer eggs: the dewormer worked as expected.` : `${pct}% fewer eggs: less than the ${GOOD_REDUCTION}% AAEP expects. Tell your vet: the worms may be resistant to this product.`;
 }
+
+/** Eggs per gram from what was typed ("250 eggs per gram", "EPG 1,150", "0"). Null when there is no number. */
+export function parseEpg(text: string | null | undefined): number | null {
+  const m = /(\d[\d,]*(?:\.\d+)?)/.exec(text ?? "");
+  if (!m) return null;
+  const n = Number(m[1].replace(/,/g, ""));
+  return Number.isFinite(n) ? n : null;
+}
