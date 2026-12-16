@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { eventLabel } from "@/lib/event-status";
 import type { Metadata } from "next";
 import { classBoard, fanClasses, fanEvents, fantasyField, leaderboard, myPicks, type FanEvent } from "@/lib/data/fan";
 import { FANTASY_MAX_PICKS, scoreVsJudges } from "@/lib/groups-core";
@@ -34,7 +35,7 @@ export default async function FanPage({ searchParams }: { searchParams: Promise<
                       <span className="block truncate font-semibold">{e.name}</span>
                       <span className="block truncate text-[14.5px] text-muted">{[dateText(e), [e.city, e.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</span>
                     </span>
-                    {e.picks_open ? <Badge tone="teal">Picks open</Badge> : e.results_in > 0 ? <Badge tone="gold">Results in</Badge> : null}
+                    {(() => { const l = eventLabel({ startsOn: e.starts_on, endsOn: e.ends_on, resultsCount: e.results_in }); return e.picks_open ? <Badge tone="teal">Picks open</Badge> : l.resultsIn ? <Badge tone="gold">Results in</Badge> : l.phase === "live" ? <Badge tone="teal">Live now</Badge> : null; })()}
                     {e.my_picks > 0 && <Badge>{e.my_picks} picked</Badge>}
                   </Link>
                 </li>

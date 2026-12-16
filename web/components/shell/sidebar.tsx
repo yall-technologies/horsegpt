@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/icons";
 import { cx } from "@/components/ui/cx";
 import { AccountMenu, type ShellMe } from "./account-menu";
 import { ChatHistory, type ChatSummary } from "./chat-history";
-import { NAV, isActive } from "./nav";
+import { NAV_GROUPS, isActive } from "./nav";
 import { useShell } from "./shell-context";
 import { navLabel } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/client";
@@ -43,26 +43,41 @@ export function Sidebar({ me, chats, inDrawer, onClose }: { me: ShellMe; chats: 
         <Icon name="newChat" size={22} className="text-teal" />{t("shell.newChat")}
       </Link>
 
-      {/* Places and chat history scroll together (one scroll box) so every link and the account menu stay reachable on short phone screens. */}
+      {/* Past chats first (under New chat), then the places in labelled groups. One scroll box, so every link and the account menu stay reachable on short phone screens. */}
       <div className="-mx-1 mt-2.5 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1" tabIndex={0} role="region" aria-label={t("shell.main")}>
-        <nav aria-label={t("shell.main")} className="mb-1.5">
-          <ul className="grid gap-0.5">
-            {NAV.map((n) => {
-              const on = isActive(path, n.href);
-              return (
-                <li key={n.href}>
-                  <Link href={n.href} onClick={onClose} aria-current={on ? "page" : undefined}
-                    className={cx("flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-[15px] text-ink no-underline hover:bg-soft hover:text-ink",
-                      on && "bg-soft font-semibold")}>
-                    <Icon name={n.icon} className="text-muted" />{navLabel(lang, n.label)}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+        <nav aria-label={t("shell.yourChats")} className="mb-2">
+          <ChatHistory chats={chats} onNavigate={onClose} limit={5} />
         </nav>
-        <nav aria-label={t("shell.yourChats")}>
-          <ChatHistory chats={chats} onNavigate={onClose} />
+        <nav aria-label={t("shell.main")} className="mb-1.5">
+          {NAV_GROUPS.map((g) => {
+            const items = g.items.filter((n) => !n.pro || me.isPro);
+            if (!items.length) return null;
+            return (
+              <section key={g.key} aria-labelledby={`nav-${g.key}`} data-nav-group={g.key}>
+                <h2 id={`nav-${g.key}`} className="px-3 pb-1.5 pt-3 text-[12.5px] font-semibold tracking-[.02em] text-muted">{navLabel(lang, g.label)}</h2>
+                <ul className="grid gap-0.5">
+                  {items.map((n) => {
+                    const on = isActive(path, n.href);
+                    const count = n.badge === "unread" ? me.unread ?? 0 : 0;
+                    return (
+                      <li key={n.href}>
+                        <Link href={n.href} onClick={onClose} aria-current={on ? "page" : undefined}
+                          className={cx("flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-[15px] text-ink no-underline hover:bg-soft hover:text-ink",
+                            on && "bg-soft font-semibold")}>
+                          <Icon name={n.icon} className="text-muted" /><span className="min-w-0 flex-1">{navLabel(lang, n.label)}</span>
+                          {count > 0 && (
+                            <span data-testid="unread-badge" className="grid h-6 min-w-6 place-items-center rounded-full bg-teal px-1.5 text-[13px] font-bold text-white">
+                              {count > 99 ? "99+" : count}<span className="sr-only"> unread</span>
+                            </span>
+                          )}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
         </nav>
       </div>
 

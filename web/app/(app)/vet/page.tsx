@@ -10,7 +10,8 @@ import { ErrorState } from "@/components/ui/error-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { listBarnInvoices } from "@/lib/data/invoices";
-import { lastVisits, listPatients, myPractice, todaysVisits } from "@/lib/data/vet";
+import { getMe } from "@/lib/supabase/server";
+import { isVetPro, lastVisits, listPatients, myPractice, todaysVisits } from "@/lib/data/vet";
 import { money, shownStatus, STATUS_WORDS } from "@/lib/invoices";
 import { getTz } from "@/lib/tz";
 
@@ -18,6 +19,16 @@ export const metadata: Metadata = { title: "Vet practice" };
 
 // A vet's home: the horses owners shared with me, what I logged today, and the bills I sent.
 export default async function VetHome() {
+  const me = await getMe();
+  if (!me?.isAdmin && !(await isVetPro())) {
+    return (
+      <>
+        <PageHeader title="Vet practice" sub="A page for vets, farriers and other pros that horse owners share horses with." />
+        <EmptyState icon="shield" title="This page is for vets" body={<>It shows the horses owners shared with a vet, with visit logs and billing. If you are a vet, ask an owner to share a horse with your email as their vet and it will open here. Looking after your own horses? See <Link href="/care">Health and schedule</Link>.</>}
+          action={{ label: "Back to Health tools", href: "/health" }} />
+      </>
+    );
+  }
   const tz = await getTz();
   const today = todayIn(tz);
   const [pat, todayV, last, prac] = await Promise.all([listPatients(), todaysVisits(today), lastVisits(), myPractice()]);

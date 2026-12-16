@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cx } from "@/components/ui/cx";
 
-// Admin sections as underlined tabs. Each is its own address, so Back works. Scrolls sideways on a phone.
+// Admin sections as underlined tabs. Each is its own address, so Back works. The row wraps onto more lines so no tab is cut off.
 export const ADMIN_SECTIONS = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/members", label: "Members" },
@@ -25,8 +25,8 @@ export function AdminTabs() {
   const current = [...ADMIN_SECTIONS].reverse().find((s) => path === s.href || (s.href !== "/admin" && path.startsWith(s.href + "/")))?.href
     ?? (path.startsWith("/admin/support-replies") ? "/admin/support" : "/admin");
   return (
-    <nav aria-label="Admin sections" className="-mx-1 mb-5 overflow-x-auto border-b border-line">
-      <ul className="flex min-w-max gap-1 px-1">
+    <nav aria-label="Admin sections" className="-mx-1 mb-5 border-b border-line">
+      <ul className="flex flex-wrap gap-x-1 px-1">
         {ADMIN_SECTIONS.map((t) => {
           const on = t.href === current;
           return (

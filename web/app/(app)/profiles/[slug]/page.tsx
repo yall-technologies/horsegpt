@@ -15,7 +15,12 @@ import { HorseCard, horseLine } from "@/components/horses/horse-card";
 import { PeopleLists } from "@/components/people/people-lists";
 import { Badge, ButtonLink, Card, EmptyState, Icon } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Page" };
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const sb = await supabaseServer();
+  const { data } = await sb.from("profiles").select("name").eq("slug", slug).maybeSingle();
+  return { title: (data as { name?: string } | null)?.name || "Farms, riders and businesses" };
+}
 
 type Animal = { id: string; hidden_at: string | null; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; foal_year: number | null; sire: string | null; dam: string | null; registry_ref: string | null };
 

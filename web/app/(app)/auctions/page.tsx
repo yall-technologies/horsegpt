@@ -43,14 +43,14 @@ export default async function AuctionsPage({ searchParams }: { searchParams: Pro
   return (
     <div className="mx-auto grid max-w-[900px] gap-4">
       <PageHeader title="Online auctions" sub={<>Timed online sales members host from their listings. Bids are binding offers. {NO_PAYMENT_TEXT}</>}
-        action={<ButtonLink href="/auctions/new" variant="primary" icon="plus">Host a sale</ButtonLink>} />
-      <Tabs label="Auctions" current={tab} items={[
+        action={r.state === "missing" ? undefined : <ButtonLink href="/auctions/new" variant="primary" icon="plus">Host a sale</ButtonLink>} />
+      {r.state !== "missing" && <Tabs label="Auctions" current={tab} items={[
         ...TABS.map((t) => ({ key: t.key, href: t.key === "live" ? "/auctions" : `/auctions?tab=${t.key}`, label: `${t.label}${by.get(t.key)?.length ? ` (${by.get(t.key)!.length})` : ""}` })),
         ...(drafts.length ? [{ key: "draft", href: "/auctions?tab=draft", label: `My drafts (${drafts.length})` }] : []),
-      ]} />
+      ]} />}
       {lotNo && live.length > 1 && <p role="status" className="rounded-[12px] border border-line bg-side px-3.5 py-3">Pick the sale that has lot {lotNo}. Its bid sheet opens ready to go.</p>}
       {r.state === "error" ? <ErrorState title="Auctions can't be read right now" body="Nothing is lost. Bids already placed still count. Try again in a minute." />
-        : r.state === "missing" ? <EmptyState icon="clock" title="Online auctions aren't switched on yet" body="Until then you can list a horse for sale or look up what similar horses brought." action={{ label: "See sale results", href: "/sales" }} />
+        : r.state === "missing" ? <EmptyState icon="clock" title="Online auctions aren't switched on yet" body="Nothing is lost. It opens here as soon as it's ready." action={{ label: "Back to Marketplace", href: "/market" }} />
         : !rows.length ? (
           <EmptyState icon="clock" title={tab === "live" ? "No sales are live right now" : tab === "upcoming" ? "No sales coming up" : tab === "closed" ? "No closed sales yet" : "No drafts"}
             body={tab === "closed" ? "Finished sales stay here with their results." : "Host one from your active listings, or check back soon."} action={{ label: "Host a sale", href: "/auctions/new" }} />

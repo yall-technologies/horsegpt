@@ -11,7 +11,7 @@ import { loadRows, type Loaded } from "./safe";
 // storage rule; the page gets a short-lived signed link.
 
 export const VIDEO_BUCKET = "care-files";
-export const VIDEO_MAX_BYTES = 25 * 1024 * 1024;
+export const VIDEO_MAX_BYTES = 500 * 1024 * 1024;
 
 export type CoachingRow = {
   log_id: string; role: "rider" | "coach"; on_date: string; what: string | null; horse_name: string | null; other_names: string | null;

@@ -4,7 +4,9 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { shareRide, type CoachState } from "@/app/(app)/coaching/actions";
 import { Button, Icon } from "@/components/ui";
 
-const MAX = 25 * 1024 * 1024;
+import { CoachPicker } from "./coach-picker";
+import { VIDEO_LIMIT_BYTES, VIDEO_LIMIT_WORDS, uploadVideo } from "./video-upload";
+
 const TYPES = ["video/mp4", "video/quicktime"];
 
 // Share a ride video with a coach: the video goes to the rider's own private folder first, then the ride is saved
@@ -13,6 +15,7 @@ export function ShareRideForm({ today }: { today: string }) {
   const [s, run, pending] = useActionState<CoachState, FormData>(shareRide, {});
   const [upErr, setUpErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [prog, setProg] = useState("");
   const pathRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLInputElement>(null);
 
@@ -25,7 +28,7 @@ export function ShareRideForm({ today }: { today: string }) {
     if (!pathRef.current?.value) {
       if (!(file instanceof File) || file.size === 0) { setUpErr("Pick a video of your ride."); return; }
       if (!TYPES.includes(file.type)) { setUpErr("Pick an MP4 or MOV video."); return; }
-      if (file.size > MAX) { setUpErr("That video is over 25 MB. Trim it to the part you want help with, then try again."); return; }
+      if (file.size > VIDEO_LIMIT_BYTES) { setUpErr(`That video is over ${VIDEO_LIMIT_WORDS}. Trim it to the part you want help with, then try again.`); return; }
       setBusy(true);
       try {
         const sb = supabaseBrowser();
@@ -33,8 +36,7 @@ export function ShareRideForm({ today }: { today: string }) {
         if (!data.user) throw new Error("Sign in again to share.");
         const ext = file.type === "video/quicktime" ? "mov" : "mp4";
         const path = `user/${data.user.id}/coaching/${crypto.randomUUID()}.${ext}`;
-        const { error } = await sb.storage.from("care-files").upload(path, file, { contentType: file.type, upsert: false });
-        if (error) throw new Error(/not found/i.test(error.message) ? "Video storage isn't switched on yet. Nothing was shared." : "The video didn't upload. Check your signal and try again.");
+        await uploadVideo(sb, path, file, (m) => setProg(m));
         pathRef.current!.value = path;
       } catch (err) {
         setUpErr(err instanceof Error ? err.message : "The video didn't upload. Try again.");
@@ -60,7 +62,7 @@ export function ShareRideForm({ today }: { today: string }) {
       <div className="field">
         <label htmlFor="r-video">Video of your ride</label>
         <input id="r-video" name="video" type="file" accept="video/mp4,video/quicktime" className="input py-3" aria-describedby="r-video-hint" />
-        <p id="r-video-hint" className="hint">MP4 or MOV, up to 25 MB. Only you and the coaches you pick can watch it.</p>
+        <p id="r-video-hint" className="hint">MP4 or MOV, up to {VIDEO_LIMIT_WORDS} (about 6 minutes of phone video). Only you and the coaches you pick can watch it.</p>
       </div>
       <div className="field">
         <label htmlFor="r-what">What was the ride?</label>
@@ -74,17 +76,13 @@ export function ShareRideForm({ today }: { today: string }) {
         <label htmlFor="r-notes">Your notes <span className="font-normal text-muted">(only you see these)</span></label>
         <textarea id="r-notes" name="notes" className="input" rows={3} maxLength={4000} placeholder="What felt good, what didn't" />
       </div>
-      <div className="field">
-        <label htmlFor="r-coach">Coach&rsquo;s member number</label>
-        <input id="r-coach" name="coach_no" className="input" inputMode="numeric" pattern="[0-9]*" required maxLength={12} aria-describedby="r-coach-hint" />
-        <p id="r-coach-hint" className="hint">It&rsquo;s on their member page. Riders under 18 can share only with people they follow or ride with.</p>
-      </div>
+      <CoachPicker idPrefix="r-coach" />
       <div className="field">
         <label htmlFor="r-note">Note to your coach <span className="font-normal text-muted">(optional)</span></label>
         <textarea id="r-note" name="note" className="input" rows={2} maxLength={500} placeholder="What should they watch for?" />
       </div>
       <Button type="submit" variant="primary" icon="video" disabled={busy || pending} className="sm:justify-self-start">
-        {busy ? "Uploading the video…" : pending ? "Sharing…" : "Share with my coach"}
+        {busy ? (prog || "Uploading the video…") : pending ? "Sharing…" : "Share with my coach"}
       </Button>
       <p className="flex gap-2 text-[14.5px] text-muted"><Icon name="lock" size={18} className="mt-0.5 shrink-0" />You can stop sharing any time. GPS routes are never shared.</p>
     </form>

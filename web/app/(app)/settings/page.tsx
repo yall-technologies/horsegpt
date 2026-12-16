@@ -17,8 +17,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Settings" sub="Units for every screen, where your barn is for the weather, and your phone calendar link." />
       <div className="grid max-w-3xl gap-6">
-      {s.state === "missing" ? <NotSwitchedOn what="Saving settings" /> : (
-        <>
+      <>
           {s.state === "error" && <ErrorState title="Your settings didn't load." body="We're showing US units until they do. Reload to try again." />}
           <section aria-labelledby="h-units" className="rounded-[16px] border border-line bg-card p-4 md:p-6">
             <h2 id="h-units" className="mb-4">Units</h2>
@@ -29,7 +28,6 @@ export default async function SettingsPage() {
             <BarnForm current={s.barn} />
           </section>
         </>
-      )}
         <section id="calendar-link" aria-labelledby="h-cal" className="rounded-[16px] border border-line bg-card p-4 md:p-6">
           <h2 id="h-cal" className="mb-4">Phone calendar link</h2>
           {feeds.state === "missing" ? <NotSwitchedOn what="Calendar links" />

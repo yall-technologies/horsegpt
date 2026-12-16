@@ -30,7 +30,7 @@ export async function shareRide(_: CoachState, form: FormData): Promise<CoachSta
   const existing = String(form.get("log_id") ?? "");
   if (!new RegExp(`^user/${auth.user.id}/coaching/[A-Za-z0-9._-]{1,120}$`).test(path)) return { error: "The video didn't upload. Try again." };
   if (!what) return { error: "Say what the ride was, for example: Pattern 4 practice." };
-  if (!coachNo) return { error: "Enter your coach's member number." };
+  if (!coachNo) return { error: "Pick your coach by name, or type their member number." };
   let logId = UUID.test(existing) ? existing : "";
   if (!logId) {
     const { data, error } = await sb.from("training_logs").insert({
@@ -51,7 +51,7 @@ export async function shareWithCoach(_: CoachState, form: FormData): Promise<Coa
   const coachNo = String(form.get("coach_no") ?? "").replace(/[^0-9]/g, "");
   const note = String(form.get("note") ?? "").trim().slice(0, 500);
   if (!UUID.test(log)) return { error: "Reload and try again." };
-  if (!coachNo) return { error: "Enter your coach's member number." };
+  if (!coachNo) return { error: "Pick your coach by name, or type their member number." };
   const sb = await supabaseServer();
   const { error } = await sb.rpc("coaching_share", { p_log: log, p_coach_no: Number(coachNo), p_note: note || null });
   if (error) return { error: shareError(error.message) };
@@ -81,4 +81,16 @@ export async function addVideoComment(_: CoachState, form: FormData): Promise<Co
   if (error) return { error: /row-level/i.test(error.message) ? "You can't comment on this ride any more." : "The comment didn't save. Try again." };
   revalidatePath(`/coaching/${log}`);
   return { done: "Comment added." };
+}
+
+export type CoachHit = { member_no: number; name: string; place: string };
+
+// Find a coach by name (any member: there is no coach flag yet). The member number is filled in for them.
+export async function findCoaches(q: string): Promise<{ hits: CoachHit[]; error?: string }> {
+  const term = q.trim().slice(0, 80);
+  if (term.length < 2) return { hits: [] };
+  const { findPeople } = await import("@/lib/data/profiles");
+  const r = await findPeople(term);
+  if (r.members.state === "error") return { hits: [], error: "Search didn't work. Check your signal and try again." };
+  return { hits: r.members.rows.slice(0, 8).map((m) => ({ member_no: m.member_no, name: m.display_name, place: [m.city, m.residence_state].filter(Boolean).join(", ") })) };
 }

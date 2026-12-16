@@ -10,7 +10,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { dollars, timeLeft } from "@/lib/auction";
 import { listLots, lotPhase, photoUrls, type Lot, type LotFilter } from "@/lib/data/event-auctions";
 
-export const metadata: Metadata = { title: "Auctions" };
+export const metadata: Metadata = { title: "Event auctions" };
 export const dynamic = "force-dynamic";
 
 const TABS: { key: LotFilter; label: string }[] = [
@@ -33,10 +33,10 @@ export default async function AuctionsPage({ searchParams }: { searchParams: Pro
   const now = new Date();
   return (
     <>
-      <PageHeader title="Auctions" sub="Bid on horses and gear from members. HorseGPT takes no payment: winner and seller settle up themselves."
-        action={<ButtonLink href="/event-auctions/new" icon="plus" variant="primary">List a lot</ButtonLink>} />
-      <Tabs label="Auction lists" current={tab} items={TABS.map((x) => ({ key: x.key, label: x.label, href: x.key === "open" ? "/event-auctions" : `/event-auctions?tab=${x.key}` }))} />
-      {r.state === "missing" ? <EmptyState icon="gavel" title="Auctions aren't switched on yet" body="Nothing is lost. Check back soon." />
+      <PageHeader title="Event auctions" sub="Bid on horses and gear from members. HorseGPT takes no payment: winner and seller settle up themselves."
+        action={r.state === "missing" ? undefined : <ButtonLink href="/event-auctions/new" icon="plus" variant="primary">List a lot</ButtonLink>} />
+      {r.state !== "missing" && <Tabs label="Auction lists" current={tab} items={TABS.map((x) => ({ key: x.key, label: x.label, href: x.key === "open" ? "/event-auctions" : `/event-auctions?tab=${x.key}` }))} />}
+      {r.state === "missing" ? <EmptyState icon="gavel" title="Event auctions aren't switched on yet" body="Nothing is lost. Check back soon." action={{ label: "Back to Events", href: "/events" }} />
         : r.state === "error" ? <ErrorState title="Auctions can't be read right now" body="Check your signal and try again in a minute." />
           : !r.rows.length ? <EmptyState icon="gavel" title={EMPTY[tab].title} body={EMPTY[tab].body} action={tab === "open" || tab === "mine" ? { label: "List a lot", href: "/event-auctions/new" } : undefined} />
             : (
