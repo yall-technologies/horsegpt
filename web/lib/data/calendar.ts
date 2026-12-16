@@ -4,6 +4,14 @@ import { addDays, parseRepeat, todayIn, ymdIn } from "@/lib/care-dates";
 import { getTz } from "@/lib/tz";
 import { db, loaded, savedError, type Loaded, type Saved } from "./db";
 import { shortCached } from "@/lib/user-cache";
+import { cache } from "react";
+
+// calendar_stamp() once per page request (Today, Calendar and Due soon each read the calendar).
+const calStamp = cache(async () => {
+  const { sb } = await db();
+  const { data, error } = await sb.rpc("calendar_stamp");
+  return { data, error };
+});
 
 // The one calendar. Backend: 20261216130000_horsegpt_barn_care.sql (schema horsegpt).
 //   calendar_events: one row per item (repeat_freq none|hourly|daily|weekly|monthly|yearly, repeat_interval,
@@ -74,7 +82,7 @@ async function horsesOf(ids: string[], lead: Map<string, string | null>): Promis
 // reused while nothing changed; it is also dropped after 60 s (horse names, barn roles).
 async function range(fromIso: string, toIso: string, areas?: AreaSlug[]): Promise<Loaded<RangeRow>> {
   const { sb, userId } = await db();
-  const st = userId ? await sb.rpc("calendar_stamp") : null;
+  const st = userId ? await calStamp() : null;
   if (!userId || !st || st.error || st.data == null) return rangeFresh(fromIso, toIso, areas);
   const key = `u:${userId}:cal:${String(st.data)}:${fromIso}:${toIso}:${(areas ?? []).join(",")}`;
   try {
@@ -85,6 +93,30 @@ async function range(fromIso: string, toIso: string, areas?: AreaSlug[]): Promis
     });
   } catch {
     return { rows: [], failed: true };
+  }
+}
+
+/** calendar_range for any caller (barn team, shifts, medicine doses): same answer as sb.rpc("calendar_range", args),
+ * kept per member while calendar_stamp() is unchanged (max 60 s). Never keeps a failed answer. Load test Dec 16 round 3:
+ * these callers skipped the cache and calendar_range was 21% of database time. */
+export async function calendarRangeCached(args: { p_from: string; p_to: string; p_barn: string | null; p_animals: string[] | null; p_areas: string[] | null }): Promise<{ data: unknown[] | null; error: { message: string; code?: string } | null }> {
+  const { sb, userId } = await db();
+  const call = async () => {
+    const { data, error } = await sb.rpc("calendar_range", args);
+    return { data: (data ?? null) as unknown[] | null, error: error ? { message: error.message, code: (error as { code?: string }).code } : null };
+  };
+  const st = userId ? await calStamp() : null;
+  if (!userId || !st || st.error || st.data == null) return call();
+  const key = `u:${userId}:calr:${String(st.data)}:${args.p_from}:${args.p_to}:${args.p_barn ?? ""}:${(args.p_animals ?? []).join(",")}:${(args.p_areas ?? []).join(",")}`;
+  try {
+    return await shortCached(key, 60_000, async () => {
+      const r = await call();
+      if (r.error) throw Object.assign(new Error("calendar_range failed"), { r });
+      return r;
+    });
+  } catch (e) {
+    const r = (e as { r?: Awaited<ReturnType<typeof call>> }).r;
+    return r ?? { data: null, error: { message: "calendar_range failed" } };
   }
 }
 

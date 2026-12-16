@@ -1,6 +1,7 @@
 import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import { isMissing } from "./safe";
+import { myHorsesRpc } from "./horses";
 
 // The member's own incentive / futurity nominations (HorseGPT APP tables program_enrollments, programs,
 // program_deadlines; function my_horses, my_program_deadlines). Program details themselves come from the
@@ -18,7 +19,7 @@ const fail = (e: { code?: string; message?: string } | null, what: string) =>
 
 export async function myHorses(): Promise<Got<MyHorse[]>> {
   const sb = await supabaseServer();
-  const { data, error } = await sb.rpc("my_horses");
+  const { data, error } = await myHorsesRpc();
   if (error) return fail(error, "Your horses");
   return { ok: true, data: ((data ?? []) as MyHorse[]).map((h) => ({ id: h.id, name: h.name, my_role: h.my_role })) };
 }

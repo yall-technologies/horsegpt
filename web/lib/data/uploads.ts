@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { supabaseServer } from "@/lib/supabase/server";
 import type { Decisions, ExistingRecord, Extraction, FileInfo, HorseRecordData, Proposal, WritePlan } from "@/lib/extract/core";
+import { myHorsesRpc } from "./horses";
 
 // Every read and write for smart uploads and the records they make. Each function returns a plain
 // result: { ok: true, data } or { ok: false, error, missing } so screens can show an empty or error state
@@ -202,7 +203,7 @@ export async function listUploads(limit = 30): Promise<Result<Pick<UploadRow, "i
 // The member's own horses, for matching before anything is created.
 export async function myRecordsForMatching(): Promise<Result<ExistingRecord[]>> {
   const sb = await supabaseServer();
-  const { data, error } = await sb.rpc("my_horses");
+  const { data, error } = await myHorsesRpc();
   if (error) return fail(error, "Your records");
   return ok(((data ?? []) as { id: string; name: string; registry_ref: string | null }[]).map((h) => ({ id: h.id, kind: "horse" as const, name: h.name, reg_no: h.registry_ref })));
 }

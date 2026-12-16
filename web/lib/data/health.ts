@@ -6,6 +6,7 @@ import { toSavedCheck, type FootLog, type SavedCheck } from "@/lib/laminitis";
 import type { AlertView } from "@/lib/outbreak";
 import { db, savedError, type Saved } from "./db";
 import { loadRows, type Loaded } from "./safe";
+import { calendarRangeCached } from "./calendar";
 
 // Health tools: vitals and weight over time, medication plans and their doses, disease outbreak alerts, and the
 // care report. They sit beside lib/data/care.ts (which they don't change) and use the same backend
@@ -91,7 +92,7 @@ export async function listDoses(plans: Plan[]): Promise<{ doses: Map<string, Dos
     const rows: RangeRow[] = [];
     for (let a = Date.parse(p.startsAt) - 3_600_000; a < last.getTime(); a += 390 * 86_400_000) {
       const b = Math.min(a + 390 * 86_400_000, last.getTime() + 3_600_000);
-      const { data, error } = await sb.rpc("calendar_range", { p_from: new Date(a).toISOString(), p_to: new Date(b).toISOString(), p_barn: null, p_animals: [p.animalId], p_areas: ["health"] });
+      const { data, error } = await calendarRangeCached({ p_from: new Date(a).toISOString(), p_to: new Date(b).toISOString(), p_barn: null, p_animals: [p.animalId], p_areas: ["health"] });
       if (error) { failed = true; break; }
       rows.push(...((data ?? []) as RangeRow[]).filter((r) => r.event_id === p.eventId));
     }

@@ -10,6 +10,7 @@ import { addCareRecord, listCareRecords, listHorses, type Horse } from "./care";
 import { db, savedError, type Saved } from "./db";
 import { barnTeam, friendly, myBarns } from "./barn-team";
 import { loadRows, type Loaded } from "./safe";
+import { calendarRangeCached } from "./calendar";
 
 // Deeper barn tools: feed history, gradual switches, per-horse rounds, barn map, turnout flags, shifts, time clock, hand-offs.
 // Only existing tables and functions (20261216130000_horsegpt_barn_care.sql). Extra fields live in existing jsonb columns:
@@ -234,7 +235,7 @@ export async function listShifts(barn: string, weekStart: string): Promise<Loade
   const { sb, userId } = await db();
   if (!userId) return { rows: [], state: "ok" };
   const tz = await getTz();
-  const r = await loadRows<Occ>(sb.rpc("calendar_range", { p_from: `${addDays(weekStart, -1)}T00:00:00Z`, p_to: `${addDays(weekStart, 8)}T00:00:00Z`, p_barn: barn, p_animals: null, p_areas: ["staff"] }));
+  const r = await loadRows<Occ>(calendarRangeCached({ p_from: `${addDays(weekStart, -1)}T00:00:00Z`, p_to: `${addDays(weekStart, 8)}T00:00:00Z`, p_barn: barn, p_animals: null, p_areas: ["staff"] }));
   const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const hm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
   return { state: r.state, rows: r.rows.filter((x) => x.kind === "shift" && x.status !== "cancelled" && days.includes(ymdIn(x.occurs_at, tz)))

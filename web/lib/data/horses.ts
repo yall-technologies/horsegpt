@@ -163,6 +163,14 @@ export async function getMyHorses(): Promise<Loaded<MyHorse>> {
   }, (v) => v.state !== "ok");
 }
 
+/** Same shape as sb.rpc("my_horses") ({ data, error }) but from getMyHorses()' kept copy (per member, until data_stamp
+ * changes). Load test Dec 16 round 3: my_horses was 11% of database time from callers that skipped the cache. */
+export async function myHorsesRpc(): Promise<{ data: unknown[] | null; error: { message: string; code?: string } | null }> {
+  const r = await getMyHorses();
+  if (r.state === "ok") return { data: r.rows, error: null };
+  return { data: null, error: { message: "my_horses failed", code: r.state === "missing" ? "PGRST202" : undefined } };
+}
+
 export function horseHref(h: { id: string; name: string; registry_ref?: string | null }) {
   return h.registry_ref ? `/horses/${encodeURIComponent(h.registry_ref)}?name=${encodeURIComponent(h.name)}` : `/horses/a-${h.id}`;
 }

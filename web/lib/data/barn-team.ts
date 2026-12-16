@@ -3,6 +3,7 @@ import { addDays, todayIn, zonedToUtc } from "@/lib/care-dates";
 import { getTz } from "@/lib/tz";
 import { db } from "./db";
 import { isMissing, loadRows, type Loaded } from "./safe";
+import { calendarRangeCached } from "./calendar";
 
 // Barn team, assigned chores, reminders and calendar links. Backend: 20261216130000_horsegpt_barn_care.sql.
 //   my_barns(), barn_team(p_barn), care_invite_create / care_invite_peek / care_invite_accept,
@@ -162,7 +163,7 @@ export async function assignedItems(opts: { onlyMine: boolean; barn?: string | n
   const today = todayIn(tz);
   const from = `${addDays(today, -14)}T00:00:00Z`;
   const to = `${addDays(today, opts.days ?? 60)}T00:00:00Z`;
-  const r = await loadRows<RangeRow>(sb.rpc("calendar_range", { p_from: from, p_to: to, p_barn: opts.barn ?? null, p_animals: null, p_areas: null }));
+  const r = await loadRows<RangeRow>(calendarRangeCached({ p_from: from, p_to: to, p_barn: opts.barn ?? null, p_animals: null, p_areas: null }));
   const rows = r.rows.filter((x) => (opts.onlyMine ? (x.assignees ?? []).includes(userId) : (x.assignees ?? []).length > 0 || (opts.includeUnassigned && x.kind === "chore"))).map(toAssigned);
   rows.sort((a, b) => a.occursAt.localeCompare(b.occursAt));
   return { rows, state: r.state };

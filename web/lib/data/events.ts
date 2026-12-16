@@ -4,6 +4,7 @@ import { db, loaded, savedError, type Loaded, type Saved } from "./db";
 import { forgetCached, shortCached } from "@/lib/user-cache";
 import { slugify, type PaperRecord, type PlanStep } from "@/lib/events-core";
 import type { DraftFromFlyer } from "@/lib/extract/flyer";
+import { myHorsesRpc } from "./horses";
 
 // Member side of events, on the HorseGPT APP tables (schema horsegpt; see migration 20261216120000):
 // events, classes, class_divisions, event_extras, entries, entry_extras, stall_bookings, event_schedule, event_updates,
@@ -200,7 +201,7 @@ export type MyHorse = { id: string; name: string; barn_name: string | null };
 export async function myHorses(): Promise<Loaded<MyHorse>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], failed: false };
-  const { data, error } = await sb.rpc("my_horses");
+  const { data, error } = await myHorsesRpc();
   return loaded(((data ?? []) as MyHorse[]).map((h) => ({ id: h.id, name: h.name, barn_name: h.barn_name })), error, "myHorses");
 }
 

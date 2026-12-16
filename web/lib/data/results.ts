@@ -5,6 +5,7 @@ import { myEntries } from "./events";
 import { SOURCE, type ExistingResult, type ResultRow, type SourceTag } from "@/lib/extract/core";
 import { groupByHorse, type EventCard, type HorseResults } from "@/lib/results-core";
 import type { Result } from "./uploads";
+import { myHorsesRpc } from "./horses";
 
 // Results and events reads/writes. Plain results: { ok, data } or { ok: false, error, missing }.
 // Backend: 20261216120000_horsegpt_horses_results.sql (schema horsegpt).
@@ -92,7 +93,7 @@ export async function myResultsByHorse(): Promise<Result<HorseResults[]>> {
   const { sb, userId } = await db(); // token checked locally, no sign-in server round trip (load test Dec 16)
   if (!userId) return { ok: true, data: [] };
   const [mine, runs] = await Promise.all([
-    sb.rpc("my_horses"),
+    myHorsesRpc(),
     sb.from("app_runs").select(RUN).eq("owner_id", userId).order("run_on", { ascending: false }).limit(1000),
   ]);
   if (mine.error) return failed(mine.error, "Results");
