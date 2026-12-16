@@ -68,3 +68,12 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
 - Rules in `lib/community-core.ts`; CSV reading and column mapping in `lib/csv-results.ts` (unit tests in `tests/unit/community.test.mjs`).
 - Data: `lib/data/community.ts`, with every assumed table, view, function and storage path listed at the top. Writes go through `app/api/claims` and `app/api/community/results`.
 - Screens: sample data in `scripts/mock-data-r6.mjs` (`GET /__r6?mode=normal|empty|missing|fail|new` on the mock), then `node scripts/screens-r6.mjs [name]`.
+## Admin, support and safety (wave R7)
+- Admin (`/admin`): overview (real counts only), members (`/admin/members`, `/admin/members/[no]`: hold, ban, restore with a reason; correct inviter),
+  invites, reports (decide with a reason; decision log), support tickets and ready-made replies, data requests, answer test (runs, failures, questions),
+  knowledge sources, AI models and cost, audit log. `app/(app)/admin/layout.tsx` checks admin status on the server; every page and action checks again.
+- Members: public `/help` (search), `/support` (hub and tickets), `/support/new` (contact form, keeps a draft on the phone), `/support/[id]`,
+  `/support/data` (instant JSON download, export, correct, hide, delete requests), `/safety` (report outcomes, block list).
+- Data: `lib/data/admin.ts`, `admin-moderation.ts`, `admin-quality.ts`, `support.ts`. The top of each lists the tables and functions it expects;
+  missing ones show "not switched on yet".
+- Screens: `GET /__r7?on=1` on the mock turns on the sample data in `scripts/mock-data-r7.mjs`; `node scripts/screens-r7.mjs` takes the shots.

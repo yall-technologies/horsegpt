@@ -10,6 +10,7 @@ import { rpcR2, restR2, missing } from "./mock-data-r2.mjs";
 import { careTables, query } from "./mock-care.mjs";
 import { rpcR5, restR5, controlR5 } from "./mock-data-r5.mjs";
 import { r6Mode, restR6, rpcR6 } from "./mock-data-r6.mjs";
+import { handleR7 } from "./mock-data-r7.mjs";
 import { readFileSync } from "node:fs";
 import { applyDecisions, buildProposal, normName } from "../lib/extract/core.ts";
 import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
@@ -178,6 +179,7 @@ http.createServer((req, res) => {
     let body = {};
     try { body = raw ? JSON.parse(raw) : {}; } catch { body = {}; }
     if (url.pathname === "/__r5") return send(res, 200, controlR5(url));
+    if (handleR7(req, res, url, body)) return; // wave R7 sample data, off until GET /__r7?on=1
     if (url.pathname === "/__nobucket") { noBucket = url.searchParams.get("on") === "1"; return send(res, 200, { noBucket }); }
     if (url.pathname === "/__reset") { for (const k of Object.keys(tables)) tables[k] = structuredClone(seeded[k]); return send(res, 200, { reset: true }); }
     if (url.pathname === "/__fresh") { fresh = url.searchParams.get("on") === "1"; return send(res, 200, { fresh }); }

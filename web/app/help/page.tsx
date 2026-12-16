@@ -2,101 +2,78 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { PublicPage } from "@/components/public-page";
+import { HelpCenter, type Article } from "@/components/support/help-center";
 
 export const metadata: Metadata = { title: "Help" };
 export const dynamic = "force-static";
 
-const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
-  {
-    id: "join", title: "How to join",
-    body: (
-      <>
-        <p>HorseGPT is invite only. A member makes a personal invite link for your email address and sends it to you by text or email.</p>
-        <p>Open the link, fill in your name, email and a password. Each link works once, only for the email it was made for, and expires after 30 days.</p>
-        <p>No invite yet? Ask someone you know who is a member to send you one.</p>
-      </>
-    ),
-  },
-  {
-    id: "sign-in", title: "Sign in",
-    body: <p>Go to the <Link href="/sign-in">sign-in page</Link> and use the email and password you joined with. Forgot your password? Email us and we will help you set a new one.</p>,
-  },
-  {
-    id: "ask", title: "Ask a question",
-    body: (
-      <>
-        <p>Open <strong>Chat</strong>, type your question and tap <strong>Send</strong>. Ask about a horse by its registered name for the best answer.</p>
-        <p>Facts from our records come with a small number like [1]. Tap it to see where the fact came from. If HorseGPT doesn&rsquo;t know, it says so. For health questions, your vet or farrier has the final word.</p>
-        <p>Each member can ask up to 10 questions a minute and 200 a day.</p>
-      </>
-    ),
-  },
-  {
-    id: "horse", title: "Look up a horse and its pedigree",
-    body: <p>Open <strong>Horses</strong>, type the registered name (or the first few words of it) and tap <strong>Search horses</strong>. Tap a horse to see its pedigree. Blank spots mean that ancestor isn&rsquo;t in our records.</p>,
-  },
-  {
-    id: "page", title: "Make a page",
-    body: <p>Open <strong>Profiles</strong> and tap <strong>Make a page</strong>. Pick what it is: a farm or ranch, a business, a rider, a trainer, an event or an event producer. Add the name, where you are and a few lines about you. You can keep a page to yourself or show it to all members. Riders under 18 are shown by initials only.</p>,
-  },
-  {
-    id: "add-horse", title: "Add a horse to a farm",
-    body: <p>Open your farm or business page and tap <strong>Add horse</strong>. Type the horse&rsquo;s registered or show name, and any details you know: barn name, breed, sex, color, year foaled, sire and dam. You can only add horses to pages you made.</p>,
-  },
-  {
-    id: "invite", title: "Invite someone",
-    body: <p>Open <strong>Invite</strong>, type the email address of the person you want to invite and tap <strong>Make invite link</strong>. Send them the link by text or email. You can see when it was opened and when they joined.</p>,
-  },
-  {
-    id: "report", title: "Report or block",
-    body: (
-      <>
-        <p>See something wrong? Open the page, horse or member and tap <strong>Report</strong>. Pick a reason, add a note if you like, and tap twice to send. An admin reviews every report.</p>
-        <p>To stop seeing someone&rsquo;s pages and horses, open their member page and tap <strong>Block</strong>. Your block list is on your profile page (<strong>You</strong>), where you can unblock them.</p>
-        <p>If anyone is in danger, call 911 first.</p>
-      </>
-    ),
-  },
-  {
-    id: "install", title: "Put HorseGPT on your phone",
-    body: (
-      <>
-        <p><strong>iPhone (Safari):</strong> open HorseGPT, tap the Share button, then tap <strong>Add to Home Screen</strong>.</p>
-        <p><strong>Android (Chrome):</strong> open HorseGPT, tap the menu (three dots), then tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
-        <p>It opens like an app. When your phone has no signal, it shows a plain &ldquo;No signal&rdquo; page until you&rsquo;re back online.</p>
-      </>
-    ),
-  },
-  {
-    id: "delete", title: "Delete your data",
-    body: (
-      <>
-        <p>You can delete your own pages, horses and chats in the app at any time.</p>
-        <p>To delete your whole account and all your data, email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> from the email on your account. We answer within 30 days. See the <Link href="/privacy">privacy page</Link> for details.</p>
-      </>
-    ),
-  },
+// Public help center: readable without signing in. Company contact only (never a person's name).
+const GROUPS = ["Getting started", "Horses and records", "Plans and your data", "Safety", "On your phone"];
+
+const ARTICLES: Article[] = [
+  { id: "join", group: "Getting started", title: "How to join", words: "invite link sign up account email password new",
+    body: <>
+      <p>HorseGPT is invite only. A member makes a personal invite link for your email address and sends it to you by text or email.</p>
+      <p>Open the link and fill in your name, email and a password. Each link works once, only for the email it was made for, and expires after 30 days.</p>
+      <p>No invite yet? Ask someone you know who is a member to send you one.</p></> },
+  { id: "invite-broken", group: "Getting started", title: "My invite link doesn't work", words: "expired used wrong email broken link invite",
+    body: <>
+      <p>A link stops working when it was already used, after 30 days, or when the person who made it turned it off. It also only works for the email address it was made for.</p>
+      <p>Ask the person who invited you for a new link for your email address. If you think it should still work, email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> with the address you used.</p></> },
+  { id: "sign-in", group: "Getting started", title: "Sign in, or forgot your password", words: "login password forgot reset email",
+    body: <p>Go to the <Link href="/sign-in">sign-in page</Link> and use the email and password you joined with. Forgot your password? Email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> from the email on your account and we&rsquo;ll help you set a new one. We never ask for your old password.</p> },
+  { id: "setup", group: "Getting started", title: "Set up your profile", words: "setup questions profile roles rider trainer breeder farm",
+    body: <p>After you join, HorseGPT asks a few short questions: what you do with horses, your events and associations, and your horses. Tap an answer or type your own. Every question can be skipped and changed later from <strong>Your profile</strong>.</p> },
+  { id: "ask", group: "Getting started", title: "Ask a question", words: "chat question answer source cite number limit",
+    body: <>
+      <p>Open <strong>Chat</strong>, type your question and tap <strong>Send</strong>. Ask about a horse by its registered name for the best answer.</p>
+      <p>Facts from our records come with a small number. Tap it to see where the fact came from. If HorseGPT doesn&rsquo;t know, it says so. For health questions, your vet or farrier has the final word.</p></> },
+  { id: "invite", group: "Getting started", title: "Invite someone", words: "invite friend link share text email",
+    body: <p>Open <strong>Invite</strong>, type the email address of the person you want to invite and tap <strong>Make invite link</strong>. Send them the link by text or email. You can see when it was opened and when they joined.</p> },
+  { id: "horse", group: "Horses and records", title: "Look up a horse and its pedigree", words: "horse pedigree sire dam search registered name",
+    body: <p>Open <strong>Horses</strong>, type the registered name (or the first few words of it) and search. Tap a horse to see its pedigree. Blank spots mean that ancestor isn&rsquo;t in our records yet.</p> },
+  { id: "add-horse", group: "Horses and records", title: "Add your horse", words: "add horse barn name breed farm page",
+    body: <p>Open <strong>Horses</strong> and add a horse, or open your farm page and tap <strong>Add horse</strong>. Type the registered or show name and anything you know: barn name, breed, sex, color, year foaled, sire and dam.</p> },
+  { id: "uploads", group: "Horses and records", title: "Add papers, reports and photos", words: "upload paper pdf photo video equistat results registration",
+    body: <>
+      <p>In chat, tap <strong>+</strong> and pick papers, a PDF, photos or a video. HorseGPT reads them and asks you one question at a time before saving anything.</p>
+      <p>Nothing is saved until you answer. Addresses and phone numbers on papers are hidden. Your uploads are private to you.</p></> },
+  { id: "pedigree-wrong", group: "Horses and records", title: "Something about a horse is wrong", words: "wrong pedigree mistake fix correct result",
+    body: <p>Tell us from the horse&rsquo;s page with <strong>Report</strong>, or <Link href="/support/new?topic=horses">contact support</Link> with the registered name and what looks wrong. A photo of the papers helps. Until we check, the official breed registry has the final word.</p> },
+  { id: "plans", group: "Plans and your data", title: "Plans and billing", words: "plan price pay card cancel receipt billing free",
+    body: <p>Everyone starts on Free. When paid plans open, you&rsquo;ll manage your card and receipts from <strong>Plans</strong>, and you can cancel there at any time. Nothing is charged before you choose a plan.</p> },
+  { id: "data", group: "Plans and your data", title: "Download or delete your data", words: "delete account data export download privacy remove",
+    body: <>
+      <p>Signed in, open <strong>Help and support</strong>, then <strong>Your data</strong>. You can download your data right away, ask for a full copy, fix something, hide a name, or ask us to delete your account.</p>
+      <p>We finish every request within 30 days. You can also email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>. See the <Link href="/privacy">privacy page</Link>.</p></> },
+  { id: "report", group: "Safety", title: "Report something", words: "report fake spam harassment abuse welfare wrong",
+    body: <>
+      <p>Open the page, horse or member and tap <strong>Report</strong>. Pick a reason, add a note if you like, and send. A person reviews every report.</p>
+      <p>See what happened to your reports in <strong>Help and support</strong>, then <strong>Reports and blocks</strong>. If anyone is in danger, call 911 first.</p></> },
+  { id: "block", group: "Safety", title: "Block someone", words: "block unblock hide member",
+    body: <p>Open their member page and tap <strong>Block</strong>. You won&rsquo;t see their pages or horses, and they aren&rsquo;t told. Unblock any time from <strong>Reports and blocks</strong>.</p> },
+  { id: "young-riders", group: "Safety", title: "Young riders", words: "kids children young rider parent minor youth",
+    body: <p>Riders of every age use HorseGPT. Rider pages for young riders show initials only, never a full name. Parents can <Link href="/support/new?topic=account">contact support</Link> about their child&rsquo;s account at any time.</p> },
+  { id: "install", group: "On your phone", title: "Put HorseGPT on your phone", words: "install app home screen iphone android",
+    body: <>
+      <p><strong>iPhone (Safari):</strong> open HorseGPT, tap the Share button, then tap <strong>Add to Home Screen</strong>.</p>
+      <p><strong>Android (Chrome):</strong> open HorseGPT, tap the menu (three dots), then tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p></> },
+  { id: "offline", group: "On your phone", title: "No signal", words: "offline signal internet barn",
+    body: <p>When your phone has no signal, HorseGPT shows a plain &ldquo;No signal&rdquo; page until you&rsquo;re back online. A message you were writing to support is kept on your phone until it sends.</p> },
 ];
 
 export default function HelpPage() {
   return (
-    <PublicPage className="mx-auto max-w-3xl px-4 py-8 grid gap-6">
+    <PublicPage className="mx-auto grid max-w-3xl gap-6 px-4 py-8">
       <Logo />
-      <h1>Help</h1>
-      <nav aria-label="Help topics" className="panel p-4">
-        <ul className="grid gap-1 sm:grid-cols-2">
-          {SECTIONS.map((s) => <li key={s.id}><a href={`#${s.id}`} className="inline-flex min-h-11 items-center">{s.title}</a></li>)}
-        </ul>
-      </nav>
-      {SECTIONS.map((s) => (
-        <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="grid gap-2">
-          <h2 id={`${s.id}-h`}>{s.title}</h2>
-          {s.body}
-        </section>
-      ))}
-      <section className="notice grid gap-1" aria-labelledby="contact-h">
+      <div>
+        <h1>Help</h1>
+        <p className="mt-1 text-muted">Short answers about HorseGPT. Can&rsquo;t find it? A person answers within 2 business days.</p>
+      </div>
+      <HelpCenter articles={ARTICLES} groups={GROUPS} />
+      <section className="grid gap-2 rounded-[16px] border border-line bg-side p-5" aria-labelledby="contact-h">
         <h2 id="contact-h">Still stuck?</h2>
-        <p>Email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>. Tell us what you tried and what happened.</p>
+        <p>Signed in? Use <Link href="/support/new">Contact support</Link> and you&rsquo;ll see our reply in the app. Or email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> and tell us what you tried and what happened.</p>
       </section>
     </PublicPage>
   );
