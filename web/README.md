@@ -140,3 +140,24 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
   `/__community?mode=normal|empty|fail|minor`), start the app with `STRIPE_SECRET_KEY=sk_test_mock
   STRIPE_API_BASE=<mock url>`, then `E2E_MOCK_SUPABASE=<mock url> npx playwright test tests/e2e/community.spec.ts`
   and `node scripts/screens-b.mjs` for screenshots.
+## Event visits, video, timing files and auctions (group c)
+- Screens: `/events/[id]?tab=about|visit|watch` (tickets, visitor info, venue map with pins, live and replay video),
+  `/events/new` and `/events/[id]/manage?tab=details|tickets|map|video|timing` (producer tools; approved producers only),
+  `/events/live` (live across events), `/auctions?tab=open|bids|mine|ended`, `/auctions/new`, `/auctions/[id]`.
+  `/api/auctions/[id]` is the signed-in polling feed for the bid box (every 4 s).
+- Tables, functions and the private `event-media` bucket are in `supabase/migrations/20261216330000_horsegpt_events_extra.sql`
+  (undo steps at the top). Row security test: `DATABASE_URL=... node supabase/test/rls_c.mjs`.
+- Rules live in plain modules with unit tests: `lib/timing-import.ts` (reads CSV, TSV, semicolon and fixed-width timer
+  exports; fixtures in `tests/fixtures/timing`), `lib/auction.ts` (minimum next bid, reserve, late-bid extension, outcome),
+  `lib/event-media.ts` (YouTube and Vimeo embeds, live status, map pins, ticket checks). Bids are only placed by the
+  database function `auction_place_bid`, which checks the same rules again; members cannot insert bids directly.
+- Timing files: the producer picks a file, sees the rows read, saves them as draft results, fixes or removes flagged rows,
+  types their name to confirm the right to post, then publishes through the existing results publish path. Direct links
+  to timer hardware need each maker's API and are not built.
+- Paid tickets use Stripe Checkout only when `STRIPE_SECRET_KEY` is a test key (`sk_test_...`); otherwise members see
+  "Payments aren't switched on yet". Auctions take no payment: the winner and the seller see each other's member page.
+- Closing ended lots: `auction_close_due()` runs every minute through pg_cron when it is installed; a lot page past its end
+  also closes it.
+- Mock and screens: sample data in `scripts/mock-c.mjs` (`GET /__c?mode=empty|fail|normal`), then
+  `OUT=... PREFIX=mc node scripts/screens-c.mjs` and `OUT=... PREFIX=mc node scripts/videos-c.mjs` (one laptop video a flow).
+  Click-through tests: `tests/e2e/c.spec.ts` (needs the local Supabase stack, as in CI).

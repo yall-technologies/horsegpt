@@ -15,6 +15,7 @@ import { r8Route } from "./mock-data-r8.mjs";
 import { RIDING_TABLES, ridingTables, upsert, weatherRoute } from "./mock-riding.mjs";
 import { learnRoute } from "./mock-learn.mjs";
 import { communityRoute } from "./mock-b.mjs";
+import { routeC, seedC } from "./mock-c.mjs"; // group c: event visit, video, timing files, auctions
 import { readFileSync } from "node:fs";
 import { applyDecisions, buildProposal, normName } from "../lib/extract/core.ts";
 import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
@@ -62,7 +63,7 @@ addChat("Pole bending pattern drills", 24 * 45);
 
 // Smart uploads, results and events: a small in-memory table store with the PostgREST filters the app uses.
 // Seeded with the worked example (BRAZILLIONAIRE's paper and his dam's Equistat report).
-const tables = { uploads: [], extraction_jobs: [], records: [], results: [], events: [], event_entries: [] };
+const tables = { uploads: [], extraction_jobs: [], records: [], results: [], events: [], entries: [] };
 {
   const ex = JSON.parse(readFileSync(new URL("../tests/fixtures/extracted-example.json", import.meta.url), "utf8"));
   const extractions = exampleExtractions(ex);
@@ -87,16 +88,18 @@ const tables = { uploads: [], extraction_jobs: [], records: [], results: [], eve
     source_kind: r.source.kind, source_label: r.source.label, status: "from-upload", has_pedigree: true });
   const day = (d) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
   tables.events.push(
-    { id: randomUUID(), name: "The BROTY 2026", starts_on: "2026-07-15", ends_on: "2026-07-19", city: "Fort Worth, TX", producer: "Wild West Promotions", entries_close_at: null, results_status: "in", source_label: "Registry data" },
-    { id: randomUUID(), name: "Xtreme Mini Million Grand Prix", starts_on: "2026-02-19", ends_on: "2026-02-22", city: "Stephenville, TX", producer: null, entries_close_at: null, results_status: "final", source_label: "Registry data" },
-    { id: randomUUID(), name: "Diamond Classic 2024", starts_on: "2024-04-15", ends_on: "2024-04-15", city: "Abilene, TX", producer: null, entries_close_at: null, results_status: "final", source_label: "Registry data" },
-    { id: randomUUID(), name: "Xtreme Las Vegas Fall Classic", starts_on: "2023-10-31", ends_on: "2023-10-31", city: "Las Vegas, NV", producer: "Burns Events LLC", entries_close_at: null, results_status: "final", source_label: "Registry data" },
-    { id: "44444444-4444-4444-8444-444444444444", name: "Sample: Winter Series barrel race", starts_on: day(9), ends_on: day(10), city: "Sample town, TX", producer: "Sample producer", entries_close_at: `${day(3)}T23:00:00Z`, results_status: "none", source_label: "Sample data" },
-    { id: randomUUID(), name: "Sample: weekend jackpot", starts_on: day(0), ends_on: day(1), city: "Sample town, TX", producer: "Sample producer", entries_close_at: null, results_status: "none", source_label: "Sample data" },
-    { id: randomUUID(), name: "Sample: spring futurity", starts_on: day(60), ends_on: day(63), city: "Sample town, OK", producer: "Sample producer", entries_close_at: `${day(40)}T23:00:00Z`, results_status: "none", source_label: "Sample data" },
+    { id: randomUUID(), name: "The BROTY 2026", starts_on: "2026-07-15", ends_on: "2026-07-19", city: "Fort Worth, TX", producer: "Wild West Promotions", entries_close_at: null, status: "results_in" },
+    { id: randomUUID(), name: "Xtreme Mini Million Grand Prix", starts_on: "2026-02-19", ends_on: "2026-02-22", city: "Stephenville, TX", producer: null, entries_close_at: null, status: "final" },
+    { id: randomUUID(), name: "Diamond Classic 2024", starts_on: "2024-04-15", ends_on: "2024-04-15", city: "Abilene, TX", producer: null, entries_close_at: null, status: "final" },
+    { id: randomUUID(), name: "Xtreme Las Vegas Fall Classic", starts_on: "2023-10-31", ends_on: "2023-10-31", city: "Las Vegas, NV", producer: "Burns Events LLC", entries_close_at: null, status: "final" },
+    { id: "44444444-4444-4444-8444-444444444444", name: "Sample: Winter Series barrel race", starts_on: day(9), ends_on: day(10), city: "Sample town, TX", producer: "Sample producer", entries_close_at: `${day(3)}T23:00:00Z`, status: "published" },
+    { id: randomUUID(), name: "Sample: weekend jackpot", starts_on: day(0), ends_on: day(1), city: "Sample town, TX", producer: "Sample producer", entries_close_at: null, status: "published" },
+    { id: randomUUID(), name: "Sample: spring futurity", starts_on: day(60), ends_on: day(63), city: "Sample town, OK", producer: "Sample producer", entries_close_at: `${day(40)}T23:00:00Z`, status: "published" },
   );
-  tables.event_entries.push({ event_id: "44444444-4444-4444-8444-444444444444", owner_id: USER.id, horse_name: "BRAZILLIONAIRE" });
+  tables.entries.push({ id: randomUUID(), event_id: "44444444-4444-4444-8444-444444444444", entrant_id: USER.id, horse_name: "BRAZILLIONAIRE" });
 }
+
+seedC(tables, USER.id);
 
 // Screens of a first upload turn this on, so the example's saved rows don't count as "already here".
 const seeded = structuredClone(tables); // /__reset puts this back, so screen runs don't leak into each other
@@ -122,7 +125,7 @@ function tableRoute(req, res, name, url, body) {
   const rows = tables[name];
   const filtered = () => rows.filter((r) => [...url.searchParams.entries()].every(([k, v]) => matches(r, k, v)));
   const wantObject = String(req.headers.accept ?? "").includes("vnd.pgrst.object");
-  const embed = (r) => (name === "events" ? { ...r, event_entries: tables.event_entries.filter((e) => e.event_id === r.id) } : r);
+  const embed = (r) => r;
   if (req.method === "GET") {
     let out = filtered();
     if (name === "results" && fresh) out = out.filter((r) => r.status !== "from-upload");
@@ -188,6 +191,7 @@ http.createServer((req, res) => {
     if (r8Route(req, res, url, body, send)) return; // social screens (feed, messages, notifications)
     if (learnRoute(req, res, url, body, send, USER.id)) return;
     if (communityRoute(req, res, url, body, raw, send)) return;
+    if (routeC(req, res, url, body, tables)) return;
     if (url.pathname === "/__nobucket") { noBucket = url.searchParams.get("on") === "1"; return send(res, 200, { noBucket }); }
     if (url.pathname === "/__reset") { for (const k of Object.keys(tables)) tables[k] = structuredClone(seeded[k]); return send(res, 200, { reset: true }); }
     if (url.pathname === "/__fresh") { fresh = url.searchParams.get("on") === "1"; return send(res, 200, { fresh }); }
