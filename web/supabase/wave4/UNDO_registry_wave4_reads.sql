@@ -22,8 +22,8 @@ drop materialized view if exists horsegpt_read.w4_payouts;
 drop materialized view if exists horsegpt_read.w4_foals;
 drop materialized view if exists horsegpt_read.w4_program_discipline;
 drop materialized view if exists horsegpt_read.w4_enrollments;
-drop function if exists horsegpt_read.q(text, int);
-drop function if exists horsegpt_read.yr(text);
-drop function if exists horsegpt_read.money(text);
+drop function if exists horsegpt_read.w4_q(text, int);
+drop function if exists horsegpt_read.w4_yr(text);
+drop function if exists horsegpt_read.w4_money(text);
 -- (the optional barrel_db indexes in section 8, if someone applied them:)
 -- drop index concurrently if exists barrel_db.sale_results_in_foal_to_up; ... (same names as section 8)

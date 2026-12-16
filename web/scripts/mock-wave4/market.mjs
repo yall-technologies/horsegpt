@@ -1,4 +1,4 @@
-// Wave 4 test stand-in: marketplace (HorseGPT APP tables and functions from web/supabase/wave4/CONTRACT.md, section B).
+// Wave 4 test stand-in: marketplace (HorseGPT APP tables and functions from Wave 4 contract Doc https://docs.google.com/document/d/1W9c1COi9jnZBxIAjaYGAV7Vc1Z_AXrfth4AJ_u8CFtA, section B).
 // Sample data only: sellers are invented farm pages or "Member 2201"; horse names are invented, sires are public
 // registry names. Control: GET /__w4market?mode=normal|empty|fail|missing   GET /__w4market?reset=1
 import { randomUUID } from "node:crypto";

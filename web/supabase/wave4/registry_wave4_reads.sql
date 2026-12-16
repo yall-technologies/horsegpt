@@ -16,18 +16,18 @@
 -- 0. helpers (private; inlined into the queries, no security definer)
 -- ---------------------------------------------------------------------------
 -- trimmed, capped search text with LIKE wildcards and backslashes removed
-create function horsegpt_read.q(p text, p_max int default 80)
+create function horsegpt_read.w4_q(p text, p_max int default 80)
 returns text language sql immutable as $$
   select left(btrim(translate(coalesce(p, ''), '%_\', '')), p_max);
 $$;
 -- a 4-digit year (1950-2100) at the start of a text like '2025', '2025-26', '2025-09-16'; '20207' -> null
-create function horsegpt_read.yr(p text)
+create function horsegpt_read.w4_yr(p text)
 returns int language sql immutable as $$
   select case when p ~ '^\s*(19[5-9][0-9]|20[0-9]{2})([^0-9]|$)'
               then substring(p from '^\s*(19[5-9][0-9]|20[0-9]{2})')::int end;
 $$;
 -- money text like '$12,500', '12500', '12,500.00' -> numeric; anything else -> null
-create function horsegpt_read.money(p text)
+create function horsegpt_read.w4_money(p text)
 returns numeric language sql immutable as $$
   select case when regexp_replace(coalesce(p, ''), '[$, ]|USD|EUR', '', 'g') ~ '^[0-9]{1,12}(\.[0-9]{1,2})?$'
               then regexp_replace(p, '[$, ]|USD|EUR', '', 'g')::numeric end;
@@ -53,7 +53,7 @@ with slugs as (
   select e.program_slug, e.program, e.year, e.stallion, e.status, e.source_url, 'roping'
   from roping_db.stallion_enrollments e
 )
-select row_number() over () rid, u.program_slug, u.program, u.year, horsegpt_read.yr(u.year) yr, btrim(u.stallion) stallion,
+select row_number() over () rid, u.program_slug, u.program, u.year, horsegpt_read.w4_yr(u.year) yr, btrim(u.stallion) stallion,
        upper(btrim(u.stallion)) skey, left(u.status, 120) status, left(u.source_url, 300) source_url, u.src
 from u
 where nullif(btrim(u.stallion), '') is not null and u.program_slug is not null;
@@ -99,12 +99,12 @@ create index w4_payouts_hkey on horsegpt_read.w4_payouts (hkey);
 -- Sale results from the three sale tables (no consignor, buyer or buyer_state).
 create view horsegpt_read.w4_sales as
 select s.source_id id, s.hip, s.horse, s.sire, s.dam, s.sex, s.foal_date,
-       case when horsegpt_read.money(s.price) > 0 then horsegpt_read.money(s.price) end price,
+       case when horsegpt_read.w4_money(s.price) > 0 then horsegpt_read.w4_money(s.price) end price,
        coalesce(s.currency, 'USD') currency, s.sale_name, s.sale_date, s.sale_location,
        lower(s.result_status) result_status, s.in_foal_to,
        case when s.last_service_date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}' then left(s.last_service_date, 10) else s.last_service_date end
          last_service_date, s.source_platform,
-       left(s.source_url, 300) source_url, horsegpt_read.yr(s.sale_date) yr
+       left(s.source_url, 300) source_url, horsegpt_read.w4_yr(s.sale_date) yr
 from (select source_id, hip, horse, sire, dam, sex, foal_date, price, currency, sale_name, sale_date, sale_location, result_status,
              in_foal_to, last_service_date, source_platform, source_url, is_aggregate from barrel_db.sale_results
       union all
@@ -156,7 +156,7 @@ create unique index w4_sale_catalogs_rid on horsegpt_read.w4_sale_catalogs (rid)
 revoke all on horsegpt_read.w4_enrollments, horsegpt_read.w4_program_discipline, horsegpt_read.w4_foals,
   horsegpt_read.w4_payouts, horsegpt_read.w4_sales, horsegpt_read.w4_program_stats, horsegpt_read.w4_sale_catalogs
   from public, anon, authenticated;
-revoke all on function horsegpt_read.q(text, int), horsegpt_read.yr(text), horsegpt_read.money(text) from public, anon, authenticated;
+revoke all on function horsegpt_read.w4_q(text, int), horsegpt_read.w4_yr(text), horsegpt_read.w4_money(text) from public, anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- 2. stallions
@@ -165,7 +165,7 @@ revoke all on function horsegpt_read.q(text, int), horsegpt_read.yr(text), horse
 create function public.horsegpt_stallions(p_key text, p_q text, p_program text, p_year int, p_limit int, p_offset int)
 returns table (stallion text, programs text[], years text, latest_year int, program_count int, discipline text, total_count bigint)
 language plpgsql stable security definer set search_path = '' as $$
-declare v_q text := upper(horsegpt_read.q(p_q)); v_p text := horsegpt_read.q(p_program);
+declare v_q text := upper(horsegpt_read.w4_q(p_q)); v_p text := horsegpt_read.w4_q(p_program);
         v_slug text := lower(left(btrim(coalesce(p_program, '')), 80));
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
@@ -196,7 +196,7 @@ end $$;
 create function public.horsegpt_stallion_programs(p_key text, p_stallion text)
 returns table (program text, year text, status text, discipline text, source_url text)
 language plpgsql stable security definer set search_path = '' as $$
-declare v_s text := upper(horsegpt_read.q(p_stallion, 120));
+declare v_s text := upper(horsegpt_read.w4_q(p_stallion, 120));
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
   if v_s = '' then return; end if;
@@ -213,7 +213,7 @@ end $$;
 create function public.horsegpt_stallion_in_foal(p_key text, p_stallion text)
 returns table (mare text, sale_name text, sale_date text, hip text, last_service_date text, source_url text)
 language plpgsql stable security definer set search_path = '' as $$
-declare v_s text := upper(horsegpt_read.q(p_stallion, 120));
+declare v_s text := upper(horsegpt_read.w4_q(p_stallion, 120));
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
   if v_s = '' then return; end if;
@@ -247,7 +247,7 @@ end $$;
 create function public.horsegpt_incentive_fees(p_key text, p_program text)
 returns table (year text, item text, amount text, due_date text, detail text, source_url text)
 language plpgsql stable security definer set search_path = '' as $$
-declare v_p text := horsegpt_read.q(p_program); v_slug text := lower(left(btrim(coalesce(p_program, '')), 80));
+declare v_p text := horsegpt_read.w4_q(p_program); v_slug text := lower(left(btrim(coalesce(p_program, '')), 80));
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
   if v_p = '' then return; end if;
@@ -259,7 +259,7 @@ begin
            left(f.source_url, 300)
     from barrel_db.incentive_rules_fees f
     where f.program_slug = v_slug or f.program ilike v_p
-    order by horsegpt_read.yr(f.year) desc nulls last, f.due_date nulls last, f.item
+    order by horsegpt_read.w4_yr(f.year) desc nulls last, f.due_date nulls last, f.item
     limit 300;
 end $$;
 
@@ -271,8 +271,8 @@ returns table (program text, discipline text, sire_enrolled boolean, sire_years 
                nomination_year text, payouts_count int, payouts_total numeric, verdict text, note text, source_url text)
 language plpgsql stable security definer set search_path = '' as $$
 declare
-  v_h text := lower(horsegpt_read.q(p_horse, 120));
-  v_s text := upper(horsegpt_read.q(p_sire, 120));
+  v_h text := lower(horsegpt_read.w4_q(p_horse, 120));
+  v_s text := upper(horsegpt_read.w4_q(p_sire, 120));
   v_y int := case when p_foal_year between 1950 and 2100 then p_foal_year end;
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
@@ -282,7 +282,7 @@ begin
     v_s := coalesce(v_s, '');
   end if;
   if v_y is null and v_h <> '' then
-    select min(horsegpt_read.yr(f.horse_dob)) into v_y from horsegpt_read.w4_foals f where f.hkey = v_h;
+    select min(horsegpt_read.w4_yr(f.horse_dob)) into v_y from horsegpt_read.w4_foals f where f.hkey = v_h;
   end if;
   return query
     with en as (
@@ -328,8 +328,8 @@ returns table (id text, hip text, horse text, sire text, dam text, sex text, foa
                sale_name text, sale_date text, sale_location text, result_status text, in_foal_to text, source_platform text,
                source_url text, total_count bigint)
 language plpgsql stable security definer set search_path = '' as $$
-declare v_q text := horsegpt_read.q(p_q); v_s text := horsegpt_read.q(p_sire); v_sale text := horsegpt_read.q(p_sale);
-        v_pl text := lower(horsegpt_read.q(p_platform, 40));
+declare v_q text := horsegpt_read.w4_q(p_q); v_s text := horsegpt_read.w4_q(p_sire); v_sale text := horsegpt_read.w4_q(p_sale);
+        v_pl text := lower(horsegpt_read.w4_q(p_platform, 40));
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
   if v_q = '' and v_s = '' and v_sale = '' and p_year is null and v_pl = '' then return; end if;
@@ -352,7 +352,7 @@ create function public.horsegpt_sale_catalogs(p_key text, p_q text, p_year int, 
 returns table (sale_name text, sale_date text, sale_location text, source_platform text, lots int, sold int, rno int,
                median_price numeric, top_price numeric, currency text)
 language plpgsql stable security definer set search_path = '' as $$
-declare v_q text := horsegpt_read.q(p_q);
+declare v_q text := horsegpt_read.w4_q(p_q);
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
   return query
@@ -370,7 +370,7 @@ end $$;
 create function public.horsegpt_sale_price_stats(p_key text, p_sire text)
 returns table (year int, sold int, rno int, median_price numeric, avg_price numeric, top_price numeric, currency text)
 language plpgsql stable security definer set search_path = '' as $$
-declare v_s text := upper(horsegpt_read.q(p_sire, 120));
+declare v_s text := upper(horsegpt_read.w4_q(p_sire, 120));
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
   if v_s = '' then return; end if;
@@ -393,7 +393,7 @@ end $$;
 create function public.horsegpt_name_check(p_key text, p_name text)
 returns table (name text, horse_id text, breed text, foaled text, exact boolean)
 language plpgsql stable security definer set search_path = '' as $$
-declare v_n text := upper(horsegpt_read.q(p_name, 60));
+declare v_n text := upper(horsegpt_read.w4_q(p_name, 60));
 begin
   if not horsegpt_read.ok(p_key) then raise exception 'not allowed' using errcode = '42501'; end if;
   if char_length(v_n) < 2 then return; end if;
