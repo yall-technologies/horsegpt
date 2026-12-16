@@ -100,7 +100,7 @@ function selectCols(list) {
   let depth = 0, tok = "";
   const push = () => {
     const t = tok.trim(); tok = "";
-    if (!t || t === "*") return;
+    if (!t || t === "*" || t === "count" || t === "count()") return; // PostgREST aggregate
     const emb = /^(?:\w+:)?(\w+)(?:!\w+)?\((.*)\)$/s.exec(t);
     if (emb) { out.embeds.push({ table: emb[1], ...selectCols(emb[2]) }); return; }
     const m = /^(?:\w+:)?(\w+)(?:::\w+)?$/.exec(t);
