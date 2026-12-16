@@ -22,3 +22,14 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
 - Screenshots and axe checks without a Supabase: run `scripts/mock-supabase.mjs` and `scripts/mock-services.mjs`, build and start the app
   pointed at them, then `node scripts/screens.mjs` (see the comments at the top of each file). Dev only.
 
+
+## Smart uploads and results
+- Members add papers, PDFs, photos and videos with the + in chat. `app/api/uploads` stores them in the private `records`
+  bucket (`<user id>/<upload id>/...`), reads them with the AI model (`lib/extract/core.ts` holds the schema, the masking of
+  addresses and phone numbers, and the matcher), checks the registry and our results, and returns one question at a time.
+  Nothing is saved until the member answers; `app/api/uploads/[id]` saves.
+- Pages: `/records/[horseId]` (sections in `components/records`, also for the horse page), `/results`, `/events`, `/uploads`.
+- Data access: `lib/data/uploads.ts` and `lib/data/results.ts`. The comments at the top list the tables, columns, bucket
+  and function they expect; until those exist the pages show a plain "not switched on yet" state.
+- `npm run test:unit` checks the extraction parser and matcher on the worked example in `tests/fixtures`.
+- Screens: `node scripts/screens-uploads.mjs [name]` (same mock setup as above).
