@@ -31,12 +31,16 @@ from prca_db.world_standings s where s.rank is not null and s.contestant_name is
 order by s.event_code, s.season, s.rank, s.earnings desc nulls last
 on conflict do nothing;
 
--- STEP 4. WPRA barrel racing money by rider and season, top 100.
+-- STEP 4. WPRA barrel racing money by rider and SEASON, top 100. Season comes from the rules table
+-- horsegpt_read.season_rules via horsegpt_read.season_for (Oct 1 - Sep 30; jackpots don't count). See 20261216k_season_rules.sql.
 insert into horsegpt_read.leaderboards
 select 'wpra_barrels', season, rk, 'rider', 'barrel', rider_norm, rider, null, money, n from (
   select season, rider_norm, max(rider) rider, sum(payoff) money, count(*) n,
          row_number() over (partition by season order by sum(payoff) desc, rider_norm)::int rk
-  from barrel_db.wpra_placings where payoff > 0 and rider_norm is not null group by season, rider_norm) x
+  from (select horsegpt_read.season_for('wpra', horsegpt_read.d(p.start_date), p.rodeo_label, p.sanction_kind) season,
+               p.rider_norm, p.rider, p.payoff
+        from barrel_db.wpra_placings p where p.payoff > 0 and p.rider_norm is not null) w
+  where season is not null group by season, rider_norm) x
 where rk <= 100
 on conflict do nothing;
 
