@@ -16,7 +16,7 @@ export function JoinForm({ code, lockedEmail }: { code: string; lockedEmail: str
     <div className="grid gap-4" role="status">
       <h2>A parent or guardian sets this up</h2>
       <p>Riders under 13 are welcome on HorseGPT. The law asks us to get a parent&rsquo;s permission first, so a parent or guardian makes the account and manages it for you. We didn&rsquo;t save anything you typed.</p>
-      <p>Show this to your parent or guardian and ask them to open <Link href="/legal/parent-accounts">Accounts for riders under 13</Link>.</p>
+      <p>Show this to your parent or guardian and ask them to open <Link className="tap-link" href="/legal/parent-accounts">Accounts for riders under 13</Link>.</p>
     </div>
   );
   return (

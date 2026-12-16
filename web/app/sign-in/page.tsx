@@ -13,7 +13,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <h1>Sign in</h1>
       <SignInForm next={next ?? "/chat"} />
       <p className="text-muted">
-        <a href="/forgot-password">Forgot your password?</a> We&rsquo;ll email you a link to set a new one. Still stuck? Write to <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.
+        <a className="tap-link" href="/forgot-password">Forgot your password?</a> We&rsquo;ll email you a link to set a new one. Still stuck? Write to <a className="tap-link" href="mailto:support@horsegpt.com">support@horsegpt.com</a>.
       </p>
     </PublicPage>
   );

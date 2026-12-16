@@ -137,3 +137,6 @@ input[type="file"]::file-selector-button {
   font-weight: 600; font-family: inherit; font-size: 1rem; cursor: pointer;
 }
 input[type="file"]::file-selector-button:hover { background: var(--color-soft); }
+
+/* Inline links in small print: at least 44px of tap height without changing line spacing. */
+.tap-link { display: inline-block; padding-block: .8rem; margin-block: -.8rem; }

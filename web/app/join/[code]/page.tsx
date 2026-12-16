@@ -22,7 +22,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
   const preview = status === "ok" ? await getInvitePreview(safe) : { from: null, email: null };
   const footer = (
     <p className="mt-8 max-w-[692px] text-[14.5px] text-muted">
-      HorseGPT is invite-only. Lost your invite? Ask the person who sent it for a new one. By joining you agree to the <Link href="/legal/terms">Terms of Service</Link> and <Link href="/legal/privacy">Privacy Policy</Link>.
+      HorseGPT is invite-only. Lost your invite? Ask the person who sent it for a new one. By joining you agree to the <Link className="tap-link" href="/legal/terms">Terms of Service</Link> and <Link className="tap-link" href="/legal/privacy">Privacy Policy</Link>.
     </p>
   );
   return (
@@ -46,7 +46,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
         <div className="grid gap-4">
           <h1>This invite can&rsquo;t be used</h1>
           <p role="alert" className="error-box">{MESSAGES[String(status)] ?? MESSAGES.unknown}</p>
-          <p>Already a member? <Link href="/sign-in">Sign in</Link>.</p>
+          <p>Already a member? <Link className="tap-link" href="/sign-in">Sign in</Link>.</p>
         </div>
       )}
     </SetupFrame>
