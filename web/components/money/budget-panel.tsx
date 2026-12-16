@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
+import { useLocal } from "./use-local";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,15 +11,13 @@ import { EXPENSE_KINDS, KIND_LABEL, dollars, type ExpenseKind } from "@/lib/expe
 // Over or under is worked out from this month's spending, which the page passes in. Changing browsers means setting them again.
 export function BudgetPanel({ userId, spent }: { userId: string; spent: Record<string, number> }) {
   const key = `hg-budgets:${userId}`;
-  const [b, setB] = useState<Budgets>({});
+  const [stored, store] = useLocal(key);
+  const b = useMemo<Budgets>(() => parseBudgets(stored), [stored]);
   const [edit, setEdit] = useState(false);
-  const [ready, setReady] = useState(false);
-  useEffect(() => { try { setB(parseBudgets(localStorage.getItem(key))); } catch { /* private mode: budgets just don't stick */ } setReady(true); }, [key]);
   const save = (fd: FormData) => {
     const next: Budgets = {};
     for (const k of EXPENSE_KINDS) { const v = Number(String(fd.get(k) ?? "").replace(/[$,\s]/g, "")); if (v > 0) next[k] = Math.round(v * 100); }
-    setB(next);
-    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* ignore */ }
+    store(JSON.stringify(next));
     setEdit(false);
   };
   const rows = budgetRows(new Map(Object.entries(spent)), b);
@@ -36,7 +35,7 @@ export function BudgetPanel({ userId, spent }: { userId: string; spent: Record<s
           <div className="sm:col-span-2"><Button type="submit" variant="primary">Save budget</Button></div>
         </form>
       )}
-      {!ready ? null : rows.length === 0 ? <p className="text-muted">No budget set yet.</p> : (
+      {rows.length === 0 ? <p className="text-muted">No budget set yet.</p> : (
         <ul className="grid gap-3">
           {rows.map((r) => (
             <li key={r.kind}>

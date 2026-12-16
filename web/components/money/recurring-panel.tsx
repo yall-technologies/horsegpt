@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useId, useState, useTransition } from "react";
+import { useId, useMemo, useState, useTransition } from "react";
+import { useLocal } from "./use-local";
 import { makeMonthAction, type MoneyResult } from "@/app/(app)/money/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
@@ -12,14 +13,14 @@ import { parseRecurring, type Recurring } from "@/lib/money-plus";
 // "Make this month's bills" sends them to the server, which adds the month's expenses once (a bill already made for the month is skipped).
 export function RecurringPanel({ userId, horses, month }: { userId: string; horses: { id: string; name: string }[]; month: string }) {
   const key = `hg-recurring:${userId}`;
-  const [list, setList] = useState<Recurring[]>([]);
+  const [stored, store] = useLocal(key);
+  const list = useMemo<Recurring[]>(() => parseRecurring(stored), [stored]);
   const [picked, setPicked] = useState<string[]>([]);
   const [result, setResult] = useState<MoneyResult>(null);
   const [formNote, setFormNote] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const id = useId();
-  useEffect(() => { try { setList(parseRecurring(localStorage.getItem(key))); } catch { /* ignore */ } }, [key]);
-  const persist = (n: Recurring[]) => { setList(n); try { localStorage.setItem(key, JSON.stringify(n)); } catch { /* ignore */ } };
+  const persist = (n: Recurring[]) => store(JSON.stringify(n));
   const add = (fd: FormData) => {
     const cents = Math.round(Number(String(fd.get("amount") ?? "").replace(/[$,\s]/g, "")) * 100);
     const day = Number(fd.get("day"));
