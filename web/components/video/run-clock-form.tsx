@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/button";
 import { cx } from "@/components/ui/cx";
 import { formatMs } from "@/lib/tools/runs";
 import {
-  barrelTime, carry, dropRepeats, frontPoint, lineCrossing, newTrack, trackStep,
-  type BarrelTime, type Crossing, type Frame, type Pt, type Track,
+  carry, dropRepeats, frontPoint, lineCrossing, newTrack, trackStep,
+  type Crossing, type Frame, type Pt, type Track,
 } from "@/lib/vision/run-clock";
 import { canReadFrames, readFrames } from "./read-frames";
+import { barrelGates, type BarrelResult } from "./barrel-detect";
 import { videoProblem } from "./media";
 
 // Time a barrel run from the video itself. Every real frame is read on this phone or laptop (nothing is
@@ -19,15 +20,16 @@ import { videoProblem } from "./media";
 // want splits, taps each barrel. The clock starts and stops when the horse's nose crosses the line, placed
 // between two real frames by straight-line math. See lib/vision/run-clock.ts for the method.
 
-type Step = "pick" | "reading" | "start" | "finish" | "b1" | "b2" | "b3" | "timing" | "done";
+type Step = "pick" | "reading" | "start" | "finish" | "b1" | "b2" | "b3" | "timing" | "barrels" | "done";
 type NPt = { x: number; y: number }; // 0..1 across and down the picture
 type LineM = { frame: number; pts: NPt[] };
 type BarM = { frame: number; p: NPt } | null;
-type Result = { start: Crossing & { dir?: Pt }; finish: Crossing & { dir?: Pt }; barrels: (BarrelTime | null)[]; fps: number; skipped: number };
+type Result = { start: Crossing & { dir?: Pt }; finish: Crossing & { dir?: Pt }; barrels: (BarrelResult | null)[]; fps: number; skipped: number };
 
 const BARRELS = ["b1", "b2", "b3"] as const;
-// Barrel splits are OFF until they are rebuilt as barrel entrance/exit crossings: the "closest to the barrel"
-// turn time was 1-2 s off the hand-timed Castle Rock key (Dec 16 preview proof). The run time itself is proven.
+// Barrel splits: entrance and exit of each barrel = the horse's front edge crossing the barrel's upright line,
+// found by a horse detector in the browser (components/video/barrel-detect.ts). Rebuilt Dec 16 after the old
+// "closest to the barrel" turn time was 1-2 s off the hand-timed Castle Rock key.
 const SPLITS_ON = true;
 const STEP_TEXT: Record<"start" | "finish" | "b1" | "b2" | "b3", { title: string; how: string }> = {
   start: {
@@ -127,7 +129,16 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
     const px = (p: NPt): Pt => ({ x: p.x * d.w, y: p.y * d.h });
     const s = lineCrossing(d.frames, tr, d.w, { frame: start.frame, a: px(start.pts[0]), b: px(start.pts[1]) });
     const f = lineCrossing(d.frames, tr, d.w, { frame: finish.frame, a: px(finish.pts[0]), b: px(finish.pts[1]) });
-    const bs = barrels.map((b) => (b ? barrelTime(d.frames, tr, d.w, { frame: b.frame, p: px(b.p) }) : null));
+    let bs: (BarrelResult | null)[] = [null, null, null];
+    if (barrels.some(Boolean) && src) {
+      setStep("barrels"); setProgress(0);
+      try {
+        bs = await barrelGates(src, d.frames, tr, d.w, d.h, barrels.map((b) => (b ? { frame: b.frame, p: px(b.p) } : null)), setProgress);
+      } catch (e) {
+        setError(`Barrels: ${(e as Error).message || "the horse finder couldn't start on this device"}. The run time below doesn't need them.`);
+        bs = barrels.map((b) => (b ? { found: false, t: d.frames[b.frame].t, plusMinus: 0, frame: b.frame, note: "not checked" } : null));
+      }
+    }
     const span = d.frames[d.frames.length - 1].t - d.frames[0].t;
     setResult({ start: s, finish: f, barrels: bs, fps: span > 0 ? (d.frames.length - 1) / span : 0, skipped: d.skipped });
     setStep("done");
@@ -166,6 +177,14 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
           items.push(dot({ x: n.x / d.w, y: n.y / d.h }, key + "n", "#3ad6ff"));
         }
       }
+      barrels.forEach((b, k) => {
+        const r = result.barrels[k];
+        if (!b || !r || !r.found || !d.tr) return;
+        if (tAt(i) < r.entrance!.t - 0.7 || tAt(i) > r.exit!.t + 0.7) return; // only around the turn
+        const lo = Math.min(b.frame, i), hi = Math.max(b.frame, i);
+        const P = carry(d.tr.motions, b.frame, { x: b.p.x * d.w, y: b.p.y * d.h }, lo, hi).get(i);
+        if (P) items.push(<line key={"bl" + k} x1={(P.x / d.w) * W} y1={0} x2={(P.x / d.w) * W} y2={H} stroke="#ff6b6b" strokeWidth={3} strokeDasharray="14 8" />);
+      });
     } else if (lineFor) {
       if (lineFor.frame === i) {
         lineFor.pts.forEach((p, k) => items.push(dot(p, "p" + k, "#f5c542")));
@@ -211,9 +230,9 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
           )}
           <div className="relative w-full overflow-hidden rounded-[12px] bg-ink" style={{ aspectRatio: String(aspect) }}>
             <video ref={viewer} src={src} muted playsInline preload="auto" className="absolute inset-0 h-full w-full" onLoadedData={() => { const v = viewer.current; const f = frames[i]; if (v && f) v.currentTime = f.t + 0.001; }} />
-            {step !== "timing" && overlay()}
+            {step !== "timing" && step !== "barrels" && overlay()}
           </div>
-          {step !== "timing" && (
+          {step !== "timing" && step !== "barrels" && (
             <div className="grid gap-2">
               <label htmlFor={`${id}-scrub`} className="text-[15px]">
                 Frame {i + 1} of {frameCount} · {tAt(i).toFixed(3)} s in the video
@@ -242,9 +261,9 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
         </div>
       )}
 
-      {step === "timing" && (
+      {(step === "timing" || step === "barrels") && (
         <div className="grid gap-2" role="status" aria-live="polite">
-          <p className="font-semibold">Following the camera and the horse, frame by frame…</p>
+          <p className="font-semibold">{step === "barrels" ? "Finding the horse going in and out of each barrel, frame by frame…" : "Following the camera and the horse, frame by frame…"}</p>
           <progress className="w-full" max={1} value={progress} />
         </div>
       )}
@@ -270,17 +289,20 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
             </li>
             {bTimes.map((b, k) => b && (
               <li key={k}>
-                <button type="button" className="underline" onClick={() => setI(b.frame)}>Barrel {k + 1}</button>: turn at about {b.t.toFixed(2)} s in the video (± {b.plusMinus.toFixed(2)} s){!b.found && " (not found)"}
+                <button type="button" className="underline" onClick={() => setI(b.frame)}>Barrel {k + 1}</button>:{" "}
+                {b.found && b.entrance && b.exit
+                  ? <span data-testid={`run-clock-barrel-${k + 1}`}>in at {b.entrance.t.toFixed(3)} s, out at {b.exit.t.toFixed(3)} s (turn {b.t.toFixed(3)} s ± {b.plusMinus.toFixed(3)} s)</span>
+                  : <span>not found{b.note ? ` (${b.note})` : ""}</span>}
               </li>
             ))}
           </ul>
           {splitsS && (
             <p className="text-[15px]" data-testid="run-clock-splits">
-              Splits (about, from the barrel turns): {splitsS.map((v, k) => `${["Barrel 1", "Barrel 2", "Barrel 3", "Home"][k]} ${v.toFixed(2)}`).join(" · ")}
+              Splits (to the middle of each barrel, entrance to exit): {splitsS.map((v, k) => `${["Barrel 1", "Barrel 2", "Barrel 3", "Home"][k]} ${v.toFixed(2)}`).join(" · ")}
             </p>
           )}
           <p className="text-[14px] text-muted">
-            How: {frameCount} real frames ({result.fps.toFixed(2)} per second){result.skipped ? `, ${result.skipped} skipped by this device while reading (the ± is wider there)` : ""}. Tap Start or Finish to see the frame: the yellow line is your timer line, carried with the camera; the blue ring is the nose it found. The ± is the frame-to-frame math only; if your line marks are off, both ends shift the same way, so the run time changes much less than each end.
+            How: {frameCount} real frames ({result.fps.toFixed(2)} per second){result.skipped ? `, ${result.skipped} skipped by this device while reading (the ± is wider there)` : ""}. Tap Start or Finish to see the frame: the yellow line is your timer line, carried with the camera; the blue ring is the nose it found; near a barrel the red line is the line through the barrel that the horse goes in and out across. The ± is the frame-to-frame math only; if your line marks are off, both ends shift the same way, so the run time changes much less than each end.
           </p>
           {ok && (
             <form action={saveAction} className="grid gap-3 sm:grid-cols-3">
@@ -288,7 +310,7 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
               <input type="hidden" name="pattern" value="barrels" />
               <input type="hidden" name="ms" value={Math.round(totalS! * 1000)} />
               <input type="hidden" name="splits" value={splitsS ? splitsS.map((v) => Math.round(v * 1000)).join(",") : ""} />
-              <input type="hidden" name="notes" value={`Timed from the video, frame by frame: ${totalS!.toFixed(3)} s ± ${totalPm!.toFixed(3)} s (start ${result.start.t.toFixed(3)} s, finish ${result.finish.t.toFixed(3)} s in ${fileName}).${splitsS ? " Splits are about (barrel turns)." : ""}`} />
+              <input type="hidden" name="notes" value={`Timed from the video, frame by frame: ${totalS!.toFixed(3)} s ± ${totalPm!.toFixed(3)} s (start ${result.start.t.toFixed(3)} s, finish ${result.finish.t.toFixed(3)} s in ${fileName}).${splitsS ? ` Barrels in/out: ${bTimes.map((b, k) => (b?.entrance && b.exit ? `B${k + 1} ${b.entrance.t.toFixed(3)}/${b.exit.t.toFixed(3)}` : "")).filter(Boolean).join(", ")}.` : ""}`} />
               <Field label="Horse" htmlFor={`${id}-horse`}>
                 <Select id={`${id}-horse`} name="horse" value={horse} onChange={(e) => setHorse(e.target.value)}>
                   <option value="">No horse</option>

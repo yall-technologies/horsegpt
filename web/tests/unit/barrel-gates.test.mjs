@@ -1,0 +1,57 @@
+// Barrel entrance/exit math (lib/vision/barrel-gates.ts). Real numbers checked on the Castle Rock runs live in
+// the PR; these pin the rules: front edge only, pair nearest the tap, gaps, decode of the detector output.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { decodeYolox, gatesFromRows, pickHorse, HORSE_CLASS } from "../../lib/vision/barrel-gates.ts";
+
+const fps = 30;
+// horse comes in moving right (right edge crosses at 0.8 s), turns, goes out moving left (left edge crosses at 1.933 s)
+function turnRows() {
+  const rows = [];
+  for (let i = 0; i <= 3 * fps; i++) {
+    const t = i / fps;
+    let c;
+    if (t < 1.55) c = -40 + (200 / 3) * (t - 0.5); // centre moves right
+    else if (t < 1.8) c = 30; // the turn
+    else c = 30 - 75 * (t - 1.8); // moves left
+    rows.push({ i, t, L: c - 20, R: c + 20 });
+  }
+  return rows;
+}
+
+test("entrance = right edge going right, exit = left edge going left, turn = middle", () => {
+  const g = gatesFromRows(turnRows(), 1.4);
+  assert.equal(g.found, true);
+  assert.ok(Math.abs(g.entrance.t - 0.8) < 0.02, `entrance ${g.entrance.t}`);
+  assert.ok(Math.abs(g.exit.t - 1.9333) < 0.02, `exit ${g.exit.t}`);
+  assert.ok(Math.abs(g.t - (g.entrance.t + g.exit.t) / 2) < 1e-9);
+});
+
+test("trailing-edge crossings are ignored", () => {
+  // only the left edge goes up through the line while moving right: no front-edge crossing at all
+  const rows = Array.from({ length: 30 }, (_, i) => ({ i, t: i / fps, L: -10 + i, R: 100 }));
+  assert.equal(gatesFromRows(rows, 0.5).found, false);
+});
+
+test("a gap longer than half a second is not bridged", () => {
+  const rows = [{ i: 0, t: 0, L: 10, R: 50 }, { i: 1, t: 0.03, L: 5, R: 45 }, { i: 30, t: 1.0, L: -30, R: 10 }];
+  assert.equal(gatesFromRows(rows, 0.5).found, false);
+});
+
+test("decodeYolox reads a horse box from the grid and drops other classes", () => {
+  const size = 32; const n = (32 / 8) ** 2 + (32 / 16) ** 2 + 1; const out = new Float32Array(n * 85);
+  // cell (gx=1, gy=2) on stride 8: horse
+  const k = 2 * 4 + 1; out[k * 85] = 0.5; out[k * 85 + 1] = 0.5; out[k * 85 + 2] = Math.log(2); out[k * 85 + 3] = Math.log(1); out[k * 85 + 4] = 0.9; out[k * 85 + 5 + HORSE_CLASS] = 0.8;
+  // another cell: person only
+  out[3 * 85 + 4] = 0.9; out[3 * 85 + 5] = 0.9;
+  const b = decodeYolox(out, size);
+  assert.equal(b.length, 1);
+  assert.ok(Math.abs(b[0].x0 - 4) < 1e-6 && Math.abs(b[0].x1 - 20) < 1e-6, JSON.stringify(b[0]));
+  assert.ok(Math.abs(b[0].score - 0.72) < 1e-6);
+});
+
+test("pickHorse follows the horse it had", () => {
+  const a = { x0: 0, x1: 10, y0: 0, y1: 10, score: 0.9 }, b = { x0: 500, x1: 510, y0: 0, y1: 10, score: 0.5 };
+  assert.equal(pickHorse([a, b], null, 1), a);
+  assert.equal(pickHorse([a, b], 505, 1), b);
+});
