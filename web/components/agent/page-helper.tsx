@@ -52,6 +52,19 @@ export function PageHelper() {
     return () => window.removeEventListener("keydown", esc);
   }, [open]);
 
+  // 1.11: the helper is re-made on every page (key={path} in the app shell), so a conversation in it vanished as soon as he
+  // moved to another page. Keep the last 3 hours of it in this tab and pick it back up on the next page.
+  useEffect(() => {
+    try {
+      const s = JSON.parse(sessionStorage.getItem("hg-helper-chat") ?? "null") as { id?: string; turns?: Turn[]; at?: number } | null;
+      if (s?.id && s.at && Date.now() - s.at < 3 * 3600_000) { setChatId(s.id); setTurns(Array.isArray(s.turns) ? s.turns : []); }
+    } catch { /* storage off: start fresh */ }
+  }, []);
+  useEffect(() => {
+    if (!chatId) return;
+    try { sessionStorage.setItem("hg-helper-chat", JSON.stringify({ id: chatId, turns: turns.slice(-20), at: Date.now() })); } catch { /* storage full or off */ }
+  }, [chatId, turns]);
+
   useEffect(() => {
     const back = () => { const q = waiting.current; if (q) { waiting.current = null; void send(q); } };
     window.addEventListener("online", back);
