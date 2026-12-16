@@ -31,6 +31,13 @@ CASES = [
     (row("D Bar K Quarter Horses"), "breeder"),
     (row("Pine Creek Horse Resort"), "guest_ranch"),
     (row("Kentucky Thoroughbred Association", "Horse breeder"), "club"),
+    # 20261216j: non-horse listings with no horse words -> other
+    (row("Iron Horse Event Center", "Wedding venue"), "other"),
+    (row("Horseshoe Bossier City", "Hotel"), "other"),
+    (row("Shady Grove Dude Ranch Weigh Station", "Weigh station"), "other"),
+    (row("Dellinger Farms", "Stud farm", desc="Locally grown, grass fed beef"), "other"),
+    (row("Roan Creek Marine Corps League", "Non-profit organization"), "other"),
+    (row("Lone Mountain Ranch", "Resort hotel"), "guest_ranch"),
 ]
 
 bad = 0

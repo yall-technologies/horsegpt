@@ -132,6 +132,32 @@ def site_parts(row):
 def horse_text(*parts):
     return bool(HORSE.search(" ".join(p if isinstance(p, str) else " ".join(p) for p in parts)))
 
+
+J_HORSE = re.compile(r"\b(horses?|horseback|horsemanship|equine|equestrian|riding|stables?|tack|saddle\w*|farrier|rodeo|pony|ponies|barrel rac\w*|roping|reining|dressage|polo|foals?|stallions?|mares?|hoof|carriage|boarding|trail rides?|sleigh|wagon rides?|hay ?rides?|hippotherap\w*|racing|race ?track|racecourse|downs|jockey\w*|thoroughbreds?|quarter horses?)\b", re.I)
+J_GTYPE = re.compile(r"^(hotel|resort hotel|hotel resort|motel|casino|casino hotel|wedding .*|weigh station|live music venue|music.*|.*entertainment.*|veterans.*|cattle farm|farming and cattle raising|beef .*)$")
+J_VETS = re.compile(r"\b(marine corps league|american legion|vfw|veterans of foreign wars|amvets|disabled american veterans)\b", re.I)
+J_BEEF = re.compile(r"\b(beef|angus|hereford|wagyu|brangus|cow-calf|feeder cattle|stocker cattle)\b", re.I)
+
+def rule_j(row, name, desc, head, g_first, main):
+    """Basis text when a non-horse listing should be 'other' (registry 20261216j), else None."""
+    gt = (row.get("type_label") or g_first or "").strip().lower()
+    meta = row.get("site_meta") or ""
+    title = row.get("site_title") or ""
+    txt = HORSE_IDIOM.sub(" ", name) + " " + desc[:400] + " " + meta
+    if not re.search(r"music|entertainment", gt):
+        txt += " " + title
+    if J_HORSE.search(txt):
+        return None
+    if re.match(r"^(hotel|resort hotel|hotel resort|motel)$", gt) and re.search(r"\b(ranch\w*|dude)\b", name, re.I):
+        return None
+    if J_GTYPE.match(gt):
+        return "google:" + gt + " (no horse words)"
+    if J_VETS.search(name):
+        return "veterans group (no horse words)"
+    if main in ("farm_ranch", "breeder", "guest_ranch", "lessons", "rescue", "unsure") and J_BEEF.search(desc + " " + title + " " + meta):
+        return "beef or cattle farm (no horse words)"
+    return None
+
 # Riding disciplines (clean list; services and business types live elsewhere now)
 DISC = [
     ("Barrel racing", r"\b(barrel (rac\w*|horses?|futurit\w*|prospects?)|barrels|barrel racer)\b"),
@@ -386,6 +412,12 @@ def classify(row):
     else:
         main, basis, top = "unsure", "no clear sign", ranked[0][0] if ranked else 0.0
 
+    # 20261216j: hotels, casinos, wedding venues, music acts, weigh stations, veterans groups and beef/cattle farms
+    # with no horse words -> other (same rule as registry 20261216j). No livestock type exists; none is added.
+    if main not in ("other", "non_horse"):
+        j_basis = rule_j(row, name, desc, head, g_first, main)
+        if j_basis:
+            main, top, basis = "other", 0.0, j_basis
     tags = [t for v, t in ranked if t != main and v >= 2.5][:4]
     return main, tags, basis[:200], round(top, 2)
 
