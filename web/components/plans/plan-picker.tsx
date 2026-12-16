@@ -172,7 +172,7 @@ export function PlanPicker({ plans, current, paid, checkout, paused = false }: {
         <h2 id="checkout-h" className="text-[19px]">{picked.slug === "free" ? "Free" : `Your order: ${picked.name}, ${interval === "year" ? "yearly" : "monthly"}`}</h2>
 
         {picked.slug === "free" ? (
-          <p>{current === "free" ? "You're on Free. It needs no card." : "Free needs no card. To move to Free, cancel your paid plan in Manage billing; it ends at the end of the time you paid for."}</p>
+          <p>{current === "free" ? "You're on Free. It needs no card." : paid ? "Free needs no card. To move to Free, cancel your paid plan in Manage billing; it ends at the end of the time you paid for." : "Free needs no card. Your current plan was given to you by HorseGPT, so there is nothing to cancel or pay."}</p>
         ) : paid ? (
           <p>{paid.source === "seat" ? "Ask the person who pays for your team to change plans." : "You already pay for a plan. To switch plans or change seats, use Manage billing above. Stripe works out the difference."}</p>
         ) : paused ? (

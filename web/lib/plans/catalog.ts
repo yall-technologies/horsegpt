@@ -142,9 +142,9 @@ export function orderTotalCents(price: number, seats: number): number {
   return price * seats;
 }
 
-/** The plan name the account menu shows, or null for Free. A paid subscription/seat wins, else accounts.plan_code. */
-export function accountPlanName(subSlug: string | null | undefined, subName: string | null | undefined, planCode: string | null | undefined): string | null {
-  if (subSlug && subSlug !== "free") return subName ?? DEFAULT_PLAN_ROWS.find((r) => r.slug === subSlug)?.name ?? null;
-  if (planCode && planCode !== "free") return DEFAULT_PLAN_ROWS.find((r) => r.slug === planCode)?.name ?? null;
-  return null;
+/** The plan name the account menu shows, or null for Free. Reads my_plan() only: the one plan record
+ *  (horsegpt.billing_plan_of: Stripe subscription, team seat, plan grant, else Free). */
+export function accountPlanName(slug: string | null | undefined, name: string | null | undefined): string | null {
+  if (!slug || slug === "free") return null;
+  return name ?? DEFAULT_PLAN_ROWS.find((r) => r.slug === slug)?.name ?? null;
 }
