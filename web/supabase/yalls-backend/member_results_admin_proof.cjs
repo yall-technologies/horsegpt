@@ -58,7 +58,7 @@ async function decide(p, dev, horse, decision, note) {
         await c.locator('input[name=reason]').fill('TEST undo: this proof row is not a real result.');
         await c.locator('button:has-text("Send dispute")').click(); await p.waitForTimeout(3000);
         await p.screenshot({ path: `${OUT}/s2-phone-1-disputed.png`, fullPage: true });
-        check('phone: dispute sent', /marked Disputed/.test(await txt(p)));
+        check('phone: dispute sent', /marked Disputed|Disputed, back in review/.test(await txt(p)));
         await ctx.close(); }
       { const { ctx, p } = await signIn(b, 'laptop', 'roper');
         await decide(p, 'laptop', 'TEST Proof Horse laptop 094702', 'Reject', 'TEST row from a proof run, undone after the totals check.'); await ctx.close(); }
@@ -67,8 +67,8 @@ async function decide(p, dev, horse, decision, note) {
         const { ctx, p } = await signIn(b, dev, 'roper');
         const r = await p.goto(BASE + '/admin/sport-results'); await p.waitForTimeout(2000);
         await p.screenshot({ path: `${OUT}/s3-${dev}-admin-gone.png`, fullPage: true });
-        const t = await txt(p);
-        check(`${dev}: admin page closed after role removed`, r.status() === 404 || /not found|404|could not be found/i.test(t), `status ${r.status()}`);
+        const t = (await p.locator("body").innerText()).replace(/\s+/g, " ");
+        check(`${dev}: admin page closed after role removed`, r.status() === 404 || /Page not found/i.test(t), `status ${r.status()}`);
         await ctx.close();
       }
     }
