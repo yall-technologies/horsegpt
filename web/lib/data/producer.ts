@@ -286,10 +286,10 @@ export async function deleteRow(table: Table, id: string, eventId: string, what:
   return data?.length ? ok(null) : { ok: false, error: "Only this event's office can remove that." };
 }
 
-export async function addStaff(eventId: string, memberNo: number, role: string): Promise<Res<string>> {
+export async function addStaff(eventId: string, handle: string, role: string): Promise<Res<string>> {
   const sb = await supabaseServer();
-  const { data: uid } = await sb.rpc("member_lookup", { p_member_no: memberNo });
-  if (!uid) return { ok: false, error: `No member #${memberNo}. Check the number on their member card.` };
+  const { data: uid } = await sb.rpc("member_by_handle", { p_handle: handle });
+  if (!uid) return { ok: false, error: "We couldn't find that person. Search for them by name again." };
   const { error } = await sb.from("event_staff").insert({ event_id: eventId, user_id: uid as string, role });
   return error ? fail(error, "The staff member") : ok(uid as string);
 }

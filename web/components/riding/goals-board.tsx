@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useOptimistic, useState, useTransition } from "react";
-import { deleteGoalAction, deleteGoalLogAction, logGoalAction, saveGoalAction, type ActionResult } from "@/app/(app)/goals/actions";
+import { deleteGoalAction, deleteGoalLogAction, logGoalAction, saveGoalAction, setGoalPublicAction, type ActionResult } from "@/app/(app)/goals/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Badge, Button, Chip, EmptyState, Icon } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
 import { goalProgress, goalRule, streakWords, type GoalPeriod } from "@/lib/goals";
-import type { Goal, GoalLogRow } from "@/lib/data/riding";
+import type { Goal, GoalExtras, GoalLogRow } from "@/lib/data/riding";
 import { Bar, Dialog, Note } from "./dialog";
 
 type HorseOpt = { id: string; name: string };
@@ -22,7 +22,7 @@ const PRESETS: { title: string; target: number; period: GoalPeriod; counts: "day
 
 const fmtDay = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-export function GoalsBoard({ goals, logs, horses, today }: { goals: Goal[]; logs: LogsBy; horses: HorseOpt[]; today: string }) {
+export function GoalsBoard({ goals, logs, horses, today, extras = {} }: { goals: Goal[]; logs: LogsBy; horses: HorseOpt[]; today: string; extras?: Record<string, GoalExtras> }) {
   const [shown, change] = useOptimistic(logs, (cur: LogsBy, c: Change) => {
     if (c.t === "add") return { ...cur, [c.log.goalId]: [c.log, ...(cur[c.log.goalId] ?? [])] };
     const out: LogsBy = {};
@@ -34,6 +34,7 @@ export function GoalsBoard({ goals, logs, horses, today }: { goals: Goal[]; logs
   const [editing, setEditing] = useState<Goal | "new" | null>(null);
   const [preset, setPreset] = useState<(typeof PRESETS)[number] | null>(null);
   const [logFor, setLogFor] = useState<Goal | null>(null);
+  const [shareFor, setShareFor] = useState<Goal | null>(null);
   const names = new Map(horses.map((h) => [h.id, h.name]));
 
   const log = (g: Goal, on: string, amount: number, text: string | null) => start(async () => {
@@ -79,7 +80,9 @@ export function GoalsBoard({ goals, logs, horses, today }: { goals: Goal[]; logs
                   <div className="min-w-0 flex-1">
                     <h2 className="text-[18px] long-text">{g.title}</h2>
                     <p className="text-[15px] text-muted">{goalRule(g)}{g.animalId && names.get(g.animalId) ? ` · ${names.get(g.animalId)}` : ""}{g.source === "rides" ? " · counts rides by itself" : ""}</p>
+                    {extras[g.id]?.copiedFrom && <p className="text-[14.5px] text-muted">Copied from {extras[g.id]!.copiedFrom}&apos;s program</p>}
                   </div>
+                  {extras[g.id]?.isPublic && <Badge tone="teal">Public</Badge>}
                   {p.met && <Badge tone="ok"><Icon name="check" size={14} />Met</Badge>}
                 </div>
                 <div className="grid gap-1.5">
@@ -111,6 +114,7 @@ export function GoalsBoard({ goals, logs, horses, today }: { goals: Goal[]; logs
                   )}
                   <Button size="sm" onClick={() => setLogFor(g)}>Log another day</Button>
                   <Button size="sm" variant="ghost" icon="pencil" onClick={() => setEditing(g)}>Edit</Button>
+                  <Button size="sm" variant="ghost" icon="share" onClick={() => setShareFor(g)}>{extras[g.id]?.isPublic ? "Sharing settings" : "Share publicly"}</Button>
                 </div>
                 {gl.length > 0 && (
                   <details className="group">
@@ -137,6 +141,9 @@ export function GoalsBoard({ goals, logs, horses, today }: { goals: Goal[]; logs
       <Dialog open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" || editing === null ? "Add a goal" : "Change goal"}>
         {editing !== null && <GoalForm goal={editing === "new" ? null : editing} preset={preset} horses={horses} today={today}
           onDone={(r) => { setNote(r); setEditing(null); }} />}
+      </Dialog>
+      <Dialog open={shareFor !== null} onClose={() => setShareFor(null)} title={shareFor ? `Share: ${shareFor.title}` : "Share"}>
+        {shareFor && <ShareForm goal={shareFor} extra={extras[shareFor.id]} onDone={(r) => { setNote(r); setShareFor(null); }} />}
       </Dialog>
       <Dialog open={logFor !== null} onClose={() => setLogFor(null)} title={logFor ? `Log: ${logFor.title}` : "Log"}>
         {logFor && <LogForm goal={logFor} today={today} onLog={(on, n, t) => { log(logFor, on, n, t); setLogFor(null); }} />}
@@ -234,5 +241,25 @@ function GoalForm({ goal, preset, horses, today, onDone }: {
         )}
       </div>
     </form>
+  );
+}
+
+// Make a goal a public program other members can find and copy, or take it back to private.
+function ShareForm({ goal, extra, onDone }: { goal: Goal; extra: GoalExtras | undefined; onDone: (r: ActionResult) => void }) {
+  const id = useId();
+  const [about, setAbout] = useState(extra?.about ?? "");
+  const [pending, start] = useTransition();
+  const go = (pub: boolean) => start(async () => onDone(await setGoalPublicAction(goal.id, pub, about)));
+  return (
+    <div className="grid gap-4">
+      <p>{extra?.isPublic ? "This goal is public. Members can see it, and copy it to their own goals with your name on it." : "Public means any member can see this goal, and copy it to their own goals with your name on it. Your logs and progress are never shared."}</p>
+      <Field label="What is this program for? (optional)" htmlFor={`${id}-about`} hint="For example: how I get a young horse fit for the season.">
+        <textarea id={`${id}-about`} className="input" rows={3} maxLength={500} value={about} onChange={(e) => setAbout(e.target.value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" disabled={pending} onClick={() => go(true)} className="max-md:w-full">{extra?.isPublic ? "Save" : "Share publicly"}</Button>
+        {extra?.isPublic && <Button disabled={pending} onClick={() => go(false)} className="max-md:w-full">Make private</Button>}
+      </div>
+    </div>
   );
 }

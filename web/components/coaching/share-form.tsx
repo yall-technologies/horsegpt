@@ -10,12 +10,13 @@ import { VIDEO_LIMIT_BYTES, VIDEO_LIMIT_WORDS, uploadVideo } from "./video-uploa
 const TYPES = ["video/mp4", "video/quicktime"];
 
 // Share a ride video with a coach: the video goes to the rider's own private folder first, then the ride is saved
-// and shared with the coach's member number.
+// and shared with the coach picked by name.
 export function ShareRideForm({ today }: { today: string }) {
   const [s, run, pending] = useActionState<CoachState, FormData>(shareRide, {});
   const [upErr, setUpErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [prog, setProg] = useState("");
+  const [type, setType] = useState<"human" | "ai" | "both">("human");
   const pathRef = useRef<HTMLInputElement>(null);
   const logRef = useRef<HTMLInputElement>(null);
 
@@ -76,13 +77,24 @@ export function ShareRideForm({ today }: { today: string }) {
         <label htmlFor="r-notes">Your notes <span className="font-normal text-muted">(only you see these)</span></label>
         <textarea id="r-notes" name="notes" className="input" rows={3} maxLength={4000} placeholder="What felt good, what didn't" />
       </div>
-      <CoachPicker idPrefix="r-coach" />
-      <div className="field">
-        <label htmlFor="r-note">Note to your coach <span className="font-normal text-muted">(optional)</span></label>
-        <textarea id="r-note" name="note" className="input" rows={2} maxLength={500} placeholder="What should they watch for?" />
-      </div>
+      <fieldset className="field">
+        <legend className="font-semibold">Who coaches this ride?</legend>
+        {([["human", "A person (my coach)"], ["ai", "The AI coach"], ["both", "My coach and the AI coach"]] as const).map(([v, t]) => (
+          <label key={v} className="flex min-h-12 items-center gap-3 font-normal">
+            <input type="radio" name="coach_type" value={v} checked={type === v} onChange={() => setType(v)} className="h-5 w-5" />{t}
+          </label>
+        ))}
+        {type !== "human" && <p className="hint">The AI coach reads your notes (never the video) and answers in the chat. Open the ride after saving and tap Get AI feedback.</p>}
+      </fieldset>
+      {type !== "ai" && <CoachPicker idPrefix="r-coach" />}
+      {type !== "ai" && (
+        <div className="field">
+          <label htmlFor="r-note">Note to your coach <span className="font-normal text-muted">(optional)</span></label>
+          <textarea id="r-note" name="note" className="input" rows={2} maxLength={500} placeholder="What should they watch for?" />
+        </div>
+      )}
       <Button type="submit" variant="primary" icon="video" disabled={busy || pending} className="sm:justify-self-start">
-        {busy ? (prog || "Uploading the video…") : pending ? "Sharing…" : "Share with my coach"}
+        {busy ? (prog || "Uploading the video…") : pending ? "Saving…" : type === "ai" ? "Save my ride" : "Share with my coach"}
       </Button>
       <p className="flex gap-2 text-[14.5px] text-muted"><Icon name="lock" size={18} className="mt-0.5 shrink-0" />You can stop sharing any time. GPS routes are never shared.</p>
     </form>

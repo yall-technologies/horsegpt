@@ -88,9 +88,12 @@ export async function setMemberAction(form: FormData) {
 
 export async function inviteAction(_: FormState, form: FormData): Promise<FormState> {
   const id = str(form, "group");
-  const no = str(form, "member_no", 12).replace(/\D/g, "");
+  const handle = str(form, "person_handle", 40).toLowerCase().replace(/[^a-z0-9]/g, "");
   if (!isUuid(id)) return { error: "Reload the page and try again." };
-  if (!no) return { error: "Type their member number. They can find it on their profile." };
+  if (!handle) return { error: "Search for the person by name and tap them." };
+  const sb = await supabaseServer();
+  const { data: no } = await sb.rpc("member_no_by_handle", { p_handle: handle });
+  if (no == null) return { error: "We couldn't find that person. Search for them by name again." };
   const r = await call("group_invite", { p_group: id, p_member_no: Number(no) }, "The invite didn't send. Try again.");
   if (!r.ok) return { error: r.error };
   revalidatePath(back(str(form, "slug")));
