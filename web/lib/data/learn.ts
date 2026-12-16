@@ -64,6 +64,10 @@ export type EarningsSummary = {
   sales: number; gross_cents: number; fee_cents: number; net_cents: number; pending_cents: number; available_cents: number;
   paid_out_cents: number; members: number; fee_bps: number; hold_days: number; payout_route: "member" | "parent"; test_only: boolean;
 };
+export type AffiliateSummary = {
+  sales: number; earned_cents: number; pending_cents: number; available_cents: number; paid_out_cents: number;
+  pool_bps: number; tier_bps: number[]; payout_route: "member" | "parent"; test_only: boolean;
+};
 export type EarningRow = {
   id: string; entry_kind: "sale" | "refund" | "chargeback"; source_kind: string; item_title: string; gross_cents: number;
   platform_fee_cents: number; net_cents: number; available_on: string; status: "pending" | "available" | "paid_out"; test_mode: boolean; created_at: string;
@@ -175,6 +179,11 @@ export async function priceTags(): Promise<Map<string, PriceTag>> {
 export async function earningsSummary() {
   const sb = await supabaseServer();
   return first(await loadRows<EarningsSummary>(sb.rpc("learn_my_earnings_summary")));
+}
+// Learn sales by people the member invited (any of 4 tiers): their share of the platform fee.
+export async function affiliateSummary() {
+  const sb = await supabaseServer();
+  return first(await loadRows<AffiliateSummary>(sb.rpc("learn_my_affiliate_summary")));
 }
 export async function myEarnings(limit = 100) {
   const sb = await supabaseServer();
