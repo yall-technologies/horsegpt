@@ -11,6 +11,7 @@ import { memberLabel } from "@/lib/model-route";
 import { monthlyCap } from "@/lib/ai-usage";
 import { appRecordsFor, askedAbout, memberRecordsFor } from "@/lib/app-records";
 import { agentTools, AGENT_PROMPT } from "@/lib/agent/tools";
+import { pageNote } from "@/lib/page-helper";
 import { getLang } from "@/lib/i18n/server";
 import { isLang } from "@/lib/i18n";
 
@@ -23,6 +24,8 @@ const Body = z.object({
   model: z.enum(["fast", "deep"]).optional(),
   // true: answer as a stream of JSON lines (the chat screen). Otherwise one JSON reply (scripts, tests).
   stream: z.boolean().optional(),
+  // The page the small AI helper was opened on (e.g. "/calendar"): adds what the AI can do there.
+  page: z.string().max(200).regex(/^\/[\w\-/[\]]*$/).optional(),
 });
 
 const EMPTY = "I couldn't put an answer together that time. Ask again, maybe with a few more details.";
@@ -93,7 +96,7 @@ export async function POST(req: Request) {
     getLang(),
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
-  const system = systemPrompt(isLang(savedLang) ? savedLang : deviceLang) + AGENT_PROMPT + (appRecords ?? "") + (mine ?? "") + (saved ?? "");
+  const system = systemPrompt(isLang(savedLang) ? savedLang : deviceLang) + AGENT_PROMPT + (parsed.data.page ? pageNote(parsed.data.page) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "");
   const usage = { userId: me.userId, conversationId };
   const tools = {
     ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
