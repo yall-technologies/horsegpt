@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  boardLabel, disciplines, incentivePayouts, wpraRiderSeasons, placeLabel, resultsFor, standings, standingsBoards,
+  boardLabel, disciplines, incentivePayouts, wpraRiderSeasons, prcaRiderSeasons, prcaGapLabel, PRCA_EVENT, placeLabel, resultsFor, standings, standingsBoards,
   type Kind, type Payout, type ResultLine, type Src,
 } from "@/lib/data/results-read";
 import { Card } from "@/components/ui/card";
@@ -88,11 +88,13 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
   }
   const t = totalsOf(lines);
   const sire = kind === "horse" ? lines.find((l) => l.sire)?.sire ?? null : null;
-  const [boards, payouts, wpra] = await Promise.all([
+  const [boards, payouts, wpra, prca] = await Promise.all([
     boardsFor(kind, src, ref, lines),
     kind === "horse" ? incentivePayouts(name) : Promise.resolve(null),
     kind === "rider" && src === "barrel" ? wpraRiderSeasons(ref) : Promise.resolve(null),
+    kind === "rider" && src === "prca" ? prcaRiderSeasons(ref) : Promise.resolve(null),
   ]);
+  const prcaSeasons = prca?.ok ? prca.data.filter((s) => s.official != null) : [];
   const seasons = wpra?.ok ? wpra.data.filter((s) => s.money != null) : [];
   const shown = showAll ? lines : lines.slice(0, SHOW);
   const base = historyHref(kind, src, ref);
@@ -139,8 +141,28 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
         </section>
       )}
 
+      {prcaSeasons.length > 0 && (
+        <section aria-labelledby="prca-h" className="grid gap-2">
+          <h2 id="prca-h">PRCA world standings money</h2>
+          <p className="text-[15px] text-muted">The official PRCA total for each season, and beside it the PRCA rodeo results we hold for that season. PRCA counts some money its public results don&apos;t show, so the two can differ.</p>
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {prcaSeasons.map((s) => (
+              <li key={`${s.season}-${s.event_code}`} className="rounded-[12px] border border-line bg-card px-3.5 py-2.5" data-testid="prca-season">
+                <p className="text-[14.5px] font-semibold text-muted">{s.season} season · {PRCA_EVENT[s.event_code] ?? s.event_code.toUpperCase()}{s.rank ? ` · #${s.rank}` : ""}</p>
+                <p className="text-[18px] font-bold num">{usd(s.official ?? 0)}</p>
+                <p className="text-[14px] text-muted">PRCA official</p>
+                <p className="mt-1 text-[14.5px]">
+                  {s.our_sum == null ? "Rodeo results we have: not added up yet" : <>Rodeo results we have: <strong className="num">{usd(s.our_sum)}</strong>{s.rodeos ? ` from ${count(s.rodeos)} ${s.rodeos === 1 ? "rodeo" : "rodeos"}` : ""}</>}
+                </p>
+                {s.our_sum != null && s.official != null && <p className="text-[14px] text-muted">{prcaGapLabel(s.official, s.our_sum, usd)}{s.inferred ? ` (includes ${usd(s.inferred)} estimated)` : ""}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section aria-labelledby="yr-h" className="grid gap-2">
-        <h2 id="yr-h">{seasons.length > 0 ? "Money by calendar year (every source we hold)" : "Money by year"}</h2>
+        <h2 id="yr-h">{seasons.length > 0 || prcaSeasons.length > 0 ? "Money by calendar year (every source we hold)" : "Money by year"}</h2>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           {t.years.map((y) => (
             <li key={y.year} className="rounded-[12px] border border-line bg-card px-3.5 py-2.5">
