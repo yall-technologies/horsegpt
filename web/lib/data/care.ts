@@ -23,6 +23,7 @@ export const callName = (h: Pick<Horse, "name" | "barnName">) => h.barnName?.tri
 export type CareDetails = {
   product?: string; lot?: string; dose?: string; givenBy?: string; findings?: string; amount?: string;
   result?: string; until?: string; approx?: boolean; fileName?: string; filePath?: string;
+  visit?: "exam" | "treatment" | "lameness"; // a vet's visit (see lib/data/vet.ts)
 };
 export type CareRecord = {
   id: string; animalId: string | null; area: AreaSlug; kind: string; title: string; date: string;
@@ -119,6 +120,7 @@ export async function listCareRecords(opts: { horseId?: string; areas?: AreaSlug
 
 export type NewCareRecord = {
   animalId: string | null; area: AreaSlug; kind: string; title: string; date: string; details?: CareDetails; cost?: number | null;
+  providerId?: string | null; nextDueOn?: string | null; // a pro's record: who gave it, and when the recheck is due
 };
 
 export async function addCareRecord(r: NewCareRecord): Promise<Saved> {
@@ -132,6 +134,7 @@ export async function addCareRecord(r: NewCareRecord): Promise<Saved> {
   if (r.cost != null) details.cost = r.cost;
   const { data, error } = await sb.rpc("care_record_add", {
     p_animal: r.animalId, p_area: r.area, p_kind: kind, p_occurred_on: r.date, p_details: details, p_title: r.title || null, p_tz: await getTz(),
+    ...(r.providerId ? { p_provider: r.providerId } : {}), ...(r.nextDueOn ? { p_next_due_on: r.nextDueOn } : {}),
   });
   const id = (data as { record_id?: string } | null)?.record_id;
   if (error || !id) return savedError(error, "addCareRecord");

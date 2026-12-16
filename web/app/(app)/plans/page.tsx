@@ -36,6 +36,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
         <PageHeader title="Plans" sub={<>You&rsquo;re on {name}. Everything in HorseGPT is free; plans only add more AI. Pick monthly or yearly, then a plan. <Link href="/legal/billing">Billing terms</Link></>} />
         <PlanPicker plans={plans} current={current} paid={paid} checkout={checkout} />
         <p className="mt-2 text-[15px] text-muted">Your own horses, records and files stay yours to open and download on every plan, including Free.</p>
+        <p className="text-[15px]">Running an association, show or breed registry? <Link href="/business" className="underline">HorseGPT for your business</Link></p>
       </div>
       <FreeForEveryone />
       <ReplacesSection />

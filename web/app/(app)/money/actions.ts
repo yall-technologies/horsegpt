@@ -1,0 +1,70 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { addDays, isYmd, todayIn } from "@/lib/care-dates";
+import { listHorses } from "@/lib/data/care";
+import { addExpense, deleteExpense, importExpenses } from "@/lib/data/money";
+import { EXPENSE_KINDS, equalSplit, importExpensesCsv, isKind, KIND_LABEL } from "@/lib/expense-csv";
+import { parseMoney } from "@/lib/csv-results";
+import { getTz } from "@/lib/tz";
+
+// Writes for the money screens. Each returns plain words the screen shows (and reads out).
+export type MoneyResult = { ok: boolean; message: string } | null;
+
+const str = (f: FormData, k: string, max = 300) => String(f.get(k) ?? "").trim().slice(0, max);
+const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";
+const refresh = () => { revalidatePath("/money"); revalidatePath("/care/[horseId]", "page"); };
+const dollars = (c: number) => `$${(c / 100).toFixed(2)}`;
+
+export async function addExpenseAction(_: MoneyResult, f: FormData): Promise<MoneyResult> {
+  try {
+    const today = todayIn(await getTz());
+    const date = str(f, "date", 10) || today;
+    if (!isYmd(date) || date > addDays(today, 1)) return { ok: false, message: "Pick the day you paid. It can't be in the future." };
+    const kind = str(f, "kind", 20);
+    if (!isKind(kind)) return { ok: false, message: `Pick a category: ${EXPENSE_KINDS.map((k) => KIND_LABEL[k]).slice(0, 5).join(", ")}...` };
+    const amt = parseMoney(str(f, "amount", 14));
+    if (amt == null || Number.isNaN(amt) || !(amt > 0) || amt > 1_000_000) return { ok: false, message: "Enter the amount as a number more than 0, like 120.50." };
+    const cents = Math.round(amt * 100);
+    const have = new Map((await listHorses()).rows.map((h) => [h.id, h]));
+    const ids = [...new Set(f.getAll("horse").map(String))].filter((id) => have.has(id));
+    let horses: { id: string; cents: number }[] = [];
+    if (ids.length === 1) horses = [{ id: ids[0], cents }];
+    else if (ids.length > 1) {
+      if (str(f, "split", 8) === "custom") {
+        horses = ids.map((id) => ({ id, cents: Math.round((parseMoney(str(f, `amt_${id}`, 14)) ?? 0) * 100) }));
+        if (horses.some((h) => !(h.cents >= 0))) return { ok: false, message: "Each horse's part must be a number, like 60.25." };
+        const sum = horses.reduce((n, h) => n + h.cents, 0);
+        if (sum !== cents) return { ok: false, message: `The parts add up to ${dollars(sum)}, but the bill is ${dollars(cents)}. Change the parts so they match.` };
+      } else horses = equalSplit(cents, ids).map((s) => ({ id: s.id, cents: s.cents }));
+    }
+    const r = await addExpense({ date, kind, cents, vendor: str(f, "vendor", 120) || null, notes: str(f, "notes", 1000) || null, horses });
+    if (!r.ok) return { ok: false, message: r.error };
+    refresh();
+    const names = horses.map((h) => have.get(h.id)!.barnName?.trim() || have.get(h.id)!.name);
+    return { ok: true, message: `Saved ${dollars(cents)} for ${KIND_LABEL[kind].toLowerCase()}${names.length > 1 ? `, split between ${names.join(" and ")} (${horses.map((h) => dollars(h.cents)).join(" and ")})` : names.length ? ` for ${names[0]}` : ""}.` };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+
+export async function deleteExpenseAction(id: string): Promise<MoneyResult> {
+  try {
+    const r = await deleteExpense(id);
+    if (!r.ok) return { ok: false, message: r.error };
+    refresh();
+    return { ok: true, message: "Expense removed." };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+
+export async function importExpensesAction(_: MoneyResult, f: FormData): Promise<MoneyResult> {
+  try {
+    const file = f.get("file");
+    if (!(file instanceof File) || file.size === 0) return { ok: false, message: "Choose a CSV file first. In Excel or Sheets, save the sheet as CSV." };
+    if (file.size > 1_000_000) return { ok: false, message: "That file is too big. Split it into files under 1 MB." };
+    const parsed = importExpensesCsv(await file.text());
+    if (!parsed.rows.length) return { ok: false, message: parsed.problems[0]?.message ?? "I didn't find any expenses in that file." };
+    const r = await importExpenses(parsed.rows);
+    if (!r.ok) return { ok: false, message: r.error };
+    refresh();
+    const bad = parsed.problems.length;
+    return { ok: true, message: `Added ${r.added} expense${r.added === 1 ? "" : "s"} from the ${parsed.layout} file.${r.skipped ? ` ${r.skipped} already on file, skipped.` : ""}${r.unmatched ? ` ${r.unmatched} had a horse name I didn't recognize: saved without a horse.` : ""}${bad ? ` ${bad} line${bad === 1 ? "" : "s"} skipped: ${parsed.problems.slice(0, 3).map((p) => p.message).join(" ")}` : ""}` };
+  } catch { return { ok: false, message: OFFLINE }; }
+}

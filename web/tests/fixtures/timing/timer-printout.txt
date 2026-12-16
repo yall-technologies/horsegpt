@@ -1,0 +1,7 @@
+SAMPLE ARENA TIMER  -  CLASS 4: OPEN 4D
+ORD  BACK  RIDER                  HORSE                       TIME    PEN
+---  ----  ---------------------  ------------------------  -------  ---
+  1   412  Sample Rider One       SAMPLE HORSE A             15.234    0
+  2    41  Sample Rider Two       SAMPLE HORSE BB            14.9      5
+ 10   413  Sample Rider Three     SAMPLE HORSE C            NO TIME    
+ 11   414  Sample Rider Four      SAMPLE HORSE D             14.901    0

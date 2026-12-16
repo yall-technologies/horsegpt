@@ -16,10 +16,10 @@ import pg from "pg";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const FILES = [
-  "lib/data/people.ts", "lib/data/page-people.ts", "lib/data/community.ts", "lib/data/admin.ts", "lib/data/admin-moderation.ts",
-  "lib/data/admin-quality.ts", "lib/data/support.ts", "lib/data/social.ts", "lib/data/social-actions.ts", "lib/data/messages.ts",
+  "lib/data/barn.ts", "lib/data/barn-team.ts", "lib/data/health.ts", "lib/data/money.ts", "lib/data/people.ts", "lib/data/page-people.ts", "lib/data/community.ts", "lib/data/admin.ts", "lib/data/admin-moderation.ts",
+  "lib/data/admin-quality.ts", "lib/data/invoices.ts", "lib/data/vet.ts", "lib/billing/barn-invoice.ts", "lib/data/support.ts", "lib/data/social.ts", "lib/data/social-actions.ts", "lib/data/messages.ts",
 ];
-const DIRS = ["app/api/claims", "app/api/community", "app/api/posts", "app/api/billing", "app/api/stripe/webhook"];
+const DIRS = ["app/api/cron", "app/(app)/money", "app/(app)/care/[horseId]/report", "app/api/claims", "app/api/community", "app/api/posts", "app/api/billing", "app/api/stripe/webhook"];
 
 // Intentionally left as "not switched on yet": the backend has nothing equivalent. Keep in step with the report.
 const ALLOW = {

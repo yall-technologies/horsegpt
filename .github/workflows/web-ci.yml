@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run test:unit
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
@@ -78,6 +79,9 @@ jobs:
           OLLAMA_BASE_URL: http://127.0.0.1:4010/v1
           OLLAMA_API_KEY: test
           OLLAMA_MODEL: mock
+          WEATHER_API_BASE: http://127.0.0.1:4010/weather
+          GEOCODE_API_BASE: http://127.0.0.1:4010/geo
+          LEARN_FEEDS_ALLOW_LOCAL: "1"
           NEXT_TELEMETRY_DISABLED: "1"
         run: |
           node scripts/mock-services.mjs &
