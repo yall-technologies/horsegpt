@@ -95,7 +95,7 @@ export default async function DirectoryPage({ searchParams }: {
             </select>
           </div>
           <div className="field">
-            <label htmlFor="discipline">Discipline or service</label>
+            <label htmlFor="discipline">Discipline</label>
             <select id="discipline" name="discipline" defaultValue={discipline ?? ""} className="input min-h-14 md:min-h-12">
               <option value="">Any</option>
               {disciplines.map((d) => <option key={d.value} value={d.value}>{d.value}</option>)}
@@ -175,7 +175,7 @@ export default async function DirectoryPage({ searchParams }: {
                     <span className="min-w-0 flex-1">
                       <span className="block font-bold long-text">{b.name}</span>
                       <span className="block text-[15px] text-muted long-text">
-                        {[typeLabel(b.main_type) ?? b.type_label, [b.city, b.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+                        {[typeLabel(b.main_type) ?? b.type_label, b.disciplines?.length ? b.disciplines.slice(0, 2).join(", ") : null, [b.city, b.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
                       </span>
                       {milesText(b.distance_km) && <span className="block text-[15px] font-semibold">{milesText(b.distance_km)}{b.geo_precision === "town" ? " (town centre)" : ""}</span>}
                       {ratingText(b) && <span className="block text-[15px]">{ratingText(b)}</span>}

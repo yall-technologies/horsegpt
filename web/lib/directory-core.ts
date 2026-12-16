@@ -113,6 +113,14 @@ export const TYPE_TO_PRO_KIND: Partial<Record<BusinessType, string>> = {
   vet: "vet", farrier: "farrier", dentist: "dentist", bodywork: "therapist", trainer: "trainer", boarding_barn: "boarding_barn",
   hauler: "hauler", feed_store: "feed_store", tack_store: "tack_store", breeder: "breeding_station", insurance: "insurance",
 };
+// Riding disciplines (clean list from the Dec 16 re-sort; same words as the directory database)
+export const DISCIPLINES = [
+  "Barrel racing", "Pole bending", "Roping", "Reining", "Cutting", "Reined cow horse", "Ranch riding and versatility",
+  "Team penning and sorting", "Western pleasure", "Halter", "Dressage", "Western dressage", "Hunter/jumper", "Eventing",
+  "Saddle seat", "Racing", "Harness racing", "Polo", "Driving", "Endurance and trail competition", "Trail riding",
+  "Gaited horses", "Vaulting", "Mounted shooting", "Rodeo", "Gymkhana and speed events", "Liberty and horsemanship",
+  "Therapeutic riding",
+] as const;
 // Older mapping to service tags (kept for old links and tests)
 export const PRO_KIND_TO_SERVICE: Record<string, string | null> = {
   vet: "Veterinary", farrier: "Farrier", dentist: "Dentist", chiropractor: "Chiropractic and bodywork",
