@@ -106,6 +106,19 @@ LOWER_SRC = {"feed_store": 1.0, "stud_farm": 2.5, "trainer": 2.5, "farrier": 3.0
 
 PARKED = re.compile(r"(domain (is )?for sale|buy this domain|this domain|parked free|account suspended|coming soon|under construction|page not found|404)", re.I)
 
+# Google first types that are plainly not a horse business (hotel, trucking, caterer...). Only used when nothing but the name says "horse".
+HARD_NON_HORSE_G = re.compile(r"\b(hotel|resort|motel|inn|bed (and|&) breakfast|vacation|holiday|cottage|cabin rental|restaurant|bar|pub|brewery|brewpub|winery|distillery|caterer|catering|bartending|food truck|metal|welding|welder|fabricat\w*|machine shop|steel|auto|car (repair|wash)|body shop|freight|logistics|courier|plumb\w*|electric\w*|roofing|construction|contractor|real estate|apartment|storage|salon|spa|church|law firm|attorney|bank|gym|fitness|tattoo|golf|casino|pizza|cafe|coffee|bakery|grocery|liquor|wedding|banquet|night ?club|hardware|lumber|landscap\w*|tree service|excavat\w*|septic|towing|motorcycle|boat|marine|software|marketing|media|printing|sign shop)\b", re.I)
+# Google types we map to a horse type that are also common for non-horse firms (a trucking company is a horse hauler only if something besides the name says horse).
+AMBIG_G = {"trucking company", "transportation service", "moving company", "car dealer", "rv dealer", "tour operator", "trailer rental service", "trailer repair shop"}
+# Non-horse words in a name ("Iron Horse Resort", "Dark Horse Metal Works", "Black Horse Cape Airbnb")
+NONHORSE_NAME = re.compile(r"\b(resort|hotel|motel|inn|airbnb|vrbo|cottage|cabins?|tavern|saloon|pub|grill|bbq|pizza|cafe|brewing|brewery|winery|distillery|catering|caterers?|transport|trucking|freight|logistics|metal|metals|welding|fabrication|works|construction|roofing|plumbing|electric|auto|motors|motorcycles?|cycles|tattoo|press|media|software|capital|ventures|realty|apartments?|storage|mobile bar|bartending|events? rental)\b", re.I)
+HORSE_TRADE_IN_NAME = re.compile(r"\bhorses? (transport\w*|haul\w*|trailers?|ship\w*|motel|hotel|inn|resort|lodg\w*|camp\w*|cabins?|works?)\b", re.I)
+# Words in a name that only a horse business uses; these names are never "horse only in the name"
+STRONG_HORSE_NAME = re.compile(r"\b(equine|equestrian|saddle\w*|tack|farrier|horseshoe\w*|quarter horses?|sport ?horses?|performance horses?|barrel horses?|miniature horses?|paint horses?|horsemanship|boarding|horse farms?|ranch supply|feed|barrels?|percherons?|thoroughbreds?|appaloosas?|arabians?|morgans?|dressage|reining|cutting|roping|hunters?|jumpers?|eventing|foals?|stallions?|stud)\b", re.I)
+# "Iron Horse", "Crazy Horse", "Dark Horse": a horse word used as a brand, not about horses
+HORSE_IDIOM = re.compile(r"\b(iron|crazy|dark|black|white|red|steel|trojan|pale|war|sea|rocking|hobby|mad|lone|copper|silver|blue|flying|galloping|stalking|charging|high)\s+horses?\b", re.I)
+ASSOC_NAME = re.compile(r"\b(association|assn|society|federation|alliance|registry|council|league)\b", re.I)
+
 def site_parts(row):
     """(title + meta description, visible home page text) or ("", "") when there is no usable page."""
     if row.get("site_status") != "ok":
@@ -325,6 +338,20 @@ def classify(row):
 
     non_horse_list = row["listing_group"] == "non_equine"
     horse_words = bool(HORSE.search(name + " " + desc[:400] + " " + " ".join(gtypes) + " " + head))
+    horse_beyond_name = bool(HORSE.search(desc[:400] + " " + " ".join(gtypes) + " " + head)) or len(HORSE.findall(body or "")) >= 3
+    name_only_horse = horse_words and not horse_beyond_name and (HORSE_IDIOM.search(name) or not HORSE_TRADE_IN_NAME.search(name)) and not STRONG_HORSE_NAME.search(name)
+    name_horse_hits = {m.lower() for m in HORSE.findall(name)}
+    idiom_only = bool(name_horse_hits) and name_horse_hits <= {"horse", "horses"}  # "Iron Horse", "Crazy Horse", "Dark Horse"
+    plainly_not_horse = name_only_horse and (
+        (bool(g_first) and g_first not in G and bool(HARD_NON_HORSE_G.search(g_first)))
+        or (g_first in AMBIG_G and bool(NONHORSE_NAME.search(name)))
+        or (idiom_only and bool(NONHORSE_NAME.search(name))))
+    # An association is a club, even when Google calls it a breeder
+    if ASSOC_NAME.search(name) and sc.get("club", 0) > 0 and not re.search(r"\bco-?op\w*|cooperative\b", name, re.I):
+        sc["club"] += 3.0; why["club"].append("name (association)")
+    # "Training & sales" in the name: trainer beats breeder
+    if re.search(r"\btraining\b", name, re.I) and sc.get("trainer", 0) > 0 and sc.get("breeder", 0) >= sc.get("trainer", 0):
+        sc["trainer"] = sc["breeder"] + 0.7; why["trainer"].append("name (training)")
 
     ranked = sorted(((v, t) for t, v in sc.items() if v > 0 and t != "farm_ranch"), reverse=True)
     order = ["vet", "farrier", "dentist", "therapy_riding", "rescue", "bodywork", "hauler", "trailer_dealer", "insurance", "photographer",
@@ -336,6 +363,8 @@ def classify(row):
         return min(pool, key=lambda t: order.index(t) if t in order else 99), len(tied) > 1
     if non_horse_list and not horse_words:
         main, basis, top = "non_horse", "from the non-horse contact list", 9.0
+    elif plainly_not_horse:
+        main, top, basis = "other", 0.0, ("google:" + g_first + ", " if g_first else "") + "horse only in the name"
     elif g_non_horse and not horse_words:
         main, top, basis = "other", 0.0, "google:" + g_first + " (no horse words)"
     elif ranked and ranked[0][0] >= 2.0:

@@ -44,6 +44,8 @@ export type Listing = {
   main_type?: BusinessType | null; // what the business is (Dec 16 type sort); "unsure" when there was no clear sign
   type_tags?: string[] | null;     // other things it also does
   breeds?: string[] | null;        // Quarter Horse, Friesian, Draft horse... (Dec 16 v2)
+  /** true when the website's domain no longer exists (DNS check, Dec 16). Shown as plain text, not a link. */
+  website_dead?: boolean;
 };
 export type GeoPrecision = "street" | "zip" | "town" | "admin";
 export type MapPoint = Pick<Listing, "listing_id" | "slug" | "name" | "page_kind" | "city" | "state" | "google_rating" | "closed" | "main_type"> & {

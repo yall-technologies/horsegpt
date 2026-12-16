@@ -22,6 +22,15 @@ CASES = [
     (row("Muddy Horse Farms"), "farm_ranch"),
     (row("Yonies Harness Shop LLC", "Equestrian facility"), "tack_store"),
     (row("Cades Cove Riding Stables", "Stable, Horseback riding service", desc="Ride scenic trails in the Smokies."), "trail_rides"),
+    # Dec 16 fix: "horse" only in the name of a non-horse business
+    (row("Iron Horse Resort", "Resort hotel"), "other"),
+    (row("Crazy Horse Transport", "Trucking company"), "other"),
+    (row("Dark Horse Metal Works"), "other"),
+    (row("Gaited Horse Mobile Bar", "Bartending service"), "other"),
+    (row("Smith Horse Transport", "Trucking company"), "hauler"),
+    (row("D Bar K Quarter Horses"), "breeder"),
+    (row("Pine Creek Horse Resort"), "guest_ranch"),
+    (row("Kentucky Thoroughbred Association", "Horse breeder"), "club"),
 ]
 
 bad = 0
