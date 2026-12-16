@@ -61,7 +61,9 @@ const SCREENS = [
   { name: "lot-bid-error", path: "/auctions/66666666-6666-4666-8666-000000000001", run: async (p) => {
       await p.getByLabel("Your bid").fill("100");
       await p.getByRole("button", { name: "Place bid" }).click();
-      await p.getByText(/lowest bid now is/i).first().waitFor();
+      const note = p.getByText(/lowest bid now is/i).first();
+      await note.waitFor();
+      await note.evaluate((el) => el.scrollIntoView({ block: "nearest" }));
     } },
   { name: "lot-won", path: "/auctions/66666666-6666-4666-8666-000000000002", full: true },
   { name: "lot-mine", path: "/auctions/66666666-6666-4666-8666-000000000003", full: true },
