@@ -54,19 +54,39 @@ const MAX_GAP_S = 0.5; // frames with no horse found in between: still placed by
 const MIN_TURN_S = 0.4, MAX_TURN_S = 2.5;
 /**
  * Honest ± for one entrance or exit: the worst miss measured against the hand-timed Castle Rock key on the
- * preview (Dec 16, Addie, phone + laptop: barrel 3 exit 0.166 s early; most crossings within 0.03 s).
+ * preview (Dec 16, Addie + Vanna, phone + laptop). Set from the measurements in the PR notes.
  */
-export const GATE_PM_S = 0.17;
+export const GATE_PM_S = 0.1;
+
+/**
+ * One-frame spikes removed: when the detector draws one wrong box (its edge lands outside both neighbours'
+ * edges by more than 0.4 of the horse's width), that frame's edge is replaced by the middle of its neighbours. Ordinary
+ * wobble is kept, so a front edge that only just reaches the line still counts.
+ */
+export function steadyRows(rows: GateRow[]): GateRow[] {
+  const r = [...rows].sort((p, q) => p.t - q.t);
+  return r.map((c, j) => {
+    const a = r[j - 1], b = r[j + 1];
+    if (!a || !b || c.t - a.t > MAX_GAP_S || b.t - c.t > MAX_GAP_S) return c;
+    const w = Math.max(1, (a.R - a.L + b.R - b.L) / 2);
+    const fix = (pa: number, pc: number, pb: number) =>
+      pc < Math.min(pa, pb) - 0.4 * w || pc > Math.max(pa, pb) + 0.4 * w ? (pa + pb) / 2 : pc;
+    return { ...c, L: fix(a.L, c.L, b.L), R: fix(a.R, c.R, b.R) };
+  });
+}
 
 /**
  * Front-edge crossings of the barrel line: the right edge crossing it while the horse moves right, or the left
- * edge while it moves left. The entrance/exit pair is the two crossings in a row, 0.4 to 2.5 s apart, whose middle
- * is nearest the moment the member tapped the barrel.
+ * edge while it moves left, after one-frame spikes are removed (the box's middle is not used for direction: when
+ * the horse turns toward the camera its box widens one way while its nose moves the other). The entrance/exit pair is two crossings in a row, 0.4 to 2.5 s apart:
+ * the pair the tapped moment falls inside (or nearest to), then the one whose middle is nearest the tap. So the
+ * same video gives the same pair whatever frame the member tapped during the turn, on any device.
  */
 export function gatesFromRows(rows: GateRow[], tapT: number): BarrelGates {
+  const r = steadyRows(rows);
   const lead: Gate[] = [];
-  for (let j = 1; j < rows.length; j++) {
-    const a = rows[j - 1], c = rows[j];
+  for (let j = 1; j < r.length; j++) {
+    const a = r[j - 1], c = r[j];
     const dt = c.t - a.t;
     if (!(dt > 0) || dt > MAX_GAP_S) continue;
     const pm = Math.max(GATE_PM_S, dt / 2);
@@ -76,11 +96,33 @@ export function gatesFromRows(rows: GateRow[], tapT: number): BarrelGates {
   lead.sort((p, q) => p.t - q.t);
   let best = Infinity, entrance: Gate | undefined, exit: Gate | undefined;
   for (let j = 1; j < lead.length; j++) {
-    const d = lead[j].t - lead[j - 1].t;
+    const i0 = lead[j - 1].t, i1 = lead[j].t, d = i1 - i0;
     if (d < MIN_TURN_S || d > MAX_TURN_S) continue;
-    const s = Math.abs(tapT - (lead[j].t + lead[j - 1].t) / 2);
+    const outside = Math.max(0, i0 - tapT, tapT - i1); // 0 when the tap is inside the turn
+    const s = outside * 10 + Math.abs(tapT - (i0 + i1) / 2);
     if (s < best) { best = s; entrance = lead[j - 1]; exit = lead[j]; }
   }
   if (!entrance || !exit) return { found: false, t: tapT, plusMinus: MAX_TURN_S, note: "The horse's front edge wasn't seen going in and out past this barrel." };
+  return { found: true, entrance, exit, t: (entrance.t + exit.t) / 2, plusMinus: Math.hypot(entrance.plusMinus, exit.plusMinus) / 2 };
+}
+
+/**
+ * How much the answer moves if the barrel spot was tapped a little to either side (tapPx, in the same pixels as the
+ * rows; the app uses 1% of the video's width). The result is the one for the spot as tapped (or, if the horse's front
+ * edge only just reaches that line, the nearest shifted spot that finds it), and each crossing's ± is the larger of
+ * GATE_PM_S and how far the shifted spots move it. So a barrel where the horse turns toward the camera, and the
+ * crossing hangs on a few pixels, shows a wider ± instead of a confident wrong number.
+ */
+export function gatesWithSpread(rows: GateRow[], tapT: number, tapPx: number): BarrelGates {
+  const at = (off: number) => gatesFromRows(off ? rows.map((r) => ({ ...r, L: r.L + off, R: r.R + off })) : rows, tapT);
+  const runs = [0, -tapPx, tapPx].map(at);
+  const base = runs.find((g) => g.found);
+  if (!base || !base.entrance || !base.exit) return runs[0];
+  const spread = (pick: (g: BarrelGates) => Gate | undefined, own: Gate) => {
+    let pm = own.plusMinus;
+    for (const g of runs) { const x = pick(g); if (x) pm = Math.max(pm, Math.abs(x.t - own.t)); }
+    return { t: own.t, plusMinus: pm };
+  };
+  const entrance = spread((g) => g.entrance, base.entrance), exit = spread((g) => g.exit, base.exit);
   return { found: true, entrance, exit, t: (entrance.t + exit.t) / 2, plusMinus: Math.hypot(entrance.plusMinus, exit.plusMinus) / 2 };
 }

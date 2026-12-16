@@ -2,7 +2,7 @@
 // the PR; these pin the rules: front edge only, pair nearest the tap, gaps, decode of the detector output.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decodeYolox, gatesFromRows, pickHorse, HORSE_CLASS } from "../../lib/vision/barrel-gates.ts";
+import { decodeYolox, gatesFromRows, gatesWithSpread, steadyRows, pickHorse, GATE_PM_S, HORSE_CLASS } from "../../lib/vision/barrel-gates.ts";
 
 const fps = 30;
 // horse comes in moving right (right edge crosses at 0.8 s), turns, goes out moving left (left edge crosses at 1.933 s)
@@ -54,4 +54,36 @@ test("pickHorse follows the horse it had", () => {
   const a = { x0: 0, x1: 10, y0: 0, y1: 10, score: 0.9 }, b = { x0: 500, x1: 510, y0: 0, y1: 10, score: 0.5 };
   assert.equal(pickHorse([a, b], null, 1), a);
   assert.equal(pickHorse([a, b], 505, 1), b);
+});
+
+test("one wrong box (a spike) neither makes nor hides a crossing", () => {
+  const rows = turnRows();
+  const j = rows.findIndex((r) => r.t > 1.7); // mid-turn: one frame's box jumps far left past the line
+  rows[j] = { ...rows[j], L: rows[j].L - 120 };
+  assert.equal(steadyRows(rows)[j].L, (rows[j - 1].L + rows[j + 1].L) / 2);
+  const g = gatesFromRows(rows, 1.4);
+  assert.ok(Math.abs(g.entrance.t - 0.8) < 0.02 && Math.abs(g.exit.t - 1.9333) < 0.02, JSON.stringify(g));
+});
+
+test("the same pair whatever moment of the turn was tapped", () => {
+  const rows = turnRows();
+  const ts = [0.85, 1.2, 1.5, 1.9].map((tap) => gatesFromRows(rows, tap));
+  for (const g of ts) assert.equal(g.entrance.t, ts[0].entrance.t), assert.equal(g.exit.t, ts[0].exit.t);
+});
+
+test("an extra crossing pair outside the tapped turn is not picked", () => {
+  // a second, shorter in/out 1.0 s before: the tap falls inside the real turn, so the real turn wins
+  const rows = turnRows().map((r) => (r.t > 0.1 && r.t < 0.6 ? { ...r, L: r.t < 0.35 ? -100 + 400 * (r.t - 0.1) : 0 - 400 * (r.t - 0.35), R: 300 } : r));
+  const g = gatesFromRows(rows, 1.75);
+  assert.ok(Math.abs(g.exit.t - 1.9333) < 0.02, JSON.stringify(g));
+});
+
+test("gatesWithSpread: ± is at least GATE_PM_S, and wider when the crossing hangs on a few pixels", () => {
+  const sharp = gatesWithSpread(turnRows(), 1.4, 2);
+  assert.equal(sharp.entrance.plusMinus, GATE_PM_S);
+  // exit edge only just reaches the line and lingers there: shifting the spot 2 px moves it a lot
+  const rows = turnRows().map((r) => (r.t >= 1.8 ? { ...r, L: Math.max(-0.5, 10 - 12 * (r.t - 1.8)) } : r));
+  const g = gatesWithSpread(rows, 1.4, 2);
+  assert.equal(g.found, true);
+  assert.ok(g.exit.plusMinus > GATE_PM_S, JSON.stringify(g.exit));
 });

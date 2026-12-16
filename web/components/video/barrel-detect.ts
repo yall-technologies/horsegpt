@@ -1,6 +1,6 @@
 "use client";
 import { carry, type Frame, type Track } from "@/lib/vision/run-clock";
-import { decodeYolox, gatesFromRows, pickHorse, type BarrelGates, type GateRow } from "@/lib/vision/barrel-gates";
+import { decodeYolox, gatesWithSpread, pickHorse, type BarrelGates, type GateRow } from "@/lib/vision/barrel-gates";
 
 // Finds the horse on the frames near each tapped barrel with a small horse detector that runs in this browser
 // (YOLOX-Tiny, Apache-2.0, ONNX Runtime Web, MIT). Nothing is uploaded. Only about 5 s of frames per barrel
@@ -29,19 +29,21 @@ function loadDetector() {
   return session;
 }
 
-type RVFC = (cb: () => void) => number;
+type RVFC = (cb: (now: number, meta: { mediaTime: number }) => void) => number;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function showFrame(v: HTMLVideoElement, t: number) {
+/** Moves the video to t and waits until that frame is painted. Returns the painted frame's own time when the
+ * browser tells it (so a slow device can't hand back the previous frame), otherwise null. */
+async function showFrame(v: HTMLVideoElement, t: number): Promise<number | null> {
   const shown = "requestVideoFrameCallback" in v
-    ? new Promise<void>((r) => (v as unknown as { requestVideoFrameCallback: RVFC }).requestVideoFrameCallback(() => r()))
-    : Promise.resolve();
+    ? new Promise<number | null>((r) => (v as unknown as { requestVideoFrameCallback: RVFC }).requestVideoFrameCallback((_n, m) => r(m?.mediaTime ?? null)))
+    : Promise.resolve(null);
   await new Promise<void>((resolve, reject) => {
     v.addEventListener("seeked", () => resolve(), { once: true });
     v.addEventListener("error", () => reject(new Error("The video stopped while finding the barrels.")), { once: true });
     v.currentTime = t;
   });
-  await Promise.race([shown, sleep(150)]);
+  return Promise.race([shown, sleep(300).then(() => null)]);
 }
 
 export type BarrelMarkN = { frame: number; p: { x: number; y: number } }; // p in analysis pixels (w x h)
@@ -87,7 +89,9 @@ export async function barrelGates(
         const bp = P.get(i);
         if (!bp) continue;
         const bx = bp.x * sx;
-        await showFrame(v, frames[i].t + 0.001);
+        const painted = await showFrame(v, frames[i].t + 0.001);
+        // a different frame was painted than the one asked for: skip it rather than time it wrong
+        if (painted != null && i > 0 && Math.abs(painted - frames[i].t) > (frames[i].t - frames[i - 1].t) / 2) continue;
         const detect = async (cx: number, cy: number) => {
           const x0 = Math.max(0, Math.min(vw - side, Math.round(cx - side / 2)));
           const y0 = Math.max(0, Math.min(vh - side, Math.round(cy - side / 2)));
@@ -110,7 +114,7 @@ export async function barrelGates(
         onProgress?.((done + (i - lo + 1) / (hi - lo + 1)) / todo);
       }
       done++;
-      const g = gatesFromRows(rows, t0);
+      const g = gatesWithSpread(rows, t0, vw / 100); // ± includes a barrel spot tapped 1% of the width to either side
       let frame = m.frame;
       if (g.entrance) { frame = lo; while (frame + 1 <= hi && frames[frame + 1].t <= g.entrance.t) frame++; }
       out.push({ ...g, frame });
