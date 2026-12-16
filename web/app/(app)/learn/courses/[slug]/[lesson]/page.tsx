@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { fileLinks, getLesson } from "@/lib/data/learn";
+import { fileLinks, getCourse, getLesson, paywall } from "@/lib/data/learn";
 import { courseHref, lessonHref, plainText } from "@/lib/learn-core";
 import { Badge, EmptyState, Icon, buttonClass } from "@/components/ui";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -11,18 +11,31 @@ import { BigPlayer } from "@/components/learn/big-player";
 import { VideoEmbed } from "@/components/learn/video-embed";
 import { LessonBody } from "@/components/learn/lesson-body";
 import { MarkOpened } from "@/components/learn/mark-opened";
+import { GateCard } from "@/components/learn/pay";
 import { deleteLesson, setLessonDone } from "../../../actions";
 
 export const metadata: Metadata = { title: "Lesson" };
 
-export default async function LessonPage({ params }: { params: Promise<{ slug: string; lesson: string }> }) {
+export default async function LessonPage({ params, searchParams }: { params: Promise<{ slug: string; lesson: string }>; searchParams: Promise<{ problem?: string }> }) {
   const { slug, lesson } = await params;
+  const sp = await searchParams;
   const r = await getLesson(slug, lesson);
   const l = r.row;
   const back = <BackLink href={courseHref(slug)} label={l?.course_title ?? "Course"} />;
   if (r.state === "missing") return <div className="mx-auto max-w-[720px]">{back}<NotOnYet what="Lessons" /></div>;
   if (r.state === "error") return <div className="mx-auto max-w-[720px]">{back}<LoadFailed what="this lesson" href={lessonHref(slug, lesson)} /></div>;
   if (!l) {
+    // A locked lesson comes back empty: show the gate when the course itself is there.
+    const c = (await getCourse(slug)).row;
+    const pay = c ? (await paywall("course", c.id)).row : null;
+    if (c && pay && pay.access !== "free" && !pay.unlocked) {
+      return (
+        <div className="mx-auto grid max-w-[720px] gap-4">
+          <BackLink href={courseHref(slug)} label={c.title} />
+          <GateCard kind="course" id={c.id} title={c.title} pay={pay} back={lessonHref(slug, lesson)} problem={sp.problem} />
+        </div>
+      );
+    }
     return (
       <div className="mx-auto max-w-[720px]">{back}
         <EmptyState title="This lesson isn't available" body="It may have moved or been removed." action={{ label: "Back to the course", href: courseHref(slug) }} />

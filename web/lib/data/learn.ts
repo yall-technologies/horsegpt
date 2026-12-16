@@ -20,7 +20,7 @@ export type Course = {
   can_edit: boolean; author_name: string; barn_id: string | null; barn_name: string | null; hidden: boolean;
   quiz_id: string | null; quiz_questions: number; best_score: number | null; best_total: number | null; created_at: string;
 };
-export type LessonRow = { id: string; slug: string; position: number; title: string; minutes: number; has_audio: boolean; has_video: boolean; done: boolean; opened: boolean };
+export type LessonRow = { id: string; slug: string; position: number; title: string; minutes: number; has_audio: boolean; has_video: boolean; done: boolean; opened: boolean; locked: boolean; preview: boolean };
 export type Lesson = {
   id: string; course_id: string; course_slug: string; course_title: string; slug: string; position: number; title: string;
   minutes: number; body: string; audio_path: string | null; video_provider: "youtube" | "vimeo" | null; video_key: string | null;
@@ -55,6 +55,21 @@ export type VoiceNote = {
   seconds: number; created_at: string; played_at: string | null;
 };
 export type ReviewItem = { kind: "course" | "pattern" | "video"; id: string; title: string; author_name: string; created_at: string; link: string };
+export type Paywall = {
+  access: "free" | "paid" | "members"; price_cents: number | null; creator_id: string | null; creator_name: string | null;
+  membership_cents: number | null; unlocked: boolean; bought: boolean; is_creator: boolean;
+};
+export type PriceTag = { item_kind: "course" | "video"; item_id: string; access: "paid" | "members"; price_cents: number | null };
+export type EarningsSummary = {
+  sales: number; gross_cents: number; fee_cents: number; net_cents: number; pending_cents: number; available_cents: number;
+  paid_out_cents: number; members: number; fee_bps: number; hold_days: number; payout_route: "member" | "parent"; test_only: boolean;
+};
+export type EarningRow = {
+  id: string; entry_kind: "sale" | "refund" | "chargeback"; source_kind: string; item_title: string; gross_cents: number;
+  platform_fee_cents: number; net_cents: number; available_on: string; status: "pending" | "available" | "paid_out"; test_mode: boolean; created_at: string;
+};
+export type MyPrice = { item_kind: "course" | "video"; item_id: string; title: string; access: string; price_cents: number | null; sales: number; link: string };
+export type CreatorPlan = { monthly_cents: number; blurb: string; active: boolean };
 export type Barn = { barn_id: string; name: string };
 
 const first = <T>(r: Loaded<T>) => ({ row: r.rows[0] ?? null, state: r.state });
@@ -144,4 +159,33 @@ export async function fileLinks(paths: (string | null | undefined)[]): Promise<R
   } catch {
     return {};
   }
+}
+
+// ---------- paid content ----------
+export async function paywall(kind: "course" | "video", id: string) {
+  const sb = await supabaseServer();
+  return first(await loadRows<Paywall>(sb.rpc("learn_paywall", { p_kind: kind, p_id: id })));
+}
+// Every price on the site, as "course:<id>" / "video:<id>" -> tag (prices are visible to members), for the price chips on lists.
+export async function priceTags(): Promise<Map<string, PriceTag>> {
+  const sb = await supabaseServer();
+  const r = await loadRows<PriceTag>(sb.from("learn_prices").select("item_kind, item_id, access, price_cents").limit(2000));
+  return new Map(r.rows.map((p) => [`${p.item_kind}:${p.item_id}`, p]));
+}
+export async function earningsSummary() {
+  const sb = await supabaseServer();
+  return first(await loadRows<EarningsSummary>(sb.rpc("learn_my_earnings_summary")));
+}
+export async function myEarnings(limit = 100) {
+  const sb = await supabaseServer();
+  return loadRows<EarningRow>(sb.rpc("learn_my_earnings", { p_limit: limit }));
+}
+export async function myPrices() {
+  const sb = await supabaseServer();
+  return loadRows<MyPrice>(sb.rpc("learn_my_prices"));
+}
+export async function myCreatorPlan(creatorId: string): Promise<CreatorPlan | null> {
+  const sb = await supabaseServer();
+  const r = await loadRows<CreatorPlan>(sb.from("learn_creator_plans").select("monthly_cents, blurb, active").eq("creator_id", creatorId).limit(1));
+  return r.rows[0] ?? null;
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getMe } from "@/lib/supabase/server";
-import { editorQuestions, getCourse, listLessons } from "@/lib/data/learn";
+import { editorQuestions, getCourse, listLessons, paywall } from "@/lib/data/learn";
 import { courseHref, lessonHref, levelLabel, nextLesson, topicLabel } from "@/lib/learn-core";
 import { Badge, ButtonLink, Card, EmptyState, Icon, PageHeader, buttonClass } from "@/components/ui";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -10,12 +10,14 @@ import { AdminBar, BackLink, NotOnYet, OwnerBar, ProgressBar, SectionTitle } fro
 import { LearnIcon } from "@/components/learn/icons";
 import { LessonForm } from "@/components/learn/lesson-form";
 import { QuestionForm } from "@/components/learn/question-form";
+import { GateCard, MembershipBar, PriceChip, PriceForm } from "@/components/learn/pay";
 import { deleteQuestion } from "../../actions";
 
 export const metadata: Metadata = { title: "Course" };
 
-export default async function CoursePage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function CoursePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ problem?: string; price?: string; price_problem?: string; left?: string }> }) {
   const { slug } = await params;
+  const sp = await searchParams;
   const back = <BackLink href="/learn" label="Learn" />;
   const [course, me] = await Promise.all([getCourse(slug), getMe()]);
   const c = course.row;
@@ -28,18 +30,23 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
       </div>
     );
   }
-  const [lessons, questions] = await Promise.all([listLessons(c.id), c.can_edit ? editorQuestions(c.id) : Promise.resolve({ rows: [], state: "ok" as const })]);
+  const [lessons, questions, pw] = await Promise.all([listLessons(c.id), c.can_edit ? editorQuestions(c.id) : Promise.resolve({ rows: [], state: "ok" as const }), paywall("course", c.id)]);
+  const pay = pw.row;
+  const gated = Boolean(pay && pay.access !== "free" && !pay.unlocked);
   const done = lessons.rows.filter((l) => l.done).length;
-  const next = nextLesson(lessons.rows);
+  const next = nextLesson(lessons.rows.filter((l) => !l.locked));
   const here = courseHref(c.slug);
   return (
     <div className="mx-auto grid max-w-[760px] gap-5">
       <div>{back}
-        <PageHeader title={c.title} sub={<span>{topicLabel(c.topic)} · {levelLabel(c.level)} · by {c.author_name}</span>} />
+        <PageHeader title={c.title} sub={<span className="inline-flex flex-wrap items-center gap-2">{topicLabel(c.topic)} · {levelLabel(c.level)} · by {c.author_name}<PriceChip access={pay?.access} cents={pay?.price_cents} /></span>} />
         {c.summary && <p className="-mt-2 text-[16.5px] long-text">{c.summary}</p>}
       </div>
 
       {c.mine && <OwnerBar kind="course" id={c.id} status={c.status} back={here} barnName={c.barn_name} hidden={c.hidden} />}
+      {c.can_edit && <PriceForm kind="course" id={c.id} pay={pay} back={here} saved={sp.price === "saved"} problem={sp.price_problem} />}
+      {pay && gated && <GateCard kind="course" id={c.id} title={c.title} pay={pay} back={here} problem={sp.problem} />}
+      {pay && <MembershipBar pay={pay} back={here} left={sp.left === "1"} />}
       {me?.isAdmin && <AdminBar kind="course" id={c.id} status={c.status} hidden={c.hidden} back={here} />}
 
       {lessons.state === "error" ? <LoadFailed what="the lessons" href={here} /> : lessons.rows.length > 0 && (
@@ -62,15 +69,15 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
             {lessons.rows.map((l, i) => (
               <li key={l.id} className="border-b border-line last:border-b-0">
                 <Link href={lessonHref(c.slug, l.slug)} className="flex min-h-16 items-center gap-3 px-4 py-3 text-ink no-underline hover:bg-side hover:text-ink">
-                  <span aria-hidden="true" className={l.done
+                  <span aria-hidden="true" className={l.locked ? "grid h-8 w-8 shrink-0 place-items-center rounded-full border-[1.5px] border-line text-muted" : l.done
                     ? "grid h-8 w-8 shrink-0 place-items-center rounded-full bg-teal text-white"
                     : "grid h-8 w-8 shrink-0 place-items-center rounded-full border-[1.5px] border-line text-[14px] font-semibold text-muted"}>
-                    {l.done ? <Icon name="check" size={18} /> : i + 1}
+                    {l.locked ? <Icon name="lock" size={16} /> : l.done ? <Icon name="check" size={18} /> : i + 1}
                   </span>
                   <span className="grid min-w-0 flex-1 gap-0.5">
                     <span className="font-semibold long-text">{l.title}</span>
                     <span className="text-[14px] text-muted">
-                      {l.minutes} min{l.has_audio ? " · audio" : ""}{l.has_video ? " · video" : ""}{l.done ? " · done" : ""}
+                      {l.minutes} min{l.has_audio ? " · audio" : ""}{l.has_video ? " · video" : ""}{l.done ? " · done" : ""}{l.preview ? <> · <span className="font-semibold text-teal-dark">Free preview</span></> : null}{l.locked ? " · locked" : ""}
                     </span>
                   </span>
                   <Icon name="chevronRight" size={18} className="text-muted" />

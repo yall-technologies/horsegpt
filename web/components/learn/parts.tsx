@@ -5,7 +5,8 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { adminSet, askToShare, deleteItem } from "@/app/(app)/learn/actions";
 import { LearnIcon, type LearnIconName } from "./icons";
 import { courseHref, levelLabel, progress, topicLabel, STATUS_WORDS } from "@/lib/learn-core";
-import type { CourseRow } from "@/lib/data/learn";
+import type { CourseRow, PriceTag } from "@/lib/data/learn";
+import { PriceChip } from "./pay";
 
 // The Learn section tabs (each has its own address, so Back works).
 export function LearnTabs({ current }: { current: "home" | "glossary" | "patterns" | "videos" | "voice" }) {
@@ -54,7 +55,7 @@ export function ProgressBar({ done, total, label }: { done: number; total: numbe
   );
 }
 
-export function CourseCard({ c }: { c: CourseRow }) {
+export function CourseCard({ c, price }: { c: CourseRow; price?: PriceTag }) {
   const started = c.done_count > 0 || Boolean(c.last_opened_at);
   return (
     <Link href={courseHref(c.slug)}
@@ -62,6 +63,7 @@ export function CourseCard({ c }: { c: CourseRow }) {
       <span className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold text-muted">
         <LearnIcon name="book" size={18} className="text-teal" />{topicLabel(c.topic)} · {levelLabel(c.level)}
         {c.status !== "published" && <StatusBadge status={c.status} />}
+        {price && <PriceChip access={price.access} cents={price.price_cents} />}
       </span>
       <span className="text-[17px] font-bold leading-snug long-text">{c.title}</span>
       {c.summary && <span className="line-clamp-3 text-[15px] text-muted long-text">{c.summary}</span>}
