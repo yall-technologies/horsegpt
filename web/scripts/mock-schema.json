@@ -3739,6 +3739,30 @@
    "hours_logged",
    "note"
   ],
+  "waiver_forms": [
+   "id",
+   "profile_id",
+   "title",
+   "body",
+   "kind",
+   "active",
+   "created_by",
+   "created_at",
+   "updated_at"
+  ],
+  "waiver_signatures": [
+   "id",
+   "form_id",
+   "profile_id",
+   "signer_user_id",
+   "typed_name",
+   "for_minor_name",
+   "horse_name",
+   "title_signed",
+   "body_signed",
+   "body_sha256",
+   "signed_at"
+  ],
   "watches": [
    "id",
    "owner_id",
@@ -17723,6 +17747,42 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "waiver_form_save": [
+   {
+    "args": [
+     "p_id",
+     "p_profile",
+     "p_title",
+     "p_body",
+     "p_kind",
+     "p_active"
+    ],
+    "required": [
+     "p_id",
+     "p_profile",
+     "p_title",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "waiver_sign": [
+   {
+    "args": [
+     "p_form",
+     "p_typed_name",
+     "p_for_minor",
+     "p_horse"
+    ],
+    "required": [
+     "p_form",
+     "p_typed_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "watchers_for": [

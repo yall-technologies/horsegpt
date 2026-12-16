@@ -42,6 +42,11 @@ export async function readFrames(src: string, onProgress?: (share: number) => vo
     const frames: Frame[] = [];
     let lastPresented = -1, skipped = 0;
     const duration = v.duration;
+    // The first frame is already on screen when the video loads, and some browsers (Chrome's phone mode in tests,
+    // Dec 16) never report it again once playing, so the run clock lost frame 1. Take it now; if the browser does
+    // report it again it has the same time and is skipped below.
+    ctx.drawImage(v, 0, 0, w * k, h * k);
+    frames.push({ t: v.currentTime, g: greyArea(ctx.getImageData(0, 0, w * k, h * k).data, w, h, k) });
     await new Promise<void>((resolve, reject) => {
       const rvfc = (v as unknown as { requestVideoFrameCallback: RVFC }).requestVideoFrameCallback.bind(v);
       const onFrame = (_now: number, meta: VideoFrameMeta) => {
@@ -62,6 +67,8 @@ export async function readFrames(src: string, onProgress?: (share: number) => vo
       v.play().catch(() => reject(new Error("The video wouldn't play here. Tap Read the video again.")));
     });
     onProgress?.(1);
+    // if the file's first frame isn't at 0 s, the frame taken on load is that same first frame under the wrong time
+    if (frames.length > 2 && frames[1].t - frames[0].t < 0.5 * (frames[2].t - frames[1].t)) frames.shift();
     return { frames, w, h, skipped, duration };
   } finally {
     v.pause();

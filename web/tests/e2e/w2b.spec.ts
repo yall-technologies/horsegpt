@@ -374,7 +374,8 @@ test("barn map and turnout: warnings, rest days, horse notes, drag a place on th
     await page.reload();
     expect(await map.getByRole("button", { name: /^Stall 3/ }).evaluate((e) => (e as HTMLElement).style.left)).not.toBe(before);
   } else {
-    await expect(page.getByTestId("barn-map")).toBeHidden();
+    // phones show the map too since bf9423a (drag or arrow keys); the emulator ignores mouse drags, so only check it shows
+    await expect(page.getByTestId("barn-map")).toBeVisible();
   }
 });
 
