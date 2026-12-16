@@ -134,10 +134,10 @@
      ]
     },
     {
-     "heading": "12. Invites and the rewards program",
+     "heading": "12. Invites and earnings",
      "blocks": [
       {
-       "text": "Every account has its own invite links. Any money earned from invites is handled by a separate rewards program under its own terms. See [Invite and Rewards Program Terms](/legal/invite-program). These terms do not promise you any earnings."
+       "text": "Every account has its own invite links. Members can earn from the paid accounts they invite through **Yalls Affiliates**, a separate program with its own terms. It is not live yet (shown as \"coming soon\"). See [Invite and Rewards Program Terms](/legal/invite-program). These terms do not promise you any earnings."
       }
      ]
     },
@@ -302,7 +302,7 @@
         "To answer support emails and data requests.",
         "To improve HorseGPT: fix wrong answers and test answer quality. When a wrong answer becomes a test case, we remove or change names first.",
         "To send emails: account and security emails, receipts and renewal notices (always sent), and alerts or news (you can turn these off).",
-        "To record invites and paid plans for the separate rewards program.",
+        "To record invites and paid plans for Yalls Affiliates, the separate earnings program.",
         "To meet legal duties."
        ]
       },
@@ -326,7 +326,7 @@
       {
        "list": [
         "**People you choose.** Things you share with co-owners, your team, or the public are seen by them, including shared chat links.",
-        "**Rewards program.** If you join with someone's invite or pay for a plan, we tell the separate rewards program so it can keep its records. See [Invite and Rewards Program Terms](/legal/invite-program).",
+        "**Yalls Affiliates.** If you join with someone's invite or pay for a plan, we tell Yalls Affiliates, the separate earnings program, so it can keep its records. See [Invite and Rewards Program Terms](/legal/invite-program).",
         "**Producers and associations.** If you ask us to fix, hide or delete results, we may tell the producer or association that published them.",
         "**Legal reasons,** to follow the law or a valid legal request, or to protect people's safety or our rights. See [Law Enforcement and Legal Requests](/legal/legal-requests).",
         "**Business changes,** if HorseGPT is sold or reorganized, under this policy."
@@ -1222,7 +1222,10 @@
        ]
       },
       {
-       "text": "What each plan includes is shown on the Plans page in the app. Paid plans have fair-use limits so the Service stays fast for everyone. Prices don't include sales tax; we add it where the law requires."
+       "text": "What each plan includes is shown on the Plans page in the app. The Plans page also compares HorseGPT with the apps riders use today. Those prices are the other companies' public list prices, with sources and the date we checked; they can change at any time, and we don't promise you'll save a set amount."
+      },
+      {
+       "text": "Paid plans have fair-use limits so the Service stays fast for everyone. Prices don't include sales tax; we add it where the law requires."
       }
      ]
     },
@@ -1302,7 +1305,7 @@
    "slug": "invite-program",
    "title": "Invite and Rewards Program Terms",
    "group": "Core terms",
-   "summary": "How invites work, and how the separate rewards program pays on real sales only.",
+   "summary": "How invites work, and how Yalls Affiliates, a separate program, pays on real paid accounts only.",
    "sections": [
     {
      "heading": "Who we are",
@@ -1326,10 +1329,13 @@
      ]
     },
     {
-     "heading": "Rewards are a separate program",
+     "heading": "Earnings come from Yalls Affiliates, a separate program",
      "blocks": [
       {
-       "text": "Any money earned from invites is paid by a separate rewards program under its own terms and through its own wallet. HorseGPT only tells that program when someone joins with your invite or pays for a plan. These HorseGPT terms don't promise you any earnings."
+       "text": "Members can earn from the paid accounts they invite. Those earnings are run by **Yalls Affiliates**, a separate program with its own terms and its own wallet. HorseGPT only tells Yalls Affiliates when someone joins with your invite or pays for a plan. These HorseGPT terms don't promise you any earnings."
+      },
+      {
+       "text": "**Not live yet.** Yalls Affiliates is not tracking sales yet, so HorseGPT shows earnings as \"coming soon\". Nothing is earned or paid until the program is live and tracking real sales, and its own terms are published."
       }
      ]
     },
@@ -1338,10 +1344,10 @@
      "blocks": [
       {
        "list": [
-        "**Real sales only.** Rewards come only from paid subscriptions and paid use by real customers, never from signing people up.",
+        "**Real paid accounts only.** Earnings come only from paid subscriptions and paid use by real customers you invited, never from signing people up.",
         "**No purchase needed.** You never have to buy a plan or anything else to invite people or to earn. Joining costs nothing.",
         "**No income is guaranteed.** Most people earn little or nothing.",
-        "**Refunds and chargebacks** reverse any reward earned on that sale.",
+        "**Refunds and chargebacks** reverse any earnings on that sale.",
         "**Say you may earn.** When you post or message about HorseGPT, say: \"I may earn from subscriptions on HorseGPT.\"",
         "**Be truthful.** Don't make claims about HorseGPT or about earnings that aren't true."
        ]
@@ -1352,7 +1358,7 @@
      "heading": "Who can take part",
      "blocks": [
       {
-       "text": "You must be a US person with a HorseGPT account in good standing. Taking part may need identity and tax details, which the rewards program collects. Whether riders under 18 can take part is still being decided."
+       "text": "You must be a US person with a HorseGPT account in good standing. Taking part may need identity and tax details, which Yalls Affiliates collects. Whether riders under 18 can take part is still being decided."
       }
      ]
     },
@@ -1360,7 +1366,7 @@
      "heading": "Ending",
      "blocks": [
       {
-       "text": "We or the rewards program may end anyone's participation for fraud, spam, fake accounts, self-referrals or breaking these terms."
+       "text": "We or Yalls Affiliates may end anyone's participation for fraud, spam, fake accounts, self-referrals or breaking these terms."
       }
      ]
     },
