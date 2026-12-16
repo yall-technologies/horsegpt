@@ -24,7 +24,7 @@ function Side({ kind, slug, name, results, money }: { kind: "person" | "horse"; 
 }
 
 // Review queue for pages that may be the same person or horse. Nothing is merged here.
-export default async function SameNames({ searchParams }: { searchParams: Promise<{ kind?: string; status?: string; page?: string }> }) {
+export default async function SameNames({ searchParams }: { searchParams: Promise<{ kind?: string; status?: string; page?: string; done?: string; pair?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
   const kind = sp.kind === "person" || sp.kind === "horse" ? sp.kind : "";
@@ -36,9 +36,24 @@ export default async function SameNames({ searchParams }: { searchParams: Promis
   const total = rows.length ? Number(rows[0].total) : 0;
   const href = (p: Record<string, string | number>) => `/admin/same-names?${new URLSearchParams(Object.entries({ kind, status, ...p }).filter(([k, v]) => String(v) !== "" && !(k === "page" && String(v) === "0") && !(k === "status" && v === "open")).map(([k, v]) => [k, String(v)]))}`;
 
+  const backHref = href({ page });
+  const doneText = sp.done === "same" ? "Marked as the same. The pages stay separate and now point to each other."
+    : sp.done === "different" ? "Marked as different. The link between them is hidden."
+    : sp.done === "open" ? "Put back to Not checked." : null;
+  const doneTab = sp.done === "same" || sp.done === "different" ? sp.done : null;
+
   return (
     <div className="grid gap-5">
       <h1>Possibly the same person or horse</h1>
+      {doneText && (
+        <div role="status" className="grid gap-1 rounded-[14px] border border-ok-line bg-ok-soft p-3">
+          <p className="font-semibold text-ok">Saved: {doneText}</p>
+          {sp.pair && <p className="text-[14.5px] text-muted long-text">{sp.pair.slice(0, 160)}</p>}
+          {doneTab && doneTab !== status && (
+            <Link href={href({ status: doneTab, page: 0 })} className="inline-flex min-h-11 items-center font-semibold">See it in the {doneTab === "same" ? "Same" : "Different"} list</Link>
+          )}
+        </div>
+      )}
       <p className="text-[15px] text-muted">Pages with very similar names. Nothing is ever merged automatically. &quot;Same&quot; links the two pages to each other; &quot;Different&quot; hides the link. Money and results are never added together.</p>
       <nav aria-label="Type" className="flex flex-wrap gap-2">
         {KINDS.map(([k, l]) => (
@@ -57,7 +72,7 @@ export default async function SameNames({ searchParams }: { searchParams: Promis
         : rows.length === 0 ? <EmptyState icon="search" title="Nothing here" body="No pairs with this status." />
         : (
           <>
-            <p className="text-[15px] text-muted">{count(total)} pairs</p>
+            <p className="text-[15px] text-muted">{count(total)} {total === 1 ? "pair" : "pairs"}</p>
             <ul className="grid gap-3">
               {rows.map((r) => (
                 <li key={`${r.kind}-${r.slug_a}-${r.slug_b}`} className="grid gap-3 rounded-[14px] border border-line bg-card p-3">
@@ -72,6 +87,8 @@ export default async function SameNames({ searchParams }: { searchParams: Promis
                       <AdminActionForm key={k} action={decidePair} submit={k === "open" ? "Not checked" : l} variant={k === "same" ? "primary" : "secondary"} className="grid">
                         <input type="hidden" name="kind" value={r.kind} /><input type="hidden" name="a" value={r.slug_a} />
                         <input type="hidden" name="b" value={r.slug_b} /><input type="hidden" name="status" value={k} />
+                        <input type="hidden" name="name_a" value={r.name_a ?? r.slug_a} /><input type="hidden" name="name_b" value={r.name_b ?? r.slug_b} />
+                        <input type="hidden" name="back" value={backHref} />
                       </AdminActionForm>
                     ))}
                   </div>
