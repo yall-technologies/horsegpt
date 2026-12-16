@@ -18,7 +18,10 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const TOKEN = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: USER.id, role: "authenticated", aud: "authenticated", exp: 4102444800 })}.mock`;
 const SESSION = { access_token: TOKEN, refresh_token: "mock-refresh", token_type: "bearer", expires_in: 3600 * 24 * 365, expires_at: 4102444800, user: USER };
 
-const log = { tickets: [], uploads: [], texts: [] };
+const log = { tickets: [], uploads: [], texts: [], invites: [], user: [] };
+// The signed-in sample member as the app sees it. /__w1b?noemail=1 / ?phone=15125550123 change it; reset puts it back.
+let me = { email: USER.email, phone: "" };
+const TAKEN = "14065550142"; // a number that already belongs to another account
 const SAMPLE = { id: "70000000-0000-4000-8000-000000000001", ticket_no: 41, topic: "plan", subject: "Charged twice for Plus", status: "open", via: "app",
   member_name: "Sample Rider", member_email: "sample.rider@example.test", error_id: null, page_url: "/plans", about_child: false, due_at: null, overdue: false,
   emailed_at: null, created_at: new Date(Date.now() - 86_400_000).toISOString(), updated_at: null, message_count: 1 };
@@ -52,7 +55,9 @@ http.createServer((req, res) => {
     try { body = raw.length && String(req.headers["content-type"] ?? "").includes("json") ? JSON.parse(raw.toString()) : {}; } catch { body = {}; }
     if (req.method === "OPTIONS") return send(res, 204);
     if (url.pathname === "/__w1b") {
-      if (url.searchParams.get("reset") === "1") { log.tickets = []; log.uploads = []; log.texts = []; }
+      if (url.searchParams.get("reset") === "1") { log.tickets = []; log.uploads = []; log.texts = []; log.invites = []; log.user = []; me = { email: USER.email, phone: "" }; }
+      if (url.searchParams.get("noemail") === "1") me.email = "";
+      if (url.searchParams.get("phone")) me.phone = url.searchParams.get("phone");
       return send(res, 200, log);
     }
     if (url.pathname === "/__cookie") return send(res, 200, { name: "sb-localhost-auth-token", value: `base64-${b64(SESSION)}` });
@@ -68,12 +73,29 @@ http.createServer((req, res) => {
       return send(res, 200, { message_id: `mock-${log.texts.length}` });
     }
     if (url.pathname === "/auth/v1/verify" && req.method === "POST") {
-      if (body.token === "123456") return send(res, 200, SESSION);
+      if (body.token === "123456") {
+        if (body.type === "phone_change") me.phone = String(body.phone ?? "").replace(/\D/g, "");
+        return send(res, 200, { ...SESSION, user: { ...USER, email: me.email || undefined, phone: me.phone || USER.phone } });
+      }
       return send(res, 403, { code: "otp_expired", msg: "Token has expired or is invalid" });
     }
     if (url.pathname === "/rest/v1/admins" && req.method === "GET") {
       const row = { user_id: USER.id };
       return send(res, 200, String(req.headers.accept ?? "").includes("vnd.pgrst.object") ? row : [row]);
+    }
+    // Signed-in user, and adding a number / email to it
+    if (url.pathname === "/auth/v1/user" && req.method === "GET") {
+      return req.headers.authorization === `Bearer ${TOKEN}` ? send(res, 200, { ...USER, email: me.email || undefined, phone: me.phone }) : send(res, 401, { message: "not signed in" });
+    }
+    if (url.pathname === "/auth/v1/user" && req.method === "PUT") {
+      if (body.phone) {
+        const p = String(body.phone).replace(/\D/g, "");
+        if (p === TAKEN) return send(res, 422, { code: "phone_exists", msg: "Phone number already registered by another user" });
+        log.texts.push({ phone: `+${p}`, change: true });
+        log.user.push({ phone: `+${p}` });
+      }
+      if (body.email) { log.user.push({ email: body.email }); }
+      return send(res, 200, { ...USER, email: me.email || undefined, phone: me.phone });
     }
     // Tester feedback and admin list
     if (url.pathname === "/rest/v1/rpc/support_ticket_create") {
@@ -92,9 +114,24 @@ http.createServer((req, res) => {
       return send(res, 200, { Id: randomUUID(), Key: key });
     }
     // Phone invites (sampleInviteCode)
-    if (url.pathname === "/rest/v1/rpc/invite_status") return send(res, 200, body.p_code === "sampleInviteCode" ? "ok" : "unknown");
-    if (url.pathname === "/rest/v1/rpc/invite_preview") return send(res, 200, body.p_code === "sampleInviteCode" ? [{ status: "ok", inviter_name: null, note: null, team_page: null, phone: null }] : []);
-    if (url.pathname === "/rest/v1/rpc/invite_phone_ok") return send(res, 200, body.p_code === "sampleInviteCode" && body.p_phone === "+15125550123");
+    if (url.pathname === "/rest/v1/rpc/invite_status") return send(res, 200, ["sampleInviteCode", "phoneInviteCode"].includes(body.p_code) ? "ok" : body.p_code === "usedInviteCode" ? "used" : "unknown");
+    if (url.pathname === "/rest/v1/rpc/invite_preview") return send(res, 200, ["sampleInviteCode", "phoneInviteCode"].includes(body.p_code) ? [{ status: "ok", inviter_name: null, note: null, team_page: null, phone: null }] : []);
+    if (url.pathname === "/rest/v1/rpc/invite_open") return send(res, 200, ["sampleInviteCode", "phoneInviteCode"].includes(body.p_code) ? "ok" : body.p_code === "usedInviteCode" ? "used" : "unknown");
+    if (url.pathname === "/rest/v1/rpc/invite_phone_hint") return send(res, 200, body.p_code === "phoneInviteCode" ? "23" : null);
+    if (url.pathname === "/rest/v1/rpc/invite_phone_resume_ok") return send(res, 200, body.p_code === "usedInviteCode" && body.p_phone === "+15125550123");
+    if (url.pathname === "/rest/v1/rpc/create_phone_invite") {
+      const d = String(body.p_phone).replace(/\D/g, "");
+      if (d === "14065550000") return send(res, 400, { message: "HG_BAD_PHONE" });
+      if (d === "14065550199") return send(res, 400, { message: "HG_INVITE_LIMIT" });
+      if (d === TAKEN) return send(res, 400, { message: "HG_ALREADY_MEMBER" });
+      const row = { id: randomUUID(), code: "phoneInviteCode", expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString() };
+      log.invites.push({ phone: body.p_phone, label: body.p_label, channel: body.p_channel, ...row });
+      return send(res, 200, [row]);
+    }
+    if (url.pathname === "/rest/v1/rpc/my_invites" && log.invites.length) {
+      return send(res, 200, log.invites.map((i) => ({ id: i.id, email: i.phone, label: i.label, channel: i.channel, created_at: new Date().toISOString(), sent_at: null, opened_at: null, used_at: null, status: "ok" })));
+    }
+    if (url.pathname === "/rest/v1/rpc/invite_phone_ok") return send(res, 200, ["sampleInviteCode", "phoneInviteCode"].includes(body.p_code) && body.p_phone === "+15125550123");
     forward(req, res, raw);
   });
 }).listen(PORT, () => console.log(`mock w1b on :${PORT} -> ${UPSTREAM}`));

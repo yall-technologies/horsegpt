@@ -28,6 +28,20 @@ function verifyProblem(e: AuthErr): string {
   return "That didn't work. Check your signal and try again.";
 }
 
+const RESUME_NO = "We can't finish a sign-up for that number. Check it's the number you used. If you're not sure, ask the person who invited you for a new invite.";
+
+// A used invite can still be finished by the same number if that sign-up never got as far as typing the code.
+// Sends the sign-up code again. Returns null when this isn't that case (or the text didn't send, with the reason).
+async function resumeJoin(sb: Awaited<ReturnType<typeof supabaseServer>>, code: string, e164: string, fields: Record<string, string>): Promise<PhoneState | null> {
+  const { data: status } = await sb.rpc("invite_status", { p_code: code });
+  if (status !== "used") return null;
+  const { data: ok } = await sb.rpc("invite_phone_resume_ok", { p_code: code, p_phone: e164 });
+  if (ok !== true) return null;
+  const { error } = await sb.auth.resend({ type: "sms", phone: e164 });
+  if (error) return { error: sendProblem(error), field: "phone", fields };
+  return { sent: e164, sentAt: Date.now(), fields };
+}
+
 // Step 1 of sign-in: text a code. Never makes a new account (HorseGPT is invite-only), and the answer is the same
 // whether or not the number has an account, so the form can't be used to find out who's a member.
 export async function sendSignInCode(_: PhoneState, f: FormData): Promise<PhoneState> {
@@ -55,7 +69,8 @@ export async function verifyPhoneCode(_: PhoneState, f: FormData): Promise<Phone
   const sb = await supabaseServer();
   const { data, error } = await sb.auth.verifyOtp({ phone, token: code, type: "sms" });
   if (error || !data.session) return { ...keep, error: verifyProblem(error), field: "code" };
-  redirect(f.get("join") ? "/setup" : safeNext(f.get("next")));
+  // After joining, ask once for a backup email (skippable). Anyone who already has an email goes straight on.
+  redirect(f.get("join") ? (data.user?.email ? "/setup" : "/setup/email") : safeNext(f.get("next")));
 }
 
 // Invite sign-up with a cell number. Same checks as the email sign-up (age first, names, state), then the invite must
@@ -66,6 +81,13 @@ export async function sendJoinCode(_: PhoneState, f: FormData): Promise<PhoneSta
   const code = String(f.get("code") ?? "").slice(0, 40);
   const country = String(f.get("country") ?? "US");
   const typed = String(f.get("phone") ?? "");
+  // "Started joining with your cell number? Finish here": number only, no profile fields.
+  if (f.get("resume")) {
+    const r = normalizePhone(typed, country);
+    if (!r.ok) return { error: r.error, field: "phone", fields: { phone: typed, country } };
+    const sb = await supabaseServer();
+    return (await resumeJoin(sb, code, r.e164, { phone: typed, country })) ?? { error: RESUME_NO, field: "phone", fields: { phone: typed, country } };
+  }
   const email = String(f.get("email") ?? "").trim().toLowerCase();
   const first = String(f.get("first_name") ?? "").trim();
   const last = String(f.get("last_name") ?? "").trim();
@@ -84,6 +106,10 @@ export async function sendJoinCode(_: PhoneState, f: FormData): Promise<PhoneSta
 
   const sb = await supabaseServer();
   const { data: status } = await sb.rpc("invite_status", { p_code: code });
+  if (status === "used") {
+    const again = await resumeJoin(sb, code, n.e164, fields);
+    if (again) return again;
+  }
   if (status !== "ok") return { error: "This invite link is used, expired or turned off. Ask the person who invited you for a new one.", fields };
   const { data: match, error: matchErr } = await sb.rpc("invite_phone_ok", { p_code: code, p_phone: n.e164 });
   if (matchErr) return { error: "Joining with a cell number isn't switched on yet. Use the email this invite was sent to.", fields };

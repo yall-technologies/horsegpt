@@ -4,7 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { getInvitePreview } from "@/lib/data/invites";
 import { SetupFrame } from "@/components/setup/setup-frame";
 import { JoinForm } from "./form";
-import { JoinPhoneForm } from "./phone-form";
+import { JoinPhoneForm, ResumeJoinForm } from "./phone-form";
 import { enabledProviders } from "@/lib/auth/providers";
 
 export const metadata: Metadata = { title: "Join" };
@@ -22,7 +22,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   const safe = code.slice(0, 40);
   const sb = await supabaseServer();
   const { data: status, error } = await sb.rpc("invite_open", { p_code: safe });
-  const preview = status === "ok" ? await getInvitePreview(safe) : { from: null, emailHint: null, phone: null };
+  const preview = status === "ok" ? await getInvitePreview(safe) : { from: null, emailHint: null, phoneHint: null };
   // PHONE_SIGNIN=1: a cell number is the main ID. An invite sent to an email still opens the email form.
   const phone = process.env.PHONE_SIGNIN === "1" && method !== "email" && !preview.emailHint;
   const footer = (
@@ -47,7 +47,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
           </div>
           {phone ? (
             <>
-              <JoinPhoneForm code={safe} lockedPhone={preview.phone} />
+              <JoinPhoneForm code={safe} phoneHint={preview.phoneHint} />
               <p><Link href={`/join/${safe}?method=email`} className="inline-flex min-h-12 items-center font-semibold">Join with email instead</Link></p>
             </>
           ) : (
@@ -63,6 +63,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
         <div className="grid gap-4">
           <h1>This invite can&rsquo;t be used</h1>
           <p role="alert" className="error-box">{MESSAGES[String(status)] ?? MESSAGES.unknown}</p>
+          {status === "used" && process.env.PHONE_SIGNIN === "1" && <ResumeJoinForm code={safe} />}
           <p>Already a member? <Link href="/sign-in">Sign in</Link>.</p>
         </div>
       )}

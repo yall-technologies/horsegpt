@@ -10,6 +10,7 @@ import { asLang, asLook } from "@/lib/i18n";
 import { getLang, getLook, getT } from "@/lib/i18n/server";
 import { UnitsSwitch } from "@/components/tools/units-switch";
 import { getUnits } from "@/lib/data/tools";
+import { CellNumber } from "@/components/account/cell-number";
 
 export const metadata: Metadata = { title: "Your profile" };
 
@@ -42,6 +43,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <h2 id="look-h">{t("prefs.title")}</h2>
         <LookLangForm look={look} lang={lang} />
       </section>
+
+      {process.env.PHONE_SIGNIN === "1" && (
+        <section id="cell" className="panel grid scroll-mt-4 gap-3 p-4" aria-labelledby="cell-h">
+          <h2 id="cell-h">Cell number</h2>
+          <CellNumber current={me.phone ? (me.phone.startsWith("+") ? me.phone : `+${me.phone}`) : null} />
+        </section>
+      )}
 
       <section className="panel p-4 grid gap-2" aria-labelledby="ids">
         <h2 id="ids">Your member number and share link</h2>
