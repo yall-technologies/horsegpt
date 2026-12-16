@@ -1,5 +1,5 @@
 "use client";
-import type { Frame } from "@/lib/vision/run-clock";
+import { greyArea, type Frame } from "@/lib/vision/run-clock";
 
 // Reads EVERY real frame of a video on the phone or laptop, small and grey, each with the time the video file
 // gives it (requestVideoFrameCallback's mediaTime = the frame's own timestamp). The video plays once, muted, at
@@ -29,10 +29,16 @@ export async function readFrames(src: string, onProgress?: (share: number) => vo
     });
     const w = ANALYSIS_W;
     const h = Math.max(2, Math.round((v.videoHeight / v.videoWidth) * w / 2) * 2);
+    // Shrinking a 720p or 1080p frame straight to 320 wide makes the browser skip most pixels (it samples, it
+    // doesn't average), and the horse's edge then flickers from frame to frame: on a real Castle Rock run that
+    // lost the start crossing. So we draw the frame k times bigger (k up to 4, never bigger than the video) and
+    // average each k x k block ourselves: every source pixel counts, the same as a proper "area" shrink.
+    const k = Math.max(1, Math.min(4, Math.floor(v.videoWidth / w)));
     const canvas = document.createElement("canvas");
-    canvas.width = w; canvas.height = h;
+    canvas.width = w * k; canvas.height = h * k;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("This browser can't make pictures. Try another browser.");
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     const frames: Frame[] = [];
     let lastPresented = -1, skipped = 0;
     const duration = v.duration;
@@ -44,11 +50,8 @@ export async function readFrames(src: string, onProgress?: (share: number) => vo
         lastPresented = meta.presentedFrames;
         const prevT = frames.length ? frames[frames.length - 1].t : -1;
         if (meta.mediaTime > prevT) {
-          ctx.drawImage(v, 0, 0, w, h);
-          const px = ctx.getImageData(0, 0, w, h).data;
-          const g = new Uint8Array(w * h);
-          for (let i = 0, j = 0; i < g.length; i++, j += 4) g[i] = (px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29) >> 8;
-          frames.push({ t: meta.mediaTime, g });
+          ctx.drawImage(v, 0, 0, w * k, h * k);
+          frames.push({ t: meta.mediaTime, g: greyArea(ctx.getImageData(0, 0, w * k, h * k).data, w, h, k) });
         }
         if (Number.isFinite(duration) && duration > 0) onProgress?.(Math.min(1, meta.mediaTime / duration));
         if (!v.ended) rvfc(onFrame);
