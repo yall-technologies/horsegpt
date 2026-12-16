@@ -49,3 +49,32 @@ test("weather + blanket plan: forecast for the barn and a 7-day blanket plan sho
   await expect(page.locator("main")).toContainText(/°/);
   await page.screenshot({ path: test.info().outputPath("blankets.png"), fullPage: true });
 });
+
+test("team: clock in and out and leave a hand-off note", async ({ page }) => {
+  await signInReal(page, base());
+  await page.goto("/barn/team?tab=mine");
+  await page.getByRole("button", { name: "Clock in" }).click();
+  await expect(page.getByTestId("clock-state")).toContainText("clocked in since");
+  await page.getByRole("button", { name: "Clock out" }).click();
+  await expect(page.getByTestId("clock-state")).toContainText("clocked out");
+  const note = `Hay count is low (${tag()})`;
+  await page.getByLabel("Note for the next shift").fill(note);
+  await page.getByRole("button", { name: "Leave note" }).click();
+  await expect(page.getByRole("list", { name: "Recent hand-off notes" })).toContainText(note);
+  await page.screenshot({ path: test.info().outputPath("team-saved.png"), fullPage: true });
+});
+
+test("vitals: save a reading for a sample horse, it shows after reload", async ({ page }) => {
+  await signInReal(page, base());
+  const id = JSON.parse(process.env.REAL_HORSES ?? "{}")["Sample Tuff"];
+  await page.goto(`/care/${id}`);
+  await page.getByRole("button", { name: "Log vitals or weight" }).first().click();
+  const dlg = page.getByRole("dialog");
+  await dlg.getByLabel("Temperature", { exact: true }).fill("100.4");
+  await dlg.getByLabel("Pulse", { exact: true }).fill("36");
+  await dlg.getByRole("button", { name: "Save reading" }).click();
+  await expect(dlg.getByText(/^Saved for Sample Tuff/)).toBeVisible({ timeout: 20_000 });
+  await page.screenshot({ path: test.info().outputPath("vitals-saved.png"), fullPage: true });
+  await page.goto(`/care/${id}`);
+  await expect(page.locator("main")).toContainText("100.4");
+});
