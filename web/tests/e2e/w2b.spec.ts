@@ -55,9 +55,9 @@ test("daily rounds: make a checklist, tick items (saved on reload), mark all don
   await expect(card.getByText("3 of 3 done")).toBeVisible();
   await expect(card.getByText("All done", { exact: true })).toBeVisible();
   await page.goto("/today");
-  const rounds = page.getByRole("region", { name: "Barn rounds" });
+  const rounds = page.getByRole("region", { name: "Today's rounds" });
   await expect(rounds.getByText(name)).toBeVisible();
-  await expect(rounds.getByText("3 of 3 done").first()).toBeVisible();
+  await expect(rounds.getByRole("checkbox", { name: "Turnout" }).first()).toBeChecked();
   await page.goto("/barn/checklists");
   await page.getByRole("listitem", { name }).first().getByRole("button", { name: `Edit ${name}` }).click();
   await dlg.getByLabel("Name").fill(`${name} edited`);
