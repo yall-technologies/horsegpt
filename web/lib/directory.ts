@@ -23,7 +23,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   return (await res.json()) as T;
 }
 
-export type SearchArgs = { q?: string; state?: string | null; kind?: DirectoryKind | null; discipline?: string | null; group?: "equine" | "non_equine" | null; page?: number };
+export type SearchArgs = { q?: string; state?: string | null; kind?: DirectoryKind | null; discipline?: string | null; group?: "equine" | "non_equine" | null; service?: string | null; sort?: string | null; openOnly?: boolean; page?: number };
 export const PAGE_SIZE = 25;
 
 export async function searchBusinesses(a: SearchArgs): Promise<{ rows: Listing[]; total: number }> {
@@ -34,6 +34,9 @@ export async function searchBusinesses(a: SearchArgs): Promise<{ rows: Listing[]
     p_kind: a.kind && DIRECTORY_KINDS.includes(a.kind) ? a.kind : null,
     p_discipline: a.discipline ? a.discipline.slice(0, 40) : null,
     p_group: a.group === "equine" || a.group === "non_equine" ? a.group : null,
+    ...(a.service ? { p_service: a.service.slice(0, 40) } : {}),
+    ...(a.sort === "rating" ? { p_sort: "rating" } : {}),
+    ...(a.openOnly ? { p_open_only: true } : {}),
     p_limit: PAGE_SIZE,
     p_offset: page * PAGE_SIZE,
   });
@@ -52,7 +55,7 @@ export async function getBusinessById(listingId: string): Promise<Listing | null
   return rows[0] ?? null;
 }
 
-export type Facet = { facet: "state" | "kind" | "discipline" | "group" | "total"; value: string; n: number };
+export type Facet = { facet: "state" | "kind" | "discipline" | "group" | "service" | "total"; value: string; n: number };
 export const getFacets = () => rpc<Facet[]>("horsegpt_business_facets", {});
 
 // Yes/no: is this (already verified) phone one of the listing's numbers? Never returns a number.

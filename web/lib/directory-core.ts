@@ -31,7 +31,36 @@ export type Listing = {
   links?: ListingLinks | null;
   description?: string | null;
   listing_group?: "equine" | "non_equine";
+  google_rating?: number | string | null;   // numeric comes back as a number or a string
+  google_reviews?: number | null;
+  closed?: boolean | null;
+  google_as_of?: string | null;    // date, full page only
+  services?: string[] | null;
+  people?: ListingPerson[] | null; // full page only; name and role only
 };
+export type ListingPerson = { name: string; role: string };
+
+// Service tags (same list as the directory database).
+export const SERVICES = [
+  "Arena or venue", "Boarding", "Breeding", "Chiropractic and bodywork", "Construction", "Dentist", "Farrier", "Feed",
+  "Hauling", "Insurance", "Lessons", "Photography", "Rescue", "Saddle maker", "Sales", "Tack", "Trailers", "Training", "Veterinary",
+] as const;
+
+// "4.7 ★ (52 Google reviews)" or null when there is no rating.
+export function ratingText(l: Pick<Listing, "google_rating" | "google_reviews">): string | null {
+  const r = l.google_rating == null ? NaN : Number(l.google_rating);
+  if (!Number.isFinite(r) || r <= 0) return null;
+  const n = Number(l.google_reviews ?? 0);
+  return `${r.toFixed(1)} ★` + (n > 0 ? ` (${n.toLocaleString("en-US")} Google ${n === 1 ? "review" : "reviews"})` : "");
+}
+
+// "Jun 30, 2026" from a date like 2026-06-30 (no timezone shift).
+export function shortDate(d: string | null | undefined): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d ?? "");
+  if (!m) return null;
+  const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(m[2]) - 1];
+  return mon ? `${mon} ${Number(m[3])}, ${m[1]}` : null;
+}
 
 // Businesses from the non-horse contact lists (Kinnon, 2026-12-16 03:12 UTC) carry this tag.
 export const NON_EQUINE_LABEL = "Non-equine service";
@@ -51,6 +80,21 @@ export const LINK_KIND_LABEL: Record<keyof ListingLinks, string> = {
 export function telHref(phone: string): string | null {
   const d = phone.replace(/\D/g, "").slice(-10);
   return d.length === 10 ? `tel:+1${d}` : null;
+}
+
+// sms: link for a US number.
+export function smsHref(phone: string): string | null {
+  const d = phone.replace(/\D/g, "").slice(-10);
+  return d.length === 10 ? `sms:+1${d}` : null;
+}
+
+// Google Maps directions to the listing's address, or to its town when there is no street address.
+export function directionsHref(l: { address?: string | null; city?: string | null; state?: string | null }): string | null {
+  const dest = l.address?.trim() || [l.city, l.state].filter(Boolean).join(", ");
+  if (!dest) return null;
+  const withPlace = l.address && l.city && !l.address.toLowerCase().includes(l.city.toLowerCase())
+    ? [l.address, l.city, l.state].filter(Boolean).join(", ") : dest;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(withPlace)}`;
 }
 
 // mailto: link only for a plain email address.
@@ -111,13 +155,16 @@ export function websiteLabel(url: string): string {
   }
 }
 
-export function directoryHref(p: { q?: string; state?: string | null; kind?: string | null; discipline?: string | null; group?: string | null; page?: number }) {
+export function directoryHref(p: { q?: string; state?: string | null; kind?: string | null; discipline?: string | null; group?: string | null; service?: string | null; sort?: string | null; open?: boolean | null; page?: number }) {
   const s = new URLSearchParams();
   if (p.q) s.set("q", p.q);
   if (p.state) s.set("state", p.state);
   if (p.kind) s.set("kind", p.kind);
   if (p.discipline) s.set("discipline", p.discipline);
   if (p.group) s.set("group", p.group);
+  if (p.service) s.set("service", p.service);
+  if (p.sort) s.set("sort", p.sort);
+  if (p.open) s.set("open", "1");
   if (p.page) s.set("page", String(p.page));
   const qs = s.toString();
   return `/businesses${qs ? `?${qs}` : ""}`;
