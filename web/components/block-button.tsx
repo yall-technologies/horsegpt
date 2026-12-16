@@ -14,7 +14,7 @@ export function BlockButton({ userId, back, blocked, label = "Block this member"
   return (
     <form action={blockMember}>
       <input type="hidden" name="user_id" value={userId} /><input type="hidden" name="back" value={back} />
-      <ConfirmButton label={label} confirmLabel="Tap again to block. You won't see their pages or horses." className={buttonClass("danger", "sm")} />
+      <ConfirmButton label={label} confirmLabel="Tap again to block. You won't see their posts, pages or horses, and you can't message each other." className={buttonClass("danger", "sm")} />
     </form>
   );
 }

@@ -391,8 +391,8 @@ export async function saveFanScore(classId: string, entryId: string, score: numb
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
   const { error } = score == null
-    ? await sb.from("fan_scores").delete().eq("user_id", userId).eq("entry_id", entryId)
-    : await sb.from("fan_scores").upsert({ user_id: userId, class_id: classId, entry_id: entryId, score }, { onConflict: "user_id,entry_id" });
+    ? await sb.from("community_fan_scores").delete().eq("user_id", userId).eq("entry_id", entryId)
+    : await sb.from("community_fan_scores").upsert({ user_id: userId, class_id: classId, entry_id: entryId, score }, { onConflict: "user_id,entry_id" });
   if (error && /row-level security/.test(error.message ?? "")) return { ok: false, error: "Scores lock once the official result is posted." };
   return error ? fail(error) : { ok: true, id: entryId };
 }

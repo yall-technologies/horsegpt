@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { findRecipient, searchMembers } from "@/lib/data/messages";
-import { initials, isUuid } from "@/lib/social-core";
-import { Avatar, Badge, Button, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { initials, isUuid, messageBlockedReason } from "@/lib/social-core";
+import { Avatar, Button, EmptyState, Icon, PageHeader } from "@/components/ui";
 import { StartMessage } from "@/components/social/composers";
 import { LoadFailed } from "@/components/social/states";
 
@@ -18,6 +18,7 @@ export default async function NewMessagePage({ searchParams }: { searchParams: P
   const back = <Link href="/messages" className="mb-1 inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />All messages</Link>;
 
   if (picked) {
+    const stop = messageBlockedReason(picked.can_message, picked.display_name);
     return (
       <div className="mx-auto grid max-w-[680px] gap-4">
         <div>{back}</div>
@@ -30,13 +31,13 @@ export default async function NewMessagePage({ searchParams }: { searchParams: P
           </div>
           <Link href="/messages/new" className="inline-flex min-h-12 items-center px-2 font-semibold">Change</Link>
         </div>
-        {!picked.follows_me && (
-          <p className="flex gap-3 rounded-[14px] border border-line bg-side px-4 py-3 text-[15.5px]">
-            <Icon name="shield" className="mt-0.5 text-teal-dark" />
-            <span>{picked.display_name} doesn&rsquo;t follow you, so this goes to their message requests. They choose whether to accept. Until then you can send one message.</span>
+        {stop ? (
+          <p role="status" className="flex gap-3 rounded-[14px] border border-gold-line bg-gold-soft px-4 py-3 text-[15.5px]">
+            <Icon name="shield" className="mt-0.5 text-gold-ink" /><span>{stop}</span>
           </p>
+        ) : (
+          <StartMessage to={picked.user_id} name={picked.display_name} />
         )}
-        <StartMessage to={picked.user_id} name={picked.display_name} />
         <p className="text-[14.5px] text-muted">Keep it about horses and riding. Never share passwords or sign-in codes. HorseGPT will never ask for them.</p>
       </div>
     );
@@ -72,7 +73,6 @@ export default async function NewMessagePage({ searchParams }: { searchParams: P
                   <span className="truncate font-semibold">{p.display_name}</span>
                   <span className="truncate text-[14.5px] text-muted">{p.context ?? (p.member_no ? `Member #${p.member_no}` : "Member")}</span>
                 </span>
-                {p.follows_me ? <Badge tone="ok">Follows you</Badge> : <Badge>Goes to requests</Badge>}
                 <span className="sr-only">Message {p.display_name}</span>
                 <Icon name="chevronRight" size={18} className="text-muted" />
               </Link>

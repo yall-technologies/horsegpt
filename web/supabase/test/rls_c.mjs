@@ -61,7 +61,7 @@ function eq(got, want, msg) {
 }
 function ok(cond, msg) { if (!cond) throw new Error(msg); }
 
-const TABLES = ["event_ticket_types", "event_visit_info", "venue_map_pins", "event_saves", "event_streams", "auction_lots", "auction_bids"];
+const TABLES = ["event_ticket_types", "event_visit_info", "venue_map_pins", "event_saves", "event_streams", "event_auction_lots", "event_auction_bids"];
 
 // P an approved producer with a published event (and a draft one), M and N members, X a stranger member.
 async function world() {
@@ -80,13 +80,13 @@ async function world() {
 // A lot by seller S, open now, ending in `endsIn` minutes (set as owner so the 1-hour minimum doesn't apply).
 async function lot(S, o = {}) {
   await as("authenticated", S.id);
-  const id = (await one(`insert into horsegpt.auction_lots (kind, title, starting_cents, increment_cents, reserve_cents, starts_at, ends_at)
+  const id = (await one(`insert into horsegpt.event_auction_lots (kind, title, starting_cents, increment_cents, reserve_cents, starts_at, ends_at)
     values ('horse', 'Sample gelding', $1, $2, $3, now() - interval '1 hour', now() + interval '3 days') returning id`,
     [o.start ?? 100000, o.step ?? 5000, o.reserve ?? null])).id;
   if (o.endsIn != null) {
     await asOwner();
     await db.query(`select set_config('horsegpt.auction_internal', 'on', true)`);
-    await db.query(`update horsegpt.auction_lots set ends_at = now() + make_interval(secs => $2), original_ends_at = now() + make_interval(secs => $2) where id = $1`,
+    await db.query(`update horsegpt.event_auction_lots set ends_at = now() + make_interval(secs => $2), original_ends_at = now() + make_interval(secs => $2) where id = $1`,
       [id, o.endsIn * 60]);
     await db.query(`select set_config('horsegpt.auction_internal', 'off', true)`);
   }
@@ -201,46 +201,46 @@ await check("auction: bid rules are enforced in the database (start, step, own l
   await as("authenticated", w.P.id);
   await mustFail(`select * from horsegpt.auction_place_bid($1, 500000)`, [L], /HG_AUCTION_OWN_LOT/);
   await as("authenticated", w.M.id);
-  await mustFail(`insert into horsegpt.auction_bids (lot_id, bidder_id, amount_cents) values ($1, $2, 9999999)`, [L, w.M.id], /permission denied/);
-  await mustFail(`update horsegpt.auction_lots set high_bid_cents = 1`, [], /permission denied/);
+  await mustFail(`insert into horsegpt.event_auction_bids (lot_id, bidder_id, amount_cents) values ($1, $2, 9999999)`, [L, w.M.id], /permission denied/);
+  await mustFail(`update horsegpt.event_auction_lots set high_bid_cents = 1`, [], /permission denied/);
   const n = await one(`select title, link from horsegpt.notifications where user_id = $1 and kind = 'auction_outbid'`, [w.M.id]);
   eq([n.title, n.link], ["You were outbid on Sample gelding", `/auctions/${L}`], "outbid notice");
   eq((await rows(`select bidder_label, is_me from horsegpt.auction_bid_history($1)`, [L])).map((r) => [r.bidder_label, r.is_me]),
     [["Bidder 2", false], ["Bidder 1", true]], "history without names");
   await as("authenticated", w.N.id);
-  eq(await cnt(`select count(*) n from horsegpt.auction_bids`), 1, "bidders see only their own bid rows");
+  eq(await cnt(`select count(*) n from horsegpt.event_auction_bids`), 1, "bidders see only their own bid rows");
   await as("authenticated", w.P.id);
-  eq(await cnt(`select count(*) n from horsegpt.auction_bids`), 2, "seller sees all bids");
+  eq(await cnt(`select count(*) n from horsegpt.event_auction_bids`), 2, "seller sees all bids");
 });
 
 await check("auction: seller can't change prices, times or cancel after the first bid; can before", async () => {
   const w = await world();
   const L = await lot(w.P);
   await as("authenticated", w.P.id);
-  await db.query(`update horsegpt.auction_lots set reserve_cents = 200000, description = 'Sound, sane' where id = $1`, [L]);
-  await mustFail(`update horsegpt.auction_lots set bid_count = 5 where id = $1`, [L], /permission denied/);
+  await db.query(`update horsegpt.event_auction_lots set reserve_cents = 200000, description = 'Sound, sane' where id = $1`, [L]);
+  await mustFail(`update horsegpt.event_auction_lots set bid_count = 5 where id = $1`, [L], /permission denied/);
   await as("authenticated", w.M.id);
   await bid(L, 100000);
-  eq((await rows(`update horsegpt.auction_lots set title = 'Mine now' where id = $1 returning 1`, [L])).length, 0, "stranger can't edit");
+  eq((await rows(`update horsegpt.event_auction_lots set title = 'Mine now' where id = $1 returning 1`, [L])).length, 0, "stranger can't edit");
   await as("authenticated", w.P.id);
-  await mustFail(`update horsegpt.auction_lots set reserve_cents = 900000 where id = $1`, [L], /HG_AUCTION_HAS_BIDS/);
-  await mustFail(`update horsegpt.auction_lots set status = 'cancelled' where id = $1`, [L], /HG_AUCTION_HAS_BIDS/);
-  eq((await rows(`delete from horsegpt.auction_lots where id = $1 returning 1`, [L])).length, 0, "no delete after bids");
-  eq(await cnt(`select count(*) n from horsegpt.auction_lots where id = $1`, [L]), 1, "not deleted after bids");
-  await db.query(`update horsegpt.auction_lots set description = 'Sound, sane, loads' where id = $1`, [L]);
+  await mustFail(`update horsegpt.event_auction_lots set reserve_cents = 900000 where id = $1`, [L], /HG_AUCTION_HAS_BIDS/);
+  await mustFail(`update horsegpt.event_auction_lots set status = 'cancelled' where id = $1`, [L], /HG_AUCTION_HAS_BIDS/);
+  eq((await rows(`delete from horsegpt.event_auction_lots where id = $1 returning 1`, [L])).length, 0, "no delete after bids");
+  eq(await cnt(`select count(*) n from horsegpt.event_auction_lots where id = $1`, [L]), 1, "not deleted after bids");
+  await db.query(`update horsegpt.event_auction_lots set description = 'Sound, sane, loads' where id = $1`, [L]);
   const L2 = await lot(w.P);
   await as("authenticated", w.P.id);
-  await db.query(`update horsegpt.auction_lots set status = 'cancelled' where id = $1`, [L2]);
-  await mustFail(`update horsegpt.auction_lots set status = 'active' where id = $1`, [L2], /HG_AUCTION_CLOSED/);
-  await mustFail(`insert into horsegpt.auction_lots (title, starting_cents, increment_cents, starts_at, ends_at) values ('Too short', 100, 100, now(), now() + interval '10 minutes')`, [], /HG_AUCTION_BAD_TIMES/);
-  await mustFail(`insert into horsegpt.auction_lots (title, starting_cents, increment_cents, starts_at, ends_at, photo_paths) values ('Bad photo', 100, 100, now(), now() + interval '2 hours', array['someone-else/x.jpg'])`, [], /HG_AUCTION_BAD_PHOTO/);
+  await db.query(`update horsegpt.event_auction_lots set status = 'cancelled' where id = $1`, [L2]);
+  await mustFail(`update horsegpt.event_auction_lots set status = 'active' where id = $1`, [L2], /HG_AUCTION_CLOSED/);
+  await mustFail(`insert into horsegpt.event_auction_lots (title, starting_cents, increment_cents, starts_at, ends_at) values ('Too short', 100, 100, now(), now() + interval '10 minutes')`, [], /HG_AUCTION_BAD_TIMES/);
+  await mustFail(`insert into horsegpt.event_auction_lots (title, starting_cents, increment_cents, starts_at, ends_at, photo_paths) values ('Bad photo', 100, 100, now(), now() + interval '2 hours', array['someone-else/x.jpg'])`, [], /HG_AUCTION_BAD_PHOTO/);
 });
 
 await check("auction: soft close pushes the end out on a late bid", async () => {
   const w = await world();
   const L = await lot(w.P, { endsIn: 1 });
   await as("authenticated", w.M.id);
-  const before = (await one(`select ends_at from horsegpt.auction_lots where id = $1`, [L])).ends_at;
+  const before = (await one(`select ends_at from horsegpt.event_auction_lots where id = $1`, [L])).ends_at;
   const r = await bid(L, 100000);
   ok(r.extended === true, "extended");
   ok(new Date(r.ends_at) > new Date(before), "later end");
@@ -257,7 +257,7 @@ await check("auction: closing names the winner when the reserve is met; contact 
   await bid(L, 160000);
   await asOwner();
   await db.query(`select set_config('horsegpt.auction_internal', 'on', true)`);
-  await db.query(`update horsegpt.auction_lots set ends_at = now() - interval '1 second' where id in ($1, $2)`, [L, L2]);
+  await db.query(`update horsegpt.event_auction_lots set ends_at = now() - interval '1 second' where id in ($1, $2)`, [L, L2]);
   await db.query(`select set_config('horsegpt.auction_internal', 'off', true)`);
   await as("authenticated", w.X.id);
   await mustFail(`select * from horsegpt.auction_place_bid($1, 900000)`, [L], /HG_AUCTION_NOT_OPEN/);

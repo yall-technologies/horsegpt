@@ -17,6 +17,9 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
   thread is still rewiring are listed as "pending" and don't fail it until removed from its PENDING list)
 - `npx playwright test`: click-through and accessibility tests against a local Supabase stack
   (`supabase start`) with `scripts/mock-services.mjs` standing in for the AI model and the registry.
+  Before the tests, `tests/e2e/global-setup.ts` makes the seeded test member (see "Adding a flow test").
+- `npm run test:mock` (same database): `scripts/mock-schema.json` matches the migrations, and the screenshot mock
+  answers every function and table the app calls with the backend's names and shapes (`scripts/mock-check.mjs`).
 
 ## Design and screens
 - Look: "Quiet Barn" (white page, cream sidebar, Inter, teal only for the main action and links). Colors live in `app/globals.css` (`@theme`).
@@ -25,6 +28,41 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
 - Screenshots and axe checks without a Supabase: run `scripts/mock-supabase.mjs` and `scripts/mock-services.mjs`, build and start the app
   pointed at them, then `node scripts/screens.mjs` (see the comments at the top of each file). Dev only.
   `scripts/screens-r2.mjs` does the same for the horse, profile, join, setup, invite and plans screens (sample data in `scripts/mock-data-r2.mjs`).
+
+## Adding a flow test
+Flow tests are short Playwright specs in `tests/e2e/flows/<flow>.spec.ts` that walk one member journey as the seeded
+test member, on the phone (Pixel 7) and laptop projects, with an axe check on each screen.
+
+- The seed: `tests/fixtures/seed.ts` makes `e2e.member@example.test` (password `test-password-1234`; override with
+  `E2E_MEMBER_EMAIL` / `E2E_MEMBER_PASSWORD`) with one horse, a care record, a calendar item, an upload and a result
+  (names in `SEED_MEMBER`). It runs before every `npx playwright test` (global setup) and is safe to run again.
+  It writes through `TEST_DATABASE_URL` (default: the local Supabase database on 127.0.0.1:54322).
+  By hand: `node scripts/seed-test-member.mjs`.
+- The helper: `tests/e2e/flows/member.ts`. Import `test` and `expect` from it and every test starts signed in:
+
+  ```ts
+  import { test, expect, SEED_MEMBER, checkA11y, openPlace } from "./member";
+
+  test("see my horse", async ({ page }) => {
+    await openPlace(page, "Horses");
+    await expect(page.getByText(SEED_MEMBER.horse)).toBeVisible();
+    await checkA11y(page);
+  });
+  ```
+
+  `signInAsMember(page, next)` signs in by hand (for tests that start signed out), `openPlace(page, "Calendar")`
+  uses the sidebar on a laptop and the menu on a phone, and `pageAlert(page)` finds an error message (not Next's
+  route announcer). Use the seeded rows; anything a test makes should carry a unique name (`Date.now()`).
+- Run one flow: `npx playwright test tests/e2e/flows/my-horse.spec.ts`.
+- Record it: `node scripts/record-flow.mjs my-horse <out-folder> [phone|laptop|both]` runs the spec with video on at
+  390x844 (phone) and 1440x900 (laptop) and copies `my-horse-phone.webm` / `my-horse-laptop.webm` to the folder.
+  Video needs Playwright's ffmpeg (`npx playwright install ffmpeg`).
+- Without Docker (no `supabase start`): `node scripts/local-stack.mjs --reset` serves the Supabase auth, REST and
+  storage APIs on :54321 from a plain Postgres with every migration applied (`LOCAL_DB_URL`, default
+  `postgresql://postgres@127.0.0.1:55433/horsegpt_e2e`; keys `local-anon-key` / `local-service-key`). Test use only.
+  Point the app at it (`NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=local-anon-key`)
+  and the seed at the same database (`TEST_DATABASE_URL`).
+- Another browser: `PW_EXECUTABLE_PATH=/usr/bin/google-chrome npx playwright test` uses an installed Chrome.
 
 ## Data that is not built yet
 - Screens read new backend pieces through typed functions in `lib/data/` (horses, profiles, people, follow, setup, invites, plans).

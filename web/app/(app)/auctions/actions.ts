@@ -1,92 +1,75 @@
 "use server";
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { checkBid, lotProblems, parseDollars, type LotRules } from "@/lib/auction";
-import { isYmd, zonedToUtc } from "@/lib/care-dates";
+import { auctionLots, createAuction, placeBid, type BidResult, type Lot, type NewLot } from "@/lib/data/auctions";
+import { bidProblem, dollarsToCents, zonedToIso } from "@/lib/sales/auction";
 import { getTz } from "@/lib/tz";
-import { db } from "@/lib/data/db";
-import { uploadMedia } from "@/lib/data/events-extra";
-import { cancelLot, createLot, getLot, placeBid, updateLotText, type Lot } from "@/lib/data/auctions";
 
-export type ActResult = { ok: boolean; message: string } | null;
-const str = (f: FormData, k: string, max = 300) => String(f.get(k) ?? "").trim().slice(0, max);
-const uuid = (s: string) => (/^[0-9a-f-]{36}$/i.test(s) ? s : null);
+const uuid = (s: unknown) => (typeof s === "string" && /^[0-9a-f-]{36}$/i.test(s) ? s : null);
 
-const rulesOf = (l: Lot): LotRules => ({
-  status: l.status, sellerId: l.seller_id, startsAt: l.starts_at, endsAt: l.ends_at, originalEndsAt: l.original_ends_at, startingCents: l.starting_cents,
-  incrementCents: l.increment_cents, reserveCents: l.reserve_cents, highBidCents: l.high_bid_cents, highBidderId: l.high_bidder_id, bidCount: l.bid_count,
-  softCloseMinutes: l.soft_close_minutes, extendMinutes: l.extend_minutes,
-});
-
-export type BidResult = { ok: true; message: string; highBidCents: number; endsAt: string; bidCount: number } | { ok: false; message: string };
-
-/** Places a bid. Checked here for a quick answer, and again (for real) in the database. */
-export async function bidAction(lotId: string, cents: number): Promise<BidResult> {
-  const id = uuid(lotId);
-  if (!id) return { ok: false, message: "That lot isn't here." };
-  const { lot, me } = await getLot(id);
-  if (!lot || !me) return { ok: false, message: "That lot isn't here." };
-  const pre = checkBid(rulesOf(lot), me, Math.round(cents), new Date());
-  if (!pre.ok) return { ok: false, message: pre.message };
-  const r = await placeBid(id, Math.round(cents));
-  if (!r.ok) return { ok: false, message: r.error };
-  revalidatePath(`/auctions/${id}`);
-  revalidatePath("/auctions");
-  return { ok: true, message: r.extended ? "You're the high bidder. A late bid adds time, so bidding now ends a little later." : "You're the high bidder.",
-    highBidCents: r.highBidCents, endsAt: r.endsAt, bidCount: r.bidCount };
+// Light polling: the open auction page asks for its lots every 5 seconds and after each bid.
+export async function refreshLots(auctionId: string): Promise<{ lots: Lot[]; ok: boolean }> {
+  const id = uuid(auctionId);
+  if (!id) return { lots: [], ok: false };
+  const r = await auctionLots(id);
+  return { lots: r.rows, ok: r.state === "ok" };
 }
 
-export async function createLotAction(_: ActResult, f: FormData): Promise<ActResult> {
-  const tz = await getTz();
-  const startDay = str(f, "startDay", 10), startTime = str(f, "startTime", 5) || "08:00";
-  const endDay = str(f, "endDay", 10), endTime = str(f, "endTime", 5) || "20:00";
-  if (!isYmd(endDay)) return { ok: false, message: "Pick the day bidding ends." };
-  const startsAt = isYmd(startDay) ? zonedToUtc(startDay, startTime, tz) : new Date().toISOString();
-  const endsAt = zonedToUtc(endDay, endTime, tz);
-  const startingCents = parseDollars(str(f, "starting", 14));
-  const incrementCents = parseDollars(str(f, "step", 14));
-  const reserveIn = str(f, "reserve", 14);
-  const reserveCents = reserveIn ? parseDollars(reserveIn) : null;
-  if (reserveIn && reserveCents == null) return { ok: false, message: "Type the reserve in dollars, or leave it empty." };
-  const title = str(f, "title", 120);
-  const problems = lotProblems({ title, startingCents, incrementCents, reserveCents, startsAt, endsAt }, new Date(Date.now() - 60_000));
-  if (problems.length) return { ok: false, message: problems.join(" ") };
-  const { userId } = await db();
-  const photos = f.getAll("photos").filter((x): x is File => x instanceof File && x.size > 0).slice(0, 8);
-  const paths: string[] = [];
-  for (const p of photos) {
-    if (!["image/jpeg", "image/png", "image/webp"].includes(p.type)) return { ok: false, message: "Photos must be JPG, PNG or WebP." };
-    if (p.size > 10 * 1024 * 1024) return { ok: false, message: "Each photo must be under 10 MB." };
-    const up = await uploadMedia(userId!, "lots", p);
-    if (!up.ok) return { ok: false, message: up.error };
-    paths.push(up.id);
+export type BidState = { ok: boolean; message: string; result?: BidResult } | null;
+
+// Places a bid (and an optional top bid the system raises for you). The database checks every rule again.
+export async function bidAction(lotId: string, amount: string, max: string, min: number): Promise<BidState> {
+  const lot = uuid(lotId);
+  if (!lot) return { ok: false, message: "That lot wasn't found." };
+  const a = dollarsToCents(amount);
+  const m = max.trim() ? dollarsToCents(max) : null;
+  if (max.trim() && m == null) return { ok: false, message: "Type your top bid in dollars, or leave it empty." };
+  const problem = bidProblem(a, m, Math.max(0, Math.round(min)));
+  if (problem) return { ok: false, message: problem };
+  const r = await placeBid(lot, a!, m);
+  if (!r.ok) return { ok: false, message: r.error };
+  return {
+    ok: true, result: r.data,
+    message: r.data.you_lead ? "Bid placed. You're winning." : "Bid placed, but another bidder's top bid is higher. You've been outbid.",
+  };
+}
+
+export type HostState = { ok: boolean; message: string; field?: string } | null;
+
+// Hosts an online sale from my active listings. Lots close one minute apart starting at the end time.
+export async function hostAuctionAction(_: HostState, f: FormData): Promise<HostState> {
+  const title = String(f.get("title") ?? "").trim().slice(0, 120);
+  const description = String(f.get("description") ?? "").trim().slice(0, 2000) || null;
+  const terms = String(f.get("terms") ?? "").trim().slice(0, 4000);
+  const startsRaw = String(f.get("starts_at") ?? "");
+  const endsRaw = String(f.get("ends_at") ?? "");
+  const tz = await getTz(); // the member's time zone (cookie set by the app shell)
+  const starts = zonedToIso(startsRaw, tz);
+  const ends = zonedToIso(endsRaw, tz);
+  if (title.length < 3) return { ok: false, message: "Give the sale a name (3 characters or more).", field: "title" };
+  if (!starts || !ends) return { ok: false, message: "Pick when bidding opens and closes.", field: "starts_at" };
+  if (Date.parse(ends) <= Date.parse(starts)) return { ok: false, message: "Bidding has to close after it opens.", field: "ends_at" };
+  if (Date.parse(ends) <= Date.now() + 60 * 60_000) return { ok: false, message: "Close bidding at least an hour from now.", field: "ends_at" };
+  if (Date.parse(ends) - Date.parse(starts) > 14 * 86_400_000) return { ok: false, message: "Keep bidding open 14 days or less.", field: "ends_at" };
+  if (terms.length < 10) return { ok: false, message: "Write the sale terms: payment, pickup, health papers.", field: "terms" };
+  if (f.get("agree") !== "on") return { ok: false, message: "Confirm the terms note at the bottom.", field: "agree" };
+
+  const lots: NewLot[] = [];
+  for (const id of f.getAll("listing")) {
+    const lid = uuid(id);
+    if (!lid) continue;
+    const opening = dollarsToCents(f.get(`opening_${lid}`));
+    const increment = dollarsToCents(f.get(`increment_${lid}`) || "100");
+    const reserveRaw = String(f.get(`reserve_${lid}`) ?? "").trim();
+    const reserve = reserveRaw ? dollarsToCents(reserveRaw) : null;
+    if (opening == null) return { ok: false, message: "Each lot needs an opening bid in dollars.", field: `opening_${lid}` };
+    if (increment == null || increment < 1000) return { ok: false, message: "Bid steps have to be at least $10.", field: `increment_${lid}` };
+    if (reserveRaw && (reserve == null || reserve < opening)) return { ok: false, message: "A reserve has to be at least the opening bid.", field: `reserve_${lid}` };
+    lots.push({ listing_id: lid, opening_cents: opening, increment_cents: increment, reserve_cents: reserve });
   }
-  const kind = str(f, "kind") === "item" ? "item" : "horse";
-  const soft = Number(str(f, "soft", 2));
-  const r = await createLot({
-    kind, title, description: str(f, "description", 4000) || null, location: str(f, "location", 120) || null, startingCents: startingCents!, incrementCents: incrementCents!,
-    reserveCents, startsAt, endsAt, softCloseMinutes: [0, 2, 5, 10].includes(soft) ? soft : 2, photoPaths: paths, animalId: kind === "horse" ? uuid(str(f, "horse")) : null,
-  });
-  if (!r.ok) return { ok: false, message: r.error };
-  revalidatePath("/auctions");
-  redirect(`/auctions/${r.id}?listed=1`);
-}
+  if (!lots.length) return { ok: false, message: "Pick at least one of your listings as a lot.", field: "listing" };
+  if (lots.length > 60) return { ok: false, message: "A sale can have up to 60 lots." };
 
-export async function editLotAction(_: ActResult, f: FormData): Promise<ActResult> {
-  const id = uuid(str(f, "lot"));
-  if (!id) return { ok: false, message: "That lot isn't here." };
-  const r = await updateLotText(id, str(f, "description", 4000) || null, str(f, "location", 120) || null);
+  const r = await createAuction({ title, description, terms, starts_at: starts, ends_at: ends, lots });
   if (!r.ok) return { ok: false, message: r.error };
-  revalidatePath(`/auctions/${id}`);
-  return { ok: true, message: "Lot details saved." };
-}
-
-export async function cancelLotAction(_: ActResult, f: FormData): Promise<ActResult> {
-  const id = uuid(str(f, "lot"));
-  if (!id) return { ok: false, message: "That lot isn't here." };
-  const r = await cancelLot(id);
-  if (!r.ok) return { ok: false, message: r.error };
-  revalidatePath(`/auctions/${id}`);
-  revalidatePath("/auctions");
-  return { ok: true, message: "Lot taken down. No one can bid on it now." };
+  redirect(`/auctions/${r.data.id}?hosted=1${r.data.reservesKept ? "" : "&reserves=0"}`);
 }

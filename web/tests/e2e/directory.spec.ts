@@ -16,7 +16,7 @@ test("directory search, business page shows contact details, phone needed to cla
   await sql(`insert into horsegpt.admins (user_id, note)
              select user_id, 'e2e directory holder' from horsegpt.accounts where not exists (select 1 from horsegpt.admins)
              order by created_at limit 1`);
-  await page.goto("/directory");
+  await page.goto("/businesses");
   await expect(page.getByRole("heading", { name: "Business directory" })).toBeVisible();
   await checkA11y(page, "directory");
   await page.getByLabel("Business name or town").fill("double");
@@ -50,7 +50,7 @@ test("directory search, business page shows contact details, phone needed to cla
 test("a confirmed phone that matches the listed number claims the business at once", async ({ page }) => {
   const email = await signUpMember(page, "claimer");
   await sql(`update auth.users set phone = '15551234567', phone_confirmed_at = now() where email = $1`, [email]);
-  await page.goto("/directory/double-m-stables-abc123");
+  await page.goto("/businesses/double-m-stables-abc123");
   const already = await page.getByText("Claimed by the business").isVisible();
   test.skip(already, "claimed by an earlier run against the same database");
   await page.getByRole("button", { name: "Claim this business" }).click();
@@ -60,6 +60,6 @@ test("a confirmed phone that matches the listed number claims the business at on
 
 test("a made-up claim link is refused", async ({ page }) => {
   await signUpMember(page, "badlink");
-  await page.goto(`/directory/claim/${"0".repeat(36)}`);
+  await page.goto(`/businesses/claim/${"0".repeat(36)}`);
   await expect(page.getByRole("heading", { name: "This claim link is used up or expired" })).toBeVisible();
 });

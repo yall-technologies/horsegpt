@@ -1,135 +1,87 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { getFacets, searchBusinesses, PAGE_SIZE, type Facet } from "@/lib/directory";
-import { DIRECTORY_KINDS, DIRECTORY_KIND_LABEL, directoryHref, type DirectoryKind, type Listing, NON_EQUINE_LABEL } from "@/lib/directory-core";
-import { US_STATES } from "@/lib/states";
-import { Badge, EmptyState, Icon, PageHeader, cx } from "@/components/ui";
-import { supabaseServer } from "@/lib/supabase/server";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { searchDirectory } from "@/lib/data/directory";
+import { US_STATES, isState } from "@/lib/states";
+import { Button, ButtonLink, EmptyState, PageHeader } from "@/components/ui";
+import { LoadFailed } from "@/components/social/states";
+import { DirCard } from "@/components/directory/dir-card";
+import { NearMeButton } from "@/components/directory/near-me";
+import { SERVICE_KINDS, SERVICE_LABEL, isServiceKind } from "@/components/directory/kinds";
 
-export const metadata: Metadata = { title: "Business directory" };
+export const metadata: Metadata = { title: "Find a pro" };
 
-const stateName = (c: string | null) => US_STATES.find(([k]) => k === c)?.[1] ?? c;
-
-export default async function DirectoryPage({ searchParams }: {
-  searchParams: Promise<{ q?: string; state?: string; kind?: string; discipline?: string; group?: string; page?: string; msg?: string }>;
-}) {
+export default async function DirectoryPage({ searchParams }: { searchParams: Promise<{ q?: string; kind?: string; state?: string; city?: string; lat?: string; lng?: string }> }) {
   const sp = await searchParams;
-  const q = (sp.q ?? "").slice(0, 80);
-  const state = sp.state && /^[A-Z]{2}$/.test(sp.state) ? sp.state : null;
-  const kind = DIRECTORY_KINDS.includes(sp.kind as DirectoryKind) ? (sp.kind as DirectoryKind) : null;
-  const discipline = sp.discipline ? sp.discipline.slice(0, 40) : null;
-  const group = sp.group === "equine" || sp.group === "non_equine" ? sp.group : null;
-  const page = Math.max(0, Math.min(199, Number.parseInt(sp.page ?? "0", 10) || 0));
-
-  let rows: Listing[] = [];
-  let total = 0;
-  let facets: Facet[] = [];
-  let failed = false;
-  try {
-    [{ rows, total }, facets] = await Promise.all([searchBusinesses({ q, state, kind, discipline, group, page }), getFacets()]);
-  } catch {
-    failed = true;
-  }
-  const states = facets.filter((f) => f.facet === "state").sort((a, b) => a.value.localeCompare(b.value));
-  const disciplines = facets.filter((f) => f.facet === "discipline").sort((a, b) => Number(b.n) - Number(a.n));
-  const shown = Number(facets.find((f) => f.facet === "total" && f.value === "shown")?.n ?? 0);
-
-  // Which of these already have a HorseGPT page (claimed or not)
-  const claimed = new Map<string, string>();
-  if (rows.length) {
-    const sb = await supabaseServer();
-    const { data } = await sb.rpc("directory_pages_for", { p_refs: rows.map((r) => r.listing_id) });
-    for (const r of (data ?? []) as { directory_ref: string; claim_status: string }[]) claimed.set(r.directory_ref, r.claim_status);
-  }
-  const filters = { q, state, kind, discipline, group };
+  const q = (sp.q ?? "").trim().slice(0, 80);
+  const kind = isServiceKind(sp.kind) ? sp.kind : "";
+  const state = sp.state && isState(sp.state.toUpperCase()) ? sp.state.toUpperCase() : "";
+  const city = (sp.city ?? "").trim().slice(0, 80);
+  const lat = sp.lat && Math.abs(Number(sp.lat)) <= 90 ? Number(sp.lat) : null;
+  const lng = sp.lng && Math.abs(Number(sp.lng)) <= 180 ? Number(sp.lng) : null;
+  const near = lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng);
+  const r = await searchDirectory({ q, kind, state, city, lat: near ? lat : null, lng: near ? lng : null });
+  const filtered = Boolean(q || kind || state || city);
+  const self = `/directory?${new URLSearchParams(Object.entries({ q, kind, state, city }).filter(([, v]) => v) as [string, string][])}`;
 
   return (
-    <div className="mx-auto grid max-w-[960px] gap-5">
-      <PageHeader title="Business directory"
-        sub={shown ? `${shown.toLocaleString("en-US")} horse businesses: farms, trainers, vets, farriers, feed and tack stores and more. Public business details only.` : "Horse businesses: farms, trainers, vets, farriers, feed and tack stores and more."} />
-      {sp.msg === "bad_invite" && <p role="alert" className="error-box">That claim link is used up or expired. Find the business below and claim it from its page.</p>}
-      <form role="search" aria-label="Businesses" className="grid gap-3">
-        <div className="flex gap-2">
-          <label htmlFor="q" className="sr-only">Business name or town</label>
-          <div className="relative min-w-0 flex-1">
-            <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-            <input id="q" name="q" type="search" defaultValue={q} className="input min-h-14 pl-12 md:min-h-12" maxLength={80} placeholder="Business name or town" />
-          </div>
-          <button className="inline-flex min-h-14 items-center rounded-[12px] border-[1.5px] border-line bg-card px-5 font-semibold hover:bg-soft md:min-h-12">Search</button>
+    <div className="mx-auto grid max-w-[760px] gap-1">
+      <PageHeader title="Find a pro" sub="Vets, farriers, trainers, boarding barns, haulers and feed stores on HorseGPT."
+        action={<ButtonLink href="/directory/list" icon="plus" className="max-md:hidden">List my business</ButtonLink>} />
+      <form role="search" action="/directory" className="mb-4 grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
+        <div className="field">
+          <label htmlFor="dq">Name or what you need</label>
+          <input id="dq" name="q" type="search" defaultValue={q} className="input min-h-14 text-[16.5px]" placeholder="For example: corrective shoeing" autoComplete="off" />
         </div>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           <div className="field">
-            <label htmlFor="state">State</label>
-            <select id="state" name="state" defaultValue={state ?? ""} className="input min-h-14 md:min-h-12">
-              <option value="">All states</option>
-              {states.map((s) => <option key={s.value} value={s.value}>{stateName(s.value)} ({Number(s.n).toLocaleString("en-US")})</option>)}
+            <label htmlFor="dkind">Kind</label>
+            <select id="dkind" name="kind" defaultValue={kind} className="input">
+              <option value="">Any kind</option>
+              {SERVICE_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
           </div>
           <div className="field">
-            <label htmlFor="kind">Kind</label>
-            <select id="kind" name="kind" defaultValue={kind ?? ""} className="input min-h-14 md:min-h-12">
-              <option value="">All kinds</option>
-              {DIRECTORY_KINDS.map((k) => <option key={k} value={k}>{DIRECTORY_KIND_LABEL[k]}</option>)}
+            <label htmlFor="dstate">State</label>
+            <select id="dstate" name="state" defaultValue={state} className="input">
+              <option value="">Any state</option>
+              {US_STATES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
             </select>
           </div>
           <div className="field">
-            <label htmlFor="discipline">Discipline or service</label>
-            <select id="discipline" name="discipline" defaultValue={discipline ?? ""} className="input min-h-14 md:min-h-12">
-              <option value="">Any</option>
-              {disciplines.map((d) => <option key={d.value} value={d.value}>{d.value}</option>)}
-            </select>
+            <label htmlFor="dcity">Town</label>
+            <input id="dcity" name="city" defaultValue={city} className="input" maxLength={80} autoComplete="address-level2" />
           </div>
-          <div className="field">
-            <label htmlFor="group">Horse or other</label>
-            <select id="group" name="group" defaultValue={group ?? ""} className="input min-h-14 md:min-h-12">
-              <option value="">All businesses</option>
-              <option value="equine">Horse businesses</option>
-              <option value="non_equine">{NON_EQUINE_LABEL}s</option>
-            </select>
-          </div>
+        </div>
+        {near && <><input type="hidden" name="lat" value={String(lat)} /><input type="hidden" name="lng" value={String(lng)} /></>}
+        <div className="flex flex-wrap items-start gap-2">
+          <Button type="submit" variant="primary" icon="search">Search</Button>
+          <Suspense fallback={null}><NearMeButton /></Suspense>
+          {(filtered || near) && <Link href="/directory" className="inline-flex min-h-12 items-center px-2 font-semibold">Clear</Link>}
         </div>
       </form>
 
-      {failed ? (
-        <p role="alert" className="error-box">The directory didn&rsquo;t load. Check your signal and reload the page.</p>
-      ) : rows.length === 0 ? (
-        <EmptyState icon="search" title="No businesses match" body="Try another name, a nearby town, or fewer filters." />
+      {r.state === "missing" ? (
+        <EmptyState icon="search" title="The directory isn't switched on yet"
+          body="Soon you can find vets, farriers, trainers and barns here, and save them to your own list." action={{ label: "See your own pros", href: "/care" }} />
+      ) : r.state === "error" ? (
+        <LoadFailed what="the directory" href={self} />
+      ) : r.rows.length === 0 ? (
+        <EmptyState icon="search" title={filtered ? "No one found" : "No businesses listed yet"}
+          body={filtered
+            ? `Nothing matched${kind ? ` for ${SERVICE_LABEL[kind].toLowerCase()}` : ""}${state ? ` in ${US_STATES.find(([c]) => c === state)?.[1]}` : ""}. Try a nearby town, any state, or fewer words.`
+            : "When vets, farriers, trainers and barns list their HorseGPT page, they show here."}
+          action={{ label: "List my business", href: "/directory/list" }} />
       ) : (
         <>
-          <p className="text-[15px] text-muted" aria-live="polite">
-            {total.toLocaleString("en-US")} {total === 1 ? "business" : "businesses"} · showing {page * PAGE_SIZE + 1} to {Math.min(total, (page + 1) * PAGE_SIZE)}
-          </p>
-          <ul className="grid gap-2 md:grid-cols-2">
-            {rows.map((b) => {
-              const status = claimed.get(b.listing_id);
-              return (
-                <li key={b.listing_id}>
-                  <Link href={`/directory/${b.slug}`} className="flex min-h-[88px] items-center gap-4 rounded-[16px] border border-line bg-card p-3.5 text-ink no-underline hover:bg-side hover:text-ink">
-                    <span aria-hidden="true" className="grid h-14 w-14 shrink-0 place-items-center rounded-[12px] border-[1.5px] border-dashed border-gold-line text-muted">
-                      <Icon name="farm" size={22} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-bold long-text">{b.name}</span>
-                      <span className="block text-[15px] text-muted long-text">
-                        {[b.type_label, [b.city, b.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
-                      </span>
-                      {b.phone && <span className="block text-[15px] text-muted">{b.phone}</span>}
-                      {b.listing_group === "non_equine" && <Badge tone="neutral" className="mt-1">{NON_EQUINE_LABEL}</Badge>}
-                      {(status === "claimed" || status === "verified") && <Badge tone="ok" className="mt-1"><Icon name="check" size={14} />On HorseGPT</Badge>}
-                    </span>
-                    <Icon name="chevronRight" className="text-muted" />
-                  </Link>
-                </li>
-              );
-            })}
+          <p className="mb-2 text-[15px] text-muted" role="status">{r.rows.length === 40 ? "Showing the first 40" : `${r.rows.length} found`}{near ? ", nearest first" : ""}.</p>
+          <ul className="grid gap-3" aria-label="Businesses found">
+            {r.rows.map((e) => <li key={e.id}><DirCard e={e} /></li>)}
           </ul>
-          <nav aria-label="More results" className="flex justify-between gap-2">
-            {page > 0 ? <Link href={directoryHref({ ...filters, page: page - 1 })} className={cx("inline-flex min-h-12 items-center gap-1 font-semibold")}><Icon name="chevronLeft" />Back</Link> : <span />}
-            {(page + 1) * PAGE_SIZE < total && page < 199 ? <Link href={directoryHref({ ...filters, page: page + 1 })} className="inline-flex min-h-12 items-center gap-1 font-semibold">Next<Icon name="chevronRight" /></Link> : <span />}
-          </nav>
+          <p className="mt-4 text-[14px] text-muted">Listings are made by each business. Check licenses and references yourself before you book.</p>
         </>
       )}
-      <p className="text-[14.5px] text-muted">Listings come from public business information (business websites and public maps). Is something wrong, or is this your business? Open its page.</p>
+      <ButtonLink href="/directory/list" icon="plus" className="mt-4 w-full md:hidden">List my business</ButtonLink>
     </div>
   );
 }

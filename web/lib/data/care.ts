@@ -71,16 +71,9 @@ const TO_DB: Record<string, string> = {
   medication: "medication_dose", vitals: "measurement", trim: "farrier", reset: "farrier", new_shoes: "farrier",
   float: "dental", dental_exam: "dental", feed_plan: "feed_note", supplement: "supplement_change",
 };
-// A general note in each area that has a note-like kind. Areas missing here have no such kind in the backend yet.
-const NOTE_KIND: Partial<Record<AreaSlug, string>> = {
-  horses: "profile_note", barn: "daily_care_note", feed: "feed_note", pedigree: "bloodline_note", training: "training_note",
-  lessons: "lesson_note", entries: "entry", results: "result", travel: "trip_note", staff: "staff_note",
-  clients: "owner_update", documents: "document", providers: "provider_note",
-};
-function dbKind(appKind: string, area: AreaSlug): string | null {
-  if (appKind === "note") return NOTE_KIND[area] ?? null;
-  return TO_DB[appKind] ?? appKind;
-}
+// A general note has its own kind in every area ("note_<area>", migration 20261216230000_horsegpt_screen_gaps.sql), on a horse or barn-wide
+// (care_records.barn_id, no horse), written through care_note_add(p_area, p_body, p_animal, p_barn, p_occurred_on, p_title).
+const dbKind = (appKind: string): string => TO_DB[appKind] ?? appKind;
 const FROM_DB: Record<string, string> = { medication_dose: "medication", measurement: "vitals", supplement_change: "supplement", feed_note: "feed_plan" };
 
 // Expense kinds (expenses.kind check list) by area.
@@ -90,15 +83,17 @@ const EXPENSE_KIND: Partial<Record<AreaSlug, string>> = {
 };
 
 type RecordRow = {
-  id: string; animal_id: string; area_code: string; kind: string; title: string | null; occurred_on: string;
+  id: string; animal_id: string | null; area_code: string; kind: string; title: string | null; occurred_on: string;
   details: (CareDetails & { app_kind?: string; cost?: number }) | null; created_at: string; expenses?: { amount_cents: number }[] | null;
 };
 const toRecord = (r: RecordRow): CareRecord => {
-  const { app_kind, cost, ...details } = r.details ?? {};
+  const { app_kind, cost, ...rest } = r.details ?? {};
+  const isNote = r.kind.startsWith("note_");
+  const details: CareDetails = isNote && "body" in rest ? { findings: String((rest as { body?: unknown }).body ?? "") } : rest;
   const spent = (r.expenses ?? []).reduce((s, e) => s + Number(e.amount_cents), 0);
   return {
     id: r.id, animalId: r.animal_id, area: isAreaSlug(r.area_code) ? r.area_code : "health",
-    kind: app_kind ?? FROM_DB[r.kind] ?? r.kind, title: r.title ?? "", date: r.occurred_on, details,
+    kind: isNote ? "note" : app_kind ?? FROM_DB[r.kind] ?? r.kind, title: r.title ?? "", date: r.occurred_on, details,
     cost: (r.expenses ?? []).length ? spent / 100 : typeof cost === "number" ? cost : null, createdAt: r.created_at,
   };
 };
@@ -110,7 +105,7 @@ export async function listCareRecords(opts: { horseId?: string; areas?: AreaSlug
   let q = sb.from("care_records").select("id,animal_id,area_code,kind,title,occurred_on,details,created_at,expenses(amount_cents)");
   if (opts.horseId) q = q.eq("animal_id", opts.horseId);
   if (opts.areas?.length) q = q.in("area_code", opts.areas);
-  if (opts.kinds?.length) q = q.in("kind", [...new Set(opts.kinds.flatMap((k) => [k, TO_DB[k] ?? k]))]);
+  if (opts.kinds?.length) q = q.in("kind", [...new Set(opts.kinds.flatMap((k) => [k, TO_DB[k] ?? k, ...(k === "note" && opts.areas ? opts.areas.map((a) => `note_${a}`) : [])]))]);
   const { data, error } = await q.order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(Math.min(opts.limit ?? 200, 2000));
   const out = loaded((data ?? []) as RecordRow[], error, "listCareRecords");
   let rows = out.rows.map(toRecord);
@@ -126,9 +121,20 @@ export type NewCareRecord = {
 export async function addCareRecord(r: NewCareRecord): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
-  if (!r.animalId) return { ok: false, error: "Pick a horse for this record. Records for the whole barn aren't switched on yet." };
-  const kind = dbKind(r.kind, r.area);
-  if (!kind) return { ok: false, error: "Saving this kind of note isn't switched on yet. Pick a record type, or add it to the calendar instead." };
+  if (r.kind === "note") {
+    // A note goes on the horse, or on the whole barn (the member's first farm page) when no horse is picked.
+    const body = (r.details?.findings ?? r.title ?? "").trim();
+    if (!body) return { ok: false, error: "Write the note first." };
+    const barn = r.animalId ? null : await getMyBarn();
+    if (!r.animalId && !barn) return { ok: false, error: "Add your barn page first, or pick a horse for this note." };
+    const { data: noteId, error: noteErr } = await sb.rpc("care_note_add", {
+      p_area: r.area, p_body: body.slice(0, 4000), p_animal: r.animalId, p_barn: barn?.id ?? null, p_occurred_on: r.date, p_title: r.title || null,
+    });
+    if (noteErr || !noteId) return savedError(noteErr, "addCareRecord");
+    return { ok: true, id: String(noteId) };
+  }
+  if (!r.animalId) return { ok: false, error: "Pick a horse for this record. Only notes can go on the whole barn." };
+  const kind = dbKind(r.kind);
   const details: Record<string, unknown> = { ...(r.details ?? {}) };
   if (kind !== r.kind) details.app_kind = r.kind;
   if (r.cost != null) details.cost = r.cost;

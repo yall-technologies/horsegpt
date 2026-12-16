@@ -548,7 +548,9 @@ await check("undo: removes facts, the horse and membership it created; keeps a h
   await db.query(`select horsegpt.upload_link_record($1, 'animal', $2, 'created')`, [up, created]);
   await db.query(`select horsegpt.upload_link_record($1, 'animal', $2, 'created')`, [up, shared]);
   await db.query(`select horsegpt.upload_link_record($1, 'event', gen_random_uuid(), 'created', 'BFA World Champ Fut')`, [up]);
-  await mustFail(`select horsegpt.upload_link_record($1, 'animal', $2, 'created')`, [second, shared], /HG_NOT_OWNER/);
+  // screen gaps (Dec 16): a file still queued or being read can be linked too
+  assert((await db.query(`select status from horsegpt.uploads where id = $1`, [second])).rows[0].status === "queued", "second not queued");
+  await db.query(`select horsegpt.upload_link_record($1, 'animal', $2, 'linked')`, [second, shared]);
   await asOwner();
   await db.query(`update horsegpt.uploads set animal_id = $1 where id = $2`, [shared, second]);
   await as("authenticated", a);

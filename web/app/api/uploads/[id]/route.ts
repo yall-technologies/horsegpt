@@ -2,11 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getMe } from "@/lib/supabase/server";
 import { applyDecisions, type Extraction, type Proposal } from "@/lib/extract/core";
-import { getUpload, saveConfirmed, uploadRowIds } from "@/lib/data/uploads";
+import { getUpload, saveConfirmed, saveReview, uploadRowIds } from "@/lib/data/uploads";
 import { addResults, confirmResults } from "@/lib/data/results";
 
-// The review comes back from the phone with the answers: the backend has no place to keep the app's review
-// between reading and saving yet. It only shapes what the member saves to their own horse and runs, which
+// The review comes back from the phone with the answers (it is also kept with the files, but the phone's copy is the one answered). It only shapes what the member saves to their own horse and runs, which
 // row security already limits to what they may write themselves.
 const Body = z.object({
   decisions: z.record(z.string().max(80), z.string().max(40)),
@@ -30,6 +29,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const saved = await saveConfirmed(id, decisions, record, plan);
   if (!saved.ok) return NextResponse.json({ error: saved.error, missing: saved.missing }, { status: saved.missing ? 503 : 502 });
   const recordId = saved.data.recordId;
+  await saveReview(id, { proposal, extractions, decisions, note: up.data.note, status: recordId ? "saved" : "nothing_saved" });
   let resultsNote: string | null = null;
   if (recordId) {
     const horse = proposal.draft.earnings?.horse ?? plan.horse.name;

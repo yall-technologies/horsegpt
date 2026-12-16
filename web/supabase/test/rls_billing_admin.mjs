@@ -260,9 +260,10 @@ await check("feature table: every feature listed for every plan, locked ones sho
   if (m.rowCount !== features.n * 6) throw new Error(`matrix rows ${m.rowCount}`);
   const photoFree = m.rows.find((x) => x.feature_key === "photo_questions" && x.plan_slug === "free");
   const photoPlus = m.rows.find((x) => x.feature_key === "photo_questions" && x.plan_slug === "plus");
-  if (photoFree.included || !photoPlus.included) throw new Error("photo questions tiering");
+  // Every app feature is free; plans differ only in AI limits (20261217060000, Kinnon 2026-12-16).
+  if (!photoFree.included || photoFree.limit_value !== 1 || photoPlus.limit_value !== 25) throw new Error("photo questions limits");
   const pending = m.rows.filter((x) => x.status === "decision_pending").map((x) => x.feature_key);
-  for (const k of ["web_search", "voice_mode", "deep_research", "image_making", "agents", "connectors"]) {
+  for (const k of ["voice_mode", "deep_research", "image_making", "agents", "connectors", "storage_gb"]) {
     if (!pending.includes(k)) throw new Error(`${k} not listed as pending`);
   }
 });
@@ -278,8 +279,9 @@ await check("Free plan: 3 questions a day, count goes down, plan_allows follows 
   p = await one(`select * from horsegpt.my_plan()`);
   if (p.questions_used_today !== 3 || p.questions_left_today !== 0) throw new Error(JSON.stringify(p));
   if (!(await one(`select horsegpt.plan_allows('chat_questions') ok`)).ok) throw new Error("free can't chat");
-  if ((await one(`select horsegpt.plan_allows('photo_questions') ok`)).ok) throw new Error("free got photos");
-  if ((await one(`select horsegpt.plan_allows('web_search') ok`)).ok) throw new Error("pending feature allowed");
+  if (!(await one(`select horsegpt.plan_allows('photo_questions') ok`)).ok) throw new Error("free has 1 photo question a day");
+  if ((await one(`select horsegpt.plan_allows('deep_answers') ok`)).ok) throw new Error("free got Deep answers");
+  if ((await one(`select horsegpt.plan_allows('voice_mode') ok`)).ok) throw new Error("pending feature allowed");
   // another member's count is separate
   const b = await member();
   await as("authenticated", b);

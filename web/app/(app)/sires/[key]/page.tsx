@@ -11,6 +11,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Field, Select } from "@/components/care/fields";
 import { TrustChip, TrustLegendLink } from "@/components/records/trust-chip";
 import { WrongButton } from "@/components/community/wrong-sheet";
+import { sireProgeny } from "@/lib/data/results-read";
+import { ProgenyList } from "@/components/results/progeny-list";
 
 export const metadata: Metadata = { title: "Sire" };
 
@@ -23,10 +25,19 @@ export default async function SirePage({ params, searchParams }: { params: Promi
   const key = decodeURIComponent(raw);
   const sp = await searchParams;
   const r = await getSire(key);
-  if (r.state === "error") return <div className="mt-4"><ErrorState title="This sire page didn't load" body="Nothing is lost. Try again in a minute." /></div>;
+  const sireName = r.sire?.sire_name ?? key;
+  const published = <PublishedResults sire={sireName} r={await sireProgeny(sireName)} />;
+  if (r.state === "error") return <div className="mx-auto mt-4 grid max-w-[1000px] gap-5"><ErrorState title="This sire page didn't load" body="Nothing is lost. Try again in a minute." />{published}</div>;
   if (!r.sire) {
-    return <EmptyState className="mt-4" icon="horse" title={r.state === "missing" ? "Sire pages aren't switched on yet" : "No sire page here"}
-      body="Sire pages fill in as results are matched to sires." action={{ label: "Find a sire", href: "/sires" }} />;
+    return (
+      <div className="mx-auto grid max-w-[1000px] gap-5">
+        <p><Link href="/sires" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Sires</Link></p>
+        <PageHeader title={key.toUpperCase()} sub="Offspring results, free to look up" />
+        {published}
+        <EmptyState icon="horse" title={r.state === "missing" ? "Member-matched sire figures aren't switched on yet" : "No member-matched figures for this sire yet"}
+          body="Sire pages fill in as results are matched to sires." action={{ label: "Find a sire", href: "/sires" }} />
+      </div>
+    );
   }
   const s = r.sire;
   const discipline = sp.discipline && r.results.some((x) => x.discipline === sp.discipline) ? sp.discipline : null;
@@ -103,11 +114,24 @@ export default async function SirePage({ params, searchParams }: { params: Promi
           <p>They&apos;re left out because {roll.notCounted.why.join(", or ")}. They count once proof is added or the review ends.</p>
         </Card>
       )}
+      {published}
       <p className="text-[15px] text-muted">
         {s.coverage_note ?? "Covers published results and member uploads matched to this sire."}
         {s.last_pulled_at ? ` Last updated ${day(s.last_pulled_at)}.` : ""}
       </p>
     </div>
+  );
+}
+
+// Offspring with published results from the results database (barrel, reining, cow horse, racing...).
+function PublishedResults({ sire, r }: { sire: string; r: Awaited<ReturnType<typeof sireProgeny>> }) {
+  return (
+    <section aria-labelledby="pub-h" className="grid gap-3">
+      <h2 id="pub-h">Published results</h2>
+      {!r.ok ? <ErrorState title={r.offline ? "Published results aren't connected yet" : "Published results can't be read right now"} body={r.error} />
+        : !r.data.length ? <p className="rounded-[12px] border border-line bg-card px-4 py-3 text-[15.5px]">No offspring with published results under this sire name yet.</p>
+        : <ProgenyList rows={r.data} money={r.data.reduce((t, x) => t + (x.money ?? 0), 0)} sire={sire} hideSireLink />}
+    </section>
   );
 }
 

@@ -2,10 +2,13 @@
 // Off until GET /__r7?on=1, so other screen sets see the mock exactly as before.
 //   /__r7?on=1&admin=1&mode=normal|empty|fail
 //     admin=0: the sample member is not an admin (admin pages answer "page not found")
-//     mode=empty: today's real state: existing tables are empty, tables and functions not built yet answer
-//                 like PostgREST does for missing ones; mode=fail: every R7 read fails with a server error.
+//     mode=empty: every R7 table is empty; mode=fail: every R7 read fails with a server error.
+// Served as the real tables (support_tickets, support_messages, data_requests, reports, invite_links, ai_usage,
+// feature_switches, knowledge_sources and chunks, answer tests ...) through mock-real.mjs, and the real admin functions
+// (admin_find_members, admin_support_reply, admin_data_request_set, admin_ai_usage(p_from, p_to) ...).
 // Sample data only: placeholder names on example.test addresses, no real people.
 import { randomUUID } from "node:crypto";
+import { SCHEMA, rows as tableRows, setRows, tableRequest } from "./mock-real.mjs";
 
 const ME = "00000000-0000-4000-8000-000000000001";
 const U = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -16,10 +19,14 @@ let on = false;
 let admin = true;
 let mode = "normal";
 
-const NEW_TABLES = new Set(["support_tickets", "support_messages", "data_requests"]);
-const NEW_RPCS = new Set(["admin_members", "admin_set_member_status", "admin_audit_log", "admin_ai_usage", "admin_ai_top_users",
-  "admin_support_tickets", "admin_set_ticket_status", "admin_data_requests", "admin_set_data_request_status",
-  "support_ticket_create", "support_ticket_reply", "my_reports", "data_request_create"]);
+// The R7 tables (their rows are put in the shared store while R7 is on).
+const R7_TABLES = ["accounts", "admins", "invite_links", "reports", "inviter_corrections", "support_tickets", "support_messages", "data_requests", "answer_test_questions",
+  "answer_test_runs", "answer_test_results", "knowledge_sources", "knowledge_chunks", "support_replies", "ai_usage", "feature_switches", "blocks"];
+const KEEP_WHEN_EMPTY = new Set(["accounts", "admins", "support_replies", "answer_test_questions", "feature_switches"]);
+const R7_RPCS = new Set(["admin_find_members", "admin_set_member_status", "admin_audit_log", "admin_ai_usage", "admin_support_tickets", "admin_support_reply",
+  "admin_data_requests", "admin_data_request_set", "support_ticket_create", "support_ticket_reply", "support_ticket_close", "data_request_create",
+  "admin_reports", "admin_report_log", "invite_list", "revoke_invite", "invite_chain", "admin_correct_inviter", "admin_resolve_report", "my_blocks", "blocked_by_me",
+  "member_lookup", "member_card", "my_data_export"]);
 
 function seed() {
   const people = [
@@ -65,9 +72,9 @@ function seed() {
     { user_id: U(6), old_inviter: U(2), new_inviter: U(3), reason: "Signed up with the founder's spare link; the invite really came from #12.", corrected_by: ME, corrected_at: ago(150) },
   ];
   const tickets = [
-    { id: "50000000-0000-4000-8000-000000000001", account_id: ME, topic: "invite", subject: "Invite link says expired", page: "/join/sampleCodeG7h8", status: "open", created_at: ago(6), updated_at: ago(6) },
-    { id: "50000000-0000-4000-8000-000000000002", account_id: ME, topic: "horses", subject: "Dam is wrong on my mare's pedigree", page: "/horses/5447175", status: "waiting", created_at: ago(50), updated_at: ago(20) },
-    { id: "50000000-0000-4000-8000-000000000003", account_id: ME, topic: "plans", subject: "When do paid plans open?", page: null, status: "closed", created_at: ago(300), updated_at: ago(280) },
+    { id: "50000000-0000-4000-8000-000000000001", ticket_no: 103, due_at: ahead(1), account_id: ME, topic: "invite", subject: "Invite link says expired", page: "/join/sampleCodeG7h8", status: "open", created_at: ago(6), updated_at: ago(6) },
+    { id: "50000000-0000-4000-8000-000000000002", ticket_no: 102, due_at: ago(2), account_id: ME, topic: "horses", subject: "Dam is wrong on my mare's pedigree", page: "/horses/5447175", status: "waiting", created_at: ago(50), updated_at: ago(20) },
+    { id: "50000000-0000-4000-8000-000000000003", ticket_no: 101, due_at: ago(250), account_id: ME, topic: "plans", subject: "When do paid plans open?", page: null, status: "closed", created_at: ago(300), updated_at: ago(280) },
   ];
   const messages = [
     { id: randomUUID(), ticket_id: tickets[0].id, author: "member", body: "My friend sent me an invite last month and now it says the link expired. Can I still join?", created_at: ago(6) },
@@ -118,61 +125,17 @@ function seed() {
     usage.push({ day: date, model: "google/gemini-2.5-flash-lite", calls: n, tokens_in: n * 2100, tokens_out: n * 380, cost_cents: Math.round(n * 0.031 * 100) / 100 });
     if (d % 3 === 0) usage.push({ day: date, model: "sample-deep-model", calls: 6, tokens_in: 6 * 4000, tokens_out: 6 * 900, cost_cents: 6 * 0.4 });
   }
-  const top = [
-    { member_no: 1024, display_name: "Sample R.", calls: 412, cost_cents: 18.9 },
-    { member_no: 1031, display_name: "Casey E.", calls: 233, cost_cents: 9.1 },
-    { member_no: 1033, display_name: "Riley S.", calls: 120, cost_cents: 4.4 },
-  ];
+  // Top members by AI cost are added up by the app from ai_usage rows.
+  const top = [[ME, 412, 18.9], [U(4), 233, 9.1], [U(6), 120, 4.4]];
   return { accounts, emails, invite_links, reports, report_log, inviter_corrections, tickets, messages, data_requests,
     answer_test_questions, answer_test_runs, answer_test_results, knowledge_sources, support_replies, blocks, usage, top };
 }
 let db = seed();
 
-// ---- tiny PostgREST filter
-const unq = (v) => v.replace(/^"|"$/g, "");
-function test(row, key, expr) {
-  const val = row[key];
-  const [op, ...rest] = expr.split(".");
-  const arg = rest.join(".");
-  switch (op) {
-    case "eq": return String(val) === unq(arg);
-    case "neq": return String(val) !== unq(arg);
-    case "gt": return String(val ?? "") > arg;
-    case "gte": return String(val ?? "") >= arg;
-    case "lt": return String(val ?? "") < arg;
-    case "is": return arg === "null" ? val == null : String(val) === arg;
-    case "ilike": return String(val ?? "").toLowerCase().includes(arg.replace(/\*/g, "").toLowerCase());
-    case "not": { const [o2, ...r2] = arg.split("."); return !test(row, key, `${o2}.${r2.join(".")}`); }
-    case "in": return arg.replace(/^\(|\)$/g, "").split(",").map(unq).includes(String(val));
-    default: return true;
-  }
-}
-function query(rows, url) {
-  let out = rows;
-  for (const [k, v] of url.searchParams) {
-    if (["select", "order", "limit", "offset", "columns", "on_conflict"].includes(k)) continue;
-    if (k === "or") {
-      const parts = v.replace(/^\(|\)$/g, "").split(",");
-      out = out.filter((r) => parts.some((p) => { const [col, ...e] = p.split("."); return test(r, col, e.join(".")); }));
-      continue;
-    }
-    out = out.filter((r) => test(r, k, v));
-  }
-  const order = url.searchParams.get("order");
-  if (order) {
-    const [col, dir] = order.split(",")[0].split(".");
-    out = [...out].sort((a, b) => String(a[col] ?? "").localeCompare(String(b[col] ?? ""), undefined, { numeric: true }) * (dir === "desc" ? -1 : 1));
-  }
-  const limit = Number(url.searchParams.get("limit") ?? 0);
-  return limit ? out.slice(0, limit) : out;
-}
-
 function reply(res, code, body, extra = {}) {
   res.writeHead(code, { "Content-Type": "application/json", ...extra });
-  res.end(body === undefined ? "" : JSON.stringify(body));
+  res.end(body === undefined || body === null && code === 204 ? "" : JSON.stringify(body));
 }
-const missingRpc = (res, name) => reply(res, 404, { code: "PGRST202", message: `Could not find the function horsegpt.${name}` });
-const missingTable = (res, name) => reply(res, 404, { code: "PGRST205", message: `Could not find the table 'horsegpt.${name}' in the schema cache` });
 
 const nameOf = (id) => { const a = db.accounts.find((x) => x.user_id === id); return a ? `${a.first_name} ${a.last_name}` : "UNKNOWN"; };
 const shortOf = (id) => { const a = db.accounts.find((x) => x.user_id === id); return a ? `${a.first_name} ${a.last_name[0]}.` : null; };
@@ -182,20 +145,18 @@ const empty = () => mode === "empty";
 
 function rpc(name, b) {
   switch (name) {
-    case "admin_members": {
-      const q = String(b.p_search ?? "").toLowerCase();
-      return db.accounts.filter((a) => (!b.p_status || a.status === b.p_status) &&
-        (!q || `${a.first_name} ${a.last_name} ${db.emails[a.user_id]} ${a.member_no}`.toLowerCase().includes(q.replace(/^#/, ""))))
-        .sort((x, y) => y.created_at.localeCompare(x.created_at))
-        .map((a) => ({ ...a, email: db.emails[a.user_id], invited_by_name: a.invited_by ? nameOf(a.invited_by) : null,
-          invites_made: db.invite_links.filter((i) => i.created_by === a.user_id).length, reports_against: db.reports.filter((r) => r.target_owner === a.user_id).length }));
+    case "admin_find_members": {
+      const q = String(b.p_q ?? "").toLowerCase();
+      return db.accounts.filter((a) => !q || `${a.first_name} ${a.last_name} ${db.emails[a.user_id]} ${a.member_no}`.toLowerCase().includes(q.replace(/^#/, "")))
+        .sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, 50)
+        .map((a) => ({ user_id: a.user_id, member_no: a.member_no, first_name: a.first_name, last_name: a.last_name, email: db.emails[a.user_id], status: a.status, plan_slug: "free", created_at: a.created_at }));
     }
-    case "admin_set_member_status": { const a = db.accounts.find((x) => x.user_id === b.p_user); if (a) a.status = b.p_status; return null; }
+    case "admin_set_member_status": { const a = db.accounts.find((x) => x.user_id === b.p_user); if (a) a.status = b.p_status; return 1; }
     case "invite_list": {
       const q = String(b.p_search ?? "").toLowerCase();
       return db.invite_links.filter((i) => !q || `${i.email} ${i.label ?? ""} ${i.code} ${nameOf(i.created_by)}`.toLowerCase().includes(q))
         .sort((x, y) => y.created_at.localeCompare(x.created_at))
-        .map((i) => ({ ...i, inviter_id: i.created_by, inviter_name: i.created_by ? nameOf(i.created_by) : "Setup", status: status(i) }));
+        .map(({ created_by, ...i }) => ({ ...i, inviter_id: created_by, inviter_name: created_by ? nameOf(created_by) : "Setup", status: status({ ...i }) }));
     }
     case "revoke_invite": { const i = db.invite_links.find((x) => x.id === b.p_id); if (i) i.revoked_at = new Date().toISOString(); return null; }
     case "invite_chain": {
@@ -207,7 +168,7 @@ function rpc(name, b) {
     case "admin_correct_inviter": { const a = db.accounts.find((x) => x.user_id === b.p_user); if (a) a.invited_by = b.p_new_inviter; return null; }
     case "admin_reports":
       return db.reports.filter((r) => r.status === (b.p_status ?? r.status)).sort((x, y) => y.created_at.localeCompare(x.created_at))
-        .map((r) => ({ ...r, target_hidden: r.status === "hidden", same_target_open: db.reports.filter((x) => x.target_id === r.target_id && x.status === "open").length }));
+        .map(({ reporter, target_owner, ...r }) => ({ ...r, target_hidden: r.status === "hidden", same_target_open: db.reports.filter((x) => x.target_id === r.target_id && x.status === "open").length }));
     case "admin_report_log": return db.report_log;
     case "admin_resolve_report": {
       const r = db.reports.find((x) => x.id === b.p_report);
@@ -224,61 +185,105 @@ function rpc(name, b) {
         { at: ago(150), actor_name: "Sample Rider", action: "inviter_corrected", target_kind: "member", target_label: "Riley Sample-Barnes", reason: db.inviter_corrections[0].reason, before: "Sample Founder", after: "Sample Inviter" },
         { at: ago(24 * 45), actor_name: "Sample Rider", action: "data_request", target_kind: "member", target_label: "Sample Rider", reason: "Export file emailed.", before: "open", after: "done" },
       ].filter((r) => !b.p_action || r.action.startsWith(b.p_action));
-    case "admin_ai_usage": { const since = new Date(Date.now() - b.p_days * 86_400_000).toISOString().slice(0, 10); return db.usage.filter((u) => u.day > since); }
-    case "admin_ai_top_users": return db.top;
+    case "admin_ai_usage": {
+      const from = b.p_from ?? "0000-00-00"; const to = b.p_to ?? "9999-12-31";
+      return db.usage.filter((u) => u.day >= from && u.day <= to).map((u) => ({ day: u.day, job: "chat", model: u.model, calls: u.calls, input_tokens: u.tokens_in,
+        output_tokens: u.tokens_out, cost_usd: Math.round(u.cost_cents) / 100, failures: 0 }));
+    }
     case "admin_support_tickets":
-      return db.tickets.filter((t) => !b.p_status || t.status === b.p_status).map((t) => ({ ...t, member_no: noOf(t.account_id), display_name: shortOf(t.account_id), messages: db.messages.filter((m) => m.ticket_id === t.id).length }));
-    case "admin_set_ticket_status": { const t = db.tickets.find((x) => x.id === b.p_ticket); if (t) { t.status = b.p_status; t.updated_at = new Date().toISOString(); } return null; }
-    case "support_ticket_create": {
+      return db.tickets.filter((t) => !b.p_status || t.status === b.p_status).map((t) => ({ id: t.id, ticket_no: t.ticket_no, topic: t.topic, subject: t.subject, status: t.status, via: "web",
+        member_name: nameOf(t.account_id), member_email: db.emails[t.account_id] ?? null, error_id: null, page_url: t.page, about_child: false, due_at: t.due_at,
+        overdue: t.status === "open" && t.due_at < new Date().toISOString(), emailed_at: null, created_at: t.created_at, updated_at: t.updated_at,
+        message_count: db.messages.filter((m) => m.ticket_id === t.id).length }));
+    case "admin_support_reply": {
+      const t = db.tickets.find((x) => x.id === b.p_ticket);
+      if (!t) return { __error: "not found" };
       const id = randomUUID();
-      db.tickets.unshift({ id, account_id: ME, topic: b.p_topic, subject: b.p_message.slice(0, 60), page: b.p_page, status: "open", created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
-      db.messages.push({ id: randomUUID(), ticket_id: id, author: "member", body: b.p_message, created_at: new Date().toISOString() });
+      db.messages.push({ id, ticket_id: t.id, author: "support", internal: Boolean(b.p_internal), body: b.p_body, created_at: new Date().toISOString() });
+      t.status = b.p_status ?? (b.p_internal ? t.status : "waiting"); t.updated_at = new Date().toISOString();
       return id;
+    }
+    case "support_ticket_create": {
+      const id = randomUUID(); const ticket_no = 100 + db.tickets.length;
+      db.tickets.unshift({ id, ticket_no, account_id: ME, topic: b.p_topic, subject: String(b.p_subject ?? "").slice(0, 120), page: b.p_page_url ?? null, status: "open",
+        due_at: ahead(2), created_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+      db.messages.push({ id: randomUUID(), ticket_id: id, author: "member", body: b.p_body, created_at: new Date().toISOString() });
+      return [{ id, ticket_no, due_at: ahead(2) }];
     }
     case "support_ticket_reply": {
       const t = db.tickets.find((x) => x.id === b.p_ticket);
       if (!t) return { __error: "not found" };
-      db.messages.push({ id: randomUUID(), ticket_id: t.id, author: admin ? "support" : "member", body: b.p_body, created_at: new Date().toISOString() });
-      t.status = admin ? "waiting" : "open";
-      return null;
+      const id = randomUUID();
+      db.messages.push({ id, ticket_id: t.id, author: "member", body: b.p_body, created_at: new Date().toISOString() });
+      t.status = "open";
+      return id;
     }
-    case "member_lookup": return db.accounts.find((a) => a.member_no === Number(b.p_member_no))?.user_id ?? null;
-    case "member_card": { const a = db.accounts.find((x) => x.user_id === b.p_user); return a ? [{ user_id: a.user_id, member_no: a.member_no, display_name: shortOf(a.user_id), roles: a.roles, city: a.city, residence_state: a.residence_state, photo_path: null }] : []; }
+    case "support_ticket_close": { const t = db.tickets.find((x) => x.id === b.p_ticket); if (t) t.status = "closed"; return null; }
+    // Members not in the R7 sample fall through to the other samples.
+    case "member_lookup": return db.accounts.find((a) => a.member_no === Number(b.p_member_no))?.user_id;
+    case "member_card": { const a = db.accounts.find((x) => x.user_id === b.p_user); return a ? [{ user_id: a.user_id, member_no: a.member_no, display_name: shortOf(a.user_id), roles: a.roles, city: a.city, residence_state: a.residence_state, photo_path: null }] : undefined; }
     case "blocked_by_me": return db.blocks.some((x) => x.blocked === b.p_owner);
-    case "my_reports": return db.reports.filter((r) => r.reporter === ME).map((r) => ({ ...r }));
     case "my_blocks": return db.blocks;
     case "data_request_create": {
       const id = randomUUID();
-      db.data_requests.unshift({ id, account_id: ME, kind: b.p_kind, note: b.p_note, hide_name_on_results: b.p_hide_name, status: "open", due_at: ahead(30), created_at: new Date().toISOString(), done_at: null });
+      db.data_requests.unshift({ id, account_id: ME, kind: b.p_kind, note: b.p_details ?? null, hide_name_on_results: b.p_hide_name ?? null, status: "open", due_at: ahead(30), created_at: new Date().toISOString(), done_at: null });
       return id;
     }
     case "admin_data_requests":
-      return db.data_requests.filter((r) => !b.p_status || r.status === b.p_status).map((r) => ({ ...r, member_no: noOf(r.account_id), display_name: shortOf(r.account_id) }));
-    case "admin_set_data_request_status": { const r = db.data_requests.find((x) => x.id === b.p_id); if (r) r.status = b.p_status; return null; }
+      return db.data_requests.filter((r) => !b.p_status || r.status === b.p_status).map((r) => ({ id: r.id, member_name: nameOf(r.account_id), email: db.emails[r.account_id] ?? null,
+        kind: r.kind, details: r.note, hide_name_on_results: r.hide_name_on_results, status: r.status, due_at: r.due_at, overdue: r.status !== "done" && r.due_at < new Date().toISOString(),
+        created_at: r.created_at, done_at: r.done_at, admin_note: r.admin_note ?? null }));
+    case "admin_data_request_set": { const r = db.data_requests.find((x) => x.id === b.p_id); if (r) { r.status = b.p_status; r.admin_note = b.p_note ?? r.admin_note ?? null; } return null; }
+    case "my_data_export": return { account: db.accounts.find((a) => a.user_id === ME) ?? null };
     default: return undefined;
   }
 }
 
-function tableRows(name) {
-  switch (name) {
-    case "accounts": return db.accounts;
-    case "admins": return admin ? [{ user_id: ME, added_at: ago(900), note: "Sample admin" }] : [];
-    case "invite_links": return db.invite_links;
-    case "reports": return db.reports;
-    case "inviter_corrections": return db.inviter_corrections;
-    case "support_tickets": return db.tickets.filter((t) => admin || t.account_id === ME);
-    case "support_messages": return db.messages;
-    case "data_requests": return db.data_requests.filter((r) => r.account_id === ME || admin);
-    case "answer_test_questions": return db.answer_test_questions;
-    case "answer_test_runs": return db.answer_test_runs;
-    case "answer_test_results":
-      return db.answer_test_results.map((r) => ({ ...r, answer_test_questions: db.answer_test_questions.find((q) => q.id === r.question_id) ?? null }));
-    case "knowledge_sources": return db.knowledge_sources.map((s) => ({ ...s, knowledge_chunks: [{ count: s.chunks }] }));
-    case "support_replies": return db.support_replies;
-    default: return null;
-  }
+// The real tables' rows, made from the sample lists above.
+function realRows() {
+  const strip = (r, keys) => Object.fromEntries(Object.entries(r).filter(([k]) => !keys.includes(k)));
+  const out = {
+    accounts: db.accounts,
+    admins: admin ? [{ user_id: ME, added_at: ago(900), note: "Sample admin", role: "owner" }] : [],
+    invite_links: db.invite_links.map((i) => strip(i, ["email"])),
+    reports: db.reports.map((r) => strip(r, ["target_label", "target_href", "reporter_name", "owner_name"])),
+    inviter_corrections: db.inviter_corrections.map((c, n) => ({ id: `5c000000-0000-4000-8000-00000000000${n}`, ...c })),
+    support_tickets: db.tickets.filter((t) => admin || t.account_id === ME).map((t) => ({ id: t.id, ticket_no: t.ticket_no, user_id: t.account_id, topic: t.topic, subject: t.subject,
+      status: t.status, via: "web", page_url: t.page, due_at: t.due_at, created_at: t.created_at, updated_at: t.updated_at, closed_at: t.status === "closed" ? t.updated_at : null })),
+    support_messages: db.messages.map((m) => ({ id: m.id, ticket_id: m.ticket_id, author_id: m.author === "support" ? ME : db.tickets.find((t) => t.id === m.ticket_id)?.account_id ?? ME,
+      from_support: m.author === "support", internal: Boolean(m.internal), ai_drafted: false, body: m.body, created_at: m.created_at })).filter((m) => admin || !m.internal),
+    data_requests: db.data_requests.filter((r) => r.account_id === ME || admin).map((r) => ({ id: r.id, user_id: r.account_id, kind: r.kind, details: r.note,
+      hide_name_on_results: r.hide_name_on_results, status: r.status, due_at: r.due_at, created_at: r.created_at, done_at: r.done_at, admin_note: r.admin_note ?? null })),
+    answer_test_questions: db.answer_test_questions,
+    answer_test_runs: db.answer_test_runs,
+    answer_test_results: db.answer_test_results,
+    knowledge_sources: db.knowledge_sources.map((k) => strip(k, ["chunks"])),
+    knowledge_chunks: db.knowledge_sources.flatMap((k) => Array.from({ length: k.chunks }, (_, n) => ({ id: `${k.id.slice(0, 24)}${String(n).padStart(12, "0")}`, source_id: k.id, seq: n, body: "Sample text." }))),
+    support_replies: db.support_replies,
+    ai_usage: [...db.usage.map((u, n) => ({ id: n + 1, job: "chat", provider: "sample", model: u.model, input_tokens: u.tokens_in, output_tokens: u.tokens_out,
+      cost_usd: Math.round(u.cost_cents) / 100, outcome: "ok", created_at: `${u.day}T12:00:00Z` })),
+    ...db.top.map(([user_id, calls, cents], n) => ({ id: 10_000 + n, user_id, job: "chat", provider: "sample", model: "google/gemini-2.5-flash-lite", input_tokens: calls * 2100,
+      output_tokens: calls * 380, cost_usd: cents, outcome: "ok", created_at: ago(2) }))],
+    feature_switches: [{ key: "ai_monthly_cap_usd", enabled: true, value: 50, note: "Sample monthly AI cap", updated_at: ago(100) }],
+    blocks: db.blocks.map((x) => ({ blocker: ME, blocked: x.blocked, created_at: x.created_at })),
+  };
+  if (mode === "empty") for (const t of Object.keys(out)) if (!KEEP_WHEN_EMPTY.has(t)) out[t] = [];
+  return out;
 }
-const EXISTING_EMPTY_KEEP = new Set(["accounts", "admins", "support_replies", "answer_test_questions"]);
+// Copies the sample lists into the shared store (on /__r7 changes and before each R7 request, so writes made
+// through the functions show up in the tables).
+let saved = null;
+function load() {
+  saved ??= Object.fromEntries(R7_TABLES.map((t) => [t, tableRows(t)]));
+  const real = realRows();
+  for (const t of R7_TABLES) setRows(t, t === "accounts" ? [...saved.accounts.filter((a) => !real.accounts.some((x) => x.user_id === a.user_id)), ...real.accounts] : real[t]);
+}
+function unload() { if (saved) for (const t of R7_TABLES) setRows(t, saved[t]); saved = null; }
+// Writes made straight to the tables (answer test questions, knowledge sources) go back to the sample lists.
+function keep(name) {
+  if (name === "answer_test_questions") db.answer_test_questions = tableRows(name);
+  if (name === "knowledge_sources") db.knowledge_sources = tableRows(name).map((k) => ({ chunks: 0, ...db.knowledge_sources.find((x) => x.id === k.id), ...k }));
+}
 
 // Returns true when it answered the request.
 export function handleR7(req, res, url, body) {
@@ -287,60 +292,29 @@ export function handleR7(req, res, url, body) {
     if (url.searchParams.has("admin")) admin = url.searchParams.get("admin") === "1";
     if (url.searchParams.has("mode")) mode = url.searchParams.get("mode");
     if (url.searchParams.get("reset") === "1") db = seed();
+    if (on) load(); else unload();
     reply(res, 200, { on, admin, mode });
     return true;
   }
   if (!on) return false;
-  const single = String(req.headers.accept ?? "").includes("vnd.pgrst.object");
   if (url.pathname.startsWith("/rest/v1/rpc/")) {
     const name = url.pathname.slice("/rest/v1/rpc/".length);
-    if (name === "chat_list" || name === "chat_messages") return false;
-    if (mode === "fail" && (NEW_RPCS.has(name) || ["admin_reports", "admin_report_log", "invite_list"].includes(name))) { reply(res, 500, { code: "XX000", message: "sample failure" }); return true; }
-    if (empty() && NEW_RPCS.has(name)) { missingRpc(res, name); return true; }
-    if (empty() && ["admin_reports", "admin_report_log", "invite_list", "my_blocks"].includes(name)) { reply(res, 200, []); return true; }
+    if (!R7_RPCS.has(name)) return false;
+    if (mode === "fail" && !["member_lookup", "member_card"].includes(name)) { reply(res, 500, { code: "XX000", message: "sample failure" }); return true; }
+    if (mode === "empty" && name.startsWith("admin_") && !name.endsWith("_set") && !["admin_support_reply", "admin_correct_inviter", "admin_resolve_report", "admin_set_member_status"].includes(name)) { reply(res, 200, []); return true; }
     const out = rpc(name, body);
     if (out === undefined) return false;
     if (out && typeof out === "object" && "__error" in out) { reply(res, 400, { message: out.__error }); return true; }
-    reply(res, 200, out);
+    load();
+    reply(res, out === null && SCHEMA.functions[name]?.[0]?.returns === "void" ? 204 : 200, out);
     return true;
   }
   if (!url.pathname.startsWith("/rest/v1/")) return false;
   const name = url.pathname.slice("/rest/v1/".length);
-  let rows = tableRows(name);
-  if (rows === null) return false;
-  if (name === "accounts" && single) { // the signed-in member (getMe and the account page)
-    const hit = query(rows, url);
-    reply(res, 200, hit[0] ?? null);
-    return true;
-  }
+  if (!R7_TABLES.includes(name)) return false;
   if (mode === "fail" && !["accounts", "admins"].includes(name)) { reply(res, 500, { code: "XX000", message: "sample failure" }); return true; }
-  if (empty() && NEW_TABLES.has(name)) { missingTable(res, name); return true; }
-  if (empty() && !EXISTING_EMPTY_KEEP.has(name)) rows = name === "accounts" ? rows : [];
-  if (req.method === "DELETE") {
-    const hit = new Set(query(rows, url));
-    if (name === "knowledge_sources") db.knowledge_sources = db.knowledge_sources.filter((s) => !hit.has(s) && ![...hit].some((h) => h.id === s.id));
-    reply(res, 204);
-    return true;
-  }
-  if (req.method === "POST") {
-    if (name === "answer_test_questions") {
-      const row = { id: db.answer_test_questions.length + 1, active: true, created_at: new Date().toISOString(), ...(Array.isArray(body) ? body[0] : body) };
-      db.answer_test_questions.push(row);
-      reply(res, 201, single ? row : [row]);
-      return true;
-    }
-    return false;
-  }
-  if (req.method === "PATCH") {
-    const hit = query(rows, url);
-    if (name === "answer_test_questions") for (const h of hit) Object.assign(db.answer_test_questions.find((q) => q.id === h.id), body);
-    reply(res, 200, single ? hit[0] ?? null : hit);
-    return true;
-  }
-  const all = query(rows, { searchParams: new URLSearchParams([...url.searchParams].filter(([k]) => k !== "limit")) });
-  const out = query(rows, url);
-  const range = { "Content-Range": `${out.length ? `0-${out.length - 1}` : "*"}/${all.length}`, "Access-Control-Expose-Headers": "Content-Range" };
-  if (req.method === "HEAD") { res.writeHead(200, { "Content-Type": "application/json", ...range }); res.end(); return true; }
-  reply(res, 200, single ? out[0] ?? null : out, range);
+  const r = tableRequest(name, req.method, url, body, req.headers, ME);
+  if (req.method !== "GET" && req.method !== "HEAD") keep(name);
+  reply(res, r.status, r.body, { ...(r.headers ?? {}), "Access-Control-Expose-Headers": "Content-Range" });
   return true;
 }

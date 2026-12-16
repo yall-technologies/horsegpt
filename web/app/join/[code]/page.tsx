@@ -4,6 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { getInvitePreview } from "@/lib/data/invites";
 import { SetupFrame } from "@/components/setup/setup-frame";
 import { JoinForm } from "./form";
+import { JoinPhoneForm } from "./phone-form";
 import { enabledProviders } from "@/lib/auth/providers";
 
 export const metadata: Metadata = { title: "Join" };
@@ -15,12 +16,15 @@ const MESSAGES: Record<string, string> = {
   unknown: "We can't find this invite link. Check that you copied the whole link.",
 };
 
-export default async function JoinPage({ params }: { params: Promise<{ code: string }> }) {
+export default async function JoinPage({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ method?: string }> }) {
   const { code } = await params;
+  const { method } = await searchParams;
   const safe = code.slice(0, 40);
   const sb = await supabaseServer();
   const { data: status, error } = await sb.rpc("invite_open", { p_code: safe });
-  const preview = status === "ok" ? await getInvitePreview(safe) : { from: null, email: null };
+  const preview = status === "ok" ? await getInvitePreview(safe) : { from: null, emailHint: null, phone: null };
+  // PHONE_SIGNIN=1: a cell number is the main ID. An invite sent to an email still opens the email form.
+  const phone = process.env.PHONE_SIGNIN === "1" && method !== "email" && !preview.emailHint;
   const footer = (
     <p className="mt-8 max-w-[692px] text-[14.5px] text-muted">
       HorseGPT is invite-only. Lost your invite? Ask the person who sent it for a new one. By joining you agree to the <Link href="/legal/terms">Terms of Service</Link> and <Link href="/legal/privacy">Privacy Policy</Link>.
@@ -41,7 +45,19 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
               {preview.from ? <><span className="font-semibold text-ink long-text">{preview.from}</span> sent you an invite.</> : "A member sent you an invite."} Make your account to finish.
             </p>
           </div>
-          <JoinForm code={safe} lockedEmail={preview.email} providers={enabledProviders()} />
+          {phone ? (
+            <>
+              <JoinPhoneForm code={safe} lockedPhone={preview.phone} />
+              <p><Link href={`/join/${safe}?method=email`} className="inline-flex min-h-12 items-center font-semibold">Join with email instead</Link></p>
+            </>
+          ) : (
+            <>
+              <JoinForm code={safe} emailHint={preview.emailHint} providers={enabledProviders()} />
+              {process.env.PHONE_SIGNIN === "1" && !preview.emailHint && (
+                <p><Link href={`/join/${safe}`} className="inline-flex min-h-12 items-center font-semibold">Join with your cell number instead</Link></p>
+              )}
+            </>
+          )}
         </div>
       ) : (
         <div className="grid gap-4">

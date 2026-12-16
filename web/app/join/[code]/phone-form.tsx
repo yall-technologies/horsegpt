@@ -1,0 +1,77 @@
+"use client";
+import { useActionState, useState } from "react";
+import Link from "next/link";
+import { sendJoinCode, type PhoneState } from "@/app/sign-in/phone-actions";
+import { PhoneInput } from "@/components/auth/phone-input";
+import { CodeStep } from "@/components/auth/code-step";
+import { Button, Icon } from "@/components/ui";
+import { AGE_GROUPS } from "@/lib/legal/requests";
+import { formatPhone } from "@/lib/auth/phone";
+
+// Invite sign-up with a cell number (PHONE_SIGNIN=1). The number is the account's ID: one account per number.
+// Email is optional. Riders under 18 are welcome; under 13, a parent sets the account up.
+export function JoinPhoneForm({ code, lockedPhone }: { code: string; lockedPhone: string | null }) {
+  const [s, send, pending] = useActionState<PhoneState, FormData>(sendJoinCode, {});
+  const [backAt, setBackAt] = useState(0);
+  const bad = (f: string) => s.field === f || undefined;
+  const big = "input min-h-14 text-[17px] md:min-h-12 md:text-base";
+  if (s.under13) return (
+    <div className="grid gap-4" role="status">
+      <h2>A parent or guardian sets this up</h2>
+      <p>Riders under 13 are welcome on HorseGPT. The law asks us to get a parent&rsquo;s permission first, so a parent or guardian makes the account and manages it for you. We didn&rsquo;t save anything you typed.</p>
+      <p>Show this to your parent or guardian and ask them to open <Link href="/legal/parent-accounts">Accounts for riders under 13</Link>.</p>
+    </div>
+  );
+  if (s.sent && (s.sentAt ?? 0) > backAt) return <CodeStep sent={s.sent} sentAt={s.sentAt} join onChangeNumber={() => setBackAt(s.sentAt ?? Date.now())} />;
+  return (
+    <form action={send} className="grid gap-5" noValidate>
+      <input type="hidden" name="code" value={code} />
+      {s.error && <p role="alert" className="error-box">{s.error}</p>}
+      {lockedPhone ? (
+        <div className="field">
+          <label htmlFor="phone">Cell number</label>
+          <div className="relative">
+            <Icon name="lock" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+            <input id="phone" name="phone" type="tel" readOnly value={formatPhone(lockedPhone)} aria-describedby="phone-hint" className={`${big} bg-soft pl-12`} />
+          </div>
+          <span className="hint" id="phone-hint">This invite only works for this number. We&rsquo;ll text it a 6-digit code.</span>
+        </div>
+      ) : (
+        <PhoneInput defaultPhone={s.fields?.phone} defaultCountry={s.fields?.country} invalid={bad("phone")}
+          hint="Use the number this invite was sent to. It's how you'll sign in. We'll text it a 6-digit code." />
+      )}
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div className="field">
+          <label htmlFor="first_name">First name</label>
+          <input id="first_name" name="first_name" autoComplete="given-name" className={big} required maxLength={60}
+            defaultValue={s.fields?.first_name} aria-invalid={bad("first_name")} />
+        </div>
+        <div className="field">
+          <label htmlFor="last_name">Last name</label>
+          <input id="last_name" name="last_name" autoComplete="family-name" className={big} required maxLength={60}
+            defaultValue={s.fields?.last_name} aria-invalid={bad("last_name")} />
+        </div>
+      </div>
+      <fieldset className="field">
+        <legend className="font-semibold">How old are you?</legend>
+        <div className="flex flex-wrap gap-x-6">
+          {AGE_GROUPS.map(([k, l]) => (
+            <label key={k} className="flex min-h-12 items-center gap-2">
+              <input type="radio" name="age_group" value={k} defaultChecked={s.fields?.age_group === k} />{l}
+            </label>
+          ))}
+        </div>
+        <span className="hint">Riders of every age are welcome. Under 13, a parent sets up the account.</span>
+      </fieldset>
+      <div className="field">
+        <label htmlFor="email">Email <span className="font-normal text-muted">(optional)</span></label>
+        <input id="email" name="email" type="email" autoComplete="email" className={big} defaultValue={s.fields?.email}
+          aria-invalid={bad("email")} aria-describedby="email-hint" />
+        <span className="hint" id="email-hint">For receipts and account notices. You can add it later.</span>
+      </div>
+      <Button type="submit" variant="primary" disabled={pending} className="w-full sm:w-auto sm:justify-self-start">
+        {pending ? "Sending code…" : "Text me a code"}
+      </Button>
+    </form>
+  );
+}

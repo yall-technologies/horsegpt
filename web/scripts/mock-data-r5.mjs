@@ -1,9 +1,12 @@
 // Dev-only sample data for the People screens (shared ownership and roles), used by mock-supabase.mjs.
 // All names are made up for the mock-ups (Cedar Draw, Twin Pines, Dana R., Jess M. ...): no real people.
+// Served as the real tables (animal_ties, animal_transfers, horse_links, org_members, profiles, accounts) and the real
+// functions (member_card, member_search, team_list, profile_horses, page_search). Owner shares, Primary contact, leases,
+// liens, freezes and per-page history are not in the backend, so they aren't in the mock either.
 //   GET /__r5?mode=normal|empty|fail   switch the sample data (empty: nobody listed; fail: People reads error)
-//   GET /__r5?mode=before             Doc before the share sale (Cedar Draw 50%, Dana R. 50%), for the chat card
-//   GET /__r5?sale=1                   a sale of ACRES OF DOCSANNA is waiting for signatures
-import { missing } from "./mock-data-r2.mjs";
+//   GET /__r5?mode=before             Doc before Jess M. was invited
+//   GET /__r5?sale=1                   a hand-over of ACRES OF DOCSANNA to Red Mesa's owner is waiting
+import { setRows } from "./mock-real.mjs";
 
 const DOC = "5447175";
 const TWIN = "50000000-0000-4000-8000-000000000001";
@@ -38,92 +41,72 @@ const DOC_LINES = [
   line(L(7), { name: "High Sky Quarter Horses", party_kind: "business", slug: "high-sky-quarter-horses", role: "breeder", source: "upload", on_horsegpt: false, confidence: "papers_on_file" }),
   line(L(8), { name: "Sample Hill Farm", party_kind: "business", role: "owner", status: "ended", ends_on: "2026-01-09", starts_on: "2019-05-01" }),
 ];
-const TWIN_LINES = [
-  line(L(1).replace("6000", "6100"), { name: "Lee T.", role: "owner", access: "Full owner", is_primary: true, detail: null, confidence: "verified" }),
-  line(L(2).replace("6000", "6100"), { name: "Morgan O.", role: "manager", detail: "Assistant trainer", access: "Can edit" }),
-  line(L(3).replace("6000", "6100"), { name: "Avery V.", role: "staff", detail: "Barn staff", access: "Can add records" }),
+// ---------------------------------------------------------------- the real tables
+const DOC_ANIMAL = "20000000-0000-4000-8000-000000000005"; // ACRES OF DOCSANNA in mock-data-r2.mjs
+const FARM = "10000000-0000-4000-8000-000000000001"; // Cedar Draw Performance Horses in mock-data-r2.mjs
+const RANCH = "50000000-0000-4000-8000-000000000004";
+const HILL = "50000000-0000-4000-8000-000000000005";
+const MESA = "50000000-0000-4000-8000-000000000006";
+const U = (n) => `90000000-0000-4000-8000-00000000000${n}`;
+// Members on these screens (accounts rows): Dana R. is the signed-in sample member.
+const MEMBERS = [
+  { user_id: "00000000-0000-4000-8000-000000000001", first: "Dana", last: "R.", no: 1024 },
+  { user_id: U(1), first: "Jess", last: "M.", no: 2001 },
+  { user_id: U(2), first: "Sam", last: "K.", no: 2002 },
+  { user_id: U(3), first: "Lee", last: "T.", no: 2003 },
+  { user_id: U(4), first: "Morgan", last: "O.", no: 2004 },
+  { user_id: U(5), first: "Avery", last: "V.", no: 2005 },
+  { user_id: U(6), first: "Taylor", last: "P.", no: 2006 },
+  { user_id: U(7), first: "Rae", last: "B.", no: 2007 },
 ];
+const byName = (n) => MEMBERS.find((m) => `${m.first} ${m.last}` === n)?.user_id;
+const PAGE_BY_NAME = { "Cedar Draw Performance Horses LLC": FARM, "Twin Pines Training": TWIN, "Cedar Draw Ranch": RANCH, "High Sky Quarter Horses": HIGH, "Sample Hill Farm": HILL };
+const PERMISSION = { "Full owner": "manage", "Can edit": "edit", "Can add records": "view", "Can view": "view" };
+const STATUS = { active: "active", invited: "pending", ended: "ended" };
+const SOURCE = { invite: "user", claim: "user", upload: "upload" };
+const page = (id, kind, slug, name, o = {}) => ({ id, kind, slug, name, is_minor: false, owner_id: OTHER, about: null, city: null, state: null, website: null, disciplines: [],
+  event_start: null, event_end: null, venue: null, visibility: "members", photo_path: null, hidden_at: null, claim_status: "claimed", created_at: "2026-01-01T00:00:00Z", ...o });
 
-const STATE = (o = {}) => ({ my_access: "Full owner", my_line_id: null, claimed: true, frozen: false, lease_open: false, lien_on_file: true, cooldown_until: null, ...o });
+export function seedR5() {
+  const lines = mode === "before" ? DOC_LINES.filter((l) => l.name !== "Jess M.") : DOC_LINES;
+  const ties = mode === "empty" ? [] : lines.filter((l) => l.name !== "Dana R.").map((l) => ({
+    id: l.id, animal_id: DOC_ANIMAL, party_user_id: l.party_kind === "person" ? byName(l.name) ?? null : null, party_profile_id: l.party_kind === "business" ? PAGE_BY_NAME[l.name] ?? null : null,
+    role: l.role, permission: PERMISSION[l.access] ?? "view", status: STATUS[l.status] ?? "active", start_date: l.starts_on, end_date: l.ends_on, source: SOURCE[l.source] ?? "user",
+    source_ref: null, visibility: "members", created_by: MEMBERS[0].user_id, created_at: `${l.starts_on}T15:00:00Z`, responded_at: l.status === "invited" ? null : `${l.starts_on}T16:00:00Z` }));
+  // The owner's own tie (the backend's trigger makes it).
+  if (mode !== "empty") ties.unshift({ id: L(2), animal_id: DOC_ANIMAL, party_user_id: MEMBERS[0].user_id, party_profile_id: null, role: "owner", permission: "manage", status: "active",
+    start_date: "2026-01-09", end_date: null, source: "user", source_ref: null, visibility: "members", created_by: MEMBERS[0].user_id, created_at: "2026-01-09T15:00:00Z", responded_at: "2026-01-09T15:00:00Z" });
+  return {
+    accounts: MEMBERS.map((m) => ({ user_id: m.user_id, first_name: m.first, last_name: m.last, member_no: m.no, status: "active", roles: ["rider"], city: null, residence_state: "TX",
+      photo_path: null, created_at: "2026-01-01T00:00:00Z", setup_done_at: "2026-01-01T00:00:00Z" })),
+    profiles: [...PROFILES.map((p) => { const { services, ...rest } = p; return { ...rest, claim_status: p.id === HIGH ? "unclaimed" : "claimed", created_at: "2026-01-01T00:00:00Z" }; }),
+      page(RANCH, "farm", "cedar-draw-ranch", "Cedar Draw Ranch", { city: "Weatherford", state: "TX" }), page(HILL, "farm", "sample-hill-farm", "Sample Hill Farm"),
+      page(MESA, "business", "red-mesa-barrel-horses", "Red Mesa Barrel Horses", { owner_id: U(6) })],
+    horse_links: [{ id: "51000000-0000-4000-8000-000000000001", animal_id: DOC_ANIMAL, registry_horse_id: DOC, is_primary: true, matched_by: "registry_ref", created_at: "2026-01-09T15:00:00Z" }],
+    animal_ties: ties,
+    animal_transfers: sale ? [{ id: "70000000-0000-4000-8000-000000000001", animal_id: DOC_ANIMAL, kind: "offer", from_user: MEMBERS[0].user_id, to_user: U(6), status: "pending",
+      sale_date: "2027-01-04", note: "Sale to Red Mesa Barrel Horses", created_by: MEMBERS[0].user_id, created_at: "2026-12-16T15:00:00Z" }] : [],
+    org_members: mode === "empty" ? [] : [
+      { profile_id: TWIN, user_id: U(4), role: "admin", status: "active", added_by: U(3), created_at: "2026-03-02T15:00:00Z" },
+      { profile_id: TWIN, user_id: U(5), role: "staff", status: "active", added_by: U(3), created_at: "2026-03-02T15:00:00Z" },
+    ],
+  };
+}
+// Twin Pines belongs to Lee T. (the page owner).
+const OWNERS = { [TWIN]: U(3) };
+for (const p of PROFILES) if (OWNERS[p.id]) p.owner_id = OWNERS[p.id];
 
-const HISTORY = [
-  { id: "h1", at: "2026-12-17T15:00:00Z", action: "accepted", actor_name: "Jess M.", subject_name: "Jess M.", role: "owner", share_before: 0, share_after: 20, approved_by: ["Dana R.", "Cedar Draw"], has_document: true, note: "bill of sale attached" },
-  { id: "h2", at: "2026-12-16T15:00:00Z", action: "change_sent", actor_name: "Dana R.", subject_name: "Dana R.", role: "owner", share_before: 50, share_after: 30, approved_by: null, has_document: false, note: null },
-  { id: "h3", at: "2026-03-02T15:00:00Z", action: "accepted", actor_name: "Lee T.", subject_name: "Twin Pines Training", role: "trainer", share_before: null, share_after: null, approved_by: null, has_document: false, note: "accepted by Lee T. for Twin Pines" },
-  { id: "h4", at: "2026-02-20T15:00:00Z", action: "listed", actor_name: "Dana R.", subject_name: "Sam K.", role: "rider", share_before: null, share_after: null, approved_by: null, has_document: false, note: "allowed by Sam's parent" },
-  { id: "h5", at: "2026-01-09T16:00:00Z", action: "breeder_set", actor_name: null, subject_name: "High Sky Quarter Horses", role: "breeder", share_before: null, share_after: null, approved_by: null, has_document: true, note: "from upload" },
-  { id: "h6", at: "2026-01-09T15:00:00Z", action: "claimed", actor_name: "Cedar Draw", subject_name: "Cedar Draw", role: "owner", share_before: null, share_after: null, approved_by: null, has_document: true, note: "papers matched the registry record" },
-];
+// People reads that fail in mode=fail (the screens' "couldn't load" state).
+export const r5Fails = (table) => mode === "fail" && ["animal_ties", "animal_transfers", "org_members"].includes(table);
 
-const in2days = () => new Date(Date.now() + 2 * 86_400_000 + 3_600_000).toISOString();
-const NEEDS = () => [
-  { id: "n1", kind: "invite", page_kind: "animal", page_ref: DOC, page_name: "Doc", from_name: "Dana R.", subject_name: null, for_name: null, role: "owner", access: "Full owner", share_pct: 20, message: null, answer_by: null },
-  { id: "n2", kind: "parent", page_kind: "animal", page_ref: DOC, page_name: "Doc", from_name: "Dana R.", subject_name: "Sam", for_name: null, role: "rider", access: "Can add records", share_pct: null, message: null, answer_by: null },
-  { id: "n3", kind: "access_request", page_kind: "profile", page_ref: "cedar-draw-performance-horses", page_name: "Cedar Draw Ranch", from_name: "Rae B.", subject_name: null, for_name: null, role: "manager", access: "Can edit", share_pct: null, message: "I'm the new barn manager", answer_by: in2days() },
-  { id: "n4", kind: "business_invite", page_kind: "animal", page_ref: DOC, page_name: "Doc", from_name: "Dana R.", subject_name: null, for_name: "Twin Pines Training", role: "trainer", access: "Can add records", share_pct: null, message: null, answer_by: null },
-];
-
-const SALE = [
-  ["Cedar Draw Performance Horses LLC", "business", "seller", 50, "yes"],
-  ["Dana R.", "person", "seller", 30, "yes"],
-  ["Jess M.", "person", "seller", 20, null],
-  ["Red Mesa Barrel Horses", "business", "buyer", null, null],
-].map(([name, party_kind, side, share_before, decision]) => ({
-  change_id: "70000000-0000-4000-8000-000000000001", kind: "sale", date_of_sale: "2027-01-04", status: "waiting", sold_pct: 100,
-  party_kind, name, side, share_before, share_after: side === "buyer" ? 100 : 0, must_sign: true, decision,
-}));
-
-const PARTIES = [
-  { party_id: "80000000-0000-4000-8000-000000000001", name: "Twin Pines Training", kind: "business", slug: "twin-pines-training", detail: "Trainer · Weatherford, TX" },
-  { party_id: "80000000-0000-4000-8000-000000000002", name: "Red Mesa Barrel Horses", kind: "business", slug: null, detail: "Business" },
-  { party_id: "80000000-0000-4000-8000-000000000003", name: "Taylor P.", kind: "person", slug: null, detail: "Member" },
-];
-
-const HORSES = [
-  { horse_ref: DOC, name: "ACRES OF DOCSANNA", call_name: "Doc", role: "trainer", status: "active", ends_on: null, added_by_name: "Cedar Draw" },
-  { horse_ref: "a-11111111-1111-4111-8111-000000000003", name: "Pepper", call_name: null, role: "trainer", status: "active", ends_on: null, added_by_name: null },
-  { horse_ref: "a-11111111-1111-4111-8111-000000000004", name: "Tuff", call_name: null, role: "lessee", status: "active", ends_on: "2026-12-31", added_by_name: null },
-];
-
-const READS = new Set(["people_lines", "people_page_state", "people_history", "people_needs_me", "ownership_change_open", "party_search", "business_horses"]);
-const WRITES = new Set(["people_invite", "people_answer", "people_set_access", "people_make_primary", "people_remove", "people_cancel_invite",
-  "ownership_change_propose", "ownership_change_cancel", "page_claim", "access_request_send"]);
+function reseed() {
+  const s = seedR5();
+  for (const t of ["animal_ties", "animal_transfers", "horse_links", "org_members"]) setRows(t, s[t]);
+}
 
 export function controlR5(url) {
   if (url.searchParams.has("mode")) mode = url.searchParams.get("mode");
   if (url.searchParams.has("sale")) sale = url.searchParams.get("sale") === "1";
+  reseed();
   return { mode, sale };
-}
-
-export function rpcR5(name, body) {
-  if (WRITES.has(name)) return name === "people_remove" ? "removed" : null;
-  if (!READS.has(name)) return undefined;
-  if (mode === "fail" && name !== "people_page_state") return { __error: "sample failure" };
-  const page = body.p_page;
-  const empty = mode === "empty";
-  switch (name) {
-    case "people_lines":
-      if (empty) return [];
-      if (mode === "before" && page === DOC) return DOC_LINES.filter((l) => l.name !== "Jess M.").map((l) => (l.name === "Dana R." ? { ...l, share_pct: 50 } : l));
-      return page === DOC ? DOC_LINES : page === TWIN ? TWIN_LINES : [];
-    case "people_page_state":
-      return [page === HIGH ? STATE({ claimed: false, my_access: null }) : page === RIDGE ? STATE({ frozen: true, my_access: null }) : STATE({ lien_on_file: page === DOC })];
-    case "people_history": return empty ? [] : page === DOC ? HISTORY : [];
-    case "people_needs_me": return empty ? [] : NEEDS();
-    case "ownership_change_open": return sale && page === DOC ? SALE : [];
-    case "party_search": { const q = String(body.p_q ?? "").toLowerCase(); return PARTIES.filter((p) => p.name.toLowerCase().includes(q)); }
-    case "business_horses": return empty ? [] : body.p_profile === TWIN ? HORSES : [];
-    default: return missing;
-  }
-}
-
-// Profiles for these screens, and Doc's call name on the registry horse.
-export function restR5(table, url) {
-  if (table === "profiles") {
-    const slug = (url.searchParams.get("slug") ?? "").replace(/^eq\./, "");
-    const hit = PROFILES.filter((p) => p.slug === slug);
-    return hit.length ? hit : undefined;
-  }
-  if (table === "animals" && url.searchParams.get("registry_ref") === `eq.${DOC}` && url.searchParams.get("select") === "barn_name") return [{ barn_name: "Doc" }];
-  return undefined;
 }

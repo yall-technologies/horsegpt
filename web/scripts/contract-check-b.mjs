@@ -21,27 +21,9 @@ const FILES = [
 ];
 const DIRS = ["app/api/cron", "app/(app)/money", "app/(app)/care/[horseId]/report", "app/api/claims", "app/api/community", "app/api/posts", "app/api/billing", "app/api/stripe/webhook"];
 
-// Intentionally left as "not switched on yet": the backend has nothing equivalent. Keep in step with the report.
-const ALLOW = {
-  rpc: {
-    // community records: votes, audit queue, appeals and producer replies have no backend yet
-    records_audit_queue: "community audit queue (who checks which claim, recusal)",
-    records_appeal_claim: "one appeal on a decided claim",
-    records_withdraw_claim: "member withdraws their own open claim (data_fixes has no member update or delete)",
-    records_producer_respond: "producer confirms / corrects / comments on a claim",
-    // people: no share percentages, primary contact or access requests for pages in the backend
-    ownership_change_propose: "owner share changes (percentages) need everyone's yes",
-    people_make_primary: "one Primary contact per page",
-    page_access_request: "ask a business page for a team seat (p_profile, p_role, p_message)",
-  },
-  table: {
-    record_votes: "community votes on a claim (agree / disagree / can't tell)",
-    record_reputation: "member's rights level and accepted / rejected counts",
-    sire_stats_v: "sire summary (offspring, earners, money)",
-    sire_offspring_results_v: "results of a sire's offspring",
-    event_claims: "member claims to run an event",
-  },
-};
+// Names the screens call that the backend does not have: none now (migration 20261216230000_horsegpt_screen_gaps.sql added them).
+// Add a name here only with the reason, and say so in the report.
+const ALLOW = { rpc: {}, table: {} };
 
 const SKIP_TABLES = new Set(["records", "photos", "post-media", "dm-media", "result-files"]); // storage buckets
 

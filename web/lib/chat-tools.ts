@@ -4,6 +4,7 @@ import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { searchHorses, getPedigree, getFoals, pathLabel, REGISTRY_SOURCE, RegistryUnavailable } from "@/lib/registry";
 import type { supabaseServer } from "@/lib/supabase/server";
+import { findResults, resultsFor } from "@/lib/data/results-read";
 
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 
@@ -17,6 +18,9 @@ export const FEATURES: Record<string, Action> = {
   new_profile: { label: "Make a page", href: "/profiles/new" },
   invite: { label: "Invite someone", href: "/invite" },
   account: { label: "Your profile set-up", href: "/account" },
+  rulebooks: { label: "Open the official rulebooks", href: "/rules" },
+  medication_rules: { label: "Medication rules by association", href: "/rules/medication" },
+  show_patterns: { label: "Show patterns and practice", href: "/rules/patterns" },
 };
 
 export function buildTools(sb: Sb, citations: Citation[], actions: Action[]): ToolSet {
@@ -95,6 +99,27 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[]): To
         }));
       },
     }),
+    search_published_results: tool({
+      description: "Find a horse or rider in published results (barrel racing, PRCA rodeo, reining, cow horse, cutting, racing and more) and get their latest results with money, placings and source links. Use for 'how has <horse or rider> done' questions.",
+      inputSchema: z.object({ name: z.string().min(2).max(80) }),
+      execute: async ({ name }) => {
+        const found = await findResults(name);
+        if (!found.ok) return { error: found.error };
+        if (!found.data.length) return { found: 0, note: "No horse or rider by that name in published results. Names match from the start." };
+        return Promise.all(found.data.slice(0, 2).map(async (h) => {
+          const page = `/results/${h.kind}/${h.src}/${encodeURIComponent(h.ref)}`;
+          const r = await resultsFor(h.kind, h.src, h.ref, 8);
+          return {
+            kind: h.kind, name: h.name, detail: h.detail, total_results: h.results, money_counted: h.money, source: cite(`${h.name}, published results`, page),
+            latest: r.ok ? r.data.map((l) => ({
+              date: l.event_date, event: l.event_name, class_name: l.class_name, place: l.place, time_sec: l.time_sec, score: l.score,
+              money: l.money, money_note: l.money == null && /^wpra/i.test(l.source_label ?? "") ? "listed twice by WPRA; money counted once on the other row" : undefined,
+              horse: l.horse, rider: l.rider, source: l.source_url ? cite(`${l.event_name ?? h.name}, ${l.source_label ?? "results"}`, l.source_url) : cite(`${h.name}, published results`, page),
+            })) : { error: r.error },
+          };
+        }));
+      },
+    }),
     web_search: tool({
       description: "Search the web (news, Wikipedia and other sites) for any horse, rodeo or equine question: champions and winners (NFR, futurities, derbies, shows), current events, records, prices, breeds, care, history, people and places. Use whenever the answer could depend on facts you are not certain of, or anything recent.",
       inputSchema: z.object({ query: z.string().min(2).max(200) }),
@@ -127,6 +152,7 @@ Answer ANY question about horses, rodeo, barrel racing, cutting, reining, racing
 How to answer:
 - Winners, champions, results, standings, records, news, prices, dates or anything that may have changed: call web_search first and answer from what it returns.
 - A specific registered horse, its pedigree or foals: use search_horses, horse_pedigree and horse_foals. Famous horses can also be checked with web_search.
+- How a horse or rider has done, their results, money or placings: call search_published_results first. Money there only counts results we hold; never call it lifetime earnings.
 - Rules (NBHA, WPRA, PRCA, AQHA and others): call search_rules_and_results, and also web_search when it finds nothing.
 - Farms, riders, trainers, events and producers who are members: search_member_pages.
 - You may call several tools, and more than once with better words, before answering.

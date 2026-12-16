@@ -1,106 +1,131 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { NoBets } from "@/components/racing/no-bets";
-import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
+import { findResults, findSales, resultsFor, sireProgeny, placeLabel, type FindHit, type Progeny, type ResultLine, type Sale } from "@/lib/data/results-read";
+import { buttonClass } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Icon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
-import { Tabs } from "@/components/ui/tabs";
-import { addDays, longDate, todayIn } from "@/lib/care-dates";
-import { getLeaderboard, listCards, type RaceCard } from "@/lib/data/racing";
-import { POINTS } from "@/lib/race-picks";
-import { getTz } from "@/lib/tz";
+import { Field, TextInput } from "@/components/care/fields";
+import { ResultsTabs } from "@/components/results/results-tabs";
+import { MoneyCell } from "@/components/results/money-cell";
+import { ProgenyList } from "@/components/results/progeny-list";
+import { day, eventHref, historyHref, timeOrScore } from "@/components/results/format";
 
-export const metadata: Metadata = { title: "Race picks" };
+export const metadata: Metadata = { title: "Race records and sales" };
 
-const SURFACE: Record<string, string> = { dirt: "Dirt", turf: "Turf", synthetic: "Synthetic", other: "Other surface" };
-const STATUS = { open: ["Picks open", "teal"], closed: ["Picks closed", "neutral"], official: ["Results in", "ok"] } as const;
-
-// Race cards members added, and the picks leaderboard. Picks only: HorseGPT doesn't take bets.
-export default async function Racing({ searchParams }: { searchParams: Promise<{ tab?: string; deleted?: string }> }) {
+// Research a sale horse, sire or race record: a horse's race results and public sale results, and a sire's offspring.
+export default async function RacingPage({ searchParams }: { searchParams: Promise<{ q?: string; sire?: string }> }) {
   const sp = await searchParams;
-  const tab = sp.tab === "leaders" ? "leaders" : "races";
-  const today = todayIn(await getTz());
-  return (
-    <>
-      <PageHeader title="Race picks" sub="Read the race cards, post your picks with a short note, and see who picks best."
-        action={<ButtonLink href="/racing/new" variant="primary" icon="plus">Add a race</ButtonLink>} />
-      <NoBets />
-      <Tabs label="Race picks" current={tab} items={[
-        { key: "races", label: "Races", href: "/racing" },
-        { key: "leaders", label: "Leaderboard", href: "/racing?tab=leaders" },
-      ]} />
-      {sp.deleted && <p role="status" className="mb-4 rounded-[12px] border border-line bg-ok-soft px-3 py-2">The race was deleted.</p>}
-      {tab === "races" ? <Races today={today} /> : <Leaders />}
-    </>
-  );
-}
+  const q = (sp.q ?? "").trim().slice(0, 80);
+  const sire = (sp.sire ?? "").trim().slice(0, 120);
+  const [hits, sales, progeny] = await Promise.all([
+    q.length >= 2 ? findResults(q) : null,
+    q.length >= 3 ? findSales(q) : null,
+    sire.length >= 3 ? sireProgeny(sire) : null,
+  ]);
+  const horses = hits?.ok ? hits.data.filter((h) => h.kind === "horse" && h.src === "equine") : [];
+  const top = horses[0];
+  const races = top ? await resultsFor("horse", "equine", top.ref, 100) : null;
 
-async function Races({ today }: { today: string }) {
-  const r = await listCards({ from: addDays(today, -60) });
-  if (r.state === "error") return <ErrorState title="Races didn't load." body="It may be a weak signal. Reload the page to try again." />;
-  if (r.state === "missing" || r.rows.length === 0) {
-    return <EmptyState icon="flag" title={r.state === "missing" ? "Race picks aren't switched on yet" : "No races yet"}
-      body="Add a race card from the program or a CSV file, then everyone can post picks." action={{ label: "Add a race", href: "/racing/new" }} />;
-  }
-  const upcoming = r.rows.filter((c) => c.race_date >= today).sort((a, b) => a.race_date.localeCompare(b.race_date) || a.race_no - b.race_no);
-  const past = r.rows.filter((c) => c.race_date < today);
   return (
-    <div className="grid gap-6">
-      {upcoming.length > 0 && <CardList title="Today and coming up" cards={upcoming} today={today} />}
-      {past.length > 0 && <CardList title="Past races" cards={past} today={today} />}
+    <div className="mx-auto grid max-w-[1000px] gap-5">
+      <PageHeader title="Results" sub="Race records, public sale results and sire offspring, each with its source." />
+      <ResultsTabs current="racing" />
+
+      <section aria-labelledby="h-horse" className="grid gap-3">
+        <h2 id="h-horse">Look up a horse</h2>
+        <form method="get" role="search" aria-label="Horse or sale search" className="flex flex-wrap items-end gap-2">
+          {sire && <input type="hidden" name="sire" value={sire} />}
+          <Field label="Horse name, or a sire or dam for sale results" htmlFor="rc-q" className="min-w-0 flex-1">
+            <TextInput id="rc-q" name="q" type="search" defaultValue={q} placeholder="For example: Into Mischief" autoComplete="off" />
+          </Field>
+          <button type="submit" className={buttonClass("primary", "md", "w-full md:w-auto")}><Icon name="search" size={20} />Search</button>
+        </form>
+        {q.length >= 2 && <HorseAnswer q={q} hits={hits} horses={horses} top={top} races={races} />}
+        {q.length >= 3 && <SalesAnswer q={q} sales={sales} />}
+      </section>
+
+      <section aria-labelledby="h-sire" className="grid gap-3">
+        <h2 id="h-sire">Sire offspring with published results</h2>
+        <form method="get" role="search" aria-label="Sire search" className="flex flex-wrap items-end gap-2">
+          {q && <input type="hidden" name="q" value={q} />}
+          <Field label="Sire's registered name" htmlFor="rc-sire" className="min-w-0 flex-1">
+            <TextInput id="rc-sire" name="sire" type="search" defaultValue={sire} placeholder="For example: Frenchmans Guy" autoComplete="off" />
+          </Field>
+          <button type="submit" className={buttonClass("secondary", "md", "w-full md:w-auto")}><Icon name="search" size={20} />Find offspring</button>
+        </form>
+        {sire.length >= 3 && <ProgenyAnswer sire={sire} progeny={progeny} />}
+      </section>
     </div>
   );
 }
 
-function CardList({ title, cards, today }: { title: string; cards: RaceCard[]; today: string }) {
+type L<T> = { ok: true; data: T } | { ok: false; error: string; offline: boolean } | null;
+
+function HorseAnswer({ q, hits, horses, top, races }: { q: string; hits: L<FindHit[]>; horses: FindHit[]; top?: FindHit; races: L<ResultLine[]> }) {
+  if (hits && !hits.ok) return <ErrorState title="Race records can't be searched right now" body={hits.error} />;
+  if (!top) return <p className="rounded-[12px] border border-line bg-card px-4 py-3 text-[15.5px]">No race or show records for a horse named “{q}”. Sale results, if any, are below.</p>;
   return (
-    <section aria-label={title} className="grid gap-3">
-      <h2 className="text-[19px]">{title}</h2>
-      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {cards.map((c) => {
-          const [label, tone] = STATUS[c.status] ?? STATUS.open;
-          return (
-            <li key={c.id}>
-              <Link href={`/racing/${c.id}`} className="flex h-full gap-3.5 rounded-[16px] border border-line bg-card p-4 text-ink no-underline hover:bg-side hover:text-ink focus-visible:bg-side">
-                <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-[12px] border border-line bg-side text-lg font-bold">{c.race_no}</span>
-                <span className="grid min-w-0 gap-1">
-                  <span className="font-bold long-text">{c.track}, race {c.race_no}</span>
-                  <span className="text-[15px] text-muted">{c.race_date === today ? "Today" : longDate(c.race_date)} · {[c.distance, SURFACE[c.surface], c.race_type].filter(Boolean).join(" · ")}</span>
-                  <span><Badge tone={tone}>{label}</Badge></span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <div className="grid gap-2">
+      <h3 className="text-[18px]">Race and show records for <Link href={historyHref("horse", "equine", top.ref)} className="underline">{top.name}</Link></h3>
+      {top.detail && <p className="text-[14.5px] text-muted">{top.detail}</p>}
+      {races && !races.ok ? <ErrorState title="These results didn't load" body={races.error} />
+        : !races?.data.length ? <p className="text-[15.5px]">No published results for this horse yet.</p>
+        : (
+          <ol className="divide-y divide-line rounded-[16px] border border-line bg-card">
+            {races.data.slice(0, 25).map((l, i) => (
+              <li key={i} className="flex flex-wrap items-start gap-x-4 gap-y-1 px-4 py-3 md:px-5">
+                <p className="w-14 text-[20px] font-bold num">{placeLabel(l.place)}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold long-text">{l.event_src && l.event_ref ? <Link href={eventHref(l.event_src, l.event_ref)} className="underline">{l.event_name ?? "Event"}</Link> : l.event_name}</p>
+                  <p className="text-[14.5px] text-muted">{[day(l.event_date), l.class_name, l.discipline, timeOrScore(l.time_sec, l.score)].filter(Boolean).join(" · ")}</p>
+                  <p className="text-[14px] text-muted">Source: {l.source_url ? <a href={l.source_url} target="_blank" rel="noopener noreferrer" className="underline">{l.source_label ?? "Published results"}<span className="sr-only"> (opens a new tab)</span></a> : l.source_label}</p>
+                </div>
+                <MoneyCell money={l.money} source={l.source_label} />
+              </li>
+            ))}
+          </ol>
+        )}
+      {horses.length > 1 && (
+        <p className="text-[15px]">Other horses with this name: {horses.slice(1, 6).map((h, i) => <span key={h.ref}>{i ? ", " : ""}<Link href={historyHref("horse", "equine", h.ref)} className="underline">{h.name}{h.detail ? ` (${h.detail})` : ""}</Link></span>)}</p>
+      )}
+    </div>
   );
 }
 
-async function Leaders() {
-  const lb = await getLeaderboard(90);
-  if (lb.state === "error") return <ErrorState title="The leaderboard didn't load." body="Reload the page to try again." />;
-  if (lb.lines.length === 0) {
-    return <EmptyState icon="ribbon" title="No scored picks yet" body="When a race's results are in, every pick on it is scored and shows up here." action={{ label: "See the races", href: "/racing" }} />;
-  }
+function SalesAnswer({ q, sales }: { q: string; sales: L<Sale[]> }) {
+  if (sales && !sales.ok) return <ErrorState title="Sale results can't be searched right now" body={sales.error} />;
+  const rows = sales?.ok ? sales.data : [];
   return (
-    <section aria-label="Leaderboard" className="grid gap-3">
-      <p className="text-[15px] text-muted">Last 90 days. Points: win {POINTS.win}, place {POINTS.place}, show {POINTS.show}, exacta in order {POINTS.exacta}.</p>
-      <ol className="grid gap-2">
-        {lb.lines.map((l) => (
-          <li key={l.userId} className={`flex items-center gap-3 rounded-[14px] border px-4 py-3 ${l.isMe ? "border-teal bg-teal-soft" : "border-line bg-card"}`}>
-            <span className="w-8 text-center text-lg font-bold" aria-label={`Rank ${l.rank}`}>{l.rank}</span>
-            <span className="min-w-0 flex-1">
-              <span className="font-semibold">{l.who}</span>{l.isMe && <span className="ml-2"><Badge tone="teal">You</Badge></span>}
-              <span className="block text-[14px] text-muted">{l.races} {l.races === 1 ? "race" : "races"} · {l.winHits} {l.winHits === 1 ? "winner" : "winners"} · {l.exactaHits} exacta{l.exactaHits === 1 ? "" : "s"}</span>
-            </span>
-            <span className="flex items-center gap-1 text-lg font-bold"><Icon name="ribbon" className="text-teal" />{l.points}<span className="sr-only"> points</span></span>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <div className="grid gap-2">
+      <h3 className="text-[18px]">Public sale results</h3>
+      {!rows.length ? <p className="text-[15.5px]">No public sale results for “{q}” (horse name, or exact sire or dam name).</p> : (
+        <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">
+          {rows.map((s, i) => (
+            <li key={i} className="flex flex-wrap items-start gap-x-4 gap-y-1 px-4 py-3 md:px-5">
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold long-text">{s.horse ?? "Horse not named"}{s.hip ? <span className="font-normal text-muted"> · Hip {s.hip}</span> : null}</p>
+                <p className="text-[14.5px] text-muted">{[s.sire ? `By ${s.sire}` : null, s.dam ? `out of ${s.dam}` : null, s.sex].filter(Boolean).join(" · ")}</p>
+                <p className="text-[14.5px]">{[s.sale_name, s.sale_date ? day(s.sale_date) : null].filter(Boolean).join(" · ")}</p>
+                <p className="text-[14px] text-muted">Source: {s.source_url ? <a href={s.source_url} target="_blank" rel="noopener noreferrer" className="underline">{s.source_label}<span className="sr-only"> (opens a new tab)</span></a> : s.source_label}</p>
+              </div>
+              <div className="text-right">
+                <p className="font-bold num">{s.price ?? "Price not listed"}</p>
+                {s.status && <p className="text-[14px] text-muted">{s.status === "sold" ? "Sold" : s.status.replace(/_/g, " ")}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
+}
+
+function ProgenyAnswer({ sire, progeny }: { sire: string; progeny: L<Progeny[]> }) {
+  if (progeny && !progeny.ok) return <ErrorState title="Offspring can't be read right now" body={progeny.error} />;
+  const rows = progeny?.ok ? progeny.data : [];
+  if (!rows.length) return <EmptyState icon="horse" title={`No offspring of “${sire}” with published results`} body="Use the sire's full registered name, spelled as on papers." />;
+  const money = rows.reduce((t, r) => t + (r.money ?? 0), 0);
+  return <ProgenyList rows={rows} money={money} sire={sire} />;
 }

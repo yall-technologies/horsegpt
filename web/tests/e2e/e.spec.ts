@@ -10,7 +10,7 @@ const openMenuIfPhone = async (page: Page, href: string) => { await page.goto(hr
 
 test("race picks: add a race from CSV, pick, change the pick, enter results, see points; no betting", async ({ page }, info) => {
   await signUpMember(page, `racer-${info.project.name}`);
-  await openMenuIfPhone(page, "/racing");
+  await openMenuIfPhone(page, "/race-picks");
   await expect(page.getByText("HorseGPT doesn’t take bets.")).toBeVisible();
   await expect(page.getByRole("link", { name: /bet|sportsbook|wager/i })).toHaveCount(0);
   await checkA11y(page, "racing-empty");
@@ -45,11 +45,11 @@ test("race picks: add a race from CSV, pick, change the pick, enter results, see
   await page.getByRole("button", { name: "Save results" }).click();
   await expect(page.getByText("Results saved.")).toBeVisible();
   await expect(page.getByText("17 points").first()).toBeVisible(); // win 5 + show 2 + exacta 10
-  await page.goto("/racing?tab=leaders");
+  await page.goto("/race-picks?tab=leaders");
   await expect(page.getByText("You", { exact: true }).first()).toBeVisible();
   await checkA11y(page, "racing-leaders");
 
-  await page.goto("/racing");
+  await page.goto("/race-picks");
   await page.getByRole("link", { name: new RegExp(`${track}, race 4`) }).click();
   await page.getByRole("button", { name: "Delete this race" }).click();
   await expect(page.getByText("The race was deleted.")).toBeVisible();

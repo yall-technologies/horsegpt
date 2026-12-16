@@ -5,6 +5,7 @@ import { signOut } from "@/app/sign-in/actions";
 import { Avatar, initialsOf } from "@/components/ui/avatar";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { useDismiss } from "./use-dismiss";
+import { useShell } from "./shell-context";
 
 export type ShellMe = { firstName: string; lastName: string; memberNo: number; isAdmin: boolean };
 
@@ -15,6 +16,7 @@ export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () =
   const close = useCallback(() => setOpen(false), []);
   useDismiss(box, open, close);
   const go = () => { setOpen(false); onNavigate?.(); };
+  const { openFeedback } = useShell();
   const item = (href: string, label: string, icon: IconName) => (
     <Link role="menuitem" href={href} onClick={go}
       className="flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-[15px] text-ink no-underline hover:bg-soft hover:text-ink">
@@ -28,9 +30,16 @@ export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () =
           className="absolute bottom-full left-0 right-0 z-30 mb-2 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
           {item("/account", "Your profile", "user")}
           {item("/plans", "Plans", "ribbon")}
+          {item("/producer", "Run events", "flag")}
           {me.isAdmin && item("/admin", "Admin", "shield")}
           {item("/support", "Help and support", "help")}
           {item("/legal", "Legal and privacy", "lock")}
+          {openFeedback && (
+            <button type="button" role="menuitem" aria-haspopup="dialog" onClick={() => { setOpen(false); openFeedback(); }}
+              className="flex min-h-12 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[15px] hover:bg-soft">
+              <Icon name="chat" className="text-muted" />Send feedback
+            </button>
+          )}
           <form action={signOut}>
             <button role="menuitem" className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-[15px] hover:bg-soft">
               <Icon name="signOut" className="text-muted" />Sign out

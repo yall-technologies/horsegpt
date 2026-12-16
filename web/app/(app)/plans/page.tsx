@@ -1,29 +1,43 @@
-import Link from "next/link";
 import type { Metadata } from "next";
-import { getMyPlan } from "@/lib/data/plans";
-import { PlanPicker, type Plan } from "@/components/plans/plan-picker";
+import Link from "next/link";
+import { getMyPlanRow, getPlanRows } from "@/lib/data/plans";
+import { PlanPicker, type PaidInfo } from "@/components/plans/plan-picker";
+import { ReplacesSection } from "@/components/plans/replaces-section";
+import { InviteEarnings } from "@/components/plans/invite-earnings";
 import { PageHeader } from "@/components/ui";
+import { toCatalog, type PlanSlug } from "@/lib/plans/catalog";
 
 export const metadata: Metadata = { title: "Plans" };
 
-const PLANS: Plan[] = [
-  { key: "free", name: "Free", price: "$0", per: null, short: "3 questions a day", features: ["3 questions a day", "HorseGPT Fast"] },
-  { key: "starter", name: "Starter", price: "$8", per: "/month", short: "More questions a day than Free", features: ["More questions a day than Free", "HorseGPT Fast", "Horse lookups"] },
-  { key: "plus", name: "Plus", price: "$20", per: "/month", short: "More questions a day than Starter", recommended: true,
-    features: ["More questions a day than Starter", "HorseGPT Deep, the deeper model", "Horse lookups and pedigree", "Projects and files"] },
-  { key: "pro", name: "Pro", price: "$100", per: "/month", short: "More questions a day than Plus", features: ["More questions a day than Plus", "HorseGPT Deep", "Horse lookups and pedigree", "Projects and files"] },
-  { key: "max", name: "Max", price: "$200", per: "/month", short: "The most questions a day", features: ["The most questions a day", "HorseGPT Deep", "Horse lookups and pedigree", "Projects and files"] },
-  { key: "business", name: "Business", price: "Per seat", per: "price to be set", short: "Everything in Plus for each person", features: ["Everything in Plus for each person", "Team seats you manage", "Shared projects for your barn"] },
-];
+const day = (s: string | null) =>
+  s ? new Date(s).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : null;
 
-export default async function PlansPage() {
-  const current = await getMyPlan();
-  const name = PLANS.find((p) => p.key === current)?.name ?? "Free";
+export default async function PlansPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
+  const [sp, rows, mine] = await Promise.all([searchParams, getPlanRows(), getMyPlanRow()]);
+  const plans = toCatalog(rows);
+  const current = (plans.find((p) => p.slug === mine?.plan_slug)?.slug ?? "free") as PlanSlug;
+  const name = plans.find((p) => p.slug === current)?.name ?? "Free";
+  const paid: PaidInfo | null =
+    current !== "free" && (mine?.source === "subscription" || mine?.source === "seat")
+      ? {
+          name,
+          source: mine.source,
+          interval: mine.billing_interval === "year" ? "year" : mine.billing_interval === "month" ? "month" : null,
+          renews: day(mine.current_period_end),
+          cancelAtPeriodEnd: mine.cancel_at_period_end === true,
+        }
+      : null;
+  const checkout = sp.checkout === "done" ? "done" : sp.checkout === "cancelled" ? "cancelled" : null;
+
   return (
-    <div className="mx-auto grid max-w-[1032px] gap-2">
-      <PageHeader title="Choose a plan" sub={<>You&rsquo;re on {name}. Paid plans open soon; nothing is charged today.</>} />
-      <PlanPicker plans={PLANS} current={current} />
-      <p className="mt-4 text-[15px] text-muted">Your own horses, records and files stay yours to open and download on every plan, including Free.</p>
+    <div className="mx-auto grid max-w-[1032px] gap-10">
+      <div className="grid gap-2">
+        <PageHeader title="Plans" sub={<>You&rsquo;re on {name}. Pick monthly or yearly, then a plan. <Link href="/legal/billing">Billing terms</Link></>} />
+        <PlanPicker plans={plans} current={current} paid={paid} checkout={checkout} />
+        <p className="mt-2 text-[15px] text-muted">Your own horses, records and files stay yours to open and download on every plan, including Free.</p>
+      </div>
+      <ReplacesSection plans={plans} />
+      <InviteEarnings />
       <p className="text-[15px]">Running an association, show or breed registry? <Link href="/business" className="underline">HorseGPT for your business</Link></p>
     </div>
   );

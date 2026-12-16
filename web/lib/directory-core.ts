@@ -120,7 +120,7 @@ export function directoryHref(p: { q?: string; state?: string | null; kind?: str
   if (p.group) s.set("group", p.group);
   if (p.page) s.set("page", String(p.page));
   const qs = s.toString();
-  return `/directory${qs ? `?${qs}` : ""}`;
+  return `/businesses${qs ? `?${qs}` : ""}`;
 }
 
 export const CLAIM_MESSAGES: Record<string, { text: string; error?: boolean }> = {

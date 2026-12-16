@@ -8,6 +8,8 @@
 //   resume     -> undoes a pending cancel
 //   set_seats  {subscription_id, seats} -> Business owner changes seat count (prorated by Stripe; BIL-23)
 //   refund     {invoice_id, amount_cents, reason} -> admin refund in Stripe test mode (ADM-15)
+//   featured_ad {order_id} -> {url} of a one-time Stripe Checkout page for a featured market ad (7 or 30 days).
+//              The order was made by horsegpt.feature_listing_start; the webhook marks it paid.
 //   process_jobs (service key only) -> cancels at once the plans of frozen, banned or deleted accounts (BIL-31)
 // Every member/admin rule is checked in the database (the RPCs are called with the caller's own JWT);
 // Stripe-only steps use STRIPE_SECRET_KEY, which must be a TEST key (sk_test_...) or nothing runs.
@@ -82,6 +84,15 @@ async function rpc(fn: string, args: Json, jwt: string | null): Promise<unknown>
   return body;
 }
 
+// Reads rows the caller may see (their JWT, row security on).
+async function selectAs(jwt: string, table: string, query: string): Promise<Json[]> {
+  const res = await fetch(`${env("SUPABASE_URL")}/rest/v1/${table}?${query}`, {
+    headers: { apikey: env("SUPABASE_ANON_KEY"), authorization: `Bearer ${jwt}`, "accept-profile": "horsegpt" },
+  });
+  if (!res.ok) throw new GuardError(res.status === 401 || res.status === 403 ? "forbidden" : "rpc", `read ${table} failed`);
+  return (await res.json()) as Json[];
+}
+
 async function callerId(jwt: string): Promise<string> {
   const res = await fetch(`${env("SUPABASE_URL")}/auth/v1/user`, {
     headers: { apikey: env("SUPABASE_ANON_KEY"), authorization: `Bearer ${jwt}` },
@@ -127,6 +138,26 @@ async function handle(action: string, input: Json, jwt: string | null, key: stri
     }
     const session = await stripe(key, "POST", "/checkout/sessions", checkoutSessionParams(ctx, appUrl), `checkout-${intent}`);
     await rpc("svc_checkout_session_created", { p_intent: intent, p_session: session.id }, null);
+    return { url: session.url };
+  }
+
+  if (action === "featured_ad") {
+    const orderId = String(input.order_id ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(orderId)) throw new GuardError("bad_input", "order_id is required");
+    const [order] = await selectAs(jwt, "listing_feature_orders", `id=eq.${orderId}&select=id,listing_id,days,amount_cents,status`);
+    if (!order) throw new GuardError("forbidden", "Not your order");
+    if (order.status !== "pending") throw new GuardError("bad_input", "This order is already paid or cancelled");
+    const [listing] = await selectAs(jwt, "listings", `id=eq.${order.listing_id}&select=title`);
+    const days = Number(order.days);
+    const session = await stripe(key, "POST", "/checkout/sessions", {
+      mode: "payment",
+      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: Number(order.amount_cents),
+        product_data: { name: `Featured ad, ${days} days`, description: String(listing?.title ?? "Market ad").slice(0, 200) } } }],
+      metadata: { feature_order_id: orderId, kind: "featured_ad" },
+      payment_intent_data: { metadata: { feature_order_id: orderId, kind: "featured_ad" } },
+      success_url: `${appUrl}/market/mine?featured=1`,
+      cancel_url: `${appUrl}/market/mine?featured=0`,
+    }, `featured-${orderId}`);
     return { url: session.url };
   }
 

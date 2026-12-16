@@ -1,6 +1,7 @@
 // Dev-only sample data for the social screens (feed, posts, messages, notifications), used by mock-supabase.mjs.
 // Made-up people ("... Sample") and sample farms only. No real members, emails or phone numbers.
 //   GET /__r8?mode=normal|empty|missing|fail  switches every social function at once (for the state screenshots).
+import { rows, setRows } from "./mock-real.mjs";
 const ME = "00000000-0000-4000-8000-000000000001";
 const ago = (h) => new Date(Date.now() - h * 3600_000).toISOString();
 const id = (n) => `80000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -112,57 +113,75 @@ const NOTIFS = [
 
 export const R8_MISSING = Symbol("r8-missing");
 export const R8_FAIL = Symbol("r8-fail");
-let mode = "normal";
 
-const NAMES = new Set(["feed_list", "post_get", "post_comments", "post_create", "post_delete", "comment_add", "comment_delete", "post_react",
-  "notifications_list", "notifications_read_all", "result_share_card", "dm_inbox", "dm_thread_info", "dm_messages", "dm_mark_read", "dm_send",
-  "dm_start", "dm_answer_request", "member_search", "dm_relation"]);
+// The samples above as rows of the real tables (posts, post_tags, post_comments, post_reactions, notifications,
+// follows) and the real functions' answers (my_feed, member_card, member_search, member_lookup, dm_threads,
+// dm_messages, dm_open, dm_send, dm_mark_read, notifications_mark_read).
+
 const ALL_PEOPLE = Object.values(PEOPLE);
+const REACTION_OUT = { like: "like", well_done: "congrats", helpful: "love" };
+const AUDIENCE_OUT = { members: "everyone", followers: "followers", team: "team" };
+const byName = Object.fromEntries([...ALL_PEOPLE, ME_PERSON].map((p) => [p.display_name, p.user_id]));
+export function seedR8() {
+  const all = [...EVERYONE_ONLY, ...FEED];
+  setRows("posts", all.map((p) => ({ id: p.id, author: p.author_id, body: p.body, media: (p.media ?? []).map((m) => m.path), audience: AUDIENCE_OUT[p.audience] ?? "everyone",
+    team_profile_id: null, share_kind: p.result ? "result" : p.event_id ? "event" : null, share_ref: p.result?.id ?? p.event_id ?? null,
+    share_snapshot: p.result ? { horse_name: p.result.horse_name, event_name: p.result.event_name, class_name: p.result.class_name, place: p.result.place, time_text: p.result.time_text, event_date: p.result.event_date } : null,
+    created_at: p.created_at, hidden_at: null })));
+  setRows("post_tags", all.flatMap((p) => [
+    ...(p.horse_id ? [{ post_id: p.id, tag_kind: "animal", tag_id: p.horse_id }] : []),
+    ...(p.profile_id ? [{ post_id: p.id, tag_kind: "profile", tag_id: p.profile_id }] : []),
+  ]));
+  setRows("post_comments", Object.entries(COMMENTS).flatMap(([post_id, list]) => list.map((c) => ({ id: c.id, post_id, author: c.author_id, body: c.body, created_at: c.created_at, hidden_at: null }))));
+  // Reaction counts as rows from sample members (the counts above), and mine.
+  let n = 0;
+  setRows("post_reactions", all.flatMap((p) => Object.entries(p.reactions ?? {}).flatMap(([k, count]) =>
+    Array.from({ length: count - (p.my_reaction === k ? 1 : 0) }, () => ({ post_id: p.id, user_id: id(10000 + n++), kind: REACTION_OUT[k], created_at: p.created_at })))
+    .concat(p.my_reaction ? [{ post_id: p.id, user_id: ME, kind: REACTION_OUT[p.my_reaction], created_at: p.created_at }] : [])));
+  setRows("notifications", NOTIFS.map((x) => ({ id: x.id, user_id: ME, category: "social", kind: x.kind, title: null, body: x.body, link: x.link,
+    actor: byName[x.actor_name] ?? null, ref_kind: null, ref_id: null, created_at: x.created_at, read_at: x.read_at })));
+  setRows("follows", ALL_PEOPLE.flatMap((p) => [
+    ...(p.i_follow ? [{ id: randomId(), follower: ME, target_kind: "member", target_id: p.user_id, created_at: ago(100) }] : []),
+    ...(p.follows_me ? [{ id: randomId(), follower: p.user_id, target_kind: "member", target_id: ME, created_at: ago(100) }] : []),
+  ]).concat([{ id: randomId(), follower: ME, target_kind: "profile", target_id: FARM, created_at: ago(100) }]));
+}
+const randomId = () => crypto.randomUUID();
+const THREADS = [...INBOX];
+const card = (p) => ({ user_id: p.user_id, member_no: p.member_no, display_name: p.display_name, roles: ["rider"], city: "Sample town", residence_state: "TX", photo_path: null });
 
-// Returns undefined for functions that aren't the social ones (mock-supabase answers those as before).
+const SOCIAL_FUNCTIONS = new Set(["my_feed", "dm_threads", "dm_messages", "dm_open", "dm_send", "dm_mark_read", "notifications_mark_read"]);
+const SOCIAL_TABLES = new Set(["posts", "post_tags", "post_comments", "post_reactions", "notifications"]);
+let mode = "normal";
+export const r8Mode = () => mode;
+export const isSocialTable = (t) => SOCIAL_TABLES.has(t);
+
+// Answers the social functions (undefined for any other name).
 export function rpcR8(name, body) {
   if (name === "member_lookup") { const p = ALL_PEOPLE.find((x) => x.member_no === Number(body.p_member_no)); return p ? p.user_id : undefined; }
-  if (name === "member_card") {
-    const p = ALL_PEOPLE.find((x) => x.user_id === body.p_user);
-    return p ? [{ user_id: p.user_id, member_no: p.member_no, display_name: p.display_name, roles: ["rider"], city: "Sample town", residence_state: "TX", photo_path: null }] : undefined;
+  if (name === "member_card") { const p = [...ALL_PEOPLE, ME_PERSON].find((x) => x.user_id === body.p_user); return p ? [card(p)] : undefined; }
+  if (name === "member_search") {
+    const q = String(body.p_q ?? "").toLowerCase();
+    return ALL_PEOPLE.filter((p) => p.display_name.toLowerCase().includes(q) || String(p.member_no) === q || (p.context ?? "").toLowerCase().includes(q)).map(card);
   }
-  if (!NAMES.has(name)) return undefined;
+  if (!SOCIAL_FUNCTIONS.has(name)) return undefined;
   if (mode === "missing") return R8_MISSING;
-  if (mode === "fail" && !["dm_mark_read"].includes(name)) return R8_FAIL;
+  if (mode === "fail" && name !== "dm_mark_read") return R8_FAIL;
   const empty = mode === "empty";
-  const all = [...EVERYONE_ONLY, ...FEED];
   switch (name) {
-    case "feed_list": return empty || body.p_before ? [] : body.p_scope === "everyone" ? all.filter((p) => p.audience === "members").sort((a, b) => b.created_at.localeCompare(a.created_at)) : FEED;
-    case "post_get": return all.filter((p) => p.id === body.p_post);
-    case "post_comments": return COMMENTS[body.p_post] ?? [];
-    case "post_create": {
-      const p = post(Date.now() % 100000, ME_PERSON, 0, { id: body.p_id, mine: true, body: body.p_body, media: body.p_media ?? [], audience: body.p_audience });
-      FEED.unshift(p);
-      return p.id;
+    case "my_feed": {
+      if (empty || body.p_before) return [];
+      const following = new Set(rows("follows").filter((f) => f.follower === ME).map((f) => f.target_id));
+      return rows("posts").filter((p) => p.author === ME || following.has(p.author) || rows("post_tags").some((t) => t.post_id === p.id && following.has(t.tag_id)))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at)).map((p) => ({ ...p, author_name: [...ALL_PEOPLE, ME_PERSON].find((x) => x.user_id === p.author)?.display_name ?? "Member",
+          comments: rows("post_comments").filter((c) => c.post_id === p.id).length, reactions: rows("post_reactions").filter((r) => r.post_id === p.id).length,
+          my_reaction: rows("post_reactions").find((r) => r.post_id === p.id && r.user_id === ME)?.kind ?? null, hidden: false }));
     }
-    case "comment_add": { (COMMENTS[body.p_post] ??= []).push({ id: crypto.randomUUID(), author_id: ME, author_name: "Sample Rider", author_member_no: 1024, body: body.p_body, created_at: new Date().toISOString(), mine: true }); return crypto.randomUUID(); }
-    case "post_react": {
-      const p = all.find((x) => x.id === body.p_post);
-      if (p) {
-        if (p.my_reaction) p.reactions[p.my_reaction] = Math.max(0, (p.reactions[p.my_reaction] ?? 1) - 1);
-        p.my_reaction = body.p_reaction ?? null;
-        if (p.my_reaction) p.reactions[p.my_reaction] = (p.reactions[p.my_reaction] ?? 0) + 1;
-      }
-      return null;
-    }
-    case "post_delete": case "comment_delete": case "notifications_read_all": case "dm_mark_read": case "dm_answer_request": return null;
-    case "notifications_list": return empty ? [] : NOTIFS;
-    case "result_share_card": return FEED[1].result && body.p_result === FEED[1].result.id ? [FEED[1].result] : [];
-    case "dm_inbox": return empty ? [] : body.p_box === "requests" ? REQUESTS : INBOX;
-    case "dm_thread_info": return [...INBOX, ...REQUESTS].filter((t) => t.thread_id === body.p_thread);
-    case "dm_messages": return body.p_before ? [] : [...(MESSAGES[body.p_thread] ?? [])].reverse();
+    case "dm_threads": return empty ? [] : THREADS.map((t) => ({ thread_id: t.thread_id, other_user: t.other_id, other_name: t.other_name, last_message_at: t.last_at, preview: t.last_body, unread: t.unread }));
+    case "dm_messages": return body.p_before ? [] : [...(MESSAGES[body.p_thread] ?? [])].reverse().map((m) => ({ id: m.id, mine: m.from_me, body: m.body, attachments: [], card: null, created_at: m.sent_at, hidden: false }));
     case "dm_send": { (MESSAGES[body.p_thread] ??= []).push({ id: crypto.randomUUID(), from_me: true, body: body.p_body, sent_at: new Date().toISOString(), read_at: null }); return crypto.randomUUID(); }
-    case "dm_start": { const t = [...INBOX, ...REQUESTS].find((x) => x.other_id === body.p_to); return t ? t.thread_id : id(701); }
-    case "member_search": {
-      const q = String(body.p_q ?? "").toLowerCase();
-      return ALL_PEOPLE.filter((p) => p.display_name.toLowerCase().includes(q) || String(p.member_no) === q || (p.context ?? "").toLowerCase().includes(q));
-    }
-    case "dm_relation": { const p = ALL_PEOPLE.find((x) => x.user_id === body.p_user); return p ? [{ follows_me: p.follows_me, i_follow: p.i_follow }] : [{ follows_me: false, i_follow: false }]; }
+    case "dm_open": { const t = THREADS.find((x) => x.other_id === body.p_user); return t ? t.thread_id : id(701); }
+    case "dm_mark_read": { const t = THREADS.find((x) => x.thread_id === body.p_thread); if (t) t.unread = 0; return null; }
+    case "notifications_mark_read": { let k = 0; for (const x of rows("notifications")) if (!x.read_at) { x.read_at = new Date().toISOString(); k++; } return k; }
     default: return undefined;
   }
 }
@@ -180,13 +199,22 @@ function sampleSvg(name) {
 // Handles /__r8, social storage links and the social functions. Returns true when it answered.
 export function r8Route(req, res, url, body, send) {
   if (url.pathname === "/__r8") { mode = url.searchParams.get("mode") ?? "normal"; send(res, 200, { mode }); return true; }
-  if (url.pathname === "/storage/v1/object/sign/social") {
+  if (url.pathname === "/storage/v1/object/sign/post-media") {
     send(res, 200, (body.paths ?? []).map((p) => ({ path: p, signedURL: `/r8-sample/${encodeURIComponent(p.split("/").pop())}`, error: null })));
     return true;
   }
   if (url.pathname.startsWith("/storage/v1/r8-sample/")) {
     res.writeHead(200, { "Content-Type": "image/svg+xml", "Access-Control-Allow-Origin": "*" });
     res.end(sampleSvg(decodeURIComponent(url.pathname.split("/").pop())));
+    return true;
+  }
+  // The social tables follow the same switch (missing / fail / empty).
+  const table = url.pathname.slice("/rest/v1/".length);
+  if (url.pathname.startsWith("/rest/v1/") && isSocialTable(table) && mode !== "normal") {
+    if (mode === "missing") send(res, 404, { code: "PGRST205", message: `Could not find the table 'horsegpt.${table}' (sample: not built yet)` });
+    else if (mode === "fail") send(res, 500, { code: "XX000", message: "sample failure" });
+    else if (req.method === "GET") send(res, 200, String(req.headers.accept ?? "").includes("vnd.pgrst.object") ? null : []);
+    else return false;
     return true;
   }
   if (url.pathname.startsWith("/rest/v1/rpc/")) {

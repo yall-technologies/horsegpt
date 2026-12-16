@@ -18,8 +18,8 @@ test("website label is short and readable", () => {
 });
 
 test("directory links keep the filters", () => {
-  assert.equal(directoryHref({}), "/directory");
-  assert.equal(directoryHref({ q: "double m", state: "TX", page: 2 }), "/directory?q=double+m&state=TX&page=2");
+  assert.equal(directoryHref({}), "/businesses");
+  assert.equal(directoryHref({ q: "double m", state: "TX", page: 2 }), "/businesses?q=double+m&state=TX&page=2");
 });
 
 test("only known link roles are accepted", () => {

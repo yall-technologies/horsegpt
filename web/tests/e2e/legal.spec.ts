@@ -26,7 +26,7 @@ test("old /privacy link goes to the Privacy Policy", async ({ page }) => {
 test("footer has Legal, Terms, Privacy and privacy choices", async ({ page }) => {
   await page.goto("/legal");
   const footer = page.getByRole("navigation", { name: "Footer" });
-  for (const name of ["Legal", "Terms", "Privacy", "Your privacy choices"]) await expect(footer.getByRole("link", { name })).toBeVisible();
+  for (const name of ["Legal", "Terms", "Privacy", "Your privacy choices"]) await expect(footer.getByRole("link", { name, exact: true })).toBeVisible();
 });
 
 test("a rider under 13 is pointed to a parent and no account is made", async ({ page }) => {
