@@ -213,7 +213,7 @@ http.createServer((req, res) => {
         const q = String(body.p_q ?? "").toLowerCase();
         const hits = BUSINESSES.filter((b) => (!q || b.name.toLowerCase().includes(q) || (b.city ?? "").toLowerCase() === q)
           && (!body.p_state || b.state === body.p_state) && (!body.p_kind || b.page_kind === body.p_kind)
-          && (!body.p_discipline || b.disciplines.includes(body.p_discipline))
+          && (!body.p_discipline || b.disciplines.includes(body.p_discipline)) && (!body.p_type || b.main_type === body.p_type)
           && (!body.p_service || b.services.includes(body.p_service)) && (!body.p_open_only || !b.closed));
         if (body.p_sort === "rating") hits.sort((a, b) => (b.google_rating ?? 0) - (a.google_rating ?? 0));
         if (typeof body.p_lat === "number" && typeof body.p_lng === "number") {

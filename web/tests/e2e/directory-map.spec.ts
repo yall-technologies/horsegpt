@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+// CI run for this spec requested 2026-12-16 (draft PR, thread "Finish directory map pins and tests").
 import { signUpMember } from "./helpers";
 
 // Business directory map, near me and the Find a pro join (directory spec steps 3 and 6, Dec 16 2026).
