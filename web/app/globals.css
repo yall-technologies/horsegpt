@@ -10,6 +10,8 @@
   --color-card: #FFFFFF;
   --color-soft: #F3EEE2;
   --color-line: #E5DDCC;
+  /* Edges of things you type in or tap (inputs, secondary buttons): 3.5:1 on white, WCAG 1.4.11. --color-line is for separators only. */
+  --color-control-line: #8C8270;
   --color-ink: #14201F;
   --color-muted: #4A5553;
   --color-teal: #0B6E66;
@@ -76,17 +78,17 @@
   }
   .btn-primary { background: var(--color-teal); color: #fff; }
   .btn-primary:hover { background: var(--color-teal-dark); color: #fff; }
-  .btn-secondary { background: var(--color-card); color: var(--color-ink); border-color: var(--color-line); }
+  .btn-secondary { background: var(--color-card); color: var(--color-ink); border-color: var(--color-control-line); }
   .btn-secondary:hover { background: var(--color-soft); color: var(--color-ink); }
   .btn-danger { background: var(--color-card); color: var(--color-error); border-color: var(--color-error); }
   .btn-danger:hover { background: var(--color-error-soft); color: var(--color-error); }
   .btn[disabled], .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
   .field { display: grid; gap: .4rem; }
-  .field label, .label { font-weight: 600; font-size: .9375rem; }
-  .field .hint { color: var(--color-muted); font-size: .875rem; }
+  .field label, .label { font-weight: 600; font-size: 1rem; }
+  .field .hint { color: var(--color-muted); font-size: .9375rem; }
   .input {
     min-height: 48px; width: 100%; padding: .6rem 1rem; border-radius: var(--radius-btn);
-    border: 1.5px solid var(--color-line); background: var(--color-card); color: var(--color-ink);
+    border: 1.5px solid var(--color-control-line); background: var(--color-card); color: var(--color-ink);
   }
   .input:focus-visible { border-color: var(--color-teal); outline-offset: 0; }
   .input[aria-invalid="true"] { border-color: var(--color-error); }

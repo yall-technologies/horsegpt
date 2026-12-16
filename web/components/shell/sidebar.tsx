@@ -39,7 +39,9 @@ export function Sidebar({ me, chats, inDrawer, onClose }: { me: ShellMe; chats: 
         <Icon name="newChat" size={22} className="text-teal" />New chat
       </Link>
 
-      <nav aria-label="Main" className="mb-1.5 mt-2.5">
+      {/* Places and chat history scroll together so every link and the account menu stay reachable on short phone screens. */}
+      <div className="-mx-1 mt-2.5 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1" tabIndex={0} role="region" aria-label="Places and chat history">
+      <nav aria-label="Main" className="mb-1.5">
         <ul className="grid gap-0.5">
           {NAV.map((n) => {
             const on = isActive(path, n.href);
@@ -56,8 +58,6 @@ export function Sidebar({ me, chats, inDrawer, onClose }: { me: ShellMe; chats: 
         </ul>
       </nav>
 
-      {/* Scrolls only when there are chats: an empty scroll box has nothing to focus, so keyboards couldn't scroll it. */}
-      <div className={cx("-mx-1 min-h-0 flex-1 px-1", chats.length > 0 && "overflow-y-auto")} tabIndex={chats.length > 0 ? 0 : undefined} role={chats.length > 0 ? "region" : undefined} aria-label={chats.length > 0 ? "Chat history" : undefined}>
         <nav aria-label="Your chats">
           <ChatHistory chats={chats} onNavigate={onClose} />
         </nav>

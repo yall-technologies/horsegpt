@@ -296,7 +296,8 @@ export function summary(c: Ctx): { key: SectionKey; rows: [string, string | null
     ] });
   }
   if (has(c, "farm")) out.push({ key: "farm", rows: [
-    ["Name", farmName(c) ?? (one(c, "F1") === "No name yet" ? "No name yet" : t("F1"))],
+    // Only a typed name is a name: a chip like "It has its own name" must never show as the farm's name.
+    ["Name", farmName(c) ?? (one(c, "F1") ? "No name yet" : t("F1"))],
     ["What happens there", t("F2")],
     ["Town", one(c, "F3") === "Different town" ? t("F3n") : one(c, "F3") === "Yes" ? `${[c.town, c.state].filter(Boolean).join(", ")} (your home town)` : t("F3")],
     ["Who can find it", one(c, "F4") === "Yes, members can find it" ? "Members" : one(c, "F4") ? "Only you (private)" : t("F4")],
