@@ -80,7 +80,7 @@ export default async function ProducerPage({ searchParams }: { searchParams: Pro
 
 function AccountCard({ account, state }: { account: ProducerAccount | null; state: string }) {
   if (account?.status === "verified") {
-    return <p className="flex items-center gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold"><Icon name="shield" className="text-ok" />{account.name} is a verified producer.</p>;
+    return <p className="flex items-center gap-2 rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold"><Icon name="shield" className="text-ok" />{account.name} is a verified producer.</p>;
   }
   if (account?.status === "pending") {
     return (

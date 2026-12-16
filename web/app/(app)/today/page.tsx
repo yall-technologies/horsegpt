@@ -11,13 +11,18 @@ import { addDays, dayTitle, dueWords, shortDate } from "@/lib/care-dates";
 import { getMyBarn } from "@/lib/data/care";
 import { careContext } from "@/lib/data/context";
 import { pickPrompts } from "@/lib/helper-pick";
+import { getLang } from "@/lib/i18n/server";
+import { makeT } from "@/lib/i18n";
 
 export const metadata: Metadata = { title: "Today" };
 
 const HORSES_SHOWN = 12;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export default async function TodayPage() {
-  const [c, barn] = await Promise.all([careContext({ days: 30 }), getMyBarn()]);
+  const [c, barn, lang] = await Promise.all([careContext({ days: 30 }), getMyBarn(), getLang()]);
+  const t = makeT(lang);
+  const locale = lang === "es" ? "es-US" : undefined;
   const { today, tz, horses, names, items } = c;
   const weekEnd = addDays(today, 7);
   const overdue = items.filter((o) => o.on < today);
@@ -33,25 +38,25 @@ export default async function TodayPage() {
       <TzCookie current={tz} />
       <div className="mb-5 mt-1 flex flex-wrap items-end gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 basis-72">
-          <h1 className="long-text">{barn ? `Today at ${barn.name}` : "Today"}</h1>
-          <p className="mt-1 text-[15px] text-muted md:text-base">{dayTitle(today)}{horses.length > 0 && <> · {horses.length} {horses.length === 1 ? "horse" : "horses"}</>}</p>
+          <h1 className="long-text">{barn ? t("today.at", { barn: barn.name }) : t("today.title")}</h1>
+          <p className="mt-1 text-[15px] text-muted md:text-base">{cap(dayTitle(today, locale))}{horses.length > 0 && <> · {horses.length} {horses.length === 1 ? t("today.horse") : t("today.horses")}</>}</p>
         </div>
         <div className="w-full md:w-auto"><QuickAdd horses={horseOptions} today={today} buttonClassName="max-md:w-full" /></div>
       </div>
 
       {c.failed && (
-        <div role="alert" className="mb-5 grid gap-3 rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4">
+        <div role="alert" className="mb-5 grid gap-3 rounded-[16px] border border-error-line bg-error-soft p-4">
           <p className="flex items-start gap-2 font-semibold"><Icon name="alert" className="mt-0.5 text-error" />
-            {horses.length ? "Some of today didn't load. What did load is below." : "Today can't load right now."}</p>
-          <p>It may be a weak signal or a problem on our side. Your records are safe.</p>
-          <ButtonLink href="/today" size="sm" icon="retry" className="justify-self-start">Try again</ButtonLink>
+            {horses.length ? t("today.someFailed") : t("today.allFailed")}</p>
+          <p>{t("today.failedWhy")}</p>
+          <ButtonLink href="/today" size="sm" icon="retry" className="justify-self-start">{t("today.tryAgain")}</ButtonLink>
         </div>
       )}
 
       {c.failed && horses.length === 0 ? null : horses.length === 0 ? (
-        <EmptyState icon="horse" title="Add your first horse"
-          body="Today shows what's due for every horse: shots, farrier, feed changes, entries and bills. Start with one horse; the helpers ask the rest one question at a time."
-          action={{ label: "Add a horse", href: "/horses" }} />
+        <EmptyState icon="horse" title={t("today.firstHorse")}
+          body={t("today.firstHorseBody")}
+          action={{ label: t("today.addHorse"), href: "/horses" }} />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-7">
           <div className="grid content-start gap-6">
@@ -59,41 +64,41 @@ export default async function TodayPage() {
 
             {overdue.length > 0 && (
               <section aria-labelledby="h-overdue">
-                <h2 id="h-overdue" className="mb-2.5 flex items-center gap-2"><Icon name="alert" className="text-error" />Overdue</h2>
+                <h2 id="h-overdue" className="mb-2.5 flex items-center gap-2"><Icon name="alert" className="text-error" />{t("today.overdue")}</h2>
                 <DueList items={overdue} names={names} tz={tz} today={today} mode="day" label="Overdue" />
               </section>
             )}
 
             <section aria-labelledby="h-today">
-              <h2 id="h-today" className="mb-2.5">Due today</h2>
+              <h2 id="h-today" className="mb-2.5">{t("today.dueToday")}</h2>
               {dueToday.length ? (
                 <DueList items={dueToday} names={names} tz={tz} today={today} mode="time" label="Due today" />
               ) : (
                 <div className="rounded-[16px] border border-line bg-card p-4">
-                  <p className="font-semibold">Nothing due today.</p>
+                  <p className="font-semibold">{t("today.nothingToday")}</p>
                   <p className="text-[15px] text-muted">
-                    {thisWeek[0] ? <>Next: {thisWeek[0].title}, {dueWords(thisWeek[0].on, today).toLowerCase()}.</>
-                      : later ? <>Next: {later.title}, {shortDate(later.on, today)}.</>
-                      : <>Add a farrier visit, a shot or a show, and it shows up here on the day.</>}
+                    {thisWeek[0] ? t("today.next", { title: thisWeek[0].title, when: dueWords(thisWeek[0].on, today, lang).toLowerCase() })
+                      : later ? t("today.next", { title: later.title, when: shortDate(later.on, today, locale) })
+                      : t("today.addSomething")}
                   </p>
                 </div>
               )}
             </section>
 
             <section aria-labelledby="h-week">
-              <h2 id="h-week" className="mb-2.5">This week</h2>
+              <h2 id="h-week" className="mb-2.5">{t("today.thisWeek")}</h2>
               {thisWeek.length ? (
                 <DueList items={thisWeek} names={names} tz={tz} today={today} mode="day" label="This week" />
               ) : (
-                <p className="rounded-[16px] border border-line bg-card p-4 text-muted">Nothing else this week. <Link href="/calendar">Open the calendar</Link> to see further out.</p>
+                <p className="rounded-[16px] border border-line bg-card p-4 text-muted">{t("today.nothingWeek")} <Link href="/calendar">{t("today.openCalendar")}</Link> {t("today.toSeeFurther")}</p>
               )}
             </section>
           </div>
 
           <section aria-labelledby="h-horses" className="content-start">
             <div className="mb-2.5 flex items-center gap-3">
-              <h2 id="h-horses" className="flex-1">Horses</h2>
-              <ButtonLink href="/horses" size="sm">See all</ButtonLink>
+              <h2 id="h-horses" className="flex-1">{t("today.horsesHeading")}</h2>
+              <ButtonLink href="/horses" size="sm">{t("today.seeAll")}</ButtonLink>
             </div>
             <ul className="overflow-hidden rounded-[16px] border border-line bg-card">
               {horses.slice(0, HORSES_SHOWN).map((h) => (
@@ -105,7 +110,7 @@ export default async function TodayPage() {
                     <span className="grid min-w-0 flex-1 gap-0.5">
                       <span className="font-bold long-text">{names.get(h.id)}</span>
                       <span className="text-[15px] text-muted long-text">
-                        {[h.barnName && h.barnName !== h.name ? h.name : null, h.breed, h.color, h.foalYear].filter(Boolean).join(" · ") || "No details yet"}
+                        {[h.barnName && h.barnName !== h.name ? h.name : null, h.breed, h.color, h.foalYear].filter(Boolean).join(" · ") || t("today.noDetails")}
                       </span>
                       <HorseStatus next={nextFor(h.id)} today={today} />
                     </span>
@@ -113,7 +118,7 @@ export default async function TodayPage() {
                 </li>
               ))}
             </ul>
-            {horses.length > HORSES_SHOWN && <p className="mt-2"><Link href="/care">See all {horses.length} horses</Link></p>}
+            {horses.length > HORSES_SHOWN && <p className="mt-2"><Link href="/care">{t("today.seeAllN", { n: horses.length })}</Link></p>}
           </section>
         </div>
       )}

@@ -30,7 +30,7 @@ export function ContactForm({ topics, page, startTopic }: { topics: readonly (re
 
   if (s.sentId !== undefined) {
     return (
-      <div role="status" className="grid gap-3 rounded-[16px] border border-[#B9D8BF] bg-ok-soft p-5">
+      <div role="status" className="grid gap-3 rounded-[16px] border border-ok-line bg-ok-soft p-5">
         <p className="flex items-center gap-2 text-[17px] font-semibold text-ok"><Icon name="check" />Sent. We&rsquo;ll answer within 2 business days.</p>
         <p>You&rsquo;ll see our reply here in the app and by email.</p>
         <div className="flex flex-wrap gap-2">

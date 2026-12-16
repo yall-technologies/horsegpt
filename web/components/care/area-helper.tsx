@@ -165,7 +165,7 @@ export function AreaHelper({ prompts, area, variant = "panel", title, today, cla
 
 function Bubble({ line }: { line: Line }) {
   if (line.who === "me") return <p className="justify-self-end rounded-[16px] bg-teal px-4 py-2.5 font-semibold text-white">{line.text}</p>;
-  if (line.who === "saved") return <p className="flex items-start gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2 text-[15px] text-ink"><Icon name="check" className="mt-0.5 text-ok" />{line.text}</p>;
-  if (line.who === "problem") return <p role="alert" className="flex items-start gap-2 rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 text-[15px] text-ink"><Icon name="alert" className="mt-0.5 text-error" />{line.text}</p>;
+  if (line.who === "saved") return <p className="flex items-start gap-2 rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2 text-[15px] text-ink"><Icon name="check" className="mt-0.5 text-ok" />{line.text}</p>;
+  if (line.who === "problem") return <p role="alert" className="flex items-start gap-2 rounded-[12px] border border-error-line bg-error-soft px-3 py-2 text-[15px] text-ink"><Icon name="alert" className="mt-0.5 text-error" />{line.text}</p>;
   return <p className="rounded-[16px] border border-line bg-card px-4 py-3 text-[16px] text-muted long-text">{line.text}</p>;
 }

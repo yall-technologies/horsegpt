@@ -2,16 +2,20 @@
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/auth/safe-next";
+import { getT } from "@/lib/i18n/server";
+import { syncPrefCookies } from "@/lib/i18n/actions";
 
 export type FormState = { error?: string; fields?: Record<string, string> };
 
 export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const email = String(form.get("email") ?? "").trim();
   const password = String(form.get("password") ?? "");
-  if (!email || !password) return { error: "Type your email and password.", fields: { email } };
+  const t = await getT();
+  if (!email || !password) return { error: t("auth.needBoth"), fields: { email } };
   const sb = await supabaseServer();
   const { error } = await sb.auth.signInWithPassword({ email, password });
-  if (error) return { error: "That email and password don't match a member. Check them and try again.", fields: { email } };
+  if (error) return { error: t("auth.noMatch"), fields: { email } };
+  await syncPrefCookies().catch(() => {}); // this member's look and language on this device
   redirect(safeNext(form.get("next")));
 }
 

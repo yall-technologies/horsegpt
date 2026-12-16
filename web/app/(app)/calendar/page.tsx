@@ -87,7 +87,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           </div>
 
           {failed && (
-            <p role="alert" className="mb-4 flex flex-wrap items-center gap-2 rounded-[12px] border border-[#E7B8B1] bg-error-soft p-3">
+            <p role="alert" className="mb-4 flex flex-wrap items-center gap-2 rounded-[12px] border border-error-line bg-error-soft p-3">
               <Icon name="alert" className="text-error" />The calendar didn&apos;t fully load. It may be a weak signal. <Link href={keep({})}>Try again</Link>
             </p>
           )}
@@ -129,7 +129,7 @@ function ItemChip({ o, names, tz, href }: { o: Occurrence; names: Map<string, st
   const who = o.animalId ? names.get(o.animalId) : null;
   return (
     <li style={areaStyle(o.area)} title={`${a.short}: ${o.title}${who ? ` · ${who}` : ""}`}>
-      <Link href={href} className="flex items-start gap-1 rounded-[6px] border-l-[3px] border-[var(--ac)] bg-[color-mix(in_srgb,var(--ac)_9%,#fff)] px-1.5 py-1 text-[13px] leading-[1.25] text-ink no-underline hover:text-ink hover:brightness-95">
+      <Link href={href} className="flex items-start gap-1 rounded-[6px] border-l-[3px] border-[var(--ac)] bg-[color-mix(in_srgb,var(--ac)_9%,var(--color-card))] px-1.5 py-1 text-[13px] leading-[1.25] text-ink no-underline hover:text-ink hover:brightness-95">
       <AreaGlyph area={o.area} size={14} className="mt-[1px] text-[var(--ac)]" />
       <span className="line-clamp-2 min-w-0 break-words">
         <span className="sr-only">{a.short}: </span>

@@ -15,7 +15,7 @@ export function ActionForm({ action, submit, variant = "primary", hidden, childr
   const [result, run, pending] = useActionState(action, null);
   if (result?.ok) {
     return (
-      <p role="status" aria-live="polite" className="flex items-start gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2.5 font-semibold text-ink">
+      <p role="status" aria-live="polite" className="flex items-start gap-2 rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2.5 font-semibold text-ink">
         <Icon name="check" className="mt-0.5 shrink-0 text-ok" />{result.message}
       </p>
     );
@@ -24,7 +24,7 @@ export function ActionForm({ action, submit, variant = "primary", hidden, childr
     <form action={run} className={cx("grid gap-3", className)}>
       {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}
-      {result && !result.ok && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 font-semibold">{result.message}</p>}
+      {result && !result.ok && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold">{result.message}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant={variant} disabled={pending} aria-busy={pending} className={buttonClassName}>{pending ? "Working…" : submit}</Button>
         {extraButtons}

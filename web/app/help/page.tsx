@@ -57,9 +57,10 @@ const ARTICLES: Article[] = [
   { id: "install", group: "On your phone", title: "Put HorseGPT on your phone", words: "install app home screen iphone android",
     body: <>
       <p><strong>iPhone (Safari):</strong> open HorseGPT, tap the Share button, then tap <strong>Add to Home Screen</strong>.</p>
-      <p><strong>Android (Chrome):</strong> open HorseGPT, tap the menu (three dots), then tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p></> },
+      <p><strong>Android (Chrome):</strong> open HorseGPT, tap the menu (three dots), then tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+      <p><Link href="/help/install">Step-by-step install guide</Link></p></> },
   { id: "offline", group: "On your phone", title: "No signal", words: "offline signal internet barn",
-    body: <p>When your phone has no signal, HorseGPT shows a plain &ldquo;No signal&rdquo; page until you&rsquo;re back online. A message you were writing to support is kept on your phone until it sends.</p> },
+    body: <p>With no signal, pages you opened recently still open: your horses and their records, Today, recent chats, the tools and roadside help. Other pages show a plain &ldquo;No signal&rdquo; page until you&rsquo;re back online. A message you were writing to support is kept on your phone until it sends.</p> },
 ];
 
 export default function HelpPage() {

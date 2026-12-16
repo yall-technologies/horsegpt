@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* HorseGPT "Quiet Barn" look (design-reset direction 1). Light mode only.
+/* HorseGPT "Quiet Barn" look (design-reset direction 1). Light by default; dark below.
    White page, cream sidebar, one teal accent for the main action and links, gold rope logo.
    Contrast: ink on white 16.7:1, muted on white 7.7:1, muted on cream 7.0:1, teal on white 6.1:1,
    white on teal 6.1:1, teal-dark on soft 7.8:1, gold-ink on #FCF3DA 5.8:1, ink on gold 10:1. */
@@ -23,6 +23,16 @@
   --color-error-soft: #FBE9E6;
   --color-ok: #1E6B34;
   --color-ok-soft: #E6F2E8;
+  /* Quieter edges and the blue "outside source" chip (were hard-coded hex values). */
+  --color-white: #FFFFFF;
+  --color-ok-line: #B9D8BF;
+  --color-error-line: #E7B8B1;
+  --color-dash: #9AA3A1;
+  --color-line-strong: #CFC4AD;
+  --color-teal-line: #BFDDD8;
+  --color-info: #283559;
+  --color-info-soft: #EEF1F8;
+  --color-info-line: #D5DBEC;
   /* Older names, kept so pages not yet rebuilt still read well. */
   --color-cream: #F8F4EA;
   --color-paper: #FFFFFF;
@@ -67,6 +77,89 @@
   ::selection { background: var(--color-gold-soft); }
 }
 
+/* Dark look: chosen in Your profile (Light / Dark / Match my phone), set on <html data-look> before the
+   first paint. Contrast (all AA): ink on main 14.7:1, muted on soft 6.7:1, teal on soft 6.6:1,
+   dark text on teal 8.9:1, gold-ink on gold-soft 10.4:1, ink on gold 5.2:1, error on error-soft 7.4:1. */
+html[data-look="dark"] {
+  color-scheme: dark;
+  --color-main: #111716;
+  --color-side: #161E1C;
+  --color-card: #1B2523;
+  --color-soft: #24302D;
+  --color-line: #36443F;
+  --color-ink: #ECE7DC;
+  --color-muted: #AEB8B4;
+  --color-teal: #5FC4B7;
+  --color-teal-dark: #8ADBD0;
+  --color-teal-soft: #163430;
+  --color-gold: #765A12;
+  --color-gold-soft: #2D2614;
+  --color-gold-line: #5C4B22;
+  --color-gold-ink: #F0D58A;
+  --color-error: #FF9B8C;
+  --color-error-soft: #3A1F1B;
+  --color-ok: #86D69A;
+  --color-ok-soft: #15301E;
+  --color-ok-line: #2E5A3A;
+  --color-error-line: #6A3A33;
+  --color-dash: #6E7A76;
+  --color-line-strong: #4E5C57;
+  --color-teal-line: #2A5A54;
+  --color-info: #B9C6EA;
+  --color-info-soft: #1C2436;
+  --color-info-line: #34405C;
+  --color-cream: #161E1C;
+  --color-paper: #1B2523;
+  --color-sand: #24302D;
+  /* "white" text sits on teal or ink buttons; in dark mode those turn light, so the text turns dark. */
+  --color-white: #0E1413;
+  --shadow-composer: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .35);
+  --shadow-pop: 0 4px 12px rgba(0, 0, 0, .45), 0 12px 32px rgba(0, 0, 0, .45);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-look="system"] {
+    color-scheme: dark;
+    --color-main: #111716;
+    --color-side: #161E1C;
+    --color-card: #1B2523;
+    --color-soft: #24302D;
+    --color-line: #36443F;
+    --color-ink: #ECE7DC;
+    --color-muted: #AEB8B4;
+    --color-teal: #5FC4B7;
+    --color-teal-dark: #8ADBD0;
+    --color-teal-soft: #163430;
+    --color-gold: #765A12;
+    --color-gold-soft: #2D2614;
+    --color-gold-line: #5C4B22;
+    --color-gold-ink: #F0D58A;
+    --color-error: #FF9B8C;
+    --color-error-soft: #3A1F1B;
+    --color-ok: #86D69A;
+    --color-ok-soft: #15301E;
+    --color-ok-line: #2E5A3A;
+    --color-error-line: #6A3A33;
+    --color-dash: #6E7A76;
+    --color-line-strong: #4E5C57;
+    --color-teal-line: #2A5A54;
+    --color-info: #B9C6EA;
+    --color-info-soft: #1C2436;
+    --color-info-line: #34405C;
+    --color-cream: #161E1C;
+    --color-paper: #1B2523;
+    --color-sand: #24302D;
+    /* "white" text sits on teal or ink buttons; in dark mode those turn light, so the text turns dark. */
+    --color-white: #0E1413;
+    --shadow-composer: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .35);
+    --shadow-pop: 0 4px 12px rgba(0, 0, 0, .45), 0 12px 32px rgba(0, 0, 0, .45);
+  }
+}
+/* Area colors are deep hues picked for a white page; lift them on a dark one. */
+html[data-look="dark"] .text-\[var\(--ac\)\] { color: color-mix(in srgb, var(--ac) 55%, #fff); }
+@media (prefers-color-scheme: dark) {
+  html[data-look="system"] .text-\[var\(--ac\)\] { color: color-mix(in srgb, var(--ac) 55%, #fff); }
+}
+
 /* Older class names used by pages not yet rebuilt. New work uses components/ui instead. */
 @layer components {
   .btn {
@@ -74,8 +167,8 @@
     min-height: 48px; min-width: 48px; padding: 0 1.25rem; border-radius: var(--radius-btn);
     font-weight: 600; text-decoration: none; border: 1.5px solid transparent; white-space: nowrap;
   }
-  .btn-primary { background: var(--color-teal); color: #fff; }
-  .btn-primary:hover { background: var(--color-teal-dark); color: #fff; }
+  .btn-primary { background: var(--color-teal); color: var(--color-white); }
+  .btn-primary:hover { background: var(--color-teal-dark); color: var(--color-white); }
   .btn-secondary { background: var(--color-card); color: var(--color-ink); border-color: var(--color-line); }
   .btn-secondary:hover { background: var(--color-soft); color: var(--color-ink); }
   .btn-danger { background: var(--color-card); color: var(--color-error); border-color: var(--color-error); }
@@ -92,7 +185,7 @@
   .input[aria-invalid="true"] { border-color: var(--color-error); }
   .panel { background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
   .notice { border: 1px solid var(--color-gold-line); background: var(--color-gold-soft); padding: .75rem 1rem; border-radius: var(--radius-btn); }
-  .error-box { border: 1px solid #E7B8B1; border-left: 5px solid var(--color-error); background: var(--color-error-soft); color: var(--color-ink); padding: .75rem 1rem; border-radius: var(--radius-btn); }
+  .error-box { border: 1px solid var(--color-error-line); border-left: 5px solid var(--color-error); background: var(--color-error-soft); color: var(--color-ink); padding: .75rem 1rem; border-radius: var(--radius-btn); }
   .tag { display: inline-block; padding: .1rem .6rem; border-radius: 999px; font-size: .8125rem; font-weight: 600; border: 1px solid var(--color-line); background: var(--color-soft); }
   .skip-link { position: absolute; left: .5rem; top: -5rem; z-index: 60; }
   .skip-link:focus { top: .5rem; }

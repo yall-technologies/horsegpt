@@ -55,7 +55,7 @@ export function AreaTile({ area, size = 44, className }: { area: AreaSlug; size?
   return (
     <span style={{ ...ac(area), width: size, height: size }} aria-hidden="true"
       className={cx("grid shrink-0 place-items-center rounded-[12px] border text-[var(--ac)]",
-        "border-[color-mix(in_srgb,var(--ac)_30%,#fff)] bg-[color-mix(in_srgb,var(--ac)_11%,#fff)]", className)}>
+        "border-[color-mix(in_srgb,var(--ac)_30%,var(--color-card))] bg-[color-mix(in_srgb,var(--ac)_11%,var(--color-card))]", className)}>
       <AreaGlyph area={area} size={Math.round(size / 2)} />
     </span>
   );

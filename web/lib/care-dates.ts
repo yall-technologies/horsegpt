@@ -51,24 +51,33 @@ export function isYmd(s: unknown): s is string {
   return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(parse(s).getTime()) && fmt(parse(s)) === s;
 }
 
-const F = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...o });
+const F = (o: Intl.DateTimeFormatOptions, locale = "en-US") => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...o });
 /** "Dec 27" (adds the year when it is not this year). */
-export function shortDate(ymd: string, today?: string) {
+export function shortDate(ymd: string, today?: string, locale?: string) {
   const sameYear = !today || ymd.slice(0, 4) === today.slice(0, 4);
-  return F(sameYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }).format(parse(ymd));
+  return F(sameYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }, locale).format(parse(ymd));
 }
 /** "Apr 6, 2026" */
 export function longDate(ymd: string) { return F({ month: "short", day: "numeric", year: "numeric" }).format(parse(ymd)); }
 /** "Tuesday, December 15" */
-export function dayTitle(ymd: string) { return F({ weekday: "long", month: "long", day: "numeric" }).format(parse(ymd)); }
+export function dayTitle(ymd: string, locale?: string) { return F({ weekday: "long", month: "long", day: "numeric" }, locale).format(parse(ymd)); }
 /** "Wed, Dec 16" */
 export function dayShort(ymd: string) { return F({ weekday: "short", month: "short", day: "numeric" }).format(parse(ymd)); }
 export function monthTitle(ymd: string) { return F({ month: "long", year: "numeric" }).format(parse(ymd)); }
 export function weekdayShort(ymd: string) { return F({ weekday: "short" }).format(parse(ymd)); }
 
 /** "Today", "Tomorrow", "In 12 days", "3 days overdue", "Yesterday". Words, so status never relies on color. */
-export function dueWords(ymd: string, today: string) {
+export function dueWords(ymd: string, today: string, lang: "en" | "es" = "en") {
   const n = daysBetween(today, ymd);
+  if (lang === "es") {
+    if (n === 0) return "Hoy";
+    if (n === 1) return "Mañana";
+    if (n === -1) return "1 día de atraso";
+    if (n < 0) return `${-n} días de atraso`;
+    if (n < 45) return `En ${n} días`;
+    const m = Math.round(n / 30);
+    return m < 12 ? `En ${m} meses` : `En ${Math.round(n / 365)} año${n >= 547 ? "s" : ""}`;
+  }
   if (n === 0) return "Today";
   if (n === 1) return "Tomorrow";
   if (n === -1) return "1 day overdue";

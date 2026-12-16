@@ -4,7 +4,7 @@ import { askForData, type SendState } from "@/app/(app)/support/actions";
 import { Button } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
 
-const ok = "rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold text-ok";
+const ok = "rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold text-ok";
 
 // One data request: a full copy, a correction, hiding a name, or deleting the account.
 export function DataRequestForm({ kind, label, noteLabel, noteRequired }: { kind: "export" | "correct" | "hide"; label: string; noteLabel?: string; noteRequired?: boolean }) {

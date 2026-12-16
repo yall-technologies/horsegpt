@@ -37,6 +37,10 @@ const ACRES_FOALS = [
   { horse_id: "900002", name: "SAMPLE SECOND FOAL", breed: "QUARTER HORSE", foaled: "2018", parent: "D" },
 ];
 
+// The chat asks for Spanish when the member picked Español: answer with a fixed Spanish reply.
+const wantsSpanish = (body) => JSON.stringify(body.messages ?? []).includes("Answer in Spanish");
+const spanish = (src) => `GUNS R FOR THUNDER es un **caballo Cuarto de Milla** nacido en 2016 [${src}]. Su padre es SHAWNE BAY y su madre es THUNDERS FIRST LADY [${src}].\n\n<<follow-ups>> ¿Quiénes son sus abuelos? | ¿Tiene potros registrados?`;
+
 function json(res, code, body) { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); }
 
 // The same two-step answer, streamed the way OpenAI-style servers stream (server-sent events).
@@ -53,7 +57,7 @@ function streamReply(res, body) {
   }
   let src = 1;
   try { src = JSON.parse(toolMsgs[0].content)[0]?.source ?? 1; } catch { /* keep 1 */ }
-  const words = `GUNS R FOR THUNDER is a **Quarter Horse** foaled in 2016 [${src}]. Its sire is SHAWNE BAY and its dam is THUNDERS FIRST LADY [${src}].\n\n<<follow-ups>> Who are the grandparents? | Does it have foals on record?`.split(/(?<= )/);
+  const words = (wantsSpanish(body) ? spanish(src) : `GUNS R FOR THUNDER is a **Quarter Horse** foaled in 2016 [${src}]. Its sire is SHAWNE BAY and its dam is THUNDERS FIRST LADY [${src}].\n\n<<follow-ups>> Who are the grandparents? | Does it have foals on record?`).split(/(?<= )/);
   let i = 0;
   const timer = setInterval(() => {
     if (i < words.length) { chunk({ content: words[i++] }); return; }
@@ -107,7 +111,7 @@ http.createServer((req, res) => {
       let src = 1;
       try { src = JSON.parse(toolMsgs[0].content)[0]?.source ?? 1; } catch { /* keep 1 */ }
       return json(res, 200, { ...base, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant",
-        content: `GUNS R FOR THUNDER is a Quarter Horse foaled in 2016 [${src}].` } }] });
+        content: wantsSpanish(body) ? spanish(src) : `GUNS R FOR THUNDER is a Quarter Horse foaled in 2016 [${src}].` } }] });
     }
     json(res, 404, { error: "unknown mock route" });
   });
