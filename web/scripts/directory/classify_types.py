@@ -138,7 +138,7 @@ DISC = [
     ("Saddle seat", r"\b(saddle seat|saddlebreds?|morgan show)\b"),
     ("Racing", r"\b(thoroughbred racing|horse racing|racehorses?|race horses?|racing stables?|pinhooking|quarter horse racing|race ?track)\b"),
     ("Harness racing", r"\b(harness racing|standardbreds?|trotters?|pacers)\b"),
-    ("Polo", r"\bpolo\b(?! (road|rd|drive|dr|ralph|shirts?|grounds? (road|rd)))"),
+    ("Polo", r"(?<!water )\bpolo\b(?! (road|rd|drive|dr|ralph|shirts?|grounds? (road|rd)))"),
     ("Driving", r"\b(combined driving|carriage driving|pleasure driving|driving horses?)\b"),
     ("Endurance and trail competition", r"\b(endurance|competitive trail|ride and tie)\b"),
     ("Trail riding", r"\b(trail ?rides?|trail riding|guided rides?)\b"),
