@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { inviteLink, isEmail, isShareRole, rolePreset } from "@/lib/barn-team";
 import { createHorseShare, removeHorseShare } from "@/lib/data/barn-team";
 
@@ -35,13 +36,14 @@ export async function shareAction(_: ShareResult | null, f: FormData): Promise<S
   } catch { return { ok: false, message: OFFLINE }; }
 }
 
+// On success the row leaves the list, so the page itself shows the result at the top (?done=...).
 export async function stopShareAction(_: ShareResult | null, f: FormData): Promise<ShareResult> {
-  try {
-    const animal = str(f, "animal", 40), kind = str(f, "kind", 10), id = str(f, "id", 40), page = str(f, "page", 200);
-    if (!isUuid(animal) || !isUuid(id) || (kind !== "share" && kind !== "link")) return { ok: false, message: "That share isn't on this horse." };
-    const r = await removeHorseShare(animal, kind, id);
-    if (!r.ok) return { ok: false, message: r.error };
-    if (page.startsWith("/horses/")) revalidatePath(page);
-    return { ok: true, message: kind === "share" ? "Stopped sharing. They can't see this horse any more." : "Link turned off." };
-  } catch { return { ok: false, message: OFFLINE }; }
+  const animal = str(f, "animal", 40), kind = str(f, "kind", 10), id = str(f, "id", 40), page = str(f, "page", 200);
+  if (!isUuid(animal) || !isUuid(id) || (kind !== "share" && kind !== "link")) return { ok: false, message: "That share isn't on this horse." };
+  let r;
+  try { r = await removeHorseShare(animal, kind, id); } catch { return { ok: false, message: OFFLINE }; }
+  if (!r.ok) return { ok: false, message: r.error };
+  if (!page.startsWith("/horses/")) return { ok: true, message: kind === "share" ? "Stopped sharing." : "Link turned off." };
+  revalidatePath(page);
+  redirect(`${page}?done=${kind === "share" ? "stopped" : "link_off"}`);
 }

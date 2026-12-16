@@ -10,9 +10,9 @@ import { supabaseServer } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Share with your vet or farrier" };
 
 // /horses/[id]/share: the horse owner makes a link per role (vet, farrier, trainer, family) and sees who can see the horse.
-export default async function ShareHorse({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ name?: string }> }) {
+export default async function ShareHorse({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; done?: string }> }) {
   const { id } = await params;
-  const { name } = await searchParams;
+  const { name, done } = await searchParams;
   const ref = decodeURIComponent(id).slice(0, 80);
   const back = `/horses/${encodeURIComponent(ref)}${name ? `?name=${encodeURIComponent(name)}` : ""}`;
   const page = `/horses/${encodeURIComponent(ref)}/share`;
@@ -33,6 +33,8 @@ export default async function ShareHorse({ params, searchParams }: { params: Pro
   const shares = await horseShares(access.animalId);
   return (
     <div className="mx-auto grid max-w-[720px] gap-5">
+      {done === "stopped" && <p role="status" className="notice" data-testid="share-done">Stopped sharing. They can&rsquo;t see {horseName} any more.</p>}
+      {done === "link_off" && <p role="status" className="notice" data-testid="share-done">Link turned off. Nobody can use it now.</p>}
       <div className="grid gap-1">
         <h1 className="text-[26px] leading-tight">Share {horseName}</h1>
         <p className="text-muted">Make a link for your vet, farrier, trainer or family. Each one sees only what their role needs, and you can change it before you send it.</p>
