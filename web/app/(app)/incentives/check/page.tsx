@@ -107,7 +107,11 @@ export default async function CheckPage({ searchParams }: { searchParams: Promis
       ) : r!.state === "missing" ? (
         <EmptyState icon="ribbon" title="Eligibility checks aren't switched on yet" body="They use the programs' published stallion and foal lists. Until then, check each program's website." action={{ label: "See incentive programs", href: "/incentives" }} />
       ) : !r!.rows.length ? (
-        <EmptyState icon="search" title="No programs to check against yet" body="No program lists are on file. Try again later." action={{ label: "See incentive programs", href: "/incentives" }} />
+        sire ? (
+          <EmptyState icon="search" title={`No program lists ${name || "this horse"} yet`} body={`We found no program with ${sire} enrolled or ${name || "this horse"} nominated. Check the spelling, or check each program's website.`} action={{ label: "See incentive programs", href: "/incentives" }} />
+        ) : (
+          <EmptyState icon="search" title="Add the sire to check" body={`Programs list horses by their sire. Add ${name || "the horse"}'s sire and foal year, then check again.`} action={{ label: "See incentive programs", href: "/incentives" }} />
+        )
       ) : (
         <section aria-labelledby="res-h" className="grid gap-3">
           <h2 id="res-h" className="long-text">
