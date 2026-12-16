@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: public.ecr.aws/docker/library/postgres:16  # Docker Hub pulls failed with 'authentication required' (Dec 16)
         env:
           POSTGRES_USER: horsegpt
           POSTGRES_PASSWORD: horsegpt
@@ -102,6 +102,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # gitleaks-action@v2 failed with "Resource not accessible by integration" (Dec 16): run the
+      # gitleaks program itself over the whole history instead; same rules, no GitHub API calls.
+      - name: gitleaks (whole history)
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks git --redact --no-banner --exit-code 1 .
