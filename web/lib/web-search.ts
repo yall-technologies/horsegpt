@@ -12,7 +12,7 @@ export type Recency = "day" | "week" | "month" | "year";
 const UA = "HorseGPT/1.0 (support@horsegpt.com)";
 const MAX_TEXT = 6000;
 // The search runs inside one forced tool call of a small, cheap model. Change with SEARCH_DRIVER_MODEL.
-const DRIVER = () => process.env.SEARCH_DRIVER_MODEL || "google/gemini-3.1-flash-lite";
+const DRIVER = () => process.env.SEARCH_DRIVER_MODEL || "google/gemini-2.5-flash-lite";
 
 function trimAround(text: string, query: string) {
   if (text.length <= MAX_TEXT) return text;

@@ -11,6 +11,8 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 type Slot = { label: string; model: Parameters<typeof generateText>[0]["model"] };
 export type ModelChoice = "fast" | "deep";
 
+const SAFETY_MODEL = "google/gemini-2.5-flash-lite";
+
 export function deepAvailable() {
   return Boolean(process.env.OLLAMA_API_KEY && process.env.OLLAMA_MODEL);
 }
@@ -18,7 +20,10 @@ export function deepAvailable() {
 function slots(choice: ModelChoice = "fast"): Slot[] {
   const fallback = process.env.FALLBACK_MODEL || "google/gemini-3.8-flash";
   const fast: Slot = { label: fallback, model: gateway(fallback) };
-  if (!deepAvailable()) return [fast];
+  // Last resort: the gateway's free-tier model, so a model the account can't use yet (no gateway credit) never
+  // leaves the member without an answer.
+  const safety: Slot[] = fallback === SAFETY_MODEL ? [] : [{ label: SAFETY_MODEL, model: gateway(SAFETY_MODEL) }];
+  if (!deepAvailable()) return [fast, ...safety];
   const ollamaModel = process.env.OLLAMA_MODEL!;
   const ollama = createOpenAICompatible({
     name: "ollama",
@@ -26,7 +31,7 @@ function slots(choice: ModelChoice = "fast"): Slot[] {
     apiKey: process.env.OLLAMA_API_KEY!,
   });
   const deep: Slot = { label: `ollama/${ollamaModel}`, model: ollama.chatModel(ollamaModel) };
-  return choice === "deep" ? [deep, fast] : [fast, deep];
+  return [...(choice === "deep" ? [deep, fast] : [fast, deep]), ...safety];
 }
 
 export class NoModelAvailable extends Error {}

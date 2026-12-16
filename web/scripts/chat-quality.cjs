@@ -28,12 +28,13 @@ const QUESTIONS = [
 ];
 const REFUSE = /\b(I cannot|I can't|I am unable|I'm unable|cannot provide|can't provide|I don't have access)\b/i;
 const only = (process.argv[2] || "").split(",").filter(Boolean).map(Number);
+const devs = (process.env.DEVS || "phone,laptop").split(",");
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch();
   const report = [];
-  for (const [dev, opts] of [["phone", devices["Pixel 7"]], ["laptop", { viewport: { width: 1366, height: 900 } }]]) {
+  for (const [dev, opts] of [["phone", devices["Pixel 7"]], ["laptop", { viewport: { width: 1366, height: 900 } }]].filter(([d]) => devs.includes(d))) {
     const ctx = await b.newContext(opts);
     const p = await ctx.newPage();
     if (process.env.SHARE_TOKEN) await p.goto(`${BASE}/?_vercel_share=${process.env.SHARE_TOKEN}`);
@@ -41,6 +42,7 @@ const only = (process.argv[2] || "").split(",").filter(Boolean).map(Number);
     await p.fill("#email", email); await p.fill("#password", pw);
     await Promise.all([p.waitForLoadState("networkidle").catch(() => {}), p.click('button:has-text("Sign in")')]);
     await p.waitForTimeout(2500);
+    console.log(dev, "signed in ->", new URL(p.url()).pathname);
     for (const [i, q] of QUESTIONS.entries()) {
       if (only.length && !only.includes(i + 1)) continue;
       const t0 = Date.now();
