@@ -35,6 +35,7 @@ export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () =
           {item("/account", t("account.profile"), "settings")}
           {item("/account#look", t("account.lookLang"), "settings")}
           {item("/plans", t("account.plans"), "ribbon")}
+          {item("/parent", "My kids", "user")}
           {item("/producer", "Run events", "flag")}
           {me.isAdmin && item("/admin", t("account.admin"), "shield")}
           {item("/help/install", t("account.install"), "share")}
