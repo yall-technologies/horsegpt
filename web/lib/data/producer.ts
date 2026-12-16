@@ -383,3 +383,12 @@ export async function signedImage(path: string | null): Promise<string | null> {
   const { data } = await sb.storage.from("photos").createSignedUrl(path, 3600);
   return data?.signedUrl ?? null;
 }
+
+/** Gate Coggins check: latest Coggins per live entry of this event (horsegpt.gate_coggins, event staff only). */
+export type GateCogginsRow = { entry_id: string; tested_on: string; expires_on: string; result: string | null };
+export async function gateCogginsFor(eventId: string): Promise<{ byEntry: Map<string, GateCogginsRow>; failed: boolean }> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("gate_coggins", { p_event: eventId });
+  if (error) console.error("[producer] gate_coggins:", error.message);
+  return { byEntry: new Map(((data ?? []) as GateCogginsRow[]).map((r) => [r.entry_id, r])), failed: Boolean(error) };
+}
