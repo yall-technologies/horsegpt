@@ -17,6 +17,7 @@ export const NAV: NavItem[] = [
 // Top-bar titles for places that are not in the main list.
 const EXTRA_TITLES: [string, string][] = [
   ["/account", "Your profile"],
+  ["/care", "Health and schedule"],
   ["/admin", "Admin"],
   ["/members", "Member"],
   ["/safety", "Safety"],

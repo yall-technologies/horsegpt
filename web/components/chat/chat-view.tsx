@@ -30,13 +30,15 @@ const TOOL_STATUS: Record<string, string> = {
 
 type Live = { text: string; sources: Source[]; status: string | null };
 
-export function ChatView({ conversationId, title, initial, deepAvailable }: {
+export function ChatView({ conversationId, title, initial, deepAvailable, draft }: {
   conversationId: string | null; title?: string; initial: Msg[]; deepAvailable: boolean;
+  /** Text to start the box with, for example an area helper's context ("/chat?q=..."). */
+  draft?: string;
 }) {
   const router = useRouter();
   const [messages, setMessages] = useState<Msg[]>(initial);
   const [convId, setConvId] = useState(conversationId);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(draft ?? "");
   const [model, setModel] = useState<ModelChoice>("fast");
   const [live, setLive] = useState<Live | null>(null);
   const [error, setError] = useState<{ msg: string; question: string } | null>(null);
