@@ -49,3 +49,21 @@ The Rust API in `../backend` is not used by this app and is left unchanged.
   and function they expect; until those exist the pages show a plain "not switched on yet" state.
 - `npm run test:unit` checks the extraction parser and matcher on the worked example in `tests/fixtures`.
 - Screens: `node scripts/screens-uploads.mjs [name]` (same mock setup as above).
+
+## Learn (videos, courses, quizzes, news, patterns, Listen)
+- Screens: `/learn` (hub), `/learn/videos` (`?q=&discipline=&level=&list=saved|mine&add=1`), `/learn/videos/[id]`, `/learn/courses`,
+  `/learn/courses/[slug]`, `/learn/courses/[slug]/[n]`, `/learn/quizzes`, `/learn/quizzes/[slug]`, `/learn/news` (`?kind=&discipline=`),
+  `/learn/news/sources` (admins), `/learn/patterns`, `/learn/patterns/new` (`?copy=ID`), `/learn/patterns/[id]`, `/learn/patterns/[id]/edit`.
+- Tables: `supabase/migrations/20261216310000_horsegpt_learning.sql` (learn_videos, learn_video_saves, learn_courses, learn_lessons,
+  learn_lesson_progress, learn_quizzes, learn_quiz_questions, learn_quiz_attempts, learn_feeds, learn_patterns; function
+  learn_quiz_submit). It seeds our own 2 courses, 2 quizzes and 3 sample patterns (not official tests). Members never read the quiz
+  answer key (column grants); the function marks answers. Row-security tests: `supabase/test/rls_learning.mjs` (part of `npm run test:db`).
+- Data access: `lib/data/learn.ts`. Logic with unit tests (`tests/unit/learn.test.mjs`): `lib/learn/video.ts` (YouTube/Vimeo links,
+  privacy-mode players), `feed.ts` (RSS/Atom/podcast headlines, safe feed addresses), `course.ts` (progress, resume), `speech.ts`
+  (text for Listen), `arena.ts` (20x40, 20x60 and western arenas, path, circles, caller).
+- Videos are links only: players come from youtube-nocookie.com and player.vimeo.com. News shows headline, date and link only, fetched
+  by the server (`lib/learn/fetch-feed.ts`, cached 30 min, https and public hosts only). `LEARN_FEEDS_ALLOW_LOCAL=1` is for the tests'
+  local feed server only. Listen uses the browser's own speech voice (`components/learn/listen.tsx`), also on chat answers and /help.
+- Click-through tests: `tests/e2e/learn.spec.ts` (6 flows, phone and laptop; CI serves sample feeds from `scripts/mock-services.mjs`).
+  Without Supabase: `E2E_MOCK_SUPABASE=http://localhost:4011 FEED_BASE=http://localhost:4011/__feeds`.
+- Screens: `scripts/screens-learn.mjs` with `scripts/mock-learn.mjs` (`GET /__learn?mode=normal|empty|missing|fail&admin=0|1`).

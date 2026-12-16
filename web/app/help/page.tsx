@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { PublicPage } from "@/components/public-page";
+import { ListenButton } from "@/components/learn/listen";
 
 export const metadata: Metadata = { title: "Help" };
 export const dynamic = "force-static";
@@ -91,7 +92,8 @@ export default function HelpPage() {
       {SECTIONS.map((s) => (
         <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="grid gap-2">
           <h2 id={`${s.id}-h`}>{s.title}</h2>
-          {s.body}
+          <div id={`${s.id}-body`} className="grid gap-2">{s.body}</div>
+          <ListenButton targetId={`${s.id}-body`} label={`Listen: ${s.title}`} />
         </section>
       ))}
       <section className="notice grid gap-1" aria-labelledby="contact-h">
