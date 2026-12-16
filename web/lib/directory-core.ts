@@ -43,6 +43,9 @@ export type Listing = {
   distance_km?: number | null;     // search results when "near me" is on
   main_type?: BusinessType | null; // what the business is (Dec 16 type sort); "unsure" when there was no clear sign
   type_tags?: string[] | null;     // other things it also does
+  breeds?: string[] | null;        // Quarter Horse, Friesian, Draft horse... (Dec 16 v2)
+  /** true when the website's domain no longer exists (DNS check, Dec 16). Shown as plain text, not a link. */
+  website_dead?: boolean;
 };
 export type GeoPrecision = "street" | "zip" | "town" | "admin";
 export type MapPoint = Pick<Listing, "listing_id" | "slug" | "name" | "page_kind" | "city" | "state" | "google_rating" | "closed" | "main_type"> & {
@@ -113,6 +116,14 @@ export const TYPE_TO_PRO_KIND: Partial<Record<BusinessType, string>> = {
   vet: "vet", farrier: "farrier", dentist: "dentist", bodywork: "therapist", trainer: "trainer", boarding_barn: "boarding_barn",
   hauler: "hauler", feed_store: "feed_store", tack_store: "tack_store", breeder: "breeding_station", insurance: "insurance",
 };
+// Riding disciplines (clean list from the Dec 16 re-sort; same words as the directory database)
+export const DISCIPLINES = [
+  "Barrel racing", "Pole bending", "Roping", "Reining", "Cutting", "Reined cow horse", "Ranch riding and versatility",
+  "Team penning and sorting", "Western pleasure", "Halter", "Dressage", "Western dressage", "Hunter/jumper", "Eventing",
+  "Saddle seat", "Racing", "Harness racing", "Polo", "Driving", "Endurance and trail competition", "Trail riding",
+  "Gaited horses", "Vaulting", "Mounted shooting", "Rodeo", "Gymkhana and speed events", "Liberty and horsemanship",
+  "Therapeutic riding",
+] as const;
 // Older mapping to service tags (kept for old links and tests)
 export const PRO_KIND_TO_SERVICE: Record<string, string | null> = {
   vet: "Veterinary", farrier: "Farrier", dentist: "Dentist", chiropractor: "Chiropractic and bodywork",
@@ -238,13 +249,14 @@ export function websiteLabel(url: string): string {
   }
 }
 
-export function directoryHref(p: { q?: string; state?: string | null; kind?: string | null; type?: string | null; discipline?: string | null; group?: string | null; service?: string | null; sort?: string | null; open?: boolean | null; page?: number; lat?: number | null; lng?: number | null; mi?: number | null; view?: string | null }) {
+export function directoryHref(p: { q?: string; state?: string | null; kind?: string | null; type?: string | null; discipline?: string | null; breed?: string | null; group?: string | null; service?: string | null; sort?: string | null; open?: boolean | null; page?: number; lat?: number | null; lng?: number | null; mi?: number | null; view?: string | null }) {
   const s = new URLSearchParams();
   if (p.q) s.set("q", p.q);
   if (p.state) s.set("state", p.state);
   if (p.kind) s.set("kind", p.kind);
   if (p.type) s.set("type", p.type);
   if (p.discipline) s.set("discipline", p.discipline);
+  if (p.breed) s.set("breed", p.breed);
   if (p.group) s.set("group", p.group);
   if (p.service) s.set("service", p.service);
   if (p.sort) s.set("sort", p.sort);

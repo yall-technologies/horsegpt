@@ -1,0 +1,51 @@
+import { test, expect } from "@playwright/test";
+import { checkA11y, signUpMember } from "./helpers";
+
+// Horses and people pages. Answers come from scripts/mock-wave4/entities.mjs (sample rows) through scripts/mock-services.mjs;
+// result lines come from the same results stand-in the Wave 3 tests use.
+const REGISTRY = process.env.REGISTRY_SUPABASE_URL ?? "http://localhost:4010";
+const mode = (m: string) => fetch(`${REGISTRY}/rest/v1/rpc/__entities`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p_key: "test-lookup-key", mode: m }) });
+test.beforeEach(async () => { await mode("normal").catch(() => undefined); });
+
+test("search every horse and person, open a horse and follow pedigree, people and results", async ({ page }) => {
+  await signUpMember(page, "ent-find");
+  await page.goto("/horse");
+  await expect(page.getByRole("heading", { level: 1, name: "Horses and people" })).toBeVisible();
+  await expect(page.getByText(/1,284,331 horses/)).toBeVisible();
+  await page.getByLabel("Horse or person name").fill("famous e");
+  await expect(page.getByRole("link", { name: /FAMOUS EFFORT BUG/ })).toBeVisible();
+  await page.getByRole("link", { name: "People" }).click();
+  await expect(page).toHaveURL(/kind=person/);
+  await page.getByRole("link", { name: "All", exact: true }).click();
+  await page.getByRole("link", { name: /FAMOUS EFFORT BUG/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "FAMOUS EFFORT BUG" })).toBeVisible();
+  await expect(page.getByText("Unclaimed").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "FRENCHMANS GUY" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "RHONDA BEECHER" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Published results" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Claim this horse/ })).toBeVisible();
+  await expect(page.getByText(/Sample Barrel Prospect Sale/)).toBeVisible();
+  const w = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(w).toBeLessThanOrEqual(1);
+  await checkA11y(page, "horse page");
+  await page.getByRole("link", { name: "FRENCHMANS GUY" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "FRENCHMANS GUY" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Stallion page/ })).toBeVisible();
+  await page.goBack();
+  await page.getByRole("link", { name: "RHONDA BEECHER" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "RHONDA BEECHER" })).toBeVisible();
+  await expect(page.getByText("Unclaimed").first()).toBeVisible();
+  await checkA11y(page, "person page");
+});
+
+test("Find results also shows horse and people pages; empty state when not installed", async ({ page }) => {
+  await signUpMember(page, "ent-missing");
+  await page.goto("/results/find?q=famous e");
+  await expect(page.getByRole("heading", { name: "Horse and people pages" })).toBeVisible();
+  await mode("missing");
+  await page.goto("/horse?q=famous");
+  await expect(page.getByText("Horse and people pages aren't switched on yet")).toBeVisible();
+  await mode("fail");
+  await page.goto("/horse?q=famous");
+  await expect(page.getByText("can't be searched right now")).toBeVisible();
+});

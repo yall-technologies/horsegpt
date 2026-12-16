@@ -6,6 +6,7 @@ import { answer, streamAnswer, NoModelAvailable } from "@/lib/ai";
 import { buildTools, savedResearchFor, systemPrompt, type Action, type Citation } from "@/lib/chat-tools";
 import { intentAction, parseIntent } from "@/lib/market/intent";
 import { citedIds } from "@/lib/answer-format";
+import { agentTools, AGENT_PROMPT } from "@/lib/agent/tools";
 import { getLang } from "@/lib/i18n/server";
 import { isLang } from "@/lib/i18n";
 
@@ -71,8 +72,12 @@ export async function POST(req: Request) {
   const background: Promise<unknown>[] = [];
   // Horse wiki: check HorseGPT's saved facts before anything else (never blocks the answer if it fails).
   const saved = await savedResearchFor(message, citations).catch(() => null);
-  const system = systemPrompt(isLang(savedLang) ? savedLang : await getLang()) + (saved ?? "");
-  const tools = buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved });
+  const system = systemPrompt(isLang(savedLang) ? savedLang : await getLang()) + AGENT_PROMPT + (saved ?? "");
+  const tools = {
+    ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved }),
+    // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
+    ...agentTools(actions, () => conversationId),
+  };
   // Horse wiki: pages and facts found in this answer are saved after it is sent.
   const learned = () => Promise.allSettled(background);
   // A sentence that is a job to do ("bid $8,000 on lot 12", "sell Dobe") always carries the button that does it.

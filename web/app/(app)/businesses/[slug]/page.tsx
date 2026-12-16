@@ -51,7 +51,8 @@ export default async function BusinessPage({ params, searchParams }: { params: P
     ? await sb.from("animals").select("id,name").eq("owner_id", me.userId).is("hidden_at", null).order("name").limit(200)
     : { data: [] };
   const myHorses = (horses ?? []) as { id: string; name: string }[];
-  const site = safeWebsite(b.website);
+  const siteRaw = safeWebsite(b.website);
+  const site = b.website_dead ? null : siteRaw; // domain gone (DNS check Dec 16): no link
   const phones = (b.phones ?? []).slice(0, 5);
   const emails = (b.emails ?? []).slice(0, 5);
   const links = (Object.keys(LINK_KIND_LABEL) as (keyof ListingLinks)[])
@@ -105,8 +106,11 @@ export default async function BusinessPage({ params, searchParams }: { params: P
           {b.type_label && <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Listed as</dt><dd>{b.type_label}</dd></div>}
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Town</dt><dd>{place || "Not listed"}</dd></div>
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Disciplines</dt><dd>{b.disciplines?.length ? b.disciplines.join(", ") : "Not listed yet"}</dd></div>
+          {(b.breeds?.length ?? 0) > 0 && <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Breeds</dt><dd>{b.breeds!.join(", ")}</dd></div>}
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Website</dt>
-            <dd>{site ? <a href={site} target="_blank" rel="noopener noreferrer nofollow ugc" className="underline long-text">{websiteLabel(site)}</a> : "Not listed"}</dd></div>
+            <dd>{site ? <a href={site} target="_blank" rel="noopener noreferrer nofollow ugc" className="underline long-text">{websiteLabel(site)}</a>
+              : siteRaw ? <span className="long-text">{websiteLabel(siteRaw)} <span className="text-muted">(not reachable when checked Dec 16, 2026)</span></span>
+              : "Not listed"}</dd></div>
           <div className="grid grid-cols-[8.5rem_1fr] gap-2"><dt className="text-muted">Phone</dt>
             <dd>{phones.length ? <ul className="grid gap-1">{phones.map((ph) => {
               const tel = telHref(ph);
