@@ -11,7 +11,7 @@ import { helpFor, canList } from "@/lib/page-helper";
 import { splitFollowUps } from "@/lib/answer-format";
 
 type Action = { label: string; href: string };
-type Turn = { who: "me" | "ai" | "problem"; text: string; actions?: Action[] };
+type Turn = { who: "me" | "ai" | "problem"; text: string; actions?: Action[]; retry?: string };
 const AGENT = "/ai/do/";
 
 // The small AI helper on every page: a round "Ask AI" button that opens a panel with what the AI can do on
@@ -37,6 +37,8 @@ export function PageHelper() {
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  // 2.5: a message that failed to send (bad barn signal) is kept: back in the box, a "Send it again" tap, and sent by itself once the phone is back online.
+  const waiting = useRef<string | null>(null);
   const ids = useId();
   const box = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -50,8 +52,26 @@ export function PageHelper() {
     return () => window.removeEventListener("keydown", esc);
   }, [open]);
 
+  useEffect(() => {
+    const back = () => { const q = waiting.current; if (q) { waiting.current = null; void send(q); } };
+    window.addEventListener("online", back);
+    return () => window.removeEventListener("online", back);
+  });
+
   if (!help) return null;
   const list = canList(help);
+
+  function failed(q: string, msg: string) {
+    const offline = typeof navigator !== "undefined" && !navigator.onLine;
+    if (offline) waiting.current = q;
+    // Drop the bubble that never went, put the words back, and say plainly what happened.
+    setTurns((t) => {
+      const i = t.map((x) => x.who === "me" && x.text === q).lastIndexOf(true);
+      const kept = i >= 0 ? [...t.slice(0, i), ...t.slice(i + 1)] : t;
+      return [...kept, { who: "problem", text: offline ? "No signal. Your message is kept and sends by itself when you're back online." : msg, retry: q }];
+    });
+    setTyped((cur) => cur || q);
+  }
 
   async function send(text: string) {
     const q = text.trim();
@@ -66,7 +86,7 @@ export function PageHelper() {
       });
       const data = await res.json().catch(() => null) as { conversationId?: string; reply?: { content: string; actions?: Action[] }; error?: string } | null;
       if (data?.conversationId) setChatId(data.conversationId);
-      if (!res.ok || !data?.reply) setTurns((t) => [...t, { who: "problem", text: data?.error ?? "That didn't go through. Try again." }]);
+      if (!res.ok || !data?.reply) failed(q, data?.error ?? "That didn't go through. Your message is still in the box.");
       else {
         const actions = data.reply.actions ?? [];
         setTurns((t) => [...t, { who: "ai", text: data.reply!.content, actions }]);
@@ -74,7 +94,7 @@ export function PageHelper() {
         if (actions.some((a) => a.href.startsWith(AGENT))) router.refresh();
       }
     } catch {
-      setTurns((t) => [...t, { who: "problem", text: "That didn't go through. Check your signal and try again." }]);
+      failed(q, "That didn't go through. Your message is still in the box.");
     } finally { setBusy(false); }
   }
 
@@ -139,7 +159,13 @@ export function PageHelper() {
               {turns.map((t, n) => t.who === "me" ? (
                 <p key={n} className="justify-self-end rounded-[16px] bg-teal px-3.5 py-2 font-semibold text-white">{t.text}</p>
               ) : t.who === "problem" ? (
-                <p key={n} role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 text-[15px]">{t.text}</p>
+                <div key={n} role="alert" className="flex flex-wrap items-center gap-2 rounded-[12px] border border-error-line bg-error-soft px-3 py-2 text-[15px]">
+                  <p className="min-w-0 flex-1">{t.text}</p>
+                  {t.retry && n === turns.length - 1 && (
+                    <button type="button" disabled={busy} onClick={() => { const q = t.retry!; waiting.current = null; setTurns((all) => all.slice(0, -1)); setTyped((cur) => (cur === q ? "" : cur)); void send(q); }}
+                      className="min-h-11 rounded-[10px] border-[1.5px] border-line bg-card px-3 font-semibold hover:bg-soft">Send it again</button>
+                  )}
+                </div>
               ) : (
                 <div key={n} className="grid gap-2 text-[15px]">
                   <MarkdownAnswer text={splitFollowUps(t.text).body} sources={[]} />
