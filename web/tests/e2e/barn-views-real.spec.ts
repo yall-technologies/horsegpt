@@ -9,8 +9,9 @@ test.skip(!REAL, "real-data run only");
 const base = () => test.info().project.use.baseURL ?? process.env.BASE_URL ?? "";
 const tag = () => `test, not real ${test.info().project.name} ${Date.now().toString(36)}`;
 
-async function removeWith(page: Page, editName: string, deleteLabel: string) {
-  await page.getByRole("button", { name: editName }).first().click();
+async function removeWith(page: Page, name: string | RegExp, deleteLabel: string) {
+  const item = page.getByRole("listitem", { name }).first();
+  await item.getByRole("button", { name: /^Edit / }).first().click();
   const dlg = page.getByRole("dialog");
   await dlg.getByRole("button", { name: deleteLabel }).click();
   await dlg.getByRole("button", { name: "Tap again to delete" }).click();
@@ -18,11 +19,10 @@ async function removeWith(page: Page, editName: string, deleteLabel: string) {
 }
 /** Remove test rows a failed earlier run left behind (names start with the given words and say "test, not real"). */
 async function sweep(page: Page, prefix: string, deleteLabel: string) {
-  for (let n = 0; n < 10; n++) {
-    const edit = page.getByRole("button", { name: new RegExp(`^Edit ${prefix} \\(test, not real`) }).first();
-    if (!(await edit.isVisible().catch(() => false))) return;
-    const label = (await edit.getAttribute("aria-label")) ?? "";
-    await removeWith(page, label, deleteLabel);
+  const left = new RegExp(`^${prefix} \\(test, not real`);
+  for (let n = 0; n < 10 && (await page.getByRole("listitem", { name: left }).count()) > 0; n++) {
+    await removeWith(page, left, deleteLabel);
+    await page.reload();
   }
 }
 
@@ -64,7 +64,7 @@ test("night check: tick Sample Pepper fine and Sample Tuff with a problem, both 
   await page.goto("/barn/checklists?view=history");
   await expect(page.getByText(/Sample note: limping left front/).first()).toBeVisible();
   await page.goto("/barn/checklists");
-  await removeWith(page, `Edit ${name}`, "Delete checklist");
+  await removeWith(page, name, "Delete checklist");
   await expect(page.getByRole("listitem", { name })).toHaveCount(0, { timeout: 20_000 });
 });
 
@@ -83,12 +83,13 @@ test("barn map: a kicker in a turnout group shows a warning, then is cleaned up"
   await dlg.getByLabel("Sample Tuff").check();
   await dlg.getByLabel("Sample Pepper").check();
   await dlg.getByRole("button", { name: "Add group" }).click();
+  await expect(page.getByRole("listitem", { name: group })).toBeVisible({ timeout: 20_000 });
   const warn = page.getByRole("status", { name: "Turnout warnings" });
   await expect(warn).toContainText("Sample Tuff kicks other horses and goes out with Sample Pepper", { timeout: 20_000 });
   await page.reload();
   await expect(warn).toContainText("Sample Tuff kicks other horses");
   await page.screenshot({ path: test.info().outputPath("turnout-warning.png"), fullPage: true });
-  await removeWith(page, `Edit ${group}`, "Delete group");
+  await removeWith(page, group, "Delete group");
   await expect(page.getByRole("listitem", { name: group })).toHaveCount(0, { timeout: 20_000 });
   await page.getByRole("button", { name: "Turnout notes for Sample Tuff" }).click();
   await dlg.getByLabel("Kicks other horses").uncheck();
