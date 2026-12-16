@@ -1,143 +1,152 @@
 import "server-only";
-import { db } from "./db";
-import { isMissing, loadRows, type Loaded } from "./safe";
-import { bidErrorWords, phase } from "@/lib/auction";
+import { supabaseServer } from "@/lib/supabase/server";
+import { staggeredEnd } from "@/lib/sales/auction";
+import { loadRows, isMissing, type Loaded } from "./safe";
 
-// Online auctions. Server only. Tables and functions (schema horsegpt), from
-// supabase/migrations/20261216330000_horsegpt_events_extra.sql: event_auction_lots, event_auction_bids, auction_place_bid,
-// auction_close, auction_contact, auction_bid_history; photos in the private "event-media" bucket.
-// No payment is taken in HorseGPT: winner and seller settle up themselves.
+// Online auctions. Contract: supabase/wave4/CONTRACT.md section B: tables auctions, auction_lots, auction_bids;
+// rpc auction_lots_view(p_auction), place_bid(p_lot, p_amount_cents, p_max_cents). Bids are offers between
+// members: no money moves in HorseGPT. Bidders are never named (the host sees "Bidder 3").
+// Reserve prices live in horsegpt_lockbox.auction_reserves; members only ever see reserve_met.
+// The host sets a lot's reserve with rpc auction_lot_set_reserve(p_lot uuid, p_reserve_cents bigint).
 
+export type Auction = {
+  id: string; host_id: string; profile_id: string | null; title: string; description: string | null; starts_at: string | null;
+  ends_at: string | null; status: "draft" | "live" | "closed" | "cancelled"; terms: string | null; buyer_premium_pct: number | null; created_at: string;
+  lot_count?: number;
+};
 export type Lot = {
-  id: string; seller_id: string; kind: "horse" | "item"; title: string; description: string | null; animal_id: string | null; event_id: string | null;
-  photo_paths: string[]; location: string | null; starting_cents: number; increment_cents: number; reserve_cents: number | null;
-  starts_at: string; ends_at: string; original_ends_at: string; soft_close_minutes: number; extend_minutes: number;
-  status: "active" | "cancelled" | "closed"; high_bid_cents: number | null; high_bidder_id: string | null; bid_count: number;
-  result: "sold" | "no_sale" | "no_bids" | null; winner_id: string | null; closed_at: string | null; created_at: string;
+  lot_id: string; lot_no: number; listing_id: string | null; title: string; photo_url: string | null; opening_cents: number; increment_cents: number;
+  current_cents: number | null; bid_count: number; ends_at: string | null; status: string; reserve_met: boolean | null; has_reserve: boolean;
+  you_lead: boolean; you_bid: boolean; your_max_cents: number | null;
 };
-const COLS = "id,seller_id,kind,title,description,animal_id,event_id,photo_paths,location,starting_cents,increment_cents,reserve_cents,starts_at,ends_at,original_ends_at,soft_close_minutes,extend_minutes,status,high_bid_cents,high_bidder_id,bid_count,result,winner_id,closed_at,created_at";
+export type Result<T> = { ok: true; data: T } | { ok: false; error: string; missing?: boolean };
 
-export type Saved<T = string> = { ok: true; id: T } | { ok: false; error: string };
-export type BidRow = { amount_cents: number; created_at: string; bidder_label: string; is_me: boolean };
-export type Contact = { role: "winner" | "seller"; member_no: number; name: string };
+const AUCTION_COLS = "id,host_id,profile_id,title,description,starts_at,ends_at,status,terms,buyer_premium_pct,created_at";
+const uuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
+// Bucket that holds listing photos (market thread). A full https URL in the row is used as it is.
+const LISTING_BUCKET = "listings";
 
-const num = (l: Lot): Lot => ({
-  ...l, starting_cents: Number(l.starting_cents), increment_cents: Number(l.increment_cents), reserve_cents: l.reserve_cents == null ? null : Number(l.reserve_cents),
-  high_bid_cents: l.high_bid_cents == null ? null : Number(l.high_bid_cents), bid_count: Number(l.bid_count), photo_paths: l.photo_paths ?? [],
-});
+export async function listAuctions(): Promise<Loaded<Auction> & { me: string | null }> {
+  const sb = await supabaseServer();
+  const { data: u } = await sb.auth.getUser();
+  const r = await loadRows<Auction>(sb.from("auctions").select(AUCTION_COLS).in("status", ["live", "closed", "draft"]).order("ends_at", { ascending: true }).limit(100));
+  // Drafts are only shown to their host (row security already hides other members' drafts).
+  const rows = r.rows.filter((a) => a.status !== "draft" || a.host_id === u.user?.id);
+  if (r.state !== "ok" || !rows.length) return { ...r, rows, me: u.user?.id ?? null };
+  const lots = await loadRows<{ auction_id: string }>(sb.from("auction_lots").select("auction_id").in("auction_id", rows.map((a) => a.id)).limit(2000));
+  const count = new Map<string, number>();
+  for (const l of lots.rows) count.set(l.auction_id, (count.get(l.auction_id) ?? 0) + 1);
+  return { rows: rows.map((a) => ({ ...a, lot_count: count.get(a.id) ?? 0 })), state: "ok", me: u.user?.id ?? null };
+}
 
-export type LotFilter = "open" | "ended" | "mine" | "bids";
+export async function getAuction(id: string): Promise<{ auction: Auction | null; state: Loaded<Auction>["state"]; me: string | null }> {
+  if (!uuid(id)) return { auction: null, state: "ok", me: null };
+  const sb = await supabaseServer();
+  const { data: u } = await sb.auth.getUser();
+  const r = await loadRows<Auction>(sb.from("auctions").select(AUCTION_COLS).eq("id", id).limit(1));
+  return { auction: r.rows[0] ?? null, state: r.state, me: u.user?.id ?? null };
+}
 
-export async function listLots(filter: LotFilter): Promise<Loaded<Lot> & { me: string | null }> {
-  const { sb, userId } = await db();
-  const now = new Date().toISOString();
-  let q = sb.from("event_auction_lots").select(COLS);
-  if (filter === "open") q = q.eq("status", "active").gt("ends_at", now).order("ends_at", { ascending: true });
-  else if (filter === "ended") q = q.neq("status", "cancelled").lte("ends_at", now).order("ends_at", { ascending: false });
-  else if (filter === "mine") q = q.eq("seller_id", userId ?? "").order("created_at", { ascending: false });
-  else {
-    const b = await loadRows<{ lot_id: string }>(sb.from("event_auction_bids").select("lot_id").eq("bidder_id", userId ?? "").order("created_at", { ascending: false }).limit(500));
-    if (b.state !== "ok") return { rows: [], state: b.state, me: userId };
-    const ids = [...new Set(b.rows.map((x) => x.lot_id))];
-    if (!ids.length) return { rows: [], state: "ok", me: userId };
-    q = q.in("id", ids).order("ends_at", { ascending: false });
+type LotRow = Partial<Lot> & { id?: string; lot_id?: string; photo_path?: string | null; listing_title?: string | null; reserve_met?: boolean | null };
+
+export async function auctionLots(auctionId: string): Promise<Loaded<Lot>> {
+  if (!uuid(auctionId)) return { rows: [], state: "ok" };
+  const sb = await supabaseServer();
+  const r = await loadRows<LotRow>(sb.rpc("auction_lots_view", { p_auction: auctionId }));
+  if (r.state !== "ok") return { rows: [], state: r.state };
+  const paths = r.rows.map((l) => l.photo_path).filter((p): p is string => Boolean(p) && !/^https:\/\//.test(p as string));
+  const signed = new Map<string, string>();
+  if (paths.length) {
+    try {
+      const { data } = await sb.storage.from(LISTING_BUCKET).createSignedUrls(paths, 900);
+      for (const d of data ?? []) if (d.path && d.signedUrl) signed.set(d.path, d.signedUrl);
+    } catch { /* photos are optional */ }
   }
-  const r = await loadRows<Lot>(q.limit(100));
-  return { ...r, rows: r.rows.map(num), me: userId };
+  const rows: Lot[] = r.rows.map((l) => ({
+    lot_id: String(l.lot_id ?? l.id ?? ""), lot_no: Number(l.lot_no ?? 0), listing_id: l.listing_id ?? null,
+    title: l.title ?? l.listing_title ?? "Untitled lot",
+    photo_url: l.photo_url ?? (l.photo_path ? (/^https:\/\//.test(l.photo_path) ? l.photo_path : signed.get(l.photo_path) ?? null) : null),
+    opening_cents: Number(l.opening_cents ?? 0), increment_cents: Number(l.increment_cents ?? 10000),
+    current_cents: l.current_cents == null ? null : Number(l.current_cents), bid_count: Number(l.bid_count ?? 0),
+    ends_at: l.ends_at ?? null, status: l.status ?? "open", reserve_met: l.reserve_met ?? null,
+    has_reserve: l.has_reserve ?? l.reserve_met != null, you_lead: Boolean(l.you_lead),
+    you_bid: Boolean(l.you_bid ?? (l.your_max_cents != null || l.you_lead)), your_max_cents: l.your_max_cents == null ? null : Number(l.your_max_cents),
+  }));
+  return { rows: rows.sort((a, b) => a.lot_no - b.lot_no), state: "ok" };
 }
 
-export async function getLot(id: string): Promise<{ lot: Lot | null; state: Loaded<Lot>["state"]; me: string | null }> {
-  const { sb, userId } = await db();
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return { lot: null, state: "ok", me: userId };
-  let r = await loadRows<Lot>(sb.from("event_auction_lots").select(COLS).eq("id", id).maybeSingle());
-  const lot = r.rows[0];
-  // Bidding time is up but no one closed it yet (pg_cron does it each minute): close it now.
-  if (lot && lot.status === "active" && Date.parse(lot.ends_at) <= Date.now()) {
-    await sb.rpc("auction_close", { p_lot: id });
-    r = await loadRows<Lot>(sb.from("event_auction_lots").select(COLS).eq("id", id).maybeSingle());
-  }
-  return { lot: r.rows[0] ? num(r.rows[0]) : null, state: r.state, me: userId };
-}
+export type BidResult = { current_cents: number; you_lead: boolean; ends_at: string | null; reserve_met: boolean | null; bid_count: number };
 
-export async function bidHistory(id: string): Promise<Loaded<BidRow>> {
-  const { sb } = await db();
-  const r = await loadRows<BidRow>(sb.rpc("auction_bid_history", { p_lot: id }));
-  return { ...r, rows: r.rows.map((b) => ({ ...b, amount_cents: Number(b.amount_cents) })) };
-}
-
-export async function lotContact(id: string): Promise<Contact | null> {
-  const { sb } = await db();
-  const r = await loadRows<Contact>(sb.rpc("auction_contact", { p_lot: id }));
-  const c = r.rows[0];
-  return c ? { ...c, member_no: Number(c.member_no) } : null;
-}
-
-export async function placeBid(id: string, cents: number): Promise<{ ok: true; highBidCents: number; endsAt: string; extended: boolean; bidCount: number } | { ok: false; error: string }> {
-  const { sb } = await db();
-  const { data, error } = await sb.rpc("auction_place_bid", { p_lot: id, p_amount_cents: cents });
+export async function placeBid(lotId: string, amountCents: number, maxCents: number | null): Promise<Result<BidResult>> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("place_bid", { p_lot: lotId, p_amount_cents: amountCents, p_max_cents: maxCents });
   if (error) {
-    if (isMissing(error)) return { ok: false, error: "Bidding isn't switched on yet." };
-    if (!/HG_/.test(error.message ?? "")) console.error("[auctions] bid:", error.message);
-    return { ok: false, error: bidErrorWords(error.message) };
+    const missing = isMissing(error);
+    // place_bid raises "HG_CODE: plain words" for its own rules (too low, closed, own lot, too many bids).
+    const own = memberMessage(error);
+    return { ok: false, missing, error: missing ? "Bidding isn't switched on yet. No bid was placed." : own ?? "The bid didn't go through. Check your signal and try again." };
   }
-  const row = (Array.isArray(data) ? data[0] : data) as { high_bid_cents: number; ends_at: string; extended: boolean; bid_count: number };
-  return { ok: true, highBidCents: Number(row.high_bid_cents), endsAt: row.ends_at, extended: Boolean(row.extended), bidCount: Number(row.bid_count) };
+  const row = (Array.isArray(data) ? data[0] : data) as Partial<BidResult> | null;
+  return { ok: true, data: { current_cents: Number(row?.current_cents ?? amountCents), you_lead: Boolean(row?.you_lead), ends_at: row?.ends_at ?? null,
+    reserve_met: row?.reserve_met ?? null, bid_count: Number(row?.bid_count ?? 0) } };
 }
 
-export async function photoUrls(paths: string[]): Promise<string[]> {
-  if (!paths.length) return [];
-  const { sb } = await db();
-  const { data } = await sb.storage.from("event-media").createSignedUrls(paths, 3600).catch(() => ({ data: null }));
-  return (data ?? []).map((d) => d.signedUrl).filter((u): u is string => Boolean(u));
+// My active listings (to offer as lots). listings is the market thread's table.
+export type MyListing = { id: string; title: string; kind: string; price_cents: number | null; status: string };
+export async function myActiveListings(): Promise<Loaded<MyListing>> {
+  const sb = await supabaseServer();
+  const { data: u } = await sb.auth.getUser();
+  if (!u.user) return { rows: [], state: "ok" };
+  return loadRows<MyListing>(sb.from("listings").select("id,title,kind,price_cents,status").eq("seller_id", u.user.id).eq("status", "active")
+    .order("created_at", { ascending: false }).limit(100));
 }
 
-export type LotInput = {
-  kind: "horse" | "item"; title: string; description: string | null; location: string | null; startingCents: number; incrementCents: number;
-  reserveCents: number | null; startsAt: string; endsAt: string; softCloseMinutes: number; photoPaths: string[]; animalId: string | null;
-};
+export type NewLot = { listing_id: string; opening_cents: number; increment_cents: number; reserve_cents: number | null };
+export type NewAuction = { title: string; description: string | null; terms: string; starts_at: string; ends_at: string; lots: NewLot[] };
 
-const lotWords = (m: string) =>
-  /HG_AUCTION_BAD_TIMES/.test(m) ? "Run bidding for 1 hour to 30 days, ending in the future."
-    : /HG_AUCTION_HAS_BIDS/.test(m) ? "Someone has bid, so only the description, photos and place can change now."
-      : /HG_AUCTION_CLOSED/.test(m) ? "This lot is closed."
-        : /HG_RATE_LIMIT/.test(m) ? "That's 10 lots today. Try again tomorrow."
-          : /HG_AUCTION_BAD_PHOTO/.test(m) ? "A photo didn't upload right. Remove it and add it again."
-            : /reserve/.test(m) ? "Reserve can't be below the starting bid."
-              : "That didn't save. Check your signal and try again.";
-
-export async function createLot(i: LotInput): Promise<Saved> {
-  const { sb } = await db();
-  const { data, error } = await sb.from("event_auction_lots").insert({
-    kind: i.kind, title: i.title, description: i.description, location: i.location, starting_cents: i.startingCents, increment_cents: i.incrementCents,
-    reserve_cents: i.reserveCents, starts_at: i.startsAt, ends_at: i.endsAt, soft_close_minutes: i.softCloseMinutes, extend_minutes: Math.max(1, i.softCloseMinutes || 2),
-    photo_paths: i.photoPaths, animal_id: i.animalId,
-  }).select("id").single();
-  if (error) {
-    if (isMissing(error)) return { ok: false, error: "Auctions aren't switched on yet. Nothing was lost: try again later." };
-    if (!/HG_/.test(error.message ?? "")) console.error("[auctions] create:", error.message);
-    return { ok: false, error: lotWords(error.message ?? "") };
+// Inserts the auction (status live: it shows as upcoming until it starts) and its lots. Lots close one minute
+// apart. Reserves go to the lockbox through auction_lot_set_reserve; if that isn't there yet, the sale still
+// publishes and the host is told the reserves weren't kept.
+export async function createAuction(a: NewAuction): Promise<Result<{ id: string; reservesKept: boolean }>> {
+  const sb = await supabaseServer();
+  const ins = await sb.from("auctions").insert({ title: a.title, description: a.description, terms: a.terms, starts_at: a.starts_at, ends_at: a.ends_at, status: "live" }).select("id").limit(1);
+  if (ins.error) return failAuction(ins.error);
+  const id = (ins.data?.[0] as { id?: string } | undefined)?.id;
+  if (!id) return { ok: false, error: "The sale didn't save. Try again." };
+  const lots = await sb.from("auction_lots").insert(a.lots.map((l, i) => ({
+    auction_id: id, listing_id: l.listing_id, lot_no: i + 1, opening_cents: l.opening_cents, increment_cents: l.increment_cents,
+    ends_at: staggeredEnd(a.ends_at, i),
+  }))).select("id,listing_id");
+  if (lots.error) {
+    await sb.from("auctions").update({ status: "cancelled" }).eq("id", id);
+    return failAuction(lots.error);
   }
-  return { ok: true, id: (data as { id: string }).id };
+  let reservesKept = true;
+  const byListing = new Map(((lots.data ?? []) as { id: string; listing_id: string }[]).map((l) => [l.listing_id, l.id]));
+  for (const l of a.lots) {
+    if (l.reserve_cents == null) continue;
+    const lotId = byListing.get(l.listing_id);
+    if (!lotId) { reservesKept = false; continue; }
+    const { error } = await sb.rpc("auction_lot_set_reserve", { p_lot: lotId, p_reserve_cents: l.reserve_cents });
+    if (error) reservesKept = false;
+  }
+  return { ok: true, data: { id, reservesKept } };
 }
 
-export async function updateLotText(id: string, description: string | null, location: string | null): Promise<Saved> {
-  const { sb } = await db();
-  const { error, data } = await sb.from("event_auction_lots").update({ description, location }).eq("id", id).select("id");
-  if (!error && !(data ?? []).length) return { ok: false, error: "You can't change this lot." };
-  return error ? { ok: false, error: lotWords(error.message ?? "") } : { ok: true, id };
+// The backend's own rule messages ("HG_LOT_CLOSED: bidding on this lot has ended") are written for members.
+export function memberMessage(e: { code?: string; message?: string } | null): string | null {
+  const m = /^HG_[A-Z_]+:\s*(.+)$/.exec(e?.message ?? "");
+  if (m) { const t = m[1].trim(); return `${t.charAt(0).toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}`; }
+  return e?.code === "P0001" && e.message ? e.message : null;
 }
 
-export async function cancelLot(id: string): Promise<Saved> {
-  const { sb } = await db();
-  const { error, data } = await sb.from("event_auction_lots").update({ status: "cancelled" }).eq("id", id).select("id");
-  if (!error && !(data ?? []).length) return { ok: false, error: "You can't change this lot." };
-  return error ? { ok: false, error: lotWords(error.message ?? "") } : { ok: true, id };
+function failAuction(e: { code?: string; message?: string }): Result<never> {
+  const missing = isMissing(e);
+  const own = memberMessage(e);
+  return { ok: false, missing, error: missing ? "Online sales aren't switched on yet. Nothing was lost." : own ?? "The sale didn't save. Check your signal and try again." };
 }
 
-export async function myHorses(): Promise<{ id: string; name: string }[]> {
-  const { sb, userId } = await db();
-  const r = await loadRows<{ id: string; name: string; barn_name: string | null }>(sb.from("animals").select("id,name,barn_name").eq("owner_id", userId ?? "").order("name").limit(200));
-  return r.rows.map((h) => ({ id: h.id, name: h.barn_name ? `${h.barn_name} (${h.name})` : h.name }));
+// The server's clock for one render (countdowns on the phone start from it).
+export function serverNow(): number {
+  return Date.now();
 }
-
-export const lotPhase = (l: Pick<Lot, "status" | "starts_at" | "ends_at">, now: Date) => phase({ status: l.status, startsAt: l.starts_at, endsAt: l.ends_at }, now);

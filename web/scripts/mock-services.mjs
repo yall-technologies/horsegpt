@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { normName } from "../lib/extract/core.ts";
 import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
 import { weatherRoute } from "./mock-riding.mjs";
+import { wave4Registry } from "./mock-wave4/index.mjs";
 
 // The worked example (BRAZILLIONAIRE's paper, HEAVENS SAKES's Equistat PDF) for smart uploads:
 // what the model "reads" from each file and what the registry returns for each name.
@@ -113,6 +114,8 @@ http.createServer((req, res) => {
     if (feed) { res.writeHead(200, { "Content-Type": "application/rss+xml" }); return res.end(readFileSync(new URL(`../tests/fixtures/feeds/${feed[1]}.xml`, import.meta.url))); }
     if (req.url.startsWith("/rest/v1/rpc/")) {
       if (body.p_key !== "test-lookup-key") return json(res, 403, { message: "not allowed" });
+      const w4 = wave4Registry(req.url.split("/").pop(), body); // wave 4 stand-ins answer first (sample pedigrees for mating plans)
+      if (w4) return json(res, w4.code, w4.body);
       if (req.url.endsWith("horsegpt_horse_search")) {
         if (/thunder|guns/i.test(body.p_q)) return json(res, 200, [HORSE]);
         if (/acres|docsanna/i.test(body.p_q)) return json(res, 200, [ACRES]);

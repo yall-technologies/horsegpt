@@ -13,6 +13,7 @@
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { w5Route } from "./mock-w5/index.mjs";
+import { wave4Supabase } from "./mock-wave4/index.mjs";
 import { readFileSync } from "node:fs";
 import { SCHEMA, hasFunction, hasTable, rows, setRows, store, tableRequest, emptyAnswer, calendarRange } from "./mock-real.mjs";
 import { rpcR2, seedR2 } from "./mock-data-r2.mjs";
@@ -320,6 +321,8 @@ http.createServer((req, res) => {
     if (handleR7(req, res, url, body)) return; // wave R7 sample data, off until GET /__r7?on=1
     if (w5Route(req, res, url, body, send)) return; // Wave 5 (social rewire, groups, learn, content); checked before r8
     if (r8Route(req, res, url, body, send)) return; // social screens (feed, messages, notifications)
+    const w4 = wave4Supabase(req, url, body); // wave 4: breeding, stallions, market, sales
+    if (w4) return send(res, w4.code, w4.body);
     if (url.pathname === "/__nobucket") { noBucket = url.searchParams.get("on") === "1"; return send(res, 200, { noBucket }); }
     if (url.pathname === "/__reset") { for (const k of Object.keys(store)) delete store[k]; Object.assign(store, structuredClone(seeded)); return send(res, 200, { reset: true }); }
     if (url.pathname === "/__fresh") { fresh = url.searchParams.get("on") === "1"; return send(res, 200, { fresh }); }

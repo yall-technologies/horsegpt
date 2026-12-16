@@ -145,6 +145,16 @@ async function InfoTab({ horse, ped }: { horse: HorseRecord; ped: Awaited<Return
         )}
       </section>
 
+      <section aria-labelledby="sales-tools" className="grid gap-3">
+        <h2 id="sales-tools">Sales and breeding</h2>
+        <ul className="flex flex-wrap gap-x-5 gap-y-2">
+          <li><Link href={`/sales?q=${encodeURIComponent(horse.name)}`} className="inline-flex min-h-12 items-center underline">Sale results</Link></li>
+          <li><Link href={`/sales?sire=${encodeURIComponent(horse.name)}`} className="inline-flex min-h-12 items-center underline">Foals&rsquo; sale prices</Link></li>
+          <li><Link href={`/stallions/${encodeURIComponent(horse.name)}`} className="inline-flex min-h-12 items-center underline">Incentive programs</Link></li>
+          <li><Link href={horse.source === "registry" ? `/sales/price?reg=${encodeURIComponent(horse.ref)}&horse=${encodeURIComponent(horse.name)}${horse.sex ? `&sex=${encodeURIComponent(horse.sex)}` : ""}${horse.foaled ? `&foal=${encodeURIComponent(horse.foaled.slice(0, 4))}` : ""}` : `/sales/price?mine=${encodeURIComponent(horse.ref.slice(2))}`} className="inline-flex min-h-12 items-center underline">Price and prospect score</Link></li>
+        </ul>
+      </section>
+
       <section aria-labelledby="kids" className="grid gap-3">
         <h2 id="kids">Offspring</h2>
         {kids.problem ? (

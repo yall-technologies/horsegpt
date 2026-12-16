@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { bidAction } from "@/app/(app)/auctions/actions";
+import { bidAction } from "@/app/(app)/event-auctions/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
@@ -31,7 +31,7 @@ export function BidPanel({ lotId, start, increment, reserveCents, isSeller }: {
     const tick = async () => {
       if (document.hidden) return;
       try {
-        const res = await fetch(`/api/auctions/${lotId}`, { cache: "no-store" });
+        const res = await fetch(`/api/event-auctions/${lotId}`, { cache: "no-store" });
         if (!res.ok || stop) return;
         const next = (await res.json()) as Live;
         if (wasHigh.current && !next.youHigh && next.phase === "open") setMsg({ ok: false, text: `You've been outbid. The high bid is now ${dollars(next.highBidCents)}.` });

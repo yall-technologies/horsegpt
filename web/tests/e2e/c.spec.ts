@@ -132,7 +132,7 @@ test("timing import: preview a timer file, save a draft, publish results, throw 
 
 test("online auction: list a lot, another member bids, rules hold, seller edits and the lot closes", async ({ page, browser }) => {
   await signUpMember(page, "seller");
-  await page.goto("/auctions/new");
+  await page.goto("/event-auctions/new");
   await page.getByLabel("What you're selling").selectOption("item");
   await page.getByLabel("Title", { exact: true }).fill("Sample roping saddle");
   await page.getByLabel("Description", { exact: true }).fill("Used two seasons.");
@@ -141,8 +141,8 @@ test("online auction: list a lot, another member bids, rules hold, seller edits 
   await page.getByLabel("Bid step ($)").fill("25");
   await checkA11y(page, "lot-new");
   await page.getByRole("button", { name: "List it" }).click();
-  await expect(page).toHaveURL(/\/auctions\/[0-9a-f-]{36}/);
-  const lotId = page.url().match(/auctions\/([0-9a-f-]{36})/)![1];
+  await expect(page).toHaveURL(/\/event-auctions\/[0-9a-f-]{36}/);
+  const lotId = page.url().match(/event-auctions\/([0-9a-f-]{36})/)![1];
   // Bidding may open later today; open it now for the test.
   await sql(`update horsegpt.event_auction_lots set starts_at = now() - interval '1 minute' where id = $1`, [lotId]);
 
@@ -156,7 +156,7 @@ test("online auction: list a lot, another member bids, rules hold, seller edits 
   const ctx = await browser.newContext();
   const bidder = await ctx.newPage();
   await signUpMember(bidder, "bidder");
-  await bidder.goto(`/auctions/${lotId}`);
+  await bidder.goto(`/event-auctions/${lotId}`);
   await expect(bidder.getByRole("heading", { name: "Sample roping saddle" })).toBeVisible();
   await bidder.getByLabel("Your bid").fill("100");
   await bidder.getByRole("button", { name: "Place bid" }).click();
@@ -178,7 +178,7 @@ test("online auction: list a lot, another member bids, rules hold, seller edits 
              update horsegpt.event_auction_lots set ends_at = now() - interval '1 second' where id = '${lotId}'`);
   await bidder.reload();
   await expect(bidder.getByText(/You won/i).first()).toBeVisible();
-  await page.goto("/auctions?tab=mine");
+  await page.goto("/event-auctions?tab=mine");
   await expect(page.getByText("Sample roping saddle").first()).toBeVisible();
   await ctx.close();
 });

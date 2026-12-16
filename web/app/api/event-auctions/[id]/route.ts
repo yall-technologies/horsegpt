@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getMe } from "@/lib/supabase/server";
-import { bidHistory, getLot, lotPhase } from "@/lib/data/auctions";
+import { bidHistory, getLot, lotPhase } from "@/lib/data/event-auctions";
 import { minNextBid } from "@/lib/auction";
 
 // Live state of one lot for the bid panel (polled every few seconds while bidding is open). Signed-in members only.

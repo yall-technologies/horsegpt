@@ -53,21 +53,21 @@ const SCREENS = [
       await p.getByText(/Saved 5 rows as a draft/).waitFor();
       await p.getByRole("heading", { name: /^Draft:/ }).first().waitFor();
     } },
-  { name: "auctions", path: "/auctions" },
-  { name: "auctions-empty", path: "/auctions", mode: "empty" },
-  { name: "auctions-error", path: "/auctions", mode: "fail" },
-  { name: "auctions-bids", path: "/auctions?tab=bids" },
-  { name: "lot-open", path: "/auctions/66666666-6666-4666-8666-000000000001", full: true },
-  { name: "lot-bid-error", path: "/auctions/66666666-6666-4666-8666-000000000001", run: async (p) => {
+  { name: "auctions", path: "/event-auctions" },
+  { name: "auctions-empty", path: "/event-auctions", mode: "empty" },
+  { name: "auctions-error", path: "/event-auctions", mode: "fail" },
+  { name: "auctions-bids", path: "/event-auctions?tab=bids" },
+  { name: "lot-open", path: "/event-auctions/66666666-6666-4666-8666-000000000001", full: true },
+  { name: "lot-bid-error", path: "/event-auctions/66666666-6666-4666-8666-000000000001", run: async (p) => {
       await p.getByLabel("Your bid").fill("100");
       await p.getByRole("button", { name: "Place bid" }).click();
       const note = p.getByText(/lowest bid now is/i).first();
       await note.waitFor();
       await note.evaluate((el) => el.scrollIntoView({ block: "nearest" }));
     } },
-  { name: "lot-won", path: "/auctions/66666666-6666-4666-8666-000000000002", full: true },
-  { name: "lot-mine", path: "/auctions/66666666-6666-4666-8666-000000000003", full: true },
-  { name: "lot-new", path: "/auctions/new", full: true },
+  { name: "lot-won", path: "/event-auctions/66666666-6666-4666-8666-000000000002", full: true },
+  { name: "lot-mine", path: "/event-auctions/66666666-6666-4666-8666-000000000003", full: true },
+  { name: "lot-new", path: "/event-auctions/new", full: true },
 ];
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
