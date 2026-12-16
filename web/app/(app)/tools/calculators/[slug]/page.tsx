@@ -8,7 +8,9 @@ import { BackLink } from "@/components/tools/back-link";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { todayIn } from "@/lib/care-dates";
-import { getUnits } from "@/lib/data/tools";
+import { getUnits, latestWeights } from "@/lib/data/tools";
+import { callName, listHorses } from "@/lib/data/care";
+import { ToolHorseScope } from "@/components/tools/horse-link";
 import { CALCULATORS } from "@/lib/tools/catalog";
 import { getTz } from "@/lib/tz";
 import { unitsLabel } from "@/lib/units-system";
@@ -23,7 +25,9 @@ export default async function CalculatorPage({ params }: { params: Promise<{ slu
   const { slug } = await params;
   const calc = CALCULATORS.find((c) => c.slug === slug);
   if (!calc) notFound();
-  const units = await getUnits();
+  const [units, horses] = await Promise.all([getUnits(), listHorses()]);
+  const weights = await latestWeights(horses.rows.map((h) => h.id));
+  const opts = horses.rows.map((h) => ({ id: h.id, name: callName(h), weightLb: weights[h.id]?.lb ?? null, weightOn: weights[h.id]?.on ?? null }));
   const today = todayIn(await getTz());
   const body = {
     weight: <WeightCalc units={units} />, "body-condition": <BodyConditionCalc />, feed: <FeedCalc units={units} />, water: <WaterCalc units={units} />,
@@ -35,7 +39,7 @@ export default async function CalculatorPage({ params }: { params: Promise<{ slu
       <BackLink />
       <PageHeader title={calc.title} sub={<>{calc.body} Showing {unitsLabel(units)}. <Link href="/tools/settings">Change units</Link>.</>} />
       <div className="grid max-w-3xl gap-6">
-        <Card key={units}>{body}</Card>
+        <Card key={units}>{["weight", "body-condition", "feed", "water", "dewormer"].includes(calc.slug) ? <ToolHorseScope horses={opts} units={units}>{body}</ToolHorseScope> : body}</Card>
         <nav aria-label="Other calculators">
           <h2 className="mb-2 text-[17px]">Other calculators</h2>
           <ul className="flex flex-wrap gap-2">

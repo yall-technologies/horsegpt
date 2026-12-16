@@ -82,9 +82,10 @@ export default async function HorsePage({ params, searchParams }: {
             {canEdit && access.animalId && (
               <ButtonLink href={tabHref("files")} variant="secondary" icon="file">Add papers or files</ButtonLink>
             )}
-            {isMine && access.animalId && (
+            {isMine && access.animalId && (<>
               <ButtonLink href={`/horses/${encodeURIComponent(ref)}/share${name ? `?name=${encodeURIComponent(name)}` : ""}`} variant="secondary" icon="invite">Share with vet or farrier</ButtonLink>
-            )}
+              <ButtonLink href={`/health/coggins?horse=${access.animalId}`} variant="secondary" icon="camera">Scan Coggins</ButtonLink>
+            </>)}
             <ButtonLink href={`/chat?q=${encodeURIComponent(`Tell me about ${horse.name}`)}`} variant="secondary" >
               Ask about this horse
             </ButtonLink>

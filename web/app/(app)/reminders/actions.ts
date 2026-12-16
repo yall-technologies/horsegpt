@@ -1,9 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { addReminders } from "@/lib/data/calendar";
+import { addCalendarItem, addReminders } from "@/lib/data/calendar";
 import { dismissReminder } from "@/lib/data/barn-team";
 import { markDone, snooze } from "@/lib/data/due";
-import { addDays, isYmd, todayIn } from "@/lib/care-dates";
+import { addDays, isYmd, todayIn, zonedToUtc } from "@/lib/care-dates";
 import { snoozeTo, type Category } from "@/lib/due-rules";
 import { getTz } from "@/lib/tz";
 
@@ -71,5 +71,30 @@ export async function snoozeAction(_: Result | null, f: FormData): Promise<Resul
     if (!r.ok) return { ok: false, message: r.error };
     refresh();
     return { ok: true, message: `Snoozed to ${toYmd}.` };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+
+/** A reminder that is not tied to an existing date: for me (private, no horse) or for one horse. Sets the alert too. */
+export async function addOwnReminderAction(_: Result | null, f: FormData): Promise<Result> {
+  try {
+    const tz = await getTz(), today = todayIn(tz);
+    const title = str(f, "title", 200), date = str(f, "date", 10), time = str(f, "time", 5), about = str(f, "about", 40);
+    if (!title) return { ok: false, message: "Type what to remind you about." };
+    if (!isYmd(date) || date < today) return { ok: false, message: "Pick today or a day coming up." };
+    if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, message: "That time doesn't look right." };
+    const forHorse = about && about !== "me" ? about : null;
+    if (forHorse && !isUuid(forHorse)) return { ok: false, message: "Pick who the reminder is for." };
+    const when = WHEN[str(f, "when", 8)] ?? [];
+    const made = await addCalendarItem({
+      animalId: forHorse, area: "calendar", kind: forHorse ? "reminder" : "personal", title, notes: str(f, "notes", 500) || null,
+      startsAt: zonedToUtc(date, time || null, tz), allDay: !time, visibility: forHorse ? "shared" : "private",
+    });
+    if (!made.ok) return { ok: false, message: made.error };
+    if (when.length) {
+      const r = await addReminders(made.id, time ? when : when.filter((m) => m >= 1440), str(f, "channel", 8) === "email" ? "email" : "app");
+      if (!r.ok) return { ok: false, message: `Saved on your calendar, but the alert didn't set: ${r.error}` };
+    }
+    refresh();
+    return { ok: true, message: forHorse ? "Reminder saved for your horse." : "Reminder saved. It's just for you." };
   } catch { return { ok: false, message: OFFLINE }; }
 }

@@ -14,7 +14,7 @@ import { db, loaded, savedError, type Loaded, type Saved } from "./db";
 //   calendar_set_reminders(p_event, p_minutes[], p_channel) replaces my reminders on an item (event_reminders).
 
 export type CalendarItem = {
-  id: string; animalId: string | null; area: AreaSlug; kind: string; title: string; notes: string | null;
+  id: string; animalId: string | null; /** Every horse the item covers (animalId is the first). Empty = the whole barn. */ animalIds: string[]; area: AreaSlug; kind: string; title: string; notes: string | null;
   startsAt: string; allDay: boolean; repeatRule: string | null; seriesEnd: string | null;
   sourceKind: string | null; sourceId: string | null; status: "open" | "done" | "skipped";
   /** The date this occurrence was scheduled for (before any move): what calendar_complete needs. */
@@ -43,11 +43,28 @@ const area = (a: string): AreaSlug => (isAreaSlug(a) ? a : "calendar");
 
 export type CalendarFilter = { horseIds?: string[]; areas?: AreaSlug[] };
 
-function matches(i: Pick<CalendarItem, "area" | "animalId">, f: CalendarFilter) {
+function matches(i: Pick<CalendarItem, "area" | "animalIds">, f: CalendarFilter) {
   if (f.areas?.length && !f.areas.includes(i.area)) return false;
-  // Barn-wide items (no horse) show under every horse filter.
-  if (f.horseIds?.length && i.animalId && !f.horseIds.includes(i.animalId)) return false;
+  // Barn-wide items (no horse) show under every horse filter; an item for several horses shows when any one is picked.
+  if (f.horseIds?.length && i.animalIds.length && !i.animalIds.some((h) => f.horseIds!.includes(h))) return false;
   return true;
+}
+
+// Every horse each item covers, by event id (lead horse first). Falls back to the lead horse when the list table isn't there yet.
+async function horsesOf(ids: string[], lead: Map<string, string | null>): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  for (const [id, a] of lead) out.set(id, a ? [a] : []);
+  if (!ids.length) return out;
+  const { sb } = await db();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await sb.from("calendar_event_animals").select("event_id,animal_id").in("event_id", ids.slice(i, i + 200));
+    if (error) { console.error("[care data] calendar_event_animals:", error.message); break; }
+    for (const r of (data ?? []) as { event_id: string; animal_id: string }[]) {
+      const cur = out.get(r.event_id) ?? [];
+      if (!cur.includes(r.animal_id)) out.set(r.event_id, [...cur, r.animal_id]);
+    }
+  }
+  return out;
 }
 
 // calendar_range over any span (split into calls of at most 390 days).
@@ -96,7 +113,9 @@ export async function listCalendar(from: string, to: string, tz: string, f: Cale
   const lo = `${addDays(from < today ? from : today, -LOOKBACK_DAYS)}T00:00:00Z`;
   const hi = `${addDays(to, 2)}T00:00:00Z`;
   const res = await range(lo, hi, f.areas);
-  const open = res.rows.filter((r) => status(r.status) === "open" && matches({ area: area(r.area_code), animalId: r.animal_id }, f));
+  const openAll = res.rows.filter((r) => status(r.status) === "open");
+  const horses = await horsesOf([...new Set(openAll.map((r) => r.event_id))], new Map(openAll.map((r) => [r.event_id, r.animal_id])));
+  const open = openAll.filter((r) => matches({ area: area(r.area_code), animalIds: horses.get(r.event_id) ?? [] }, f));
   open.sort((x, y) => x.original_at.localeCompare(y.original_at));
   const details = await eventDetails([...new Set(open.map((r) => r.event_id))]);
   const seen = new Set<string>();
@@ -108,7 +127,7 @@ export async function listCalendar(from: string, to: string, tz: string, f: Cale
     if (on > to || (on < from && !opts.includeOverdue)) continue;
     const e = details.get(r.event_id);
     out.push({
-      id: r.event_id, animalId: r.animal_id, area: area(r.area_code), kind: r.kind, title: r.title, notes: r.notes,
+      id: r.event_id, animalId: r.animal_id, animalIds: horses.get(r.event_id) ?? [], area: area(r.area_code), kind: r.kind, title: r.title, notes: r.notes,
       startsAt: r.occurs_at, allDay: r.all_day, repeatRule: e ? toRule(e) : null, seriesEnd: e?.repeat_until ?? null,
       sourceKind: sourceKind(e?.source_table ?? null), sourceId: e?.source_id ?? null, status: "open", occursAt: r.original_at,
       on, next: first,
@@ -133,16 +152,19 @@ export async function getCalendarItem(id: string): Promise<CalendarItem | null> 
   const res = await range(from, `${addDays(today, 730)}T00:00:00Z`, [area(e.area_code)]);
   const occ = res.rows.filter((r) => r.event_id === id && status(r.status) === "open").sort((x, y) => x.original_at.localeCompare(y.original_at))[0];
   if (!occ) return null;
+  const horses = await horsesOf([id], new Map([[id, e.animal_id]]));
   return {
-    id, animalId: e.animal_id, area: area(e.area_code), kind: e.kind, title: e.title, notes: e.notes, startsAt: occ.occurs_at, allDay: e.all_day,
+    id, animalId: e.animal_id, animalIds: horses.get(id) ?? [], area: area(e.area_code), kind: e.kind, title: e.title, notes: e.notes, startsAt: occ.occurs_at, allDay: e.all_day,
     repeatRule: toRule(e), seriesEnd: e.repeat_until, sourceKind: sourceKind(e.source_table), sourceId: e.source_id, status: "open", occursAt: occ.original_at,
   };
 }
 
 export type NewCalendarItem = {
-  animalId: string | null; area: AreaSlug; kind: string; title: string; notes?: string | null;
+  animalId: string | null; /** More horses on the same item (the first one is animalId). */ animalIds?: string[]; area: AreaSlug; kind: string; title: string; notes?: string | null;
   startsAt: string; allDay: boolean; repeatRule?: string | null; seriesEnd?: string | null;
   sourceKind?: string | null; sourceId?: string | null; barnId?: string | null;
+  /** "private" = only me (a personal reminder). Default shared with the barn. */
+  visibility?: "shared" | "private";
 };
 
 export async function addCalendarItem(i: NewCalendarItem): Promise<Saved> {
@@ -150,14 +172,24 @@ export async function addCalendarItem(i: NewCalendarItem): Promise<Saved> {
   if (!userId) return { ok: false, error: "Sign in again to save." };
   const r = parseRepeat(i.repeatRule);
   const kind = /^[a-z_]{2,30}$/.test(i.kind) ? i.kind : "item";
+  const horses = [...new Set([...(i.animalId ? [i.animalId] : []), ...(i.animalIds ?? [])])];
   const { data, error } = await sb.from("calendar_events").insert({
-    barn_id: i.barnId ?? null, animal_id: i.animalId, area_code: i.area, kind, title: i.title.slice(0, 200), notes: i.notes ?? null,
+    barn_id: i.barnId ?? null, animal_id: horses[0] ?? null, area_code: i.area, kind, title: i.title.slice(0, 200), notes: i.notes ?? null,
     starts_at: i.startsAt, all_day: i.allDay, tz: await getTz(),
     repeat_freq: r ? r.freq.toLowerCase() : "none", repeat_interval: r?.interval ?? 1, repeat_count: r?.count ?? null, repeat_until: i.seriesEnd ?? null,
-    source_table: i.sourceKind === "care_record" ? "care_records" : i.sourceKind ?? null, source_id: i.sourceId ?? null, visibility: "shared",
+    source_table: i.sourceKind === "care_record" ? "care_records" : i.sourceKind ?? null, source_id: i.sourceId ?? null, visibility: i.visibility ?? "shared",
   }).select("id").single();
   if (error || !data) return savedError(error, "addCalendarItem");
-  return { ok: true, id: (data as { id: string }).id };
+  const id = (data as { id: string }).id;
+  if (horses.length) {
+    const { error: e2 } = await sb.from("calendar_event_animals").insert(horses.map((a) => ({ event_id: id, animal_id: a })));
+    if (e2) {
+      // The first horse is already on the item; only the extra horses are missing.
+      console.error("[care data] calendar_event_animals insert:", e2.message);
+      if (horses.length > 1) return { ok: false, error: "Saved for the first horse only. The other horses didn't save: try adding them again." };
+    }
+  }
+  return { ok: true, id };
 }
 
 /** Close one date of an item (done or skipped). A repeating item stays open for its later dates. */

@@ -21,7 +21,7 @@ export function CheckInBox({ eventId }: { eventId: string }) {
   const input = useRef<HTMLInputElement>(null);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the browser once after hydration
-  useEffect(() => { setCanScan("BarcodeDetector" in window && Boolean(navigator.mediaDevices?.getUserMedia)); }, []);
+  useEffect(() => { setCanScan(Boolean(navigator.mediaDevices?.getUserMedia)); }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the box after a check-in
   useEffect(() => { if (result?.ok) { setCode(""); input.current?.focus(); } }, [result]);
 
@@ -31,8 +31,26 @@ export function CheckInBox({ eventId }: { eventId: string }) {
     let stream: MediaStream | null = null;
     (async () => {
       try {
-        const Ctor = (window as unknown as { BarcodeDetector: DetectorCtor }).BarcodeDetector;
-        const det = new Ctor({ formats: ["qr_code", "code_128", "code_39"] });
+        // The browser's own reader where it has one (Chrome, Android); otherwise jsQR (Apache-2.0) reads camera
+        // frames on the phone (iPhone Safari has no BarcodeDetector).
+        const Ctor = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
+        let det: Detector;
+        if (Ctor) det = new Ctor({ formats: ["qr_code", "code_128", "code_39"] });
+        else {
+          const jsQR = (await import("jsqr")).default;
+          const cv = document.createElement("canvas");
+          det = { detect: async (src) => {
+            const v = src as HTMLVideoElement;
+            if (!v.videoWidth) return [];
+            const k = Math.min(1, 640 / Math.max(v.videoWidth, v.videoHeight));
+            cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k);
+            const ctx = cv.getContext("2d", { willReadFrequently: true })!;
+            ctx.drawImage(v, 0, 0, cv.width, cv.height);
+            const img = ctx.getImageData(0, 0, cv.width, cv.height);
+            const hit = jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" });
+            return hit ? [{ rawValue: hit.data }] : [];
+          } };
+        }
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
         if (!video.current) return;
         video.current.srcObject = stream;
@@ -70,7 +88,7 @@ export function CheckInBox({ eventId }: { eventId: string }) {
           {canScan && <Button variant="secondary" icon="camera" onClick={() => { setCamMsg(null); setScanning((s) => !s); }}>{scanning ? "Stop camera" : "Scan QR"}</Button>}
         </div>
       </form>
-      {!canScan && <p className="text-[15px] text-muted">This browser can&apos;t read QR codes with the camera. Type the code instead.</p>}
+      {!canScan && <p className="text-[15px] text-muted">This browser can&apos;t open the camera. Type the code instead.</p>}
       {camMsg && <p role="alert" className="text-[15px] font-semibold">{camMsg}</p>}
       {scanning && <video ref={video} muted playsInline aria-label="Camera view for scanning" className="aspect-video w-full rounded-[12px] bg-ink object-cover" />}
       <p role="status" aria-live="polite" className={cx(!result && "sr-only", result && "flex items-start gap-2 rounded-[12px] border px-3 py-3 text-[17px] font-semibold",

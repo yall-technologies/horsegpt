@@ -121,7 +121,7 @@ let optedOut = false;
 const NOTES = { [P.dana.user_id]: "Met at the Abilene show. Sells good coastal hay; call before noon." };
 
 let mode = "normal";
-const NAMES = new Set(["social_posts", "social_comments", "social_notifications", "social_relation", "social_follow_list", "social_my_mutes",
+const NAMES = new Set(["social_posts", "social_comments", "social_notifications", "social_unread_count", "social_relation", "social_follow_list", "social_my_mutes",
   "dm_threads", "dm_thread_card", "dm_messages", "dm_mark_read", "dm_send", "dm_open", "dm_delete_message", "member_search", "member_profile",
   "note_list", "note_set", "my_notification_prefs", "who_has_me", "contact_optout_set", "notifications_mark_read", "report_item", "support_ticket_create", "profile_follow_count", "profile_followers"]);
 const MISSING = Symbol("missing");
@@ -154,6 +154,7 @@ function rpc(name, b) {
     }
     case "social_comments": return COMMENTS[b.p_post] ?? [];
     case "social_notifications": return empty ? [] : NOTIFS;
+    case "social_unread_count": return empty ? 0 : NOTIFS.filter((n) => !n.read_at).length;
     case "social_relation": {
       const p = who(b.p_user);
       return p ? [{ i_follow: Boolean(p.i_follow), follows_me: Boolean(p.follows_me), muted: p === P.riley, blocked: false, can_message: p.minor ? "youth_rule" : "ok" }] : [];

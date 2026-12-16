@@ -5,6 +5,9 @@ import { AddEventForm } from "@/components/care/add-event-form";
 import { AddRecordForm } from "@/components/care/add-record-form";
 import { AreaHelper } from "@/components/care/area-helper";
 import { AreaTile } from "@/components/care/area-icon";
+import { SuggestionsBox, type SuggestionRow } from "@/components/areas/suggestions-box";
+import { loadRows } from "@/lib/data/safe";
+import { supabaseServer } from "@/lib/supabase/server";
 import { DueList } from "@/components/care/due-list";
 import { Sheet } from "@/components/care/sheet";
 import { TzCookie } from "@/components/care/tz-cookie";
@@ -50,6 +53,7 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
   const horseOpts = c.horses.map((h) => ({ id: h.id, name: names.get(h.id)! }));
   const kinds = kindsForArea(slug);
   const shortcut = SHORTCUTS[slug];
+  const sug = await loadRows<SuggestionRow>((await supabaseServer()).rpc("area_suggestion_list", { p_area: slug }));
   const shown = sp.all === "1" ? records : records.slice(0, ROWS);
 
   return (
@@ -75,7 +79,7 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
       )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-7">
-        <div className="lg:col-start-2 lg:row-span-4 lg:row-start-1">
+        <div className="lg:col-start-2 lg:row-span-5 lg:row-start-1">
           <div className="lg:sticky lg:top-2"><AreaHelper prompts={prompts} area={slug} today={today} /></div>
         </div>
 
@@ -136,6 +140,8 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
             {a.goesOnCalendar.map((g) => <li key={g} className="flex items-start gap-2.5"><Icon name="calendar" className="mt-0.5 text-muted" /><span>{g}</span></li>)}
           </ul>
         </section>
+
+        <div className="lg:col-start-1 lg:row-start-5"><SuggestionsBox area={slug} areaName={a.name} rows={sug.rows} state={sug.state} /></div>
 
         <section aria-labelledby="h-feat" className="min-w-0 lg:col-start-1 lg:row-start-4">
           <h2 id="h-feat" className="mb-1">What this area covers</h2>

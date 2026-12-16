@@ -51,8 +51,8 @@ export default async function NewMessagePage({ searchParams }: { searchParams: P
         <p role="alert" className="error-box">We couldn&rsquo;t find that member. Search for them below.</p>
       )}
       <form role="search" action="/messages/new" className="flex gap-2">
-        <label htmlFor="q" className="sr-only">Name or member number</label>
-        <input id="q" name="q" type="search" defaultValue={q} placeholder="Name or member number" autoComplete="off" className="input min-h-14 flex-1 text-[16.5px]" />
+        <label htmlFor="q" className="sr-only">Name or @handle</label>
+        <input id="q" name="q" type="search" defaultValue={q} placeholder="Name or @handle" autoComplete="off" className="input min-h-14 flex-1 text-[16.5px]" />
         <Button type="submit" variant="primary" icon="search">Search</Button>
       </form>
       {!results ? (
@@ -62,7 +62,7 @@ export default async function NewMessagePage({ searchParams }: { searchParams: P
       ) : results.state === "error" ? (
         <LoadFailed what="the search" href={`/messages/new?q=${encodeURIComponent(q)}`} />
       ) : results.rows.length === 0 ? (
-        <EmptyState icon="search" title={`No one found for “${q}”`} body="Check the spelling, or try their member number. HorseGPT is invite-only, so they may not have joined yet." action={{ label: "Invite them", href: "/invite" }} />
+        <EmptyState icon="search" title={`No one found for “${q}”`} body="Check the spelling, or try their @handle. HorseGPT is invite-only, so they may not have joined yet." action={{ label: "Invite them", href: "/invite" }} />
       ) : (
         <ul className="grid divide-y divide-line overflow-hidden rounded-[16px] border border-line bg-card" aria-label="People found">
           {results.rows.map((p) => (

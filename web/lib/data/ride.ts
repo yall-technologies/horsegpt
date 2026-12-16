@@ -16,10 +16,11 @@ export type TrainingLog = {
   how_it_went: number | null; notes: string | null; run_time_ms: number | null; distance_m: number | null;
   avg_speed_mps: number | null; max_speed_mps: number | null; gps_accuracy_m: number | null; gaits: Gaits | null;
   source: string; created_at: string; rider_id: string;
+  riding_for: string | null; rate_cents: number | null; rate_per: string | null; billable: boolean;
 };
 export type TrainingLogFull = TrainingLog & { route: Route | null };
 
-const LOG_COLS = "id,animal_id,kind,on_date,minutes,what,how_it_went,notes,run_time_ms,distance_m,avg_speed_mps,max_speed_mps,gps_accuracy_m,gaits,source,created_at,rider_id";
+const LOG_COLS = "id,animal_id,kind,on_date,minutes,what,how_it_went,notes,run_time_ms,distance_m,avg_speed_mps,max_speed_mps,gps_accuracy_m,gaits,source,created_at,rider_id,riding_for,rate_cents,rate_per,billable";
 const num = (v: unknown) => (v == null ? null : Number(v));
 const toLog = (r: TrainingLog): TrainingLog => ({
   ...r, distance_m: num(r.distance_m), avg_speed_mps: num(r.avg_speed_mps), max_speed_mps: num(r.max_speed_mps), gps_accuracy_m: num(r.gps_accuracy_m),
@@ -62,7 +63,9 @@ export type NewLog = {
   animalId: string | null; kind: string; onDate: string; minutes: number | null; what: string | null; howItWent: number | null;
   notes: string | null; source?: "manual" | "gps"; distanceM?: number | null; avgMps?: number | null; maxMps?: number | null;
   accuracyM?: number | null; gaits?: Gaits | null; route?: Route | null; clientRef?: string | null; runTimeMs?: number | null;
+  ridingFor?: string | null; rateCents?: number | null; ratePer?: "ride" | "hour" | null; billable?: boolean;
 };
+export type Billing = Pick<NewLog, "ridingFor" | "rateCents" | "ratePer" | "billable">;
 
 export async function addLog(l: NewLog): Promise<Saved> {
   const { sb, userId } = await db();
@@ -71,6 +74,7 @@ export async function addLog(l: NewLog): Promise<Saved> {
     rider_id: userId, animal_id: l.animalId, kind: l.kind, on_date: l.onDate, minutes: l.minutes, what: l.what, how_it_went: l.howItWent,
     notes: l.notes, source: l.source ?? "manual", distance_m: l.distanceM ?? null, avg_speed_mps: l.avgMps ?? null, max_speed_mps: l.maxMps ?? null,
     gps_accuracy_m: l.accuracyM ?? null, gaits: l.gaits ?? null, route: l.route ?? null, client_ref: l.clientRef ?? null, run_time_ms: l.runTimeMs ?? null,
+    riding_for: l.ridingFor ?? null, rate_cents: l.rateCents ?? null, rate_per: l.ratePer ?? null, billable: l.billable ?? false,
   };
   const { data, error } = await sb.from("training_logs").insert(row).select("id").single();
   if (error?.code === "23505" && l.clientRef) {
@@ -82,11 +86,12 @@ export async function addLog(l: NewLog): Promise<Saved> {
   return { ok: true, id: (data as { id: string }).id };
 }
 
-export async function updateLog(id: string, l: Pick<NewLog, "animalId" | "kind" | "onDate" | "minutes" | "what" | "howItWent" | "notes">): Promise<Saved> {
+export async function updateLog(id: string, l: Pick<NewLog, "animalId" | "kind" | "onDate" | "minutes" | "what" | "howItWent" | "notes"> & Billing): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
   const { data, error } = await sb.from("training_logs").update({
     animal_id: l.animalId, kind: l.kind, on_date: l.onDate, minutes: l.minutes, what: l.what, how_it_went: l.howItWent, notes: l.notes,
+    riding_for: l.ridingFor ?? null, rate_cents: l.rateCents ?? null, rate_per: l.ratePer ?? null, billable: l.billable ?? false,
   }).eq("id", id).eq("rider_id", userId).select("id");
   if (error) return savedError(error, "updateLog");
   if (!data?.length) return { ok: false, error: "That session isn't yours to change, or it was deleted." };

@@ -393,6 +393,19 @@
    "active",
    "updated_at"
   ],
+  "area_suggestion_votes": [
+   "suggestion_id",
+   "voter_id",
+   "value",
+   "updated_at"
+  ],
+  "area_suggestions": [
+   "id",
+   "area",
+   "author_id",
+   "body",
+   "created_at"
+  ],
   "arena_designs": [
    "id",
    "user_id",
@@ -669,6 +682,11 @@
    "created_at",
    "responded_at",
    "responded_by"
+  ],
+  "calendar_event_animals": [
+   "event_id",
+   "animal_id",
+   "created_at"
   ],
   "calendar_events": [
    "id",
@@ -1559,7 +1577,11 @@
    "ends_on",
    "archived_at",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "is_public",
+   "about",
+   "copied_from",
+   "copied_from_name"
   ],
   "group_members": [
    "group_id",
@@ -2713,6 +2735,26 @@
    "updated_by",
    "updated_at"
   ],
+  "record_files": [
+   "id",
+   "owner_id",
+   "source_kind",
+   "source_id",
+   "file_path",
+   "file_name",
+   "mime_type",
+   "size_bytes",
+   "created_at"
+  ],
+  "record_links": [
+   "id",
+   "owner_id",
+   "source_kind",
+   "source_id",
+   "target_kind",
+   "target_id",
+   "created_at"
+  ],
   "record_reputation": [
    "user_id",
    "accepted",
@@ -3255,6 +3297,20 @@
    "accepting_bookings",
    "updated_at"
   ],
+  "stallion_semen_log": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "entry_kind",
+   "on_date",
+   "facility",
+   "straws",
+   "cost_cents",
+   "mare_name",
+   "breeding_id",
+   "note",
+   "created_at"
+  ],
   "standings": [
    "id",
    "data_source_id",
@@ -3288,7 +3344,8 @@
    "status_on",
    "for_sale",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "kind_other"
   ],
   "stock_health_notes": [
    "id",
@@ -3435,7 +3492,11 @@
    "updated_at",
    "splits_ms",
    "source",
-   "event_name"
+   "event_name",
+   "riding_for",
+   "rate_cents",
+   "rate_per",
+   "billable"
   ],
   "training_plans": [
    "id",
@@ -3449,6 +3510,14 @@
    "active",
    "created_at",
    "updated_at"
+  ],
+  "travel_stop_stays": [
+   "id",
+   "stop_id",
+   "user_id",
+   "stayed_on",
+   "note",
+   "created_at"
   ],
   "travel_stops": [
    "id",
@@ -3469,7 +3538,9 @@
    "notes",
    "status",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "stop_type",
+   "map_url"
   ],
   "trips": [
    "id",
@@ -5572,6 +5643,27 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "area_suggestion_list": [
+   {
+    "args": [
+     "p_area"
+    ],
+    "required": [
+     "p_area"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "body",
+     "author_name",
+     "mine",
+     "score",
+     "my_vote",
+     "created_at"
+    ]
    }
   ],
   "areas_overview": [
@@ -9021,6 +9113,24 @@
     ]
    }
   ],
+  "gate_coggins": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "entry_id",
+     "tested_on",
+     "expires_on",
+     "result"
+    ]
+   }
+  ],
   "glossary_search": [
    {
     "args": [
@@ -9039,6 +9149,33 @@
      "topic",
      "source_url"
     ]
+   }
+  ],
+  "goal_copy": [
+   {
+    "args": [
+     "p_goal"
+    ],
+    "required": [
+     "p_goal"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "goal_set_public": [
+   {
+    "args": [
+     "p_goal",
+     "p_public",
+     "p_about"
+    ],
+    "required": [
+     "p_goal",
+     "p_public"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "group_admin": [
@@ -11674,6 +11811,20 @@
     "type": "text"
    }
   ],
+  "link_target_ok": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "listing_contact": [
    {
     "args": [
@@ -12174,6 +12325,18 @@
     "type": "uuid"
    }
   ],
+  "member_no_by_handle": [
+   {
+    "args": [
+     "p_handle"
+    ],
+    "required": [
+     "p_handle"
+    ],
+    "returns": "value",
+    "type": "bigint"
+   }
+  ],
   "member_no_of": [
    {
     "args": [
@@ -12247,6 +12410,31 @@
      "city",
      "residence_state",
      "photo_path"
+    ]
+   }
+  ],
+  "member_search_handles": [
+   {
+    "args": [
+     "p_q",
+     "p_limit"
+    ],
+    "required": [
+     "p_q"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "member_no",
+     "display_name",
+     "roles",
+     "city",
+     "residence_state",
+     "photo_path",
+     "public_handle",
+     "full_name",
+     "is_test"
     ]
    }
   ],
@@ -13964,6 +14152,30 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "public_goal_list": [
+   {
+    "args": [
+     "p_q"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "counts",
+     "target",
+     "period",
+     "source",
+     "about",
+     "author_name",
+     "copies",
+     "mine",
+     "i_copied",
+     "created_at"
+    ]
    }
   ],
   "public_horse_results": [
@@ -15896,6 +16108,14 @@
     ]
    }
   ],
+  "social_unread_count": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "sponsors_allowed": [
    {
     "args": [],
@@ -17022,6 +17242,24 @@
      "distance_m",
      "best_run_ms",
      "avg_how"
+    ]
+   }
+  ],
+  "travel_stop_stats": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "stop_id",
+     "stays",
+     "last_on",
+     "mine"
     ]
    }
   ],

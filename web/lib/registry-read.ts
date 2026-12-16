@@ -1,5 +1,6 @@
 import "server-only";
 import { RegistryUnavailable } from "@/lib/registry";
+import { sharedFetchCache } from "@/lib/shared-cache";
 
 // Wave 4 read-only lookups in the results/registry database (yalls-backend): stallions, incentives,
 // sale results, name checks. Same key-gated pattern as lib/registry.ts. Contract: Wave 4 contract Doc https://docs.google.com/document/d/1W9c1COi9jnZBxIAjaYGAV7Vc1Z_AXrfth4AJ_u8CFtA.
@@ -12,7 +13,7 @@ export async function registryRpc<T>(fn: string, args: Record<string, unknown>):
     method: "POST",
     headers: { apikey: pub, "Content-Type": "application/json" },
     body: JSON.stringify({ p_key: key, ...args }),
-    cache: "no-store",
+    ...sharedFetchCache(fn),
     signal: AbortSignal.timeout(8000),
   });
   if (res.status === 404) throw new RegistryMissing(fn);

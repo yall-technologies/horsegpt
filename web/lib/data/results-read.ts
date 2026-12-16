@@ -28,6 +28,8 @@ export type Placing = {
 export type Board = { board: string; seasons: number[]; rows: number };
 export type Standing = { rank: number; kind: Kind; src: Src; ref: string | null; name: string; detail: string | null; money: number | null; results: number | null };
 export type WpraSeason = { season: number; money: number | null; official: boolean; our_sum: number | null; rank: number | null; results: number | null };
+export type PrcaSeason = { season: number; event_code: string; official: number | null; rank: number | null; our_sum: number | null; inferred: number | null; rodeos: number | null };
+export type PrcaSum = { ref: string; our_sum: number; inferred: number; rodeos: number; official: number };
 export type Discipline = { id: string; name: string; family: string; results: number; events: number; first_year: number | null; last_year: number | null };
 export type Program = { slug: string; name: string; years: string[] | null; fee_items: number; events: number; payouts: number };
 export type ProgramItem = { kind: "fee" | "event"; year: string | null; label: string | null; amount: string | null; due: string | null; detail: string | null; source_url: string | null };
@@ -99,6 +101,19 @@ export const standings = (board: string, season: number) =>
 export const wpraRiderSeasons = (ref: string) =>
   call<WpraSeason>("horsegpt_wpra_rider_seasons", { p_ref: ref.slice(0, 120) },
     (r) => ({ ...r, season: Number(r.season), money: num(r.money), our_sum: num(r.our_sum), rank: num(r.rank), results: num(r.results) }));
+// PRCA: official world-standings total beside the sum of the rodeo results we hold (registry 20261216x).
+export const prcaRiderSeasons = (ref: string) =>
+  call<PrcaSeason>("horsegpt_prca_rider_seasons", { p_ref: ref.slice(0, 120) },
+    (r) => ({ ...r, season: Number(r.season), official: num(r.official), rank: num(r.rank), our_sum: num(r.our_sum), inferred: num(r.inferred), rodeos: num(r.rodeos) }));
+export const prcaBoardSums = (board: string, season: number) =>
+  call<PrcaSum>("horsegpt_prca_board_sums", { p_board: board.slice(0, 60), p_season: season },
+    (r) => ({ ...r, our_sum: Number(r.our_sum), inferred: Number(r.inferred), rodeos: Number(r.rodeos), official: Number(r.official) }));
+// Plain words for the gap between PRCA's official total and the rodeo results we hold.
+export function prcaGapLabel(official: number, ours: number, usd: (n: number) => string): string {
+  const d = Math.round((official - ours) * 100) / 100;
+  if (d === 0) return "Matches the official total to the penny";
+  return d > 0 ? `${usd(d)} less than official` : `${usd(-d)} more than official`;
+}
 export const disciplines = () =>
   call<Discipline>("horsegpt_disciplines", {}, (d) => ({ ...d, results: Number(d.results), events: Number(d.events) }));
 export const findPrograms = (q: string) =>
@@ -111,14 +126,14 @@ export const incentivePayouts = (horse: string, sire?: string) =>
   call<Payout>("horsegpt_incentive_payouts", { p_horse: horse.slice(0, 120), p_sire: sire ? sire.slice(0, 120) : null });
 
 // Human labels for standings boards (prca_gb = PRCA barrel racing world standings, eq_reining = reining money by year...).
-const PRCA: Record<string, string> = {
+export const PRCA_EVENT: Record<string, string> = {
   aa: "All-around", bb: "Bareback riding", br: "Bull riding", gb: "Barrel racing", lb: "Breakaway roping", sb: "Saddle bronc riding",
   sr: "Steer roping", sw: "Steer wrestling", td: "Tie-down roping", tr: "Team roping",
 };
 export function boardLabel(board: string, names: Record<string, string> = {}): { title: string; group: string; note: string } {
   if (board.startsWith("prca_")) {
-    const ev = PRCA[board.slice(5)] ?? board.slice(5).toUpperCase();
-    return { title: `PRCA ${ev}`, group: "Rodeo", note: "PRCA world standings as published, money won in the season." };
+    const ev = PRCA_EVENT[board.slice(5)] ?? board.slice(5).toUpperCase();
+    return { title: `PRCA ${ev}`, group: "Rodeo", note: "PRCA world standings as published (the official totals), money won in the season. Under each name we show the PRCA rodeo results we hold for that season and how far they are from the official total. PRCA counts some money its public results don't show, so the two can differ." };
   }
   if (board === "wpra_barrels") return { title: "WPRA barrel racing", group: "Rodeo", note: "WPRA world standings: money won at WPRA rodeos in the season (Oct 1 to Sep 30, NFR counts to the season it ends). Where WPRA publishes its standings we show its figure." };
   if (board === "barrel_horses") return { title: "Barrel horses", group: "Barrel racing", note: "Money won per horse in the season (Oct 1 to Sep 30, NFR counts to the season it ends) across every barrel source we hold. A run listed by two sources counts once." };

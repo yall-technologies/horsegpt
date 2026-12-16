@@ -5,6 +5,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { Icon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
+import { linksFor } from "@/lib/data/links";
+import { LinkEditor } from "@/components/links/link-picker";
 import { listReviews, listVideoLogs } from "@/lib/data/vision";
 import { longDate, ymdIn } from "@/lib/care-dates";
 import { getTz } from "@/lib/tz";
@@ -22,9 +24,13 @@ const START: { href: string; kind: ReviewKind | "identify"; title: string; blurb
 // Hub: start a new look, the ride videos you and your coach comment on, and every past look, newest first.
 export default async function VideoHub() {
   const [reviews, logs, tz] = await Promise.all([listReviews({ limit: 60 }), listVideoLogs(12), getTz()]);
+  const vlinks = await linksFor("video", [...logs.rows.map((l) => l.id), ...reviews.rows.map((r) => r.id)]);
   return (
     <>
       <PageHeader title="Video and photo AI" sub="Feedback on rides, a movement check, hoof and saddle scans, body condition and more. Each look is saved here." />
+      <p role="note" className="mb-6 rounded-[12px] border border-line bg-side px-4 py-3 text-[15px]">
+        <span className="font-semibold">What this is. </span>A general-purpose AI model reads frames from your video or photos and writes feedback. It has not been trained on our own horse data, it can be wrong, and it does not replace a vet, farrier, fitter or coach. Use it as a second pair of eyes.
+      </p>
 
       <section aria-labelledby="start" className="mb-8">
         <h2 id="start" className="mb-3 text-[19px]">Start a new look</h2>
@@ -49,7 +55,7 @@ export default async function VideoHub() {
           <p className="mb-3 text-[15px] text-muted">Play a ride, add comments at the exact moment, and draw on a paused frame.</p>
           <ul className="grid gap-2">
             {logs.rows.map((l) => (
-              <li key={l.id}>
+              <li key={l.id} className="grid gap-1">
                 <Link href={`/video/${l.id}`} className="flex min-h-14 items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-side hover:text-ink">
                   <Icon name="video" className="shrink-0 text-teal" />
                   <span className="min-w-0 flex-1">
@@ -58,6 +64,7 @@ export default async function VideoHub() {
                   </span>
                   <Icon name="chevronRight" className="shrink-0 text-muted" />
                 </Link>
+                {l.mine && <div className="px-2 pb-2"><LinkEditor source="video" sourceId={l.id} initial={vlinks.get(l.id) ?? []} path="/video" /></div>}
               </li>
             ))}
           </ul>
@@ -73,7 +80,7 @@ export default async function VideoHub() {
         ) : (
           <ul className="grid gap-2">
             {reviews.rows.map((r) => (
-              <li key={r.id}>
+              <li key={r.id} className="grid gap-1">
                 <Link href={`/video/review/${r.id}`} className="flex min-h-14 items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-side hover:text-ink">
                   <Badge tone={r.kind === "gait" ? "warn" : "teal"} className="shrink-0">{KINDS[r.kind].short}</Badge>
                   <span className="min-w-0 flex-1">
@@ -82,6 +89,7 @@ export default async function VideoHub() {
                   </span>
                   <Icon name="chevronRight" className="shrink-0 text-muted" />
                 </Link>
+                {r.mine && <div className="px-2 pb-2"><LinkEditor source="video" sourceId={r.id} initial={vlinks.get(r.id) ?? []} path="/video" /></div>}
               </li>
             ))}
           </ul>

@@ -3,6 +3,7 @@ import { SANCTION_STATUS, STAFF_ROLES, label, localInput, whenIn } from "@/lib/p
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
+import { PersonPicker } from "@/components/people/person-picker";
 import { OfficeForm } from "@/components/producer/office-form";
 import { RemoveButton } from "./remove";
 import { addSanctionAction, addShiftAction, addStaffAction, removeStaffAction, shiftStatusAction } from "../../../office-actions";
@@ -31,7 +32,7 @@ export async function StaffSection({ a, tz }: { a: EventAccess; tz: string }) {
           <Card>
             <OfficeForm action={addStaffAction} hidden={{ event: id }} submit="Add to staff" variant="secondary" label="Add staff">
               <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Member number" htmlFor="stf-no" hint="On their member card in HorseGPT."><TextInput id="stf-no" name="member_no" inputMode="numeric" required aria-describedby="stf-no-hint" /></Field>
+                <PersonPicker idPrefix="stf" label="Person" fieldName="person_handle" />
                 <Field label="Job" htmlFor="stf-role"><Select id="stf-role" name="role" defaultValue="secretary">{STAFF_ROLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
               </div>
             </OfficeForm>

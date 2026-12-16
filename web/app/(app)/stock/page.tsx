@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { addDays, todayIn } from "@/lib/care-dates";
 import { listStock, recentUse } from "@/lib/data/stock";
-import { STOCK_SEXES, STOCK_STATUSES, STOCK_USES, ageText, labelOf, runsInLast, restWarnings } from "@/lib/stock-use";
+import { kindText, STOCK_SEXES, STOCK_STATUSES, STOCK_USES, ageText, labelOf, runsInLast, restWarnings } from "@/lib/stock-use";
 import { getTz } from "@/lib/tz";
 
 export const metadata: Metadata = { title: "Cattle and stock" };
@@ -47,7 +47,7 @@ export default async function StockList({ searchParams }: { searchParams: Promis
                         {s.for_sale && <Badge tone="gold">For sale</Badge>}
                       </span>
                       <span className="text-[15px] text-muted long-text">
-                        {[labelOf(STOCK_SEXES, s.sex) ?? s.kind, s.color, labelOf(STOCK_USES, s.use_for), ageText(s.born_on, today)].filter(Boolean).join(" · ")}
+                        {[labelOf(STOCK_SEXES, s.sex) ?? kindText(s.kind, s.kind_other), s.color, labelOf(STOCK_USES, s.use_for), ageText(s.born_on, today)].filter(Boolean).join(" · ")}
                       </span>
                       <span className="text-[15px]">{runsInLast(log, 1, today)} runs today · {runsInLast(log, 7, today)} this week</span>
                       {warn.map((w) => (

@@ -3,7 +3,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { loadRows, type Loaded } from "./safe";
 import type { BookingKind, BookingStatus, OpenTime } from "@/lib/booking-core";
 
-// Lesson, stall and service booking (migration 20261217260000_horsegpt_bookings.sql).
+// Lesson, stall and service booking (migration 20261217260001_horsegpt_bookings.sql).
 export type OpenOffer = {
   id: string; kind: BookingKind; title: string; place: string | null; details: string | null; minutes: number; capacity: number;
   price_cents: number | null; tz: string; owner_name: string; profile_slug: string | null; is_mine: boolean;

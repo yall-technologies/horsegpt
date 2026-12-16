@@ -265,3 +265,40 @@ export async function deleteUse(id: string): Promise<Saved> {
   if (error) return savedError(error, "deleteUse");
   return { ok: true, id };
 }
+
+// ---------------------------------------------------------------------------
+// Public programs (migration 20261217304200): share a goal, browse others', copy one to my own goals.
+// ---------------------------------------------------------------------------
+export type PublicGoal = { id: string; title: string; counts: GoalCounts; target: number; period: GoalPeriod; source: "manual" | "rides"; about: string | null;
+  author_name: string | null; copies: number; mine: boolean; i_copied: boolean };
+export type GoalExtras = { isPublic: boolean; about: string | null; copiedFrom: string | null };
+
+export async function listPublicGoals(q: string): Promise<Loaded<PublicGoal>> {
+  const { sb, userId } = await db();
+  if (!userId) return { rows: [], state: "ok" };
+  return loadRows<PublicGoal>(sb.rpc("public_goal_list", { p_q: q || null }));
+}
+// Which of my goals are public, and which were copied from someone. Quietly empty until the migration is applied.
+export async function myGoalExtras(): Promise<Record<string, GoalExtras>> {
+  const { sb, userId } = await db();
+  if (!userId) return {};
+  const r = await loadRows<{ id: string; is_public: boolean; about: string | null; copied_from_name: string | null }>(
+    sb.from("goals").select("id,is_public,about,copied_from_name").eq("user_id", userId).is("archived_at", null).limit(100));
+  const out: Record<string, GoalExtras> = {};
+  for (const g of r.rows) out[g.id] = { isPublic: g.is_public, about: g.about, copiedFrom: g.copied_from_name };
+  return out;
+}
+export async function setGoalPublic(id: string, isPublic: boolean, about: string | null): Promise<Saved> {
+  const { sb, userId } = await db();
+  if (!userId) return SIGN_IN;
+  const { error } = await sb.rpc("goal_set_public", { p_goal: id, p_public: isPublic, p_about: about });
+  if (error) return savedError(error, "setGoalPublic");
+  return { ok: true, id };
+}
+export async function copyPublicGoal(id: string): Promise<Saved> {
+  const { sb, userId } = await db();
+  if (!userId) return SIGN_IN;
+  const { data, error } = await sb.rpc("goal_copy", { p_goal: id });
+  if (error || !data) return savedError(error, "copyPublicGoal");
+  return { ok: true, id: data as string };
+}

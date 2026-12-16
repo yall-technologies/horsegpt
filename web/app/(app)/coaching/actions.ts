@@ -7,8 +7,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type CoachState = { error?: string; done?: string; logId?: string };
 
 function shareError(m: string): string {
-  if (m.includes("HG_NO_MEMBER")) return "No member has that number. Check it on your coach's member page.";
-  if (m.includes("HG_SELF")) return "That's your own member number. Enter your coach's number.";
+  if (m.includes("HG_NO_MEMBER") || m.includes("coach not found")) return "We couldn't find that person. Search for them by name again.";
+  if (m.includes("HG_SELF")) return "That's you. Pick your coach instead.";
   if (m.includes("youth_rule")) return "Riders under 18 can share only with people they follow or ride with on a team. Follow your coach first.";
   if (m.includes("HG_COACH_NOT_ALLOWED")) return "You can't share with this member.";
   if (m.includes("HG_SHARE_LIMIT")) return "You've shared a lot today. Try again tomorrow.";
@@ -29,7 +29,8 @@ export async function shareRide(_: CoachState, form: FormData): Promise<CoachSta
   const existing = String(form.get("log_id") ?? "");
   if (!new RegExp(`^user/${auth.user.id}/coaching/[A-Za-z0-9._-]{1,120}$`).test(path)) return { error: "The video didn't upload. Try again." };
   if (!what) return { error: "Say what the ride was, for example: Pattern 4 practice." };
-  if (!hasCoach(form)) return { error: "Pick your coach by name, or type their member number." };
+  const aiOnly = form.get("coach_type") === "ai";
+  if (!aiOnly && !hasCoach(form)) return { error: "Search for your coach by name and tap them." };
   let logId = UUID.test(existing) ? existing : "";
   if (!logId) {
     const { data, error } = await sb.from("training_logs").insert({
@@ -38,21 +39,20 @@ export async function shareRide(_: CoachState, form: FormData): Promise<CoachSta
     if (error || !data) return { error: /does not exist|schema cache/i.test(error?.message ?? "") ? "Ride videos aren't switched on yet." : "The ride didn't save. Try again." };
     logId = data.id as string;
   }
+  if (aiOnly) { revalidatePath("/coaching"); redirect(`/coaching/${logId}?ai=1`); }
   const { error } = await shareTo(sb, logId, form, note);
   if (error) return { error: `${shareError(error.message)} Your ride and video are saved.`, logId };
   revalidatePath("/coaching");
-  redirect(`/coaching/${logId}?shared=1`);
+  redirect(`/coaching/${logId}?shared=1${form.get("coach_type") === "both" ? "&ai=1" : ""}`);
 }
 
-// The coach is picked by name (public handle) or typed as a member number.
+// The coach is picked by name; the form sends their public handle.
 async function shareTo(sb: Awaited<ReturnType<typeof supabaseServer>>, log: string, form: FormData, note: string) {
   const handle = String(form.get("coach_handle") ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
-  const coachNo = String(form.get("coach_no") ?? "").replace(/[^0-9]/g, "");
-  if (handle) return sb.rpc("coaching_share_handle", { p_log: log, p_handle: handle, p_note: note || null });
-  return sb.rpc("coaching_share", { p_log: log, p_coach_no: Number(coachNo), p_note: note || null });
+  return sb.rpc("coaching_share_handle", { p_log: log, p_handle: handle, p_note: note || null });
 }
 function hasCoach(form: FormData) {
-  return Boolean(String(form.get("coach_handle") ?? "").trim() || String(form.get("coach_no") ?? "").replace(/[^0-9]/g, ""));
+  return Boolean(String(form.get("coach_handle") ?? "").trim());
 }
 
 // Share an existing ride with another coach.
@@ -60,7 +60,7 @@ export async function shareWithCoach(_: CoachState, form: FormData): Promise<Coa
   const log = String(form.get("log") ?? "");
   const note = String(form.get("note") ?? "").trim().slice(0, 500);
   if (!UUID.test(log)) return { error: "Reload and try again." };
-  if (!hasCoach(form)) return { error: "Pick your coach by name, or type their member number." };
+  if (!hasCoach(form)) return { error: "Search for your coach by name and tap them." };
   const sb = await supabaseServer();
   const { error } = await shareTo(sb, log, form, note);
   if (error) return { error: shareError(error.message) };
@@ -94,7 +94,7 @@ export async function addVideoComment(_: CoachState, form: FormData): Promise<Co
 
 export type CoachHit = { handle: string; name: string; place: string };
 
-// Find a coach by name (any member: there is no coach flag yet). The member number is filled in for them.
+// Find a member by name as the person types (any member: there is no coach flag yet). Used by every person picker.
 export async function findCoaches(q: string): Promise<{ hits: CoachHit[]; error?: string }> {
   const term = q.trim().slice(0, 80);
   if (term.length < 2) return { hits: [] };

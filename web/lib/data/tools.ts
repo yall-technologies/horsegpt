@@ -181,3 +181,24 @@ export async function stallExtras(horseId: string, today: string): Promise<Stall
     .map((m) => medLine({ drug: m.drug, dose: m.dose, doseUnit: m.dose_unit, route: m.route, everyHours: m.every_hours, endsOn: m.ends_on }));
   return { vets, feeding, medications, failed };
 }
+
+// ---- horse weights, to pre-fill the calculators ---------------------------------------------------------
+export type HorseWeight = { lb: number; on: string };
+/** The latest weight written on each horse's care records (kind "weight"), in pounds. Only a plain number or a number with lb or kg counts. */
+export async function latestWeights(horseIds: string[]): Promise<Record<string, HorseWeight>> {
+  const { sb, userId } = await db();
+  const out: Record<string, HorseWeight> = {};
+  if (!userId || !horseIds.length) return out;
+  const { data } = await sb.from("care_records").select("animal_id,occurred_on,details").eq("kind", "weight").in("animal_id", horseIds.slice(0, 500))
+    .order("occurred_on", { ascending: false }).limit(800);
+  for (const r of (data ?? []) as { animal_id: string; occurred_on: string; details: { result?: string; amount?: string } | null }[]) {
+    if (out[r.animal_id]) continue;
+    const text = `${r.details?.result ?? ""} ${r.details?.amount ?? ""}`;
+    const m = /(\d[\d,]*(?:\.\d+)?)\s*(kg|kgs|kilos?|lb|lbs|pounds?)?/i.exec(text);
+    if (!m) continue;
+    let lb = Number(m[1].replace(/,/g, ""));
+    if (/^k/i.test(m[2] ?? "")) lb *= 2.20462;
+    if (lb >= 100 && lb <= 3500) out[r.animal_id] = { lb: Math.round(lb), on: r.occurred_on };
+  }
+  return out;
+}

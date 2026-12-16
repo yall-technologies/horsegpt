@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { boardLabel, disciplines, standings, standingsBoards } from "@/lib/data/results-read";
+import { boardLabel, disciplines, prcaBoardSums, prcaGapLabel, standings, standingsBoards, type PrcaSum } from "@/lib/data/results-read";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -32,7 +32,11 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
   const labelled = b.data.map((x) => ({ ...x, label: boardLabel(x.board, names) }));
   const board = labelled.find((x) => x.board === sp.board) ?? labelled.find((x) => x.board === "barrel_horses") ?? labelled[0];
   const season = board.seasons.includes(Number(sp.season)) ? Number(sp.season) : board.seasons[0];
-  const rows = season ? await standings(board.board, season) : null;
+  const isPrca = board.board.startsWith("prca_");
+  const [rows, sumsRes] = season
+    ? await Promise.all([standings(board.board, season), isPrca ? prcaBoardSums(board.board, season) : Promise.resolve(null)])
+    : [null, null];
+  const sums = new Map<string, PrcaSum>(sumsRes?.ok ? sumsRes.data.map((x) => [x.ref, x]) : []);
 
   return (
     <div className="mx-auto grid max-w-[1000px] gap-5">
@@ -76,6 +80,7 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
                   <span className="min-w-0 flex-1">
                     <span className={`block font-semibold long-text${r.ref ? " underline" : ""}`}>{r.name}</span>
                     <span className="block text-[14.5px] text-muted">{[r.kind === "horse" ? "Horse" : "Rider", r.detail, r.results != null ? `${count(r.results)} results` : null].filter(Boolean).join(" · ")}</span>
+                    {isPrca && <PrcaBeside official={r.money} sum={r.ref ? sums.get(r.ref) : undefined} />}
                   </span>
                   <span className="shrink-0 font-bold num">{r.money != null ? usd(r.money) : ""}</span>
                 </>
@@ -91,5 +96,20 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
         )}
       </section>
     </div>
+  );
+}
+
+// Under each PRCA name: the rodeo results we hold for the season, beside the official total.
+function PrcaBeside({ official, sum }: { official: number | null; sum: PrcaSum | undefined }) {
+  if (!sum) return <span className="block text-[14px] text-muted" data-testid="prca-beside">Rodeo results we have: not added up yet</span>;
+  // Team roping boards are split by side, but PRCA gives one combined team roping total per roper: compare with that.
+  const combined = official != null && Math.abs(sum.official - official) >= 0.005;
+  return (
+    <span className="block text-[14px] text-muted" data-testid="prca-beside">
+      Rodeo results we have: <span className="font-semibold text-ink num">{usd(sum.our_sum)}</span>
+      {combined ? ` (heading + heeling together; official together ${usd(sum.official)})` : ""}
+      {`, ${prcaGapLabel(sum.official, sum.our_sum, usd)}`}
+      {sum.inferred ? ` (includes ${usd(sum.inferred)} estimated)` : ""}
+    </span>
   );
 }

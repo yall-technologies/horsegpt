@@ -10,7 +10,7 @@ export default function NewStock() {
   return (
     <>
       <p className="mb-2"><Link href="/stock" className="underline">Back to cattle and stock</Link></p>
-      <PageHeader title="Add an animal" sub="Cattle, goats or other stock. Only the tag is needed; add the rest later." />
+      <PageHeader title="Add an animal" sub="Cattle, goats, dogs, cats, chickens or any other animal. Only the tag is needed; add the rest later." />
       <Card><StockForm /></Card>
     </>
   );

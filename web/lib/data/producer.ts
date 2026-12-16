@@ -286,10 +286,10 @@ export async function deleteRow(table: Table, id: string, eventId: string, what:
   return data?.length ? ok(null) : { ok: false, error: "Only this event's office can remove that." };
 }
 
-export async function addStaff(eventId: string, memberNo: number, role: string): Promise<Res<string>> {
+export async function addStaff(eventId: string, handle: string, role: string): Promise<Res<string>> {
   const sb = await supabaseServer();
-  const { data: uid } = await sb.rpc("member_lookup", { p_member_no: memberNo });
-  if (!uid) return { ok: false, error: `No member #${memberNo}. Check the number on their member card.` };
+  const { data: uid } = await sb.rpc("member_by_handle", { p_handle: handle });
+  if (!uid) return { ok: false, error: "We couldn't find that person. Search for them by name again." };
   const { error } = await sb.from("event_staff").insert({ event_id: eventId, user_id: uid as string, role });
   return error ? fail(error, "The staff member") : ok(uid as string);
 }
@@ -382,4 +382,13 @@ export async function signedImage(path: string | null): Promise<string | null> {
   const sb = await supabaseServer();
   const { data } = await sb.storage.from("photos").createSignedUrl(path, 3600);
   return data?.signedUrl ?? null;
+}
+
+/** Gate Coggins check: latest Coggins per live entry of this event (horsegpt.gate_coggins, event staff only). */
+export type GateCogginsRow = { entry_id: string; tested_on: string; expires_on: string; result: string | null };
+export async function gateCogginsFor(eventId: string): Promise<{ byEntry: Map<string, GateCogginsRow>; failed: boolean }> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("gate_coggins", { p_event: eventId });
+  if (error) console.error("[producer] gate_coggins:", error.message);
+  return { byEntry: new Map(((data ?? []) as GateCogginsRow[]).map((r) => [r.entry_id, r])), failed: Boolean(error) };
 }

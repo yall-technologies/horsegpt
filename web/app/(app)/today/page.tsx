@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AreaHelper } from "@/components/care/area-helper";
 import { DueList, HorseStatus } from "@/components/care/due-list";
 import { QuickAdd } from "@/components/care/quick-add";
+import { MeToday } from "@/components/today/me-today";
 import { RoundsToday } from "@/components/barn/rounds-today";
 import { QuickLogBox } from "@/components/quick-log/quick-log-box";
 import { RidingToday } from "@/components/riding/today-cards";
@@ -28,10 +29,13 @@ export default async function TodayPage() {
   const locale = lang === "es" ? "es-US" : undefined;
   const { today, tz, horses, names, items } = c;
   const weekEnd = addDays(today, 7);
-  const overdue = items.filter((o) => o.on < today);
-  const dueToday = items.filter((o) => o.on === today);
-  const thisWeek = items.filter((o) => o.on > today && o.on <= weekEnd);
-  const later = items.find((o) => o.on > weekEnd) ?? null;
+  // My own items (no horse, kind "personal") show in the Me section, not in the barn lists.
+  const mine = items.filter((o) => o.kind === "personal");
+  const barnItems = items.filter((o) => o.kind !== "personal");
+  const overdue = barnItems.filter((o) => o.on < today);
+  const dueToday = barnItems.filter((o) => o.on === today);
+  const thisWeek = barnItems.filter((o) => o.on > today && o.on <= weekEnd);
+  const later = barnItems.find((o) => o.on > weekEnd) ?? null;
   const prompts = pickPrompts({ horses, records: c.records, items, answers: c.answers, today, limit: 5 });
   const horseOptions = horses.map((h) => ({ id: h.id, name: names.get(h.id)! }));
   const nextFor = (id: string) => items.find((o) => o.animalId === id) ?? null;
@@ -58,6 +62,7 @@ export default async function TodayPage() {
         </div>
       )}
 
+      <MeToday today={today} tz={tz} mine={mine} />
       <RidingToday today={today} />
       <RoundsToday today={today} />
 

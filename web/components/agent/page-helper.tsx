@@ -19,6 +19,14 @@ const AGENT = "/ai/do/";
 // Undo / Confirm cards), tagged with the page so the AI knows where the member is. "Open in chat" carries on there.
 // The shell mounts it in the top bar with key={path}, so each page starts a fresh helper. On phones the button
 // sits in the top bar and the panel drops down from it, so it never covers bottom buttons (Quick log "Go", tab bar).
+// What is on screen right now: title, headings and the start of the visible text of the main area.
+function readPage() {
+  const main = document.getElementById("main");
+  const headings = Array.from(main?.querySelectorAll("h1, h2, h3") ?? []).map((h) => (h.textContent ?? "").trim()).filter(Boolean).slice(0, 12).map((h) => h.slice(0, 200));
+  const text = ((main as HTMLElement | null)?.innerText ?? "").replace(/\s+/g, " ").trim().slice(0, 2500);
+  return { title: (document.title || "").slice(0, 200), headings, text };
+}
+
 export function PageHelper() {
   const path = usePathname();
   const help = helpFor(path);
@@ -53,7 +61,7 @@ export function PageHelper() {
     try {
       const res = await fetch("/api/chat", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversationId: chatId, message: q, page: path }),
+        body: JSON.stringify({ conversationId: chatId, message: q, page: path, pageContext: readPage() }),
       });
       const data = await res.json().catch(() => null) as { conversationId?: string; reply?: { content: string; actions?: Action[] }; error?: string } | null;
       if (data?.conversationId) setChatId(data.conversationId);

@@ -27,6 +27,12 @@ const Body = z.object({
   stream: z.boolean().optional(),
   // The page the small AI helper was opened on (e.g. "/calendar"): adds what the AI can do there.
   page: z.string().max(200).regex(/^\/[\w\-/[\]]*$/).optional(),
+  // What is on that page right now (title, headings, the visible text), so answers are about this page.
+  pageContext: z.object({
+    title: z.string().max(200).optional(),
+    headings: z.array(z.string().max(200)).max(12).optional(),
+    text: z.string().max(2500).optional(),
+  }).optional(),
 });
 
 const EMPTY = "I couldn't put an answer together that time. Ask again, maybe with a few more details.";
@@ -101,7 +107,7 @@ export async function POST(req: Request) {
     getLang(),
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
-  const system = systemPrompt(isLang(savedLang) ? savedLang : deviceLang) + AGENT_PROMPT + (parsed.data.page ? pageNote(parsed.data.page) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "");
+  const system = systemPrompt(isLang(savedLang) ? savedLang : deviceLang) + AGENT_PROMPT + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "");
   const usage = { userId: me.userId, conversationId };
   const tools = {
     ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),

@@ -100,6 +100,7 @@ const spanish = (src) => `GUNS R FOR THUNDER es un **caballo Cuarto de Milla** n
 
 // Video and photo AI (lib/vision): one fixed, valid answer per kind, picked by the marker line in the prompt.
 const VISION = {
+  coggins: { is_coggins: true, horse_name: "TEST HORSE", test_date: "2026-11-02", expires_on: "", result: "Negative", lab: "TEST Lab", accession_no: "TEST-123456", vet_name: "Dr. Test Vet", notes: "" },
   ride: { summary: "A steady, forward ride. Your horse stays relaxed and you keep a soft contact.", went_well: ["Even rhythm on the straight", "Eyes up through the turn"],
     work_on: [{ title: "Sit deeper in the turn", why: "Your weight tips forward as you turn.", try_this: "Ride circles at a walk, keeping your belt buckle up." },
       { title: "Quieter hands", why: "Your hands rise when you ask for speed.", try_this: "Hold a short crop under both thumbs for a few laps." },

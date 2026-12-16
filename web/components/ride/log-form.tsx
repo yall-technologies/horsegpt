@@ -3,11 +3,13 @@ import Link from "next/link";
 import { useActionState, useId, useState } from "react";
 import { logSessionAction, updateLogAction, type FormResult } from "@/app/(app)/ride/actions";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
+import { RideExtras } from "./billing-fields";
+import type { LinkRef } from "@/lib/links";
 import { Button } from "@/components/ui/button";
 import { HOW_LABEL, LOG_KINDS } from "@/lib/ride-core";
 
 export type HorseOption = { id: string; name: string };
-type Initial = { id: string; animal_id: string | null; kind: string; on_date: string; minutes: number | null; what: string | null; how_it_went: number | null; notes: string | null };
+type Initial = { id: string; animal_id: string | null; kind: string; on_date: string; minutes: number | null; what: string | null; how_it_went: number | null; notes: string | null; riding_for?: string | null; rate_cents?: number | null; rate_per?: string | null; billable?: boolean };
 
 const NO_SIGNAL: FormResult = { ok: false, message: "No signal, or the server didn't answer. Nothing was saved: try again when you're back online." };
 
@@ -30,7 +32,7 @@ export function HowPicker({ name = "how", defaultValue, legend = "How did it go?
 }
 
 /** Log a session by hand, or change one (when initial is given). */
-export function LogForm({ horses, today, initial, defaultHorse }: { horses: HorseOption[]; today: string; initial?: Initial; defaultHorse?: string }) {
+export function LogForm({ horses, today, initial, defaultHorse, links }: { horses: HorseOption[]; today: string; initial?: Initial; defaultHorse?: string; links?: LinkRef[] }) {
   const editing = Boolean(initial);
   const [round, setRound] = useState(0);
   const [result, action, pending] = useActionState<FormResult, FormData>(async (prev, fd) => {
@@ -71,6 +73,7 @@ export function LogForm({ horses, today, initial, defaultHorse }: { horses: Hors
         <TextInput id={`${id}-what`} name="what" maxLength={500} defaultValue={initial?.what ?? ""} aria-describedby={`${id}-what-hint`} autoComplete="off" />
       </Field>
       <HowPicker defaultValue={initial?.how_it_went} />
+      {kind !== "fitness" && kind !== "rest" && <RideExtras initial={initial} links={links} />}
       <Field label="Notes (optional)" htmlFor={`${id}-notes`}>
         <TextArea id={`${id}-notes`} name="notes" maxLength={4000} defaultValue={initial?.notes ?? ""} />
       </Field>

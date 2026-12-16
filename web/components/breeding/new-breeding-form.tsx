@@ -1,6 +1,7 @@
 "use client";
+import Link from "next/link";
 import { useActionState, useId, useState, useTransition } from "react";
-import { createBreedingAction, findStallionsAction, type BreedingResult, type StallionHit } from "@/app/(app)/breeding/actions";
+import { createBreedingAction, findAnyHorseAction, findStallionsAction, type BreedingResult, type StallionHit } from "@/app/(app)/breeding/actions";
 import { Button } from "@/components/ui/button";
 import { cx } from "@/components/ui/cx";
 import { Icon } from "@/components/ui/icons";
@@ -10,7 +11,7 @@ export type Option = { id: string; label: string };
 export type PickedStallion = { ref: string; name: string; line: string; source: "mine" | "directory" | "registry" | "typed" };
 
 const METHODS: [string, string][] = [
-  ["live_cover", "Live cover"], ["fresh_cooled", "Fresh cooled"], ["frozen", "Frozen"], ["ai_on_farm", "AI on the farm"], ["embryo_transfer", "Embryo transfer"],
+  ["live_cover", "Live cover"], ["fresh_cooled", "Fresh cooled"], ["frozen", "Frozen"], ["ai_on_farm", "AI on the farm"], ["embryo_transfer", "Embryo transfer"], ["icsi", "ICSI"],
 ];
 
 const radioCard = "flex min-h-14 cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-4 py-2.5 has-[:checked]:border-teal has-[:checked]:bg-teal-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-teal";
@@ -32,6 +33,13 @@ export function NewBreedingForm({ mares, stallions, defaultMare, defaultMareName
   const [hits, setHits] = useState<StallionHit[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [searching, startSearch] = useTransition();
+  const [mareTyped, setMareTyped] = useState(defaultMareName ?? "");
+  const [mq, setMq] = useState("");
+  const [mHits, setMHits] = useState<{ ref: string; name: string; line: string }[] | null>(null);
+  const [mSearching, startMare] = useTransition();
+  const findMare = () => startMare(async () => {
+    try { const r = await findAnyHorseAction(mq); setMHits(r.hits); } catch { setMHits([]); }
+  });
   const [typed, setTyped] = useState(preset?.source === "typed" ? preset.name : "");
   const [method, setMethod] = useState("");
   const [dates, setDates] = useState<string[]>([defaultDate ?? ""]);
@@ -58,10 +66,30 @@ export function NewBreedingForm({ mares, stallions, defaultMare, defaultMareName
           </Field>
         )}
         {(!mares.length || mare === "") && (
-          <Field label="Mare's name" htmlFor={`${id}-mare-name`} hint={request ? "For a booking request she can be any mare." : "Not in My horses yet? We add her for you (only you see her)."}>
-            <TextInput id={`${id}-mare-name`} name="mare_name" defaultValue={defaultMareName ?? ""} maxLength={120} autoComplete="off" aria-describedby={`${id}-mare-name-hint`} />
-          </Field>
+          <>
+            <div className="grid gap-2">
+              <label htmlFor={`${id}-mq`} className="text-[15px] font-semibold">Search for any mare</label>
+              <div className="flex gap-2">
+                <TextInput id={`${id}-mq`} value={mq} onChange={(e) => setMq(e.target.value)} placeholder="Registered name" autoComplete="off"
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); findMare(); } }} />
+                <Button variant="secondary" icon="search" onClick={findMare} disabled={mSearching || mq.trim().length < 2}>{mSearching ? "Finding…" : "Find"}</Button>
+              </div>
+              <div aria-live="polite" className="grid gap-2">
+                {mHits && !mHits.length && <p className="text-[15px]">No horse by that name. Type her name below.</p>}
+                {mHits?.map((h) => (
+                  <button key={h.ref} type="button" onClick={() => { setMareTyped(h.name); setMHits(null); setMq(""); }}
+                    className="flex min-h-14 items-center gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-4 py-2.5 text-left hover:bg-soft">
+                    <span className="min-w-0 flex-1"><span className="block font-semibold long-text">{h.name}</span><span className="block text-[14px] text-muted long-text">{h.line}</span></span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Field label="Mare's name" htmlFor={`${id}-mare-name`} hint={request ? "For a booking request she can be any mare." : "Pick from the search above or type it. Not in My horses yet? We add her for you (only you see her)."}>
+              <TextInput id={`${id}-mare-name`} name="mare_name" value={mareTyped} onChange={(e) => setMareTyped(e.target.value)} maxLength={120} autoComplete="off" aria-describedby={`${id}-mare-name-hint`} />
+            </Field>
+          </>
         )}
+        <p className="text-[15px]"><Link href="/horses" className="font-semibold underline">Add a horse of mine</Link> to pick her from the list next time.</p>
       </fieldset>
 
       <fieldset className="grid gap-3">
@@ -94,7 +122,7 @@ export function NewBreedingForm({ mares, stallions, defaultMare, defaultMareName
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); find(); } }} />
                 <Button variant="secondary" icon="search" onClick={find} disabled={searching || q.trim().length < 2}>{searching ? "Finding…" : "Find"}</Button>
               </div>
-              <p className="text-[14px] text-muted">Members&apos; stallions standing at stud, then the registry.</p>
+              <p className="text-[14px] text-muted">Members&apos; stallions standing at stud, then every sire in our horse records.</p>
               <div aria-live="polite" className="grid gap-2">
                 {problem && <p className="text-[15px]">{problem}</p>}
                 {hits && !hits.length && !problem && <p className="text-[15px]">No stallion by that name. Type his name below.</p>}

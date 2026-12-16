@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Tabs } from "@/components/ui/tabs";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { getStock } from "@/lib/data/stock";
-import { STOCK_SEXES, STOCK_STATUSES, STOCK_USES, ageText, labelOf, runsByDay, runsInLast, restWarnings } from "@/lib/stock-use";
+import { kindText, STOCK_SEXES, STOCK_STATUSES, STOCK_USES, ageText, labelOf, runsByDay, runsInLast, restWarnings } from "@/lib/stock-use";
 import { getTz } from "@/lib/tz";
 import { deleteLineAction, deleteStockAction } from "../actions";
 
@@ -44,7 +44,7 @@ export default async function StockPage({ params, searchParams }: { params: Prom
     <>
       <p className="mb-2"><Link href="/stock" className="underline">Back to cattle and stock</Link></p>
       <PageHeader title={`Tag ${s.tag}`}
-        sub={[labelOf(STOCK_SEXES, s.sex) ?? s.kind, s.color, labelOf(STOCK_USES, s.use_for), ageText(s.born_on, today), s.weight_lb ? `${s.weight_lb} lb` : null].filter(Boolean).join(" · ")}
+        sub={[labelOf(STOCK_SEXES, s.sex) ?? kindText(s.kind, s.kind_other), s.color, labelOf(STOCK_USES, s.use_for), ageText(s.born_on, today), s.weight_lb ? `${s.weight_lb} lb` : null].filter(Boolean).join(" · ")}
         action={<span className="flex gap-2">{s.status !== "active" && <Badge>{labelOf(STOCK_STATUSES, s.status)}{s.status_on ? ` ${longDate(s.status_on)}` : ""}</Badge>}{s.for_sale && <Badge tone="gold">For sale</Badge>}</span>} />
       {sp.added && <p role="status" className="mb-4 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Added. Log its runs below.</p>}
       {r.state === "error" && <div className="mb-4"><ErrorState title="Some of its records didn't load." body="Reload the page to try again." /></div>}

@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useId, useRef } from "react";
+import { useActionState, useId, useRef, useState } from "react";
 import { addHealthAction, addStockAction, addUseAction, editStockAction, statusAction, type FormResult } from "@/app/(app)/stock/actions";
 import { Button } from "@/components/ui/button";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
@@ -21,14 +21,20 @@ function useSafe(fn: (p: FormResult, f: FormData) => Promise<FormResult>, after?
 export function StockForm({ stock }: { stock?: Stock }) {
   const [result, action, pending] = useSafe(stock ? editStockAction : addStockAction);
   const id = useId();
+  const [kind, setKind] = useState(stock?.kind ?? "cattle");
   return (
     <form action={action} className="grid gap-4">
       {stock && <input type="hidden" name="id" value={stock.id} />}
       <div className="grid gap-4 md:grid-cols-3">
         <Field label="Tag or ear tag" htmlFor={`${id}-tag`}><TextInput id={`${id}-tag`} name="tag" required maxLength={30} defaultValue={stock?.tag} autoComplete="off" /></Field>
         <Field label="Kind" htmlFor={`${id}-kind`}>
-          <Select id={`${id}-kind`} name="kind" defaultValue={stock?.kind ?? "cattle"}>{STOCK_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
+          <Select id={`${id}-kind`} name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>{STOCK_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
         </Field>
+        {kind === "other" && (
+          <Field label="What kind of animal?" htmlFor={`${id}-ko`} hint="Type anything: llama, emu, barn cat.">
+            <TextInput id={`${id}-ko`} name="kindOther" required maxLength={60} defaultValue={stock?.kind_other ?? ""} autoComplete="off" aria-describedby={`${id}-ko-hint`} />
+          </Field>
+        )}
         <Field label="Used for" htmlFor={`${id}-use`}>
           <Select id={`${id}-use`} name="useFor" defaultValue={stock?.use_for ?? ""}><option value="">Not set</option>{STOCK_USES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select>
         </Field>
