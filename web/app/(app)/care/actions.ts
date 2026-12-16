@@ -179,7 +179,7 @@ export async function removeItemAction(_: FormResult, f: FormData): Promise<Form
   if (!id) return { ok: false, message: "That item is gone." };
   const r = await cancelCalendarItem(id);
   if (!r.ok) return { ok: false, message: r.error };
-  refresh();
+  // No page refresh here: the row stays on screen as "Removed" with its Undo button. The next page load leaves it out.
   return { ok: true, message: "Removed from the calendar." };
 }
 
