@@ -23,10 +23,10 @@ export type NewsSource = {
 };
 export type NewsFollow = { kind: "source" | "topic"; target: string };
 
-export async function listNews(o: { scope: "all" | "following"; topic?: string | null; source?: string | null; podcasts?: boolean; before?: string | null }): Promise<Loaded<NewsItem>> {
+export async function listNews(o: { scope: "all" | "following"; topic?: string | null; source?: string | null; podcasts?: boolean; before?: string | null; wide?: boolean }): Promise<Loaded<NewsItem>> {
   const sb = await supabaseServer();
   const r = await loadRows<NewsItem>(sb.rpc("news_feed", {
-    p_scope: o.scope, p_topic: o.topic ?? null, p_source: o.source ?? null, p_before: o.before ?? null, p_limit: o.podcasts ? 60 : NEWS_PAGE,
+    p_scope: o.scope, p_topic: o.topic ?? null, p_source: o.source ?? null, p_before: o.before ?? null, p_limit: o.podcasts || o.wide ? 60 : NEWS_PAGE,
   }));
   if (o.podcasts) r.rows = r.rows.filter((x) => x.source_kind === "podcast" || x.audio_url).slice(0, NEWS_PAGE);
   return r;

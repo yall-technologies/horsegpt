@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { after } from "next/server";
-import { listNews, NEWS_PAGE, refreshNews } from "@/lib/data/news";
+import { listNews, NEWS_PAGE, refreshNews, type NewsItem } from "@/lib/data/news";
+import type { Loaded } from "@/lib/data/safe";
 import { pickSponsor, sponsorCards } from "@/lib/data/services";
 import { getMe } from "@/lib/supabase/server";
-import { isTopic, NEWS_TOPICS, TOPIC_LABEL } from "@/lib/news-core";
+import { afterCapCursor, capPerSource, isTopic, LATEST_PER_SOURCE, NEWS_TOPICS, TOPIC_LABEL } from "@/lib/news-core";
 import { ButtonLink, EmptyState, PageHeader, Tabs, cx } from "@/components/ui";
 import { LoadFailed } from "@/components/social/states";
 import { NewsCard } from "@/components/news/news-card";
@@ -14,17 +15,42 @@ export const metadata: Metadata = { title: "News" };
 
 type Show = "latest" | "following" | "podcasts";
 
-export default async function NewsPage({ searchParams }: { searchParams: Promise<{ show?: string; topic?: string; source?: string; before?: string }> }) {
+export default async function NewsPage({ searchParams }: { searchParams: Promise<{ show?: string; topic?: string; source?: string; before?: string; p1?: string }> }) {
   const sp = await searchParams;
   const show: Show = sp.show === "following" ? "following" : sp.show === "podcasts" ? "podcasts" : "latest";
   const topic = isTopic(sp.topic) ? sp.topic : null;
   const source = sp.source && /^[0-9a-f-]{36}$/i.test(sp.source) ? sp.source : null;
   const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? sp.before : null;
   const opts = { scope: show === "following" ? "following" as const : "all" as const, topic, source, podcasts: show === "podcasts", before };
-  let news = await listNews(opts);
+  // Latest, all topics: page 1 shows at most LATEST_PER_SOURCE stories per source. Stories pushed off page 1 open page 2
+  // (p1=1: page 2 leaves out what page 1 showed). Nothing is dropped or hidden.
+  const capped = show === "latest" && !topic && !source;
+  const afterP1 = capped && !!before && sp.p1 === "1";
+  type Older = { before: string; p1: boolean } | null;
+  const shape = async (raw: Loaded<NewsItem>): Promise<{ news: Loaded<NewsItem>; older: Older }> => {
+    if (raw.state !== "ok") return { news: raw, older: null };
+    if (capped && !before) {
+      const shown = capPerSource(raw.rows, LATEST_PER_SOURCE, NEWS_PAGE);
+      if (raw.rows.length <= shown.length && shown.length < NEWS_PAGE) return { news: { ...raw, rows: shown }, older: null };
+      const at = afterCapCursor(raw.rows, shown), last = shown.at(-1)?.published_at ?? null;
+      return { news: { ...raw, rows: shown }, older: at ? { before: at, p1: at !== last } : null };
+    }
+    let rows = raw.rows, floor: string | null = null; // floor: oldest story page 1 showed; until past it, leave page 1's stories out
+    if (afterP1) {
+      const first = capPerSource((await listNews({ ...opts, before: null, wide: true })).rows, LATEST_PER_SOURCE, NEWS_PAGE);
+      const ids = new Set(first.map((r) => r.id));
+      floor = first.at(-1)?.published_at ?? null;
+      rows = rows.filter((r) => !ids.has(r.id));
+    }
+    rows = rows.slice(0, NEWS_PAGE);
+    const last = rows.length >= NEWS_PAGE ? rows.at(-1)?.published_at ?? null : null;
+    return { news: { ...raw, rows }, older: last ? { before: last, p1: !!floor && Date.parse(last) > Date.parse(floor) } : null };
+  };
+  const load = async () => shape(await listNews(capped ? { ...opts, wide: true } : opts));
+  let { news, older } = await load();
   // First visit (nothing read yet): read the feeds now. Otherwise refresh due feeds after the page is sent.
   if (news.state === "ok" && news.rows.length === 0 && show === "latest" && !topic && !source && !before) {
-    if (await refreshNews()) news = await listNews(opts);
+    if (await refreshNews()) ({ news, older } = await load());
   } else if (news.state === "ok") {
     after(() => refreshNews());
   }
@@ -38,7 +64,7 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
     const s = p.toString();
     return s ? `/news?${s}` : "/news";
   };
-  const last = news.rows.at(-1);
+  const olderHref = older ? q({ before: older.before, p1: older.p1 ? "1" : null }) : null;
 
   return (
     <div className="mx-auto grid max-w-[720px] gap-1">
@@ -92,8 +118,8 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
             ))}
           </ul>
           {news.rows.length < 5 && sponsor && <div className="mt-4"><SponsoredCard sponsor={sponsor} /></div>}
-          {news.rows.length >= NEWS_PAGE && last && (
-            <Link href={q({ before: last.published_at ?? null })}
+          {olderHref && (
+            <Link href={olderHref}
               className="mt-4 inline-flex min-h-12 items-center justify-center rounded-[12px] border-[1.5px] border-line font-semibold text-ink no-underline hover:bg-soft">
               Show older headlines
             </Link>
