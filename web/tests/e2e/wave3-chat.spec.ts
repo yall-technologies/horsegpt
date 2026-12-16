@@ -26,7 +26,7 @@ async function makeWorld(page: Page): Promise<World> {
   const email = await signUpMember(page, "chatshort");
   const [{ id: memberId }] = await sql<{ id: string }>("select id from auth.users where email = $1", [email]);
   // This member asks chat more than the Free plan's 3 questions a day, so the test puts them on Starter (30 a day).
-  await sql("update horsegpt.accounts set plan_code = 'starter' where user_id = $1", [memberId]);
+  await sql("insert into horsegpt.plan_grants (user_id, plan_slug, reason) values ($1, 'starter', 'e2e: chat shortcut tests') on conflict (user_id) do update set plan_slug = 'starter'", [memberId]);
   const owner = randomUUID();
   const show = `${tag}-barrel-bash`;
   const horse1 = `DASH ${tag.toUpperCase()}`;
@@ -97,7 +97,8 @@ test("bad or foreign ids in the link are ignored", async () => {
   await page.goto(`/events/${w.show}?class=${stranger}&horse=${stranger}#enter`);
   await expect(page.locator("#en-class")).toHaveValue("");
   await expect(page.locator("#en-horse")).not.toHaveValue(stranger);
-  await expect(page.locator("#en-rider")).toHaveValue("");
+  // The rider box is always filled from the member's stored profile (#170), whatever the link says.
+  await expect(page.locator("#en-rider")).toHaveValue("Casey Rider");
   await page.goto(`/events/${w.show}?class=%27%3Cscript%3E&horse=nope&shift=zzz#enter`);
   await expect(page.locator("#en-class")).toHaveValue("");
   await expect(page.locator("#volunteer li[data-picked]")).toHaveCount(0);
