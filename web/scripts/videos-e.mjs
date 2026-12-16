@@ -19,7 +19,7 @@ const pause = (p, ms = 700) => p.waitForTimeout(ms);
 
 const FLOWS = {
   "race-picks": async (p) => {
-    await p.goto("/racing"); await pause(p, 1200);
+    await p.goto("/race-picks"); await pause(p, 1200);
     await p.getByRole("link", { name: "Add a race" }).first().click();
     await p.getByLabel("Track").fill("Sample Meadows");
     await p.getByLabel("Race number").fill("4");
@@ -40,7 +40,7 @@ const FLOWS = {
     await p.getByRole("button", { name: "Save results" }).click();
     await p.getByText("15 points").first().waitFor();
     await p.getByText("15 points").first().scrollIntoViewIfNeeded(); await pause(p, 1200);
-    await p.goto("/racing?tab=leaders"); await pause(p, 1500);
+    await p.goto("/race-picks?tab=leaders"); await pause(p, 1500);
   },
   stock: async (p) => {
     await p.goto("/stock"); await pause(p, 1200);

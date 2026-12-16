@@ -38,3 +38,19 @@ export async function resolveReport(id: string, action: "hide" | "no_action", no
   if (isMissing(error)) return { ok: false, error: "Deciding reports isn't switched on yet." };
   return { ok: false, error: "That didn't save. Nothing changed. Try again." };
 }
+
+// The words of a reported private item (a direct message, group chat message, Meet card or barn announcement),
+// which the queue can't show by link. Admins only (the database checks). Null when there is nothing to show.
+const GROUP_KINDS = new Set(["group_message", "meet_profile", "barn_announcement", "group_post"]);
+export async function reportedBody(r: { id: string; target_kind: string }): Promise<{ author: string; body: string; hidden: boolean } | null> {
+  if (r.target_kind !== "message" && !GROUP_KINDS.has(r.target_kind)) return null;
+  const sb = await supabaseServer();
+  if (r.target_kind === "message") {
+    const got = await loadRows<{ sender_name: string; body: string; hidden: boolean }>(sb.rpc("admin_reported_message", { p_report: r.id }));
+    const m = got.rows[0];
+    return m ? { author: m.sender_name, body: m.body, hidden: m.hidden } : null;
+  }
+  const got = await loadRows<{ author_name: string; body: string; hidden: boolean }>(sb.rpc("admin_reported_group_item", { p_report: r.id }));
+  const m = got.rows[0];
+  return m ? { author: m.author_name, body: m.body, hidden: m.hidden } : null;
+}

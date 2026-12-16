@@ -801,10 +801,10 @@ await check("glossary: members read, admins write", async () => {
   const a = await member();
   const boss = await admin();
   await as("authenticated", boss);
-  await db.query(`insert into horsegpt.glossary_terms (term, meaning) values ('Futurity','A race or show for young horses')`);
-  await mustFail(`insert into horsegpt.glossary_terms (term, meaning) values ('futurity','dup')`, [], /glossary_terms_term_idx/);
+  await db.query(`insert into horsegpt.glossary_terms (term, meaning) values ('Test term futurity','A race or show for young horses')`);
+  await mustFail(`insert into horsegpt.glossary_terms (term, meaning) values ('test term futurity','dup')`, [], /glossary_terms_term_idx/);
   await as("authenticated", a);
-  expect((await db.query(`select meaning from horsegpt.glossary_terms where lower(term) = 'futurity'`)).rowCount === 1, "member cannot read");
+  expect((await db.query(`select meaning from horsegpt.glossary_terms where lower(term) = 'test term futurity'`)).rowCount === 1, "member cannot read");
   await mustFail(`insert into horsegpt.glossary_terms (term, meaning) values ('Hack','x y')`, [], /row-level security/);
   expect((await db.query(`delete from horsegpt.glossary_terms`)).rowCount === 0, "member deleted");
 });

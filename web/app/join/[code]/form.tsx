@@ -8,8 +8,8 @@ import { Button, Icon } from "@/components/ui";
 import { AGE_GROUPS } from "@/lib/legal/requests";
 
 // Invite sign-up. Riders under 18 use HorseGPT; the age group only decides whether a parent sets the account up (under 13).
-// The invite only works for the email it was sent to.
-export function JoinForm({ code, lockedEmail, providers = [] }: { code: string; lockedEmail: string | null; providers?: OAuthProvider[] }) {
+// The invite only works for the email it was sent to; when it is locked to one, the page shows a masked hint of it (first letter and domain).
+export function JoinForm({ code, emailHint, providers = [] }: { code: string; emailHint: string | null; providers?: OAuthProvider[] }) {
   const [s, action, pending] = useActionState<JoinState, FormData>(join, {});
   const formRef = useRef<HTMLFormElement>(null);
   const [oauthUnder13, setOauthUnder13] = useState(false);
@@ -31,15 +31,10 @@ export function JoinForm({ code, lockedEmail, providers = [] }: { code: string; 
         <label htmlFor="email">Email</label>
         <div className="relative">
           <Icon name="lock" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-          {lockedEmail ? (
-            <input id="email" name="email" type="email" readOnly value={lockedEmail} aria-describedby="email-hint"
-              className={`${big} bg-soft pl-12`} />
-          ) : (
-            <input id="email" name="email" type="email" autoComplete="email" required aria-describedby="email-hint"
-              defaultValue={s.fields?.email} aria-invalid={bad("email")} className={`${big} pl-12`} />
-          )}
+          <input id="email" name="email" type="email" autoComplete="email" required aria-describedby="email-hint"
+            defaultValue={s.fields?.email} aria-invalid={bad("email")} className={`${big} pl-12`} />
         </div>
-        <span className="hint" id="email-hint">{lockedEmail ? "This invite only works for this email." : "Use the email this invite was sent to. It only works for that email."}</span>
+        <span className="hint" id="email-hint">{emailHint ? `This invite was sent to ${emailHint}. Use that email: it only works for that email.` : "Use the email this invite was sent to. It only works for that email."}</span>
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="field">

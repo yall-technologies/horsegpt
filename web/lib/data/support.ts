@@ -1,6 +1,7 @@
 import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import { isMissing, loadRows } from "./safe";
+import { FEEDBACK_PREFIX, feedbackBody, feedbackSubject } from "@/lib/feedback-core";
 
 // Support and safety for members (and the admin side of tickets and data requests).
 //
@@ -22,8 +23,9 @@ import { isMissing, loadRows } from "./safe";
 //   data_request_create(p_kind, p_details, p_hide_name) -> uuid; admin_data_requests(p_status) -> (id, member_name, email, kind,
 //       details, hide_name_on_results, status, due_at, overdue, created_at, done_at, admin_note);
 //   admin_data_request_set(p_id, p_status, p_note); my_data_export() -> jsonb (everything about the member, chats included).
-// Not in the backend: a member's own reports with the item's name (read straight from reports, no name), and an admin
-// status change without a reply (open / waiting need a reply through admin_support_reply; closed uses support_ticket_close).
+// Migration 20261216230000_horsegpt_screen_gaps.sql adds: support topic 'chat', my_reports() -> (id, target_kind, target_id, reason, note,
+//   status, created_at, resolved_at) and admin_set_ticket_status(p_ticket, p_status 'open'|'waiting'|'closed', p_note) (an admin changes
+//   the status without a reply; a note is kept as an internal message).
 
 export const TOPICS = [
   ["account", "My account or sign-in"],
@@ -39,8 +41,8 @@ export const TOPICS = [
 export const TOPIC_LABEL: Record<string, string> = {
   ...Object.fromEntries(TOPICS), plan: "Plans and billing", data: "My data", child_account: "A child's account",
 };
-// The form's choices -> support_tickets.topic (there is no "chat" topic in the backend: it goes in as "problem").
-const TOPIC_CODE: Record<string, string> = { plans: "plan", chat: "problem" };
+// The form's choices -> support_tickets.topic.
+const TOPIC_CODE: Record<string, string> = { plans: "plan" };
 const topicCode = (t: string) => TOPIC_CODE[t] ?? t;
 
 export type Ticket = { id: string; topic: string; subject: string | null; page: string | null; status: "open" | "waiting" | "closed"; created_at: string; updated_at: string | null };
@@ -94,6 +96,28 @@ export async function createTicket(topic: string, message: string, page: string 
   return error ? saveFailed(error, "The contact form") : { ok: true, id: String(row?.id ?? "") };
 }
 
+// Tester feedback from the "Send feedback" sheet: a "problem" ticket whose subject starts with "[tester feedback]".
+// The screenshot (if any) was already uploaded by the member's browser to the private "support" bucket.
+export async function createFeedback(f: { text: string; page: string | null; device: string; version: string; screenshot: string | null }): Promise<Saved> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("support_ticket_create", {
+    p_topic: "problem", p_subject: feedbackSubject(f.text), p_body: feedbackBody(f), p_error_id: null, p_page_url: f.page,
+    p_screenshot_path: f.screenshot, p_conversation: null, p_about_child: false,
+  });
+  const row = (Array.isArray(data) ? data[0] : data) as { id?: string } | null;
+  return error ? saveFailed(error, "Feedback") : { ok: true, id: String(row?.id ?? "") };
+}
+
+// Admin: a signed link to a ticket's screenshot (10 minutes), or null.
+export async function ticketScreenshot(id: string): Promise<string | null> {
+  const sb = await supabaseServer();
+  const { data } = await sb.from("support_tickets").select("screenshot_path").eq("id", id).maybeSingle();
+  const path = (data as { screenshot_path?: string | null } | null)?.screenshot_path;
+  if (!path) return null;
+  const { data: signed } = await sb.storage.from("support").createSignedUrl(path, 600);
+  return signed?.signedUrl ?? null;
+}
+
 export async function replyTicket(id: string, body: string): Promise<Saved> {
   const sb = await supabaseServer();
   const { error } = await sb.rpc("support_ticket_reply", { p_ticket: id, p_body: body });
@@ -104,10 +128,12 @@ export async function replyTicket(id: string, body: string): Promise<Saved> {
 export type AdminTicket = Ticket & { member_no: number | null; display_name: string | null; messages: number | null };
 type AdminTicketRow = { id: string; ticket_no: number; topic: string; subject: string; status: Ticket["status"]; member_name: string | null;
   page_url: string | null; created_at: string; updated_at: string | null; message_count: number | null };
+// status "feedback" = every ticket from the tester "Send feedback" sheet, any status.
 export async function adminTickets(status: string) {
   const sb = await supabaseServer();
-  const r = await loadRows<AdminTicketRow>(sb.rpc("admin_support_tickets", { p_status: status === "all" ? null : status }));
-  return { ...r, rows: r.rows.map((t): AdminTicket => ({ id: t.id, topic: t.topic, subject: t.subject, page: t.page_url, status: t.status,
+  const r = await loadRows<AdminTicketRow>(sb.rpc("admin_support_tickets", { p_status: status === "all" || status === "feedback" ? null : status }));
+  const rows = status === "feedback" ? r.rows.filter((t) => (t.subject ?? "").startsWith(FEEDBACK_PREFIX)) : r.rows;
+  return { ...r, rows: rows.map((t): AdminTicket => ({ id: t.id, topic: t.topic, subject: t.subject, page: t.page_url, status: t.status,
     created_at: t.created_at, updated_at: t.updated_at, member_no: null, display_name: t.member_name, messages: t.message_count })) };
 }
 // Support's reply: the member sees it and the ticket waits on them.
@@ -116,11 +142,11 @@ export async function adminReplyTicket(id: string, body: string): Promise<Saved>
   const { error } = await sb.rpc("admin_support_reply", { p_ticket: id, p_body: body, p_internal: false, p_status: "waiting", p_ai_drafted: false });
   return error ? saveFailed(error, "Replying") : { ok: true, id };
 }
-// Closing works on its own; open and waiting are set when support replies (admin_support_reply).
+// An admin sets Open, Waiting or Closed without replying (admin_set_ticket_status).
 export async function setTicketStatus(id: string, status: string): Promise<Saved> {
-  if (status !== "closed") return { ok: false, missing: true, error: "Reply to the member to set Open or Waiting." };
+  if (status !== "open" && status !== "waiting" && status !== "closed") return { ok: false, error: "Pick Open, Waiting or Closed." };
   const sb = await supabaseServer();
-  const { error } = await sb.rpc("support_ticket_close", { p_ticket: id });
+  const { error } = await sb.rpc("admin_set_ticket_status", { p_ticket: id, p_status: status, p_note: null });
   return error ? saveFailed(error, "Changing a ticket") : { ok: true, id };
 }
 
@@ -136,9 +162,17 @@ export async function myReports() {
   const sb = await supabaseServer();
   const { data: auth } = await sb.auth.getUser();
   if (!auth.user) return { rows: [] as MyReport[], state: "ok" as const };
-  const raw = await loadRows<Omit<MyReport, "target_label">>(sb.from("reports").select("id,target_kind,reason,status,created_at,resolved_at")
-    .eq("reporter", auth.user.id).order("created_at", { ascending: false }).limit(100));
-  return { ...raw, rows: raw.rows.map((r) => ({ ...r, target_label: null })) };
+  const raw = await loadRows<{ id: string; target_kind: string; target_id: string; reason: string; status: MyReport["status"]; created_at: string; resolved_at: string | null }>(sb.rpc("my_reports"));
+  // The name of what was reported: a horse, a page or a member (hidden items show no name).
+  const ids = (k: string) => [...new Set(raw.rows.filter((r) => r.target_kind === k).map((r) => r.target_id))].slice(0, 100);
+  const [animals, profiles, members] = await Promise.all([
+    ids("animal").length ? loadRows<{ id: string; name: string }>(sb.from("animals").select("id,name").in("id", ids("animal"))) : null,
+    ids("profile").length ? loadRows<{ id: string; name: string }>(sb.from("profiles").select("id,name").in("id", ids("profile"))) : null,
+    Promise.all(ids("member").map(async (id) => [id, (await loadRows<{ display_name: string }>(sb.rpc("member_card", { p_user: id }))).rows[0]?.display_name ?? null] as const)),
+  ]);
+  const names = new Map<string, string | null>([...(animals?.rows ?? []), ...(profiles?.rows ?? [])].map((x) => [x.id, x.name] as const).concat(members));
+  return { ...raw, rows: raw.rows.map((r): MyReport => ({ id: r.id, target_kind: r.target_kind, target_label: names.get(r.target_id) ?? null, reason: r.reason, status: r.status,
+    created_at: r.created_at, resolved_at: r.resolved_at })) };
 }
 
 export type Blocked = { blocked: string; member_no: number; display_name: string; created_at: string };

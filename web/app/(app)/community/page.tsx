@@ -6,10 +6,10 @@ export const metadata: Metadata = { title: "Community" };
 
 const PLACES: { href: string; title: string; body: string; icon: IconName }[] = [
   { href: "/community/fundraisers", title: "Fundraisers", body: "Farms, rescues and clubs raising money for hay, vet bills and more. Give in a few taps.", icon: "heart" },
-  { href: "/community/jobs", title: "Jobs board", body: "Horse jobs and working-student spots. Save the ones you like and reply to the poster.", icon: "ribbon" },
+  { href: "/jobs", title: "Jobs board", body: "Horse jobs and working-student spots. Save the ones you like and reply to the poster.", icon: "ribbon" },
   { href: "/community/rescue", title: "Rescue and rehoming", body: "Horses looking for a new home, from rescues and from owners. Ask about one.", icon: "horse" },
-  { href: "/community/meet", title: "Meet horse people", body: "Find riding buddies, hauling partners and barn friends near you. Adults can also opt in to dating.", icon: "profiles" },
-  { href: "/community/games", title: "Fan judging and fantasy", body: "Score the runs yourself and see how you compare, or pick a fantasy stable for the next show.", icon: "flag" },
+  { href: "/meet", title: "Meet horse people", body: "Find riding buddies, hauling partners and barn friends near you. Adults can also opt in to dating.", icon: "profiles" },
+  { href: "/fan", title: "Fan judging and fantasy", body: "Score the runs yourself and see how you compare, or pick a fantasy stable for the next show.", icon: "flag" },
 ];
 
 // The community hub: one card per place.

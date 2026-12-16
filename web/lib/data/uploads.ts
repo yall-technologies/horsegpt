@@ -14,9 +14,12 @@ import type { Decisions, ExistingRecord, Extraction, FileInfo, HorseRecordData, 
 //   my_uploads(p_status, p_batch) -> the member's files with status queued|reading|needs_review|needs_retake|saved|failed|undone.
 //   upload_find_duplicate(p_sha256). Members may update uploads.animal_id (and title, visibility, kind_hint) only.
 //   The horse a saved upload made is a horsegpt.animals row; its results are app_runs (lib/data/results.ts).
-// Not in the backend (see the report to the backend thread): a place to keep the app's own review (proposal and
-// answers) between reading and saving, so the review card can be reopened later; until then the phone sends the
-// review back with the answers, and /uploads/[id] can't reopen an unsaved review.
+// Migration 20261216230000_horsegpt_screen_gaps.sql adds the member's own review: uploads.note (what they typed), uploads.review (jsonb
+//   object, 20 KB at most: the app keeps its proposal, extractions and answers there so /uploads/[id] can reopen an unsaved review),
+//   uploads.member_status 'saved' | 'nothing_saved' and upload_set_review(p_upload, p_review) which sets them (review.status and
+//   review.note are copied to the columns). upload_link_record now also works while a file is queued or being read.
+//   Ancestors from a paper go to animal_ancestor_set(p_animal, p_path 'sire' | 'dam.sire' ..., p_registry_id, p_name, p_parent_animal,
+//   p_source, p_source_ref): up to 5 generations, each with a trust level (a member's own typing is T5; with an upload as source, T4).
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; missing?: boolean };
 
 export const BUCKET = "records";
@@ -119,15 +122,19 @@ export async function findSameFile(sha256: string): Promise<Result<{ id: string;
 type MyUpload = { id: string; file_name: string | null; mime_type: string; kind: string; status: string; animal_id: string | null; created_at: string; batch_id: string | null };
 
 // One app upload (a batch of files) from its rows. Saved = the app tied the files to a horse (animal_id).
-function batchOf(id: string, rows: MyUpload[]): UploadRow {
+type ReviewRow = { id: string; note: string | null; review: { proposal?: Proposal; extractions?: Extraction[]; decisions?: Decisions } | null; member_status: string | null };
+function batchOf(id: string, rows: MyUpload[], reviews: ReviewRow[] = []): UploadRow {
   const st = rows.map((r) => r.status);
   const animal = rows.find((r) => r.animal_id)?.animal_id ?? null;
-  const status: UploadRow["status"] = animal || st.every((s) => s === "saved") ? "saved"
+  const mine = reviews.find((r) => r.review?.proposal) ?? null;
+  const nothing = reviews.length > 0 && reviews.every((r) => r.member_status === "nothing_saved");
+  const status: UploadRow["status"] = nothing ? "cancelled" : animal || st.every((s) => s === "saved") ? "saved"
     : st.includes("needs_review") ? "needs_review"
     : st.some((s) => s === "queued" || s === "reading") ? "reading"
     : st.every((s) => s === "undone") ? "cancelled" : "failed";
   return {
-    id, note: null, status, proposal: null, extractions: null, decisions: null, record_id: animal,
+    id, note: reviews.find((r) => r.note)?.note ?? null, status, proposal: mine?.review?.proposal ?? null, extractions: mine?.review?.extractions ?? null,
+    decisions: mine?.review?.decisions ?? null, record_id: animal,
     created_at: rows.map((r) => r.created_at).sort()[0],
     files: rows.map((r) => ({ name: r.file_name ?? "File", kind: kindOf(r.mime_type, r.file_name ?? ""), size: 0, path: null, type: r.mime_type, sha256: "" })),
   };
@@ -144,7 +151,23 @@ export async function getUpload(id: string): Promise<Result<UploadRow | null>> {
     if (all.error) return fail(all.error, "Uploads");
     rows = ((all.data ?? []) as MyUpload[]).filter((r) => r.id === id);
   }
-  return ok(rows.length ? batchOf(id, rows) : null);
+  if (!rows.length) return ok(null);
+  const rev = await sb.from("uploads").select("id,note,review,member_status").eq("batch_id", id).neq("status", "undone");
+  return ok(batchOf(id, rows, (rev.data ?? []) as ReviewRow[]));
+}
+
+// Keeps the member's own review with their files: what they typed, and what the app read and asked, so the review can be reopened
+// from Uploads. Too large to keep (over 18 KB) is left out; the phone still has it.
+export async function saveReview(batchId: string, review: { note?: string | null; proposal?: Proposal; extractions?: Extraction[]; decisions?: Decisions; status?: "saved" | "nothing_saved" }): Promise<void> {
+  const ids = await uploadRowIds(batchId);
+  if (!ids.length) return;
+  let body: Record<string, unknown> = { ...review };
+  if (JSON.stringify(body).length > 18_000) { const { proposal: _p, extractions: _e, ...rest } = body; body = rest; }
+  const sb = await supabaseServer();
+  for (const id of ids) {
+    const { error } = await sb.rpc("upload_set_review", { p_upload: id, p_review: body });
+    if (error) console.error("[uploads] upload_set_review:", error.message);
+  }
 }
 
 // The uploads rows (one per file) of an app upload, for linking what it made.
@@ -205,6 +228,17 @@ export async function saveConfirmed(batchId: string, _decisions: Decisions, reco
   }
   const { error: e2 } = await sb.from("uploads").update({ animal_id: recordId }).eq("batch_id", batchId).eq("owner_id", auth.user.id);
   if (e2) return fail(e2, "Saving");
+  // The ancestors the paper shows (S, D, SS, SD ...) are kept on the horse with the upload as their source.
+  if (!same) {
+    for (const n of record.pedigree) {
+      if ((n.status !== "new" && n.status !== "linked") || !/^[SD]{1,5}$/.test(n.path) || !n.name.trim()) continue;
+      const path = [...n.path].map((c) => (c === "S" ? "sire" : "dam")).join(".");
+      const { error } = await sb.rpc("animal_ancestor_set", {
+        p_animal: recordId, p_path: path, p_registry_id: n.regNo?.slice(0, 80) ?? null, p_name: n.name.slice(0, 120), p_parent_animal: null, p_source: "upload", p_source_ref: `upload:${batchId}`,
+      });
+      if (error) console.error("[uploads] animal_ancestor_set:", error.message);
+    }
+  }
   return ok({ recordId });
 }
 

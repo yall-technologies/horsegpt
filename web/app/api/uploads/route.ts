@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getMe } from "@/lib/supabase/server";
 import { buildProposal, type Extraction } from "@/lib/extract/core";
-import { createUpload, kindOf, mimeOf, readStoredFile, sha256Of, storeFile, type UploadFile } from "@/lib/data/uploads";
+import { createUpload, kindOf, mimeOf, readStoredFile, saveReview, sha256Of, storeFile, type UploadFile } from "@/lib/data/uploads";
 import { matchContext, readUploadedFile } from "@/lib/uploads-ai";
 
 export const maxDuration = 60;
@@ -11,12 +11,12 @@ const MAX_FILES = 6;
 const MAX_BYTES = 25 * 1024 * 1024; // papers and photos sent through this route
 const Stored = z.array(z.object({ path: z.string().max(400), name: z.string().max(200), size: z.number().int().nonnegative(), type: z.string().max(100), sha256: z.string().regex(/^[0-9a-f]{64}$/).optional() })).max(MAX_FILES);
 
-// POST multipart form: uploadId (uuid made by the phone), note (what the member typed; not kept: uploads have no note), file (one or more),
+// POST multipart form: uploadId (uuid made by the phone), note (what the member typed; kept on the upload), file (one or more),
 // stored (JSON: files over 4 MB the phone already put in the member's private folder).
 // Stores each file in the member's private folder and registers it (upload_create, batch = uploadId; the backend
 // queues it for its own reader too), reads it with the model, matches what it read against the registry and the
-// member's records, and returns the review. Nothing else is saved until they answer. The backend has no place for
-// the app's review yet, so the phone keeps it and sends it back with the answers (app/api/uploads/[id]).
+// member's records, and returns the review. Nothing else is saved until they answer. The review is also kept with the
+// files (upload_set_review) so it can be reopened from Uploads; the phone sends it back with the answers (app/api/uploads/[id]).
 export async function POST(req: Request) {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: "Sign in to add files." }, { status: 401 });
@@ -69,5 +69,6 @@ export async function POST(req: Request) {
   // 3. Match and build the review.
   const ctx = await matchContext(extractions);
   const proposal = buildProposal(extractions, ctx);
+  await saveReview(uploadId, { note: String(form.get("note") ?? "").slice(0, 1000) || null, proposal, extractions });
   return NextResponse.json({ uploadId, proposal, extractions, unread, seenBefore, savedForLater: false });
 }

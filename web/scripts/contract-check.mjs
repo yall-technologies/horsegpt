@@ -23,10 +23,10 @@ const SCHEMA = "horsegpt";
 const PENDING = new Set([]);
 // Backend gaps the screens already handle as "not switched on yet" (same list as ALLOW in contract-check-b.mjs).
 // Missing names in this set are reported as known gaps, not failures. Remove a name once the backend adds it.
-const KNOWN_GAPS = new Set([
-  "records_withdraw_claim", "records_appeal_claim", "record_reputation", "records_audit_queue", "record_votes",
-  "event_claims", "records_producer_respond", "sire_stats_v", "sire_offspring_results_v",
-]);
+// invite_phone_ok(p_code, p_phone): phone sign-up (PHONE_SIGNIN=1, off) asks it whether an invite is for that cell number; the screen says "not switched
+// on yet" until the backend adds it (and a phone SMS provider). Everything else the screens call exists in supabase/migrations.
+const KNOWN_GAPS = new Set(["invite_phone_ok"]);
+
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required");

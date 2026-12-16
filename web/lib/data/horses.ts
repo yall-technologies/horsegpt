@@ -52,7 +52,15 @@ export async function getHorsePedigree(horse: HorseRecord): Promise<PedigreeResu
     const blank = { gen: "1", ancestor_breed: null, ancestor_color: null, ancestor_foaled: null, ancestor_sex: null };
     if (horse.sire) byPath.set("S", { ...blank, path: "S", ancestor_name: horse.sire });
     if (horse.dam) byPath.set("D", { ...blank, path: "D", ancestor_name: horse.dam });
-    return { byPath, problem: null };
+    // Ancestors up to 5 generations ('sire', 'dam.sire' ...), each with the source the member (or their upload) gave.
+    const sb = await supabaseServer();
+    const r = await loadRows<{ side: string; parent_name: string | null }>(sb.from("animal_parentage").select("side,parent_name").eq("animal_id", horse.ref.slice(2)).limit(100));
+    for (const row of r.rows) {
+      if (!row.parent_name) continue;
+      const path = row.side.split(".").map((x) => (x === "sire" ? "S" : "D")).join("");
+      byPath.set(path, { ...blank, gen: String(path.length), path, ancestor_name: row.parent_name });
+    }
+    return { byPath, problem: r.state === "error" ? "Some ancestors could not be read right now." : null };
   }
   try {
     for (const a of await getPedigree(horse.ref)) byPath.set(a.path, a);

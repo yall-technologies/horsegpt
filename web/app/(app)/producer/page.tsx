@@ -14,8 +14,10 @@ import { TrustChip } from "@/components/records/trust-chip";
 import { ActionForm } from "@/components/community/action-form";
 import { EvidenceList } from "@/components/community/evidence-list";
 import { applyAction, claimEventAction, publishAction, respondAction } from "./actions";
+import { myOrgEvents, myProducerApp, seasonReport } from "@/lib/data/producer";
+import { OrgSection } from "./org-section";
 
-export const metadata: Metadata = { title: "Producer dashboard" };
+export const metadata: Metadata = { title: "Producer" };
 
 const dates = (a: string | null, b: string | null) => {
   const f = (x: string) => new Date(`${x}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -25,18 +27,24 @@ const dates = (a: string | null, b: string | null) => {
 // For producers and show secretaries: claim your events, publish official results, answer disputes.
 export default async function ProducerPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
-  const [acct, events, disputes, found] = await Promise.all([producerAccount(), producerEvents(), producerDisputes(), findEventsToClaim(q)]);
+  const year = new Date().getFullYear();
+  const [acct, events, disputes, found, app, org, season] = await Promise.all([producerAccount(), producerEvents(), producerDisputes(), findEventsToClaim(q), myProducerApp(), myOrgEvents(), seasonReport(year)]);
   const verified = acct.account?.status === "verified";
   return (
     <div className="mx-auto grid max-w-[1000px] gap-6">
-      <PageHeader title="Producer dashboard"
-        sub={<>Claim your events, publish official results and answer disputes. Results you publish show as <TrustChip level={2} className="align-[1px]" />.</>}
-        action={<ButtonLink href="/add-results?how=csv" variant="secondary" icon="plus" size="sm">Upload a results sheet</ButtonLink>} />
+      <PageHeader title="Producer"
+        sub={<>Run your events: entries, draw, scoring, payouts and the office book. Claim past events, publish official results and answer disputes. Results you publish show as <TrustChip level={2} className="align-[1px]" />.</>}
+        action={<ButtonLink href="/producer/events/new" variant="primary" icon="plus">Create an event</ButtonLink>} />
 
-      <AccountCard account={acct.account} state={acct.state} />
+      <OrgSection app={app} org={org} season={season.rows} year={year} />
+
+      {/* Applying to run events lives in OrgSection (producer_applications); the older account card is folded into it. */}
 
       <section aria-labelledby="ev-h" className="grid gap-3">
-        <h2 id="ev-h">Your events</h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 id="ev-h" className="min-w-0 flex-1">Results you&apos;ve claimed</h2>
+          <ButtonLink href="/add-results?how=csv" variant="secondary" icon="plus" size="sm">Upload a results sheet</ButtonLink>
+        </div>
         {events.state === "error" ? <ErrorState title="Your events can't be read right now" body="Nothing is lost. Try again in a minute." />
           : !events.rows.length ? <EmptyState icon="flag" title="No events yet" body="Find your event below and claim it. Staff confirm it's yours, then you can publish its results." />
           : <ul className="grid gap-3">{events.rows.map((e) => <li key={e.event_id}><EventRow e={e} verified={verified} /></li>)}</ul>}
@@ -75,34 +83,6 @@ export default async function ProducerPage({ searchParams }: { searchParams: Pro
           ))}
       </section>
     </div>
-  );
-}
-
-function AccountCard({ account, state }: { account: ProducerAccount | null; state: string }) {
-  if (account?.status === "verified") {
-    return <p className="flex items-center gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold"><Icon name="shield" className="text-ok" />{account.name} is a verified producer.</p>;
-  }
-  if (account?.status === "pending") {
-    return (
-      <Card tone="cream" className="grid gap-1">
-        <p className="font-semibold">We&apos;re checking {account.name}.</p>
-        <p className="text-[15.5px]">You can claim events and upload results now. They count as Producer verified once staff confirm you run these events.</p>
-      </Card>
-    );
-  }
-  return (
-    <Card tone="cream" className="grid gap-3">
-      <h2>Become a verified producer</h2>
-      <p className="text-[15.5px]">Free. Staff check by hand that you run the events, then results you post or confirm count as Producer verified. Anyone can still add results; this is for the people who run the show.</p>
-      {state === "missing" && <p className="text-[15px] text-muted">Producer accounts aren&apos;t switched on yet. You can fill this in; if it doesn&apos;t send, try again later.</p>}
-      <ActionForm action={applyAction} submit="Ask to be verified">
-        <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Name your events run under" htmlFor="pa-name"><TextInput id="pa-name" name="name" required autoComplete="organization" /></Field>
-          <Field label="Website or page (optional)" htmlFor="pa-site"><TextInput id="pa-site" name="website" type="url" inputMode="url" placeholder="https://" /></Field>
-        </div>
-        <Field label="Anything that helps us check (optional)" htmlFor="pa-note"><TextArea id="pa-note" name="note" maxLength={280} placeholder="For example: association you're approved with" /></Field>
-      </ActionForm>
-    </Card>
   );
 }
 

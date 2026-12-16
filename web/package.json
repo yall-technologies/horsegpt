@@ -10,6 +10,7 @@
     "test:db": "node scripts/rls-test.mjs && for f in supabase/test/rls_*.mjs; do node \"$f\" || exit 1; done",
     "test:contract": "node scripts/contract-check.mjs && node scripts/contract-check-b.mjs",
     "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:mock": "node scripts/mock-schema-gen.mjs --check && node scripts/mock-check.mjs",
     "test:e2e": "playwright test",
     "lint": "eslint ."
   },
@@ -21,6 +22,7 @@
     "ai": "^7.1.6",
     "next": "^16.5.2",
     "posthog-js": "^1.462.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",

@@ -557,11 +557,13 @@ await check("commission events: sent / opened / account made / correction writte
   await as("authenticated", boss);
   await db.query(`select horsegpt.admin_correct_inviter($1, $2, 'met at the Abilene show')`, [joined, other]);
   const ev = await db.query(`select kind, payload from horsegpt.outbound_events
-    where dedupe_key in ('invite_sent:' || $1, 'invite_opened:' || $1, 'account_made:' || $2)
-       or (kind = 'inviter_corrected' and payload ->> 'member_no' = (select member_no::text from horsegpt.accounts where user_id = $2::uuid))
+    where dedupe_key in ('invite_sent:' || $1, 'invite_opened:' || $1, 'invite_accepted:' || $1)
+       or (kind = 'inviter_corrected' and payload ->> 'yalls_id' = $2::text)
     order by seq`, [inv.id, joined]);
   const kinds = ev.rows.map((r) => r.kind).join(",");
-  assert(kinds === "invite_sent,invite_opened,account_made,inviter_corrected", kinds);
+  assert(kinds === "invite_sent,invite_opened,invite_accepted,inviter_corrected", kinds);
+  const acc = ev.rows.find((r) => r.kind === "invite_accepted").payload;
+  assert(acc.yalls_id === joined && acc.inviter_yalls_id && acc.invite_id === inv.id && acc.schema_version === 2, JSON.stringify(acc));
   assert(!JSON.stringify(ev.rows).includes("@"), "event payload has an email");
   await mustFail(`update horsegpt.outbound_events set payload = '{}'`, [], /permission denied/);
   await mustFail(`delete from horsegpt.outbound_events`, [], /permission denied/);

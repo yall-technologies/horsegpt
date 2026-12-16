@@ -9,7 +9,7 @@
 -- Undo:
 --   drop table if exists horsegpt.fundraiser_donations, horsegpt.fundraisers, horsegpt.job_applications,
 --     horsegpt.job_saves, horsegpt.jobs, horsegpt.rehoming_enquiries, horsegpt.rehoming_listings,
---     horsegpt.meet_waves, horsegpt.meet_cards, horsegpt.fan_scores, horsegpt.fantasy_teams cascade;
+--     horsegpt.meet_waves, horsegpt.meet_cards, horsegpt.community_fan_scores, horsegpt.fantasy_teams cascade;
 --   drop function if exists horsegpt.community_name(uuid), horsegpt.fundraiser_progress(uuid[]),
 --     horsegpt.fundraiser_donors(uuid), horsegpt.donation_start(uuid, int, boolean, text),
 --     horsegpt.donation_set_session(uuid, text), horsegpt.donation_confirm(uuid, text),
@@ -508,7 +508,7 @@ $$;
 -- 5. FAN JUDGING AND FANTASY STABLE (just for fun: no money, no prizes)
 -- ===========================================================================
 -- Runs are entries. Riders show as their page name (initials for under-18s), else initials of the typed name.
-create table horsegpt.fan_scores (
+create table horsegpt.community_fan_scores (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   class_id uuid not null references horsegpt.classes (id) on delete cascade,
   entry_id uuid not null references horsegpt.entries (id) on delete cascade,
@@ -517,9 +517,9 @@ create table horsegpt.fan_scores (
   updated_at timestamptz not null default now(),
   primary key (user_id, entry_id)
 );
-create index fan_scores_class_idx on horsegpt.fan_scores (class_id);
-create index fan_scores_entry_idx on horsegpt.fan_scores (entry_id);
-create trigger fan_scores_touch before update on horsegpt.fan_scores for each row execute function horsegpt.touch_updated_at();
+create index community_fan_scores_class_idx on horsegpt.community_fan_scores (class_id);
+create index community_fan_scores_entry_idx on horsegpt.community_fan_scores (entry_id);
+create trigger community_fan_scores_touch before update on horsegpt.community_fan_scores for each row execute function horsegpt.touch_updated_at();
 
 create table horsegpt.fantasy_teams (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -532,7 +532,7 @@ create table horsegpt.fantasy_teams (
 );
 create index fantasy_teams_event_idx on horsegpt.fantasy_teams (event_id);
 
-alter table horsegpt.fan_scores enable row level security;    alter table horsegpt.fan_scores force row level security;
+alter table horsegpt.community_fan_scores enable row level security;    alter table horsegpt.community_fan_scores force row level security;
 alter table horsegpt.fantasy_teams enable row level security; alter table horsegpt.fantasy_teams force row level security;
 
 -- Is this a run of this class, in an event I can see, with no official result yet (so scores can't be copied)?
@@ -545,12 +545,12 @@ returns boolean language sql stable security definer set search_path = '' as $$
     and not exists (select 1 from horsegpt.results r where r.entry_id = p_entry and r.status in ('official', 'corrected'));
 $$;
 
-create policy fan_scores_select on horsegpt.fan_scores for select to authenticated using (user_id = (select auth.uid()));
-create policy fan_scores_insert on horsegpt.fan_scores for insert to authenticated
+create policy community_fan_scores_select on horsegpt.community_fan_scores for select to authenticated using (user_id = (select auth.uid()));
+create policy community_fan_scores_insert on horsegpt.community_fan_scores for insert to authenticated
   with check (user_id = (select auth.uid()) and horsegpt.fan_entry_ok(class_id, entry_id));
-create policy fan_scores_update on horsegpt.fan_scores for update to authenticated
+create policy community_fan_scores_update on horsegpt.community_fan_scores for update to authenticated
   using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()) and horsegpt.fan_entry_ok(class_id, entry_id));
-create policy fan_scores_delete on horsegpt.fan_scores for delete to authenticated
+create policy community_fan_scores_delete on horsegpt.community_fan_scores for delete to authenticated
   using (user_id = (select auth.uid()) and horsegpt.fan_entry_ok(class_id, entry_id));
 
 -- Your own team; everyone's teams come through fantasy_board once the event has started.
@@ -580,7 +580,7 @@ returns table (id uuid, name text, discipline text, runs int, scored int, result
 language sql stable security definer set search_path = '' as $$
   select c.id, c.name, c.discipline,
          (select count(*) from horsegpt.entries n where n.class_id = c.id and n.status not in ('scratched', 'cancelled'))::int,
-         (select count(*) from horsegpt.fan_scores s where s.class_id = c.id and s.user_id = (select auth.uid()))::int,
+         (select count(*) from horsegpt.community_fan_scores s where s.class_id = c.id and s.user_id = (select auth.uid()))::int,
          exists (select 1 from horsegpt.results r where r.class_id = c.id and r.status in ('official', 'corrected'))
   from horsegpt.classes c
   where c.event_id = p_event and c.revoked_at is null and horsegpt.can_view_event(p_event)
@@ -605,10 +605,10 @@ language sql stable security definer set search_path = '' as $$
   )
   select e.id, e.draw_position, e.horse_name,
          coalesce(p.name, nullif(btrim(regexp_replace(coalesce(e.rider_name, ''), '(\S)\S*\s*', '\1. ', 'g')), '')),
-         (select s.score from horsegpt.fan_scores s where s.entry_id = e.id and s.user_id = (select auth.uid())),
+         (select s.score from horsegpt.community_fan_scores s where s.entry_id = e.id and s.user_id = (select auth.uid())),
          off.score, off.place, off.time_text, off.no_time_code,
-         case when off.entry_id is not null then (select round(avg(s.score), 2) from horsegpt.fan_scores s where s.entry_id = e.id) end,
-         case when off.entry_id is not null then (select count(*) from horsegpt.fan_scores s where s.entry_id = e.id)::int end
+         case when off.entry_id is not null then (select round(avg(s.score), 2) from horsegpt.community_fan_scores s where s.entry_id = e.id) end,
+         case when off.entry_id is not null then (select count(*) from horsegpt.community_fan_scores s where s.entry_id = e.id)::int end
   from cls join horsegpt.entries e on e.class_id = cls.id
   left join horsegpt.profiles p on p.id = e.rider_profile_id
   left join off on off.entry_id = e.id
@@ -698,17 +698,17 @@ $$;
 -- ===========================================================================
 revoke all on horsegpt.fundraisers, horsegpt.fundraiser_donations, horsegpt.jobs, horsegpt.job_saves,
   horsegpt.job_applications, horsegpt.rehoming_listings, horsegpt.rehoming_enquiries, horsegpt.meet_cards,
-  horsegpt.meet_waves, horsegpt.fan_scores, horsegpt.fantasy_teams from anon, public;
+  horsegpt.meet_waves, horsegpt.community_fan_scores, horsegpt.fantasy_teams from anon, public;
 
 grant select, insert, update, delete on horsegpt.fundraisers, horsegpt.jobs, horsegpt.rehoming_listings,
-  horsegpt.meet_cards, horsegpt.fan_scores to authenticated;
+  horsegpt.meet_cards, horsegpt.community_fan_scores to authenticated;
 grant select on horsegpt.fundraiser_donations to authenticated;
 grant select, insert, delete on horsegpt.job_saves to authenticated;
 grant select, delete on horsegpt.job_applications, horsegpt.rehoming_enquiries, horsegpt.meet_waves,
   horsegpt.fantasy_teams to authenticated;
 grant all on horsegpt.fundraisers, horsegpt.fundraiser_donations, horsegpt.jobs, horsegpt.job_saves,
   horsegpt.job_applications, horsegpt.rehoming_listings, horsegpt.rehoming_enquiries, horsegpt.meet_cards,
-  horsegpt.meet_waves, horsegpt.fan_scores, horsegpt.fantasy_teams to service_role;
+  horsegpt.meet_waves, horsegpt.community_fan_scores, horsegpt.fantasy_teams to service_role;
 
 revoke all on function horsegpt.community_name(uuid), horsegpt.fundraiser_progress(uuid[]),
   horsegpt.fundraiser_donors(uuid), horsegpt.donation_start(uuid, int, boolean, text),

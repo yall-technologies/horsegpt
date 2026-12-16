@@ -42,8 +42,27 @@ export async function signUpMember(page: Page, tag = "member") {
   return email;
 }
 
+// Go to one of the main places the way a person would: the sidebar or tab bar, or (on a phone, where the chat
+// screen has no tab bar) the menu button first.
+export async function openPlace(page: Page, name: string) {
+  const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true });
+  if (!(await link.first().isVisible())) {
+    await page.getByRole("button", { name: "Open menu" }).click();
+    await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name, exact: true }).click();
+  } else {
+    await link.first().click();
+  }
+  await expect(page).toHaveURL(new RegExp(`/${name.toLowerCase()}`));
+}
+
+// The page's own error or status alert. Next.js keeps an empty role="alert" route announcer on every page,
+// so a bare getByRole("alert") matches two elements.
+export const pageAlert = (page: Page) => page.locator('[role="alert"]:not(#__next-route-announcer__)');
+
 // Automatic accessibility check (WCAG 2.2 AA rules). Fails on serious or critical problems.
 export async function checkA11y(page: Page, label: string) {
+  // Next.js streams the page title in after the first paint; check the finished page.
+  await expect(page).toHaveTitle(/\S/);
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(bad.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.help}`)).toEqual([]);

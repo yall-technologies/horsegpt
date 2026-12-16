@@ -118,7 +118,8 @@ export function SetupChat(p: Props) {
     setSaving(true);
     setSaveError(null);
     try {
-      const later = plan(ctx, { finishing: true }).later.map((r) => r.label);
+      // Question ids (setup_answer only knows ids); rows without one are reminders, not questions.
+      const later = plan(ctx, { finishing: true }).later.flatMap((r) => (r.id ? [r.id] : []));
       const res = await saveChatSetup({ roles: p.roles, town: p.town, state: p.state, answers, skipped, later });
       if (res.error) { setSaveError(res.error); setSaving(false); return; }
       router.push("/chat");

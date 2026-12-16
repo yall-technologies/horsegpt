@@ -6,7 +6,7 @@ import { ButtonLink, EmptyState, ErrorState, PageHeader } from "@/components/ui"
 import { DataTable, FilterLinks, NotOnYet, StatusBadge, td, when } from "@/components/admin/bits";
 
 export const metadata: Metadata = { title: "Support (admin)" };
-const TABS = [["open", "Needs a reply"], ["waiting", "Waiting on member"], ["closed", "Closed"], ["all", "All"]] as const;
+const TABS = [["open", "Needs a reply"], ["waiting", "Waiting on member"], ["closed", "Closed"], ["all", "All"], ["feedback", "Tester feedback"]] as const;
 
 export default async function AdminSupport({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   await requireAdmin();
@@ -20,7 +20,8 @@ export default async function AdminSupport({ searchParams }: { searchParams: Pro
       <div className="mb-4"><FilterLinks label="Ticket status" current={status} items={TABS.map(([k, l]) => ({ key: k, label: l, href: k === "open" ? "/admin/support" : `/admin/support?status=${k}` }))} /></div>
       {res.state === "error" ? <ErrorState title="Tickets didn't load" body="Reload the page to try again." />
         : res.state === "missing" ? <NotOnYet what="The support inbox" body={<>Until it is, members email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> and you answer from the mailbox. The ready-made replies work now.</>} />
-        : res.rows.length === 0 ? <EmptyState icon="chat" title={status === "open" ? "Nothing needs a reply" : "No tickets here"} body="New messages from the contact form show up here." />
+        : res.rows.length === 0 ? <EmptyState icon="chat" title={status === "open" ? "Nothing needs a reply" : status === "feedback" ? "No tester feedback yet" : "No tickets here"}
+            body={status === "feedback" ? "Notes from the Send feedback button in a test build show up here." : "New messages from the contact form show up here."} />
         : (
           <DataTable caption="Support tickets, newest first" head={["Subject", "Member", "Topic", "Status", "Last change"]}>
             {res.rows.map((t) => (

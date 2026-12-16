@@ -26,48 +26,48 @@ const SIZES = {
 };
 
 const SCREENS = [
-  { name: "events", path: "/events" },
-  { name: "event-about", path: `/events/${MINE}`, full: true },
-  { name: "event-visit", path: `/events/${MINE}?tab=visit`, full: true },
-  { name: "event-visit-other", path: `/events/${OTHER}?tab=visit` },
-  { name: "event-visit-empty", path: `/events/${MINE}?tab=visit`, mode: "empty" },
-  { name: "event-visit-error", path: `/events/${MINE}?tab=visit`, mode: "fail" },
-  { name: "event-watch", path: `/events/${OTHER}?tab=watch` },
-  { name: "event-watch-mine", path: `/events/${MINE}?tab=watch`, full: true },
-  { name: "event-watch-empty", path: `/events/${MINE}?tab=watch`, mode: "empty" },
-  { name: "live", path: "/events/live" },
-  { name: "live-empty", path: "/events/live", mode: "empty" },
-  { name: "event-new", path: "/events/new" },
-  { name: "manage-details", path: `/events/${MINE}/manage` },
-  { name: "manage-tickets", path: `/events/${MINE}/manage?tab=tickets`, full: true },
-  { name: "manage-map", path: `/events/${MINE}/manage?tab=map`, full: true },
-  { name: "manage-video", path: `/events/${MINE}/manage?tab=video`, full: true },
-  { name: "manage-timing", path: `/events/${MINE}/manage?tab=timing` },
-  { name: "timing-preview", path: `/events/${MINE}/manage?tab=timing`, full: true, run: async (p) => {
+  { name: "events", path: "/event" },
+  { name: "event-about", path: `/event/${MINE}`, full: true },
+  { name: "event-visit", path: `/event/${MINE}?tab=visit`, full: true },
+  { name: "event-visit-other", path: `/event/${OTHER}?tab=visit` },
+  { name: "event-visit-empty", path: `/event/${MINE}?tab=visit`, mode: "empty" },
+  { name: "event-visit-error", path: `/event/${MINE}?tab=visit`, mode: "fail" },
+  { name: "event-watch", path: `/event/${OTHER}?tab=watch` },
+  { name: "event-watch-mine", path: `/event/${MINE}?tab=watch`, full: true },
+  { name: "event-watch-empty", path: `/event/${MINE}?tab=watch`, mode: "empty" },
+  { name: "live", path: "/event/live" },
+  { name: "live-empty", path: "/event/live", mode: "empty" },
+  { name: "event-new", path: "/event/new" },
+  { name: "manage-details", path: `/event/${MINE}/manage` },
+  { name: "manage-tickets", path: `/event/${MINE}/manage?tab=tickets`, full: true },
+  { name: "manage-map", path: `/event/${MINE}/manage?tab=map`, full: true },
+  { name: "manage-video", path: `/event/${MINE}/manage?tab=video`, full: true },
+  { name: "manage-timing", path: `/event/${MINE}/manage?tab=timing` },
+  { name: "timing-preview", path: `/event/${MINE}/manage?tab=timing`, full: true, run: async (p) => {
       await p.getByLabel("Timing file").setInputFiles(`${FIX}timer-printout.txt`);
       await p.getByText("Preview: 4 rows").waitFor();
     } },
-  { name: "timing-draft", path: `/events/${MINE}/manage?tab=timing`, full: true, run: async (p) => {
+  { name: "timing-draft", path: `/event/${MINE}/manage?tab=timing`, full: true, run: async (p) => {
       await p.getByLabel("Timing file").setInputFiles(`${FIX}barrels-header.csv`);
       await p.getByRole("button", { name: "Save as draft results" }).click();
       await p.getByText(/Saved 5 rows as a draft/).waitFor();
       await p.getByRole("heading", { name: /^Draft:/ }).first().waitFor();
     } },
-  { name: "auctions", path: "/auctions" },
-  { name: "auctions-empty", path: "/auctions", mode: "empty" },
-  { name: "auctions-error", path: "/auctions", mode: "fail" },
-  { name: "auctions-bids", path: "/auctions?tab=bids" },
-  { name: "lot-open", path: "/auctions/66666666-6666-4666-8666-000000000001", full: true },
-  { name: "lot-bid-error", path: "/auctions/66666666-6666-4666-8666-000000000001", run: async (p) => {
+  { name: "auctions", path: "/event-auctions" },
+  { name: "auctions-empty", path: "/event-auctions", mode: "empty" },
+  { name: "auctions-error", path: "/event-auctions", mode: "fail" },
+  { name: "auctions-bids", path: "/event-auctions?tab=bids" },
+  { name: "lot-open", path: "/event-auctions/66666666-6666-4666-8666-000000000001", full: true },
+  { name: "lot-bid-error", path: "/event-auctions/66666666-6666-4666-8666-000000000001", run: async (p) => {
       await p.getByLabel("Your bid").fill("100");
       await p.getByRole("button", { name: "Place bid" }).click();
       const note = p.getByText(/lowest bid now is/i).first();
       await note.waitFor();
       await note.evaluate((el) => el.scrollIntoView({ block: "nearest" }));
     } },
-  { name: "lot-won", path: "/auctions/66666666-6666-4666-8666-000000000002", full: true },
-  { name: "lot-mine", path: "/auctions/66666666-6666-4666-8666-000000000003", full: true },
-  { name: "lot-new", path: "/auctions/new", full: true },
+  { name: "lot-won", path: "/event-auctions/66666666-6666-4666-8666-000000000002", full: true },
+  { name: "lot-mine", path: "/event-auctions/66666666-6666-4666-8666-000000000003", full: true },
+  { name: "lot-new", path: "/event-auctions/new", full: true },
 ];
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
