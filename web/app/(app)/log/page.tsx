@@ -26,6 +26,10 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
         ) : (
           <section aria-label="Not understood" className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
             <p role="alert" className="font-semibold">{parsed.result.message}</p>
+            {/* 1.18: plain speech the quick reader can't parse goes to the AI, which knows his horses and can log it (he checks first). */}
+            {parsed.result.reason === "unclear" && (
+              <ButtonLink href={`/chat?q=${encodeURIComponent(`Log this for me: ${q}`)}`} variant="primary" icon="chat" className="justify-self-start">Have the AI log it</ButtonLink>
+            )}
             {parsed.result.fixHref && <ButtonLink href={parsed.result.fixHref} variant="primary" className="justify-self-start">{parsed.result.fixLabel ?? "Fix this"}</ButtonLink>}
             {parsed.result.reason === "unclear" || parsed.result.reason === "empty" || parsed.result.reason === "bad_number" ? (
               <ul className="grid gap-1 text-[16px] text-muted">{parsed.result.examples.map((e) => <li key={e}>{e}</li>)}</ul>
