@@ -1,9 +1,8 @@
 import "server-only";
-import { z } from "zod";
 import { supabaseService } from "@/lib/supabase/service";
-import { extractStructured } from "@/lib/ai";
+import { extractJson } from "@/lib/ai";
 import type { WebHit } from "@/lib/web-search";
-import { cleanFacts, scoreFact, searchTerms, trustFor, FACT_CLASSES, SUBJECT_KINDS, type RawFact } from "@/lib/fact-terms";
+import { cleanFacts, parseJsonObject, scoreFact, searchTerms, trustFor, FACT_CLASSES, SUBJECT_KINDS, type RawFact } from "@/lib/fact-terms";
 
 // HorseGPT's horse wiki (Kinnon 2026-12-16: "they need to be saved and add in so that we get smarter and smarter
 // like our own horse wiki"). After every web search the chat runs, single facts are pulled out of the pages read
@@ -12,25 +11,18 @@ import { cleanFacts, scoreFact, searchTerms, trustFor, FACT_CLASSES, SUBJECT_KIN
 // kind (horsegpt.refresh_rules: final results never, standings 7 days, news 1 day, rules 30 days). A different
 // value for the same thing is kept beside the old one, never written over; the value more pages agree on wins.
 
-const FactSchema = z.object({
-  facts: z.array(z.object({
-    subject_kind: z.enum(SUBJECT_KINDS),
-    subject: z.string().describe("Full name of what the fact is about, with the year for events, e.g. '2026 Wrangler NFR barrel racing', 'Dash Ta Fame', 'Kassie Mowry'"),
-    field: z.string().describe("snake_case, e.g. world_champion, average_winner, earnings, time, sire, dam, foaled, location, dates, rule"),
-    value: z.string(),
-    unit: z.string().nullable().optional(),
-    as_of: z.string().nullable().optional().describe("YYYY-MM-DD the fact was true or published, if the page says"),
-    url: z.string().describe("The exact page link the fact came from, copied from the list"),
-    quote: z.string().nullable().optional().describe("Up to 25 words copied from that page"),
-    kind: z.enum(FACT_CLASSES),
-  })).max(40),
-});
-
 const EXTRACT_SYSTEM = `You pull facts out of web search results for a horse-world encyclopedia.
 Only facts the page text states plainly: winners, champions, placings, times, scores, money won, sires and dams, dates, places, rules, prices, health guidance.
 Never guess, never use outside knowledge, never combine two pages into one fact. Copy the page link exactly.
 kind: final_result for a finished event's result, standings for season leaders that still change, news for news, pedigree for sire/dam/breeding, rulebook for rules, upcoming_event for events not held yet, reference for how-to/health/history, other otherwise.
-Return at most 40 facts, the most useful first. If nothing fits, return an empty list.`;
+Return at most 40 facts, the most useful first. If nothing fits, return {"facts": []}.
+Reply with ONLY one JSON object, no other words, in this shape:
+{"facts": [{"subject_kind": "${SUBJECT_KINDS.join(" | ")}",
+  "subject": "full name with the year for events, e.g. 2026 Kentucky Derby, Dash Ta Fame, Kassie Mowry",
+  "field": "snake_case, e.g. winner, world_champion, average_winner, earnings, time, sire, dam, trainer, jockey, foaled, location, dates, rule",
+  "value": "the value as written", "unit": "unit or null", "as_of": "YYYY-MM-DD the fact was true or published, or null",
+  "url": "the exact page link it came from, copied from the list", "quote": "up to 25 words copied from that page",
+  "kind": "${FACT_CLASSES.join(" | ")}"}]}`;
 
 // Pulls facts from the pages one search read and saves them. Runs after the answer; never throws.
 export async function learnFacts(question: string, hits: WebHit[], sourceIds: Map<string, string>) {
@@ -40,8 +32,11 @@ export async function learnFacts(question: string, hits: WebHit[], sourceIds: Ma
   const prompt = `Question asked: ${question}\n\nPages read:\n` +
     pages.map((h, i) => `[${i + 1}] ${h.title}\nLink: ${h.url}\n${h.date ? `Date: ${h.date}\n` : ""}${h.text.slice(0, 1800)}`).join("\n\n");
   try {
-    const { output } = await extractStructured<z.infer<typeof FactSchema>>({ system: EXTRACT_SYSTEM, prompt, schema: FactSchema });
-    const facts = cleanFacts((output?.facts ?? []) as RawFact[], pages.map((p) => p.url));
+    const { output } = await extractJson({
+      system: EXTRACT_SYSTEM, prompt,
+      parse: (t) => { const o = parseJsonObject(t); return o && Array.isArray(o.facts) ? o : null; },
+    });
+    const facts = cleanFacts(((output as { facts: RawFact[] }).facts ?? []), pages.map((p) => p.url));
     let saved = 0;
     for (const f of facts) {
       const { error } = await sb.rpc("svc_fact_record", {
@@ -62,7 +57,7 @@ export async function learnFacts(question: string, hits: WebHit[], sourceIds: Ma
 type FactRow = {
   id: string; subject_kind: string; subject_ref: string; field: string; value: string; unit: string | null; as_of: string | null;
   trust_level: number; status: string; sources_count: number; refresh_after: string | null; last_confirmed_at: string;
-  web_sources: { url_canonical: string; title: string | null } | null;
+  source_id: string | null;
 };
 
 export type SavedFact = {
@@ -79,7 +74,7 @@ export async function findFacts(text: string, limit = 25): Promise<SavedFact[] |
   if (!terms.length) return [];
   const or = terms.flatMap((t) => [`subject_ref.ilike.%${t}%`, `value.ilike.%${t}%`]).join(",");
   const { data, error } = await sb.from("known_facts")
-    .select("id,subject_kind,subject_ref,field,value,unit,as_of,trust_level,status,sources_count,refresh_after,last_confirmed_at,web_sources(url_canonical,title)")
+    .select("id,subject_kind,subject_ref,field,value,unit,as_of,trust_level,status,sources_count,refresh_after,last_confirmed_at,source_id")
     .neq("status", "retired").or(or).order("last_confirmed_at", { ascending: false }).limit(400);
   if (error) { console.error("horse wiki read", error.message); return null; }
   const rows = (data ?? []) as unknown as FactRow[];
@@ -94,9 +89,14 @@ export async function findFacts(text: string, limit = 25): Promise<SavedFact[] |
     groups.set(key, g);
   }
   const now = Date.now();
-  return [...groups.values()]
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
+  const top = [...groups.values()].sort((a, b) => b.score - a.score).slice(0, limit);
+  const srcIds = [...new Set(top.flatMap((g) => g.rows.map((r) => r.source_id)).filter((x): x is string => !!x))];
+  const pages = new Map<string, { url_canonical: string; title: string | null }>();
+  if (srcIds.length) {
+    const { data: srcs } = await sb.from("web_sources").select("id,url_canonical,title").in("id", srcIds);
+    for (const p of (srcs ?? []) as { id: string; url_canonical: string; title: string | null }[]) pages.set(p.id, p);
+  }
+  return top
     .map(({ rows: rs }) => {
       rs.sort((a, b) => b.trust_level - a.trust_level || b.sources_count - a.sources_count || b.last_confirmed_at.localeCompare(a.last_confirmed_at));
       const best = rs[0];
@@ -105,7 +105,7 @@ export async function findFacts(text: string, limit = 25): Promise<SavedFact[] |
         subject: best.subject_ref, field: best.field, value: best.value, unit: best.unit, as_of: best.as_of,
         fresh: !best.refresh_after || Date.parse(best.refresh_after) > now,
         sources_count: best.sources_count, trust: best.trust_level, status: best.status, other_values: others.slice(0, 3),
-        url: best.web_sources?.url_canonical ?? null, title: best.web_sources?.title ?? null, checked: best.last_confirmed_at.slice(0, 10),
+        url: (best.source_id && pages.get(best.source_id)?.url_canonical) || null, title: (best.source_id && pages.get(best.source_id)?.title) || null, checked: best.last_confirmed_at.slice(0, 10),
       };
     });
 }

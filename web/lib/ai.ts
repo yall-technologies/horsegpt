@@ -152,21 +152,17 @@ export async function readStructured<T>(opts: { system: string; messages: ModelM
   throw new NoModelAvailable(errors.join(" | "));
 }
 
-// Fills a schema from text with the quick model first (then the others). Used by the horse wiki to pull facts
-// out of web pages after an answer. Never streams; short timeout so it can run after the answer is sent.
-export async function extractStructured<T>(opts: { system: string; prompt: string; schema: Parameters<typeof Output.object<T>>[0]["schema"]; route?: Route }) {
+// Asks for JSON and returns the parsed object, with the quick model first (then the others). Ollama's OpenAI-style
+// door ignores JSON schemas, so the shape goes in the instructions and the reply is parsed here. Used by the horse
+// wiki to pull facts out of web pages after an answer. A reply that is not JSON moves on to the next model.
+export async function extractJson(opts: { system: string; prompt: string; route?: Route; parse: (text: string) => unknown | null }) {
   const errors: string[] = [];
   for (const slot of slots(opts.route ?? "fast")) {
     try {
-      const result = await generateText({
-        model: slot.model,
-        system: opts.system,
-        prompt: opts.prompt,
-        output: Output.object<T>({ schema: opts.schema, name: "facts" }),
-        maxRetries: 0,
-        timeout: 50_000,
-      });
-      return { output: result.output as unknown as T, model: slot.label };
+      const result = await generateText({ model: slot.model, system: opts.system, prompt: opts.prompt, maxRetries: 0, timeout: 60_000 });
+      const out = opts.parse(result.text);
+      if (out !== null) return { output: out, model: slot.label };
+      errors.push(`${slot.label}: reply was not JSON`);
     } catch (e) {
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
     }

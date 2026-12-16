@@ -32,3 +32,9 @@ test("facts from pages we did not read, or with missing parts, are dropped", () 
   assert.equal(out[1].subject_kind, "other");
   assert.equal(out[1].as_of, null);
 });
+test("JSON is found in a model reply with fences or words around it", async () => {
+  const { parseJsonObject } = await import("../../lib/fact-terms.ts");
+  assert.deepEqual(parseJsonObject('Here you go:\n```json\n{"facts": [{"value": "a } b"}]}\n```'), { facts: [{ value: "a } b" }] });
+  assert.equal(parseJsonObject("no json here"), null);
+  assert.deepEqual(parseJsonObject('{bad} then {"facts": []}'), { facts: [] });
+});
