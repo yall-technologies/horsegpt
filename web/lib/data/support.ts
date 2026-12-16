@@ -1,6 +1,7 @@
 import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
 import { isMissing, loadRows } from "./safe";
+import { FEEDBACK_PREFIX, feedbackBody, feedbackSubject } from "@/lib/feedback-core";
 
 // Support and safety for members (and the admin side of tickets and data requests).
 //
@@ -94,6 +95,28 @@ export async function createTicket(topic: string, message: string, page: string 
   return error ? saveFailed(error, "The contact form") : { ok: true, id: String(row?.id ?? "") };
 }
 
+// Tester feedback from the "Send feedback" sheet: a "problem" ticket whose subject starts with "[tester feedback]".
+// The screenshot (if any) was already uploaded by the member's browser to the private "support" bucket.
+export async function createFeedback(f: { text: string; page: string | null; device: string; version: string; screenshot: string | null }): Promise<Saved> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("support_ticket_create", {
+    p_topic: "problem", p_subject: feedbackSubject(f.text), p_body: feedbackBody(f), p_error_id: null, p_page_url: f.page,
+    p_screenshot_path: f.screenshot, p_conversation: null, p_about_child: false,
+  });
+  const row = (Array.isArray(data) ? data[0] : data) as { id?: string } | null;
+  return error ? saveFailed(error, "Feedback") : { ok: true, id: String(row?.id ?? "") };
+}
+
+// Admin: a signed link to a ticket's screenshot (10 minutes), or null.
+export async function ticketScreenshot(id: string): Promise<string | null> {
+  const sb = await supabaseServer();
+  const { data } = await sb.from("support_tickets").select("screenshot_path").eq("id", id).maybeSingle();
+  const path = (data as { screenshot_path?: string | null } | null)?.screenshot_path;
+  if (!path) return null;
+  const { data: signed } = await sb.storage.from("support").createSignedUrl(path, 600);
+  return signed?.signedUrl ?? null;
+}
+
 export async function replyTicket(id: string, body: string): Promise<Saved> {
   const sb = await supabaseServer();
   const { error } = await sb.rpc("support_ticket_reply", { p_ticket: id, p_body: body });
@@ -104,10 +127,12 @@ export async function replyTicket(id: string, body: string): Promise<Saved> {
 export type AdminTicket = Ticket & { member_no: number | null; display_name: string | null; messages: number | null };
 type AdminTicketRow = { id: string; ticket_no: number; topic: string; subject: string; status: Ticket["status"]; member_name: string | null;
   page_url: string | null; created_at: string; updated_at: string | null; message_count: number | null };
+// status "feedback" = every ticket from the tester "Send feedback" sheet, any status.
 export async function adminTickets(status: string) {
   const sb = await supabaseServer();
-  const r = await loadRows<AdminTicketRow>(sb.rpc("admin_support_tickets", { p_status: status === "all" ? null : status }));
-  return { ...r, rows: r.rows.map((t): AdminTicket => ({ id: t.id, topic: t.topic, subject: t.subject, page: t.page_url, status: t.status,
+  const r = await loadRows<AdminTicketRow>(sb.rpc("admin_support_tickets", { p_status: status === "all" || status === "feedback" ? null : status }));
+  const rows = status === "feedback" ? r.rows.filter((t) => (t.subject ?? "").startsWith(FEEDBACK_PREFIX)) : r.rows;
+  return { ...r, rows: rows.map((t): AdminTicket => ({ id: t.id, topic: t.topic, subject: t.subject, page: t.page_url, status: t.status,
     created_at: t.created_at, updated_at: t.updated_at, member_no: null, display_name: t.member_name, messages: t.message_count })) };
 }
 // Support's reply: the member sees it and the ticket waits on them.

@@ -40,6 +40,7 @@ async function clientAndToken() {
 export type Me = {
   userId: string;
   email: string;
+  phone: string;
   firstName: string;
   lastName: string;
   memberNo: number;
@@ -62,6 +63,7 @@ export async function getMe(): Promise<Me | null> {
   return {
     userId: auth.user.id,
     email: auth.user.email ?? "",
+    phone: auth.user.phone ?? "",
     firstName: acc.first_name,
     lastName: acc.last_name,
     memberNo: acc.member_no,

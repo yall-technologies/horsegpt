@@ -9,20 +9,26 @@ import { ShellContext } from "./shell-context";
 import { Sidebar } from "./sidebar";
 import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
+import { FeedbackSheet } from "@/components/feedback/feedback-sheet";
 
 // Frame for every signed-in screen.
 // Laptop: cream sidebar on the left (can be closed). Phone: top bar with a menu button that opens the
 // sidebar as a drawer, and a bottom tab bar.
 // Chat screens draw their own top bar and composer and fill the height ("bare"); every other screen
 // gets the standard top bar and a centered, scrolling page column.
-export function AppShell({ me, chats, children }: { me: ShellMe; chats: ChatSummary[]; children: ReactNode }) {
+// feedback: the app version string when this build shows "Send feedback" (private test), otherwise null.
+export function AppShell({ me, chats, feedback = null, children }: { me: ShellMe; chats: ChatSummary[]; feedback?: string | null; children: ReactNode }) {
   const path = usePathname();
   const bare = path === "/chat" || path.startsWith("/chat/");
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const openDrawer = useCallback(() => setDrawer(true), []);
   const closeDrawer = useCallback(() => setDrawer(false), []);
-  const ctx = useMemo(() => ({ openDrawer, sidebarCollapsed: collapsed, setSidebarCollapsed: setCollapsed }), [openDrawer, collapsed]);
+  const [sheet, setSheet] = useState(false);
+  const openFeedback = useCallback(() => { setDrawer(false); setSheet(true); }, []);
+  const closeFeedback = useCallback(() => setSheet(false), []);
+  const ctx = useMemo(() => ({ openDrawer, sidebarCollapsed: collapsed, setSidebarCollapsed: setCollapsed, openFeedback: feedback ? openFeedback : null }),
+    [openDrawer, collapsed, feedback, openFeedback]);
 
   return (
     <ShellContext.Provider value={ctx}>
@@ -35,21 +41,37 @@ export function AppShell({ me, chats, children }: { me: ShellMe; chats: ChatSumm
 
         <div className="flex min-w-0 flex-1 flex-col" inert={drawer || undefined}>
           {bare ? (
-            <main id="main" className="flex min-h-0 flex-1 flex-col">{children}</main>
+            <>
+              <main id="main" className="flex min-h-0 flex-1 flex-col">{children}</main>
+              {feedback && <FeedbackFooter onOpen={openFeedback} />}
+            </>
           ) : (
             <>
               <TopBar title={titleFor(path)} />
               <main id="main" className="min-h-0 flex-1 overflow-y-auto">
                 <div className="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-1.5 md:px-8 md:pt-3.5">{children}</div>
               </main>
+              {feedback && <FeedbackFooter onOpen={openFeedback} />}
               <TabBar />
             </>
           )}
         </div>
 
+        {feedback && <FeedbackSheet open={sheet} onClose={closeFeedback} version={feedback} />}
         {drawer && <Drawer onClose={closeDrawer}><Sidebar me={me} chats={chats} inDrawer onClose={closeDrawer} /></Drawer>}
       </div>
     </ShellContext.Provider>
+  );
+}
+
+// Phone only: a thin line above the tab bar, on every signed-in screen, during the private test.
+function FeedbackFooter({ onOpen }: { onOpen: () => void }) {
+  return (
+    <div className="flex shrink-0 items-center justify-center gap-1 border-t border-line bg-side px-4 text-[15px] md:hidden">
+      <span className="text-muted">Testing HorseGPT?</span>
+      <button type="button" onClick={onOpen} aria-haspopup="dialog"
+        className="min-h-12 px-2 font-semibold text-teal underline underline-offset-[3px] hover:text-teal-dark">Send feedback</button>
+    </div>
   );
 }
 

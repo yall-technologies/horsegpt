@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { gateConfig, testerGate } from "@/lib/auth/tester-gate";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
-const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/offline$/, /^\/help$/, /^\/privacy$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/];
+const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/offline$/, /^\/help$/, /^\/privacy$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/];
 
 // In production only these hosts show the site; Vercel's extra addresses (they carry the team name) get a plain 404.
 // Previews keep their own addresses (they are behind Vercel sign-in).
@@ -32,6 +33,17 @@ export async function proxy(request: NextRequest) {
     to.pathname = "/sign-in";
     to.search = `?next=${encodeURIComponent(path)}`;
     return NextResponse.redirect(to);
+  }
+  // Private test (TESTER_MODE=1): signed-in people who aren't named testers only see /invite-only.
+  const gate = testerGate(gateConfig(process.env), data.user, path);
+  if (gate === "api") return NextResponse.json({ error: "This test is invite-only." }, { status: 403 });
+  if (gate === "page") {
+    const to = request.nextUrl.clone();
+    to.pathname = "/invite-only";
+    to.search = "";
+    const out = NextResponse.redirect(to);
+    for (const c of response.cookies.getAll()) out.cookies.set(c);
+    return out;
   }
   return response;
 }
