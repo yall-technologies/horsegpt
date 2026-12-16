@@ -1,20 +1,9 @@
 "use server";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/auth/safe-next";
 
 export type FormState = { error?: string; fields?: Record<string, string> };
-
-// Only same-site paths are allowed after sign-in (blocks "//evil.com" and "/\\evil.com" tricks).
-function safeNext(v: FormDataEntryValue | null) {
-  const s = typeof v === "string" ? v : "";
-  if (!s.startsWith("/") || s.includes("\\") || /[\u0000-\u001f]/.test(s)) return "/chat";
-  try {
-    const u = new URL(s, "http://horsegpt.local");
-    return u.origin === "http://horsegpt.local" ? u.pathname + u.search + u.hash : "/chat";
-  } catch {
-    return "/chat";
-  }
-}
 
 export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const email = String(form.get("email") ?? "").trim();

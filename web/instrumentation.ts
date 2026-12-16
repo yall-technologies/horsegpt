@@ -1,0 +1,9 @@
+import * as Sentry from "@sentry/nextjs";
+import { sentryOptions } from "@/lib/sentry-options";
+
+// Server and edge error reporting (Sentry). Does nothing without NEXT_PUBLIC_SENTRY_DSN.
+export async function register() {
+  if (process.env.NEXT_RUNTIME === "nodejs" || process.env.NEXT_RUNTIME === "edge") Sentry.init(sentryOptions());
+}
+
+export const onRequestError = Sentry.captureRequestError;

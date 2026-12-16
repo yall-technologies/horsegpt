@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ServiceWorkerRegister } from "@/components/sw-register";
+import { Analytics } from "@/components/analytics";
 
 // Inter, served from our own files (no outside font request at build or page load).
 const inter = localFont({ src: "./fonts/inter.woff2", weight: "400 700", variable: "--font-inter", display: "swap" });
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <OfflineBanner />
         {children}
         <ServiceWorkerRegister />
+        <Analytics />
       </body>
     </html>
   );
