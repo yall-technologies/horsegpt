@@ -263,3 +263,29 @@ export function hostOf(url: string | null | undefined): string {
     return "";
   }
 }
+
+// Latest, page 1 only: at most this many stories from one source, so one busy source can't fill the first page.
+export const LATEST_PER_SOURCE = 3;
+
+// Newest-first rows -> the first `size` rows, skipping a source's rows past `cap`. Order is kept.
+export function capPerSource<T extends { source_id: string }>(rows: T[], cap = LATEST_PER_SOURCE, size = rows.length): T[] {
+  const seen = new Map<string, number>(), out: T[] = [];
+  for (const r of rows) {
+    if (out.length >= size) break;
+    const n = seen.get(r.source_id) ?? 0;
+    if (n >= cap) continue;
+    seen.set(r.source_id, n + 1);
+    out.push(r);
+  }
+  return out;
+}
+
+// Where page 2 starts after a capped page 1, so stories pushed off page 1 are never skipped: just after the newest
+// pushed-off story (page 2 then leaves out what page 1 showed). Falls back to the last shown story's date.
+export function afterCapCursor<T extends { id: string; published_at: string | null }>(all: T[], shown: T[]): string | null {
+  const ids = new Set(shown.map((r) => r.id));
+  const last = shown.at(-1)?.published_at ?? null;
+  const pushed = all.find((r) => !ids.has(r.id));
+  if (!pushed?.published_at || !last || Date.parse(pushed.published_at) <= Date.parse(last)) return last;
+  return new Date(Date.parse(pushed.published_at) + 1).toISOString();
+}

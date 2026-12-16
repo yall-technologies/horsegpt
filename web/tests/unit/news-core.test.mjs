@@ -163,3 +163,24 @@ test("addresses, dates, refresh timing and labels", () => {
   assert.equal(isTopic("dressage"), true);
   assert.equal(isTopic("politics"), false);
 });
+
+// Latest page 1: at most LATEST_PER_SOURCE stories per source; pushed-off stories start page 2.
+import { afterCapCursor, capPerSource, LATEST_PER_SOURCE } from "../../lib/news-core.ts";
+const row = (id, src, min) => ({ id, source_id: src, published_at: new Date(Date.UTC(2026, 11, 16, 12, 0) - min * 60000).toISOString() });
+
+test("capPerSource keeps newest-first order and at most `cap` per source", () => {
+  const rows = [row("a1", "A", 1), row("a2", "A", 2), row("a3", "A", 3), row("a4", "A", 4), row("b1", "B", 5), row("a5", "A", 6), row("c1", "C", 7)];
+  assert.equal(LATEST_PER_SOURCE, 3);
+  assert.deepEqual(capPerSource(rows, 3, 30).map((r) => r.id), ["a1", "a2", "a3", "b1", "c1"]);
+  assert.deepEqual(capPerSource(rows, 3, 2).map((r) => r.id), ["a1", "a2"]);
+  assert.deepEqual(capPerSource([], 3, 30), []);
+});
+
+test("afterCapCursor starts page 2 just after the newest pushed-off story", () => {
+  const rows = [row("a1", "A", 1), row("a2", "A", 2), row("a3", "A", 3), row("a4", "A", 4), row("b1", "B", 5), row("c1", "C", 7)];
+  const shown = capPerSource(rows, 3, 30);
+  assert.equal(afterCapCursor(rows, shown), new Date(Date.parse(rows[3].published_at) + 1).toISOString());
+  // Nothing pushed off: plain "older than the last shown" cursor.
+  const flat = [row("a1", "A", 1), row("b1", "B", 2)];
+  assert.equal(afterCapCursor(flat, flat), flat[1].published_at);
+});
