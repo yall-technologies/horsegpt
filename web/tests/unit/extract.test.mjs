@@ -162,3 +162,16 @@ test("every file sent is counted and unread ones are named", () => {
   assert.equal(p.files.length, 3);
   assert.ok(p.steps.some((s) => s.kind === "retake" && /test-photo\.heic/.test(s.title)));
 });
+
+// An empty PDF (no words, tiny file) is called empty, not "couldn't read" (Handoffs row 126 leftover).
+test("an empty PDF is called empty, not unreadable", () => {
+  const blank = { value: null, confidence: null, region: "", quote: "" };
+  const read = (title, readable) => ({ document_kind: "other", document_title: title, report_date: null, readable, retake_tip: readable ? null : "tip",
+    horse: { name: blank, reg_no: blank, breed: blank, color: blank, sex: blank, foal_date: blank, foaled_in: blank, conception: blank },
+    ancestors: [], people: [], earnings_by_year: [], earnings_total: null, placings: [] });
+  const exs = [{ file: { name: "blank.pdf", kind: "pdf", size: 1 }, read: read("Empty PDF", false) }];
+  const p = buildProposal(exs, { hits: {}, foals: {}, ancestorYears: {}, registryDown: false, records: [], results: [] });
+  assert.match(p.intro, /blank\.pdf looks empty/);
+  assert.doesNotMatch(p.intro, /couldn't read/);
+  assert.ok(p.steps.some((s) => s.kind === "retake" && s.title === "blank.pdf looks empty"));
+});

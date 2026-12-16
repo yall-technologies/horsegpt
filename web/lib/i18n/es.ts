@@ -12,6 +12,8 @@ export const es: Dict = {
   "shell.menu": "Menú",
   "shell.sidebar": "Barra lateral",
   "shell.main": "Principal",
+  "shell.showAll": "Mostrar todos los lugares",
+  "shell.foldAll": "Plegar lugares",
   "shell.yourChats": "Tus chats",
   "shell.skip": "Ir al contenido",
 

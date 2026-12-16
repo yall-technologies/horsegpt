@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import pg from "pg";
 import { randomUUID } from "node:crypto";
@@ -49,9 +49,20 @@ export async function signUpMember(page: Page, tag = "member") {
 // screen has no tab bar) the menu button first.
 export async function openPlace(page: Page, name: string) {
   const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true });
+  // Sidebar groups fold up; open them all so the place is reachable wherever it lives.
+  const showAll = async (scope: Page | Locator) => {
+    const b = scope.getByRole("button", { name: "Show all places" });
+    if (await b.first().isVisible()) await b.first().click();
+  };
+  if (!(await link.first().isVisible())) {
+    const sideAll = page.locator("aside").getByRole("button", { name: "Show all places" });
+    if (await sideAll.first().isVisible()) await sideAll.first().click();
+  }
   if (!(await link.first().isVisible())) {
     await page.getByRole("button", { name: "Open menu" }).click();
-    await page.getByRole("dialog", { name: "Menu" }).getByRole("link", { name, exact: true }).click();
+    const dlg = page.getByRole("dialog", { name: "Menu" });
+    await showAll(dlg);
+    await dlg.getByRole("link", { name, exact: true }).click();
   } else {
     await link.first().click();
   }

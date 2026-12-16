@@ -119,6 +119,11 @@ export async function findSameFile(sha256: string): Promise<Result<{ id: string;
   return ok(row ? { id: row.upload_id, created_at: row.first_added_at } : null);
 }
 
+// A batch still "queued" with no review after 30 minutes was never read (the app reads files while you wait):
+// show "Couldn't read" instead of "Reading" forever.
+const STALE_MS = 30 * 60_000;
+const stale = (rows: { created_at: string }[]) => rows.every((r) => Date.now() - Date.parse(r.created_at) > STALE_MS);
+
 type MyUpload = { id: string; file_name: string | null; mime_type: string; kind: string; status: string; animal_id: string | null; created_at: string; batch_id: string | null };
 
 // One app upload (a batch of files) from its rows. Saved = the app tied the files to a horse (animal_id).
@@ -132,7 +137,7 @@ function batchOf(id: string, rows: MyUpload[], reviews: ReviewRow[] = []): Uploa
   // even while the backend's own reader still has the files queued.
   const status: UploadRow["status"] = nothing ? "cancelled" : animal || st.every((s) => s === "saved") ? "saved"
     : mine || st.includes("needs_review") ? "needs_review"
-    : st.some((s) => s === "queued" || s === "reading") ? "reading"
+    : st.some((s) => s === "queued" || s === "reading") && !stale(rows) ? "reading"
     : st.every((s) => s === "undone") ? "cancelled" : "failed";
   return {
     id, note: reviews.find((r) => r.note)?.note ?? null, status, proposal: mine?.review?.proposal ?? null, extractions: mine?.review?.extractions ?? null,

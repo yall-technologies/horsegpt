@@ -98,8 +98,8 @@ export type CoachHit = { handle: string; name: string; place: string };
 export async function findCoaches(q: string): Promise<{ hits: CoachHit[]; error?: string }> {
   const term = q.trim().slice(0, 80);
   if (term.length < 2) return { hits: [] };
-  const { findPeople } = await import("@/lib/data/profiles");
-  const r = await findPeople(term);
-  if (r.members.state === "error") return { hits: [], error: "Search didn't work. Check your signal and try again." };
-  return { hits: r.members.rows.filter((m) => m.handle).slice(0, 8).map((m) => ({ handle: m.handle as string, name: m.display_name, place: [m.city, m.residence_state].filter(Boolean).join(", ") })) };
+  const { findMembers } = await import("@/lib/data/profiles");
+  const members = await findMembers(term);
+  if (members.state === "error") return { hits: [], error: "Search didn't work. Check your signal and try again." };
+  return { hits: members.rows.filter((m) => m.handle).slice(0, 8).map((m) => ({ handle: m.handle as string, name: m.display_name, place: [m.city, m.residence_state].filter(Boolean).join(", ") })) };
 }

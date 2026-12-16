@@ -12,6 +12,8 @@ export const en = {
   "shell.menu": "Menu",
   "shell.sidebar": "Sidebar",
   "shell.main": "Main",
+  "shell.showAll": "Show all places",
+  "shell.foldAll": "Fold up places",
   "shell.yourChats": "Your chats",
   "shell.skip": "Skip to content",
 
