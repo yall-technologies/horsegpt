@@ -5,6 +5,7 @@ import { z } from "zod";
 import { searchHorses, getPedigree, getFoals, pathLabel, REGISTRY_SOURCE, RegistryUnavailable } from "@/lib/registry";
 import type { supabaseServer } from "@/lib/supabase/server";
 import { findResults, resultsFor } from "@/lib/data/results-read";
+import { quickLogLink } from "@/lib/quick-log-link";
 
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 
@@ -133,6 +134,15 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[]): To
         }
       },
     }),
+    quick_log: tool({
+      description: "Start a barn log from the member's own sentence: vitals (\"Dobe 99.8, pulse 38\"), a shot or farrier visit, a feed plan, a reminder, an expense, a draft bill, or a share link. It does NOT save anything: it gives the member a button that opens a confirm card they must tap Save on. Pass the member's words as they said them.",
+      inputSchema: z.object({ sentence: z.string().min(2).max(500) }),
+      execute: async ({ sentence }) => {
+        const a = quickLogLink(sentence);
+        if (!actions.some((x) => x.href === a.href)) actions.push(a);
+        return { shown: a.label, note: "Nothing is saved yet. The member checks the card and taps Save." };
+      },
+    }),
     open_feature: tool({
       description: `Offer the member a button that opens an app feature. Features: ${Object.keys(FEATURES).join(", ")}.`,
       inputSchema: z.object({ feature: z.enum(Object.keys(FEATURES) as [string, ...string[]]) }),
@@ -163,6 +173,7 @@ Sources:
 Style: plain, friendly words. The direct answer first in one or two sentences, then details or a short list. No hype words.
 Format: Markdown. Short paragraphs, **bold** for the key name or number, bullet or numbered lists for steps. No headings for short answers.
 Follow-ups: end every answer with one last line that starts with <<follow-ups>> and then two or three short questions the member might ask next, separated by |. Example: <<follow-ups>> How is the average paid out? | Who won the most rounds?
+When the member tells you something that happened in their barn (a temperature, a shot, a farrier visit, what a horse eats), wants a reminder, expense, bill or share link, call quick_log with their words and tell them to tap the button, check the card and tap Save: you never save it yourself.
 When the member wants to do something the app does (look up a horse, make a page, invite someone, set up their profile), call open_feature.
 Do not give legal, tax or investment advice. Do not discuss pay, commissions or money for invites. Never name the company behind HorseGPT or any person who owns it.${lang === "es"
     ? "\nLanguage: the member reads Spanish. Answer in Spanish (Latin American, plain words), including the follow-up questions. Keep registered horse names, association names and quoted titles exactly as written."

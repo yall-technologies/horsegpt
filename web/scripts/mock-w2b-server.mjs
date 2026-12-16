@@ -51,6 +51,7 @@ export function query(rows, params) {
 let care = careTables(USER.id);
 const barnOf = () => care.profiles?.find((p) => p.kind === "farm")?.id ?? null;
 let gone = false;
+let qlClient = false; // /__ql?client=1 adds a client "Jo Rivera" to the barn team (Quick log bills a client that exists)
 const reset = (mode) => { care = careTables(USER.id, mode); Object.assign(care, w2bTables(USER.id, mode, barnOf())); };
 reset("normal");
 const send = (res, code, body) => { res.writeHead(code, { "content-type": "application/json" }); res.end(body === undefined ? "" : JSON.stringify(body)); };
@@ -64,7 +65,12 @@ http.createServer((req, res) => {
     try { body = raw ? JSON.parse(raw) : {}; } catch { body = {}; }
     const single = String(req.headers.accept ?? "").includes("vnd.pgrst.object");
     if (url.pathname === "/__cookie") return send(res, 200, { name: "sb-localhost-auth-token", value: `base64-${b64(SESSION)}` });
-    if (url.pathname === "/__care") { reset(url.searchParams.get("mode") ?? "normal"); return send(res, 200, { ok: true }); }
+    if (url.pathname === "/__ql") { qlClient = url.searchParams.get("client") === "1"; return send(res, 200, { qlClient }); }
+    if (url.pathname.startsWith("/storage/v1/")) { // file storage stand-in: accepts uploads, lists nothing
+      if (req.method === "POST" && url.pathname.includes("/object/list/")) return send(res, 200, []);
+      return send(res, 200, req.method === "DELETE" ? [] : { Key: url.pathname.slice(12) });
+    }
+    if (url.pathname === "/__care") { qlClient = false; reset(url.searchParams.get("mode") ?? "normal"); return send(res, 200, { ok: true }); }
     if (url.pathname === "/__w2b") { gone = url.searchParams.get("missing") === "1"; if (url.searchParams.get("empty") === "1") Object.assign(care, w2bTables(USER.id, "empty", barnOf())); return send(res, 200, { gone }); }
     if (url.pathname === "/__riding" || url.pathname === "/__weather") return send(res, 200, {});
     if (url.pathname === "/auth/v1/user") return req.headers.authorization === `Bearer ${TOKEN}` ? send(res, 200, USER) : send(res, 401, { message: "not signed in" });
@@ -72,7 +78,8 @@ http.createServer((req, res) => {
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const name = url.pathname.slice("/rest/v1/rpc/".length);
       if (gone && ["checklist_progress", "checklist_tick", "checklist_all_done", "feed_board", "feed_tick", "inventory_low"].includes(name)) return send(res, 404, { code: "PGRST202", message: `Could not find the function horsegpt.${name}` });
-      const out = rpcW2b(name, body, care);
+      let out = rpcW2b(name, body, care);
+      if (name === "barn_team" && qlClient && Array.isArray(out)) out = [...out, { member_id: "44444444-4444-4444-8444-000000000009", user_id: "00000000-0000-4000-8000-0000000000c1", display_name: "Jo Rivera", role: "client", can_see_health: false, can_see_money: false, can_edit: false, all_horses: false, horse_ids: [], acts_for_owner: false, accepted_at: "2026-03-01T00:00:00Z" }];
       if (out && typeof out === "object" && "__error" in out) return send(res, 400, { message: out.__error });
       return send(res, 200, out === undefined ? [] : out);
     }
