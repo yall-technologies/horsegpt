@@ -14,7 +14,7 @@ csv.field_size_limit(10**9)
 LABEL = {
     "vet": "Veterinarian", "farrier": "Farrier", "dentist": "Equine dentist",
     "bodywork": "Chiropractor, massage or bodywork", "trainer": "Trainer", "lessons": "Riding lessons or camp",
-    "trail_rides": "Trail rides, rentals or carriage", "boarding_barn": "Boarding barn", "breeder": "Breeder or stud farm",
+    "trail_rides": "Trail rides, rentals or carriage", "sales_auction": "Horse sale or auction", "boarding_barn": "Boarding barn", "breeder": "Breeder or stud farm",
     "feed_store": "Feed or farm store", "tack_store": "Tack or western store", "trailer_dealer": "Trailer dealer",
     "hauler": "Horse hauling", "venue": "Arena, venue or showground", "club": "Club or association",
     "rescue": "Rescue or sanctuary", "trail_park": "Trail, park or campground", "guest_ranch": "Guest ranch or lodging",
@@ -30,10 +30,10 @@ def g(t, w, *names):
 g("vet", 4, "veterinarian", "veterinary care", "animal hospital", "emergency veterinarian service", "equine hospital", "veterinary pharmacy", "animal clinic")
 g("farrier", 4, "horseshoe smith", "farrier", "blacksmith")
 g("bodywork", 3, "massage therapist", "chiropractor", "animal therapist", "physical therapist", "acupuncturist")
-g("trainer", 3.5, "horse trainer", "trainer", "training centre", "training center", "dog trainer")
-g("lessons", 3.5, "horse riding school", "riding school", "children's camp", "summer camp", "camp", "summer camp organizer")
+g("trainer", 3.5, "horse trainer", "trainer", "training centre", "training center")
+g("lessons", 3.5, "horseback riding center", "horse riding centre", "horse riding center", "horse riding school", "riding school", "children's camp", "summer camp", "camp", "summer camp organizer")
 g("trail_rides", 3.5, "horseback riding service", "horse rental service", "horse riding", "horseback riding", "horse-riding service",
-  "carriage ride service", "horse-drawn carriage service", "pony ride service", "horseback riding center", "tour operator", "hunting and fishing outfitter", "outfitter")
+  "carriage ride service", "horse-drawn carriage service", "pony ride service", "tour operator", "hunting and fishing outfitter", "outfitter")
 g("boarding_barn", 3.5, "horse boarding stable", "horse boarding", "stable")
 g("boarding_barn", 1.5, "equestrian facility", "equestrian center", "equestrian centre", "outdoor equestrian facility", "horse riding field", "horsestable studfarm")
 g("breeder", 3.5, "horse breeder", "stud farm", "breeder", "livestock breeder", "cattle farm")
@@ -43,8 +43,12 @@ g("trailer_dealer", 3.5, "trailer dealer", "horse trailer dealer", "trailer manu
 g("hauler", 3.5, "horse transport supplier", "transportation service", "moving company", "trucking company", "livestock transport")
 g("venue", 3.5, "rodeo", "event venue", "arena", "racetrack", "race course", "racecourse", "fairground", "fairgrounds", "stadium", "wedding venue",
   "banquet hall", "exhibition and trade centre", "convention center", "show ground", "sports complex", "polo club", "producer", "event planner", "event management company")
-g("club", 3, "equestrian club", "association or organization", "sports club", "club", "community", "non-profit organization", "nonprofit organization",
-  "non-governmental organization", "youth organization", "4-h club", "charity", "foundation", "social club", "riding club", "sports & recreation", "community group", "community organization")
+g("club", 3, "equestrian club", "sports club", "club", "youth organization", "4-h club", "social club", "riding club", "amateur sports team")
+g("club", 2, "association or organization", "community", "non-profit organization", "nonprofit organization", "non-governmental organization",
+  "charity", "charity organization", "foundation", "sports & recreation", "community group", "community organization")
+g("sales_auction", 3.5, "livestock auction house", "auction house", "auctioneer")
+g("other", 3.5, "kennel", "farmers market", "church", "baptist church", "restaurant", "bar", "tobacco shop", "power station", "gym/physical fitness center",
+  "real estate agency", "real estate agent", "museum", "art gallery", "dog trainer", "pet groomer", "construction company", "contractor", "general contractor")
 g("rescue", 4, "animal rescue service", "animal shelter", "animal protection organization", "wildlife refuge")
 g("trail_park", 3.5, "park", "hiking area", "campground", "state park", "national park", "national forest", "recreation area", "rv park", "nature preserve", "trailhead", "city park", "county park")
 g("guest_ranch", 3.5, "dude ranch", "bed & breakfast", "hotel", "lodging", "guest house", "resort hotel", "inn", "cabin rental agency", "vacation home rental agency", "motel", "cottage", "lodge")
@@ -59,7 +63,7 @@ R = [
     ("farrier", r"\b(farrier\w*|horseshoe(r|rs|ing)|shoeing|hoof care|blacksmith\w*|barefoot trim\w*|hoof trim\w*)\b"),
     ("dentist", r"\b(equine dent\w*|horse dent\w*|dentistry|teeth floating)\b"),
     ("bodywork", r"\b(chiropract\w*|massage|bodywork|acupunct\w*|myofascial|equine rehab\w*|physiotherap\w*|equine sports therapy|kinesio\w*|red light)\b"),
-    ("therapy_riding", r"\b(therapeutic (horseback )?riding|therapeutic|hippotherap\w*|equine[- ]assisted|equine therapy|equine[- ]facilitated|adaptive riding|healing (horses?|hooves|reins)|equine facilitated|horses? (for|and) (heroes|veterans|hope)|path intl|special needs riding)\b"),
+    ("therapy_riding", r"\b(equitherap\w*|therapy program|counsel\w*|psychotherap\w*|therapeutic (horseback )?riding|therapeutic|hippotherap\w*|equine[- ]assisted|equine therapy|equine[- ]facilitated|adaptive riding|healing (horses?|hooves|reins)|equine facilitated|horses? (for|and) (heroes|veterans|hope)|path intl|special needs riding)\b"),
     ("trainer", r"\b(training|trainers?|horsemanship|colt starting|starting colts|performance horses|reining horses|cutting horses|show horses|dressage|eventing|hunters?/jumpers?|jumpers?|barrel horses|reined cow|natural horsemanship|clinician)\b"),
     ("lessons", r"\b(riding school|riding academy|lessons?|equitation|riding instruct\w*|horse camps?|riding camps?|summer camps?|pony club)\b"),
     ("trail_rides", r"\b(trail rides?|horseback rid\w*|horse rentals?|guided rides?|carriage\w*|pony rides?|wagon rides?|hay rides?|sleigh rides?|pack trips?|outfitters?|beach rides?)\b"),
@@ -68,14 +72,15 @@ R = [
     ("feed_store", r"\b(feeds?|hay|grain|farm (supply|store|center)|ranch supply|co-?op|tractor supply|feed mill|agri\w*|seed|pet (food|supply))\b"),
     ("tack_store", r"\b(tack|saddlery|saddle (shop|maker|company)|saddles|western (wear|store|outfitters)|boot barn|cavender|equestrian (store|shop|outfitters)|horse supply|leather|boots)\b"),
     ("trailer_dealer", r"\b(trailers?)\b"),
+    ("sales_auction", r"\b(horse sales?|auction\w*|sale company|production sale)\b"),
     ("hauler", r"\b(horse transport\w*|equine transport\w*|hauling|horse shipping|livestock transport\w*)\b"),
     ("venue", r"\b(arena|event cent(er|re)|expo|fairgrounds?|showgrounds?|show grounds|coliseum|race ?track|race ?course|downs|rodeo|park ?(and|&) ?arena|horse park|polo)\b"),
     ("club", r"\b(club|association|assn|society|federation|4-?h|saddle club|riders|posse|council|league|alliance|chapter)\b"),
     ("rescue", r"\b(rescue|sanctuary|adoption|retirement|retired (race)?horses|second chance|rehom\w*)\b"),
-    ("trail_park", r"\b(state park|national forest|trail ?head|horse camp(ground)?|campground|equestrian camp|trail system|wilderness|recreation area)\b"),
-    ("guest_ranch", r"\b(guest ranch|dude ranch|lodge|resort|b ?& ?b|bed and breakfast|cabins|vacation rental)\b"),
+    ("trail_park", r"\b(horse trails?|state park|national forest|trail ?head|horse camp(ground)?|campground|equestrian camp|trail system|wilderness|recreation area)\b"),
+    ("guest_ranch", r"\b(vacations?|guest ranch|dude ranch|lodge|resort|b ?& ?b|bed and breakfast|cabins|vacation rental)\b"),
     ("insurance", r"\b(insurance|insurers?|underwrit\w*)\b"),
-    ("photographer", r"\b(photograph\w*|photos?|video\w*|media)\b"),
+    ("photographer", r"\b(photograph\w*|photos|videograph\w*|video production|equine media)\b"),
 ]
 R = [(t, re.compile(p, re.I)) for t, p in R]
 
@@ -92,7 +97,7 @@ S = {"Veterinary": "vet", "Farrier": "farrier", "Dentist": "dentist", "Chiroprac
 
 SPAM = re.compile(r"\b(slot|casino|togel|gacor|judi|poker|betting|jackpot)\b", re.I)
 FARMNAME = re.compile(r"\b(farms?|ranch\w*|acres|equestrian|homestead|meadows?|hollow|stables?)\b", re.I)
-HORSE = re.compile(r"\b(horse\w*|equine|equestrian|riding|stables?|ranch|tack|saddle\w*|farrier|rodeo|pony|ponies|barrel|roping|reining|dressage|hunter|jumper|polo|foal|stallion|mare|hoof|carriage|bridle)\b", re.I)
+HORSE = re.compile(r"\b(horses?|horseback|horsemanship|equine|equestrian|riding|stables?|ranch|tack|saddle\w*|farrier|rodeo|pony|ponies|barrel|roping|reining|dressage|hunter|jumper|polo|foal|stallion|mare|hoof|carriage|bridle)\b", re.I)
 
 def classify(row):
     sc = collections.defaultdict(float)
@@ -112,7 +117,7 @@ def classify(row):
     unknown_g = " ".join(gt for gt in gtypes[:6] if gt not in G)
     for t, rx in R:
         if rx.search(name):
-            sc[t] += 2.5; why[t].append("name")
+            sc[t] += 3.0; why[t].append("name")
         if desc and rx.search(desc):
             sc[t] += 1.25; why[t].append("description")
         if unknown_g and rx.search(unknown_g):
@@ -143,9 +148,9 @@ def classify(row):
 
     ranked = sorted(((v, t) for t, v in sc.items() if v > 0 and t != "farm_ranch"), reverse=True)
     order = ["vet", "farrier", "dentist", "therapy_riding", "rescue", "bodywork", "hauler", "trailer_dealer", "insurance", "photographer",
-             "feed_store", "tack_store", "breeder", "trainer", "lessons", "trail_rides", "guest_ranch", "venue", "trail_park", "club", "boarding_barn"]
+             "feed_store", "tack_store", "sales_auction", "breeder", "trainer", "lessons", "trail_rides", "guest_ranch", "venue", "trail_park", "club", "boarding_barn"]
     def pick():
-        tied = [t for v, t in ranked if ranked[0][0] - v < 0.5]
+        tied = [t for v, t in ranked if ranked[0][0] - v < 0.6]
         return min(tied, key=lambda t: order.index(t) if t in order else 99), len(tied) > 1
     if non_horse_list and not horse_words:
         main, basis, top = "non_horse", "from the non-horse contact list", 9.0
