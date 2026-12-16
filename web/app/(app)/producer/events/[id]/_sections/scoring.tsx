@@ -1,0 +1,56 @@
+import { classPurse, classResults, eventClasses } from "@/lib/data/producer";
+import { CLASS_STATUS, defaultDivisionSplit, defaultPlacePcts, money, splitCents } from "@/lib/producer-core";
+import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorState } from "@/components/ui/error-state";
+import { Field, Select, TextInput } from "@/components/care/fields";
+import { OfficeForm } from "@/components/producer/office-form";
+import { ResultsTable } from "./results-table";
+import { finalizeAction } from "../../../office-actions";
+
+export async function ScoringSection({ eventId }: { eventId: string; pick?: string }) {
+  const classes = await eventClasses(eventId);
+  if (classes.state === "error") return <ErrorState title="Classes can't be read right now" body="Try again in a minute." />;
+  if (!classes.rows.length) return <EmptyState icon="flag" title="No classes yet" body="Add classes, take entries and draw first." action={{ label: "Add classes", href: `/producer/events/${eventId}?tab=classes` }} />;
+  const data = await Promise.all(classes.rows.map(async (c) => ({ results: await classResults(c.id), purse: await classPurse(c.id) })));
+  return (
+    <div className="grid gap-6">
+      {classes.rows.map((c, i) => {
+        const { results, purse } = data[i];
+        const saved = results.rows.length;
+        const divPcts = defaultDivisionSplit(c.division_count);
+        const placePcts = defaultPlacePcts(c.places_paid ?? 4);
+        const shares = purse ? splitCents(purse.purse_cents, divPcts) : [];
+        return (
+          <section key={c.id} aria-labelledby={`sc-${c.id}`} className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
+            <div className="flex flex-wrap items-start gap-2">
+              <h2 id={`sc-${c.id}`} className="min-w-0 flex-1 text-[19px]">{c.name} <span className="text-[15px] font-normal text-muted">({saved} runs saved)</span></h2>
+              <Badge tone={c.status === "final" ? "ok" : "neutral"}>{CLASS_STATUS[c.status] ?? c.status}</Badge>
+            </div>
+            {["drawn", "running", "results_in", "final"].includes(c.status)
+              ? <ButtonLink href={`/producer/events/${eventId}/score/${c.id}`} variant="primary" className="justify-self-start">Open scorer<span className="sr-only">: {c.name}</span></ButtonLink>
+              : <p className="text-[15.5px] text-muted">Draw this class first, then score it here.</p>}
+            {purse && (
+              <p className="text-[15.5px]">Purse <strong className="num">{money(purse.purse_cents)}</strong> from {purse.entries} entries ({money(purse.gross_cents)} in fees, {money(purse.office_cents)} office, {money(purse.added_cents)} added).
+                {c.division_count > 1 && <> By division: {shares.map((s, j) => `${j + 1}D ${money(s)}`).join(", ")}.</>}</p>
+            )}
+            {saved > 0 && (
+              <div className="grid gap-1 rounded-[12px] border border-line px-3 py-3">
+                <h3 className="text-[17px]">{c.status === "final" ? "Work out placings again (after a correction)" : "Finalize: placings and payouts"}</h3>
+                <OfficeForm action={finalizeAction} hidden={{ event: eventId, class: c.id }} submit={<>Finalize<span className="sr-only"> {c.name}</span></>} reset={false} className="mt-2" label={`Finalize ${c.name}`}>
+                  <div className="grid gap-3 md:grid-cols-3">
+                    <Field label={`Purse split by division (%)${c.division_count > 1 ? `, 1D to ${c.division_count}D` : ""}`} htmlFor={`dp-${c.id}`}><TextInput id={`dp-${c.id}`} name="div_pcts" defaultValue={divPcts.join(", ")} /></Field>
+                    <Field label="Split by place (%)" htmlFor={`pp-${c.id}`}><TextInput id={`pp-${c.id}`} name="place_pcts" defaultValue={placePcts.join(", ")} /></Field>
+                    <Field label="Post as" htmlFor={`of-${c.id}`}><Select id={`of-${c.id}`} name="official" defaultValue="yes"><option value="yes">Official results</option><option value="no">Unofficial for now</option></Select></Field>
+                  </div>
+                </OfficeForm>
+              </div>
+            )}
+            {results.state === "ok" && results.rows.some((r) => r.place != null) && <ResultsTable rows={results.rows} caption={c.name} />}
+          </section>
+        );
+      })}
+    </div>
+  );
+}

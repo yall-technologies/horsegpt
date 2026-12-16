@@ -36,6 +36,7 @@ const EXTRA_TITLES: [string, string][] = [
   ["/add-results", "Add results"],
   ["/audit", "Audit queue"],
   ["/producer", "Producer"],
+  ["/tools/payout", "Payout calculator"],
   ["/trust", "Record labels"],
   ["/standings", "Standings"],
   ["/racing", "Race records and sales"],
