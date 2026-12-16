@@ -4,6 +4,8 @@ import { deepAvailable } from "@/lib/ai";
 
 export const metadata: Metadata = { title: "Chat" };
 
-export default function NewChatPage() {
-  return <ChatView conversationId={null} initial={[]} deepAvailable={deepAvailable()} />;
+// /chat?q=... starts the box with that text (area helpers use it to open the chat with their context).
+export default async function NewChatPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q } = await searchParams;
+  return <ChatView conversationId={null} initial={[]} deepAvailable={deepAvailable()} draft={q?.slice(0, 600)} />;
 }

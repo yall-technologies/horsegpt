@@ -1,0 +1,22 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { CareView } from "@/components/care/care-view";
+import { isCareTab } from "@/lib/care-kinds";
+import { callName, getHorse } from "@/lib/data/care";
+
+export async function generateMetadata({ params }: { params: Promise<{ horseId: string }> }): Promise<Metadata> {
+  const h = await getHorse((await params).horseId);
+  return { title: h ? `${callName(h)}: health and schedule` : "Health and schedule" };
+}
+
+export default async function CarePage({ params, searchParams }: {
+  params: Promise<{ horseId: string }>; searchParams: Promise<{ tab?: string; add?: string; year?: string; all?: string }>;
+}) {
+  const [{ horseId }, sp] = await Promise.all([params, searchParams]);
+  const horse = await getHorse(horseId);
+  if (!horse) notFound();
+  return (
+    <CareView horse={horse} tab={isCareTab(sp.tab) ? sp.tab : "vaccines"} basePath={`/care/${horse.id}`}
+      add={sp.add?.slice(0, 40) || null} year={sp.year?.slice(0, 4) || null} all={sp.all === "1"} />
+  );
+}
