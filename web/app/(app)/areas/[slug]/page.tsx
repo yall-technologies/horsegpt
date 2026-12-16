@@ -83,7 +83,7 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
           ) : (
             <div className="rounded-[16px] border border-line bg-card p-4">
               <p className="font-semibold">Nothing on the calendar for {a.short.toLowerCase()} in the next 90 days.</p>
-              <p className="mt-1 text-[15px] text-muted">What usually goes on it: {a.goesOnCalendar.join("; ")}.</p>
+              <p className="mt-1 text-[16px] text-muted md:text-[15px]">What usually goes on it: {a.goesOnCalendar.join("; ")}.</p>
             </div>
           )}
         </section>
@@ -105,21 +105,21 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
               <ul className="overflow-hidden rounded-[16px] border border-line bg-card">
                 {shown.map((r) => (
                   <li key={r.id} className="grid gap-1 border-b border-line px-4 py-3 last:border-b-0 md:grid-cols-[140px_1fr] md:gap-4">
-                    <p className="num text-[15px] text-muted">{longDate(r.date)}{r.details.approx ? " (about)" : ""}</p>
+                    <p className="num text-[16px] text-muted md:text-[15px]">{longDate(r.date)}{r.details.approx ? " (about)" : ""}</p>
                     <div className="min-w-0">
                       <p className="font-semibold long-text">{r.title || kindLabel(r.kind)}</p>
-                      <p className="text-[15px] text-muted long-text">
-                        {r.animalId ? <Link href={`/care/${r.animalId}`}>{names.get(r.animalId) ?? "A horse no longer on your list"}</Link> : "All horses"}
+                      <p className="text-[16px] text-muted md:text-[15px] long-text">
+                        {r.animalId ? <Link href={`/care/${r.animalId}`} className="inline-flex min-h-11 items-center">{names.get(r.animalId) ?? "A horse no longer on your list"}</Link> : "All horses"}
                         {[r.details.product !== r.title ? r.details.product : null, r.details.amount, r.details.dose, r.details.result, r.details.givenBy, r.details.findings, r.cost != null ? `$${r.cost.toFixed(2)}` : null].filter(Boolean).map((x) => ` · ${x}`).join("")}
                       </p>
                     </div>
                   </li>
                 ))}
               </ul>
-              {records.length > ROWS && sp.all !== "1" && <p className="mt-2"><Link href={`/areas/${slug}?all=1`}>Show all {records.length} records</Link></p>}
+              {records.length > ROWS && sp.all !== "1" && <p className="mt-2"><Link href={`/areas/${slug}?all=1`} className="inline-flex min-h-11 items-center">Show all {records.length} records</Link></p>}
             </>
           )}
-          {shortcut && records.length > 0 && <p className="mt-3"><Link href={shortcut.href}>{shortcut.label}</Link></p>}
+          {shortcut && records.length > 0 && <p className="mt-3"><Link href={shortcut.href} className="inline-flex min-h-11 items-center">{shortcut.label}</Link></p>}
         </section>
 
         <section aria-labelledby="h-cal" className="min-w-0 lg:col-start-1 lg:row-start-3">
@@ -131,12 +131,12 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
 
         <section aria-labelledby="h-feat" className="min-w-0 lg:col-start-1 lg:row-start-4">
           <h2 id="h-feat" className="mb-1">What this area covers</h2>
-          <p className="mb-2.5 text-[15px] text-muted">From the feature lists of horse apps and websites. Counts are rough.</p>
+          <p className="mb-2.5 text-[16px] text-muted md:text-[15px]">From the feature lists of horse apps and websites. Counts are rough.</p>
           <ul className="overflow-hidden rounded-[16px] border border-line bg-card">
             {a.features.map((f) => (
               <li key={f.feature} className="flex flex-wrap items-baseline gap-x-3 border-b border-line px-4 py-3 last:border-b-0">
                 <span className="flex-1 font-semibold">{f.feature}</span>
-                <span className="num text-[14.5px] text-muted">{f.products} apps and sites</span>
+                <span className="num text-[16px] text-muted md:text-[14.5px]">{f.products} apps and sites</span>
               </li>
             ))}
           </ul>
