@@ -27,8 +27,9 @@ export default async function DraftPage({ params, searchParams }: { params: Prom
   return (
     <div className="mx-auto grid max-w-[860px] gap-5">
       <nav aria-label="Breadcrumb" className="text-[15px]"><Link href="/events" className="font-semibold text-teal-dark underline underline-offset-4">Events</Link></nav>
-      <PageHeader title="Check your draft event" sub="Only you can see this. Fix anything the flyer reading got wrong, then save."
-        action={<ButtonLink href={`/events/${e.slug}`} variant="secondary" size="sm" icon="eye">See the event page</ButtonLink>} />
+      <PageHeader title="Check your draft event" sub="Only you can see this. Fix anything the flyer reading got wrong, then save.">
+        <div className="mt-3"><ButtonLink href={`/events/${e.slug}`} variant="secondary" size="sm" icon="eye">See the event page</ButtonLink></div>
+      </PageHeader>
       {fresh && (
         <p role="status" className="flex items-start gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3">
           <Icon name="check" className="mt-0.5 shrink-0 text-ok" /><span><strong>I read the flyer.</strong> I filled in {d.classes.length} {d.classes.length === 1 ? "class" : "classes"} and the details below. Check each one: anything I couldn&apos;t read is blank.</span>

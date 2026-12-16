@@ -48,8 +48,9 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title="Events" sub="Find a show, rodeo or race, enter it, and follow it live. Past results come from published results."
-        action={<ButtonLink href="/events/import" variant="secondary" icon="file" size="sm">Add an event from a flyer</ButtonLink>} />
+      <PageHeader title="Events" sub="Find a show, rodeo or race, enter it, and follow it live. Past results come from published results.">
+        <div className="mt-3"><ButtonLink href="/events/import" variant="secondary" icon="file" size="sm">Add an event from a flyer</ButtonLink></div>
+      </PageHeader>
       {sp.deleted && <p role="status" className="mb-4 rounded-[12px] border border-line bg-card px-4 py-3">Draft deleted.</p>}
       <Tabs label="Event views" current={view} items={[
         { key: "upcoming", label: "Upcoming", href: keep("upcoming") },
