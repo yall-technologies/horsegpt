@@ -7,6 +7,8 @@ import { BlockButton } from "@/components/block-button";
 import { LookLangForm } from "@/components/prefs/look-lang";
 import { asLang, asLook } from "@/lib/i18n";
 import { getLang, getLook, getT } from "@/lib/i18n/server";
+import { UnitsSwitch } from "@/components/tools/units-switch";
+import { getUnits } from "@/lib/data/tools";
 
 export const metadata: Metadata = { title: "Your profile" };
 
@@ -43,6 +45,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <p>Your profile link (members only): <Link href={share} className="num">{share}</Link></p>
         <CopyButton path={share} label="Copy my profile link" />
         <p className="text-sm text-muted">To bring someone new in, make a personal invite link on the <Link href="/invite">Invite page</Link>.</p>
+      </section>
+
+      <section className="panel p-4 grid gap-2" aria-labelledby="units-h">
+        <h2 id="units-h">Measurements</h2>
+        <p className="text-sm text-muted">Weights, distances, speeds and heights everywhere in HorseGPT.</p>
+        <UnitsSwitch current={await getUnits()} compact />
       </section>
 
       <section className="grid gap-2" aria-labelledby="pages">
