@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { AddPersonForm } from "@/components/people/add-person-form";
-import { PageHeader } from "@/components/ui";
+import { EVENT_ROLES, PAGE_ROLES, isRole } from "@/lib/people";
+import { AddSomeone } from "@/components/people/add-someone";
+import { SubPage } from "@/components/people/sub-page";
+import { profileCtx } from "../ctx";
 
-export const metadata: Metadata = { title: "Add person" };
+export const metadata: Metadata = { title: "Add someone" };
 
-export default async function AddProfilePerson({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const back = `/profiles/${slug}`;
+export default async function AddProfilePerson({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ who?: string; role?: string }> }) {
+  const c = await profileCtx(params);
+  const sp = await searchParams;
+  const roles = c.profile.kind === "event" || c.profile.kind === "producer" ? EVENT_ROLES : PAGE_ROLES;
   return (
-    <div className="mx-auto grid max-w-[720px] gap-2">
-      <Link href={back} className="inline-flex min-h-12 items-center">Back to the page</Link>
-      <PageHeader title="Add a person" sub="Add an owner, trainer, rider, staff member or business tied to this page. One person can have several roles." />
-      <AddPersonForm targetKind="profile" target={slug} back={back} what="the page" />
-    </div>
+    <SubPage back={c.team} backLabel={`Back to ${c.profile.name}`} title={`Add someone to ${c.profile.name}`}
+      sub="They get an invite. Nothing changes until they say yes.">
+      <AddSomeone pageKind="profile" page={c.profile.id} back={c.team} what={c.profile.name} roles={roles} who={sp.who ?? ""} state={c.state}
+        keep={{}} startRole={sp.role && isRole(sp.role) ? sp.role : "staff"} />
+    </SubPage>
   );
 }

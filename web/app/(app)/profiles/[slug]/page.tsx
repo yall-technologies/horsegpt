@@ -4,14 +4,15 @@ import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { KIND_LABEL, type Profile } from "@/lib/profiles";
 import { US_STATES } from "@/lib/states";
-import { getFollowing, getProfilePeople } from "@/lib/data/profiles";
+import { getFollowing } from "@/lib/data/profiles";
+import { getLines, getPageState } from "@/lib/data/page-people";
 import { deleteAnimal, deleteProfile } from "../actions";
 import { ConfirmButton } from "@/components/confirm-button";
 import { ReportForm } from "@/components/report-form";
 import { BlockButton } from "@/components/block-button";
 import { FollowButton } from "@/components/profiles/follow-button";
 import { HorseCard, horseLine } from "@/components/horses/horse-card";
-import { PeopleList } from "@/components/people/people-list";
+import { PeopleLists } from "@/components/people/people-lists";
 import { Badge, ButtonLink, Card, EmptyState, Icon } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Page" };
@@ -34,7 +35,10 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
     ? await sb.from("animals").select("id,hidden_at,name,barn_name,breed,sex,color,foal_year,sire,dam,registry_ref").eq("farm_id", p.id).order("name").limit(500)
     : { data: [] as Animal[], error: null };
   const horses = (animals ?? []) as Animal[];
-  const [people, follow] = await Promise.all([getProfilePeople(p.id), getFollowing(p.id)]);
+  const peoplePage = { kind: "profile" as const, ref: p.id };
+  const [lines, pst, follow] = await Promise.all([getLines(peoplePage), getPageState(peoplePage), getFollowing(p.id)]);
+  // Until shared ownership is switched on, the member who made the page manages it.
+  const peopleState = pst.load === "missing" && mine ? { ...pst.state, my_access: "Full owner" as const } : pst.state;
   const place = [p.city, stateName(p.state)].filter(Boolean).join(", ");
   const services = Array.isArray(p.services) ? p.services : [];
   const kindWord = SHORT[p.kind] ?? "page";
@@ -56,6 +60,8 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
               <Badge>{KIND_LABEL[p.kind]}</Badge>
               {p.visibility === "private" && <Badge tone="warn"><Icon name="lock" size={14} />Only you can see this</Badge>}
               {p.hidden_at && <Badge tone="danger">Hidden by an admin</Badge>}
+              {!pst.state.claimed && <Badge>Not claimed yet</Badge>}
+              {pst.state.frozen && <Badge tone="danger">Disputed: evidence under review</Badge>}
             </p>
             <h1 className="text-[28px] leading-[1.12] md:text-[30px] long-text">{p.name}</h1>
             {(place || hasHorses) && (
@@ -73,7 +79,10 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
                 {hasHorses && <ButtonLink href={`/profiles/${p.slug}/animals/new`} variant="primary" icon="plus">Add horse</ButtonLink>}
               </>
             ) : (
-              <FollowButton profileId={p.id} following={follow.following} label={kindWord} />
+              <>
+                {(!pst.state.claimed || pst.state.frozen) && <ButtonLink href={`/profiles/${p.slug}/claim`} variant="secondary">{pst.state.frozen ? "Upload proof" : "Is this yours? Claim it"}</ButtonLink>}
+                <FollowButton profileId={p.id} following={follow.following} label={kindWord} />
+              </>
             )}
           </div>
         </div>
@@ -147,8 +156,8 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
 
           <section aria-labelledby="people" className="grid gap-3">
             <h2 id="people">People</h2>
-            <PeopleList people={people.rows} state={people.state} what="this page"
-              addHref={mine ? `/profiles/${p.slug}/people/new` : undefined} />
+            <PeopleLists lines={lines.rows} state={peopleState} load={lines.state} what={p.name} base={`/profiles/${p.slug}/people`} q="" isHorse={false} />
+            <Link href={`/profiles/${p.slug}/people`} className="inline-flex min-h-12 items-center justify-self-start">Team, horses and history</Link>
           </section>
         </div>
 

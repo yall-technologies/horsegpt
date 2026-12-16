@@ -3,12 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { REGISTRY_SOURCE } from "@/lib/registry";
-import { getHorse, getHorseFiles, getHorseHealth, getHorsePedigree, getHorsePeople, getHorseResults, getOffspring, type HorseRecord } from "@/lib/data/horses";
+import { getHorse, getHorseFiles, getHorseHealth, getHorsePedigree, getHorseResults, getOffspring, type HorseRecord } from "@/lib/data/horses";
+import { getLines, getPageState } from "@/lib/data/page-people";
+import { peopleBase } from "@/lib/people";
 import type { Loaded } from "@/lib/data/safe";
 import { PedigreeTree, pedigreeLine } from "@/components/horses/pedigree";
 import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
 import { AddHorseButton } from "@/components/horses/add-horse-button";
-import { PeopleList } from "@/components/people/people-list";
+import { PeopleLists } from "@/components/people/people-lists";
+import { Flash } from "@/components/people/flash";
 import { ReportForm } from "@/components/report-form";
 import { Badge, ButtonLink, EmptyState, Icon, Tabs } from "@/components/ui";
 
@@ -18,10 +21,10 @@ const TABS = [["info", "Info"], ["health", "Health"], ["results", "Results"], ["
 type Tab = (typeof TABS)[number][0];
 
 export default async function HorsePage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; tab?: string; added?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; tab?: string; added?: string; msg?: string }>;
 }) {
   const { id: rawId } = await params;
-  const { name, tab: rawTab, added } = await searchParams;
+  const { name, tab: rawTab, added, msg } = await searchParams;
   const ref = decodeURIComponent(rawId).slice(0, 80);
   const tab: Tab = (TABS.find(([k]) => k === rawTab)?.[0] ?? "info");
   const { horse, problem } = await getHorse(ref, name?.trim() || undefined);
@@ -85,7 +88,7 @@ export default async function HorsePage({ params, searchParams }: {
       {tab === "health" && <RecordsTab what="health" horse={horse} isMine={isMine} load={getHorseHealth(ref)} />}
       {tab === "results" && <RecordsTab what="results" horse={horse} isMine={isMine} load={getHorseResults(ref)} />}
       {tab === "files" && <RecordsTab what="files" horse={horse} isMine={isMine} load={getHorseFiles(ref)} />}
-      {tab === "people" && <PeopleTab horse={horse} />}
+      {tab === "people" && <PeopleTab horse={horse} msg={msg} nameParam={name} />}
 
       {horse.source === "member" && !isMine && (
         <div className="mt-8 max-w-md"><ReportForm kind="animal" id={ref.slice(2)} what={horse.name} /></div>
@@ -197,14 +200,16 @@ async function RecordsTab({ what, horse, isMine, load }: {
   );
 }
 
-async function PeopleTab({ horse }: { horse: HorseRecord }) {
-  const people = await getHorsePeople(horse.ref);
+async function PeopleTab({ horse, msg, nameParam }: { horse: HorseRecord; msg?: string; nameParam?: string }) {
+  const page = { kind: "animal" as const, ref: horse.ref };
+  const [lines, st] = await Promise.all([getLines(page), getPageState(page)]);
+  const { base, q } = peopleBase("animal", horse.ref, nameParam || horse.name);
+  const short = horse.callName || horse.name;
   return (
-    <section aria-labelledby="people" className="grid gap-3">
-      <h2 id="people">People</h2>
-      <p className="text-muted">Owners, breeders, trainers, riders and businesses tied to {horse.name}. One person or business can hold several roles.</p>
-      <PeopleList people={people.rows} state={people.state} what={horse.name}
-        addHref={`/horses/${encodeURIComponent(horse.ref)}/people/new?name=${encodeURIComponent(horse.name)}`} />
+    <section aria-labelledby="people" className="grid max-w-[720px] gap-4">
+      <h2 id="people" className="sr-only">People</h2>
+      <Flash msg={msg} />
+      <PeopleLists lines={lines.rows} state={st.state} load={lines.state} what={short} base={base} q={q} isHorse />
     </section>
   );
 }

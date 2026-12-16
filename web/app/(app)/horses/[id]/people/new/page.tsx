@@ -1,19 +1,23 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { AddPersonForm } from "@/components/people/add-person-form";
-import { PageHeader } from "@/components/ui";
+import { getPageState } from "@/lib/data/page-people";
+import { HORSE_ROLES, isRole } from "@/lib/people";
+import { AddSomeone } from "@/components/people/add-someone";
+import { SubPage } from "@/components/people/sub-page";
+import { horseCtx } from "../ctx";
 
-export const metadata: Metadata = { title: "Add person" };
+export const metadata: Metadata = { title: "Add someone" };
 
-export default async function AddHorsePerson({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ name?: string }> }) {
-  const { id } = await params;
-  const { name = "this horse" } = await searchParams;
-  const back = `/horses/${id}?name=${encodeURIComponent(name)}&tab=people`;
+export default async function AddHorsePerson({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; who?: string; role?: string }>;
+}) {
+  const sp = await searchParams;
+  const c = await horseCtx(params, Promise.resolve(sp));
+  const { state } = await getPageState(c.page);
   return (
-    <div className="mx-auto grid max-w-[720px] gap-2">
-      <Link href={back} className="inline-flex min-h-12 items-center">Back to {name}</Link>
-      <PageHeader title="Add a person" sub={<>Add an owner, breeder, trainer, rider or business tied to <span className="font-semibold long-text">{name}</span>. One person can have several roles.</>} />
-      <AddPersonForm targetKind="horse" target={decodeURIComponent(id)} back={back} what={name} />
-    </div>
+    <SubPage back={c.back} backLabel={`Back to ${c.short}`} title={`Add someone to ${c.short}`}
+      sub="They get an invite. Nothing changes until they say yes.">
+      <AddSomeone pageKind="animal" page={c.ref} back={c.back} what={c.short} roles={HORSE_ROLES} who={sp.who ?? ""} state={state}
+        keep={sp.name ? { name: sp.name } : {}} startRole={sp.role && isRole(sp.role) ? sp.role : undefined} />
+    </SubPage>
   );
 }
