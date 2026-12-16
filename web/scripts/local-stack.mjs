@@ -48,7 +48,7 @@ export async function resetDatabase(url = DB_URL, { seed = true } = {}) {
   // The auth columns GoTrue keeps that the stub leaves out.
   await db.query(`alter table auth.users add column if not exists encrypted_password text,
     add column if not exists phone text, add column if not exists email_confirmed_at timestamptz,
-    add column if not exists last_sign_in_at timestamptz, add column if not exists updated_at timestamptz default now(),
+    add column if not exists last_sign_in_at timestamptz, add column if not exists instance_id uuid, add column if not exists aud text, add column if not exists role text, add column if not exists updated_at timestamptz default now(),
     add column if not exists raw_app_meta_data jsonb default '{"provider":"email","providers":["email"]}'::jsonb`);
   const dir = join(ROOT, "supabase/migrations");
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
