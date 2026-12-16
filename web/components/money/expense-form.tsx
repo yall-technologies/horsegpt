@@ -31,7 +31,7 @@ export function ExpenseForm({ horses, today }: { horses: { id: string; name: str
             {horses.map((h) => (
               <li key={h.id}>
                 <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-[12px] border border-line px-3 hover:bg-soft has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-                  <input type="checkbox" name="horse" value={h.id} checked={picked.includes(h.id)} onChange={() => toggle(h.id)} className="h-6 w-6 accent-[#0B6E66]" />
+                  <input type="checkbox" name="horse" value={h.id} checked={picked.includes(h.id)} onChange={() => toggle(h.id)} className="h-6 w-6 accent-[#095751]" />
                   <span className="long-text min-w-0 flex-1 font-medium">{h.name}</span>
                   {custom && picked.includes(h.id) && (
                     <span className="flex items-center gap-1"><span aria-hidden="true">$</span>
@@ -44,8 +44,8 @@ export function ExpenseForm({ horses, today }: { horses: { id: string; name: str
         )}
         {picked.length > 1 && (
           <div className="mt-3 grid gap-2">
-            <label className="flex min-h-12 items-center gap-3"><input type="radio" name="split" value="equal" checked={!custom} onChange={() => setCustom(false)} className="h-5 w-5 accent-[#0B6E66]" />Split equally</label>
-            <label className="flex min-h-12 items-center gap-3"><input type="radio" name="split" value="custom" checked={custom} onChange={() => setCustom(true)} className="h-5 w-5 accent-[#0B6E66]" />I&apos;ll set each horse&apos;s part</label>
+            <label className="flex min-h-12 items-center gap-3"><input type="radio" name="split" value="equal" checked={!custom} onChange={() => setCustom(false)} className="h-5 w-5 accent-[#095751]" />Split equally</label>
+            <label className="flex min-h-12 items-center gap-3"><input type="radio" name="split" value="custom" checked={custom} onChange={() => setCustom(true)} className="h-5 w-5 accent-[#095751]" />I&apos;ll set each horse&apos;s part</label>
           </div>
         )}
       </fieldset>

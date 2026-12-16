@@ -141,7 +141,7 @@ export function ArenaEditor({ id, initial }: Props) {
                   setEl(d.id, (x) => ({ ...x, x: p.x - d.dx, y: p.y - d.dy }));
                 }}
                 onPointerUp={() => { drag.current = null; }}>
-                <circle className="ring" r={Math.max(W, L) * 0.04} fill="none" stroke="#0B6E66" strokeWidth={Math.max(W, L) * 0.006} opacity={sel === e.id ? 1 : 0} />
+                <circle className="ring" r={Math.max(W, L) * 0.04} fill="none" stroke="#095751" strokeWidth={Math.max(W, L) * 0.006} opacity={sel === e.id ? 1 : 0} />
                 <circle r={Math.max(W, L) * 0.035} fill="transparent" />
                 <ElShape e={e} unit={u} selected={sel === e.id} vis={markScale(l)} />
               </g>
@@ -168,7 +168,7 @@ export function ArenaEditor({ id, initial }: Props) {
               </Select>
             </Field>
             <label className="mt-6 inline-flex min-h-12 items-center gap-2 font-semibold">
-              <input type="checkbox" checked={showLegs} onChange={(e) => setShowLegs(e.target.checked)} className="h-5 w-5 accent-[#0B6E66]" />Show distances
+              <input type="checkbox" checked={showLegs} onChange={(e) => setShowLegs(e.target.checked)} className="h-5 w-5 accent-[#095751]" />Show distances
             </label>
           </div>
         </section>

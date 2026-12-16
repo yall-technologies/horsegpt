@@ -27,7 +27,7 @@ export type Area = {
 
 export const AREAS: Area[] = [
   {
-    slug: "horses", name: "Horse profiles", short: "Profile", color: "#0B6E66",
+    slug: "horses", name: "Horse profiles", short: "Profile", color: "#095751",
     covers: "One page per horse: call name and registered name, breed, color, year, sex, markings, photos and videos, microchip, where the horse lives, and who owns it.",
     features: [{"feature": "Horse profile", "products": 88, "apps": 75, "sites": 13}, {"feature": "Photo upload", "products": 152, "apps": 121, "sites": 31}, {"feature": "Video upload", "products": 155, "apps": 118, "sites": 37}, {"feature": "Microchip and ID scan", "products": 13, "apps": 12, "sites": 1}],
     goesOnCalendar: ["Birthdays (foaling dates)", "Photo and video reminders (for example, a new sale photo every spring)"],
@@ -189,7 +189,7 @@ export const AREAS: Area[] = [
     sampleQuestion: "Want me to write a sale ad for Blue from his record?",
   },
   {
-    slug: "documents", name: "Documents and registrations", short: "Documents", color: "#4A5553",
+    slug: "documents", name: "Documents and registrations", short: "Documents", color: "#45504E",
     covers: "Registration papers, transfers, Coggins and health papers, membership cards, insurance papers, contracts, bills of sale, and any photo of a paper you want to keep and find again.",
     features: [{"feature": "Document storage", "products": 96, "apps": 81, "sites": 15}, {"feature": "Membership and horse ID cards", "products": 31, "apps": 11, "sites": 20}, {"feature": "Coggins and health certificates", "products": 30, "apps": 24, "sites": 6}, {"feature": "Contracts, waivers, e-signatures", "products": 37, "apps": 18, "sites": 19}, {"feature": "Registry name check and naming", "products": 1, "apps": 1, "sites": 0}],
     goesOnCalendar: ["Membership renewals (NBHA, WPRA, AQHA and others)", "Registration and transfer deadlines", "Document expiry dates"],
@@ -207,7 +207,7 @@ export const AREAS: Area[] = [
     sampleQuestion: "Who do you call for an emergency after hours?",
   },
   {
-    slug: "calendar", name: "Calendar and reminders (all areas)", short: "Calendar", color: "#0B6E66",
+    slug: "calendar", name: "Calendar and reminders (all areas)", short: "Calendar", color: "#095751",
     covers: "One shared calendar for every horse and every area, a due-soon list, reminders by app, text or email, and sharing with your barn team, owners and family.",
     features: [{"feature": "Shared barn calendar", "products": 130, "apps": 96, "sites": 34}, {"feature": "Reminders and notifications", "products": 187, "apps": 162, "sites": 25}, {"feature": "Due-soon overview", "products": 41, "apps": 39, "sites": 2}, {"feature": "Public event calendar", "products": 62, "apps": 42, "sites": 20}],
     goesOnCalendar: ["Everything from the other areas, filtered by horse and area"],

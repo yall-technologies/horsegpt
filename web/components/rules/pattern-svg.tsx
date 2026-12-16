@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { PatternKey } from "@/lib/rules/patterns";
 
 // Pattern drawings. Coordinates are in feet, start line at the bottom. Route = dashed teal, markers = gold.
-const TEAL = "#0B6E66";
+const TEAL = "#095751";
 const GOLD = "#F2C14E";
 const GOLD_INK = "#7A5A10";
 const INK = "#14201F";

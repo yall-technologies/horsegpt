@@ -30,7 +30,7 @@ function Trend({ runs }: { runs: Run[] }) {
         aria-label={`Last ${runs.length} runs, oldest first: ${runs.map((r) => formatMs(r.ms, 2)).join(", ")} seconds. Shorter bars are faster.`}>
         {runs.map((r, i) => {
           const bh = 16 + ((r.ms - min) / span) * (h - 20);
-          return <rect key={r.id} x={i * (bw + gap)} y={h - bh} width={bw} height={bh} rx={3} fill={r.ms === min ? "#0B6E66" : "#C9BFA8"} />;
+          return <rect key={r.id} x={i * (bw + gap)} y={h - bh} width={bw} height={bh} rx={3} fill={r.ms === min ? "#095751" : "#C9BFA8"} />;
         })}
       </svg>
       <figcaption className="text-[14px] text-muted">Last {runs.length} runs, oldest on the left. Shorter is faster; the fastest is teal.</figcaption>

@@ -26,7 +26,7 @@ function Group({ title, hint, items, on, toggle }: { title: string; hint: string
         {items.map((i) => (
           <li key={i.id}>
             <label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-[12px] border border-line px-3 py-3 hover:bg-soft has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-              <input type="checkbox" checked={on.has(i.id)} onChange={() => toggle(i.id)} className="mt-1 h-6 w-6 shrink-0 accent-[#0B6E66]" />
+              <input type="checkbox" checked={on.has(i.id)} onChange={() => toggle(i.id)} className="mt-1 h-6 w-6 shrink-0 accent-[#095751]" />
               <span className="min-w-0"><span className="long-text block font-medium">{i.label}</span>{i.hint && <span className="block text-[14.5px] text-muted">{i.hint}</span>}</span>
             </label>
           </li>
@@ -56,7 +56,7 @@ export function LaminitisChecker({ horses, horseId, today }: { horses: { id: str
             {OBEL.map((o) => (
               <li key={o.grade}>
                 <label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-[12px] border border-line px-3 py-3 hover:bg-soft has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-                  <input type="radio" name="obel_pick" checked={obel === String(o.grade)} onChange={() => setObel(String(o.grade))} className="mt-1 h-6 w-6 shrink-0 accent-[#0B6E66]" />
+                  <input type="radio" name="obel_pick" checked={obel === String(o.grade)} onChange={() => setObel(String(o.grade))} className="mt-1 h-6 w-6 shrink-0 accent-[#095751]" />
                   <span className="min-w-0"><span className="block font-medium">{o.title}: {o.looks}</span><span className="block text-[14.5px] text-muted">{o.action}</span></span>
                 </label>
               </li>

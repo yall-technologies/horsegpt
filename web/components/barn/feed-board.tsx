@@ -65,7 +65,7 @@ export function FeedBoard({ rows, hasPlans, info }: { rows: BoardRow[]; hasPlans
                       <span className="block text-[15px] text-muted long-text">{r.items.length ? r.items.map(line).join(" · ") : "Nothing on the plan today"}</span>
                       {(info?.changes[r.planId] ?? []).map((c) => <span key={c.text} className="block text-[15px] font-semibold text-gold-ink long-text">{c.text}</span>)}
                       {r.ticked && info?.fedBy[r.planId] && <span className="block text-[14px] text-ok">Fed by {info.fedBy[r.planId]}</span>}
-                      {!r.ticked && info?.late.includes(r.planId) && <span className="block text-[14px] font-semibold text-[#9A2F26]">Not fed yet, and it is past its time</span>}
+                      {!r.ticked && info?.late.includes(r.planId) && <span className="block text-[14px] font-semibold text-[#92261A]">Not fed yet, and it is past its time</span>}
                     </span>
                     {r.ticked && <span className="text-[14px] font-semibold text-ok">Fed</span>}
                   </button>
