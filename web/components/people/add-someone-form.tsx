@@ -90,8 +90,13 @@ export function AddSomeoneForm({ pageKind, page, back, what, roles, hits, search
             </Chip>
           ))}
         </div>
-        <p className="text-[15px] text-muted"><span className="font-semibold text-ink">{access}:</span> {ACCESS_HELP[access]}
-          {role !== "owner" && " Full owner is only for owners."}</p>
+        <ul className="grid gap-1 text-[15px]" aria-label="What each choice allows">
+          {levels.map((a) => (
+            <li key={a} className={access === a ? "text-ink" : "text-muted"}>
+              <span className="font-semibold">{a}:</span> {ACCESS_HELP[a]}
+            </li>
+          ))}
+        </ul>
       </fieldset>
 
       {role === "owner" && (
