@@ -1,14 +1,24 @@
 "use client";
 import { useActionState, useState } from "react";
 import { join, type JoinState } from "./actions";
+import Link from "next/link";
 import { Button, Icon } from "@/components/ui";
+import { AGE_GROUPS } from "@/lib/legal/requests";
 
-// Invite sign-up. No age question: riders under 18 use HorseGPT. The invite only works for the email it was sent to.
+// Invite sign-up. Riders under 18 use HorseGPT; the age group only decides whether a parent sets the account up (under 13).
+// The invite only works for the email it was sent to.
 export function JoinForm({ code, lockedEmail }: { code: string; lockedEmail: string | null }) {
   const [s, action, pending] = useActionState<JoinState, FormData>(join, {});
   const [show, setShow] = useState(false);
   const bad = (f: string) => s.field === f || undefined;
   const big = "input min-h-14 text-[17px] md:min-h-12 md:text-base";
+  if (s.under13) return (
+    <div className="grid gap-4" role="status">
+      <h2>A parent or guardian sets this up</h2>
+      <p>Riders under 13 are welcome on HorseGPT. The law asks us to get a parent&rsquo;s permission first, so a parent or guardian makes the account and manages it for you. We didn&rsquo;t save anything you typed.</p>
+      <p>Show this to your parent or guardian and ask them to open <Link href="/legal/parent-accounts">Accounts for riders under 13</Link>.</p>
+    </div>
+  );
   return (
     <form action={action} className="grid gap-5" noValidate>
       <input type="hidden" name="code" value={code} />
@@ -39,6 +49,17 @@ export function JoinForm({ code, lockedEmail }: { code: string; lockedEmail: str
             defaultValue={s.fields?.last_name} aria-invalid={bad("last_name")} />
         </div>
       </div>
+      <fieldset className="field">
+        <legend className="font-semibold">How old are you?</legend>
+        <div className="flex flex-wrap gap-x-6">
+          {AGE_GROUPS.map(([k, l]) => (
+            <label key={k} className="flex min-h-11 items-center gap-2">
+              <input type="radio" name="age_group" value={k} defaultChecked={s.fields?.age_group === k} />{l}
+            </label>
+          ))}
+        </div>
+        <span className="hint">Riders of every age are welcome. Under 13, a parent sets up the account.</span>
+      </fieldset>
       <div className="field">
         <label htmlFor="password">Create password</label>
         <div className="relative">

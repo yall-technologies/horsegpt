@@ -28,6 +28,7 @@ export async function joinWithCode(page: Page, code: string, email: string, firs
   await page.getByLabel("First name").fill(first);
   await page.getByLabel("Last name").fill(last);
   await page.getByLabel("Email").fill(email);
+  await page.getByLabel("18 or older").check();
   await page.getByLabel("Create password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).toHaveURL(/\/setup$/);

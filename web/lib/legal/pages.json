@@ -248,7 +248,7 @@
        "list": [
         "Your invite: who invited you and through which link. This is recorded once.",
         "Your name, email address, state, and the profile details you enter (for example rider, owner, trainer, farm or business details).",
-        "Your date of birth or age group, to apply our [Age and Parental Consent](/legal/age-and-parents) rules.",
+        "Your age group (13 to 17, or 18 or older), to apply our [Age and Parental Consent](/legal/age-and-parents) rules. We don't ask for your birth date.",
         "Your agreement to our terms, and when you gave it."
        ]
       },
@@ -371,7 +371,7 @@
        ]
       },
       {
-       "text": "Use your account settings, or email support@horsegpt.com. No account? Email us too. We answer within 30 days, won't treat you differently for using your rights, and you can appeal a \"no\" by replying to our answer. More detail for state laws is in [US State Privacy Rights](/legal/state-privacy-rights)."
+       "text": "Use your account settings, the [privacy request form](/legal/requests), or email support@horsegpt.com. No account? Use the form or email us too. We answer within 30 days, won't treat you differently for using your rights, and you can appeal a \"no\" by replying to our answer. More detail for state laws is in [US State Privacy Rights](/legal/state-privacy-rights)."
       }
      ]
     },
@@ -707,7 +707,7 @@
        "list": [
         "**Riders under 18 are welcome.** Young riders are part of the sport.",
         "**13 to 17:** you can make your own account.",
-        "**Under 13:** a parent or guardian makes the account and manages it. See section 2.",
+        "**Under 13:** a parent or guardian makes the account and manages it. See section 2, or start at [Accounts for riders under 13](/legal/parent-accounts).",
         "Anyone can open public pages without an account."
        ]
       }
@@ -743,7 +743,7 @@
      "heading": "4. How we ask your age",
      "blocks": [
       {
-       "text": "When you sign up we ask your date of birth, show it back to you and let you fix a typo. This tells us whether you can make your own account or need a parent to set one up. If you typed the wrong year, email support@horsegpt.com."
+       "text": "When you sign up we ask which age group you are in: under 13, 13 to 17, or 18 or older. We keep only the age group, not your birth date. If you are under 13, sign-up stops there, nothing you typed is saved, and we point you to a parent or guardian. If you picked the wrong group, email support@horsegpt.com."
       }
      ]
     },
@@ -763,7 +763,7 @@
      "heading": "6. Parents: hide or remove your child's information",
      "blocks": [
       {
-       "text": "Email support@horsegpt.com with your child's name and the page. You don't need an account. We hide the child from public pages and AI answers while we check the request, then tell you what we did."
+       "text": "Use the [privacy request form](/legal/requests?type=child) or email support@horsegpt.com with your child's name and the page. You don't need an account. We hide the child from public pages and AI answers while we check the request, then tell you what we did."
       }
      ]
     },
@@ -817,7 +817,7 @@
      "heading": "Report infringement",
      "blocks": [
       {
-       "text": "Send a notice to our copyright agent with:"
+       "text": "Use the [copyright notice form](/legal/copyright-notice), or send a notice to our copyright agent with:"
       },
       {
        "list": [
@@ -1058,7 +1058,7 @@
       },
       {
        "list": [
-        "Email support@horsegpt.com (or use \"This is wrong\" on the page) with your name and the page.",
+        "Use the [privacy request form](/legal/requests?type=hide) or email support@horsegpt.com with your name and the page. To fix a wrong result instead, use the [correction form](/legal/corrections).",
         "Say whether you want us to show you what we have, fix it, hide your name, or delete it.",
         "If you ask to hide or delete, we hide your name from public pages and AI answers as soon as we can while we check the request.",
         "We check that you are the person named, their parent or guardian, or an agent they authorized. We never show the proof you give us.",
@@ -1147,7 +1147,7 @@
        "list": [
         "New records start as **pending** and can be checked by others.",
         "If nobody disputes a proven record within 14 days, it becomes **accepted**.",
-        "Anyone can **dispute** a record with a reason and proof. A disputed record shows a label while it is reviewed.",
+        "Anyone can **dispute** a record with a reason and proof, using the [correction form](/legal/corrections). A disputed record shows a label while it is reviewed.",
         "People listed on a record (owners, riders, breeders) can't vote on disputes about it.",
         "The outcome is **corrected** or **upheld**, with a note saying why."
        ]
@@ -1697,7 +1697,7 @@
      "heading": "How to make a request",
      "blocks": [
       {
-       "text": "Email support@horsegpt.com or use your account settings. We confirm your identity by email code, and may ask for more if the request is about sensitive information. An authorized agent can make a request for you with your signed permission. We answer within 45 days (we aim for 30) and can extend once by 45 days if we tell you why."
+       "text": "Use the [privacy request form](/legal/requests), your account settings, or email support@horsegpt.com. We confirm your identity by email code, and may ask for more if the request is about sensitive information. An authorized agent can make a request for you with your signed permission. We answer within 45 days (we aim for 30) and can extend once by 45 days if we tell you why."
       }
      ]
     },
@@ -1755,7 +1755,7 @@
       },
       {
        "list": [
-        "Email support@horsegpt.com with \"Do not sell or share\" in the subject.",
+        "Use the [privacy choices form](/legal/requests?type=do_not_sell), or email support@horsegpt.com with \"Do not sell or share\" in the subject.",
         "Or turn on Global Privacy Control (GPC) in your browser. We treat it as a valid opt-out for that browser."
        ]
       },
