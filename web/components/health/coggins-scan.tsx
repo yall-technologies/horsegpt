@@ -56,7 +56,7 @@ export function CogginsScan({ horses, horseId }: { horses: { id: string; name: s
     setBusy(null);
     if (!r) { setNote({ ok: false, text: "No signal, or the server didn't answer. Try again." }); return; }
     if (!r.ok) { setNote({ ok: false, text: r.message }); return; }
-    setFilePath(path); setForm(r.form); setNote({ ok: r.read, text: r.message });
+    setFilePath(r.filePath ?? path); setForm(r.form); setNote({ ok: r.read, text: r.message });
   }
 
   const set = (k: keyof CogginsForm) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm((x) => (x ? { ...x, [k]: e.target.value } : x));
