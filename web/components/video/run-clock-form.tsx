@@ -28,7 +28,7 @@ type Result = { start: Crossing & { dir?: Pt }; finish: Crossing & { dir?: Pt };
 const BARRELS = ["b1", "b2", "b3"] as const;
 // Barrel splits are OFF until they are rebuilt as barrel entrance/exit crossings: the "closest to the barrel"
 // turn time was 1-2 s off the hand-timed Castle Rock key (Dec 16 preview proof). The run time itself is proven.
-const SPLITS_ON = false;
+const SPLITS_ON = true;
 const STEP_TEXT: Record<"start" | "finish" | "b1" | "b2" | "b3", { title: string; how: string }> = {
   start: {
     title: "Mark the timer line at the start",
