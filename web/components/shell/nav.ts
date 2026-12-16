@@ -20,6 +20,7 @@ const EXTRA_TITLES: [string, string][] = [
   ["/admin", "Admin"],
   ["/members", "Member"],
   ["/safety", "Safety"],
+  ["/plans", "Plans"],
 ];
 
 export function isActive(path: string, href: string) {

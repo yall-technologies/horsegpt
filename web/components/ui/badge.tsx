@@ -8,6 +8,7 @@ const TONES = {
   warn: "bg-gold-soft text-gold-ink border-gold-line",
   danger: "bg-error-soft text-error border-[#E7B8B1]",
   teal: "bg-teal-soft text-teal-dark border-[#BFDDD8]",
+  gold: "bg-gold text-ink border-gold",
 } as const;
 
 // Small label: "Sample barn", "Coming soon", statuses. Never color alone: the words say it.

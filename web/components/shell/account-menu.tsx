@@ -27,6 +27,7 @@ export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () =
         <div role="menu" aria-label="Account"
           className="absolute bottom-full left-0 right-0 z-30 mb-2 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
           {item("/account", "Your profile", "user")}
+          {item("/plans", "Plans", "ribbon")}
           {me.isAdmin && item("/admin/invites", "Admin: invites", "shield")}
           {me.isAdmin && item("/admin/reports", "Admin: reports", "shield")}
           {me.isAdmin && item("/admin/support-replies", "Admin: support replies", "shield")}
