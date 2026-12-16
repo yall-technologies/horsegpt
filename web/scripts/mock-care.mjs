@@ -98,3 +98,42 @@ export function careTables(userId, mode = "normal") {
   item("dash", "vaccines", "vaccine", "Flu/rhino vaccine due", `${Number(y) + 1}-04-12`);
   return t;
 }
+
+// Filter/order/limit for the dev mocks' table answers (PostgREST-style params). Shared by mock-supabase.mjs and mock-c/e/w2c/w2d.
+function matches(row, col, expr) {
+  const v = row[col];
+  const neg = expr.startsWith("not.");
+  const e = neg ? expr.slice(4) : expr;
+  const [op, ...rest] = e.split(".");
+  const arg = decodeURIComponent(rest.join("."));
+  let ok;
+  switch (op) {
+    case "eq": ok = String(v) === arg; break;
+    case "neq": ok = String(v) !== arg; break;
+    case "gte": ok = v != null && String(v) >= arg; break;
+    case "gt": ok = v != null && String(v) > arg; break;
+    case "lte": ok = v != null && String(v) <= arg; break;
+    case "lt": ok = v != null && String(v) < arg; break;
+    case "is": ok = arg === "null" ? v == null : String(v) === arg; break;
+    case "in": ok = arg.replace(/^\(|\)$/g, "").split(",").map((s) => s.replace(/^"|"$/g, "")).includes(String(v)); break;
+    default: ok = true;
+  }
+  return neg ? !ok : ok;
+}
+export function query(rows, params) {
+  let out = rows.filter((r) => [...params.entries()].every(([k, v]) => ["select", "order", "limit", "offset", "columns", "on_conflict"].includes(k) || matches(r, k, v)));
+  const order = params.get("order");
+  if (order) {
+    const keys = order.split(",").map((s) => s.split("."));
+    out = [...out].sort((a, b) => {
+      for (const [k, dir] of keys) {
+        const x = a[k] ?? "", y = b[k] ?? "";
+        if (x < y) return dir === "desc" ? 1 : -1;
+        if (x > y) return dir === "desc" ? -1 : 1;
+      }
+      return 0;
+    });
+  }
+  const limit = Number(params.get("limit"));
+  return limit ? out.slice(0, limit) : out;
+}

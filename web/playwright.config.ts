@@ -3,6 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 // Click-through tests. CI starts a local Supabase stack, the test stand-ins and the app first.
 export default defineConfig({
   testDir: "tests/e2e",
+  // quick-log.spec.ts counts taps against the dev stand-in (scripts/mock-w2b-server.mjs); it runs with playwright.mock.config.ts only.
+  testIgnore: process.env.MOCK_SUPABASE ? [] : ["**/quick-log.spec.ts"],
   // Makes the seeded test member the per-flow tests sign in as (tests/fixtures/seed.ts).
   globalSetup: "./tests/e2e/global-setup.ts",
   fullyParallel: false,
