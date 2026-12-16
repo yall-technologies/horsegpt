@@ -39,8 +39,8 @@ export async function GET(req: Request) {
         body: JSON.stringify({
           from, to: [r.email], reply_to: process.env.EMAIL_REPLY_TO || undefined,
           subject: `Reminder: ${r.title}`.slice(0, 200),
-          text: `${r.title}\n\n${site ? `Open HorseGPT: ${site}/reminders\n` : ""}You are getting this because you set an email reminder in HorseGPT.`,
-          html: `<p>${esc(r.title)}</p>${site ? `<p><a href="${esc(site)}/reminders">Open HorseGPT</a></p>` : ""}<p style="color:#666">You are getting this because you set an email reminder in HorseGPT.</p>`,
+          text: `${r.title}\n\n${site ? `Mark it done or snooze it: ${site}/reminders\n` : ""}You are getting this because you set an email reminder in HorseGPT.`,
+          html: `<p><strong>${esc(r.title)}</strong></p>${site ? `<p><a href="${esc(site)}/reminders">Mark it done or snooze it in HorseGPT</a></p>` : ""}<p style="color:#666">You are getting this because you set an email reminder in HorseGPT.</p>`,
         }),
       });
       if (res.ok) sent.push(r.id); else failed.push({ id: r.id, why: `Email service answered ${res.status}` });

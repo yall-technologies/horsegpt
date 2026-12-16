@@ -96,14 +96,15 @@ test("medicine: start a plan, tick a dose, undo a skip, remove the plan", async 
   await dlg.getByLabel("Number of doses").fill("3");
   await dlg.getByLabel("Hours apart").fill("12");
   await dlg.getByRole("button", { name: "Start plan" }).click();
-  await expect(dlg.getByText(/^Started: Sample Bute paste for Sample Pepper, 3 doses/)).toBeVisible();
+  await expect(dlg.getByText(/^Started Sample Bute paste for Sample Pepper: 3 doses/)).toBeVisible();
   await page.keyboard.press("Escape");
   const plan = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Sample Bute paste" }) });
   await expect(plan.getByText("0 of 3 given")).toBeVisible();
-  await expect(plan.getByText("1 g, by mouth, every 12 hours")).toBeVisible();
+  await expect(plan.getByText("1 g, by mouth, twice a day")).toBeVisible();
   await expect(plan.getByRole("listitem")).toHaveCount(3);
   await checkA11y(page, "plan-started");
   await plan.getByRole("button", { name: "Given: dose 1 of Sample Bute paste" }).click();
+  await plan.getByRole("button", { name: "Save as given" }).click();
   await expect(plan.getByText("1 of 3 given")).toBeVisible();
   await plan.getByRole("button", { name: "Skip: dose 2 of Sample Bute paste" }).click();
   await expect(plan.getByRole("button", { name: "Put back: dose 2 of Sample Bute paste" })).toBeVisible();
