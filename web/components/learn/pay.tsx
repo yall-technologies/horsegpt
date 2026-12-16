@@ -73,7 +73,7 @@ export function PriceForm({ kind, id, pay, back, saved, problem }:
   const dollars = pay?.price_cents != null ? String(pay.price_cents / 100) : "";
   const f = `price-${kind}`;
   return (
-    <details className="rounded-[16px] border border-line bg-card" open={Boolean(problem)}>
+    <details className="rounded-[16px] border border-line bg-card" open={Boolean(problem) || Boolean(saved)}>
       <summary className="flex min-h-14 cursor-pointer items-center gap-2 px-4 font-semibold">
         Price<PriceChip access={access} cents={pay?.price_cents} />
         {!pay || access === "free" ? <span className="text-[14.5px] font-normal text-muted">Free for everyone</span> : null}
