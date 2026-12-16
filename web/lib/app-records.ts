@@ -69,3 +69,23 @@ export async function appRecordsFor(sb: Sb, name: string, cite: Cite): Promise<s
   for (const p of pages) out.push(`- ${p.kind} page ${p.name}${p.city ? `, ${p.city}` : ""}${p.state ? ` ${p.state}` : ""} [${cite(`${p.name} (HorseGPT page)`, `/profiles/${p.slug}`)}]`);
   return `\nHorseGPT's own records for "${name}" (the app is the source; cite these numbers and call them the HorseGPT page, not the web):\n${out.join("\n")}\nAnswer from these records first. A field not listed here is not in our records: say so, do not fill it in from the web unless the member asks you to look it up.`;
 }
+
+// The member's OWN farms and horses, put in the prompt on every question, so "which horses are at <my farm>" never
+// depends on the model choosing to call a lookup. Small: at most 12 pages and 60 horses.
+export async function memberRecordsFor(sb: Sb, userId: string, cite: Cite): Promise<string | null> {
+  const [pg, an] = await Promise.all([
+    sb.from("profiles").select("id,slug,kind,name,city,state").eq("owner_id", userId).in("kind", ["farm", "business", "trainer"]).limit(12),
+    sb.from("animals").select(COLS).eq("owner_id", userId).is("hidden_at", null).order("name").limit(60),
+  ]);
+  const pages = (pg.data ?? []) as Pick<AppPage, "id" | "slug" | "kind" | "name" | "city" | "state">[];
+  const horses = (an.data ?? []) as AppHorse[];
+  if (!pages.length && !horses.length) return null;
+  const byFarm = new Map(pages.map((p) => [p.id, p.name]));
+  const out: string[] = [];
+  for (const p of pages) {
+    const mine = horses.filter((h) => h.farm_id === p.id);
+    out.push(`- ${p.kind} page ${p.name}${p.state ? `, ${p.state}` : ""} [${cite(`${p.name} (HorseGPT page)`, `/profiles/${p.slug}`)}]: ${mine.length ? mine.map((h) => h.barn_name || h.name).join(", ") : "no horses listed"}`);
+  }
+  for (const h of horses) out.push(line(h, cite(`${h.name}, HorseGPT horse page`, horsePath(h)), h.farm_id ? byFarm.get(h.farm_id) : null));
+  return `\nThis member's OWN farms and horses in HorseGPT (always loaded; for "which horses are at <farm>" or "tell me about my horse" answer from this list first and cite the numbers as the HorseGPT page):\n${out.join("\n")}`;
+}

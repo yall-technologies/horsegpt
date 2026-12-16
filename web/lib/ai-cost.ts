@@ -9,6 +9,8 @@ const PRICES: Record<string, Price> = {
   "gpt-oss:120b": { in: 0.15, out: 0.6 },
   "glm-5.4": { in: 1.4, out: 4.4 },
   "kimi-k3": { in: 3, out: 15 },
+  // DeepSeek list price at peak hours (off-peak is half), https://api-docs.deepseek.com/quick_start/pricing, checked 2026-12-16. Ollama's own price for it is UNKNOWN, so this is the upper estimate.
+  "deepseek-v4.1-flash": { in: 0.3, out: 1.2 },
 };
 
 export const DEFAULT_CAP_USD = 500;

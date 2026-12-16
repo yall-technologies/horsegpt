@@ -71,6 +71,8 @@ function slots(route: Route): Slot[] {
 
 export class NoModelAvailable extends Error {}
 
+const charsIn = (o: { system?: string; messages?: ModelMessage[]; prompt?: string }) => (o.system?.length ?? 0) + (o.prompt?.length ?? 0) + JSON.stringify(o.messages ?? []).length;
+
 type AnswerOpts = { system: string; messages: ModelMessage[]; tools: ToolSet; choice?: ModelChoice; route?: Route; usage?: UsageCtx };
 
 function routeOf(opts: AnswerOpts): Route {
@@ -96,7 +98,7 @@ export async function answer(opts: AnswerOpts) {
         maxRetries: 0,
         timeout: 60_000,
       });
-      await recordUsage({ label: slot.label, route, job: "chat", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, ms: Date.now() - t0, outcome: errors.length ? "backup" : "ok" }, opts.usage);
+      await recordUsage({ label: slot.label, route, job: "chat", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, inChars: charsIn(opts), outChars: result.text.length, ms: Date.now() - t0, outcome: errors.length ? "backup" : "ok" }, opts.usage);
       return { text: result.text, steps: result.steps, model: `${slot.label} · ${route}`, modelLabel: memberLabel(opts.choice) };
     } catch (e) {
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
@@ -119,7 +121,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
   const errors: string[] = [];
   const route = routeOf(opts);
   for (const slot of slots(route)) {
-    let wrote = false;
+    let wrote = false, outLen = 0;
     const trace: string[] = [];
     const t0 = Date.now();
     const used = (r: ReturnType<typeof streamText>) => r.totalUsage.then((u) => ({ inputTokens: u.inputTokens, outputTokens: u.outputTokens }), () => ({ inputTokens: 0, outputTokens: 0 }));
@@ -140,7 +142,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       });
       for await (const part of result.fullStream) {
         if (part.type === "start-step") yield { type: "step" };
-        else if (part.type === "text-delta") { if (part.text) { wrote = true; yield { type: "text", text: part.text }; } }
+        else if (part.type === "text-delta") { if (part.text) { wrote = true; outLen += part.text.length; yield { type: "text", text: part.text }; } }
         else if (part.type === "tool-call") yield { type: "tool", name: part.toolName };
         else if (part.type === "tool-result") yield { type: "tool-done", name: part.toolName };
         else if (part.type === "tool-error") { trace.push(`${part.toolName}:error:${String((part.error as Error)?.message ?? part.error).slice(0, 120)}`); yield { type: "tool-done", name: part.toolName }; }
@@ -150,12 +152,12 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       if (opts.signal.aborted) throw new Error("stopped");
       // One line per answer for the logs: how the steps ended, which tools failed and the total time. No member text.
       console.info("chat steps", slot.label, wrote ? "wrote" : "no-text", `${Date.now() - t0}ms`, trace.join(" "));
-      await recordUsage({ label: slot.label, route, job: "chat", ...(await used(result)), ms: Date.now() - t0, outcome: errors.length ? "backup" : "ok" }, opts.usage);
+      await recordUsage({ label: slot.label, route, job: "chat", ...(await used(result)), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: errors.length ? "backup" : "ok" }, opts.usage);
       yield { type: "done", model: `${slot.label} · ${route}`, modelLabel: memberLabel(opts.choice) };
       return;
     } catch (e) {
       const stopped = opts.signal.aborted;
-      await recordUsage({ label: slot.label, route, job: "chat", ...(result ? await used(result) : {}), ms: Date.now() - t0, outcome: stopped ? "stopped" : "failed" }, opts.usage);
+      await recordUsage({ label: slot.label, route, job: "chat", ...(result ? await used(result) : {}), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: stopped ? "stopped" : "failed" }, opts.usage);
       if (stopped || wrote) throw e;
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
       console.error("model failed, trying next", slot.label, (e as Error).message.slice(0, 200));
@@ -197,7 +199,7 @@ export async function extractJson(opts: { system: string; prompt: string; route?
     const t0 = Date.now();
     try {
       const result = await generateText({ model: slot.model, system: opts.system, prompt: opts.prompt, maxRetries: 0, timeout: 60_000 });
-      await recordUsage({ label: slot.label, route, job: "extract", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, ms: Date.now() - t0 }, opts.usage);
+      await recordUsage({ label: slot.label, route, job: "extract", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, inChars: charsIn(opts), outChars: result.text.length, ms: Date.now() - t0 }, opts.usage);
       const out = opts.parse(result.text);
       if (out !== null) return { output: out, model: slot.label };
       errors.push(`${slot.label}: reply was not JSON`);
