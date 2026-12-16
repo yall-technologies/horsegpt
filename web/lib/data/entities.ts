@@ -75,3 +75,10 @@ export async function horseNameBySource(src: string, ref: string): Promise<strin
   const keys = (h.sources && typeof h.sources === "object" ? (h.sources as Record<string, unknown>)[src] : null);
   return Array.isArray(keys) && keys.map(String).includes(ref) ? h.name : null;
 }
+
+/** "Possibly the same person/horse" pairs found by name rules (registry 20261216l_entity_maybe_same.sql). Never merged automatically. */
+export type MaybeSame = { slug: string; name: string; reason: string; score: number; status: "open" | "same" | "different"; results: number | null; money: number | null };
+export async function maybeSame(kind: "person" | "horse", slug: string) {
+  const r = await registryRows<MaybeSame>("horsegpt_entity_maybe_same", { p_kind: kind, p_slug: slugArg(slug) });
+  return fix(r, (m) => ({ ...m, score: Number(m.score) || 0, results: n(m.results), money: n(m.money) }));
+}
