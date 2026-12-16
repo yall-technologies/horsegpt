@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { confirmAgent, cancelAgent, undoAgent, readAgent } from "@/app/(app)/ai/actions";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ export function AgentCard({ id, label, initial }: { id: string; label: string; i
   const [row, setRow] = useState<Row | null>(initial ?? null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, start] = useTransition();
+  const router = useRouter();
   useEffect(() => {
     if (initial) return;
     let live = true;
@@ -26,6 +28,8 @@ export function AgentCard({ id, label, initial }: { id: string; label: string; i
     const o = await fn(id).catch(() => ({ ok: false, message: "That didn't go through. Check your signal and try again." }));
     setNote(o.message);
     setRow(await readAgent(id).catch(() => row));
+    // Undo / Confirm / Cancel changed the member's data: reload the page behind the card so it shows the change.
+    router.refresh();
   });
   const status = row?.status ?? null;
   const link = typeof row?.result?.link === "string" ? row.result.link : null;
