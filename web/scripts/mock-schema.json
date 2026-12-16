@@ -568,6 +568,23 @@
    "created_by",
    "created_at"
   ],
+  "booking_offers": [
+   "id",
+   "owner_id",
+   "profile_id",
+   "kind",
+   "title",
+   "place",
+   "details",
+   "minutes",
+   "capacity",
+   "price_cents",
+   "open_times",
+   "tz",
+   "active",
+   "created_at",
+   "updated_at"
+  ],
   "booking_slots": [
    "id",
    "barn_id",
@@ -2291,6 +2308,21 @@
    "email_state",
    "created_at",
    "read_at"
+  ],
+  "offer_bookings": [
+   "id",
+   "offer_id",
+   "booker_id",
+   "starts_at",
+   "ends_at",
+   "horse_name",
+   "note",
+   "status",
+   "owner_note",
+   "remind_text",
+   "reminded_at",
+   "created_at",
+   "updated_at"
   ],
   "office_ledger": [
    "id",
@@ -5934,6 +5966,112 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "booking_offer_save": [
+   {
+    "args": [
+     "p_id",
+     "p_kind",
+     "p_title",
+     "p_place",
+     "p_details",
+     "p_minutes",
+     "p_capacity",
+     "p_price_cents",
+     "p_open_times",
+     "p_tz",
+     "p_active",
+     "p_profile_id"
+    ],
+    "required": [
+     "p_id",
+     "p_kind",
+     "p_title",
+     "p_place",
+     "p_details",
+     "p_minutes",
+     "p_capacity",
+     "p_price_cents",
+     "p_open_times",
+     "p_tz"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "booking_offers_open": [
+   {
+    "args": [
+     "p_kind"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "title",
+     "place",
+     "details",
+     "minutes",
+     "capacity",
+     "price_cents",
+     "tz",
+     "owner_name",
+     "profile_slug",
+     "is_mine"
+    ]
+   }
+  ],
+  "booking_open_slots": [
+   {
+    "args": [
+     "p_offer",
+     "p_from",
+     "p_days"
+    ],
+    "required": [
+     "p_offer"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "starts_at",
+     "ends_at",
+     "spots_left"
+    ]
+   }
+  ],
+  "booking_request": [
+   {
+    "args": [
+     "p_offer",
+     "p_starts_at",
+     "p_horse",
+     "p_note"
+    ],
+    "required": [
+     "p_offer",
+     "p_starts_at"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "booking_set_status": [
+   {
+    "args": [
+     "p_id",
+     "p_status",
+     "p_note"
+    ],
+    "required": [
+     "p_id",
+     "p_status"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "breeding_board": [
@@ -12162,6 +12300,40 @@
     ]
    }
   ],
+  "my_booking_offers": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "offer",
+     "bookings"
+    ]
+   }
+  ],
+  "my_bookings": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "offer_id",
+     "title",
+     "kind",
+     "place",
+     "tz",
+     "starts_at",
+     "ends_at",
+     "horse_name",
+     "note",
+     "status",
+     "owner_note"
+    ]
+   }
+  ],
   "my_care_animal_ids": [
    {
     "args": [],
@@ -14692,6 +14864,14 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "run_booking_reminders": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "run_daily_reminders": [
