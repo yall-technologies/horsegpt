@@ -6,6 +6,9 @@ import { activeFilterCount, describeFilters, filtersToQuery, isUuid, KIND_LABEL,
 import { ButtonLink, EmptyState, Icon, PageHeader, cx } from "@/components/ui";
 import { CardGrid, Failed, ListingCard, MarketNav, NotOn } from "@/components/market/bits";
 import { intentAction, parseIntent } from "@/lib/market/intent";
+import { StandingStallions, BreedingStations } from "@/components/market/stallion-service-extras";
+import { stallionDirectory } from "@/lib/data/breeding";
+import { searchBusinesses } from "@/lib/directory";
 import { FilterForm } from "@/components/market/filters";
 import { Collapse, SaveSearch } from "@/components/market/forms";
 
@@ -27,6 +30,18 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
   if (alertId) await markAlertSeen(alertId);
   const plain = activeFilterCount(f) === 0 && !f.kind && f.page === 1;
   const [r, alerts] = await Promise.all([searchListings(f), plain ? myAlerts() : Promise.resolve(null)]);
+  // Stallion service: also list stallions members stand at stud (their stallion pages) and breeding stations from the business directory.
+  const ssOn = f.kind === "stallion_service";
+  const ship = ssOn && typeof sp.ship === "string" && ["fresh_cooled", "frozen", "live_cover", "ai_on_farm"].includes(sp.ship) ? sp.ship : "";
+  const [standing, stations] = ssOn ? await Promise.all([
+    stallionDirectory(f.q, 50),
+    searchBusinesses({ type: "breeder", q: f.q, state: f.state || null, breed: f.breed || null, discipline: f.discipline || null, limit: 12 }).then((x) => x.rows).catch(() => []),
+  ]) : [null, []];
+  const standingRows = (standing?.rows ?? []).filter((s) =>
+    (!f.state || s.state === f.state) && (!f.breed || (s.breed ?? "").toLowerCase().includes(f.breed.toLowerCase()))
+    && (f.minPrice == null || (s.fee_cents != null && s.fee_cents >= f.minPrice * 100)) && (f.maxPrice == null || (s.fee_cents != null && s.fee_cents <= f.maxPrice * 100))
+    && (!ship || (s.methods ?? []).includes(ship)));
+  const extras = standingRows.length + stations.length;
   const matches = alerts && alerts.rows.length && r.state === "ok" ? await matchesForYou(alerts.rows) : [];
   const total = r.rows[0]?.total_count ?? r.rows.length;
   const from = (f.page - 1) * PAGE_SIZE + 1;
@@ -94,16 +109,16 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
       <div className="grid gap-5 md:grid-cols-[260px_1fr] md:items-start">
         <aside className="hidden md:block md:sticky md:top-2" aria-label="Filters">
           <h2 className="mb-2 text-[17px]">Filters</h2>
-          <FilterForm f={f} idp="fl" />
+          <FilterForm f={f} idp="fl" ship={ship} />
         </aside>
 
         <div className="grid min-w-0 gap-3">
           <div className="md:hidden">
-            <Collapse summary={<><Icon name="filter" />Filters and sort{n ? ` (${n} on)` : ""}</>}><FilterForm f={f} idp="fp" /></Collapse>
+            <Collapse summary={<><Icon name="filter" />Filters and sort{n ? ` (${n} on)` : ""}</>}><FilterForm f={f} idp="fp" ship={ship} /></Collapse>
           </div>
           {r.state === "error" ? <Failed what="the marketplace" href={marketHref(f)} />
             : r.state === "missing" ? <NotOn what="The marketplace" action={{ label: "Post the first ad", href: "/market/new" }} />
-            : !r.rows.length ? (
+            : !r.rows.length && extras === 0 ? (
               <EmptyState icon="search" title={n || f.kind ? "No ads match these filters" : "No ads yet"}
                 body={n || f.kind ? "Try fewer filters, or save this search and we'll show you new matches as they're posted." : "Be the first: post a horse, tack or a trailer in about two minutes."}
                 action={n || f.kind ? { label: "Clear filters", href: "/market" } : { label: "Post an ad", href: "/market/new" }}>
@@ -111,11 +126,16 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
               </EmptyState>
             ) : (
               <>
+                {standingRows.length > 0 && <StandingStallions rows={standingRows} />}
+                {stations.length > 0 && <BreedingStations rows={stations} />}
+                {r.rows.length > 0 && ssOn && extras > 0 && <h2 className="text-[19px]">Ads from members</h2>}
+                {r.rows.length > 0 && (<>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="flex-1 text-[15px] text-muted num" role="status">{total > r.rows.length || f.page > 1 ? `Showing ${from} to ${to} of ${total.toLocaleString()}` : `${total} ad${total === 1 ? "" : "s"}`} · {describeFilters(f)}</p>
                   <div className="w-full md:w-auto"><SaveSearch query={query} label={describeFilters(f)} /></div>
                 </div>
                 <CardGrid label="Ads">{r.rows.map((c) => <li key={c.id}><ListingCard c={c} /></li>)}</CardGrid>
+                </>)}
                 {(f.page > 1 || to < total) && (
                   <nav aria-label="More ads" className="flex items-center justify-between gap-2 pt-2">
                     {f.page > 1 ? <ButtonLink href={marketHref(f, { page: f.page - 1 })} icon="chevronLeft">Previous page</ButtonLink> : <span />}

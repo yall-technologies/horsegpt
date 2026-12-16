@@ -12,6 +12,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { ActionForm } from "@/components/breeding/action-form";
 import { Disclosure, Fact, GuidanceNote, Section, StatusBadge } from "@/components/breeding/bits";
+import { listSemenLog } from "@/lib/data/semen-log";
+import { SemenLog } from "@/components/breeding/semen-log";
 import { stallionDetailsAction, stallionRecordAction } from "../../actions";
 
 export const metadata: Metadata = { title: "My stallion" };
@@ -29,7 +31,7 @@ export default async function StallionPage({ params }: { params: Promise<{ anima
   if (!s.horse) return <EmptyState className="mx-auto mt-4 max-w-[900px]" icon="horse" title="Not one of your stallions" body="Only the owner sees a stallion's bookings and collections." action={{ label: "Back to breeding", href: "/breeding" }} />;
   const h = s.horse;
   const d = s.details;
-  const [bookings, recs] = await Promise.all([listBreedings({ stallionId: h.id }), listBreedingRecords([h.id])]);
+  const [bookings, recs, semen] = await Promise.all([listBreedings({ stallionId: h.id }), listBreedingRecords([h.id]), listSemenLog(h.id)]);
   const collections = recs.rows.filter((r) => r.kind === "collection");
   const shipments = recs.rows.filter((r) => r.kind === "semen_shipment" || r.kind === "semen_order");
   const season = bookings.rows.filter((b) => b.season_year >= thisYear);
@@ -115,6 +117,10 @@ export default async function StallionPage({ params }: { params: Promise<{ anima
           <GuidanceNote>A cooled dose is often about 500 million progressively motile sperm, shipped at 35 to 46 °F. Ask your vet or repro lab.</GuidanceNote>
         </div>
       </Section>
+
+      {semen.state === "error" ? <ErrorState title="The collection log can't be read right now" body="Nothing is lost. Try again in a minute." />
+        : semen.state === "missing" ? null
+        : <SemenLog animalId={h.id} rows={semen.rows} today={today} bookings={bookings.rows.length} />}
 
       <Section id="stand-h" title="Fee and standing">
         <ActionForm action={stallionDetailsAction} submit="Save" hidden={{ stallion: h.id }} resetOnSave={false} variant="secondary">
