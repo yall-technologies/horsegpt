@@ -27,19 +27,19 @@ export function DueList({ items, names, tz, today, mode, max = 50, label }: {
           const canClose = o.next && o.on <= today;
           const when = mode === "time" ? (o.allDay ? "All day" : timeIn(o.startsAt, tz)) : dayShort(o.on);
           return (
-            <li key={`${o.id}:${o.on}`} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 border-b border-line px-4 py-3 last:border-b-0 md:grid-cols-[132px_auto_1fr_auto] md:px-4">
-              <div className="flex items-center gap-3 md:contents">
-                <p className="num font-semibold md:w-[132px]">
+            <li key={`${o.id}:${o.on}`} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 border-b border-line px-4 py-3 last:border-b-0 md:grid-cols-[150px_auto_1fr_auto] md:px-4">
+              <div className="col-start-1 row-start-1 flex flex-wrap items-center gap-x-3 gap-y-1 md:contents">
+                <p className="num font-semibold md:w-[150px]">
                   {overdue ? <span className="inline-flex items-center gap-1.5 text-error"><Icon name="alert" size={18} />{dueWords(o.on, today)}</span> : when}
                   {mode === "day" && !o.allDay && !overdue && <span className="block text-[14px] font-normal text-muted">{timeIn(o.startsAt, tz)}</span>}
                 </p>
                 <AreaTag area={o.area} />
               </div>
-              <div className="col-span-2 row-start-2 min-w-0 md:col-span-1 md:col-start-3 md:row-start-1">
+              <div className="col-start-1 row-start-2 min-w-0 md:col-start-3 md:row-start-1">
                 <p className="font-semibold long-text">{o.title}</p>
                 <p className="text-[15px] text-muted long-text">{whoFor(o, names)}</p>
               </div>
-              <div className="col-start-2 row-span-2 row-start-1 self-center md:col-start-4 md:row-span-1">
+              <div className="col-start-2 row-span-2 row-start-1 self-center md:col-start-4 md:row-span-1 md:row-start-1">
                 {canClose ? (
                   <form action={closeItemAction}>
                     <input type="hidden" name="id" value={o.id} />

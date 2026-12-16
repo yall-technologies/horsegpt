@@ -7,7 +7,6 @@ import { TzCookie } from "@/components/care/tz-cookie";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
 import { addDays, dayTitle, dueWords, shortDate } from "@/lib/care-dates";
 import { getMyBarn } from "@/lib/data/care";
 import { careContext } from "@/lib/data/context";
@@ -32,19 +31,24 @@ export default async function TodayPage() {
   return (
     <>
       <TzCookie current={tz} />
-      <PageHeader title={barn ? `Today at ${barn.name}` : "Today"}
-        sub={<>{dayTitle(today)} · {horses.length} {horses.length === 1 ? "horse" : "horses"}</>}
-        action={<QuickAdd horses={horseOptions} today={today} buttonClassName="max-md:min-h-14" />} />
+      <div className="mb-5 mt-1 flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <h1 className="long-text">{barn ? `Today at ${barn.name}` : "Today"}</h1>
+          <p className="mt-1 text-[15px] text-muted md:text-base">{dayTitle(today)}{horses.length > 0 && <> · {horses.length} {horses.length === 1 ? "horse" : "horses"}</>}</p>
+        </div>
+        <div className="w-full md:w-auto"><QuickAdd horses={horseOptions} today={today} buttonClassName="max-md:w-full" /></div>
+      </div>
 
       {c.failed && (
-        <div role="alert" className="mb-5 flex flex-wrap items-center gap-3 rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4">
-          <Icon name="alert" className="text-error" />
-          <p className="flex-1">Some of today didn&apos;t load. It may be a weak signal. What did load is below.</p>
-          <ButtonLink href="/today" size="sm" icon="retry">Try again</ButtonLink>
+        <div role="alert" className="mb-5 grid gap-3 rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4">
+          <p className="flex items-start gap-2 font-semibold"><Icon name="alert" className="mt-0.5 text-error" />
+            {horses.length ? "Some of today didn't load. What did load is below." : "Today can't load right now."}</p>
+          <p>It may be a weak signal or a problem on our side. Your records are safe.</p>
+          <ButtonLink href="/today" size="sm" icon="retry" className="justify-self-start">Try again</ButtonLink>
         </div>
       )}
 
-      {horses.length === 0 && !c.failed ? (
+      {c.failed && horses.length === 0 ? null : horses.length === 0 ? (
         <EmptyState icon="horse" title="Add your first horse"
           body="Today shows what's due for every horse: shots, farrier, feed changes, entries and bills. Start with one horse; the helpers ask the rest one question at a time."
           action={{ label: "Add a horse", href: "/horses" }} />

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AddEventForm } from "@/components/care/add-event-form";
 import { AddRecordForm } from "@/components/care/add-record-form";
 import { AreaHelper } from "@/components/care/area-helper";
-import { AreaTag, AreaTile } from "@/components/care/area-icon";
+import { AreaTile } from "@/components/care/area-icon";
 import { DueList } from "@/components/care/due-list";
 import { Sheet } from "@/components/care/sheet";
 import { TzCookie } from "@/components/care/tz-cookie";
@@ -75,7 +75,7 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
           <div className="mb-2.5 flex flex-wrap items-center gap-3">
             <h2 id="h-up" className="flex-1">Coming up</h2>
             <Sheet label="Add to calendar" title={`Add to the calendar: ${a.short}`} variant="secondary" icon="calendar">
-              {() => <AddEventForm horses={horseOpts} defaultArea={slug} defaultDate={today} />}
+              <AddEventForm horses={horseOpts} defaultArea={slug} defaultDate={today} />
             </Sheet>
           </div>
           {upcoming.length ? (
@@ -92,7 +92,7 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
           <div className="mb-2.5 flex flex-wrap items-center gap-3">
             <h2 id="h-rec" className="flex-1">Records</h2>
             <Sheet label="Add a record" title={`Add a record: ${a.short}`} startOpen={Boolean(sp.add)}>
-              {() => <AddRecordForm horses={horseOpts} kinds={kinds} area={slug} today={today} defaultKind={sp.add} />}
+              <AddRecordForm horses={horseOpts} kinds={kinds} area={slug} today={today} defaultKind={sp.add} />
             </Sheet>
           </div>
           {records.length === 0 ? (
@@ -110,7 +110,7 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
                       <p className="font-semibold long-text">{r.title || kindLabel(r.kind)}</p>
                       <p className="text-[15px] text-muted long-text">
                         {r.animalId ? <Link href={`/care/${r.animalId}`}>{names.get(r.animalId) ?? "A horse no longer on your list"}</Link> : "All horses"}
-                        {r.details.findings ? ` · ${r.details.findings}` : ""}
+                        {[r.details.product !== r.title ? r.details.product : null, r.details.amount, r.details.dose, r.details.result, r.details.givenBy, r.details.findings, r.cost != null ? `$${r.cost.toFixed(2)}` : null].filter(Boolean).map((x) => ` · ${x}`).join("")}
                       </p>
                     </div>
                   </li>
@@ -125,7 +125,7 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
         <section aria-labelledby="h-cal" className="min-w-0 lg:col-start-1 lg:row-start-3">
           <h2 id="h-cal" className="mb-2.5">What goes on the calendar</h2>
           <ul className="grid gap-2 rounded-[16px] border border-line bg-card p-4">
-            {a.goesOnCalendar.map((g) => <li key={g} className="flex items-start gap-2.5"><AreaTag area={slug} className="mt-0.5" /><span>{g}</span></li>)}
+            {a.goesOnCalendar.map((g) => <li key={g} className="flex items-start gap-2.5"><Icon name="calendar" className="mt-0.5 text-muted" /><span>{g}</span></li>)}
           </ul>
         </section>
 

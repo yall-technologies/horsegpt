@@ -68,13 +68,13 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
         <div className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-3">
-            <h1 className="min-w-0 md:mr-2"><span className="md:hidden">{monthTitle(d)}</span><span className="hidden md:inline">{title}</span></h1>
+            <h1 className="min-w-0 flex-1 md:mr-2 md:flex-none"><span className="md:hidden">{monthTitle(d)}</span><span className="hidden md:inline">{title}</span></h1>
             <div className="hidden items-center gap-1 md:flex">
               <Link href={keep({ d: step(-1) })} aria-label="Earlier" className={buttonClass("ghost", "icon")}><Icon name="chevronLeft" size={22} /></Link>
               <Link href={keep({ d: step(1) })} aria-label="Later" className={buttonClass("ghost", "icon")}><Icon name="chevronRight" size={22} /></Link>
               <Link href={keep({ d: today })} className={buttonClass("secondary", "sm")}>Today</Link>
             </div>
-            <div className="flex-1" />
+            <div className="hidden flex-1 md:block" />
             <nav aria-label="Calendar view" className="hidden overflow-hidden rounded-[12px] border-[1.5px] border-line md:flex">
               {(["month", "week", "list"] as const).map((v) => (
                 <Link key={v} href={`${keep({ view: v })}`} aria-current={v === view ? "page" : undefined}
@@ -83,7 +83,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                 </Link>
               ))}
             </nav>
-            <QuickAdd horses={horseOpts} today={today} label="Add event" mode="event" startOpen={sp.add === "1"} buttonClassName="max-md:min-h-14" />
+            <QuickAdd horses={horseOpts} today={today} label={<><span className="md:hidden">Add</span><span className="hidden md:inline">Add event</span></>} mode="event" startOpen={sp.add === "1"} buttonClassName="max-md:min-h-14" />
           </div>
 
           {failed && (
@@ -102,7 +102,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             </div>
           ) : (
             <>
-              {prompts.length > 0 && <AreaHelper variant="card" prompts={prompts.slice(0, 1)} area={prompts[0].area} today={today} className="mb-4 hidden md:block" />}
+              {prompts.length > 0 && <AreaHelper variant="strip" prompts={prompts} area={prompts[0].area} today={today} className="mb-4 hidden md:flex" />}
 
               {/* Phone: week strip, two filters, then the agenda. */}
               <div className="grid gap-4 md:hidden">
@@ -243,14 +243,12 @@ function Agenda({ items, names, tz, today, from }: { items: Occurrence[]; names:
                   <AreaTag area={o.area} className="justify-self-start" />
                   <p className="text-[17px] font-bold long-text">{o.title}</p>
                   <p className="text-[15.5px] text-muted long-text">{whoFor(o, names)} · {o.allDay ? "All day" : timeIn(o.startsAt, tz)}{rep ? ` · ${rep}` : ""}</p>
-                  {o.next && (
+                  {o.next && o.on <= today && (
                     <div className="mt-1 flex flex-wrap gap-2">
-                      {o.on <= today && (
-                        <form action={closeItemAction}>
-                          <input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="done" />
-                          <button className={buttonClass("secondary", "sm")}><Icon name="check" className="text-teal" />Done<span className="sr-only">: {o.title}</span></button>
-                        </form>
-                      )}
+                      <form action={closeItemAction}>
+                        <input type="hidden" name="id" value={o.id} /><input type="hidden" name="status" value="done" />
+                        <button className={buttonClass("secondary", "sm")}><Icon name="check" className="text-teal" />Done<span className="sr-only">: {o.title}</span></button>
+                      </form>
                       <form action={moveItemAction}>
                         <input type="hidden" name="id" value={o.id} /><input type="hidden" name="to" value={addDays(o.on, 1)} />
                         <button className={buttonClass("ghost", "sm")}>Move to {weekdayShort(addDays(o.on, 1))}<span className="sr-only">: {o.title}</span></button>

@@ -32,7 +32,7 @@ export async function CareView({ horse, tab, basePath, add, year, all }: {
   const kinds = kindsForTab(tab);
   const kindKeys = new Set(kinds.map((k) => k.key));
   const tabRecords = tab === "files" ? c.records.filter((r) => r.kind === "document" || r.details.fileName) : c.records.filter((r) => kindKeys.has(r.kind));
-  const due = c.items.filter((o) => o.next);
+  const due = c.items.filter((o) => o.next && o.animalId === horse.id);
   const nextDue = due.slice(0, 4);
   const prompts = pickPrompts({ area: meta.area, horses: c.horses, records: c.records, items: c.items, answers: c.answers, today, horseId: horse.id, limit: 6 });
   const allPrompts = prompts.length ? prompts : pickPrompts({ horses: c.horses, records: c.records, items: c.items, answers: c.answers, today, horseId: horse.id, limit: 6 });
@@ -57,7 +57,7 @@ export async function CareView({ horse, tab, basePath, add, year, all }: {
         </div>
         <div id="add" className="w-full md:w-auto">
           <Sheet label="Add a record" buttonClassName="max-md:w-full" title={`Add a record for ${name}`} variant="secondary" startOpen={Boolean(add)}>
-            {() => <AddRecordForm horses={horseOpt} kinds={kinds.length ? kinds : kindsForTab("vet")} area={meta.area} defaultHorse={horse.id} defaultKind={add} today={today} />}
+            <AddRecordForm horses={horseOpt} kinds={kinds.length ? kinds : kindsForTab("vet")} area={meta.area} defaultHorse={horse.id} defaultKind={add} today={today} />
           </Sheet>
         </div>
       </div>

@@ -7,8 +7,8 @@ import { Icon, type IconName } from "@/components/ui/icons";
 // A button that opens a form in a sheet (bottom sheet on phones, centered panel on laptops).
 // Native <dialog>: Escape closes, focus stays inside, and focus goes back to the button after.
 export function Sheet({ label, title, icon = "plus", variant = "primary", buttonClassName, startOpen, children }: {
-  label: string; title: string; icon?: IconName; variant?: ButtonVariant; buttonClassName?: string; startOpen?: boolean;
-  children: () => ReactNode;
+  label: ReactNode; title: string; icon?: IconName; variant?: ButtonVariant; buttonClassName?: string; startOpen?: boolean;
+  children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(Boolean(startOpen));
@@ -31,7 +31,7 @@ export function Sheet({ label, title, icon = "plus", variant = "primary", button
             <Icon name="close" size={22} />
           </button>
         </div>
-        <div className="p-4 pb-8 md:p-6">{open && children()}</div>
+        <div className="p-4 pb-8 md:p-6">{open && children}</div>
       </dialog>
     </>
   );

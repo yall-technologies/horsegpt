@@ -43,7 +43,7 @@ function duePrompts(items: ItemLite[], horses: HorseLite[], today: string, done:
       const horse = i.animalId ? byId.get(i.animalId) ?? null : null;
       const hn = horse ? nameOf(horse) : null;
       const when = dueWords(i.on, today).toLowerCase();
-      const text = `${hn ? `${hn}: ` : ""}${i.title} is ${when.startsWith("in ") || when === "today" || when === "tomorrow" ? `due ${when}` : when}. Is it booked or done?`;
+      const text = `${i.title}${hn ? ` for ${hn}` : ""} is ${when.startsWith("in ") || when === "today" || when === "tomorrow" ? `due ${when}` : when}. Is it booked or done?`;
       return {
         key: `due:${i.id}:${i.on}`, area: i.area, horseId: i.animalId, horseName: hn, text, itemId: i.id, on: i.on, pickDate: false,
         why: "Already done writes it on the record and puts the next one on the calendar.",

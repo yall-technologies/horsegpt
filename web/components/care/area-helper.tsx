@@ -18,7 +18,7 @@ type Line = { who: "helper" | "me" | "saved" | "problem"; text: string };
 // and the box at the bottom goes to the chat for anything else.
 //   variant "card": the one question on Today.  variant "panel": the chat-style helper beside a record page.
 export function AreaHelper({ prompts, area, variant = "panel", title, today, className }: {
-  prompts: HelperPrompt[]; area: AreaSlug | null; variant?: "card" | "panel"; title?: string; today: string; className?: string;
+  prompts: HelperPrompt[]; area: AreaSlug | null; variant?: "card" | "panel" | "strip"; title?: string; today: string; className?: string;
 }) {
   const router = useRouter();
   const [i, setI] = useState(0);
@@ -58,8 +58,32 @@ export function AreaHelper({ prompts, area, variant = "panel", title, today, cla
     router.push(`/chat?q=${encodeURIComponent(ctx + q)}`);
   };
 
-  const card = variant === "card";
+  const card = variant !== "panel";
+  const strip = variant === "strip";
   const last = lines.at(-1);
+
+  if (strip) {
+    // One line above the calendar: "Farrier helper: question" and the answers, nothing else.
+    return (
+      <section aria-label={name} className={cx("flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[16px] border border-line bg-side px-4 py-3", className)}>
+        <Image src="/logo-48.png" alt="" width={28} height={28} className="rounded-[8px]" />
+        <p className="min-w-0 flex-1 basis-80 text-[16px] long-text" aria-live="polite">
+          {p ? <><b>{name}:</b> {p.text}</> : last ? last.text : "Nothing to ask right now."}
+        </p>
+        {p && (
+          <div role="group" aria-label="Answers" className={cx("flex flex-wrap items-center gap-2", pending && "opacity-60")}>
+            {p.chips.slice(0, 2).map((c) => c.href ? (
+              <Link key={c.index} href={c.href} className={buttonClass(c.primary ? "primary" : "secondary", "sm")}>{c.label}</Link>
+            ) : (
+              <button key={c.index} type="button" disabled={pending} onClick={() => send({ chip: String(c.index) }, c.label)}
+                className={buttonClass(c.index === 0 || c.primary ? "primary" : "secondary", "sm")}>{c.label}</button>
+            ))}
+            <button type="button" disabled={pending} onClick={() => send({ skip: "1" }, "Not now")} className={buttonClass("secondary", "sm")}>Not now</button>
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section aria-labelledby={`${ids}-h`} className={cx("rounded-[16px] border border-line bg-side", card ? "p-4 md:p-5" : "", className)}>
@@ -93,7 +117,7 @@ export function AreaHelper({ prompts, area, variant = "panel", title, today, cla
                 <Link key={c.index} href={c.href} className={buttonClass(c.primary ? "primary" : "secondary", "md", "rounded-[14px] px-5")}>{c.label}</Link>
               ) : (
                 <Chip key={c.index} disabled={pending} onClick={() => send({ chip: String(c.index) }, c.label)}
-                  className={cx("justify-center", c.primary && "border-teal bg-teal text-white hover:bg-teal-dark", card && "max-md:flex-1")}>
+                  className={cx("justify-center", c.primary && "border-teal bg-teal text-white hover:bg-teal-dark", card && "max-md:flex-auto")}>
                   {c.label}
                 </Chip>
               ))}

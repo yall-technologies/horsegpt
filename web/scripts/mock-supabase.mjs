@@ -6,6 +6,7 @@
 //   then set the cookie from GET http://localhost:4011/__cookie (name + value) in the browser.
 import http from "node:http";
 import { randomUUID } from "node:crypto";
+import { careTables, query } from "./mock-care.mjs";
 
 const PORT = Number(process.env.MOCK_SUPABASE_PORT ?? 4011);
 const USER = { id: "00000000-0000-4000-8000-000000000001", aud: "authenticated", role: "authenticated", email: "sample.rider@example.test" };
@@ -13,6 +14,8 @@ const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const TOKEN = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: USER.id, role: "authenticated", aud: "authenticated", exp: 4102444800 })}.mock`;
 const SESSION = { access_token: TOKEN, refresh_token: "mock-refresh", token_type: "bearer", expires_in: 3600 * 24 * 365, expires_at: 4102444800, user: USER };
 
+let care = careTables(USER.id);
+let careFail = false;
 const ago = (h) => new Date(Date.now() - h * 3600_000).toISOString();
 const chats = new Map();
 function addChat(title, hoursAgo, msgs = []) {
@@ -93,6 +96,37 @@ http.createServer((req, res) => {
     if (url.pathname === "/rest/v1/accounts") {
       return send(res, 200, one(req, { user_id: USER.id, first_name: "Sample", last_name: "Rider", member_no: 1024, status: "active",
         setup_done_at: ago(100), city: null, residence_state: "TX", roles: ["rider"], photo_path: null }));
+    }
+    if (url.pathname === "/__care") {
+      const mode = url.searchParams.get("mode") ?? "normal";
+      care = careTables(USER.id, mode === "fail" ? "normal" : mode);
+      careFail = mode === "fail";
+      return send(res, 200, { mode });
+    }
+    const table = url.pathname.slice("/rest/v1/".length);
+    if (url.pathname.startsWith("/rest/v1/") && table in care) {
+      if (careFail && table !== "profiles") return send(res, 500, { code: "XX000", message: "sample failure" });
+      const single = String(req.headers.accept ?? "").includes("vnd.pgrst.object");
+      if (req.method === "GET") {
+        const rows = query(care[table], url.searchParams);
+        return send(res, 200, single ? rows[0] ?? null : rows);
+      }
+      if (req.method === "POST") {
+        const now = new Date().toISOString();
+        const added = (Array.isArray(body) ? body : [body]).map((r) => ({ id: randomUUID(), created_at: now, ...r }));
+        care[table].push(...added);
+        return send(res, 201, single ? added[0] : added);
+      }
+      if (req.method === "PATCH") {
+        const hit = query(care[table], url.searchParams);
+        hit.forEach((r) => Object.assign(r, body));
+        return send(res, 200, single ? hit[0] ?? null : hit);
+      }
+      if (req.method === "DELETE") {
+        const hit = new Set(query(care[table], url.searchParams));
+        care[table] = care[table].filter((r) => !hit.has(r));
+        return send(res, 204);
+      }
     }
     if (url.pathname.startsWith("/rest/v1/")) return send(res, 200, one(req, null));
     if (url.pathname.startsWith("/storage/v1/")) return send(res, 200, {});
