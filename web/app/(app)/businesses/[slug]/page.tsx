@@ -63,7 +63,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
 
   return (
     <article className="mx-auto grid max-w-[760px] gap-6">
-      <Link href="/directory" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" />Business directory</Link>
+      <Link href="/businesses" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" />Business directory</Link>
       <header className="grid gap-2">
         <p className="flex flex-wrap gap-2">
           <Badge>{b.type_label ?? DIRECTORY_KIND_LABEL[b.page_kind]}</Badge>

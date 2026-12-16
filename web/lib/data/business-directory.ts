@@ -13,7 +13,7 @@ import { isMissing } from "./safe";
 const text = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
 const SLUG = /^[a-z0-9-]{3,80}$/;
 function back(slug: string, msg: string, hash = "") {
-  return `/directory/${slug}?msg=${msg}${hash}`;
+  return `/businesses/${slug}?msg=${msg}${hash}`;
 }
 
 // Find or make the HorseGPT page for a listing (server only). Returns the page id, or null when not switched on.
@@ -33,9 +33,9 @@ async function ensurePage(l: Listing): Promise<string | null> {
 
 async function listingFrom(f: FormData): Promise<Listing> {
   const slug = text(f, "slug", 80);
-  if (!SLUG.test(slug)) redirect("/directory");
+  if (!SLUG.test(slug)) redirect("/businesses");
   const l = await getBusiness(slug).catch(() => null);
-  if (!l) redirect("/directory");
+  if (!l) redirect("/businesses");
   return l;
 }
 
@@ -44,9 +44,9 @@ async function listingFrom(f: FormData): Promise<Listing> {
 export async function claimBusiness(f: FormData) {
   const code = text(f, "code", 80) || null;
   const l = code ? await listingForCode(code) : await listingFrom(f);
-  if (!l) redirect(`/directory?msg=bad_invite`);
+  if (!l) redirect(`/businesses?msg=bad_invite`);
   const me = await getMe();
-  if (!me) redirect(`/sign-in?next=${encodeURIComponent(`/directory/${l.slug}`)}`);
+  if (!me) redirect(`/sign-in?next=${encodeURIComponent(`/businesses/${l.slug}`)}`);
   const sb = await supabaseServer();
   const { data: auth } = await sb.auth.getUser();
   const phone = auth.user?.phone && auth.user.phone_confirmed_at ? auth.user.phone : null;
@@ -70,7 +70,7 @@ export async function claimBusiness(f: FormData) {
     if (msg === "failed") console.error("[directory] claim:", m);
     redirect(back(l.slug, msg, "#claim"));
   }
-  revalidatePath(`/directory/${l.slug}`);
+  revalidatePath(`/businesses/${l.slug}`);
   redirect(back(l.slug, data === "approved" ? "approved" : "pending", "#claim"));
 }
 
@@ -98,7 +98,7 @@ export async function linkMe(f: FormData) {
   const sb = await supabaseServer();
   const { error } = await sb.rpc("business_link_add", { p_page: page, p_role: role });
   if (error) redirect(back(l.slug, isMissing(error) ? "not_ready" : "failed", "#link"));
-  revalidatePath(`/directory/${l.slug}`);
+  revalidatePath(`/businesses/${l.slug}`);
   redirect(back(l.slug, "link_sent", "#link"));
 }
 
@@ -108,7 +108,7 @@ export async function unlinkMe(f: FormData) {
   const sb = await supabaseServer();
   const { error } = await sb.rpc("business_link_remove", { p_link: id });
   if (error) redirect(back(l.slug, "failed", "#link"));
-  revalidatePath(`/directory/${l.slug}`);
+  revalidatePath(`/businesses/${l.slug}`);
   redirect(back(l.slug, "link_removed", "#link"));
 }
 
@@ -126,6 +126,6 @@ export async function tieHorse(f: FormData) {
     if (!isMissing(error)) console.error("[directory] tie:", error.message);
     redirect(back(l.slug, isMissing(error) ? "not_ready" : "failed", "#horses"));
   }
-  revalidatePath(`/directory/${l.slug}`);
+  revalidatePath(`/businesses/${l.slug}`);
   redirect(back(l.slug, "tie_sent", "#horses"));
 }

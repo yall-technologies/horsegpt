@@ -15,7 +15,7 @@ export default async function ClaimLink({ params }: { params: Promise<{ code: st
       <div className="mx-auto grid max-w-[640px] gap-4">
         <h1>This claim link is used up or expired</h1>
         <p>You can still find your business and claim it from its page.</p>
-        <Link href="/directory" className="inline-flex min-h-12 items-center gap-1 font-semibold">Open the business directory<Icon name="chevronRight" /></Link>
+        <Link href="/businesses" className="inline-flex min-h-12 items-center gap-1 font-semibold">Open the business directory<Icon name="chevronRight" /></Link>
       </div>
     );
   }
@@ -29,7 +29,7 @@ export default async function ClaimLink({ params }: { params: Promise<{ code: st
           <input type="hidden" name="code" value={code} />
           <Button type="submit" variant="primary" className="w-full sm:w-auto">Claim this business</Button>
         </form>
-        <Link href={`/directory/${b.slug}`} className="font-semibold">See the business page first</Link>
+        <Link href={`/businesses/${b.slug}`} className="font-semibold">See the business page first</Link>
       </Card>
     </div>
   );
