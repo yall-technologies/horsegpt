@@ -352,3 +352,28 @@ export async function publishedResults(eventId: string): Promise<Loaded<ClassRes
   return loadRows(sb.from("results").select("class_id,place,horse_name,rider_name,time_text,back_number,status").eq("event_id", eventId)
     .in("status", ["unofficial", "official", "corrected"]).order("place", { ascending: true, nullsFirst: false }).limit(1000));
 }
+
+// ---------- card ticket sales (horsegpt.event_ticket_orders; written by the server only) ----------
+
+export type TicketOrder = {
+  id: string; event_id: string; ticket_name: string; qty: number; amount_cents: number; status: "paid" | "refunded";
+  test_mode: boolean; paid_at: string; buyer_id: string | null;
+  event?: { name: string; starts_on: string; venue: string | null; city: string | null; state: string | null } | null;
+};
+
+/** The signed-in member's card tickets, newest first, with the event's name and dates. */
+export async function myTicketOrders(): Promise<Loaded<TicketOrder>> {
+  const { sb, userId } = await db();
+  if (!userId) return { state: "ok", rows: [] };
+  return loadRows<TicketOrder>(sb.from("event_ticket_orders")
+    .select("id,event_id,ticket_name,qty,amount_cents,status,test_mode,paid_at,buyer_id,event:events(name,starts_on,venue,city,state)")
+    .eq("buyer_id", userId).order("paid_at", { ascending: false }).limit(200));
+}
+
+/** Card ticket sales for one event (row security shows them only to its owner, secretary or scorer). */
+export async function eventTicketSales(eventId: string): Promise<Loaded<TicketOrder>> {
+  const { sb } = await db();
+  return loadRows<TicketOrder>(sb.from("event_ticket_orders")
+    .select("id,event_id,ticket_name,qty,amount_cents,status,test_mode,paid_at,buyer_id")
+    .eq("event_id", eventId).order("paid_at", { ascending: false }).limit(500));
+}

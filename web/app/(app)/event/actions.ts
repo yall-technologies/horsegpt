@@ -145,6 +145,8 @@ export async function buyTicketAction(_: ActResult, f: FormData): Promise<ActRes
   const key = process.env.STRIPE_SECRET_KEY;
   if (!stripeTestReady(key)) return { ok: false, message: "Payments aren't switched on yet. Buy at the gate, or ask the producer." };
   const qty = Math.min(10, Math.max(1, Number(str(f, "qty", 2)) || 1));
+  const { userId } = await db();
+  if (!userId) return { ok: false, message: "Sign in to buy a ticket." };
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   const body = new URLSearchParams({
@@ -155,6 +157,11 @@ export async function buyTicketAction(_: ActResult, f: FormData): Promise<ActRes
     "line_items[0][price_data][product_data][name]": t.name,
     "metadata[event_id]": t.event_id,
     "metadata[ticket_id]": t.id,
+    "metadata[kind]": "event_ticket",
+    "metadata[buyer_id]": userId,
+    "metadata[qty]": String(qty),
+    "metadata[ticket_name]": t.name.slice(0, 120),
+    client_reference_id: userId,
     success_url: `${origin}/event/${t.event_id}?tab=visit&paid={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/event/${t.event_id}?tab=visit`,
   });

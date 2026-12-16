@@ -26,15 +26,15 @@ export function safeLink(link: string, siteUrl: string): string | null {
 
 function layout(title: string, bodyHtml: string, buttonText: string | null, buttonUrl: string | null, footer: string): string {
   const button = buttonText && buttonUrl
-    ? `<p style="margin:24px 0"><a href="${escapeHtml(buttonUrl)}" style="background:#0B6E66;color:#FFFFFF;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600;display:inline-block">${escapeHtml(buttonText)}</a></p>
-<p style="font-size:13px;color:#4A5553">If the button doesn't work, copy this link: <br><span style="word-break:break-all">${escapeHtml(buttonUrl)}</span></p>`
+    ? `<p style="margin:24px 0"><a href="${escapeHtml(buttonUrl)}" style="background:#095751;color:#FFFFFF;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600;display:inline-block">${escapeHtml(buttonText)}</a></p>
+<p style="font-size:13px;color:#45504E">If the button doesn't work, copy this link: <br><span style="word-break:break-all">${escapeHtml(buttonUrl)}</span></p>`
     : "";
   return `<!doctype html><html><body style="margin:0;background:#F8F4EA;font-family:Inter,Arial,sans-serif;color:#14201F">
 <div style="max-width:520px;margin:0 auto;padding:32px 24px">
 <p style="font-size:18px;font-weight:700;margin:0 0 24px">HorseGPT</p>
 <h1 style="font-size:22px;margin:0 0 16px">${escapeHtml(title)}</h1>
 ${bodyHtml}${button}
-<p style="font-size:13px;color:#4A5553;margin-top:32px">${escapeHtml(footer)} Questions? Write to support@horsegpt.com.</p>
+<p style="font-size:13px;color:#45504E;margin-top:32px">${escapeHtml(footer)} Questions? Write to support@horsegpt.com.</p>
 </div></body></html>`;
 }
 
@@ -88,7 +88,7 @@ export function receiptEmail(r: Receipt): Email | null {
     `${r.testMode ? `<p style="background:#FCF3DA;padding:8px 12px;border-radius:8px"><b>Test mode:</b> no real money moved.</p>` : ""}
 <table style="border-collapse:collapse;margin:8px 0">${lines.map((l) => {
       const [k, ...v] = l.split(": ");
-      return `<tr><td style="padding:4px 16px 4px 0;color:#4A5553">${escapeHtml(k)}</td><td style="padding:4px 0;font-weight:600">${escapeHtml(v.join(": "))}</td></tr>`;
+      return `<tr><td style="padding:4px 16px 4px 0;color:#45504E">${escapeHtml(k)}</td><td style="padding:4px 0;font-weight:600">${escapeHtml(v.join(": "))}</td></tr>`;
     }).join("")}</table>
 <p>You can change or cancel your plan any time from Account &gt; Plan.</p>`,
     invoice ? "See full receipt" : null, invoice, "This receipt is for your records.");

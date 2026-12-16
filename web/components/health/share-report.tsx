@@ -19,7 +19,7 @@ export function ShareReport({ horseId, query, live, on }: { horseId: string; que
       <fieldset className="flex flex-wrap items-center gap-2"><legend className="sr-only">How long the link works</legend>
         {[1, 7, 30].map((d) => (
           <label key={d} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-[12px] border border-line px-4 has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-            <input type="radio" name="days" checked={days === d} onChange={() => setDays(d)} className="h-5 w-5 accent-[#0B6E66]" />{d === 1 ? "1 day" : `${d} days`}</label>))}
+            <input type="radio" name="days" checked={days === d} onChange={() => setDays(d)} className="h-5 w-5 accent-[#095751]" />{d === 1 ? "1 day" : `${d} days`}</label>))}
         <Button variant="primary" disabled={pending} onClick={() => run(() => shareReportAction(horseId, query, days))}>{pending ? "Working..." : "Make a link"}</Button>
       </fieldset>
       <Note r={r} />

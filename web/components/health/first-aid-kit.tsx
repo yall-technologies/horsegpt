@@ -22,7 +22,7 @@ export function FirstAidKit() {
         {KIT.map((k) => (
           <li key={k.id}>
             <label className="flex min-h-14 cursor-pointer items-start gap-3 rounded-[12px] border border-line px-3 py-3 hover:bg-soft has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-              <input type="checkbox" checked={have.has(k.id)} onChange={() => flip(k.id)} className="mt-1 h-6 w-6 shrink-0 accent-[#0B6E66]" />
+              <input type="checkbox" checked={have.has(k.id)} onChange={() => flip(k.id)} className="mt-1 h-6 w-6 shrink-0 accent-[#095751]" />
               <span className="min-w-0"><span className="long-text block font-medium">{k.name}</span>
                 <span className="block text-[14.5px] text-muted">{k.why} In Stock, look for &ldquo;{k.stockName}&rdquo;.</span></span>
             </label>

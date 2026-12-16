@@ -16,7 +16,8 @@ const AGENT = "/ai/do/";
 // The small AI helper on every page: a round "Ask AI" button that opens a panel with what the AI can do on
 // this page, a few things to try, and a box. Questions go to the same chat (same plan limits, same
 // Undo / Confirm cards), tagged with the page so the AI knows where the member is. "Open in chat" carries on there.
-// The shell mounts it with key={path}, so each page starts a fresh helper.
+// The shell mounts it in the top bar with key={path}, so each page starts a fresh helper. On phones the button
+// sits in the top bar and the panel drops down from it, so it never covers bottom buttons (Quick log "Go", tab bar).
 export function PageHelper() {
   const path = usePathname();
   const help = helpFor(path);
@@ -66,14 +67,14 @@ export function PageHelper() {
     <>
       {!open && (
         <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" data-testid="page-helper-open"
-          className="fixed bottom-[calc(84px+env(safe-area-inset-bottom))] right-4 z-30 flex min-h-12 items-center gap-2 rounded-full bg-teal px-4 font-semibold text-white shadow-[var(--shadow-composer)] hover:bg-teal-dark md:bottom-6 md:right-6">
+          className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-teal px-3.5 font-semibold text-white hover:bg-teal-dark md:fixed md:bottom-6 md:right-6 md:z-30 md:min-h-12 md:px-4 md:shadow-[var(--shadow-composer)]">
           <Image src="/logo-48.png" alt="" width={24} height={24} className="rounded-[6px]" />
           Ask AI
         </button>
       )}
       {open && (
         <section role="dialog" aria-modal="false" aria-labelledby={`${ids}-h`} data-testid="page-helper"
-          className="fixed inset-x-2 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 flex max-h-[72dvh] flex-col rounded-[18px] border border-line bg-card shadow-[var(--shadow-composer)] md:inset-x-auto md:bottom-6 md:right-6 md:w-[400px] md:max-h-[640px]">
+          className="fixed inset-x-2 top-[64px] z-40 flex max-h-[calc(100dvh-150px)] flex-col rounded-[18px] border border-line bg-card shadow-[var(--shadow-composer)] md:inset-x-auto md:top-auto md:bottom-6 md:right-6 md:w-[400px] md:max-h-[640px]">
           <header className="flex items-center gap-2.5 border-b border-line px-4 py-3">
             <Image src="/logo-48.png" alt="" width={28} height={28} className="rounded-[8px]" />
             <h2 id={`${ids}-h`} className="min-w-0 flex-1 text-[16.5px] font-bold">AI on {help.label}</h2>

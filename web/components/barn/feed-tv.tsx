@@ -27,7 +27,7 @@ export function FeedTv({ barn, horses, times, nowLabel, dateLabel }: { barn: str
         <h1 className="text-[34px] font-bold md:text-[44px]">{barn}: feeding</h1>
         <p className="text-[24px] text-muted">{dateLabel}, updated {nowLabel}</p>
         <p className="num text-[28px] font-semibold" data-testid="tv-count">{fed} of {total} fed</p>
-        {late > 0 && <p className="rounded-[12px] bg-[#9A2F26] px-3 py-1 text-[24px] font-bold text-white">{late} late</p>}
+        {late > 0 && <p className="rounded-[12px] bg-[#92261A] px-3 py-1 text-[24px] font-bold text-white">{late} late</p>}
         <a href="/barn/feed" className="ml-auto text-[18px] underline">Leave the TV screen</a>
       </header>
       {horses.length === 0 ? <p className="text-[28px] text-muted">No feeding plans yet.</p> : (
@@ -46,15 +46,15 @@ export function FeedTv({ barn, horses, times, nowLabel, dateLabel }: { barn: str
                   const c = h.cells.find((x) => x.time === t);
                   if (!c) return <td key={t} className="rounded-[14px] bg-soft p-3 align-top text-[22px] text-muted">None</td>;
                   return (
-                    <td key={t} className={cx("rounded-[14px] border-[3px] p-3 align-top", c.fed ? "border-[#7FB88A] bg-ok-soft" : c.late ? "border-[#9A2F26] bg-[#FBEDEC]" : "border-line bg-card")}>
+                    <td key={t} className={cx("rounded-[14px] border-[3px] p-3 align-top", c.fed ? "border-[#7FB88A] bg-ok-soft" : c.late ? "border-[#92261A] bg-[#FBEDEC]" : "border-line bg-card")}>
                       <ul className="grid gap-0.5 text-[26px] leading-snug">
                         {c.lines.map((l, i) => (
-                          <li key={i}><span className={cx("mr-2 text-[18px] font-bold uppercase", l.kind === "medication" ? "text-[#9A2F26]" : "text-muted")}>{KIND_WORD[l.kind] ?? l.kind}</span>{l.text}{l.soaked && <span className="ml-2 rounded-[8px] bg-teal-soft px-2 text-[20px] font-bold text-teal">SOAKED</span>}</li>
+                          <li key={i}><span className={cx("mr-2 text-[18px] font-bold uppercase", l.kind === "medication" ? "text-[#92261A]" : "text-muted")}>{KIND_WORD[l.kind] ?? l.kind}</span>{l.text}{l.soaked && <span className="ml-2 rounded-[8px] bg-teal-soft px-2 text-[20px] font-bold text-teal">SOAKED</span>}</li>
                         ))}
                         {c.lines.length === 0 && <li className="text-muted">Nothing today</li>}
                       </ul>
                       {c.changes.map((x) => <p key={x} className="mt-1 text-[22px] font-bold text-gold-ink">{x}</p>)}
-                      <p className={cx("mt-1 text-[22px] font-semibold", c.fed ? "text-ok" : c.late ? "text-[#9A2F26]" : "text-muted")}>
+                      <p className={cx("mt-1 text-[22px] font-semibold", c.fed ? "text-ok" : c.late ? "text-[#92261A]" : "text-muted")}>
                         {c.fed ? `Fed${c.fedBy ? ` by ${c.fedBy}` : ""}` : c.late ? "NOT FED: LATE" : "Not fed yet"}
                       </p>
                     </td>

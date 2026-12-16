@@ -120,6 +120,18 @@ const horseName = (c: Ctx) => (one(c, "O2a") as string | undefined)?.trim() || "
 const ownsHorses = (c: Ctx) => has(c, "owner") || ["Mine: add one now", "Mine: add later", "Both"].includes(one(c, "R5") as string);
 const addingHorse = (c: Ctx) => one(c, "O2") === "Yes, add one" || one(c, "R5") === "Mine: add one now";
 
+// Producer setup was 32 taps (design teardown Dec 16). Only offer the sanctioning bodies that match the kinds of
+// events picked, and don't ask where events are held when the farm answer already says "Events / arena".
+const SANCTION_BY_KIND: Record<string, string[]> = {
+  "Barrel races": ["NBHA", "WPRA"], Rodeos: ["PRCA", "WPRA"], Ropings: ["USTRC"], "Sortings / pennings": ["USTPA"], "Horse shows": ["AQHA"],
+};
+export function sanctionChips(c: Ctx): string[] {
+  const picked = list(c, "P2").flatMap((k) => SANCTION_BY_KIND[k] ?? []);
+  const base = picked.length ? [...new Set(picked)] : ["NBHA", "WPRA", "PRCA", "AQHA", "USTPA", "USTRC"];
+  return [...base, "Not sanctioned (jackpot)", "Other (type it)"];
+}
+export const heldAtFarm = (c: Ctx) => has(c, "farm") && Boolean(farmName(c)) && list(c, "F2").includes("Events / arena");
+
 // ---------- the questions, in the order they are asked ----------
 // 0 who the account is for, 1 identity (farm name, then compete name), 2 events, 3 associations and one level,
 // then the top question of each other role, then horses, then the rest. Over 8 goes to "Add later".
@@ -222,8 +234,8 @@ export const QUESTIONS: Question[] = [
     chips: () => ["Barrel races", "Rodeos", "Ropings", "Sortings / pennings", "Horse shows", "Clinics", "Sales"], laterLabel: () => "Kind of events" },
   { id: "P3", section: "events", multi: true, asks: (c) => has(c, "producer"),
     ask: () => "Sanctioned by anyone?", hint: () => "Pick any.",
-    chips: () => ["NBHA", "WPRA", "PRCA", "AQHA", "USTPA", "USTRC", "Not sanctioned (jackpot)", "Other (type it)"], laterLabel: () => "Sanctioned by" },
-  { id: "P4", section: "events", asks: (c) => has(c, "producer"),
+    chips: (c) => sanctionChips(c), laterLabel: () => "Sanctioned by" },
+  { id: "P4", section: "events", asks: (c) => has(c, "producer") && !heldAtFarm(c),
     ask: () => "Where are they held?", chips: (c) => [...(farmName(c) ? [`At ${farmName(c)}`] : []), "Another arena (type it)", "It moves around"],
     laterLabel: () => "Where your events are held" },
   { id: "X2", section: "business", typed: true, placeholder: "Business name", asks: (c) => has(c, "business"),
@@ -311,7 +323,7 @@ export function summary(c: Ctx): { key: SectionKey; rows: [string, string | null
       ["First horse", h ? [h, answerText(a(c, "O2b")), answerText(a(c, "O2c")), farmName(c) ? `lives at ${farmName(c)}` : answerText(a(c, "O3"))].filter(Boolean).join(" · ") : t("O2") ?? t("O2a")],
     ] });
   }
-  if (has(c, "producer")) out.push({ key: "events", rows: [["Name", t("P1")], ["Kind", t("P2")], ["Sanctioned by", t("P3")], ["Held at", t("P4")]] });
+  if (has(c, "producer")) out.push({ key: "events", rows: [["Name", t("P1")], ["Kind", t("P2")], ["Sanctioned by", t("P3")], ["Held at", heldAtFarm(c) ? `At ${farmName(c)}` : t("P4")]] });
   if (has(c, "business")) out.push({ key: "business", rows: [
     ["Kind", t("X1")], ["Name", one(c, "X2") === "Yes, same name" ? farmName(c) : one(c, "X2") === "Different name" ? t("X2n") : t("X2")],
     ...(done(c, "X3") ? [["Works", t("X3")] as [string, string | null]] : []), ["Area", t("X4")],

@@ -28,7 +28,7 @@ function Arena({ test, index, showAll }: { test: PracticeTest; index: number; sh
         const ly = p.y === 0 ? ty(p.y) + 2 : p.y === len ? ty(p.y) - 1.2 : ty(p.y) + 0.6;
         return (
           <g key={k}>
-            {!onSide && <circle cx={tx(p.x)} cy={ty(p.y)} r={0.35} fill="#4A5553" />}
+            {!onSide && <circle cx={tx(p.x)} cy={ty(p.y)} r={0.35} fill="#45504E" />}
             <text x={onSide ? lx : tx(p.x) + 1} y={onSide ? ly : ty(p.y) + 0.6} fontSize={1.8} fontWeight={700} textAnchor="middle" fill="#14201F">{k}</text>
           </g>
         );
@@ -36,10 +36,10 @@ function Arena({ test, index, showAll }: { test: PracticeTest; index: number; sh
       {showAll && test.movements.slice(0, index).map((pm) => (
         <polyline key={pm.n} points={line(resolvePath(pm, test.arena))} fill="none" stroke="#C9BFA8" strokeWidth={0.35} strokeLinejoin="round" />
       ))}
-      <polyline points={line(pts)} fill="none" stroke="#0B6E66" strokeWidth={0.6} strokeLinejoin="round" strokeLinecap="round" />
-      {pts[0] && <circle cx={tx(pts[0].x)} cy={ty(pts[0].y)} r={0.8} fill="#0B6E66" />}
+      <polyline points={line(pts)} fill="none" stroke="#095751" strokeWidth={0.6} strokeLinejoin="round" strokeLinecap="round" />
+      {pts[0] && <circle cx={tx(pts[0].x)} cy={ty(pts[0].y)} r={0.8} fill="#095751" />}
       {last && prev && (
-        <polygon points="0,-1 2,0 0,1" fill="#0B6E66" transform={`translate(${tx(last.x)} ${ty(last.y)}) rotate(${(ang * 180) / Math.PI})`} />
+        <polygon points="0,-1 2,0 0,1" fill="#095751" transform={`translate(${tx(last.x)} ${ty(last.y)}) rotate(${(ang * 180) / Math.PI})`} />
       )}
     </svg>
   );
@@ -126,7 +126,7 @@ export function DressagePlayer({ test }: { test: PracticeTest }) {
             <p className="text-[15px] text-muted">Put your phone where you can hear it (or use one earbud). It reads each movement, waits, then reads the next.</p>
             <div className="grid gap-1">
               <label htmlFor={`${id}-pause`} className="font-semibold">Wait between movements: {pause} seconds</label>
-              <input id={`${id}-pause`} type="range" min={2} max={30} step={1} value={pause} onChange={(e) => setPause(Number(e.target.value))} className="min-h-11 w-full accent-[#0B6E66]" />
+              <input id={`${id}-pause`} type="range" min={2} max={30} step={1} value={pause} onChange={(e) => setPause(Number(e.target.value))} className="min-h-11 w-full accent-[#095751]" />
             </div>
             <div className="flex flex-wrap gap-2">
               {speaking ? <Button variant="primary" icon="stop" onClick={stopSpeech}>Pause</Button>

@@ -11,7 +11,7 @@ export function MissedAlert({ missed, link = true }: { missed: Missed[]; link?: 
   if (missed.length === 0) return null;
   return (
     <section role="alert" aria-label="Missed rounds" className="grid gap-1 rounded-[16px] border-[1.5px] border-[#D9A5A0] bg-[#FBEDEC] p-4">
-      <h2 className="flex items-center gap-2 text-[18px] text-[#9A2F26]"><Icon name="alert" size={20} />{missed.length === 1 ? "A round was missed" : `${missed.length} rounds were missed`}</h2>
+      <h2 className="flex items-center gap-2 text-[18px] text-[#92261A]"><Icon name="alert" size={20} />{missed.length === 1 ? "A round was missed" : `${missed.length} rounds were missed`}</h2>
       <ul className="grid gap-0.5">
         {missed.map((m) => (
           <li key={m.id}>{link ? <Link href="/barn/checklists">{m.name}</Link> : m.name}: due by {hmWords(m.due)}, {m.left} of {m.total} still to do</li>

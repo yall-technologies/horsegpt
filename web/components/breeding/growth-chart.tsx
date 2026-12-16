@@ -17,16 +17,16 @@ export function GrowthChart({ points, matureLb = 1100 }: { points: { months: num
         {ticksY.map((t) => (
           <g key={t}>
             <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#E5DDCC" strokeWidth="1" />
-            <text x={L - 6} y={y(t) + 4} textAnchor="end" fontSize="12" fill="#4A5553">{t}</text>
+            <text x={L - 6} y={y(t) + 4} textAnchor="end" fontSize="12" fill="#45504E">{t}</text>
           </g>
         ))}
-        {ticksX.map((m, i) => <text key={m} x={x(m)} y={H - 12} textAnchor={i === ticksX.length - 1 ? "end" : i === 0 ? "start" : "middle"} fontSize="12" fill="#4A5553">{m} mo</text>)}
-        <path d={line} fill="none" stroke="#0B6E66" strokeWidth="2" strokeDasharray="6 5" />
+        {ticksX.map((m, i) => <text key={m} x={x(m)} y={H - 12} textAnchor={i === ticksX.length - 1 ? "end" : i === 0 ? "start" : "middle"} fontSize="12" fill="#45504E">{m} mo</text>)}
+        <path d={line} fill="none" stroke="#095751" strokeWidth="2" strokeDasharray="6 5" />
         {points.length > 1 && <path d={points.map((p, i) => `${i ? "L" : "M"}${x(p.months).toFixed(1)},${y(p.lb).toFixed(1)}`).join(" ")} fill="none" stroke="#7A5A10" strokeWidth="2.5" />}
         {points.map((p) => <circle key={p.on} cx={x(p.months)} cy={y(p.lb)} r="5" fill="#F2C14E" stroke="#7A5A10" strokeWidth="2" />)}
       </svg>
       <figcaption className="flex flex-wrap gap-4 text-[14px] text-muted">
-        <span className="inline-flex items-center gap-2"><svg width="24" height="6" aria-hidden="true"><line x1="0" x2="24" y1="3" y2="3" stroke="#0B6E66" strokeWidth="2" strokeDasharray="6 5" /></svg>Typical line ({matureLb} lb adult)</span>
+        <span className="inline-flex items-center gap-2"><svg width="24" height="6" aria-hidden="true"><line x1="0" x2="24" y1="3" y2="3" stroke="#095751" strokeWidth="2" strokeDasharray="6 5" /></svg>Typical line ({matureLb} lb adult)</span>
         <span className="inline-flex items-center gap-2"><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="#F2C14E" stroke="#7A5A10" strokeWidth="2" /></svg>Your foal (lb)</span>
       </figcaption>
     </figure>

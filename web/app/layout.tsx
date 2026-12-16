@@ -4,6 +4,7 @@ import "./globals.css";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import { Analytics } from "@/components/analytics";
+import { TrackClicks } from "@/components/track";
 import { LangProvider } from "@/lib/i18n/client";
 import { makeT } from "@/lib/i18n";
 import { getLang, getLook } from "@/lib/i18n/server";
@@ -45,6 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <ServiceWorkerRegister />
           <DomTranslate />
           <Analytics />
+          <TrackClicks />
         </LangProvider>
       </body>
     </html>

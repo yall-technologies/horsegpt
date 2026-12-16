@@ -1164,6 +1164,23 @@
    "created_at",
    "updated_at"
   ],
+  "event_ticket_orders": [
+   "id",
+   "event_id",
+   "ticket_id",
+   "ticket_name",
+   "buyer_id",
+   "qty",
+   "amount_cents",
+   "currency",
+   "stripe_session_id",
+   "payment_intent",
+   "status",
+   "test_mode",
+   "paid_at",
+   "refunded_at",
+   "created_at"
+  ],
   "event_ticket_types": [
    "id",
    "event_id",
@@ -4064,19 +4081,6 @@
   "admin_decide_claim": [
    {
     "args": [
-     "p_transfer",
-     "p_approve",
-     "p_note"
-    ],
-    "required": [
-     "p_transfer",
-     "p_approve"
-    ],
-    "returns": "value",
-    "type": "text"
-   },
-   {
-    "args": [
      "p_claim",
      "p_decision",
      "p_note"
@@ -4087,6 +4091,19 @@
     ],
     "returns": "void",
     "type": "void"
+   },
+   {
+    "args": [
+     "p_transfer",
+     "p_approve",
+     "p_note"
+    ],
+    "required": [
+     "p_transfer",
+     "p_approve"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "admin_decide_event_claim": [
@@ -12714,6 +12731,22 @@
     "type": "integer"
    }
   ],
+  "news_topic_match": [
+   {
+    "args": [
+     "p_topic",
+     "p_title",
+     "p_summary"
+    ],
+    "required": [
+     "p_topic",
+     "p_title",
+     "p_summary"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "note_list": [
    {
     "args": [
@@ -13879,6 +13912,40 @@
     ]
    }
   ],
+  "record_ticket_order": [
+   {
+    "args": [
+     "p_session",
+     "p_ticket",
+     "p_event",
+     "p_buyer",
+     "p_qty",
+     "p_amount_cents",
+     "p_currency",
+     "p_payment_intent",
+     "p_name",
+     "p_test"
+    ],
+    "required": [
+     "p_session",
+     "p_ticket",
+     "p_event",
+     "p_buyer",
+     "p_qty",
+     "p_amount_cents",
+     "p_currency",
+     "p_payment_intent",
+     "p_name",
+     "p_test"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "order_id",
+     "inserted"
+    ]
+   }
+  ],
   "record_vote": [
    {
     "args": [
@@ -14062,6 +14129,18 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "refund_ticket_order": [
+   {
+    "args": [
+     "p_payment_intent"
+    ],
+    "required": [
+     "p_payment_intent"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "registry_decide_claim": [

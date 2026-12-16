@@ -57,7 +57,7 @@ export function SafetyStart({ people, horses }: { people: Person[]; horses: { id
               return (
                 <li key={p.user_id}>
                   <label className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-[12px] border-[1.5px] p-3 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-teal ${on ? "border-teal bg-teal-soft" : "border-line bg-card"}`}>
-                    <input type="checkbox" name="watcher" value={p.user_id} checked={on} className="h-5 w-5 accent-[#0B6E66]"
+                    <input type="checkbox" name="watcher" value={p.user_id} checked={on} className="h-5 w-5 accent-[#095751]"
                       disabled={!on && picked.length >= 10}
                       onChange={(e) => setPicked((xs) => (e.target.checked ? [...xs, p.user_id] : xs.filter((x) => x !== p.user_id)))} />
                     <span className="grid"><span className="font-semibold long-text">{p.display_name}</span><span className="text-[14px] text-muted">{p.why}</span></span>
