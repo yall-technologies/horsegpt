@@ -1,3 +1,4 @@
+-- Applied LIVE 2026-12-16 05:10Z as migration version 20261216051028 (horsegpt_phone_signup). Renamed from 20261217090000 so it no longer shares a version with minor_commission_block.
 -- Phone-first sign-up (Kinnon 2026-12-16 02:45Z): a verified cell phone (text code) can be the main ID, email optional.
 -- Invites can be tied to a phone number instead of (or as well as) an email. One account per number is enforced by
 -- Supabase itself (auth.users.phone is unique). handle_new_user = the LIVE definition (read 05:10Z Dec 16) with only the
