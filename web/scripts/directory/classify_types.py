@@ -69,10 +69,10 @@ R = [
     ("trail_rides", r"\b(trail rides?|horseback rid\w*|horse rentals?|guided rides?|carriage\w*|pony rides?|wagon rides?|hay rides?|sleigh rides?|pack trips?|outfitters?|beach rides?)\b"),
     ("boarding_barn", r"\b(boarding|livery|horse hotel|layovers?|overnight stabling)\b"),
     ("breeder", r"\b(breed\w*|stud|stallions?|foal\w*|bloodstock|quarter horses|paints|arabians|morgans|friesians|warmbloods|appaloosas|mustangs|thoroughbreds|sport horses|horses for sale|mares)\b"),
-    ("feed_store", r"\b(shavings|bedding|supply|supplies|farm (and|&) garden|feed (and|&) seed|ag|mill|elevator|feeds?|hay|grain|farm (supply|store|center)|ranch supply|co-?op|tractor supply|feed mill|agri\w*|seed|pet (food|supply))\b"),
-    ("tack_store", r"\b(tack|saddlery|saddle (shop|maker|company)|saddles|western (wear|store|outfitters)|boot barn|cavender|equestrian (store|shop|outfitters)|horse supply|leather|boots)\b"),
+    ("feed_store", r"\b(shavings|bedding|supply|supplies|farm (and|&) garden|feed (and|&) seed|ag|mill|elevator|feeds?|hay|grain|farm (supply|store|center)|ranch supply|co-?op|tractor supply|feed mill|agri-?(products|power|supply|center)|seed|pet (food|supply))\b"),
+    ("tack_store", r"\b(harness (shop|maker)|tack|saddlery|saddle (shop|maker|company)|saddles|western (wear|store|outfitters)|boot barn|cavender|equestrian (store|shop|outfitters)|horse supply|leather|boots)\b"),
     ("trailer_dealer", r"\b(trailers?)\b"),
-    ("other", r"\b(produce|orchards?|vegetables|eggs|farmers market|farm market|nursery|garden cent\w*|fishing|tackle shop|bait|lawn|landscap\w*|wealth|security|church|parking|saloon|pub|grill|cafe|bakery|salon|winery|vineyard|brewery|interiors?)\b"),
+    ("other", r"\b(farm stand|fruit|u-?pick|pick your own|produce|orchards?|vegetables|eggs|farmers market|farm market|nursery|garden cent\w*|fishing|tackle shop|bait|lawn|landscap\w*|wealth|security|church|parking|saloon|pub|grill|cafe|bakery|salon|winery|vineyard|brewery|interiors?)\b"),
     ("sales_auction", r"\b(horse sales?|auction\w*|sale company|production sale)\b"),
     ("hauler", r"\b(horse transport\w*|equine transport\w*|hauling|horse shipping|livestock transport\w*)\b"),
     ("venue", r"\b(arena|event cent(er|re)|expo|fairgrounds?|showgrounds?|show grounds|coliseum|race ?track|race ?course|downs|rodeo|park ?(and|&) ?arena|horse park|polo)\b"),
@@ -144,6 +144,8 @@ def classify(row):
             if hits >= 2:
                 sc[t] += 1.5 + min(1.5, hits / 10); why[t].append(f"products:{nprod}")
     for s in (row["services"] or "").split("|"):
+        if s == "Feed" and raw_first == "feed_store":
+            continue  # that tag was copied from the same loose source label
         if s in S:
             sc[S[s]] += 0.5; why[S[s]].append("service tag")
 
