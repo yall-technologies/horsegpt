@@ -17,6 +17,9 @@ export const FEATURES: Record<string, Action> = {
   new_profile: { label: "Make a page", href: "/profiles/new" },
   invite: { label: "Invite someone", href: "/invite" },
   account: { label: "Your profile set-up", href: "/account" },
+  rulebooks: { label: "Open the official rulebooks", href: "/rules" },
+  medication_rules: { label: "Medication rules by association", href: "/rules/medication" },
+  show_patterns: { label: "Show patterns and practice", href: "/rules/patterns" },
 };
 
 export function buildTools(sb: Sb, citations: Citation[], actions: Action[]): ToolSet {
