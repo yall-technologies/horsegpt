@@ -13,6 +13,7 @@ import { SourceLink } from "@/components/stallions/bits";
 import { count, day, usd } from "@/components/results/format";
 import { BackLink, Figure, NameLink, Note, Section } from "@/components/entities/bits";
 import { ResultsBlock } from "@/components/entities/results-block";
+import { MaybeSameSection } from "@/components/entities/maybe-same";
 import { entityHref } from "@/lib/entity-core";
 
 export const metadata: Metadata = { title: "Horse" };
@@ -62,6 +63,8 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
           </ul>
         )}
       </Section>
+
+      <MaybeSameSection kind="horse" slug={x.slug} />
 
       <Section id="res-h" title="Published results">
         <ResultsBlock kind="horse" refs={refs} />

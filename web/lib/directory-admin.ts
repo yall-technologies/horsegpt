@@ -60,3 +60,16 @@ export const adminMerge = (actor: string, keep: string, copy: string, reason: st
   adminRpc<boolean>("horsegpt_business_admin_merge", { p_actor: actor, p_keep: keep, p_copy: copy, p_reason: reason });
 export const adminSplit = (actor: string, copy: string, reason: string) =>
   adminRpc<boolean>("horsegpt_business_admin_split", { p_actor: actor, p_copy: copy, p_reason: reason });
+
+// "Possibly the same person/horse" review queue (registry 20261216l_entity_maybe_same.sql). Same admin key.
+// Deciding never merges pages: "same" only links them as confirmed on both pages.
+export type SameStatus = "open" | "same" | "different";
+export type SamePair = {
+  kind: "person" | "horse"; slug_a: string; name_a: string | null; results_a: number | null; money_a: number | null;
+  slug_b: string; name_b: string | null; results_b: number | null; money_b: number | null;
+  reason: string; score: number; status: SameStatus; decided_by: string | null; decided_at: string | null; total: number;
+};
+export const sameQueue = (kind: string | null, status: SameStatus, page: number) =>
+  adminRpc<SamePair[]>("horsegpt_entity_maybe_same_queue", { p_kind: kind || null, p_status: status, p_limit: 50, p_offset: page * 50 });
+export const sameDecide = (actor: string, kind: string, a: string, b: string, status: SameStatus, note: string | null) =>
+  adminRpc<boolean>("horsegpt_entity_maybe_same_decide", { p_kind: kind, p_a: a, p_b: b, p_status: status, p_actor: actor, p_note: note });
