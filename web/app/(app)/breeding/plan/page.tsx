@@ -51,7 +51,19 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const [horses, plans] = await Promise.all([myHorses(), listPlannedCrosses()]);
   const mineRows = horses.rows;
-  const [mare, stallion] = await Promise.all([resolve(sp.m, mineRows), resolve(sp.s, mineRows)]);
+  // Links from a sentence carry names (?mn=Dobe&sn=Frenchmans Guy): find the horse by that name when no horse was picked.
+  const byName = async (ref: string | undefined, name: string | undefined, sexOk: (sex: string | null) => boolean): Promise<string | undefined> => {
+    if (ref || !name?.trim()) return ref;
+    const n = normName(name);
+    const own = mineRows.find((h) => sexOk(h.sex) && normName(h.name) === n);
+    if (own) return `a:${own.id}`;
+    const hit = (await registrySearch(name.trim().slice(0, 80))).rows.find((r) => normName(r.name) === n);
+    return hit ? `r:${hit.horse_id}` : undefined;
+  };
+  const [mRef, sRef] = await Promise.all([
+    byName(sp.m, sp.mn, (x) => !x || ["mare", "filly", "unknown"].includes(x)), byName(sp.s, sp.sn, (x) => !x || ["stallion", "colt", "unknown"].includes(x)),
+  ]);
+  const [mare, stallion] = await Promise.all([resolve(mRef, mineRows), resolve(sRef, mineRows)]);
   if (mare && !mare.name) mare.name = await nameOf(mare.registryId, sp.mn);
   if (stallion && !stallion.name) stallion.name = await nameOf(stallion.registryId, sp.sn);
   const mareOpts: MyPick[] = mineRows.filter((h) => !h.sex || ["mare", "filly", "unknown"].includes(h.sex)).map((h) => ({ ref: `a:${h.id}`, label: horseLabel(h) }));
