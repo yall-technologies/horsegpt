@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import { Button, type ButtonVariant, type ButtonSize } from "@/components/ui/button";
 import { cx } from "@/components/ui/cx";
 import { Icon } from "@/components/ui/icons";
@@ -7,16 +7,19 @@ import type { FormResult } from "@/app/(app)/events/actions";
 
 // A form posting to an events server action. Keeps the form after it runs and says what happened in words.
 // The page re-reads its data (the action revalidates it), so lists update in place.
-export function EventForm({ action, submit, variant = "primary", size = "md", hidden, children, className, buttonClassName, inline }: {
+export function EventForm({ action, submit, variant = "primary", size = "md", hidden, children, className, buttonClassName, inline, autoFocusSubmit }: {
   action: (prev: FormResult, f: FormData) => Promise<FormResult>; submit: ReactNode; variant?: ButtonVariant; size?: ButtonSize;
-  hidden?: Record<string, string>; children?: ReactNode; className?: string; buttonClassName?: string; inline?: boolean;
+  hidden?: Record<string, string>; children?: ReactNode; className?: string; buttonClassName?: string; inline?: boolean; autoFocusSubmit?: boolean;
 }) {
   const [result, run, pending] = useActionState(action, null);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  // A link from chat can ask for this button to be ready: put the cursor on it once the page has loaded.
+  useEffect(() => { if (autoFocusSubmit) submitRef.current?.focus({ preventScroll: false }); }, [autoFocusSubmit]);
   return (
     <form action={run} className={cx(inline ? "flex flex-wrap items-center gap-2" : "grid gap-3", className)}>
       {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}
-      <Button type="submit" variant={variant} size={size} disabled={pending} aria-busy={pending} className={cx(!inline && "justify-self-start", buttonClassName)}>
+      <Button type="submit" ref={submitRef} variant={variant} size={size} disabled={pending} aria-busy={pending} className={cx(!inline && "justify-self-start", buttonClassName)}>
         {pending ? "Working…" : submit}
       </Button>
       {result && (

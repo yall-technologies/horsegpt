@@ -5,6 +5,7 @@ import { z } from "zod";
 import { searchHorses, getPedigree, getFoals, pathLabel, REGISTRY_SOURCE, RegistryUnavailable } from "@/lib/registry";
 import type { supabaseServer } from "@/lib/supabase/server";
 import { findResults, resultsFor } from "@/lib/data/results-read";
+import { shortcutTools, SHORTCUT_PROMPT } from "@/lib/chat-shortcuts";
 
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 
@@ -36,6 +37,7 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[]): To
   });
 
   return {
+    ...shortcutTools(sb, actions),
     search_horses: tool({
       description: "Find horses in the HorseGPT registry by registered name. Use before answering about a specific horse.",
       inputSchema: z.object({ name: z.string().min(2).max(80) }),
@@ -164,5 +166,6 @@ Style: plain, friendly words. The direct answer first in one or two sentences, t
 Format: Markdown. Short paragraphs, **bold** for the key name or number, bullet or numbered lists for steps. No headings for short answers.
 Follow-ups: end every answer with one last line that starts with <<follow-ups>> and then two or three short questions the member might ask next, separated by |. Example: <<follow-ups>> How is the average paid out? | Who won the most rounds?
 When the member wants to do something the app does (look up a horse, make a page, invite someone, set up their profile), call open_feature.
+${SHORTCUT_PROMPT}
 Do not give legal, tax or investment advice. Do not discuss pay, commissions or money for invites. Never name the company behind HorseGPT or any person who owns it.`;
 }
