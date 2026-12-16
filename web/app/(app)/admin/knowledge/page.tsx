@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import { memberNames, requireAdmin } from "@/lib/data/admin";
+import { listKnowledge } from "@/lib/data/admin-quality";
+import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { NotOnYet, day } from "@/components/admin/bits";
+import { ConfirmButton } from "@/components/confirm-button";
+import { buttonClass } from "@/components/ui/button";
+import { removeKnowledgeAction } from "../actions";
+
+export const metadata: Metadata = { title: "Knowledge sources (admin)" };
+const KIND: Record<string, string> = { rulebook: "Rulebook", results: "Results file", other: "Other" };
+
+export default async function Knowledge() {
+  await requireAdmin();
+  const res = await listKnowledge();
+  const names = await memberNames(res.rows.map((r) => r.added_by));
+  return (
+    <>
+      <PageHeader title="Knowledge sources" sub="Rulebooks and results files the chat can quote and cite. Removing one stops the chat from using it at once." />
+      {res.state === "error" ? <ErrorState title="Sources didn't load" body="Reload the page to try again." />
+        : res.state === "missing" ? <NotOnYet what="Knowledge search" />
+        : res.rows.length === 0 ? <EmptyState icon="database" title="No sources loaded yet" body="Rulebooks and results files are loaded with scripts/load-knowledge.mjs. Each one shows up here with who added it." />
+        : (
+          <ul className="grid gap-3">
+            {res.rows.map((s) => {
+              const parts = s.knowledge_chunks?.[0]?.count ?? null;
+              const who = s.added_by ? names.get(s.added_by)?.name : null;
+              return (
+                <li key={s.id}>
+                  <Card className="flex flex-wrap items-start gap-3">
+                    <div className="grid min-w-0 flex-1 basis-72 gap-1">
+                      <div className="flex flex-wrap items-center gap-2"><Badge>{KIND[s.kind] ?? s.kind}</Badge>{s.year && <span className="text-[14px] text-muted tabular-nums">{s.year}</span>}</div>
+                      <h2 className="text-[17px] long-text"><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a></h2>
+                      <p className="text-[15px] text-muted">
+                        {s.publisher ?? "Publisher not given"}{parts != null && <> · <span className="tabular-nums">{parts.toLocaleString("en-US")}</span> searchable parts</>}
+                        {" "}· added <span className="tabular-nums">{day(s.created_at)}</span>{who ? ` by ${who}` : s.added_by ? "" : " at setup"}
+                      </p>
+                    </div>
+                    <form action={removeKnowledgeAction}>
+                      <input type="hidden" name="id" value={s.id} />
+                      <ConfirmButton label="Remove" confirmLabel="Tap again: the chat stops citing it" className={buttonClass("danger", "sm")} />
+                    </form>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+    </>
+  );
+}

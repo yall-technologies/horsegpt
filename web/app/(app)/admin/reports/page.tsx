@@ -1,100 +1,85 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
-import { AdminNav } from "@/components/admin-nav";
-import { ConfirmButton } from "@/components/confirm-button";
-import { EmptyState, ErrorBox } from "@/components/states";
+import { requireAdmin } from "@/lib/data/admin";
+import { reportLog, reportQueue, type ReportStatus } from "@/lib/data/admin-moderation";
 import { REASON_LABEL } from "@/lib/safety";
-import { resolveReport } from "./actions";
+import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { DataTable, FilterLinks, NotOnYet, Section, StatusBadge, td, when } from "@/components/admin/bits";
+import { ReasonForm } from "@/components/admin/reason-form";
+import { resolveReportAction } from "../actions";
 
-export const metadata: Metadata = { title: "Reports" };
-
-type Row = { id: string; target_kind: string; target_label: string; target_href: string | null; target_hidden: boolean; reason: string;
-  note: string | null; reporter_name: string; owner_name: string; created_at: string; same_target_open: number };
-type Log = { acted_at: string; action: string; note: string | null; admin_name: string; target_kind: string; target_label: string; reason: string };
+export const metadata: Metadata = { title: "Reports (admin)" };
 
 const KIND: Record<string, string> = { profile: "Page", animal: "Horse", member: "Member" };
-const when = (s: string) => new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+const TABS: [ReportStatus, string][] = [["open", "Waiting for a decision"], ["hidden", "Hidden"], ["no_action", "Left up"]];
 
-export default async function AdminReports() {
-  const me = await getMe();
-  if (!me?.isAdmin) notFound();
-  const sb = await supabaseServer();
-  const [{ data, error }, { data: logData }] = await Promise.all([
-    sb.rpc("admin_reports", { p_status: "open" }),
-    sb.rpc("admin_report_log", { p_limit: 100 }),
-  ]);
-  const rows = (data ?? []) as Row[];
-  const log = (logData ?? []) as Log[];
+export default async function AdminReports({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  await requireAdmin();
+  const { status: raw = "open" } = await searchParams;
+  const status: ReportStatus = raw === "hidden" || raw === "no_action" ? raw : "open";
+  const [queue, log] = await Promise.all([reportQueue(status), reportLog(100)]);
   return (
-    <div className="grid gap-6">
-      <h1>Reports (admin)</h1>
-      <AdminNav current="/admin/reports" />
-      <section className="grid gap-3" aria-labelledby="open">
-        <h2 id="open">Open reports</h2>
-        {error ? <ErrorBox title="Reports didn't load" body="Reload the page to try again." /> :
-          rows.length === 0 ? <EmptyState title="No open reports" body="When a member reports a page, a horse or a member, it shows up here." /> : (
-          <ul className="grid gap-3">
-            {rows.map((r) => (
-              <li key={r.id} className="panel p-4 grid gap-2">
-                <p className="flex flex-wrap items-center gap-2">
-                  <span className="tag">{KIND[r.target_kind] ?? r.target_kind}</span>
-                  {r.target_href ? <Link href={r.target_href} className="font-semibold long-text inline-flex min-h-11 items-center">{r.target_label}</Link>
-                    : <span className="font-semibold long-text">{r.target_label}</span>}
-                  {r.target_hidden && <span className="tag">Already hidden</span>}
-                  {r.same_target_open > 1 && <span className="tag num">{r.same_target_open} open reports on this</span>}
-                </p>
-                <p><span className="label">Reason: </span>{REASON_LABEL[r.reason] ?? r.reason}</p>
-                {r.note && <p className="whitespace-pre-wrap long-text"><span className="label">Note: </span>{r.note}</p>}
-                <p className="text-sm text-muted">Reported by {r.reporter_name} · owner {r.owner_name} · <span className="num">{when(r.created_at)}</span></p>
-                <form action={resolveReport} className="grid gap-2">
-                  <input type="hidden" name="id" value={r.id} />
-                  <div className="field">
-                    <label htmlFor={`note-${r.id}`}>Note for the log (optional)</label>
-                    <input id={`note-${r.id}`} name="note" className="input" maxLength={500} />
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button name="action" value="no_action" className="btn btn-secondary">No action</button>
-                    <HideButton kind={r.target_kind} />
-                  </div>
-                </form>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className="grid gap-3" aria-labelledby="log">
-        <h2 id="log">What admins did</h2>
-        {log.length === 0 ? <p className="text-muted">Nothing yet.</p> : (
-          <div className="panel overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <caption className="sr-only">Report actions, newest first</caption>
-              <thead className="bg-sand"><tr>{["When", "Admin", "Action", "Item", "Reason", "Note"].map((h) => <th key={h} scope="col" className="p-2">{h}</th>)}</tr></thead>
-              <tbody>
-                {log.map((l, i) => (
-                  <tr key={i} className="border-t border-line">
-                    <td className="p-2 num">{when(l.acted_at)}</td>
-                    <td className="p-2">{l.admin_name}</td>
-                    <td className="p-2">{l.action === "hide" ? "Hid it" : "No action"}</td>
-                    <td className="p-2 long-text">{KIND[l.target_kind] ?? l.target_kind}: {l.target_label}</td>
-                    <td className="p-2">{REASON_LABEL[l.reason] ?? l.reason}</td>
-                    <td className="p-2 long-text">{l.note ?? "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-    </div>
-  );
-}
-
-function HideButton({ kind }: { kind: string }) {
-  return (
-    <ConfirmButton name="action" value="hide"
-      label={kind === "member" ? "Hide all their pages and horses" : "Hide item"}
-      confirmLabel="Tap again to hide it from members" />
+    <>
+      <PageHeader title="Reports" sub="Pages, horses and members that members reported. Decide each one with a reason; every decision is logged." />
+      <div className="mb-4"><FilterLinks label="Report status" current={status} items={TABS.map(([k, l]) => ({ key: k, label: l, href: k === "open" ? "/admin/reports" : `/admin/reports?status=${k}` }))} /></div>
+      <Section id="queue" title={TABS.find(([k]) => k === status)![1]}>
+        {queue.state === "error" ? <ErrorState title="Reports didn't load" body="Reload the page to try again." />
+          : queue.state === "missing" ? <NotOnYet what="The report queue" />
+          : queue.rows.length === 0 ? <EmptyState icon="flag" title={status === "open" ? "No open reports" : "Nothing here yet"}
+              body={status === "open" ? "When a member reports a page, a horse or a member, it shows up here." : "Decided reports show up here."} />
+          : (
+            <ul className="grid gap-3">
+              {queue.rows.map((r) => (
+                <li key={r.id}>
+                  <Card className="grid gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge>{KIND[r.target_kind] ?? r.target_kind}</Badge>
+                      {r.target_href ? <Link href={r.target_href} className="inline-flex min-h-11 items-center text-[17px] font-semibold long-text">{r.target_label}</Link>
+                        : <span className="text-[17px] font-semibold long-text">{r.target_label}</span>}
+                      {r.target_hidden && <Badge tone="danger">Already hidden</Badge>}
+                      {r.same_target_open > 1 && <Badge tone="warn"><span className="tabular-nums">{r.same_target_open}</span> open reports on this</Badge>}
+                      {status !== "open" && <StatusBadge status={r.status} className="ml-auto" />}
+                    </div>
+                    <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-[15px]">
+                      <dt className="font-semibold">Reason</dt><dd>{REASON_LABEL[r.reason] ?? r.reason}</dd>
+                      {r.note && <><dt className="font-semibold">Their note</dt><dd className="whitespace-pre-wrap long-text">{r.note}</dd></>}
+                      <dt className="font-semibold">Reported by</dt><dd>{r.reporter_name}</dd>
+                      <dt className="font-semibold">Owner</dt><dd>{r.owner_name}</dd>
+                      <dt className="font-semibold">When</dt><dd className="tabular-nums">{when(r.created_at)}{r.resolved_at && ` · decided ${when(r.resolved_at)}`}</dd>
+                    </dl>
+                    {r.reason === "minor" && <p className="notice text-[15px]">This report is about a child&rsquo;s details. Decide it today.</p>}
+                    {status === "open" && (
+                      <ReasonForm action={resolveReportAction} hidden={{ id: r.id }} idPrefix={`r-${r.id}`}
+                        reasonLabel="Your reason (saved in the log)" reasonHint="5 to 500 letters. The member who reported it sees only the outcome."
+                        buttons={[
+                          { value: "no_action", label: "Leave it up" },
+                          { value: "hide", label: r.target_kind === "member" ? "Hide all their pages and horses" : "Hide it from members", variant: "danger", confirm: "Tap again to hide it" },
+                        ]} />
+                    )}
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
+      </Section>
+      <Section id="log" title="Decision log" sub="Newest first. Nobody can change this list.">
+        {log.state === "error" ? <ErrorState title="The log didn't load" body="Reload the page to try again." />
+          : log.rows.length === 0 ? <p className="text-muted">No decisions yet.</p>
+          : (
+            <DataTable caption="Report decisions, newest first" head={["When", "Admin", "Decision", "Item", "Reason reported", "Admin's reason"]}>
+              {log.rows.map((l, i) => (
+                <tr key={i}>
+                  <td className={`${td} tabular-nums`}>{when(l.acted_at)}</td>
+                  <td className={td}>{l.admin_name}</td>
+                  <td className={td}>{l.action === "hide" ? "Hid it" : "Left up"}</td>
+                  <td className={`${td} long-text`}>{KIND[l.target_kind] ?? l.target_kind}: {l.target_label}</td>
+                  <td className={td}>{REASON_LABEL[l.reason] ?? l.reason}</td>
+                  <td className={`${td} long-text`}>{l.note ?? "—"}</td>
+                </tr>
+              ))}
+            </DataTable>
+          )}
+      </Section>
+    </>
   );
 }

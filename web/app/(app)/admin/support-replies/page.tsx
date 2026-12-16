@@ -1,37 +1,34 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
-import { AdminNav } from "@/components/admin-nav";
+import Link from "next/link";
+import { requireAdmin } from "@/lib/data/admin";
+import { readyReplies } from "@/lib/data/support";
+import { Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
 import { CopyButton } from "@/components/copy-button";
-import { EmptyState, ErrorBox } from "@/components/states";
 
-export const metadata: Metadata = { title: "Support replies" };
-
-type Reply = { id: string; topic: string; title: string; body: string };
+export const metadata: Metadata = { title: "Ready-made replies (admin)" };
 
 export default async function SupportReplies() {
-  const me = await getMe();
-  if (!me?.isAdmin) notFound();
-  const sb = await supabaseServer();
-  const { data, error } = await sb.from("support_replies").select("id,topic,title,body").order("sort").order("title");
-  const rows = (data ?? []) as Reply[];
+  await requireAdmin();
+  const res = await readyReplies();
   return (
-    <div className="grid gap-6">
-      <h1>Support replies (admin)</h1>
-      <AdminNav current="/admin/support-replies" />
-      <p className="text-muted">Ready-made answers for emails to support@horsegpt.com. Copy one, paste it into your reply, and change anything that doesn&rsquo;t fit.</p>
-      {error ? <ErrorBox title="Replies didn't load" body="Reload the page to try again." /> :
-        rows.length === 0 ? <EmptyState title="No replies yet" body="Ready-made replies show up here." /> : (
-        <ul className="grid gap-3">
-          {rows.map((r) => (
-            <li key={r.id} className="panel p-4 grid gap-2">
-              <h2 className="text-lg">{r.title}</h2>
-              <p className="whitespace-pre-wrap long-text">{r.body}</p>
-              <CopyButton text={r.body} label={`Copy the "${r.title}" reply`} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <>
+      <p className="mb-2"><Link href="/admin/support" className="inline-flex min-h-11 items-center">Back to support</Link></p>
+      <PageHeader title="Ready-made replies" sub="Answers to the most common questions. Copy one, then change anything that doesn't fit the member's case." />
+      {res.state === "error" ? <ErrorState title="Replies didn't load" body="Reload the page to try again." />
+        : res.rows.length === 0 ? <EmptyState icon="copy" title="No replies yet" body="Ready-made replies show up here once they are added to the database." />
+        : (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {res.rows.map((r) => (
+              <li key={r.id}>
+                <Card className="grid h-full content-start gap-2">
+                  <h2 className="text-[17px]">{r.title}</h2>
+                  <p className="whitespace-pre-wrap text-[15px] long-text">{r.body}</p>
+                  <div className="mt-1"><CopyButton text={r.body} label={`Copy the "${r.title}" reply`} /></div>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+    </>
   );
 }

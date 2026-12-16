@@ -1,0 +1,42 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cx } from "@/components/ui/cx";
+
+// Admin sections as underlined tabs. Each is its own address, so Back works. Scrolls sideways on a phone.
+export const ADMIN_SECTIONS = [
+  { href: "/admin", label: "Overview" },
+  { href: "/admin/members", label: "Members" },
+  { href: "/admin/invites", label: "Invites" },
+  { href: "/admin/reports", label: "Reports" },
+  { href: "/admin/support", label: "Support" },
+  { href: "/admin/data-requests", label: "Data requests" },
+  { href: "/admin/answer-test", label: "Answer test" },
+  { href: "/admin/knowledge", label: "Knowledge" },
+  { href: "/admin/ai", label: "AI and cost" },
+  { href: "/admin/audit", label: "Audit log" },
+];
+
+export function AdminTabs() {
+  const path = usePathname();
+  const current = [...ADMIN_SECTIONS].reverse().find((s) => path === s.href || (s.href !== "/admin" && path.startsWith(s.href + "/")))?.href
+    ?? (path.startsWith("/admin/support-replies") ? "/admin/support" : "/admin");
+  return (
+    <nav aria-label="Admin sections" className="-mx-1 mb-5 overflow-x-auto border-b border-line">
+      <ul className="flex min-w-max gap-1 px-1">
+        {ADMIN_SECTIONS.map((t) => {
+          const on = t.href === current;
+          return (
+            <li key={t.href}>
+              <Link href={t.href} aria-current={on ? "page" : undefined}
+                className={cx("-mb-px inline-flex min-h-12 items-center border-b-2 px-3 text-[15px] font-semibold no-underline",
+                  on ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink")}>
+                {t.label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
