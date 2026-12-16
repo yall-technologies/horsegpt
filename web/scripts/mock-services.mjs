@@ -19,6 +19,16 @@ const fileReadFor = (msgs) => {
   return PAPER;
 };
 
+// Business directory (fake listings for tests; public fields only, like the real lookup)
+const BUSINESSES = [
+  { listing_id: "mock-1", slug: "double-m-stables-abc123", name: "Double M Stables", type_label: "Horse boarding stable", page_kind: "farm",
+    disciplines: ["Barrel racing", "Boarding"], city: "Dallas", state: "TX", website: "https://dmstables.example",
+    phone: "(555) 123-4567", phones: ["(555) 123-4567"], emails: ["info@dmstables.example"], address: "12 Main St, Dallas, TX 75001",
+    hours: "Mon to Sat 8am to 6pm", links: { facebook: ["https://facebook.com/dmstables"] }, description: "Boarding and barrel racing lessons." },
+  { listing_id: "mock-2", slug: "lone-star-feed-def456", name: "Lone Star Feed", type_label: "Feed store", page_kind: "business",
+    disciplines: ["Feed and tack"], city: "Fort Worth", state: "TX", website: null,
+    phone: null, phones: [], emails: [], address: null, hours: null, links: {}, description: null },
+];
 const HORSE = { horse_id: "39616", name: "GUNS R FOR THUNDER", breed: "QUARTER HORSE", sex: null, color: "SORREL", foaled: "2016", reg_no: null, source_url: null };
 const PEDIGREE = [
   ["1", "S", "SHAWNE BAY", "QUARTER HORSE"], ["1", "D", "THUNDERS FIRST LADY", "QUARTER HORSE"],
@@ -135,6 +145,24 @@ http.createServer((req, res) => {
       }
       const rr = resultsRead(req.url.slice("/rest/v1/rpc/".length), body);
       if (rr) return json(res, 200, rr);
+      if (req.url.endsWith("horsegpt_business_search")) {
+        const q = String(body.p_q ?? "").toLowerCase();
+        const hits = BUSINESSES.filter((b) => (!q || b.name.toLowerCase().includes(q) || (b.city ?? "").toLowerCase() === q)
+          && (!body.p_state || b.state === body.p_state) && (!body.p_kind || b.page_kind === body.p_kind)
+          && (!body.p_discipline || b.disciplines.includes(body.p_discipline)));
+        return json(res, 200, hits.map((b) => ({ ...b, total: hits.length })));
+      }
+      if (req.url.endsWith("horsegpt_business_get")) {
+        return json(res, 200, BUSINESSES.filter((b) => b.slug === body.p_slug || b.listing_id === body.p_slug));
+      }
+      if (req.url.endsWith("horsegpt_business_facets")) {
+        return json(res, 200, [{ facet: "state", value: "TX", n: 2 }, { facet: "kind", value: "farm", n: 1 },
+          { facet: "discipline", value: "Barrel racing", n: 1 }, { facet: "total", value: "shown", n: BUSINESSES.length }]);
+      }
+      if (req.url.endsWith("horsegpt_business_phone_match")) {
+        const digits = String(body.p_phone ?? "").replace(/\D/g, "").slice(-10);
+        return json(res, 200, [{ matched: body.p_listing === "mock-1" && digits === "5551234567", numbers_on_file: 1 }]);
+      }
       return json(res, 404, {});
     }
     if (req.url === "/v1/chat/completions" && JSON.stringify(body.messages ?? []).includes("This is an event flyer")) {

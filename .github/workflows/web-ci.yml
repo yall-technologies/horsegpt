@@ -75,6 +75,9 @@ jobs:
           supabase status -o env > /tmp/sb.env
           echo "NEXT_PUBLIC_SUPABASE_URL=$(grep '^API_URL=' /tmp/sb.env | cut -d= -f2- | tr -d '"')" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(grep '^ANON_KEY=' /tmp/sb.env | cut -d= -f2- | tr -d '"')" >> "$GITHUB_ENV"
+          # server-only doors (business directory pages and claims); masked so it never shows in the log
+          SECRET="$(grep '^SERVICE_ROLE_KEY=' /tmp/sb.env | cut -d= -f2- | tr -d '"')"; echo "::add-mask::$SECRET"
+          echo "SUPABASE_SECRET_KEY=$SECRET" >> "$GITHUB_ENV"
       - name: Build and start the app with the test stand-ins
         env:
           REGISTRY_SUPABASE_URL: http://127.0.0.1:4010

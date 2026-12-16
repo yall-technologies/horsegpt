@@ -45,6 +45,7 @@ export const NAV: NavItem[] = [
   { href: "/event", label: "Event visits and live", icon: "video" },
   { href: "/stock", label: "Cattle and stock", icon: "farm" },
   { href: "/profiles", label: "Profiles", icon: "profiles" },
+  { href: "/directory", label: "Business directory", icon: "farm" },
   { href: "/invite", label: "Invite", icon: "invite" },
 ];
 

@@ -1,0 +1,64 @@
+import "server-only";
+import { RegistryUnavailable } from "@/lib/registry";
+import { DIRECTORY_KINDS, type Listing, type DirectoryKind } from "@/lib/directory-core";
+
+// The business directory (77,413 businesses) lives in the records database next to the horse registry.
+// Listings show everything the list has (Kinnon, 2026-12-16 03:01 UTC): name, type, town, website, phones, emails,
+// address, hours, social links. Person-looking names stay hidden. The claim check answers yes/no only.
+// Every call needs HORSE_LOOKUP_KEY (server only).
+
+async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const url = process.env.REGISTRY_SUPABASE_URL;
+  const pub = process.env.REGISTRY_PUBLISHABLE_KEY;
+  const key = process.env.HORSE_LOOKUP_KEY;
+  if (!url || !pub || !key) throw new RegistryUnavailable("The business directory is not connected yet.");
+  const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: pub, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_key: key, ...args }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new RegistryUnavailable(`The business directory did not answer (${res.status}).`);
+  return (await res.json()) as T;
+}
+
+export type SearchArgs = { q?: string; state?: string | null; kind?: DirectoryKind | null; discipline?: string | null; group?: "equine" | "non_equine" | null; page?: number };
+export const PAGE_SIZE = 25;
+
+export async function searchBusinesses(a: SearchArgs): Promise<{ rows: Listing[]; total: number }> {
+  const page = Math.max(0, Math.min(199, a.page ?? 0));
+  const rows = await rpc<(Listing & { total: number })[]>("horsegpt_business_search", {
+    p_q: (a.q ?? "").trim().slice(0, 80) || null,
+    p_state: a.state && /^[A-Z]{2}$/.test(a.state) ? a.state : null,
+    p_kind: a.kind && DIRECTORY_KINDS.includes(a.kind) ? a.kind : null,
+    p_discipline: a.discipline ? a.discipline.slice(0, 40) : null,
+    p_group: a.group === "equine" || a.group === "non_equine" ? a.group : null,
+    p_limit: PAGE_SIZE,
+    p_offset: page * PAGE_SIZE,
+  });
+  return { rows, total: rows.length ? Number(rows[0].total) : 0 };
+}
+
+export async function getBusiness(slug: string): Promise<Listing | null> {
+  if (!/^[a-z0-9-]{3,80}$/.test(slug)) return null;
+  const rows = await rpc<Listing[]>("horsegpt_business_get", { p_slug: slug });
+  return rows[0] ?? null;
+}
+
+export async function getBusinessById(listingId: string): Promise<Listing | null> {
+  if (!listingId || listingId.length > 80) return null;
+  const rows = await rpc<Listing[]>("horsegpt_business_get", { p_slug: listingId });
+  return rows[0] ?? null;
+}
+
+export type Facet = { facet: "state" | "kind" | "discipline" | "group" | "total"; value: string; n: number };
+export const getFacets = () => rpc<Facet[]>("horsegpt_business_facets", {});
+
+// Yes/no: is this (already verified) phone one of the listing's numbers? Never returns a number.
+export async function phoneMatches(listingId: string, verifiedPhone: string): Promise<{ matched: boolean; numbers_on_file: number }> {
+  const rows = await rpc<{ matched: boolean; numbers_on_file: number }[]>("horsegpt_business_phone_match", {
+    p_listing: listingId, p_phone: verifiedPhone,
+  });
+  return rows[0] ?? { matched: false, numbers_on_file: 0 };
+}
