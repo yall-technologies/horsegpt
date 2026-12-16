@@ -63,13 +63,13 @@ R = [
     ("farrier", r"\b(farrier\w*|horseshoe(r|rs|ing)|shoeing|hoof care|blacksmith\w*|barefoot trim\w*|hoof trim\w*)\b"),
     ("dentist", r"\b(equine dent\w*|horse dent\w*|dentistry|teeth floating)\b"),
     ("bodywork", r"\b(chiropract\w*|massage|bodywork|acupunct\w*|myofascial|equine rehab\w*|physiotherap\w*|equine sports therapy|kinesio\w*|red light)\b"),
-    ("therapy_riding", r"\b(emotional|disabilit\w*|mental health|trauma|veterans|at-risk|resilience|healing|equitherap\w*|therapy program|counsel\w*|psychotherap\w*|therapeutic (horseback )?riding|therapeutic|hippotherap\w*|equine[- ]assisted|equine therapy|equine[- ]facilitated|adaptive riding|healing (horses?|hooves|reins)|equine facilitated|horses? (for|and) (heroes|veterans|hope)|path intl|special needs riding)\b"),
-    ("trainer", r"\b(training|trainers?|horsemanship|colt starting|starting colts|performance horses|reining horses|cutting horses|show horses|dressage|eventing|hunters?/jumpers?|jumpers?|barrel horses|reined cow|natural horsemanship|clinician)\b"),
+    ("therapy_riding", r"\b(equestrian therap\w*|emotional|disabilit\w*|mental health|trauma|veterans|at-risk|resilience|healing|equitherap\w*|therapy program|counsel\w*|psychotherap\w*|therapeutic (horseback )?riding|therapeutic|hippotherap\w*|equine[- ]assisted|equine therapy|equine[- ]facilitated|adaptive riding|healing (horses?|hooves|reins)|equine facilitated|horses? (for|and) (heroes|veterans|hope)|path intl|special needs riding)\b"),
+    ("trainer", r"\b(racing stables?|race horses|racehorses|training|trainers?|horsemanship|colt starting|starting colts|performance horses|reining horses|cutting horses|show horses|dressage|eventing|hunters?/jumpers?|jumpers?|barrel horses|reined cow|natural horsemanship|clinician)\b"),
     ("lessons", r"\b(riding school|riding academy|lessons?|equitation|riding instruct\w*|horse camps?|riding camps?|summer camps?|pony club)\b"),
     ("trail_rides", r"\b(trail rides?|horseback rid\w*|horse rentals?|guided rides?|carriage\w*|pony rides?|wagon rides?|hay rides?|sleigh rides?|pack trips?|outfitters?|beach rides?)\b"),
     ("boarding_barn", r"\b(boarding|livery|horse hotel|layovers?|overnight stabling)\b"),
     ("breeder", r"\b(breed\w*|stud|stallions?|foal\w*|bloodstock|quarter horses|paints|arabians|morgans|friesians|warmbloods|appaloosas|mustangs|thoroughbreds|sport horses|horses for sale|mares)\b"),
-    ("feed_store", r"\b(shavings|bedding|feeds?|hay|grain|farm (supply|store|center)|ranch supply|co-?op|tractor supply|feed mill|agri\w*|seed|pet (food|supply))\b"),
+    ("feed_store", r"\b(shavings|bedding|supply|supplies|farm (and|&) garden|feed (and|&) seed|ag|mill|elevator|feeds?|hay|grain|farm (supply|store|center)|ranch supply|co-?op|tractor supply|feed mill|agri\w*|seed|pet (food|supply))\b"),
     ("tack_store", r"\b(tack|saddlery|saddle (shop|maker|company)|saddles|western (wear|store|outfitters)|boot barn|cavender|equestrian (store|shop|outfitters)|horse supply|leather|boots)\b"),
     ("trailer_dealer", r"\b(trailers?)\b"),
     ("other", r"\b(produce|orchards?|vegetables|eggs|farmers market|farm market|nursery|garden cent\w*|fishing|tackle shop|bait|lawn|landscap\w*|wealth|security|church|parking|saloon|pub|grill|cafe|bakery|salon|winery|vineyard|brewery|interiors?)\b"),
@@ -102,7 +102,7 @@ HORSE = re.compile(r"\b(horses?|horseback|horsemanship|equine|equestrian|riding|
 
 GENERIC_BARN = re.compile(r"\b(stables?|barn|equestrian cent(er|re))\b", re.I)
 DESC_W = {"therapy_riding": 1.75, "rescue": 1.75, "vet": 1.75, "farrier": 1.75, "other": 2.5}
-LOWER_SRC = {"feed_store": 1.5, "stud_farm": 2.5, "trainer": 2.5, "farrier": 3.0, "trailer_dealer": 2.5}
+LOWER_SRC = {"feed_store": 1.0, "stud_farm": 2.5, "trainer": 2.5, "farrier": 3.0, "trailer_dealer": 2.5}
 
 def classify(row):
     sc = collections.defaultdict(float)
@@ -123,8 +123,10 @@ def classify(row):
     if SPAM.search(desc):
         desc = ""
     unknown_g = " ".join(gt for gt in gtypes[:6] if gt not in G)
+    g_first = gtypes[0] if gtypes else ""
+    g_non_horse = bool(g_first) and g_first not in G and not HORSE.search(" ".join(gtypes)) and not any(gt in G for gt in gtypes[:6])
     if GENERIC_BARN.search(name):
-        sc["boarding_barn"] += 1.5; why["boarding_barn"].append("name (stable/barn)")
+        sc["boarding_barn"] += 0.5 if g_non_horse else 1.5; why["boarding_barn"].append("name (stable/barn)")
     if desc and GENERIC_BARN.search(desc):
         sc["boarding_barn"] += 0.5; why["boarding_barn"].append("description (stable/barn)")
     for t, rx in R:
@@ -176,6 +178,8 @@ def classify(row):
         basis = "weak: " + ", ".join(dict.fromkeys(why[main]))
     elif non_horse_list:
         main, basis, top = "non_horse", "from the non-horse contact list", 9.0
+    elif g_non_horse:
+        main, top, basis = "other", 0.0, "google:" + g_first
     elif sc.get("farm_ranch", 0) >= 1.0 or FARMNAME.search(name):
         main, top, basis = "farm_ranch", sc.get("farm_ranch", 0.0), ", ".join(why["farm_ranch"]) or "name says farm or ranch"
     elif gtypes and not horse_words:
