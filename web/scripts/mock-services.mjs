@@ -174,8 +174,6 @@ http.createServer((req, res) => {
         if (/shawne bay/i.test(body.p_parent_name)) return json(res, 200, [{ horse_id: "39616", name: HORSE.name, breed: HORSE.breed, foaled: "2016", parent: "S" }]);
         return json(res, 200, (CTX.foals[normName(body.p_parent_name)] ?? []).map((f) => ({ ...f, breed: "QUARTER HORSE", parent: "S" })));
       }
-      const rr = resultsRead(req.url.slice("/rest/v1/rpc/".length), body);
-      if (rr) return json(res, 200, rr);
       if (req.url.endsWith("horsegpt_business_search")) {
         const q = String(body.p_q ?? "").toLowerCase();
         const hits = BUSINESSES.filter((b) => (!q || b.name.toLowerCase().includes(q) || (b.city ?? "").toLowerCase() === q)
@@ -194,6 +192,8 @@ http.createServer((req, res) => {
         const digits = String(body.p_phone ?? "").replace(/\D/g, "").slice(-10);
         return json(res, 200, [{ matched: body.p_listing === "mock-1" && digits === "5551234567", numbers_on_file: 1 }]);
       }
+      const rr = resultsRead(req.url.slice("/rest/v1/rpc/".length), body);
+      if (rr) return json(res, 200, rr);
       return json(res, 404, {});
     }
     if (req.url === "/v1/chat/completions" && JSON.stringify(body.messages ?? []).includes("This is an event flyer")) {
