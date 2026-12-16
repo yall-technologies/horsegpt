@@ -94,7 +94,7 @@ test("what each plan replaces, and earn from invites", async ({ page, baseURL })
   await expect(page.getByRole("link", { name: "See all sources" })).toHaveAttribute("href", /docs\.google\.com\/spreadsheets\/d\/1WPToRo4LrG5YbuxZ82Ge1c5vXEPwKPNU2F4NyJkKuuk/);
   await expect(page.getByRole("heading", { name: "Earn from invites" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Yalls Affiliates" })).toHaveAttribute("href", "/legal/invite-program");
-  await expect(page.getByText("Coming soon")).toBeVisible();
+  await expect(page.getByText("Coming soon", { exact: true })).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/unlock|seamless|get started|ai-powered/i);
 });
 

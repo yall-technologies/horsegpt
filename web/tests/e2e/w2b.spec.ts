@@ -146,6 +146,7 @@ test("stalls and pastures: add places, move a horse, move it again, see the hist
 });
 
 test("stock: add hay, see the low warning, restock it, delete", async ({ page }) => {
+  test.skip(!!MOCK, "Needs the real database: stock days-left and the shopping list come from the database (generated days_left column and feed-plan use); the mock does not compute them.");
   const dlg = page.getByRole("dialog");
   await member(page, "stock");
   const name = uniq("Test hay stock");
@@ -288,6 +289,7 @@ test("feed board: what changed and who fed, the aisle TV screen, print chart and
 });
 
 test("feed plans: change an amount (shows as new), then switch feeds slowly", async ({ page }) => {
+  test.skip(!!MOCK, "Needs the real database: the NEW change badge reads the feed plan change history the database keeps; the mock keeps none.");
   const dlg = page.getByRole("dialog");
   await deepMember(page, "feedswitch");
   await page.goto("/barn/feed?view=plans");
@@ -314,6 +316,7 @@ test("feed plans: change an amount (shows as new), then switch feeds slowly", as
 });
 
 test("rounds: start from a night check, tick one horse fine and one with a problem, see who did what and the weekly share", async ({ page }) => {
+  test.skip(!!MOCK, "Needs the real database: rounds progress comes from database functions (checklist/round ticks) the mock only answers with empty rows.");
   const dlg = page.getByRole("dialog");
   await deepMember(page, "roundsdeep");
   await page.goto("/barn/checklists");
@@ -376,6 +379,7 @@ test("barn map and turnout: warnings, rest days, horse notes, drag a place on th
 });
 
 test("team: clock in and out, hand-off note, claim a chore, edit one day, shifts, hours report and CSV", async ({ page }) => {
+  test.skip(!!MOCK, "Needs the real database: clock_in/clock_out and the hours report are database functions the mock only answers with empty rows.");
   await deepMember(page, "teamdeep");
   await page.goto("/barn/team?tab=mine");
   await checkA11y(page, "team-mine");
