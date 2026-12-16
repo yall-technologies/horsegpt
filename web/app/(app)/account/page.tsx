@@ -55,6 +55,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <h2 id="pw-h">Password</h2>
         <p>Change your password right here. You stay signed in, and no email is needed.</p>
         <p><Link href="/reset-password" className="inline-flex min-h-11 items-center font-semibold">Change my password</Link></p>
+        <p><Link href="/account/card" className="inline-flex min-h-11 items-center font-semibold">My member card (ID with QR code)</Link></p>
       </section>
 
       <section className="panel p-4 grid gap-2" aria-labelledby="ids">
