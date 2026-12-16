@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { REGISTRY_SOURCE } from "@/lib/registry";
@@ -75,7 +76,9 @@ export default async function HorsePage({ params, searchParams }: {
             <Fact label="Color" value={horse.color} />
             <Fact label="Foaled" value={horse.foaled ? fmtDay(horse.foaled) : null} num />
             {horse.sex && <Fact label="Sex" value={horse.sex} />}
-            <Fact label="Registration" value={horse.regNo} num />
+            {/* 2.102: "Not on file" beside the papers button read like the papers were lost. Empty = a plain next step. */}
+            <Fact label="Registration" value={horse.regNo} num empty={canEdit && access.animalId
+              ? <Link href={tabHref("files")} className="font-semibold">Add papers to fill it</Link> : "No number yet"} />
             {horse.markings && <Fact label="Markings" value={horse.markings} />}
           </dl>
           <div className="flex flex-wrap items-center gap-2">
@@ -153,11 +156,11 @@ function Title({ horse }: { horse: HorseRecord }) {
   );
 }
 
-function Fact({ label, value, num }: { label: string; value: string | null; num?: boolean }) {
+function Fact({ label, value, num, empty }: { label: string; value: string | null; num?: boolean; empty?: ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="text-[14px] text-muted">{label}</dt>
-      <dd className={`text-[17px] font-semibold long-text ${num ? "tabular-nums" : ""}`}>{value ? (num ? value : titleCase(value)) : <span className="font-normal text-muted">Not on file</span>}</dd>
+      <dd className={`text-[17px] font-semibold long-text ${num ? "tabular-nums" : ""}`}>{value ? (num ? value : titleCase(value)) : <span className="font-normal text-muted">{empty ?? "Not on file"}</span>}</dd>
     </div>
   );
 }

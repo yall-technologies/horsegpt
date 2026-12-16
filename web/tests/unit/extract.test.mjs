@@ -213,3 +213,9 @@ test("near-miss model reply (missing lists, 95 confidence, odd kind, one bad row
   assert.equal(r.placings.length, 1);
   assert.equal(r.placings[0].money, 100);
 });
+
+test("a year-only foal date shows the year, not a made-up January 1", async () => {
+  const { foaledText } = await import("../../lib/extract/core.ts");
+  assert.equal(foaledText("2019", "2019-01-01"), "2019");
+  assert.equal(foaledText("April 07, 2019", "2019-04-07"), "April 7, 2019");
+});

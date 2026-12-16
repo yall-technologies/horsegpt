@@ -220,6 +220,11 @@ export function isoDate(s: string | null | undefined): string | null {
   const t = Date.parse(s);
   return Number.isNaN(t) ? null : new Date(t).toISOString().slice(0, 10);
 }
+// A paper or ad that prints only the year ("2019 BAY AQHA STALLION") shows "2019", never a made-up "January 1, 2019".
+export function foaledText(raw: string | null | undefined, iso: string | null): string {
+  const y = /^\s*(\d{4})\s*$/.exec(raw ?? "");
+  return y ? y[1] : longDate(iso);
+}
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export function longDate(iso: string | null): string {
   if (!iso) return "UNKNOWN";
@@ -477,7 +482,7 @@ export function buildProposal(extractions: Extraction[], ctx: MatchContext): Pro
   const facts: StepFact[] = [
     { label: "Registered name", value: name, confidence: h.name.confidence },
     { label: regLabel, value: reg ?? "UNKNOWN", confidence: h.reg_no.confidence },
-    { label: "Foaled", value: longDate(foalIso), confidence: h.foal_date.confidence },
+    { label: "Foaled", value: foaledText(v(h.foal_date), foalIso), confidence: h.foal_date.confidence },
     { label: "Color and sex", value: colorSex ? cap(colorSex) : "UNKNOWN", confidence: colorSex ? Math.min(h.color.confidence ?? 1, h.sex.confidence ?? 1) : null },
     { label: "Foaled in", value: v(h.foaled_in) ?? "UNKNOWN", confidence: h.foaled_in.confidence },
     { label: "Bred by", value: v(h.conception) ? conceptionShort(v(h.conception)!, true) : "UNKNOWN", confidence: h.conception.confidence },
@@ -709,7 +714,7 @@ export function buildProposal(extractions: Extraction[], ctx: MatchContext): Pro
   const recFacts: RecordFact[] = [
     { label: "Breed", value: v(h.breed) ?? "UNKNOWN", source: src, quote: h.breed.quote, confidence: h.breed.confidence },
     { label: "Color and sex", value: colorSex ? cap(colorSex) : "UNKNOWN", source: src, quote: [h.color.quote, h.sex.quote].filter(Boolean).join(" "), confidence: colorSex ? h.color.confidence : null },
-    { label: "Foaled", value: longDate(foalIso), source: src, quote: h.foal_date.quote, confidence: h.foal_date.confidence },
+    { label: "Foaled", value: foaledText(v(h.foal_date), foalIso), source: src, quote: h.foal_date.quote, confidence: h.foal_date.confidence },
     { label: regLabel, value: reg ?? "UNKNOWN", source: src, quote: h.reg_no.quote, confidence: h.reg_no.confidence },
     { label: "Foaled in", value: v(h.foaled_in) ?? "UNKNOWN", source: src, quote: h.foaled_in.quote, confidence: h.foaled_in.confidence },
     { label: "Bred by", value: v(h.conception) ? conceptionShort(v(h.conception)!, false) : "UNKNOWN", source: src, quote: h.conception.quote, confidence: h.conception.confidence },
