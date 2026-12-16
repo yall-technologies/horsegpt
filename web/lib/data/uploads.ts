@@ -75,7 +75,7 @@ export async function createUpload(id: string, files: UploadFile[], note: string
 // Same file added before? Returns the earlier upload so the member is told instead of getting duplicates.
 export async function findSameFile(sha256: string): Promise<Result<{ id: string; created_at: string } | null>> {
   const sb = await supabaseServer();
-  const { data, error } = await sb.from("uploads").select("id,created_at,files").contains("files", [{ sha256 }]).neq("status", "cancelled").limit(1);
+  const { data, error } = await sb.from("uploads").select("id,created_at,files").contains("files", JSON.stringify([{ sha256 }])).neq("status", "cancelled").limit(1);
   if (error) return fail(error, "Uploads");
   const row = (data ?? [])[0] as { id: string; created_at: string } | undefined;
   return ok(row ? { id: row.id, created_at: row.created_at } : null);
@@ -158,6 +158,6 @@ export async function signedLinks(paths: string[]): Promise<Record<string, strin
   const sb = await supabaseServer();
   const { data } = await sb.storage.from(BUCKET).createSignedUrls(paths, 600);
   const out: Record<string, string> = {};
-  for (const d of data ?? []) if (d.path && d.signedUrl) out[d.path] = d.signedUrl;
+  for (const d of Array.isArray(data) ? data : []) if (d.path && d.signedUrl) out[d.path] = d.signedUrl;
   return out;
 }

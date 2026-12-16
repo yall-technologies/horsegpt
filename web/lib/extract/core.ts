@@ -391,7 +391,7 @@ export function buildProposal(extractions: Extraction[], ctx: MatchContext): Pro
     { label: "Registered name", value: name, confidence: h.name.confidence },
     { label: regLabel, value: reg ?? "UNKNOWN", confidence: h.reg_no.confidence },
     { label: "Foaled", value: longDate(foalIso), confidence: h.foal_date.confidence },
-    { label: "Color and sex", value: colorSex ? cap(colorSex) : "UNKNOWN", confidence: Math.min(h.color.confidence ?? 1, h.sex.confidence ?? 1) },
+    { label: "Color and sex", value: colorSex ? cap(colorSex) : "UNKNOWN", confidence: colorSex ? Math.min(h.color.confidence ?? 1, h.sex.confidence ?? 1) : null },
     { label: "Foaled in", value: v(h.foaled_in) ?? "UNKNOWN", confidence: h.foaled_in.confidence },
     { label: "Bred by", value: v(h.conception) ? conceptionShort(v(h.conception)!, true) : "UNKNOWN", confidence: h.conception.confidence },
   ];
@@ -621,7 +621,7 @@ export function buildProposal(extractions: Extraction[], ctx: MatchContext): Pro
   // Draft horse page (everything assumed yes; applyDecisions takes out what the member skips).
   const recFacts: RecordFact[] = [
     { label: "Breed", value: v(h.breed) ?? "UNKNOWN", source: src, quote: h.breed.quote, confidence: h.breed.confidence },
-    { label: "Color and sex", value: colorSex ? cap(colorSex) : "UNKNOWN", source: src, quote: [h.color.quote, h.sex.quote].filter(Boolean).join(" "), confidence: h.color.confidence },
+    { label: "Color and sex", value: colorSex ? cap(colorSex) : "UNKNOWN", source: src, quote: [h.color.quote, h.sex.quote].filter(Boolean).join(" "), confidence: colorSex ? h.color.confidence : null },
     { label: "Foaled", value: longDate(foalIso), source: src, quote: h.foal_date.quote, confidence: h.foal_date.confidence },
     { label: regLabel, value: reg ?? "UNKNOWN", source: src, quote: h.reg_no.quote, confidence: h.reg_no.confidence },
     { label: "Foaled in", value: v(h.foaled_in) ?? "UNKNOWN", source: src, quote: h.foaled_in.quote, confidence: h.foaled_in.confidence },

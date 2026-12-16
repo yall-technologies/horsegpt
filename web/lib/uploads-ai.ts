@@ -29,7 +29,7 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
   let content: Extract<ModelMessage, { role: "user" }>["content"];
   if (file.kind === "photo") {
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-    content = [intro, { type: "image", image: bytes, mediaType: file.type || IMAGE_TYPES[ext] || "image/jpeg" }];
+    content = [intro, { type: "file", data: bytes, mediaType: file.type.startsWith("image/") ? file.type : IMAGE_TYPES[ext] ?? "image/jpeg" }];
   } else if (file.kind === "pdf") {
     const { text, pages: n } = pdfText(bytes);
     pages = n || null;
