@@ -7,7 +7,7 @@ Signals, strongest first: Google type list (first type counts most), the name, t
 the shop's product list, the older service tags. When nothing clear points one way the listing is
 "unsure" (never a guess). Plain script, no AI: same input -> same output.
 """
-import csv, re, sys, collections
+import csv, re, sys, os, json, collections
 
 csv.field_size_limit(10**9)
 
@@ -104,6 +104,123 @@ GENERIC_BARN = re.compile(r"\b(stables?|barn|equestrian cent(er|re))\b", re.I)
 DESC_W = {"therapy_riding": 1.75, "rescue": 1.75, "vet": 1.75, "farrier": 1.75, "other": 2.5}
 LOWER_SRC = {"feed_store": 1.0, "stud_farm": 2.5, "trainer": 2.5, "farrier": 3.0, "trailer_dealer": 2.5}
 
+PARKED = re.compile(r"(domain (is )?for sale|buy this domain|this domain|parked free|account suspended|coming soon|under construction|page not found|404)", re.I)
+
+def site_parts(row):
+    """(title + meta description, visible home page text) or ("", "") when there is no usable page."""
+    if row.get("site_status") != "ok":
+        return "", ""
+    head = ((row.get("site_title") or "") + " . " + (row.get("site_meta") or "")).strip(" .")
+    body = row.get("site_text") or ""
+    if SPAM.search(head + " " + body[:1500]) or PARKED.search(head) or len(body) < 80:
+        return "", ""
+    return head, body
+
+def horse_text(*parts):
+    return bool(HORSE.search(" ".join(p if isinstance(p, str) else " ".join(p) for p in parts)))
+
+# Riding disciplines (clean list; services and business types live elsewhere now)
+DISC = [
+    ("Barrel racing", r"\b(barrel (rac\w*|horses?|futurit\w*|prospects?)|barrels|barrel racer)\b"),
+    ("Pole bending", r"\bpole bending\b"),
+    ("Roping", r"\b(team roping|tie[- ]down|calf roping|breakaway|rop(ing|er|ers)|heading and heeling|heel(ing|er) horses?|head(ing|er) horses?)\b"),
+    ("Reining", r"\b(reining|reiners?|nrha)\b"),
+    ("Cutting", r"\b(cutting (horses?|horse training|futurity)|ncha|cutters)\b"),
+    ("Reined cow horse", r"\b(reined cow horse|working cow horse|cow horse|nrcha|boxing)\b"),
+    ("Ranch riding and versatility", r"\b(ranch (riding|versatility|horse|sorting)|versatility ranch)\b"),
+    ("Team penning and sorting", r"\b(team penning|ranch sorting|cattle sorting|penning)\b"),
+    ("Western pleasure", r"\bwestern pleasure\b"),
+    ("Halter", r"\bhalter (horses?|class\w*|champion\w*)\b"),
+    ("Dressage", r"\b(dressage)\b"),
+    ("Western dressage", r"\bwestern dressage\b"),
+    ("Hunter/jumper", r"\b(hunters?/jumpers?|hunter jumper|show jumping|jumpers?|hunters? (ring|division|horses?)|equitation)\b"),
+    ("Eventing", r"\b(eventing|three[- ]day event|cross[- ]country|horse trials)\b"),
+    ("Saddle seat", r"\b(saddle seat|saddlebreds?|morgan show)\b"),
+    ("Racing", r"\b(thoroughbred racing|horse racing|racehorses?|race horses?|racing stables?|pinhooking|quarter horse racing|race ?track)\b"),
+    ("Harness racing", r"\b(harness racing|standardbreds?|trotters?|pacers)\b"),
+    ("Polo", r"\bpolo\b"),
+    ("Driving", r"\b(combined driving|carriage driving|pleasure driving|driving horses?)\b"),
+    ("Endurance and trail competition", r"\b(endurance|competitive trail|ride and tie)\b"),
+    ("Trail riding", r"\b(trail ?rides?|trail riding|guided rides?)\b"),
+    ("Gaited horses", r"\b(gaited|tennessee walk\w*|paso finos?|rocky mountain horses?|fox trotters?|racking horses?|icelandic)\b"),
+    ("Vaulting", r"\bvaulting\b"),
+    ("Mounted shooting", r"\bmounted shooting\b"),
+    ("Rodeo", r"\b(rodeo|bull riding|bronc|steer wrestling|bulldogging|goat tying)\b"),
+    ("Gymkhana and speed events", r"\b(gymkhana|speed events?|o-mok-see)\b"),
+    ("Liberty and horsemanship", r"\b(natural horsemanship|liberty work|liberty training|colt starting|starting colts)\b"),
+    ("Therapeutic riding", r"\b(therapeutic riding|hippotherap\w*|adaptive riding)\b"),
+]
+DISC = [(d, re.compile(p, re.I)) for d, p in DISC]
+
+# Services offered (same names as the directory's service tags, plus new ones)
+SERV = [
+    ("Boarding", r"\b(boarding|board your horse|full care|stall board|pasture board|self[- ]care board)\b"),
+    ("Pasture board", r"\bpasture board\w*\b"),
+    ("Retirement board", r"\b(retirement board\w*|retired horses?)\b"),
+    ("Layover stabling", r"\b(layovers?|overnight stabling|horse hotel|overnight stalls?)\b"),
+    ("Lessons", r"\b(riding lessons?|lessons|riding instruction|lesson program)\b"),
+    ("Training", r"\b(horse training|training program|in training|colt starting|tune[- ]ups?|training board)\b"),
+    ("Clinics", r"\b(clinics?|clinician)\b"),
+    ("Camps", r"\b(horse camps?|riding camps?|summer camps?|day camps?)\b"),
+    ("Leasing", r"\b(lease|leasing)\b"),
+    ("Breeding", r"\b(breeding|stallion service|stud fee|stands? at stud|frozen semen|cooled semen|mare care)\b"),
+    ("Foaling", r"\bfoal(ing| out| care)\b"),
+    ("Horses for sale", r"\b(horses? for sale|sale horses|for sale|prospects for sale)\b"),
+    ("Trail rides", r"\b(trail rides?|guided rides?|horseback rides?|pony rides?)\b"),
+    ("Arena rental", r"\b(arena rental|rent (the|our) arena|haul[- ]in)\b"),
+    ("Indoor arena", r"\bindoor arena\b"),
+    ("Events and shows", r"\b(horse shows?|shows? schedule|events calendar|jackpots?|futurit\w*|rodeos?)\b"),
+    ("Veterinary", r"\b(veterinar\w*|vet services|lameness|equine medicine|surgery)\b"),
+    ("Reproduction vet", r"\b(reproduction|embryo transfer|artificial insemination|ai services)\b"),
+    ("Emergency vet", r"\b(24/7 emergency|emergency (care|service|calls)|after[- ]hours)\b"),
+    ("Rehab and layup", r"\b(rehab\w*|layup|lay[- ]up|recovery care)\b"),
+    ("Farrier", r"\b(farrier|horseshoeing|corrective shoeing|trimming)\b"),
+    ("Dentist", r"\b(equine dent\w*|teeth floating|dentistry)\b"),
+    ("Chiropractic and bodywork", r"\b(chiropract\w*|massage|bodywork|acupuncture|pemf)\b"),
+    ("Hauling", r"\b(horse transport\w*|hauling|shipping horses)\b"),
+    ("Feed", r"\b(feed|hay|grain|supplements?)\b"),
+    ("Tack", r"\b(tack|saddles?|bridles?|western wear)\b"),
+    ("Saddle maker", r"\b(custom saddles?|saddle maker|saddlemaker)\b"),
+    ("Trailers", r"\b(horse trailers?|living quarters)\b"),
+    ("Photography", r"\b(equine photograph\w*|horse photograph\w*)\b"),
+    ("Insurance", r"\b(equine insurance|horse insurance|mortality insurance)\b"),
+    ("Therapeutic riding", r"\b(therapeutic riding|hippotherap\w*|equine[- ]assisted)\b"),
+    ("Rescue", r"\b(rescue|adopt(ion|able)|sanctuary)\b"),
+    ("Lodging", r"\b(cabins?|lodging|guest ranch|bed and breakfast|rv sites?|camping)\b"),
+]
+SERV = [(d, re.compile(p, re.I)) for d, p in SERV]
+# Words a barn's page uses in passing ("we feed hay", "vet on call"): from page text they count only for these types
+BODY_ONLY_FOR = {"Feed": {"feed_store"}, "Tack": {"tack_store"}, "Veterinary": {"vet"}, "Emergency vet": {"vet"},
+                 "Reproduction vet": {"vet", "breeder"}, "Farrier": {"farrier"}, "Dentist": {"dentist", "vet"},
+                 "Rescue": {"rescue"}, "Events and shows": {"venue", "club", "sales_auction"}, "Trailers": {"trailer_dealer"},
+                 "Hauling": {"hauler"}, "Insurance": {"insurance"}, "Photography": {"photographer"}, "Lodging": {"guest_ranch", "trail_park"},
+                 "Horses for sale": {"breeder", "trainer", "sales_auction"}}
+NO_DISC_TYPES = {"non_horse", "other", "feed_store", "tack_store", "trailer_dealer", "insurance", "photographer", "vet", "farrier", "dentist"}
+
+def disciplines_and_services(row, main):
+    """Disciplines (riding) and services from name, description and website. Body text needs 2 mentions."""
+    if main in ("non_horse", "other"):
+        return [], []
+    name = row["name"] or ""
+    desc = row["description"] or ""
+    if SPAM.search(desc):
+        desc = ""
+    head, body = site_parts(row)
+    strong = " . ".join([name, desc, head, row.get("google_types") or ""])
+    disc = []
+    if main not in NO_DISC_TYPES:
+        for d, rx in DISC:
+            if rx.search(strong) or (body and len(rx.findall(body)) >= 2):
+                disc.append(d)
+        if "Western dressage" in disc and "Dressage" in disc and not re.search(r"(?<!western )dressage", strong + " " + body, re.I):
+            disc.remove("Dressage")
+    serv = []
+    for d, rx in SERV:
+        body_ok = d not in BODY_ONLY_FOR or main in BODY_ONLY_FOR[d]
+        if rx.search(name + " . " + desc + " . " + head) or (body_ok and body and len(rx.findall(body)) >= 2):
+            serv.append(d)
+    return disc[:8], serv[:12]
+
 def classify(row):
     sc = collections.defaultdict(float)
     why = collections.defaultdict(list)
@@ -136,6 +253,12 @@ def classify(row):
             sc[t] += DESC_W.get(t, 1.25); why[t].append("description")
         if unknown_g and rx.search(unknown_g):
             sc[t] += 2.0; why[t].append("google words")
+    head, body = site_parts(row)
+    for t, rx in R:
+        if head and rx.search(head):
+            sc[t] += 1.25; why[t].append("website title")
+        if body and len(rx.findall(body)) >= 2:
+            sc[t] += 1.0; why[t].append("website text")
     nprod = int(row["n_products"] or 0)
     if nprod >= 3:
         cats = row["product_cats"] or ""
@@ -160,7 +283,7 @@ def classify(row):
         sc["vet"] = 0; sc["feed_store"] += 2  # "Vet supply" is a store
 
     non_horse_list = row["listing_group"] == "non_equine"
-    horse_words = bool(HORSE.search(name + " " + desc[:400] + " " + " ".join(gtypes)))
+    horse_words = bool(HORSE.search(name + " " + desc[:400] + " " + " ".join(gtypes) + " " + head))
 
     ranked = sorted(((v, t) for t, v in sc.items() if v > 0 and t != "farm_ranch"), reverse=True)
     order = ["vet", "farrier", "dentist", "therapy_riding", "rescue", "bodywork", "hauler", "trailer_dealer", "insurance", "photographer",
@@ -196,19 +319,34 @@ def classify(row):
     tags = [t for v, t in ranked if t != main and v >= 2.5][:4]
     return main, tags, basis[:200], round(top, 2)
 
+SITE = {}
+
 def main():
     src, out = sys.argv[1], sys.argv[2]
+    if len(sys.argv) > 3 and os.path.exists(sys.argv[3]):  # sitetext.jsonl from fetch_site_text.py
+        for line in open(sys.argv[3]):
+            try:
+                j = json.loads(line); SITE[j["listing_id"]] = j
+            except Exception:
+                pass
     n = collections.Counter()
     with open(src, newline="") as f, open(out, "w", newline="") as o:
         w = csv.writer(o)
-        w.writerow(["listing_id", "main_type", "type_tags", "type_basis", "type_score"])
+        w.writerow(["listing_id", "main_type", "type_tags", "type_basis", "type_score", "disciplines", "services_found", "site_status"])
+        nd = ns = 0
         for row in csv.DictReader(f):
+            site = SITE.get(row["listing_id"])
+            if site:
+                row.update(site_status=site.get("status"), site_title=site.get("title"), site_meta=site.get("meta"), site_text=site.get("text"))
             m, tags, basis, top = classify(row)
+            disc, serv = disciplines_and_services(row, m)
+            nd += bool(disc); ns += bool(serv)
             n[m] += 1
-            w.writerow([row["listing_id"], m, "{" + ",".join(tags) + "}", basis, top])
+            arr = lambda xs: "{" + ",".join('"' + x.replace('"', '') + '"' for x in xs) + "}"
+            w.writerow([row["listing_id"], m, "{" + ",".join(tags) + "}", basis, top, arr(disc), arr(serv), row.get("site_status") or ""])
     for t, c in n.most_common():
         print(f"{c:7d}  {t}  ({LABEL[t]})")
-    print(sum(n.values()), "total")
+    print(sum(n.values()), "total;", nd, "with a discipline;", ns, "with services;", len(SITE), "website rows read")
 
 if __name__ == "__main__":
     main()
