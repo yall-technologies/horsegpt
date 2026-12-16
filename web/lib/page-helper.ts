@@ -10,7 +10,7 @@
 export type PageAction =
   | "add_horse" | "log_care" | "log_vitals" | "add_reminder" | "add_expense" | "log_ride" | "add_goal" | "enter_show" | "post_listing"
   | "add_calendar_item" | "move_calendar_item" | "mark_item_done" | "update_horse"
-  | "mark_goal_met" | "save_market_search" | "set_ad_status";
+  | "mark_goal_met" | "save_market_search" | "set_ad_status" | "add_training_plan" | "add_stock" | "log_stock_use";
 
 export type PageHelp = {
   /** Path prefix this entry covers, e.g. "/calendar". "" is the fallback for any page. */
@@ -43,6 +43,9 @@ export const ACTION_WORDS: Record<PageAction, { words: string; confirm: boolean 
   post_listing: { words: "Post a sale or service ad (you tap Confirm first)", confirm: true },
   mark_goal_met: { words: "Mark a goal met", confirm: false },
   save_market_search: { words: "Save a marketplace search so new matching ads show up", confirm: false },
+  add_training_plan: { words: "Build a training plan with exercises by day", confirm: false },
+  add_stock: { words: "Add a head of cattle or other stock by its tag", confirm: false },
+  log_stock_use: { words: "Log how many runs a head of stock was used", confirm: false },
   set_ad_status: { words: "Mark your ad sold or sale pending, take it down or put it back up (you tap Confirm first)", confirm: true },
 };
 
@@ -82,9 +85,9 @@ export const PAGE_HELP: PageHelp[] = [
     ask: ["Normal ranges and what a reading means", "When to call the vet"],
     next: ["Start a health check from photos (Undo)", "Send a report to your vet (Confirm)"],
     tries: ["Log temp 101.2 for my horse this morning", "Is a heart rate of 48 normal?"] },
-  { prefix: "/ride", label: "Riding and training", do: ["log_ride", "add_goal", "mark_goal_met", "add_calendar_item"],
+  { prefix: "/ride", label: "Riding and training", do: ["log_ride", "add_goal", "mark_goal_met", "add_training_plan", "add_calendar_item"],
     ask: ["Your ride history and totals", "Drills and plans for a goal"],
-    next: ["Build a training plan (Undo)", "Send a ride to a coach (Confirm)"],
+    next: ["Send a ride to a coach (Confirm)"],
     tries: ["Log a 30 minute barrel practice today", "Make me a plan to tighten my first barrel"] },
   { prefix: "/goals", label: "Goals", do: ["add_goal", "mark_goal_met", "log_ride"], ask: ["How close you are to each goal"],
     next: [], tries: ["Set a goal: run a 1D by June", "Mark my 1D goal met", "How am I doing on my goals?"] },
@@ -122,7 +125,7 @@ export const PAGE_HELP: PageHelp[] = [
   { prefix: "/jobs", label: "Horse jobs", do: [], ask: ["Jobs near you"], next: ["Post or apply for a job (Confirm)"], tries: ["Find barn manager jobs in Texas"] },
   { prefix: "/directory", label: "Find a pro", do: [], ask: ["Vets, farriers, trainers near you"], next: ["Save or contact a pro (Confirm)"], tries: ["Find an equine vet near me"] },
   { prefix: "/businesses", label: "Business directory", do: [], ask: ["Horse businesses by town and kind"], next: ["Claim a business (Confirm)"], tries: ["Feed stores near me"] },
-  { prefix: "/stock", label: "Cattle and stock", do: ["add_expense", "add_reminder"], ask: ["Your herd records"], next: ["Log a head of stock (Undo)"], tries: ["Remind me to work cattle Saturday"] },
+  { prefix: "/stock", label: "Cattle and stock", do: ["add_stock", "log_stock_use", "add_expense", "add_reminder"], ask: ["Your herd records"], next: [], tries: ["Add steer tag 112 for team roping", "Log 6 runs on 112 today"] },
   { prefix: "/plans", label: "Plans", do: [], ask: ["What each plan's AI limit is"], next: [], tries: ["Which plan fits me?"] },
   { prefix: "", label: "This page", do: ["add_reminder", "log_care", "add_horse"],
     ask: ["Anything about horses", "Where to find something in HorseGPT"], next: [],

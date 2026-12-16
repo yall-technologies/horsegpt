@@ -276,9 +276,9 @@ ride|updateLogAction|Not yet: will save with Undo|
 ride|deleteLogAction|Not yet: will need Confirm|
 ride|saveTrackedRideAction|Not yet: will save with Undo|
 ride|addGoalAction|YES: saves with Undo|add_goal
-ride|goalDoneAction|Not yet: will save with Undo|
+ride|goalDoneAction|YES: saves with Undo|mark_goal_met
 ride|deleteGoalAction|Not yet: will need Confirm|
-ride|addPlanAction|Not yet: will save with Undo|
+ride|addPlanAction|YES: saves with Undo|add_training_plan
 ride|planCalendarAction|Not yet: will need Confirm|
 ride|logPlanItemAction|Not yet: will save with Undo|
 ride|planActiveAction|Not yet: will save with Undo|
@@ -299,10 +299,10 @@ settings|saveUnitsAction|Never|
 settings|saveBarnAction|Never|
 sponsors|addSponsor|Not yet: will need Confirm|
 sponsors|setSponsorStatus|Not yet: will need Confirm|
-stock|addStockAction|Not yet: will save with Undo|
+stock|addStockAction|YES: saves with Undo|add_stock
 stock|editStockAction|Not yet: will save with Undo|
 stock|statusAction|Not yet: will need Confirm|
-stock|addUseAction|Not yet: will save with Undo|
+stock|addUseAction|YES: saves with Undo|log_stock_use
 stock|addHealthAction|Not yet: will save with Undo|
 stock|deleteLineAction|Not yet: will need Confirm|
 stock|deleteStockAction|Not yet: will need Confirm|
