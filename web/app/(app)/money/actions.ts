@@ -2,7 +2,10 @@
 import { revalidatePath } from "next/cache";
 import { addDays, isYmd, todayIn } from "@/lib/care-dates";
 import { listHorses } from "@/lib/data/care";
-import { addExpense, deleteExpense, importExpenses } from "@/lib/data/money";
+import { addExpense, deleteExpense, importExpenses, listExpenses, setReceipt } from "@/lib/data/money";
+import { removeReceipt } from "@/lib/data/money-extra";
+import { monthRows, parseRecurring } from "@/lib/money-plus";
+import { MILEAGE_RATE_CENTS_2026, mileageCents, mileageNotes } from "@/lib/schedule-f";
 import { EXPENSE_KINDS, equalSplit, importExpensesCsv, isKind, KIND_LABEL } from "@/lib/expense-csv";
 import { parseMoney } from "@/lib/csv-results";
 import { getTz } from "@/lib/tz";
@@ -66,5 +69,57 @@ export async function importExpensesAction(_: MoneyResult, f: FormData): Promise
     refresh();
     const bad = parsed.problems.length;
     return { ok: true, message: `Added ${r.added} expense${r.added === 1 ? "" : "s"} from the ${parsed.layout} file.${r.skipped ? ` ${r.skipped} already on file, skipped.` : ""}${r.unmatched ? ` ${r.unmatched} had a horse name I didn't recognize: saved without a horse.` : ""}${bad ? ` ${bad} line${bad === 1 ? "" : "s"} skipped: ${parsed.problems.slice(0, 3).map((p) => p.message).join(" ")}` : ""}` };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+
+/** The phone sends the file straight to storage (photos are too big for a form post); this saves where it went. */
+export async function saveReceiptPathAction(id: string, path: string): Promise<MoneyResult> {
+  try {
+    const set = await setReceipt(id, path);
+    if (!set.ok) { await removeReceipt(path); return { ok: false, message: set.error }; }
+    refresh();
+    return { ok: true, message: "Receipt saved." };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+
+export async function addMileageAction(_: MoneyResult, f: FormData): Promise<MoneyResult> {
+  try {
+    const today = todayIn(await getTz());
+    const date = str(f, "date", 10) || today;
+    if (!isYmd(date) || date > addDays(today, 1)) return { ok: false, message: "Pick the day you drove. It can't be in the future." };
+    const miles = parseMoney(str(f, "miles", 10));
+    if (miles == null || Number.isNaN(miles) || !(miles > 0) || miles > 5000) return { ok: false, message: "Enter the miles as a number more than 0, like 120. For a round trip, enter the whole trip." };
+    const rate = parseMoney(str(f, "rate", 8));
+    if (rate == null || Number.isNaN(rate) || !(rate > 0) || rate > 300) return { ok: false, message: `Enter the rate in cents a mile. The IRS 2026 business rate is ${MILEAGE_RATE_CENTS_2026}.` };
+    const cents = mileageCents(miles, rate);
+    const have = new Map((await listHorses()).rows.map((h) => [h.id, h]));
+    const ids = [...new Set(f.getAll("horse").map(String))].filter((id) => have.has(id));
+    const horses = ids.length === 1 ? [{ id: ids[0], cents }] : ids.length > 1 ? equalSplit(cents, ids).map((s) => ({ id: s.id, cents: s.cents })) : [];
+    const r = await addExpense({ date, kind: "hauling", cents, vendor: "Mileage", notes: mileageNotes({ miles, rateCents: rate, route: str(f, "route", 200) }), horses });
+    if (!r.ok) return { ok: false, message: r.error };
+    revalidatePath("/money/mileage"); refresh();
+    return { ok: true, message: `Saved ${miles} miles: ${dollars(cents)} at ${rate} cents a mile.` };
+  } catch { return { ok: false, message: OFFLINE }; }
+}
+
+/** Make this month's rows from the member's recurring bills (kept in this browser). A bill already made for the month is skipped. */
+export async function makeMonthAction(templatesJson: string, ym: string): Promise<MoneyResult> {
+  try {
+    if (!/^\d{4}-\d{2}$/.test(ym)) return { ok: false, message: "Pick a month." };
+    const have = new Set((await listHorses()).rows.map((h) => h.id));
+    const templates = parseRecurring(templatesJson).filter((t) => isKind(t.kind)).map((t) => ({ ...t, horses: t.horses.filter((h) => have.has(h)) }));
+    if (!templates.length) return { ok: false, message: "Add a recurring bill first." };
+    const from = `${ym}-01`, to = `${ym}-${String(new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate()).padStart(2, "0")}`;
+    const existing = await listExpenses(from, to);
+    if (existing.state === "error") return { ok: false, message: "I couldn't check what is already saved, so nothing was added. Try again." };
+    const rows = monthRows(templates, ym, existing.rows.map((e) => e.notes ?? ""), equalSplit);
+    let made = 0;
+    for (const m of rows) {
+      const r = await addExpense({ date: m.date, kind: m.kind as never, cents: m.cents, vendor: m.vendor, notes: m.notes, horses: m.horses.map((h) => ({ id: h.id, cents: h.cents })) });
+      if (!r.ok) return { ok: false, message: `${made ? `Added ${made}, then stopped: ` : ""}${r.error}` };
+      made++;
+    }
+    refresh();
+    return { ok: true, message: made ? `Added ${made} bill${made === 1 ? "" : "s"} for ${ym}.${rows.length < templates.length ? ` ${templates.length - rows.length} already made this month, skipped.` : ""}` : `Everything for ${ym} was already added.` };
   } catch { return { ok: false, message: OFFLINE }; }
 }

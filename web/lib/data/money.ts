@@ -17,22 +17,22 @@ const isUuid = (s: string | null | undefined) => !!s && /^[0-9a-f-]{36}$/i.test(
 
 export type Expense = {
   id: string; date: string; kind: string; cents: number; vendor: string | null; notes: string | null; animalId: string | null;
-  splits: { animalId: string; cents: number }[]; fromRecord: boolean;
+  splits: { animalId: string; cents: number }[]; fromRecord: boolean; receiptPath: string | null;
 };
 type ExpenseRow = {
   id: string; spent_on: string; kind: string; amount_cents: number | string; vendor: string | null; notes: string | null; animal_id: string | null;
-  care_record_id: string | null; expense_splits: { animal_id: string; amount_cents: number | string }[] | null;
+  care_record_id: string | null; receipt_path: string | null; expense_splits: { animal_id: string; amount_cents: number | string }[] | null;
 };
 
 export async function listExpenses(from: string, to: string): Promise<Loaded<Expense>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], state: "ok" };
   const r = await loadRows<ExpenseRow>(sb.from("expenses")
-    .select("id,spent_on,kind,amount_cents,vendor,notes,animal_id,care_record_id,expense_splits(animal_id,amount_cents)")
-    .gte("spent_on", from).lte("spent_on", to).order("spent_on", { ascending: false }).order("created_at", { ascending: false }).limit(2000));
+    .select("id,spent_on,kind,amount_cents,vendor,notes,animal_id,care_record_id,receipt_path,expense_splits(animal_id,amount_cents)")
+    .gte("spent_on", from).lte("spent_on", to).order("spent_on", { ascending: false }).order("created_at", { ascending: false }).limit(3000));
   return { state: r.state, rows: r.rows.map((e) => ({
     id: e.id, date: e.spent_on, kind: e.kind, cents: Number(e.amount_cents), vendor: e.vendor, notes: e.notes, animalId: e.animal_id,
-    splits: (e.expense_splits ?? []).map((s) => ({ animalId: s.animal_id, cents: Number(s.amount_cents) })), fromRecord: Boolean(e.care_record_id) })) };
+    splits: (e.expense_splits ?? []).map((s) => ({ animalId: s.animal_id, cents: Number(s.amount_cents) })), fromRecord: Boolean(e.care_record_id), receiptPath: e.receipt_path })) };
 }
 
 export type NewExpense = { date: string; kind: ExpenseKind; cents: number; vendor: string | null; notes: string | null; horses: { id: string; cents: number }[] };
@@ -53,6 +53,17 @@ export async function addExpense(e: NewExpense): Promise<Saved> {
       return savedError(e2, "addExpense splits");
     }
   }
+  return { ok: true, id };
+}
+
+/** Keep (or clear) the path of a receipt photo or PDF saved in the member's own folder of the private "records" bucket. */
+export async function setReceipt(id: string, path: string | null): Promise<Saved> {
+  const { sb, userId } = await db();
+  if (!userId) return SIGN_IN;
+  if (!isUuid(id)) return { ok: false, error: "That expense is gone." };
+  if (path && !path.startsWith(`${userId}/receipts/`)) return { ok: false, error: "That file isn't yours to attach." };
+  const { error } = await sb.from("expenses").update({ receipt_path: path }).eq("id", id);
+  if (error) return savedError(error, "setReceipt");
   return { ok: true, id };
 }
 
