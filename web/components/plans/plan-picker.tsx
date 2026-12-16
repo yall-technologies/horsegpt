@@ -192,8 +192,8 @@ export function PlanPicker({ plans, current, paid, checkout }: {
             <dl className="grid gap-1 text-[16px]">
               <div className="flex justify-between gap-3"><dt>{picked.name}{picked.perSeat ? ` (${usd(price, { cents: true })} a seat × ${seatCount ?? "?"})` : ""}</dt>
                 <dd className="font-bold tabular-nums">{seatCount ? `${usd(orderTotalCents(price, seatCount), { cents: true })} ${per(interval)}` : "—"}</dd></div>
-              <div className="text-[15px] text-muted">Tax, if any, is shown on Stripe&rsquo;s page before you pay.</div>
             </dl>
+            <p className="-mt-3 text-[15px] text-muted">Tax, if any, is shown on Stripe&rsquo;s page before you pay.</p>
 
             <div className="grid gap-1">
               <label className="flex min-h-12 cursor-pointer items-start gap-3 text-[16px]">
