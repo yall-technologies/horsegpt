@@ -146,3 +146,19 @@ test("names and dates", () => {
   assert.equal(isoDate("12/07/15"), "2015-12-07");
   assert.equal(isoDate("2019-04-07"), "2019-04-07");
 });
+
+// Kinnon's chat check (Vercel comment ZqLgGE2FUtiV): a JPG, an iPhone HEIC and a PDF sent together must all be counted,
+// and a file the reader couldn't open is named, not dropped ("I saved 1 file" for 3 files was the bug).
+test("every file sent is counted and unread ones are named", () => {
+  const blank = { value: null, confidence: null, region: "", quote: "" };
+  const read = (readable) => ({ document_kind: "other", document_title: "x", report_date: null, readable, retake_tip: readable ? null : "kept",
+    horse: { name: blank, reg_no: blank, breed: blank, color: blank, sex: blank, foal_date: blank, foaled_in: blank, conception: blank },
+    ancestors: [], people: [], earnings_by_year: [], earnings_total: null, placings: [] });
+  const files = [["test-photo.jpg", "photo", true], ["test-photo.heic", "photo", false], ["test-equistat.pdf", "pdf", true]];
+  const exs = files.map(([name, kind, ok]) => ({ file: { name, kind, size: 1 }, read: read(ok) }));
+  const p = buildProposal(exs, { hits: {}, foals: {}, ancestorYears: {}, registryDown: false, records: [], results: [] });
+  assert.match(p.intro, /I saved all 3 files/);
+  assert.match(p.intro, /couldn't read test-photo\.heic/);
+  assert.equal(p.files.length, 3);
+  assert.ok(p.steps.some((s) => s.kind === "retake" && /test-photo\.heic/.test(s.title)));
+});

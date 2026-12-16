@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listUploads } from "@/lib/data/uploads";
 import { linksFor } from "@/lib/data/links";
+import { db } from "@/lib/data/db";
+import type { LinkRef } from "@/lib/links";
 import { LinkEditor } from "@/components/links/link-picker";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -23,6 +25,20 @@ export default async function UploadsPage() {
   if (!r.ok) return <>{header}<ErrorState title={r.missing ? "Uploads aren't switched on yet" : "Uploads can't be read right now"} body={r.error} /></>;
   if (!r.data.length) return <>{header}<EmptyState icon="doc" title="Nothing added yet" body="Add papers, photos or videos and I'll file them." action={{ label: "Add files in chat", href: "/chat?attach=1" }} /></>;
   const links = await linksFor("upload", r.data.map((u) => u.id));
+  // The horse a saved upload was filed to (uploads.animal_id), by name, so each file says where it went.
+  const horseIds = [...new Set(r.data.map((u) => u.record_id).filter((x): x is string => Boolean(x)))];
+  const horses = new Map<string, string>();
+  if (horseIds.length) {
+    const { sb } = await db();
+    const { data } = await sb.from("animals").select("id,name,barn_name").in("id", horseIds.slice(0, 200));
+    for (const h of (data ?? []) as { id: string; name: string; barn_name: string | null }[]) horses.set(h.id, h.barn_name?.trim() || h.name);
+  }
+  // One list of what each file is tied to: the horse it was filed to first, then any links the member added.
+  const tiedTo = (u: { id: string; record_id: string | null }): LinkRef[] => {
+    const own = links.get(u.id) ?? [];
+    if (!u.record_id || own.some((l) => l.kind === "horse" && l.id === u.record_id)) return own;
+    return [{ kind: "horse", id: u.record_id, label: horses.get(u.record_id) ?? "Horse record" }, ...own];
+  };
   return (
     <>
       {header}
@@ -43,8 +59,10 @@ export default async function UploadsPage() {
                 <Icon name="chevronRight" className="text-muted" />
               </Link>
               <div className="px-2 pb-2">
-                {u.status === "saved" && u.record_id && <p className="text-[14.5px] text-muted">Filed to a horse record.</p>}
-                <LinkEditor source="upload" sourceId={u.id} initial={links.get(u.id) ?? []} path="/uploads" />
+                {u.record_id && (
+                  <p className="text-[14.5px] text-muted">Filed to <Link href={`/horses/a-${u.record_id}?tab=files`} className="font-semibold text-teal underline">{horses.get(u.record_id) ?? "a horse record"}</Link>.</p>
+                )}
+                <LinkEditor source="upload" sourceId={u.id} initial={tiedTo(u)} path="/uploads" />
               </div>
             </li>
           );

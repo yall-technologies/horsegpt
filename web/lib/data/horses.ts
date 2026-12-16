@@ -21,7 +21,7 @@ export type PedigreeResult = { byPath: Map<string, Ancestor>; problem: string | 
 
 export type HealthItem = { id: string; kind: string; title: string; done_on: string | null; due_on: string | null };
 export type ResultItem = { id: string; event_name: string; event_date: string | null; class_name: string | null; placing: string | null; time_text: string | null };
-export type FileItem = { id: string; title: string; kind: string | null; added_at: string; url?: string | null; is_pdf?: boolean };
+export type FileItem = { id: string; title: string; kind: string | null; added_at: string; url?: string | null; is_pdf?: boolean; mine?: boolean };
 export type MyHorse = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; foal_year: number | null; registry_ref: string | null };
 
 const isMemberRef = (ref: string) => /^a-[0-9a-f-]{36}$/.test(ref);
@@ -116,8 +116,9 @@ export async function getHorseFiles(ref: string): Promise<Loaded<FileItem>> {
   const id = await animalIdFor(ref);
   if (!id || id === "error") return none(id);
   const sb = await supabaseServer();
-  const res = await loadRows<{ id: string; title: string | null; file_name: string | null; file_path: string | null; mime_type: string | null; kind_detected: string | null; kind_hint: string | null; created_at: string }>(
-    sb.from("uploads").select("id,title,file_name,file_path,mime_type,kind_detected,kind_hint,created_at").eq("animal_id", id).neq("status", "undone").order("created_at", { ascending: false }).limit(200));
+  const me = (await sb.auth.getUser()).data.user?.id ?? null;
+  const res = await loadRows<{ id: string; owner_id: string; title: string | null; file_name: string | null; file_path: string | null; mime_type: string | null; kind_detected: string | null; kind_hint: string | null; created_at: string }>(
+    sb.from("uploads").select("id,owner_id,title,file_name,file_path,mime_type,kind_detected,kind_hint,created_at").eq("animal_id", id).neq("status", "undone").order("created_at", { ascending: false }).limit(200));
   // Signed links (10 minutes) so the file opens; the records bucket only signs files this member may see.
   const paths = res.rows.map((r) => r.file_path).filter((x): x is string => Boolean(x));
   const urls = new Map<string, string>();
@@ -126,7 +127,7 @@ export async function getHorseFiles(ref: string): Promise<Loaded<FileItem>> {
     for (const d of data ?? []) if (d.path && d.signedUrl) urls.set(d.path, d.signedUrl);
   }
   return { ...res, rows: res.rows.map((r) => ({ id: r.id, title: r.title ?? r.file_name ?? "File", kind: fileKindLabel(r.kind_hint ?? r.kind_detected),
-    added_at: r.created_at.slice(0, 10), url: r.file_path ? urls.get(r.file_path) ?? null : null, is_pdf: /pdf/.test(r.mime_type ?? "") })) };
+    added_at: r.created_at.slice(0, 10), url: r.file_path ? urls.get(r.file_path) ?? null : null, is_pdf: /pdf/.test(r.mime_type ?? ""), mine: Boolean(me) && r.owner_id === me })) };
 }
 
 // The member's own animals row for this page (their copy of a registry horse, or the member horse itself),

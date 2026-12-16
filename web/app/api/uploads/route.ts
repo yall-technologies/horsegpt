@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getMe } from "@/lib/supabase/server";
 import { buildProposal, type Extraction } from "@/lib/extract/core";
 import { createUpload, kindOf, mimeOf, readStoredFile, saveReview, sha256Of, storeFile, type UploadFile } from "@/lib/data/uploads";
-import { matchContext, readUploadedFile } from "@/lib/uploads-ai";
+import { matchContext, readUploadedFile, unreadableRead } from "@/lib/uploads-ai";
 import { getSwitches } from "@/lib/switches";
 import { isVideoFile } from "@/lib/switches-core";
 
@@ -66,11 +66,14 @@ export async function POST(req: Request) {
 
   // 2. Read each file.
   const reads = await Promise.all(saved.map(async (s) => ({ s, r: await readUploadedFile(s.file, s.bytes) })));
-  const extractions: Extraction[] = reads.filter((x) => x.r.read).map(({ s, r }) => ({ file: { ...s.file, pages: r.pages }, read: r.read! }));
   const unread = reads.filter((x) => !x.r.read).map((x) => x.s.file.name);
-  if (!extractions.length) {
+  if (unread.length) console.error("[uploads] not read:", reads.filter((x) => !x.r.read).map((x) => `${x.s.file.name}: ${x.r.error}`).join(" | "));
+  if (unread.length === reads.length) {
     return NextResponse.json({ uploadId, error: `I saved ${unread.length === 1 ? "the file" : "the files"} but couldn't read ${unread.length === 1 ? "it" : "them"} just now. Try again in a minute, or send a clearer photo.`, unread }, { status: 502 });
   }
+
+  // Every file kept is in the review, in the order added; one the reader couldn't open shows as "couldn't read" with a tip.
+  const extractions: Extraction[] = reads.map(({ s, r }) => ({ file: { ...s.file, pages: r.pages }, read: r.read ?? unreadableRead(s.file.name) }));
 
   // 3. Match and build the review.
   const ctx = await matchContext(extractions);
