@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { checkA11y, signUpMember, sql } from "./helpers";
+import { checkA11y, signUpMember, sql, REAL, signInReal } from "./helpers";
 
 // Barn care (wave 2, group b): daily checklists, feed board and plans, stalls and pastures with move history,
 // stock with low warnings, tack with fit notes, ration calculator, blanket advice.
@@ -8,6 +8,7 @@ import { checkA11y, signUpMember, sql } from "./helpers";
 // (the stand-in has a sample barn "Cedar Draw" with horses; weather comes from scripts/mock-riding.mjs).
 const MOCK = process.env.MOCK_SUPABASE;
 const HORSE = MOCK ? "Pepper" : "Sample Pony";
+const baseOf = () => test.info().project.use.baseURL ?? process.env.BASE_URL ?? "http://localhost:3000";
 
 async function member(page: Page, tag: string): Promise<string> {
   if (MOCK) {
@@ -20,6 +21,7 @@ async function member(page: Page, tag: string): Promise<string> {
     await page.context().addCookies([{ name: c.name, value: c.value, url: base }, { name: "tz", value: "America/Chicago", url: base }]);
     return HORSE;
   }
+  if (REAL) { await signInReal(page, baseOf()); return HORSE; }
   const email = await signUpMember(page, tag);
   await sql(`insert into horsegpt.profiles (kind, slug, name, owner_id) select 'farm', $2, 'Sample Farm', id from auth.users where email = $1`, [email, `sample-farm-${tag}-${Date.now()}`]);
   await sql(`insert into horsegpt.animals (owner_id, name, sex) select id, $2, 'gelding' from auth.users where email = $1`, [email, HORSE]);
