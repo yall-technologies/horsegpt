@@ -57,8 +57,8 @@ function ClaimList({ claims, state, open }: { claims: Claim[]; state: string; op
       <ul className="grid gap-3">
         {claims.map((c) => (
           <li key={c.id} className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
-            <div className="flex flex-wrap items-start gap-2">
-              <div className="min-w-0 flex-1">
+            <div className="flex flex-col items-start gap-2 md:flex-row">
+              <div className="min-w-0 md:flex-1">
                 <p className="font-semibold long-text">{c.target_label}</p>
                 <p className="text-[15px] text-muted">Filed {day(c.created_at)}</p>
               </div>

@@ -118,7 +118,7 @@ export function CsvImport({ eventId, eventName }: { eventId?: string | null; eve
               <Field label="Event name" htmlFor={`${id}-ev`} hint={mapping.event != null ? "Used only where the Event column is blank." : "The sheet has no Event column, so this goes on every row."}>
                 <TextInput id={`${id}-ev`} value={event} onChange={(e) => setEvent(e.target.value)} placeholder="For example: Winter Series Round 3" aria-describedby={`${id}-ev-hint`} />
               </Field>
-              <Field label="Date" htmlFor={`${id}-dt`} hint={mapping.date != null ? "Used only where the Date column is blank." : "The sheet has no Date column."}>
+              <Field label="Event date" htmlFor={`${id}-dt`} hint={mapping.date != null ? "Used only where the Date column is blank." : "The sheet has no Date column."}>
                 <TextInput id={`${id}-dt`} type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-describedby={`${id}-dt-hint`} />
               </Field>
             </div>
@@ -141,7 +141,7 @@ export function CsvImport({ eventId, eventName }: { eventId?: string | null; eve
                     return (
                       <tr key={r.line} className={cx("border-t border-line", bad && "bg-error-soft")}>
                         <td className="px-3 py-2 num">{r.line}</td>
-                        <td className="px-3 py-2 font-semibold">{r.horse}</td>
+                        <td className="whitespace-nowrap px-3 py-2 font-semibold">{r.horse}</td>
                         <td className="px-3 py-2 num">{r.place != null ? `${r.tie ? "T-" : ""}${r.place}` : ""}</td>
                         <td className="px-3 py-2 num">{r.time ?? ""}</td>
                         <td className="px-3 py-2 num">{money(r.money)}</td>

@@ -230,7 +230,8 @@ export function rollupSire(rows: SireResult[], filter: { discipline?: string | n
   }
   const lines = [...by.values()];
   for (const l of lines.filter((x) => x.counted)) {
-    const pseudo = { trust: l.best, source: l.sources[0] ?? "", fromMember: l.fromMembers > 0, status: "official" } as SireResult;
+    // Offspring counts rest on the sire link, so their trust is the parentage trust.
+    const pseudo = { trust: l.parentageTrust, source: l.sources[0] ?? "", fromMember: l.fromMembers > 0, status: "official" } as SireResult;
     addTo(offspring, pseudo, 1);
     if (l.money > 0) addTo(earners, pseudo, 1);
   }

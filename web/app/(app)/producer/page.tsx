@@ -31,7 +31,7 @@ export default async function ProducerPage({ searchParams }: { searchParams: Pro
     <div className="mx-auto grid max-w-[1000px] gap-6">
       <PageHeader title="Producer dashboard"
         sub={<>Claim your events, publish official results and answer disputes. Results you publish show as <TrustChip level={2} className="align-[1px]" />.</>}
-        action={<ButtonLink href="/add-results?how=csv" variant="primary" icon="plus" size="sm">Upload a results sheet</ButtonLink>} />
+        action={<ButtonLink href="/add-results?how=csv" variant="secondary" icon="plus" size="sm">Upload a results sheet</ButtonLink>} />
 
       <AccountCard account={acct.account} state={acct.state} />
 

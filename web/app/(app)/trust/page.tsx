@@ -28,10 +28,7 @@ export default function TrustPage() {
             <li key={l}>
               <Card className="grid gap-2 md:grid-cols-[260px_1fr] md:items-center">
                 <div><TrustChip level={l} /></div>
-                <div>
-                  <p>{TRUST[l].what}</p>
-                  {!TRUST[l].counts && <p className="mt-1 text-[15px] font-semibold">Not counted in leaderboards or sire numbers.</p>}
-                </div>
+                <p className={TRUST[l].counts ? undefined : "font-semibold"}>{TRUST[l].what}</p>
               </Card>
             </li>
           ))}

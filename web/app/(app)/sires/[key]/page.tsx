@@ -38,7 +38,7 @@ export default async function SirePage({ params, searchParams }: { params: Promi
       <p><Link href="/sires" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Sires</Link></p>
       <PageHeader title={s.sire_name} sub={[s.reg_no ? `Reg. ${s.reg_no}` : null, s.foal_year ? `Foaled ${s.foal_year}` : null, "Offspring results, free to look up"].filter(Boolean).join(" · ")} />
 
-      <form method="get" className="grid gap-3 rounded-[16px] border border-line bg-side p-3.5 md:grid-cols-[1fr_1fr_auto] md:items-end" aria-label="Filter offspring results">
+      <form method="get" className="grid grid-cols-2 gap-3 rounded-[16px] border border-line bg-side p-3.5 md:grid-cols-[1fr_1fr_auto] md:items-end" aria-label="Filter offspring results">
         <Field label="Discipline" htmlFor="f-d">
           <Select id="f-d" name="discipline" defaultValue={discipline ?? ""}>
             <option value="">All disciplines</option>
@@ -51,7 +51,7 @@ export default async function SirePage({ params, searchParams }: { params: Promi
             {roll.years.map((y) => <option key={y} value={y}>{y}</option>)}
           </Select>
         </Field>
-        <button type="submit" className={buttonClass("secondary", "md", "w-full md:w-auto")}><Icon name="filter" size={20} />Show</button>
+        <button type="submit" className={buttonClass("secondary", "md", "col-span-2 w-full md:col-span-1 md:w-auto")}><Icon name="filter" size={20} />Show</button>
       </form>
       {filtered && <p className="-mt-2 text-[15px]">Showing {[discipline, year].filter(Boolean).join(", ")}. <Link href={`/sires/${encodeURIComponent(key)}`}>Show everything</Link></p>}
 
@@ -62,9 +62,9 @@ export default async function SirePage({ params, searchParams }: { params: Promi
           <section aria-labelledby="fig-h" className="grid gap-3">
             <h2 id="fig-h" className="sr-only">Figures</h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <FigureCard label="Offspring with results" value={String(roll.offspring.value)} f={roll.offspring} />
-              <FigureCard label="Earners" value={String(roll.earners.value)} f={roll.earners} />
-              <FigureCard label="Money counted" value={usd(roll.money.value)} f={roll.money} />
+              <FigureCard label="Offspring with results" value={String(roll.offspring.value)} f={roll.offspring} mixLabel="Sire on record" unit="horses" />
+              <FigureCard label="Earners" value={String(roll.earners.value)} f={roll.earners} mixLabel="Sire on record" unit="horses" />
+              <FigureCard label="Money counted" value={usd(roll.money.value)} f={roll.money} mixLabel="Result sources" unit="results" />
               <FigureCard label="Average per earner" value={usd(roll.average)} f={roll.money} note="From the money counted" />
             </div>
             <p className="text-[15px] num">{roll.runs.value} results, {roll.placings.value} placings. Money only counts what HorseGPT holds; it&apos;s never called lifetime earnings. <TrustLegendLink /></p>
@@ -81,7 +81,7 @@ export default async function SirePage({ params, searchParams }: { params: Promi
                     <p className="text-[15px] text-muted">{[o.foalYear ? `Foaled ${o.foalYear}` : null, o.dam ? `out of ${o.dam}` : null].filter(Boolean).join(" · ")}</p>
                     <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[14.5px]">
                       <span className="text-muted">Sire on record:</span><TrustChip level={o.parentageTrust} />
-                      <span className="text-muted">Best result source:</span><TrustChip level={o.best} />
+                      <span className="text-muted">Strongest result source:</span><TrustChip level={o.best} />
                     </p>
                     <p className="mt-1 text-[14.5px] text-muted">Sources: {o.sources.join(", ")}{o.fromMembers ? ` · ${o.fromMembers} from member uploads` : ""}</p>
                   </div>
@@ -112,16 +112,17 @@ export default async function SirePage({ params, searchParams }: { params: Promi
 }
 
 // One figure with what's behind it: the trust mix, the sources, member uploads and pending rows.
-function FigureCard({ label, value, f, note }: { label: string; value: string; f: Figure; note?: string }) {
+function FigureCard({ label, value, f, note, mixLabel, unit }: { label: string; value: string; f: Figure; note?: string; mixLabel?: string; unit?: string }) {
   return (
     <Card className="grid content-start gap-2">
       <p className="text-[14.5px] font-semibold text-muted">{label}</p>
       <p className="text-[28px] font-bold leading-none tracking-[-0.02em] num">{value}</p>
       {note ? <p className="text-[14px] text-muted">{note}</p> : (
         <>
+          <p className="text-[14px] font-semibold text-muted">{mixLabel}</p>
           <p className="flex flex-wrap gap-1">{trustMix(f).map((m) => <span key={m.level} className="inline-flex items-center gap-1"><TrustChip level={m.level} compact /><span className="text-[14px] num">× {m.n}</span></span>)}</p>
           <p className="text-[14px] text-muted">{f.sources.slice(0, 3).join(", ")}{f.sources.length > 3 ? ` and ${f.sources.length - 3} more` : ""}</p>
-          {(f.fromMembers > 0 || f.pending > 0) && <p className="text-[14px] num">{[f.fromMembers ? `${f.fromMembers} from member uploads` : null, f.pending ? `${f.pending} pending` : null].filter(Boolean).join(" · ")}</p>}
+          {(f.fromMembers > 0 || f.pending > 0) && <p className="text-[14px] num">{[f.fromMembers ? `${f.fromMembers} ${unit === "horses" ? "with" : "from"} member uploads` : null, f.pending ? `${f.pending} pending` : null].filter(Boolean).join(" · ")}</p>}
         </>
       )}
     </Card>

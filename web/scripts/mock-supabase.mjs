@@ -8,6 +8,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { rpcR2, restR2, missing } from "./mock-data-r2.mjs";
 import { careTables, query } from "./mock-care.mjs";
+import { r6Mode, restR6, rpcR6 } from "./mock-data-r6.mjs";
 import { readFileSync } from "node:fs";
 import { applyDecisions, buildProposal, normName } from "../lib/extract/core.ts";
 import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
@@ -178,6 +179,7 @@ http.createServer((req, res) => {
     if (url.pathname === "/__nobucket") { noBucket = url.searchParams.get("on") === "1"; return send(res, 200, { noBucket }); }
     if (url.pathname === "/__reset") { for (const k of Object.keys(tables)) tables[k] = structuredClone(seeded[k]); return send(res, 200, { reset: true }); }
     if (url.pathname === "/__fresh") { fresh = url.searchParams.get("on") === "1"; return send(res, 200, { fresh }); }
+    if (url.pathname === "/__r6") return send(res, 200, r6Mode(url.searchParams.get("mode")));
     if (url.pathname === "/__cookie") return send(res, 200, { name: "sb-localhost-auth-token", value: `base64-${b64(SESSION)}` });
     if (url.pathname === "/auth/v1/user") {
       return (req.headers.authorization === `Bearer ${TOKEN}`) ? send(res, 200, USER) : send(res, 401, { message: "not signed in" });
@@ -185,6 +187,8 @@ http.createServer((req, res) => {
     if (url.pathname.startsWith("/auth/v1/")) return send(res, 200, {});
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const name = url.pathname.slice("/rest/v1/rpc/".length);
+      const r6 = rpcR6(name, body);
+      if (r6) return send(res, r6.code, r6.body);
       const r2 = rpcR2(name, body);
       if (r2 === missing) return send(res, 404, { code: "PGRST202", message: `Could not find the function horsegpt.${name}` });
       const out = r2 !== undefined ? r2 : rpc(name, body);
@@ -202,6 +206,8 @@ http.createServer((req, res) => {
       return send(res, 200, { mode });
     }
     const table = url.pathname.slice("/rest/v1/".length);
+    const r6 = url.pathname.startsWith("/rest/v1/") ? restR6(table, url, req.method, body) : undefined;
+    if (r6) return send(res, r6.code, r6.body);
     if (url.pathname.startsWith("/rest/v1/") && table in tables) return tableRoute(req, res, table, url, body);
     if (url.pathname.startsWith("/rest/v1/") && table in care) {
       if (careFail && table !== "profiles") return send(res, 500, { code: "XX000", message: "sample failure" });
