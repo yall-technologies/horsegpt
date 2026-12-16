@@ -90,6 +90,7 @@ export const es: Dict = {
   "chat.model": "Modelo",
   "chat.fastSub": "Respuestas rápidas con fuentes. Lo mejor para casi todo.",
   "chat.deepSub": "Tarda más y busca más a fondo.",
+  "chat.savedResearch": "De la investigación guardada de HorseGPT",
   "chat.searchedWeb": "Buscó en internet",
   "chat.checkedRecords": "Revisó los registros de HorseGPT",
   "chat.source": "fuente",
