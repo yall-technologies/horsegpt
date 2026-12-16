@@ -32,5 +32,6 @@ export async function saveNomination(_: NominateState, form: FormData): Promise<
     return { error: notBuilt ? "Saving nominations isn't switched on yet. Nothing was lost." : "That didn't save. Check your signal and try again." };
   }
   revalidatePath("/incentives/check");
+  revalidatePath("/horses/[id]", "page");
   return { ok: true, message: `${program} ${year} saved to this horse's records.` };
 }

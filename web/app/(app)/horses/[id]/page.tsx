@@ -1,3 +1,4 @@
+import { HorsePrograms, type HorseProgram } from "@/components/horses/horse-programs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -50,6 +51,20 @@ export default async function HorsePage({ params, searchParams }: {
   const access = await getHorseAccess(ref, horse.photoPath);
   const canEdit = access.canEdit;
 
+  // 1.32: incentive programs this horse is in (program_enrollments), shown on the horse itself.
+  const programAnimal = horse.source === "member" ? ref.slice(2) : (mineRows?.[0]?.id ?? null);
+  let programRows: HorseProgram[] = [];
+  let programNames: string[] = [];
+  if (programAnimal) {
+    const [{ data: enr }, { data: progs }] = await Promise.all([
+      sb.from("program_enrollments").select("id,program_name,year,paid_status,programs(name)").eq("animal_id", programAnimal).order("year", { ascending: false }).limit(50),
+      sb.from("programs").select("name").order("name").limit(200),
+    ]);
+    type E = { id: string; program_name: string | null; year: number | null; paid_status: string; programs: { name: string } | { name: string }[] | null };
+    programRows = ((enr ?? []) as E[]).map((e) => { const p = Array.isArray(e.programs) ? e.programs[0] : e.programs;
+      return { id: e.id, name: p?.name ?? e.program_name ?? "Program", year: e.year, paid: e.paid_status }; });
+    programNames = Array.from(new Set([...((progs ?? []) as { name: string }[]).map((p) => p.name), ...programRows.map((r) => r.name)]));
+  }
   const ped = await getHorsePedigree(horse);
   const line = pedigreeLine(ped.byPath);
   const parents = line ? await parentHrefs([line.sire, line.dam, line.damSire], me.userId) : new Map<string, string>();
@@ -116,7 +131,7 @@ export default async function HorsePage({ params, searchParams }: {
 
       <Tabs label="Horse sections" current={tab} items={TABS.map(([k, l]) => ({ key: k, label: l, href: tabHref(k) }))} />
 
-      {tab === "info" && <InfoTab horse={horse} ped={ped} />}
+      {tab === "info" && <InfoTab horse={horse} ped={ped} programs={{ animal: programAnimal, rows: programRows, names: programNames, canAdd: isMine }} />}
       {tab === "health" && (
         <>
           {canEdit && access.animalId && (
@@ -168,7 +183,7 @@ function Fact({ label, value, num, empty }: { label: string; value: string | nul
   );
 }
 
-async function InfoTab({ horse, ped }: { horse: HorseRecord; ped: Awaited<ReturnType<typeof getHorsePedigree>> }) {
+async function InfoTab({ horse, ped, programs }: { horse: HorseRecord; ped: Awaited<ReturnType<typeof getHorsePedigree>>; programs: { animal: string | null; rows: HorseProgram[]; names: string[]; canAdd: boolean } }) {
   const kids = await getOffspring(horse.name);
   return (
     <div className="grid gap-8">
@@ -186,6 +201,13 @@ async function InfoTab({ horse, ped }: { horse: HorseRecord; ped: Awaited<Return
           </>
         )}
       </section>
+
+      {programs.animal && (
+        <section aria-labelledby="programs" className="grid gap-3">
+          <h2 id="programs">Incentive programs</h2>
+          <HorsePrograms animalId={programs.animal} horse={horse.callName || horse.name} rows={programs.rows} canAdd={programs.canAdd} suggestions={programs.names} />
+        </section>
+      )}
 
       <section aria-labelledby="sales-tools" className="grid gap-3">
         <h2 id="sales-tools">Sales and breeding</h2>
