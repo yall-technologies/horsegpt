@@ -19,9 +19,9 @@ export function BarChart({ title, rows, fmt }: { title: string; rows: { label: s
             <g key={r.label}>
               <title>{`Week of ${r.label}: ${fmt(r.value)}`}</title>
               <rect x={left + i * slot} y={top} width={slot} height={h - top - bottom} fill="transparent" />
-              {bh > 0 && <path d={`M${x},${h - bottom} V${y + 4} Q${x},${y} ${x + 4},${y} H${x + bw - 4} Q${x + bw},${y} ${x + bw},${y + 4} V${h - bottom} Z`} fill="#0B6E66" />}
+              {bh > 0 && <path d={`M${x},${h - bottom} V${y + 4} Q${x},${y} ${x + 4},${y} H${x + bw - 4} Q${x + bw},${y} ${x + bw},${y + 4} V${h - bottom} Z`} fill="#095751" />}
               {i === best && r.value > 0 && <text x={x + bw / 2} y={y - 5} textAnchor="middle" fontSize={11} fill="#14201F">{fmt(r.value)}</text>}
-              {(i === 0 || i === rows.length - 1 || i % 4 === 0) && <text x={x + bw / 2} y={h - 6} textAnchor="middle" fontSize={10} fill="#4A5553">{r.label}</text>}
+              {(i === 0 || i === rows.length - 1 || i % 4 === 0) && <text x={x + bw / 2} y={h - 6} textAnchor="middle" fontSize={10} fill="#45504E">{r.label}</text>}
             </g>
           );
         })}

@@ -63,7 +63,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
         <fieldset className="min-w-0"><legend className="mb-1 font-semibold">Sections</legend>
           <ul className="grid gap-2 sm:grid-cols-2">{SECTIONS.map((s) => (
             <li key={s.key}><label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[12px] border border-line px-3 hover:bg-soft has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-              <input type="checkbox" name="s" value={s.key} defaultChecked={q.sections.includes(s.key)} className="h-6 w-6 accent-[#0B6E66]" /><span className="font-medium">{s.label}</span></label></li>))}</ul></fieldset>
+              <input type="checkbox" name="s" value={s.key} defaultChecked={q.sections.includes(s.key)} className="h-6 w-6 accent-[#095751]" /><span className="font-medium">{s.label}</span></label></li>))}</ul></fieldset>
         <div><button className="btn btn-primary min-h-12 rounded-[12px] border-[1.5px] px-5 font-semibold" type="submit">Show report</button></div>
       </form>
 

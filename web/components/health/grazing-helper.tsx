@@ -15,7 +15,7 @@ export function GrazingHelper({ month }: { month: number }) {
   const r = useMemo(() => grazingRisk(input), [input.month, input.lowF, input.sunny, input.hardFreeze, input.drought, input.newGrowth, input.hour]); // eslint-disable-line react-hooks/exhaustive-deps
   const chk = (k: "sunny" | "freeze" | "drought" | "fresh", label: string) => (
     <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-[12px] border border-line px-3 py-3 hover:bg-soft has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-      <input type="checkbox" checked={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.checked })} className="h-6 w-6 shrink-0 accent-[#0B6E66]" /><span>{label}</span>
+      <input type="checkbox" checked={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.checked })} className="h-6 w-6 shrink-0 accent-[#095751]" /><span>{label}</span>
     </label>
   );
   return (

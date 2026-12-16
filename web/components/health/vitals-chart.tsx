@@ -34,8 +34,8 @@ export function VitalsChart({ points, vkey, title, className, age = "adult", own
           </g>
         ))}
         <line x1={g.pad.l} x2={g.width - g.pad.r} y1={g.height - g.pad.b} y2={g.height - g.pad.b} stroke="#8A8272" />
-        {points.length > 1 && <path d={path} fill="none" stroke="#0B6E66" strokeWidth="3" strokeLinejoin="round" />}
-        {g.points.map((p) => <circle key={p.p.id} cx={p.x} cy={p.y} r="6" fill="#fff" stroke="#0B6E66" strokeWidth="3" />)}
+        {points.length > 1 && <path d={path} fill="none" stroke="#095751" strokeWidth="3" strokeLinejoin="round" />}
+        {g.points.map((p) => <circle key={p.p.id} cx={p.x} cy={p.y} r="6" fill="#fff" stroke="#095751" strokeWidth="3" />)}
         <text x={g.pad.l} y={g.height - 6} fontSize="16" fill="#5C5446">{shortDay(first.date)}</text>
         {points.length > 1 && <text x={g.width - g.pad.r} y={g.height - 6} textAnchor="end" fontSize="16" fill="#5C5446">{shortDay(last.date)}</text>}
       </svg>

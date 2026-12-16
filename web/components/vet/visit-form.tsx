@@ -65,7 +65,7 @@ export function BillForm({ horse, horseName, visits }: { horse: string; horseNam
           {visits.map((v) => (
             <li key={v.id}>
               <label className="flex min-h-14 cursor-pointer flex-wrap items-center gap-3 rounded-[12px] border border-line px-3 py-2 hover:bg-soft has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-                <input type="checkbox" name="visit" value={v.id} checked={picked.includes(v.id)} onChange={() => toggle(v.id)} className="h-6 w-6 accent-[#0B6E66]" />
+                <input type="checkbox" name="visit" value={v.id} checked={picked.includes(v.id)} onChange={() => toggle(v.id)} className="h-6 w-6 accent-[#095751]" />
                 <span className="long-text min-w-0 flex-1 font-medium">{v.title || "Vet visit"}<span className="block text-[14.5px] font-normal text-muted">{v.dateWords}</span></span>
                 {picked.includes(v.id) && (
                   <span className="flex items-center gap-1"><span aria-hidden="true">$</span>

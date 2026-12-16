@@ -27,7 +27,7 @@ export function RouteSvg({ coords, label, className, small }: { coords: [number,
   const [sx0, sy0] = P(0);
   return (
     <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} className={cx("w-full rounded-[12px] border border-line bg-side", className)}>
-      <path d={d} fill="none" stroke="#0B6E66" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
+      <path d={d} fill="none" stroke="#095751" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
       <circle cx={sx0} cy={sy0} r={6} fill="#FFFFFF" stroke="#1E6B34" strokeWidth={3} />
       <circle cx={ex} cy={ey} r={6} fill="#14201F" />
     </svg>
