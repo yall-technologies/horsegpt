@@ -55,10 +55,11 @@ test.beforeAll(async ({ browser }: { browser: Browser }, info) => {
 });
 test.afterAll(async () => { await page?.context().close(); });
 
-type Logged = { id: string; status: string; result: { table?: string; id?: string; ids?: string[] } | null; error: string | null };
-async function lastLog(action: string): Promise<Logged | undefined> {
+type Logged = { id: string; status: string; summary: string; result: { table?: string; id?: string; ids?: string[] } | null; error: string | null };
+async function lastLog(action: string, since?: string): Promise<Logged | undefined> {
   const [row] = await sql<Logged>(
-    "select id, status, result, error from horsegpt.agent_actions where user_id = $1 and action = $2 order by created_at desc limit 1", [w.memberId, action]);
+    "select id, status, summary, result, error from horsegpt.agent_actions where user_id = $1 and action = $2 and created_at >= coalesce($3::timestamptz, '-infinity') order by created_at desc limit 1",
+    [w.memberId, action, since ?? null]);
   return row;
 }
 async function rowCount(table: string, id: string): Promise<number> {
@@ -77,12 +78,21 @@ async function askOn(path: string, words: string, action: string, args: Record<s
   await page.getByTestId("page-helper-open").first().click();
   const panel = page.getByTestId("page-helper");
   await panel.getByPlaceholder("Ask, or tell me what to do").fill(`${words} MOCKTOOL ${action} ${JSON.stringify(args)}`);
+  const [{ t0 }] = await sql<{ t0: string }>("select now()::text as t0");
   await panel.getByRole("button", { name: "Send" }).click();
-  const card = panel.getByTestId("agent-card").last();
+  // Wait for this question's own log row (not an older card still on the page), then use the card that shows it.
+  await expect.poll(async () => { const l = await lastLog(action, t0); return l ? `${l.status} ${l.error ?? ""}`.trim() : "no log row yet"; },
+    { message: `${action}: logged`, timeout: 30_000 }).toBe(expectStatus);
+  const log = (await lastLog(action, t0))!;
+  expect(log.summary, `${action}: the log row has a summary to find its card by`).toBeTruthy();
+  // Pin the card by its place on the page: its words change after Confirm or Undo, its place doesn't.
+  const cards = panel.getByTestId("agent-card");
+  await expect(cards.filter({ hasText: log.summary })).not.toHaveCount(0, { timeout: 30_000 });
+  const texts = await cards.allInnerTexts();
+  let at = -1; texts.forEach((t, i) => { if (t.includes(log.summary)) at = i; });
+  const card = cards.nth(at);
   await expect(card).toHaveAttribute("data-status", expectStatus, { timeout: 30_000 });
-  const log = await lastLog(action);
-  expect(log?.status, `${action}: ${log?.error ?? ""}`).toBe(expectStatus);
-  return { card, log: log! };
+  return { card, log };
 }
 
 /** A private action: saved now (row exists), Undo takes it away (row gone) unless keep says the row stays. */
