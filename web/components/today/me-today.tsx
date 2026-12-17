@@ -1,0 +1,80 @@
+import Link from "next/link";
+import { MyOtherGoals } from "@/components/riding/my-other-goals";
+import { Icon } from "@/components/ui/icons";
+import { dayShort, dueWords, ymdIn } from "@/lib/care-dates";
+import { assignedItems } from "@/lib/data/barn-team";
+import { myEntries } from "@/lib/data/events";
+import { listThreads } from "@/lib/data/messages";
+import type { Occurrence } from "@/lib/data/calendar";
+
+// "Me" on Today: what is mine, apart from the horses. My own reminders (no horse), jobs given to me,
+// the shows I'm entered in, and messages waiting. Goals and streaks are the cards above. Each part fails alone and
+// says nothing when it has nothing (no made-up rows).
+export async function MeToday({ today, tz, mine }: { today: string; tz: string; mine: Occurrence[] }) {
+  const [assigned, entries, threads] = await Promise.all([assignedItems({ onlyMine: true, days: 7 }), myEntries(), listThreads()]);
+  const jobs = assigned.rows.filter((a) => a.status === "open" && ymdIn(a.occursAt, tz) <= today).slice(0, 5);
+  const shows = entries.rows.filter((e) => e.status !== "scratched" && e.status !== "cancelled" && e.starts_on >= today).sort((a, b) => a.starts_on.localeCompare(b.starts_on)).slice(0, 4);
+  const waiting = threads.rows.filter((t) => t.unread > 0);
+  const unread = waiting.reduce((n, t) => n + t.unread, 0);
+  const myItems = mine.filter((o) => o.on <= today).slice(0, 6);
+  const nextMine = mine.find((o) => o.on > today) ?? null;
+  const empty = !myItems.length && !jobs.length && !shows.length && !waiting.length;
+
+  return (
+    <section aria-labelledby="h-me" className="mb-6 grid gap-3 rounded-[16px] border border-line bg-card p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 id="h-me" className="flex-1 text-[18px]">Me</h2>
+        <Link href="/reminders" className="min-h-11 content-center text-[15px] font-semibold">Remind me about something</Link>
+      </div>
+      {empty && (
+        <p className="text-muted">
+          Nothing for you today.{nextMine ? ` Next: ${nextMine.title}, ${dueWords(nextMine.on, today).toLowerCase()}.` : " Add a reminder for yourself and it shows here."}
+        </p>
+      )}
+      {myItems.length > 0 && (
+        <div>
+          <p className="font-bold">My reminders</p>
+          <ul className="mt-1 grid gap-1">
+            {myItems.map((o) => (
+              <li key={`${o.id}-${o.on}`} className="flex items-start gap-2">
+                <Icon name={o.on < today ? "alert" : "bell"} size={18} className={o.on < today ? "mt-0.5 shrink-0 text-error" : "mt-0.5 shrink-0 text-teal"} />
+                {/* 2.90: tapping a reminder opens it on its day in the calendar. */}
+                <Link href={`/calendar?view=list&d=${o.on}`} className="long-text min-h-11 content-center">{o.title} <span className="text-[15px] font-normal text-muted">{o.on < today ? `was ${dayShort(o.on)}` : "today"}</span></Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <MyOtherGoals compact />
+      {jobs.length > 0 && (
+        <div>
+          <p className="font-bold">Jobs for me</p>
+          <ul className="mt-1 grid gap-1">
+            {jobs.map((a) => <li key={`${a.eventId}-${a.occursAt}`} className="long-text">{a.title}{a.animalName ? <span className="text-[15px] text-muted"> · {a.animalName}</span> : null}</li>)}
+          </ul>
+          <Link href="/barn" className="text-[15px]">Open the barn</Link>
+        </div>
+      )}
+      {shows.length > 0 && (
+        <div>
+          <p className="font-bold">My upcoming entries</p>
+          <ul className="mt-1 grid gap-1">
+            {shows.map((e) => (
+              <li key={e.entry_id} className="long-text">
+                <Link href="/events">{e.event_name}</Link>
+                <span className="text-[15px] text-muted"> · {dayShort(e.starts_on)} · {e.class_name}{e.horse_name ? ` · ${e.horse_name}` : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {waiting.length > 0 && (
+        <p className="flex items-center gap-2">
+          <Icon name="bell" size={18} className="shrink-0 text-teal" />
+          <Link href="/messages" className="font-semibold">{unread} {unread === 1 ? "message" : "messages"} waiting</Link>
+          <span className="text-[15px] text-muted long-text">from {waiting.slice(0, 3).map((t) => t.other_name).join(", ")}{waiting.length > 3 ? ` and ${waiting.length - 3} more` : ""}</span>
+        </p>
+      )}
+    </section>
+  );
+}

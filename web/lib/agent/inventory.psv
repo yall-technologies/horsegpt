@@ -1,0 +1,355 @@
+Area|App action (code)|Can the AI do it?|AI tool
+account|saveAccount|Never|
+account|saveAiTraining|Never|
+admin|memberStatusAction|Never|
+admin|correctInviterAction|Never|
+admin|resolveReportAction|Never|
+admin|revokeInviteAction|Never|
+admin|addQuestionAction|Never|
+admin|questionActiveAction|Never|
+admin|removeKnowledgeAction|Never|
+admin|ticketReplyAction|Never|
+admin|ticketStatusAction|Never|
+admin|dataRequestAction|Never|
+admin/directory|saveListing|Never|
+admin/directory|hideListing|Never|
+admin/directory|mergeListing|Never|
+admin/directory|splitListing|Never|
+admin/directory|goToListing|Never|
+admin/wiki|resolveAction|Never|
+arena|createLayoutAction|Not yet: will save with Undo|
+arena|saveLayoutAction|Not yet: will save with Undo|
+arena|renameLayoutAction|Not yet: will save with Undo|
+arena|deleteLayoutAction|Not yet: will need Confirm|
+auctions|refreshLots|Not yet: will save with Undo|
+auctions|bidAction|Never|
+auctions|hostAuctionAction|Not yet: will need Confirm|
+audit|voteAction|Not yet: will need Confirm|
+audit|decideAction|Not yet: will save with Undo|
+barn-announcements|announceAction|Not yet: will need Confirm|
+barn|rationToPlanAction|Not yet: will save with Undo|
+barn/billing|runBillingAction|Never|
+barn/billing|addPlanAction|Not yet: will save with Undo|
+barn/billing|endPlanAction|Not yet: will need Confirm|
+barn/billing|invoiceAction|Never|
+barn/checklists|saveRoundAction|Not yet: will save with Undo|
+barn/checklists|tickHorseAction|Not yet: will save with Undo|
+barn/feed|changeFeedAction|Not yet: will save with Undo|
+barn/feed|stopFeedAction|Not yet: will save with Undo|
+barn/feed|gradualAction|Not yet: will save with Undo|
+barn/places|placeAction|Not yet: will save with Undo|
+barn/places|placeRectAction|Not yet: will save with Undo|
+barn/places|horseFlagsAction|Not yet: will save with Undo|
+barn/stock|saveItemAction|Not yet: will save with Undo|
+barn/stock|deleteItemAction|Not yet: will need Confirm|
+barn/stock|receiveAction|Not yet: will save with Undo|
+barn/stock|recountAction|Not yet: will save with Undo|
+barn/tack|saveGearAction|Not yet: will save with Undo|
+barn/tack|deleteGearAction|Not yet: will need Confirm|
+barn/tack|markAction|Not yet: will save with Undo|
+barn/tack|lendAction|Not yet: will need Confirm|
+barn/tack|returnedAction|Not yet: will save with Undo|
+barn/tack|repairAction|Not yet: will save with Undo|
+barn/tack|photoAction|Not yet: will save with Undo|
+barn/tack|removePhotoAction|Not yet: will need Confirm|
+barn/team|inviteAction|Not yet: will need Confirm|
+barn/team|acceptAction|Not yet: will need Confirm|
+barn/team|memberAction|Not yet: will need Confirm|
+barn/team|choreAction|Not yet: will need Confirm|
+barn/team|assignAction|Not yet: will need Confirm|
+barn/team|doneAction|Not yet: will need Confirm|
+barn/team|claimAction|Not yet: will need Confirm|
+barn/team|choreEditAction|Not yet: will need Confirm|
+barn/team|skipOnceAction|Not yet: will save with Undo|
+barn/team|shiftAction|Not yet: will need Confirm|
+barn/team|deleteShiftAction|Not yet: will need Confirm|
+barn/team|clockAction|Not yet: will save with Undo|
+barn/team|handoffAction|Not yet: will save with Undo|
+breeding|createBreedingAction|Not yet: will save with Undo|
+breeding|addCheckAction|Not yet: will save with Undo|
+breeding|addBredDateAction|Not yet: will save with Undo|
+breeding|addHeatAction|Not yet: will save with Undo|
+breeding|recordFoalingAction|Not yet: will save with Undo|
+breeding|addFoalMilestoneAction|Not yet: will save with Undo|
+breeding|semenAction|Not yet: will save with Undo|
+breeding|embryoAction|Not yet: will save with Undo|
+breeding|feeAction|Not yet: will save with Undo|
+breeding|statusAction|Not yet: will need Confirm|
+breeding|stallionDetailsAction|Not yet: will need Confirm|
+breeding|stallionRecordAction|Not yet: will need Confirm|
+breeding|savePlanAction|Not yet: will save with Undo|
+breeding|deletePlanAction|Not yet: will need Confirm|
+breeding|findStallionsAction|Not yet: will save with Undo|
+breeding|findHorsesAction|Not yet: will save with Undo|
+business|enquiryAction|Not yet: will need Confirm|
+business|statusAction|Not yet: will need Confirm|
+care/[horseId]/report|shareReportAction|Not yet: will need Confirm|
+care/[horseId]/report|revokeShareAction|Not yet: will need Confirm|
+care|addRecordAction|YES: saves with Undo|log_care
+care|addEventAction|Not yet: will save with Undo|
+care|closeItemAction|Not yet: will need Confirm|
+care|moveItemAction|Not yet: will save with Undo|
+care|changeItemAction|Not yet: will save with Undo|
+care|removeItemAction|Not yet: will need Confirm|
+care|restoreItemAction|Not yet: will save with Undo|
+care|answerHelperAction|Not yet: will save with Undo|
+chat|deleteChat|Not yet: will need Confirm|
+chat|renameChat|Not yet: will save with Undo|
+claims|withdrawAction|Not yet: will need Confirm|
+claims|appealAction|Not yet: will need Confirm|
+coaching|shareRide|Not yet: will need Confirm|
+coaching|shareWithCoach|Not yet: will need Confirm|
+coaching|stopSharing|Not yet: will save with Undo|
+coaching|addVideoComment|Not yet: will save with Undo|
+community|createFundraiserAction|Not yet: will need Confirm|
+community|updateFundraiserAction|Not yet: will save with Undo|
+community|fundraiserStatusAction|Not yet: will need Confirm|
+community|donateAction|Never|
+community|createJobAction|Not yet: will need Confirm|
+community|updateJobAction|Not yet: will save with Undo|
+community|jobStatusAction|Not yet: will need Confirm|
+community|saveJobAction|Not yet: will save with Undo|
+community|applyAction|Not yet: will need Confirm|
+community|createListingAction|Not yet: will need Confirm|
+community|updateListingAction|Not yet: will save with Undo|
+community|listingStatusAction|Not yet: will need Confirm|
+community|enquireAction|Not yet: will need Confirm|
+community|saveCardAction|Not yet: will save with Undo|
+community|deleteCardAction|Not yet: will need Confirm|
+community|waveAction|Not yet: will need Confirm|
+community|scoreAction|Not yet: will save with Undo|
+community|fantasyAction|Not yet: will save with Undo|
+connect|createFeedAction|Not yet: will save with Undo|
+connect|revokeFeedAction|Not yet: will need Confirm|
+connect|addCameraAction|Not yet: will save with Undo|
+connect|removeCameraAction|Not yet: will need Confirm|
+connect|importCsvAction|Not yet: will save with Undo|
+connect|importGpxRideAction|Not yet: will save with Undo|
+directory|savePro|Not yet: will need Confirm|
+directory|setListing|Not yet: will need Confirm|
+event-auctions|bidAction|Never|
+event-auctions|createLotAction|Not yet: will need Confirm|
+event-auctions|editLotAction|Not yet: will save with Undo|
+event-auctions|cancelLotAction|Not yet: will need Confirm|
+event|createEventAction|Not yet: will need Confirm|
+event|updateEventAction|Not yet: will save with Undo|
+event|publishEventAction|Not yet: will need Confirm|
+event|applyProducerAction|Not yet: will need Confirm|
+event|toggleSaveAction|Not yet: will save with Undo|
+event|addTicketAction|Not yet: will need Confirm|
+event|deleteTicketAction|Not yet: will need Confirm|
+event|visitInfoAction|Not yet: will save with Undo|
+event|buyTicketAction|Never|
+event|mapImageAction|Not yet: will need Confirm|
+event|addPinAction|Not yet: will need Confirm|
+event|deletePinAction|Not yet: will need Confirm|
+event|addStreamAction|Not yet: will need Confirm|
+event|streamLiveAction|Not yet: will need Confirm|
+event|deleteStreamAction|Not yet: will need Confirm|
+event|stageTimingAction|Not yet: will need Confirm|
+event|removeRowAction|Not yet: will need Confirm|
+event|discardUploadAction|Not yet: will save with Undo|
+event|publishTimingAction|Not yet: will need Confirm|
+events|enterAction|YES: needs Confirm|enter_show
+events|scratchAction|Not yet: will need Confirm|
+events|changeEntryAction|Not yet: will save with Undo|
+events|extraAction|Not yet: will need Confirm|
+events|removeExtraAction|Not yet: will need Confirm|
+events|stallAction|Not yet: will need Confirm|
+events|cancelStallAction|Not yet: will need Confirm|
+events|shiftAction|Not yet: will need Confirm|
+events|rsvpAction|Not yet: will need Confirm|
+events|watchAction|Not yet: will save with Undo|
+events|planAction|Not yet: will save with Undo|
+events|deletePlanAction|Not yet: will need Confirm|
+events|saveDraftAction|Not yet: will save with Undo|
+events|deleteDraftAction|Not yet: will need Confirm|
+fan|pickAction|Not yet: will save with Undo|
+fan|scoreAction|Not yet: will save with Undo|
+goals|saveGoalAction|Not yet: will save with Undo|
+goals|logGoalAction|Not yet: will save with Undo|
+goals|deleteGoalLogAction|Not yet: will need Confirm|
+goals|deleteGoalAction|Not yet: will need Confirm|
+groups|createGroupAction|Not yet: will need Confirm|
+groups|joinGroupAction|Not yet: will need Confirm|
+groups|leaveGroupAction|Not yet: will need Confirm|
+groups|deleteGroupAction|Not yet: will need Confirm|
+groups|answerRequestAction|Not yet: will need Confirm|
+groups|setMemberAction|Not yet: will need Confirm|
+groups|inviteAction|Not yet: will need Confirm|
+groups|inviteOwnersAction|Not yet: will need Confirm|
+groups|postAction|Not yet: will need Confirm|
+groups|deletePostAction|Not yet: will need Confirm|
+groups|chatSendAction|Not yet: will need Confirm|
+groups|deleteChatAction|Not yet: will need Confirm|
+groups|shareRideAction|Not yet: will need Confirm|
+groups|reportAction|Not yet: will need Confirm|
+health|saveVitalsAction|YES: saves with Undo|log_vitals
+health|deleteVitalsAction|Not yet: will need Confirm|
+health|startPlanAction|Not yet: will save with Undo|
+health|tickDoseAction|Not yet: will save with Undo|
+health|deletePlanAction|Not yet: will need Confirm|
+health|addAlertAction|Not yet: will save with Undo|
+health|deleteAlertAction|Not yet: will need Confirm|
+health|saveLaminitisCheckAction|Not yet: will save with Undo|
+health|saveFootLogAction|Not yet: will save with Undo|
+horses/[id]/people/shares/racing|savePartnership|Not yet: will need Confirm|
+horses|addRegistryHorse|YES: saves with Undo|add_horse (AI adds by name)
+incentives/check|saveNomination|Not yet: will save with Undo|
+invite|makeInvite|Never|
+invite|markSent|Never|
+invite|revokeInvite|Never|
+jobs|createJob|Not yet: will need Confirm|
+jobs|contactJob|Not yet: will need Confirm|
+jobs|reportJob|Not yet: will need Confirm|
+jobs|setJobStatus|Not yet: will need Confirm|
+learn|markOpened|Not yet: will save with Undo|
+learn|setLessonDone|Not yet: will save with Undo|
+learn|submitQuiz|Not yet: will need Confirm|
+learn|addQuestion|Not yet: will save with Undo|
+learn|deleteQuestion|Not yet: will need Confirm|
+learn|createCourse|Not yet: will need Confirm|
+learn|addLesson|Not yet: will save with Undo|
+learn|deleteLesson|Not yet: will need Confirm|
+learn|askToShare|Not yet: will need Confirm|
+learn|deleteItem|Not yet: will need Confirm|
+learn|adminSet|Never|
+learn|savePattern|Not yet: will save with Undo|
+learn|saveVideo|Not yet: will save with Undo|
+learn|sendVoiceNote|Not yet: will need Confirm|
+learn|voicePlayed|Not yet: will save with Undo|
+learn|deleteVoiceNote|Not yet: will need Confirm|
+learn|setPrice|Never|
+learn|setCreatorPlan|Never|
+lesson-horses|saveLimitsAction|Not yet: will save with Undo|
+lesson-horses|removeLimitsAction|Not yet: will need Confirm|
+lesson-horses|logUseAction|Not yet: will save with Undo|
+lesson-horses|deleteUseAction|Not yet: will need Confirm|
+log|saveQuickLogAction|Not yet: will save with Undo|
+log|undoQuickLogAction|Not yet: will save with Undo|
+log|fedAllAction|Not yet: will save with Undo|
+market|toggleSaveAction|Not yet: will save with Undo|
+market|saveSearchAction|Not yet: will save with Undo|
+market|removeAlertAction|Not yet: will need Confirm|
+market|contactAction|Not yet: will need Confirm|
+market|listingStatusAction|Not yet: will need Confirm|
+market|leadStatusAction|Not yet: will need Confirm|
+market|featureAction|Never|
+market|reviewAction|Not yet: will need Confirm|
+market|replyAction|Not yet: will need Confirm|
+market|writeAdAction|Not yet: will save with Undo|
+market|saveAdAction|YES: needs Confirm|post_listing
+meet|meetSetAction|Not yet: will need Confirm|
+meet|meetChooseAction|Not yet: will need Confirm|
+meet|meetMessageAction|Not yet: will need Confirm|
+money|addExpenseAction|YES: saves with Undo|add_expense
+money|deleteExpenseAction|Not yet: will need Confirm|
+money|importExpensesAction|Not yet: will save with Undo|
+money|saveReceiptPathAction|Not yet: will save with Undo|
+money|addMileageAction|Not yet: will save with Undo|
+money|makeMonthAction|Not yet: will save with Undo|
+news|toggleNewsFollow|Not yet: will save with Undo|
+news|addNewsSource|Not yet: will save with Undo|
+news|adminSourceAction|Never|
+producer|applyAction|Not yet: will need Confirm|
+producer|claimEventAction|Not yet: will need Confirm|
+producer|publishAction|Not yet: will need Confirm|
+producer|respondAction|Not yet: will save with Undo|
+profiles|createProfile|Not yet: will save with Undo|
+profiles|updateProfile|Not yet: will save with Undo|
+profiles|deleteProfile|Not yet: will need Confirm|
+profiles|addAnimal|YES: saves with Undo|add_horse
+profiles|deleteAnimal|Not yet: will need Confirm|
+programs|nominateAction|Not yet: will need Confirm|
+programs|removeNominationAction|Not yet: will need Confirm|
+race-picks|addCardAction|Not yet: will save with Undo|
+race-picks|savePickAction|Not yet: will save with Undo|
+race-picks|deletePickAction|Not yet: will need Confirm|
+race-picks|addEntryAction|Not yet: will save with Undo|
+race-picks|scratchAction|Not yet: will need Confirm|
+race-picks|deleteEntryAction|Not yet: will need Confirm|
+race-picks|resultsAction|Not yet: will save with Undo|
+race-picks|deleteCardAction|Not yet: will need Confirm|
+reminders|dismissAction|Not yet: will save with Undo|
+reminders|setReminderAction|YES: saves with Undo|add_reminder
+reminders|markDoneAction|Not yet: will save with Undo|
+reminders|snoozeAction|Not yet: will save with Undo|
+ride|logSessionAction|YES: saves with Undo|log_ride
+ride|updateLogAction|Not yet: will save with Undo|
+ride|deleteLogAction|Not yet: will need Confirm|
+ride|saveTrackedRideAction|Not yet: will save with Undo|
+ride|addGoalAction|YES: saves with Undo|add_goal
+ride|goalDoneAction|YES: saves with Undo|mark_goal_met
+ride|deleteGoalAction|Not yet: will need Confirm|
+ride|addPlanAction|YES: saves with Undo|add_training_plan
+ride|planCalendarAction|Not yet: will need Confirm|
+ride|logPlanItemAction|Not yet: will save with Undo|
+ride|planActiveAction|Not yet: will save with Undo|
+ride|deletePlanAction|Not yet: will need Confirm|
+ride|logFitnessAction|Not yet: will save with Undo|
+ride|safetyStartAction|Not yet: will save with Undo|
+ride|safetyPingAction|Not yet: will save with Undo|
+ride|safetyDoneAction|Not yet: will save with Undo|
+ride|safetyAlertAction|Never|
+safety|reportItem|Not yet: will need Confirm|
+safety|blockMember|Never|
+safety|unblockMember|Never|
+sales|saveNoteAction|Not yet: will save with Undo|
+sales|deleteNoteAction|Not yet: will need Confirm|
+services|requestEntryService|Not yet: will need Confirm|
+services|requestCustomSoftware|Not yet: will need Confirm|
+settings|saveUnitsAction|Never|
+settings|saveBarnAction|Never|
+sponsors|addSponsor|Not yet: will need Confirm|
+sponsors|setSponsorStatus|Not yet: will need Confirm|
+stock|addStockAction|YES: saves with Undo|add_stock
+stock|editStockAction|Not yet: will save with Undo|
+stock|statusAction|Not yet: will need Confirm|
+stock|addUseAction|YES: saves with Undo|log_stock_use
+stock|addHealthAction|Not yet: will save with Undo|
+stock|deleteLineAction|Not yet: will need Confirm|
+stock|deleteStockAction|Not yet: will need Confirm|
+support|sendTicket|Not yet: will need Confirm|
+support|replyAsMember|Not yet: will need Confirm|
+support|askForData|Not yet: will save with Undo|
+support|sendFeedback|Not yet: will need Confirm|
+tools|setUnitsAction|Not yet: will save with Undo|
+tools|saveRunAction|Not yet: will save with Undo|
+tools|deleteRunAction|Not yet: will need Confirm|
+tools|saveDesignAction|Not yet: will save with Undo|
+tools|renameDesignAction|Not yet: will save with Undo|
+tools|deleteDesignAction|Not yet: will need Confirm|
+tools|saveContactAction|Not yet: will need Confirm|
+tools|removeContactAction|Not yet: will need Confirm|
+tools/blankets|saveProfileAction|Not yet: will need Confirm|
+tools/blankets|saveBlanketAction|Not yet: will save with Undo|
+tools/ration|feedsToPlanAction|Not yet: will save with Undo|
+travel|createTripAction|Not yet: will save with Undo|
+travel|toggleItemAction|Not yet: will save with Undo|
+travel|addItemAction|Not yet: will save with Undo|
+travel|removeItemAction|Not yet: will need Confirm|
+travel|tripCalendarAction|Not yet: will need Confirm|
+travel|deleteTripAction|Not yet: will need Confirm|
+travel|postHaulAction|Not yet: will need Confirm|
+travel|closeHaulAction|Not yet: will need Confirm|
+travel|contactHaulAction|Not yet: will need Confirm|
+travel|addStopAction|Not yet: will save with Undo|
+travel|reviewStopAction|Not yet: will need Confirm|
+travel|removeStopAction|Not yet: will need Confirm|
+travel|saveContactAction|Not yet: will need Confirm|
+travel|addPaperAction|Not yet: will save with Undo|
+vet|logVisitAction|Not yet: will save with Undo|
+vet|billOwnerAction|Never|
+video|saveToCareAction|Not yet: will save with Undo|
+video|chipSearchAction|Not yet: will save with Undo|
+video|saveChipAction|Not yet: will save with Undo|
+video|addCommentAction|Not yet: will save with Undo|
+video|deleteCommentAction|Not yet: will need Confirm|
+wiki|voteAction|Not yet: will need Confirm|
+wiki|correctAction|Not yet: will need Confirm|
+join/[code]|prepareOAuth|Never|
+join/[code]|join|Never|
+sign-in|signIn|Never|
+sign-in|signOut|Never|
+forgot-password|requestReset|Never|
+reset-password|setNewPassword|Never|

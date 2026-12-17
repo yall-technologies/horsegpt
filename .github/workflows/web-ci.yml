@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run test:unit
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
@@ -34,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:17
+        image: public.ecr.aws/docker/library/postgres:17  # Docker Hub pulls failed with 'authentication required' (Dec 16)
         env: { POSTGRES_PASSWORD: postgres }
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
@@ -47,11 +48,24 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
           APPLY_MIGRATIONS: "1"
+      # Every table, function, argument and column the app code uses must exist in the migrated database.
+      - run: npm run test:contract
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      # The screenshot mock (scripts/mock-supabase.mjs) answers only the migrated names, in their shapes.
+      - run: npm run test:mock
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
 
   e2e:
-    name: click-through + accessibility
+    name: click-through + accessibility (${{ matrix.project }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    # phone and laptop run side by side: one job for both went past the time limit
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [phone, laptop]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,6 +80,9 @@ jobs:
           supabase status -o env > /tmp/sb.env
           echo "NEXT_PUBLIC_SUPABASE_URL=$(grep '^API_URL=' /tmp/sb.env | cut -d= -f2- | tr -d '"')" >> "$GITHUB_ENV"
           echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(grep '^ANON_KEY=' /tmp/sb.env | cut -d= -f2- | tr -d '"')" >> "$GITHUB_ENV"
+          # server-only doors (business directory pages and claims); masked so it never shows in the log
+          SECRET="$(grep '^SERVICE_ROLE_KEY=' /tmp/sb.env | cut -d= -f2- | tr -d '"')"; echo "::add-mask::$SECRET"
+          echo "SUPABASE_SECRET_KEY=$SECRET" >> "$GITHUB_ENV"
       - name: Build and start the app with the test stand-ins
         env:
           REGISTRY_SUPABASE_URL: http://127.0.0.1:4010
@@ -74,17 +91,21 @@ jobs:
           OLLAMA_BASE_URL: http://127.0.0.1:4010/v1
           OLLAMA_API_KEY: test
           OLLAMA_MODEL: mock
+          WEATHER_API_BASE: http://127.0.0.1:4010/weather
+          GEOCODE_API_BASE: http://127.0.0.1:4010/geo
+          LEARN_FEEDS_ALLOW_LOCAL: "1"
           NEXT_TELEMETRY_DISABLED: "1"
+          SHARED_CACHE_SECONDS: "0"
         run: |
           node scripts/mock-services.mjs &
           npm run build
           npm run start -- -p 3000 &
           npx wait-on -t 60000 http://127.0.0.1:3000/sign-in
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
+      - run: npx playwright test --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: web/playwright-report
           retention-days: 14

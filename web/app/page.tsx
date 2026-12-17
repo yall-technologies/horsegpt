@@ -1,28 +1,28 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { getMe } from "@/lib/supabase/server";
+import { PublicPage } from "@/components/public-page";
 
-export default function Home() {
+export default async function Home() {
+  if (await getMe()) redirect("/chat");
   return (
-    <main id="main" className="mx-auto max-w-xl px-4 py-10 grid gap-8">
+    <PublicPage className="mx-auto max-w-xl px-4 py-10 grid gap-8">
       <Logo />
       <section className="grid gap-4">
-        <h1>HorseGPT is getting ready.</h1>
-        <p>
-          HorseGPT is a members-only app for riders, owners, breeders, trainers and barns: ask about any horse,
-          look up pedigrees and results, and keep your barn records in one place.
+        <h1>Ask about any horse. Look up pedigrees. Find farms, riders and events.</h1>
+        <p className="text-muted">
+          HorseGPT is for members only. You join with a personal invite link from someone who is already a member.
         </p>
-        <p>
-          We are finishing the app and checking it before anyone can sign in. Members join with a personal invite.
-          Riders of every age are welcome; riders under 13 join through a parent.
-        </p>
-        <p>
-          Questions: <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>
-        </p>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/sign-in" className="btn btn-primary">Sign in</Link>
+        </div>
       </section>
-      <footer className="text-muted grid gap-1">
-        <p>HorseGPT is operated by Yall Technologies LLC, a Wyoming limited liability company.</p>
-        <p><Link href="/privacy">Privacy policy</Link></p>
-      </footer>
-    </main>
+      <section className="panel p-5 grid gap-2">
+        <h2>Got an invite?</h2>
+        <p>Open the link from your text or email. It takes you straight to your sign-up page and works once.</p>
+        <p className="text-muted">No invite yet? Ask a member to send you one from their Invite page.</p>
+      </section>
+    </PublicPage>
   );
 }

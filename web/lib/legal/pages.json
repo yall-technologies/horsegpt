@@ -1,0 +1,1954 @@
+{
+ "updated": "December 16, 2026",
+ "groups": [
+  "Core terms",
+  "Rules for using HorseGPT",
+  "Privacy",
+  "Content and data",
+  "Company"
+ ],
+ "pages": [
+  {
+   "slug": "terms",
+   "title": "Terms of Service",
+   "group": "Core terms",
+   "summary": "The agreement between you and HorseGPT for using the website and app.",
+   "sections": [
+    {
+     "heading": "Agreement",
+     "blocks": [
+      {
+       "text": "These terms are an agreement between you and Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\"). They cover the HorseGPT website, app and everything on them (the \"Service\")."
+      },
+      {
+       "text": "By making an account or using the Service you agree to these terms and to the policies they point to, including the [Privacy Policy](/legal/privacy), [Acceptable Use Policy](/legal/acceptable-use), [Community Guidelines](/legal/community-guidelines) and [Age and Parental Consent](/legal/age-and-parents) rules. If you don't agree, don't use the Service."
+      }
+     ]
+    },
+    {
+     "heading": "1. What HorseGPT is",
+     "blocks": [
+      {
+       "text": "HorseGPT is an AI chat assistant for horse people. It answers questions about horses, riding, events and horse businesses, and can search the web and show its sources. It also has profiles for people, horses, farms and businesses, pedigree and results lookups, barn and health records, calendars, uploads, invites and social features."
+      }
+     ]
+    },
+    {
+     "heading": "2. Who can use HorseGPT",
+     "blocks": [
+      {
+       "list": [
+        "**Invite only.** You need an invite to make an account. Invite links are one-time links tied to the email they were sent to.",
+        "**Riders of all ages.** Riders under 18 are welcome. Riders 13 to 17 can have their own account. A rider under 13 uses an account that a parent or guardian sets up and manages. See [Age and Parental Consent](/legal/age-and-parents).",
+        "**United States.** The Service is offered in the United States.",
+        "**One person, one account.** Don't share, sell or transfer your account. A business uses a Business plan with seats for each person.",
+        "**True details.** Give true details when you sign up and keep them current."
+       ]
+      },
+      {
+       "text": "Anyone can open public pages without an account. Asking the AI, posting, claiming a page and inviting people need an account."
+      }
+     ]
+    },
+    {
+     "heading": "3. Your account",
+     "blocks": [
+      {
+       "text": "Keep your sign-in details and email account secure. You are responsible for what happens on your account. Tell us right away at support@horsegpt.com if you think someone else is using it."
+      }
+     ]
+    },
+    {
+     "heading": "4. Plans and payment",
+     "blocks": [
+      {
+       "text": "Every app feature in HorseGPT is free on every plan. Paid plans only raise how much AI you can use. Renewal, cancelling, refunds and price changes are covered in [Subscriptions, Billing and Refunds](/legal/billing), which is part of these terms."
+      }
+     ]
+    },
+    {
+     "heading": "5. AI answers",
+     "blocks": [
+      {
+       "text": "HorseGPT uses artificial intelligence. You are talking to an AI, not a person. Answers can be wrong, out of date or incomplete, even when they show a source. HorseGPT does not give veterinary, legal, financial, tax or betting advice. Read the [AI Answer Disclaimer](/legal/ai-disclaimer) before relying on an answer."
+      }
+     ]
+    },
+    {
+     "heading": "6. Results, records and public data",
+     "blocks": [
+      {
+       "text": "HorseGPT shows event results, pedigrees, records and other public information, some of it about people who don't use HorseGPT. Where it comes from and how to fix, hide or remove it is explained in the [Data Sources and Public Data Notice](/legal/data-sources) and [Community Records and Corrections](/legal/community-records). An association's or producer's official record always wins over HorseGPT."
+      }
+     ]
+    },
+    {
+     "heading": "7. Your content",
+     "blocks": [
+      {
+       "list": [
+        "**You own your content.** Your chats, uploads, posts, photos, records and other things you add stay yours.",
+        "**You give us a licence to run the Service.** You give us a non-exclusive, worldwide, royalty-free licence to host, store, copy, process, show and share your content as needed to run and improve the Service, in line with your settings. The licence ends when you delete the content or your account, except for copies we must keep by law, content others already shared, and backups that are cleared on their normal schedule.",
+        "**Your content helps improve HorseGPT's AI.** Unless you turn it off, we may use what you upload and add (for example papers, photos, videos, results, records and corrections) to improve HorseGPT's AI answers and features. We remove private details first. You can turn this off at any time in your profile under Privacy. We never use information from a child under 13 for this. For riders 13 to 17 we use only horse and riding information, with the teen's name and other identifying details removed. See the [Privacy Policy](/legal/privacy).",
+        "**You are responsible for what you add.** Only add things you have the right to add.",
+        "**Records you add to shared pages** (results, pedigrees, corrections) can stay on the public record after you leave, without your name if you ask. See [Community Records and Corrections](/legal/community-records)."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "8. Shared pages, co-owners and business accounts",
+     "blocks": [
+      {
+       "list": [
+        "**Co-owners.** A horse, farm or business page can have more than one owner. Each person added as a co-owner or team member must say yes before they are listed.",
+        "**When co-owners disagree.** If co-owners disagree, or there are ownership disputes about a horse, changes to ownership on that page are frozen until the owners agree, or a registry record, bill of sale or court order settles it. HorseGPT doesn't decide who owns a horse.",
+        "**Selling or handing over a horse.** A sale or handover on HorseGPT needs a yes from every seller and from the buyer. It changes the page only, not the official registration.",
+        "**Business accounts.** Business account admins can add and remove seats and see everything shared with the business. They can't read a person's private chats.",
+        "**Staff on a business plan.** Work you add to the business's pages belongs to the business account. Your private chats and your own profile stay yours."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "9. Shared chat links",
+     "blocks": [
+      {
+       "text": "You can make shared chat links to show a chat to others. Anyone with the link can see that chat, and can't see your other chats. You can turn a link off at any time. Don't share a chat that has private details in it."
+      }
+     ]
+    },
+    {
+     "heading": "10. When a member has died",
+     "blocks": [
+      {
+       "text": "Family or the executor of a member who has died can email support@horsegpt.com to close the account or keep the member's horse and results pages as a memorial. We ask for proof first. Results and records stay on the public record."
+      }
+     ]
+    },
+    {
+     "heading": "11. Rules",
+     "blocks": [
+      {
+       "text": "Follow the [Acceptable Use Policy](/legal/acceptable-use), [Community Guidelines](/legal/community-guidelines) and, if you post a listing, the [Listings and Marketplace Rules](/legal/listings). We may remove content and limit, freeze or close accounts that break them."
+      }
+     ]
+    },
+    {
+     "heading": "12. Invites and earnings",
+     "blocks": [
+      {
+       "text": "Every account has its own invite links. Members can earn from the paid accounts they invite through **Yalls Affiliates**, a separate program with its own terms. It is not live yet (shown as \"coming soon\"). See [Invite and Rewards Program Terms](/legal/invite-program). These terms do not promise you any earnings."
+      }
+     ]
+    },
+    {
+     "heading": "13. Our rights in HorseGPT",
+     "blocks": [
+      {
+       "text": "The Service, the HorseGPT name and logo, the software and our own content belong to us or our licensors. You may use the Service for your own use, or your business's internal use on a Business plan. You get no other rights. Don't copy, scrape, resell or reverse engineer the Service, or use it or its answers to build a competing product or train another AI, without our written OK."
+      }
+     ]
+    },
+    {
+     "heading": "14. Copyright complaints",
+     "blocks": [
+      {
+       "text": "See our [Copyright and DMCA Policy](/legal/copyright). We close the accounts of repeat infringers."
+      }
+     ]
+    },
+    {
+     "heading": "15. Ending your account",
+     "blocks": [
+      {
+       "text": "You can delete your account at any time in your account settings or by emailing support@horsegpt.com. Deleting cancels any paid plan. We may suspend or close your account if you break these terms, if the law requires it, or if we stop offering the Service. Sections that by their nature should last after your account ends (for example 5, 7, 13, 16 and 17) do."
+      }
+     ]
+    },
+    {
+     "heading": "16. No promises, and limits on what we owe",
+     "blocks": [
+      {
+       "list": [
+        "The Service is provided \"as is\" and \"as available\". As far as the law allows, we make no promises about it, including that it is accurate, always available, or fit for a particular purpose.",
+        "As far as the law allows, we are not liable for indirect, special or consequential losses, lost profits, lost winnings, or lost data.",
+        "As far as the law allows, our total liability to you is limited to the greater of what you paid us in the 12 months before the claim, or $100.",
+        "Some states don't allow some of these limits, so they may not all apply to you."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "17. Disputes",
+     "blocks": [
+      {
+       "text": "Before filing any claim, please contact us at support@horsegpt.com and give us 30 days to try to fix it. The governing law and where disputes are heard are still being set by our attorney and will be added here."
+      }
+     ]
+    },
+    {
+     "heading": "18. Other terms",
+     "blocks": [
+      {
+       "list": [
+        "**Changes.** We may change these terms. For a big change we will tell you by email or in the app before it takes effect. If you keep using HorseGPT after that, the new terms apply.",
+        "**Whole agreement.** These terms and the pages they link to are the whole agreement between us about the Service.",
+        "**If part is invalid,** the rest still applies.",
+        "**No waiver.** If we don't enforce something now, we can still enforce it later.",
+        "**Transfer.** We may transfer these terms if the business is sold or reorganized. You may not transfer them."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "privacy",
+   "title": "Privacy Policy",
+   "group": "Privacy",
+   "summary": "What personal information HorseGPT collects, why, who gets it, how long we keep it and your choices.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "Who this covers",
+     "blocks": [
+      {
+       "text": "This policy covers people with a HorseGPT account and people without one, including riders, owners and others who appear in results and public data. The [Data Sources and Public Data Notice](/legal/data-sources) explains that data in more detail."
+      }
+     ]
+    },
+    {
+     "heading": "1. Information we collect",
+     "blocks": [
+      {
+       "text": "**When you make an account**"
+      },
+      {
+       "list": [
+        "Your invite: who invited you and through which link. This is recorded once.",
+        "Your name, email address, state, and the profile details you enter (for example rider, owner, trainer, farm or business details).",
+        "Your age group (13 to 17, or 18 or older), to apply our [Age and Parental Consent](/legal/age-and-parents) rules. We don't ask for your birth date.",
+        "Your agreement to our terms, and when you gave it."
+       ]
+      },
+      {
+       "text": "**When you use HorseGPT**"
+      },
+      {
+       "list": [
+        "Your questions, the AI's answers, and anything you upload (photos, papers, records, files).",
+        "Horses, farms, businesses and records you add or claim, and the people you share them with.",
+        "Horse health records, barn care notes and your barn location, if you add them. These are private by default and shown only to people you choose.",
+        "Voice recordings, if you use voice input. We turn them into text and don't keep the audio after that.",
+        "Posts, comments, messages, reports and blocks.",
+        "Support emails, data requests and \"report a wrong answer\" reports."
+       ]
+      },
+      {
+       "text": "**When you pay**"
+      },
+      {
+       "list": [
+        "Our payment processor (Stripe) collects your card details. We don't see or keep your full card number. We keep your plan, payment status, receipts and a record of your agreement to renewal."
+       ]
+      },
+      {
+       "text": "**Automatically**"
+      },
+      {
+       "list": [
+        "Device and usage data (pages and features used, browser type, rough location from your IP address).",
+        "Error reports when something breaks, and server logs.",
+        "Cookies and similar tools. See our [Cookie Policy](/legal/cookies)."
+       ]
+      },
+      {
+       "text": "**About people without an account**"
+      },
+      {
+       "text": "We show event results and other public data. This can include a rider's or owner's name as published, horse names, pedigrees, events, classes, placings, times, scores and earnings. We don't show emails, phone numbers, home addresses, birth dates or association member numbers from these sources."
+      }
+     ]
+    },
+    {
+     "heading": "2. How we use it",
+     "blocks": [
+      {
+       "list": [
+        "To run HorseGPT: sign you in, answer your questions, show results and records, run your plan.",
+        "To keep it safe: stop fraud, spam, bots and abuse, and enforce our rules.",
+        "To handle payments, refunds and card disputes.",
+        "To answer support emails and data requests.",
+        "To improve HorseGPT and its AI: fix wrong answers, test answer quality, and, unless you turn it off, learn from what members upload and add. See \"Using your content to improve HorseGPT's AI\" below.",
+        "To send emails: account and security emails, receipts and renewal notices (always sent), and alerts or news (you can turn these off).",
+        "To record invites and paid plans for Yalls Affiliates, the separate earnings program.",
+        "To meet legal duties."
+       ]
+      },
+      {
+       "text": "**We do not sell your personal information. We do not share it for targeted advertising.** See [Do Not Sell or Share](/legal/do-not-sell)."
+      }
+     ]
+    },
+    {
+     "heading": "Using your content to improve HorseGPT's AI",
+     "blocks": [
+      {
+       "text": "HorseGPT gets better when members add real records. Unless you turn it off, we may use what you upload and add to improve HorseGPT's AI answers and features. This is on by default and you can turn it off at any time."
+      },
+      {
+       "list": [
+        "**What we may use:** papers, photos, videos, results, records, corrections and other entries you add. We don't use your private messages for this.",
+        "**Private details come out first:** before anything is used, we remove names of children, phone numbers, email addresses, home addresses, photo location data, member and account numbers, and payment details.",
+        "**Teens 13 to 17:** we use only horse and riding information (horse names, pedigree, breed, results, times, events and care records), and only after we remove the teen's name, account and member numbers, phone, email, photos of people, location finer than the state, school, and any free-text notes. What we use is never linked back to the teen who added it. We can switch teens out of this completely at any time.",
+        "**Children under 13:** we never use a child's information for this.",
+        "**Turning it off:** in your profile under Privacy, with the [privacy request form](/legal/requests), or by emailing support@horsegpt.com. Turning it off stops future use. What was already used to improve the AI can't always be taken back out of it.",
+        "**We don't sell it.** Using your content to improve HorseGPT is not a sale of your personal information."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "3. Who we share it with",
+     "blocks": [
+      {
+       "text": "We share personal information with service providers that help us run HorseGPT. They may use it only to provide their service to us. The current list is on our [Subprocessors](/legal/subprocessors) page."
+      },
+      {
+       "text": "**AI providers.** To answer you, your question, the chat so far and the data we pass in go to the AI model companies listed on the Subprocessors page. Please don't put private details into a chat that you don't want shared with them."
+      },
+      {
+       "text": "**Other sharing**"
+      },
+      {
+       "list": [
+        "**People you choose.** Things you share with co-owners, your team, or the public are seen by them, including shared chat links.",
+        "**Yalls Affiliates.** If you join with someone's invite or pay for a plan, we tell Yalls Affiliates, the separate earnings program, so it can keep its records. See [Invite and Rewards Program Terms](/legal/invite-program).",
+        "**Producers and associations.** If you ask us to fix, hide or delete results, we may tell the producer or association that published them.",
+        "**Legal reasons,** to follow the law or a valid legal request, or to protect people's safety or our rights. See [Law Enforcement and Legal Requests](/legal/legal-requests).",
+        "**Business changes,** if HorseGPT is sold or reorganized, under this policy."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "4. How long we keep it",
+     "blocks": [
+      {
+       "list": [
+        "**Account, profile and chats:** while your account is open. You can delete a chat at any time.",
+        "**After you delete your account:** we delete or de-identify your personal information within 30 days, except what we must keep by law (for example tax, payment and consent records) and backups, which are cleared on their normal schedule.",
+        "**Records added to shared pages:** kept on the public record without your name if you ask. See [Community Records and Corrections](/legal/community-records).",
+        "**Server logs:** kept for a short time to keep the Service working and secure."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "5. Other people's information in uploads",
+     "blocks": [
+      {
+       "text": "Papers, photos and files you upload can show other people's information (for example a breeder's name on registration papers, or people in a photo). Only upload them when you have a good reason. We hide member numbers and contact details from public pages, and anyone shown can ask us to hide or remove their information."
+      }
+     ]
+    },
+    {
+     "heading": "6. Your choices and rights",
+     "blocks": [
+      {
+       "text": "Wherever you live in the US, you can ask to:"
+      },
+      {
+       "list": [
+        "**See** the personal information we hold about you, and get a copy you can take elsewhere.",
+        "**Fix** information that is wrong.",
+        "**Delete** your account and personal information.",
+        "**Hide your name** on results pages.",
+        "**Turn off** alerts and news emails.",
+        "**Turn off** the use of your uploads and entries to improve HorseGPT's AI."
+       ]
+      },
+      {
+       "text": "Use your account settings, the [privacy request form](/legal/requests), or email support@horsegpt.com. No account? Use the form or email us too. We answer within 30 days, won't treat you differently for using your rights, and you can appeal a \"no\" by replying to our answer. More detail for state laws is in [US State Privacy Rights](/legal/state-privacy-rights)."
+      }
+     ]
+    },
+    {
+     "heading": "7. Children and teens",
+     "blocks": [
+      {
+       "text": "Riders under 18 use HorseGPT. Riders 13 to 17 can have their own account. A rider under 13 uses an account that a parent or guardian sets up and manages, and we don't collect personal information from a child under 13 without a parent's consent. A parent can see, change or delete their child's information at any time. See [Age and Parental Consent](/legal/age-and-parents). We never use information from a child under 13 to improve HorseGPT's AI. For riders 13 to 17 we use only scrubbed horse and riding information, never linked back to them (see section \"Using your content to improve HorseGPT's AI\")."
+      }
+     ]
+    },
+    {
+     "heading": "8. Security",
+     "blocks": [
+      {
+       "text": "We use access controls, encryption in transit, row-level security on our database, separate storage for private data and limited staff access. No system is perfectly secure. If a breach affects you, we will tell you as the law requires. To report a security problem, see our [Security and Vulnerability Disclosure](/legal/security) page."
+      }
+     ]
+    },
+    {
+     "heading": "9. Where data is stored",
+     "blocks": [
+      {
+       "text": "We store data in the United States. HorseGPT is offered in the United States."
+      }
+     ]
+    },
+    {
+     "heading": "10. Changes",
+     "blocks": [
+      {
+       "text": "We will post changes here and update the date. For a big change we will tell you by email or in the app first."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "cookies",
+   "title": "Cookie Policy",
+   "group": "Privacy",
+   "summary": "The cookies and similar tools HorseGPT uses, and how to control them.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "What cookies are",
+     "blocks": [
+      {
+       "text": "Cookies are small files a website saves in your browser. Similar tools include local storage and small scripts that measure use. We call them all \"cookies\" here."
+      }
+     ]
+    },
+    {
+     "heading": "Cookies we use",
+     "blocks": [
+      {
+       "list": [
+        "**Needed to work:** keep you signed in, keep your session secure, remember settings like your chosen AI model, and let the app work offline. These can't be turned off, because the app doesn't work without them.",
+        "**Analytics:** help us see which pages and features are used and where people get stuck, so we can fix them (PostHog).",
+        "**Error and uptime:** help us find and fix crashes (Sentry) and know when the site is down (Better Stack)."
+       ]
+      },
+      {
+       "text": "We do **not** use advertising cookies, and we don't let ad networks track you on HorseGPT."
+      }
+     ]
+    },
+    {
+     "heading": "Your choices",
+     "blocks": [
+      {
+       "list": [
+        "You can block or delete cookies in your browser settings. If you block the needed cookies you won't be able to sign in.",
+        "We honor Global Privacy Control signals as an opt-out of any sale or sharing (we don't sell or share anyway)."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Changes",
+     "blocks": [
+      {
+       "text": "We will update this page when the cookies we use change."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "acceptable-use",
+   "title": "Acceptable Use Policy",
+   "group": "Rules for using HorseGPT",
+   "summary": "What you may not do with HorseGPT, its AI and its data.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "Why we have this",
+     "blocks": [
+      {
+       "text": "HorseGPT is for horse people to learn, look things up and run their horse business. These rules keep it safe and useful for everyone. They apply to chats, uploads, posts, messages, listings, records and anything else you do on HorseGPT."
+      }
+     ]
+    },
+    {
+     "heading": "Don't break the law or hurt people",
+     "blocks": [
+      {
+       "list": [
+        "Don't use HorseGPT for anything illegal, or to plan, promote or help with it.",
+        "Don't threaten, harass, bully, stalk or dox anyone, or post hateful content.",
+        "Don't post sexual content, and never anything that sexualizes a minor.",
+        "Don't use HorseGPT to harm horses or other animals, including help with doping, illegal soring, or hiding a horse's injury, drugs or health problems from a buyer, vet or event.",
+        "Don't use HorseGPT to cheat at events, fix results, or forge papers, coggins, health certificates, registration papers or results."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Don't misuse people's information",
+     "blocks": [
+      {
+       "list": [
+        "Don't post other people's private details (phone numbers, home addresses, member numbers, birth dates, financial details).",
+        "Don't pretend to be someone else, or claim a person, horse, farm or business that isn't yours.",
+        "Don't use HorseGPT data to send spam, cold texts or calls."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Don't misuse the AI",
+     "blocks": [
+      {
+       "list": [
+        "Don't try to get the AI to reveal other people's private data, its hidden instructions, or to break these rules.",
+        "Don't present AI answers as advice from a vet, farrier, lawyer, or other professional, or as an official ruling of an association.",
+        "Don't use HorseGPT or its answers to train or build another AI or a competing product."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Don't misuse the Service",
+     "blocks": [
+      {
+       "list": [
+        "Don't scrape, copy in bulk, or resell HorseGPT data or answers without our written OK.",
+        "Don't try to get around question limits, invites, age rules, payments or security.",
+        "Don't use bots or automated tools to make accounts or send messages.",
+        "Don't upload viruses or try to break, overload or probe our systems (security researchers: see [Security and Vulnerability Disclosure](/legal/security)).",
+        "Don't buy, sell or trade invites or accounts."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "What happens if you break these rules",
+     "blocks": [
+      {
+       "text": "We may remove content, limit features, freeze or close accounts, and report illegal activity to the authorities. Serious harm to a person, child or animal can lead to an account being closed on the first offence. You can ask us to review a decision by emailing support@horsegpt.com."
+      }
+     ]
+    },
+    {
+     "heading": "Report a problem",
+     "blocks": [
+      {
+       "text": "Use the report button on any post, profile, message or answer, or email support@horsegpt.com."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "community-guidelines",
+   "title": "Community Guidelines",
+   "group": "Rules for using HorseGPT",
+   "summary": "How to treat each other in posts, comments, messages and shared pages.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "Be a good neighbor",
+     "blocks": [
+      {
+       "text": "HorseGPT brings together riders of all ages, owners, trainers, breeders, farms, vets, farriers, producers and fans. Treat people the way you would at the barn or the arena."
+      }
+     ]
+    },
+    {
+     "heading": "What we expect",
+     "blocks": [
+      {
+       "list": [
+        "**Be respectful.** Disagree about horses, training and results without attacking the person.",
+        "**Be honest.** Post true results, true horse details and honest reviews. Say when you're guessing.",
+        "**Protect young riders.** Riders under 18 use HorseGPT. Keep everything you post suitable for them. Don't ask a minor for private details, photos or to move a chat somewhere else.",
+        "**Respect privacy.** Ask before posting photos of other people, especially children. Don't share someone's private details.",
+        "**Respect horses.** No content showing or encouraging cruelty or neglect.",
+        "**Say when you're selling or earn from something.** If you may earn from a product or from HorseGPT invites, say so in your post.",
+        "**Post your own work.** Only post photos, videos and writing you made or have the right to share."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Not allowed",
+     "blocks": [
+      {
+       "list": [
+        "Harassment, threats, hate, bullying or piling on.",
+        "Sexual content, and anything sexualizing a minor (reported to the authorities).",
+        "Spam, scams, fake giveaways, and chain posts.",
+        "Fake accounts, fake reviews, or pretending to be someone else.",
+        "Graphic injury or cruelty posted to shock (vet and education content is allowed with a warning).",
+        "Anything the [Acceptable Use Policy](/legal/acceptable-use) forbids."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Report and block",
+     "blocks": [
+      {
+       "text": "You can report any post, comment, profile or message, and block anyone. Blocked people can't see your posts or message you. We review reports and may remove content, warn, limit or close accounts. Reports about a child's safety are reviewed first."
+      }
+     ]
+    },
+    {
+     "heading": "Appeals",
+     "blocks": [
+      {
+       "text": "If we removed your content or limited your account and you think we got it wrong, reply to our notice or email support@horsegpt.com. A different reviewer will look at it."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "age-and-parents",
+   "title": "Age and Parental Consent",
+   "group": "Privacy",
+   "summary": "How riders under 18 use HorseGPT, and how parent-managed accounts work for children under 13.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "1. Riders of all ages",
+     "blocks": [
+      {
+       "list": [
+        "**Riders under 18 are welcome.** Young riders are part of the sport.",
+        "**13 to 17:** you can make your own account.",
+        "**Under 13:** a parent or guardian makes the account and manages it. See section 2, or start at [Accounts for riders under 13](/legal/parent-accounts).",
+        "Anyone can open public pages without an account."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "2. Parent-managed accounts for children under 13",
+     "blocks": [
+      {
+       "list": [
+        "The parent or guardian signs up first, with their own email.",
+        "The parent gives consent before we collect anything from the child. We use a consent method the law accepts for children's privacy (COPPA).",
+        "The parent sets up the child's profile and chooses what is shared. A parent can see, change or delete it at any time.",
+        "The parent can withdraw consent at any time, and we then delete the child's account information.",
+        "We collect only what the child's account needs, and don't use a child's information for advertising.",
+        "A child's uploads and entries are never used to improve HorseGPT's AI. For riders 13 to 17, only horse and riding information is used, with the teen's name and other identifying details removed, and a parent can turn it off in the teen's profile or by emailing support@horsegpt.com."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "3. Teens 13 to 17",
+     "blocks": [
+      {
+       "list": [
+        "Teen accounts start with the more private settings on.",
+        "When a teen is listed as a horse's co-owner, a parent or guardian confirms it.",
+        "A parent or guardian can ask us about their teen's account by emailing support@horsegpt.com."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "4. How we ask your age",
+     "blocks": [
+      {
+       "text": "When you sign up we ask which age group you are in: under 13, 13 to 17, or 18 or older. We keep only the age group, not your birth date. If you are under 13, sign-up stops there, nothing you typed is saved, and we point you to a parent or guardian. If you picked the wrong group, email support@horsegpt.com."
+      }
+     ]
+    },
+    {
+     "heading": "5. Young riders in results",
+     "blocks": [
+      {
+       "list": [
+        "Results from horse shows and rodeos include young riders.",
+        "We never show emails, phone numbers, addresses, birth dates or member numbers for anyone.",
+        "We ask search engines not to list pages that show a person's name."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "6. Parents: hide or remove your child's information",
+     "blocks": [
+      {
+       "text": "Use the [privacy request form](/legal/requests?type=child) or email support@horsegpt.com with your child's name and the page. You don't need an account. We hide the child from public pages and AI answers while we check the request, then tell you what we did."
+      }
+     ]
+    },
+    {
+     "heading": "7. If we learn we have a child's data without consent",
+     "blocks": [
+      {
+       "text": "If we learn we collected information from a child under 13 without a parent's consent, we delete it. If you think this happened, email support@horsegpt.com."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "copyright",
+   "title": "Copyright and DMCA Policy",
+   "group": "Content and data",
+   "summary": "How to report content that infringes your copyright, and how to respond if your content was removed.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "Our approach",
+     "blocks": [
+      {
+       "text": "We respect copyright and expect HorseGPT users to do the same. We respond to notices that follow the Digital Millennium Copyright Act (DMCA) and close the accounts of repeat infringers."
+      }
+     ]
+    },
+    {
+     "heading": "Report infringement",
+     "blocks": [
+      {
+       "text": "Use the [copyright notice form](/legal/copyright-notice), or send a notice to our copyright agent with:"
+      },
+      {
+       "list": [
+        "the work you say was copied;",
+        "where the copy is on HorseGPT (a link);",
+        "your name, mailing address, phone and email;",
+        "a statement that you believe in good faith the use isn't authorized by the owner, its agent or the law;",
+        "a statement that the notice is accurate and, under penalty of perjury, that you are the owner or allowed to act for the owner;",
+        "your physical or electronic signature."
+       ]
+      },
+      {
+       "text": "**Copyright Agent, Yall Technologies LLC (HorseGPT).** Email: [support@horsegpt.com](mailto:support@horsegpt.com) with \"Copyright\" in the subject. Mailing address: [company mailing address to be added]."
+      }
+     ]
+    },
+    {
+     "heading": "Counter-notice",
+     "blocks": [
+      {
+       "text": "If your content was removed and you believe that was a mistake, send us a counter-notice with: the removed content and where it was; a statement under penalty of perjury that you believe it was removed by mistake; your name, address and phone; a statement that you agree to the jurisdiction of the federal court for your address (or any judicial district where we may be found if you are outside the US) and will accept service from the person who sent the notice; and your signature. We may restore the content 10 to 14 business days after we forward your counter-notice, unless the sender tells us they have filed a lawsuit."
+      }
+     ]
+    },
+    {
+     "heading": "Rulebooks and other published works",
+     "blocks": [
+      {
+       "text": "Rulebooks, results publications and pedigrees belong to the bodies that publish them. HorseGPT shows short summaries, page numbers and links to them, not full copies."
+      }
+     ]
+    },
+    {
+     "heading": "False notices",
+     "blocks": [
+      {
+       "text": "Sending a notice or counter-notice you know is false can make you liable for damages."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "ai-disclaimer",
+   "title": "AI Answer Disclaimer",
+   "group": "Content and data",
+   "summary": "What HorseGPT's AI answers are, what they are not, and how to check them.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "You are talking to an AI",
+     "blocks": [
+      {
+       "text": "HorseGPT's answers are written by artificial intelligence models, not by a person. The AI can sound sure of itself and still be wrong."
+      }
+     ]
+    },
+    {
+     "heading": "Answers can be wrong",
+     "blocks": [
+      {
+       "list": [
+        "Answers can be wrong, out of date or incomplete, even when they show a source.",
+        "The AI can misread a rulebook, mix up two horses or people with the same name, or miss a recent rule change.",
+        "When we don't have a source, HorseGPT should say so rather than guess. It may still make mistakes."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Not professional advice",
+     "blocks": [
+      {
+       "list": [
+        "**Horse health:** HorseGPT is not a veterinarian. For injury, illness, colic, lameness, medication, dosing or an emergency, call your vet right away.",
+        "**Hoof care, dentistry and training:** check with a qualified farrier, equine dentist or trainer.",
+        "**Legal, tax, insurance and money:** HorseGPT doesn't give legal, tax, insurance, financial or investment advice.",
+        "**Betting:** HorseGPT doesn't give betting advice.",
+        "**Breeding:** pedigree and cross suggestions are information, not a promise about any foal."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Rules, entries and results",
+     "blocks": [
+      {
+       "text": "For entries, eligibility, rule calls, payouts and standings, check the official rulebook, association or producer. Their decision always wins over HorseGPT. HorseGPT is not run by or endorsed by any association, producer or event unless a page says so."
+      }
+     ]
+    },
+    {
+     "heading": "Check the source",
+     "blocks": [
+      {
+       "text": "Answers show where they came from (a rulebook page, an event's results, a web page) and the date of our data where possible. Open the source before acting on anything that matters."
+      }
+     ]
+    },
+    {
+     "heading": "Your chats go to AI providers",
+     "blocks": [
+      {
+       "text": "To answer you, your question and the chat so far are sent to the AI model companies on our [Subprocessors](/legal/subprocessors) page. See the [Privacy Policy](/legal/privacy)."
+      }
+     ]
+    },
+    {
+     "heading": "Your content helps improve the AI",
+     "blocks": [
+      {
+       "text": "Unless you turn it off, what you upload and add helps improve HorseGPT's AI, with private details removed first. Turn it off in your profile under Privacy. See the [Privacy Policy](/legal/privacy)."
+      }
+     ]
+    },
+    {
+     "heading": "Report a wrong answer",
+     "blocks": [
+      {
+       "text": "Use \"Report a wrong answer\" on any answer, or email support@horsegpt.com. Corrections help everyone."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "data-sources",
+   "title": "Data Sources and Public Data Notice",
+   "group": "Content and data",
+   "summary": "What public information HorseGPT shows, where it comes from, and how to fix, hide or remove information about you.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "Why this notice exists",
+     "blocks": [
+      {
+       "text": "HorseGPT shows horse-event results and other public information so riders, owners, breeders and fans can look things up and ask questions about them. Some of it is about people who have never used HorseGPT. This notice is for them too."
+      }
+     ]
+    },
+    {
+     "heading": "1. What we show",
+     "blocks": [
+      {
+       "list": [
+        "**Event results:** the rider's or owner's name as published, the horse's name, the event, class, date, placing, time or score, and earnings.",
+        "**Horse pages:** pedigree (sire, dam and related horses), breed, foaling year, color, offspring and performance records, where a public source lists them.",
+        "**Events, producers, associations and businesses:** names, dates, places and the public business details they publish about themselves.",
+        "**Rulebook summaries,** with the rulebook's name, edition, page and a link. We don't show the full text.",
+        "**Community records** added by HorseGPT users, marked with how well they are proven. See [Community Records and Corrections](/legal/community-records)."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "2. What we don't show",
+     "blocks": [
+      {
+       "list": [
+        "No email addresses, phone numbers, home addresses or birth dates of riders or owners.",
+        "No association member numbers. We may use them behind the scenes to match records, but never show them."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "3. Where it comes from",
+     "blocks": [
+      {
+       "list": [
+        "Results published by associations, producers and events, and files producers send us.",
+        "Breed registry and pedigree information that is publicly available.",
+        "Rulebooks published by associations and other sanctioning bodies.",
+        "Other public websites, including information gathered automatically from public web pages.",
+        "HorseGPT users who add or correct records."
+       ]
+      },
+      {
+       "text": "Each page and each AI answer shows its source and the date of our data where it can."
+      }
+     ]
+    },
+    {
+     "heading": "4. Data can be wrong",
+     "blocks": [
+      {
+       "text": "Results can have typos, wrong names, or two people or horses with the same name. We only join records when we are confident, or when the person confirms it. The association's or producer's official record always wins over HorseGPT."
+      }
+     ]
+    },
+    {
+     "heading": "5. Search engines",
+     "blocks": [
+      {
+       "text": "We ask search engines not to list pages that show a person's name."
+      }
+     ]
+    },
+    {
+     "heading": "6. Fix, hide or delete your information",
+     "blocks": [
+      {
+       "text": "You don't need an account."
+      },
+      {
+       "list": [
+        "Use the [privacy request form](/legal/requests?type=hide) or email support@horsegpt.com with your name and the page. To fix a wrong result instead, use the [correction form](/legal/corrections).",
+        "Say whether you want us to show you what we have, fix it, hide your name, or delete it.",
+        "If you ask to hide or delete, we hide your name from public pages and AI answers as soon as we can while we check the request.",
+        "We check that you are the person named, their parent or guardian, or an agent they authorized. We never show the proof you give us.",
+        "We tell you what we did, and may tell the producer or association that published it."
+       ]
+      },
+      {
+       "text": "When we hide you, we hide every record we can match to you, including new results."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "community-records",
+   "title": "Community Records and Corrections",
+   "group": "Content and data",
+   "summary": "How users add results and records, how they are checked, and how to dispute or appeal a record.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "What community records are",
+     "blocks": [
+      {
+       "text": "HorseGPT users can add results, pedigrees and other records that aren't in our data yet, and correct records that are wrong. Every record shows where it came from and how well it is proven."
+      }
+     ]
+    },
+    {
+     "heading": "How proven a record is",
+     "blocks": [
+      {
+       "list": [
+        "**Association:** from the association's own published records.",
+        "**Producer:** from the producer or event that ran the class.",
+        "**Published source:** from a public results page or publication, with a link.",
+        "**Community, with proof:** added by a user with a photo, file or link as proof.",
+        "**Unproven:** added without proof. Shown with a label and left out of leaderboards and sire statistics."
+       ]
+      },
+      {
+       "text": "A user record can never outrank a record from a higher level. Votes never beat an association or producer record."
+      }
+     ]
+    },
+    {
+     "heading": "What you agree to when you add a record",
+     "blocks": [
+      {
+       "list": [
+        "It is true to the best of your knowledge, and your proof is real.",
+        "You have the right to share the proof.",
+        "Others may check, dispute and correct it, and it can stay on the public record after you leave (without your name if you ask)."
+       ]
+      },
+      {
+       "text": "Adding fake horses, fake results or forged proof breaks our [Acceptable Use Policy](/legal/acceptable-use) and leads to removal of the account."
+      }
+     ]
+    },
+    {
+     "heading": "Review and disputes",
+     "blocks": [
+      {
+       "list": [
+        "New records start as **pending** and can be checked by others.",
+        "If nobody disputes a proven record within 14 days, it becomes **accepted**.",
+        "Anyone can **dispute** a record with a reason and proof, using the [correction form](/legal/corrections). A disputed record shows a label while it is reviewed.",
+        "People listed on a record (owners, riders, breeders) can't vote on disputes about it.",
+        "The outcome is **corrected** or **upheld**, with a note saying why."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Appeal",
+     "blocks": [
+      {
+       "text": "You can appeal a decision once, within 10 days, by using the appeal button or emailing support@horsegpt.com. A different reviewer decides the appeal. The association's or producer's official process always wins; we will point you to it."
+      }
+     ]
+    },
+    {
+     "heading": "Nothing is secretly deleted",
+     "blocks": [
+      {
+       "text": "We keep a history of every change to a record. Records shown in error are hidden, not erased, so mistakes can be traced. Personal information is still removed when you ask under our [Privacy Policy](/legal/privacy)."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "billing",
+   "title": "Subscriptions, Billing and Refunds",
+   "group": "Core terms",
+   "summary": "Plans, renewal, cancelling, refunds and price changes. Part of the Terms of Service.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "Paid plans are not on sale yet",
+     "blocks": [
+      {
+       "text": "Payments are being tested and no one is being charged today. When paid plans open, these terms apply. We will update this page and tell you before your first charge."
+      }
+     ]
+    },
+    {
+     "heading": "Plans",
+     "blocks": [
+      {
+       "text": "**Every app feature is free on every plan.** Profiles, horses, pedigrees, results, records, barn care, calendar, directory, marketplace, sales, breeding, social, messages, uploads and invites cost nothing. Paid plans only raise how much AI you can use."
+      },
+      {
+       "list": [
+        "**Free:** $0, 3 AI questions a day.",
+        "**Starter:** $8 a month, 30 AI questions a day.",
+        "**Plus:** $20 a month, 100 AI questions a day.",
+        "**Pro:** $100 a month, 300 AI questions a day.",
+        "**Max:** $200 a month, 600 AI questions a day (fair use).",
+        "**Business:** $25 a seat a month, 100 AI questions a day for each seat."
+       ]
+      },
+      {
+       "text": "The full AI limits for each plan (photo and PDF questions, Deep answers, reading uploaded papers, research reports) are on the Plans page in the app. Storage for photos and videos has a fair amount on each plan, shown on the Plans page. The Plans page also compares HorseGPT with the apps riders use today. Those prices are the other companies' public list prices, with sources and the date we checked; they can change at any time, and we don't promise you'll save a set amount. Featured marketplace ads are free for everyone for now. Prices don't include sales tax; we add it where the law requires."
+      }
+     ]
+    },
+    {
+     "heading": "Payment",
+     "blocks": [
+      {
+       "text": "Card payments are handled by Stripe. We don't see or keep your full card number."
+      }
+     ]
+    },
+    {
+     "heading": "Plans renew until you cancel",
+     "blocks": [
+      {
+       "text": "Paid plans renew automatically every month (or every year, if you pick yearly) until you cancel. Before you pay, we show the price, how often you'll be charged, that it renews until you cancel, and how to cancel. We email a receipt with a cancel link, and a yearly reminder for yearly plans."
+      }
+     ]
+    },
+    {
+     "heading": "Cancel anytime, online",
+     "blocks": [
+      {
+       "text": "Cancel in the app under your plan settings. It takes one step. You keep your paid plan until the end of the period you paid for, then move to Free."
+      }
+     ]
+    },
+    {
+     "heading": "Refunds",
+     "blocks": [
+      {
+       "text": "If you ask within 30 days of a charge, we will refund it. Email support@horsegpt.com. Refunds go back to the card you paid with, and a full refund ends the paid plan right away."
+      }
+     ]
+    },
+    {
+     "heading": "Price changes",
+     "blocks": [
+      {
+       "text": "We will email you at least 7 days (and no more than 30 days) before a price change, with the new price, the date it starts and a cancel link."
+      }
+     ]
+    },
+    {
+     "heading": "Card declined",
+     "blocks": [
+      {
+       "text": "If your card is declined at renewal, we try again and email you a link to update it. You keep your paid plan for 7 days. If the card still fails, you move to Free."
+      }
+     ]
+    },
+    {
+     "heading": "Card disputes",
+     "blocks": [
+      {
+       "text": "Please contact us first; we can usually fix a problem faster than your bank. While a card dispute is open, we may pause your paid plan so you aren't charged again."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "invite-program",
+   "title": "Invite and Rewards Program Terms",
+   "group": "Core terms",
+   "summary": "How invites work, and how Yalls Affiliates, a separate program, pays on real paid accounts only.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "Invites",
+     "blocks": [
+      {
+       "list": [
+        "HorseGPT is invite only. Every account has its own invite links.",
+        "Each invite link works once and is tied to the email it was sent to.",
+        "We record who invited each new member. That record is not changed later.",
+        "Don't buy, sell or trade invites, and don't use invites to spam people. See the [Acceptable Use Policy](/legal/acceptable-use)."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Earnings come from Yalls Affiliates, a separate program",
+     "blocks": [
+      {
+       "text": "Members can earn from the paid accounts they invite. Those earnings are run by **Yalls Affiliates**, a separate program with its own terms and its own wallet. HorseGPT only tells Yalls Affiliates when someone joins with your invite or pays for a plan. These HorseGPT terms don't promise you any earnings."
+      },
+      {
+       "text": "**Not live yet.** Yalls Affiliates is not tracking sales yet, so HorseGPT shows earnings as \"coming soon\". Nothing is earned or paid until the program is live and tracking real sales, and its own terms are published."
+      }
+     ]
+    },
+    {
+     "heading": "Key points",
+     "blocks": [
+      {
+       "list": [
+        "**Real paid accounts only.** Earnings come only from paid subscriptions and paid use by real customers you invited, never from signing people up.",
+        "**No purchase needed.** You never have to buy a plan or anything else to invite people or to earn. Joining costs nothing.",
+        "**No income is guaranteed.** Most people earn little or nothing.",
+        "**Refunds and chargebacks** reverse any earnings on that sale.",
+        "**Say you may earn.** When you post or message about HorseGPT, say: \"I may earn from subscriptions on HorseGPT.\"",
+        "**Be truthful.** Don't make claims about HorseGPT or about earnings that aren't true."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Who can take part",
+     "blocks": [
+      {
+       "text": "You must be a US person with a HorseGPT account in good standing. Taking part may need identity and tax details, which Yalls Affiliates collects. Whether riders under 18 can take part is still being decided."
+      }
+     ]
+    },
+    {
+     "heading": "Ending",
+     "blocks": [
+      {
+       "text": "We or Yalls Affiliates may end anyone's participation for fraud, spam, fake accounts, self-referrals or breaking these terms."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "listings",
+   "title": "Listings and Marketplace Rules",
+   "group": "Rules for using HorseGPT",
+   "summary": "Rules for posting horses, stallion services, equipment, services and events for sale or hire.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "HorseGPT is not a party to your deal",
+     "blocks": [
+      {
+       "text": "HorseGPT lets people post listings and find each other. We are not the buyer, seller, agent or broker, we don't inspect horses or items, and we don't hold money for either side. Any deal is between the buyer and the seller."
+      }
+     ]
+    },
+    {
+     "heading": "What you can list",
+     "blocks": [
+      {
+       "list": [
+        "Horses for sale or lease, and stallion services.",
+        "Tack, trailers, equipment and feed.",
+        "Services such as training, lessons, boarding, farrier, vet, hauling and photography.",
+        "Events, clinics and shows."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Rules for sellers",
+     "blocks": [
+      {
+       "list": [
+        "**Be truthful.** Describe the horse or item honestly, including known health, soundness, behavior and vice problems.",
+        "**Use real photos and videos** of the actual horse or item.",
+        "**Only list what you have the right to sell.** For a co-owned horse, all owners must agree.",
+        "**Show real papers.** Registration, pedigree and performance claims must match the papers or official records.",
+        "**Stallion services:** list fees, terms and any breed or registration rules clearly.",
+        "**Follow the law,** including health papers (such as a negative Coggins test) and transport rules."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Not allowed",
+     "blocks": [
+      {
+       "list": [
+        "Stolen horses or items, or anything illegal to sell.",
+        "Hiding a horse's drugs, injury or unsoundness.",
+        "Fake listings, bait-and-switch, or asking for deposits on horses that don't exist.",
+        "Asking buyers to pay by gift card, wire to strangers, or other methods common in scams."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Tips for buyers",
+     "blocks": [
+      {
+       "list": [
+        "See the horse in person or by live video, and get a pre-purchase exam from your own vet.",
+        "Check papers with the breed registry.",
+        "Use a written bill of sale.",
+        "Never send money to someone you can't verify."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Report a listing",
+     "blocks": [
+      {
+       "text": "Use the report button on the listing or email support@horsegpt.com. We remove listings that break these rules and may close the seller's account."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "accessibility",
+   "title": "Accessibility Statement",
+   "group": "Company",
+   "summary": "Our commitment to making HorseGPT usable for everyone, and how to tell us about a barrier.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "Our goal",
+     "blocks": [
+      {
+       "text": "We want HorseGPT to work for everyone, including people who use screen readers, keyboard-only navigation, voice control, zoom or high-contrast settings."
+      }
+     ]
+    },
+    {
+     "heading": "What we do",
+     "blocks": [
+      {
+       "list": [
+        "We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2, level AA.",
+        "We test new screens with automated accessibility checks (axe) on phone and laptop sizes before they go live.",
+        "We use clear labels, visible focus, large tap targets, readable text sizes and enough color contrast.",
+        "Voice input is available in chat."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Known gaps",
+     "blocks": [
+      {
+       "text": "HorseGPT is new and changing fast. Some uploaded files, older records and third-party content may not be fully accessible yet."
+      }
+     ]
+    },
+    {
+     "heading": "Tell us about a barrier",
+     "blocks": [
+      {
+       "text": "Email support@horsegpt.com with the page and what got in your way. We aim to reply within 5 business days and will help you get the information another way while we fix it."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "security",
+   "title": "Security and Vulnerability Disclosure",
+   "group": "Company",
+   "summary": "How we protect HorseGPT, and how security researchers can report a problem safely.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "How we protect HorseGPT",
+     "blocks": [
+      {
+       "list": [
+        "Encryption in transit (HTTPS) everywhere.",
+        "Row-level security on our database, so each person can only reach their own private data.",
+        "Separate storage for the most private data, and limited staff access.",
+        "Card payments handled by Stripe; we never store full card numbers.",
+        "Secrets kept in a password manager, never in code."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Report a vulnerability",
+     "blocks": [
+      {
+       "text": "If you find a security problem, email [support@horsegpt.com](mailto:support@horsegpt.com) with \"Security\" in the subject. Include what you found, the steps to reproduce it, and what an attacker could do. We aim to reply within 3 business days and keep you updated until it's fixed."
+      }
+     ]
+    },
+    {
+     "heading": "Safe harbor",
+     "blocks": [
+      {
+       "text": "If you act in good faith and follow these rules, we won't take legal action against you for your research:"
+      },
+      {
+       "list": [
+        "Only test against your own account or accounts you have permission to use.",
+        "Don't access, change or keep other people's data. If you reach it by accident, stop and tell us.",
+        "Don't run denial-of-service tests, spam, or social engineering against our staff or users.",
+        "Give us reasonable time to fix the problem before telling anyone else."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Out of scope",
+     "blocks": [
+      {
+       "list": [
+        "Problems in services we use (report them to that company).",
+        "Missing best-practice headers with no real impact.",
+        "AI answers that are wrong or rude, which aren't security problems (use \"Report a wrong answer\")."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "No bug bounty yet",
+     "blocks": [
+      {
+       "text": "We don't pay rewards for reports today, but we will thank you publicly if you want."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "state-privacy-rights",
+   "title": "US State Privacy Rights",
+   "group": "Privacy",
+   "summary": "Extra detail for residents of states with consumer privacy laws, including California.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "Who this is for",
+     "blocks": [
+      {
+       "text": "Several US states give residents extra privacy rights, including California, Colorado, Connecticut, Delaware, Indiana, Iowa, Kentucky, Maryland, Minnesota, Montana, Nebraska, New Hampshire, New Jersey, Oregon, Rhode Island, Tennessee, Texas, Utah and Virginia. We give these rights to everyone in the US, wherever you live. This page adds to our [Privacy Policy](/legal/privacy)."
+      }
+     ]
+    },
+    {
+     "heading": "Your rights",
+     "blocks": [
+      {
+       "list": [
+        "**Know and access:** what personal information we collect, use and share, and a copy of it.",
+        "**Correct** information that is wrong.",
+        "**Delete** personal information we hold about you.",
+        "**Portability:** get your information in a form you can take elsewhere.",
+        "**Opt out** of sale, sharing for targeted advertising, and profiling that has legal or similar effects. We don't do these. See [Do Not Sell or Share](/legal/do-not-sell).",
+        "**Limit use of sensitive information.** We use sensitive information (such as a child's information or precise location, if you share it) only to provide the Service.",
+        "**No discrimination** for using your rights."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "Categories of personal information (California notice at collection)",
+     "blocks": [
+      {
+       "list": [
+        "**Identifiers:** name, email, account ID, IP address. From you and your device. Used to run your account.",
+        "**Customer records and commercial information:** plan, payments and receipts. From you and Stripe. Used for billing.",
+        "**Internet activity:** pages and features used, device data. From your device. Used for security and to improve HorseGPT.",
+        "**Approximate location:** from your IP address. Used for security.",
+        "**Audio:** voice input in chat, if you use it. Used to turn speech into text.",
+        "**Professional and sport information:** your roles, results, horses and businesses. From you and public sources. Used to run your profile and answer questions.",
+        "**Inferences:** your interests inside HorseGPT, used to make answers more useful. Never sold.",
+        "**Sensitive information:** age (to apply our age rules) and information about children under 13 with a parent's consent."
+       ]
+      },
+      {
+       "text": "We disclose these categories only to the service providers on our [Subprocessors](/legal/subprocessors) page, for business purposes. We have not sold or shared personal information for targeted advertising in the past 12 months. Retention is explained in our Privacy Policy."
+      }
+     ]
+    },
+    {
+     "heading": "How to make a request",
+     "blocks": [
+      {
+       "text": "Use the [privacy request form](/legal/requests), your account settings, or email support@horsegpt.com. We confirm your identity by email code, and may ask for more if the request is about sensitive information. An authorized agent can make a request for you with your signed permission. We answer within 45 days (we aim for 30) and can extend once by 45 days if we tell you why."
+      }
+     ]
+    },
+    {
+     "heading": "Appeals",
+     "blocks": [
+      {
+       "text": "If we say no, reply to our answer to appeal. We will answer within 60 days. If you still disagree, you can contact your state attorney general."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "do-not-sell",
+   "title": "Do Not Sell or Share My Personal Information",
+   "group": "Privacy",
+   "summary": "We don't sell or share your personal information, and how to opt out anyway.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "We don't sell or share",
+     "blocks": [
+      {
+       "text": "HorseGPT does not sell personal information, and does not share it for cross-context behavioral (targeted) advertising. We don't use advertising cookies or ad networks."
+      }
+     ]
+    },
+    {
+     "heading": "Opt out anyway",
+     "blocks": [
+      {
+       "text": "You can still record your choice so it stays in place if anything changes:"
+      },
+      {
+       "list": [
+        "Use the [privacy choices form](/legal/requests?type=do_not_sell), or email support@horsegpt.com with \"Do not sell or share\" in the subject.",
+        "Or turn on Global Privacy Control (GPC) in your browser. We treat it as a valid opt-out for that browser."
+       ]
+      },
+      {
+       "text": "You don't need an account, and we won't ask for more information than we need to apply your choice."
+      }
+     ]
+    },
+    {
+     "heading": "If this ever changes",
+     "blocks": [
+      {
+       "text": "If we ever plan to sell or share personal information, we will update this page and our [Privacy Policy](/legal/privacy) first, and we will never sell or share the personal information of anyone we know is under 16 without the consent the law requires."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "subprocessors",
+   "title": "Subprocessors",
+   "group": "Privacy",
+   "summary": "The service providers that process personal information to run HorseGPT.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "What this list is",
+     "blocks": [
+      {
+       "text": "These companies process personal information on our behalf to run HorseGPT. They may use it only to provide their service to us. We will update this page when the list changes."
+      }
+     ]
+    },
+    {
+     "heading": "Current list",
+     "blocks": [
+      {
+       "list": [
+        "**Vercel** (United States): hosts the website and app. Gets technical and log data.",
+        "**Supabase** (United States): stores app data and handles sign-in. Gets account data, chats, uploads and records.",
+        "**Ollama Cloud**: runs AI models that write answers. Gets your question, the chat so far and the data we pass in to answer it.",
+        "**Google (Gemini)** (United States): AI models, as a backup and for some features. Gets the same as above when used.",
+        "**Stripe** (United States): card payments and receipts. Gets name, email, card and billing details.",
+        "**PostHog**: product analytics. Gets usage and device data.",
+        "**Sentry** (United States): error tracking. Gets error details and device data.",
+        "**Better Stack**: uptime monitoring. Gets technical data about the service.",
+        "**Resend** (United States): sends our emails. Gets your email address and the email content."
+       ]
+      },
+      {
+       "text": "Web search inside chat sends your search words (not your account details) to the web search provider used for that answer."
+      }
+     ]
+    },
+    {
+     "heading": "Contact",
+     "blocks": [
+      {
+       "text": "Questions about this page:"
+      },
+      {
+       "list": [
+        "Email: [support@horsegpt.com](mailto:support@horsegpt.com)",
+        "Mailing address: [company mailing address to be added]"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "legal-requests",
+   "title": "Law Enforcement and Legal Requests",
+   "group": "Company",
+   "summary": "How government agencies and parties in lawsuits can ask for user data, and how we respond.",
+   "sections": [
+    {
+     "heading": "Who we are",
+     "blocks": [
+      {
+       "text": "HorseGPT is run by Yall Technologies LLC, a Wyoming limited liability company, doing business as HorseGPT (\"HorseGPT\", \"we\", \"us\")."
+      }
+     ]
+    },
+    {
+     "heading": "Our approach",
+     "blocks": [
+      {
+       "text": "We protect our users' information. We give user data to government agencies or private parties only when the law requires it and the request is valid and specific."
+      }
+     ]
+    },
+    {
+     "heading": "What we need",
+     "blocks": [
+      {
+       "list": [
+        "**Government agencies:** a valid subpoena, court order or search warrant, as the law requires for the data asked for, sent to the address below.",
+        "**Civil cases:** a valid subpoena properly served on Yall Technologies LLC. We may ask that the request first go to the user.",
+        "Requests must name the account precisely (for example the email address) and the data and dates wanted."
+       ]
+      }
+     ]
+    },
+    {
+     "heading": "We tell users first",
+     "blocks": [
+      {
+       "text": "We tell users about requests for their data before we hand anything over, unless the law forbids it or there is an emergency."
+      }
+     ]
+    },
+    {
+     "heading": "Emergencies",
+     "blocks": [
+      {
+       "text": "If there is a risk of death or serious physical harm, including to a child, we may share information without a legal order to help prevent it. Email support@horsegpt.com with \"Emergency request\" in the subject."
+      }
+     ]
+    },
+    {
+     "heading": "Child safety",
+     "blocks": [
+      {
+       "text": "We report apparent child sexual exploitation to the National Center for Missing and Exploited Children (NCMEC), as US law requires."
+      }
+     ]
+    },
+    {
+     "heading": "Where to send requests",
+     "blocks": [
+      {
+       "text": "Yall Technologies LLC (HorseGPT), Attn: Legal Requests. Email: [support@horsegpt.com](mailto:support@horsegpt.com). Mailing address: [company mailing address to be added]. Requests by email are accepted for convenience only and do not waive any objection."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

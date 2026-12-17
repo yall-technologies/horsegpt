@@ -1,4 +1,5 @@
 import "server-only";
+import { sharedFetchCache } from "@/lib/shared-cache";
 
 // Read-only horse registry lookups (pedigree data kept in a separate database).
 // Every call needs HORSE_LOOKUP_KEY; the database refuses calls without it.
@@ -16,7 +17,7 @@ export type Foal = { horse_id: string; name: string; breed: string | null; foale
 
 export class RegistryUnavailable extends Error {}
 
-async function rpc<T>(fn: string, args: Record<string, string>): Promise<T> {
+export async function rpc<T>(fn: string, args: Record<string, string | number | null>): Promise<T> {
   const url = process.env.REGISTRY_SUPABASE_URL;
   const pub = process.env.REGISTRY_PUBLISHABLE_KEY;
   const key = process.env.HORSE_LOOKUP_KEY;
@@ -25,7 +26,7 @@ async function rpc<T>(fn: string, args: Record<string, string>): Promise<T> {
     method: "POST",
     headers: { apikey: pub, "Content-Type": "application/json" },
     body: JSON.stringify({ p_key: key, ...args }),
-    cache: "no-store",
+    ...sharedFetchCache(fn),
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new RegistryUnavailable(`Horse records did not answer (${res.status}).`);

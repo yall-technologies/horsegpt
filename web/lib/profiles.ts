@@ -6,7 +6,7 @@ export const KIND_LABEL: Record<Kind, string> = {
 export type Profile = {
   id: string; kind: Kind; slug: string; name: string; is_minor: boolean; owner_id: string; about: string | null;
   city: string | null; state: string | null; website: string | null; disciplines: string[]; event_start: string | null;
-  event_end: string | null; venue: string | null; visibility: "members" | "private"; photo_path: string | null;
+  event_end: string | null; venue: string | null; visibility: "members" | "private"; photo_path: string | null; hidden_at?: string | null;
 };
 export function slugify(s: string) {
   return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);

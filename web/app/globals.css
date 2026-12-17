@@ -1,77 +1,243 @@
 @import "tailwindcss";
-@import "@fontsource/zilla-slab/500.css";
-@import "@fontsource/zilla-slab/700.css";
-@import "@fontsource-variable/public-sans";
 
-/* HorseGPT look: colors taken from the gold rope logo (logo 7). Light mode only.
-   Contrast on cream #FBF7EE: ink 15.6:1, muted 7.2:1, teal 5.7:1, gold-ink 6.0:1, error 6.9:1, ok 6.1:1.
-   White on teal buttons 6.1:1. Ink on gold fill 10:1. */
+/* HorseGPT "Quiet Barn" look (design-reset direction 1). Light by default; dark below.
+   White page, cream sidebar, one teal accent for the main action and links, gold rope logo.
+   Contrast: ink on white 16.7:1, muted on white 7.7:1, muted on cream 7.0:1, teal on white 6.1:1,
+   white on teal 6.1:1, teal-dark on soft 7.8:1, gold-ink on #FCF3DA 5.8:1, ink on gold 10:1. */
 @theme {
-  --color-cream: #FBF7EE;
-  --color-paper: #FFFFFF;
-  --color-sand: #F1EADB;
-  --color-line: #D9CFBB;
+  --color-main: #FFFFFF;
+  --color-side: #F8F4EA;
+  --color-card: #FFFFFF;
+  --color-soft: #F3EEE2;
+  --color-line: #E5DDCC;
+  /* Edges of things you type in or tap (inputs, secondary buttons): 3.5:1 on white, WCAG 1.4.11. --color-line is for separators only. */
+  --color-control-line: #8C8270;
   --color-ink: #14201F;
-  --color-muted: #4A5553;
-  --color-teal: #0B6E66;
+  --color-muted: #45504E;
+  --color-teal: #095751;
   --color-teal-dark: #08524C;
   --color-teal-soft: #E3F2EF;
   --color-gold: #F2C14E;
-  --color-gold-soft: #FBEFCB;
-  --color-gold-ink: #7A5A10;
-  --color-error: #A12A1D;
+  --color-gold-soft: #FCF3DA;
+  --color-gold-line: #EBD9A6;
+  --color-gold-ink: #63490D;
+  --color-error: #92261A;
   --color-error-soft: #FBE9E6;
-  --color-ok: #1E6B34;
-  --font-heading: "Zilla Slab", Georgia, serif;
-  --font-body: "Public Sans Variable", "Public Sans", system-ui, sans-serif;
+  --color-ok: #19592B;
+  --color-ok-soft: #E6F2E8;
+  /* Quieter edges and the blue "outside source" chip (were hard-coded hex values). */
+  --color-white: #FFFFFF;
+  --color-ok-line: #B9D8BF;
+  --color-error-line: #E7B8B1;
+  --color-dash: #9AA3A1;
+  --color-line-strong: #CFC4AD;
+  --color-teal-line: #BFDDD8;
+  --color-info: #283559;
+  --color-info-soft: #EEF1F8;
+  --color-info-line: #D5DBEC;
+  /* Older names, kept so pages not yet rebuilt still read well. */
+  --color-cream: #F8F4EA;
+  --color-paper: #FFFFFF;
+  --color-sand: #F3EEE2;
+
+  --font-sans: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: var(--font-sans);
+  --font-body: var(--font-sans);
+
+  --radius-btn: 12px;
+  --radius-card: 16px;
+  --radius-composer: 28px;
+  --radius-bubble: 22px;
+
+  --shadow-composer: 0 1px 2px rgba(20, 32, 31, .06), 0 6px 20px rgba(20, 32, 31, .06);
+  --shadow-pop: 0 4px 12px rgba(20, 32, 31, .10), 0 12px 32px rgba(20, 32, 31, .10);
 }
 
-html { color-scheme: light; background: var(--color-cream); }
-body {
-  background: var(--color-cream);
-  color: var(--color-ink);
-  font-family: var(--font-body);
-  font-size: 1rem;
-  line-height: 1.55;
-  -webkit-text-size-adjust: 100%;
+@layer base {
+  html { color-scheme: light; background: var(--color-main); }
+  body {
+    background: var(--color-main);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+  h1, h2, h3 { font-family: var(--font-heading); line-height: 1.2; color: var(--color-ink); font-weight: 700; }
+  h1 { font-size: 1.5625rem; letter-spacing: -.02em; }
+  h2 { font-size: 1.1875rem; letter-spacing: -.01em; }
+  h3 { font-size: 1.0625rem; font-weight: 600; }
+  @media (min-width: 768px) { h1 { font-size: 1.875rem; } }
+  .num, table { font-variant-numeric: tabular-nums; }
+  /* Links are teal AND underlined, so they never rely on color alone (axe: link-in-text-block).
+     Navigation, buttons and cards turn the underline off with no-underline. */
+  a { color: var(--color-teal); text-decoration-line: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:hover { color: var(--color-teal-dark); text-decoration-thickness: 2px; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-teal); outline-offset: 2px; border-radius: 6px; }
+  ::selection { background: var(--color-gold-soft); }
 }
-h1, h2, h3 { font-family: var(--font-heading); line-height: 1.15; color: var(--color-ink); }
-h1 { font-size: 1.875rem; font-weight: 700; }
-h2 { font-size: 1.375rem; font-weight: 700; }
-h3 { font-size: 1.125rem; font-weight: 500; }
-.num, table { font-variant-numeric: tabular-nums; }
-a { color: var(--color-teal); text-underline-offset: 3px; }
-a:hover { color: var(--color-teal-dark); }
-:focus-visible { outline: 3px solid var(--color-teal); outline-offset: 2px; border-radius: 4px; }
-::selection { background: var(--color-gold-soft); }
 
-/* Shared building blocks */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  min-height: 44px; min-width: 44px; padding: .5rem 1.1rem; border-radius: .5rem;
-  font-weight: 600; text-decoration: none; cursor: pointer; border: 2px solid transparent;
+/* Dark look: chosen in Your profile (Light / Dark / Match my phone), set on <html data-look> before the
+   first paint. Contrast (all AA): ink on main 14.7:1, muted on soft 6.7:1, teal on soft 6.6:1,
+   dark text on teal 8.9:1, gold-ink on gold-soft 10.4:1, ink on gold 5.2:1, error on error-soft 7.4:1. */
+html[data-look="dark"] {
+  color-scheme: dark;
+  --color-main: #111716;
+  --color-side: #161E1C;
+  --color-card: #1B2523;
+  --color-soft: #24302D;
+  --color-line: #36443F;
+  --color-ink: #ECE7DC;
+  --color-muted: #B5BEBA;
+  --color-teal: #72CBBF;
+  --color-teal-dark: #8ADBD0;
+  --color-teal-soft: #163430;
+  --color-gold: #765A12;
+  --color-gold-soft: #2D2614;
+  --color-gold-line: #5C4B22;
+  --color-gold-ink: #F0D58A;
+  --color-error: #FFA496;
+  --color-error-soft: #3A1F1B;
+  --color-ok: #86D69A;
+  --color-ok-soft: #15301E;
+  --color-ok-line: #2E5A3A;
+  --color-error-line: #6A3A33;
+  --color-dash: #6E7A76;
+  --color-line-strong: #4E5C57;
+  --color-teal-line: #2A5A54;
+  --color-info: #B9C6EA;
+  --color-info-soft: #1C2436;
+  --color-info-line: #34405C;
+  --color-cream: #161E1C;
+  --color-paper: #1B2523;
+  --color-sand: #24302D;
+  /* "white" text sits on teal or ink buttons; in dark mode those turn light, so the text turns dark. */
+  --color-white: #0E1413;
+  --shadow-composer: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .35);
+  --shadow-pop: 0 4px 12px rgba(0, 0, 0, .45), 0 12px 32px rgba(0, 0, 0, .45);
 }
-.btn-primary { background: var(--color-teal); color: #fff; }
-.btn-primary:hover { background: var(--color-teal-dark); color: #fff; }
-.btn-secondary { background: var(--color-paper); color: var(--color-teal-dark); border-color: var(--color-teal); }
-.btn-secondary:hover { background: var(--color-teal-soft); }
-.btn-danger { background: var(--color-paper); color: var(--color-error); border-color: var(--color-error); }
-.btn[disabled], .btn[aria-disabled="true"] { opacity: .6; cursor: not-allowed; }
-.field { display: grid; gap: .35rem; }
-.field label, .label { font-weight: 600; }
-.field .hint { color: var(--color-muted); font-size: .9rem; }
-.input {
-  min-height: 44px; width: 100%; padding: .55rem .75rem; border-radius: .5rem;
-  border: 2px solid var(--color-line); background: var(--color-paper); color: var(--color-ink);
+@media (prefers-color-scheme: dark) {
+  html[data-look="system"] {
+    color-scheme: dark;
+    --color-main: #111716;
+    --color-side: #161E1C;
+    --color-card: #1B2523;
+    --color-soft: #24302D;
+    --color-line: #36443F;
+    --color-ink: #ECE7DC;
+    --color-muted: #B5BEBA;
+    --color-teal: #72CBBF;
+    --color-teal-dark: #8ADBD0;
+    --color-teal-soft: #163430;
+    --color-gold: #765A12;
+    --color-gold-soft: #2D2614;
+    --color-gold-line: #5C4B22;
+    --color-gold-ink: #F0D58A;
+    --color-error: #FFA496;
+    --color-error-soft: #3A1F1B;
+    --color-ok: #86D69A;
+    --color-ok-soft: #15301E;
+    --color-ok-line: #2E5A3A;
+    --color-error-line: #6A3A33;
+    --color-dash: #6E7A76;
+    --color-line-strong: #4E5C57;
+    --color-teal-line: #2A5A54;
+    --color-info: #B9C6EA;
+    --color-info-soft: #1C2436;
+    --color-info-line: #34405C;
+    --color-cream: #161E1C;
+    --color-paper: #1B2523;
+    --color-sand: #24302D;
+    /* "white" text sits on teal or ink buttons; in dark mode those turn light, so the text turns dark. */
+    --color-white: #0E1413;
+    --shadow-composer: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .35);
+    --shadow-pop: 0 4px 12px rgba(0, 0, 0, .45), 0 12px 32px rgba(0, 0, 0, .45);
+  }
 }
-.input:focus-visible { border-color: var(--color-teal); outline-offset: 0; }
-.input[aria-invalid="true"] { border-color: var(--color-error); }
-.panel { background: var(--color-paper); border: 1px solid var(--color-line); border-radius: .75rem; }
-.notice { border-left: 6px solid var(--color-gold); background: var(--color-gold-soft); padding: .75rem 1rem; border-radius: .5rem; }
-.error-box { border-left: 6px solid var(--color-error); background: var(--color-error-soft); color: var(--color-ink); padding: .75rem 1rem; border-radius: .5rem; }
-.tag { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .85rem; font-weight: 600; border: 1px solid var(--color-line); background: var(--color-sand); }
-.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-.skip-link { position: absolute; left: .5rem; top: -4rem; z-index: 50; }
-.skip-link:focus { top: .5rem; }
-.long-text { overflow-wrap: anywhere; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* Area colors are deep hues picked for a white page; lift them on a dark one. */
+html[data-look="dark"] .text-\[var\(--ac\)\] { color: color-mix(in srgb, var(--ac) 55%, #fff); }
+@media (prefers-color-scheme: dark) {
+  html[data-look="system"] .text-\[var\(--ac\)\] { color: color-mix(in srgb, var(--ac) 55%, #fff); }
+}
+
+/* Older class names used by pages not yet rebuilt. New work uses components/ui instead. */
+@layer components {
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    min-height: 48px; min-width: 48px; padding: 0 1.25rem; border-radius: var(--radius-btn);
+    font-weight: 600; text-decoration: none; border: 1.5px solid transparent; white-space: nowrap;
+  }
+  .btn-primary { background: var(--color-teal); color: var(--color-white); }
+  .btn-primary:hover { background: var(--color-teal-dark); color: var(--color-white); }
+  .btn-secondary { background: var(--color-card); color: var(--color-ink); border-color: var(--color-control-line); }
+  .btn-secondary:hover { background: var(--color-soft); color: var(--color-ink); }
+  .btn-danger { background: var(--color-card); color: var(--color-error); border-color: var(--color-error); }
+  .btn-danger:hover { background: var(--color-error-soft); color: var(--color-error); }
+  .btn[disabled], .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+  .field { display: grid; gap: .4rem; }
+  .field label, .label { font-weight: 600; font-size: 1rem; }
+  .field .hint { color: var(--color-muted); font-size: .9375rem; }
+  .input {
+    min-height: 48px; width: 100%; padding: .6rem 1rem; border-radius: var(--radius-btn);
+    border: 1.5px solid var(--color-control-line); background: var(--color-card); color: var(--color-ink);
+  }
+  .input:focus-visible { border-color: var(--color-teal); outline-offset: 0; }
+  .input[aria-invalid="true"] { border-color: var(--color-error); }
+  .panel { background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+  .notice { border: 1px solid var(--color-gold-line); background: var(--color-gold-soft); padding: .75rem 1rem; border-radius: var(--radius-btn); }
+  .error-box { border: 1px solid var(--color-error-line); border-left: 5px solid var(--color-error); background: var(--color-error-soft); color: var(--color-ink); padding: .75rem 1rem; border-radius: var(--radius-btn); }
+  .tag { display: inline-block; padding: .1rem .6rem; border-radius: 999px; font-size: .8125rem; font-weight: 600; border: 1px solid var(--color-line); background: var(--color-soft); }
+  .skip-link { position: absolute; left: .5rem; top: -5rem; z-index: 60; }
+  .skip-link:focus { top: .5rem; }
+  .long-text { overflow-wrap: anywhere; }
+}
+
+@layer utilities {
+}
+
+/* Answer text rendered from Markdown (chat). */
+.prose-answer { font-size: 1.03125rem; line-height: 1.6; overflow-wrap: anywhere; }
+.prose-answer > * + * { margin-top: .85rem; }
+.prose-answer h1, .prose-answer h2, .prose-answer h3 { font-size: 1.0625rem; margin-top: 1.25rem; }
+.prose-answer ul { list-style: disc; padding-left: 1.4rem; }
+.prose-answer ol { list-style: decimal; padding-left: 1.4rem; }
+.prose-answer li + li { margin-top: .3rem; }
+.prose-answer strong { font-weight: 700; }
+.prose-answer code { background: var(--color-soft); padding: .05rem .35rem; border-radius: 6px; font-size: .92em; }
+.prose-answer pre { background: var(--color-soft); padding: .75rem 1rem; border-radius: 12px; overflow-x: auto; }
+.prose-answer pre code { background: none; padding: 0; }
+.prose-answer blockquote { border-left: 3px solid var(--color-line); padding-left: 1rem; color: var(--color-muted); }
+.prose-answer table { border-collapse: collapse; width: 100%; font-size: .95rem; display: block; overflow-x: auto; }
+.prose-answer th, .prose-answer td { border: 1px solid var(--color-line); padding: .4rem .6rem; text-align: left; }
+.prose-answer th { background: var(--color-soft); }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+/* Quiet Barn form controls: radios as ringed dots, file pickers as a 48px upload button. */
+input[type="radio"] {
+  appearance: none; -webkit-appearance: none; flex: none;
+  width: 1.5rem; height: 1.5rem; border-radius: 999px;
+  border: 1.5px solid var(--color-control-line); background: var(--color-card);
+}
+input[type="radio"]:checked { border-color: var(--color-teal); background: radial-gradient(circle, var(--color-teal) 0 45%, var(--color-card) 50%); }
+input[type="radio"]:focus-visible { outline: 3px solid var(--color-teal); outline-offset: 2px; }
+input[type="file"]:not(.sr-only) { min-height: 48px; color: var(--color-muted); font-size: 1rem; }
+input[type="file"]::file-selector-button {
+  min-height: 48px; margin-right: .75rem; padding: 0 1.25rem; border-radius: var(--radius-btn);
+  border: 1.5px solid var(--color-control-line); background: var(--color-card); color: var(--color-ink);
+  font-weight: 600; font-family: inherit; font-size: 1rem; cursor: pointer;
+}
+input[type="file"]::file-selector-button:hover { background: var(--color-soft); }
+
+/* Inline links in small print: at least 44px of tap height without changing line spacing. */
+.tap-link { display: inline-block; padding-block: .8rem; margin-block: -.8rem; }
+
+/* Phone keyboard open (components/ui/keyboard-fit.tsx sets html[data-kb] and the --vv-* sizes):
+   an open sheet or dialog sits exactly in the part of the screen the keys don't cover, title on top. */
+html[data-kb] dialog[open] {
+  position: fixed; top: var(--vv-top, 0px) !important; bottom: auto !important;
+  margin-top: 0 !important; margin-bottom: 0 !important;
+  max-height: var(--vv-h, 100dvh) !important; border-radius: 0 0 20px 20px;
+}
