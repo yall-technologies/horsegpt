@@ -31,7 +31,8 @@ export async function pdfWords(bytes: Uint8Array, opts: { maxPages?: number; max
     // Timed out or unreadable: keep the pages read so far.
   } finally {
     clearTimeout(timer);
-    void pdf?.destroy().catch(() => {});
+    // unpdf's type leaves out destroy(); call it when the object has it.
+    void (pdf as unknown as { destroy?: () => Promise<void> } | undefined)?.destroy?.().catch(() => {});
   }
   const text = parts.join("\n").replace(/[ \t]+/g, " ").trim().slice(0, maxChars);
   return letters(text) > letters(quick.text) ? { text, pages: pdf?.numPages ?? parts.length } : quick;
