@@ -8,15 +8,18 @@ import { pdfText } from "@/lib/pdf-text";
 
 const letters = (t: string) => t.replace(/\s+/g, "").length;
 
+// pdf.js can hang on a damaged or empty PDF; give up after a few seconds and use the quick read.
+const inTime = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error("pdf read timed out")), ms))]);
+
 export async function pdfWords(bytes: Uint8Array, opts: { maxPages?: number; maxChars?: number; enough?: number } = {}): Promise<{ text: string; pages: number }> {
   const { maxPages = 6, maxChars = 60_000, enough = 300 } = opts;
   const quick = pdfText(bytes, maxChars);
   if (letters(quick.text) >= enough) return quick;
   try {
-    const pdf = await getDocumentProxy(new Uint8Array(bytes));
+    const pdf = await inTime(getDocumentProxy(new Uint8Array(bytes)), 8_000);
     const parts: string[] = [];
     for (let i = 1; i <= Math.min(pdf.numPages, maxPages); i++) {
-      const tc = await (await pdf.getPage(i)).getTextContent();
+      const tc = await inTime((async () => (await pdf.getPage(i)).getTextContent())(), 8_000);
       parts.push(tc.items.map((it) => ("str" in it ? it.str + (it.hasEOL ? "\n" : " ") : "")).join(""));
     }
     const text = parts.join("\n").replace(/[ \t]+/g, " ").trim().slice(0, maxChars);
