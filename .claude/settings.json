@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(vercel deploy:*)",
+      "Bash(vercel --prod:*)",
+      "Bash(vercel promote:*)",
+      "Bash(vercel redeploy:*)",
+      "Bash(vercel rollback:*)",
+      "Bash(npx vercel:*)",
+      "Bash(supabase db push:*)",
+      "Bash(supabase db reset:*)",
+      "Bash(supabase migration repair:*)",
+      "Bash(supabase functions deploy:*)",
+      "Bash(npx supabase db push:*)",
+      "Bash(psql:*)",
+      "Bash(pg_restore:*)",
+      "Bash(git push origin main:*)",
+      "Bash(git push origin HEAD:main:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh api -X PUT repos/yall-technologies/horsegpt/rulesets:*)",
+      "Bash(gh api -X DELETE repos/yall-technologies/horsegpt/rulesets:*)",
+      "Bash(gh secret set:*)",
+      "Edit(.claude/**)",
+      "Write(.claude/**)",
+      "Edit(.github/workflows/**)",
+      "Write(.github/workflows/**)"
+    ]
+  }
+}
