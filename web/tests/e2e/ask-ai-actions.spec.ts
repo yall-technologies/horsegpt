@@ -84,7 +84,12 @@ async function askOn(path: string, words: string, action: string, args: Record<s
   await expect.poll(async () => { const l = await lastLog(action, t0); return l ? `${l.status} ${l.error ?? ""}`.trim() : "no log row yet"; },
     { message: `${action}: logged`, timeout: 30_000 }).toBe(expectStatus);
   const log = (await lastLog(action, t0))!;
-  const card = panel.getByTestId("agent-card").filter({ hasText: log.summary }).last();
+  // Pin the card by its place on the page: its words change after Confirm or Undo, its place doesn't.
+  const cards = panel.getByTestId("agent-card");
+  await expect(cards.filter({ hasText: log.summary })).not.toHaveCount(0, { timeout: 30_000 });
+  const texts = await cards.allInnerTexts();
+  let at = -1; texts.forEach((t, i) => { if (t.includes(log.summary)) at = i; });
+  const card = cards.nth(at);
   await expect(card).toHaveAttribute("data-status", expectStatus, { timeout: 30_000 });
   return { card, log };
 }
