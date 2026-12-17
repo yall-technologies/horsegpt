@@ -25,7 +25,9 @@
       "Edit(.claude/**)",
       "Write(.claude/**)",
       "Edit(.github/workflows/**)",
-      "Write(.github/workflows/**)"
+      "Write(.github/workflows/**)",
+      "Bash(vercel alias:*)",
+      "Bash(vercel env:*)"
     ]
   }
 }
