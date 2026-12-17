@@ -8,25 +8,33 @@ import { pdfText } from "@/lib/pdf-text";
 
 const letters = (t: string) => t.replace(/\s+/g, "").length;
 
-// pdf.js can hang on a damaged or empty PDF; give up after a few seconds and use the quick read.
-const inTime = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error("pdf read timed out")), ms))]);
+// pdf.js can hang on a damaged or empty PDF: one limit for the whole read, then use the quick read
+// plus any pages already read. The timer is always cleared and pdf.js is always closed.
+const READ_LIMIT_MS = 8_000;
 
 export async function pdfWords(bytes: Uint8Array, opts: { maxPages?: number; maxChars?: number; enough?: number } = {}): Promise<{ text: string; pages: number }> {
   const { maxPages = 6, maxChars = 60_000, enough = 300 } = opts;
   const quick = pdfText(bytes, maxChars);
   if (letters(quick.text) >= enough) return quick;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error("pdf read timed out")), READ_LIMIT_MS); });
+  deadline.catch(() => {});
+  let pdf: Awaited<ReturnType<typeof getDocumentProxy>> | undefined;
+  const parts: string[] = [];
   try {
-    const pdf = await inTime(getDocumentProxy(new Uint8Array(bytes)), 8_000);
-    const parts: string[] = [];
+    pdf = await Promise.race([getDocumentProxy(new Uint8Array(bytes)), deadline]);
     for (let i = 1; i <= Math.min(pdf.numPages, maxPages); i++) {
-      const tc = await inTime((async () => (await pdf.getPage(i)).getTextContent())(), 8_000);
+      const tc = await Promise.race([pdf.getPage(i).then((pg) => pg.getTextContent()), deadline]);
       parts.push(tc.items.map((it) => ("str" in it ? it.str + (it.hasEOL ? "\n" : " ") : "")).join(""));
     }
-    const text = parts.join("\n").replace(/[ \t]+/g, " ").trim().slice(0, maxChars);
-    return letters(text) > letters(quick.text) ? { text, pages: pdf.numPages } : quick;
   } catch {
-    return quick;
+    // Timed out or unreadable: keep the pages read so far.
+  } finally {
+    clearTimeout(timer);
+    void pdf?.destroy().catch(() => {});
   }
+  const text = parts.join("\n").replace(/[ \t]+/g, " ").trim().slice(0, maxChars);
+  return letters(text) > letters(quick.text) ? { text, pages: pdf?.numPages ?? parts.length } : quick;
 }
 
 /** Enough printed words to read (not a few stray marks from a scanned page). */
