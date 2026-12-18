@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 
 const ME = "00000000-0000-4000-8000-000000000001";
 const ago = (h) => new Date(Date.now() - h * 3600_000).toISOString();
-const sql = readFileSync(new URL("../../supabase/migrations/20261217030000_horsegpt_wave5_learn.sql", import.meta.url), "utf8");
+const sql = readFileSync(new URL("../../supabase/migrations_archive_20261217/20261217030000_horsegpt_wave5_learn.sql", import.meta.url), "utf8");
 
 // ---- starter content parsed from the migration ----
 const COURSES = [...sql.matchAll(/\('(a1e40000-0000-4000-8000-00000000000\d)', '([a-z0-9-]+)', '([^']+)',\s*\n\s*'((?:[^']|'')*)', '(\w+)', '(\w+)', 'published'/g)]
