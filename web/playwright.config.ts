@@ -13,6 +13,9 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: process.env.BASE_URL ?? "http://localhost:3000",
+    // The browser's own clock zone. The app's TzCookie copies it to the server, and the seeds use Chicago dates;
+    // without this the CI browser runs on UTC and "today" rolls over ~6 PM Chicago (evening runs failed).
+    timezoneId: "America/Chicago",
     trace: "retain-on-failure",
     // Machines without Playwright's own browser download can point at an installed Chrome.
     ...(process.env.PW_EXECUTABLE_PATH ? { launchOptions: { executablePath: process.env.PW_EXECUTABLE_PATH } } : {}),
