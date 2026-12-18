@@ -1,4 +1,7 @@
 -- Clean starting file, part 3: HorseGPT's setup lists, read from live (no member data).
+-- Rows go in table by table; links between these lists are checked as a whole, so turn row-by-row link
+-- checks off while loading (setup lists only; this copies live rows that already satisfy every link).
+set session_replication_role = replica;
 -- Each row is added only if missing, so this is safe on an empty copy and on live.
 
 -- plans: 6 rows
@@ -1006,3 +1009,5 @@ insert into horsegpt.answer_test_questions select * from json_populate_record(nu
 insert into horsegpt.answer_test_questions select * from json_populate_record(null::horsegpt.answer_test_questions, '{"id":98,"question":"How do I put HorseGPT on my phone''s home screen?","topic":"app_help","expects_source":false,"expected_contains":null,"active":true,"created_at":"2026-12-15T22:53:02.921317+00:00"}') on conflict do nothing;
 insert into horsegpt.answer_test_questions select * from json_populate_record(null::horsegpt.answer_test_questions, '{"id":99,"question":"How do I delete my data?","topic":"app_help","expects_source":false,"expected_contains":null,"active":true,"created_at":"2026-12-15T22:53:02.921317+00:00"}') on conflict do nothing;
 insert into horsegpt.answer_test_questions select * from json_populate_record(null::horsegpt.answer_test_questions, '{"id":100,"question":"How many questions can I ask in a day?","topic":"app_help","expects_source":false,"expected_contains":null,"active":true,"created_at":"2026-12-15T22:53:02.921317+00:00"}') on conflict do nothing;
+
+set session_replication_role = origin;
