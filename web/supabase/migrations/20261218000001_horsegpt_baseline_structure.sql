@@ -51205,3 +51205,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TAB
 
 
 
+
+-- The dump above changes session settings (row_security off, empty search_path); put them back so
+-- anything run after it on the same connection behaves normally.
+reset all;
