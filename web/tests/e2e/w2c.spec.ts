@@ -1,6 +1,8 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { checkA11y, signUpMember, sql, REAL, realHorses, signInReal } from "./helpers";
+// Days in the test barn's time zone (Chicago), not UTC: evening runs were a day ahead.
+const chicagoYmd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 
 // Wave 2, group c: vitals and weight chart, medicine plans, laminitis checklist, outbreak alerts, first aid,
 // expenses with splits, money report, QuickBooks/Xero CSV and import, care report (print page and CSV).
@@ -57,7 +59,7 @@ test("vitals: log vitals and weight, see the usual-range check and the chart, re
   for (const [temp, pulse, weight, day] of [["100.2", "34", "1100", -14], ["103.4", "62", "1112", 0]] as const) {
     await page.getByRole("button", { name: "Log vitals or weight" }).first().click();
     const dlg = page.getByRole("dialog");
-    const d = new Date(Date.now() + day * 86_400_000).toISOString().slice(0, 10);
+    const d = chicagoYmd(new Date(Date.now() + day * 86_400_000));
     await dlg.getByLabel("Day").fill(d);
     await dlg.getByLabel("Temperature", { exact: true }).fill(temp);
     await dlg.getByLabel("Pulse", { exact: true }).fill(pulse);

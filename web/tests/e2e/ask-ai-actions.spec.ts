@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { signUpMember, sql } from "./helpers";
+// Days in the test barn's time zone (Chicago), not UTC: evening runs were a day ahead.
+const chicagoYmd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 
 // Every "do it for me" action, asked through the Ask AI panel on its page, on phone and laptop (one run per project).
 // The stand-in model (scripts/mock-services.mjs) asks for the tool named by "MOCKTOOL name {json}" in the message,
@@ -13,7 +15,7 @@ import { signUpMember, sql } from "./helpers";
 // Add a new action to lib/agent/actions.ts -> add a step here (the last test fails if one is missing).
 
 const DB = process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
-const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const day = (n: number) => chicagoYmd(new Date(Date.now() + n * 86_400_000));
 
 type World = { tag: string; memberId: string; horse: string; eventSlug: string; classId: string };
 let page: Page;

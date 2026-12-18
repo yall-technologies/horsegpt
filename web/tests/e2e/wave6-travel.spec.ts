@@ -2,6 +2,8 @@ import { test, expect, type Page, type TestInfo } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { signUpMember, sql } from "./helpers";
+// Days in the test barn's time zone (Chicago), not UTC: evening runs were a day ahead.
+const chicagoYmd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 
 // Same rules as helpers.checkA11y, but leaves out the app shell's chat-history list: its scroll box has a
 // known shell issue (scrollable-region-focusable, on every signed-in page including /care), reported to job F.
@@ -35,7 +37,7 @@ async function addHorse(email: string, name: string, barnName: string | null = n
   const [h] = await sql<{ id: string }>("insert into horsegpt.animals (owner_id, name, barn_name, breed, sex) values ($1, $2, $3, 'Quarter Horse', 'gelding') returning id", [uid, name, barnName]);
   return h.id;
 }
-const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const inDays = (n: number) => chicagoYmd(new Date(Date.now() + n * 86_400_000));
 async function noSideScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
 }

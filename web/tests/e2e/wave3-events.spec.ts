@@ -2,6 +2,8 @@ import { test, expect, type Page, type Browser } from "@playwright/test";
 import pg from "pg";
 import { randomUUID } from "node:crypto";
 import { checkA11y, signUpMember, sql } from "./helpers";
+// Days in the test barn's time zone (Chicago), not UTC: evening runs were a day ahead.
+const chicagoYmd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 
 // Member side of events (Wave 3): find, open, enter, pay link, scratch, stalls, volunteer, live board, show-day plan,
 // health papers, flyer import, gate pass, spectators, race entries.
@@ -18,7 +20,7 @@ async function seed(fn: (q: (text: string, params?: unknown[]) => Promise<Record
     await fn(async (text, params = []) => (await c.query(text, params)).rows);
   } finally { await c.end(); }
 }
-const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const day = (n: number) => chicagoYmd(new Date(Date.now() + n * 86_400_000));
 
 type World = { tag: string; show: string; race: string; horse1: string; horse2: string; memberId: string };
 
