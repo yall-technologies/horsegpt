@@ -174,3 +174,43 @@ drop trigger if exists horsegpt_on_auth_user_created on auth.users;
 create trigger horsegpt_on_auth_user_created after insert on auth.users for each row execute function horsegpt.handle_new_user();
 drop trigger if exists horsegpt_on_auth_user_email on auth.users;
 create trigger horsegpt_on_auth_user_email after update of email on auth.users for each row execute function horsegpt.log_email_change();
+
+-- yalls_id read-only views over HorseGPT tables (read from live Dec 17). The test stand-in's auth.users
+-- lacks some columns, so a view that can't be built there is skipped with a notice.
+do $$ begin
+  execute $v$create or replace view yalls_id.members with (security_barrier = true) as
+ SELECT a.user_id AS yalls_id, a.member_no, a.invited_by AS inviter_yalls_id, a.invite_id, a.status, a.created_at,
+        CASE WHEN COALESCE(a.age_group, ''::text) <> 'under_13'::text THEN u.email ELSE NULL::character varying END AS email,
+        CASE WHEN COALESCE(a.age_group, ''::text) <> 'under_13'::text AND u.phone_confirmed_at IS NOT NULL THEN u.phone ELSE NULL::text END AS phone
+   FROM horsegpt.accounts a LEFT JOIN auth.users u ON u.id = a.user_id$v$;
+  execute 'grant select on yalls_id.members to yalls_id_reader';
+exception when undefined_column or undefined_table then raise notice 'yalls_id.members skipped: %', sqlerrm;
+end $$;
+do $$ begin
+  execute $v$create or replace view yalls_id.events with (security_barrier = true) as
+ SELECT seq, kind, dedupe_key,
+    COALESCE(( SELECT jsonb_object_agg(k.key, k.value) FROM jsonb_each(e.payload) k(key, value)
+          WHERE k.key = ANY (ARRAY['schema_version','source_app','invite_id','yalls_id','member_no','inviter_yalls_id','inviter_member_no','old_inviter_yalls_id','new_inviter_yalls_id','changed_by_yalls_id','old_status','new_status','channel','expires_at','gross_cents','fee_cents','tax_cents','net_cents','currency','plan','invoice_id','stripe_invoice_id','stripe_id','test_mode','source','item_kind','earning_id','affiliate_pool_cents','affiliate_tiers']::text[])), '{}'::jsonb) AS payload,
+    occurred_at
+   FROM horsegpt.outbound_events e$v$;
+  execute 'grant select on yalls_id.events to yalls_id_reader';
+exception when undefined_column or undefined_table then raise notice 'yalls_id.events skipped: %', sqlerrm;
+end $$;
+do $$ begin
+  execute $v$create or replace view yalls_id.learn_earnings with (security_barrier = true) as
+ SELECT e.id AS earning_id, e.creator_id AS yalls_id, a.member_no, e.entry_kind, e.source_kind, e.gross_cents, e.platform_fee_bps,
+    e.platform_fee_cents, e.net_cents, e.currency, e.creator_age_group, e.payout_route, e.available_on, e.test_mode, e.stripe_ref,
+    e.payout_id, e.paid_out_at, e.created_at
+   FROM horsegpt.creator_earnings e LEFT JOIN horsegpt.accounts a ON a.user_id = e.creator_id$v$;
+  execute 'grant select on yalls_id.learn_earnings to yalls_id_reader';
+exception when undefined_column or undefined_table then raise notice 'yalls_id.learn_earnings skipped: %', sqlerrm;
+end $$;
+do $$ begin
+  execute $v$create or replace view yalls_id.learn_affiliate_earnings with (security_barrier = true) as
+ SELECT x.id AS affiliate_earning_id, x.earning_id, x.tier, x.affiliate_id AS yalls_id, a.member_no, x.entry_kind, x.source_kind,
+    x.platform_fee_cents, x.pool_bps, x.pool_cents, x.tier_bps, x.amount_cents, x.currency, x.affiliate_age_group, x.payout_route,
+    x.available_on, x.test_mode, x.stripe_ref, x.payout_id, x.paid_out_at, x.created_at
+   FROM horsegpt.learn_affiliate_earnings x LEFT JOIN horsegpt.accounts a ON a.user_id = x.affiliate_id$v$;
+  execute 'grant select on yalls_id.learn_affiliate_earnings to yalls_id_reader';
+exception when undefined_column or undefined_table then raise notice 'yalls_id.learn_affiliate_earnings skipped: %', sqlerrm;
+end $$;

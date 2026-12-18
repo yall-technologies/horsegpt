@@ -1,3 +1,3 @@
--- Placeholder: this entry in the live database's list of changes belongs to another system (mail, fleet_ops or yalls_id).
--- It was applied there; HorseGPT keeps the entry as it is and never runs anything for it (Dec 17 history rebuild).
+-- Placeholder: entry 20261216030142 (yalls_id_window) in the live list of changes. Its objects are rebuilt by the
+-- clean starting file (part 0 and part 2) on a fresh copy; on live they already exist. Nothing runs here.
 select 1;
