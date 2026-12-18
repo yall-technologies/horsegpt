@@ -13,7 +13,7 @@ env:
 
 jobs:
   cargo:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, horsegpt]
     defaults:
       run:
         working-directory: backend
@@ -40,7 +40,7 @@ jobs:
           echo "ok: openssl-sys absent"
 
   rls:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, horsegpt]
     services:
       postgres:
         image: public.ecr.aws/docker/library/postgres:16  # Docker Hub pulls failed with 'authentication required' (Dec 16)
@@ -78,7 +78,7 @@ jobs:
         run: cargo test --test rls_isolation -- --nocapture
 
   cargo-audit:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, horsegpt]
     defaults:
       run:
         working-directory: backend
@@ -94,7 +94,7 @@ jobs:
         run: cargo audit
 
   gitleaks:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, horsegpt]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -103,5 +103,5 @@ jobs:
       # gitleaks program itself over the whole history instead; same rules, no GitHub API calls.
       - name: gitleaks (whole history)
         run: |
-          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz | tar -xz gitleaks
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_arm64.tar.gz | tar -xz gitleaks
           ./gitleaks git --redact --no-banner --exit-code 1 --log-opts="HEAD" .
