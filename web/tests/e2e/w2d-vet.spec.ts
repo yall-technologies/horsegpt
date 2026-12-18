@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { checkA11y } from "./helpers";
 import { MOCK, PEPPER, TUFF, recordVideos, signedInAs } from "./w2d-helpers";
+// Days in the test barn's time zone (Chicago), not UTC: evening runs were a day ahead.
+const chicagoYmd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 
 // Wave 2 group d, feature 1: vet practice tools. A vet sees the horses owners shared with them, logs an exam or treatment as a
 // care record in the health area, reads the visit history, and bills the owner (invoice lines tied to the record).
@@ -36,7 +38,7 @@ test("log an exam: saves a health record, shows in the history and under today's
   await expect(page.getByRole("list", { name: "Sample Pepper visits" }).getByText("Exam: dental check")).toBeVisible();
   await page.getByLabel("Short title").fill("lameness work-up");
   await page.getByLabel("What you found").fill("Mild off-and-on lameness behind, left hind.");
-  const next = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+  const next = chicagoYmd(new Date(Date.now() + 14 * 86_400_000));
   await page.getByLabel("Recheck on").fill(next);
   await page.getByRole("button", { name: "Save visit" }).click();
   await expect(page.getByText(/^Saved for Sample Pepper\. The owner sees it on Sample Pepper's health page/)).toBeVisible();
