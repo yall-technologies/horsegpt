@@ -1,13 +1,14 @@
 name: db-baseline-dump
-# Read-only: dumps the live HorseGPT database structure (no rows) so the change history can be
-# rebuilt as one clean starting file. Writes nothing to the database. The dump is kept as a
-# run artifact for 7 days; nothing is committed automatically.
+# Read-only: dumps the live HorseGPT database structure (no rows) and its setup lists (no member
+# tables) so the change history can be rebuilt as one clean starting file. Writes nothing to the
+# database. Files are kept as run artifacts for 7 days; nothing is committed automatically.
 on:
   workflow_dispatch:
   pull_request:
     paths:
       - .github/workflows/db-baseline-dump.yml
       - scripts/baseline_dump_check.py
+      - scripts/baseline_ref_data.py
 permissions:
   contents: read
 jobs:
@@ -27,8 +28,16 @@ jobs:
           supabase db dump --db-url "$SUPABASE_DB_URL" --schema horsegpt,horsegpt_lockbox,public -f baseline_schema.sql
       - name: Check the dump is complete
         run: python3 scripts/baseline_dump_check.py baseline_schema.sql
+      - name: Capture setup lists (no member tables)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+          python3 scripts/baseline_ref_data.py baseline_ref_data.sql
       - uses: actions/upload-artifact@v4
         with:
           name: baseline_schema
-          path: baseline_schema.sql
+          path: |
+            baseline_schema.sql
+            baseline_ref_data.sql
           retention-days: 7
