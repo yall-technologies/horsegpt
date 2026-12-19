@@ -1,0 +1,66 @@
+# Businesses, services and products.
+area: business_products
+scenarios:
+  - id: B-01
+    case: Same business, different names (DBA, LLC, abbreviations, "Doe QH" / "Doe Quarter Horses LLC")
+    signal: names close after dropping business_suffix_words; same phone, website, address
+    method: website domain exact, phone exact, address exact, name token_set
+    score: same domain or phone is a hard key; name alone is weak
+    action: one business, other names stored
+    tags: linked_exact / linked_inferred
+    appeal: business page owner
+    ai: "Doe QH and Doe Quarter Horses LLC are the same business (same website)."
+  - id: B-02
+    case: Business vs owner person (sole trader under own name)
+    signal: business name equals a person's name + trade word
+    method: business record linked to the person with role owner
+    score: n/a
+    action: link; never merge person and business into one
+    tags: role link
+    appeal: person
+    ai: "Jane Doe Training is Jane Doe's business."
+  - id: B-03
+    case: Business moved, closed or changed hands
+    signal: new address, closed status, new owner on a public listing
+    method: dated address and owner history; status from public listings
+    score: n/a
+    action: update with dates
+    tags: given_by_public
+    appeal: business owner
+    ai: "Moved to Stephenville in 2025."
+  - id: B-04
+    case: Vet, farrier, trainer or judge with a licence or card number
+    signal: licence or card number on a source
+    method: licence number exact within the issuing body; name + state otherwise
+    score: hard key within issuer
+    action: link; show licence as public record
+    tags: given_by_public
+    appeal: person
+    ai: "Licensed vet in Texas (state board record)."
+  - id: B-05
+    case: Same product from many sellers or listings (feed, supplements, tack, vet products)
+    signal: GTIN/UPC, manufacturer part number, or EPA/drug registration number
+    method: GTIN exact; else brand + product name + size normalized
+    score: GTIN is a hard key; names alone suggest only
+    action: one product, many offers with prices and dates
+    tags: linked_exact
+    appeal: seller
+    ai: "Same product sold by 4 stores; cheapest today is ..."
+  - id: B-06
+    case: Product variants (size, flavour, colour) vs different products
+    signal: same name with different size or GTIN
+    method: variant group by brand + base name; different GTINs stay separate variants
+    score: n/a
+    action: group as variants
+    tags: derived
+    appeal: seller
+    ai: "50 lb and 25 lb bags of the same feed."
+  - id: B-07
+    case: Marketplace listing of a horse matched to the horse record
+    signal: listing with horse name, reg number, photos
+    method: horse rules (H-*) on listing fields
+    score: reg number hard key; name + seller = owner strong
+    action: link listing to the horse; public results shown on the listing
+    tags: linked_inferred
+    appeal: seller or owner
+    ai: "This listing is for Sun Dusted Bear; his public record is attached."

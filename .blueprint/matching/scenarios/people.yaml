@@ -1,0 +1,102 @@
+# People scenarios (riders, owners, breeders, trainers, producers, judges, vets, farriers).
+area: people
+scenarios:
+  - id: P-01
+    case: Nickname vs legal name (Bill / William, Katie / Kathryn)
+    signal: first names differ but the nickname list pairs them
+    method: nickname comparator + last name + region + horse overlap
+    score: nickname agreement weighs less than exact first name; shared horses weigh a lot
+    action: link at the line; store the nickname as an other name
+    tags: method=nickname
+    appeal: person
+    ai: "Results list 'Bill Doe'; we matched them to William Doe (same horses)."
+  - id: P-02
+    case: Misspelled or swapped name ("Doe, Jane", "Jane Doe", "Jayne Doe")
+    signal: close name or first/last swapped
+    method: swap detection, jaro_winkler, phonetic
+    score: needs one more field (horse, town, member number)
+    action: link at the line
+    tags: method=name_close
+    appeal: person
+    ai: "Same person, name written two ways."
+  - id: P-03
+    case: Married or changed surname
+    signal: same first name, same horses or same phone, different last name; or member says so
+    method: horse overlap + date of change + verified phone
+    score: shared horses before and after the change is strong
+    action: suggest unless a hard key (verified phone, member number) agrees; keep both surnames as dated names
+    tags: name rows dated
+    appeal: person
+    ai: "Results before 2024 are under Jane Smith; she's Jane Doe now."
+  - id: P-04
+    case: Same name, different people (father and son, common names)
+    signal: identical names with different birth years, towns, or both on one result
+    method: never merge on name; use suffix (Jr/Sr), birth year, town, horses, member number
+    score: name weight scaled down by how common the name is
+    action: separate; suggest only with a second field
+    tags: veto if both on the same run
+    appeal: either person
+    ai: "There are two John Does in Texas; this one rides out of Weatherford."
+  - id: P-05
+    case: Initials only ("J. R. Doe")
+    signal: initials comparator
+    method: initials + last name + horse
+    score: weak alone
+    action: suggest
+    tags: method=initials
+    appeal: person
+    ai: "Listed as J. R. Doe; likely John Robert Doe (82%)."
+  - id: P-06
+    case: Business listed where a person should be (owner = "Doe Quarter Horses LLC")
+    signal: business suffix words in a person field
+    method: create or match a business; link people to the business as roles
+    score: business rules (B-01)
+    action: owner is the business; the person is linked as its member if known
+    tags: kind=business
+    appeal: business page owner
+    ai: "Owned by Doe Quarter Horses, which is Jane Doe's business."
+  - id: P-07
+    case: Shared phone or email in a family or barn
+    signal: one phone on several people with different names
+    method: phone is a household key, not a person key, when more than one first name uses it
+    score: shared phone alone never merges people
+    action: link people to a household; match on phone only with name agreement
+    tags: household
+    appeal: any of them
+    ai: "This phone is shared by 3 riders."
+  - id: P-08
+    case: Minor rider
+    signal: youth class, birth year, or parent-linked account
+    method: same rules; claims for under-13 accounts are confirmed by the linked parent (owner's rule)
+    score: unchanged
+    action: public results show as public record; account linking follows the minor rules
+    tags: minor flag
+    appeal: parent
+    ai: "Your parent will confirm this before it's added to your account."
+  - id: P-09
+    case: Person claims a record ("this is me")
+    signal: member taps claim
+    method: claim + one supporting field (verified phone on the entry, same horse owned, member number)
+    score: claim is a strong booster but not a hard key
+    action: auto-link at the line; else review with the evidence
+    tags: confirmed_member when linked
+    appeal: others named on the record can dispute
+    ai: "Thanks - linked to you because your verified phone is on the entry."
+  - id: P-10
+    case: Deceased person or retired producer still on old records
+    signal: obituary/public record or family report
+    method: keep the person; mark status with date; records stay
+    score: n/a
+    action: no new asks to them
+    tags: given_by_public or given_by_member
+    appeal: family
+    ai: "Records from their career stay on file."
+  - id: P-11
+    case: Role mix-up (owner listed as rider, entry payer listed as rider)
+    signal: person is in the rider column but is older/never rides/paid many entries
+    method: compare with other sources' role columns
+    score: other source with roles wins
+    action: suggest role fix
+    tags: role link inferred
+    appeal: person or producer
+    ai: "This may be the owner, not the rider."

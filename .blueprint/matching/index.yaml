@@ -1,0 +1,37 @@
+# HorseGPT matching rule pack. One source of truth for how records from every source are matched,
+# linked, filled and explained. The AI layer and builder agents read these files; people read the
+# Google Docs made from them (Drive / 01 Plans and product, "HorseGPT Data matching ... 2026-12-19 v1").
+# Numbers here are STARTING VALUES only. The live values are database settings edited in Admin Studio
+# (rule: the database is the rules). Builders seed pipeline.settings from settings.yaml; never hard-code.
+pack: matching
+version: 1
+date: 2026-12-19
+asked_by: owner (thread "Research every data matching scenario")
+read_order:
+  - principles.yaml      # the laws; read first, never break
+  - settings.yaml        # every number and switch, with its Admin Studio key
+  - provenance.yaml      # how every value says where it came from (W3C PROV shape)
+  - confidence.yaml      # how a match score is built, bands, vetoes, calibration
+  - methods.yaml         # cleaning and comparing names, numbers, places, dates
+  - survivorship.yaml    # which value shows when sources disagree (nothing is deleted)
+  - gaps.yaml            # column parity across sources and asking people to fill gaps
+  - review.yaml          # review list, appeal, edit, undo, not-a-match memory
+  - ai-explain.yaml      # how the AI talks about given vs linked vs guessed data
+  - scenarios/*.yaml     # every if/then case, by area
+  - flows.yaml           # Mermaid flowcharts of the pathways
+  - research.yaml        # standing research questions and the sources behind this pack
+  - prompt.yaml          # the improved, reusable prompt that produced this pack
+scenario_fields:         # every scenario in scenarios/*.yaml has these keys (scripts/matching_pack_check.py)
+  id: area letter + number, never reused (H horse, P person, E event, V venue/place, R result/entry,
+      O ownership/pedigree, B business/product, A agriculture/livestock, Q data quality, G graph checks)
+  case: the situation in plain words
+  signal: how the system detects it (what it sees in the data)
+  method: how it matches or fills (methods.yaml names)
+  score: how the confidence is built (confidence.yaml); starting weights live in settings
+  action: what happens at each band (auto-link at or above match.auto_link_min, else tag and review)
+  tags: the provenance tags written on the link or value (provenance.yaml)
+  appeal: who can dispute or edit, and what happens when they do
+  ai: what the AI says to a member, in plain words
+  ask: what the app asks a person to fill when we can't (optional)
+entities: [horse, person, business, event, class, venue, place, result, entry, product, animal, brand,
+  registry_record, document, source]

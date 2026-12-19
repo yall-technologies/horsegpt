@@ -49,6 +49,7 @@ run "catalog" python3 "$ROOT/scripts/blueprint/catalog_ts.py" --check
 run "pinned-apps-guard" python3 "$ROOT/scripts/pinned_apps_guard.py"
 run "language-law" python3 "$ROOT/scripts/language_law.py"
 run "no-md-files" bash -c "cd \"$ROOT\" && python3 scripts/no_md.py"
+run "matching-pack" python3 "$ROOT/scripts/matching_pack_check.py"
 run "sharding" python3 "$ROOT/scripts/shard_check.py"
 run "bare-numbers" node scripts/magic-numbers.mjs
 run "line-law-py-sh" python3 "$ROOT/scripts/line_law.py"

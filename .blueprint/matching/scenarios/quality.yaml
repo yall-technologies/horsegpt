@@ -1,0 +1,84 @@
+# Data quality traps that break matching anywhere.
+area: data_quality
+scenarios:
+  - id: Q-01
+    case: OCR and photo-reading errors (0/O, 1/l, rn/m, missing decimals)
+    signal: values from the paper reader with low read confidence
+    method: ocr_confusion comparator; second checker pass (owner's G9 rule); totals cross-check
+    score: read confidence multiplies the field weight
+    action: low-confidence fields go to the uploader to confirm
+    tags: given_by_member with read_confidence
+    appeal: uploader
+    ai: "I read this time as 15.81 - is that right?"
+  - id: Q-02
+    case: Columns swapped (horse in rider column, owner in rider column)
+    signal: value matches a known horse in a person column or the reverse
+    method: column-role check against both entity lists
+    score: strong when the swapped value matches exactly
+    action: fix on load as derived, keep raw
+    tags: derived method=column_swap
+    appeal: producer
+    ai: "This source had rider and horse swapped on 12 rows; fixed."
+  - id: Q-03
+    case: Broken characters, all caps, extra spaces, HTML in names
+    signal: encoding artefacts, tags, double spaces
+    method: clean on load; raw kept
+    score: n/a
+    action: clean
+    tags: derived
+    appeal: n/a
+    ai: n/a
+  - id: Q-04
+    case: Same row loaded twice or a partial load
+    signal: same source_result_id twice; load_runs row counts off
+    method: load fingerprint; dup_reason flag; quality_rules check after every load
+    score: n/a
+    action: flag duplicates (never delete); alert on partial loads
+    tags: dup_reason
+    appeal: Admin
+    ai: n/a
+  - id: Q-05
+    case: Money in different formats or currencies (CAD events, "$1,250.00", "1250")
+    signal: currency hints, country of venue
+    method: cents + currency; convert only for display with the rate date
+    score: n/a
+    action: store original currency
+    tags: derived conversion
+    appeal: producer
+    ai: "C$1,250 (about US$905 on Dec 19)."
+  - id: Q-06
+    case: Stale data (a source not refreshed for months)
+    signal: pulled_at older than the source schedule
+    method: pipeline.sources schedule; freshness shown
+    score: older values lose to newer for changing fields
+    action: re-pull; show "last checked"
+    tags: pulled_at
+    appeal: n/a
+    ai: "Last checked 3 months ago."
+  - id: Q-07
+    case: Test, sample or fake records in a source
+    signal: test words, impossible values, placeholder emails
+    method: quality rules; never link test rows
+    score: veto
+    action: flag as test
+    tags: quality flag
+    appeal: Admin
+    ai: n/a
+  - id: Q-08
+    case: Wrong data on purpose (someone claims a horse or a win that isn't theirs)
+    signal: claim conflicts with official records or with another person's verified claim
+    method: claims need a supporting field; conflicts go to review; repeated false claims lower that member's claim weight
+    score: claim weight per member
+    action: review; both sides told
+    tags: disputed
+    appeal: both people
+    ai: "Someone else has also claimed this horse; we'll check the papers."
+  - id: Q-09
+    case: Spoken input misheard ("Dash Ta Flame" for "Dash Ta Fame", "Jessie" for "Jesse")
+    signal: value came from voice; low speech confidence or no exact hit
+    method: phonetic comparator first; show the top candidates as tappable chips
+    score: phonetic agreement weighs more for spoken input than typed
+    action: confirm with the speaker before saving
+    tags: given_by_member input=voice
+    appeal: speaker edits
+    ai: "Did you say Dash Ta Fame or Dashing Fame?"

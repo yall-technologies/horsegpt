@@ -1,0 +1,52 @@
+# How a match score is built. Model: Fellegi-Sunter probabilistic linkage (as in Splink), plus hard keys,
+# vetoes and graph checks. Weights are learned and stored in the database; values below are the shape.
+steps:
+  1_clean:   normalize every field (methods.yaml) and keep the raw value beside it
+  2_block:   only compare records that share a cheap key, to keep billions of pairs down to millions
+             (blocks - horse - name phonetic code | reg number | birth year + sex + color; person - last name
+             phonetic + state | verified phone | email; event - producer + month | venue + date; venue - state +
+             city + type word | geohash5). Run several blocking passes and union the pairs so one typo can't hide a match.
+  3_hard_keys: if a strong unique key agrees (same registry + same reg number, same EID 840 tag, same microchip,
+             same USEF/NBHA/WPRA member number, same verified phone for a person, same GTIN for a product) the score is
+             1.0 unless a veto fires. If the same key DISAGREES inside the same registry, that is a veto.
+  4_compare: each field gets an agreement level (exact, close, phonetic, different, missing) - methods.yaml comparators
+  5_weigh:   each level adds weight log2(m/u). m = share of true matches at that level, u = share of non-matches.
+             Missing adds 0 (neither for nor against). Rare values weigh more (term frequency) - two horses both named
+             "Smart Little Lena" agree on a famous name that is shared by thousands of offspring-themed names, so the
+             name weight is scaled by how common the name is in the block.
+  6_prior:   start from the prior chance two records in the block are the same (lambda), estimated per block type
+  7_to_percent: probability = 2^W / (1 + 2^W), where W = log2(lambda/(1-lambda)) + sum of field weights
+  8_graph:   adjust with neighbours - same rider AND same owner AND same producer history raise it; conflicting
+             neighbours (different sire on two registry records) lower it or veto
+  9_vetoes:  apply vetoes last; a veto sets the score to 0 and records the reason
+  10_band:   place in a band (below)
+bands:
+  - {name: auto_link, from: match.auto_link_min, action: "Link now. Tag linked_inferred (or linked_exact). Show the percent on tap. Appealable."}
+  - {name: suggest,   from: match.suggest_min,   action: "Tag suggested. Ask the people it touches (one tap). Add to review list."}
+  - {name: hint,      from: match.hint_min,      action: "Store as a quiet hint for reviewers and the AI; not shown on the record."}
+  - {name: no_match,  from: 0,                   action: "Treat as a different record. If the source record has no match, create it as unclaimed."}
+vetoes:
+  - same registry, different registration number (except a documented re-registration or correction on file)
+  - different EID 840 tags or different microchips both verified (unless a replacement-tag record links them)
+  - same horse placed at two venues more than match.same_city_radius_km apart in the same session time
+  - foal date after first result date, or foal date before dam's foal date + match.dam_min_age_at_foaling
+  - sire age at cover below match.sire_min_age_at_cover, or sire dead before cover with no frozen-semen record
+  - horse would become its own ancestor (pedigree loop)
+  - different sex on two registry records (geldings - stallion to gelding is allowed with a date; mare to male is not)
+  - person record linked to a minor and to an adult birth year at once
+  - a reviewer or member already said Not a match, and new evidence is below match.reopen_delta
+  - two people with the same name on the same result row (father and son, team roping header and heeler)
+boosters:                     # strong extra evidence, each is a field level with its own m/u
+  - verified member says "this is mine" (claim) + one supporting field
+  - same rider + same horse name + same producer within match.barn_name_lookback_days
+  - same owner of record at the date of the result
+  - photo or papers upload read by the paper reader and matched on reg number
+clusters:
+  rule: build clusters from pairs at or above auto line; split any cluster where a pair inside scores below
+        match.cluster_min_pair or a veto fires (correlation-clustering style); never merge by chain alone
+  size_alarm: a cluster bigger than its kind's normal size (e.g. >5 horse records for one horse) goes to review
+calibration:
+  method: weekly random sample (match.audit_sample_weekly) of auto-links and suggestions reviewed by people;
+          compare predicted percent to share actually right in 5-point bins; refit weights; log precision and recall
+  alarm: audited precision of auto-links below match.audit_alarm_precision -> raise the line 0.01 and alert Admin
+  cold_start: until 500 reviewed pairs exist per entity kind, auto-link only on hard keys; scores still shown as suggestions
