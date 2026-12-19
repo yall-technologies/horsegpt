@@ -14485,6 +14485,24 @@
     ]
    }
   ],
+  "page_update_reach": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "in_app_count",
+     "text_count",
+     "sent_at"
+    ]
+   }
+  ],
   "page_update_send": [
    {
     "args": [

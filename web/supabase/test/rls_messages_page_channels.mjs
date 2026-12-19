@@ -36,6 +36,8 @@ await check("page update reaches every follower; only the team posts; non-follow
   await as("authenticated", owner);
   const u = await one(`select * from horsegpt.page_update_send($1, 'Stallion booked out for May', false)`, [pid]);
   assert(u.in_app_count === 2 && u.text_count === 0, `reach wrong ${JSON.stringify(u)}`);
+  const reach = await rows(`select * from horsegpt.page_update_reach($1)`, [pid]);
+  assert(reach.length === 1 && reach[0].message_id === u.message_id && reach[0].in_app_count === 2, "reach list wrong");
   await asOwner();
   assert((await one(`select count(*)::int n from horsegpt.notifications where kind = 'page_update' and user_id = any($1)`, [[f1, f2]])).n === 2, "followers not told");
   await as("authenticated", f1);
@@ -47,6 +49,7 @@ await check("page update reaches every follower; only the team posts; non-follow
   await mustFail(`select horsegpt.dm_page_open($1)`, [pid], /HG_NOT_FOLLOWING/);
   assert((await rows(`select * from horsegpt.dm_messages_ex($1)`, [t])).length === 0, "non-follower reads channel");
   await mustFail(`select horsegpt.page_update_send($1, 'spam')`, [pid], /HG_NOT_TEAM/);
+  assert((await rows(`select * from horsegpt.page_update_reach($1)`, [pid])).length === 0, "outsider reads reach");
 });
 
 await check("the same update sent twice from the phone is stored once", async () => {

@@ -301,6 +301,19 @@ alter function horsegpt.page_update_send(uuid, text, boolean, uuid) owner to pos
 revoke all on function horsegpt.page_update_send(uuid, text, boolean, uuid) from public, anon;
 grant execute on function horsegpt.page_update_send(uuid, text, boolean, uuid) to authenticated, service_role;
 
+-- Reach of each update, for the page team's Channel tab.
+create function horsegpt.page_update_reach(p_page uuid)
+  returns table (message_id uuid, in_app_count integer, text_count integer, sent_at timestamptz)
+  language sql stable security definer set search_path = ''
+as $$
+  select u.message_id, u.in_app_count, u.text_count, u.sent_at from horsegpt_lockbox.page_updates u
+  where u.page_id = p_page and horsegpt.is_team_member(p_page)
+  order by u.sent_at desc limit 200;
+$$;
+alter function horsegpt.page_update_reach(uuid) owner to postgres;
+revoke all on function horsegpt.page_update_reach(uuid) from public, anon;
+grant execute on function horsegpt.page_update_reach(uuid) to authenticated, service_role;
+
 -- A follower's yes or stop to texts from one page (logged; the consent wording version is kept with the yes).
 create function horsegpt.text_optin_set(p_page uuid, p_on boolean) returns void
   language plpgsql security definer set search_path = ''

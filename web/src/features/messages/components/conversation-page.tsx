@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getThread } from "../services/get-thread";
 import { listMessages } from "../services/list-messages";
@@ -30,6 +31,7 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
   if (info.state === "error") return <div className="mx-auto max-w-[760px]">{back}<LoadFailed what="this conversation" href={`/messages/${id}`} /></div>;
   if (!t) {
     const g = (await threadInfo(id)).rows[0];
+    if (g?.kind === "page_channel" && g.page_id) redirect(`/messages/p/${g.page_id}`);
     if (g && g.kind !== "direct") {
       if (!before) await markRead(id);
       return <GroupConversation info={g} msgs={msgs} page={page} before={before} back={back} />;

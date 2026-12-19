@@ -9,6 +9,7 @@ drop function if exists horsegpt.guard_dm_page_threads();
 drop function if exists horsegpt.text_list(uuid);
 drop function if exists horsegpt.text_optin_state(uuid);
 drop function if exists horsegpt.text_optin_set(uuid, boolean);
+drop function if exists horsegpt.page_update_reach(uuid);
 drop function if exists horsegpt.page_update_send(uuid, text, boolean, uuid);
 drop function if exists horsegpt.page_channel_counts(uuid);
 drop function if exists horsegpt.page_text_recipients(uuid);

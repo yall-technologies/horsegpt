@@ -7,6 +7,10 @@ export function sendError(error: { code?: string; message?: string }): { ok: fal
   if (m.includes("HG_RATE_LIMIT")) return { ok: false, error: "You've sent a lot of messages today. You can send more tomorrow." };
   if (m.includes("youth_rule")) return { ok: false, error: "Members under 18 can only message adults who are their linked parent." };
   if (m.includes("messages_off")) return { ok: false, error: "Messages are off for this member. A parent turned them off." };
+  if (m.includes("HG_NOT_TEAM")) return { ok: false, error: "Only the page team can post updates. Reply to the page instead." };
+  if (m.includes("HG_NOT_FOLLOWING")) return { ok: false, error: "Follow the page first." };
+  if (m.includes("HG_NOT_MEMBER")) return { ok: false, error: "Only members can use this chat." };
+  if (m.includes("HG_SELF")) return { ok: false, error: "This is your own page. Its messages are on the Inbox tab." };
   if (m.includes("HG_DM_NOT_ALLOWED")) return { ok: false, error: "You can't message this member." };
   return { ok: false, error: "Not sent. Check your signal and tap Send again." };
 }
