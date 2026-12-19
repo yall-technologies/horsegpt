@@ -4,6 +4,10 @@
 -- are gone (gone_at) instead of deleting them. Definitions start from the database comments; Admin Studio edits
 -- them, and every edit is written to records.rule_log by the same trigger the field registry uses.
 
+do $$ begin
+  if to_regnamespace('records') is null then raise exception 'apply the records change files (PR 28) first'; end if;
+end $$;
+
 create schema if not exists ident;
 
 create table ident.settings (

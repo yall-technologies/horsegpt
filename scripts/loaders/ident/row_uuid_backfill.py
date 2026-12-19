@@ -25,9 +25,14 @@ SECONDS_PER_MINUTE = 60
 MS_PER_SECOND = 1000.0
 
 
-def psql(sql, one_transaction=True):
-    """Run SQL and return output lines. VACUUM and CREATE INDEX CONCURRENTLY need one_transaction=False."""
-    args = ["-X", "-A", "-t", "-q", "-v", "ON_ERROR_STOP=1", *(["-1"] if one_transaction else []), "-f", "-"]
+def psql(sql, one_transaction=True, **names):
+    """Run SQL and return output lines. VACUUM and CREATE INDEX CONCURRENTLY need one_transaction=False.
+
+    Values go in as psql variables (names), quoted by psql itself: :'x' for a value, :"x" for a name.
+    """
+    var_args = [arg for key, val in names.items() for arg in ("-v", f"{key}={val}")]
+    args = ["-X", "-A", "-t", "-q", "-v", "ON_ERROR_STOP=1", *var_args,
+            *(["-1"] if one_transaction else []), "-f", "-"]
     if os.environ.get("PSQL_BIN"):
         cmd = [os.environ["PSQL_BIN"], os.environ["BACKEND_DB_URL"], *args]
     else:
@@ -41,7 +46,7 @@ def psql(sql, one_transaction=True):
 
 
 def setting(key):
-    return int(psql(f"select value #>> '{{}}' from ident.settings where key = '{key}';")[0])
+    return int(psql("select value #>> '{}' from ident.settings where key = :'k';", k=key)[0])
 
 
 def tables_to_do():
@@ -55,35 +60,47 @@ def tables_to_do():
 
 
 def index_name(schema, table):
-    return "row_uuid_" + hashlib.md5(f"{schema}.{table}".encode()).hexdigest()[:16]
+    """Same name every run, so a rerun finds the index it already built (md5 here is a label, not security)."""
+    digest = hashlib.md5(f"{schema}.{table}".encode(), usedforsecurity=False).hexdigest()
+    return "row_uuid_" + digest[:16]
 
 
 def finish(table_uuid, schema, table):
     """Unique index built without locking writes, then the table is marked indexed."""
-    col = psql("select ident.row_uuid_col();")[0]
-    psql(f'create unique index concurrently if not exists "{index_name(schema, table)}" on "{schema}"."{table}" ("{col}");',
-         one_transaction=False)
-    psql(f"update ident.tables set row_uuid_state = 'indexed', updated_at = now() where table_uuid = '{table_uuid}';")
+    names = {"s": schema, "t": table, "ix": index_name(schema, table), "col": psql("select ident.row_uuid_col();")[0]}
+    psql('create unique index concurrently if not exists :"ix" on :"s".:"t" (:"col");', one_transaction=False, **names)
+    if not index_valid(names):  # a failed concurrent build leaves an invalid index behind: rebuild it in place
+        psql('reindex index concurrently :"s".:"ix";', one_transaction=False, **names)
+        if not index_valid(names):
+            raise RuntimeError(f"{schema}.{table}: unique row_uuid index still invalid after rebuild")
+    psql("update ident.tables set row_uuid_state = 'indexed', updated_at = now() where table_uuid = :'u';",
+         u=table_uuid)
+
+
+def index_valid(names):
+    found = psql("select i.indisvalid from pg_index i where i.indexrelid = to_regclass(format('%I.%I', :'s', :'ix'));",
+                 **names)
+    return found == ["t"]
 
 
 def work_on(row, deadline, pages, pause):
     table_uuid, schema, table, state = row
     if state == "not started":
-        result = psql(f"select ident.add_row_uuid('{table_uuid}');")[0]
+        result = psql("select ident.add_row_uuid(:'u');", u=table_uuid)[0]
         if result != "column added":
             print(f"{schema}.{table}: {result}")
             return
     steps = 0
     while state != "filled" and time.time() < deadline:
-        filled = int(psql(f"select ident.fill_row_uuid('{table_uuid}', {pages});")[0])
+        filled = int(psql("select ident.fill_row_uuid(:'u', :'p'::int);", u=table_uuid, p=pages)[0])
         steps += 1
         if steps % VACUUM_EVERY == 0:
-            psql(f'vacuum "{schema}"."{table}";', one_transaction=False)
+            psql('vacuum :"s".:"t";', one_transaction=False, s=schema, t=table)
         if filled == 0:
             state = "filled"
         time.sleep(pause)
     if state == "filled":
-        psql(f'vacuum (analyze) "{schema}"."{table}";', one_transaction=False)
+        psql('vacuum (analyze) :"s".:"t";', one_transaction=False, s=schema, t=table)
         finish(table_uuid, schema, table)
         print(f"{schema}.{table}: indexed")
 

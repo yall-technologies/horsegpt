@@ -21,7 +21,7 @@ alter table horsegpt_read.businesses
   add column geo_source text;
 
 create table horsegpt_read.geo_load (listing_id text primary key, lat double precision, lng double precision, precision text, source text);
-\copy horsegpt_read.geo_load from 'geo.csv' csv header
+\copy horsegpt_read.geo_load (listing_id, lat, lng, precision, source) from 'geo.csv' csv header
 
 update horsegpt_read.businesses b
    set lat = g.lat, lng = g.lng, geo_precision = g.precision, geo_source = g.source
