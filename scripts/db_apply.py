@@ -129,7 +129,7 @@ TOKENS = re.compile(
 PROTECTED = r"(mail|fleet_ops|yalls_id)"
 DOLLAR_OPEN = re.compile(r"(?<![\w$])\$(?:[A-Za-z_]\w*)?\$")
 TXN_ANY = re.compile(r"(?:\A|;)\s*(commit|end|abort|rollback|begin|start|savepoint|release|prepare)\b", re.IGNORECASE)
-OUTSIDE_META = re.compile(r"\\")  # outside strings and names a backslash can only be a psql command (\!, \gexec, \c ...)
+OUTSIDE_META = re.compile(r"[\\]|[^\x00-\x7f]")  # backslash = psql command (\!, \gexec); non-ASCII = a $é$ tag the scanner can't read
 UNICODE_NAME = re.compile(r"(?<![\w$])u&\s*[\s\"']", re.IGNORECASE)  # U&"..." / U&'...' anywhere, function bodies too
 RULES = [
     (re.compile(r"\bdrop\b(?!\s+(?:default|not\s+null)\b)", re.IGNORECASE), "DROP (only DROP DEFAULT / DROP NOT NULL are allowed)"),
@@ -173,7 +173,7 @@ def refuse_destructive(name: str, text: str) -> None:
         return " " + "\n" * t.count("\n") if t.startswith(("--", "/*")) else t  # a comment still splits words
     clean = TOKENS.sub(blank, text)
     outside = TOKENS.sub(lambda m: " " + "\n" * m.group(0).count("\n"), text)  # only what is in no string, name or comment
-    for bad, what, where in ((OUTSIDE_META, "a psql meta-command (backslash)", outside), (UNICODE_NAME, "a U& escape", clean),
+    for bad, what, where in ((OUTSIDE_META, "a psql meta-command (backslash) or a non-ASCII character", outside), (UNICODE_NAME, "a U& escape", clean),
                              (TXN_ANY, "transaction control (the pipeline runs the only begin/commit)", outside)):
         hit = bad.search(where)
         if hit:

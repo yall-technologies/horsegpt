@@ -131,8 +131,11 @@ class Workflow(unittest.TestCase):
     def test_order_is_plan_backup_apply_match(self) -> None:
         jobs = self.flow["jobs"]
         self.assertEqual(jobs["backup"]["needs"], "plan")
-        self.assertEqual(jobs["apply"]["needs"], "backup")
-        self.assertEqual(jobs["match"]["needs"], "apply")
+        self.assertEqual(jobs["apply"]["needs"], ["plan", "backup"])  # plan too: it hands over the pinned commit
+        self.assertEqual(jobs["match"]["needs"], ["plan", "apply"])
+        for name, job in jobs.items():  # any job reading needs.plan.outputs must list plan, or the value is empty
+            if "needs.plan.outputs" in str(job):
+                self.assertIn("plan", job["needs"], name)
         names = [s.get("name", "") for s in jobs["apply"]["steps"]]
         self.assertLess(names.index("Dry run (rolled back)"), names.index("Apply in order and record"))
 

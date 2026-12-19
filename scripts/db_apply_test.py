@@ -257,6 +257,8 @@ class Refusals(unittest.TestCase):
         self.refused("select $a$ $$ /* $a$;\ndrop table x;\n/* */", "DROP")
         self.refused("select 1 as a$b$, ' $b$ /* ';\ndrop table x;\n-- */", "DROP")
         self.refused("select $q$ never closed; drop table x;", "never closed")
+        self.refused("select 'dr'||'op table public.v', 'com'||'mit', $\u00e9$'$\u00e9$ \\gexec\n-- '", "non-ASCII")
+        self.assertIn("caf\u00e9", self.mod.refuse_destructive("f.sql", "select 'caf\u00e9';") or "caf\u00e9")
 
     def test_third_inspector_bypasses_are_refused(self) -> None:
         for text in ("drop/**/table t;", "truncate/**/t;", 'alter table t drop "name";', "alter table t rename a to b;",

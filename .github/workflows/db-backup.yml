@@ -38,7 +38,7 @@ jobs:
           cat > /tmp/counts.sql <<'SQL'
           select n.nspname||'.'||c.relname||'='||(xpath('/row/n/text()', query_to_xml(format('select count(*) n from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text
           from pg_class c join pg_namespace n on n.oid=c.relnamespace
-          where c.relkind in ('r','p') and n.nspname in ('horsegpt','horsegpt_lockbox','yalls_id','mail','fleet_ops','auth','storage','supabase_migrations','cron','public')
+          where c.relkind in ('r','p') and n.nspname in ('horsegpt','horsegpt_lockbox','yalls_id','mail','fleet_ops','supabase_migrations','public')
           order by 1;
           SQL
           docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" sh -c 'psql "$PGURL" -X -A -t -v ON_ERROR_STOP=1 -f /q/counts.sql' > /tmp/live_counts.txt

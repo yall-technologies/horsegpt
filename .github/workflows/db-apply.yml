@@ -76,7 +76,7 @@ jobs:
 
   apply:
     name: dry run, apply, record
-    needs: backup
+    needs: [plan, backup]
     runs-on: [self-hosted, linux, horsegpt]
     environment: db-live
     steps:
@@ -101,7 +101,7 @@ jobs:
 
   match:
     name: three-way match
-    needs: apply
+    needs: [plan, apply]
     if: ${{ !inputs.dry_run_only }}
     runs-on: [self-hosted, linux, horsegpt]
     environment: db-live
