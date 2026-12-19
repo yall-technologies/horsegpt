@@ -12,6 +12,7 @@ import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
 import { FollowButton } from "../../follow/follow-button";
 import { PagePlusPanel } from "../../pageplus/page-plus-panel";
+import { countPageView } from "../../insights/insight-data";
 import { ContactSwitches } from "../../follow/contact-switches";
 import { myFollowContact } from "../../follow/contact-data";
 import { HorseCard, horseLine } from "@/components/horses/horse-card";
@@ -38,6 +39,7 @@ export async function ProfilesSlugScreen({ params }: { params: Promise<{ slug: s
   if (!data) notFound();
   const p = data as Profile & { services?: string[] | null; verified_at?: string | null };
   const mine = me?.userId === p.owner_id;
+  if (!mine && me) await countPageView(p.id);
   const hasHorses = p.kind === "farm" || p.kind === "business" || p.kind === "trainer" || p.kind === "producer";
   const { data: animals, error: animalsError } = hasHorses
     ? await sb.from("animals").select("id,hidden_at,name,barn_name,breed,sex,color,foal_year,sire,dam,registry_ref").eq("farm_id", p.id).order("name").limit(500)

@@ -2442,6 +2442,11 @@
    "created_at",
    "updated_at"
   ],
+  "live_stats": [
+   "stream_id",
+   "day",
+   "minutes"
+  ],
   "management_areas": [
    "code",
    "name",
@@ -2695,6 +2700,14 @@
    "decision_note",
    "created_at"
   ],
+  "page_daily_stats": [
+   "profile_id",
+   "day",
+   "views",
+   "new_followers",
+   "followers",
+   "posts"
+  ],
   "page_revisions": [
    "id",
    "page_id",
@@ -2703,6 +2716,11 @@
    "after",
    "reason",
    "at"
+  ],
+  "page_views": [
+   "profile_id",
+   "viewer",
+   "day"
   ],
   "pedigree_notes": [
    "id",
@@ -2855,6 +2873,14 @@
    "filtered_at",
    "actor_page_id"
   ],
+  "post_daily_stats": [
+   "post_id",
+   "day",
+   "views",
+   "reactions",
+   "comments",
+   "reposts"
+  ],
   "post_edits": [
    "id",
    "post_id",
@@ -2894,6 +2920,11 @@
    "post_id",
    "tag_kind",
    "tag_id"
+  ],
+  "post_views": [
+   "post_id",
+   "viewer",
+   "day"
   ],
   "posts": [
    "id",
@@ -14624,6 +14655,25 @@
     "type": "text"
    }
   ],
+  "my_post_insights": [
+   {
+    "args": [
+     "p_days"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "post_id",
+     "body",
+     "created_at",
+     "views",
+     "reactions",
+     "comments",
+     "reposts"
+    ]
+   }
+  ],
   "my_profile_ids": [
    {
     "args": [],
@@ -18254,6 +18304,18 @@
     ]
    }
   ],
+  "social_rollup_insights": [
+   {
+    "args": [
+     "p_day"
+    ],
+    "required": [
+     "p_day"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "social_scope_ok": [
    {
     "args": [
@@ -18562,6 +18624,18 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "stream_owner": [
+   {
+    "args": [
+     "p_stream"
+    ],
+    "required": [
+     "p_stream"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "stripe_apply_event": [

@@ -16,7 +16,7 @@ export async function PagePlusPanel({ page, slug, verified, me }: { page: string
           {p.buttons.map((b) => { const href = buttonHref(b.kind, b.target); return href ? <a key={b.id} href={href} className={btn}>{b.label || BUTTON_LABEL[b.kind as ButtonKind]}</a> : null; })}
         </div>
       )}
-      {p.manager && <Link href={`/profiles/${slug}/extras`} className="justify-self-start font-semibold underline">Edit buttons and notice board</Link>}
+      {p.manager && <div className="flex flex-wrap gap-4"><Link href={`/profiles/${slug}/extras`} className="font-semibold underline">Edit buttons and notice board</Link><Link href={`/profiles/${slug}/insights`} className="font-semibold underline">Page insights</Link></div>}
       {p.bulletins.length > 0 && (
         <section className="grid gap-2"><h2>Notice board</h2>
           <ul className="grid gap-2">{p.bulletins.map((b) => (

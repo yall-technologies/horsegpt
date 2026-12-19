@@ -84,3 +84,6 @@ export { CheckinNewScreen, checkinNewMetadata } from "./local/screens/checkin-ne
 export { FootstepsScreen, footstepsMetadata } from "./local/screens/footsteps-page";
 export { GroupAdminScreen, groupAdminMetadata } from "./groups/screens/group-admin-page";
 export { PageExtrasScreen, pageExtrasMetadata } from "./pageplus/screens/page-extras-page";
+export { InsightsScreen, insightsMetadata } from "./insights/screens/insights-page";
+export { PageInsightsScreen, pageInsightsMetadata } from "./insights/screens/page-insights-page";
+export { socialInsightsGet } from "./insights/rollup-route";

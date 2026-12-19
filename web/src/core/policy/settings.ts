@@ -67,6 +67,7 @@ export const SETTINGS = {
   social_scheduled_late_minutes: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 120 },
   social_link_fail_alert_pct: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 100 },
   social_connect_target: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 50 },
+  social_insights_days: { table: S, kind: "integer", owner: "social-feed", min: 7, max: 365 },
   social_local_radius_miles: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 500 },
   social_popular_days: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 90 },
   social_popular_count: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 50 },

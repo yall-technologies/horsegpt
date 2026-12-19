@@ -13,6 +13,7 @@ import { ReplyForm } from "../../comments/comment-bits";
 import { CommentsSwitch } from "../../comments/comments-switch";
 import { commentsOff, extrasFor } from "../../comments/comment-data";
 import { commentActors, managedPages } from "../../pageplus/page-plus-data";
+import { countPostView } from "../../insights/insight-data";
 
 export const feedIdMetadata: Metadata = { title: "Post" };
 
@@ -30,6 +31,7 @@ export async function FeedIdScreen({ params, searchParams }: { params: Promise<{
   const now = new Date();
   const [rich, extras, off, actors, pages] = await Promise.all([richFor([p.id]), extrasFor(p.id), commentsOff(p.id), commentActors(p.id), managedPages()]);
   const r = rich.get(p.id);
+  if (!p.mine) await countPostView(p.id);
   return (
     <div className="mx-auto grid max-w-[680px] gap-4">
       <div>{back}</div>
