@@ -1,12 +1,7 @@
--- HELD, NOT APPLIED. Google and Apple sign-up from an invite (oauth_invites).
--- This is the unchanged content of migrations_archive_20261217/20261216350000_horsegpt_oauth_invites.sql,
--- which was written Dec 16 but never applied to live (checked Dec 19: horsegpt_lockbox.oauth_invite_claims
--- and horsegpt.oauth_invite_claim do not exist on live). It waits for Kinnon's go by name.
--- When he says go, it moves into migrations/ with the next free number after the starting file, goes
--- through the normal pull request and pipeline, and its undo is
--- undo/UNDO_20261216350000_horsegpt_oauth_invites.sql.
+-- Google and Apple sign-in, still invite-only. Applied to live Dec 19, 04:15 UTC (Kinnon's go, Dec 19), as list entry
+-- 20261219041504. Same statements as the archived 20261216350000_horsegpt_oauth_invites.sql, which was written Dec 16
+-- but never applied. Undo: undo/UNDO_20261219041504_horsegpt_oauth_invites.sql
 --
--- Google and Apple sign-in, still invite-only.
 -- A new account made through Google or Apple carries no invite code, so the sign-up gate (horsegpt.handle_new_user,
 -- AFTER INSERT on auth.users) would refuse it. Before the member leaves for Google/Apple, the join page records a
 -- short-lived claim: invite code + the invite's email + the answers from the join form. When Supabase then inserts the

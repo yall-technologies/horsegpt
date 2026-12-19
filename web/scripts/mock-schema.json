@@ -13450,6 +13450,36 @@
     "type": "uuid"
    }
   ],
+  "oauth_invite_claim": [
+   {
+    "args": [
+     "p_code",
+     "p_email",
+     "p_first",
+     "p_last",
+     "p_state",
+     "p_age"
+    ],
+    "required": [
+     "p_code",
+     "p_email",
+     "p_first",
+     "p_last",
+     "p_state",
+     "p_age"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "oauth_invite_fill": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "office_save_run": [
    {
     "args": [
