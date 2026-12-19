@@ -83,7 +83,10 @@ apply_in_order:
   - file: migrations/20261219135000_horsegpt_messages_everywhere.sql
     does: "Messages W36: chat backgrounds from the Quiet Barn list Admin keeps (plain colours) or a member's own photo, nicknames in 1:1 chats, a send-as-text number only for the member's own emergency contacts, storage by chat and kind with clearing of the member's own uploads, and six switches"
     undo: undo/UNDO_20261219135000_horsegpt_messages_everywhere.sql
-undo_in_order: [135000, 134000, 133000, 132000, 131000, 130000, 129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219140000_horsegpt_my_horses_words.sql
+    does: "My Horses W5 (E1): one words list (species, sex, breed, colour, tie role, job, record kind) with English and Spanish labels and spellings, matching spoken or typed words to keys, Admin edits (logged), and a check on horses that points at the list beside the old fixed checks"
+    undo: undo/UNDO_20261219140000_horsegpt_my_horses_words.sql
+undo_in_order: [140000, 135000, 134000, 133000, 132000, 131000, 130000, 129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

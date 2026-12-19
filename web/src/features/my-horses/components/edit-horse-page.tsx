@@ -7,6 +7,7 @@ import { HorsePrivacyForm } from "./horse-privacy-form";
 import { horseAudiences } from "@/lib/data/horse-privacy";
 import { ButtonLink, EmptyState } from "@core/ui";
 import { REF_TEXT } from "../domain/text-limits";
+import { wordLists } from "../services/word-lists";
 
 export const editHorseMetadata: Metadata = { title: "Edit horse" };
 
@@ -34,14 +35,14 @@ export async function EditHorsePage({ params, searchParams }: { params: Promise<
   const sb = await supabaseServer();
   const { data } = await sb.from("animals").select("id,name,barn_name,breed,sex,color,foal_year,sire,dam,markings,sale_status").eq("id", access.animalId).maybeSingle();
   if (!data) notFound();
-  const privacy = await horseAudiences(access.animalId);
+  const [privacy, words] = await Promise.all([horseAudiences(access.animalId), wordLists()]);
   return (
     <div className="mx-auto grid max-w-[640px] gap-5">
       <div className="grid gap-1">
         <h1 className="text-[26px] leading-tight">Edit {data.barn_name || data.name}</h1>
         <p className="text-muted">Changes show on the horse&rsquo;s page right away. Every change is kept in the horse&rsquo;s history.</p>
       </div>
-      <HorseEditForm back={back} values={data as Parameters<typeof HorseEditForm>[0]["values"]} />
+      <HorseEditForm back={back} values={data as Parameters<typeof HorseEditForm>[0]["values"]} words={words} />
       <HorsePrivacyForm animalId={access.animalId} rows={privacy.rows} />
     </div>
   );

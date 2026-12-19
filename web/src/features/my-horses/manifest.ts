@@ -8,7 +8,7 @@ export const manifest = {
   id: "my-horses",
   name: "My horses",
   status: "legacy",
-  owns: ["animals", "can_edit_animal", "racing_partnership_save"],
+  owns: ["animal_words_check", "animals", "can_edit_animal", "racing_partnership_save", "word_fold", "word_labels", "word_list", "word_lists", "word_match", "word_save"],
   reads: ["feature_switches", "photos", "program_enrollments", "programs", "records", "upload_create", "uploads"],
   routes: ["/api/claims", "/claims", "/claims/[id]", "/horse", "/horse/[slug]", "/horses", "/horses/[id]", "/horses/[id]/edit", "/horses/[id]/people", "/horses/[id]/people/[line]", "/horses/[id]/people/history", "/horses/[id]/people/new", "/horses/[id]/people/sell", "/horses/[id]/people/shares", "/horses/[id]/people/shares/racing", "/horses/[id]/share", "/horses/registry"],
   aiTools: [],

@@ -4,6 +4,8 @@ import { useActionState } from "react";
 import { updateHorse, type EditState } from "../actions/update-horse";
 import { Button, ButtonLink } from "@core/ui";
 import { NAME_TEXT } from "../domain/text-limits";
+import type { WordLists } from "../domain/spoken-horse";
+import { VoiceFill } from "./voice-fill";
 
 type Values = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null;
   foal_year: number | null; sire: string | null; dam: string | null; markings: string | null; sale_status?: string | null };
@@ -11,7 +13,7 @@ const SEXES = [["", "Not set"], ["mare", "Mare"], ["gelding", "Gelding"], ["stal
 
 const STATUSES = [["not_for_sale", "Mine, not for sale"], ["for_sale", "For sale"], ["for_lease", "For lease"], ["sold", "Sold (past horse)"], ["leased", "Leased out"]];
 
-export function HorseEditForm({ back, values: v }: { back: string; values: Values }) {
+export function HorseEditForm({ back, values: v, words }: { back: string; values: Values; words?: { lang: string; mine: WordLists; en: WordLists } }) {
   const [s, action, pending] = useActionState<EditState, FormData>(updateHorse, {});
   const box = "input min-h-14 md:min-h-12";
   const text = (id: keyof Values, label: string, opt?: { max?: number; hint?: string; mode?: "numeric"; list?: string }) => (
@@ -26,6 +28,7 @@ export function HorseEditForm({ back, values: v }: { back: string; values: Value
       <input type="hidden" name="back" value={back} />
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
       {s.saved && <p role="status" className="notice">Saved. <a href={back} className="font-semibold underline">Back to the horse</a></p>}
+      {words && <VoiceFill lang={words.lang} mine={words.mine} en={words.en} />}
       {text("name", "Registered name")}
       {text("barn_name", "Barn or call name", { max: 60, hint: "optional" })}
       <div className="grid gap-4 sm:grid-cols-2">

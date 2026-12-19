@@ -3950,6 +3950,21 @@
    "nd",
    "lc",
    "sf"
+  ],
+  "word_labels": [
+   "list",
+   "key",
+   "language",
+   "label",
+   "aliases",
+   "updated_at"
+  ],
+  "word_list": [
+   "list",
+   "key",
+   "sort",
+   "active",
+   "created_at"
   ]
  },
  "functions": {
@@ -5921,6 +5936,14 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "animal_words_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "animals_add_owner_tie": [
@@ -21969,6 +21992,64 @@
     ],
     "required": [
      "p_claim"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "word_fold": [
+   {
+    "args": [
+     "p_text"
+    ],
+    "required": [
+     "p_text"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "word_lists": [
+   {
+    "args": [
+     "p_language"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "word_match": [
+   {
+    "args": [
+     "p_list",
+     "p_words",
+     "p_language"
+    ],
+    "required": [
+     "p_list",
+     "p_words"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "word_save": [
+   {
+    "args": [
+     "p_list",
+     "p_key",
+     "p_language",
+     "p_label",
+     "p_aliases",
+     "p_active"
+    ],
+    "required": [
+     "p_list",
+     "p_key",
+     "p_language",
+     "p_label",
+     "p_aliases"
     ],
     "returns": "void",
     "type": "void"
