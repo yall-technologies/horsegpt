@@ -1,5 +1,14 @@
-// Messages: server-only door (pages, layouts, server components, route handlers).
-// Scaffold: empty until its rebuild phase moves pages and loaders here.
+// Messages (BarnLine): server-only door (pages, data loaders, and the calls other apps use to open and send).
+// Travel, Marketplace and Accounts switch to this door in the Phase 3 join-up batch.
 import "server-only";
 
-export {};
+export { InboxPage, inboxMetadata } from "./components/inbox-page";
+export { ConversationPage, conversationMetadata } from "./components/conversation-page";
+export { NewMessagePage, newMessageMetadata } from "./components/new-message-page";
+export { listThreads } from "./services/list-threads";
+export { sendMessage } from "./services/send-message";
+export { startThread } from "./services/start-thread";
+export { deleteMessage } from "./services/delete-message";
+export { openThread } from "./services/open-thread";
+export { sendCard } from "./services/send-card";
+export type { Sent } from "./domain/messages-data-shared";

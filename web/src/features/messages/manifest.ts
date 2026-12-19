@@ -1,16 +1,16 @@
 import type { AppManifest } from "@core/manifest";
 import { STORE } from "../catalog";
 
-// Messages: scaffold only (status legacy). Its code still lives in the old folders until its rebuild phase moves it
-// here; owns, reads and routes fill in then. Checked by scripts/manifest_check.py in the gate.
+// Messages (BarnLine): moved into this folder by Phase 3 Track B. Status stays "legacy" until the Phase 3 join-up
+// regenerates catalog.ts (a shared file) and flips it to rebuilt. Checked by scripts/manifest_check.py in the gate.
 // Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
 export const manifest = {
   id: "messages",
   name: "Messages",
   status: "legacy",
-  owns: [],
-  reads: [],
-  routes: [],
+  owns: ["dm_delete_message", "dm_mark_read", "dm_messages", "dm_open", "dm_send", "dm_thread_card", "dm_threads"],
+  reads: ["member_card", "member_lookup", "member_search", "member_search_handles", "profiles", "report_item", "social_relation"],
+  routes: ["/messages", "/messages/[id]", "/messages/new"],
   aiTools: [],
   switches: [],
   emits: [],

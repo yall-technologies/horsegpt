@@ -8482,6 +8482,32 @@
     ]
    }
   ],
+  "dm_is_linked_parent": [
+   {
+    "args": [
+     "p_parent",
+     "p_minor"
+    ],
+    "required": [
+     "p_parent",
+     "p_minor"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_is_minor": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "dm_mark_read": [
    {
     "args": [
@@ -8523,6 +8549,18 @@
      "created_at",
      "hidden"
     ]
+   }
+  ],
+  "dm_messages_off": [
+   {
+    "args": [
+     "p_minor"
+    ],
+    "required": [
+     "p_minor"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "dm_open": [
@@ -10280,6 +10318,39 @@
      "profile_id",
      "slug"
     ]
+   }
+  ],
+  "guardian_message_controls": [
+   {
+    "args": [
+     "p_teen"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "messages_on",
+     "child_can_read",
+     "set_at"
+    ]
+   }
+  ],
+  "guardian_message_controls_set": [
+   {
+    "args": [
+     "p_teen",
+     "p_messages_on",
+     "p_child_can_read"
+    ],
+    "required": [
+     "p_teen",
+     "p_messages_on",
+     "p_child_can_read"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "guardian_my_teens": [
