@@ -1,4 +1,4 @@
-import { LoadingPage } from "@/components/ui/skeleton";
+import { LoadingPage } from "@core/ui/skeleton";
 export default function Loading() {
   return <LoadingPage label="Loading the calculator…" />;
 }

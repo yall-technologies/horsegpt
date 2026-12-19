@@ -1,5 +1,5 @@
-import { Badge } from "@/components/ui/badge";
-import { Icon } from "@/components/ui/icons";
+import { Badge } from "@core/ui/badge";
+import { Icon } from "@core/ui/icons";
 import { streamStatus, videoLink } from "@/lib/event-media";
 import type { Stream } from "@/lib/data/events-extra";
 

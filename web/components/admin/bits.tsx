@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Badge, Icon, type IconName } from "@/components/ui";
-import { cx } from "@/components/ui/cx";
+import { Badge, Icon, type IconName } from "@core/ui";
+import { cx } from "@core/ui/cx";
 
 export const when = (s: string | null | undefined) =>
   s ? new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" }) : "—";

@@ -109,7 +109,7 @@ test("post an ad: sell a horse with a photo, write my ad, tack without a photo, 
   await page.getByLabel("Breed", { exact: true }).fill("Quarter Horse");
   await page.getByLabel("Sex").selectOption("mare");
   await page.getByLabel("Year foaled").fill("2017");
-  await page.getByLabel("Sire").fill("FURYOFTHEWIND");
+  await page.getByLabel("Sire").fill("SAMPLE AMBER ECHO");
   await page.getByText("Barrel racing").click();
   await page.getByLabel("Price in dollars").fill("45000");
   await page.getByLabel("State").selectOption("TX");
@@ -284,7 +284,7 @@ test("research a listed horse: the link opens the chat with the horse, sire and 
   const s = await seller(browser);
   const tag = Date.now().toString(36);
   const id = await seedListing(s.id, { kind: "horse_sale", title: `Research mare ${tag}`, price_cents: 2_500_000, state: "TX", sex: "mare", breed: "Quarter Horse", foal_year: 2016, disciplines: ["Barrel racing"] });
-  await sql(`update horsegpt.listings set sire = 'FAMOUS LIL JET', dam = 'SIX MOVES BABE' where id = $1`, [id]);
+  await sql(`update horsegpt.listings set sire = 'SAMPLE DUSTY DRIFTER', dam = 'SAMPLE SILVER GROVE' where id = $1`, [id]);
   await s.ctx.close();
 
   await signUpMember(page, "researcher");
@@ -295,7 +295,7 @@ test("research a listed horse: the link opens the chat with the horse, sire and 
   await link.click();
   await expect(page).toHaveURL(/\/chat\?q=/);
   const ask = page.getByRole("textbox").filter({ visible: true }).first();
-  await expect(ask).toHaveValue(`Research Research mare ${tag} (by FAMOUS LIL JET out of SIX MOVES BABE): pedigree, race and show record, and offspring earnings, with sources.`);
+  await expect(ask).toHaveValue(`Research Research mare ${tag} (by SAMPLE DUSTY DRIFTER out of SAMPLE SILVER GROVE): pedigree, race and show record, and offspring earnings, with sources.`);
   await checkA11y(page, "market-research-chat");
 });
 
@@ -304,7 +304,7 @@ test("post an ad from my horse: ?horse= fills the facts and a price to start fro
   const email = await signUpMember(page, "fromhorse");
   const me = await userId(email);
   const [h] = await sql<{ id: string }>(
-    `insert into horsegpt.animals (owner_id, name, sex, breed, color, foal_year, sire, dam) values ($1, 'Sample Dobe', 'mare', 'Quarter Horse', 'Sorrel', 2018, 'FAMOUS LIL JET', 'SIX MOVES BABE') returning id`, [me]);
+    `insert into horsegpt.animals (owner_id, name, sex, breed, color, foal_year, sire, dam) values ($1, 'Sample Dobe', 'mare', 'Quarter Horse', 'Sorrel', 2018, 'SAMPLE DUSTY DRIFTER', 'SAMPLE SILVER GROVE') returning id`, [me]);
 
   await page.goto(`/market/new?horse=${h.id}`);
   await expect(page.getByRole("heading", { level: 1, name: "Post: horse for sale" })).toBeVisible();
@@ -314,8 +314,8 @@ test("post an ad from my horse: ?horse= fills the facts and a price to start fro
   await expect(page.getByLabel("Breed", { exact: true })).toHaveValue("Quarter Horse");
   await expect(page.getByLabel("Sex")).toHaveValue("mare");
   await expect(page.getByLabel("Year foaled")).toHaveValue("2018");
-  await expect(page.getByLabel("Sire")).toHaveValue("FAMOUS LIL JET");
-  await expect(page.getByLabel("Dam")).toHaveValue("SIX MOVES BABE");
+  await expect(page.getByLabel("Sire")).toHaveValue("SAMPLE DUSTY DRIFTER");
+  await expect(page.getByLabel("Dam")).toHaveValue("SAMPLE SILVER GROVE");
   // The price starts from comparable sales by the same sire (registry stand-in), with the reason in words.
   const price = page.getByLabel("Price in dollars");
   await expect(page.getByRole("note").filter({ hasText: /Starting price \$[\d,]+: the middle of \d+ similar horses by the same sire/ })).toBeVisible();
@@ -334,6 +334,6 @@ test("post an ad from my horse: ?horse= fills the facts and a price to start fro
   await expect(page.getByRole("heading", { level: 1, name: "Sample Dobe" })).toBeVisible();
   const [ad] = await sql<{ status: string; animal_id: string | null; sire: string | null; sex: string | null; price_cents: string; state: string }>(
     `select status, animal_id, sire, sex, price_cents, state from horsegpt.listings where seller_id = $1 and title = 'Sample Dobe'`, [me]);
-  expect(ad).toMatchObject({ status: "active", animal_id: h.id, sire: "FAMOUS LIL JET", sex: "mare", state: "TX" });
+  expect(ad).toMatchObject({ status: "active", animal_id: h.id, sire: "SAMPLE DUSTY DRIFTER", sex: "mare", state: "TX" });
   expect(Number(ad.price_cents)).toBe(1_800_000);
 });

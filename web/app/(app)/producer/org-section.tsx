@@ -1,12 +1,12 @@
 import Link from "next/link";
-import type { Loaded } from "@/lib/data/safe";
+import type { Loaded } from "@core/data/safe";
 import type { MyEvent, ProducerApp, SeasonRow } from "@/lib/data/producer";
 import { STATUS_WORDS, eventDates, money } from "@/lib/producer-core";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
 import { applyProducerAction } from "./office-actions";

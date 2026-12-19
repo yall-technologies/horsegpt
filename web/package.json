@@ -12,7 +12,8 @@
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:mock": "node scripts/mock-schema-gen.mjs --check && node scripts/mock-check.mjs",
     "test:e2e": "playwright test",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "lint:boundaries": "depcruise app components lib proxy.ts src --config .dependency-cruiser.cjs"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.106",
@@ -43,6 +44,8 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "deno": "^2.9.9",
+    "dependency-cruiser": "^18.9.1",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.2",
     "pg": "^8.23.1",

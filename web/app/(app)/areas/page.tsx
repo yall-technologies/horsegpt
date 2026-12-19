@@ -3,14 +3,14 @@ import Link from "next/link";
 import { AreaTile } from "@/components/care/area-icon";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { ToolsCards } from "@/components/riding/tools-cards";
-import { buttonClass } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { buttonClass } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { AREAS } from "@/lib/areas";
 import { addDays, shortDate, todayIn } from "@/lib/care-dates";
 import { areaSummaries } from "@/lib/data/calendar";
-import { chatHref } from "@/lib/helper-pick";
-import { getTz } from "@/lib/tz";
+import { chatHref } from "@features/chat-ai";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "All areas" };
 

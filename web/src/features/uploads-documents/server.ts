@@ -1,0 +1,37 @@
+// Uploads and documents: server-only door (pages, upload and record routes, the reader, stored files and links).
+import "server-only";
+
+export { CameraPage, cameraMetadata } from "./components/camera-page";
+export { CamerasPage, camerasMetadata } from "./components/cameras-page";
+export { ImportPage, importMetadata } from "./components/import-page";
+export { ConnectPage, connectMetadata } from "./components/connect-page";
+export { RecordPage, recordMetadata } from "./components/record-page";
+export { RecordsIndexPage } from "./components/records-index-page";
+export { UploadPage, uploadMetadata } from "./components/upload-page";
+export { UploadsPage, uploadsMetadata } from "./components/uploads-page";
+export { recordResultsPost } from "./services/record-results-route";
+export { uploadPost } from "./services/upload-post";
+export { uploadPut } from "./services/upload-put";
+export { uploadsPost } from "./services/uploads-route";
+export { BUCKET, type Result, type UploadFile } from "./domain/uploads-data-shared";
+export { createUpload } from "./services/create-upload";
+export { kindOf } from "./services/kind-of";
+export { storeFile } from "./services/store-file";
+export { addRecordFiles } from "./services/add-record-files";
+export { saveLinks } from "./services/save-links";
+export { linksFor } from "./services/links-for";
+export { recordFilesFor } from "./services/record-files-for";
+export { signedLinks } from "./services/signed-links";
+export { hasWords } from "./services/has-words";
+export { pdfWords } from "./services/pdf-words";
+export { newUploadId } from "./services/new-upload-id";
+export { readFlyer } from "./services/read-flyer";
+export { type AppHorse } from "./domain/app-records-shared";
+export { findAppHorses } from "./services/find-app-horses";
+export { horsePath } from "./services/horse-path";
+export { appRecordsFor } from "./services/app-records-for";
+export { askedAbout } from "./services/asked-about";
+export { memberRecordsFor } from "./services/member-records-for";
+export { findAppPages } from "./services/find-app-pages";
+export { horseFacts } from "./services/horse-facts";
+export { horsesOfPage } from "./services/horses-of-page";

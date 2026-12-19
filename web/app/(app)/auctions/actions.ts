@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { auctionLots, createAuction, placeBid, type BidResult, type Lot, type NewLot } from "@/lib/data/auctions";
 import { bidProblem, dollarsToCents, zonedToIso } from "@/lib/sales/auction";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 const uuid = (s: unknown) => (typeof s === "string" && /^[0-9a-f-]{36}$/i.test(s) ? s : null);
 

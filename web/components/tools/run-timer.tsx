@@ -3,10 +3,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { saveRunAction } from "@/app/(app)/tools/actions";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
-import { Button } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
+import { Button } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
 import { PATTERNS, formatMs, patternOf, segmentsFromMarks, splitLabel, type PatternKey } from "@/lib/tools/runs";
 import { useToolAction } from "./use-tool-action";
+import { useOnHydrated } from "@core/ui/use-on-hydrated";
 
 // Run timer. Times come from clock timestamps (not a ticking counter), so it stays right if the screen
 // locks or the phone switches apps. The state is kept on this device, so a reload doesn't lose a run.
@@ -23,12 +24,12 @@ export function RunTimer({ horses, today }: { horses: { id: string; name: string
   const [result, action, pending] = useToolAction(saveRunAction, (r) => setSavedId(r.id ?? "saved"));
 
   // Restore a run in progress (for example after the screen locked and the page reloaded).
-  useEffect(() => {
+  useOnHydrated(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null;
-      if (saved && patternOf(saved.pattern)) setS(saved); // eslint-disable-line react-hooks/set-state-in-effect
+      if (saved && patternOf(saved.pattern)) setS(saved);
     } catch { /* nothing saved */ }
-  }, []);
+  });
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } }, [s]);
 
   const running = s.startAt !== null && s.stopMs === null;
@@ -109,7 +110,7 @@ export function RunTimer({ horses, today }: { horses: { id: string; name: string
             {segs.map((v, i) => (
               <li key={i} className="flex justify-between gap-3 border-b border-line py-1.5 last:border-0">
                 <span>{splitLabel(s.pattern, i)}</span>
-                <span className="num font-semibold">{formatMs(v, 2)} s <span className="font-normal text-muted">(at {formatMs(s.marks[i], 2)})</span></span>
+                <span className="num font-semibold">{formatMs(v, 2)} s <span className="font-normal text-muted">(at {formatMs((s.marks[i] ?? 0), 2)})</span></span>
               </li>
             ))}
           </ol>

@@ -4,7 +4,7 @@ import { useActionState, useMemo, useState } from "react";
 import { markDoneAction, snoozeAction } from "@/app/(app)/reminders/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Badge, Button, EmptyState } from "@/components/ui";
+import { Badge, Button, EmptyState } from "@core/ui";
 import { dayShort, dueWords, longDate } from "@/lib/care-dates";
 import { BUCKET_WORDS, CATEGORY_WORDS, INTERVALS, groupDue, rollNext, type Category, type DueItem } from "@/lib/due-rules";
 

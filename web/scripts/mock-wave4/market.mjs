@@ -2,98 +2,16 @@
 // Sample data only: sellers are invented farm pages or "Member 2201"; horse names are invented, sires are public
 // registry names. Control: GET /__w4market?mode=normal|empty|fail|missing   GET /__w4market?reset=1
 import { randomUUID } from "node:crypto";
+import { ME, P1, P3, THREAD, SELLERS, ahead, seedState } from "./market-seed.mjs";
 
-const ME = "00000000-0000-4000-8000-000000000001";
-const S1 = "5e11e400-0000-4000-8000-000000000001"; // Sample Ranch Performance Horses (claimed page)
-const S2 = "5e11e400-0000-4000-8000-000000000002"; // Member 2201
-const S3 = "5e11e400-0000-4000-8000-000000000003"; // Red Mesa Tack (business page)
-const P1 = "5e11e400-0000-4000-8000-0000000000a1";
-const P3 = "5e11e400-0000-4000-8000-0000000000a3";
-const THREAD = "80000000-0000-4000-8000-000000000704"; // an existing sample conversation (mock-data-r8.mjs)
-const L = (n) => `1157e000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const SELLERS = {
-  [S1]: { label: "Sample Ranch Performance Horses", slug: "sample-ranch-performance", profile: P1, rating: 4.7, reviews: 3 },
-  [S2]: { label: "Member 2201", slug: null, profile: null, rating: 5, reviews: 1 },
-  [S3]: { label: "Red Mesa Tack", slug: "red-mesa-tack", profile: P3, rating: 4.5, reviews: 2 },
-  [ME]: { label: "Cedar Draw", slug: "cedar-draw-sample", profile: null, rating: null, reviews: 0 },
-};
-const day = (d) => new Date(Date.now() - d * 86_400_000).toISOString();
-const ahead = (d) => new Date(Date.now() + d * 86_400_000).toISOString();
-const ph = (n, k = "horse") => [...Array(n)].map((_, i) => ({ path: `${S1}/sample/${k}-${i + 1}.svg`, alt: null }));
-
-function seed() {
-  const base = { status: "active", description: null, price_mode: "fixed", animal_id: null, registry_horse_id: null, breed: null, sex: null, color: null,
-    foal_year: null, height_hands: null, disciplines: [], sire: null, dam: null, details: {}, video_url: null, share_records: false, featured_until: null,
-    expires_at: ahead(50), updated_at: null, profile_id: null };
-  const x = (n, o) => ({ ...base, id: L(n), views: 40 + n * 17, created_at: day(n * 0.9), ...o, profile_id: SELLERS[o.seller_id]?.profile ?? null });
-  return [
-    x(1, { seller_id: S1, kind: "horse_sale", title: "Fast Lane Lucy, proven 1D barrel mare", price_cents: 4_500_000, price_mode: "obo", breed: "Quarter Horse", sex: "mare", color: "Bay",
-      foal_year: 2017, height_hands: 15.1, disciplines: ["Barrel racing"], sire: "FURYOFTHEWIND", dam: "LUCYS FAST LANE", city: "Stephenville", state: "TX", featured_until: ahead(5),
-      share_records: true, animal_id: "5a1e0000-0000-4000-8000-000000000001", photos: ph(4), video_url: "https://www.youtube.com/watch?v=sample",
-      description: "Lucy has run 1D at weekend shows all season and clocks consistent on big and small patterns. She hauls, stalls and loads quietly, stands for the farrier and is current on vaccines and Coggins.\n\nShe is not a beginner horse. She wants a rider who can sit a hard first barrel. Videos and vet records on request, trials welcome at our place." }),
-    x(2, { seller_id: S2, kind: "horse_sale", title: "Futurity prospect by Frenchmans Guy", price_cents: 1_250_000, breed: "Quarter Horse", sex: "filly", color: "Sorrel", foal_year: 2024, sire: "FRENCHMANS GUY",
-      dam: "SAMPLE DASH MARE", city: "Ardmore", state: "OK", photos: ph(2), disciplines: ["Barrel racing"], description: "Nice minded two-year-old started under saddle, walk trot lope both ways. Nominated to several incentives." }),
-    x(3, { seller_id: S1, kind: "horse_sale", title: "Kid-safe ranch gelding", price_cents: null, price_mode: "call", breed: "Quarter Horse", sex: "gelding", color: "Sorrel", foal_year: 2012, height_hands: 14.3,
-      disciplines: ["Ranch", "Trail", "Youth"], city: "Weatherford", state: "TX", photos: ph(3), featured_until: ahead(20) }),
-    x(4, { seller_id: S2, kind: "horse_sale", title: "Breakaway and heel horse, ready to haul", price_cents: 2_200_000, breed: "Quarter Horse", sex: "gelding", color: "Dun", foal_year: 2015,
-      disciplines: ["Breakaway roping", "Team roping"], sire: "SLICK BY DESIGN", city: "Hermiston", state: "OR", photos: ph(2) }),
-    x(5, { seller_id: S1, kind: "horse_sale", title: "Paint mare, pole bending and youth", price_cents: 950_000, breed: "Paint", sex: "mare", color: "Palomino", foal_year: 2014,
-      disciplines: ["Pole bending", "Youth"], city: "Abilene", state: "TX", photos: ph(2) }),
-    x(6, { seller_id: S2, kind: "horse_lease", title: "Lease: 1D barrel gelding for the spring", price_cents: 65_000, breed: "Quarter Horse", sex: "gelding", color: "Gray", foal_year: 2013,
-      disciplines: ["Barrel racing"], city: "Ocala", state: "FL", photos: ph(2), details: { terms: "Six months, stays at your barn, you cover shoeing and vet", days_per_week: 6 } }),
-    x(7, { seller_id: S1, kind: "horse_share", title: "Half share: trail and ranch mare", price_cents: 30_000, breed: "Quarter Horse", sex: "mare", color: "Bay", foal_year: 2011,
-      disciplines: ["Trail", "Ranch"], city: "Weatherford", state: "TX", photos: ph(1), details: { terms: "Tuesday, Thursday and one weekend day", days_per_week: 3 } }),
-    x(8, { seller_id: S2, kind: "rehome", title: "Retired rope horse needs a pasture home", price_cents: 50_000, price_mode: "adoption_fee", breed: "Quarter Horse", sex: "gelding", color: "Sorrel",
-      foal_year: 2004, city: "Amarillo", state: "TX", photos: ph(1), details: { rescue_org: false, requirements: "Pasture with a companion, light trail riding only" } }),
-    x(9, { seller_id: S1, kind: "stallion_service", title: "2027 breedings: homebred sorrel stallion", price_cents: 150_000, breed: "Quarter Horse", sex: "stallion", color: "Sorrel", foal_year: 2016,
-      sire: "FAMOUS BAY", city: "Stephenville", state: "TX", photos: ph(2), details: { methods: "Cooled or frozen", season: 2027 } }),
-    x(10, { seller_id: S3, kind: "tack", title: "Martin barrel saddle, 14 in seat", price_cents: 285_000, price_mode: "obo", city: "Pueblo", state: "CO", photos: ph(2, "tack"),
-      details: { category: "Saddle", condition: "Like new", size: "14 in seat, full QH bars", brand: "Martin Saddlery" } }),
-    x(11, { seller_id: S3, kind: "tack", title: "Set of four sports medicine boots", price_cents: 12_000, city: "Pueblo", state: "CO", photos: ph(1, "tack"), details: { category: "Boots and wraps", condition: "Good", size: "Medium" } }),
-    x(12, { seller_id: S3, kind: "equipment", title: "Ten 12-foot corral panels", price_cents: 190_000, city: "Pueblo", state: "CO", photos: ph(1, "panels"), details: { category: "Panels and gates", condition: "Good", size: "10 panels, 12 ft" } }),
-    x(13, { seller_id: S2, kind: "trailer", title: "2019 Featherlite 3-horse living quarters", price_cents: 6_850_000, city: "Guthrie", state: "OK", photos: ph(2, "trailer"),
-      details: { make: "Featherlite", year: 2019, horse_count: 3, living_quarters: true, hitch: "Gooseneck" } }),
-    x(14, { seller_id: S1, kind: "trailer", title: "2 horse slant bumper pull", price_cents: 750_000, price_mode: "obo", city: "Weatherford", state: "TX", photos: ph(1, "trailer"),
-      details: { make: "Sundowner", year: 2011, horse_count: 2, living_quarters: false, hitch: "Bumper pull" } }),
-    x(15, { seller_id: S1, kind: "property", title: "40 acres with 12-stall barn and covered arena", price_cents: 125_000_000, city: "Weatherford", state: "TX", photos: ph(2, "barn"),
-      details: { acres: 40, stalls: 12, arena: "Covered", house: "3 bed, 2 bath" } }),
-    x(16, { seller_id: ME, kind: "horse_sale", title: "Pepper, palomino mare", price_cents: 1_800_000, price_mode: "obo", breed: "Quarter Horse", sex: "mare", color: "Palomino", foal_year: 2019,
-      city: "Weatherford", state: "TX", photos: ph(2), disciplines: ["Barrel racing"], animal_id: "11111111-1111-4111-8111-000000000003", views: 212 }),
-    x(17, { seller_id: ME, kind: "tack", title: "Breast collar and headstall set", price_cents: 22_000, status: "draft", city: "Weatherford", state: "TX", photos: [], details: { category: "Bridle or headstall", condition: "Good" } }),
-    x(18, { seller_id: ME, kind: "trailer", title: "Old stock trailer", price_cents: 300_000, status: "sold", city: "Weatherford", state: "TX", photos: ph(1, "trailer") }),
-  ];
-}
-function seedState() {
-  return {
-    listings: seed(),
-    saves: [{ user_id: ME, listing_id: L(2), created_at: day(1) }, { user_id: ME, listing_id: L(10), created_at: day(2) }, { user_id: ME, listing_id: L(18), created_at: day(9) }],
-    alerts: [{ id: "a1e40000-0000-4000-8000-000000000001", owner_id: ME, label: "Horse for sale · Mare · Barrel racing · TX", created_at: day(20), last_matched_at: day(4),
-      filters: { kind: "horse_sale", sex: "mare", discipline: "Barrel racing", state: "TX" } },
-    { id: "a1e40000-0000-4000-8000-000000000002", owner_id: ME, label: "Trailer · up to $80,000", created_at: day(30), last_matched_at: day(1), filters: { kind: "trailer", maxPrice: 80000 } }],
-    inquiries: [
-      { id: "19000000-0000-4000-8000-000000000001", listing_id: L(16), buyer_id: S2, kind: "trial", body: "Could I come ride Pepper Saturday morning? I run 2D and want a mare that rates.", offer_cents: null, status: "open", dm_thread_id: THREAD, created_at: day(0.2) },
-      { id: "19000000-0000-4000-8000-000000000002", listing_id: L(16), buyer_id: S1, kind: "offer", body: "We'd offer $16,000 and can pick her up next week.", offer_cents: 1_600_000, status: "open", dm_thread_id: THREAD, created_at: day(1.3) },
-      { id: "19000000-0000-4000-8000-000000000003", listing_id: L(16), buyer_id: S3, kind: "question", body: "Is she current on Coggins and has she been X-rayed?", offer_cents: null, status: "answered", dm_thread_id: THREAD, created_at: day(3) },
-      { id: "19000000-0000-4000-8000-000000000004", listing_id: L(1), buyer_id: ME, kind: "question", body: "Is Lucy still available?", offer_cents: null, status: "answered", dm_thread_id: THREAD, created_at: day(6) },
-    ],
-    leads: { "19000000-0000-4000-8000-000000000001": "new", "19000000-0000-4000-8000-000000000002": "offer", "19000000-0000-4000-8000-000000000003": "contacted" },
-    reviews: [
-      { id: "7e000000-0000-4000-8000-000000000001", seller_id: S1, reviewer_id: S2, listing_id: L(3), rating: 5, body: "Horse was exactly as described and they sent every video I asked for.", reply: "Thank you. Send us pictures of him at the ranch.", created_at: day(40) },
-      { id: "7e000000-0000-4000-8000-000000000002", seller_id: S1, reviewer_id: S3, listing_id: L(5), rating: 5, body: "Easy to deal with. Trial went well.", reply: null, created_at: day(70) },
-      { id: "7e000000-0000-4000-8000-000000000003", seller_id: S1, reviewer_id: "5e11e400-0000-4000-8000-000000000009", listing_id: L(14), rating: 4, body: "Trailer was clean. Took a while to hear back.", reply: null, created_at: day(120) },
-    ],
-  };
-}
 let st = seedState();
 let mode = "normal";
-
 const ok = (body, code = 200) => ({ code, body });
 const fail = () => ({ code: 500, body: { code: "XX000", message: "sample failure" } });
 const missingFn = (n) => ({ code: 404, body: { code: "PGRST202", message: `Could not find the function horsegpt.${n}` } });
 const missingTable = (n) => ({ code: 404, body: { code: "PGRST205", message: `Could not find the table 'horsegpt.${n}' in the schema cache` } });
 const wantsOne = (req) => String(req.headers.accept ?? "").includes("vnd.pgrst.object");
 const unq = (v) => v.replace(/^"|"$/g, "");
-
 function where(rows, url) {
   return rows.filter((r) => [...url.searchParams.entries()].every(([k, v]) => {
     if (["select", "order", "limit", "offset", "on_conflict", "columns"].includes(k)) return true;
@@ -105,7 +23,6 @@ function where(rows, url) {
     return true;
   }));
 }
-
 const isFeat = (l) => Boolean(l.featured_until && Date.parse(l.featured_until) > Date.now());
 const age = (l) => (l.foal_year ? new Date().getUTCFullYear() - l.foal_year : null);
 function card(l) {
@@ -114,7 +31,6 @@ function card(l) {
     city: l.city, state: l.state, photo_path: l.photos[0]?.path ?? null, featured: isFeat(l), saved: st.saves.some((x) => x.user_id === ME && x.listing_id === l.id),
     seller_label: s.label, created_at: l.created_at };
 }
-
 function search(b) {
   const q = (b.p_q ?? "").toLowerCase();
   let rows = st.listings.filter((l) => l.status === "active"
@@ -132,7 +48,6 @@ function search(b) {
   rows = rows.slice(b.p_offset ?? 0, (b.p_offset ?? 0) + (b.p_limit ?? 24));
   return rows.map((l) => ({ ...card(l), total_count: total }));
 }
-
 function rpc(name, b) {
   switch (name) {
     case "market_search": return ok(mode === "empty" ? [] : search(b));
@@ -171,13 +86,11 @@ function rpc(name, b) {
     default: return undefined;
   }
 }
-
 const MY_HORSES = [
-  ["11111111-1111-4111-8111-000000000002", "Rio", "Quarter Horse", "mare", "Bay", 2016, "DASH TA FAME", "SAMPLE RIO MARE"],
-  ["11111111-1111-4111-8111-000000000003", "Pepper", "Quarter Horse", "mare", "Palomino", 2019, "FIRE WATER FLIT", "SAMPLE PEPPER DAM"],
-  ["11111111-1111-4111-8111-000000000004", "Tuff", "Quarter Horse", "gelding", "Bay", 2014, "FRENCHMANS GUY", "SAMPLE TUFF DAM"],
+  ["11111111-1111-4111-8111-000000000002", "Rio", "Quarter Horse", "mare", "Bay", 2016, "SAMPLE IRON BLAZE", "SAMPLE RIO MARE"],
+  ["11111111-1111-4111-8111-000000000003", "Pepper", "Quarter Horse", "mare", "Palomino", 2019, "SAMPLE GOLDEN DRIFTER", "SAMPLE PEPPER DAM"],
+  ["11111111-1111-4111-8111-000000000004", "Tuff", "Quarter Horse", "gelding", "Bay", 2014, "SAMPLE RUSTY DRIFTER", "SAMPLE TUFF DAM"],
 ].map(([id, name, breed, sex, color, foal_year, sire, dam]) => ({ id, name, breed, sex, color, foal_year, sire, dam, registry_ref: null }));
-
 function table(req, url, name, body) {
   const m = req.method;
   const one = wantsOne(req);
@@ -252,10 +165,8 @@ function table(req, url, name, body) {
     default: return undefined;
   }
 }
-
 const MARKET_TABLES = new Set(["listings", "listing_saves", "listing_alerts", "listing_inquiries", "seller_reviews", "listing_feature_orders"]);
 const MARKET_FNS = new Set(["market_search", "market_listing", "listing_contact", "my_listing_inquiries", "feature_listing_start", "listing_shared_records"]);
-
 // ---------- Sample photos (drawn, no real photos) ----------
 const COATS = ["#6B3E26", "#8A4B2A", "#3B2A22", "#C99A4B", "#A0A0A0", "#7A5230"];
 function svgFor(path) {
@@ -281,7 +192,6 @@ function raw(req, code, headers, text) {
   res.end = () => res;
   return { code, body: null };
 }
-
 export function supabase(req, url, body) {
   const p = url.pathname;
   if (p === "/__w4market") {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { cronAuthorized } from "@/lib/barn-team";
-import { supabaseService } from "@/lib/supabase/service";
+import { supabaseService } from "@core/supabase/service";
 
 // Email reminders. Call this every 5-15 minutes with  Authorization: Bearer <CRON_SECRET>.
 //   1. horsegpt.reminders_email_batch()  -> due email reminders (service role only)

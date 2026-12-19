@@ -1,9 +1,9 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useAccount, whereNote } from "./use-account";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Card } from "@core/ui/card";
+import { Button } from "@core/ui/button";
+import { Badge } from "@core/ui/badge";
 import { budgetRows, parseBudgets, type Budgets } from "@/lib/money-plus";
 import { EXPENSE_KINDS, KIND_LABEL, dollars, type ExpenseKind } from "@/lib/expense-csv";
 

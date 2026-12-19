@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/data/admin";
 import { adminDataRequests } from "@/lib/data/support";
-import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { FilterLinks, NotOnYet, StatusBadge, day } from "@/components/admin/bits";
 import { ReasonForm } from "@/components/admin/reason-form";
 import { dataRequestAction } from "../actions";

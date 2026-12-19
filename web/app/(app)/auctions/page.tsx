@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { listAuctions, serverNow, type Auction } from "@/lib/data/auctions";
 import { NO_PAYMENT_TEXT, phaseOf, type AuctionPhase } from "@/lib/sales/auction";
 import { saleDay } from "@/lib/sales/format";
-import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
-import { Tabs } from "@/components/ui/tabs";
+import { Badge } from "@core/ui/badge";
+import { ButtonLink } from "@core/ui/button";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
+import { Tabs } from "@core/ui/tabs";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Online auctions" };
 
 const TABS: { key: AuctionPhase; label: string }[] = [
@@ -36,7 +37,7 @@ export default async function AuctionsPage({ searchParams }: { searchParams: Pro
   const bidDollars = /^\d{1,8}$/.test(bid ?? "") ? bid! : null;
   const carry = lotNo ? `?lot=${lotNo}${bidDollars ? `&bid=${bidDollars}` : ""}` : "";
   const live = by.get("live") ?? [];
-  if (lotNo && tab === "live" && live.length === 1) redirect(`/auctions/${live[0].id}${carry}`);
+  if (lotNo && tab === "live" && live.length === 1) redirect(`/auctions/${need(live[0], "live[0]").id}${carry}`);
   const drafts = by.get("draft") ?? [];
   if (tab === "closed") rows.sort((a, b) => String(b.ends_at).localeCompare(String(a.ends_at)));
 

@@ -2,7 +2,7 @@ import "server-only";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { labelOf } from "@/lib/care-report-plus";
 import { snapshotCsv } from "@/lib/care-share";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { callName, getHorse } from "./care";
 import { loadReport, parseQuery } from "./care-report";
 import { createShare } from "./care-share";
@@ -22,6 +22,6 @@ export async function makeShareLink(horseId: string, preset: "vet" | "sale" | "a
   }, rep.tables);
   const r = await createShare(csv, days);
   if (!r.ok) return r;
-  const body = JSON.parse(Buffer.from(r.token.split(".")[0], "base64url").toString("utf8")) as { p: string };
+  const body = JSON.parse(Buffer.from(r.token.split(".")[0] ?? "", "base64url").toString("utf8")) as { p: string };
   return { ok: true, token: r.token, path: body.p };
 }

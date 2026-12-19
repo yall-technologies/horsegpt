@@ -1,8 +1,8 @@
 "use client";
 import { useActionState, useState } from "react";
 import { reportJob, type JobReportState } from "@/app/(app)/jobs/actions";
-import { REPORT_REASONS } from "@/lib/safety";
-import { Button, Icon, cx } from "@/components/ui";
+import { REPORT_REASONS } from "@features/trust-safety";
+import { Button, Icon, cx } from "@core/ui";
 
 // "Report this post": pick a reason, add a note if you like, send (a second tap confirms).
 export function ReportJob({ jobId, reported }: { jobId: string; reported: boolean }) {

@@ -16,10 +16,10 @@ import pg from "pg";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const FILES = [
-  "lib/data/barn.ts", "lib/data/barn-team.ts", "lib/data/health.ts", "lib/data/money.ts", "lib/data/people.ts", "lib/data/page-people.ts", "lib/data/community.ts", "lib/data/admin.ts", "lib/data/admin-moderation.ts",
-  "lib/data/admin-quality.ts", "lib/data/invoices.ts", "lib/data/vet.ts", "lib/billing/barn-invoice.ts", "lib/data/support.ts", "lib/data/social.ts", "lib/data/social-actions.ts", "lib/data/messages.ts",
+  "lib/data/barn.ts", "lib/data/barn-team.ts", "lib/data/health.ts", "lib/data/money.ts", "lib/data/people.ts", "lib/data/page-people.ts", "lib/data/page-people-shared.ts", "lib/data/community.ts", "lib/data/admin.ts", "lib/data/admin-moderation.ts",
+  "lib/data/admin-quality.ts", "lib/data/invoices.ts", "lib/data/vet.ts", "src/features/plans-billing/services/apply-barn-invoice-payment.ts", "lib/data/support.ts", "lib/data/social.ts", "lib/data/social-actions.ts", "lib/data/messages.ts",
 ];
-const DIRS = ["app/api/cron", "app/(app)/money", "app/(app)/care/[horseId]/report", "app/api/claims", "app/api/community", "app/api/posts", "app/api/billing", "app/api/stripe/webhook"];
+const DIRS = ["app/api/cron", "app/(app)/money", "app/(app)/care/[horseId]/report", "app/api/claims", "app/api/community", "app/api/posts", "app/api/billing", "app/api/stripe/webhook", "src/features/plans-billing/services"];
 
 // Names the screens call that the backend does not have: none now (migration 20261216230000_horsegpt_screen_gaps.sql added them).
 // Add a name here only with the reason, and say so in the report.
@@ -93,6 +93,24 @@ function selectCols(list) {
   return out;
 }
 
+// String constants a file can use in .select(NAME): its own, plus ones it imports by name from a relative file (split files).
+// A constant may be one string or strings joined with +.
+const STR_CONST = /const\s+([A-Z_][A-Z0-9_]*)\s*=\s*((?:["'`][^"'`]*["'`]\s*\+?\s*)+)/g;
+function ownConsts(src) {
+  return Object.fromEntries([...src.matchAll(STR_CONST)].map((x) => [x[1], [...x[2].matchAll(/["'`]([^"'`]*)["'`]/g)].map((y) => y[1]).join("")]));
+}
+function constsOf(src, rel) {
+  const out = {};
+  for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from\s*["'](\.{1,2}\/[^"']+)["']/g)) {
+    const names = new Set(m[1].split(",").map((n) => n.replace(/^\s*type\s+/, "").trim()).filter(Boolean));
+    const base = path.join(path.dirname(rel), m[2]);
+    const file = [".ts", ".tsx", ".mjs", ""].map((e) => base + e).find((f) => fs.existsSync(path.join(ROOT, f)));
+    if (!file) continue;
+    for (const [k, v] of Object.entries(ownConsts(read(file)))) if (names.has(k)) out[k] = v;
+  }
+  return { ...out, ...ownConsts(src) };
+}
+
 const problemsEarly = [];
 function scan(rel) {
   const src = read(rel).replace(/^\s*\/\/.*$/gm, (m) => " ".repeat(m.length)); // ignore whole-line comments
@@ -118,7 +136,7 @@ function scan(rel) {
     const c = { kind: "table", name, role, line: line(m.index), rel, select: null, filters: [], write: null, writeKeys: [], spread: false };
     const sel = /\.select\(\s*["'`]([^"'`]*)["'`]/.exec(seg);
     const selConst = /\.select\(\s*([A-Z_][A-Z0-9_]*)\s*[,)]/.exec(seg);
-    const consts = Object.fromEntries([...src.matchAll(/const\s+([A-Z_][A-Z0-9_]*)\s*=\s*["'`]([^"'`]*)["'`]/g)].map((x) => [x[1], x[2]]));
+    const consts = constsOf(src, rel);
     if (sel) c.select = selectCols(sel[1]);
     else if (selConst && consts[selConst[1]] != null) c.select = selectCols(consts[selConst[1]]);
     else if (selConst) problemsEarly.push(`${rel}:${line(m.index)} table ${name}: select(${selConst[1]}) is not a string constant in this file`);

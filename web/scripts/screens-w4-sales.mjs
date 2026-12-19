@@ -42,10 +42,10 @@ const openBid = async (page, lot) => {
 
 const SCREENS = [
   { name: "results", path: "/sales" },
-  { name: "results-sire-history", path: "/sales?sire=FAMOUS+LIL+JET" },
-  { name: "results-sire-table", path: "/sales?sire=FAMOUS+LIL+JET", run: (p) => scrollTo(p.locator("#res-h")) },
+  { name: "results-sire-history", path: "/sales?sire=SAMPLE+DUSTY+DRIFTER" },
+  { name: "results-sire-table", path: "/sales?sire=SAMPLE+DUSTY+DRIFTER", run: (p) => scrollTo(p.locator("#res-h")) },
   { name: "results-arqana-eur", path: "/sales?platform=arqana" },
-  { name: "results-horse", path: "/sales?q=GUNS+R+FOR+THUNDER" },
+  { name: "results-horse", path: "/sales?q=SAMPLE+DUSTY+ECHO" },
   { name: "results-by-price", path: "/sales?year=2026&sort=price" },
   { name: "results-none", path: "/sales?q=NOT+A+SALE+HORSE" },
   { name: "results-empty", path: "/sales", mode: "empty" },
@@ -74,16 +74,16 @@ const SCREENS = [
   { name: "catalog-mine-empty", path: "/sales/catalogs/Pink%20Buckle%20Elite%20Sale%202026?mine=1" },
   { name: "catalog-arqana", path: "/sales/catalogs/Arqana%20August%20Yearling%20Sale%202026" },
   { name: "price-pick", path: "/sales/price" },
-  { name: "price-registry", path: "/sales/price?find=acres" },
-  { name: "price-report", path: "/sales/price?horse=FAMOUS+JETS+LADY&sire=FAMOUS+LIL+JET&dam=SIX+MOVES+BABE&sex=F&foal=2025" },
-  { name: "price-report-score", path: "/sales/price?horse=FAMOUS+JETS+LADY&sire=FAMOUS+LIL+JET&dam=SIX+MOVES+BABE&sex=F&foal=2025", run: (p) => scrollTo(p.locator("#score-h")) },
-  { name: "price-report-comps", path: "/sales/price?horse=FAMOUS+JETS+LADY&sire=FAMOUS+LIL+JET&dam=SIX+MOVES+BABE&sex=F&foal=2025", run: (p) => scrollTo(p.locator("#comp-h")) },
-  { name: "price-registry-horse", path: "/sales/price?reg=5447175&horse=ACRES+OF+DOCSANNA&foal=2010&sex=M" },
-  { name: "price-thin", path: "/sales/price?sire=EPIC+LEADER&gs=FAMOUS+BAY&sex=C&foal=2025" },
-  { name: "price-error", path: "/sales/price?sire=FAMOUS+LIL+JET", mode: "fail" },
+  { name: "price-registry", path: "/sales/price?find=brisk%20arrow" },
+  { name: "price-report", path: "/sales/price?horse=SAMPLE+SILVER+CREEK&sire=SAMPLE+DUSTY+DRIFTER&dam=SAMPLE+SILVER+GROVE&sex=F&foal=2025" },
+  { name: "price-report-score", path: "/sales/price?horse=SAMPLE+SILVER+CREEK&sire=SAMPLE+DUSTY+DRIFTER&dam=SAMPLE+SILVER+GROVE&sex=F&foal=2025", run: (p) => scrollTo(p.locator("#score-h")) },
+  { name: "price-report-comps", path: "/sales/price?horse=SAMPLE+SILVER+CREEK&sire=SAMPLE+DUSTY+DRIFTER&dam=SAMPLE+SILVER+GROVE&sex=F&foal=2025", run: (p) => scrollTo(p.locator("#comp-h")) },
+  { name: "price-registry-horse", path: "/sales/price?reg=5447175&horse=SAMPLE+BRISK+ARROW&foal=2010&sex=M" },
+  { name: "price-thin", path: "/sales/price?sire=SAMPLE+GOLDEN+CREEK&gs=SAMPLE+LONE+CREEK&sex=C&foal=2025" },
+  { name: "price-error", path: "/sales/price?sire=SAMPLE+DUSTY+DRIFTER", mode: "fail" },
   { name: "name-check", path: "/sales/name-check" },
-  { name: "name-taken-ideas", path: "/sales/name-check?name=famous+babe&sire=FAMOUS+LIL+JET&dam=SIX+MOVES+BABE" },
-  { name: "name-ideas", path: "/sales/name-check?name=famous+babe&sire=FAMOUS+LIL+JET&dam=SIX+MOVES+BABE", run: (p) => scrollTo(p.locator("#ideas-h")) },
+  { name: "name-taken-ideas", path: "/sales/name-check?name=sample+keen+creek&sire=SAMPLE+DUSTY+DRIFTER&dam=SAMPLE+SILVER+GROVE" },
+  { name: "name-ideas", path: "/sales/name-check?name=sample+keen+creek&sire=SAMPLE+DUSTY+DRIFTER&dam=SAMPLE+SILVER+GROVE", run: (p) => scrollTo(p.locator("#ideas-h")) },
   { name: "name-free-rules", path: "/sales/name-check?name=Sir+Reginald+Thunderbolt%27s" },
   { name: "name-missing", path: "/sales/name-check?name=FAME+JET", mode: "missing" },
   { name: "auctions", path: "/auctions" },
@@ -210,13 +210,13 @@ if (process.env.VIDEO === "1" && (!ONLY || ONLY === "video")) {
   const pause = (p, ms = 900) => p.waitForTimeout(ms);
   await clip("flow-research", async (p) => {
     await p.goto("/sales", { waitUntil: "networkidle" }); await pause(p);
-    await p.getByLabel("Sire").fill("FAMOUS LIL JET"); await pause(p, 500);
+    await p.getByLabel("Sire").fill("SAMPLE DUSTY DRIFTER"); await pause(p, 500);
     await p.getByRole("button", { name: "Search sales" }).click(); await p.getByText(/Price history/).waitFor(); await pause(p, 1500);
     await scrollTo(p.locator("#res-h")); await pause(p, 1500);
-    await p.getByRole("link", { name: "FAMOUS JETS LADY" }).first().click(); await p.locator("#range-h").waitFor(); await pause(p, 1500);
+    await p.getByRole("link", { name: "SAMPLE SILVER CREEK" }).first().click(); await p.locator("#range-h").waitFor(); await pause(p, 1500);
     await scrollTo(p.locator("#score-h")); await pause(p, 2000);
     await p.getByRole("link", { name: "Names", exact: true }).click(); await p.getByLabel("Name to check").waitFor();
-    await p.getByLabel("Name to check").fill("FAMOUS BABE"); await p.getByLabel("Sire (for ideas)").fill("FAMOUS LIL JET"); await p.getByLabel("Dam (for ideas)").fill("SIX MOVES BABE");
+    await p.getByLabel("Name to check").fill("SAMPLE KEEN CREEK"); await p.getByLabel("Sire (for ideas)").fill("SAMPLE DUSTY DRIFTER"); await p.getByLabel("Dam (for ideas)").fill("SAMPLE SILVER GROVE");
     await p.getByRole("button", { name: "Check name" }).click(); await p.getByText(/Taken in the registry copy/).waitFor(); await pause(p, 1500);
     await scrollTo(p.locator("#ideas-h")); await pause(p, 1800);
   });

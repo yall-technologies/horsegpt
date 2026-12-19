@@ -1,5 +1,5 @@
 import type { TicketMessage } from "@/lib/data/support";
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 
 const at = (s: string) => new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
 

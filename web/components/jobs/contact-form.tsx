@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { contactJob, type ContactState } from "@/app/(app)/jobs/actions";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 // Answer a post by HorseGPT message. Opens the message thread with the poster afterwards.
 export function JobContactForm({ jobId, poster }: { jobId: string; poster: string }) {

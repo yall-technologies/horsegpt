@@ -50,7 +50,7 @@ export const horseCode = (id: string) => id.replace(/-/g, "").slice(-12).toLower
 export const horseKey = (itemKey: string, horseId: string) => `${itemKey}_h${horseCode(horseId)}`;
 export function splitKey(k: string): { item: string; horse: string | null } {
   const m = /^(.+)_h([0-9a-f]{12})$/.exec(k);
-  return m ? { item: m[1], horse: m[2] } : { item: k, horse: null };
+  return m ? { item: (m[1] ?? ""), horse: (m[2] ?? "") } : { item: k, horse: null };
 }
 
 export const dueOf = (l: Pick<RoundList, "items" | "timeOfDay">): string | null => l.items.find((i) => i.due)?.due ?? (l.timeOfDay ? ROUND_DEFAULT_DUE[l.timeOfDay] ?? null : null);
@@ -74,7 +74,7 @@ export function listProgress(l: RoundList, ticks: RoundTick[], date: string, hor
 }
 
 export type Missed = { id: string; name: string; due: string; left: number; total: number };
-const minutes = (hm: string) => { const [h, m] = hm.split(":").map(Number); return h * 60 + (m || 0); };
+const minutes = (hm: string) => { const [h = 0, m] = hm.split(":").map(Number); return h * 60 + (m || 0); };
 /** Rounds scheduled today that are past their time and not finished. */
 export function missedRounds(lists: RoundList[], ticks: RoundTick[], today: string, nowHm: string, horseIds: string[]): Missed[] {
   const out: Missed[] = [];

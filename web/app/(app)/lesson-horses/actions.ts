@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { addDays, isYmd, todayIn } from "@/lib/care-dates";
 import { getHorse } from "@/lib/data/care";
 import { addUse, deleteUse, removeLimits, setLimits } from "@/lib/data/riding";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import type { Limits } from "@/lib/workload";
 
 // Lesson horses: limits per horse, and each ride or lesson logged against them.

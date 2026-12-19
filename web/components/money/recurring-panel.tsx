@@ -4,8 +4,8 @@ import { useAccount, whereNote } from "./use-account";
 import { makeMonthAction, type MoneyResult } from "@/app/(app)/money/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Button } from "@core/ui/button";
+import { Card } from "@core/ui/card";
 import { EXPENSE_KINDS, KIND_LABEL, dollars } from "@/lib/expense-csv";
 import { parseRecurring, type Recurring } from "@/lib/money-plus";
 

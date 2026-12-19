@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { deletePlaceAction, deleteTurnoutAction, moveHorseAction, saveTurnoutAction, type ActionResult } from "@/app/(app)/barn/actions";
 import { horseFlagsAction, placeAction } from "@/app/(app)/barn/places/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
-import { Badge, Button, EmptyState, Icon } from "@/components/ui";
+import { Badge, Button, EmptyState, Icon } from "@core/ui";
 import { DAY_NAMES, PLACE_KINDS, PLACE_LABEL, type Assignment, type Place, type Turnout } from "@/lib/barn-shared";
 import { FLAGS, FLAG_WORDS, pastureRest, restTarget as restOf, stripRest, turnoutConflicts, type PlaceGeo } from "@/lib/barn-map";
 import { BarnMap, TurnoutTimeline } from "./barn-map";
@@ -11,7 +11,7 @@ import { Dialog, FormDialog, Note } from "./kit";
 
 type Horse = { id: string; name: string; sex?: string | null };
 const fmtDay = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-const hm = (t: string | null) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+const hm = (t: string | null) => { if (!t) return ""; const [h = 0, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 const daysWords = (d: number[]) => d.length === 7 ? "Every day" : d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x)) ? "Weekdays" : [...d].sort().map((x) => DAY_NAMES[x]).join(", ");
 
 /** Stalls and pastures, who is where, moves with history, and turnout groups. */

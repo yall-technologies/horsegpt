@@ -3,15 +3,15 @@ import { BarnTabs } from "@/components/barn/barn-tabs";
 import { PlacesBoard } from "@/components/barn/places-board";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { flagsByHorse } from "@/lib/barn-map";
 import { todayIn, weekday } from "@/lib/care-dates";
 import { listAssignments, listTurnout } from "@/lib/data/barn";
 import { placesGeo, turnoutFlags } from "@/lib/data/barn-deep";
 import { callName, getMyBarn, listHorses } from "@/lib/data/care";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Stalls and pastures" };
 

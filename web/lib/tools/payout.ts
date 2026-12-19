@@ -1,3 +1,4 @@
+import { need } from "../../src/core/data/need.ts";
 // Barrel-race payout maths. Pure and unit-tested. All money is worked in whole cents so places add up exactly.
 // purse = entries x entry fee x (percent paid back / 100) + added money. Each division gets a share of the purse,
 // and inside a division the places split that share by the place percents (for example 40/30/20/10).
@@ -35,7 +36,7 @@ export function splitByPct(total: number, pcts: number[]): number[] {
   const out = raw.map(Math.floor);
   let left = total - sum(out);
   const order = raw.map((r, i) => ({ i, f: r - Math.floor(r) })).sort((a, b) => b.f - a.f || a.i - b.i);
-  for (let k = 0; left > 0 && k < order.length; k++, left--) out[order[k].i]++;
+  for (let k = 0; left > 0 && k < order.length; k++, left--) out[need(order[k], "order[k]").i] = (out[need(order[k], "order[k]").i] ?? 0) + 1;
   return out;
 }
 
@@ -78,7 +79,7 @@ export function barrelPayout(i: PayoutInput): PayoutResult | { error: string } {
   const names = ["1D", "2D", "3D", "4D", "5D", "6D"];
   const divisions: DivisionPayout[] = divTotals.map((total, d) => {
     const placeCents = splitByPct(total, placePcts!);
-    return { name: nDiv === 1 ? "Open" : names[d], pct: (divPcts![d] / sum(divPcts!)) * 100, totalCents: total, places: placeCents.map((c, p) => ({ place: p + 1, pct: (placePcts![p] / sum(placePcts!)) * 100, cents: c })) };
+    return { name: nDiv === 1 ? "Open" : (names[d] ?? `${d + 1}D`), pct: ((divPcts![d] ?? 0) / sum(divPcts!)) * 100, totalCents: total, places: placeCents.map((c, p) => ({ place: p + 1, pct: ((placePcts![p] ?? 0) / sum(placePcts!)) * 100, cents: c })) };
   });
   const working = [
     `Entry fees: ${entries} entries x ${usd(cents(i.entryFee))} = ${usd(feesCents)}`,

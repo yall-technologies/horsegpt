@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { todayIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { horseLabel, isMareLike, isUuid, money, myHorses, myStallions, stallionDirectory } from "@/lib/data/breeding";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { NewBreedingForm, type PickedStallion } from "@/components/breeding/new-breeding-form";
 
 export const metadata: Metadata = { title: "Track a breeding" };
@@ -18,7 +18,7 @@ export default async function NewBreedingPage({ searchParams }: { searchParams: 
   const today = todayIn(tz);
   const [horses, stallions] = await Promise.all([myHorses(), myStallions()]);
   const mares = horses.rows.filter((h) => isMareLike(h)).map((h) => ({ id: h.id, label: horseLabel(h) }));
-  // ?mare= / ?stallion= may be names typed in a sentence ("bred Dobe to Frenchmans Guy on April 12"); ?date= is YYYY-MM-DD.
+  // ?mare= / ?stallion= may be names typed in a sentence ("bred Dobe to Sample Rusty Drifter on April 12"); ?date= is YYYY-MM-DD.
   const same = (a: string | null | undefined, b: string) => (a ?? "").trim().toLowerCase() === b.trim().toLowerCase();
   const mareParam = (sp.mare ?? "").trim().slice(0, 120);
   const ownMare = mareParam && !isUuid(mareParam) ? horses.rows.find((h) => isMareLike(h) && (same(h.name, mareParam) || same(h.barn_name, mareParam))) : null;

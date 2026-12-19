@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Icon } from "@/components/ui/icons";
-import { buttonClass } from "@/components/ui/button";
+import { Badge } from "@core/ui/badge";
+import { Icon } from "@core/ui/icons";
+import { buttonClass } from "@core/ui/button";
 import { centsLabel, methodLabel, priceBars, stallionHref, usd } from "@/lib/incentives";
 import type { Card, PriceStat } from "@/lib/data/stallions";
 

@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useId, useState } from "react";
-import { safetyAlertAction, safetyDoneAction, safetyStartAction, type FormResult } from "@/app/(app)/ride/actions";
+import type { FormResult } from "@/app/(app)/ride/actions";
+import { safetyAlertAction, safetyDoneAction, safetyStartAction } from "@/app/(app)/ride/actions-safety";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { SentNote } from "./note";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@core/ui/button";
 
 const NO_SIGNAL: FormResult = { ok: false, message: "No signal. Nothing was sent: try again." };
 type Person = { user_id: string; display_name: string; why: string };
@@ -26,7 +27,7 @@ export function SafetyStart({ people, horses }: { people: Person[]; horses: { id
       <fieldset className="grid gap-2">
         <legend className="mb-1 font-semibold">When will you be back?</legend>
         <div className="flex flex-wrap gap-2">
-          {[["1", "In 1 hour"], ["2", "In 2 hours"], ["3", "In 3 hours"], ["5", "In 5 hours"], ["", "At a time"]].map(([v, label]) => (
+          {[["1", "In 1 hour"], ["2", "In 2 hours"], ["3", "In 3 hours"], ["5", "In 5 hours"], ["", "At a time"]].map(([v = "", label]) => (
             <label key={label} className={`inline-flex min-h-12 cursor-pointer items-center rounded-[12px] border-[1.5px] px-4 font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal ${inH === v ? "border-teal bg-teal text-white" : "border-line bg-card text-ink"}`}>
               <input type="radio" name="in" value={v} checked={inH === v} onChange={() => setInH(v)} className="sr-only" />{label}
             </label>

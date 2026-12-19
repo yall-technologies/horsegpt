@@ -2,7 +2,7 @@
 import { useId, useState, useTransition } from "react";
 import { rationToPlanAction, type ActionResult } from "@/app/(app)/barn/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { Button, Icon } from "@/components/ui";
+import { Button, Icon } from "@core/ui";
 import { TIMES, TIME_LABEL } from "@/lib/barn-shared";
 import { RATION_SOURCES, ration, WORK, type Range, type Work } from "@/lib/ration";
 import { kgToLb, lbToKg, type WeightUnit } from "@/lib/units";

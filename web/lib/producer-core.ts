@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Pure helpers for the organizer (producer) screens. Safe on the client and the server.
 
 export const EVENT_KINDS = [
@@ -55,7 +56,7 @@ const DIV_SPLITS: Record<number, number[]> = {
   1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10], 5: [30, 25, 20, 15, 10], 6: [28, 22, 18, 14, 10, 8],
 };
 export function defaultDivisionSplit(n: number): number[] {
-  return DIV_SPLITS[Math.max(1, Math.min(6, n))];
+  return need(DIV_SPLITS[Math.max(1, Math.min(6, n))], "DIV_SPLITS[Math.max(1, Math.min(6, n))]");
 }
 const PLACE_PCTS: Record<number, number[]> = {
   1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10], 5: [30, 25, 20, 15, 10], 6: [25, 20, 18, 15, 12, 10],
@@ -66,7 +67,7 @@ export function defaultPlacePcts(places: number): number[] {
   if (PLACE_PCTS[n]) return PLACE_PCTS[n];
   const total = (n * (n + 1)) / 2;
   const out = Array.from({ length: n }, (_, i) => Math.round(((n - i) / total) * 10000) / 100);
-  out[0] = Math.round((out[0] + 100 - out.reduce((a, b) => a + b, 0)) * 100) / 100;
+  out[0] = Math.round(((out[0] ?? 0) + 100 - out.reduce((a, b) => a + b, 0)) * 100) / 100;
   return out;
 }
 
@@ -81,7 +82,7 @@ export function parsePctList(s: unknown, count?: number): number[] | null {
 /** Split a purse across divisions, cents that round off go to 1D. */
 export function splitCents(total: number, pcts: number[]): number[] {
   const out = pcts.map((p) => Math.floor((total * p) / 100));
-  out[0] += total - out.reduce((a, b) => a + b, 0);
+  out[0] = (out[0] ?? 0) + (total - out.reduce((a, b) => a + b, 0));
   return out;
 }
 

@@ -1,8 +1,8 @@
 // Dev-only, wave R2 screens (scripts/screens.mjs has the wave R1 screens): phone and laptop screenshots, plus an accessibility check (axe) on each.
 // Needs the app running against scripts/mock-supabase.mjs (and scripts/mock-services.mjs for chat answers):
 //   node scripts/mock-services.mjs & node scripts/mock-supabase.mjs &
-//   NEXT_PUBLIC_SUPABASE_URL=http://localhost:4011 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=mock OLLAMA_BASE_URL=http://127.0.0.1:4010/v1 \
-//     OLLAMA_API_KEY=test OLLAMA_MODEL=mock REGISTRY_SUPABASE_URL=http://127.0.0.1:4010 REGISTRY_PUBLISHABLE_KEY=test \
+//   NEXT_PUBLIC_SUPABASE_URL=http://localhost:4011 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=mock MOCK_AI_BASE_URL=http://127.0.0.1:4010/v1 \
+//     OLLAMA_MODEL=mock REGISTRY_SUPABASE_URL=http://127.0.0.1:4010 REGISTRY_PUBLISHABLE_KEY=test \
 //     HORSE_LOOKUP_KEY=test-lookup-key npm run build && npm run start
 //   OUT=/path/to/folder CHROME=/usr/bin/google-chrome node scripts/screens-r2.mjs
 import { chromium } from "@playwright/test";
@@ -24,7 +24,7 @@ const SIZES = {
 };
 
 // Wave R2 screens: horses, profiles, invite sign-up, profile setup, invite page, plans.
-const ACRES = "/horses/5447175?name=ACRES%20OF%20DOCSANNA";
+const ACRES = "/horses/5447175?name=SAMPLE%20BRISK%20ARROW";
 async function chatStart(page) {
   await page.getByRole("button", { name: "I'm signing up for myself" }).click();
   await page.getByRole("button", { name: "It has its own name" }).click();
@@ -35,13 +35,13 @@ async function chatStart(page) {
 }
 const SCREENS = [
   { name: "horses", path: "/horses" },
-  { name: "horses-search", path: "/horses?q=acres" },
+  { name: "horses-search", path: "/horses?q=brisk%20arrow" },
   { name: "horses-none", path: "/horses?q=zzzz" },
   { name: "horse", path: ACRES },
   { name: "horse-people", path: `${ACRES}&tab=people` },
   { name: "horse-health", path: `${ACRES}&tab=health` },
   { name: "horse-member", path: "/horses/a-20000000-0000-4000-8000-000000000006" },
-  { name: "horse-add-person", path: "/horses/5447175/people/new?name=ACRES%20OF%20DOCSANNA" },
+  { name: "horse-add-person", path: "/horses/5447175/people/new?name=SAMPLE%20BRISK%20ARROW" },
   { name: "farm", path: "/profiles/cedar-draw-performance-horses" },
   { name: "farm-follow", path: "/profiles/cedar-draw-performance-horses", run: async (page) => {
       await page.getByRole("button", { name: "Follow farm" }).click();

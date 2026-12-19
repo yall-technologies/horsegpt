@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Arena and course designer: elements, templates, distances and stride counts.
 // Pure logic (no app imports; unit-tested in tests/unit/arena.test.mjs).
 // Coordinates are in the layout's unit (feet or metres): x across the arena width, y down its length, (0,0) top-left.
@@ -49,9 +50,9 @@ export function legs(l: Pick<Layout, "elements" | "stride" | "unit">): Leg[] {
   const no = numbers(l.elements);
   const out: Leg[] = [];
   for (let i = 1; i < l.elements.length; i++) {
-    const a = l.elements[i - 1], b = l.elements[i];
+    const a = need(l.elements[i - 1], "l.elements[i - 1]"), b = need(l.elements[i], "l.elements[i]");
     const d = dist(a, b);
-    out.push({ from: a, to: b, fromNo: no[i - 1], toNo: no[i], distance: round1(d), strides: strideCount(d, l.stride, a.type, b.type, l.unit) });
+    out.push({ from: a, to: b, fromNo: (no[i - 1] ?? ""), toNo: (no[i] ?? ""), distance: round1(d), strides: strideCount(d, l.stride, a.type, b.type, l.unit) });
   }
   return out;
 }
@@ -155,7 +156,7 @@ export function cleanElements(raw: unknown, l: Pick<Layout, "width" | "length">)
     const xs = [e.x, e.y, e.rot ?? 0].map(Number);
     if (xs.some((n) => !Number.isFinite(n))) continue;
     const label = typeof e.label === "string" && e.label.trim() ? e.label.trim().slice(0, 12) : undefined;
-    out.push(clampEl({ id: typeof e.id === "string" && e.id ? e.id.slice(0, 40) : newId(), type: e.type as ElType, x: xs[0], y: xs[1], rot: xs[2], ...(label ? { label } : {}) }, l));
+    out.push(clampEl({ id: typeof e.id === "string" && e.id ? e.id.slice(0, 40) : newId(), type: e.type as ElType, x: (xs[0] ?? 0), y: (xs[1] ?? 0), rot: (xs[2] ?? 0), ...(label ? { label } : {}) }, l));
   }
   return out;
 }

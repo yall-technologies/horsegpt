@@ -5,7 +5,7 @@ import {
   ageLabel, detailPairs, draftInquiry, isFeatured, isHorseKind, isUuid, KIND_LABEL, nextStatuses, NO_PAYMENT_NOTE, placeLine, priceLabel, ratingLabel, sinceWords, STATUS_LABEL, titleWord, usd,
 } from "@/lib/market/core";
 import { researchPrompt } from "@/lib/market/intent";
-import { Badge, ButtonLink, EmptyState, Icon, buttonClass, cx } from "@/components/ui";
+import { Badge, ButtonLink, EmptyState, Icon, buttonClass, cx } from "@core/ui";
 import { Failed, Notice, PhotoBox, Stars } from "@/components/market/bits";
 import { ContactPanel } from "@/components/market/contact-panel";
 import { SaveButton } from "@/components/market/save-button";

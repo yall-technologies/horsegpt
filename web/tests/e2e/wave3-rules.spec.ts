@@ -126,7 +126,7 @@ test("patterns: barrel pattern drawing, practice mode, save your own pattern", a
 test("racing partnership on a seeded horse with shares", async ({ page }) => {
   const email = await signUpMember(page, "rules-race");
   const uid = await userIdOf(email);
-  const [h] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, jobs) values ($1, 'FAMOUS EFFORT BUG', '{competing}') returning id`, [uid]);
+  const [h] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, jobs) values ($1, 'SAMPLE QUICK DASH', '{competing}') returning id`, [uid]);
   await sql(`insert into horsegpt.racing_partnerships (animal_id, name, expense_note, updated_by) values ($1, 'Bug Racing Partners', 'Split by share; manager pays bills monthly.', $2)`, [h.id, uid]);
   await sql(`insert into horsegpt.racing_partners (animal_id, seq, name, share_pct, is_managing) values ($1, 0, 'Casey Rider', 50, true), ($1, 1, 'Dale Ames', 30, false), ($1, 2, 'Lee Park', 20, false)`, [h.id]);
 
@@ -138,7 +138,7 @@ test("racing partnership on a seeded horse with shares", async ({ page }) => {
   await expect(table.getByRole("row", { name: /Casey Rider.*Managing partner.*50%/ })).toBeVisible();
   await expect(table.getByRole("row", { name: /Dale Ames.*30%/ })).toBeVisible();
   await expect(page.getByRole("paragraph").filter({ hasText: "Split by share; manager pays bills monthly." })).toBeVisible();
-  await expect(page.getByRole("link", { name: /race record/ })).toHaveAttribute("href", "/results/horse/barrel/famous%20effort%20bug");
+  await expect(page.getByRole("link", { name: /race record/ })).toHaveAttribute("href", "/results/horse/barrel/sample%20quick%20dash");
   await checkA11y(page, "racing partnership");
 
   // Change the shares: must total 100, then pick a new managing partner.

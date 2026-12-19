@@ -1,10 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { isYmd, safeTz, zonedToUtc } from "@/lib/care-dates";
 import { isKind } from "@/lib/events-core";
-import { isState } from "@/lib/states";
+import { isState } from "@core/config/states";
 import {
   addEntryExtra, bookStall, cancelStall, changeEntry, deleteDraft, deletePlan, enterClass, removeEntryExtra, saveDraft, savePlan, setRsvp, setWatch, shift,
 } from "@/lib/data/events";
@@ -90,7 +90,7 @@ export async function removeExtraAction(_: FormResult, f: FormData): Promise<For
 export async function stallAction(_: FormResult, f: FormData): Promise<FormResult> {
   const eventId = uuid(f.get("event"));
   const slug = slugOf(f);
-  const [extraId, kind] = str(f, "extra", 60).split(":");
+  const [extraId = "", kind = ""] = str(f, "extra", 60).split(":");
   if (!eventId || !slug) return { ok: false, message: "That event wasn't found." };
   if (!uuid(extraId) || (kind !== "stall" && kind !== "rv")) return { ok: false, message: "Pick a stall or RV spot." };
   const arrive = str(f, "arrive", 10);
@@ -198,7 +198,7 @@ export async function saveDraftAction(_: FormResult, f: FormData): Promise<FormR
   const dollars = (s: string) => { const n = Number(s.replace(/[$,\s]/g, "")); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : 0; };
   for (let i = 0; i < names.length && i < 100; i++) {
     const cid = uuid(ids[i]);
-    const nm = names[i].trim().slice(0, 120);
+    const nm = (names[i] ?? "").trim().slice(0, 120);
     if (!cid && !nm) continue;
     classes.push({ id: cid, name: nm || "Class", feeCents: dollars(fees[i] ?? ""), addedCents: dollars(added[i] ?? ""), remove: Boolean(cid && removes.has(cid)) });
   }

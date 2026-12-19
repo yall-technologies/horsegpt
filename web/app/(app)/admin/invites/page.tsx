@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listInvites, memberNames, requireAdmin } from "@/lib/data/admin";
-import { InviteMaker } from "@/components/invite-maker";
-import { Button, ButtonLink, Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { InviteMaker } from "@features/invites-affiliates";
+import { Button, ButtonLink, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { DataTable, FilterLinks, NotOnYet, Section, StatusBadge, day, td } from "@/components/admin/bits";
-import { ConfirmButton } from "@/components/confirm-button";
-import { buttonClass } from "@/components/ui/button";
+import { ConfirmButton } from "@core/ui/confirm-button";
+import { buttonClass } from "@core/ui/button";
 import { revokeInviteAction } from "../actions";
 
 export const metadata: Metadata = { title: "Invites (admin)" };

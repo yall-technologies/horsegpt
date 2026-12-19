@@ -1,4 +1,4 @@
-import { supabaseService } from "@/lib/supabase/service";
+import { supabaseService } from "@core/supabase/service";
 
 // A member's private calendar link (iCalendar, RFC 5545: https://www.rfc-editor.org/rfc/rfc5545) for
 // Google Calendar, Apple Calendar and Outlook "subscribe by URL". The token in the address is the only key:

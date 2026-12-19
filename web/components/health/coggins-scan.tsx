@@ -1,12 +1,13 @@
 "use client";
 import { useActionState, useRef, useState } from "react";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseBrowser } from "@core/supabase/client";
 import { readCogginsAction, saveCogginsAction } from "@/app/(app)/health/coggins/actions";
-import type { CogginsForm } from "@/lib/coggins-scan";
-import { Button } from "@/components/ui";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/icons";
+import type { CogginsForm } from "@features/uploads-documents";
+import { Button } from "@core/ui";
+import { cx } from "@core/ui/cx";
+import { Icon } from "@core/ui/icons";
 
+import { need } from "@core/data/need";
 // Scan a Coggins: take a photo or pick a PDF, the AI reads the dates, the member checks them and taps Save.
 // Photos are made smaller on the phone (long side 2000 px, JPEG) so text stays readable and uploads are quick.
 const LONG_SIDE = 2000;
@@ -27,7 +28,7 @@ async function sha256(b: Blob) {
 }
 
 export function CogginsScan({ horses, horseId }: { horses: { id: string; name: string }[]; horseId?: string }) {
-  const [horse, setHorse] = useState(horseId ?? (horses.length === 1 ? horses[0].id : ""));
+  const [horse, setHorse] = useState(horseId ?? (horses.length === 1 ? need(horses[0], "horses[0]").id : ""));
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [form, setForm] = useState<CogginsForm | null>(null);

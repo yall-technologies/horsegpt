@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { classById, classResults, eventEntries, eventForOffice } from "@/lib/data/producer";
-import { PageHeader } from "@/components/ui/page-header";
-import { ErrorState } from "@/components/ui/error-state";
-import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@core/ui/page-header";
+import { ErrorState } from "@core/ui/error-state";
+import { EmptyState } from "@core/ui/empty-state";
 import { Scorer, type ScoreRun } from "@/components/producer/scorer";
 
 export const metadata: Metadata = { title: "Scorer" };

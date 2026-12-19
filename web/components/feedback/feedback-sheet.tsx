@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 import posthog from "posthog-js";
 import * as Sentry from "@sentry/nextjs";
 import { sendFeedback, type FeedbackState } from "@/app/(app)/support/actions";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseBrowser } from "@core/supabase/client";
 import { scrubUrl } from "@/lib/analytics-core";
 import { describeDevice, FEEDBACK_MAX, SHOT_MAX_BYTES, SHOT_TYPES } from "@/lib/feedback-core";
-import { Button, Icon } from "@/components/ui";
+import { Button, Icon } from "@core/ui";
 
 // "Send feedback" for the private test: what happened, an optional screenshot, and (added for them) the page,
 // device and app version. A bottom sheet on phones, a centered box on laptops. Saved as a support ticket.

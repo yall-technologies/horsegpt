@@ -1,10 +1,10 @@
 "use client";
 import { useActionState, useRef, useState, type ReactNode } from "react";
 import type { BreedingResult } from "@/app/(app)/breeding/actions";
-import { Button } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
+import { Button } from "@core/ui/button";
+import { Chip } from "@core/ui/chip";
 import { FormNote } from "@/components/care/fields";
-import type { IconName } from "@/components/ui/icons";
+import type { IconName } from "@core/ui/icons";
 
 type Action = (prev: BreedingResult, f: FormData) => Promise<BreedingResult>;
 const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again when you're back online.";

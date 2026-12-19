@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useEffect, useId, useRef } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import { addQuestion, type FormState } from "@/app/(app)/learn/actions";
 import { LIMITS } from "@/lib/learn-core";
 

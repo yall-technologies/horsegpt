@@ -4,7 +4,7 @@ import { shareAction, stopShareAction } from "@/app/(app)/horses/[id]/share/acti
 import { CopyField } from "@/components/barn/copy-field";
 import { Field, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Badge, Button, cx } from "@/components/ui";
+import { Badge, Button, cx } from "@core/ui";
 import { healthWords, rolePreset, SHARE_ROLES, SHARE_ROLE_WORDS, type ShareRole } from "@/lib/barn-team";
 
 // Pick a role (vet, farrier, trainer, family): each role starts with its own default access, which the owner can
@@ -53,7 +53,7 @@ export type ShareRowView = { kind: "share" | "link"; id: string; name: string; r
 export function ShareRow({ s, animalId, page }: { s: ShareRowView; animalId: string; page: string }) {
   const [r, action, pending] = useActionState(stopShareAction, null);
   const [ask, setAsk] = useState(false);
-  const role = s.role[0].toUpperCase() + s.role.slice(1);
+  const role = (s.role[0] ?? "").toUpperCase() + s.role.slice(1);
   return (
     <li className="grid gap-2 rounded-[16px] border border-line bg-card p-4" data-testid={`share-row-${s.kind}`}>
       <div className="flex flex-wrap items-center gap-2">

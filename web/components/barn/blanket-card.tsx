@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState } from "react";
 import { Field, Select } from "@/components/care/fields";
-import { Badge, Icon } from "@/components/ui";
+import { Badge, Icon } from "@core/ui";
 import { blanketAdvice, BLANKET_SOURCES, type AgeGroup, type Clip, type Condition } from "@/lib/blanket";
 import { formatTemp, type TempUnit } from "@/lib/units";
 

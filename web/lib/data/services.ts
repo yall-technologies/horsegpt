@@ -1,7 +1,8 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { isMissing, loadRows, type Loaded } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
+import { need } from "../../src/core/data/need.ts";
 // Business services and sponsors (migration 20261217040000_horsegpt_wave5_content.sql).
 //   service_request_create(kind 'entry_service'|'custom_software', subject, body, details) -> the support ticket
 //   my_service_requests() -> my requests with the ticket's status
@@ -69,7 +70,7 @@ export function pickSponsor(rows: Sponsor[], seed: string): Sponsor | null {
   if (rows.length === 0) return null;
   let h = 0;
   for (const c of `${seed}:${new Date().toISOString().slice(0, 10)}`) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return rows[h % rows.length];
+  return need(rows[h % rows.length], "rows[h % rows.length]");
 }
 
 export async function sponsorsAllowed(): Promise<boolean> {

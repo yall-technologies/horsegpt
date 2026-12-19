@@ -1,6 +1,6 @@
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { buttonClass, Icon } from "@/components/ui";
-import { US_STATES } from "@/lib/states";
+import { buttonClass, Icon } from "@core/ui";
+import { US_STATES } from "@core/config/states";
 import { activeFilterCount, BREEDS, DISCIPLINES, HORSE_KINDS, SEXES, SORTS, type Filters } from "@/lib/market/core";
 
 // The filter form. A plain GET form: every filter lands in the address, so Back and sharing work with no script.

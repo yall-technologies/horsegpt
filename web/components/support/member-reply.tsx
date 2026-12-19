@@ -1,7 +1,7 @@
 "use client";
 import { startTransition, useActionState, useState } from "react";
 import { replyAsMember, type SendState } from "@/app/(app)/support/actions";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 export function MemberReply({ id }: { id: string }) {
   const [s, run, pending] = useActionState<SendState, FormData>(replyAsMember, {});

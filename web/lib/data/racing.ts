@@ -1,6 +1,6 @@
 import "server-only";
-import { db } from "./db";
-import { loadRows, isMissing, type Loaded } from "./safe";
+import { db } from "@core/data/db";
+import { loadRows, isMissing, type Loaded } from "@core/data/safe";
 import { leaderboard, type BoardLine, type Finish } from "@/lib/race-picks";
 
 // Race picks and handicapping. Tables (horsegpt, migration 20261216340000): race_cards, race_entries, race_picks;

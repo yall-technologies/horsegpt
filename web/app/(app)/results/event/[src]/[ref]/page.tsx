@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { eventExtra, eventPlacings, getEvent, isSrc, placeLabel, type Placing } from "@/lib/data/results-read";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { MoneyCell } from "@/components/results/money-cell";
 import { SRC_LABEL, count, day, historyHref, param, timeOrScore, usd } from "@/components/results/format";

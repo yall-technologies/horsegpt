@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { myResultsByHorse } from "@/lib/data/results";
-import { dollars } from "@/lib/extract/core";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
-import { ButtonLink } from "@/components/ui/button";
-import { ResultHistory } from "@/components/records";
+import { dollars } from "@features/uploads-documents";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
+import { ButtonLink } from "@core/ui/button";
+import { ResultHistory } from "@features/uploads-documents";
 import { ResultsTabs } from "@/components/results/results-tabs";
 
 export const metadata: Metadata = { title: "Results" };

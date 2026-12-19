@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { alertsWithCounts, myAlerts, mySaves } from "@/lib/data/market";
 import { filtersFromAlert, filtersToQuery, sinceWords } from "@/lib/market/core";
-import { Badge, Button, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Badge, Button, EmptyState, Icon, PageHeader } from "@core/ui";
 import { CardGrid, Failed, ListingCard, MarketNav, NotOn } from "@/components/market/bits";
 import { removeAlertAction } from "../actions";
 

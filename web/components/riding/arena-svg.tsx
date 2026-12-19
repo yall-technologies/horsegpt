@@ -44,7 +44,7 @@ export function ArenaSvg({ layout, title, showLegs = true, className }: { layout
       {layout.elements.map((e) => (
         <g key={e.id} transform={`translate(${e.x} ${e.y}) rotate(${e.rot})`}><ElShape e={e} unit={unit} vis={markScale(layout)} /></g>
       ))}
-      {layout.elements.map((e, i) => <ElLabel key={e.id} e={e} text={no[i]} layout={layout} />)}
+      {layout.elements.map((e, i) => <ElLabel key={e.id} e={e} text={no[i] ?? ""} layout={layout} />)}
     </svg>
   );
 }

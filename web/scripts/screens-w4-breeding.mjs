@@ -46,18 +46,18 @@ const SCREENS = [
   { name: "new-search", path: "/breeding/new", run: async (page) => {
       await page.getByLabel("Find a stallion").fill("shawne");
       await page.getByRole("button", { name: "Find", exact: true }).click();
-      await page.getByRole("button", { name: /SHAWNE BAY/ }).first().waitFor();
+      await page.getByRole("button", { name: /SAMPLE HIGH GROVE/ }).first().waitFor();
       await scrollTo(page.getByLabel("Find a stallion"));
     } },
   { name: "new-filled", path: "/breeding/new?mare=11111111-1111-4111-8111-000000000003", run: async (page) => {
-      await page.getByLabel("Find a stallion").fill("guns");
+      await page.getByLabel("Find a stallion").fill("dusty echo");
       await page.getByRole("button", { name: "Find", exact: true }).click();
-      await page.getByRole("button", { name: /GUNS R FOR THUNDER/ }).click();
+      await page.getByRole("button", { name: /SAMPLE DUSTY ECHO/ }).click();
       await page.getByText("Fresh cooled").click();
       await page.getByLabel("Bred on").fill(new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10));
       await scrollTo(page.getByText("3. How and when"));
     } },
-  { name: "new-request", path: "/breeding/new?stallion=22222222-2222-4222-8222-000000000001&stallion_name=SHAWNE%20BAY" },
+  { name: "new-request", path: "/breeding/new?stallion=22222222-2222-4222-8222-000000000001&stallion_name=SAMPLE%20HIGH%20GROVE" },
   { name: "timeline-in-foal", path: `/breeding/${ID.lacey}` },
   { name: "timeline-plan", path: `/breeding/${ID.lacey}`, run: (page) => scrollTo(page.locator("#plan-h")) },
   { name: "timeline-history", path: `/breeding/${ID.lacey}`, run: (page) => scrollTo(page.locator("#tl-h")) },
@@ -79,7 +79,7 @@ const SCREENS = [
   { name: "plan", path: "/breeding/plan" },
   { name: "plan-cross", path: "/breeding/plan?m=r:w4b-mare&mn=SAMPLE%20FAME%20AND%20DASH&s=r:w4b-stallion&sn=SAMPLE%20FAMOUS%20STREAK" },
   { name: "plan-ancestors", path: "/breeding/plan?m=r:w4b-mare&mn=SAMPLE%20FAME%20AND%20DASH&s=r:w4b-stallion&sn=SAMPLE%20FAMOUS%20STREAK", run: (page) => scrollTo(page.locator("#ped-h")) },
-  { name: "plan-outcross", path: "/breeding/plan?m=r:5447175&mn=ACRES%20OF%20DOCSANNA&s=r:39616&sn=GUNS%20R%20FOR%20THUNDER" },
+  { name: "plan-outcross", path: "/breeding/plan?m=r:5447175&mn=SAMPLE%20BRISK%20ARROW&s=r:39616&sn=SAMPLE%20DUSTY%20ECHO" },
   { name: "color", path: "/breeding/color" },
   { name: "color-palomino", path: "/breeding/color?sire=palomino&dam=palomino" },
   { name: "color-overo", path: "/breeding/color?sire=bay&dam=chestnut&sp=O&dp=O" },

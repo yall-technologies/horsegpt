@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Nomination } from "@/lib/data/programs";
 import type { Upcoming } from "@/lib/data/program-deadlines";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@core/ui/badge";
 import { ActionForm } from "@/components/community/action-form";
 import { removeNominationAction } from "@/app/(app)/programs/actions";
 import { day } from "./format";

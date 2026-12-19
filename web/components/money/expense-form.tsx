@@ -4,9 +4,9 @@ import { useSubmit } from "@/components/health/use-submit";
 import { addExpenseAction, importExpensesAction } from "@/app/(app)/money/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { LinkPicker } from "@/components/links/link-picker";
-import { supabaseBrowser } from "@/lib/supabase/client";
-import { Button } from "@/components/ui/button";
+import { LinkPicker } from "@features/uploads-documents";
+import { supabaseBrowser } from "@core/supabase/client";
+import { Button } from "@core/ui/button";
 import { EXPENSE_KINDS, KIND_LABEL } from "@/lib/expense-csv";
 
 export function ExpenseForm({ horses, today }: { horses: { id: string; name: string }[]; today: string }) {

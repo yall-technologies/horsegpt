@@ -4,7 +4,7 @@ import { inviteAction } from "@/app/(app)/barn/team/actions";
 import { CopyField } from "@/components/barn/copy-field";
 import { Field, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 
 // Ask the horse's owner to join my practice page as a client (needed before I can bill them). Makes a one-time link for their email.
 export function InviteOwner({ practice }: { practice: string }) {

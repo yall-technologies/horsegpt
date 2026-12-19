@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { WeightTools } from "@/components/barn/weight-tools";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@core/ui/page-header";
 import { getUnits } from "@/lib/data/riding";
 
 export const metadata: Metadata = { title: "Weight and body condition" };

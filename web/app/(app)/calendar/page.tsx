@@ -8,15 +8,16 @@ import { whoFor } from "@/components/care/due-list";
 import { ItemActions } from "@/components/care/item-actions";
 import { QuickAdd } from "@/components/care/quick-add";
 import { TzCookie } from "@/components/care/tz-cookie";
-import { buttonClass } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/icons";
+import { buttonClass } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
+import { Icon } from "@core/ui/icons";
 import { AREA_BY_SLUG, isAreaSlug, type AreaSlug } from "@/lib/areas";
 import { addDays, addMonths, dayShort, dayTitle, isYmd, monthTitle, repeatWords, startOfMonth, startOfWeek, timeIn, weekdayShort } from "@/lib/care-dates";
 import { listCalendar, type Occurrence } from "@/lib/data/calendar";
 import { careContext } from "@/lib/data/context";
-import { pickPrompts } from "@/lib/helper-pick";
+import { pickPrompts } from "@features/chat-ai";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Calendar" };
 
 type View = "month" | "week" | "list";
@@ -39,7 +40,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const range = view === "month" ? [monthStart, addDays(monthStart, 41)] : view === "week" ? [startOfWeek(d), addDays(startOfWeek(d), 6)] : [d, addDays(d, 30)];
   const weekStart = startOfWeek(d);
   const agendaEnd = addDays(d, 30);
-  const from = [range[0], weekStart].sort()[0];
+  const from = [range[0], weekStart].sort()[0] ?? "";
   const to = [range[1], agendaEnd].sort().at(-1)!;
   const { rows, failed } = await listCalendar(from, to, tz, filter);
   const on = (day: string) => rows.filter((o) => o.on === day);
@@ -103,7 +104,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             </div>
           ) : (
             <>
-              {prompts.length > 0 && <AreaHelper variant="strip" prompts={prompts} area={prompts[0].area} today={today} className="mb-4 hidden md:flex" />}
+              {prompts.length > 0 && <AreaHelper variant="strip" prompts={prompts} area={need(prompts[0], "prompts[0]").area} today={today} className="mb-4 hidden md:flex" />}
 
               {/* Phone: week strip, two filters, then the agenda. */}
               <div className="grid gap-4 md:hidden">
@@ -146,7 +147,7 @@ function MonthGrid({ start, month, today, on, names, more }: {
   start: string; month: string; today: string; on: (d: string) => Occurrence[]; names: Map<string, string>; more: (d: string) => string;
 }) {
   const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
-  const weeks = Array.from({ length: 6 }, (_, w) => days.slice(w * 7, w * 7 + 7)).filter((w, i) => i < 5 || w[0].slice(0, 7) === month);
+  const weeks = Array.from({ length: 6 }, (_, w) => days.slice(w * 7, w * 7 + 7)).filter((w, i) => i < 5 || (w[0] ?? "").slice(0, 7) === month);
   return (
     <div className="overflow-hidden rounded-[16px] border border-line bg-card">
       <table className="w-full table-fixed border-collapse">

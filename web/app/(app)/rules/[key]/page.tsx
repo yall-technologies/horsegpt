@@ -3,9 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findAssociation, checkedLabel, domainOf } from "@/lib/rules/associations";
 import { OutLink, RuleSearch } from "@/components/rules/rule-search";
-import { Card } from "@/components/ui/card";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 
 export async function generateMetadata({ params }: { params: Promise<{ key: string }> }): Promise<Metadata> {
   const a = findAssociation((await params).key);

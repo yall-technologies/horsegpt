@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BarnTabs } from "@/components/barn/barn-tabs";
-import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { barnTeam, myBarns } from "@/lib/data/barn-team";
 import { barnHorses, listBarnInvoices, listBoardPlans } from "@/lib/data/invoices";
 import { money } from "@/lib/invoices";

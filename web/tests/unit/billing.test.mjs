@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   checkoutSessionParams, dbErrorToResponse, formEncode, keyAllowed, parseCheckoutBody, safeOrigin, signForTest,
   verifyStripeSignature, HANDLED_EVENTS,
-} from "../../lib/billing/core.ts";
+} from "../../src/features/plans-billing/domain/billing-rules.ts";
 
 const SECRET = "whsec_unit_test_only";
 const HASH = "a".repeat(64);

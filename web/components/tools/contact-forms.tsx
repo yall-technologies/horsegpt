@@ -2,7 +2,7 @@
 import { useId, useState } from "react";
 import { saveContactAction } from "@/app/(app)/tools/actions";
 import { Field, FormNote, TextInput } from "@/components/care/fields";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { useToolAction } from "./use-tool-action";
 
 // Add or edit one emergency contact.

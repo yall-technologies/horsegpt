@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StopList } from "@/components/travel/stops";
-import { Button, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Button, EmptyState, Icon, PageHeader } from "@core/ui";
 import { listStops } from "@/lib/data/travel";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { reviewStopAction } from "../../actions";
 
 export const metadata: Metadata = { title: "Review stops" };

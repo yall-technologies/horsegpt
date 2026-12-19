@@ -1,7 +1,7 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { zonedToUtc } from "@/lib/care-dates";
-import { isMissing, loadRows, type Loaded } from "./safe";
+import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 // A stallion owner's collection and semen log (table horsegpt.stallion_semen_log, row security: owner only).
 // Straws on hand = collected minus shipped, used and discarded. Collection days also go on the calendar.

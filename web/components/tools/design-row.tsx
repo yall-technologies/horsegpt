@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { useId, useState } from "react";
 import { deleteDesignAction, renameDesignAction } from "@/app/(app)/tools/actions";
-import { ConfirmButton } from "@/components/confirm-button";
+import { ConfirmButton } from "@core/ui/confirm-button";
 import { FormNote, TextInput } from "@/components/care/fields";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { useToolAction } from "./use-tool-action";
 
 // One saved design: open it, rename it in place, or delete it.

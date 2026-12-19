@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Badge, Icon, Skeleton, buttonClass, cx } from "@/components/ui";
-import { ConfirmButton } from "@/components/confirm-button";
+import { Badge, Icon, Skeleton, buttonClass, cx } from "@core/ui";
+import { ConfirmButton } from "@core/ui/confirm-button";
 import { adminSet, askToShare, deleteItem } from "@/app/(app)/learn/actions";
 import { LearnIcon, type LearnIconName } from "./icons";
 import { courseHref, levelLabel, progress, topicLabel, STATUS_WORDS } from "@/lib/learn-core";

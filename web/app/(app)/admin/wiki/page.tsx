@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/data/admin";
-import { wikiQueue } from "@/lib/data/wiki";
-import { day, fieldLabel, host, wikiHref } from "@/lib/wiki-core";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
-import { FactStatus, FactTrust } from "@/components/wiki/trust";
-import { ResolveForm } from "@/components/wiki/resolve-form";
+import { wikiQueue } from "@features/chat-ai/server";
+import { day, fieldLabel, host, wikiHref } from "@features/chat-ai";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
+import { FactStatus, FactTrust } from "@features/chat-ai";
+import { ResolveForm } from "@features/chat-ai";
 import { resolveAction } from "./actions";
 
 export const metadata: Metadata = { title: "Wiki corrections" };

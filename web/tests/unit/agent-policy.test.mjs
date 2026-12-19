@@ -1,7 +1,7 @@
 // "Do it for me" (AI agent mode) rules: what runs now, what waits for Confirm, what is refused.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decide, quotaLeft, QUOTA_MSG, expired, canMove, matchHorse, dayOf } from "../../lib/agent/policy.ts";
+import { decide, quotaLeft, QUOTA_MSG, expired, canMove, matchHorse, dayOf } from "../../src/features/chat-ai/domain/agent-policy.ts";
 
 const priv = { risk: "auto", reach: "private" };
 const sends = { risk: "confirm", reach: "sends" };
@@ -39,7 +39,7 @@ test("status moves match the database guard", () => {
   assert.ok(!canMove("done", "pending") && !canMove("undone", "done") && !canMove("cancelled", "done"));
 });
 test("horse names resolve like a person says them", () => {
-  const hs = [{ id: "a", name: "Smart Little Dobe", barnName: "Dobe" }, { id: "b", name: "Frenchmans Guy Jr", barnName: "Guy" }, { id: "c", name: "Guys Lady", barnName: null }];
+  const hs = [{ id: "a", name: "Smart Little Dobe", barnName: "Dobe" }, { id: "b", name: "Sample Rusty Drifter Jr", barnName: "Guy" }, { id: "c", name: "Guys Lady", barnName: null }];
   assert.equal(matchHorse(hs, "dobe").id, "a");
   assert.equal(matchHorse(hs, "Smart Little Dobe").id, "a");
   assert.equal(matchHorse(hs, "guy").id, "b");

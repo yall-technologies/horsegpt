@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ConfirmCard } from "@/components/quick-log/confirm-card";
 import { QuickLogBox } from "@/components/quick-log/quick-log-box";
 import { TzCookie } from "@/components/care/tz-cookie";
-import { ButtonLink, PageHeader } from "@/components/ui";
+import { ButtonLink, PageHeader } from "@core/ui";
 import { parseFor } from "@/lib/data/quick-log";
 import { cardFor } from "@/lib/quick-log";
 

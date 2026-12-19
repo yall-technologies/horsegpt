@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BackLink } from "@/components/tools/back-link";
 import { RunTimer } from "@/components/tools/run-timer";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@core/ui/page-header";
 import { todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Run timer" };
 

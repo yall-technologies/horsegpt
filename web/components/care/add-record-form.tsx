@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useId, useState } from "react";
 import { addRecordAction, type FormResult } from "@/app/(app)/care/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import type { AreaSlug } from "@/lib/areas";
 import type { CareKind } from "@/lib/care-kinds";
 import { VITALS, outOfRange, type VitalKey } from "@/lib/vitals-form";

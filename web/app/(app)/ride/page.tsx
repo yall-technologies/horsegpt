@@ -3,17 +3,17 @@ import Link from "next/link";
 import { HorseFilter } from "@/components/ride/horse-filter";
 import { ProgressBar } from "@/components/ride/progress-bar";
 import { SessionList } from "@/components/ride/session-list";
-import { ButtonLink } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon, type IconName } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { ButtonLink } from "@core/ui/button";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon, type IconName } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { getUnits, listGoals, listLogs } from "@/lib/data/ride";
 import { dayStreak, distWords, goalProgress, minutesWords, mondayOf, weekStreak, ymdAdd } from "@/lib/ride-core";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Riding and training" };
 

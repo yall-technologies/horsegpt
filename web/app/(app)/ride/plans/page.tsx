@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { ButtonLink } from "@core/ui/button";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { listPlans } from "@/lib/data/ride";

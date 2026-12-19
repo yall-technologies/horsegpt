@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { fileLinks, getPattern } from "@/lib/data/learn";
 import { disciplineLabel, isUuid, orgByCode, sourceDomainSafe } from "@/lib/learn-core";
-import { ButtonLink, Card, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { ButtonLink, Card, EmptyState, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { AdminBar, BackLink, NotOnYet, OwnerBar, SectionTitle } from "@/components/learn/parts";
 import { Practise } from "@/components/learn/practise";

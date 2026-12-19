@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { entityStats } from "@/lib/data/entities";
 import { ENTITY_TABS, tabOf } from "@/lib/entity-core";
-import { PageHeader } from "@/components/ui/page-header";
-import { Tabs } from "@/components/ui/tabs";
+import { PageHeader } from "@core/ui/page-header";
+import { Tabs } from "@core/ui/tabs";
 import { LiveSearch } from "@/components/results/live-search";
 import { count } from "@/components/results/format";
 import { EntityHits } from "@/components/entities/search";
@@ -26,7 +26,7 @@ export default async function HorseIndexPage({ searchParams }: { searchParams: P
   return (
     <div className="mx-auto grid max-w-[1000px] gap-4">
       <PageHeader title="Horses and people" sub={line ? `${line}. Public facts only: names, pedigree, results and sale prices.` : "Every horse, stallion, mare, rider, breeder and owner we hold public records for."} />
-      <LiveSearch value={q} label="Horse or person name" placeholder="For example: Famous Effort Bug" extra={tab !== "all" ? { kind: tab } : undefined} />
+      <LiveSearch value={q} label="Horse or person name" placeholder="For example: Sample Quick Dash" extra={tab !== "all" ? { kind: tab } : undefined} />
       <Tabs label="What to search" current={tab} items={ENTITY_TABS.map((t) => ({ key: t.key, label: t.label, href: href(t.key) }))} />
       {q.length < 2
         ? <p className="text-[15.5px] text-muted">Type at least two letters of a name. Any word of the name works: first name, last name or part of a horse&apos;s name.</p>

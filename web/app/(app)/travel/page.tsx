@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TzCookie } from "@/components/care/tz-cookie";
-import { Badge, ButtonLink, EmptyState, Icon, PageHeader, type IconName } from "@/components/ui";
+import { Badge, ButtonLink, EmptyState, Icon, PageHeader, type IconName } from "@core/ui";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { listTrips, type Trip } from "@/lib/data/travel";
 import { stateName } from "@/lib/travel/states";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Travel and hauling" };
 

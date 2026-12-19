@@ -2,18 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { ButtonLink } from "@core/ui/button";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { listBarnInvoices } from "@/lib/data/invoices";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { isVetPro, lastVisits, listPatients, myPractice, todaysVisits } from "@/lib/data/vet";
 import { money, shownStatus, STATUS_WORDS } from "@/lib/invoices";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Vet practice" };
 

@@ -1,7 +1,7 @@
 "use client";
 import { setUnitsAction } from "@/app/(app)/tools/actions";
 import { FormNote } from "@/components/care/fields";
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 import type { Units } from "@/lib/units-system";
 import { useToolAction } from "./use-tool-action";
 

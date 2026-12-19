@@ -1,6 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { isHandle, isOldMemberNumber } from "@/lib/member-handle";
 
 // Public member addresses. A member page lives at /members/<handle>, a random 12-character code, never the member number.

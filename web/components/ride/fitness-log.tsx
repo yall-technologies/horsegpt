@@ -1,8 +1,9 @@
 "use client";
 import { useActionState } from "react";
-import { logFitnessAction, type FormResult } from "@/app/(app)/ride/actions";
+import type { FormResult } from "@/app/(app)/ride/actions";
+import { logFitnessAction } from "@/app/(app)/ride/actions-plans";
 import { FormNote } from "@/components/care/fields";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 
 export function FitnessLog({ program, day, label, done }: { program: string; day: number; label: string; done?: boolean }) {
   const [result, action, pending] = useActionState<FormResult, FormData>(async (p, fd) => {

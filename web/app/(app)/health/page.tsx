@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card } from "@/components/ui/card";
-import { Icon, type IconName } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { Icon, type IconName } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 
 export const metadata: Metadata = { title: "Health tools" };
 
@@ -25,7 +25,7 @@ export default function HealthHubPage() {
             <Card className="h-full">
               <h2 className="mb-1 flex items-center gap-2 text-[19px]"><Icon name={t.icon} className="text-teal" />{t.title}</h2>
               <p className="mb-3 text-muted">{t.body}</p>
-              <Link href={t.href} className="font-semibold">Open {t.title.split(" and ")[0].toLowerCase()}</Link>
+              <Link href={t.href} className="font-semibold">Open {(t.title.split(" and ")[0] ?? "").toLowerCase()}</Link>
             </Card>
           </li>
         ))}

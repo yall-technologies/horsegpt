@@ -1,0 +1,27 @@
+import "server-only";
+import { generateText } from "ai";
+import type { Route } from "./model-route";
+import { recordUsage, type UsageCtx } from "./usage";
+import { NoModelAvailable, charsIn, slots } from "./models";
+
+// Asks for JSON and returns the parsed object, with the quick model first (then the others). Ollama's OpenAI-style
+// door ignores JSON schemas, so the shape goes in the instructions and the reply is parsed here. Used by the horse
+// wiki to pull facts out of web pages after an answer. A reply that is not JSON moves on to the next model.
+export async function extractJson(opts: { system: string; prompt: string; route?: Route; parse: (text: string) => unknown | null; usage?: UsageCtx }) {
+  const errors: string[] = [];
+  const route = opts.route ?? "fast";
+  for (const slot of await slots(route)) {
+    const t0 = Date.now();
+    try {
+      const result = await generateText({ model: slot.model, system: opts.system, prompt: opts.prompt, maxRetries: 0, timeout: 60_000 });
+      await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "extract", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, inChars: charsIn(opts), outChars: result.text.length, ms: Date.now() - t0 }, opts.usage);
+      const out = opts.parse(result.text);
+      if (out !== null) return { output: out, model: slot.label };
+      errors.push(`${slot.label}: reply was not JSON`);
+    } catch (e) {
+      errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
+      await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "extract", ms: Date.now() - t0, outcome: "failed" }, opts.usage);
+    }
+  }
+  throw new NoModelAvailable(errors.join(" | "));
+}

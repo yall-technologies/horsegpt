@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Race picks: scoring, leaderboard and race-card CSV import. Pure functions (no database), unit-tested in
 // tests/unit/race-picks.test.mjs. HorseGPT doesn't take bets: points are for fun only.
 
@@ -13,7 +14,7 @@ export const POINTS = { win: 5, place: 3, show: 2, exacta: 10 } as const;
 
 export type Score = { points: number; hits: { win: boolean; place: boolean; show: boolean; exacta: boolean } };
 
-const posOf = (f: Finish, id?: string | null) => (id && Number.isInteger(f[id]) ? f[id] : null);
+const posOf = (f: Finish, id?: string | null) => (id && Number.isInteger(f[id]) ? (f[id] ?? null) : null);
 
 export function scorePick(p: Pick, finish: Finish): Score {
   const w = posOf(finish, p.win), pl = posOf(finish, p.place), sh = posOf(finish, p.show);
@@ -40,7 +41,7 @@ export function leaderboard(rows: BoardRow[]): BoardLine[] {
     by.set(r.userId, l);
   }
   const out = [...by.values()].sort((a, b) => b.points - a.points || b.winHits - a.winHits || a.races - b.races || a.who.localeCompare(b.who));
-  out.forEach((l, i) => { l.rank = i > 0 && out[i - 1].points === l.points ? out[i - 1].rank : i + 1; });
+  out.forEach((l, i) => { l.rank = i > 0 && need(out[i - 1], "out[i - 1]").points === l.points ? need(out[i - 1], "out[i - 1]").rank : i + 1; });
   return out;
 }
 
@@ -61,7 +62,7 @@ export function cleanOdds(ml: string | null | undefined): string | null {
   const s = ml.trim().toLowerCase();
   if (s === "even" || s === "evens") return "1-1";
   const m = /^(\d{1,3})(?:[-/](\d{1,2}))?$/.exec(s);
-  return m ? (m[2] ? `${m[1]}-${m[2]}` : m[1]) : null;
+  return m ? (m[2] ? `${m[1]}-${m[2]}` : (m[1] ?? "")) : null;
 }
 
 export type CsvEntry = { programNo: string; horseName: string; jockey: string | null; trainer: string | null; morningLine: string | null };
@@ -103,7 +104,7 @@ export function parseRaceCsv(text: string): CsvResult {
   const entries: CsvEntry[] = [];
   if (!lines.length) return { entries, problems: ["The file is empty."] };
   let cols = ORDER;
-  const first = csvCells(lines[0].l).map((c) => c.toLowerCase());
+  const first = csvCells(need(lines[0], "lines[0]").l).map((c) => c.toLowerCase());
   if (first.some((c) => HEAD[c] === "horseName")) {
     cols = first.map((c) => HEAD[c]).filter(Boolean) as (keyof CsvEntry)[];
     if (first.length !== cols.length) problems.push(`Line 1: column${first.length - cols.length > 1 ? "s" : ""} not used: ${first.filter((c) => !HEAD[c]).join(", ")}.`);

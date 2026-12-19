@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { todayIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { isDay } from "@/lib/breeding/dates";
 import { getStallion, horseLabel, isUuid, parseDollars } from "@/lib/data/breeding";
 import { addSemenEntry, deleteSemenEntry, ENTRY_KINDS, type EntryKind } from "@/lib/data/semen-log";

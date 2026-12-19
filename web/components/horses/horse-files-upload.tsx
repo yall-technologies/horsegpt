@@ -1,10 +1,10 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseBrowser } from "@core/supabase/client";
 import { addHorseFiles, type HorseFileIn } from "@/app/(app)/horses/actions";
-import { Button } from "@/components/ui";
-import { HORSE_FILE_KINDS } from "@/lib/horse-files";
+import { Button } from "@core/ui";
+import { HORSE_FILE_KINDS } from "@features/uploads-documents";
 
 const TYPE_BY_EXT: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", heic: "image/heic", heif: "image/heif", webp: "image/webp" };
 const safe = (n: string) => n.replace(/[^\w.-]+/g, "_").slice(-80) || "file";

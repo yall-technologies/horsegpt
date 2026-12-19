@@ -1,5 +1,5 @@
-import { stripe } from "@/lib/billing/stripe";
-import { supabaseService } from "@/lib/supabase/service";
+import { stripe } from "@features/plans-billing/server";
+import { supabaseService } from "@core/supabase/service";
 import { keysResponse } from "@/lib/health-keys";
 
 // GET /api/health/keys: do the Stripe test key, the Supabase secret key and the Resend key work?

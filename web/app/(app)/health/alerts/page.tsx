@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertForm, RemoveAlert } from "@/components/health/alerts-admin";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { isAdminNow } from "@/lib/data/admin";
 import { alertsForStates, memberState } from "@/lib/data/health";
 import { DISEASES, FEED_DECISION, checkedWords, diseaseForAlert, forDisease, lastChecked, sortAlerts, statesNear } from "@/lib/outbreak";
-import { US_STATES, isState } from "@/lib/states";
-import { getTz } from "@/lib/tz";
+import { US_STATES, isState } from "@core/config/states";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Disease outbreak alerts" };
 

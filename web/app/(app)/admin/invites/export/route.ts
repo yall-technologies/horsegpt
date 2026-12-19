@@ -1,4 +1,4 @@
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 
 const COLS = ["email", "label", "channel", "inviter_name", "inviter_id", "status", "created_at", "sent_at", "opened_at", "used_at", "used_by", "revoked_at", "expires_at"] as const;
 

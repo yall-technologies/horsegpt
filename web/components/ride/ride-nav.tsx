@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 
 const ITEMS = [
   ["/ride", "Overview"], ["/ride/track", "Track"], ["/ride/log", "Log"], ["/ride/routes", "Routes"], ["/ride/progress", "Progress"], ["/ride/billing", "Billing"],

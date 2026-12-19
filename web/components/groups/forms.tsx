@@ -9,7 +9,7 @@ import {
   ANNOUNCE_BODY_MAX, ANNOUNCE_TITLE_MAX, AUDIENCES, GROUP_ABOUT_MAX, GROUP_KINDS, GROUP_MESSAGE_MAX, GROUP_NAME_MAX,
   GROUP_POST_MAX, JOIN_RULES, milesFromMeters, minutesText,
 } from "@/lib/groups-core";
-import { Button, Icon, buttonClass, cx } from "@/components/ui";
+import { Button, Icon, buttonClass, cx } from "@core/ui";
 
 type Action = (s: FormState, f: FormData) => Promise<FormState>;
 
@@ -100,7 +100,7 @@ export function RideShareForm({ rides, groupId, slug }: { rides: RideOption[]; g
       {groupId && (
         <fieldset className="flex flex-wrap gap-2">
           <legend className="sr-only">What to share</legend>
-          {[["ride", "One ride"], ["stats", "This month's stats"]].map(([v, l]) => (
+          {[["ride", "One ride"], ["stats", "This month's stats"]].map(([v = "", l]) => (
             <label key={v} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-[12px] border border-line px-3 has-[:checked]:border-ink has-[:checked]:bg-soft">
               <input type="radio" name="what" value={v} checked={what === v} onChange={() => setWhat(v)} disabled={v === "ride" && !rides.length}
                 className="h-5 w-5 accent-[var(--color-teal)]" />{l}

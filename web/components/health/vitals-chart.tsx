@@ -1,6 +1,7 @@
 import { chartGeometry, vitalSpec, VITALS, type AgeGroup, type Point, type VitalKey } from "@/lib/vitals";
 import { longDate } from "@/lib/care-dates";
 
+import { need } from "@core/data/need";
 // One reading over time, drawn as simple SVG (no chart library). The shaded band is the usual range for the horse's age,
 // with the words "Usual range" on it, so it never relies on color alone. A dashed band is this horse's own usual range
 // (shown once there are 5 readings). The numbers are also in a list under the drawing for screen readers.
@@ -11,7 +12,7 @@ export function VitalsChart({ points, vkey, title, className, age = "adult", own
   const s = vitalSpec(vkey, age);
   const g = chartGeometry(points, vkey, 340, 240, age);
   const path = g.points.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-  const first = points[0], last = points[points.length - 1];
+  const first = need(points[0], "points[0]"), last = need(points[points.length - 1], "points[points.length - 1]");
   const summary = `${title}: ${points.length} reading${points.length === 1 ? "" : "s"}, latest ${last.value} ${s.unit} on ${longDate(last.date)}${
     s.low != null ? `. Usual range ${s.low} to ${s.high}` : ""}${own ? `. This horse's own usual ${own.lo.toFixed(1)} to ${own.hi.toFixed(1)}` : ""}.`;
   const yOf = (v: number) => g.pad.t + (1 - (v - g.yMin) / (g.yMax - g.yMin)) * (g.height - g.pad.t - g.pad.b);

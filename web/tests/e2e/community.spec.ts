@@ -5,7 +5,7 @@
 // scripts/mock-supabase.mjs (its sample world is reset before each test).
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
 import { checkA11y, signUpMember } from "./helpers";
-import { communityReady, makeMinor, seedCommunity, type CommunitySeed } from "./community-seed";
+import { makeMinor, seedCommunity, type CommunitySeed } from "./community-seed";
 
 const MOCK = process.env.E2E_MOCK_SUPABASE;
 const MOCK_SEED: CommunitySeed = {
@@ -26,7 +26,6 @@ async function start(page: Page, context: BrowserContext, opts: { minor?: boolea
     await context.addCookies([{ name, value, url: test.info().project.use.baseURL ?? "http://localhost:3000" }]);
     return MOCK_SEED;
   }
-  test.skip(!(await communityReady()), "The community tables aren't in this database yet");
   const email = await signUpMember(page, "community");
   const seed = await seedCommunity(email);
   if (opts.minor) await makeMinor(email);

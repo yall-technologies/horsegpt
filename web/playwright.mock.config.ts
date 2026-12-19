@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { leftOut } from "./tests/e2e/run-modes";
 
 // Click-through tests against the dev stand-in (no database needed): phone viewport only, no seeded test member.
 //   node scripts/mock-w2b-server.mjs
@@ -6,6 +7,7 @@ import { defineConfig, devices } from "@playwright/test";
 //   MOCK_SUPABASE=http://localhost:55701 BASE_URL=http://localhost:55702 PW_EXECUTABLE_PATH=/opt/pw-browsers/chromium npx playwright test -c playwright.mock.config.ts quick-log.spec.ts
 export default defineConfig({
   testDir: "tests/e2e",
+  testIgnore: leftOut(),
   fullyParallel: false,
   workers: 1,
   reporter: "list",
@@ -14,5 +16,5 @@ export default defineConfig({
     trace: "retain-on-failure",
     ...(process.env.PW_EXECUTABLE_PATH ? { launchOptions: { executablePath: process.env.PW_EXECUTABLE_PATH } } : {}),
   },
-  projects: [{ name: "phone", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } }],
+  projects: [{ name: "phone", testIgnore: leftOut({ phone: true }), use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } }],
 });

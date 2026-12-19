@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { requestEntryService, type ServiceFormState } from "@/app/(app)/services/actions";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import { RequestSent } from "./request-sent";
 
 export function EntryRequestForm() {

@@ -5,9 +5,9 @@ import { FeedSwitch } from "@/components/barn/feed-switch";
 import { FeedTv, type TvHorse } from "@/components/barn/feed-tv";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { ButtonLink } from "@/components/ui/button";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { ButtonLink } from "@core/ui/button";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { TIMES } from "@/lib/barn-shared";
 import { dayTitle, todayIn } from "@/lib/care-dates";
 import { feedLineWords } from "@/lib/feed-deep";
@@ -16,7 +16,7 @@ import { feedInfo, feedPlansToday } from "@/lib/data/barn-deep";
 import { callName, getMyBarn, listHorses } from "@/lib/data/care";
 import { listAssignments, listPlaces } from "@/lib/data/barn";
 import { currentStays } from "@/lib/barn-map";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Feed board" };
 

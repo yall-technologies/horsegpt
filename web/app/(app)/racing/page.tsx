@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { findResults, findSales, resultsFor, sireProgeny, placeLabel, type FindHit, type Progeny, type ResultLine, type Sale } from "@/lib/data/results-read";
-import { buttonClass } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { buttonClass } from "@core/ui/button";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { Field, TextInput } from "@/components/care/fields";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { MoneyCell } from "@/components/results/money-cell";
@@ -38,7 +38,7 @@ export default async function RacingPage({ searchParams }: { searchParams: Promi
         <form method="get" role="search" aria-label="Horse or sale search" className="flex flex-wrap items-end gap-2">
           {sire && <input type="hidden" name="sire" value={sire} />}
           <Field label="Horse name, or a sire or dam for sale results" htmlFor="rc-q" className="min-w-0 flex-1">
-            <TextInput id="rc-q" name="q" type="search" defaultValue={q} placeholder="For example: Into Mischief" autoComplete="off" />
+            <TextInput id="rc-q" name="q" type="search" defaultValue={q} placeholder="For example: Sample Sire Bold" autoComplete="off" />
           </Field>
           <button type="submit" className={buttonClass("primary", "md", "w-full md:w-auto")}><Icon name="search" size={20} />Search</button>
         </form>
@@ -51,7 +51,7 @@ export default async function RacingPage({ searchParams }: { searchParams: Promi
         <form method="get" role="search" aria-label="Sire search" className="flex flex-wrap items-end gap-2">
           {q && <input type="hidden" name="q" value={q} />}
           <Field label="Sire's registered name" htmlFor="rc-sire" className="min-w-0 flex-1">
-            <TextInput id="rc-sire" name="sire" type="search" defaultValue={sire} placeholder="For example: Frenchmans Guy" autoComplete="off" />
+            <TextInput id="rc-sire" name="sire" type="search" defaultValue={sire} placeholder="For example: Sample Rusty Drifter" autoComplete="off" />
           </Field>
           <button type="submit" className={buttonClass("secondary", "md", "w-full md:w-auto")}><Icon name="search" size={20} />Find offspring</button>
         </form>

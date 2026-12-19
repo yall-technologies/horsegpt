@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { resolveMemberRef } from "@/lib/data/handles";
 import { listFollows } from "@/lib/data/social";
 import { FollowList } from "@/components/social/follow-list";

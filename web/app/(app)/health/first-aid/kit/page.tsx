@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FirstAidKit } from "@/components/health/first-aid-kit";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@core/ui/page-header";
 
 export const metadata: Metadata = { title: "First-aid kit checklist" };
 

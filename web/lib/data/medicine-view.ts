@@ -2,7 +2,7 @@ import "server-only";
 import { dayShort, timeIn, todayIn, ymdIn } from "@/lib/care-dates";
 import { everyWords, isMissed, summarizePlan } from "@/lib/med-schedule";
 import { clearance } from "@/lib/withdrawal";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { callName, listHorses } from "./care";
 import { listDoses, listPlans, type Plan } from "./health";
 import { givenDoses, listAllPlans, recentGiven } from "./medicine";
@@ -27,7 +27,7 @@ export async function planViews(horseId: string | null): Promise<{ plans: PlanVi
     const sum = summarizePlan(ds.map((d) => ({ ...d })), p.everyHours, now, 3);
     const label = (iso: string) => `${dayShort(ymdIn(iso, tz))}, ${timeIn(iso, tz)}`;
     const how = [p.dose != null ? `${p.dose}${p.doseUnit ? ` ${p.doseUnit}` : ""}` : null, p.route ? ROUTE[p.route] : null, everyWords(p.everyHours)].filter(Boolean).join(", ");
-    const lastDay = recent.rows.filter((r) => r.horseId === p.animalId && r.drug.toLowerCase().includes(p.drug.toLowerCase().split(" ")[0])).map((r) => r.on).sort().pop() ?? (sum.lastGivenAt ? ymdIn(sum.lastGivenAt, tz) : null);
+    const lastDay = recent.rows.filter((r) => r.horseId === p.animalId && r.drug.toLowerCase().includes((p.drug.toLowerCase().split(" ")[0] ?? ""))).map((r) => r.on).sort().pop() ?? (sum.lastGivenAt ? ymdIn(sum.lastGivenAt, tz) : null);
     const c = clearance(p.drug, lastDay, today);
     const stockItem = stockForDrug(p.drug, inv.rows);
     return {

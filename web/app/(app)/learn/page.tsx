@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { continueLearning, listCourses, priceTags, reviewQueue } from "@/lib/data/learn";
 import { GLOSSARY_QUIZ_ID, TOPICS, isTopic, lessonHref, topicLabel } from "@/lib/learn-core";
-import { ButtonLink, Card, EmptyState, PageHeader, cx } from "@/components/ui";
+import { ButtonLink, Card, EmptyState, PageHeader, cx } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { CourseCard, LearnTabs, NotOnYet, ProgressBar, SectionTitle } from "@/components/learn/parts";
 import { LearnIcon } from "@/components/learn/icons";

@@ -2,7 +2,7 @@
 //   node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { redirectAllowed, resetRedirect } from "../../lib/auth/redirect-allowlist.ts";
+import { redirectAllowed, resetRedirect } from "../../src/features/accounts-signin/config/redirect-allowlist.ts";
 
 // Every host the app is served on. Add a host here when we add one in Vercel.
 const HOSTS = [

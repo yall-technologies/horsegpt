@@ -1,8 +1,8 @@
 "use client";
 import { useActionState } from "react";
 import { createJob, type JobFormState } from "@/app/(app)/jobs/actions";
-import { US_STATES } from "@/lib/states";
-import { Button, Icon } from "@/components/ui";
+import { US_STATES } from "@core/config/states";
+import { Button, Icon } from "@core/ui";
 import { JOB_KINDS } from "./kinds";
 
 // Post a job or working-student spot. No phone or email fields: people answer by HorseGPT message.

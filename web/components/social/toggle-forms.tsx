@@ -1,5 +1,5 @@
 import { followMemberAction, muteAction } from "@/lib/data/social-actions";
-import { Icon, buttonClass } from "@/components/ui";
+import { Icon, buttonClass } from "@core/ui";
 
 // Follow / Unfollow a member (server form, works without script).
 export function FollowMemberButton({ userId, following, name, back }: { userId: string; following: boolean; name: string; back: string }) {

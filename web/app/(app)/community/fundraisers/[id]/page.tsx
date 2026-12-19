@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, ButtonLink, Card, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Badge, ButtonLink, Card, EmptyState, Icon, PageHeader } from "@core/ui";
 import { DonateForm } from "@/components/community/fundraiser-forms";
 import { StatusButtons } from "@/components/community/bits";
 import { BackLink, LoadFailed, NotOnYet, PhotoBox, ProgressBar, Saved } from "@/components/community/view";
 import { fundraiserStatusAction } from "../../actions";
 import { endsLabel, money } from "@/lib/community";
 import { fundraiserDonors, fundraiserProgress, getFundraiser, myPages, photoUrls } from "@/lib/data/community-board";
-import { stripeReady } from "@/lib/stripe";
+import { giftPaymentsReady } from "@features/plans-billing/server";
 
 export const metadata: Metadata = { title: "Fundraiser" };
 
@@ -61,7 +61,7 @@ export default async function FundraiserPage({ params, searchParams }: { params:
         </div>
         <div className="grid content-start gap-4">
           <Card><ProgressBar raised={p.raised_cents} goal={f.goal_cents} donors={p.donors} big /></Card>
-          {open ? <Card><h2 className="mb-3 text-[18px]">Give</h2><DonateForm id={id} payments={stripeReady()} /></Card>
+          {open ? <Card><h2 className="mb-3 text-[18px]">Give</h2><DonateForm id={id} payments={giftPaymentsReady()} /></Card>
             : <EmptyState icon="heart" title="This fundraiser is closed" body={f.thank_you ?? "Thank you to everyone who gave."} />}
           {admin && (
             <Card tone="cream">

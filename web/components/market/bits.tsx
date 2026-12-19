@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Badge, EmptyState, Icon, Tabs, cx } from "@/components/ui";
+import { Badge, EmptyState, Icon, Tabs, cx } from "@core/ui";
 import { factsLine, KIND_LABEL, placeLine, priceLabel, type Kind } from "@/lib/market/core";
 import { SaveButton } from "./save-button";
 

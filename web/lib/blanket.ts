@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Blanket advice from the weather and the horse. Pure maths, no app imports (unit-tested in tests/unit/blanket.test.mjs).
 // Built on the "lower critical temperature" (LCT): the cold point where a horse has to burn extra energy to stay warm.
 // University extension services publish it as about 18 °F for a healthy horse in a full dry winter coat and about
@@ -176,7 +177,7 @@ export function matchBlanket(level: BlanketLevel, wet: boolean, horseId: string,
     const off = r === want ? 0 : r > want ? 10 * (r - want) : 100 * (want - r); // a bit too warm beats too cool
     return off + (wet && b.waterproof === false ? 5 : 0) + (b.horseId === horseId ? 0 : 1) + sizeGap(b);
   };
-  const best = [...mine].sort((a, b) => score(a) - score(b))[0];
+  const best = need([...mine].sort((a, b) => score(a) - score(b))[0], "[...mine].sort((a, b) => score(a) - score(b))[0]");
   const r = rank(best);
   const notes: string[] = [];
   if (r < want) notes.push("Your blankets are all lighter than advised: add a liner or fleece under it, or ask about a heavier one.");

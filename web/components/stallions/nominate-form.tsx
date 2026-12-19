@@ -1,8 +1,8 @@
 "use client";
 import { useActionState, useId } from "react";
 import { saveNomination, type NominateState } from "@/app/(app)/incentives/check/actions";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 import { Field, Select, TextInput } from "@/components/care/fields";
 
 // "Save a nomination record" under a verdict: the member's own record (program, year, paid) on their horse.

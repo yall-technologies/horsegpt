@@ -1,6 +1,3 @@
-import { redirect } from "next/navigation";
+import { RecordsIndexPage } from "@features/uploads-documents/server";
 
-// No list at /records: each horse's record opens from My horses.
-export default function Page() {
-  redirect("/horses");
-}
+export default RecordsIndexPage;

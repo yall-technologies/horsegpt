@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { removeContactAction } from "@/app/(app)/tools/actions";
-import { ConfirmButton } from "@/components/confirm-button";
+import { ConfirmButton } from "@core/ui/confirm-button";
 import { BackLink } from "@/components/tools/back-link";
 import { ContactEdit, ContactForm } from "@/components/tools/contact-forms";
-import { Card } from "@/components/ui/card";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { listContacts } from "@/lib/data/tools";
 
 export const metadata: Metadata = { title: "Emergency contacts" };

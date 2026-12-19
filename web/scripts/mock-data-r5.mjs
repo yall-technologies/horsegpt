@@ -5,7 +5,7 @@
 // liens, freezes and per-page history are not in the backend, so they aren't in the mock either.
 //   GET /__r5?mode=normal|empty|fail   switch the sample data (empty: nobody listed; fail: People reads error)
 //   GET /__r5?mode=before             Doc before Jess M. was invited
-//   GET /__r5?sale=1                   a hand-over of ACRES OF DOCSANNA to Red Mesa's owner is waiting
+//   GET /__r5?sale=1                   a hand-over of SAMPLE BRISK ARROW to Red Mesa's owner is waiting
 import { setRows } from "./mock-real.mjs";
 
 const DOC = "5447175";
@@ -42,7 +42,7 @@ const DOC_LINES = [
   line(L(8), { name: "Sample Hill Farm", party_kind: "business", role: "owner", status: "ended", ends_on: "2026-01-09", starts_on: "2019-05-01" }),
 ];
 // ---------------------------------------------------------------- the real tables
-const DOC_ANIMAL = "20000000-0000-4000-8000-000000000005"; // ACRES OF DOCSANNA in mock-data-r2.mjs
+const DOC_ANIMAL = "20000000-0000-4000-8000-000000000005"; // SAMPLE BRISK ARROW in mock-data-r2.mjs
 const FARM = "10000000-0000-4000-8000-000000000001"; // Cedar Draw Performance Horses in mock-data-r2.mjs
 const RANCH = "50000000-0000-4000-8000-000000000004";
 const HILL = "50000000-0000-4000-8000-000000000005";

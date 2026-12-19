@@ -1,24 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { shortDate, timeIn, todayIn, ymdIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { PHASE_WORDS, dueFrom } from "@/lib/breeding/dates";
 import {
   CHECK_HOURS, FOAL_WATCH_SOURCES, VET_LINE, nextCheckAt, readiness, signWords, watchFromRecords, watchGroup, type Level,
 } from "@/lib/breeding/foal-watch";
 import { boardItem, listBreedingRecords, listBreedings, myHorses, myStallions, recordsFor, type BoardItem, type BreedingRecord } from "@/lib/data/breeding";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
-import { SourceChip } from "@/components/ui/source";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
+import { SourceChip } from "@core/ui/source";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { ActionForm, QuickSigns } from "@/components/breeding/action-form";
 import { Disclosure, GuidanceNote } from "@/components/breeding/bits";
-import { logSignsAction, nightSettingsAction } from "../actions";
+import { logSignsAction, nightSettingsAction } from "../actions-foal";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Foal watch" };
 
 const TONE: Record<Level, "neutral" | "warn" | "danger"> = { far: "neutral", close: "warn", likely: "danger" };
@@ -49,7 +50,7 @@ export default async function FoalWatchPage() {
             <aside aria-labelledby="vet-h" className="rounded-[16px] border border-error-line bg-error-soft px-4 py-3 md:px-5">
               <h2 id="vet-h" className="sr-only">When to call your vet</h2>
               <p className="long-text">{VET_LINE}
-                {[1, 2].map((n) => <SourceChip key={n} source={{ id: n, label: FOAL_WATCH_SOURCES[n - 1].label, href: FOAL_WATCH_SOURCES[n - 1].href }} />)}</p>
+                {[1, 2].map((n) => <SourceChip key={n} source={{ id: n, label: need(FOAL_WATCH_SOURCES[n - 1], "FOAL_WATCH_SOURCES[n - 1]").label, href: need(FOAL_WATCH_SOURCES[n - 1], "FOAL_WATCH_SOURCES[n - 1]").href }} />)}</p>
             </aside>
 
             {!watch.length && !soon.length && (
@@ -125,7 +126,7 @@ function MareCard({ it, records, now, tz, today }: { it: BoardItem; records: Bre
       <div className="grid gap-1 rounded-[12px] border border-line bg-side px-3 py-3" aria-label={`${it.mareLabel}: readiness`} role="group">
         <p className="text-[17px] font-semibold">{r.words}</p>
         <ul className="list-disc pl-5 text-[15px]">{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
-        {r.sourceIds.length > 0 && <p className="text-[14px] text-muted">Sources {r.sourceIds.map((sid) => { const s = FOAL_WATCH_SOURCES.find((x) => x.id === sid)!; return <SourceChip key={sid} source={{ id: SRC_NUM[sid], label: s.label, href: s.href }} />; })}</p>}
+        {r.sourceIds.length > 0 && <p className="text-[14px] text-muted">Sources {r.sourceIds.map((sid) => { const s = FOAL_WATCH_SOURCES.find((x) => x.id === sid)!; return <SourceChip key={sid} source={{ id: (SRC_NUM[sid] ?? 0), label: s.label, href: s.href }} />; })}</p>}
         <p className="mt-1 text-[15px]"><span className="text-muted">Last sign logged: </span>
           {last ? <span className="font-semibold">{signWords(last.signs)}</span> : <span className="font-semibold">none yet</span>}{when ? <span className="num"> · {when}</span> : null}</p>
       </div>

@@ -1,3 +1,0 @@
-# Placeholder for versioned SQL migrations.
-# Promote / update from ../Supabase/schema.sql into timestamped files here.
-# Do not invent .md docs in this tree — ownership rules forbid it.

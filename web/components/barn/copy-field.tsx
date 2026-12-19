@@ -1,6 +1,6 @@
 "use client";
 import { useId, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 
 // A read-only box with a Copy button. Used for invite links and the calendar link.
 export function CopyField({ label, value }: { label: string; value: string }) {

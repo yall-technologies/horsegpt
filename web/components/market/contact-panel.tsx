@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { contactAction } from "@/app/(app)/market/actions";
-import { Button, Icon, buttonClass, cx } from "@/components/ui";
+import { Button, Icon, buttonClass, cx } from "@core/ui";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
 import { INQUIRY_KINDS, NO_PAYMENT_NOTE, type InquiryKind } from "@/lib/market/core";
 

@@ -1,10 +1,10 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
+import { Button } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
 import { NO_TIME, NO_TIME_CODES, fmtTime, parseTime, parseTimerExport } from "@/lib/producer-core";
-import { saveRunsAction, type RunInput } from "@/app/(app)/producer/office-actions";
+import { saveRunsAction, type RunInput } from "@/app/(app)/producer/office-actions-run";
 
 type Saved = { time: number | null; code: string | null; score: number | null };
 export type ScoreRun = { entryId: string; draw: number; back: string | null; rider: string; horse: string; dragBefore: boolean; saved: Saved | null };
@@ -42,7 +42,7 @@ export function Scorer({ eventId, classId, runs }: { eventId: string; classId: s
     if (!q.length) return;
     setLocal((s) => ({ ...s, ...Object.fromEntries(q.map((r) => [r.entry, { time: r.time, code: r.code, score: r.score, state: "sending" as const }])) }));
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-      setLocal((s) => ({ ...s, ...Object.fromEntries(q.map((r) => [r.entry, { ...s[r.entry], state: "queued" as const }])) }));
+      setLocal((s) => ({ ...s, ...Object.fromEntries(q.map((r) => [r.entry, { ...s[r.entry], time: r.time, code: r.code, score: r.score, state: "queued" as const }])) }));
       setAnnounce(`No signal. ${q.length} run${q.length > 1 ? "s" : ""} kept on this phone; they send when signal is back.`);
       return;
     }
@@ -62,18 +62,19 @@ export function Scorer({ eventId, classId, runs }: { eventId: string; classId: s
       setAnnounce(bad ? `${bad} run${bad > 1 ? "s" : ""} not saved. See the message on the run.` : `${res.length} run${res.length > 1 ? "s" : ""} saved.`);
       router.refresh();
     } catch {
-      setLocal((s) => ({ ...s, ...Object.fromEntries(q.map((r) => [r.entry, { ...s[r.entry], state: "queued" as const }])) }));
+      setLocal((s) => ({ ...s, ...Object.fromEntries(q.map((r) => [r.entry, { ...s[r.entry], time: r.time, code: r.code, score: r.score, state: "queued" as const }])) }));
       setAnnounce("No signal. Runs are kept on this phone and send when signal is back.");
     }
   }, [eventId, readQueue, writeQueue, router]);
 
+  // Sends runs kept on this phone: once on arrival, then each time signal comes back.
+  const sendKept = useEffectEvent(() => { void flush(); });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sends runs kept on this phone
-    void flush();
-    const on = () => void flush();
+    const first = setTimeout(() => sendKept()); // right after the page paints, so the screen shows first
+    const on = () => sendKept();
     window.addEventListener("online", on);
-    return () => window.removeEventListener("online", on);
-  }, [flush]);
+    return () => { clearTimeout(first); window.removeEventListener("online", on); };
+  }, []);
 
   const toInput = (entry: string, raw: string): RunInput | string => {
     const t = raw.trim().toUpperCase();
@@ -132,7 +133,7 @@ export function Scorer({ eventId, classId, runs }: { eventId: string; classId: s
   const saveFilled = () => {
     const list: RunInput[] = [];
     for (const r of filledToSave) {
-      const x = toInput(r.entryId, values[r.entryId]);
+      const x = toInput(r.entryId, (values[r.entryId] ?? ""));
       if (typeof x !== "string") list.push(x);
     }
     if (!list.length) return;

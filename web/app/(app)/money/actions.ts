@@ -3,15 +3,17 @@ import { revalidatePath } from "next/cache";
 import { addDays, isYmd, todayIn } from "@/lib/care-dates";
 import { listHorses } from "@/lib/data/care";
 import { addExpense, deleteExpense, importExpenses, listExpenses, setReceipt } from "@/lib/data/money";
-import { addRecordFiles, saveLinks } from "@/lib/data/links";
-import { parseLinks } from "@/lib/links";
+import { addRecordFiles } from "@features/uploads-documents/server";
+import { saveLinks } from "@features/uploads-documents/server";
+import { parseLinks } from "@features/uploads-documents";
 import { removeReceipt } from "@/lib/data/money-extra";
 import { monthRows, parseRecurring } from "@/lib/money-plus";
 import { MILEAGE_RATE_CENTS_2026, mileageCents, mileageNotes } from "@/lib/schedule-f";
 import { EXPENSE_KINDS, equalSplit, importExpensesCsv, isKind, KIND_LABEL } from "@/lib/expense-csv";
 import { parseMoney } from "@/lib/csv-results";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
+import { need } from "@core/data/need";
 // Writes for the money screens. Each returns plain words the screen shows (and reads out).
 export type MoneyResult = { ok: boolean; message: string } | null;
 
@@ -33,7 +35,7 @@ export async function addExpenseAction(_: MoneyResult, f: FormData): Promise<Mon
     const have = new Map((await listHorses()).rows.map((h) => [h.id, h]));
     const ids = [...new Set(f.getAll("horse").map(String))].filter((id) => have.has(id));
     let horses: { id: string; cents: number }[] = [];
-    if (ids.length === 1) horses = [{ id: ids[0], cents }];
+    if (ids.length === 1) horses = [{ id: (ids[0] ?? ""), cents }];
     else if (ids.length > 1) {
       if (str(f, "split", 8) === "custom") {
         horses = ids.map((id) => ({ id, cents: Math.round((parseMoney(str(f, `amt_${id}`, 14)) ?? 0) * 100) }));
@@ -106,7 +108,7 @@ export async function addMileageAction(_: MoneyResult, f: FormData): Promise<Mon
     const cents = mileageCents(miles, rate);
     const have = new Map((await listHorses()).rows.map((h) => [h.id, h]));
     const ids = [...new Set(f.getAll("horse").map(String))].filter((id) => have.has(id));
-    const horses = ids.length === 1 ? [{ id: ids[0], cents }] : ids.length > 1 ? equalSplit(cents, ids).map((s) => ({ id: s.id, cents: s.cents })) : [];
+    const horses = ids.length === 1 ? [{ id: need(ids[0], "horse id"), cents }] : ids.length > 1 ? equalSplit(cents, ids).map((s) => ({ id: s.id, cents: s.cents })) : [];
     const r = await addExpense({ date, kind: "hauling", cents, vendor: "Mileage", notes: mileageNotes({ miles, rateCents: rate, route: str(f, "route", 200) }), horses });
     if (!r.ok) return { ok: false, message: r.error };
     revalidatePath("/money/mileage"); refresh();

@@ -1,8 +1,8 @@
 "use client";
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
-import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/button";
+import { Button, type ButtonSize, type ButtonVariant } from "@core/ui/button";
 import { FormNote } from "@/components/care/fields";
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 
 // A form wired to a server action that returns { ok, message }. Shows "Saving…" at once, then the result in words
 // (read out by screen readers). Clears itself after a save when reset is set. No full page reload.

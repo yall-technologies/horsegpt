@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
-import { db } from "./db";
-import { isMissing, loadRows, type Loaded } from "./safe";
+import { db } from "@core/data/db";
+import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 // Community: fundraisers, jobs, rescue and rehoming, meet horse people, fan judging and fantasy.
 // Tables and functions: web/supabase/migrations/20261216320000_horsegpt_community.sql.

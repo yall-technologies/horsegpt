@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { HaulContact, HaulPostForm } from "@/components/travel/haul-forms";
-import { Badge, Button, Card, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Icon, PageHeader } from "@core/ui";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { listHaulPosts, type HaulPost } from "@/lib/data/travel";
 import { US_STATES, isState, stateName } from "@/lib/travel/states";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { closeHaulAction } from "../actions";
 
 export const metadata: Metadata = { title: "Hauling board" };

@@ -101,12 +101,12 @@ function Poles() {
   return (
     <Frame w={W} h={H} title="Pole bending pattern" desc="Six poles in a line, 21 feet apart, the first 21 feet past the start line. Run down beside the poles, turn the far pole, weave back, turn the first pole, weave out again, turn the far pole and run home.">
       <StartLine x1={30} x2={70} y={base} />
-      <Route d={`M 30 ${base} L 30 ${ys[5] - 6} L ${xs + 6} ${ys[5] - 6} ${weave(5, 0, false)} L ${xs} ${ys[0] + 7} ${weave(0, 6, true)} L ${xs} ${ys[5] - 7} L 70 ${ys[5]} L 70 ${base}`} />
+      <Route d={`M 30 ${base} L 30 ${(ys[5] ?? 0) - 6} L ${xs + 6} ${(ys[5] ?? 0) - 6} ${weave(5, 0, false)} L ${xs} ${(ys[0] ?? 0) + 7} ${weave(0, 6, true)} L ${xs} ${(ys[5] ?? 0) - 7} L 70 ${ys[5]} L 70 ${base}`} />
       {ys.map((y) => <Pole key={y} x={xs} y={y} />)}
-      <Label x={25} y={ys[0] + 2} size={6} anchor="end">Pole 1</Label>
-      <Label x={25} y={ys[5] + 2} size={6} anchor="end">Pole 6</Label>
-      <Dim x1={88} y1={base} x2={88} y2={ys[0]} text="21 ft" dy={-1} />
-      <Dim x1={88} y1={ys[0]} x2={88} y2={ys[1]} text="21 ft" dy={-1} />
+      <Label x={25} y={(ys[0] ?? 0) + 2} size={6} anchor="end">Pole 1</Label>
+      <Label x={25} y={(ys[5] ?? 0) + 2} size={6} anchor="end">Pole 6</Label>
+      <Dim x1={88} y1={base} x2={88} y2={ys[0] ?? 0} text="21 ft" dy={-1} />
+      <Dim x1={88} y1={ys[0] ?? 0} x2={88} y2={ys[1] ?? 0} text="21 ft" dy={-1} />
     </Frame>
   );
 }

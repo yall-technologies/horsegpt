@@ -2,7 +2,7 @@
 import { createContext, Fragment, useContext, useState, useTransition, type ReactNode } from "react";
 import { saveToolResultAction } from "@/app/(app)/tools/actions";
 import { Field, Select } from "@/components/care/fields";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { formatWeight, lbToKg, type Units } from "@/lib/units-system";
 
 // Pick one of your horses above a calculator: it fills in the horse's last weight on file and lets you save the answer on that horse's record.

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { myActiveListings, serverNow } from "@/lib/data/auctions";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { NO_PAYMENT_TEXT, isoToZonedInput } from "@/lib/sales/auction";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { HostForm } from "@/components/auctions/host-form";
 
 export const metadata: Metadata = { title: "Host an online sale" };

@@ -1,14 +1,15 @@
 import { classPurse, classResults, eventClasses } from "@/lib/data/producer";
 import { CLASS_STATUS, defaultDivisionSplit, defaultPlacePcts, money, splitCents } from "@/lib/producer-core";
-import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
+import { Badge } from "@core/ui/badge";
+import { ButtonLink } from "@core/ui/button";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
 import { ResultsTable } from "./results-table";
-import { finalizeAction } from "../../../office-actions";
+import { finalizeAction } from "../../../office-actions-run";
 
+import { need } from "@core/data/need";
 export async function ScoringSection({ eventId }: { eventId: string; pick?: string }) {
   const classes = await eventClasses(eventId);
   if (classes.state === "error") return <ErrorState title="Classes can't be read right now" body="Try again in a minute." />;
@@ -17,7 +18,7 @@ export async function ScoringSection({ eventId }: { eventId: string; pick?: stri
   return (
     <div className="grid gap-6">
       {classes.rows.map((c, i) => {
-        const { results, purse } = data[i];
+        const { results, purse } = need(data[i], "class results");
         const saved = results.rows.length;
         const divPcts = defaultDivisionSplit(c.division_count);
         const placePcts = defaultPlacePcts(c.places_paid ?? 4);

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { listPrefs } from "@/lib/data/social";
-import { EmptyState, Icon, PageHeader } from "@/components/ui";
+import { EmptyState, Icon, PageHeader } from "@core/ui";
 import { PrefsForm } from "@/components/social/prefs-form";
 import { LoadFailed } from "@/components/social/states";
 

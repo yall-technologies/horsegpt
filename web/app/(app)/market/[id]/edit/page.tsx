@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { getMyListing, myProfiles } from "@/lib/data/market";
 import { isUuid, KIND_LABEL, STATUS_LABEL } from "@/lib/market/core";
-import { Badge, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Badge, EmptyState, Icon, PageHeader } from "@core/ui";
 import { Failed } from "@/components/market/bits";
 import { AdForm } from "@/components/market/ad-form";
 

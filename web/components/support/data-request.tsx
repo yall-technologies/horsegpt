@@ -1,8 +1,8 @@
 "use client";
 import { startTransition, useActionState, useState } from "react";
 import { askForData, type SendState } from "@/app/(app)/support/actions";
-import { Button } from "@/components/ui";
-import { cx } from "@/components/ui/cx";
+import { Button } from "@core/ui";
+import { cx } from "@core/ui/cx";
 
 const ok = "rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold text-ok";
 

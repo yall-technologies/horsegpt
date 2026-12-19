@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/data/admin";
 import { getRun, runResults } from "@/lib/data/admin-quality";
-import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { FilterLinks, when } from "@/components/admin/bits";
 
 export const metadata: Metadata = { title: "Answer test run (admin)" };

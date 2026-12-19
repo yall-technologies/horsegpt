@@ -2,7 +2,7 @@
 import { BREED_NAMES } from "@/lib/horse-names";
 import { useActionState } from "react";
 import { updateHorse, type EditState } from "@/app/(app)/horses/actions";
-import { Button, ButtonLink } from "@/components/ui";
+import { Button, ButtonLink } from "@core/ui";
 
 type Values = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null;
   foal_year: number | null; sire: string | null; dam: string | null; markings: string | null; sale_status?: string | null };

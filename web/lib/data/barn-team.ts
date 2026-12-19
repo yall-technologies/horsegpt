@@ -1,8 +1,8 @@
 import "server-only";
 import { addDays, todayIn, zonedToUtc } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
-import { db } from "./db";
-import { isMissing, loadRows, type Loaded } from "./safe";
+import { getTz } from "@core/config/tz";
+import { db } from "@core/data/db";
+import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 import { calendarRangeCached } from "./calendar";
 
 // Barn team, assigned chores, reminders and calendar links. Backend: 20261216130000_horsegpt_barn_care.sql.
@@ -34,7 +34,7 @@ export type Done = { ok: true; data?: unknown } | { ok: false; error: string };
 /** Plain words for a database refusal (the functions raise "HG_CODE: words"). */
 export function friendly(message: string | undefined, fallback = "That didn't save. Check your signal and try again."): string {
   const m = /HG_[A-Z_]+: (.+)$/.exec(message ?? "");
-  if (m) return m[1];
+  if (m) return (m[1] ?? "");
   if (/Sign in first/.test(message ?? "")) return "Sign in again to do that.";
   return fallback;
 }
@@ -77,7 +77,7 @@ export async function createHorseShare(i: { animalId: string; role: string; emai
   const { sb } = await db();
   const { data, error } = await sb.rpc("care_invite_create", {
     p_email: i.email, p_role: i.role, p_animal: i.animalId, p_can_see_health: i.canSeeHealth, p_can_see_money: false, p_can_edit: i.canEdit,
-    p_health_areas: i.healthAreas, p_label: `${i.role[0].toUpperCase()}${i.role.slice(1)} link`,
+    p_health_areas: i.healthAreas, p_label: `${(i.role[0] ?? "").toUpperCase()}${i.role.slice(1)} link`,
   });
   const row = (Array.isArray(data) ? data[0] : data) as { code?: string; expires_at?: string } | null;
   if (error || !row?.code) return { ok: false, error: isMissing(error) ? "Sharing isn't switched on yet." : friendly(error?.message) };

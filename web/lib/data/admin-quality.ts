@@ -1,8 +1,7 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { isMissing, loadRows } from "./safe";
-import { describeRouting } from "@/lib/ai";
-import { capUsd, monthStartUtc } from "@/lib/ai-cost";
+import { supabaseServer } from "@core/supabase/server";
+import { isMissing, loadRows } from "@core/data/safe";
+import { capUsd, monthStartUtc } from "@core/ai/cost";
 
 // Admin: answer quality (answer test), knowledge sources, AI model and cost.
 //
@@ -124,11 +123,10 @@ export async function aiUsage(days: number) {
   return { usage, top, capUsd };
 }
 
-// The real routing answers use (lib/ai.ts, the same environment settings), plus the cap. Names only, never keys.
+// The cap from the environment. Which models answer is on Admin > AI accounts (the pool), not here.
 export function configuredModels() {
-  const r = describeRouting();
   const cap = Number(process.env.AI_MONTHLY_CAP_USD);
-  return { ...r, capUsd: capUsd(null, Number.isFinite(cap) ? String(cap) : undefined) };
+  return { capUsd: capUsd(null, Number.isFinite(cap) ? String(cap) : undefined) };
 }
 
 // Cost recorded since the 1st of this month (UTC), in US dollars.

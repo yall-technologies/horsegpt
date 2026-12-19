@@ -4,7 +4,7 @@ import { cleanItems, type ArenaItem, type Design } from "@/lib/tools/arena";
 import type { Run } from "@/lib/tools/runs";
 import { feedLine, medLine } from "@/lib/tools/stall-card";
 import { UNITS_COOKIE, isUnits, type Units } from "@/lib/units-system";
-import { db, loaded, savedError, type Loaded, type Saved } from "./db";
+import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 
 // Data for the Tools area: units setting, saved runs (training_logs kind 'run'), arena designs,
 // emergency contacts (lockbox functions) and what goes on a stall card. Row security limits all of it
@@ -174,7 +174,7 @@ export async function stallExtras(horseId: string, today: string): Promise<Stall
     .flatMap((p) => {
       const items = (p.feed_items ?? []).filter((i) => (!i.starts_on || i.starts_on <= today) && (!i.stops_on || i.stops_on >= today));
       const lines = items.map((i) => feedLine({ feedingTime: p.feeding_time, product: i.product, amount: i.amount, unit: i.unit, soaked: i.soaked }));
-      return p.notes ? [...lines, `${p.feeding_time[0].toUpperCase()}${p.feeding_time.slice(1)}: ${p.notes}`] : lines;
+      return p.notes ? [...lines, `${(p.feeding_time[0] ?? "").toUpperCase()}${p.feeding_time.slice(1)}: ${p.notes}`] : lines;
     });
   const medications = ((meds.data ?? []) as { drug: string; dose: number | null; dose_unit: string | null; route: string | null; every_hours: number; ends_on: string | null; starts_at: string }[])
     .filter((m) => !m.ends_on || m.ends_on >= today)
@@ -196,7 +196,7 @@ export async function latestWeights(horseIds: string[]): Promise<Record<string, 
     const text = `${r.details?.result ?? ""} ${r.details?.amount ?? ""}`;
     const m = /(\d[\d,]*(?:\.\d+)?)\s*(kg|kgs|kilos?|lb|lbs|pounds?)?/i.exec(text);
     if (!m) continue;
-    let lb = Number(m[1].replace(/,/g, ""));
+    let lb = Number((m[1] ?? "").replace(/,/g, ""));
     if (/^k/i.test(m[2] ?? "")) lb *= 2.20462;
     if (lb >= 100 && lb <= 3500) out[r.animal_id] = { lb: Math.round(lb), on: r.occurred_on };
   }

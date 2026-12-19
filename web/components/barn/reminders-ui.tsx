@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { addOwnReminderAction, dismissAction, setReminderAction } from "@/app/(app)/reminders/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button } from "@core/ui";
 
 export function ReminderRow({ id, kind, title, when, href }: { id: string; kind: string; title: string; when: string; href?: string }) {
   const [r, action, pending] = useActionState(dismissAction, null);

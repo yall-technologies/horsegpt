@@ -3,7 +3,7 @@ import { useActionState, useId, useState, useTransition } from "react";
 import { assignAction, choreAction, choreEditAction, claimAction, doneAction, inviteAction, memberAction, skipOnceAction, type Result } from "@/app/(app)/barn/team/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button } from "@core/ui";
 import { accessWords, assigneeNames, ROLES, ROLE_WORDS, roleLabel, rolePreset, toggleAssignee } from "@/lib/barn-team";
 import { DAY_NAMES } from "@/lib/barn-shared";
 import { repeatWords } from "@/lib/barn-hours";

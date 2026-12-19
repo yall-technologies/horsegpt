@@ -3,13 +3,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LinkPicker } from "@/components/links/link-picker";
-import { cropPhoto, rotatePhoto, CROP_LABEL, type CropShape } from "@/lib/photo-tools";
-import type { LinkRef } from "@/lib/links";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { LinkPicker } from "@features/uploads-documents";
+import { cropPhoto, rotatePhoto, CROP_LABEL, type CropShape } from "@features/uploads-documents";
+import type { LinkRef } from "@features/uploads-documents";
+import { supabaseBrowser } from "@core/supabase/client";
 import type { ResultCard, TagOption } from "@/lib/data/social";
 import { AUDIENCES, POST_FILES_MAX, POST_MAX, isPostMediaType, ordinal, type Audience } from "@/lib/social-core";
-import { Button, Icon, buttonClass, cx } from "@/components/ui";
+import { Button, Icon, buttonClass, cx } from "@core/ui";
 
 const DIRECT_OVER = 4 * 1024 * 1024; // bigger files go straight to the member's folder from the phone, like uploads
 type Picked = { key: string; file: File; original: File; url: string; caption: string; shape: CropShape; state: "ready" | "sending" | "failed" };

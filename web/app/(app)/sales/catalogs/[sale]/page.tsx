@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { myNotesForSale, searchSales } from "@/lib/data/sales";
 import { platformLabel, saleDay, sexLabel } from "@/lib/sales/format";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
-import { Tabs } from "@/components/ui/tabs";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
+import { Tabs } from "@core/ui/tabs";
 import { NoteForm } from "@/components/sales/note-form";
 import { OutcomeBadge, Pager, SalePrice, SourceLink } from "@/components/sales/parts";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Sale catalog" };
 
 const SIZE = 50;
@@ -74,7 +75,7 @@ export default async function CatalogPage({ params, searchParams }: { params: Pr
               })}
             </ol>
             {!mine && <Pager total={lots.total} offset={offset} size={SIZE} href={(o) => (o ? `${base}?offset=${o}` : base)} />}
-            {rows.some((r) => r.currency && r.currency !== "USD") && <p className="text-[14.5px] text-muted">Prices are in {rows[0].currency === "EUR" ? "euros (EUR)" : rows[0].currency}, as the sale company published them. They&apos;re never converted.</p>}
+            {rows.some((r) => r.currency && r.currency !== "USD") && <p className="text-[14.5px] text-muted">Prices are in {need(rows[0], "rows[0]").currency === "EUR" ? "euros (EUR)" : need(rows[0], "rows[0]").currency}, as the sale company published them. They&apos;re never converted.</p>}
           </>
         )}
     </div>

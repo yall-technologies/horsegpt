@@ -1,12 +1,13 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Chip } from "@core/ui/chip";
+import { Icon } from "@core/ui/icons";
 import { Field, Select, TextArea } from "@/components/care/fields";
 import { DISCIPLINES, KINDS, RIDE_FOCUS, VIDEO_AUTO_FRAMES, VISION_MAX_IMAGES, clock } from "@/lib/vision/kinds";
 import { evenTimes, extractFrames, requestReview, uploadVideo, videoDuration, videoProblem } from "./media";
+import { useHydrated } from "@core/ui/use-hydrated";
 
 export type HorseOption = { id: string; name: string };
 type Phase = "idle" | "sending" | "looking";
@@ -37,12 +38,12 @@ export function VideoReviewForm({ kind, horses, defaultHorse }: { kind: "ride" |
   useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
   // A video picked before the page finished loading (slow phone) still counts.
   const fileInput = useRef<HTMLInputElement>(null);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
+  const ready = useHydrated();
+  const pickEarly = useEffectEvent(() => {
     const f = fileInput.current?.files?.[0];
     if (f) void pick(f);
-    setReady(true); // eslint-disable-line react-hooks/set-state-in-effect -- runs once after the page loads
-  }, []);
+  });
+  useEffect(() => { pickEarly(); }, []);
 
   async function pick(f: File | undefined) {
     setError(null);

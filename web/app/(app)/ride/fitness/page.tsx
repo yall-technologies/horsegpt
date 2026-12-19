@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FitnessLog } from "@/components/ride/fitness-log";
 import { ProgressBar } from "@/components/ride/progress-bar";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { PageHeader } from "@core/ui/page-header";
 import { shortDate, todayIn } from "@/lib/care-dates";
 import { listLogs } from "@/lib/data/ride";
 import { FITNESS_BY_KEY, FITNESS_PROGRAMS, fitnessWhat } from "@/lib/ride-exercises";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Rider fitness" };
 
 export default async function FitnessPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
@@ -20,7 +21,7 @@ export default async function FitnessPage({ searchParams }: { searchParams: Prom
   const fit = logs.rows.filter((l) => l.kind === "fitness");
   const doneOn = new Map<string, string>();
   for (const l of fit) if (l.what && !doneOn.has(l.what)) doneOn.set(l.what, l.on_date);
-  const prog = FITNESS_BY_KEY.get(sp.p ?? "") ?? FITNESS_PROGRAMS.find((p) => p.sessions.some((s) => doneOn.has(fitnessWhat(p, s)))) ?? FITNESS_PROGRAMS[0];
+  const prog = FITNESS_BY_KEY.get(sp.p ?? "") ?? FITNESS_PROGRAMS.find((p) => p.sessions.some((s) => doneOn.has(fitnessWhat(p, s)))) ?? need(FITNESS_PROGRAMS[0], "fitness programs");
   const done = prog.sessions.filter((s) => doneOn.has(fitnessWhat(prog, s))).length;
   const next = prog.sessions.find((s) => !doneOn.has(fitnessWhat(prog, s)));
   return (

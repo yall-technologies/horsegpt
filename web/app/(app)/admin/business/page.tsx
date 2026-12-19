@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusForm } from "@/components/business/forms";
-import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
+import { Badge } from "@core/ui/badge";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
 import { longDate } from "@/lib/care-dates";
 import { ORG_TYPES, SIZES, STATUSES, WANTS, allEnquiries } from "@/lib/data/business";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 
 export const metadata: Metadata = { title: "Business enquiries" };
 const label = (list: readonly (readonly [string, string])[], v: string | null) => list.find(([k]) => k === v)?.[1] ?? v ?? "";

@@ -22,14 +22,6 @@ async function withDb<T>(fn: (c: pg.Client) => Promise<T>): Promise<T> {
   try { return await fn(c); } finally { await c.end(); }
 }
 
-/** True when the community tables exist (the migration and the backend migrations it builds on are in). */
-export async function communityReady(): Promise<boolean> {
-  try {
-    return await withDb(async (c) => Boolean((await c.query(`select to_regclass('horsegpt.fundraisers') is not null as ok`)).rows[0].ok));
-  } catch {
-    return false;
-  }
-}
 
 async function as<T>(c: pg.Client, uid: string, text: string, params: unknown[] = []): Promise<T[]> {
   await c.query("begin");

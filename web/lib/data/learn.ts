@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows, type Loaded } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { loadRows, type Loaded } from "@core/data/safe";
 import { LEARN_BUCKET } from "@/lib/learn-core";
 
 // Learn: courses, lessons, progress, quizzes, glossary, patterns, videos and voice notes.

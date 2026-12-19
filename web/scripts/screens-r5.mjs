@@ -17,7 +17,7 @@ const SIZES = {
   laptop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
 };
 
-const N = "name=ACRES%20OF%20DOCSANNA";
+const N = "name=SAMPLE%20BRISK%20ARROW";
 const H = "/horses/5447175";
 const SAID = encodeURIComponent("Jess is buying 20% of Doc from me");
 const SCREENS = [

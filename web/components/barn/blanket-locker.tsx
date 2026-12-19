@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useActionState, useId, useState } from "react";
 import { saveBlanketAction, type ActionResult } from "@/app/(app)/tools/blankets/actions";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button } from "@core/ui";
 import { blanketSize, levelOfFill, type OwnBlanket } from "@/lib/blanket";
 
 type Horse = { id: string; name: string };

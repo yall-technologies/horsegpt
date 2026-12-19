@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { auditLog, requireAdmin } from "@/lib/data/admin";
-import { EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { DataTable, FilterLinks, td, when } from "@/components/admin/bits";
 
 export const metadata: Metadata = { title: "Audit log (admin)" };

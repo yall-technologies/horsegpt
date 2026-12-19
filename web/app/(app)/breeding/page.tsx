@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { todayIn, shortDate, longDate } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { dueFrom, nextHeat } from "@/lib/breeding/dates";
 import { watchGroup } from "@/lib/breeding/foal-watch";
 import {
   boardItem, boardOrder, horseLabel, isMareLike, listBreedingRecords, listBreedings, myHorses, myStallions, soonest, methodLabel,
   type BoardItem, type BreedingRecord,
 } from "@/lib/data/breeding";
-import { ButtonLink } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { ButtonLink } from "@core/ui/button";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { QuickCheck } from "@/components/breeding/action-form";
 import { DueCountdown, StatusBadge, daysWords } from "@/components/breeding/bits";
 import { addCheckAction } from "./actions";

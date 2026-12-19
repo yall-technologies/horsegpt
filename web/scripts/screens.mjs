@@ -1,8 +1,8 @@
 // Dev-only: phone and laptop screenshots of the signed-in screens, plus an accessibility check (axe) on each.
 // Needs the app running against scripts/mock-supabase.mjs (and scripts/mock-services.mjs for chat answers):
 //   node scripts/mock-services.mjs & node scripts/mock-supabase.mjs &
-//   NEXT_PUBLIC_SUPABASE_URL=http://localhost:4011 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=mock OLLAMA_BASE_URL=http://127.0.0.1:4010/v1 \
-//     OLLAMA_API_KEY=test OLLAMA_MODEL=mock REGISTRY_SUPABASE_URL=http://127.0.0.1:4010 REGISTRY_PUBLISHABLE_KEY=test \
+//   NEXT_PUBLIC_SUPABASE_URL=http://localhost:4011 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=mock MOCK_AI_BASE_URL=http://127.0.0.1:4010/v1 \
+//     OLLAMA_MODEL=mock REGISTRY_SUPABASE_URL=http://127.0.0.1:4010 REGISTRY_PUBLISHABLE_KEY=test \
 //     HORSE_LOOKUP_KEY=test-lookup-key npm run build && npm run start
 //   OUT=/path/to/folder PREFIX=r1 CHROME=/usr/bin/google-chrome node scripts/screens.mjs
 import { chromium } from "@playwright/test";
@@ -28,9 +28,9 @@ const SCREENS = [
   { name: "chat-empty", path: "/chat" },
   { name: "chat-answer", path: `/chat/${answered}` },
   { name: "chat-streamed", path: "/chat", run: async (page) => {
-      await page.getByLabel("Your question").fill("Tell me about Guns R For Thunder");
+      await page.getByLabel("Your question").fill("Tell me about Sample Dusty Echo");
       await page.getByRole("button", { name: "Send message" }).click();
-      await page.getByRole("link", { name: /Source 1: GUNS R FOR THUNDER/ }).first().waitFor({ timeout: 30_000 });
+      await page.getByRole("link", { name: /Source 1: SAMPLE DUSTY ECHO/ }).first().waitFor({ timeout: 30_000 });
       await page.waitForURL(/\/chat\/[0-9a-f-]{36}/);
       await page.getByRole("button", { name: "Copy answer" }).last().waitFor();
     } },

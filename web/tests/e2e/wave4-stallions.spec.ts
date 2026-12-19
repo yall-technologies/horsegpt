@@ -30,14 +30,14 @@ async function open(page: Page, path: string, heading: string | RegExp, label: s
 test("flow 258: find a stallion, filter, open his page and request a breeding", async ({ page }) => {
   await signUpMember(page, "stallions");
   await open(page, "/stallions", "Stallions", "stallions");
-  await expect(page.getByRole("link", { name: /FIREWATER FLIT/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /SAMPLE HIGH DRIFTER/ })).toBeVisible();
 
   // Filter by program and year, then by name.
   await page.getByLabel("Incentive program").selectOption("Royal Crown");
-  await page.getByLabel("Stallion name").fill("famous");
+  await page.getByLabel("Stallion name").fill("lone cr");
   await page.getByRole("button", { name: "Find" }).click();
-  await expect(page).toHaveURL(/q=famous/);
-  await expect(page.getByRole("link", { name: /^FAMOUS BAY/ })).toBeVisible();
+  await expect(page).toHaveURL(/q=lone\+cr/);
+  await expect(page.getByRole("link", { name: /^SAMPLE LONE CREEK/ })).toBeVisible();
   await checkA11y(page, "stallions-filtered");
 
   // A name that matches nothing: empty state with a way back.
@@ -48,21 +48,21 @@ test("flow 258: find a stallion, filter, open his page and request a breeding", 
   await expect(page).toHaveURL(/\/stallions$/);
 
   // His page: programs by year with sources, offspring sale prices, in-foal mares, sire and pedigree links.
-  await page.getByLabel("Stallion name").fill("famous bay");
+  await page.getByLabel("Stallion name").fill("sample lone creek");
   await page.getByRole("button", { name: "Find" }).click();
-  await page.getByRole("link", { name: /^FAMOUS BAY/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "FAMOUS BAY" })).toBeVisible();
+  await page.getByRole("link", { name: /^SAMPLE LONE CREEK/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "SAMPLE LONE CREEK" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Incentive programs by year" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Royal Crown" }).first()).toBeVisible();
   await expect(page.getByRole("region", { name: "Offspring sale prices by year" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Mares sold in foal to him" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Offspring results/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Pedigree and registry record/ })).toHaveAttribute("href", /\/horses\?q=FAMOUS%20BAY/);
+  await expect(page.getByRole("link", { name: /Pedigree and registry record/ })).toHaveAttribute("href", /\/horses\?q=SAMPLE%20LONE%20CREEK/);
   await checkA11y(page, "stallion");
 
   // Primary action: a registry stallion is passed by name to the breeding form.
   await page.getByRole("link", { name: "Request a breeding" }).filter({ visible: true }).click();
-  await expect(page).toHaveURL(/\/breeding\/new\?stallion_name=FAMOUS%20BAY/);
+  await expect(page).toHaveURL(/\/breeding\/new\?stallion_name=SAMPLE%20LONE%20CREEK/);
 });
 
 test("flow 258: registry trouble shows an error state, never a crash", async ({ page }) => {
@@ -75,7 +75,7 @@ test("flow 258: registry trouble shows an error state, never a crash", async ({ 
 
 test("flow 253: check a horse's incentive eligibility and save a nomination record", async ({ page }) => {
   const email = await signUpMember(page, "incentives");
-  const horseId = await addHorse(email, "Sample Pepper", 2024, "FAMOUS BAY");
+  const horseId = await addHorse(email, "Sample Pepper", 2024, "SAMPLE LONE CREEK");
 
   // Programs grouped by discipline, then one program's fees and deadlines.
   await open(page, "/incentives", "Incentive programs", "incentives");
@@ -113,7 +113,7 @@ test("flow 253: check a horse's incentive eligibility and save a nomination reco
   await expect(page.getByRole("heading", { name: "Saved nominations for Sample Pepper" })).toBeVisible();
 
   // Typed horse that isn't mine: verdicts, but no nomination form.
-  await page.goto("/incentives/check?name=Sample+Filly&sire=FIREWATER+FLIT&year=2025");
+  await page.goto("/incentives/check?name=Sample+Filly&sire=SAMPLE+HIGH+DRIFTER&year=2025");
   await expect(page.getByRole("heading", { level: 3 }).first()).toBeVisible();
   await expect(page.getByText("Save a nomination record")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "add this horse to My horses" })).toBeVisible();
@@ -122,7 +122,7 @@ test("flow 253: check a horse's incentive eligibility and save a nomination reco
 
 test("stallions for a mare: the list is for her by name, says it is not ranked, and plans a cross", async ({ page }) => {
   const email = await signUpMember(page, "stallions-mare");
-  const mareId = await addHorse(email, "Sample Lacey", 2014, "FAMOUS BAY");
+  const mareId = await addHorse(email, "Sample Lacey", 2014, "SAMPLE LONE CREEK");
 
   await page.goto("/stallions?mare=Sample%20Lacey");
   await expect(page.getByRole("heading", { level: 1, name: "Stallions" })).toBeVisible();
@@ -130,17 +130,17 @@ test("stallions for a mare: the list is for her by name, says it is not ranked, 
   await expect(note).toContainText("Finding a stallion for Sample Lacey.");
   await expect(note).not.toContainText("isn't in My horses yet"); // she is one of my horses
   await expect(note).toContainText("The list isn't ranked");
-  await expect(page.getByRole("link", { name: /FIREWATER FLIT/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /SAMPLE HIGH DRIFTER/ })).toBeVisible();
   const plan = page.getByRole("link", { name: "Plan this cross with Sample Lacey" }).filter({ visible: true }).first();
   await expect(plan).toHaveAttribute("href", new RegExp(`^/breeding/plan\\?m=a%3A${mareId}&mn=Sample\\+Lacey&sn=`));
   await checkA11y(page, "stallions-for-mare");
 
   // Filtering keeps her name; a mare who isn't in My horses is looked up by name and says so.
-  await page.getByLabel("Stallion name").fill("famous");
+  await page.getByLabel("Stallion name").fill("lone cr");
   await page.getByRole("button", { name: "Find" }).click();
   await expect(page).toHaveURL(/mare=Sample\+Lacey/);
-  await expect(page).toHaveURL(/q=famous/);
-  await expect(page.getByRole("link", { name: /^FAMOUS BAY/ })).toBeVisible();
+  await expect(page).toHaveURL(/q=lone\+cr/);
+  await expect(page.getByRole("link", { name: /^SAMPLE LONE CREEK/ })).toBeVisible();
   await page.goto("/stallions?mare=Somebody%20Elses%20Mare");
   await expect(page.getByRole("status").filter({ hasText: "Finding a stallion for" })).toContainText("she isn't in My horses yet");
 

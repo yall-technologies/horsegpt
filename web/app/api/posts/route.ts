@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { createPost, storePostMedia, type MediaItem } from "@/lib/data/social";
-import { saveLinks } from "@/lib/data/links";
-import { parseLinks } from "@/lib/links";
+import { saveLinks } from "@features/uploads-documents/server";
+import { parseLinks } from "@features/uploads-documents";
 import { POST_FILES_MAX, POST_MAX, isAudience, isUuid } from "@/lib/social-core";
 
 export const maxDuration = 60;

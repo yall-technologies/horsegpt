@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { VitalsChart } from "./vitals-chart";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { baselineOf, CHART_RANGES, readingsToCsv, series, vitalSpec, weightChange, withinDays, VITALS, VITAL_KEYS, type AgeGroup, type Reading } from "@/lib/vitals";
 
 // Charts for each vital over 30, 90 or 365 days, and a button that downloads every reading as a spreadsheet file.

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { GoalsBoard } from "@/components/riding/goals-board";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { PublicPrograms } from "@/components/riding/public-programs";
 import { listGoals, listPublicGoals, myGoalExtras } from "@/lib/data/riding";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { MyOtherGoals } from "@/components/riding/my-other-goals";
 
 export const metadata: Metadata = { title: "Goals" };

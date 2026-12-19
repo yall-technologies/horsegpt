@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { salePriceStats, searchSales } from "@/lib/data/sales";
 import { PLATFORMS, cleanQuery, cleanYear, isPlatform } from "@/lib/sales/format";
-import { buttonClass } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { buttonClass } from "@core/ui/button";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Pager, SaleResults, SalesTabs } from "@/components/sales/parts";
 import { PriceHistory } from "@/components/sales/price-history";
@@ -47,7 +47,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
       {r.state !== "missing" && <SalesTabs current="results" />}
       {r.state !== "missing" && <form method="get" role="search" aria-label="Search sale results" className="grid grid-cols-2 gap-3 rounded-[16px] border border-line bg-card p-4 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
         <Field label="Horse" htmlFor="s-q"><TextInput id="s-q" name="q" defaultValue={q} autoComplete="off" placeholder="Registered name" /></Field>
-        <Field label="Sire" htmlFor="s-sire"><TextInput id="s-sire" name="sire" defaultValue={sire} autoComplete="off" placeholder="e.g. FAMOUS LIL JET" /></Field>
+        <Field label="Sire" htmlFor="s-sire"><TextInput id="s-sire" name="sire" defaultValue={sire} autoComplete="off" placeholder="e.g. SAMPLE DUSTY DRIFTER" /></Field>
         <button type="submit" className={buttonClass("primary", "md", "col-span-2 w-full lg:col-span-1 lg:w-auto")}><Icon name="search" size={20} />Search sales</button>
         <details className="col-span-2 lg:col-span-3" open={Boolean(sale || year || platform || sort === "price")}>
           <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-semibold"><Icon name="filter" size={20} />More filters{sale || year || platform || sort === "price" ? " (on)" : ""}</summary>

@@ -1,9 +1,9 @@
 "use client";
 import { useActionState, useId, useState } from "react";
 import { saveNoteAction, type NoteState } from "@/app/(app)/sales/actions";
-import { Button } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
+import { Icon } from "@core/ui/icons";
 
 // My private note and 1-5 rating on one catalog lot. Closed until asked for; once saved it shows as one line
 // with "Edit note".

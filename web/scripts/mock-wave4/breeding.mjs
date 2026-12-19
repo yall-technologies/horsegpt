@@ -38,10 +38,10 @@ function seed() {
     id: randomUUID(), animal_id: animal, area_code: "breeding", kind, occurred_on: on, title, details, next_due_on: next, created_by: USER, created_at: `${on}T18:00:00Z`,
   });
   const laceyBred = add(today, -318);
-  b({ id: BREEDING_IDS.lacey, season_year: Number(laceyBred.slice(0, 4)), mare_animal_id: H.lacey, mare_name: "Lacey", stallion_name: "FAMOUS BAY", stallion_registry_id: "sample-famous-bay",
+  b({ id: BREEDING_IDS.lacey, season_year: Number(laceyBred.slice(0, 4)), mare_animal_id: H.lacey, mare_name: "Lacey", stallion_name: "SAMPLE LONE CREEK", stallion_registry_id: "sample-sample-lone-creek",
     method: "fresh_cooled", bred_dates: [add(laceyBred, -2), laceyBred], status: "in_foal", checked_on: add(laceyBred, 61), due_on: null, fee_cents: 250000, fee_paid_cents: 125000,
     contract_id: "c1000000-0000-4000-8000-000000000001", notes: "Shipped cooled from the stallion station. Two doses." });
-  rec(H.lacey, "breeding", laceyBred, "Bred to FAMOUS BAY", { breeding_id: BREEDING_IDS.lacey, method: "fresh_cooled" });
+  rec(H.lacey, "breeding", laceyBred, "Bred to SAMPLE LONE CREEK", { breeding_id: BREEDING_IDS.lacey, method: "fresh_cooled" });
   rec(H.lacey, "semen_order", add(laceyBred, -4), "Semen ordered", { breeding_id: BREEDING_IDS.lacey, doses: 2, carrier: "FedEx Priority Overnight" });
   rec(H.lacey, "semen_shipment", add(laceyBred, -2), "Semen arrived", { breeding_id: BREEDING_IDS.lacey, motility_pct: 62, concentration_m_per_ml: 48, volume_ml: 25, arrival_temp_f: 41, quality: "ok" });
   rec(H.lacey, "ultrasound", add(laceyBred, 15), "Day 15 ultrasound: in foal", { breeding_id: BREEDING_IDS.lacey, result: "in_foal", day: 15, vet: "Cross Timbers Vet Clinic", findings: "Single vesicle, no twins." });
@@ -50,16 +50,16 @@ function seed() {
   rec(H.lacey, "stallion_booking", add(laceyBred, -10), "Stud fee payment", { breeding_id: BREEDING_IDS.lacey, payment_cents: 125000, paid_by: "Check" });
 
   const rioBred = add(today, -13);
-  b({ id: BREEDING_IDS.rio, season_year: y, mare_animal_id: H.rio, mare_name: "Rio", stallion_name: "FIRST DOWN DASH", stallion_registry_id: "sample-first-down-dash",
+  b({ id: BREEDING_IDS.rio, season_year: y, mare_animal_id: H.rio, mare_name: "Rio", stallion_name: "SAMPLE KEEN DRIFTER", stallion_registry_id: "sample-sample-keen-drifter",
     method: "frozen", bred_dates: [rioBred], status: "bred", fee_cents: 300000, fee_paid_cents: 300000 });
   rec(H.rio, "heat_cycle", add(rioBred, -2), "Heat cycle", { follicle_mm: 38, findings: "Teased in strong." }, add(rioBred, 19));
   rec(H.rio, "heat_cycle", add(rioBred, -23), "Heat cycle", { follicle_mm: 35 });
-  rec(H.rio, "breeding", rioBred, "Bred to FIRST DOWN DASH", { breeding_id: BREEDING_IDS.rio, method: "frozen" });
+  rec(H.rio, "breeding", rioBred, "Bred to SAMPLE KEEN DRIFTER", { breeding_id: BREEDING_IDS.rio, method: "frozen" });
 
   b({ id: BREEDING_IDS.pepper, season_year: y + 1, mare_animal_id: H.pepper, mare_name: "Pepper", stallion_animal_id: STALLION, stallion_name: "Streak", method: "live_cover", status: "booked" });
 
   const foaledOn = add(today, -96);
-  b({ id: BREEDING_IDS.foaled, season_year: Number(foaledOn.slice(0, 4)) - 1, mare_animal_id: H.lacey, mare_name: "Lacey", stallion_name: "SHAWNE BAY", method: "live_cover",
+  b({ id: BREEDING_IDS.foaled, season_year: Number(foaledOn.slice(0, 4)) - 1, mare_animal_id: H.lacey, mare_name: "Lacey", stallion_name: "SAMPLE HIGH GROVE", method: "live_cover",
     bred_dates: [add(foaledOn, -342)], status: "foaled", checked_on: add(foaledOn, -300), foaled_on: foaledOn, foal_sex: "filly", foal_color: "Bay" });
   rec(H.lacey, "foaling", foaledOn, "Foaled: filly, bay", { breeding_id: BREEDING_IDS.foaled, sex: "filly", color: "Bay" });
   rec(H.lacey, "foal_check", add(foaledOn, 1), "IgG test", { breeding_id: BREEDING_IDS.foaled, milestone: "igg", igg_mg_dl: 960 });
@@ -79,7 +79,7 @@ function seed() {
     methods: ["live_cover", "fresh_cooled"], season: "Feb 15 to Jul 1", incentives: ["Royal Crown", "Pink Buckle"], accepting_bookings: true });
   s.client_contracts.push({ id: "c1000000-0000-4000-8000-000000000001", title: "2026 breeding contract: Lacey", status: "signed", animal_id: H.lacey, kind: "breeding", created_at: now });
   s.planned_crosses.push({ id: randomUUID(), owner_id: USER, mare_animal_id: null, mare_registry_id: "5447175", stallion_animal_id: null, stallion_registry_id: "39616",
-    label: "ACRES OF DOCSANNA × GUNS R FOR THUNDER", note: null, created_at: now });
+    label: "SAMPLE BRISK ARROW × SAMPLE DUSTY ECHO", note: null, created_at: now });
   return s;
 }
 
@@ -193,7 +193,7 @@ export function supabase(req, url, body) {
     const id = randomUUID();
     const now = new Date().toISOString();
     t.breedings.push({ id, season_year: body.p_season_year, mare_animal_id: body.p_mare_animal ?? null, mare_registry_id: body.p_mare_registry_id ?? null, mare_name: body.p_mare_name ?? null,
-      stallion_animal_id: body.p_stallion, stallion_registry_id: null, stallion_name: "SHAWNE BAY", method: body.p_method ?? null, bred_dates: [], status: "booked", checked_on: null,
+      stallion_animal_id: body.p_stallion, stallion_registry_id: null, stallion_name: "SAMPLE HIGH GROVE", method: body.p_method ?? null, bred_dates: [], status: "booked", checked_on: null,
       due_on: null, foaled_on: null, foal_animal_id: null, foal_sex: null, foal_color: null, notes: body.p_note ?? null, created_by: USER, created_at: now, updated_at: now });
     return send(200, id);
   }
@@ -202,12 +202,12 @@ export function supabase(req, url, body) {
 
 // ---------- Registry side: sample pedigrees with shared lines (for the planner) ----------
 const PEDS = {
-  // Sample mare by a Dash Ta Fame son, out of a First Down Dash mare.
-  "w4b-mare": { name: "SAMPLE FAME AND DASH", ped: { S: "DASH TA FAME", D: "SAMPLE FIRST LADY", SS: "FIRST DOWN DASH", SD: "SHAWNE DASH", DS: "FIRST DOWN DASH", DD: "SAMPLE LADY BUG",
-    SSS: "DASH FOR CASH", SSD: "FIRST PRIZE ROSE", SDS: "SHAWNE BAY", SDD: "SAMPLE DASH MARE", DSS: "DASH FOR CASH", DSD: "FIRST PRIZE ROSE", DDS: "SIX FORTIES", DDD: "SAMPLE BUG",
-    SSSS: "ROCKET BAR", SSSD: "FIND A BUNK", DSSS: "ROCKET BAR", DSSD: "FIND A BUNK", SSSSS: "THREE BARS", DSSSS: "THREE BARS" } },
-  "w4b-stallion": { name: "SAMPLE FAMOUS STREAK", ped: { S: "FAMOUS BAY", D: "SAMPLE DASH QUEEN", SS: "SHAWNE BAY", SD: "SAMPLE FAMOUS LADY", DS: "DASH TA FAME", DD: "SAMPLE QUEEN",
-    SSS: "BEDUINO", SSD: "SHAWNE DASH", DSS: "FIRST DOWN DASH", DSD: "SAMPLE FAME MARE", SSSS: "BEDUINO SIRE", DSSS: "DASH FOR CASH", DSSD: "FIRST PRIZE ROSE", DSSSS: "ROCKET BAR" } },
+  // Sample mare by a Sample Iron Blaze son, out of a Sample Keen Drifter mare.
+  "w4b-mare": { name: "SAMPLE FAME AND DASH", ped: { S: "SAMPLE IRON BLAZE", D: "SAMPLE FIRST LADY", SS: "SAMPLE KEEN DRIFTER", SD: "SAMPLE KEEN GROVE", DS: "SAMPLE KEEN DRIFTER", DD: "SAMPLE LADY BUG",
+    SSS: "SAMPLE HIGH BLAZE", SSD: "SAMPLE LONE DRIFTER", SDS: "SAMPLE HIGH GROVE", SDD: "SAMPLE DASH MARE", DSS: "SAMPLE HIGH BLAZE", DSD: "SAMPLE LONE DRIFTER", DDS: "SAMPLE QUIET GROVE", DDD: "SAMPLE BUG",
+    SSSS: "SAMPLE DUSTY GROVE", SSSD: "SAMPLE FROSTY DRIFTER", DSSS: "SAMPLE DUSTY GROVE", DSSD: "SAMPLE FROSTY DRIFTER", SSSSS: "SAMPLE OPAL HOLLOW", DSSSS: "SAMPLE OPAL HOLLOW" } },
+  "w4b-stallion": { name: "SAMPLE FAMOUS STREAK", ped: { S: "SAMPLE LONE CREEK", D: "SAMPLE DASH QUEEN", SS: "SAMPLE HIGH GROVE", SD: "SAMPLE FAMOUS LADY", DS: "SAMPLE IRON BLAZE", DD: "SAMPLE QUEEN",
+    SSS: "SAMPLE IRON ARROW", SSD: "SAMPLE KEEN GROVE", DSS: "SAMPLE KEEN DRIFTER", DSD: "SAMPLE FAME MARE", SSSS: "SAMPLE JADE ARROW", DSSS: "SAMPLE HIGH BLAZE", DSSD: "SAMPLE LONE DRIFTER", DSSSS: "SAMPLE DUSTY GROVE" } },
 };
 export function registry(name, body) {
   if (name === "horsegpt_horse_search" && /sample (fame|famous)/i.test(body.p_q ?? "")) {

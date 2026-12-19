@@ -6,12 +6,13 @@ import { listSavedPatterns } from "@/lib/data/rules";
 import { PatternDrawing } from "@/components/rules/pattern-svg";
 import { Practice } from "@/components/rules/practice";
 import { OutLink } from "@/components/rules/rule-search";
-import { buttonClass } from "@/components/ui/button";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { buttonClass } from "@core/ui/button";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Show patterns" };
 
 const ERRORS: Record<string, string> = {
@@ -26,7 +27,7 @@ const ERRORS: Record<string, string> = {
 
 export default async function PatternsPage({ searchParams }: { searchParams: Promise<{ o?: string; p?: string; saved?: string; removed?: string; err?: string }> }) {
   const sp = await searchParams;
-  const pattern = patternByKey(sp.p ?? "barrels") ?? PATTERNS[0];
+  const pattern = patternByKey(sp.p ?? "barrels") ?? need(PATTERNS[0], "patterns");
   const saved = await listSavedPatterns();
   const official = ASSOCIATIONS.flatMap((a) => (a.patterns ?? []).map((l) => ({ a, l })));
   const err = sp.err ? ERRORS[sp.err] ?? ERRORS.save : null;

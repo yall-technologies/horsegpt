@@ -11,7 +11,7 @@ import { addDays, isYmd, longDate, todayIn } from "@/lib/care-dates";
 import { cleanItems } from "@/lib/tools/arena";
 import { formatMs, parseSplits, parseTime, patternLabel } from "@/lib/tools/runs";
 import { UNITS_COOKIE, isUnits, unitsLabel } from "@/lib/units-system";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 // Every write from the Tools screens. Each returns plain words the form shows (and reads out).
 export type ToolResult = { ok: boolean; message: string; id?: string } | null;

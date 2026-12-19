@@ -2,7 +2,7 @@
 import { useId, useState, useTransition } from "react";
 import { saveReceiptPathAction, type MoneyResult } from "@/app/(app)/money/actions";
 import { Note } from "@/components/riding/dialog";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseBrowser } from "@core/supabase/client";
 
 // Attach a receipt photo or PDF to an expense. On a phone the file box offers the camera.
 export function ReceiptAttach({ id, label }: { id: string; label: string }) {

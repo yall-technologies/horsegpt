@@ -18,7 +18,6 @@
 import {
   assertTestEvent, assertTestObject, assertTestSecretKey, assertWebhookSecret, GuardError, refetchPath,
   STRIPE_API, STRIPE_API_VERSION, verifyStripeSignature,
-// @ts-ignore TS5097: Deno imports need the .ts extension; the Next.js type check does not allow it.
 } from "./guard.ts";
 
 declare const Deno: {

@@ -6,19 +6,19 @@ import { AddRecordForm } from "@/components/care/add-record-form";
 import { AreaHelper } from "@/components/care/area-helper";
 import { AreaTile } from "@/components/care/area-icon";
 import { SuggestionsBox, type SuggestionRow } from "@/components/areas/suggestions-box";
-import { loadRows } from "@/lib/data/safe";
-import { supabaseServer } from "@/lib/supabase/server";
+import { loadRows } from "@core/data/safe";
+import { supabaseServer } from "@core/supabase/server";
 import { DueList } from "@/components/care/due-list";
 import { Sheet } from "@/components/care/sheet";
 import { TzCookie } from "@/components/care/tz-cookie";
-import { ButtonLink } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Icon } from "@/components/ui/icons";
+import { ButtonLink } from "@core/ui/button";
+import { EmptyState } from "@core/ui/empty-state";
+import { Icon } from "@core/ui/icons";
 import { AREA_BY_SLUG, isAreaSlug } from "@/lib/areas";
 import { longDate } from "@/lib/care-dates";
 import { kindLabel, kindsForArea } from "@/lib/care-kinds";
 import { careContext } from "@/lib/data/context";
-import { chatHref, pickPrompts } from "@/lib/helper-pick";
+import { chatHref, pickPrompts } from "@features/chat-ai";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

@@ -1,7 +1,7 @@
 import "server-only";
 import type { ShotRecord } from "@/lib/shots-view";
-import { db } from "./db";
-import { loadRows, type Loaded } from "./safe";
+import { db } from "@core/data/db";
+import { loadRows, type Loaded } from "@core/data/safe";
 
 // Vaccine, deworming, fecal egg count and Coggins records (care_records kinds vaccine, deworm, fecal_count, coggins) for all my horses.
 // details: product, lot, givenBy, vaccine_keys[] (which AAEP vaccines the shot covered), epg + result (fecal count), findings.

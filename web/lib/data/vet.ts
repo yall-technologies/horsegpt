@@ -1,9 +1,9 @@
 import "server-only";
 import { VISIT_DB_KINDS, VISIT_TYPES, visitTitle, type VisitType } from "@/lib/vet";
 import { addCareRecord, type CareDetails } from "./care";
-import { db } from "./db";
+import { db } from "@core/data/db";
 import { myBarns, barnTeam } from "./barn-team";
-import { loadRows, type Loaded } from "./safe";
+import { loadRows, type Loaded } from "@core/data/safe";
 
 // Vet practice tools. A vet is a HorseGPT member whom an owner shared a horse with (horse_shares, role vet / farrier / ...).
 // Backend: 20261216130000_horsegpt_barn_care.sql. What row-level security allows (read before changing this file):

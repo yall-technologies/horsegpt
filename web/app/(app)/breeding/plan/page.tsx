@@ -4,16 +4,16 @@ import { Suspense } from "react";
 import { REGISTRY_SOURCE, pathLabel, type Ancestor } from "@/lib/registry";
 import { analyseCross, nickNote, normName, pct, type CrossAnalysis } from "@/lib/breeding/inbreeding";
 import { horseLabel, isUuid, listPlannedCrosses, myHorses, registryPedigree, registrySearch } from "@/lib/data/breeding";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { Field, TextInput } from "@/components/care/fields";
 import { ActionForm } from "@/components/breeding/action-form";
 import { GuidanceNote, Section } from "@/components/breeding/bits";
 import { HorsePicker, type MyPick } from "@/components/breeding/horse-picker";
-import { deletePlanAction, savePlanAction } from "../actions";
+import { deletePlanAction, savePlanAction } from "../actions-ops";
 
 export const metadata: Metadata = { title: "Plan a cross" };
 
@@ -51,7 +51,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const [horses, plans] = await Promise.all([myHorses(), listPlannedCrosses()]);
   const mineRows = horses.rows;
-  // Links from a sentence carry names (?mn=Dobe&sn=Frenchmans Guy): find the horse by that name when no horse was picked.
+  // Links from a sentence carry names (?mn=Dobe&sn=Sample Rusty Drifter): find the horse by that name when no horse was picked.
   const byName = async (ref: string | undefined, name: string | undefined, sexOk: (sex: string | null) => boolean): Promise<string | undefined> => {
     if (ref || !name?.trim()) return ref;
     const n = normName(name);
@@ -153,7 +153,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
               {plans.rows.map((p) => {
                 const m = p.mare_animal_id ? `a:${p.mare_animal_id}` : `r:${p.mare_registry_id}`;
                 const s = p.stallion_animal_id ? `a:${p.stallion_animal_id}` : `r:${p.stallion_registry_id}`;
-                const [mn, sn] = (p.label ?? "").split(" × ");
+                const [mn = "", sn] = (p.label ?? "").split(" × ");
                 const names = sn ? `&mn=${encodeURIComponent(mn)}&sn=${encodeURIComponent(sn)}` : "";
                 return (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-5">

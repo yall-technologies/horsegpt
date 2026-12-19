@@ -1,11 +1,11 @@
 import "server-only";
 import { addCareRecord, listHorses, callName } from "./care";
 import { listCalendar } from "./calendar";
-import { db, savedError, type Saved } from "./db";
-import { loadRows } from "./safe";
+import { db, savedError, type Saved } from "@core/data/db";
+import { loadRows } from "@core/data/safe";
 import { addDays, todayIn, zonedToUtc } from "@/lib/care-dates";
 import { buildDueList, categoryOf, rollNext, type Category, type DueItem, type LastRecord } from "@/lib/due-rules";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 // The one Due soon list. Reads the calendar (calendar_range through listCalendar) and the latest care records of each kind, then:
 //   mark done  -> calendar_complete('done') closes that date and writes the record; if the date had no record kind, the app writes the record;
@@ -29,7 +29,7 @@ export async function lastRecords(): Promise<LastRecord[]> {
     sb.from("care_records").select("animal_id,kind,occurred_on,next_due_on,expires_on,title,details").in("kind", ["vaccine", "deworm", "coggins", "farrier", "dental"]).order("occurred_on", { ascending: false }).limit(3000))]);
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
   const cat: Record<string, Category> = { vaccine: "vaccine", deworm: "deworm", coggins: "coggins", farrier: "farrier", dental: "dental" };
-  return r.rows.filter((x) => names.has(x.animal_id)).map((x) => ({ horseId: x.animal_id, horseName: names.get(x.animal_id)!, category: cat[x.kind], kind: String(x.details?.vaccine_key ?? x.kind),
+  return r.rows.filter((x) => names.has(x.animal_id)).map((x) => ({ horseId: x.animal_id, horseName: names.get(x.animal_id)!, category: cat[x.kind] ?? "other", kind: String(x.details?.vaccine_key ?? x.kind),
     on: x.occurred_on, nextDueOn: x.next_due_on, expiresOn: x.expires_on, title: x.title ?? "" }));
 }
 

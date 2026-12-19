@@ -4,7 +4,7 @@ import type { ActionResult } from "@/app/(app)/barn/actions";
 import { isYmd, todayIn } from "@/lib/care-dates";
 import { fromLines, horseKey, roundKeys, splitKey, withPhotoFlag } from "@/lib/rounds";
 import { reportProblem, saveRound, tickHorse } from "@/lib/data/barn-deep";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);

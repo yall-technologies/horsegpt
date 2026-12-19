@@ -136,7 +136,7 @@ function child(block: string, names: string[]): string | null {
   for (const n of names) {
     const esc = n.replace(":", "\\:");
     const m = new RegExp(`<${esc}(?:\\s[^>]*)?>([\\s\\S]*?)</${esc}\\s*>`, "i").exec(block);
-    if (m) return m[1];
+    if (m) return (m[1] ?? "");
   }
   return null;
 }
@@ -149,7 +149,7 @@ function blocks(xml: string, name: string): { attrs: string; body: string }[] {
   const out: { attrs: string; body: string }[] = [];
   const re = new RegExp(`<${name}(\\s[^>]*)?>([\\s\\S]*?)</${name}\\s*>`, "gi");
   let m: RegExpExecArray | null;
-  while ((m = re.exec(xml)) && out.length < MAX_ITEMS) out.push({ attrs: m[1] ?? "", body: m[2] });
+  while ((m = re.exec(xml)) && out.length < MAX_ITEMS) out.push({ attrs: m[1] ?? "", body: (m[2] ?? "") });
   return out;
 }
 
@@ -160,7 +160,7 @@ function audioOf(url: string | null, type: string | null, base: string | undefin
   const t = (type ?? "").trim().toLowerCase();
   if (AUDIO.test(t)) return { audio_url: u, audio_type: t };
   if (!t && /\.(mp3|m4a|aac|ogg|oga|opus|wav)(\?|$)/i.test(u)) {
-    const ext = /\.(mp3|m4a|aac|ogg|oga|opus|wav)(\?|$)/i.exec(u)![1].toLowerCase();
+    const ext = (/\.(mp3|m4a|aac|ogg|oga|opus|wav)(\?|$)/i.exec(u)![1] ?? "").toLowerCase();
     const map: Record<string, string> = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/ogg", wav: "audio/wav" };
     return { audio_url: u, audio_type: map[ext] };
   }
@@ -188,7 +188,7 @@ export function parseFeed(xml: string, feedUrl?: string): ParsedFeed {
   const isAtom = /<feed[\s>]/i.test(doc) && !/<rss[\s>]/i.test(doc);
   const isRdf = /<rdf:RDF[\s>]/i.test(doc);
   const format: ParsedFeed["format"] = isAtom ? "atom" : isRdf ? "rdf" : "rss";
-  const head = doc.split(/<(item|entry)[\s>]/i)[0];
+  const head = doc.split(/<(item|entry)[\s>]/i)[0] ?? "";
   const rawFeedTitle = child(head, ["title"]);
   const title = rawFeedTitle ? clip(stripHtml(xmlText(rawFeedTitle)), 120) || null : null;
   const items: FeedItem[] = [];
@@ -215,7 +215,7 @@ export function parseFeed(xml: string, feedUrl?: string): ParsedFeed {
       const enc = tags(b, "enclosure")[0] ?? tags(b, "media:content").find((t) => AUDIO.test(attr(t, "type") ?? ""));
       const rawLink = xmlText(child(b, ["link"]) ?? "").trim();
       const guidTag = /<guid\b[^>]*>([\s\S]*?)<\/guid\s*>/i.exec(b);
-      const guid = guidTag ? xmlText(guidTag[1]).trim() : "";
+      const guid = guidTag ? xmlText((guidTag[1] ?? "")).trim() : "";
       const permalink = guidTag && /isPermaLink\s*=\s*["']?true/i.test(guidTag[0]) ? safeUrl(guid, feedUrl) : null;
       const about = isRdf ? attr(attrs, "rdf:about") : null;
       const content = child(b, ["description", "content:encoded", "itunes:summary", "media:description"]);

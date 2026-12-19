@@ -1,7 +1,7 @@
 "use client";
 import { useId, useMemo, useState } from "react";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@core/ui/badge";
 import { GRAZING_TIPS, grazingRisk, type GrazeInput } from "@/lib/laminitis";
 
 const TONE = { lower: "ok", caution: "warn", high: "danger" } as const;
@@ -12,7 +12,7 @@ export function GrazingHelper({ month }: { month: number }) {
   const id = useId();
   const [v, setV] = useState({ low: "", sunny: true, freeze: false, drought: false, fresh: false, hour: "7" });
   const input: GrazeInput = { month, lowF: v.low.trim() === "" || Number.isNaN(Number(v.low)) ? null : Number(v.low), sunny: v.sunny, hardFreeze: v.freeze, drought: v.drought, newGrowth: v.fresh, hour: Number(v.hour) };
-  const r = useMemo(() => grazingRisk(input), [input.month, input.lowF, input.sunny, input.hardFreeze, input.drought, input.newGrowth, input.hour]); // eslint-disable-line react-hooks/exhaustive-deps
+  const r = grazingRisk(input);
   const chk = (k: "sunny" | "freeze" | "drought" | "fresh", label: string) => (
     <label className="flex min-h-14 cursor-pointer items-center gap-3 rounded-[12px] border border-line px-3 py-3 hover:bg-soft has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
       <input type="checkbox" checked={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.checked })} className="h-6 w-6 shrink-0 accent-[#095751]" /><span>{label}</span>

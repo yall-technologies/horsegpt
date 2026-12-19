@@ -2,7 +2,7 @@
 // real backend's tables (animals, care_records, calendar_events, expenses, care_helper_asks, event_reminders), served
 // by the table engine in mock-real.mjs (calendar_range and my_care_horses there too).
 // Sample call names and barn (Dash, Rio, Pepper, Tuff, Blue, Lacey; Cedar Draw) are labelled samples.
-// ACRES OF DOCSANNA is the registry horse shown as Dash in the design.
+// SAMPLE BRISK ARROW is the registry horse shown as Dash in the design.
 //   GET /__care?mode=normal|empty|big|fail   switch the sample data (big: 500 records on Dash; fail: care tables error)
 import { randomUUID } from "node:crypto";
 
@@ -25,7 +25,7 @@ export function careTables(userId, mode = "normal") {
   const horse = (key, name, barn_name, breed, sex, color, foal_year, registry_ref = null) =>
     t.animals.push({ id: H[key], owner_id: userId, farm_id: null, name, barn_name, species: "horse", breed, sex, color, foal_year, sire: null, dam: null, registry_ref,
       visibility: "members", hidden_at: null, created_at: "2026-01-01T00:00:00Z" });
-  horse("dash", "ACRES OF DOCSANNA", "Dash", "Quarter Horse", "gelding", "Sorrel", 2010, "sample");
+  horse("dash", "SAMPLE BRISK ARROW", "Dash", "Quarter Horse", "gelding", "Sorrel", 2010, "sample");
   horse("rio", "Rio", null, "Quarter Horse", "mare", "Bay", 2016);
   horse("pepper", "Pepper", null, "Quarter Horse", "mare", "Palomino", 2019);
   horse("tuff", "Tuff", null, "Quarter Horse", "gelding", "Bay", 2014);

@@ -7,7 +7,7 @@ import { claimRule, claimSteps, canAppeal, countsForSire, rollupSire, statusLabe
 
 const SHEET = `﻿Place,Horse Name,Rider,Owner,Time,Div,Payout,Class
 1,Sample Fast Mare,Sample Rider A,Sample Ranch,15.234,1D,"$1,250.00",Open 4D
-2,"FRENCHMANS GUY, JR",Sample Rider B,,15.301,1D,$900,Open 4D
+2,"SAMPLE RUSTY DRIFTER, JR",Sample Rider B,,15.301,1D,$900,Open 4D
 T-3,Sample Bay Gelding,Sample Rider C,,15.402,1D,450.5,Open 4D
 ,,,,,,,
 NT,Sample Gray Mare,Sample Rider D,,NT,,,Open 4D
@@ -19,7 +19,7 @@ test("parseCsv handles BOM, quotes with commas, blank lines and short rows", () 
   assert.equal(t.delimiter, ",");
   assert.deepEqual(t.headers, ["Place", "Horse Name", "Rider", "Owner", "Time", "Div", "Payout", "Class"]);
   assert.equal(t.rows.length, 5);
-  assert.equal(t.rows[1][1], "FRENCHMANS GUY, JR");
+  assert.equal(t.rows[1][1], "SAMPLE RUSTY DRIFTER, JR");
   assert.equal(t.rows[0][6], "$1,250.00");
 });
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Icon } from "@/components/ui/icons";
+import { Badge } from "@core/ui/badge";
+import { Icon } from "@core/ui/icons";
 import { centsLabel, methodLabel, stallionHref } from "@/lib/incentives";
 import type { DirectoryStallion } from "@/lib/data/breeding";
 import type { Listing } from "@/lib/directory-core";

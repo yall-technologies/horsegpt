@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PrintButton } from "@/components/riding/print-button";
-import { ButtonLink } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { ButtonLink } from "@core/ui/button";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate, monthTitle, todayIn } from "@/lib/care-dates";
 import { monthlyOverview, type OverviewRecord } from "@/lib/care-report-plus";
 import { callName, listCareRecords, listHorses } from "@/lib/data/care";
 import { addMonths } from "@/lib/money-plus";
 import { dollars } from "@/lib/expense-csv";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Monthly treatments" };
 

@@ -1,5 +1,5 @@
 "use client";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseBrowser } from "@core/supabase/client";
 import { FRAME_MAX_PX, IMAGE_MAX_BYTES, PHOTO_MAX_PX } from "@/lib/vision/kinds";
 
 // Everything here runs on the phone or laptop: frames are taken from the video IN THE BROWSER (a hidden

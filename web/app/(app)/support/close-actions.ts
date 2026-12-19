@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
-import { getMe } from "@/lib/supabase/server";
-import { closeMyAccount } from "@/lib/data/parent";
+import { getMe } from "@core/supabase/server";
+import { closeMyAccount } from "@features/accounts-signin/server";
 
 export type CloseState = { error?: string };
 export async function closeAccountAction(_: CloseState, f: FormData): Promise<CloseState> {

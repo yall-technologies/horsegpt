@@ -27,6 +27,6 @@ export function sentryOptions() {
     environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV,
     sendDefaultPii: false,
     tracesSampleRate: 0.1,
-    beforeSend: (event: any) => scrubSentryEvent(event),
+    beforeSend: scrubSentryEvent,
   };
 }

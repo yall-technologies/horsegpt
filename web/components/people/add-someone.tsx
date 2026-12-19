@@ -1,6 +1,6 @@
 import { searchParties } from "@/lib/data/page-people";
 import type { PageKind, PageState, Role } from "@/lib/people";
-import { Button, ButtonLink, EmptyState } from "@/components/ui";
+import { Button, ButtonLink, EmptyState } from "@core/ui";
 import { AddSomeoneForm } from "./add-someone-form";
 import { FrozenBanner } from "./people-lists";
 

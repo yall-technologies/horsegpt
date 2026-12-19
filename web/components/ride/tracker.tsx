@@ -2,39 +2,25 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { safetyAlertAction, safetyPingAction, saveTrackedRideAction, type FormResult } from "@/app/(app)/ride/actions";
+import { saveTrackedRideAction, type FormResult } from "@/app/(app)/ride/actions";
+import { safetyAlertAction, safetyPingAction } from "@/app/(app)/ride/actions-safety";
 import { FormNote, Select, TextArea } from "@/components/care/fields";
 import { SentNote } from "./note";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import {
   clock, distWords, fallStep, haversine, mapsLink, newFallState, rideStats, speedWords, type Pt, type Units,
 } from "@/lib/ride-core";
 import { HowPicker } from "./log-form";
 import { RideExtras } from "./billing-fields";
 import { RouteSvg } from "./route-svg";
+import { load, store, uuid, type Saved, type Status } from "./tracker-store";
 
+import { need } from "@core/data/need";
 // GPS ride tracker. Points are kept on the phone (localStorage) while riding, so a reload, a dead
 // screen or lost signal doesn't lose the ride. Saved to the server only when the rider taps Save.
 
-type Status = "idle" | "tracking" | "paused" | "finished";
-type Saved = {
-  v: 1; clientRef: string; status: Status; startedAt: number; activeMs: number; resumedAt: number | null;
-  pts: Pt[]; breaks: number[]; accSum: number; accN: number;
-};
-const KEY = "hg-ride-track-v1";
 const MAX_ACCURACY_M = 50; // ignore fixes worse than this (indoors, first fix)
 const PING_MS = 60_000;
-
-const load = (): Saved | null => {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? "null") as Saved | null;
-    return s && s.v === 1 && Array.isArray(s.pts) ? s : null;
-  } catch { return null; }
-};
-const store = (s: Saved | null) => {
-  try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY); } catch { /* storage full: keep going in memory */ }
-};
-const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (Number(c) / 4)))).toString(16)));
 
 type WakeLockLike = { release: () => Promise<void> };
 
@@ -108,7 +94,7 @@ export function Tracker({ horses, units, checkin }: { horses: { id: string; name
       if (!r || r.status !== "tracking") return;
       if (accuracy > MAX_ACCURACY_M) { setGpsMsg(`Weak GPS signal (about ${Math.round(accuracy)} m). Keep going: it usually gets better in the open.`); return; }
       setGpsMsg(null);
-      const t = Math.max(p.timestamp || Date.now(), r.pts.length ? r.pts[r.pts.length - 1][2] + 1 : 0);
+      const t = Math.max(p.timestamp || Date.now(), r.pts.length ? need(r.pts[r.pts.length - 1], "r.pts[r.pts.length - 1]")[2] + 1 : 0);
       const last = r.pts[r.pts.length - 1];
       if (last && last[0] === lng && last[1] === lat && t - last[2] < 5000) return;
       const pt: Pt = [lng, lat, t];

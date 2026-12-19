@@ -1,5 +1,5 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 
 // The event id behind a public event address (/events/<slug>), or null. Events have one row; /events/<slug> and
 // /event/<id> are two addresses for it.

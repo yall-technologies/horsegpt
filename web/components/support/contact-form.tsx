@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { sendTicket, type SendState } from "@/app/(app)/support/actions";
-import { Button, ButtonLink, Icon } from "@/components/ui";
-import { cx } from "@/components/ui/cx";
+import { Button, ButtonLink, Icon } from "@core/ui";
+import { cx } from "@core/ui/cx";
+import { useOnHydrated } from "@core/ui/use-on-hydrated";
 
 const DRAFT = "horsegpt-support-draft";
 
@@ -15,14 +16,13 @@ export function ContactForm({ topics, page, startTopic }: { topics: readonly (re
   const [message, setMessage] = useState("");
   const [restored, setRestored] = useState(false);
 
-  useEffect(() => {
+  // Reading the saved draft once after the page opens (localStorage is only on the phone).
+  useOnHydrated(() => {
     try {
       const d = JSON.parse(localStorage.getItem(DRAFT) ?? "null") as { topic?: string; message?: string } | null;
-      // Reading the saved draft once after the page opens (localStorage is only on the phone).
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (d?.message) { setMessage(d.message); if (d.topic && !startTopic) setTopic(d.topic); setRestored(true); }
     } catch { /* no saved draft */ }
-  }, [startTopic]);
+  });
   useEffect(() => {
     try { if (message) localStorage.setItem(DRAFT, JSON.stringify({ topic, message })); } catch { /* storage full or off */ }
   }, [topic, message]);

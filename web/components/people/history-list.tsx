@@ -1,6 +1,6 @@
 import { pct, roleName, shortDate } from "@/lib/people";
 import type { HistoryRow } from "@/lib/data/page-people";
-import { EmptyState } from "@/components/ui";
+import { EmptyState } from "@core/ui";
 
 // Every change to a page's people, with who, when and proof (R29). Never deleted; people who leave keep their name.
 function title(h: HistoryRow, what: string) {

@@ -1,8 +1,8 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, useTransition } from "react";
-import { findHorsesAction, type HorsePick } from "@/app/(app)/breeding/actions";
-import { Button } from "@/components/ui/button";
+import { findHorsesAction, type HorsePick } from "@/app/(app)/breeding/actions-lookup";
+import { Button } from "@core/ui/button";
 import { Field, Select, TextInput } from "@/components/care/fields";
 
 export type MyPick = { ref: string; label: string };

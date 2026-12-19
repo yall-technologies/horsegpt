@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@core/ui/page-header";
 import { getForm, mySignatures } from "@/lib/data/waivers";
 import { SignForm } from "../../barn/waivers/forms";
 

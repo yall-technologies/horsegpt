@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { PageHeader } from "@core/ui/page-header";
 import { ActForm } from "@/components/events-extra/act-form";
 import { createEventAction } from "../actions";
 import { EventFields } from "./event-fields";

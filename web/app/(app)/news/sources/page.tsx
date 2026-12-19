@@ -1,13 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { listSources, myNewsFollows } from "@/lib/data/news";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { ago, hostOf, NEWS_TOPICS, TOPIC_LABEL } from "@/lib/news-core";
-import { Badge, Button, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Badge, Button, EmptyState, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { AddSourceForm } from "@/components/news/add-source-form";
 import { adminSourceAction, toggleNewsFollow } from "../actions";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "News topics and sources" };
 
 const STATUS: Record<string, { label: string; tone: "ok" | "warn" | "danger" | "neutral" }> = {
@@ -89,7 +90,7 @@ export default async function NewsSourcesPage() {
           <p className="text-[15px] text-muted">Each feed is read at most every 30 minutes, with a 5 second limit. A new feed stays hidden from members until a read works.</p>
           <ul className="grid gap-2">
             {sources.rows.map((s) => {
-              const st = STATUS[s.status] ?? STATUS.off;
+              const st = STATUS[s.status] ?? need(STATUS.off, "off status");
               return (
                 <li key={s.id} className="grid gap-2 rounded-[14px] border border-line bg-card px-4 py-3">
                   <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{s.name}</span><Badge tone={st.tone}>{st.label}</Badge></p>

@@ -1,6 +1,6 @@
 // Shared words and helpers for the feed, messages, notifications, member pages and safety
 // (safe in client and server code, and unit tested in tests/unit/social-core.test.mjs).
-import type { IconName } from "@/components/ui/icons";
+import type { IconName } from "@core/ui/icons";
 
 // Who can see a post (posts.audience in the database: everyone | followers | team).
 // A farm-team post is sent as "team:<page id>" from the post form.
@@ -87,7 +87,7 @@ export const POST_FILES_MAX = 6;
 
 export function initials(name: string) {
   const parts = name.replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts[parts.length - 1] ?? "")[0] : "")).toUpperCase() || "?";
 }
 
 // "Just now", "5 min ago", "3 h ago", "Yesterday", "Dec 4", "Dec 4, 2025".
@@ -115,10 +115,10 @@ export function splitHandles(text: string): { text: string; handle?: boolean }[]
   const re = /(^|[\s(])(@[A-Za-z0-9][A-Za-z0-9_.-]{1,40})/g;
   let last = 0;
   for (const m of text.matchAll(re)) {
-    const at = (m.index ?? 0) + m[1].length;
+    const at = (m.index ?? 0) + (m[1] ?? "").length;
     if (at > last) out.push({ text: text.slice(last, at) });
-    out.push({ text: m[2], handle: true });
-    last = at + m[2].length;
+    out.push({ text: (m[2] ?? ""), handle: true });
+    last = at + (m[2] ?? "").length;
   }
   if (last < text.length) out.push({ text: text.slice(last) });
   return out;

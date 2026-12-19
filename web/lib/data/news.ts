@@ -1,8 +1,8 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { supabaseService } from "@/lib/supabase/service";
-import { loadRows, type Loaded } from "./safe";
-import { shortCached } from "@/lib/user-cache";
+import { supabaseServer } from "@core/supabase/server";
+import { supabaseService } from "@core/supabase/service";
+import { loadRows, type Loaded } from "@core/data/safe";
+import { shortCached } from "@core/data/user-cache";
 import { FEED_MAX_BYTES, FEED_TIMEOUT_MS, parseFeed, type FeedItem } from "@/lib/news-core";
 
 // Horse news and podcasts (migration 20261217040000_horsegpt_wave5_content.sql).

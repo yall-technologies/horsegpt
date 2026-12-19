@@ -1,8 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { isServiceKind } from "@/components/directory/kinds";
-import { isState } from "@/lib/states";
+import { isState } from "@core/config/states";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type DirState = { error?: string; done?: string };

@@ -7,7 +7,7 @@ import {
   createFundraiser, createListing, deleteFundraiser, deleteListing, enquire, getFundraiser, myId, myPages, ownPhoto,
   setDonationSession, startDonation, updateFundraiser, updateListing, type Done, type ListingInput,
 } from "@/lib/data/community-board";
-import { createCheckout, stripeReady } from "@/lib/stripe";
+import { createGiftCheckout, giftPaymentsReady } from "@features/plans-billing/server";
 
 // Every write from the community screens. Form actions return a plain-words result the form shows (and reads out).
 export type FormResult = { ok: boolean; message: string } | null;
@@ -91,7 +91,7 @@ export async function fundraiserStatusAction(_: FormResult, f: FormData): Promis
 }
 
 export async function donateAction(_: FormResult, f: FormData): Promise<FormResult> {
-  if (!stripeReady()) return bad("Payments aren't switched on yet. Nothing was charged.");
+  if (!giftPaymentsReady()) return bad("Payments aren't switched on yet. Nothing was charged.");
   const id = uuid(str(f, "id"));
   if (!id) return bad("Reload the page and try again.");
   const pick = str(f, "amount", 12);
@@ -102,7 +102,7 @@ export async function donateAction(_: FormResult, f: FormData): Promise<FormResu
   const gift = await startDonation(id, cents, str(f, "show_name") === "yes", orNull(str(f, "message", 300)));
   if (!gift.ok) return bad(gift.error);
   const base = await origin();
-  const session = await createCheckout({
+  const session = await createGiftCheckout({
     amountCents: cents, name: `Gift to ${fr.title}`,
     successUrl: `${base}/community/fundraisers/${id}/thanks?gift=${gift.id}&session_id={CHECKOUT_SESSION_ID}`,
     cancelUrl: `${base}/community/fundraisers/${id}?canceled=1`,

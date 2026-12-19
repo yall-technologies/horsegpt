@@ -6,6 +6,7 @@ import {
 } from "@/lib/breeding/color";
 import { Field, Select } from "@/components/care/fields";
 
+import { need } from "@core/data/need";
 export type ColorHorse = { id: string; label: string; color: string | null; sex: string | null };
 
 const TESTABLE: Locus[] = ["E", "A", "Cr", "D", "G", "Rn", "To", "O", "SW1", "LP", "Ch", "Z", "prl"];
@@ -107,11 +108,11 @@ export function ColorCalculator({ horses, initial }: { horses: ColorHorse[]; ini
             </li>
           ))}
         </ul>
-        {top.length === 1 && <p className="text-[15px]">Every foal from this cross is {top[0].name}.</p>}
+        {top.length === 1 && <p className="text-[15px]">Every foal from this cross is {need(top[0], "top[0]").name}.</p>}
         <p className="text-[15px] text-muted">
           Genes without a test are filled in from the color: when a color can hide one or two copies, each possible pair counts as equally likely.
           Rare hidden genes (pearl, and silver on a chestnut) count as absent unless you add a test.
-          {assumed.length ? ` Here that matters for ${assumed.map((g) => GENE_NAMES[g.locus].split(" (")[0].toLowerCase()).join(" and ")}: a test would sharpen the odds.` : ""}
+          {assumed.length ? ` Here that matters for ${assumed.map((g) => ((GENE_NAMES[g.locus] ?? "").split(" (")[0] ?? "").toLowerCase()).join(" and ")}: a test would sharpen the odds.` : ""}
         </p>
       </section>
 

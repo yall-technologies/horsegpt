@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Groups the many spellings of one owner or breeder ("Garrett, Jamie", "Darrell & Jamie Garrett", "Jamie Garrett Byrdstown, TN")
 // into one entry for display. Nothing is changed in the data: only the page shows the merged list.
 
@@ -19,7 +20,7 @@ export function parseName(raw: string): Parsed {
   let toks: string[];
   if (s.includes(",") && !hadState) {
     // "Garrett, Jamie" or "Garrett, Jamie & Darrell"
-    const [last, rest = ""] = s.split(",", 2).map((x) => x.trim());
+    const [last = "", rest = ""] = s.split(",", 2).map((x) => x.trim());
     toks = [...rest.replace(/&/g, " ").split(" "), ...last.split(" ").slice(-1)];
   } else {
     toks = s.replace(/,/g, " ").replace(/&/g, " ").split(" ");
@@ -28,7 +29,7 @@ export function parseName(raw: string): Parsed {
   // A trailing town ("Jamie Garrett Byrdstown, TN") sits after the surname: drop it when a state came with it.
   if (hadState && toks.length >= 3) toks = toks.slice(0, -1);
   if (!toks.length) return { last: "", firsts: [] };
-  const last = toks[toks.length - 1];
+  const last = toks[toks.length - 1] ?? "";
   return { last, firsts: toks.slice(0, -1) };
 }
 
@@ -38,12 +39,12 @@ const firstsMatch = (a: string[], b: string[]) => a.some((x) => b.some((y) => x 
 export function groupNameVariants<T extends NamedRow>(rows: T[]): NameGroup<T>[] {
   const parsed = rows.map((r) => ({ r, p: parseName(r.name) }));
   const parent = rows.map((_, i) => i);
-  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find((parent[i] ?? 0))));
   for (let i = 0; i < rows.length; i++) {
     for (let j = i + 1; j < rows.length; j++) {
-      const a = parsed[i].p, b = parsed[j].p;
+      const a = need(parsed[i], "parsed[i]").p, b = need(parsed[j], "parsed[j]").p;
       if (!a.last || a.last !== b.last) continue;
-      if (rows[i].slug === rows[j].slug || firstsMatch(a.firsts, b.firsts) || (!a.firsts.length && !b.firsts.length)) parent[find(j)] = find(i);
+      if (need(rows[i], "rows[i]").slug === need(rows[j], "rows[j]").slug || firstsMatch(a.firsts, b.firsts) || (!a.firsts.length && !b.firsts.length)) parent[find(j)] = find(i);
     }
   }
   const by = new Map<number, T[]>();
@@ -51,6 +52,6 @@ export function groupNameVariants<T extends NamedRow>(rows: T[]): NameGroup<T>[]
   return [...by.values()].map((g) => {
     const sorted = [...g].sort((x, y) => (y.n ?? 0) - (x.n ?? 0) || x.name.length - y.name.length);
     const known = g.filter((x) => x.n != null);
-    return { primary: sorted[0], variants: sorted.slice(1), n: known.length ? known.reduce((t, x) => t + (x.n ?? 0), 0) : null };
+    return { primary: need(sorted[0], "name group"), variants: sorted.slice(1), n: known.length ? known.reduce((t, x) => t + (x.n ?? 0), 0) : null };
   });
 }

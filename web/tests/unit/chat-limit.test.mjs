@@ -1,22 +1,30 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { questionCheck, quotaBlock, FREE_DAILY_QUESTIONS } from "../../lib/chat-limit.ts";
+import { questionCheck, quotaBlock } from "../../src/features/chat-ai/domain/chat-limit.ts";
 
-test("a free member is stopped on the 4th question of the day", () => {
-  assert.equal(FREE_DAILY_QUESTIONS, 3);
-  for (let n = 0; n < 3; n++) assert.equal(questionCheck({ plan: "free", isAdmin: false, askedToday: n }), "ok");
-  assert.equal(questionCheck({ plan: "free", isAdmin: false, askedToday: 3 }), "plan");
-  assert.equal(questionCheck({ plan: "free", isAdmin: false, askedToday: 8 }), "plan", "the owner's 8 questions would have been stopped");
+// The numbers come from the admin panel; these are just the values a test passes in.
+const limits = { perMinute: 10, dailySafety: 200 };
+
+test("a member is stopped when today's questions reach their plan's daily limit", () => {
+  for (let n = 0; n < 3; n++) assert.equal(questionCheck({ planDailyCap: 3, isAdmin: false, askedToday: n, limits }), "ok");
+  assert.equal(questionCheck({ planDailyCap: 3, isAdmin: false, askedToday: 3, limits }), "plan");
+  assert.equal(questionCheck({ planDailyCap: 3, isAdmin: false, askedToday: 8, limits }), "plan");
 });
 
-test("a member with no plan set counts as Free", () => {
-  assert.equal(questionCheck({ plan: null, isAdmin: false, askedToday: 3 }), "plan");
+test("an unknown plan limit stops the member instead of running unlimited", () => {
+  assert.equal(questionCheck({ planDailyCap: null, isAdmin: false, askedToday: 0, limits }), "plan");
 });
 
 test("admins skip the plan limit, not the safety limits", () => {
-  assert.equal(questionCheck({ plan: "free", isAdmin: true, askedToday: 8 }), "ok");
-  assert.equal(questionCheck({ plan: "free", isAdmin: true, askedToday: 200 }), "day");
-  assert.equal(questionCheck({ plan: "free", isAdmin: true, askedToday: 1, askedLastMinute: 10 }), "minute");
+  assert.equal(questionCheck({ planDailyCap: 3, isAdmin: true, askedToday: 8, limits }), "ok");
+  assert.equal(questionCheck({ planDailyCap: 3, isAdmin: true, askedToday: 200, limits }), "day");
+  assert.equal(questionCheck({ planDailyCap: 3, isAdmin: true, askedToday: 1, askedLastMinute: 10, limits }), "minute");
+});
+
+test("changing a limit on the admin panel changes the rule with no recode", () => {
+  const tighter = { perMinute: 2, dailySafety: 5 };
+  assert.equal(questionCheck({ planDailyCap: 100, isAdmin: false, askedToday: 1, askedLastMinute: 2, limits: tighter }), "minute");
+  assert.equal(questionCheck({ planDailyCap: 100, isAdmin: false, askedToday: 5, limits: tighter }), "day");
 });
 
 test("quotaBlock explains each stop in plain words and lets ok through", () => {

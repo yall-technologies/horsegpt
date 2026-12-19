@@ -2,8 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { call } from "@/lib/data/groups";
-import { supabaseServer } from "@/lib/supabase/server";
-import { REPORT_REASONS } from "@/lib/safety";
+import { supabaseServer } from "@core/supabase/server";
+import { REPORT_REASONS } from "@features/trust-safety";
 import { isUuid } from "@/lib/social-core";
 import {
   GROUP_ABOUT_MAX, GROUP_MESSAGE_MAX, GROUP_NAME_MAX, GROUP_POST_MAX, isGroupKind, isHttpsUrl, isJoinRule, isSlug, isState,

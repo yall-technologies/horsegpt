@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 import { FormNote } from "@/components/care/fields";
 import { addCommentAction, deleteCommentAction, type FormResult } from "@/app/(app)/video/actions";
 import type { Comment, Drawing, Stroke } from "@/lib/data/vision";
@@ -12,8 +12,8 @@ const INK = "#F2C14E";
 
 function StrokeShape({ s, h }: { s: Stroke; h: number }) {
   const pts = s.pts.map(([x, y]) => [x * W, y * h] as const);
-  if (s.t === "arrow" && pts.length >= 2) {
-    const [a, b] = [pts[0], pts[pts.length - 1]];
+  const a = pts[0], b = pts[pts.length - 1];
+  if (s.t === "arrow" && pts.length >= 2 && a && b) {
     const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
     const len = 34;
     const head = [ang - 0.45, ang + 0.45].map((t) => `${b[0] - len * Math.cos(t)},${b[1] - len * Math.sin(t)}`);
@@ -76,12 +76,12 @@ export function CoachPlayer({ logId, videoUrl, comments, canDelete }: { logId: s
   function move(e: React.PointerEvent) {
     if (!live) return;
     const p = point(e);
-    setLive((s) => (s ? { ...s, pts: s.t === "arrow" ? [s.pts[0], p] : s.pts.length < 300 ? [...s.pts, p] : s.pts } : s));
+    setLive((s) => (s ? { ...s, pts: s.t === "arrow" ? [s.pts[0] ?? p, p] : s.pts.length < 300 ? [...s.pts, p] : s.pts } : s));
   }
   function up() {
     if (live) {
-      const [a, b] = [live.pts[0], live.pts[live.pts.length - 1]];
-      if (live.pts.length > 2 || Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.01) setStrokes((s) => [...s, live].slice(0, 40));
+      const a = live.pts[0], b = live.pts[live.pts.length - 1];
+      if (live.pts.length > 2 || (a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 0.01)) setStrokes((s) => [...s, live].slice(0, 40));
     }
     setLive(null);
   }

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { FollowRow } from "@/lib/data/social";
-import type { Loaded } from "@/lib/data/safe";
+import type { Loaded } from "@core/data/safe";
 import { initials } from "@/lib/social-core";
-import { Avatar, EmptyState, Icon, Tabs } from "@/components/ui";
+import { Avatar, EmptyState, Icon, Tabs } from "@core/ui";
 import { LoadFailed } from "./states";
 
 const KIND_WORD = { member: "Member", profile: "Page", animal: "Horse" } as const;

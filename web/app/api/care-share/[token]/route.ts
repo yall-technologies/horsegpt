@@ -1,5 +1,5 @@
 import { readSnapshot, snapshotHtml, verifyToken } from "@/lib/care-share";
-import { supabaseService } from "@/lib/supabase/service";
+import { supabaseService } from "@core/supabase/service";
 
 // A shared care report for someone without an account (vet, show office, buyer). The link is signed and expires; the file it points to
 // is a frozen copy of the sections the owner picked. Nothing else is readable through it. Under /api so no sign-in is asked for.

@@ -1,12 +1,12 @@
 import { eventSanctions, eventShifts, eventStaff, type EventAccess } from "@/lib/data/producer";
 import { SANCTION_STATUS, STAFF_ROLES, label, localInput, whenIn } from "@/lib/producer-core";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { PersonPicker } from "@/components/people/person-picker";
 import { OfficeForm } from "@/components/producer/office-form";
 import { RemoveButton } from "./remove";
-import { addSanctionAction, addShiftAction, addStaffAction, removeStaffAction, shiftStatusAction } from "../../../office-actions";
+import { addSanctionAction, addShiftAction, addStaffAction, removeStaffAction, shiftStatusAction } from "../../../office-actions-event";
 
 export async function StaffSection({ a, tz }: { a: EventAccess; tz: string }) {
   const id = a.event.id;

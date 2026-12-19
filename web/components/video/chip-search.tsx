@@ -1,12 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { chipSearchAction, saveChipAction, type ChipState, type FormResult } from "@/app/(app)/video/actions";
 import type { HorseOption } from "./video-review-form";
 
+import { need } from "@core/data/need";
+import { useBrowserValue } from "@core/ui/use-browser-value";
 type Detector = { detect: (src: ImageBitmapSource) => Promise<{ rawValue: string }[]> };
 type DetectorCtor = (new (o: { formats: string[] }) => Detector) & { getSupportedFormats?: () => Promise<string[]> };
 
@@ -17,14 +19,10 @@ export function ChipSearch({ horses }: { horses: HorseOption[] }) {
   const [state, search, searching] = useActionState<ChipState, FormData>(chipSearchAction, null);
   const [saved, save, saving] = useActionState<FormResult, FormData>(saveChipAction, null);
   const [chip, setChip] = useState("");
-  const [canScan, setCanScan] = useState(false);
+  const canScan = useBrowserValue(() => Boolean((window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector), false);
   const [scanNote, setScanNote] = useState<string | null>(null);
   const photo = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const D = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
-    if (D) setCanScan(true); // eslint-disable-line react-hooks/set-state-in-effect -- feature check only after mount
-  }, []);
 
   async function scan(f: File | undefined) {
     setScanNote(null);
@@ -84,7 +82,7 @@ export function ChipSearch({ horses }: { horses: HorseOption[] }) {
           <h3 className="text-[17px]">Is this one of your horses? Keep the number on its record</h3>
           <input type="hidden" name="chip" value={state!.number} />
           <Field label="Horse" htmlFor={`${id}-horse`}>
-            <Select id={`${id}-horse`} name="horse" defaultValue={horses[0].id}>
+            <Select id={`${id}-horse`} name="horse" defaultValue={need(horses[0], "horses[0]").id}>
               {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
             </Select>
           </Field>

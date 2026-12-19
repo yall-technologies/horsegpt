@@ -1,5 +1,5 @@
-import { BlockButton } from "@/components/block-button";
-import { ReportForm } from "@/components/report-form";
+import { BlockButton } from "@features/trust-safety";
+import { ReportForm } from "@features/trust-safety";
 
 // Report (and optionally block) the member behind a post, listing or card. Reuses the app's report and block pieces:
 // reports go to the admins' queue as a report about the member; a block hides everything of theirs both ways.

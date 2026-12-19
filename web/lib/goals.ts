@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Goals, streaks and badges: pure logic (no app imports; unit-tested in tests/unit/goals.test.mjs).
 // A goal has a target per period ("ride 5 days a week") or in total ("haul to 10 rodeos").
 // Logs are { on: "YYYY-MM-DD", amount }. Dates are plain calendar days in the member's time zone.
@@ -95,7 +96,7 @@ export function goalProgress(g: GoalLike, logs: GoalLog[], today: string): GoalP
   // Streaks (not for "in total" goals).
   let streak = 0, bestStreak = 0;
   const badges: Badge[] = [];
-  if (inRange.length) badges.push(badge("first", inRange[0].on));
+  if (inRange.length) badges.push(badge("first", need(inRange[0], "inRange[0]").on));
   if (g.period !== "total") {
     let p = met ? curStart : prevPeriodStart(curStart, g.period);
     const floor = periodStart(g.startsOn, g.period);

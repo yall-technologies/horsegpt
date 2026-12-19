@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { saveQuickLogAction, undoQuickLogAction } from "@/app/(app)/log/actions";
-import { Badge, Button, Icon } from "@/components/ui";
+import { Badge, Button, Icon } from "@core/ui";
 import type { Card } from "@/lib/quick-log";
 import type { SavedDraft } from "@/lib/data/quick-log";
 

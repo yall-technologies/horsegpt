@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StopForm } from "@/components/travel/stops";
-import { Icon, PageHeader } from "@/components/ui";
+import { Icon, PageHeader } from "@core/ui";
 import { isState } from "@/lib/travel/states";
 
 export const metadata: Metadata = { title: "Add a stop" };

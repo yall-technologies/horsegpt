@@ -290,11 +290,11 @@ export function placeFromAddress(address: string | null | undefined): { city: st
   const parts = (address ?? "").split(",").map((p) => p.trim()).filter(Boolean);
   if (parts.length < 2) return { city: null, state: null };
   let i = parts.length - 1;
-  if (/^(usa|us|united states( of america)?)$/i.test(parts[i])) i -= 1;
+  if (/^(usa|us|united states( of america)?)$/i.test((parts[i] ?? ""))) i -= 1;
   const m = parts[i]?.match(/^([A-Za-z]{2})(?:\s+\d{5}(?:-\d{4})?)?$/);
   if (!m || i < 1) return { city: null, state: null };
   const city = parts[i - 1];
   // A street line ("123 Main St") is not a town.
-  if (!city || /\d/.test(city)) return { city: null, state: m[1].toUpperCase() };
-  return { city, state: m[1].toUpperCase() };
+  if (!city || /\d/.test(city)) return { city: null, state: (m[1] ?? "").toUpperCase() };
+  return { city, state: (m[1] ?? "").toUpperCase() };
 }

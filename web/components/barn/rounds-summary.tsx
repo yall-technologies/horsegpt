@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Bar } from "@/components/riding/dialog";
-import { Badge, Icon } from "@/components/ui";
+import { Badge, Icon } from "@core/ui";
 import { dayShort } from "@/lib/care-dates";
 import { hasPhotoFlag, horseCode, plainNote, splitKey, type Missed, type RoundList, type RoundTick, type weeklyCompletion } from "@/lib/rounds";
 
-const hmWords = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+const hmWords = (t: string) => { const [h = 0, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
 /** A red notice for rounds that should be finished by now and are not. Says nothing when all is well. */
 export function MissedAlert({ missed, link = true }: { missed: Missed[]; link?: boolean }) {

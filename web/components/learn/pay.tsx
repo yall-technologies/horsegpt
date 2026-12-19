@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Badge, Card, Icon, buttonClass } from "@/components/ui";
-import { ConfirmButton } from "@/components/confirm-button";
+import { Badge, Card, Icon, buttonClass } from "@core/ui";
+import { ConfirmButton } from "@core/ui/confirm-button";
 import { setPrice } from "@/app/(app)/learn/actions";
-import { learnProblemText, money, monthlyWords, priceChip, priceProblemText } from "@/lib/learn-pay";
+import { learnProblemText, money, monthlyWords, priceChip, priceProblemText } from "@features/plans-billing";
 import type { Paywall } from "@/lib/data/learn";
 
 // Paid Learn content: price chip, gate card, the creator's price form, the member's cancel button.

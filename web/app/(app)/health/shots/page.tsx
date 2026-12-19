@@ -4,18 +4,19 @@ import { Sheet } from "@/components/care/sheet";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { LogShotForm } from "@/components/health/shots-form";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { listShotRecords } from "@/lib/data/shots";
 import { SHEDDER_WORDS, SOURCES as PARASITE_SOURCES } from "@/lib/parasite";
 import { shotsFor } from "@/lib/shots-view";
 import { COGGINS_STATE_NOTE, CORE, SOURCES as VACCINE_SOURCES } from "@/lib/vaccines";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Vaccines, deworming and Coggins" };
 
 const TONE = { never: "neutral", overdue: "danger", soon: "warn", ok: "ok" } as const;
@@ -82,7 +83,7 @@ export default async function ShotsPage() {
         <section className="grid gap-2 text-[15.5px] text-muted long-text" aria-label="How these dates are worked out">
           <p>Egg counts: under 200 eggs per gram is a low shedder, 200 to 500 moderate, over 500 high. The AAEP names only the over-500 line; the 200 line is from University of Florida Extension. After a deworming, test again 14 days later: eggs should drop by more than 95%.</p>
           <p>{COGGINS_STATE_NOTE}</p>
-          <p>Sources: {[...VACCINE_SOURCES, ...PARASITE_SOURCES].map((s, i) => <span key={s.id}>{i > 0 && "; "}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a></span>)} ({VACCINE_SOURCES[0].checked}).</p>
+          <p>Sources: {[...VACCINE_SOURCES, ...PARASITE_SOURCES].map((s, i) => <span key={s.id}>{i > 0 && "; "}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a></span>)} ({need(VACCINE_SOURCES[0], "VACCINE_SOURCES[0]").checked}).</p>
         </section>
       </div>
     </>

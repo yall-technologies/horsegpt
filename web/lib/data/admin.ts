@@ -1,7 +1,7 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { getMe, supabaseServer, type Me } from "@/lib/supabase/server";
-import { isMissing, loadRows, type Loaded } from "./safe";
+import { getMe, supabaseServer, type Me } from "@core/supabase/server";
+import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 // Admin: the signed-in admin check, overview counts, members, invites and the audit log.
 // Every read returns { rows, state }: "missing" when the table or function isn't built yet (screens show

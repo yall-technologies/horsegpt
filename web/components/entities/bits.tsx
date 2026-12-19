@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { entityForName, type EntityHit } from "@/lib/data/entities";
 import { entityHref, roleLabel, sexLabel } from "@/lib/entity-core";
-import { Badge } from "@/components/ui/badge";
-import { Icon } from "@/components/ui/icons";
+import { Badge } from "@core/ui/badge";
+import { Icon } from "@core/ui/icons";
 import { count, usd } from "@/components/results/format";
 
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {

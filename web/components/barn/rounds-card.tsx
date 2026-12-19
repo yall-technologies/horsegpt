@@ -3,8 +3,8 @@ import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
 import { tickAction } from "@/app/(app)/barn/actions";
 import { fedAllAction } from "@/app/(app)/log/actions";
-import { Badge, Button, Icon } from "@/components/ui";
-import { cx } from "@/components/ui/cx";
+import { Badge, Button, Icon } from "@core/ui";
+import { cx } from "@core/ui/cx";
 
 export type RoundsList = { id: string; name: string; items: { key: string; label: string; perHorse: boolean; done: boolean }[] };
 

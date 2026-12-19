@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { setFollow, type FollowState } from "@/lib/data/follow";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 export function FollowButton({ profileId, following, label }: { profileId: string; following: boolean; label: string }) {
   const [s, action, pending] = useActionState<FollowState, FormData>(setFollow, { following });

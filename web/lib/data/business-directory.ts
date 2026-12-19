@@ -1,11 +1,11 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
-import { supabaseService } from "@/lib/supabase/service";
+import { getMe, supabaseServer } from "@core/supabase/server";
+import { supabaseService } from "@core/supabase/service";
 import { getBusiness, getBusinessById, phoneMatches } from "@/lib/directory";
 import { isLinkRole, HORSE_TIE_ROLES, type Listing } from "@/lib/directory-core";
-import { isMissing } from "./safe";
+import { isMissing } from "@core/data/safe";
 
 // Writes for the business directory. The listing's facts always come from the directory itself (read here on the
 // server with the lookup key), never from the form, so nobody can invent a business or change its facts.

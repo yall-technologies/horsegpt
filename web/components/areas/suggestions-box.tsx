@@ -1,8 +1,8 @@
 "use client";
 import { useActionState, useState, useTransition } from "react";
 import { addSuggestionAction, deleteSuggestionAction, voteSuggestionAction, type SuggestResult } from "@/app/(app)/areas/[slug]/suggestion-actions";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 
 export type SuggestionRow = { id: string; body: string; author_name: string | null; mine: boolean; score: number; my_vote: number };
 

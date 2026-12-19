@@ -1,9 +1,9 @@
 "use client";
 import { useActionState } from "react";
 import { saveNomination, type NominateState } from "@/app/(app)/incentives/check/actions";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Badge } from "@core/ui/badge";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 
 // The one-tap nomination: program, horse, verdict, fee and deadline in one card, and a single Confirm that saves the member's own record.
 export function NominationCard({ animalId, horse, program, year, verdict, tone, line, fee, deadline, saved }: {

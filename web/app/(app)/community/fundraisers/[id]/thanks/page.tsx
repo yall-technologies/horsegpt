@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ButtonLink, Card, Icon, PageHeader } from "@/components/ui";
+import { ButtonLink, Card, Icon, PageHeader } from "@core/ui";
 import { BackLink } from "@/components/community/view";
 import { money } from "@/lib/community";
 import { confirmDonation, getFundraiser, myDonation } from "@/lib/data/community-board";
-import { getCheckout } from "@/lib/stripe";
+import { getGiftCheckout } from "@features/plans-billing/server";
 
 export const metadata: Metadata = { title: "Thank you" };
 
@@ -19,7 +19,7 @@ export default async function ThanksPage({ params, searchParams }: { params: Pro
   if (gift && gift.fundraiser_id === id && gift.stripe_session === session) {
     if (gift.status === "paid") state = "paid";
     else {
-      const s = await getCheckout(session);
+      const s = await getGiftCheckout(session);
       const good = s && s.payment_status === "paid" && s.metadata?.donation_id === gift.id && s.amount_total === gift.amount_cents;
       state = good && (await confirmDonation(gift.id, session)).ok ? "paid" : "waiting";
     }

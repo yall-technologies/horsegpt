@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { TripForm } from "@/components/travel/trip-form";
-import { Icon, PageHeader } from "@/components/ui";
+import { Icon, PageHeader } from "@core/ui";
 import { todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { listTrailers } from "@/lib/data/travel";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Plan a trip" };
 

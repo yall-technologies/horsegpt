@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { revokeShareAction, shareReportAction, type ShareResult } from "@/app/(app)/care/[horseId]/report/actions";
 import { Note } from "@/components/riding/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 
 export type LiveShare = { path: string; expires: string; url: string };
 

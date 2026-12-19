@@ -5,7 +5,7 @@ import { OwnerChangeForm } from "@/components/people/owner-change-form";
 import { ChangeStatus } from "@/components/people/change-status";
 import { FrozenBanner } from "@/components/people/people-lists";
 import { SubPage } from "@/components/people/sub-page";
-import { ButtonLink, EmptyState } from "@/components/ui";
+import { ButtonLink, EmptyState } from "@core/ui";
 import { horseCtx } from "../ctx";
 
 export const metadata: Metadata = { title: "Change owner shares" };

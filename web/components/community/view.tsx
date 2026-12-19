@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Card, EmptyState, Icon, cx, type IconName } from "@/components/ui";
+import { Photo, Card, EmptyState, Icon, cx, type IconName } from "@core/ui";
 import { money, percent } from "@/lib/community";
 
 // Read-only pieces shared by the community screens.
@@ -85,8 +85,7 @@ export function PhotoBox({ url, alt, className }: { url: string | null | undefin
   if (!url) {
     return <div aria-hidden="true" className={cx("grid place-items-center bg-side text-muted", className)}><Icon name="horse" size={30} /></div>;
   }
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt={alt} className={cx("object-cover", className)} />;
+  return <Photo src={url} alt={alt} className={cx("object-cover", className)} />;
 }
 
 export function Hint({ children }: { children: ReactNode }) {

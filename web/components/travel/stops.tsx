@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { addStopAction, type FormResult } from "@/app/(app)/travel/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
-import { Badge, Button, Card, Icon } from "@/components/ui";
+import { Badge, Button, Card, Icon } from "@core/ui";
 import type { StopStats, TravelStop } from "@/lib/data/travel";
 import { STOP_TYPES, stopTypeLabel } from "@/lib/travel/stop-types";
 import { addStayAction } from "@/app/(app)/travel/actions";

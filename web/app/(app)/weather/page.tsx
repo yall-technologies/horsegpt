@@ -3,10 +3,10 @@ import Link from "next/link";
 import { BlanketPanel } from "@/components/barn/blanket-panel";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { WeatherView } from "@/components/riding/weather";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@core/ui/page-header";
 import { todayIn } from "@/lib/care-dates";
 import { getSettings } from "@/lib/data/riding";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { barnWeather } from "@/lib/weather";
 
 export const metadata: Metadata = { title: "Weather" };

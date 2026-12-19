@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { myLeads, myListings } from "@/lib/data/market";
 import { INQUIRY_LABEL, isFeatured, LEAD_STATUSES, nextStatuses, priceLabel, sinceLabel, sinceWords, STATUS_LABEL, usd, type LeadStatus } from "@/lib/market/core";
-import { Badge, ButtonLink, EmptyState, Icon, PageHeader, cx } from "@/components/ui";
+import { Badge, ButtonLink, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 import { Failed, MarketNav, NotOn, Notice, PhotoBox } from "@/components/market/bits";
 import { FeatureForm, LeadStatusForm, StatusButtons } from "@/components/market/forms";
 

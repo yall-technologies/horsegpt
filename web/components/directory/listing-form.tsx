@@ -1,8 +1,8 @@
 "use client";
 import { useActionState, useState } from "react";
 import { setListing, type DirState } from "@/app/(app)/directory/actions";
-import { US_STATES } from "@/lib/states";
-import { Button } from "@/components/ui";
+import { US_STATES } from "@core/config/states";
+import { Button } from "@core/ui";
 import { SERVICE_KINDS } from "./kinds";
 import type { ListablePage } from "@/lib/data/directory";
 

@@ -1,7 +1,7 @@
 // Unit tests for the horse wiki helpers (lib/fact-terms.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { searchTerms, scoreFact, trustFor, cleanFacts } from "../../lib/fact-terms.ts";
+import { searchTerms, scoreFact, trustFor, cleanFacts } from "../../src/features/chat-ai/domain/fact-terms.ts";
 
 test("search terms keep names and years, drop filler words", () => {
   assert.deepEqual(searchTerms("Who won the 2026 Kentucky Derby?"), ["2026", "kentucky", "derby"]);
@@ -33,7 +33,7 @@ test("facts from pages we did not read, or with missing parts, are dropped", () 
   assert.equal(out[1].as_of, null);
 });
 test("JSON is found in a model reply with fences or words around it", async () => {
-  const { parseJsonObject } = await import("../../lib/fact-terms.ts");
+  const { parseJsonObject } = await import("../../src/core/ai/parse-json.ts");
   assert.deepEqual(parseJsonObject('Here you go:\n```json\n{"facts": [{"value": "a } b"}]}\n```'), { facts: [{ value: "a } b" }] });
   assert.equal(parseJsonObject("no json here"), null);
   assert.deepEqual(parseJsonObject('{bad} then {"facts": []}'), { facts: [] });

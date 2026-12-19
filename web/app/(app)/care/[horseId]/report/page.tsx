@@ -6,9 +6,9 @@ import { ShareReport } from "@/components/health/share-report";
 import { VitalsChart } from "@/components/health/vitals-chart";
 import { PrintButton } from "@/components/riding/print-button";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { ButtonLink } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ErrorState } from "@/components/ui/error-state";
+import { ButtonLink } from "@core/ui/button";
+import { Card } from "@core/ui/card";
+import { ErrorState } from "@core/ui/error-state";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { PRESETS, SECTIONS, allergyRows, baseline, monthsAgo } from "@/lib/care-report-plus";
 import { callName, getHorse } from "@/lib/data/care";
@@ -16,7 +16,7 @@ import { loadReport, parseQuery, queryString } from "@/lib/data/care-report";
 import { listShares, sharingOn, tokenFor } from "@/lib/data/care-share";
 import { detailWords } from "@/lib/care-report";
 import { VITALS, series, type VitalKey } from "@/lib/vitals";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Care report" };
 

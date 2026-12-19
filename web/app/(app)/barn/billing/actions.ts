@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { addDays, isYmd, longDate, todayIn } from "@/lib/care-dates";
 import { addBoardPlan, cancelInvoice, endBoardPlan, markInvoicePaid, runBoardBilling, sendInvoice } from "@/lib/data/invoices";
 import { parseCents } from "@/lib/invoices";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 // Writes for the barn's billing screen. Each returns plain words the screen shows (and reads out).
 // Row-level security and the database functions do the real checks (money access at that barn); these only give clear words.

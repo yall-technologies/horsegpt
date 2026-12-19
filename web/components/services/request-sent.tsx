@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon } from "@/components/ui";
+import { Icon } from "@core/ui";
 
 // What happens next, after a request is sent.
 export function RequestSent({ ticketNo, dueAt, what }: { ticketNo?: number; dueAt?: string | null; what: string }) {

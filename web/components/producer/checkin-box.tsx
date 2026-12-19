@@ -1,9 +1,10 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/icons";
-import { checkInAction } from "@/app/(app)/producer/office-actions";
+import { Button } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
+import { Icon } from "@core/ui/icons";
+import { checkInAction } from "@/app/(app)/producer/office-actions-run";
+import { useBrowserValue } from "@core/ui/use-browser-value";
 
 type Detector = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 type DetectorCtor = new (o: { formats: string[] }) => Detector;
@@ -14,16 +15,16 @@ export function CheckInBox({ eventId }: { eventId: string }) {
   const [result, run, pending] = useActionState(checkInAction, null);
   const [code, setCode] = useState("");
   const [scanning, setScanning] = useState(false);
-  const [canScan, setCanScan] = useState(false);
+  const canScan = useBrowserValue(() => Boolean(navigator.mediaDevices?.getUserMedia), false);
   const [camMsg, setCamMsg] = useState<string | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the browser once after hydration
-  useEffect(() => { setCanScan(Boolean(navigator.mediaDevices?.getUserMedia)); }, []);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the box after a check-in
-  useEffect(() => { if (result?.ok) { setCode(""); input.current?.focus(); } }, [result]);
+  // A new check-in result clears the box (set while rendering, React's pattern for state that follows a prop).
+  const [seen, setSeen] = useState(result);
+  if (result !== seen) { setSeen(result); if (result?.ok) setCode(""); }
+  useEffect(() => { if (result?.ok) input.current?.focus(); }, [result]);
 
   useEffect(() => {
     if (!scanning) return;

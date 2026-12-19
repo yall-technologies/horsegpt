@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PrintButton } from "@/components/riding/print-button";
-import { ButtonLink } from "@/components/ui/button";
-import { ErrorState } from "@/components/ui/error-state";
+import { ButtonLink } from "@core/ui/button";
+import { ErrorState } from "@core/ui/error-state";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { listExpenses } from "@/lib/data/money";
@@ -10,7 +10,7 @@ import { incomeByHorse } from "@/lib/data/money-extra";
 import { KIND_LABEL, dollars, totals, type ExpenseKind } from "@/lib/expense-csv";
 import { horseProfit } from "@/lib/money-plus";
 import { SOURCES, scheduleFSummary } from "@/lib/schedule-f";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Year-end report" };
 

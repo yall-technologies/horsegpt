@@ -9,8 +9,8 @@ import { clockWords, FEED_DUE, feedLineWords } from "@/lib/feed-deep";
 import { feedBoard, listAssignments, listPlaces } from "@/lib/data/barn";
 import { feedInfo } from "@/lib/data/barn-deep";
 import { getMyBarn } from "@/lib/data/care";
-import { getMe } from "@/lib/supabase/server";
-import { getTz } from "@/lib/tz";
+import { getMe } from "@core/supabase/server";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Feed chart" };
 
@@ -42,7 +42,7 @@ export default async function PrintFeed({ searchParams }: { searchParams: Promis
         <>
           <header><h1 className="text-[26px]">{barn?.name ?? "Barn"}: feed chart</h1><p className="text-muted">{dayTitle(today)}</p></header>
           <table className="w-full border-collapse text-left text-[15px]" aria-label="Feed chart">
-            <thead><tr><th className="border border-ink p-2">Horse</th>{times.map((t) => <th key={t} className="border border-ink p-2">{TIME_LABEL[t]} ({clockWords(FEED_DUE[t])})</th>)}</tr></thead>
+            <thead><tr><th className="border border-ink p-2">Horse</th>{times.map((t) => <th key={t} className="border border-ink p-2">{TIME_LABEL[t]} ({clockWords((FEED_DUE[t] ?? ""))})</th>)}</tr></thead>
             <tbody>
               {horses.map(([id, name]) => (
                 <tr key={id} className="break-inside-avoid">

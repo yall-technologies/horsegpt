@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 
 // "Near me": asks the browser for the member's location once and fills the search form's lat/lng.
 // Nothing is stored; the numbers go in the address of the search only.

@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import type { ActionResult } from "@/app/(app)/barn/actions";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import { Dialog, Note } from "@/components/riding/dialog";
 
 // Shared bits for the barn care screens: an add/change dialog with a form, save and a two-tap delete.

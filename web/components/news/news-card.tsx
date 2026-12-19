@@ -1,4 +1,4 @@
-import { Badge, Icon } from "@/components/ui";
+import { Badge, Icon } from "@core/ui";
 import { ago, hostOf } from "@/lib/news-core";
 import type { NewsItem } from "@/lib/data/news";
 

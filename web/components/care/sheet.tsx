@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Button, type ButtonVariant } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
-import { Icon, type IconName } from "@/components/ui/icons";
+import { Button, type ButtonVariant } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
+import { Icon, type IconName } from "@core/ui/icons";
 
 // A button that opens a form in a sheet (bottom sheet on phones, centered panel on laptops).
 // Native <dialog>: Escape closes, focus stays inside, and focus goes back to the button after.

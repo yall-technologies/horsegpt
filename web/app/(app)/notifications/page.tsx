@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { listNotifications, type Notification } from "@/lib/data/social";
 import { readAllAction } from "@/lib/data/social-actions";
 import { ACTION_CATEGORIES, NOTIF_CATEGORIES, notificationHref, timeAgo } from "@/lib/social-core";
-import { Badge, Button, EmptyState, Icon, PageHeader, Tabs, cx } from "@/components/ui";
+import { Badge, Button, EmptyState, Icon, PageHeader, Tabs, cx } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { UnreadSync } from "@/components/social/unread-sync";
 

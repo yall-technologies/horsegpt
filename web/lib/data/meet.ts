@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows, type Loaded } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { loadRows, type Loaded } from "@core/data/safe";
 
 // Meet horse people (18+ only, off by default). The age rule lives in the database: meet_status() answers
 // 'not_allowed' for anyone under 18 or with no age on file, and the page then shows nothing.

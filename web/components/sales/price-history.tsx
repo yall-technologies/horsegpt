@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { PriceStat } from "@/lib/data/sales";
 import type { RegistryLoaded } from "@/lib/registry-read";
 import { money } from "@/lib/sales/format";
-import { Card } from "@/components/ui/card";
-import { ErrorState } from "@/components/ui/error-state";
+import { Card } from "@core/ui/card";
+import { ErrorState } from "@core/ui/error-state";
 
 // Price history for the sire searched: offspring sold at auction by year (horsegpt_sale_price_stats).
 export function PriceHistory({ sire, stats, priceLink = true, note = "From the published sale results below. Each year's figures stay in that sale's currency." }: { sire: string; stats: RegistryLoaded<PriceStat>; priceLink?: boolean; note?: string }) {

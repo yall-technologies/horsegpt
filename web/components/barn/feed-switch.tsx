@@ -3,11 +3,12 @@ import { useActionState, useMemo, useState } from "react";
 import { gradualAction } from "@/app/(app)/barn/feed/actions";
 import type { ActionResult } from "@/app/(app)/barn/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { Button, Card } from "@/components/ui";
+import { Button, Card } from "@core/ui";
 import { FEED_KINDS, type FeedPlan } from "@/lib/barn-shared";
 import { FEED_SOURCES, GRADUAL_MAX, GRADUAL_MIN, gradualPlan, feedLineWords } from "@/lib/feed-deep";
 import { Note } from "./kit";
 
+import { need } from "@core/data/need";
 const fmt = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
 /** Switch a horse from one feed to another in steps, and write each step as a dated feed item. */
@@ -42,7 +43,7 @@ export function FeedSwitch({ plans, horses, today }: { plans: FeedPlan[]; horses
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="New feed" htmlFor="sw-new"><TextInput id="sw-new" name="product" required maxLength={120} value={product} onChange={(e) => setProduct(e.target.value)} placeholder="For example: Senior feed" /></Field>
-            <Field label="Kind" htmlFor="sw-kind"><Select id="sw-kind" name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>{FEED_KINDS.map((k) => <option key={k} value={k}>{k[0].toUpperCase() + k.slice(1)}</option>)}</Select></Field>
+            <Field label="Kind" htmlFor="sw-kind"><Select id="sw-kind" name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>{FEED_KINDS.map((k) => <option key={k} value={k}>{(k[0] ?? "").toUpperCase() + k.slice(1)}</option>)}</Select></Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Full amount of new feed" htmlFor="sw-amt" hint="What the horse gets once the switch is done"><TextInput id="sw-amt" name="amount" type="number" inputMode="decimal" min={0} step="any" required value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={old?.amount != null ? String(old.amount) : ""} /></Field>
@@ -65,7 +66,7 @@ export function FeedSwitch({ plans, horses, today }: { plans: FeedPlan[]; horses
               <ol className="divide-y divide-line rounded-[12px] border border-line">
                 {Array.from({ length: plan.steps }, (_, k) => k + 1).map((k) => {
                   const rows = plan.rows.filter((r) => r.step === k);
-                  const first = rows[0];
+                  const first = need(rows[0], "rows[0]");
                   return (
                     <li key={k} className="px-3 py-2">
                       <p className="font-semibold">{fmt(first.startsOn)}{first.stopsOn ? ` to ${fmt(first.stopsOn)}` : " on"}: {first.pct}% new</p>

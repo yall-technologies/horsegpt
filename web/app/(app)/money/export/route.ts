@@ -3,7 +3,7 @@ import { listHorses } from "@/lib/data/care";
 import { forExport, listExpenses } from "@/lib/data/money";
 import { LAYOUTS, exportExpensesCsv, type Layout } from "@/lib/expense-csv";
 import { scheduleFCsv, scheduleFSummary } from "@/lib/schedule-f";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 // Expenses as a CSV file for QuickBooks, Xero or a spreadsheet: /money/export?layout=quickbooks|xero|full&from=YYYY-MM-DD&to=YYYY-MM-DD
 export const dynamic = "force-dynamic";

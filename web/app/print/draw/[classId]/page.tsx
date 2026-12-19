@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { classById, drawList, eventForOffice } from "@/lib/data/producer";
 import { safeTz } from "@/lib/care-dates";
 import { eventDates, whenIn } from "@/lib/producer-core";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { DrawTable } from "@/app/(app)/producer/events/[id]/_sections/draw-table";
 import { PrintButton } from "@/components/producer/print-button";
 

@@ -1,5 +1,5 @@
 import type { Evidence } from "@/lib/data/community";
-import { Icon } from "@/components/ui/icons";
+import { Icon } from "@core/ui/icons";
 
 const size = (n: number) => (n > 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
 

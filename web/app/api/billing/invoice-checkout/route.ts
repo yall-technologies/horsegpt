@@ -1,38 +1,4 @@
-import { NextResponse } from "next/server";
-import { getMyBill, pageNames } from "@/lib/data/invoices";
-import { barnCheckoutParams, isOpen } from "@/lib/invoices";
-import { safeOrigin } from "@/lib/billing/core";
-import { stripe, stripeReady } from "@/lib/billing/stripe";
-import { getMe } from "@/lib/supabase/server";
+import { invoiceCheckoutRoute } from "@features/plans-billing/server";
 
 export const dynamic = "force-dynamic";
-
-// POST (form) invoice=<id> -> 303 to a Stripe Checkout page (TEST MODE) that pays one invoice made out to the signed-in member.
-// The invoice is read with the member's own sign-in, so row-level security only lets them pay their own. Lines come from invoice_lines;
-// the session metadata says kind=barn_invoice and the invoice id, and the webhook (app/api/stripe/webhook) marks it paid after
-// checking the amount. Test mode: the money goes to HorseGPT's own Stripe test account. Paying barn owners directly needs Stripe Connect.
-export async function POST(req: Request) {
-  const origin = safeOrigin(req.url, process.env.APP_ORIGIN);
-  const back = (q: string) => NextResponse.redirect(new URL(`/money/bills?${q}`, origin), 303);
-  const me = await getMe();
-  if (!me) return NextResponse.redirect(new URL("/login", origin), 303);
-  const id = String((await req.formData().catch(() => null))?.get("invoice") ?? "");
-  const inv = await getMyBill(id);
-  if (!inv) return back("problem=gone");
-  if (!isOpen(inv.status)) return back("problem=not_open");
-  if (!stripeReady()) return back("problem=off");
-  const names = await pageNames([inv.barnId]);
-  const params = barnCheckoutParams(
-    { id: inv.id, number: inv.number, clientUserId: inv.clientUserId, barnName: names.get(inv.barnId) ?? "your barn", lines: inv.lines },
-    { success: `${origin}/money/bills?paid=${inv.id}`, cancel: `${origin}/money/bills?canceled=${inv.id}` },
-  );
-  if (!params) return back("problem=empty");
-  try {
-    const session = await stripe<{ id: string; url: string | null }>("POST", "/checkout/sessions", params, `hg-barn-invoice-${inv.id}-${inv.totalCents}-${Math.floor(Date.now() / 3_600_000)}`);
-    if (!session.url) return back("problem=failed");
-    return NextResponse.redirect(session.url, 303);
-  } catch (e) {
-    console.error("billing.invoice-checkout", e instanceof Error ? e.message : e);
-    return back("problem=failed");
-  }
-}
+export const POST = invoiceCheckoutRoute;

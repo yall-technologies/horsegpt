@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { requestCustomSoftware, type ServiceFormState } from "@/app/(app)/services/actions";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import { RequestSent } from "./request-sent";
 
 const WANTS: [string, string][] = [

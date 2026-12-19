@@ -1,8 +1,8 @@
 "use client";
 import { useActionState, useId, useState } from "react";
 import { changeItemAction, removeItemAction, restoreItemAction, type FormResult } from "@/app/(app)/care/actions";
-import { Button } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
+import { Button } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
 import { Field, TextInput } from "./fields";
 
 function Msg({ r, className }: { r: FormResult; className?: string }) {

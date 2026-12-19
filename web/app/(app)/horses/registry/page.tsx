@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader } from "@/components/ui";
+import { PageHeader } from "@core/ui";
 
 // Registry services: where to register a foal, transfer ownership, or check a name, straight on each breed
 // registry's own site (only the registry can change its records), and what HorseGPT keeps for you meanwhile.

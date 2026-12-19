@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { addVideoComment, type CoachState } from "@/app/(app)/coaching/actions";
-import { Button, Icon, cx } from "@/components/ui";
+import { Button, Icon, cx } from "@core/ui";
 import type { VideoComment } from "@/lib/data/coaching";
 import { fmtTime, parseTime } from "./time";
 

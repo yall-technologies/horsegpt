@@ -17,11 +17,11 @@ export function videoLink(input: string): VideoLink | null {
   const watchUrl = u.toString();
   if (host === "youtube.com" || host === "youtu.be" || host === "youtube-nocookie.com") {
     let id: string | null = null;
-    if (host === "youtu.be") id = u.pathname.slice(1).split("/")[0];
+    if (host === "youtu.be") id = u.pathname.slice(1).split("/")[0] ?? null;
     else if (u.pathname === "/watch") id = u.searchParams.get("v");
     else {
       const m = /^\/(?:live|embed|shorts|v)\/([^/?]+)/.exec(u.pathname);
-      if (m) id = m[1];
+      if (m) id = m[1] ?? null;
     }
     if (id && YT_ID.test(id)) return { provider: "youtube", embedUrl: `https://www.youtube-nocookie.com/embed/${id}`, watchUrl, label: "YouTube" };
     return { provider: "youtube", embedUrl: null, watchUrl, label: "YouTube" }; // a channel's /live page etc.: link out

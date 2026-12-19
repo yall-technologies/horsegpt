@@ -1,7 +1,7 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { staggeredEnd } from "@/lib/sales/auction";
-import { loadRows, isMissing, type Loaded } from "./safe";
+import { loadRows, isMissing, type Loaded } from "@core/data/safe";
 
 // Online auctions. Contract: Wave 4 contract Doc https://docs.google.com/document/d/1W9c1COi9jnZBxIAjaYGAV7Vc1Z_AXrfth4AJ_u8CFtA section B: tables auctions, auction_lots, auction_bids;
 // rpc auction_lots_view(p_auction), place_bid(p_lot, p_amount_cents, p_max_cents). Bids are offers between
@@ -136,7 +136,7 @@ export async function createAuction(a: NewAuction): Promise<Result<{ id: string;
 // The backend's own rule messages ("HG_LOT_CLOSED: bidding on this lot has ended") are written for members.
 export function memberMessage(e: { code?: string; message?: string } | null): string | null {
   const m = /^HG_[A-Z_]+:\s*(.+)$/.exec(e?.message ?? "");
-  if (m) { const t = m[1].trim(); return `${t.charAt(0).toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}`; }
+  if (m) { const t = (m[1] ?? "").trim(); return `${t.charAt(0).toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}`; }
   return e?.code === "P0001" && e.message ? e.message : null;
 }
 

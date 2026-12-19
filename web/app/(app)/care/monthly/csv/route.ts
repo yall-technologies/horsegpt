@@ -1,7 +1,7 @@
 import { monthlyOverview, overviewCsv, type OverviewRecord } from "@/lib/care-report-plus";
 import { todayIn } from "@/lib/care-dates";
 import { callName, listCareRecords, listHorses } from "@/lib/data/care";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const dynamic = "force-dynamic";
 

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ASSOCIATIONS, NOT_LISTED, CHECKED, checkedLabel } from "@/lib/rules/associations";
 import { RuleSearch } from "@/components/rules/rule-search";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 
 export const metadata: Metadata = { title: "Rules" };
 

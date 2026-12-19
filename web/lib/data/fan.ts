@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows, type Loaded } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { loadRows, type Loaded } from "@core/data/safe";
 
 // Fan judging and fantasy (points only; no money, no prizes). Uses real events, classes, entries and results.
 // Backend: supabase/migrations/20261217020000_horsegpt_wave5_groups.sql.

@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getStallion, type StallionProgram } from "@/lib/data/stallions";
 import { centsLabel, dayLabel, methodLabel, nameKey, parseDueDate, programSlug } from "@/lib/incentives";
-import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { ButtonLink } from "@core/ui/button";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { EntityLinkCard } from "@/components/entities/bits";
 import { BackLink, PriceStats, SourceLink } from "@/components/stallions/bits";
 

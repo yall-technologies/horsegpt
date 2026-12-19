@@ -3,16 +3,17 @@ import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { allDoneAction, deleteChecklistAction, tickAction, type ActionResult } from "@/app/(app)/barn/actions";
 import { saveRoundAction, tickHorseAction } from "@/app/(app)/barn/checklists/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
-import { Badge, Button, EmptyState, Icon } from "@/components/ui";
-import { cx } from "@/components/ui/cx";
+import { Badge, Button, EmptyState, Icon } from "@core/ui";
+import { cx } from "@core/ui/cx";
 import { Bar } from "@/components/riding/dialog";
 import { DAY_NAMES, TIME_LABEL } from "@/lib/barn-shared";
 import { ROUND_DEFAULT_DUE, TEMPLATES, dueOf, horseCode, itemState, runsOn, toLines, type RoundList, type RoundTick } from "@/lib/rounds";
 import { FormDialog, Note } from "./kit";
 
+import { need } from "@core/data/need";
 type Horse = { id: string; name: string };
 type Change = { key: string; on: boolean } | { all: string };
-const hmWords = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+const hmWords = (t: string) => { const [h = 0, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
 /** Daily rounds: one tap per item, per-horse items with "something's wrong", one tap for "All done". */
 /** While a save is on its way, ask before the page is left or reloaded. */
@@ -81,7 +82,7 @@ export function ChecklistBoard({ lists, ticks, horses, today, barn }: { lists: R
         <Bar pct={total ? (done / total) * 100 : 0} label={`${l.name}: ${done} of ${total} done`} tone={all ? "ok" : "teal"} />
         <ul className="grid gap-2">
           {l.items.map((i, n) => {
-            const s = st[n];
+            const s = need(st[n], "st[n]");
             if (i.perHorse && ids.length) {
               return <PerHorse key={i.key} list={l} item={i} state={s} horses={horses} dayTicks={day} barn={barn} onNote={setNote} />;
             }

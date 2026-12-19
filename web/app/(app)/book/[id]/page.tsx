@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { offerSlots, openOffers } from "@/lib/data/bookings";
 import { KIND_LABEL, groupByDay, lengthText, priceText } from "@/lib/booking-core";
-import { Badge, Card, Icon, PageHeader } from "@/components/ui";
+import { Badge, Card, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { BookForm } from "@/components/booking/book-form";
 

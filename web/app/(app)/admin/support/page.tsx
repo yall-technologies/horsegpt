@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/data/admin";
 import { adminTickets, TOPIC_LABEL } from "@/lib/data/support";
-import { ButtonLink, EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { ButtonLink, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { DataTable, FilterLinks, NotOnYet, StatusBadge, td, when } from "@/components/admin/bits";
 
 export const metadata: Metadata = { title: "Support (admin)" };

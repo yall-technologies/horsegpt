@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MileageForm } from "@/components/money/mileage-form";
 import { DeleteExpense } from "@/components/money/delete-expense";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { listExpenses } from "@/lib/data/money";
 import { dollars } from "@/lib/expense-csv";
 import { MILEAGE_RATE_CENTS_2026, SOURCES, isMileage, parseMileage } from "@/lib/schedule-f";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Mileage log" };
 

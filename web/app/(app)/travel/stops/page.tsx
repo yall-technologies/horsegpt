@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StopList } from "@/components/travel/stops";
-import { Button, ButtonLink, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Button, ButtonLink, EmptyState, Icon, PageHeader } from "@core/ui";
 import { listStops, stopStats } from "@/lib/data/travel";
 import { searchBusinesses } from "@/lib/directory";
 import { STOP_TYPES, isStopType } from "@/lib/travel/stop-types";
 import { todayIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
-import { getMe } from "@/lib/supabase/server";
+import { getTz } from "@core/config/tz";
+import { getMe } from "@core/supabase/server";
 import { US_STATES, isState, stateName } from "@/lib/travel/states";
 import { removeStopAction } from "../actions";
 

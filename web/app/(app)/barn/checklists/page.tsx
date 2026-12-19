@@ -4,14 +4,14 @@ import { ChecklistBoard } from "@/components/barn/checklist-board";
 import { HistoryList, MissedAlert, WeeklyCard } from "@/components/barn/rounds-summary";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { ButtonLink } from "@/components/ui/button";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { ButtonLink } from "@core/ui/button";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { dayTitle, todayIn } from "@/lib/care-dates";
 import { me } from "@/lib/data/barn-team";
 import { myBarnId, nameMap, roundOverview } from "@/lib/data/barn-deep";
 import { callName, listHorses } from "@/lib/data/care";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Daily checklists" };
 

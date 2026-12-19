@@ -3,10 +3,10 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { PENDING_DAYS } from "@/lib/community-core";
 import { parseDate, parseMoney, parsePlace, parseTime, type ResultDraft } from "@/lib/csv-results";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 import { Field, TextInput } from "@/components/care/fields";
-import { TrustChip } from "@/components/records/trust-chip";
+import { TrustChip } from "@features/uploads-documents";
 
 // Type one result. Without a photo it comes in as T5 (unproven) and stays out of leaderboards and sire
 // numbers until proof is added; with a photo of the posted results it's T4.

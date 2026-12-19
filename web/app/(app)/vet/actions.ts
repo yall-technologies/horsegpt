@@ -5,8 +5,8 @@ import { createCareInvoice, billedRecords } from "@/lib/data/invoices";
 import { addVisit, getPatient, isClientOf, listVisits, myPractice } from "@/lib/data/vet";
 import { billLine, isVisitType } from "@/lib/vet";
 import { money, parseCents, type BillPick } from "@/lib/invoices";
-import { getMe } from "@/lib/supabase/server";
-import { getTz } from "@/lib/tz";
+import { getMe } from "@core/supabase/server";
+import { getTz } from "@core/config/tz";
 
 // Writes for the vet screens. Each returns plain words the screen shows (and reads out).
 export type VetResult = { ok: boolean; message: string } | null;

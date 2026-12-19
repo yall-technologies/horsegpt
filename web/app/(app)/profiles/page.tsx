@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { KINDS, KIND_LABEL, type Kind, type Profile } from "@/lib/profiles";
-import { Badge, ButtonLink, EmptyState, Icon, PageHeader, cx } from "@/components/ui";
+import { Badge, ButtonLink, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 
 export const metadata: Metadata = { title: "Farms, riders and businesses" };
 

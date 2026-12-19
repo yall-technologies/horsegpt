@@ -115,7 +115,7 @@ export function trailerCheck(i: {
 // Source: NRC 2007 (above) and standard equine reproduction texts (e.g. McKinnon et al., Equine Reproduction, 2nd ed.).
 export const GESTATION = { avg: 340, early: 320, late: 370 } as const;
 function addDaysYmd(ymd: string, days: number): string {
-  const [y, m, d] = ymd.split("-").map(Number);
+  const [y = 0, m = 0, d = 0] = ymd.split("-").map(Number);
   const t = new Date(Date.UTC(y, m - 1, d));
   t.setUTCDate(t.getUTCDate() + days);
   return t.toISOString().slice(0, 10);

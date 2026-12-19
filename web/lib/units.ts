@@ -96,7 +96,7 @@ export function findMeasurements(text: string): Hit[] {
     for (let m = re.exec(text); m; m = re.exec(text)) {
       const at = m.index;
       if (out.some((o) => at < o.at + o.text.length && o.at < at + m![0].length)) continue;
-      out.push({ kind, unit, value: Number(m[1].replace(/,/g, "")), text: m[0], at });
+      out.push({ kind, unit, value: Number((m[1] ?? "").replace(/,/g, "")), text: m[0], at });
     }
   }
   return out.sort((a, b) => a.at - b.at).map((h) => ({ kind: h.kind, value: h.value, unit: h.unit, text: h.text }));

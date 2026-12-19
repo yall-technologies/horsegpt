@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { copyPublicGoalAction } from "@/app/(app)/goals/actions";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button } from "@core/ui";
 import { goalRule } from "@/lib/goals";
 import type { PublicGoal } from "@/lib/data/riding";
 

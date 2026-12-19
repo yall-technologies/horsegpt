@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Riding and training: pure helpers shared by the GPS tracker (browser), the server and unit tests.
 // No imports, so node --test can load this file directly.
 
@@ -60,9 +61,9 @@ export function rideStats(pts: Pt[], breaks: number[] = []): RideStats {
   const g = { stand: 0, walk: 0, trot: 0, canter: 0, gallop: 0 };
   for (let i = 1; i < pts.length; i++) {
     if (brk.has(i)) continue;
-    const dt = pts[i][2] - pts[i - 1][2];
+    const dt = need(pts[i], "pts[i]")[2] - need(pts[i - 1], "pts[i - 1]")[2];
     if (dt <= 0 || dt > GAP_MS) continue;
-    const d = haversine(pts[i - 1], pts[i]);
+    const d = haversine(need(pts[i - 1], "pts[i - 1]"), need(pts[i], "pts[i]"));
     const v = d / (dt / 1000);
     if (v > GLITCH_MPS) continue;
     distanceM += d;
@@ -85,8 +86,8 @@ export function thinRoute(pts: Pt[], maxPoints = 6000): Pt[] {
   if (pts.length <= maxPoints) return pts.map(round);
   const step = pts.length / maxPoints;
   const out: Pt[] = [];
-  for (let i = 0; i < maxPoints - 1; i++) out.push(round(pts[Math.floor(i * step)]));
-  out.push(round(pts[pts.length - 1]));
+  for (let i = 0; i < maxPoints - 1; i++) out.push(round(need(pts[Math.floor(i * step)], "pts[Math.floor(i * step)]")));
+  out.push(round(need(pts[pts.length - 1], "pts[pts.length - 1]")));
   return out;
 }
 
@@ -98,10 +99,10 @@ export function cleanRoute(v: unknown, maxPoints = 6000): Route | null {
   const pts: Pt[] = [];
   for (const p of c) {
     if (!Array.isArray(p) || p.length < 3) continue;
-    const [lng, lat, t] = p.map(Number);
+    const [lng = 0, lat = 0, t = 0] = p.map(Number);
     if (!Number.isFinite(lng) || !Number.isFinite(lat) || !Number.isFinite(t)) continue;
     if (lng < -180 || lng > 180 || lat < -90 || lat > 90 || t < 0) continue;
-    if (pts.length && t < pts[pts.length - 1][2]) continue;
+    if (pts.length && t < need(pts[pts.length - 1], "pts[pts.length - 1]")[2]) continue;
     pts.push([lng, lat, t]);
   }
   if (pts.length === 0) return null;

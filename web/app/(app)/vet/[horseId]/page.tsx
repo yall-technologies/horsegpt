@@ -4,16 +4,16 @@ import { notFound } from "next/navigation";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { VisitForm, BillForm } from "@/components/vet/visit-form";
 import { InviteOwner } from "@/components/vet/invite-owner";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { billedRecords } from "@/lib/data/invoices";
 import { getPatient, isClientOf, listVisits, myPractice } from "@/lib/data/vet";
 import { accessWords } from "@/lib/vet";
 import { money } from "@/lib/invoices";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export async function generateMetadata({ params }: { params: Promise<{ horseId: string }> }): Promise<Metadata> {
   const p = await getPatient((await params).horseId);

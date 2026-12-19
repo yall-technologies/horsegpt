@@ -2,16 +2,17 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { callName, getHorse } from "@/lib/data/care";
-import { db } from "@/lib/data/db";
+import { db } from "@core/data/db";
 import { createVideoLog, horsePhoto, horsesForMatching, insertReview, storeFrames, type MatchHorse } from "@/lib/data/vision";
 import { todayIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { DISCIPLINES, IMAGE_MAX_BYTES, KINDS, REVIEW_KINDS, RIDE_FOCUS, VISION_MAX_IMAGES, clock, type ReviewKind } from "@/lib/vision/kinds";
 import { runVision, type VisionImage } from "@/lib/vision/run";
 import type { StoredResult } from "@/lib/vision/schemas";
 
+import { need } from "@core/data/need";
 export const maxDuration = 60;
 
 const DAILY_LIMIT = 40; // AI looks per member per day (each is one model call)
@@ -97,7 +98,7 @@ export async function POST(req: Request) {
   if (!ai.ok) return err(ai.error, 502);
 
   const reviewId = randomUUID();
-  const stored = await storeFrames(reviewId, images.map((img, i) => ({ data: img.data, atMs: img.atMs, label: b.images[i].label })));
+  const stored = await storeFrames(reviewId, images.map((img, i) => ({ data: img.data, atMs: img.atMs, label: need(b.images[i], "b.images[i]").label })));
   if (!stored.ok) return err(stored.error, 502);
 
   let logId: string | null = null;

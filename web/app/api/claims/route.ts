@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { CLAIM_FIELDS, REASON_MAX, claimRule } from "@/lib/community-core";
 import { fileClaim } from "@/lib/data/community";
 

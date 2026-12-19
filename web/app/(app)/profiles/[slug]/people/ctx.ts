@@ -1,6 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { getPageState, getProfileBySlug, type PageRef } from "@/lib/data/page-people";
 import { KIND_LABEL, type Kind } from "@/lib/profiles";
 

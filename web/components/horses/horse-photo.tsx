@@ -1,9 +1,9 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseBrowser } from "@core/supabase/client";
 import { setHorsePhoto } from "@/app/(app)/horses/actions";
-import { Icon } from "@/components/ui";
+import { Photo, Icon } from "@core/ui";
 
 // Phone photos are big: shrink to 1600 px JPEG before sending (the photos bucket takes 5 MB a file).
 async function shrink(f: File): Promise<File> {
@@ -55,8 +55,7 @@ export function HorsePhoto({ url, name, animalId, canEdit }: { url: string | nul
 
   const box = "grid h-16 w-16 place-items-center overflow-hidden rounded-[14px] border border-line bg-card text-muted sm:h-20 sm:w-20 md:h-[168px] md:w-[168px] md:rounded-[16px]";
   const pic = shown
-    // eslint-disable-next-line @next/next/no-img-element
-    ? <img src={shown} alt={`Photo of ${name}`} className="h-full w-full object-cover" />
+    ? <Photo src={shown} alt={`Photo of ${name}`} className="h-full w-full object-cover" />
     : <Icon name="image" size={28} />;
   return (
     <div className="grid shrink-0 justify-items-center gap-2">

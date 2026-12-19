@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/data/admin";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { decideRegistryClaim } from "@/lib/data/registry-claims";
 import { CLAIM_MESSAGES, roleWord } from "@/lib/registry-claims-core";
-import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
-import { Button } from "@/components/ui/button";
+import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
+import { Button } from "@core/ui/button";
 
 export const metadata: Metadata = { title: "Page claims (admin)" };
 

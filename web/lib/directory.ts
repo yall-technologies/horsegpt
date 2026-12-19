@@ -3,6 +3,7 @@ import { RegistryUnavailable } from "@/lib/registry";
 import { DIRECTORY_KINDS, isBusinessType, type Listing, type DirectoryKind, type MapPoint } from "@/lib/directory-core";
 import { sharedFetchCache } from "@/lib/shared-cache";
 
+import { need } from "../src/core/data/need.ts";
 const near = (lat: number | null | undefined, lng: number | null | undefined): boolean =>
   typeof lat === "number" && typeof lng === "number" && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
 
@@ -59,7 +60,7 @@ export async function searchBusinesses(a: SearchArgs): Promise<{ rows: Listing[]
     p_limit: Math.min(50, Math.max(1, a.limit ?? PAGE_SIZE)),
     p_offset: page * PAGE_SIZE,
   });
-  return { rows, total: rows.length ? Number(rows[0].total) : 0 };
+  return { rows, total: rows.length ? Number(need(rows[0], "rows[0]").total) : 0 };
 }
 
 export async function getBusiness(slug: string): Promise<Listing | null> {

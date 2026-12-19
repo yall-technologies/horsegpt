@@ -1,13 +1,15 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { readStructured } from "@/lib/ai";
+import { readStructured } from "@core/ai";
+import { livePrompt } from "@core/ai/prompts";
 import { addCareRecord, callName, listHorses } from "@/lib/data/care";
-import { db } from "@/lib/data/db";
+import { db } from "@core/data/db";
 import { todayIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
-import { checkCoggins, COGGINS_SYSTEM, CogginsReading, formFromReading, type CogginsForm } from "@/lib/coggins-scan";
+import { getTz } from "@core/config/tz";
+import { checkCoggins, COGGINS_TASK, CogginsReading, formFromReading, type CogginsForm } from "@features/uploads-documents";
 import { addHorseFiles, type HorseFileIn } from "@/app/(app)/horses/actions";
-import { hasWords, pdfWords } from "@/lib/pdf-words";
+import { hasWords } from "@features/uploads-documents/server";
+import { pdfWords } from "@features/uploads-documents/server";
 
 // Coggins scan: (1) the phone puts the photo or PDF in the member's own folder of the private "records" bucket,
 // (2) readCogginsAction files it on the horse (Files, kind Coggins) and asks the AI to read the key fields,
@@ -52,7 +54,7 @@ async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string
   }
   try {
     const { output } = await readStructured({
-      system: COGGINS_SYSTEM, schema: CogginsReading, usage: { userId },
+      system: await livePrompt("uploads.coggins", { task: COGGINS_TASK }), schema: CogginsReading, usage: { userId },
       messages: [{ role: "user", content } as Parameters<typeof readStructured>[0]["messages"][number]],
     });
     if (output.is_coggins === false) return { ok: true, form: blank, read: false, message: "This doesn't look like a Coggins test. It's saved to the horse's files: type the dates if it is one." };

@@ -3,11 +3,11 @@ import {
   boardLabel, disciplines, incentivePayouts, wpraRiderSeasons, prcaRiderSeasons, prcaGapLabel, PRCA_EVENT, placeLabel, resultsFor, standings, standingsBoards,
   type Kind, type Payout, type ResultLine, type Src,
 } from "@/lib/data/results-read";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { EntityLinkCard } from "@/components/entities/bits";
 import { horseNameBySource } from "@/lib/data/entities";
 import { ResultsTabs } from "./results-tabs";

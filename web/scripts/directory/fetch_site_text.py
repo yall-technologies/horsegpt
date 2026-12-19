@@ -7,33 +7,77 @@ Input: listings.csv (export.sql). Output: sitetext.jsonl (one line per listing, 
 Usage: python3 fetch_site_text.py listings.csv sitetext.jsonl [threads]
 Stop early: touch STOP in the working folder.
 """
-import csv, json, os, re, sys, threading, html, queue, time
-import urllib.request, urllib.robotparser, urllib.parse
+
+import csv
+import json
+import os
+import re
+import sys
+import threading
+import html
+import queue
+import time
+import urllib.request
+import urllib.robotparser
+import urllib.parse
 from html.parser import HTMLParser
 
 csv.field_size_limit(10**9)
 UA = "Mozilla/5.0 (compatible; HorseGPTDirectoryBot/1.0; business listing check)"
-SKIP_HOSTS = re.compile(r"(facebook|instagram|twitter|x\.com|tiktok|youtube|linkedin|yelp|google|godaddysites|wixsite\.com/$)", re.I)
+SKIP_HOSTS = re.compile(
+    r"(facebook|instagram|twitter|x\.com|tiktok|youtube|linkedin|yelp|google|godaddysites|wixsite\.com/$)", re.I
+)
+
 
 class Text(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.out, self.skip, self.title, self.meta, self._t = [], 0, "", "", False
+
     def handle_starttag(self, tag, attrs):
-        if tag in ("script", "style", "noscript", "svg", "nav", "footer"): self.skip += 1
-        if tag == "title": self._t = True
+        if tag in ("script", "style", "noscript", "svg", "nav", "footer"):
+            self.skip += 1
+        if tag == "title":
+            self._t = True
         if tag == "meta":
             a = dict(attrs)
-            if (a.get("name") or a.get("property") or "").lower() in ("description", "og:description") and a.get("content"):
+            if (a.get("name") or a.get("property") or "").lower() in ("description", "og:description") and a.get(
+                "content"
+            ):
                 self.meta = self.meta or a["content"][:500]
+
     def handle_endtag(self, tag):
-        if tag in ("script", "style", "noscript", "svg", "nav", "footer") and self.skip: self.skip -= 1
-        if tag == "title": self._t = False
+        if tag in ("script", "style", "noscript", "svg", "nav", "footer") and self.skip:
+            self.skip -= 1
+        if tag == "title":
+            self._t = False
+
     def handle_data(self, d):
-        if self._t: self.title += d
+        if self._t:
+            self.title += d
         elif not self.skip:
             d = d.strip()
-            if d: self.out.append(d)
+            if d:
+                self.out.append(d)
+
+
+def web_only_opener():
+    """Opener that can only speak http and https (no file:, ftp: or data: handlers), sending our User-Agent."""
+    o = urllib.request.OpenerDirector()
+    for h in (
+        urllib.request.HTTPHandler,
+        urllib.request.HTTPSHandler,
+        urllib.request.HTTPRedirectHandler,
+        urllib.request.HTTPDefaultErrorHandler,
+        urllib.request.HTTPErrorProcessor,
+    ):
+        o.add_handler(h())
+    o.addheaders = [("User-Agent", UA), ("Accept", "text/html")]
+    return o
+
+
+OPENER = web_only_opener()
+
 
 def fetch(url):
     u = urllib.parse.urlsplit(url)
@@ -42,15 +86,13 @@ def fetch(url):
     base = f"{u.scheme}://{u.netloc}"
     rp = urllib.robotparser.RobotFileParser()
     try:
-        req = urllib.request.Request(base + "/robots.txt", headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=8) as r:
+        with OPENER.open(base + "/robots.txt", timeout=8) as r:
             rp.parse(r.read(200_000).decode("utf-8", "ignore").splitlines())
         if not rp.can_fetch(UA, url):
             return {"status": "robots_no"}
-    except Exception:
-        pass  # no robots.txt = allowed
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html"})
-    with urllib.request.urlopen(req, timeout=10) as r:
+    except (OSError, ValueError) as e:  # no robots.txt = allowed
+        print("robots.txt not read for", base, "-", e, file=sys.stderr)
+    with OPENER.open(url, timeout=10) as r:
         if "html" not in (r.headers.get("Content-Type") or "html"):
             return {"status": "not_html"}
         raw = r.read(2_000_000)
@@ -59,7 +101,14 @@ def fetch(url):
     p = Text()
     p.feed(raw.decode(cs, "ignore"))
     text = re.sub(r"\s+", " ", " ".join(p.out))[:6000]
-    return {"status": "ok", "final_url": final[:300], "title": html.unescape(p.title.strip())[:200], "meta": p.meta, "text": text}
+    return {
+        "status": "ok",
+        "final_url": final[:300],
+        "title": html.unescape(p.title.strip())[:200],
+        "meta": p.meta,
+        "text": text,
+    }
+
 
 def main():
     src, out = sys.argv[1], sys.argv[2]
@@ -67,8 +116,10 @@ def main():
     done = set()
     if os.path.exists(out):
         for line in open(out):
-            try: done.add(json.loads(line)["listing_id"])
-            except Exception: pass
+            try:
+                done.add(json.loads(line)["listing_id"])
+            except (ValueError, KeyError) as e:
+                print("skipped a bad line in", out, "-", e, file=sys.stderr)
     # One visit per web host: chain stores (hundreds of listings on one site) share the answer.
     by_host = {}
     for r in csv.DictReader(open(src, newline="")):
@@ -76,17 +127,20 @@ def main():
             host = urllib.parse.urlsplit(r["website"]).netloc.lower().removeprefix("www.")
             by_host.setdefault(host, []).append((r["listing_id"], r["website"]))
     q = queue.Queue()
-    for host, items in by_host.items():
+    for items in by_host.values():
         q.put(items)
     total = q.qsize()
     print("hosts to visit:", total, flush=True)
     lock = threading.Lock()
     f = open(out, "a")
     count = [0]
+
     def work():
         while not os.path.exists("STOP"):
-            try: items = q.get_nowait()
-            except queue.Empty: return
+            try:
+                items = q.get_nowait()
+            except queue.Empty:
+                return
             lid, url = items[0]
             try:
                 res = fetch(url)
@@ -100,10 +154,14 @@ def main():
                 count[0] += 1
                 if count[0] % 500 == 0:
                     print(f"{count[0]}/{total}", flush=True)
+
     ts = [threading.Thread(target=work, daemon=True) for _ in range(n_threads)]
-    for t in ts: t.start()
-    for t in ts: t.join()
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
     print("done", count[0], "of", total, flush=True)
+
 
 if __name__ == "__main__":
     main()

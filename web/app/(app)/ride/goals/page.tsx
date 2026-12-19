@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { ConfirmButton } from "@/components/confirm-button";
+import { ConfirmButton } from "@core/ui/confirm-button";
 import { GoalForm } from "@/components/ride/goal-form";
 import { ProgressBar } from "@/components/ride/progress-bar";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { getUnits, listGoals, listLogs } from "@/lib/data/ride";
 import { badges, bestDayStreak, dayStreak, goalProgress, weekStreak } from "@/lib/ride-core";
-import { getTz } from "@/lib/tz";
-import { deleteGoalAction, goalDoneAction } from "../actions";
+import { getTz } from "@core/config/tz";
+import { deleteGoalAction, goalDoneAction } from "../actions-plans";
 
 export const metadata: Metadata = { title: "Goals and badges" };
 

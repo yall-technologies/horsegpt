@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { searchGlossary } from "@/lib/data/learn";
 import { GLOSSARY_QUIZ_ID, LETTERS, TOPICS, cleanQuery, groupByLetter, isTopic, topicLabel } from "@/lib/learn-core";
-import { Button, ButtonLink, EmptyState, PageHeader, cx, sourceDomain } from "@/components/ui";
+import { Button, ButtonLink, EmptyState, PageHeader, cx, sourceDomain } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { LearnTabs, NotOnYet } from "@/components/learn/parts";
 import { ListenButton } from "@/components/learn/listen-button";

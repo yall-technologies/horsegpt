@@ -3,8 +3,9 @@ import { useState } from "react";
 import { createFundraiserAction, donateAction, updateFundraiserAction } from "@/app/(app)/community/actions";
 import { GIFT_AMOUNTS, money } from "@/lib/community";
 import { ActionForm, Check, PhotoField, Submit, TextArea, TextInput } from "./bits";
-import { cx } from "@/components/ui";
+import { cx } from "@core/ui";
 
+import { need } from "@core/data/need";
 type Page = { id: string; name: string; kind: string };
 type Existing = { id: string; title: string; story: string; goal_cents: number; ends_on: string | null; thank_you: string | null };
 
@@ -14,7 +15,7 @@ export function FundraiserForm({ pages, userId, existing, photoUrl }: { pages: P
       {existing ? <input type="hidden" name="id" value={existing.id} /> : (
         <div className="field">
           <label htmlFor="fr-page">For which page?</label>
-          <select id="fr-page" name="page" className="input" defaultValue={pages.length === 1 ? pages[0].id : ""} required>
+          <select id="fr-page" name="page" className="input" defaultValue={pages.length === 1 ? need(pages[0], "pages[0]").id : ""} required>
             {pages.length !== 1 && <option value="">Pick your farm, rescue or club page</option>}
             {pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>

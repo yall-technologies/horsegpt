@@ -1,7 +1,7 @@
 import "server-only";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { memberHandles } from "./handles";
-import { loadRows, type Loaded } from "./safe";
+import { loadRows, type Loaded } from "@core/data/safe";
 import type { PersonRow } from "@/components/people/people-list";
 
 // Backend (20261216140000_horsegpt_profiles_social.sql):

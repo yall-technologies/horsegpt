@@ -5,6 +5,7 @@
 
 import type { Work } from "./ration";
 
+import { need } from "../src/core/data/need.ts";
 export type Keeper = "easy" | "average" | "hard";
 export const KEEPERS: { key: Keeper; label: string; hint: string }[] = [
   { key: "easy", label: "Easy keeper", hint: "Gains weight on little: many ponies, drafts, Quarter Horses, warmbloods" },
@@ -152,7 +153,7 @@ export function check(n: { deMcal: number; cpG: number; caG: number; pG: number 
   const dmPct = o.weightLb > 0 ? (s.dmLb / o.weightLb) * 100 : 0;
   if (dmPct > MAX_DM_PCT_BW) warnings.push(`That is ${r1(dmPct)}% of body weight in dry matter. Most horses eat no more than about 2.5 to 3% a day: check the amounts.`);
   if (s.dmLb > 0 && o.weightLb > 0 && (s.forageAsFedLb / o.weightLb) * 100 < 1.5) warnings.push("Less than 1.5% of body weight in hay a day. Forage should be the base of the ration: the gut needs it.");
-  if (rows[0].status === "over") warnings.push("Energy is over what the horse needs. Fine for a horse that should gain; otherwise expect weight gain.");
+  if (need(rows[0], "rows[0]").status === "over") warnings.push("Energy is over what the horse needs. Fine for a horse that should gain; otherwise expect weight gain.");
   return { rows, caP, nsc, warnings };
 }
 

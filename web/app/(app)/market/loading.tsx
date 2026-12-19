@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui";
+import { Skeleton } from "@core/ui";
 
 export default function Loading() {
   return (

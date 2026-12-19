@@ -1,5 +1,5 @@
 // Pure helpers for results and events (no server imports, so unit tests can load them).
-import type { ResultRow } from "./extract/core.ts";
+import type { ResultRow } from "@core/records/result-row";
 import { eventPhase } from "./event-status.ts";
 
 export type EventCard = {
@@ -53,5 +53,5 @@ export function groupByHorse(rows: (ResultRow & { horse: string; recordId?: stri
 export function runTime(t: string | null | undefined): string | null {
   if (!t) return null;
   const m = /^\s*(\d{1,3}\.\d{2,3})\s*$/.exec(t);
-  return m ? m[1] : t.trim();
+  return m ? (m[1] ?? "") : t.trim();
 }

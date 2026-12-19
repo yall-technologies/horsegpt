@@ -69,8 +69,7 @@ test("a confirmed phone that matches the listed number claims the business at on
   await sql(`update auth.users set phone = null, phone_confirmed_at = null where phone = '15551234567'`);
   await sql(`update auth.users set phone = '15551234567', phone_confirmed_at = now() where email = $1`, [email]);
   await page.goto("/businesses/double-m-stables-abc123");
-  const already = await page.getByText("Claimed by the business").isVisible();
-  test.skip(already, "claimed by an earlier run against the same database");
+  // beforeAll hands every listing back to "not claimed yet", so this always starts unclaimed.
   await page.getByRole("button", { name: "Claim this business" }).click();
   await expect(page.getByText("the page is yours now")).toBeVisible();
   await expect(page.getByText("Claimed by the business")).toBeVisible();

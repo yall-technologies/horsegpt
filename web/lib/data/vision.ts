@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { db, loaded, savedError, type Loaded, type Saved } from "./db";
+import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import { isReviewKind, type ReviewKind } from "@/lib/vision/kinds";
 import type { StoredFrame, StoredResult } from "@/lib/vision/schemas";
 

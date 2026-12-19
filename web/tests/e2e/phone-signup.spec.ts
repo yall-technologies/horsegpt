@@ -7,7 +7,6 @@ import { checkA11y } from "./helpers";
 // text-message provider, so none of this is tested against the real database.
 //   MOCK_W1B=http://localhost:4013 npx playwright test phone-signup --project=laptop
 const MOCK = process.env.MOCK_W1B;
-test.skip(!MOCK, "needs scripts/mock-w1b.mjs (set MOCK_W1B)");
 if (process.env.CHROME) test.use({ launchOptions: { executablePath: process.env.CHROME } });
 
 const SIZES = [

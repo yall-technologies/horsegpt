@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Results sheets (CSV) for "Add results": read the file, guess which column is which, let the member
 // fix the guesses, then turn each row into a result with plain-words problems. Pure, so it runs in the
 // browser and in unit tests. Excel files: save as CSV first (the screen says so).
@@ -10,7 +11,7 @@ export const CSV_MAX_ROWS = 2000;
 export function parseCsv(text: string): CsvTable {
   const src = text.replace(/^﻿/, "");
   const firstLine = src.split(/\r?\n/, 1)[0] ?? "";
-  const best = [",", ";", "\t"].map((d) => ({ d, n: countOutsideQuotes(firstLine, d) })).sort((a, b) => b.n - a.n)[0];
+  const best = need([",", ";", "\t"].map((d) => ({ d, n: countOutsideQuotes(firstLine, d) })).sort((a, b) => b.n - a.n)[0], "[\",\", \";\", \"\\t\"].map((d) => ({ d, n: countOutsideQuotes(firstLine, d) })).sort((a, b) => b.n - a.n)[0]");
   const delimiter = best.n > 0 ? best.d : ",";
   const out: string[][] = [];
   const starts: number[] = [];
@@ -45,7 +46,7 @@ export function parseCsv(text: string): CsvTable {
   const width = headers.length;
   const body = keep.slice(1, CSV_MAX_ROWS + 1);
   const rows = body.map(({ r }) => Array.from({ length: Math.max(width, r.length) }, (_, i) => r[i] ?? ""));
-  return { headers, rows, delimiter, lines: body.map((x) => x.at) };
+  return { headers, rows, delimiter, lines: body.map((x) => x.at ?? 0) };
 }
 
 function countOutsideQuotes(line: string, d: string) {
@@ -127,14 +128,14 @@ export function parseDate(s: string): string | null {
   const t = s.trim();
   if (!t) return null;
   let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
-  if (m) return ymd(+m[1], +m[2], +m[3]);
+  if (m) return ymd(+(m[1] ?? ""), +(m[2] ?? ""), +(m[3] ?? ""));
   m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(t);
-  if (m) { const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; return ymd(y > new Date().getUTCFullYear() + 1 ? y - 100 : y, +m[1], +m[2]); }
+  if (m) { const y = (m[3] ?? "").length === 2 ? 2000 + +(m[3] ?? "") : +(m[3] ?? ""); return ymd(y > new Date().getUTCFullYear() + 1 ? y - 100 : y, +(m[1] ?? ""), +(m[2] ?? "")); }
   const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
   m = /^(\d{1,2})[\s-]([a-z]{3})[a-z]*[\s-,]+(\d{4})$/i.exec(t);
-  if (m) { const mo = MONTHS.indexOf(m[2].toLowerCase()) + 1; return mo ? ymd(+m[3], mo, +m[1]) : null; }
+  if (m) { const mo = MONTHS.indexOf((m[2] ?? "").toLowerCase()) + 1; return mo ? ymd(+(m[3] ?? ""), mo, +(m[1] ?? "")) : null; }
   m = /^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})$/i.exec(t);
-  if (m) { const mo = MONTHS.indexOf(m[1].toLowerCase()) + 1; return mo ? ymd(+m[3], mo, +m[2]) : null; }
+  if (m) { const mo = MONTHS.indexOf((m[1] ?? "").toLowerCase()) + 1; return mo ? ymd(+(m[3] ?? ""), mo, +(m[2] ?? "")) : null; }
   return null;
 }
 function ymd(y: number, m: number, d: number) {

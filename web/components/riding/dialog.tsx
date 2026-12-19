@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/icons";
+import { cx } from "@core/ui/cx";
+import { Icon } from "@core/ui/icons";
 
 // A controlled sheet (bottom sheet on phones, centered panel on laptops) on the native <dialog>:
 // Escape closes, focus stays inside and goes back to the opener after. Same look as components/care/sheet.tsx.

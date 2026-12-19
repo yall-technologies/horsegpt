@@ -2,8 +2,8 @@
 //   node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkRequest, isAgeGroup, mailtoFallback } from "../../lib/legal/requests.ts";
-import data from "../../lib/legal/pages.json" with { type: "json" };
+import { checkRequest, isAgeGroup, mailtoFallback } from "../../src/features/trust-safety/domain/legal-requests.ts";
+import data from "../../src/features/trust-safety/config/legal-pages.json" with { type: "json" };
 
 const who = { name: "Pat Rider", email: "Pat@Example.test" };
 

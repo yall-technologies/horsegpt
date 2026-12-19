@@ -57,7 +57,7 @@ const FEED = [
     team_profile_id: FARM.id, team_name: FARM.name, reason: "Your farm team",
   }),
   post(5, ME_P, 50, {
-    body: LONG, audience: "followers", tags: [horse(5, "ACRES OF DOCSANNA (Rio)")],
+    body: LONG, audience: "followers", tags: [horse(5, "SAMPLE BRISK ARROW (Rio)")],
     media: [`${ME}/${id(5)}/0-rio.jpg`, `${ME}/${id(5)}/1-trailer.jpg`, `${ME}/${id(5)}/2-arena.jpg`], reactions: { like: 3 },
   }),
   post(8, ME_P, 70, { body: "Selling two saddle pads, message me for the price and pictures.", hidden: true, hidden_reason: "spam" }),

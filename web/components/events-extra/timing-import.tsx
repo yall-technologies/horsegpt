@@ -2,8 +2,8 @@
 import { useId, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { stageTimingAction } from "@/app/(app)/event/actions";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@core/ui/button";
+import { Badge } from "@core/ui/badge";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { parseTiming, secondsText, type TimingParse } from "@/lib/timing-import";
 

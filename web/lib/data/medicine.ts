@@ -1,9 +1,9 @@
 import "server-only";
 import { doseRecordDetails } from "@/lib/med-schedule";
-import { db, savedError, type Saved } from "./db";
+import { db, savedError, type Saved } from "@core/data/db";
 import { createPlan, type NewPlan, type Plan } from "./health";
 import { takeDoseFromStock } from "./inventory";
-import { loadRows, type Loaded } from "./safe";
+import { loadRows, type Loaded } from "@core/data/safe";
 
 // Medicine across the whole barn, and giving a dose.
 //   medication_plans (all my horses), calendar_complete(p_event, p_occurs_at, 'done', p_note => note, p_details => details) writes the

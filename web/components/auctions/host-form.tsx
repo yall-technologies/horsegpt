@@ -3,8 +3,8 @@ import { useActionState, useState } from "react";
 import { hostAuctionAction, type HostState } from "@/app/(app)/auctions/actions";
 import type { MyListing } from "@/lib/data/auctions";
 import { ANTI_SNIPE_TEXT, NO_PAYMENT_TEXT } from "@/lib/sales/auction";
-import { Button } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
+import { Button } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
 
 const TERMS = "Bids are binding offers. Buyer and seller settle payment and pickup directly within 7 days of the close. Current Coggins and health papers provided. Horses sold as-is; pre-purchase vet checks welcome before the close.";

@@ -1,3 +1,4 @@
+import { need } from "../../src/core/data/need.ts";
 // GPX and CSV reading for imports. Plain text parsing, no DOM and no server imports, so it runs in the
 // browser, in a server action and under `node --test`.
 // GPX 1.1 format: https://www.topografix.com/GPX/1/1/  (Equilab, Strava, Garmin and most watches export it).
@@ -33,17 +34,17 @@ const attr = (tag: string, name: string) => {
 export function parseGpxPoints(xml: string): { name: string | null; points: TrackPoint[] } {
   if (typeof xml !== "string" || !/<gpx[\s>]/i.test(xml)) throw new Error("That file isn't a GPX file.");
   const nameM = /<(?:trk|rte|metadata)[^>]*>[\s\S]*?<name>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/name>/i.exec(xml);
-  const name = nameM ? nameM[1].trim().slice(0, 120) || null : null;
+  const name = nameM ? (nameM[1] ?? "").trim().slice(0, 120) || null : null;
   const points: TrackPoint[] = [];
   for (const tagName of ["trkpt", "rtept"]) {
     const re = new RegExp(`<${tagName}\\b([^>]*?)(\\/>|>([\\s\\S]*?)<\\/${tagName}>)`, "gi");
     let m: RegExpExecArray | null;
     while ((m = re.exec(xml))) {
-      const lat = Number(attr(m[1], "lat"));
-      const lng = Number(attr(m[1], "lon"));
+      const lat = Number(attr((m[1] ?? ""), "lat"));
+      const lng = Number(attr((m[1] ?? ""), "lon"));
       if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
       const tm = m[3] ? /<time>\s*([^<]+?)\s*<\/time>/i.exec(m[3]) : null;
-      const t = tm ? Date.parse(tm[1]) : NaN;
+      const t = tm ? Date.parse((tm[1] ?? "")) : NaN;
       points.push({ lat, lng, t: Number.isFinite(t) ? t : null });
       if (points.length > 200_000) throw new Error("That track is too long to import (over 200,000 points).");
     }
@@ -58,7 +59,7 @@ export function thin<T>(pts: T[], max: number): T[] {
   if (pts.length <= max) return pts;
   const out: T[] = [];
   const step = (pts.length - 1) / (max - 1);
-  for (let i = 0; i < max; i++) out.push(pts[Math.round(i * step)]);
+  for (let i = 0; i < max; i++) out.push(need(pts[Math.round(i * step)], "pts[Math.round(i * step)]"));
   return out;
 }
 
@@ -69,7 +70,7 @@ export function parseGpx(xml: string, maxPoints = 3000): ParsedRide {
   const { name, points } = parseGpxPoints(xml);
   let distanceM = 0;
   for (let i = 1; i < points.length; i++) {
-    const d = haversine(points[i - 1], points[i]);
+    const d = haversine(need(points[i - 1], "points[i - 1]"), need(points[i], "points[i]"));
     if (d < 1000) distanceM += d; // skip jumps over 1 km between two points (a GPS glitch or a paused watch)
   }
   const timed = points.filter((p) => p.t !== null) as (TrackPoint & { t: number })[];
@@ -124,7 +125,7 @@ const norm = (h: string) => h.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").r
 export function csvObjects(text: string): { headers: string[]; rows: Record<string, string>[] } {
   const all = parseCsv(text);
   if (!all.length) return { headers: [], rows: [] };
-  const headers = all[0].map(norm);
+  const headers = need(all[0], "all[0]").map(norm);
   const rows = all.slice(1).map((r) => Object.fromEntries(headers.map((h, i) => [h, (r[i] ?? "").trim()])));
   return { headers, rows };
 }
@@ -134,10 +135,10 @@ export function readDate(s: string): string | null {
   const t = s.trim();
   let y: number, m: number, d: number;
   let r = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
-  if (r) { y = +r[1]; m = +r[2]; d = +r[3]; } else {
+  if (r) { y = +(r[1] ?? ""); m = +(r[2] ?? ""); d = +(r[3] ?? ""); } else {
     r = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(t);
     if (!r) return null;
-    m = +r[1]; d = +r[2]; y = r[3].length === 2 ? 2000 + +r[3] : +r[3];
+    m = +(r[1] ?? ""); d = +(r[2] ?? ""); y = (r[3] ?? "").length === 2 ? 2000 + +(r[3] ?? "") : +(r[3] ?? "");
   }
   const dt = new Date(Date.UTC(y, m - 1, d));
   if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;

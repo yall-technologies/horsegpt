@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Foal color and genetics calculator. Pure logic (no app imports; unit-tested in tests/unit/genetics.test.mjs).
 // Each parent is a choice per gene ("locus"): a tested pair of copies, or "not tested", which we turn into fair odds
 // (as if half of all horses carried the gene). Genes are treated as passed on independently (Mendel); a few sit
@@ -138,7 +139,7 @@ export function colorName(g: Genotype): string {
   else if (to) name += " tobiano";
   else if (fr) name += " frame overo";
   if (has(g.G, "G")) name = `gray (born ${name})`;
-  return name[0].toUpperCase() + name.slice(1);
+  return (name[0] ?? "").toUpperCase() + name.slice(1);
 }
 
 const pairText = (id: LocusId, p: Pair) => (id === "E" || id === "A" ? `${p[0]}${p[1]}` : `${p[0]}/${p[1]}`);
@@ -171,7 +172,7 @@ export function foalOdds(sire: Parent, dam: Parent): FoalResult {
       if (has(cur.G, "G")) gray += p;
       return;
     }
-    for (const d of per[i]) { cur[ids[i]] = d.g; walk(i + 1, p * d.p); }
+    for (const d of need(per[i], "per[i]")) { cur[need(ids[i], "locus id")] = d.g; walk(i + 1, p * d.p); }
   };
   walk(0, 1);
   const pct = (p: number) => Math.round(p * 1000) / 10;

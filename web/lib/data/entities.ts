@@ -2,6 +2,7 @@ import "server-only";
 import { registryRows, type RegistryLoaded } from "@/lib/registry-read";
 import { exactMatches, kindFilter, type EntityTab } from "@/lib/entity-core";
 
+import { need } from "../../src/core/data/need.ts";
 // Every horse, stallion, mare, rider, breeder and owner we hold, through the key-gated horsegpt_entity_* functions in the
 // results database. Public facts only (names, pedigree, results, sale prices); never contact details.
 // state "missing" = the function isn't installed yet: screens show an empty state, not an error.
@@ -60,7 +61,7 @@ export async function entityForName(name: string, kind: "horse" | "person"): Pro
   const r = await searchEntities(name, kind === "person" ? "person" : "all", 10);
   if (r.state !== "ok") return null;
   const m = exactMatches(r.rows.filter((h) => (kind === "person" ? h.kind === "person" : h.kind !== "person")), name);
-  return m.length === 1 ? m[0] : null;
+  return m.length === 1 ? need(m[0], "m[0]") : null;
 }
 
 /** Name of the horse behind a results source key (e.g. equine 217403), from the entity index. The index slug is

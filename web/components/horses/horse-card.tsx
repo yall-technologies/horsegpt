@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon } from "@/components/ui";
+import { Icon } from "@core/ui";
 
 // One horse as a tappable card: photo spot, name (and call name), one line of details.
 export function HorseCard({ href, name, callName, details }: { href: string; name: string; callName?: string | null; details: string }) {

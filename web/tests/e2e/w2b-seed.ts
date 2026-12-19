@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import pg from "pg";
 import { signUpMember, sql } from "./helpers";
-// @ts-expect-error plain .mjs with no types: the same sample barn the dev stand-in serves (scripts/mock-w2b.mjs)
+// The same sample barn the dev stand-in serves (scripts/mock-w2b.mjs; its types are in mock-w2b.d.mts).
 import { w2bTables } from "../../scripts/mock-w2b.mjs";
 
 // The deeper barn-care tests (feed board, slow switch, rounds history, barn map, team) were written against a sample barn

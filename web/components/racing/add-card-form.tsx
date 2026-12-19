@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useId, useMemo, useState } from "react";
 import { addCardAction, type FormResult } from "@/app/(app)/race-picks/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
 import { parseRaceCsv } from "@/lib/race-picks";
 

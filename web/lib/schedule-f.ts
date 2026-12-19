@@ -16,7 +16,7 @@ export const SOURCES = [
 export const MILEAGE_RATE_CENTS_2026 = 72.5;
 
 export type SchedLine = { line: string; label: string };
-export const SCHEDULE_F: Record<string, SchedLine> = {
+export const SCHEDULE_F = {
   car: { line: "10", label: "Car and truck expenses" },
   feed: { line: "16", label: "Feed" },
   freight: { line: "18", label: "Freight and trucking" },
@@ -27,7 +27,7 @@ export const SCHEDULE_F: Record<string, SchedLine> = {
   supplies: { line: "28", label: "Supplies" },
   vet: { line: "31", label: "Veterinary, breeding, and medicine" },
   other: { line: "32", label: "Other expenses" },
-};
+} satisfies Record<string, SchedLine>;
 export const KIND_TO_LINE: Record<ExpenseKind, keyof typeof SCHEDULE_F> = {
   vet: "vet", dental: "vet", breeding: "vet", farrier: "other", feed: "feed", supplements: "feed", bedding: "supplies", board: "other",
   training: "other", entries: "other", fuel: "fuel", hauling: "freight", equipment: "supplies", insurance: "insurance", staff: "labor", other: "other",

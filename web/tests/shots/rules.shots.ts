@@ -6,7 +6,7 @@ const OUT = process.env.SHOTS_DIR ?? "/mnt/project-files/wave3/shots/rules/";
 test("rules screens", async ({ page }, info) => {
   const email = await signUpMember(page, "rules-shots");
   const [u] = await sql<{ id: string }>(`select id from auth.users where email = lower($1)`, [email]);
-  const [h] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, jobs) values ($1, 'FAMOUS EFFORT BUG', '{competing}') returning id`, [u.id]);
+  const [h] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, jobs) values ($1, 'SAMPLE QUICK DASH', '{competing}') returning id`, [u.id]);
   await sql(`insert into horsegpt.racing_partnerships (animal_id, name, expense_note, updated_by) values ($1, 'Bug Racing Partners', 'Training, vet and entry fees split by share. The managing partner pays bills and sends a statement monthly.', $2)`, [h.id, u.id]);
   await sql(`insert into horsegpt.racing_partners (animal_id, seq, name, share_pct, is_managing) values ($1, 0, 'Casey Rider', 50, true), ($1, 1, 'Dale Ames', 30, false), ($1, 2, 'Lee Park', 20, false)`, [h.id]);
   await sql(`insert into horsegpt.saved_patterns (owner_id, title, discipline, link_url) values ($1, 'NRHA Pattern 5 for Saturday', 'Reining', 'https://nrha.com/wp-content/uploads/2026/01/patterns.pdf')`, [u.id]);

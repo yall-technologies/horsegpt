@@ -1,6 +1,6 @@
 import { CLAIM_STATUS, claimSteps, type ClaimStatus } from "@/lib/community-core";
-import { Icon } from "@/components/ui/icons";
-import { cx } from "@/components/ui/cx";
+import { Icon } from "@core/ui/icons";
+import { cx } from "@core/ui/cx";
 
 const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 

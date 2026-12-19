@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { FIRST_AID, FIRST_AID_NOTE, topicBySlug } from "@/lib/first-aid";
 
 export function generateStaticParams() { return FIRST_AID.map((t) => ({ slug: t.slug })); }

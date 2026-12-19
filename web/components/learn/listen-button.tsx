@@ -1,5 +1,5 @@
 "use client";
-import { Button, cx } from "@/components/ui";
+import { Button, cx } from "@core/ui";
 import { LearnIcon } from "./icons";
 import { useSpeech } from "./speech";
 

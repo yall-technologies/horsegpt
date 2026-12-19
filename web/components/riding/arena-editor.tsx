@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import { deleteLayoutAction, saveLayoutAction, type ActionResult } from "@/app/(app)/arena/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { Button, ButtonLink, Icon } from "@/components/ui";
-import { cx } from "@/components/ui/cx";
+import { Button, ButtonLink, Icon } from "@core/ui";
+import { cx } from "@core/ui/cx";
 import {
   checkBarrels, clampEl, cloverleaf, CLOVERLEAF_DEFAULTS_FT, convertLayout, EL_NAMES, EL_TYPES, legs, M_PER_FT, newId, numbers, round1,
   type ArenaEl, type ElType, type Layout,
@@ -13,6 +13,7 @@ import {
 import { ArenaGround, ElLabel, ElShape, Legs, markScale } from "./arena-svg";
 import { Note } from "./dialog";
 
+import { need } from "@core/data/need";
 type Props = { id: string; initial: Layout };
 
 export function ArenaEditor({ id, initial }: Props) {
@@ -72,7 +73,9 @@ export function ArenaEditor({ id, initial }: Props) {
     const i = x.elements.findIndex((e) => e.id === eid), j = i + dir;
     if (i < 0 || j < 0 || j >= x.elements.length) return x;
     const els = [...x.elements];
-    [els[i], els[j]] = [els[j], els[i]];
+    const a = els[i], b = els[j];
+    if (!a || !b) return x;
+    els[i] = b; els[j] = a;
     return { ...x, elements: els };
   });
 
@@ -81,7 +84,7 @@ export function ArenaEditor({ id, initial }: Props) {
     const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
     if (moves[e.key]) {
       e.preventDefault();
-      setEl(el.id, (x) => ({ ...x, x: x.x + moves[e.key][0], y: x.y + moves[e.key][1] }));
+      setEl(el.id, (x) => ({ ...x, x: x.x + need(moves[e.key], "moves[e.key]")[0], y: x.y + need(moves[e.key], "moves[e.key]")[1] }));
       setSel(el.id);
     } else if (e.key === "r" || e.key === "R") {
       e.preventDefault();
@@ -146,7 +149,7 @@ export function ArenaEditor({ id, initial }: Props) {
                 <ElShape e={e} unit={u} selected={sel === e.id} vis={markScale(l)} />
               </g>
             ))}
-            {l.elements.map((e, i) => <ElLabel key={e.id} e={e} text={no[i]} layout={l} />)}
+            {l.elements.map((e, i) => <ElLabel key={e.id} e={e} text={no[i] ?? ""} layout={l} />)}
           </svg>
         </div>
         <p className="sr-only" aria-live="polite">{live}</p>

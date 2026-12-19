@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { findResults, type FindHit } from "@/lib/data/results-read";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { LiveSearch } from "@/components/results/live-search";
 import { EntityHits } from "@/components/entities/search";
@@ -21,7 +21,7 @@ export default async function FindResultsPage({ searchParams }: { searchParams: 
     <div className="mx-auto grid max-w-[1000px] gap-4">
       <PageHeader title="Results" sub="Published results from barrel racing, PRCA rodeo, reining, cow horse, cutting, racing and more. Each with its source." />
       <ResultsTabs current="find" />
-      <LiveSearch value={q} label="Horse or rider name" placeholder="For example: Famous Effort Bug" />
+      <LiveSearch value={q} label="Horse or rider name" placeholder="For example: Sample Quick Dash" />
       {q.length >= 2 && <EntityHits q={q} heading="Horse and people pages" limit={8} />}
       {!r ? (
         <p className="text-[15.5px] text-muted">Type at least two letters of a horse or rider name. Any word of the name works, like a last name.</p>

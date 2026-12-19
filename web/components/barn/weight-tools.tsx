@@ -2,7 +2,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { Badge } from "@/components/ui";
+import { Badge } from "@core/ui";
 import { bcsFromAreas, BODY_SOURCES, CNS, cnsAdvice, estimateWeight, HENNEKE, HENNEKE_AREAS, MEASURE_STEPS, type AgeBand, type HennekeArea } from "@/lib/body-measure";
 
 const f = (n: number) => n.toLocaleString("en-US");

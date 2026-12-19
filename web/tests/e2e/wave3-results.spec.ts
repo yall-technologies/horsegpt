@@ -3,7 +3,7 @@ import { checkA11y, signUpMember, sql } from "./helpers";
 
 // Wave 3, results area: published results search, horse/rider/event pages, standings, coverage, race records and sales,
 // sire offspring, and incentive programs with the member nominating their own horse. Results lookups are answered by
-// scripts/mock-services.mjs from tests/fixtures/results-read.json (real rows, trimmed).
+// scripts/mock-services.mjs from tests/fixtures/results-read.json (published shapes, made-up names).
 
 async function addHorse(email: string, name: string) {
   const [u] = await sql<{ id: string }>(`select id from auth.users where email = lower($1)`, [email]);
@@ -22,13 +22,13 @@ test.describe("Wave 3: published results", () => {
     await page.getByRole("link", { name: "Find results" }).click();
     await expect(page).toHaveURL(/\/results\/find$/);
     await checkA11y(page, "find (empty)");
-    await page.getByLabel("Horse or rider name").fill("famous e");
-    await expect(page.getByRole("link", { name: /FAMOUS EFFORT BUG/ })).toBeVisible();
+    await page.getByLabel("Horse or rider name").fill("sample q");
+    await expect(page.getByRole("link", { name: /SAMPLE QUICK DASH/ })).toBeVisible();
     await expect(page.getByText("217 results")).toBeVisible();
     await checkA11y(page, "find (hits)");
-    await page.getByRole("link", { name: /FAMOUS EFFORT BUG/ }).click();
+    await page.getByRole("link", { name: /SAMPLE QUICK DASH/ }).click();
 
-    await expect(page.getByRole("heading", { level: 1, name: "FAMOUS EFFORT BUG" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "SAMPLE QUICK DASH" })).toBeVisible();
     await expect(page.getByText("Money counted", { exact: true })).toBeVisible();
     await expect(page.getByText("$982", { exact: true })).toBeVisible();
     await expect(page.getByText("13.922 s").first()).toBeVisible();
@@ -40,7 +40,7 @@ test.describe("Wave 3: published results", () => {
     await expect(page.getByRole("heading", { name: "Incentive and futurity payouts" })).toBeVisible();
     await expect(page.getByText("$5,000")).toBeVisible();
     await expect(page.getByRole("link", { name: /^SGP/ }).first()).toHaveAttribute("href", /sgpevents\.net/);
-    await expect(page.getByRole("link", { name: "RHONDA BEECHER" }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: "TESSA QUILLAN" }).first()).toBeVisible();
     await noHorizontalScroll(page);
     await checkA11y(page, "horse history");
 
@@ -50,15 +50,15 @@ test.describe("Wave 3: published results", () => {
     await expect(page.getByRole("heading", { name: /Barrel Race - Senior 3D/ })).toBeVisible();
     await expect(page.getByText("$562").first()).toBeVisible();
     await checkA11y(page, "event");
-    await page.getByRole("link", { name: "RHONDA BEECHER" }).first().click();
-    await expect(page.getByRole("heading", { level: 1, name: "RHONDA BEECHER" })).toBeVisible();
+    await page.getByRole("link", { name: "TESSA QUILLAN" }).first().click();
+    await expect(page.getByRole("heading", { level: 1, name: "TESSA QUILLAN" })).toBeVisible();
   });
 
   test("Rider page from PRCA results", async ({ page }) => {
     await signUpMember(page, "res-rider");
-    await page.goto("/results/find?q=J.J.");
-    await page.getByRole("link", { name: /J\.J\. Alley/ }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "J.J. Alley" })).toBeVisible();
+    await page.goto("/results/find?q=R.J.");
+    await page.getByRole("link", { name: /R\.J\. Testa/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "R.J. Testa" })).toBeVisible();
     await expect(page.getByText("Rider · PRCA")).toBeVisible();
     await expect(page.getByText("85.5 pts")).toBeVisible();
     await expect(page.getByText("$1,200").first()).toBeVisible();
@@ -71,7 +71,7 @@ test.describe("Wave 3: published results", () => {
     await page.goto("/standings");
     await expect(page.getByRole("heading", { name: "Barrel horses, 2025" })).toBeVisible();
     await expect(page.getByText(/A run listed by two sources counts once/)).toBeVisible();
-    await expect(page.getByRole("link", { name: /FAMOUS EFFORT BUG/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /SAMPLE QUICK DASH/ })).toBeVisible();
     await checkA11y(page, "standings");
     await page.getByLabel("Board", { exact: true }).selectOption("eq_reining");
     await page.getByRole("button", { name: "Show", exact: true }).click(); // not the menu's "Show all places"
@@ -83,8 +83,8 @@ test.describe("Wave 3: published results", () => {
     await page.getByLabel("Season", { exact: true }).selectOption("2023");
     await page.getByRole("button", { name: "Show", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Barrel horses, 2023" })).toBeVisible();
-    await page.getByRole("link", { name: /FAMOUS EFFORT BUG/ }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "FAMOUS EFFORT BUG" })).toBeVisible();
+    await page.getByRole("link", { name: /SAMPLE QUICK DASH/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "SAMPLE QUICK DASH" })).toBeVisible();
   });
 
   test("Coverage: every discipline, including ones with no results yet", async ({ page }) => {
@@ -101,13 +101,13 @@ test.describe("Wave 3: published results", () => {
   test("Research a sale horse, sire or race record", async ({ page }) => {
     await signUpMember(page, "res-race");
     await page.goto("/racing");
-    await page.getByLabel(/Horse name, or a sire or dam/).fill("INTO MISCHIEF");
+    await page.getByLabel(/Horse name, or a sire or dam/).fill("SAMPLE SIRE BOLD");
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Public sale results" })).toBeVisible();
     await expect(page.getByText("HIP 12 COLT")).toBeVisible();
     await expect(page.getByText("$50,000")).toBeVisible();
     await expect(page.getByRole("link", { name: /Keeneland/ })).toHaveAttribute("href", /keeneland\.com/);
-    await page.getByLabel("Sire's registered name").fill("FRENCHMANS GUY");
+    await page.getByLabel("Sire's registered name").fill("SAMPLE RUSTY DRIFTER");
     await page.getByRole("button", { name: "Find offspring" }).click();
     await expect(page.getByText(/1 offspring of/)).toBeVisible();
     await expect(page.getByText("HIP 12 COLT")).toBeVisible(); // the horse search stays
@@ -115,7 +115,7 @@ test.describe("Wave 3: published results", () => {
     // The sire page shows the same published offspring.
     await page.getByRole("link", { name: "Sire page" }).click();
     await expect(page.getByRole("heading", { name: "Published results" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /FAMOUS EFFORT BUG/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /SAMPLE QUICK DASH/ })).toBeVisible();
     await expect(page).toHaveTitle(/Sire/);
     await checkA11y(page, "sire page");
   });

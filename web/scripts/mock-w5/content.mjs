@@ -96,7 +96,7 @@ const LOG_MINE = id(501);
 const LOG_COACH = id(502);
 const COACHING = [
   { log_id: LOG_COACH, role: "coach", on_date: dayOff(-1), what: "Pattern work, slow", horse_name: null, other_names: "Jordan S.", comments: 1, last_comment_at: ago(2), shared_at: ago(20) },
-  { log_id: LOG_MINE, role: "rider", on_date: dayOff(-2), what: "Pattern 4 practice", horse_name: "ACRES OF DOCSANNA (Rio)", other_names: "Dana S.", comments: 3, last_comment_at: ago(5), shared_at: ago(30) },
+  { log_id: LOG_MINE, role: "rider", on_date: dayOff(-2), what: "Pattern 4 practice", horse_name: "SAMPLE BRISK ARROW (Rio)", other_names: "Dana S.", comments: 3, last_comment_at: ago(5), shared_at: ago(30) },
   { log_id: id(503), role: "rider", on_date: dayOff(-9), what: "Lead changes", horse_name: "Sample horse two", other_names: null, comments: 0, last_comment_at: null, shared_at: ago(200) },
 ];
 const COMMENTS = {

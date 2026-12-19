@@ -1,4 +1,4 @@
-import type { IconName } from "@/components/ui/icons";
+import type { IconName } from "@core/ui/icons";
 
 // Every tool, for the Tools hub. Calculators each have their own page under /tools/calculators/<slug>.
 export type ToolCard = { href: string; title: string; body: string; icon: IconName; group: "Calculators" | "Riding and runs" | "Barn and safety" };

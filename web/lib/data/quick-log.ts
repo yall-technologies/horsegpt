@@ -3,12 +3,12 @@ import { decodeToken } from "@/lib/quick-log-undo";
 import { zonedToUtc, todayIn } from "@/lib/care-dates";
 import { parseQuickLog, type CareDraft, type Draft, type FeedDraft, type QClient, type QContext, type QHorse, type QuickResult } from "@/lib/quick-log";
 import type { AreaSlug } from "@/lib/areas";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { addFeedItem, deleteRow, ensurePlan } from "./barn";
 import { barnTeam } from "./barn-team";
 import { addCalendarItem } from "./calendar";
 import { addCareRecord, callName, getMyBarn, listHorses } from "./care";
-import { db, savedError, type Saved } from "./db";
+import { db, savedError, type Saved } from "@core/data/db";
 import { addReading, deleteReading } from "./health";
 import { addExpense, deleteExpense } from "./money";
 import { addLog, deleteLog } from "./ride";
@@ -89,16 +89,16 @@ export async function saveDraft(d: Draft, ctx: QuickCtx, origin: { shareUrl: (t:
 async function saveCare(d: CareDraft): Promise<SavedDraft> {
   const ids: string[] = [];
   const names: string[] = [];
-  for (let i = 0; i < d.horseIds.length; i++) {
+  for (const [i, animalId] of d.horseIds.entries()) {
     const r = await addCareRecord({
-      animalId: d.horseIds[i], area: d.area as AreaSlug, kind: d.appKind, title: d.title, date: d.date, details: d.product ? { product: d.product } : {},
+      animalId, area: d.area as AreaSlug, kind: d.appKind, title: d.title, date: d.date, details: d.product ? { product: d.product } : {},
       cost: d.centsEach != null ? d.centsEach / 100 : null, nextDueOn: d.nextDueOn,
     });
     if (!r.ok) {
       if (ids.length) await undoDraft(token("care", ids)); // never leave half of a group saved
       return fail(r);
     }
-    ids.push(r.id); names.push(d.horseNames[i]);
+    ids.push(r.id); names.push((d.horseNames[i] ?? ""));
   }
   return { ok: true, message: `Saved ${d.kindLabel.toLowerCase()} for ${names.join(", ")}.`, undo: token("care", ids), link: d.horseIds.length === 1 ? { href: `/care/${d.horseIds[0]}`, label: "Open record" } : { href: "/care", label: "Open records" } };
 }
@@ -160,5 +160,5 @@ export async function undoDraft(raw: string): Promise<Saved> {
     }
     if (!r.ok) fails.push(r.error);
   }
-  return fails.length ? { ok: false, error: fails[0] } : { ok: true, id: "" };
+  return fails.length ? { ok: false, error: fails[0] ?? "" } : { ok: true, id: "" };
 }

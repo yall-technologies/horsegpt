@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArenaSvg } from "@/components/riding/arena-svg";
 import { PrintButton } from "@/components/riding/print-button";
-import { ErrorState } from "@/components/ui/error-state";
+import { ErrorState } from "@core/ui/error-state";
 import { EL_NAMES, legs, numbers } from "@/lib/arena";
 import { getLayout } from "@/lib/data/riding";
 

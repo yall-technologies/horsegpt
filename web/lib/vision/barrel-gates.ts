@@ -1,3 +1,4 @@
+import { need } from "../../src/core/data/need.ts";
 // Barrel ENTRANCE and EXIT from the video, the way the hand-timed Castle Rock key does it.
 //
 // Gate = the upright line through the barrel in the picture (the plane through the camera and the barrel),
@@ -27,9 +28,9 @@ export function decodeYolox(out: ArrayLike<number>, size: number, minScore = 0.0
     const g = Math.round(size / st);
     for (let gy = 0; gy < g; gy++) for (let gx = 0; gx < g; gx++, k++) {
       const o = k * 85;
-      const score = out[o + 4] * out[o + 5 + cls];
+      const score = (out[o + 4] ?? 0) * (out[o + 5 + cls] ?? 0);
       if (!(score >= minScore)) continue;
-      const cx = (out[o] + gx) * st, cy = (out[o + 1] + gy) * st, w = Math.exp(out[o + 2]) * st, h = Math.exp(out[o + 3]) * st;
+      const cx = ((out[o] ?? 0) + gx) * st, cy = ((out[o + 1] ?? 0) + gy) * st, w = Math.exp((out[o + 2] ?? 0)) * st, h = Math.exp((out[o + 3] ?? 0)) * st;
       boxes.push({ x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2, score });
     }
   }
@@ -39,7 +40,7 @@ export function decodeYolox(out: ArrayLike<number>, size: number, minScore = 0.0
 /** The horse to follow: near where it was last frame, otherwise the most certain one. */
 export function pickHorse(boxes: Box[], prevCx: number | null, scale: number): Box | null {
   if (!boxes.length) return null;
-  if (prevCx == null) return boxes[0];
+  if (prevCx == null) return need(boxes[0], "boxes[0]");
   const cost = (b: Box) => Math.abs((b.x0 + b.x1) / 2 - prevCx) - 200 * scale * b.score;
   return boxes.reduce((a, b) => (cost(b) < cost(a) ? b : a));
 }
@@ -92,17 +93,17 @@ export function gatesFromRows(rows: GateRow[], tapT: number): BarrelGates {
   const clear: Gate[] = [], touch: Gate[] = [];
   // does the edge get past the line by h before coming back across it, from row j on?
   const holds = (j: number, edge: (x: GateRow) => number) => {
-    const h = 0.04 * Math.max(1, r[j].R - r[j].L);
+    const h = 0.04 * Math.max(1, need(r[j], "r[j]").R - need(r[j], "r[j]").L);
     for (let m = j; m < r.length; m++) {
-      if (m > j && r[m].t - r[m - 1].t > MAX_GAP_S) return false;
-      const e = edge(r[m]);
+      if (m > j && need(r[m], "r[m]").t - need(r[m - 1], "r[m - 1]").t > MAX_GAP_S) return false;
+      const e = edge(need(r[m], "r[m]"));
       if (e >= h) return true;
       if (e < 0) return false;
     }
     return false;
   };
   for (let j = 1; j < r.length; j++) {
-    const a = r[j - 1], c = r[j];
+    const a = need(r[j - 1], "r[j - 1]"), c = need(r[j], "r[j]");
     const dt = c.t - a.t;
     if (!(dt > 0) || dt > MAX_GAP_S) continue;
     const pm = Math.max(GATE_PM_S, dt / 2);
@@ -113,11 +114,11 @@ export function gatesFromRows(rows: GateRow[], tapT: number): BarrelGates {
     lead.sort((p, q) => p.t - q.t);
     let best: { s: number; inside: boolean; entrance: Gate; exit: Gate } | null = null;
     for (let j = 1; j < lead.length; j++) {
-      const i0 = lead[j - 1].t, i1 = lead[j].t, d = i1 - i0;
+      const i0 = need(lead[j - 1], "lead[j - 1]").t, i1 = need(lead[j], "lead[j]").t, d = i1 - i0;
       if (d < MIN_TURN_S || d > MAX_TURN_S) continue;
       const outside = Math.max(0, i0 - tapT, tapT - i1); // 0 when the tap is inside the turn
       const s = outside * 10 + Math.abs(tapT - (i0 + i1) / 2);
-      if (!best || s < best.s) best = { s, inside: outside === 0, entrance: lead[j - 1], exit: lead[j] };
+      if (!best || s < best.s) best = { s, inside: outside === 0, entrance: need(lead[j - 1], "lead[j - 1]"), exit: need(lead[j], "lead[j]") };
     }
     return best;
   };
@@ -140,7 +141,7 @@ export function gatesWithSpread(rows: GateRow[], tapT: number, tapPx: number): B
   const at = (off: number) => gatesFromRows(off ? rows.map((r) => ({ ...r, L: r.L + off, R: r.R + off })) : rows, tapT);
   const runs = [0, -tapPx, tapPx].map(at);
   const base = runs.find((g) => g.found);
-  if (!base || !base.entrance || !base.exit) return runs[0];
+  if (!base || !base.entrance || !base.exit) return need(runs[0], "runs[0]");
   const spread = (pick: (g: BarrelGates) => Gate | undefined, own: Gate) => {
     let pm = own.plusMinus;
     for (const g of runs) { const x = pick(g); if (x) pm = Math.max(pm, Math.abs(x.t - own.t)); }

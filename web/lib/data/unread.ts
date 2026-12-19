@@ -1,5 +1,5 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { listNotifications } from "./social";
 
 // The number on the Notifications menu item: the same count as the Notifications page's "Unread (n)"

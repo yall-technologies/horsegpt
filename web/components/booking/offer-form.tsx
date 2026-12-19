@@ -2,7 +2,7 @@
 import { useActionState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveOffer, type BookState } from "@/app/(app)/book/actions";
-import { Button, Card, Icon } from "@/components/ui";
+import { Button, Card, Icon } from "@core/ui";
 import { DAY_SHORT } from "@/lib/booking-core";
 
 const ZONES = ["America/Denver", "America/Chicago", "America/New_York", "America/Los_Angeles", "America/Phoenix", "America/Anchorage", "Pacific/Honolulu", "America/Edmonton", "America/Toronto"];
@@ -74,7 +74,7 @@ export function OfferForm({ initial, onDone }: { initial?: { fields: Record<stri
         <div className="field"><label htmlFor={`${idp}start`}>{perDay ? "Other days from" : "From"}</label><input id={`${idp}start`} name="start" type="time" className="input" defaultValue={v.start || "08:00"} required /></div>
         <div className="field"><label htmlFor={`${idp}end`}>{perDay ? "Other days until" : "Until"}</label><input id={`${idp}end`} name="end" type="time" className="input" defaultValue={v.end || "17:00"} required /></div>
         <div className="field"><label htmlFor={`${idp}tz`}>Time zone</label>
-          <select id={`${idp}tz`} name="tz" className="input" defaultValue={v.tz || "America/Denver"}>{ZONES.map((z) => <option key={z} value={z}>{z.split("/")[1].replace("_", " ")}</option>)}</select></div>
+          <select id={`${idp}tz`} name="tz" className="input" defaultValue={v.tz || "America/Denver"}>{ZONES.map((z) => <option key={z} value={z}>{(z.split("/")[1] ?? "").replace("_", " ")}</option>)}</select></div>
       </div>
       <div className="field"><label htmlFor={`${idp}details`}>Details for riders <span className="font-normal text-muted">(optional)</span></label>
         <textarea id={`${idp}details`} name="details" className="input" rows={2} maxLength={2000} defaultValue={v.details} placeholder="What to bring, levels you teach, how you take payment" /></div>

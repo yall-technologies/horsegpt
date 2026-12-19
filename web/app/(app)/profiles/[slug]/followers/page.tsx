@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { listPageFollowers } from "@/lib/data/profiles";
 import { initials } from "@/lib/social-core";
-import { Avatar, EmptyState, Icon } from "@/components/ui";
+import { Avatar, EmptyState, Icon } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 
 export const metadata: Metadata = { title: "Followers" };

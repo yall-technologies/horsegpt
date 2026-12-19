@@ -64,11 +64,11 @@ test("sell: everyday put/list/post sentences are not an ad (calendar answers sho
 test("sell: horses for sale is still a search", () => assert.equal(p("horses for sale in Texas")?.flow, "browse"));
 
 test("breeding: mare and date without year is the most recent past date", () => assert.deepEqual(p("mare Dobe bred 4/12"), { flow: "breeding", mare: "Dobe", stallion: null, date: "2026-04-12" }));
-test("breeding: mare, stallion and month name", () => assert.deepEqual(p("bred Dobe to Frenchmans Guy on April 12"), { flow: "breeding", mare: "Dobe", stallion: "Frenchmans Guy", date: "2026-04-12" }));
+test("breeding: mare, stallion and month name", () => assert.deepEqual(p("bred Dobe to Sample Rusty Drifter on April 12"), { flow: "breeding", mare: "Dobe", stallion: "Sample Rusty Drifter", date: "2026-04-12" }));
 test("breeding: a date later this year means last year", () => assert.equal(p("mare Dobe bred 12/20")?.date, "2025-12-20"));
 test("breeding: yesterday and explicit year", () => {
-  assert.equal(p("I bred my mare Dobe to Dash Ta Fame yesterday")?.date, "2026-12-15");
-  assert.equal(p("bred Dobe to Dash Ta Fame 3/2/2025")?.date, "2025-03-02");
+  assert.equal(p("I bred my mare Dobe to Sample Iron Blaze yesterday")?.date, "2026-12-15");
+  assert.equal(p("bred Dobe to Sample Iron Blaze 3/2/2025")?.date, "2025-03-02");
 });
 test("breeding: bred for speed is not a breeding record", () => assert.notEqual(p("barrel horses bred for speed")?.flow, "breeding"));
 
@@ -78,7 +78,7 @@ test("stallion: cross and find", () => {
 });
 
 test("research: three phrasings", () => {
-  assert.deepEqual(p("research Frenchmans Guy"), { flow: "research", name: "Frenchmans Guy" });
+  assert.deepEqual(p("research Sample Rusty Drifter"), { flow: "research", name: "Sample Rusty Drifter" });
   assert.deepEqual(p("is Dobe any good?"), { flow: "research", name: "Dobe" });
   assert.deepEqual(p("race record of Dobe"), { flow: "research", name: "Dobe" });
 });
@@ -90,7 +90,7 @@ test("links: each flow builds its deep link", () => {
   assert.equal(intentAction(p("bid $8,000 on lot 12")).href, "/auctions?lot=12&bid=8000");
   assert.equal(intentAction(p("nominate Dobe for the futurity")).href, "/incentives/check?horse=Dobe&program=futurity");
   assert.equal(intentAction(p("sell Dobe")).href, "/market/new?horse=Dobe");
-  assert.equal(intentAction(p("bred Dobe to Frenchmans Guy on April 12")).href, "/breeding/new?mare=Dobe&stallion=Frenchmans+Guy&date=2026-04-12");
+  assert.equal(intentAction(p("bred Dobe to Sample Rusty Drifter on April 12")).href, "/breeding/new?mare=Dobe&stallion=Sample+Rusty+Drifter&date=2026-04-12");
   assert.equal(intentAction(p("find a stallion for Dobe")).href, "/stallions?mare=Dobe");
 });
-test("research prompt names the horse and the sources", () => assert.match(researchPrompt("Dobe", "Dash Ta Fame", null), /^Research Dobe \(by Dash Ta Fame\): .*with sources\.$/));
+test("research prompt names the horse and the sources", () => assert.match(researchPrompt("Dobe", "Sample Iron Blaze", null), /^Research Dobe \(by Sample Iron Blaze\): .*with sources\.$/));

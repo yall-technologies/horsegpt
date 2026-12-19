@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, type ReactNode } from "react";
 import type { AdminState } from "@/app/(app)/admin/directory/actions";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 // One small form around a directory admin action: shows "saved" or the reason it was refused, right under the button.
 export function AdminActionForm({ action, children, submit, variant = "primary", className }: {

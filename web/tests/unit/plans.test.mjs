@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import {
   REPLACES, SOURCES_SHEET_URL, PRICES_CHECKED, totalMonthlyCents, totalYearlyCents, coverage, coveredItems,
   monthlyDifferenceCents, replacesOneLiner, usd, INVITE_EARN_TEXT,
-} from "../../lib/plans/replaces.ts";
-import { checkoutGate, consentText, parseSeats, toCatalog, priceFor, orderTotalCents, DEFAULT_PLAN_ROWS, AI_LIMITS, FREE_FOR_EVERYONE, STORAGE_GB, accountPlanName } from "../../lib/plans/catalog.ts";
+} from "../../src/core/plans/replaces.ts";
+import { PLAN_ROWS } from "./fixtures/plan-rows.mjs";
+import { checkoutGate, consentText, parseSeats, toCatalog, priceFor, orderTotalCents, FREE_FOR_EVERYONE, featuresFor, accountPlanName } from "../../src/features/plans-billing/domain/plan-catalog.ts";
 
 test("replaces: the seven sourced prices add up to $44.28 a month and $531.40 a year", () => {
   assert.equal(REPLACES.length, 7);
@@ -48,8 +49,13 @@ test("replaces: differences are plain subtraction", () => {
   assert.ok(INVITE_EARN_TEXT.includes("Yalls Affiliates") && /coming soon/i.test(INVITE_EARN_TEXT));
 });
 
+test("catalog: no rows means no plans (no copy of the numbers in code)", () => {
+  assert.deepEqual(toCatalog(null), []);
+  assert.deepEqual(toCatalog([]), []);
+});
+
 test("catalog: six plans with the table prices; Business is per seat ($25 a month, $250 a year)", () => {
-  const plans = toCatalog(null);
+  const plans = toCatalog(PLAN_ROWS);
   assert.deepEqual(plans.map((p) => [p.slug, p.monthlyCents, p.yearlyCents]), [
     ["free", 0, 0], ["starter", 800, 8000], ["plus", 2000, 20000], ["pro", 10000, 100000], ["max", 20000, 200000], ["business", 2500, 25000],
   ]);
@@ -58,7 +64,7 @@ test("catalog: six plans with the table prices; Business is per seat ($25 a mont
   assert.equal(priceFor(plans[2], "year"), 20000);
   assert.equal(orderTotalCents(2500, 4), 10000);
   // Rows from the database win; inactive or unknown plans are left out.
-  const rows = DEFAULT_PLAN_ROWS.map((r) => (r.slug === "max" ? { ...r, active: false } : r)).concat([{ ...DEFAULT_PLAN_ROWS[1], slug: "mystery" }]);
+  const rows = PLAN_ROWS.map((r) => (r.slug === "max" ? { ...r, active: false } : r)).concat([{ ...PLAN_ROWS[1], slug: "mystery" }]);
   assert.deepEqual(toCatalog(rows).map((p) => p.slug), ["free", "starter", "plus", "pro", "business"]);
   // Plans list AI limits only (every app feature is free on every plan).
   assert.ok(plans[0].features[0].startsWith("3 AI questions a day"));
@@ -68,10 +74,12 @@ test("catalog: six plans with the table prices; Business is per seat ($25 a mont
 
 test("AI limits: every limit rises (or stays) from Free to Max, and free-for-everyone lists the app areas", () => {
   const order = ["free", "starter", "plus", "pro", "max"];
-  const num = (v) => (v === "all" ? Infinity : v);
-  for (const k of ["photoPdfPerDay", "deepPerDay", "paperReadsPerDay", "researchPerMonth"])
-    for (let i = 1; i < order.length; i++) assert.ok(num(AI_LIMITS[order[i]][k]) >= num(AI_LIMITS[order[i - 1]][k]), `${k} ${order[i]}`);
-  assert.equal(AI_LIMITS.free.deepPerDay, 0);
+  const by = Object.fromEntries(PLAN_ROWS.map((r) => [r.slug, r]));
+  const num = (v) => (v === null ? Infinity : v);
+  for (const k of ["photo_pdf_per_day", "deep_per_day", "paper_reads_per_day", "research_per_month", "storage_gb"])
+    for (let i = 1; i < order.length; i++) assert.ok(num(by[order[i]][k]) >= num(by[order[i - 1]][k]), `${k} ${order[i]}`);
+  assert.deepEqual(featuresFor(by.free).slice(2, 3), ["HorseGPT Fast answers"]);
+  assert.ok(featuresFor(by.plus).includes("HorseGPT Deep on every question"));
   const areas = FREE_FOR_EVERYONE.map((g) => g.area);
   for (const a of ["Horses", "Results", "Barn", "Business", "Buy and sell", "People", "Files", "Invites"]) assert.ok(areas.includes(a), a);
 });
@@ -108,7 +116,7 @@ test("consent gate: Business seats are whole numbers 1 to 500; other plans are 1
 });
 
 test("invite message: link, what it replaces, and the invite-earnings block", async () => {
-  const { inviteMessage } = await import("../../lib/plans/invite-message.ts");
+  const { inviteMessage } = await import("../../src/features/invites-affiliates/domain/invite-message.ts");
   const m = inviteMessage({ email: "pat@example.com", link: "https://horsegpt.com/join/AbC123", origin: "https://horsegpt.com" });
   assert.ok(m.startsWith("You're invited to HorseGPT. This link is just for you (pat@example.com) and works once: https://horsegpt.com/join/AbC123"));
   assert.ok(m.includes("$44.28 a month together (prices checked Dec 16, 2026)"));
@@ -119,10 +127,9 @@ test("invite message: link, what it replaces, and the invite-earnings block", as
   assert.ok(!/\$\d+(\.\d\d)? (earned|in earnings)/i.test(m), "no earnings amounts");
 });
 
-test("storage: Kinnon's GB per plan (Dec 16) shows on every plan card", () => {
-  assert.deepEqual(STORAGE_GB, { free: 5, starter: 25, plus: 100, pro: 500, max: 1000, business: 100 });
-  const cat = toCatalog(DEFAULT_PLAN_ROWS);
-  for (const p of cat) assert.ok(p.features.some((f) => f.startsWith(`${STORAGE_GB[p.slug].toLocaleString("en-US")} GB for photos and videos`)), p.slug);
+test("storage: each plan's GB (from the table) shows on its plan card", () => {
+  const cat = toCatalog(PLAN_ROWS);
+  for (const p of cat) assert.ok(p.features.some((f) => f.startsWith(`${PLAN_ROWS.find((r) => r.slug === p.slug).storage_gb.toLocaleString("en-US")} GB for photos and videos`)), p.slug);
   assert.ok(cat.find((p) => p.slug === "business").features.includes("100 GB for photos and videos for each seat"));
 });
 

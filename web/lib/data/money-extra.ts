@@ -1,9 +1,9 @@
 import "server-only";
 import { getMyBarn } from "./care";
-import { db } from "./db";
+import { db } from "@core/data/db";
 import { myResultsByHorse } from "./results";
-import { supabaseServer } from "@/lib/supabase/server";
-import { BUCKET } from "./uploads";
+import { supabaseServer } from "@core/supabase/server";
+import { BUCKET } from "@features/uploads-documents/server";
 import { moneyReport } from "./money";
 
 // Money extras that read other areas. No new tables.

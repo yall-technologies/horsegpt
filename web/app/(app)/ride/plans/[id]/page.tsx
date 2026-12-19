@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ConfirmButton } from "@/components/confirm-button";
+import { ConfirmButton } from "@core/ui/confirm-button";
 import { LogPlanItem, PlanCalendarButton } from "@/components/ride/plan-actions";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, getHorse } from "@/lib/data/care";
 import { getPlan, listLogs, planCalendarCount } from "@/lib/data/ride";
 import { minutesWords, mondayOf, ymdAdd } from "@/lib/ride-core";
 import { EXERCISE_BY_KEY, WEEKDAYS } from "@/lib/ride-exercises";
-import { getTz } from "@/lib/tz";
-import { deletePlanAction, planActiveAction } from "../../actions";
+import { getTz } from "@core/config/tz";
+import { deletePlanAction, planActiveAction } from "../../actions-plans";
 
 export const metadata: Metadata = { title: "Training plan" };
 

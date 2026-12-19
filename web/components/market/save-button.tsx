@@ -1,7 +1,7 @@
 "use client";
 import { useOptimistic, useState, useTransition } from "react";
 import { toggleSaveAction } from "@/app/(app)/market/actions";
-import { cx } from "@/components/ui";
+import { cx } from "@core/ui";
 
 // Heart: flips at once, then saves. If saving fails it flips back and says why.
 export function SaveButton({ id, saved, title, floating, withLabel }: { id: string; saved: boolean; title: string; floating?: boolean; withLabel?: boolean }) {

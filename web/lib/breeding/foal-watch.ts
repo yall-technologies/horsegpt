@@ -3,6 +3,7 @@
 // screen says so. Every number has its source in FOAL_WATCH_SOURCES and is verified against the page named there.
 import type { Countdown } from "./dates";
 
+import { need } from "../../src/core/data/need.ts";
 export const FOAL_WATCH_SOURCES = [
   { id: "purdue", label: "Purdue Extension: Foaling (VA-26-W)", href: "https://www.extension.purdue.edu/extmedia/VA/VA-26-W.pdf",
     supports: "Milk calcium above 200 ppm, or milk pH 6.4 or lower: foaling likely within 72 hours (97%). Waxing seen 1 to 4 days before foaling. Call your vet if first-stage labor lasts over 2 hours, no progress 15 minutes into second stage (normally 20 to 30 minutes), red bag appears first, or placenta not passed within 3 hours.", checked: "checked 2026-12-16" },
@@ -109,7 +110,7 @@ export function readiness(logs: LoggedSign[], now: Date | string): Readiness {
   const t = new Date(now).getTime();
   const fresh = logs.filter((l) => t - new Date(l.at).getTime() <= FRESH_HOURS * 3_600_000 && new Date(l.at).getTime() <= t + 3_600_000)
     .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
-  const lastAt = logs.length ? [...logs].sort((a, b) => b.at.localeCompare(a.at))[0].at : null;
+  const lastAt = logs.length ? need([...logs].sort((a, b) => b.at.localeCompare(a.at))[0], "[...logs].sort((a, b) => b.at.localeCompare(a.at))[0]").at : null;
   const latest = <K extends keyof Signs>(k: K) => { for (const l of fresh) { const v = l.signs[k]; if (v !== null && v !== undefined) return v; } return null; };
   const any = (k: "waxed" | "relaxed" | "restless") => fresh.some((l) => l.signs[k] === true);
 

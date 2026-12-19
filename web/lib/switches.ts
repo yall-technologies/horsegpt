@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { switchesFrom, type Switches } from "@/lib/switches-core";
 
 export type { Switches } from "@/lib/switches-core";

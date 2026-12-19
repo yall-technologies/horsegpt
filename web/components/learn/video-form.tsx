@@ -2,7 +2,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button, buttonClass } from "@/components/ui";
+import { Button, buttonClass } from "@core/ui";
 import { saveVideo } from "@/app/(app)/learn/actions";
 import { FILE_KINDS, LIMITS, TOPICS, fileProblem, parseVideoUrl, providerLabel } from "@/lib/learn-core";
 import type { Barn } from "@/lib/data/learn";

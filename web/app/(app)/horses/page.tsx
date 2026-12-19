@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { normName } from "@/lib/entity-core";
 import { searchHorses, getFoals, RegistryUnavailable, REGISTRY_SOURCE, type HorseHit, type Foal } from "@/lib/registry";
 import { getMyHorses, horseHref } from "@/lib/data/horses";
 import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
 import { MyHorsesList } from "@/components/horses/my-horses-list";
-import { ButtonLink, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { ButtonLink, EmptyState, Icon, PageHeader } from "@core/ui";
 
 export const metadata: Metadata = { title: "Horses" };
 
@@ -26,7 +26,7 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
   const mine = await getMyHorses();
   const searching = Boolean(foals) || query.length >= 2;
   // 2.106: searching used to look only in the registry and hid your own horses. Your horses that match (registered or
-  // barn name) now come first, so "Bear" finds BRAZILLIONAIRE.
+  // barn name) now come first, so "Bear" finds SAMPLE NOBLE GROVE.
   const want = normName(query);
   const myHits = searching && !foals && want && mine.state !== "error"
     ? mine.rows.filter((h) => [h.name, h.barn_name].some((n) => n && normName(n).includes(want))) : [];
@@ -41,7 +41,7 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
           <div className="relative min-w-0 flex-1">
             <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
             <input id="q" name="q" type="search" defaultValue={query} minLength={2} maxLength={80} autoComplete="off"
-              aria-describedby="q-hint" placeholder="For example: Guns R For Thunder"
+              aria-describedby="q-hint" placeholder="For example: Sample Dusty Echo"
               className="input min-h-14 pl-12 text-[17px] md:min-h-12 md:text-base" />
           </div>
           <button className="inline-flex min-h-14 items-center justify-center rounded-[12px] border-[1.5px] border-teal bg-teal px-5 font-semibold text-white hover:bg-teal-dark md:min-h-12">

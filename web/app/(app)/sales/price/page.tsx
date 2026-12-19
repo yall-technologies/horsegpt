@@ -3,17 +3,18 @@ import Link from "next/link";
 import { myHorsesForPrice, priceReport, registryHorseHits, registryParents, type PriceReport, type PriceSubject } from "@/lib/data/sales";
 import { cleanQuery, cleanYear, money, platformLabel, sexLabel } from "@/lib/sales/format";
 import { ageAt } from "@/lib/sales/score";
-import { Badge } from "@/components/ui/badge";
-import { buttonClass } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { buttonClass } from "@core/ui/button";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { SaleResults, SalesTabs } from "@/components/sales/parts";
 import { PriceHistory } from "@/components/sales/price-history";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Price a horse" };
 
 type SP = { mine?: string; reg?: string; find?: string; horse?: string; sire?: string; gs?: string; dam?: string; sex?: string; foal?: string };
@@ -119,7 +120,7 @@ function Picker({ mine, hits, find, typed }: { mine: Awaited<ReturnType<typeof m
       <Card className="grid content-start gap-3">
         <h2 className="text-[19px]">Or type the facts</h2>
         <form method="get" className="grid gap-3 sm:grid-cols-2">
-          <Field label="Sire (needed)" htmlFor="p-sire" className="sm:col-span-2"><TextInput id="p-sire" name="sire" required defaultValue={typed.sire} autoComplete="off" placeholder="e.g. FAMOUS LIL JET" /></Field>
+          <Field label="Sire (needed)" htmlFor="p-sire" className="sm:col-span-2"><TextInput id="p-sire" name="sire" required defaultValue={typed.sire} autoComplete="off" placeholder="e.g. SAMPLE DUSTY DRIFTER" /></Field>
           <Field label="Sex" htmlFor="p-sex">
             <Select id="p-sex" name="sex" defaultValue={typed.sex}>{SEXES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
           </Field>
@@ -144,7 +145,7 @@ function Report({ r }: { r: PriceReport }) {
   const facts = [sexLabel(s.sex), s.foalYear ? `foaled ${s.foalYear}${age != null ? ` (${age === 0 ? "weanling" : `${age} yr`})` : ""}` : null].filter(Boolean).join(" · ");
   const sire = r.comparables.filter((c) => c.tier === "sire");
   const gs = r.comparables.filter((c) => c.tier === "grandsire");
-  const conf = CONF[r.score.confidence];
+  const conf = need(CONF[r.score.confidence], "CONF[r.score.confidence]");
   if (r.state === "error") return <ErrorState title="Sale results can't be read right now" body="Nothing is lost. Try again in a minute." />;
   if (r.state === "missing") return <EmptyState icon="database" title="Sale results aren't switched on yet" body="Prices and scores need the sale records. They appear here once those are connected." action={{ label: "Check a name meanwhile", href: "/sales/name-check" }} />;
   return (

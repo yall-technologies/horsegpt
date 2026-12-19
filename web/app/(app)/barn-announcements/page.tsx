@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import { announceBarns, announcements } from "@/lib/data/groups";
 import { audienceLabel } from "@/lib/groups-core";
 import { isUuid, timeAgo } from "@/lib/social-core";
-import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
-import { BlockButton } from "@/components/block-button";
+import { Badge, Card, EmptyState, PageHeader } from "@core/ui";
+import { BlockButton } from "@features/trust-safety";
 import { LoadFailed } from "@/components/social/states";
 import { AnnounceForm } from "@/components/groups/forms";
 import { ReportButton } from "@/components/groups/report-button";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Barn announcements" };
 
 // Barn announcements: the owner or a manager sends one notice to everyone, clients or staff on the barn.
@@ -28,10 +29,10 @@ export default async function BarnAnnouncementsPage({ searchParams }: { searchPa
           <h2 className="text-[18px]">New announcement</h2>
           <p className="text-[15px] text-muted">
             {barns.rows.length === 1
-              ? `${barns.rows[0].name}: ${barns.rows[0].clients} ${barns.rows[0].clients === 1 ? "client" : "clients"}, ${barns.rows[0].staff} staff.`
+              ? `${need(barns.rows[0], "barns.rows[0]").name}: ${need(barns.rows[0], "barns.rows[0]").clients} ${need(barns.rows[0], "barns.rows[0]").clients === 1 ? "client" : "clients"}, ${need(barns.rows[0], "barns.rows[0]").staff} staff.`
               : "Pick the barn, then who it's for."}
           </p>
-          <AnnounceForm barns={barns.rows} barn={barn ?? barns.rows[0].barn_id} />
+          <AnnounceForm barns={barns.rows} barn={barn ?? need(barns.rows[0], "barns.rows[0]").barn_id} />
         </Card>
       )}
       <section aria-labelledby="list-h" className="grid gap-3">

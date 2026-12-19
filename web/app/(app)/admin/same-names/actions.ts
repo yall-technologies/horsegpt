@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { sameDecide, type SameStatus } from "@/lib/directory-admin";
 import type { AdminState } from "@/app/(app)/admin/directory/actions";
 

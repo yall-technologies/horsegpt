@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { listThreads } from "@/lib/data/messages";
 import { initials, timeAgo } from "@/lib/social-core";
-import { Avatar, Badge, ButtonLink, EmptyState, Icon, PageHeader, cx } from "@/components/ui";
+import { Avatar, Badge, ButtonLink, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 
 export const metadata: Metadata = { title: "Messages" };

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon } from "@/components/ui/icons";
+import { Icon } from "@core/ui/icons";
 
 // "Back to Tools" at the top of every tool page.
 export function BackLink({ href = "/tools", label = "All tools" }: { href?: string; label?: string }) {

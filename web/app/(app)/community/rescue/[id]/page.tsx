@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, ButtonLink, Card, Icon, PageHeader } from "@/components/ui";
+import { Badge, ButtonLink, Card, Icon, PageHeader } from "@core/ui";
 import { StatusButtons } from "@/components/community/bits";
 import { EnquiryForm } from "@/components/community/rescue-forms";
 import { ReportMember } from "@/components/community/safety";

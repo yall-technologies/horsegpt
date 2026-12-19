@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eventClasses, eventEntries, eventForOffice, gateCogginsFor } from "@/lib/data/producer";
-import { gateCoggins } from "@/lib/coggins-scan";
+import { gateCoggins } from "@features/uploads-documents";
 import { safeTz } from "@/lib/care-dates";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@core/ui/badge";
 import { entryCode } from "@/lib/producer-core";
-import { PageHeader } from "@/components/ui/page-header";
-import { ErrorState } from "@/components/ui/error-state";
-import { Card } from "@/components/ui/card";
+import { PageHeader } from "@core/ui/page-header";
+import { ErrorState } from "@core/ui/error-state";
+import { Card } from "@core/ui/card";
 import { CheckInBox } from "@/components/producer/checkin-box";
 
 export const metadata: Metadata = { title: "Gate check-in" };

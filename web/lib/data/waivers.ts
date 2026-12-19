@@ -1,5 +1,5 @@
 import "server-only";
-import { db, loaded, savedError, type Loaded, type Saved } from "./db";
+import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 
 // Waivers and contracts with e-signature. Backend: migration 20261217350000_horsegpt_waivers.sql (schema horsegpt):
 // waiver_forms (a page's forms), waiver_signatures (frozen copy of the text signed + its SHA-256, typed name, time),

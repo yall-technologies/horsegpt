@@ -142,22 +142,22 @@ test("groupPrograms groups by discipline and sorts by stallion count", () => {
 });
 
 test("names, slugs and links", () => {
-  assert.equal(nameKey("  Famous   bay "), "FAMOUS BAY");
-  assert.equal(stallionHref("famous bay"), "/stallions/FAMOUS%20BAY");
+  assert.equal(nameKey("  Sample   Lone   Creek "), "SAMPLE LONE CREEK");
+  assert.equal(stallionHref("sample lone creek"), "/stallions/SAMPLE%20LONE%20CREEK");
   assert.equal(programSlug("WPRA Pro Elite Sire Incentive (PESI)"), "wpra-pro-elite-sire-incentive-pesi");
 });
 
 test("mergeStallions joins member and registry stallions on upper(name)", () => {
   const members = [
-    { animal_id: "a1", name: "Famous Bay", fee_cents: 250000, fee_year: 2027, methods: ["cooled"], incentives: ["Royal Crown"], state: "TX" },
+    { animal_id: "a1", name: "Sample Lone Creek", fee_cents: 250000, fee_year: 2027, methods: ["cooled"], incentives: ["Royal Crown"], state: "TX" },
     { animal_id: "a2", name: "Sample Stud", fee_cents: null, fee_year: null, methods: ["live_cover"], incentives: null, state: "OK" },
   ];
   const registry = [
-    { stallion: "FAMOUS BAY", programs: ["Royal Crown", "Pink Buckle", "Future Fortunes"], years: "2015-2026", program_count: 3 },
-    { stallion: "FIREWATER FLIT", programs: ["Future Fortunes"], years: "2012-2025", program_count: 1 },
+    { stallion: "SAMPLE LONE CREEK", programs: ["Royal Crown", "Pink Buckle", "Future Fortunes"], years: "2015-2026", program_count: 3 },
+    { stallion: "SAMPLE HIGH DRIFTER", programs: ["Future Fortunes"], years: "2012-2025", program_count: 1 },
   ];
   const m = mergeStallions(members, registry);
-  assert.deepEqual(m.map((c) => c.key), ["FAMOUS BAY", "SAMPLE STUD", "FIREWATER FLIT"]);
+  assert.deepEqual(m.map((c) => c.key), ["SAMPLE LONE CREEK", "SAMPLE STUD", "SAMPLE HIGH DRIFTER"]);
   assert.equal(m[0].member?.animal_id, "a1");
   assert.equal(m[0].registry?.years, "2015-2026");
   assert.equal(m[0].programCount, 3);

@@ -23,7 +23,7 @@ export function AnimalForm({ slug }: { slug: string }) {
           <label htmlFor="sex">Sex</label>
           <select id="sex" name="sex" className="input" defaultValue="">
             <option value="">Not listed</option>
-            {["mare", "stallion", "gelding", "filly", "colt"].map((x) => <option key={x} value={x}>{x[0].toUpperCase() + x.slice(1)}</option>)}
+            {["mare", "stallion", "gelding", "filly", "colt"].map((x) => <option key={x} value={x}>{(x[0] ?? "").toUpperCase() + x.slice(1)}</option>)}
           </select>
         </div>
         {text("color", "Color", 40)}

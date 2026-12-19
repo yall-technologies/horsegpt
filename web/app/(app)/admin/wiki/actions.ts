@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { isAdminNow } from "@/lib/data/admin";
-import { wikiResolve } from "@/lib/data/wiki";
+import { wikiResolve } from "@features/chat-ai/server";
 import type { ActionResult } from "@/components/community/action-form";
 
 const uuid = (s: unknown) => (typeof s === "string" && /^[0-9a-f-]{36}$/i.test(s) ? s : null);

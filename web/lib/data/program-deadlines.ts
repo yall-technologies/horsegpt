@@ -2,6 +2,7 @@ import "server-only";
 import { findPrograms, programItems, type ProgramItem } from "./results-read";
 import { myDeadlines, type Deadline, type Nomination } from "./programs";
 
+import { need } from "../../src/core/data/need.ts";
 export type Upcoming = { horse: string; program: string; label: string; due: string; amount: string | null; slug: string | null };
 const fromAppDeadline = (d: Deadline): Upcoming => ({
   horse: d.horse_name, program: d.program, label: d.deadline, due: d.due_on,
@@ -25,12 +26,12 @@ export async function upcomingForNominations(noms: Nomination[]): Promise<{ rows
   const slugs = new Map<string, string>();
   const [app, ...found] = await Promise.all([myDeadlines(365), ...names.map((nm) => findPrograms(nm))]);
   names.forEach((nm, i) => {
-    const f = found[i];
+    const f = need(found[i], "found[i]");
     const hit = f.ok ? f.data.find((p) => p.name.toLowerCase() === nm.toLowerCase()) : undefined;
     if (hit) slugs.set(nm.toLowerCase(), hit.slug);
   });
   const items = await Promise.all([...slugs.values()].map((s) => programItems(s)));
-  const bySlug = new Map([...slugs.values()].map((s, i) => [s, items[i].ok ? items[i].data : []]));
+  const bySlug = new Map([...slugs.values()].map((s, i) => [s, ((it) => (it?.ok ? it.data : []))(items[i])]));
   const rows: Upcoming[] = app.ok ? app.data.map(fromAppDeadline) : [];
   for (const n of noms) {
     const slug = slugs.get(n.program.toLowerCase());

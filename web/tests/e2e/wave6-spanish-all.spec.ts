@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { signUpMember } from "./helpers";
 
 // Spanish on every screen: with Español picked, each page's main heading and menu show in Spanish.
-const ES: Record<string, string> = JSON.parse(readFileSync(join(process.cwd(), "lib/i18n/es-ui.json"), "utf8"));
+const ES: Record<string, string> = JSON.parse(readFileSync(join(process.cwd(), "src/core/i18n/es-ui.json"), "utf8"));
 const PAGES = ["/today", "/horses", "/calendar", "/ride", "/ride/log", "/tools", "/tools/timer", "/travel", "/travel/roadside",
   "/video", "/connect", "/results", "/events", "/feed", "/messages", "/uploads", "/areas", "/plans", "/account", "/support"];
 

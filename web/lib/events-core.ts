@@ -100,7 +100,7 @@ export const checkinCode = (entryId: string) => entryId.replace(/-/g, "").slice(
 export function parseCheckin(text: string): { entryId: string } | { codePrefix: string } | null {
   const t = text.trim();
   const m = /^HGENTRY:([0-9a-f-]{36})$/i.exec(t);
-  if (m) return { entryId: m[1].toLowerCase() };
+  if (m) return { entryId: (m[1] ?? "").toLowerCase() };
   const c = /^[0-9A-F]{8}$/i.exec(t.replace(/[\s-]/g, ""));
   return c ? { codePrefix: c[0].toLowerCase() } : null;
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/ui";
+import { PageHeader } from "@core/ui";
 import { ListingForm } from "@/components/community/rescue-forms";
 import { BackLink, Hint } from "@/components/community/view";
 import { myId, myPages } from "@/lib/data/community-board";

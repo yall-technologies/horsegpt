@@ -35,7 +35,7 @@ export async function requestEntryService(_: ServiceFormState, form: FormData): 
 export async function requestCustomSoftware(_: ServiceFormState, form: FormData): Promise<ServiceFormState> {
   const { fields, body } = collect(form, CUSTOM_FIELDS);
   if (!fields.org) return { error: "Tell us the organization or business name.", fields };
-  if (fields.details.length < 20) return { error: "Tell us in a sentence or two what it should do.", fields };
+  if ((fields.details ?? "").length < 20) return { error: "Tell us in a sentence or two what it should do.", fields };
   const r = await createServiceRequest("custom_software", fields.org, body, fields);
   if (!r.ok) return { error: r.error, fields };
   revalidatePath("/services");

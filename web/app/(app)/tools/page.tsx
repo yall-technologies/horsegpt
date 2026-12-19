@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { UnitsSwitch } from "@/components/tools/units-switch";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { getUnits } from "@/lib/data/tools";
 import { TOOLS } from "@/lib/tools/catalog";
 

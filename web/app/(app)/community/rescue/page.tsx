@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, ButtonLink, EmptyState, PageHeader, Tabs } from "@/components/ui";
+import { Badge, ButtonLink, EmptyState, PageHeader, Tabs } from "@core/ui";
 import { FilterBar, LoadFailed, NotOnYet, PhotoBox, Saved, STATUS_BADGE } from "@/components/community/view";
 import { SEXES, isState, place, sexLabel } from "@/lib/community";
-import { US_STATES } from "@/lib/states";
+import { US_STATES } from "@core/config/states";
 import { listListings, photoUrls, type ListingFilters } from "@/lib/data/community-board";
 
 export const metadata: Metadata = { title: "Rescue and rehoming" };

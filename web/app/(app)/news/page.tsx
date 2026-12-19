@@ -2,11 +2,11 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { after } from "next/server";
 import { listNews, NEWS_PAGE, refreshNews, type NewsItem } from "@/lib/data/news";
-import type { Loaded } from "@/lib/data/safe";
+import type { Loaded } from "@core/data/safe";
 import { pickSponsor, sponsorCards } from "@/lib/data/services";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { afterCapCursor, capPerSource, isTopic, LATEST_PER_SOURCE, NEWS_TOPICS, TOPIC_LABEL } from "@/lib/news-core";
-import { ButtonLink, EmptyState, PageHeader, Tabs, cx } from "@/components/ui";
+import { ButtonLink, EmptyState, PageHeader, Tabs, cx } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { NewsCard } from "@/components/news/news-card";
 import { SponsoredCard } from "@/components/sponsors/sponsored-card";
@@ -102,7 +102,7 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
             body="Follow topics like barrel racing or horse health, or follow a magazine or podcast. Their headlines show here."
             action={{ label: "Choose topics and sources", href: "/news/sources" }} />
         ) : (
-          <EmptyState icon="newsfeed" title={source ? "No headlines from this source yet" : topic ? `No ${TOPIC_LABEL[topic].toLowerCase()} headlines yet` : show === "podcasts" ? "No podcast episodes yet" : "No headlines yet"}
+          <EmptyState icon="newsfeed" title={source ? "No headlines from this source yet" : topic ? `No ${(TOPIC_LABEL[topic] ?? "").toLowerCase()} headlines yet` : show === "podcasts" ? "No podcast episodes yet" : "No headlines yet"}
             body="We're checking the magazine and podcast feeds. New stories show up here within half an hour."
             action={topic || source ? { label: "See all topics", href: show === "latest" ? "/news" : `/news?show=${show}` } : undefined} />
         )

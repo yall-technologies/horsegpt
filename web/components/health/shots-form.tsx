@@ -4,7 +4,7 @@ import { useSubmit } from "./use-submit";
 import { logShotAction } from "@/app/(app)/health/meds-actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { COGGINS_STATE_NOTE, CORE, RISK_BASED } from "@/lib/vaccines";
 
 type Horse = { id: string; name: string };

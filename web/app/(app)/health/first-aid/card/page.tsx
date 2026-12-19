@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmergencyCard, type CardHorse } from "@/components/health/emergency-card";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@core/ui/page-header";
 import { callName, listHorses } from "@/lib/data/care";
 import { listReadings } from "@/lib/data/health";
 import { AGE_GROUPS, ageGroupFor, baselineOf, series, vitalSpec, type VitalKey } from "@/lib/vitals";

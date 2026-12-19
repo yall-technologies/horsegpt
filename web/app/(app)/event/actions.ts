@@ -6,8 +6,8 @@ import { parseDollars } from "@/lib/auction";
 import { isYmd, zonedToUtc } from "@/lib/care-dates";
 import { isPinKind, stripeTestReady, ticketProblems, videoLink, type TicketSale } from "@/lib/event-media";
 import { parseTiming } from "@/lib/timing-import";
-import { getTz } from "@/lib/tz";
-import { db } from "@/lib/data/db";
+import { getTz } from "@core/config/tz";
+import { db } from "@core/data/db";
 import {
   addClass, addPin, addStream, addTicket, applyProducer, createEvent, deletePin, deleteStream, deleteTicket, discardUpload, getEvent, getTicket,
   publishTiming, removeStagedRow, saveVisitInfo, setEventStatus, setMapPath, setSaved, setStreamLive, stageTiming, updateEvent, uploadMedia,

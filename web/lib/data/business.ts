@@ -1,6 +1,6 @@
 import "server-only";
-import { db } from "./db";
-import { loadRows, isMissing, type Loaded } from "./safe";
+import { db } from "@core/data/db";
+import { loadRows, isMissing, type Loaded } from "@core/data/safe";
 
 // "HorseGPT for your business" enquiries. Table horsegpt.business_enquiries and function business_enquiry_create()
 // (migration 20261216340000); the function also opens a support ticket.

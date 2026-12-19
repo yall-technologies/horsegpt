@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon, Skeleton } from "@/components/ui";
+import { Icon, Skeleton } from "@core/ui";
 
 // Couldn't load: plain words and a Try again link (works from server pages, no script needed).
 export function LoadFailed({ what, href }: { what: string; href: string }) {

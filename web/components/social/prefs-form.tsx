@@ -2,8 +2,9 @@
 import { useActionState } from "react";
 import { prefsAction, type FormState } from "@/lib/data/social-actions";
 import { NOTIF_CATEGORIES } from "@/lib/social-core";
-import { buttonClass } from "@/components/ui";
+import { buttonClass } from "@core/ui";
 
+import { need } from "@core/data/need";
 // SOC-22: notification settings by category, in the app and by email.
 export function PrefsForm({ prefs }: { prefs: { category: string; in_app: boolean; email: boolean }[] }) {
   const [s, action, pending] = useActionState<FormState, FormData>(prefsAction, {});
@@ -16,7 +17,7 @@ export function PrefsForm({ prefs }: { prefs: { category: string; in_app: boolea
         </div>
         <ul className="divide-y divide-line">
           {rows.map((p) => {
-            const c = NOTIF_CATEGORIES[p.category];
+            const c = need(NOTIF_CATEGORIES[p.category], "NOTIF_CATEGORIES[p.category]");
             const locked = p.category === "safety";
             return (
               <li key={p.category} className="grid gap-2 px-4 py-3 md:grid-cols-[minmax(0,1fr)_88px_88px] md:items-center">

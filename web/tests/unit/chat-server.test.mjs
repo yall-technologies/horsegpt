@@ -2,10 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { estimateCostUsd, capUsd, priceFor, modelName, monthStartUtc } from "../../lib/ai-cost.ts";
-import { tidyCitations } from "../../lib/citations.ts";
-import { relevantHits } from "../../lib/search-filter.ts";
-import { memberLabel } from "../../lib/model-route.ts";
+import { estimateCostUsd, capUsd, priceFor, modelName, monthStartUtc } from "../../src/core/ai/cost.ts";
+import { tidyCitations } from "../../src/features/chat-ai/domain/citations.ts";
+import { relevantHits } from "../../src/core/ai/search-filter.ts";
+import { memberLabel } from "../../src/core/ai/model-route.ts";
 
 test("cost uses the price table and never invents a price", () => {
   assert.equal(modelName("ollama/glm-5.4 (backup key)"), "glm-5.4");
@@ -53,8 +53,10 @@ test("search filter drops pages that share no word with the question", () => {
 });
 
 test("members see HorseGPT Fast or Deep", () => {
-  assert.equal(memberLabel("deep"), "HorseGPT Deep");
-  assert.equal(memberLabel(), "HorseGPT Fast");
+  const labels = { fast: "Preset A", deep: "Preset B" };
+  assert.equal(memberLabel("deep", labels), "Preset B");
+  assert.equal(memberLabel(undefined, labels), "Preset A");
+  assert.equal(memberLabel("deep", { fast: "Preset A", deep: null }), "Preset A");
 });
 
 test("no source file embeds web_sources from known_facts (two links between them)", () => {

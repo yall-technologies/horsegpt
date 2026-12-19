@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { roleLabel } from "./role-label";
-import { Avatar, Badge, ButtonLink, EmptyState, Icon } from "@/components/ui";
+import { Avatar, Badge, ButtonLink, EmptyState, Icon } from "@core/ui";
 
 export type PersonRow = { id: string; name: string; kind?: string | null; roles: string[]; slug?: string | null; confirmed?: boolean };
 
@@ -45,5 +45,5 @@ export function PeopleList({ people, addHref, addLabel = "Add person", what, sta
 
 function initials(name: string) {
   const w = name.trim().split(/\s+/);
-  return (w[0]?.[0] ?? "?") + (w.length > 1 ? w[w.length - 1][0] : "");
+  return (w[0]?.[0] ?? "?") + (w.length > 1 ? (w[w.length - 1] ?? "")[0] : "");
 }

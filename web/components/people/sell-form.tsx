@@ -2,7 +2,7 @@
 import { useActionState, useState } from "react";
 import { proposeChange, type ChangeState } from "@/lib/data/people";
 import { pct } from "@/lib/people";
-import { Badge, Button, ButtonLink, Card } from "@/components/ui";
+import { Badge, Button, ButtonLink, Card } from "@core/ui";
 import { PartyMark } from "./party-mark";
 
 // Sell or hand over (R10, R12, R27, R31, R32): every selling owner and the buyer say yes; nothing changes before.

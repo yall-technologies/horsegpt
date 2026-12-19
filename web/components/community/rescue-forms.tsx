@@ -4,6 +4,7 @@ import { createListingAction, enquireAction, updateListingAction } from "@/app/(
 import { SEXES } from "@/lib/community";
 import { ActionForm, PhotoField, Select, StateSelect, Submit, TextArea, TextInput } from "./bits";
 
+import { need } from "@core/data/need";
 type Page = { id: string; name: string };
 type Existing = {
   id: string; kind: string; profile_id: string | null; horse_name: string; breed: string | null; sex: string; age_years: number | null;
@@ -26,7 +27,7 @@ export function ListingForm({ pages, userId, existing, photoUrl }: { pages: Page
           <span>A rescue page I run (for adoption){!pages.length && " – make a rescue page first"}</span>
         </label>
       </fieldset>
-      {kind === "adoption" && pages.length > 0 && <Select name="page" label="Rescue page" options={pages.map((p) => [p.id, p.name] as const)} defaultValue={existing?.profile_id ?? pages[0].id} />}
+      {kind === "adoption" && pages.length > 0 && <Select name="page" label="Rescue page" options={pages.map((p) => [p.id, p.name] as const)} defaultValue={existing?.profile_id ?? need(pages[0], "pages[0]").id} />}
       <TextInput name="horse_name" label="Horse's name" required maxLength={80} defaultValue={existing?.horse_name} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextInput name="breed" label="Breed" maxLength={60} defaultValue={existing?.breed ?? ""} />

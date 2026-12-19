@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Timing files from electric-eye timers and scoring software, turned into draft results for one class.
 // Two shapes are read:
 //   1. Delimited text (CSV, tab or semicolon), with or without a header row.
@@ -135,7 +136,7 @@ function headerLabels(line: string): { label: string; start: number; end: number
     if (words.length > 1 && fieldFor(m[0]) == null && words.every((w) => fieldFor(w) != null || w === "#")) {
       let at = m.index;
       for (const w of words) {
-        if (w === "#" && parts.length) { parts[parts.length - 1].label += " #"; parts[parts.length - 1].end = at + 1; at += 2; continue; }
+        if (w === "#" && parts.length) { need(parts[parts.length - 1], "parts[parts.length - 1]").label += " #"; need(parts[parts.length - 1], "parts[parts.length - 1]").end = at + 1; at += 2; continue; }
         parts.push({ label: w, start: at, end: at + w.length });
         at += w.length + 1;
       }
@@ -145,7 +146,7 @@ function headerLabels(line: string): { label: string; start: number; end: number
 }
 
 function parseFixed(lines: { text: string; no: number }[], headerAt: number): { headers: string[]; cells: { no: number; cells: string[] }[] } {
-  const header = lines[headerAt].text;
+  const header = need(lines[headerAt], "lines[headerAt]").text;
   const labels = headerLabels(header);
   const body = lines.slice(headerAt + 1).filter((l) => !/^[\s=\-_*+|]+$/.test(l.text));
   const spans = fixedSpans([header.replace(/\S/g, "x"), ...body.map((l) => l.text)]);
@@ -161,7 +162,7 @@ function parseFixed(lines: { text: string; no: number }[], headerAt: number): { 
     const row = labels.map(() => "");
     spans.forEach(([s, e], i) => {
       const piece = l.text.slice(s, e).trim();
-      if (piece) row[owner[i]] = row[owner[i]] ? `${row[owner[i]]} ${piece}` : piece;
+      if (piece) row[(owner[i] ?? 0)] = row[(owner[i] ?? 0)] ? `${row[(owner[i] ?? 0)]} ${piece}` : piece;
     });
     return { no: l.no, cells: row };
   });
@@ -186,7 +187,7 @@ export function parseTiming(text: string): TimingParse {
   let delim = "";
   for (const [f, d] of cands) {
     const counts = sample.map((l) => countOutside(l, d));
-    if (counts[0] >= 2 && counts.filter((c) => c === counts[0]).length >= Math.ceil(sample.length * 0.6)) { format = f; delim = d; break; }
+    if ((counts[0] ?? 0) >= 2 && counts.filter((c) => c === counts[0]).length >= Math.ceil(sample.length * 0.6)) { format = f; delim = d; break; }
   }
 
   let headers: string[] = [];
@@ -214,7 +215,7 @@ export function parseTiming(text: string): TimingParse {
       warnings.push("No header row, so columns were read in the usual order: run order, back number, rider, horse, time, penalties.");
     } else {
       if (at > 0) warnings.push(`Skipped ${at} title ${at === 1 ? "line" : "lines"} above the header.`);
-      headers = split[at].cells.map((h, i) => h || `Column ${i + 1}`);
+      headers = need(split[at], "split[at]").cells.map((h, i) => h || `Column ${i + 1}`);
       cells = split.slice(at + 1);
     }
   }
@@ -266,7 +267,7 @@ export function placeRows(rows: TimingRow[], keepFilePlaces = false): TimingRow[
   if (keepFilePlaces && rows.some((r) => r.place != null)) return rows;
   const timed = rows.filter((r) => r.total != null && !r.issues.length).sort((a, b) => a.total! - b.total!);
   const place = new Map<TimingRow, number>();
-  timed.forEach((r, i) => place.set(r, i > 0 && timed[i - 1].total === r.total ? place.get(timed[i - 1])! : i + 1));
+  timed.forEach((r, i) => place.set(r, i > 0 && need(timed[i - 1], "timed[i - 1]").total === r.total ? place.get(need(timed[i - 1], "timed[i - 1]"))! : i + 1));
   return rows.map((r) => ({ ...r, place: place.get(r) ?? null }));
 }
 
@@ -285,7 +286,7 @@ export function matchRow(row: Pick<TimingRow, "back" | "rider" | "horse">, entri
   if (row.back) {
     const hits = entries.filter((e) => e.back && e.back.trim().toUpperCase() === row.back!.trim().toUpperCase());
     if (hits.length === 1) {
-      const e = hits[0];
+      const e = need(hits[0], "hits[0]");
       const differs = (row.horse && e.horse && nameKey(row.horse) !== nameKey(e.horse)) || (row.rider && e.rider && nameKey(row.rider) !== nameKey(e.rider));
       return pick(e, "back", differs ? `Back ${row.back} is entered as ${[e.rider, e.horse].filter(Boolean).join(" on ")}.` : null);
     }
@@ -294,7 +295,7 @@ export function matchRow(row: Pick<TimingRow, "back" | "rider" | "horse">, entri
   const r = nameKey(row.rider), h = nameKey(row.horse);
   if (r || h) {
     const hits = entries.filter((e) => (!r || nameKey(e.rider) === r) && (!h || nameKey(e.horse) === h) && (r ? nameKey(e.rider) : true) && (h ? nameKey(e.horse) : true));
-    if (hits.length === 1) return pick(hits[0], "names");
+    if (hits.length === 1) return pick(need(hits[0], "hits[0]"), "names");
   }
   return none;
 }

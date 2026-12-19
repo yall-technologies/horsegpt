@@ -1,0 +1,20 @@
+import type { AppManifest } from "@core/manifest";
+import { STORE } from "../catalog";
+
+// App shell: what this app owns and touches. Checked by scripts/manifest_check.py in the gate (code must match it).
+// Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
+export const manifest = {
+  id: "app-shell",
+  name: "App shell",
+  status: "rebuilt",
+  owns: [],
+  reads: [],
+  routes: [],
+  aiTools: [],
+  switches: [],
+  emits: [],
+  consumes: [],
+  store: STORE["app-shell"],
+  capabilities: [],
+  panels: [],
+} as const satisfies AppManifest;

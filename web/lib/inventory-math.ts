@@ -3,6 +3,7 @@
 // tests/unit/inventory-math.test.mjs. (The cattle stock screen uses lib/stock-use.ts: that is a different thing.)
 import { daysBetween } from "./care-dates.ts";
 
+import { need } from "../src/core/data/need.ts";
 export const DAYS_PER_MONTH = 30;
 export const norm = (s: string | null | undefined) => (s ?? "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
@@ -120,7 +121,7 @@ export function addCount(counts: Count[], day: string, qty: number): Count[] {
 export function useFromCounts(counts: Count[]): number | null {
   let used = 0, days = 0;
   for (let i = 1; i < counts.length; i++) {
-    const [d0, q0] = counts[i - 1], [d1, q1] = counts[i];
+    const [d0, q0] = need(counts[i - 1], "count"), [d1, q1] = need(counts[i], "count");
     const dd = daysBetween(d0, d1);
     if (dd <= 0 || q1 > q0) continue;
     used += q0 - q1; days += dd;

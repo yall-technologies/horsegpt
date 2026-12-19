@@ -5,43 +5,23 @@ import type { FeedItem, FeedPlan } from "@/lib/barn-shared";
 import { type RoundItem, type RoundList, type RoundTick, problemTitle, plainNote } from "@/lib/rounds";
 import { type FlagRecord, type Rect, type PlaceGeo, type Group, type Stay, withRestTarget } from "@/lib/barn-map";
 import { type Entry, type Shift, handoffBody, isHandoff, handoffText } from "@/lib/barn-hours";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { addCareRecord, listCareRecords, listHorses, type Horse } from "./care";
-import { db, savedError, type Saved } from "./db";
+import { db, savedError, type Saved } from "@core/data/db";
 import { barnTeam, friendly, myBarns } from "./barn-team";
-import { loadRows, type Loaded } from "./safe";
+import { loadRows, type Loaded } from "@core/data/safe";
 import { calendarRangeCached } from "./calendar";
+import { SIGN_IN, num, isUuid, write, nameMap, myBarnId } from "./barn-deep-shared";
+
+export { nameMap, myBarnId } from "./barn-deep-shared";
+export { claimChore, editChoreSeries, editChoreOnce, skipChoreOnce, choreSeries } from "./barn-deep-chores";
+export type { SeriesEdit, ChoreSeries } from "./barn-deep-chores";
 
 // Deeper barn tools: feed history, gradual switches, per-horse rounds, barn map, turnout flags, shifts, time clock, hand-offs.
 // Only existing tables and functions (20261216130000_horsegpt_barn_care.sql). Extra fields live in existing jsonb columns:
 //   feed_items.nutrients {replaces, was:{...}, gradual:{step,of,pct}}  checklists.items [{key,label,perHorse,due}]
 //   checklist_ticks item_key "<item>_h<horse code>" for one horse's tick  care_records (barn, turnout_note) details.flags
 //   calendar_events kind 'shift' (staff area) for shifts, kind 'problem' for a round problem  barn_messages "Hand-off: ..."
-const SIGN_IN = { ok: false as const, error: "Sign in again to save." };
-const num = (v: unknown) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
-const isUuid = (s: string | null | undefined) => !!s && /^[0-9a-f-]{36}$/i.test(s);
-async function write(call: PromiseLike<{ data?: unknown; error: { code?: string; message?: string } | null }>, where: string): Promise<Saved> {
-  const { userId } = await db();
-  if (!userId) return SIGN_IN;
-  const { data, error } = await call;
-  if (error) return savedError(error, where);
-  const row = Array.isArray(data) ? data[0] : data;
-  return { ok: true, id: String((row as { id?: string } | null)?.id ?? "") };
-}
-
-/** Names of the people on a barn (empty if the member may not see the team list). */
-export async function nameMap(barn: string | null): Promise<Map<string, string>> {
-  const m = new Map<string, string>();
-  if (!barn) return m;
-  const t = await barnTeam(barn);
-  for (const r of t.rows) m.set(r.user_id, r.display_name);
-  return m;
-}
-export async function myBarnId(): Promise<string | null> {
-  const b = await myBarns();
-  return b.rows[0]?.barn_id ?? null;
-}
-
 // ---------------------------------------------------------------- feed
 type ItemRow = { id: string; plan_id: string; kind: string; product: string; amount: number | null; unit: string | null; soaked: boolean; starts_on: string | null; stops_on: string | null; nutrients: Record<string, unknown> | null; created_by: string | null; created_at: string };
 export async function feedHistory(): Promise<Loaded<ItemHistory>> {
@@ -296,51 +276,6 @@ export async function sendHandoff(barn: string, text: string): Promise<Saved> {
   return error ? { ok: false, error: friendly(error.message) } : { ok: true, id: barn };
 }
 
-// ---------------------------------------------------------------- chores: claim, series, one date
-export async function claimChore(eventId: string, claim: boolean): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return SIGN_IN;
-  const got = await sb.from("calendar_events").select("assignees").eq("id", eventId).limit(1);
-  const cur = ((got.data?.[0] as { assignees?: string[] } | undefined)?.assignees ?? []) as string[];
-  const next = claim ? [...new Set([...cur, userId])] : cur.filter((x) => x !== userId);
-  const u = await sb.from("calendar_events").update({ assignees: next.slice(0, 20) }).eq("id", eventId).select("id");
-  if (u.error) return { ok: false, error: friendly(u.error.message) };
-  if (!u.data?.length) return { ok: false, error: "You can't take this one. Ask a manager to assign it to you." };
-  return { ok: true, id: eventId };
-}
-export type SeriesEdit = { title: string; time: string | null; notes: string | null; assignees: string[]; repeat: "none" | "daily" | "weekly"; byday: number[] };
-export async function editChoreSeries(eventId: string, v: SeriesEdit, firstDate: string): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return SIGN_IN;
-  const tz = await getTz();
-  const patch: Record<string, unknown> = { title: v.title.slice(0, 200), notes: v.notes, assignees: v.assignees.slice(0, 20), repeat_freq: v.repeat, repeat_byday: v.repeat === "weekly" && v.byday.length ? v.byday : null, all_day: !v.time };
-  if (v.time) patch.starts_at = zonedToUtc(firstDate, v.time, tz);
-  return write(sb.from("calendar_events").update(patch).eq("id", eventId).select("id"), "editChoreSeries");
-}
-/** Change one date only: that date is skipped and a one-time chore with the new details is added. */
-export async function editChoreOnce(eventId: string, at: string, v: SeriesEdit, date: string, barn: string): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return SIGN_IN;
-  const tz = await getTz();
-  const ins = await sb.from("calendar_events").insert({ barn_id: barn, animal_id: null, area_code: "barn", kind: "chore", title: v.title.slice(0, 200), notes: v.notes, starts_at: zonedToUtc(date, v.time, tz), all_day: !v.time, tz, assignees: v.assignees.slice(0, 20), visibility: "shared", repeat_freq: "none", repeat_interval: 1 }).select("id").single();
-  if (ins.error) return { ok: false, error: friendly(ins.error.message, "That didn't save. You may need edit access at this barn.") };
-  const sk = await sb.rpc("calendar_complete", { p_event: eventId, p_occurs_at: at, p_action: "skip", p_note: "Changed for this day only" });
-  return sk.error ? { ok: false, error: friendly(sk.error.message) } : { ok: true, id: String((ins.data as { id: string }).id) };
-}
-export async function skipChoreOnce(eventId: string, at: string): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return SIGN_IN;
-  const r = await sb.rpc("calendar_complete", { p_event: eventId, p_occurs_at: at, p_action: "skip" });
-  return r.error ? { ok: false, error: friendly(r.error.message) } : { ok: true, id: eventId };
-}
-export type ChoreSeries = { eventId: string; title: string; repeat: string; byday: number[]; interval: number; assignees: string[]; startsAt: string; notes: string | null };
-export async function choreSeries(barn: string): Promise<ChoreSeries[]> {
-  const { sb, userId } = await db();
-  if (!userId) return [];
-  const r = await loadRows<{ id: string; title: string; repeat_freq: string; repeat_byday: number[] | null; repeat_interval: number; assignees: string[] | null; starts_at: string; notes: string | null }>(
-    sb.from("calendar_events").select("id,title,repeat_freq,repeat_byday,repeat_interval,assignees,starts_at,notes").eq("barn_id", barn).eq("kind", "chore").neq("repeat_freq", "none").neq("status", "cancelled").limit(200));
-  return r.rows.map((x) => ({ eventId: x.id, title: x.title, repeat: x.repeat_freq, byday: x.repeat_byday ?? [], interval: x.repeat_interval, assignees: x.assignees ?? [], startsAt: x.starts_at, notes: x.notes }));
-}
 
 export type { Horse, Group, Stay };
 export { listHorses, isUuid };

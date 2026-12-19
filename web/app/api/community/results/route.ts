@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { CSV_MAX_ROWS } from "@/lib/csv-results";
 import { addCommunityResults } from "@/lib/data/community";
 

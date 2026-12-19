@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseBrowser } from "@core/supabase/client";
 
 // One JSON value saved on the member's account (a jsonb column of horsegpt.member_settings), so it follows them from
 // phone to laptop. Same shape as useLocal: [JSON string or null, set]. A value an older version left in this browser

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { LayoutList, NewLayout } from "@/components/riding/arena-list";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { listLayouts } from "@/lib/data/riding";
 
 export const metadata: Metadata = { title: "Arena designer" };

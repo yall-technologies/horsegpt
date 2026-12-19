@@ -1,8 +1,8 @@
 "use client";
-import { useId, useMemo, useState, useTransition } from "react";
+import { useCallback, useId, useMemo, useState, useTransition } from "react";
 import { feedsToPlanAction, type ActionResult } from "@/app/(app)/tools/ration/actions";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
-import { Badge, Button, Icon } from "@/components/ui";
+import { Badge, Button, Icon } from "@core/ui";
 import { TIMES, TIME_LABEL } from "@/lib/barn-shared";
 import { check, goalPlan, KEEPERS, MARE_NOTE, monthly, needs, NUTRIENT_SOURCES, supply, TYPICAL_FEEDS, type Feed, type FeedKind, type Keeper } from "@/lib/nutrients";
 import type { Work } from "@/lib/ration";
@@ -20,7 +20,7 @@ const WORD = { under: "Under", ok: "OK", over: "Over" } as const;
 /** Nutrient math on top of the ration ranges: what the horse needs (NRC 2007) against what your hay and feeds supply. */
 export function NutrientCheck({ weightLb, work, meals, horses, unit }: { weightLb: number; work: Work; meals: number; horses: Horse[]; unit: WeightUnit }) {
   const id = useId();
-  const toLb = (x: number) => (unit === "kg" ? kgToLb(x) : x);
+  const toLb = useCallback((x: number) => (unit === "kg" ? kgToLb(x) : x), [unit]);
   const [keeper, setKeeper] = useState<Keeper>("average");
   const [sensitive, setSensitive] = useState(false);
   const [mare, setMare] = useState(false);
@@ -46,7 +46,7 @@ export function NutrientCheck({ weightLb, work, meals, horses, unit }: { weightL
     if (amount == null || amount <= 0 || dm == null || de == null || cp == null || ca == null || p == null) return [];
     const price = n(r.price), pack = n(r.pack);
     return [{ name: r.name.trim() || "Feed", kind: r.kind, lbPerDay: toLb(amount), dmPct: dm, deMcalLb: de, cpPct: cp, nscPct: n(r.nsc), caPct: ca, pPct: p, price: price != null && pack ? price : null, packageLb: price != null && pack ? toLb(pack) : null }];
-  }), [rows, unit]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [rows, toLb]);
   const incomplete = rows.filter((r) => r.amount.trim() !== "").length - feeds.length;
 
   const base = needs(weightLb, work, keeper);

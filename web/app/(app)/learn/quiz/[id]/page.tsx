@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getAttempt, getQuiz } from "@/lib/data/learn";
 import { courseHref, isUuid, scoreWords } from "@/lib/learn-core";
-import { ButtonLink, Card, EmptyState, Icon, PageHeader, cx } from "@/components/ui";
+import { ButtonLink, Card, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { BackLink, NotOnYet } from "@/components/learn/parts";
 import { QuizForm } from "@/components/learn/quiz-form";

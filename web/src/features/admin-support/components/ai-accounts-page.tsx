@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { PageHeader } from "@core/ui";
+import { Section } from "@/components/admin/bits";
+import { listAiPool } from "../services/list-ai-pool";
+import { AiAccountForm } from "./ai-account-form";
+import { AiModelAdder } from "./ai-model-adder";
+import { AiPresetForm } from "./ai-preset-form";
+
+export const aiAccountsMetadata: Metadata = { title: "AI accounts" };
+
+/** Admin AI accounts: the presets members pick, the models behind each, and the Ollama accounts that serve them. */
+export async function AiAccountsPage() {
+  const { pool, error } = await listAiPool();
+  const acct = new Map(pool.accounts.map((a) => [a.id, a]));
+  const choices = (slug: string) => pool.models.map((m) => ({
+    id: m.id, name: `${m.model_id} on ${acct.get(m.account_id)?.label ?? "?"}${m.enabled ? "" : " (off)"}`,
+    priority: pool.links.find((l) => l.preset_slug === slug && l.model_id === m.id)?.priority ?? null,
+  }));
+  return (
+    <>
+      <PageHeader title="AI accounts" sub="Members only ever see the preset names. Each answer tries the lowest priority number first; accounts at the same number split requests by share of traffic. An account that fails cools down for the time set on Settings, then gets traffic again." />
+      {error && <p role="alert" className="error-box">{error}</p>}
+      {!error && <>
+        {pool.presets.map((p) => (
+          <Section key={p.slug} id={`preset-${p.slug}`} title={`${p.member_label}${p.enabled ? "" : " (off)"}`}>
+            <div className="rounded-[12px] border border-line p-4"><AiPresetForm preset={p} choices={choices(p.slug)} /></div>
+          </Section>
+        ))}
+        {pool.accounts.map((a) => (
+          <Section key={a.id} id={`account-${a.id}`} title={`${a.label}: ${a.state}`}>
+            {a.last_error && <p className="text-[14px] text-muted long-text">Last error: {a.last_error}</p>}
+            <div className="grid gap-4 rounded-[12px] border border-line p-4">
+              <AiAccountForm row={a} />
+              <p className="text-[15px]">Models: {pool.models.filter((m) => m.account_id === a.id).map((m) => m.model_id).join(", ") || "none yet"}</p>
+              <AiModelAdder account={a.id} baseUrl={a.base_url} have={pool.models.filter((m) => m.account_id === a.id).map((m) => m.model_id)} />
+            </div>
+          </Section>
+        ))}
+        <Section id="account-new" title="Add an account">
+          <div className="rounded-[12px] border border-line p-4"><AiAccountForm row={null} /></div>
+        </Section>
+      </>}
+    </>
+  );
+}

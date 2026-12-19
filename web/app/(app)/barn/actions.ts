@@ -5,7 +5,7 @@ import { FEED_KINDS, PLACE_KINDS, STOCK_KINDS, TACK_KINDS, TIMES } from "@/lib/b
 import { planItems, ration, WORK, type Work } from "@/lib/ration";
 import { addFeedItem, allDone, barnOf, deleteRow, ensurePlan, feedTick, moveHorse, saveChecklist, savePlace, saveStock, saveTack, saveTurnout, tick } from "@/lib/data/barn";
 import { getHorse } from "@/lib/data/care";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 // Barn care actions. Each returns plain words the screen shows (and reads out).
 export type ActionResult = { ok: boolean; message: string; id?: string };

@@ -1,8 +1,8 @@
 import "server-only";
-import { forgetCached } from "@/lib/user-cache";
-import { supabaseServer } from "@/lib/supabase/server";
+import { forgetCached } from "@core/data/user-cache";
+import { supabaseServer } from "@core/supabase/server";
 import { memberHandles } from "./handles";
-import { isMissing, loadRows, type Loaded } from "./safe";
+import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 import { mediaKind, mediaName, parseAudience, type Audience, type MediaKind, type Reaction } from "@/lib/social-core";
 
 // Feed, posts, comments, reactions, notifications, follows, mutes and private notes on the live social backend

@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useId, useRef, useState } from "react";
 import { addHealthAction, addStockAction, addUseAction, editStockAction, statusAction, type FormResult } from "@/app/(app)/stock/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
 import { STOCK_KINDS, STOCK_SEXES, STOCK_STATUSES, STOCK_USES } from "@/lib/stock-use";
 import type { Stock } from "@/lib/data/stock";

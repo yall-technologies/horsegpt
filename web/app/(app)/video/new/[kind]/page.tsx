@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@core/ui/page-header";
 import { PhotoReviewForm } from "@/components/video/photo-review-form";
 import { VideoReviewForm } from "@/components/video/video-review-form";
 import { callName, listHorses } from "@/lib/data/care";

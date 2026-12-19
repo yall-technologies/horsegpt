@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useEffect, useRef } from "react";
 import { addSponsor, type SponsorFormState } from "@/app/(app)/sponsors/actions";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 export function AddSponsorForm() {
   const [s, run, pending] = useActionState<SponsorFormState, FormData>(addSponsor, {});

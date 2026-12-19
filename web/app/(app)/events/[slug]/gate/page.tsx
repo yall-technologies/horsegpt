@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { gatePasses } from "@/lib/data/events";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { safeTz } from "@/lib/care-dates";
 import { checkinCode, checkinPayload, dateRange, ENTRY_STATUS, when } from "@/lib/events-core";
-import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
+import { Badge } from "@core/ui/badge";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
 import { QrCode } from "@/components/events/qr";
 
 export const metadata: Metadata = { title: "Gate pass" };

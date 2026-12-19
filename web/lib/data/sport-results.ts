@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { isMissing } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { isMissing } from "@core/data/safe";
 import type { SportResultStatus } from "@/lib/sport-results-core";
 
 // Member-added results for sports with no published results (migration 20261217270000_horsegpt_sport_result_uploads.sql).
@@ -22,7 +22,7 @@ const st = (e: PgError) => (!e ? "ok" : isMissing(e) ? "missing" : "error") as L
 function failMsg(e: PgError, what: string): string {
   if (isMissing(e)) return `${what} isn't switched on yet. Nothing was lost.`;
   const hg = /HG_[A-Z_]+: ([^\n]+)$/.exec(e?.message ?? "")?.[1];
-  if (hg) return hg[0].toUpperCase() + hg.slice(1) + ".";
+  if (hg) return (hg[0] ?? "").toUpperCase() + hg.slice(1) + ".";
   if (e?.code === "23514") return "Some values are out of range. Check the date, placing and money.";
   return `${what} didn't go through. Check your signal and try again.`;
 }

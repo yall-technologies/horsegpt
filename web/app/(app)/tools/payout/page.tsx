@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { payoutCalc } from "@/lib/data/producer";
 import { defaultDivisionSplit, defaultPlacePcts, money, parseMoney, parsePct, parsePctList, splitCents } from "@/lib/producer-core";
-import { PageHeader } from "@/components/ui/page-header";
-import { Card } from "@/components/ui/card";
-import { ErrorState } from "@/components/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
+import { Card } from "@core/ui/card";
+import { ErrorState } from "@core/ui/error-state";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { buttonClass } from "@/components/ui/button";
+import { buttonClass } from "@core/ui/button";
 
 export const metadata: Metadata = { title: "Payout calculator" };
 

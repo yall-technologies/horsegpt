@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { SafetyActive, SafetyStart } from "@/components/ride/safety";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { PageHeader } from "@core/ui/page-header";
 import { callName, listHorses } from "@/lib/data/care";
 import { myCheckin, safetyWatching, searchWatchers, watcherChoices } from "@/lib/data/ride";
 import { mapsLink } from "@/lib/ride-core";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Safety check-in" };
 

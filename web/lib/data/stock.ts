@@ -1,6 +1,6 @@
 import "server-only";
-import { db } from "./db";
-import { loadRows, isMissing, type Loaded } from "./safe";
+import { db } from "@core/data/db";
+import { loadRows, isMissing, type Loaded } from "@core/data/safe";
 
 // Cattle and other stock (not horses). Tables (horsegpt, migration 20261216340000): stock_animals, stock_use_log,
 // stock_health_notes. Owner-only rows.

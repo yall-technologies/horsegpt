@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 import type { AreaSlug } from "@/lib/areas";
 import { CARE_KINDS, kindsForArea } from "@/lib/care-kinds";
 import { AddEventForm } from "./add-event-form";

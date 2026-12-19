@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import type { FormResult } from "@/app/(app)/travel/actions";
-import type { ButtonVariant, IconName } from "@/components/ui";
+import type { ButtonVariant, IconName } from "@core/ui";
 import { Note, Submit } from "./ui";
 
 // One button that runs a server action and shows the plain-words result under it.

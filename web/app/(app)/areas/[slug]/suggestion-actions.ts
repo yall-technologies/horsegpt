@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { isAreaSlug } from "@/lib/areas";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 
 export type SuggestResult = { ok: boolean; message: string };
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);

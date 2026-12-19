@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { myDataRequests } from "@/lib/data/support";
-import { Card, ErrorState, Icon, PageHeader } from "@/components/ui";
-import { buttonClass } from "@/components/ui/button";
+import { Card, ErrorState, Icon, PageHeader } from "@core/ui";
+import { buttonClass } from "@core/ui/button";
 import { StatusBadge } from "@/components/admin/bits";
 import { DataRequestForm, DeleteRequestForm } from "@/components/support/data-request";
 import { CloseAccountForm } from "@/components/support/close-account";

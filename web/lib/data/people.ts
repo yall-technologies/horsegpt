@@ -2,10 +2,12 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { isAccess, isRole, roleName, type Access, type Role } from "@/lib/people";
-import { isMissing } from "./safe";
+import { isMissing } from "@core/data/safe";
 
+import { need } from "../../src/core/data/need.ts";
+import { PERMISSION, TEAM_ACCESS_ROLE, TIE_ROLE, UUID, animalId, call, day, done, joinRole, pageKind, partyOf, safeBack, teamLine, teamRole, text, withMsg, type Code } from "./people-helpers";
 // Writes for the People screens (shared ownership and roles). Reads are in lib/data/page-people.ts, with the tables
 // and how the screens' words map to the backend's. Every write is a request: nothing changes until the other side says yes.
 //
@@ -27,92 +29,6 @@ import { isMissing } from "./safe";
 //   Still not in the backend (the screens say "not switched on yet"): asking a business page for a seat, and selling part of a
 //   horse as a sale to a new owner (a share change gives the new owner a share instead).
 //   Storage: proof files go to the private "records" bucket at <user id>/ownership/<uuid>/<file name>.
-
-type Code = "ok" | "not_ready" | "failed" | "frozen" | "not_allowed" | "cooldown" | "over_100" | "already" | "too_many";
-
-async function call(fn: string, args: Record<string, unknown>): Promise<{ code: Code; data: unknown }> {
-  try {
-    const sb = await supabaseServer();
-    const { data, error } = await sb.rpc(fn, args);
-    if (!error) return { code: "ok", data };
-    if (isMissing(error)) return { code: "not_ready", data: null };
-    const m = (error.message ?? "").toLowerCase();
-    if (m.includes("frozen") || m.includes("under review")) return { code: "frozen", data: null };
-    if (m.includes("hg_cool_down")) return { code: "cooldown", data: null };
-    if (m.includes("hg_already")) return { code: "already", data: null };
-    if (m.includes("hg_too_many")) return { code: "too_many", data: null };
-    if (m.includes("hg_shares_100")) return { code: "over_100", data: null };
-    if (error.code === "42501" || m.includes("not allowed") || m.includes("hg_not_allowed") || m.includes("hg_owner_only")) return { code: "not_allowed", data: null };
-    if (m.includes("cool")) return { code: "cooldown", data: null };
-    console.error(`[people] ${fn}:`, error.message);
-    return { code: "failed", data: null };
-  } catch {
-    return { code: "failed", data: null };
-  }
-}
-
-// Only send people back to a page inside the app.
-function safeBack(v: FormDataEntryValue | null, fallback = "/horses") {
-  const s = String(v ?? "");
-  return s.startsWith("/") && !s.startsWith("//") && s.length < 400 ? s : fallback;
-}
-function withMsg(path: string, msg: string) {
-  const [p, hash] = path.split("#");
-  return `${p}${p.includes("?") ? "&" : "?"}msg=${msg}${hash ? `#${hash}` : ""}`;
-}
-const text = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
-const day = (f: FormData, k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(text(f, k, 10)) ? text(f, k, 10) : null);
-const pageKind = (f: FormData) => (text(f, "page_kind") === "profile" ? "profile" : "animal");
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function done(back: string, code: Code, okMsg: string) {
-  revalidatePath("/", "layout");
-  redirect(withMsg(back, code === "ok" ? okMsg : code === "cooldown" || code === "over_100" ? "failed" : code));
-}
-
-// The screens' roles and access -> the backend's words (see lib/data/page-people.ts).
-const TIE_ROLE: Partial<Record<Role, string>> = {
-  owner: "co_owner", lessee: "lessee", breeder: "breeder", trainer: "trainer", rider: "rider", lives_at: "lives_at", stands_at: "standing_location",
-  nominator: "nominator", agent: "agent", stallion_manager: "stallion_manager", manager: "barn_manager", care_provider: "vet", staff: "staff", client: "client",
-};
-const PERMISSION: Record<Access, string> = { "Full owner": "manage", "Can edit": "edit", "Can add records": "view", "Can view": "view" };
-function teamRole(role: Role, access: Access): string {
-  if (role === "client") return "client";
-  if (role === "care_provider") return "vet";
-  return access === "Full owner" || access === "Can edit" ? "admin" : access === "Can add records" ? "staff" : "viewer";
-}
-// What a join request asks for: owners and managers ask to run the page (admin), workers to add records (staff).
-// The page's owner says yes or no; they can change the access after.
-function joinRole(role: Role): string {
-  if (role === "client") return "client";
-  if (role === "care_provider") return "vet";
-  if (role === "owner" || role === "manager") return "admin";
-  if (role === "staff" || role === "trainer" || role === "agent") return "staff";
-  return "viewer";
-}
-const TEAM_ACCESS_ROLE: Record<Access, string> = { "Full owner": "admin", "Can edit": "admin", "Can add records": "staff", "Can view": "viewer" };
-
-// A horse page address ("a-<uuid>" or a registry id) -> the horse id. Only horses with a HorseGPT page have people.
-async function animalId(ref: string): Promise<string | null> {
-  const m = /^a-([0-9a-f-]{36})$/i.exec(ref);
-  if (m && UUID.test(m[1])) return m[1];
-  if (UUID.test(ref)) return ref;
-  const sb = await supabaseServer();
-  const { data } = await sb.from("horse_links").select("animal_id").eq("registry_horse_id", ref.slice(0, 80)).maybeSingle();
-  return (data as { animal_id?: string } | null)?.animal_id ?? null;
-}
-// "t:<profile id>:<user id>" (a team line) -> its parts.
-function teamLine(line: string): { profile: string; user: string } | null {
-  const m = /^t:([0-9a-f-]{36}):([0-9a-f-]{36})$/i.exec(line);
-  return m && UUID.test(m[1]) && UUID.test(m[2]) ? { profile: m[1], user: m[2] } : null;
-}
-// "u:<user id>:<member no>" or "p:<profile id>" (a search hit) -> its parts.
-function partyOf(v: string): { user?: string; memberNo?: number; profile?: string } | null {
-  const u = /^u:([0-9a-f-]{36}):(\d{1,12})$/i.exec(v);
-  if (u && UUID.test(u[1])) return { user: u[1], memberNo: Number(u[2]) };
-  const p = /^p:([0-9a-f-]{36})$/i.exec(v);
-  return p && UUID.test(p[1]) ? { profile: p[1] } : null;
-}
 
 // Add someone (people/new). Returns field errors to the form; on success goes back to the People tab.
 export type InviteState = { error?: string };
@@ -145,7 +61,7 @@ export async function invitePerson(_: InviteState, f: FormData): Promise<InviteS
     const isEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(who);
     let data: unknown;
     ({ code, data } = await call("tie_add_by_name", {
-      p_animal: animal, p_role: tieRole, p_name: (isEmail ? who.split("@")[0] : who).slice(0, 120), p_email: isEmail ? who : null, p_share_pct: null, p_visibility: "members",
+      p_animal: animal, p_role: tieRole, p_name: ((isEmail ? who.split("@")[0] : who) ?? "").slice(0, 120), p_email: isEmail ? who : null, p_share_pct: null, p_visibility: "members",
     }));
     if (code === "not_allowed") return { error: "Only the owner or a manager can add people here." };
     if (code === "failed") return { error: "That didn't send. Check your signal and try again." };
@@ -275,7 +191,7 @@ async function buyerId(party: string, who: string): Promise<string | null> {
   if (who.trim().length < 2) return null;
   const { data } = await sb.rpc("member_search", { p_q: who.trim(), p_limit: 5 });
   const exact = ((data ?? []) as { user_id: string; display_name: string }[]).filter((m) => m.display_name.toLowerCase() === who.trim().toLowerCase());
-  return exact.length === 1 ? exact[0].user_id : null;
+  return exact.length === 1 ? need(exact[0], "exact[0]").user_id : null;
 }
 
 // Owner share change (from chat or the People tab) and sales.

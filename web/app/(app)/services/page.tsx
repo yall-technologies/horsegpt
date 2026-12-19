@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { myServiceRequests } from "@/lib/data/services";
-import { Badge, Card, Icon, PageHeader } from "@/components/ui";
+import { Badge, Card, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Services" };
 const day = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const STATUS: Record<string, { label: string; tone: "warn" | "teal" | "neutral" }> = {
@@ -35,7 +36,7 @@ export default async function ServicesPage() {
           ) : (
             <ul className="grid gap-2" aria-label="Your requests">
               {reqs.rows.map((r) => {
-                const st = STATUS[r.status] ?? STATUS.open;
+                const st = STATUS[r.status] ?? need(STATUS.open, "open status");
                 return (
                   <li key={r.id} className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] border border-line bg-card px-4 py-3">
                     <span className="min-w-0 flex-1 font-semibold long-text">{r.subject}</span>

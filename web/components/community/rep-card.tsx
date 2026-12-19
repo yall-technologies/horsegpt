@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { OPEN_CLAIMS_MAX, RIGHTS, toVoting, type Reputation } from "@/lib/community-core";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card } from "@core/ui/card";
+import { Badge } from "@core/ui/badge";
 
 // The member's standing: rights level, accepted work and what's next. Built on accepted work, not clicks.
 export function RepCard({ rep, notBuilt }: { rep: Reputation; notBuilt?: boolean }) {

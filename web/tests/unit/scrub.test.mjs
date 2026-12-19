@@ -1,7 +1,7 @@
 // The AI training scrub (lib/ai-training/scrub.ts): what an adult's and a teen's entry become, and that nothing links back.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { scrubForTraining, cleanText } from "../../lib/ai-training/scrub.ts";
+import { scrubForTraining, cleanText } from "../../src/features/accounts-signin/domain/training-scrub.ts";
 
 export const TEEN_RESULT = {
   kind: "result",

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { GeneticsCalc } from "@/components/riding/genetics-calc";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@core/ui/page-header";
 import { callName, listHorses } from "@/lib/data/care";
 
 export const metadata: Metadata = { title: "Foal color calculator" };
