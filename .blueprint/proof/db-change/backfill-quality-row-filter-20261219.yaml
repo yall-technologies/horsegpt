@@ -1,0 +1,52 @@
+# Backfill proof record (rule PB-5). Append-only. Steps not 'done' are owed.
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: data/site-pulls-20261219
+  pr: 26
+  commit: fff9831d
+roadmap_item: S-D-02-02
+status: backfill
+backfill:
+  audited_by: Audit thread 'Audit today's work against the locked processes', Dec 19 21:15-22:00 UTC, read only
+  note: 'Self-reported miss: schema change live before VERIFIED, after the audit rule was set.'
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Equipe rider_name quality rule fails on horse-only and team rows (gate-logs/2026-12-19-process-audit-backfill-site-loads.txt)
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: UNDO for 20261219_pipeline_quality_row_filter.sql (drops the new column)
+    - kind: gate_log
+      ref: /mnt/project-files/gate-logs/2026-12-19-process-audit-backfill-site-loads.txt
+  DB-3:
+    status: missing
+    why: no fresh undo/redo round trip
+  DB-4:
+    status: missing
+    why: no bundle yaml for yalls-backend
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: read by scripts/loaders/pipeline/quality.py
+  DB-6:
+    status: missing
+    why: applied ~22:10 before any inspector pass; inspector to check quality.py splicing row_filter as raw SQL
+      from the rules table
+  DB-7:
+    status: done
+    evidence:
+    - kind: approval
+      ref: 'approval: standing full-auto message cmsg_01WW137n9H7GCZqBpA7dWu7DGwbQN5fHUMYEuf1iRRWz2k (add-only only)'
+  DB-8:
+    status: missing
+    why: applied live by the Mac before inspection (process miss reported by the data-pull thread 22:02)
+  DB-9:
+    status: missing
+    why: after-merge step
