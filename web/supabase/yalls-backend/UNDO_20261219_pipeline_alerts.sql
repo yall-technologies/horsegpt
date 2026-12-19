@@ -7,6 +7,7 @@ delete from pipeline.sources s where s.slug = 'sgp_events'
 drop view if exists pipeline.source_health;
 delete from pipeline.settings where key in ('alert_row_drop_pct', 'alert_pages_skipped_pct', 'alert_schema_fill_min_pct');
 drop table if exists pipeline.alerts;
+alter table pipeline.load_runs drop column if exists git_commit;
 alter table pipeline.load_runs drop column if exists partial;
 alter table pipeline.load_runs drop column if exists pull_seconds;
 alter table pipeline.load_runs drop column if exists pages_skipped;

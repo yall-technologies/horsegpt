@@ -22,9 +22,10 @@ BLOCKED = (
     "too many requests",
 )
 SETTINGS = "select key || '|' || value from pipeline.settings where key like 'alert_%';"
-LAST_GOOD = """select coalesce(max(rows_pulled), -1) from pipeline.load_runs
-where id = (select max(id) from pipeline.load_runs where source_slug = :'slug' and status = 'ok'
-            and rows_pulled is not null and not partial);"""
+LAST_GOOD = """select coalesce(percentile_cont(0.5) within group (order by rows_pulled), -1)::bigint from (
+  select distinct on (date_trunc('minute', started_at)) rows_pulled from pipeline.load_runs
+  where source_slug = :'slug' and status = 'ok' and rows_pulled is not null and not partial
+  order by date_trunc('minute', started_at) desc limit 10) last_ten;"""
 
 
 def settings():
@@ -91,11 +92,11 @@ def from_pull(rb, pull_path, stdout, stderr, limits):
 
 
 def row_drop(slug, row_count, limits):
-    """Alert when this pull is far smaller than the last good full pull."""
+    """Alert when this pull is far smaller than the median of the last 10 good full pulls."""
     last = int(db.run(LAST_GOOD, slug=slug)[0])
     drop_pct = limits.get("alert_row_drop_pct", 50)
     if last > 0 and row_count < last * (1 - drop_pct / 100.0):
-        return [("row_drop", f"Pull brought back {row_count} rows; the last good pull had {last}.")]
+        return [("row_drop", f"Pull brought back {row_count} rows; the last 10 good pulls had a median of {last}.")]
     return []
 
 

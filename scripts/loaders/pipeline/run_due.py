@@ -31,9 +31,9 @@ COUNT = """select case when to_regclass(:'schema' || '.' || :'name') is null the
   else (xpath('/row/n/text()', query_to_xml(format('select count(*) n from %I.%I', :'schema', :'name'),
         false, true, '')))[1]::text::bigint end;"""
 START = """insert into pipeline.load_runs (source_slug, target_table, rows_before, rows_pulled, pages_skipped,
-  pull_seconds, partial)
+  pull_seconds, partial, git_commit)
 values (:'slug', :'table', :'before'::bigint, :'pulled'::bigint, :'skipped'::int, :'seconds'::int,
-  :'partial'::boolean) returning id;"""
+  :'partial'::boolean, nullif(:'commit', '')) returning id;"""
 FINISH = """update pipeline.load_runs set finished_at = now(), rows_after = :'after'::bigint,
   rows_added = :'after'::bigint - rows_before, status = :'status', note = nullif(:'note', '')
 where id = :'run_id'::bigint;"""
@@ -124,6 +124,7 @@ def run_source(slug, module_dir, limits):
             found += health.row_drop(slug, rows, limits)
         sql = load_sql(rb, pull_path) if rows else ""
         stats = {"pulled": rows, "skipped": skipped, "seconds": seconds, "partial": str(cut_short).lower()}
+        stats["commit"] = os.environ.get("GITHUB_SHA", "")
         runs, passed = apply(slug, sql, stats) if sql.strip() else ({}, True)
         if not passed:
             found.append(("quality_failed", "New rows failed a quality rule; see pipeline.quality_results."))

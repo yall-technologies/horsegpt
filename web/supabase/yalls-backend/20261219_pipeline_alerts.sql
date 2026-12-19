@@ -7,6 +7,7 @@ alter table pipeline.load_runs add column if not exists rows_pulled bigint;
 alter table pipeline.load_runs add column if not exists pages_skipped integer;
 alter table pipeline.load_runs add column if not exists pull_seconds integer;
 alter table pipeline.load_runs add column if not exists partial boolean not null default false;
+alter table pipeline.load_runs add column if not exists git_commit text;
 
 -- 2) One open alert per site and kind. A repeat bumps times_seen; a clean run closes it (resolved_at).
 create table if not exists pipeline.alerts (
