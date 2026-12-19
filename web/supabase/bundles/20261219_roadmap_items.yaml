@@ -4,10 +4,10 @@ bundle: 20261219_roadmap_items
 branch: blueprint/roadmap-20261219
 after_live_entry: "20261219052000"   # last applied file (E0)
 apply_in_order:
-  - file: migrations/20261219183000_horsegpt_roadmap_items.sql
+  - file: migrations/20261219181500_horsegpt_roadmap_items.sql
     does: creates horsegpt.roadmap_items (admin read only) and loads every roadmap item from .blueprint/roadmap
-    undo: undo/UNDO_20261219183000_horsegpt_roadmap_items.sql
-undo_in_order: [183000]
+    undo: undo/UNDO_20261219181500_horsegpt_roadmap_items.sql
+undo_in_order: [181500]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:
