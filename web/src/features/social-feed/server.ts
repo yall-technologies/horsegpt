@@ -82,3 +82,4 @@ export { postsForAnswer } from "./explore/explore-data";
 export { LocalScreen, localMetadata } from "./local/screens/local-page";
 export { CheckinNewScreen, checkinNewMetadata } from "./local/screens/checkin-new-page";
 export { FootstepsScreen, footstepsMetadata } from "./local/screens/footsteps-page";
+export { GroupAdminScreen, groupAdminMetadata } from "./groups/screens/group-admin-page";

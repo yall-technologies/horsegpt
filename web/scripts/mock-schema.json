@@ -1718,6 +1718,32 @@
    "copied_from",
    "copied_from_name"
   ],
+  "group_answers": [
+   "question_id",
+   "user_id",
+   "answer",
+   "answered_at"
+  ],
+  "group_auto_rules": [
+   "id",
+   "group_id",
+   "kind",
+   "words",
+   "enabled"
+  ],
+  "group_badges": [
+   "group_id",
+   "user_id",
+   "badge",
+   "given_at"
+  ],
+  "group_channels": [
+   "id",
+   "group_id",
+   "name",
+   "about",
+   "position"
+  ],
   "group_members": [
    "group_id",
    "user_id",
@@ -1738,7 +1764,23 @@
    "share_snapshot",
    "created_at",
    "hidden_at",
-   "hidden_by"
+   "hidden_by",
+   "anonymous",
+   "channel_id"
+  ],
+  "group_questions": [
+   "id",
+   "group_id",
+   "position",
+   "question",
+   "required"
+  ],
+  "group_rules": [
+   "id",
+   "group_id",
+   "position",
+   "title",
+   "body"
   ],
   "groups": [
    "id",
@@ -1757,7 +1799,9 @@
    "updated_at",
    "hidden_at",
    "hidden_by",
-   "audience"
+   "audience",
+   "parent_id",
+   "allow_anonymous"
   ],
   "handles": [
    "handle",
@@ -10372,6 +10416,14 @@
     "type": "void"
    }
   ],
+  "group_answers_auto_approve": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "group_audience_default": [
    {
     "args": [],
@@ -10540,6 +10592,18 @@
     ]
    }
   ],
+  "group_of_question": [
+   {
+    "args": [
+     "p_question"
+    ],
+    "required": [
+     "p_question"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "group_page": [
    {
     "args": [
@@ -10589,6 +10653,22 @@
     "type": "uuid"
    }
   ],
+  "group_post_add_plus": [
+   {
+    "args": [
+     "p_group",
+     "p_body",
+     "p_anonymous",
+     "p_channel"
+    ],
+    "required": [
+     "p_group",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "group_post_delete": [
    {
     "args": [
@@ -10624,6 +10704,42 @@
      "mine",
      "can_delete"
     ]
+   }
+  ],
+  "group_post_list_plus": [
+   {
+    "args": [
+     "p_group",
+     "p_channel",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "author",
+     "author_name",
+     "body",
+     "share_kind",
+     "share_snapshot",
+     "created_at",
+     "mine",
+     "can_delete",
+     "anonymous",
+     "channel_id"
+    ]
+   }
+  ],
+  "group_posts_hold_words": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "group_role": [
@@ -10674,6 +10790,22 @@
      "p_group",
      "p_user",
      "p_action"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "group_settings_plus": [
+   {
+    "args": [
+     "p_group",
+     "p_parent",
+     "p_allow_anonymous"
+    ],
+    "required": [
+     "p_group",
+     "p_parent",
+     "p_allow_anonymous"
     ],
     "returns": "void",
     "type": "void"

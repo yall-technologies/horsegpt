@@ -21,6 +21,8 @@ export const SWITCHES = {
   social_follower_export: { table: F, kind: B, owner: "social-feed", whenOff: "Page owners see their follower list but cannot export it" },
   social_meet: { table: F, kind: B, owner: "social-feed", whenOff: "Meet closed for everyone" },
   social_live: { table: F, kind: B, owner: "social-feed", whenOff: "Go live hidden; podcasts still play" },
+  social_group_anonymous: { table: F, kind: B, owner: "social-feed", whenOff: "Owners cannot allow anonymous posts." },
+  social_group_ai: { table: F, kind: B, owner: "social-feed", whenOff: "No group AI helpers." },
   social_map: { table: F, kind: B, owner: "social-feed", whenOff: "The map is hidden; lists still show." },
   social_local: { table: F, kind: B, owner: "social-feed", whenOff: "Local is hidden." },
   social_checkins: { table: F, kind: B, owner: "social-feed", whenOff: "Check-ins are hidden and none can be added." },

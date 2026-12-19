@@ -66,7 +66,7 @@ export function GroupPostCard({ post, slug, now }: { post: GroupPost; slug: stri
       {post.share_kind && post.share_snapshot && <ShareCard kind={post.share_kind} snap={post.share_snapshot} />}
       <div className="flex flex-wrap items-start gap-2 border-t border-line pt-3">
         {!post.mine && <ReportButton kind="group_post" id={post.id} what="this post" compact />}
-        {!post.mine && <BlockButton userId={post.author} back={`/groups/${slug}`} label="Block" />}
+        {!post.mine && post.author && <BlockButton userId={post.author} back={`/groups/${slug}`} label="Block" />}
         {post.can_delete && (
           <form action={deletePostAction}>
             <input type="hidden" name="post" value={post.id} /><input type="hidden" name="slug" value={slug} />

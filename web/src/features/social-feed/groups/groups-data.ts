@@ -28,8 +28,9 @@ export type GroupMember = {
   joined_at: string | null; is_me: boolean; can_message: boolean; is_young: boolean;
 };
 export type GroupPost = {
-  id: string; author: string; author_name: string; body: string | null; share_kind: "ride" | "ride_stats" | null;
+  id: string; author: string | null; author_name: string; body: string | null; share_kind: "ride" | "ride_stats" | null;
   share_snapshot: Record<string, unknown> | null; created_at: string; mine: boolean; can_delete: boolean;
+  anonymous?: boolean; channel_id?: string | null;
 };
 export type ChatMessage = { id: string; sender: string; sender_name: string; mine: boolean; body: string; created_at: string };
 export type RideStats = { month: string; rides: number; minutes: number; distance_m: number; horses: number };
@@ -56,8 +57,8 @@ export async function groupMembers(groupId: string): Promise<Loaded<GroupMember>
   const h = await memberHandles(r.rows.map((m) => m.user_id));
   return { ...r, rows: r.rows.map(({ member_no: _n, ...m }) => ({ ...m, handle: h.get(m.user_id) ?? null })) };
 }
-export const groupPosts = async (groupId: string, before?: string | null) =>
-  rpc<GroupPost>("group_post_list", { p_group: groupId, p_before: before ?? null, p_limit: (await socialLimits()).social_feed_page_size });
+export const groupPosts = async (groupId: string, before?: string | null, channel?: string | null) =>
+  rpc<GroupPost>("group_post_list_plus", { p_group: groupId, p_channel: channel ?? null, p_before: before ?? null, p_limit: (await socialLimits()).social_feed_page_size });
 
 // Oldest first for showing.
 export async function chatMessages(groupId: string, before?: string | null): Promise<Loaded<ChatMessage>> {

@@ -1,9 +1,10 @@
+import { GroupPlusPanel } from "../plus-panel";
 import { socialLimits } from "../../config/limits";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getGroup, groupMembers, groupPosts, recentRides, type GroupMember, type GroupPage } from "../groups-data";
 import { isHttpsUrl, isSlug, kindLabel } from "../../domain/groups-core";
-import { initials } from "../../domain/social-core";
+import { initials, isUuid } from "../../domain/social-core";
 import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, Icon, Tabs } from "@core/ui";
 import { buttonClass } from "@core/ui/button";
 import { BlockButton } from "@features/trust-safety";
@@ -18,7 +19,7 @@ export const groupsSlugMetadata: Metadata = { title: "Group" };
 
 const back = <Link href="/groups" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Groups</Link>;
 
-export async function GroupsSlugScreen({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ show?: string; before?: string }> }) {
+export async function GroupsSlugScreen({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ show?: string; before?: string; channel?: string }> }) {
   const { slug } = await params;
   const sp = await searchParams;
   if (!isSlug(slug)) return <div className="mx-auto max-w-[760px]">{back}<NotHere /></div>;
@@ -32,6 +33,7 @@ export async function GroupsSlugScreen({ params, searchParams }: { params: Promi
     <div className="mx-auto grid max-w-[760px] gap-3">
       <div>{back}</div>
       <Header g={g} />
+      <GroupPlusPanel g={g} channel={sp.channel && isUuid(sp.channel) ? sp.channel : null} />
       {member ? (
         <>
           <Tabs label="Group sections" current={show} items={[
@@ -39,7 +41,7 @@ export async function GroupsSlugScreen({ params, searchParams }: { params: Promi
             { key: "members", label: `Members (${g.member_count})`, href: `/groups/${slug}?show=members` },
             { key: "chat", label: "Group chat", href: `/groups/${slug}/chat` },
           ]} />
-          {show === "members" ? <Members g={g} /> : <Posts g={g} before={sp.before} />}
+          {show === "members" ? <Members g={g} /> : <Posts g={g} before={sp.before} channel={sp.channel && isUuid(sp.channel) ? sp.channel : null} />}
         </>
       ) : (
         <EmptyState icon="lock" title="Join to see posts and the group chat"
@@ -124,10 +126,10 @@ function JoinBar({ g }: { g: GroupPage }) {
   return <p className="text-muted">Invite only.</p>;
 }
 
-async function Posts({ g, before }: { g: GroupPage; before?: string }) {
+async function Posts({ g, before, channel }: { g: GroupPage; before?: string; channel: string | null }) {
   const L = await socialLimits();
   const b = before && !Number.isNaN(Date.parse(before)) ? before : null;
-  const [posts, rides] = await Promise.all([groupPosts(g.id, b), recentRides()]);
+  const [posts, rides] = await Promise.all([groupPosts(g.id, b, channel), recentRides()]);
   const now = new Date();
   const last = posts.rows.at(-1);
   return (
