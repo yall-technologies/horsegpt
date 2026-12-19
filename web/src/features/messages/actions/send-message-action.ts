@@ -4,9 +4,13 @@ import { redirect } from "next/navigation";
 import type { FormState } from "../domain/form-state";
 import { isUuid } from "../domain/is-uuid";
 import { sendMessage } from "../services/send-message";
+import { scheduleMessage } from "../services/schedule-message";
+import { REPEATS } from "../domain/repeat";
 
-// Send box in a conversation (a quoted reply carries reply_to and goes back to the plain conversation; a side-thread answer carries thread_root). Length and every other rule are checked by the database (dm_send_ex). The phone-made
-// id (client_id) stays the same on Retry, so a send that reached the server before the signal dropped isn't doubled.
+// Send box in a conversation. With a send_at time it schedules instead; a quoted reply carries reply_to and goes back
+// to the plain conversation; a side-thread answer carries thread_root. Every rule is checked by the database. The
+// phone-made id (client_id) stays the same on Retry, so a send that reached the server before the signal dropped
+// isn't doubled.
 export async function sendMessageAction(_: FormState, form: FormData): Promise<FormState> {
   const thread = String(form.get("thread") ?? "");
   const body = String(form.get("body") ?? "").trim();
@@ -15,6 +19,14 @@ export async function sendMessageAction(_: FormState, form: FormData): Promise<F
   const root = String(form.get("thread_root") ?? "");
   if (!isUuid(thread)) return { error: "Reload the page and try again." };
   if (!body) return { error: "Write a message first." };
+  const sendAt = String(form.get("send_at") ?? "");
+  if (sendAt && !Number.isNaN(Date.parse(sendAt))) {
+    const repeat = REPEATS.find((x) => x.key === form.get("repeat"))?.key ?? "none";
+    const s = await scheduleMessage(thread, body, new Date(sendAt).toISOString(), repeat);
+    if (!s.ok) return { error: s.error, text: body };
+    revalidatePath("/messages/scheduled");
+    return { done: true, note: "Scheduled. See it in Messages, Scheduled." };
+  }
   const inThread = isUuid(root);
   const r = await sendMessage(thread, body, isUuid(clientId) ? clientId : null, inThread ? root : isUuid(replyTo) ? replyTo : null, inThread);
   if (!r.ok) return { error: r.error, text: body };

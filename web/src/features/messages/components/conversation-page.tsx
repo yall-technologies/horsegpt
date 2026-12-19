@@ -84,7 +84,7 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
         )}
       </section>
       {!t.blocked && <ConversationLive threadId={id} />}
-      {canWrite && <MessageComposer threadId={id} replyTo={replyTo} editing={editing} />}
+      {canWrite && <MessageComposer threadId={id} replyTo={replyTo} editing={editing} canSchedule={on.scheduled} />}
     </div>
   );
 }

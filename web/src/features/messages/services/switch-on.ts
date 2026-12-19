@@ -5,7 +5,8 @@ import { supabaseServer } from "@core/supabase/server";
 // messages_ai_tool_on takes "Send a message" out of HorseGPT chat; the action switches hide Edit, React, Pin and Save.
 // A missing row or a failed read counts as on: a switch only ever pauses, it never hides data.
 export type MessagesSwitch = "messages_app_on" | "messages_ai_tool_on" | "messages_edit_on" | "messages_reactions_on"
-  | "messages_pins_on" | "messages_saved_on" | "messages_rich_text_on" | "messages_threads_on" | "messages_mentions_all_on";
+  | "messages_pins_on" | "messages_saved_on" | "messages_rich_text_on" | "messages_threads_on" | "messages_mentions_all_on"
+  | "messages_reminders_on" | "messages_scheduled_on";
 
 export async function switchOn(key: MessagesSwitch): Promise<boolean> {
   try {

@@ -8,11 +8,14 @@ import type { ActionSwitches } from "../services/action-switches";
 import { deleteMessageAction } from "../actions/delete-message-action";
 import { messageToolAction } from "../actions/message-tool-action";
 import { ReportButton } from "./report-button";
+import { laterAction } from "../actions/later-action";
+import { REMIND_HOURS } from "../domain/repeat";
 
 const row = "flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-left font-semibold hover:bg-soft";
 
-// The message actions sheet (BarnLine M16): react, reply, reply in thread, copy, edit, pin, save, delete or report. A fold-out, so it
-// works with one thumb and without scripts; each action is hidden when Admin Studio turns it off.
+// The message actions sheet (BarnLine M16): react, reply, reply in thread, copy, edit, pin, remind me, save, delete or
+// report. A fold-out, so it works with one thumb and without scripts; each action is hidden when Admin Studio turns it
+// off.
 export function MessageActions({ threadId, m, on }: { threadId: string; m: Message; on: ActionSwitches }) {
   const tool = (name: string, flip: boolean) => (
     <><input type="hidden" name="message" value={m.id} /><input type="hidden" name="thread" value={threadId} />
@@ -47,6 +50,16 @@ export function MessageActions({ threadId, m, on }: { threadId: string; m: Messa
         {on.pins && !m.hidden && (
           <form action={messageToolAction}>{tool("pin", !m.pinned)}
             <button type="submit" className={row}><Icon name="pin" size={18} />{m.pinned ? "Unpin" : "Pin for everyone"}</button>
+          </form>
+        )}
+        {on.reminders && !m.hidden && (
+          <form action={laterAction} className="flex items-center gap-1 px-1">
+            <input type="hidden" name="id" value={m.id} /><input type="hidden" name="tool" value="remind" />
+            <label htmlFor={`remind-${m.id}`} className="sr-only">Remind me</label>
+            <select id={`remind-${m.id}`} name="hours" className="input min-h-11 flex-1">
+              {REMIND_HOURS.map((h) => <option key={h.hours} value={h.hours}>{h.label}</option>)}
+            </select>
+            <button type="submit" className={buttonClass("secondary", "sm", "min-h-11")}><Icon name="clock" size={18} />Remind me</button>
           </form>
         )}
         {on.saved && (

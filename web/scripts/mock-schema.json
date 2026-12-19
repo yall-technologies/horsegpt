@@ -8453,6 +8453,20 @@
     "type": "text"
    }
   ],
+  "dm_can_message_between": [
+   {
+    "args": [
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "dm_chat_prefs": [
    {
     "args": [],
@@ -8949,6 +8963,57 @@
     "type": "boolean"
    }
   ],
+  "dm_remind": [
+   {
+    "args": [
+     "p_message",
+     "p_hours"
+    ],
+    "required": [
+     "p_message",
+     "p_hours"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_reminder_done": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_reminders_mine": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "message_id",
+     "thread_id",
+     "body",
+     "remind_at"
+    ]
+   }
+  ],
+  "dm_reminders_run": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "dm_requests": [
    {
     "args": [],
@@ -9000,6 +9065,69 @@
     ]
    }
   ],
+  "dm_schedule": [
+   {
+    "args": [
+     "p_thread",
+     "p_body",
+     "p_send_at",
+     "p_repeat"
+    ],
+    "required": [
+     "p_thread",
+     "p_body",
+     "p_send_at"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_schedule_cancel": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_scheduled_mine": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "thread_id",
+     "body",
+     "send_at",
+     "repeat_rule",
+     "status",
+     "paused_reason",
+     "last_sent_at"
+    ]
+   }
+  ],
+  "dm_scheduled_run": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "sent",
+     "paused"
+    ]
+   }
+  ],
   "dm_search": [
    {
     "args": [
@@ -9030,6 +9158,23 @@
      "p_card"
     ],
     "required": [
+     "p_thread",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_send_as": [
+   {
+    "args": [
+     "p_user",
+     "p_thread",
+     "p_body",
+     "p_attachments"
+    ],
+    "required": [
+     "p_user",
      "p_thread",
      "p_body"
     ],

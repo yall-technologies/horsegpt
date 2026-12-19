@@ -32,7 +32,10 @@ apply_in_order:
   - file: migrations/20261219118000_horsegpt_messages_mentions_typing.sql
     does: "Messages W17: @name and @all mentions (kept and alerted, also for members who chose mentions-only alerts), an alert level per conversation (all, mentions, none), 1:1 mute now holds back alerts, each member shows or hides typing and online (Admin default on), and a policy so only members who can read a conversation join its live typing channel"
     undo: undo/UNDO_20261219118000_horsegpt_messages_mentions_typing.sql
-undo_in_order: [118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219119000_horsegpt_messages_scheduled.sql
+    does: "Messages W18: send a message later, once or every day, week or month, and 'remind me about this message'; a job (every minute, service role only) sends each due message exactly once with every rule checked again at send time (blocked, under-18 rule, left the group pause it with the reason) and fires reminders once. The private-message rule gets a named-sender form (same rule, one source). Furthest schedule date is an admin setting, empty = no cap"
+    undo: undo/UNDO_20261219119000_horsegpt_messages_scheduled.sql
+undo_in_order: [119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:
