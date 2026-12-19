@@ -18,13 +18,19 @@ FEATURES = ROOT / "web/src/features"
 SHARED = {"core", "test-tooling"}  # shared code, not an app a member sees
 
 
+def built(app: str) -> bool:
+    """A folder alone is not built: a scaffold's manifest says status "legacy" until its rebuild phase."""
+    manifest = FEATURES / app / "manifest.ts"
+    return app == "core" or (manifest.exists() and 'status: "legacy"' not in manifest.read_text())
+
+
 def entry(app: str, phase: str) -> dict:
     meta = APPS.get(app, {})
     return {
         "id": app,
         "kind": meta.get("kind", "shared" if app in SHARED else "member"),
         "phase": phase,
-        "built": (FEATURES / app).is_dir() or app == "core",
+        "built": built(app),
         "status": DONE.get(app, "not refactored"),
         "why": meta.get("why", ""),
         "notes": NOTES.get(app, []),
