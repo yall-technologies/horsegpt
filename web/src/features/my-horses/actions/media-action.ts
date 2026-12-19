@@ -40,8 +40,8 @@ export async function mediaAction(input: { tool: "add" | "cover" | "remove"; hor
 async function copyToOwner(horse: string, media: string): Promise<string | null> {
   const svc = supabaseService();
   if (!svc) return null;
-  const [{ data: m }, { data: a }] = await Promise.all([svc.from("horse_media").select("path,kind").eq("id", media).maybeSingle(), svc.from("animals").select("owner_id").eq("id", horse).maybeSingle()]);
-  if (!m || m.kind !== "photo" || !a?.owner_id || String(m.path).startsWith(`${a.owner_id}/`)) return null;
+  const [{ data: m }, { data: a }] = await Promise.all([svc.from("horse_media").select("path,kind,animal_id").eq("id", media).maybeSingle(), svc.from("animals").select("owner_id").eq("id", horse).maybeSingle()]);
+  if (!m || m.kind !== "photo" || m.animal_id !== horse || !a?.owner_id || String(m.path).startsWith(`${a.owner_id}/`)) return null;
   const to = `${a.owner_id}/horses/${horse}-cover-${crypto.randomUUID().slice(0, ID_SUFFIX_CHARS)}.jpg`;
   const { error } = await svc.storage.from("photos").copy(String(m.path), to);
   return error ? null : to;
