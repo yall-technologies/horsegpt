@@ -26,6 +26,7 @@ export async function StandingsPage({ searchParams }: { searchParams: Promise<{ 
     <>
       <PageHeader title="Results" sub="Standings and leaderboards from published results. Tap a name to see every result behind it." />
       <ResultsTabs current="standings" />
+      <p><a href="/results/points" className="inline-flex min-h-12 items-center font-semibold underline">Season points as posted by each series</a></p>
     </>
   );
   if (!b.ok) return <div className="mx-auto grid max-w-[1000px] gap-4">{header}<ErrorState title={b.offline ? "Published results aren't connected yet" : "Standings can't be read right now"} body={b.error} /></div>;

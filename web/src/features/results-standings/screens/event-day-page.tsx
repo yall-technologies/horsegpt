@@ -29,6 +29,7 @@ export async function EventDayPage() {
     <Frame title="Today" tab="today" off={off} sub="Your runs today: where you are in the draw, how long until you run, and what each arena is doing.">
       {mine && !mine.ok ? <ErrorState title="Part of today didn't load" body="Your results still show. Pull down or try again." /> : null}
       <AutoRefresh seconds={rules.setting("results_live_refresh_seconds") ?? 0} />
+      {rules.on("results_where_to_enter") ? <p><a href="/results/plan" className="inline-flex min-h-12 items-center font-semibold underline">Where to enter next</a></p> : null}
       {rules.on("results_near_me") && ev?.events.length ? <NearMe events={ev.events} miles={rules.setting("results_near_me_miles") ?? 0} /> : null}
       {!mine?.entries.length ? (
         <EmptyState icon="calendar" title="No runs today" body={mine?.upcoming.length ? `Next: ${mine.upcoming.slice(0, LIST.upcomingShown).map((e) => `${e.event_name} on ${day(e.starts_on)}`).join(", ")}.` : "Enter an event and your day shows here."}

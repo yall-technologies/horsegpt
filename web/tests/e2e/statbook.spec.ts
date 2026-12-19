@@ -118,6 +118,18 @@ test.describe("StatBook", () => {
     await noHorizontalScroll(page);
   });
 
+  test("season points as posted and where to enter open on phone and laptop", async ({ page }) => {
+    await signUpMember(page, "sb-plan");
+    await page.goto("/results/points");
+    await expect(page.getByRole("heading", { level: 1, name: "Season points" })).toBeVisible();
+    await checkA11y(page, "season points");
+    await page.goto("/results/plan");
+    await expect(page.getByRole("heading", { level: 1, name: "Where to enter" })).toBeVisible();
+    await expect(page.getByText(/\bbet\b|\bodds\b|wager/i)).toHaveCount(0);
+    await checkA11y(page, "where to enter");
+    await noHorizontalScroll(page);
+  });
+
   test("public event page opens for a visitor (no sign-in) and says plainly when there is nothing", async ({ page }) => {
     await page.goto("/r/sample-no-such-page");
     await expect(page).toHaveURL(/\/r\/sample-no-such-page$/);

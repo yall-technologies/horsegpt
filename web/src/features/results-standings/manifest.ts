@@ -25,14 +25,14 @@ export const manifest = {
     "run_scores", "run_visibility_default", "save_arena", "score_challenge", "season_goals",
     "season_goals_money_default", "set_follow_lead", "set_result_event_page", "set_rider_name_choice", "snapshot_standings",
     "sport_result_appeal", "sport_result_counts", "sport_result_dispute", "sport_result_submit",
-    "sport_result_upload_log", "sport_result_uploads", "standings_boards", "standings_snapshots", "start_challenge",
+    "sport_result_upload_log", "sport_result_uploads", "standings", "standings_boards", "standings_snapshots", "start_challenge",
     "trivia_answers", "trivia_questions", "unfollow_target", "unlink_result_horse", "unreview_run"
   ],
   reads: ["admin_set_flag", "admin_set_setting", "class_divisions", "classes", "data_sources", "event_schedule", "event_streams", "event_updates", "events", "feature_flags", "my_entries", "profiles", "system_settings", "upload_link_record"],
   routes: [
     "/add-results", "/add-results/sports", "/r/[slug]", "/results", "/results/arenas", "/results/brief", "/results/challenges", "/results/compare",
     "/results/disciplines", "/results/event/[src]/[ref]", "/results/find", "/results/following", "/results/games", "/results/leaders", "/results/live/[event]", "/results/live/[event]/arenas",
-    "/results/horse/[src]/[ref]", "/results/judge/[ref]", "/results/me", "/results/review", "/results/rider/[src]/[ref]", "/results/run/[id]/scorecard", "/results/studio", "/results/today",
+    "/results/horse/[src]/[ref]", "/results/judge/[ref]", "/results/me", "/results/plan", "/results/points", "/results/review", "/results/rider/[src]/[ref]", "/results/run/[id]/scorecard", "/results/studio", "/results/today",
     "/standings"
   ],
   aiTools: [],

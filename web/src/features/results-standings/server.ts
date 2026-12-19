@@ -42,3 +42,5 @@ export { JudgePage, judgeMetadata } from "./screens/judge-page";
 export { resultsCronGet } from "./services/results-cron-route";
 export { shareCardGet } from "./services/share-card-route";
 export { BriefPage, briefMetadata } from "./screens/brief-page";
+export { PointsPage, pointsMetadata } from "./screens/points-page";
+export { PlanPage, planMetadata } from "./screens/plan-page";
