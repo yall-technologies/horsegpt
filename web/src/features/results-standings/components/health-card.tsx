@@ -9,7 +9,7 @@ export function HealthCard({ ok, rows, days }: { ok: boolean; rows: HealthRow[];
   if (!ok) return <ErrorState title="The health card didn't load" body="Try again in a minute." />;
   const lines = healthLines(rows);
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Health numbers, scrolls sideways">
       <table className="w-full min-w-[640px] text-left text-[15px]">
         <caption className="sr-only">StatBook health: today, the last {days} days and the {days} days before</caption>
         <thead className="text-[13px] uppercase tracking-wide text-muted">

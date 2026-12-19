@@ -28,7 +28,7 @@ export async function ScorecardPage({ params }: { params: Promise<{ id: string }
       {!card.judges.length ? <EmptyState icon="ribbon" title="No scorecard" body="This source does not publish scorecards." /> : (
         <Block title="Judges" n={card.judges.length}>
           {card.missing ? <p className="text-muted">{card.missing} judge {card.missing === 1 ? "card is" : "cards are"} missing from the source; shown as dashes.</p> : null}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Judge scores, scrolls sideways">
             <table className="w-full text-[15px]">
               <thead><tr><th className="text-left">Judge</th>{card.labels.map((l) => <th key={l} className="text-right">{l}</th>)}<th className="text-right">Penalties</th><th className="text-right">Total</th></tr></thead>
               <tbody>{card.judges.map((j, i) => {

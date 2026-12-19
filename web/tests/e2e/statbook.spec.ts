@@ -134,7 +134,7 @@ test.describe("StatBook", () => {
     const email = await signUpMember(page, "sb-health");
     await sql(`insert into horsegpt.admins (user_id) select id from auth.users where email = lower($1) on conflict do nothing`, [email]);
     await page.goto("/results/studio#health");
-    const card = page.getByRole("region", { name: "Health" });
+    const card = page.getByRole("region", { name: "Health", exact: true });
     await expect(card).toBeVisible();
     await expect(card.getByRole("rowheader", { name: /^Searches with no result/ })).toBeVisible();
     await expect(card.getByRole("rowheader", { name: /^Days a member opens Results per week/ })).toBeVisible();
