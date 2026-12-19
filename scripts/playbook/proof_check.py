@@ -21,7 +21,10 @@ from order import order_problem
 
 
 def changed(base: str) -> list[str]:
-    return [line for line in git("diff", "--name-only", f"{base}...HEAD").stdout.splitlines() if line]
+    files = names(f"{base}...HEAD")
+    if files is None:
+        sys.exit(f"proof: git can't compare {base} with HEAD; fetch the base branch with full history")
+    return sorted(files)
 
 
 def triggered(files: list[str]) -> list[str]:
@@ -44,19 +47,27 @@ def git(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
 
 
+def names(*diff: str) -> set[str] | None:
+    """File names a git diff touches (NUL-separated, renames as delete + add); None when git can't read the refs."""
+    r = git("diff", "--name-only", "-z", "--no-renames", *diff)
+    return None if r.returncode else {f for f in r.stdout.split("\0") if f}
+
+
 def verdict_problem(text: str, base: str = "origin/main") -> str | None:
     """The verdict must read 'VERIFIED for commit <sha>' for HEAD, or for an ancestor followed only by proof files.
-    Files that changed after <sha> only because the base branch was merged in don't count: a file counts when it is
-    also one of the PR's own changes (base...HEAD), so a merge of main (or CI's merge commit) keeps the verdict."""
+    Files that changed after <sha> only because the base branch was merged in don't count. A file counts when it is
+    one of the PR's own changes now (base...HEAD) or was one at the inspected commit (base...sha), so a merge of main
+    (or CI's merge commit) keeps the verdict, while an edit, add, delete or revert of the PR's own files voids it."""
     m = re.match(r"^VERIFIED for commit ([0-9a-f]{7,40})\b", text.strip())
     if not m:
         return "inspector verdict must start with 'VERIFIED for commit <sha>'"
     sha = m[1]
     if git("merge-base", "--is-ancestor", sha, "HEAD").returncode != 0:
         return f"inspector verdict names commit {sha}, which is not in this branch"
-    own = set(git("diff", "--name-only", f"{base}...HEAD").stdout.split())
-    later = [f for f in git("diff", "--name-only", sha, "HEAD").stdout.splitlines() if f in own]
-    if any(not f.startswith(PROOF_ONLY) for f in later):
+    now, then, later = names(f"{base}...HEAD"), names(f"{base}...{sha}"), names(sha, "HEAD")
+    if now is None or then is None or later is None:
+        return f"could not compare the inspected commit {sha} with {base}; check the base branch"
+    if any(not f.startswith(PROOF_ONLY) for f in later & (now | then)):
         return f"code changed after the inspected commit {sha}; run the inspector again"
     return None
 
