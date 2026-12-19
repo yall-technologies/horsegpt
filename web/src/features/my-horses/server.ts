@@ -35,3 +35,7 @@ export { ChipsAdminPage, chipsAdminMetadata } from "./components/admin/chips-pag
 export { ViewAsAdminPage, viewAsAdminMetadata } from "./components/admin/view-as-page";
 export { HealthAdminPage, healthAdminMetadata } from "./components/admin/health-page";
 export { telemetryJobsRoute } from "./services/telemetry-jobs-route";
+export { pickerRows } from "./services/picker-rows";
+export { ComparePage, compareMetadata } from "./components/compare-page";
+export { DnaPage, dnaMetadata } from "./components/dna-page";
+export { DnaAdminPage, dnaAdminMetadata } from "./components/admin/dna-admin-page";

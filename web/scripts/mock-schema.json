@@ -1129,6 +1129,26 @@
    "active",
    "created_at"
   ],
+  "dna_order_events": [
+   "id",
+   "order_id",
+   "status",
+   "note",
+   "at"
+  ],
+  "dna_orders": [
+   "id",
+   "animal_id",
+   "lab",
+   "status",
+   "price_cents",
+   "sire_ok",
+   "dam_ok",
+   "papers_path",
+   "ordered_by",
+   "created_at",
+   "updated_at"
+  ],
   "entries": [
    "id",
    "event_id",
@@ -11845,6 +11865,41 @@
     "required": [
      "p_thread",
      "p_text"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dna_order_start": [
+   {
+    "args": [
+     "p_animal",
+     "p_lab"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dna_order_step": [
+   {
+    "args": [
+     "p_order",
+     "p_status",
+     "p_note",
+     "p_sire_ok",
+     "p_dam_ok",
+     "p_papers_path"
+    ],
+    "required": [
+     "p_order",
+     "p_status",
+     "p_note",
+     "p_sire_ok",
+     "p_dam_ok",
+     "p_papers_path"
     ],
     "returns": "void",
     "type": "void"

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHeader } from "@core/ui";
 
 const TABS = [["/admin/my-horses", "Overview"], ["/admin/my-horses/lists", "Presets and sources"], ["/admin/my-horses/words", "Words"],
-  ["/admin/my-horses/fixes", "Fix requests"], ["/admin/my-horses/chips", "Chip lookups"], ["/admin/my-horses/view-as", "View as"], ["/admin/my-horses/health", "Health"]] as const;
+  ["/admin/my-horses/fixes", "Fix requests"], ["/admin/my-horses/chips", "Chip lookups"], ["/admin/my-horses/view-as", "View as"], ["/admin/my-horses/dna", "DNA orders"], ["/admin/my-horses/health", "Health"]] as const;
 
 // The frame of every My Horses admin page: title, its own tabs, and the saved or error line.
 export function MyHorsesAdminShell({ here, title, sub, note, children }: { here: string; title: string; sub: string; note: { saved?: string; error?: string }; children: ReactNode }) {
