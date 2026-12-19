@@ -6,7 +6,6 @@ import { MOCK, recordVideos, signedInAs } from "./w2d-helpers";
 // Wave 2 group d, feature 2: barn online payments. The barn makes monthly invoices from board plans and billable expenses, sends them,
 // and can mark one paid (cash or check). The client pays by card on Stripe Checkout (TEST MODE; the dev stand-in plays Stripe) and the
 // webhook marks the invoice paid, only for the right amount, and only once.
-test.skip(!MOCK, "needs E2E_MOCK_SUPABASE (scripts/mock-w2d.mjs)");
 recordVideos("w2d-pay");
 test.use({ timezoneId: "America/Chicago" }); // the stand-in works in Chicago time, like the app default
 

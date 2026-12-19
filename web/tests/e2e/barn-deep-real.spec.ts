@@ -3,7 +3,6 @@ import { REAL, signInReal } from "./helpers";
 
 // Real-data saves for the newer in-depth barn tools (shots, mileage) and the weather-driven blanket plan.
 // Only runs on a deployed preview with a test account (REAL_* env, see helpers.ts). Test rows say "not real".
-test.skip(!REAL, "real-data run only");
 const base = () => test.info().project.use.baseURL ?? process.env.BASE_URL ?? "";
 const tag = () => `test, not real ${test.info().project.name} ${Date.now().toString(36)}`;
 

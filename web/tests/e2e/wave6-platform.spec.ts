@@ -149,7 +149,7 @@ test("works offline: the horses list and a horse's page open with no signal, and
     }
     return false;
   });
-  test.skip(!registered, "The service worker only runs in a production build (next build + next start).");
+  expect(registered, "The service worker only runs in a production build (next build + next start), as CI runs it.").toBe(true);
 
   // Visit the pages once with signal.
   await page.reload();

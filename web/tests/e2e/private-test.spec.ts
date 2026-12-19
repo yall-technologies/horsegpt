@@ -8,7 +8,6 @@ import { checkA11y } from "./helpers";
 //   NEXT_PUBLIC_SUPABASE_URL=http://localhost:4013 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=mock PHONE_SIGNIN=1 FEEDBACK_BUTTON=1 npm run start &
 //   MOCK_W1B=http://localhost:4013 npx playwright test private-test --project=laptop
 const MOCK = process.env.MOCK_W1B;
-test.skip(!MOCK, "needs scripts/mock-w1b.mjs (set MOCK_W1B)");
 if (process.env.CHROME) test.use({ launchOptions: { executablePath: process.env.CHROME } });
 
 const SIZES = [

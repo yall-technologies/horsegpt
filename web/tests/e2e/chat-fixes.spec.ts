@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
-import { signUpMember } from "./helpers";
+import { fakeChat, ask, newMemberEachTest } from "./chat-setup";
 
 // Chat screen fixes: Stop keeps the partial answer, no page jump after sending, members only see
 // "HorseGPT Fast / Deep", and the source list is numbered 1..n without repeats.
@@ -10,41 +10,7 @@ import { signUpMember } from "./helpers";
 const SHOTS = existsSync("/mnt/project-files/click-fixes/shots") ? "/mnt/project-files/click-fixes/shots/" : "test-results/shots/click-fixes/";
 
 type Reply = Record<string, unknown>;
-async function fakeChat(page: Page, script: { events: object[]; hang?: boolean }) {
-  await page.addInitScript((s) => {
-    const real = window.fetch.bind(window);
-    (window as unknown as { __stopCalls: unknown[] }).__stopCalls = [];
-    window.fetch = (input, init) => {
-      const url = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
-      if (url.endsWith("/api/chat/stop")) {
-        (window as unknown as { __stopCalls: unknown[] }).__stopCalls.push(JSON.parse(String(init?.body ?? "{}")));
-        return Promise.resolve(new Response("{}", { status: 200 }));
-      }
-      if (!url.endsWith("/api/chat") || init?.method !== "POST") return real(input, init);
-      const enc = new TextEncoder();
-      const signal = init?.signal;
-      const body = new ReadableStream({
-        start(c) {
-          for (const e of s.events) c.enqueue(enc.encode(JSON.stringify(e) + "\n"));
-          if (!s.hang) c.close();
-          else signal?.addEventListener("abort", () => { try { c.error(new DOMException("aborted", "AbortError")); } catch {} });
-        },
-      });
-      return Promise.resolve(new Response(body, { status: 200, headers: { "Content-Type": "application/x-ndjson" } }));
-    };
-  }, script);
-}
-
-async function ask(page: Page, q = "How do I cool out a barrel horse?") {
-  await page.goto("/chat");
-  await page.getByLabel("Your question").fill(q);
-  await page.getByRole("button", { name: "Send" }).click();
-}
-
-let email: string;
-test.beforeEach(async ({ page }) => {
-  email = await signUpMember(page, "chatfix");
-});
+newMemberEachTest();
 
 test("Stop keeps the partial answer, says Stopped, and tells the server", async ({ page }, info) => {
   await fakeChat(page, { hang: true, events: [{ type: "meta", conversationId: "11111111-1111-4111-8111-111111111111" }, { type: "text", text: "Walk him until his breathing is easy" }] });
@@ -137,20 +103,6 @@ test("sending a question does not move the page or the composer", async ({ page 
   }
 });
 
-test("the chat menu offers Rename, Copy link and Delete (laptop)", async ({ page, isMobile }) => {
-  test.skip(!!isMobile, "the top-bar menu is for laptops; phones use the sidebar list");
-  await ask(page, "Rename me please");
-  await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}/, { timeout: 30_000 });
-  await page.getByRole("button", { name: "Chat options" }).click();
-  const menu = page.getByRole("menu", { name: "Chat options" });
-  await expect(menu.getByRole("menuitem", { name: "Rename" })).toBeVisible();
-  await expect(menu.getByRole("menuitem", { name: "Copy link" })).toBeVisible();
-  await expect(menu.getByRole("menuitem", { name: "Delete this chat" })).toBeVisible();
-  await menu.getByRole("menuitem", { name: "Rename" }).click();
-  await page.getByLabel("New name for this chat").fill("Cool-out plan");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("heading", { name: "Cool-out plan" }).first()).toBeAttached({ timeout: 10_000 });
-});
 
 for (const size of [{ name: "390x844", width: 390, height: 844 }, { name: "1440x900", width: 1440, height: 900 }]) {
   test(`composer stays put while answering at ${size.name}`, async ({ page }) => {

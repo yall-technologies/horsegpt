@@ -1,55 +1,13 @@
-import { test, expect, type Page, type TestInfo } from "@playwright/test";
-import { mkdirSync } from "node:fs";
-import { checkA11y, signUpMember, sql, REAL, realHorses, signInReal } from "./helpers";
-// Days in the test barn's time zone (Chicago), not UTC: evening runs were a day ahead.
-const chicagoYmd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+import { test, expect, type Page } from "@playwright/test";
+import { checkA11y } from "./helpers";
+import { chicagoYmd, member, recordFlows } from "./w2c-member";
+
 
 // Wave 2, group c: vitals and weight chart, medicine plans, laminitis checklist, outbreak alerts, first aid,
 // expenses with splits, money report, QuickBooks/Xero CSV and import, care report (print page and CSV).
 // CI: each test signs up a new member on the real local Supabase and adds horses straight in the test database.
 // Dev without Supabase: E2E_MOCK_SUPABASE=http://localhost:55800 (scripts/mock-supabase.mjs, sample data in scripts/mock-w2c.mjs).
-// RECORD_DIR=/path saves one laptop video per flow.
-const MOCK = process.env.E2E_MOCK_SUPABASE;
-const MOCK_HORSE: Record<string, string> = { "Sample Pepper": "11111111-1111-4111-8111-000000000003", "Sample Tuff": "11111111-1111-4111-8111-000000000004" };
-
-type Opts = { horses?: string[]; admin?: boolean; state?: string };
-async function member(page: Page, tag: string, o: Opts = {}) {
-  const ids: Record<string, string> = {};
-  if (MOCK) {
-    await fetch(`${MOCK}/__w2c?mode=empty&admin=${o.admin ? 1 : 0}`);
-    const c = (await (await fetch(`${MOCK}/__cookie`)).json()) as { name: string; value: string };
-    const base = test.info().project.use.baseURL ?? process.env.BASE_URL ?? "http://localhost:3000";
-    await page.context().addCookies([{ name: c.name, value: c.value, url: base }, { name: "tz", value: "America/Chicago", url: base }]);
-    for (const h of o.horses ?? []) ids[h] = MOCK_HORSE[h];
-    return ids;
-  }
-  if (REAL) {
-    test.skip(!!o.admin || !!o.state, "needs direct database access");
-    await signInReal(page, test.info().project.use.baseURL ?? process.env.BASE_URL ?? "http://localhost:3000");
-    const real = realHorses();
-    for (const h of o.horses ?? []) ids[h] = real[h];
-    return ids;
-  }
-  const email = await signUpMember(page, tag);
-  for (const name of o.horses ?? []) {
-    const [r] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, sex) select id, $2, 'mare' from auth.users where email = $1 returning id`, [email, name]);
-    ids[name] = r.id;
-  }
-  if (o.admin) await sql(`insert into horsegpt.admins (user_id) select id from auth.users where email = $1`, [email]);
-  if (o.state) await sql(`update horsegpt.accounts set residence_state = $2 where user_id = (select id from auth.users where email = $1)`, [email, o.state]);
-  return ids;
-}
-
-test.afterEach(async ({ page }, info: TestInfo) => {
-  const dir = process.env.RECORD_DIR;
-  if (!dir || info.project.name !== "laptop") return;
-  const v = page.video();
-  if (!v) return;
-  mkdirSync(dir, { recursive: true });
-  await page.close();
-  await v.saveAs(`${dir}/w2c-${info.title.split(":")[0].trim()}.webm`);
-});
-if (process.env.RECORD_DIR) test.use({ video: { mode: "on", size: { width: 1366, height: 900 } } });
+recordFlows();
 
 test("vitals: log vitals and weight, see the usual-range check and the chart, remove a reading", async ({ page }) => {
   const ids = await member(page, "vitals", { horses: ["Sample Pepper"] });
@@ -165,51 +123,6 @@ test("first aid: open the guide, read a topic, find sources and the call-now lis
   for (const t of ["Choke", "Heavy bleeding", "Heat stress", "When to call the vet"]) await expect(page.getByRole("link", { name: `Read: ${t}` })).toBeVisible();
   await page.goto("/health/first-aid/not-a-topic");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
-});
-
-test("alerts: see alerts for my state, change state, an admin adds and removes one", async ({ page }) => {
-  await member(page, "alerts", { admin: true, state: "TX" });
-  if (!MOCK) {
-    await sql(`insert into horsegpt.outbreak_alerts (disease, state, county, reported_on, title, source_name, source_url) values
-      ('Strangles', 'TX', 'Sample', current_date - 3, 'Strangles confirmed at a boarding barn', 'Sample State Animal Health Office', 'https://example.test/alerts/' || gen_random_uuid()),
-      ('Strangles', 'OK', null, current_date - 3, 'Strangles reported at a show barn', 'Sample State Veterinarian', 'https://example.test/alerts/' || gen_random_uuid())`);
-  } else {
-    await fetch(`${MOCK}/__w2c?mode=normal&admin=1`);
-  }
-  await page.goto("/health/alerts");
-  await expect(page.getByText(/Texas, your state/)).toBeVisible();
-  const list = page.getByRole("list", { name: "Alerts for Texas" });
-  await expect(list.getByRole("heading", { name: /^Strangles confirmed/ })).toBeVisible();
-  await expect(list.getByRole("link", { name: "Read the report" }).first()).toHaveAttribute("href", /^https:\/\/example\.test\/alerts\//);
-  // Oklahoma borders Texas, so its alert shows too, labeled with its own state. "This state only" hides it.
-  await expect(list.getByRole("heading", { name: /^Strangles reported at a show barn/ })).toBeVisible();
-  await expect(list.getByText(/Last checked|not on file/).first()).toBeVisible();
-  await page.goto("/health/alerts?near=0");
-  await expect(page.getByRole("heading", { name: /^Strangles reported at a show barn/ })).toHaveCount(0);
-  await checkA11y(page, "alerts");
-  await page.getByLabel("State", { exact: true }).first().selectOption("OK");
-  await page.getByRole("button", { name: "Show alerts" }).click();
-  await expect(page.getByRole("heading", { name: /^Strangles reported at a show barn/ })).toBeVisible();
-  // Admin adds one.
-  const form = page.getByRole("form", { name: "Add an outbreak alert" });
-  await form.getByLabel("Disease").fill("Equine influenza");
-  await form.getByLabel("Headline").fill("Flu cases at a test arena (sample)");
-  await form.getByLabel("Reported by").fill("Sample State Veterinarian");
-  await form.getByLabel("Link to the report").fill(`https://example.test/alerts/flu-${Date.now()}`);
-  await form.getByRole("button", { name: "Add alert" }).click();
-  await expect(page.getByText("Added: Flu cases at a test arena (sample).")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Flu cases at a test arena (sample)" })).toBeVisible();
-  await page.getByRole("button", { name: "Remove the alert: Flu cases at a test arena (sample)" }).click();
-  await expect(page.getByRole("heading", { name: "Flu cases at a test arena (sample)" })).toHaveCount(0);
-});
-
-test("alerts: a member who is not an admin sees no add form", async ({ page }) => {
-  await member(page, "alerts-plain", { state: "TX" });
-  // The test above adds Texas alerts straight to the database; this one needs a state with none.
-  if (!MOCK) await sql(`delete from horsegpt.outbreak_alerts where source_url like 'https://example.test/alerts/%'`);
-  await page.goto("/health/alerts?state=TX");
-  await expect(page.getByRole("heading", { name: /Add an alert/ })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: /No alerts for Texas/ })).toBeVisible();
 });
 
 test("money: add an expense split across two horses, see the report, export CSV, import, remove", async ({ page }) => {

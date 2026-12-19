@@ -7,7 +7,6 @@ const chicagoYmd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Am
 // Wave 2 group d, feature 1: vet practice tools. A vet sees the horses owners shared with them, logs an exam or treatment as a
 // care record in the health area, reads the visit history, and bills the owner (invoice lines tied to the record).
 // Needs the dev stand-in (see w2d-helpers.ts).
-test.skip(!MOCK, "needs E2E_MOCK_SUPABASE (scripts/mock-w2d.mjs)");
 recordVideos("w2d-vet");
 test.use({ timezoneId: "America/Chicago" }); // the stand-in works in Chicago time, like the app default
 

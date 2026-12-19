@@ -5,7 +5,6 @@ import { REAL, signInReal } from "./helpers";
 // barn map turnout warnings, and shifts + hours CSV. Runs only on a deployed preview with the
 // test account (REAL_* env, see helpers.ts). Uses the account's Sample horses; test rows say "not real"
 // and each test removes what it made.
-test.skip(!REAL, "real-data run only");
 const base = () => test.info().project.use.baseURL ?? process.env.BASE_URL ?? "";
 const tag = () => `test, not real ${test.info().project.name} ${Date.now().toString(36)}`;
 

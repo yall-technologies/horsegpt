@@ -4,7 +4,7 @@ import { useLang } from "@core/i18n/client";
 
 // Spanish for every screen. Screens are written in English; when the member picks Español, this swaps each
 // piece of screen text (and placeholder, label, title and alt text) for its Spanish version from
-// lib/i18n/es-ui.json, which holds every fixed text found in app/, components/ and lib/.
+// src/core/i18n/es-ui.json, which holds every fixed text found in app/, components/ and lib/.
 // Text the member typed, horse names and AI answers are never in that list, so they stay as they are.
 // The list loads only for Spanish, so English pages don't download it.
 

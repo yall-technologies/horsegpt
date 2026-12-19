@@ -8,7 +8,6 @@ import { checkA11y } from "./helpers";
 //   MOCK_SUPABASE=http://localhost:4011 npx playwright test tests/e2e/plans.spec.ts
 // Stripe is never called: the /api/billing/* routes are answered by the test.
 const MOCK = process.env.MOCK_SUPABASE;
-test.skip(!MOCK, "needs MOCK_SUPABASE (scripts/mock-supabase.mjs)");
 
 const SIZE = { phone: { width: 390, height: 844 }, laptop: { width: 1440, height: 900 } } as const;
 
