@@ -2,7 +2,7 @@
 # (change request + PR + Kinnon's yes). Loaded into horsegpt.roadmap_items by scripts/roadmap/roadmap_sql.py.
 phase: {id: P7, title: "App Store and developer kit"}
 items:
-  - {id: E-7-01, kind: epic, order: 15001, parallel_group: wave-7, lane: rebuild, app: app-store, title: Apps (app-store), status: doing, state: in_progress}
+  - {id: E-7-01, kind: epic, order: 15001, parallel_group: wave-7, lane: rebuild, app: app-store, title: Apps (app-store), status: todo, state: in_progress}
   - {id: S-7-01-01, kind: story, parent: E-7-01, order: 15002, parallel_group: wave-7, lane: rebuild, app: app-store, title: Spec and competitor audit, status: done, state: delivered, owner: Claude, playbook: mini-app, steps: [MA-1, MA-2, MA-3], template_key: spec, evidence: ['https://docs.google.com/document/d/1Bz_dq5iqD5hhLHYZqvPZnNL3Q54J2eE8LETJvMNcpYw']}
   - {id: S-7-01-02, kind: story, parent: E-7-01, order: 15003, parallel_group: wave-7, lane: rebuild, app: app-store, title: 'Move code into the mini-app: two doors, manifest, thin routes (empty folder already made, PR 21)', status: todo, state: not_started, owner: Claude, playbook: mini-app, steps: [MA-4, MA-5], template_key: move, evidence: []}
   - {id: S-7-01-03, kind: story, parent: E-7-01, order: 15004, parallel_group: wave-7, lane: rebuild, app: app-store, title: 'Rules as data: limits, switches and lists edited in Admin Studio', status: todo, state: not_started, owner: Claude, playbook: mini-app, steps: [MA-6], template_key: rules, evidence: []}

@@ -15,15 +15,15 @@ ids:
   story: "S-<phase>-<nn>-<nn>, e.g. S-3-02-04"
   order: "whole number, unique across every file; lower runs first"
 status:   # what the order gate reads
-  todo: not started
-  doing: being built, or built but not live yet
+  todo: not being worked right now (not started, or started and waiting for join-up, the inspector or a thread)
+  doing: a live thread is working on it right now (stories only; epics never count)
   done: live on horsegpt.com from main with its database changes applied (or, for plans and docs, delivered)
   blocked: waiting on Kinnon or on another item
-state:    # the honest picture people read; maps to status
+state:    # the honest picture people read; maps to the statuses it may have
   live: done
   delivered: done
-  built_not_live: doing
-  in_progress: doing
+  built_not_live: [doing, todo]
+  in_progress: [doing, todo]
   not_started: todo
   waiting_kinnon: blocked
 lanes:    # the three lanes in the project rules, plus the data and process work that serves them
