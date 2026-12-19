@@ -59,3 +59,5 @@ export { ReviewRequestsScreen, reviewRequestsMetadata } from "./reviews/screens/
 export { LiveScreen, liveMetadata } from "./live/screens/live-page";
 export { LiveIdScreen, liveIdMetadata } from "./live/screens/live-id-page";
 export { LiveNewScreen, liveNewMetadata } from "./live/screens/live-new-page";
+export { FeedConsoleScreen, feedConsoleMetadata } from "./console/screens/feed-console-page";
+export { socialPublishGet } from "./console/publish-route";
