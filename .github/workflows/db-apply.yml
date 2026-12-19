@@ -48,8 +48,8 @@ jobs:
     outputs:
       sha: ${{ steps.pin.outputs.sha }}
     steps:
-      - uses: actions/checkout@v4          # the pipeline itself always comes from main
-      - uses: actions/checkout@v4          # the bundle and change files come from source_ref
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683          # the pipeline itself always comes from main
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683          # the bundle and change files come from source_ref
         with:
           ref: ${{ inputs.source_ref }}
           path: src
@@ -80,8 +80,8 @@ jobs:
     runs-on: [self-hosted, linux, horsegpt]
     environment: db-live
     steps:
-      - uses: actions/checkout@v4          # the pipeline itself always comes from main
-      - uses: actions/checkout@v4          # the bundle and change files come from source_ref
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683          # the pipeline itself always comes from main
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683          # the bundle and change files come from source_ref
         with:
           ref: ${{ needs.plan.outputs.sha }}
           path: src
@@ -106,8 +106,8 @@ jobs:
     runs-on: [self-hosted, linux, horsegpt]
     environment: db-live
     steps:
-      - uses: actions/checkout@v4          # the pipeline itself always comes from main
-      - uses: actions/checkout@v4          # the bundle and change files come from source_ref
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683          # the pipeline itself always comes from main
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683          # the bundle and change files come from source_ref
         with:
           ref: ${{ needs.plan.outputs.sha }}
           path: src
