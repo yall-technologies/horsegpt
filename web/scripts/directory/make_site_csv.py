@@ -5,10 +5,16 @@ Keeps only the page title and meta description (no full page text goes to the da
 The last line for a listing wins (a re-run replaces an earlier error).
 Usage: python3 make_site_csv.py sitetext.jsonl site.csv
 """
-import csv, json, sys, collections
+
+import csv
+import json
+import sys
+import collections
+
 
 def clean(s, n):
     return (s or "").replace("\x00", "").strip()[:n] or None
+
 
 def main():
     src, out = sys.argv[1], sys.argv[2]
@@ -27,9 +33,19 @@ def main():
         for lid, j in rows.items():
             st = j.get("status") or "error"
             n[st] += 1
-            w.writerow([lid, st, clean(j.get("final_url"), 300), clean(j.get("title"), 200), clean(j.get("meta"), 500),
-                        "true" if j.get("shared") else "false", j.get("at")])
+            w.writerow(
+                [
+                    lid,
+                    st,
+                    clean(j.get("final_url"), 300),
+                    clean(j.get("title"), 200),
+                    clean(j.get("meta"), 500),
+                    "true" if j.get("shared") else "false",
+                    j.get("at"),
+                ]
+            )
     print(len(rows), "listings:", dict(n.most_common()))
+
 
 if __name__ == "__main__":
     main()
