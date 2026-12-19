@@ -5,6 +5,9 @@ import { isUuid } from "../domain/is-uuid";
 import { callState } from "../services/call-state";
 import { callConfig } from "../services/call-config";
 import { callSwitches } from "../services/call-switches";
+import { callRecapStatus } from "../services/call-recap-status";
+import { switchOn } from "../services/switch-on";
+import { RecapControl } from "./recap-control";
 import { callToolAction } from "../actions/call-tool-action";
 import { CallScreen } from "./call-screen";
 
@@ -24,6 +27,7 @@ export async function CallPage({ params }: { params: Promise<{ id: string }> }) 
       <div className="mx-auto grid max-w-[760px] gap-3">{back}
         <EmptyState icon="speaker" title={s.endReason === "missed" ? "Missed call" : "Call ended"} body="You can leave a voice note in the conversation."
           action={{ label: "Leave a voice note", href: `/messages/${s.threadId}` }} />
+        {s.answered && <Link href={`/messages/call/${s.id}/recap`} className="inline-flex min-h-12 items-center justify-self-center font-semibold">Call recap</Link>}
       </div>
     );
   }
@@ -41,11 +45,12 @@ export async function CallPage({ params }: { params: Promise<{ id: string }> }) 
       </div>
     );
   }
-  const [ice, on] = await Promise.all([callConfig(), callSwitches()]);
+  const [ice, on, recap, recapOn] = await Promise.all([callConfig(), callSwitches(), callRecapStatus(s.id), switchOn("messages_call_recap_on")]);
   return (
     <div className="mx-auto grid max-w-[1000px] gap-3">{back}
       <h1 className="text-[22px]">{title}{others && <span className="text-muted"> · {others}</span>}</h1>
       <CallScreen callId={s.id} threadId={s.threadId} me={s.me} kind={s.kind} people={s.people} iceJson={JSON.stringify(ice)} screenShare={on.screenShare} />
+      {recapOn && recap && <RecapControl callId={s.id} status={recap} />}
     </div>
   );
 }

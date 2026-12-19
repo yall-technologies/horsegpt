@@ -1,7 +1,9 @@
-// Messages W24-W25: the call line in a chat, who offers in a group call, network helpers and voice commands.
+// Messages W24-W26: the call line in a chat, who offers in a group call, network helpers and voice commands.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { readCallLine, callLineText, makesOffer, iceServers, readCommand } from "../../src/features/messages/domain/call.ts";
+import { parseRecap } from "../../src/features/messages/domain/call-recap.ts";
 
 test("call lines: length, missed, declined; anything else is not a call", () => {
   const line = (x) => readCallLine({ kind: "call", call: "c1", call_kind: "voice", missed: false, reason: "ended", seconds: 185, ...x });
@@ -30,4 +32,21 @@ test("voice commands: end call, unmute, mute; other words do nothing", () => {
   assert.equal(readCommand("Unmute"), "unmute");
   assert.equal(readCommand("mute please"), "mute");
   assert.equal(readCommand("the mare is muted"), null);
+});
+
+
+test("recap reply: summary required, empty to-dos dropped, nothing else kept", () => {
+  assert.equal(parseRecap({ todos: [] }), null);
+  assert.deepEqual(parseRecap({ summary: " Hay ordered. ", todos: [{ text: "Call farrier", who: "Sam" }, { text: " " }, "x"], extra: 1 }),
+    { summary: "Hay ordered.", todos: [{ text: "Call farrier", who: "Sam", when: "" }] });
+});
+
+test("no training view or AI export reads call or message tables (BL-12)", () => {
+  const dir = new URL("../../supabase/migrations/", import.meta.url).pathname;
+  const bad = readdirSync(dir).filter((f) => f.endsWith(".sql")).flatMap((f) => {
+    const sql = readFileSync(dir + f, "utf8");
+    const views = sql.match(/create (or replace )?view[^;]*(train|export)[^;]*;/gi) ?? [];
+    return views.filter((v) => /horsegpt_lockbox\.(dm_|call_)/i.test(v)).map(() => f);
+  });
+  assert.deepEqual(bad, []);
 });

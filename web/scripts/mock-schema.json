@@ -7103,6 +7103,115 @@
     "type": "void"
    }
   ],
+  "call_recap_add": [
+   {
+    "args": [
+     "p_call",
+     "p_text"
+    ],
+    "required": [
+     "p_call",
+     "p_text"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_recap_consent": [
+   {
+    "args": [
+     "p_call",
+     "p_yes"
+    ],
+    "required": [
+     "p_call",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_recap_get": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "summary",
+     "todos",
+     "transcript",
+     "created_at"
+    ]
+   }
+  ],
+  "call_recap_ready": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "call_recap_save": [
+   {
+    "args": [
+     "p_call",
+     "p_summary",
+     "p_todos"
+    ],
+    "required": [
+     "p_call",
+     "p_summary",
+     "p_todos"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_recap_status": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "agreed",
+     "people",
+     "mine",
+     "ready",
+     "made"
+    ]
+   }
+  ],
+  "call_recap_text": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "name",
+     "text"
+    ]
+   }
+  ],
   "call_start": [
    {
     "args": [
@@ -7140,6 +7249,18 @@
      "me",
      "people"
     ]
+   }
+  ],
+  "call_was_on": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "calls_ring_run": [

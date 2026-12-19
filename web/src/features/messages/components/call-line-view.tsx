@@ -8,6 +8,7 @@ export function CallLineView({ threadId, l, canCall }: { threadId: string; l: Ca
   return (
     <div className="grid gap-2">
       <p className="inline-flex items-center gap-2 font-semibold"><Icon name={l.kind === "video" ? "video" : "speaker"} size={18} />{callLineText(l)}</p>
+      {!l.missed && <Link href={`/messages/call/${l.call}/recap`} className="inline-flex min-h-11 items-center text-[14.5px] font-semibold underline">Recap</Link>}
       {l.missed && canCall && (
         <div className="flex flex-wrap gap-2">
           {l.kind !== "room" && (
