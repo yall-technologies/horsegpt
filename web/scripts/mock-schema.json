@@ -29,6 +29,18 @@
    "is_test",
    "public_handle"
   ],
+  "activity_log": [
+   "kind",
+   "ref_id",
+   "post_id",
+   "at"
+  ],
+  "activity_time": [
+   "member",
+   "day",
+   "minutes",
+   "last_at"
+  ],
   "add_later": [
    "user_id",
    "question_id",
@@ -119,6 +131,11 @@
    "no_training_confirmed",
    "updated_at",
    "updated_by"
+  ],
+  "ai_labels": [
+   "post_id",
+   "label",
+   "set_at"
   ],
   "ai_models": [
    "id",
@@ -724,6 +741,12 @@
    "calendar_event_id",
    "created_at"
   ],
+  "break_prefs": [
+   "member",
+   "break_after_minutes",
+   "daily_minutes",
+   "updated_at"
+  ],
   "breedings": [
    "id",
    "season_year",
@@ -1105,6 +1128,23 @@
    "checkins",
    "challenge_days"
   ],
+  "collection_items": [
+   "collection_id",
+   "post_id",
+   "added_by",
+   "added_at"
+  ],
+  "collection_members": [
+   "collection_id",
+   "member",
+   "added_at"
+  ],
+  "collections": [
+   "id",
+   "owner",
+   "name",
+   "created_at"
+  ],
   "comment_filters": [
    "owner",
    "word",
@@ -1139,6 +1179,16 @@
    "user_id",
    "all_businesses",
    "opted_out_at"
+  ],
+  "context_notes": [
+   "id",
+   "post_id",
+   "author",
+   "body",
+   "source_url",
+   "removed_at",
+   "removed_by",
+   "created_at"
   ],
   "creator_earnings": [
    "id",
@@ -2677,6 +2727,12 @@
    "created_at",
    "updated_at"
   ],
+  "memories": [
+   "id",
+   "body",
+   "created_at",
+   "years_ago"
+  ],
   "mutes": [
    "muter",
    "target_kind",
@@ -2724,6 +2780,13 @@
    "post_id",
    "set_at"
   ],
+  "note_ratings": [
+   "note_id",
+   "rater",
+   "helpful",
+   "side",
+   "rated_at"
+  ],
   "notification_prefs": [
    "user_id",
    "category",
@@ -2746,6 +2809,11 @@
    "email_state",
    "created_at",
    "read_at"
+  ],
+  "notify_bells": [
+   "member",
+   "target",
+   "created_at"
   ],
   "offer_bookings": [
    "id",
@@ -3291,6 +3359,13 @@
    "media",
    "created_at"
   ],
+  "quiet_hours": [
+   "member",
+   "starts",
+   "ends",
+   "time_zone",
+   "updated_at"
+  ],
   "race_cards": [
    "id",
    "created_by",
@@ -3745,6 +3820,11 @@
    "file_name",
    "note",
    "created_at"
+  ],
+  "saves": [
+   "member",
+   "post_id",
+   "saved_at"
   ],
   "scheduled_posts": [
    "id",
@@ -4924,6 +5004,14 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "activity_tick": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "actor_page_rule": [
@@ -6326,6 +6414,14 @@
      "plan_label",
      "sort"
     ]
+   }
+  ],
+  "ai_label_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "ai_pool": [
@@ -9103,6 +9199,30 @@
     "type": "uuid"
    }
   ],
+  "collection_in": [
+   {
+    "args": [
+     "p_collection"
+    ],
+    "required": [
+     "p_collection"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "collection_owner_is_me": [
+   {
+    "args": [
+     "p_collection"
+    ],
+    "required": [
+     "p_collection"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "comment_actors": [
    {
     "args": [
@@ -9239,6 +9359,14 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "context_note_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "contract_sign": [
@@ -14875,6 +15003,18 @@
     ]
    }
   ],
+  "my_friend_anniversaries": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "friend",
+     "years"
+    ]
+   }
+  ],
   "my_groups": [
    {
     "args": [],
@@ -15450,6 +15590,18 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "note_shown": [
+   {
+    "args": [
+     "p_note"
+    ],
+    "required": [
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "notification_pref": [
@@ -16052,6 +16204,24 @@
     "type": "trigger"
    }
   ],
+  "post_context_notes": [
+   {
+    "args": [
+     "p_posts"
+    ],
+    "required": [
+     "p_posts"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "post_id",
+     "note_id",
+     "body",
+     "source_url"
+    ]
+   }
+  ],
   "post_creator_bits": [
    {
     "args": [
@@ -16180,6 +16350,14 @@
    }
   ],
   "posts_rich_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "posts_ring_bells": [
    {
     "args": [],
     "required": [],

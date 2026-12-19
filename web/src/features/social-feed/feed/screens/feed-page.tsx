@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { breaks } from "../../keep/keep-data";
+import { TimeTicker } from "../../keep/keep-forms";
 import { richFor } from "../../posts/rich-data";
 import { StoriesTray } from "../../stories/stories-tray";
 import { AlertBanner } from "../../local/alert-banner";
@@ -28,7 +30,7 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
   const list = sp.list && isUuid(sp.list) ? sp.list : null;
   const scope: FeedScope = SCOPES[sp.show ?? ""] === "list" && !list ? "following" : SCOPES[sp.show ?? ""] ?? "following";
   const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? sp.before : null;
-  const [feed, L, pinned] = await Promise.all([listFeed(scope, before, list), socialLimits(), myPinnedFeeds()]);
+  const [feed, L, pinned, brk] = await Promise.all([listFeed(scope, before, list), socialLimits(), myPinnedFeeds(), breaks()]);
   const now = new Date();
   const base = scope === "following" ? "/feed" : scope === "list" ? `/feed?show=list&list=${list}` : `/feed?show=${scope}`;
   const last = feed.rows.at(-1);
@@ -38,7 +40,8 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
       <PageHeader title="Feed" sub="Rides, results, horses and barn news from who you follow."
         action={<ButtonLink href="/feed/new" variant="primary" icon="plus" className="max-md:hidden">New post</ButtonLink>} />
       <ButtonLink href="/feed/new" variant="primary" icon="plus" className="mb-2 w-full md:hidden">New post</ButtonLink>
-      <div className="mb-2 flex flex-wrap gap-4"><Link href="/people" className="inline-flex min-h-12 items-center font-semibold underline">Find people to follow</Link><Link href="/settings/feed" className="inline-flex min-h-12 items-center font-semibold underline">Feed settings</Link></div>
+      <div className="mb-2 flex flex-wrap gap-4"><Link href="/people" className="inline-flex min-h-12 items-center font-semibold underline">Find people to follow</Link><Link href="/settings/feed" className="inline-flex min-h-12 items-center font-semibold underline">Feed settings</Link><Link href="/saved" className="inline-flex min-h-12 items-center font-semibold underline">Saved</Link><Link href="/challenges" className="inline-flex min-h-12 items-center font-semibold underline">Challenges</Link></div>
+      <TimeTicker breakAfter={brk.break_after_minutes} />
       <Tabs label="Which posts" current={scope} items={orderedTabs(pinned)} />
       <div className="mb-2 empty:hidden"><AlertBanner /></div>
       <StoriesTray limit={L.social_feed_page_size} />

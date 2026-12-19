@@ -7,6 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FanClubPanel } from "../../creator/fan-club-panel";
 import { BadgeStrip } from "../../challenges/badge-strip";
+import { BellButton } from "../../keep/bell-button";
 import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { resolveMemberRef } from "../handles";
@@ -75,6 +76,7 @@ export async function MembersHandleScreen({ params }: { params: Promise<{ handle
           <div className="flex flex-wrap items-start gap-2">
             <FollowMemberButton userId={userId} following={rel.i_follow} name={p.display_name} back={back} />
             {friend && <FriendButton user={userId} state={friend.state} row={friend.id} />}
+            {rel.i_follow && <BellButton target={userId} />}
             {!stop && <ButtonLink href={`/messages/new?to=${userId}`} variant="secondary" icon="envelope">Message</ButtonLink>}
             {rel.follows_me && <span className="inline-flex min-h-12 items-center text-[15px] text-muted">Follows you</span>}
           </div>

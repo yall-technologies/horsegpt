@@ -98,3 +98,8 @@ export { ChallengesScreen, challengesMetadata } from "./challenges/screens/chall
 export { ChallengesSlugScreen, challengesSlugMetadata } from "./challenges/screens/challenges-slug-page";
 export { LeaderboardsScreen, leaderboardsMetadata } from "./challenges/screens/leaderboards-page";
 export { RecapScreen, recapMetadata } from "./challenges/screens/recap-page";
+export { SavedScreen, savedMetadata } from "./keep/screens/saved-page";
+export { SavedIdScreen, savedIdMetadata } from "./keep/screens/saved-id-page";
+export { MemoriesScreen, memoriesMetadata } from "./keep/screens/memories-page";
+export { SettingsActivityScreen, settingsActivityMetadata } from "./keep/screens/settings-activity-page";
+export { myPostsGet } from "./keep/my-posts-route";

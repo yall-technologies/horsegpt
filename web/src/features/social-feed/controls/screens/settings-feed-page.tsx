@@ -16,6 +16,7 @@ export async function SettingsFeedScreen() {
     <div className="mx-auto grid max-w-[680px] gap-5">
       <Link href="/feed" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Feed</Link>
       <PageHeader title="Feed settings" sub="Only you see these. Nobody is told." />
+      <p className="flex flex-wrap gap-4"><Link href="/settings/activity" className="inline-flex min-h-12 items-center font-semibold">Your activity, time and quiet hours</Link><Link href="/memories" className="inline-flex min-h-12 items-center font-semibold">Memories</Link><Link href="/studio/earnings" className="inline-flex min-h-12 items-center font-semibold">Fan Club and earnings</Link></p>
       <Section title="Tabs to show first"><PinFeeds all={FEED_TABS.map((t) => ({ key: t.key, label: t.label }))} pinned={c.pinned} /></Section>
       {topicsOn && (
         <Section title="Topics">

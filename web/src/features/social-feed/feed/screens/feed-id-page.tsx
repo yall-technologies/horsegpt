@@ -2,6 +2,7 @@ import { socialLimits } from "../../config/limits";
 import { richFor } from "../../posts/rich-data";
 import { PostTools } from "../../posts/rich-bits";
 import Link from "next/link";
+import { PostKeepPanel } from "../../keep/post-notes";
 import type { Metadata } from "next";
 import { getPost, listComments } from "../social-data";
 import { LoadFailed } from "../../posts/states";
@@ -36,6 +37,7 @@ export async function FeedIdScreen({ params, searchParams }: { params: Promise<{
     <div className="mx-auto grid max-w-[680px] gap-4">
       <div>{back}</div>
       <PostCard post={p} now={now} full reportOpen={sp.report === "1"} rich={r} />
+      <PostKeepPanel postId={p.id} mine={p.mine} publicPost={p.audience === "everyone"} />
       {p.mine && <PostTools postId={p.id} state={r?.pinned ? "pinned" : r?.status === "draft" ? "draft" : r?.status === "archived" ? "archived" : "live"} />}
       <section id="comments" aria-labelledby="comments-h" className="grid gap-3">
         <h2 id="comments-h">Comments{p.comment_count > 0 ? ` (${p.comment_count})` : ""}</h2>
