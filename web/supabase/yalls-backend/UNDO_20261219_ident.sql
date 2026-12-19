@@ -20,7 +20,8 @@ begin
    where reviewed_by = 'registration number';
   delete from pipeline.match_candidates
    where method in ('same name and same town (PRCA sheet rule)', 'same name, other town (flag only)',
-                    'candidate score (name, rider, state, year)');
+                    'candidate score (name, rider, state, year)',
+                    'top candidate score (suggested until the line is proven)');
 
   -- Step 3: settings ident added to records.settings (candidate weights, person pair scores).
   delete from records.settings where key like 'cand\_%' or key like 'person\_%';

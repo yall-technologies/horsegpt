@@ -4,6 +4,8 @@
 -- 2) Partitioned tables and backup copies are skipped (backups stay exactly as taken).
 -- 3) No bare numbers: sweep size, merge-chain depth, the busy-horse cap and the review score cap are settings.
 -- 4) Every temp-table drop names pg_temp, so a real table with the same name is never dropped.
+-- 5) A top candidate score no longer links a horse on its own: it goes to the review list as a suggestion
+--    with its percent (setting cand_score_auto_link_on stays 0 until checked pairs prove the line).
 -- Note: no ident table is in a publication (supabase_realtime has no user tables, checked Dec 19), and there
 -- are no partitioned tables outside realtime, so 1) and 2) change nothing already done. The 15 backup tables
 -- the backfill already gave a row_uuid keep it (taking it off would be a column drop); restores from them
@@ -15,6 +17,7 @@ insert into ident.settings (key, value, note) values
 on conflict (key) do nothing;
 insert into records.settings (key, value, note) values
   ('cand_busy_results_cap', 100, 'results count at which a horse counts as fully busy in the candidate score'),
+  ('cand_score_auto_link_on', 0, '1 lets a top candidate score link on its own; stays 0 until about 500 checked pairs prove the 95% line'),
   ('cand_review_score_cap', 0.94, 'highest score a name-based candidate may carry on the review list (stays under the 95% line)')
 on conflict (key) do nothing;
 
@@ -182,11 +185,21 @@ begin
   create temp table _c on commit drop as
   select h.hid, h.name, c.* from _h h cross join lateral ident.horse_candidates(h.name, h.rider, null, nullif(h.st, ''), h.yr) c;
 
-  insert into ident.source_ids (kind, system, source_key, thing_uuid, key_type, method, score)
-  select 'horse', 'sgp_horse', c.hid, c.thing_uuid, 'id', 'candidate score', c.percent
-  from _c c where c.decision = 'link' and c.thing_uuid is not null
-  on conflict do nothing;
-  get diagnostics n_score = row_count;
+  -- A top score is a suggestion, not a link, until checked pairs prove the line (Kinnon, Dec 19 17:58):
+  -- only exact keys link on their own while cand_score_auto_link_on is 0. Suggestions keep their real percent.
+  if ident.setting('cand_score_auto_link_on') = 1 then
+    insert into ident.source_ids (kind, system, source_key, thing_uuid, key_type, method, score)
+    select 'horse', 'sgp_horse', c.hid, c.thing_uuid, 'id', 'candidate score', c.percent
+    from _c c where c.decision = 'link' and c.thing_uuid is not null
+    on conflict do nothing;
+    get diagnostics n_score = row_count;
+  else
+    insert into pipeline.match_candidates (kind, left_ref, right_ref, score, method, status)
+    select 'horse', 'sgp_horse:' || c.hid, c.thing_uuid::text, c.percent, 'top candidate score (suggested until the line is proven)', 'review'
+    from _c c where c.decision = 'link' and c.thing_uuid is not null
+    on conflict do nothing;
+    get diagnostics n_score = row_count;
+  end if;
 
   with fresh as (
     select h.hid, h.name from _h h
@@ -213,7 +226,7 @@ begin
   on conflict do nothing;
   get diagnostics n_wait = row_count;
 
-  return jsonb_build_object('by_registration', n_reg, 'by_score', n_score, 'new_horses', n_new, 'waiting_review', n_wait);
+  return jsonb_build_object('by_registration', n_reg, 'top_score_suggested_or_linked', n_score, 'new_horses', n_new, 'waiting_review', n_wait);
 end $$;
 
 -- ident_7 functions again, with their temp-table drops pinned to pg_temp (no real table can be dropped).
