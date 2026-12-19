@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { checkA11y, signUpMember, sql } from "./helpers";
 import { seedMember } from "./seed-member";
+import AxeBuilder from "@axe-core/playwright";
 
 // Messages W16-W17 on the real database: the message actions sheet (react, reply, edit with earlier versions, pin,
 // save) and a side thread.
@@ -23,6 +24,9 @@ test("message actions: react, reply, edit, pin, side thread and save", async ({ 
   const thread = page.url().split("/").pop()!;
 
   let bubble = await openSheet(page, "Trailer leaves at six");
+  // Names any small touch target in the CI log (the shared check reports only a count).
+  const sizes = await new AxeBuilder({ page }).withRules(["target-size"]).analyze();
+  for (const v of sizes.violations) for (const n of v.nodes) console.log(`target-size: ${n.target.join(" ")} | ${n.html.slice(0, 200)}`);
   await checkA11y(page, "message-actions");
   await bubble.getByRole("button", { name: "React 👍" }).click();
   await expect(page.getByRole("button", { name: /👍 1, yours/ })).toBeVisible();

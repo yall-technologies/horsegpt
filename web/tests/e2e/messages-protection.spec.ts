@@ -27,8 +27,9 @@ test("disappearing timer, sealed chat and tighter protection", async ({ page }) 
   await expect(page.getByText(/Messages disappear 1 day after/)).toBeVisible();
   await checkA11y(page, "disappearing");
 
-  await page.getByText("Chat info").click();
-  await page.getByRole("button", { name: "Start a sealed chat" }).click();
+  const sealedButton = page.getByRole("button", { name: "Start a sealed chat" });
+  if (!(await sealedButton.isVisible())) await page.getByText("Chat info").click();
+  await sealedButton.click();
   await expect(page).not.toHaveURL(plain);
   await expect(page.getByText(/Sealed chat\. Messages are locked/)).toBeVisible();
   await page.getByLabel("Write a sealed message").fill("Gate code 4410");

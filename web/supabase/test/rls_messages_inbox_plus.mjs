@@ -51,7 +51,9 @@ await check("page tools: team only; keyword reply answers at once; away goes onc
   await db.query(`select horsegpt.dm_send_ex($1, 'Anyone there')`, [t]);
   await asOwner();
   const auto = await rows(`select body, card->>'by' by from horsegpt_lockbox.dm_messages where thread_id = $1 and card->>'kind' = 'auto' order by created_at`, [t]);
-  assert(auto.length === 2 && auto[0].by === "keyword" && auto[1].by === "away", `auto replies wrong ${JSON.stringify(auto)}`);
+  // Same transaction, same created_at: compare as a set (one keyword reply, one away reply that day).
+  const kinds = auto.map((a) => a.by).sort();
+  assert(kinds.length === 2 && kinds[0] === "away" && kinds[1] === "keyword", `auto replies wrong ${JSON.stringify(auto)}`);
   await as("authenticated", owner);
   const tools = (await one(`select horsegpt.page_tools_get($1) j`, [pid])).j;
   assert(tools.replies.length === 1 && tools.keywords[0].keyword === "price" && tools.away.on === true, `tools wrong ${JSON.stringify(tools)}`);
