@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useActionState } from "react";
-import { sendLegalRequest, type LegalFormState } from "@/lib/legal/actions";
-import { CORRECTION_TYPES, PRIVACY_TYPES, RELATIONS, type RequestKind } from "@/lib/legal/requests";
+import { sendLegalRequest, type LegalFormState } from "../actions/send-legal-request";
+import { CORRECTION_TYPES, PRIVACY_TYPES, RELATIONS, type RequestKind } from "../domain/legal-requests";
 import { Button } from "@/components/ui";
 
 const SENT: Record<RequestKind, string> = {

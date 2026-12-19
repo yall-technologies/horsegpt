@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMember, inviteChain, invitesMadeBy, memberNames, reportsAbout, reportsBy, requireAdmin } from "@/lib/data/admin";
-import { REASON_LABEL } from "@/lib/safety";
+import { REASON_LABEL } from "@features/trust-safety";
 import { Card, ErrorState, PageHeader } from "@/components/ui";
 import { Section, StatusBadge, day } from "@/components/admin/bits";
 import { ReasonForm } from "@/components/admin/reason-form";

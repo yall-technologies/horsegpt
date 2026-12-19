@@ -1,6 +1,6 @@
 "use server";
 import { supabaseServer } from "@/lib/supabase/server";
-import { checkRequest, mailtoFallback, type RequestKind } from "@/lib/legal/requests";
+import { checkRequest, mailtoFallback, type RequestKind } from "../domain/legal-requests";
 
 export type LegalFormState = { error?: string; field?: string; sent?: boolean; fallback?: string; fields?: Record<string, string> };
 const KINDS: RequestKind[] = ["privacy", "copyright", "correction", "parent"];

@@ -1,4 +1,4 @@
-import data from "./pages.json";
+import data from "./legal-pages.json";
 
 // HorseGPT legal pages. Content lives in pages.json (also copied to Google Docs for the attorney).
 export type LegalBlock = { text: string } | { list: string[] };

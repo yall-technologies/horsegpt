@@ -4,7 +4,7 @@ import { meetCards, meetMatches, meetStatus, type MeetCard, type MeetMatch } fro
 import { lookingForLabel } from "@/lib/groups-core";
 import { initials } from "@/lib/social-core";
 import { Avatar, Button, Card, EmptyState, Icon, PageHeader, Tabs } from "@/components/ui";
-import { BlockButton } from "@/components/block-button";
+import { BlockButton } from "@features/trust-safety";
 import { LoadFailed } from "@/components/social/states";
 import { ReportButton } from "@/components/groups/report-button";
 import { MeetForm, MeetOffForm } from "@/components/meet/meet-form";

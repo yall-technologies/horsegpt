@@ -11,8 +11,8 @@ export function LegalText({ text }: { text: string }) {
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
     if (m[1] !== undefined) out.push(<strong key={k++}>{m[1]}</strong>);
-    else if (m[3].startsWith("/")) out.push(<Link key={k++} href={m[3]}>{m[2]}</Link>);
-    else out.push(<a key={k++} href={m[3]}>{m[2]}</a>);
+    else if (m[3]?.startsWith("/")) out.push(<Link key={k++} href={m[3]}>{m[2]}</Link>);
+    else out.push(<a key={k++} href={m[3] ?? "#"}>{m[2]}</a>);
     last = re.lastIndex;
   }
   if (last < text.length) out.push(text.slice(last));

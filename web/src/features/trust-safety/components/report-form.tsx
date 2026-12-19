@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { reportItem, type ReportState } from "@/app/(app)/safety/actions";
-import { REPORT_REASONS, type ReportKind } from "@/lib/safety";
+import { reportItem } from "../actions/report-item";
+import type { ReportState } from "../domain/report-state";
+import { REPORT_REASONS, type ReportKind } from "../config/report-reasons";
 import { Button, Icon } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
 

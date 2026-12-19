@@ -3,7 +3,7 @@ import { kindLabel, monthName, rideLine, statsLine, type RideCard, type StatsCar
 import { initials, timeAgo } from "@/lib/social-core";
 import type { GroupPost } from "@/lib/data/groups";
 import { Avatar, Badge, Icon } from "@/components/ui";
-import { BlockButton } from "@/components/block-button";
+import { BlockButton } from "@features/trust-safety";
 import { ConfirmButton } from "@/components/confirm-button";
 import { buttonClass } from "@/components/ui/button";
 import { deletePostAction } from "@/app/(app)/groups/actions";

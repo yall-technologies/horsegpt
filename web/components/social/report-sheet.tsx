@@ -2,7 +2,7 @@
 import { useActionState, useId } from "react";
 import Link from "next/link";
 import { reportSocialAction, type FormState } from "@/lib/data/social-actions";
-import { REPORT_REASONS } from "@/lib/safety";
+import { REPORT_REASONS } from "@features/trust-safety";
 import { Icon, buttonClass, cx } from "@/components/ui";
 
 // "Report" opens a short list right where you are: pick a reason, Send. Two taps, note optional.

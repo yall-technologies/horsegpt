@@ -1,3 +1,4 @@
+// Why a member can report something. The same list everywhere a report can be made.
 export const REPORT_REASONS = [
   ["spam", "Spam or a scam"],
   ["fake", "Fake, or pretending to be someone else"],
@@ -10,9 +11,3 @@ export const REPORT_REASONS = [
 export type ReportReason = (typeof REPORT_REASONS)[number][0];
 export const REASON_LABEL: Record<string, string> = Object.fromEntries(REPORT_REASONS);
 export type ReportKind = "profile" | "animal" | "member";
-
-// Only same-site paths, so a form can't send someone elsewhere.
-export function safeBack(path: unknown, fallback = "/profiles") {
-  const s = String(path ?? "");
-  return /^\/(?!\/)[A-Za-z0-9/_.-]*$/.test(s) ? s : fallback;
-}

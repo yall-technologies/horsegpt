@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { isState } from "@/lib/states";
-import { isAgeGroup } from "@/lib/legal/requests";
+import { isAgeGroup } from "@features/trust-safety";
 
 export type JoinState = { error?: string; field?: string; fields?: Record<string, string>; under13?: boolean };
 

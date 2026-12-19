@@ -4,7 +4,7 @@ import { getThread, listMessages, markRead, MESSAGES_PAGE } from "@/lib/data/mes
 import { deleteMessageAction } from "@/lib/data/social-actions";
 import { initials, isUuid, messageBlockedReason, timeAgo } from "@/lib/social-core";
 import { Avatar, EmptyState, Icon, cx } from "@/components/ui";
-import { BlockButton } from "@/components/block-button";
+import { BlockButton } from "@features/trust-safety";
 import { ConfirmButton } from "@/components/confirm-button";
 import { MessageComposer } from "@/components/social/composers";
 import { ReportSheet } from "@/components/social/report-sheet";

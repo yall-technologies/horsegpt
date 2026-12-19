@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TOPICS } from "@/lib/data/support";
-import { safeBack } from "@/lib/safety";
+import { safeBack } from "@features/trust-safety";
 import { PageHeader } from "@/components/ui";
 import { ContactForm } from "@/components/support/contact-form";
 

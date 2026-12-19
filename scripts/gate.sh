@@ -39,6 +39,7 @@ CRUISE=(app components lib proxy.ts); [ -d src ] && [ -n "$(ls -A src 2>/dev/nul
 run "typescript" npx tsc --noEmit --pretty false
 run "eslint" npx eslint --max-warnings 0 "$LINT_TARGET"
 run "boundaries" npx depcruise "${CRUISE[@]}" --config .dependency-cruiser.cjs
+run "client-doors" python3 "$ROOT/scripts/client_door.py"
 run "server-functions" npx deno check supabase/functions/*/index.ts
 run "python-lint" ruff check "$ROOT"
 run "line-law-py-rs-sh" python3 "$ROOT/scripts/line_law.py"

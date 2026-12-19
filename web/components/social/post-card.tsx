@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { FeedPost } from "@/lib/data/social";
 import { reactAction } from "@/lib/data/social-actions";
-import { REASON_LABEL } from "@/lib/safety";
+import { REASON_LABEL } from "@features/trust-safety";
 import { AUDIENCE_LABEL, REACTIONS, initials, ordinal, splitHandles, timeAgo } from "@/lib/social-core";
 import { Avatar, Icon, buttonClass, cx } from "@/components/ui";
 import { PostMedia } from "./media";

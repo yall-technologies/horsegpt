@@ -4,7 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/auth/safe-next";
 import { cleanCode, isE164, normalizePhone } from "@/lib/auth/phone";
 import { isState } from "@/lib/states";
-import { isAgeGroup } from "@/lib/legal/requests";
+import { isAgeGroup } from "@features/trust-safety";
 
 // Sign-in and invite sign-up with a cell number and a texted code (Supabase phone OTP).
 // Off unless PHONE_SIGNIN=1: nothing here runs until the text-message provider is set up in Supabase.

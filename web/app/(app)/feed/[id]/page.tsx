@@ -9,7 +9,7 @@ import { PostCard, RichText } from "@/components/social/post-card";
 import { CommentForm } from "@/components/social/composers";
 import { ReportSheet } from "@/components/social/report-sheet";
 import { AppealForm } from "@/components/social/appeal-form";
-import { REASON_LABEL } from "@/lib/safety";
+import { REASON_LABEL } from "@features/trust-safety";
 import { LoadFailed } from "@/components/social/states";
 
 export const metadata: Metadata = { title: "Post" };

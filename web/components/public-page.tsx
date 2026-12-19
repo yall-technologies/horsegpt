@@ -1,4 +1,4 @@
-import { CookieNotice } from "@/components/cookie-notice";
+import { CookieNotice } from "@features/trust-safety";
 import { SiteFooter } from "@/components/site-footer";
 
 // Frame for pages anyone can open (home, sign in, join, help, privacy): one centered column and the footer.

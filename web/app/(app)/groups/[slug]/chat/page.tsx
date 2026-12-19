@@ -6,7 +6,7 @@ import { timeAgo } from "@/lib/social-core";
 import { EmptyState, Icon, cx } from "@/components/ui";
 import { buttonClass } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/confirm-button";
-import { BlockButton } from "@/components/block-button";
+import { BlockButton } from "@features/trust-safety";
 import { LoadFailed } from "@/components/social/states";
 import { ChatForm } from "@/components/groups/forms";
 import { ReportButton } from "@/components/groups/report-button";

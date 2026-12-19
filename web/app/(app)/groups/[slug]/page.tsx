@@ -5,7 +5,7 @@ import { isHttpsUrl, isSlug, kindLabel } from "@/lib/groups-core";
 import { initials } from "@/lib/social-core";
 import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, Icon, Tabs } from "@/components/ui";
 import { buttonClass } from "@/components/ui/button";
-import { BlockButton } from "@/components/block-button";
+import { BlockButton } from "@features/trust-safety";
 import { ConfirmButton } from "@/components/confirm-button";
 import { LoadFailed } from "@/components/social/states";
 import { GroupPostCard, YoungBadge } from "@/components/groups/cards";

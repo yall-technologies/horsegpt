@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/data/admin";
 import { reportedBody, reportLog, reportQueue, type ReportStatus } from "@/lib/data/admin-moderation";
-import { REASON_LABEL } from "@/lib/safety";
+import { REASON_LABEL } from "@features/trust-safety";
 import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
 import { DataTable, FilterLinks, NotOnYet, Section, StatusBadge, td, when } from "@/components/admin/bits";
 import { ReasonForm } from "@/components/admin/reason-form";

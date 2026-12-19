@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { AccountForm } from "@/components/account-form";
 import { CopyButton } from "@/components/copy-button";
-import { BlockButton } from "@/components/block-button";
+import { BlockButton } from "@features/trust-safety";
 import { AiTrainingForm } from "@/components/ai-training-form";
 import { LookLangForm } from "@/components/prefs/look-lang";
 import { asLang, asLook } from "@/lib/i18n";

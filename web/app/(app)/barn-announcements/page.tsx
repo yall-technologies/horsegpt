@@ -4,7 +4,7 @@ import { announceBarns, announcements } from "@/lib/data/groups";
 import { audienceLabel } from "@/lib/groups-core";
 import { isUuid, timeAgo } from "@/lib/social-core";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
-import { BlockButton } from "@/components/block-button";
+import { BlockButton } from "@features/trust-safety";
 import { LoadFailed } from "@/components/social/states";
 import { AnnounceForm } from "@/components/groups/forms";
 import { ReportButton } from "@/components/groups/report-button";

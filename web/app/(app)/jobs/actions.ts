@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import { CONTACT_IN_TEXT, isJobKind } from "@/components/jobs/kinds";
 import { isState } from "@/lib/states";
-import { REPORT_REASONS } from "@/lib/safety";
+import { REPORT_REASONS } from "@features/trust-safety";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type JobFormState = { error?: string; done?: boolean; fields?: Record<string, string> };

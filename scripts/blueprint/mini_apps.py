@@ -46,7 +46,7 @@ MINI_APPS: list[tuple[str, str]] = [
     ),
     ("cattle-stock", r"^(stock.*)$"),
     ("money", r"^(money.*|invoices|expense-csv|schedule-f)$"),
-    ("riding-training", r"^(ride.*|riding|coaching|lesson|lesson-horses|goals|run-timer|dressage-player|safety)$"),
+    ("riding-training", r"^(ride.*|riding|coaching|lesson|lesson-horses|goals|run-timer|dressage-player)$"),
     ("learn", r"^(learn(?!-pay).*|news.*|rules|podcast|rss)$"),
     ("marketplace", r"^(market.*|sales.*|auction.*|event-auctions|mock-wave4)$"),
     (
@@ -70,12 +70,12 @@ MINI_APPS: list[tuple[str, str]] = [
     ("plans-billing", r"^(billing|stripe.*|plans|learn-pay|w2d-pay|screens-plans|pay)$"),
     (
         "admin-support",
-        r"^(admin.*|audit|support|feedback.*|report-form|switches.*|analytics.*|track|sentry-options"
+        r"^(admin.*|audit|support|feedback.*|switches.*|analytics.*|track|sentry-options"
         r"|email-analytics)$",
     ),
     (
         "trust-safety",
-        r"^(legal.*|privacy|terms|help|cookie-notice|legal-request-form|legal-text|safe|block-button|trust"
+        r"^(legal.*|privacy|terms|help|cookie-notice|legal-request-form|legal-text|safety|block-button|trust|report-form"
         r"|security|scrub)$",
     ),
 ]
@@ -83,7 +83,7 @@ MINI_APPS: list[tuple[str, str]] = [
 CORE = (
     r"^(supabase|env|tz|states|i18n|email|user-cache|ui|shell|layout|error|loading|fonts|offline|proxy|instrumentation.*"
     r"|db|context|stamp|nav-links|site-footer|logo|public-page|copy-button|confirm-button|install-button|sw-register"
-    r"|offline-banner|dom-translate|\.dependency-cruiser|global-error|print|package|package-lock|tsconfig|\.env\.example|\.gitignore|AGENTS|nav|keyboard-fit|spanish-all|next-env|next.config|postcss.config|eslint.*|playwright.*|page|not-found|manifest|globals|icon)$"
+    r"|offline-banner|dom-translate|safe|\.dependency-cruiser|global-error|print|package|package-lock|tsconfig|\.env\.example|\.gitignore|AGENTS|nav|keyboard-fit|spanish-all|next-env|next.config|postcss.config|eslint.*|playwright.*|page|not-found|manifest|globals|icon)$"
 )
 
 

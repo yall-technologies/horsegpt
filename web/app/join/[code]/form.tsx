@@ -5,7 +5,7 @@ import { OAuthButtons } from "@/components/oauth-buttons";
 import type { OAuthProvider } from "@/lib/auth/providers";
 import Link from "next/link";
 import { Button, Icon } from "@/components/ui";
-import { AGE_GROUPS } from "@/lib/legal/requests";
+import { AGE_GROUPS } from "@features/trust-safety";
 
 // Invite sign-up. Riders under 18 use HorseGPT; the age group only decides whether a parent sets the account up (under 13).
 // The invite only works for the email it was sent to; when it is locked to one, the page shows a masked hint of it (first letter and domain).

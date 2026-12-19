@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useId } from "react";
 import { reportAction, type FormState } from "@/app/(app)/groups/actions";
-import { REPORT_REASONS } from "@/lib/safety";
+import { REPORT_REASONS } from "@features/trust-safety";
 import { Icon, buttonClass, cx } from "@/components/ui";
 
 // "Report" on every group, member, post, chat message, Meet card and announcement: pick a reason, Send.

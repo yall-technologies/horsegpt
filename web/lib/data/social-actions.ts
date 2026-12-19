@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
-import { REASON_LABEL, REPORT_REASONS, safeBack } from "@/lib/safety";
+import { REASON_LABEL, REPORT_REASONS, safeBack } from "@features/trust-safety";
 import { COMMENT_MAX, MESSAGE_MAX, NOTE_MAX, NOTIF_CATEGORIES, appealText, isReaction, isUuid } from "@/lib/social-core";
 import {
   addComment, deleteComment, deletePost, reactToPost, readAllNotifications, setContactOptOut, setFollowRow, setMute, setNote, setPref,

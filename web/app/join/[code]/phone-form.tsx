@@ -5,7 +5,7 @@ import { sendJoinCode, type PhoneState } from "@/app/sign-in/phone-actions";
 import { PhoneInput } from "@/components/auth/phone-input";
 import { CodeStep } from "@/components/auth/code-step";
 import { Button } from "@/components/ui";
-import { AGE_GROUPS } from "@/lib/legal/requests";
+import { AGE_GROUPS } from "@features/trust-safety";
 
 // Invite sign-up with a cell number (PHONE_SIGNIN=1). The number is the account's ID: one account per number.
 // Email is optional. Riders under 18 are welcome; under 13, a parent sets the account up.

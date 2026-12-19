@@ -22,7 +22,7 @@ import { HorseFilesUpload } from "@/components/horses/horse-files-upload";
 import { RemoveFileButton } from "@/components/horses/remove-file-button";
 import { PeopleLists } from "@/components/people/people-lists";
 import { Flash } from "@/components/people/flash";
-import { ReportForm } from "@/components/report-form";
+import { ReportForm } from "@features/trust-safety";
 import { Badge, ButtonLink, EmptyState, Icon, Tabs } from "@/components/ui";
 import { AddRecordSheet } from "@/components/care/add-record-sheet";
 import { CARE_KINDS } from "@/lib/care-kinds";

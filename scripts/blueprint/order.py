@@ -60,6 +60,11 @@ NOT_REFACTORED: dict[str, str] = {
 }
 
 DONE: dict[str, str] = {
+    "trust-safety": (
+        "refactored Dec 19, 2026: web/src/features/trust-safety (legal pages, help, reports, blocks, who has me);"
+        " eslint + boundaries + client doors pass, 0 type errors in its files, unit tests 762/762, next build passes."
+        " privacy/terms redirects and loading screens stay as route files."
+    ),
     "invites-affiliates": (
         "refactored Dec 19, 2026: web/src/features/invites-affiliates;"
         " gate eslint + boundaries pass, 0 type errors in its files,"

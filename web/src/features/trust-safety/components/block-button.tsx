@@ -1,4 +1,5 @@
-import { blockMember, unblockMember } from "@/app/(app)/safety/actions";
+import { blockMember } from "../actions/block-member";
+import { unblockMember } from "../actions/unblock-member";
 import { ConfirmButton } from "@/components/confirm-button";
 import { buttonClass } from "@/components/ui/button";
 
