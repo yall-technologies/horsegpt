@@ -1,0 +1,4 @@
+-- Add-only (Dec 19 2026): raw.prca_athlete_results and raw.prca_athlete_earnings - each 2026 world-standings
+-- contestant's official record from the PRCA feed (athlete endpoint), built by scripts/loaders/prca/athlete.py.
+-- Note: the feed tags the 2025 NFR (rodeo 16655) as season 2026 and repeats its rounds; kept as given.
+-- Undo: UNDO_20261219_raw_prca_athlete.sql.
