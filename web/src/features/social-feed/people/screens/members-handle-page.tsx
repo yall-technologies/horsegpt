@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { FanClubPanel } from "../../creator/fan-club-panel";
+import { BadgeStrip } from "../../challenges/badge-strip";
 import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { resolveMemberRef } from "../handles";
@@ -95,6 +96,7 @@ export async function MembersHandleScreen({ params }: { params: Promise<{ handle
         </section>
       )}
 
+      {!blocked && <BadgeStrip member={userId} self={self} />}
       {!blocked && <FanClubPanel owner={userId} self={self} />}
 
       <section className="grid gap-2" aria-labelledby="pages-h">

@@ -1,4 +1,5 @@
 import { GroupPlusPanel } from "../plus-panel";
+import { ClubTotalsLine } from "../../challenges/badge-strip";
 import { socialLimits } from "../../config/limits";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -33,6 +34,7 @@ export async function GroupsSlugScreen({ params, searchParams }: { params: Promi
     <div className="mx-auto grid max-w-[760px] gap-3">
       <div>{back}</div>
       <Header g={g} />
+      <ClubTotalsLine group={g.id} />
       <GroupPlusPanel g={g} channel={sp.channel && isUuid(sp.channel) ? sp.channel : null} />
       {member ? (
         <>

@@ -94,3 +94,7 @@ export { LiveRoomsScreen, liveRoomsMetadata } from "./live/screens/live-rooms-pa
 export { LiveRoomsIdScreen, liveRoomsIdMetadata } from "./live/screens/live-rooms-id-page";
 export { LiveTogetherScreen, liveTogetherMetadata } from "./live/screens/live-together-page";
 export { LiveTogetherIdScreen, liveTogetherIdMetadata } from "./live/screens/live-together-id-page";
+export { ChallengesScreen, challengesMetadata } from "./challenges/screens/challenges-page";
+export { ChallengesSlugScreen, challengesSlugMetadata } from "./challenges/screens/challenges-slug-page";
+export { LeaderboardsScreen, leaderboardsMetadata } from "./challenges/screens/leaderboards-page";
+export { RecapScreen, recapMetadata } from "./challenges/screens/recap-page";

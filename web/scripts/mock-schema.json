@@ -564,6 +564,14 @@
    "reason",
    "at"
   ],
+  "badges": [
+   "id",
+   "slug",
+   "name",
+   "about",
+   "icon",
+   "created_at"
+  ],
   "barn_announcements": [
    "id",
    "barn_id",
@@ -935,6 +943,32 @@
    "updated_at",
    "barn_id"
   ],
+  "challenge_entries": [
+   "challenge_id",
+   "member",
+   "joined_at",
+   "completed_at"
+  ],
+  "challenge_logs": [
+   "challenge_id",
+   "member",
+   "day",
+   "note"
+  ],
+  "challenges": [
+   "id",
+   "slug",
+   "title",
+   "about",
+   "kind",
+   "goal",
+   "starts_on",
+   "ends_on",
+   "sponsor_name",
+   "badge_id",
+   "created_by",
+   "created_at"
+  ],
   "chat_stops": [
    "conversation_id",
    "requested_at"
@@ -1062,6 +1096,14 @@
    "created_by",
    "created_at",
    "updated_at"
+  ],
+  "club_totals": [
+   "group_id",
+   "slug",
+   "name",
+   "posts",
+   "checkins",
+   "challenge_days"
   ],
   "comment_filters": [
    "owner",
@@ -2595,6 +2637,13 @@
    "hidden_at",
    "hidden_by"
   ],
+  "member_badges": [
+   "member",
+   "badge_id",
+   "challenge_id",
+   "shown",
+   "awarded_at"
+  ],
   "member_lists": [
    "id",
    "owner",
@@ -3840,7 +3889,8 @@
    "share_on_follow",
    "updated_at",
    "local_lat",
-   "local_lng"
+   "local_lng",
+   "streaks_on"
   ],
   "social_official_pages": [
    "profile_id",
@@ -4018,6 +4068,14 @@
    "story_id",
    "viewer",
    "viewed_at"
+  ],
+  "streaks": [
+   "member_a",
+   "member_b",
+   "a_at",
+   "b_at",
+   "days",
+   "counted_at"
   ],
   "streams": [
    "id",
@@ -8248,6 +8306,63 @@
     ]
    }
   ],
+  "challenge_board": [
+   {
+    "args": [
+     "p_challenge",
+     "p_scope",
+     "p_group",
+     "p_limit"
+    ],
+    "required": [
+     "p_challenge",
+     "p_scope",
+     "p_group",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "member",
+     "progress",
+     "completed"
+    ]
+   }
+  ],
+  "challenge_check": [
+   {
+    "args": [
+     "p_challenge"
+    ],
+    "required": [
+     "p_challenge"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "challenge_count": [
+   {
+    "args": [
+     "p_challenge",
+     "p_member"
+    ],
+    "required": [
+     "p_challenge",
+     "p_member"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "challenge_entry_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "chat_add_message": [
    {
     "args": [
@@ -8852,6 +8967,20 @@
     "required": [],
     "returns": "value",
     "type": "timestamp with time zone"
+   }
+  ],
+  "club_member_count": [
+   {
+    "args": [
+     "p_group",
+     "p_kind"
+    ],
+    "required": [
+     "p_group",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "coach_can": [
@@ -14509,6 +14638,29 @@
     ]
    }
   ],
+  "my_challenges": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "slug",
+     "title",
+     "about",
+     "kind",
+     "goal",
+     "starts_on",
+     "ends_on",
+     "sponsor_name",
+     "joined",
+     "progress",
+     "completed_at",
+     "entrants"
+    ]
+   }
+  ],
   "my_children": [
    {
     "args": [],
@@ -15080,6 +15232,26 @@
     ]
    }
   ],
+  "my_season_recap": [
+   {
+    "args": [
+     "p_year"
+    ],
+    "required": [
+     "p_year"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "posts",
+     "checkins",
+     "reactions",
+     "challenges_done",
+     "badges",
+     "top_friends"
+    ]
+   }
+  ],
   "my_service_requests": [
    {
     "args": [],
@@ -15104,6 +15276,20 @@
     "required": [],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "my_streaks": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "friend",
+     "days",
+     "counted_at",
+     "at_risk"
+    ]
    }
   ],
   "my_team_invites": [
@@ -18948,6 +19134,26 @@
     ],
     "required": [
      "p_story"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "streak_touch": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "streaks_on_for": [
+   {
+    "args": [
+     "p_member"
+    ],
+    "required": [
+     "p_member"
     ],
     "returns": "value",
     "type": "boolean"
