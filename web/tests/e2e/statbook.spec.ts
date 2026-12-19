@@ -130,6 +130,18 @@ test.describe("StatBook", () => {
     await noHorizontalScroll(page);
   });
 
+  test("health card: an admin sees every StatBook measure in the Results studio", async ({ page }) => {
+    const email = await signUpMember(page, "sb-health");
+    await sql(`insert into horsegpt.admins (user_id) select id from auth.users where email = lower($1) on conflict do nothing`, [email]);
+    await page.goto("/results/studio#health");
+    const card = page.getByRole("region", { name: "Health" });
+    await expect(card).toBeVisible();
+    await expect(card.getByRole("rowheader", { name: /^Searches with no result/ })).toBeVisible();
+    await expect(card.getByRole("rowheader", { name: /^Days a member opens Results per week/ })).toBeVisible();
+    await checkA11y(page, "results studio health");
+    await noHorizontalScroll(page);
+  });
+
   test("public event page opens for a visitor (no sign-in) and says plainly when there is nothing", async ({ page }) => {
     await page.goto("/r/sample-no-such-page");
     await expect(page).toHaveURL(/\/r\/sample-no-such-page$/);

@@ -10,6 +10,7 @@ import { LiveSearch } from "../components/live-search";
 import { EntityHits } from "@/components/entities/search";
 import { SRC_LABEL, count, historyHref, usd } from "../components/format";
 import { FIELD } from "../config/limits";
+import { track } from "../data/telemetry";
 
 export const findResultsMetadata: Metadata = { title: "Find results" };
 
@@ -18,6 +19,10 @@ export async function FindResultsPage({ searchParams }: { searchParams: Promise<
   const { q: raw = "" } = await searchParams;
   const q = raw.trim().slice(0, FIELD.query);
   const r = q.length >= 2 ? await findResults(q) : null;
+  if (r?.ok) {
+    track("searches");
+    if (!r.data.length) track("search_empty");
+  }
   return (
     <div className="mx-auto grid max-w-[1000px] gap-4">
       <PageHeader title="Results" sub="Published results from barrel racing, PRCA rodeo, reining, cow horse, cutting, racing and more. Each with its source." />

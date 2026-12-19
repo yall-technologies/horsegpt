@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 import { supabaseServer } from "@core/supabase/server";
 import { resultsRules } from "../data/rules";
 import { cardWords } from "../domain/share-card";
+import { track } from "../data/telemetry";
 
 // W48 share card picture (1200 x 630) for one posted placing the viewer may read (row security decides). Quiet Barn
 // colours, the HorseGPT mark, and the Draft or Official label. When the switch is off or the row can't be read,
@@ -18,6 +19,7 @@ export async function shareCardGet(req: Request) {
   const sb = await supabaseServer();
   const { data } = await sb.from("results").select("place,time_text,score,status,horse_name,rider_name,events(name,starts_on),classes(name)").eq("id", id).maybeSingle();
   if (!data) return new Response("Not found", { status: 404 });
+  track("share_cards", "made");
   const r = data as unknown as { place: number | null; time_text: string | null; score: number | null; status: string; horse_name: string | null;
     rider_name: string | null; events: { name: string | null; starts_on: string | null } | null; classes: { name: string | null } | null };
   const w = cardWords({ horse: r.horse_name, rider: r.rider_name, event: r.events?.name ?? null, className: r.classes?.name ?? null,

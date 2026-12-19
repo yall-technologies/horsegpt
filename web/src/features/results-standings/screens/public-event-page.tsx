@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { EmptyState } from "@core/ui/empty-state";
 import { publicEventView } from "../data/statbook-read";
 import { day, usd } from "../components/format";
+import { track } from "../data/telemetry";
 
 // R12 (W16): the public results page of one event, at a share link. Anyone can open it, signed in or not, while the
 // event's page is public and not paused (the database decides). Youth initials follow each rider's own choice.
@@ -11,6 +12,7 @@ export async function publicEventMetadata({ params }: { params: Promise<{ slug: 
 }
 
 export async function PublicEventPage({ params }: { params: Promise<{ slug: string }> }) {
+  track("public_event_views", "view");
   const r = await publicEventView((await params).slug);
   const head = r.rows[0];
   if (!head) return <main className="mx-auto max-w-[900px] p-5"><EmptyState icon="trophy" title="No results here" body="This results page isn't public, is paused, or the link is wrong." /></main>;

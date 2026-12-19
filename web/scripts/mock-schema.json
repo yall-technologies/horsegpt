@@ -3161,6 +3161,10 @@
    "linked_by",
    "created_at"
   ],
+  "result_open_days": [
+   "member_id",
+   "day"
+  ],
   "result_payouts": [
    "id",
    "result_id",
@@ -3836,6 +3840,24 @@
    "added_at",
    "accepted_at",
    "removed_at"
+  ],
+  "telemetry_daily": [
+   "day",
+   "app",
+   "measure",
+   "dim",
+   "total",
+   "n",
+   "updated_at"
+  ],
+  "telemetry_measures": [
+   "app",
+   "measure",
+   "label",
+   "unit",
+   "how",
+   "mode",
+   "sort"
   ],
   "time_entries": [
    "id",
@@ -16490,6 +16512,36 @@
     "type": "integer"
    }
   ],
+  "results_health_alerts": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "results_health_card": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "measure",
+     "label",
+     "unit",
+     "how",
+     "sort",
+     "dim",
+     "today",
+     "today_n",
+     "now_total",
+     "now_n",
+     "before_total",
+     "before_n"
+    ]
+   }
+  ],
   "results_live_now": [
    {
     "args": [
@@ -16511,6 +16563,14 @@
      "last_posted",
      "watchers"
     ]
+   }
+  ],
+  "results_opened": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "results_parent_of": [
@@ -16646,6 +16706,16 @@
      "key",
      "enabled"
     ]
+   }
+  ],
+  "results_telemetry_roll": [
+   {
+    "args": [
+     "p_day"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "review_run": [
@@ -18958,6 +19028,22 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "telemetry_track": [
+   {
+    "args": [
+     "p_app",
+     "p_measure",
+     "p_dim",
+     "p_value"
+    ],
+    "required": [
+     "p_app",
+     "p_measure"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "test_row_visible": [

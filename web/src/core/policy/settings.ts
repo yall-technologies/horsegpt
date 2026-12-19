@@ -92,4 +92,7 @@ export const SETTINGS = {
   results_brief_hours: { table: S, kind: "integer", owner: "results-standings", min: 6, max: 168 },
   results_brief_local_hour: { table: S, kind: "integer", owner: "results-standings", min: 0, max: 23 },
   results_rider_initials_default: { table: S, kind: "boolean", owner: "results-standings" },
+  results_health_days: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 90 },
+  results_health_errors_max: { table: S, kind: "integer", owner: "results-standings", min: 0, max: 100000 },
+  results_health_gap_max: { table: S, kind: "integer", owner: "results-standings", min: 0, max: 100000 },
 } as const satisfies Record<string, PolicySpec>;

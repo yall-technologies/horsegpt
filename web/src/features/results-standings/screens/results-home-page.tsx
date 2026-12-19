@@ -15,6 +15,7 @@ import { LiveNowRow } from "../components/live-now-row";
 import { PinsRow } from "../components/pins-row";
 import { TimelineList } from "../components/timeline-list";
 import { FIELD } from "../config/limits";
+import { opened } from "../data/telemetry";
 
 export const resultsMetadata: Metadata = { title: "Results" };
 type SP = Promise<Record<string, string | string[] | undefined>>;
@@ -25,6 +26,7 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 export async function ResultsPage({ searchParams }: { searchParams?: SP }) {
   const sp = (await searchParams) ?? {};
   const rules = await resultsRules();
+  opened();
   const followed = rules.on("results_follows") || rules.on("results_pins") ? await myFollowed() : [];
   const [r, live, tl] = await Promise.all([
     myResultsByHorse(),

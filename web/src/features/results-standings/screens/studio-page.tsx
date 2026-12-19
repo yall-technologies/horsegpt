@@ -6,6 +6,8 @@ import { studio } from "../data/studio-read";
 import { Act } from "../components/act";
 import { Block, Frame, Line } from "../components/frame";
 import { day } from "../components/format";
+import { HealthCard } from "../components/health-card";
+import { healthCard } from "../data/telemetry";
 
 export const studioMetadata: Metadata = { title: "Results studio" };
 const BACK = "/results/studio";
@@ -18,9 +20,12 @@ export async function StudioPage() {
   const me = await getMe();
   if (!me?.isAdmin) return <ErrorState title="Admins only" body="Results studio is for HorseGPT admins." />;
   const rules = await resultsRules();
-  const s = await studio(rules.setting("results_history_shown") ?? 0);
+  const [s, health] = await Promise.all([studio(rules.setting("results_history_shown") ?? 0), healthCard()]);
   return (
     <Frame title="Results studio" tab="studio" sub="Every results rule, switch and list. Each change needs a reason and is logged.">
+      <div id="health"><Block title="Health">
+        <HealthCard ok={health.ok} rows={health.rows} days={rules.setting("results_health_days") ?? 0} />
+      </Block></div>
       <Block title="Flagged runs" n={s.runs.rows.length}>
         <ul className="divide-y divide-line">{s.runs.rows.map((r) => (
           <Line key={r.id}><span className="flex-1">{day(r.run_on)} · {r.rider_name} · {r.event_name} · {r.time_text}</span>

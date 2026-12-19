@@ -3,6 +3,8 @@ import { rpc, RegistryUnavailable } from "@/lib/registry";
 import type { Src, Kind, Loaded, FindHit, ResultLine, EventHit, EventHead, Placing, Board, Standing, WpraSeason, PrcaSeason, PrcaSum, Discipline, Program, ProgramItem, Sale, Progeny, Payout, EventExtra } from "../domain/published-types";
 import { FIELD, LIST } from "../config/limits";
 import { oneLinePerRun } from "../domain/one-line-per-run";
+import { readBucket } from "../domain/telemetry";
+import { track } from "./telemetry";
 
 // Published results from every source we hold (barrel, PRCA, roping, reining, cow horse, cutting, racing, English
 // sport...), read through key-gated lookups in the results database (web/supabase/registry/20261216_horsegpt_results_read.sql).
@@ -11,11 +13,15 @@ import { oneLinePerRun } from "../domain/one-line-per-run";
 const num = (v: unknown) => (v == null || v === "" ? null : Number(v));
 
 async function call<T>(fn: string, args: Record<string, string | number | null>, fix?: (r: T) => T): Promise<Loaded<T[]>> {
+  const start = performance.now();
   try {
     const rows = await rpc<T[]>(fn, args);
+    const ms = performance.now() - start;
+    track("registry_read_ms", readBucket(ms), ms);
     return { ok: true, data: fix ? rows.map(fix) : rows };
   } catch (e) {
     const offline = e instanceof RegistryUnavailable && /not connected/.test(e.message);
+    if (!offline) track("registry_errors", fn.replace(/^horsegpt_/, "").slice(0, FIELD.board));
     return { ok: false, offline, error: offline ? "Results aren't connected yet." : "Results didn't answer. Try again in a minute." };
   }
 }

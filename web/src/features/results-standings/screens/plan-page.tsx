@@ -8,6 +8,7 @@ import { planEvents } from "../domain/plan";
 import { Block, Frame, Line } from "../components/frame";
 import { day, usd } from "../components/format";
 import { LIST } from "../config/limits";
+import { track } from "../data/telemetry";
 
 export const planMetadata: Metadata = { title: "Where to enter" };
 const CENTS = 100;
@@ -15,6 +16,7 @@ const CENTS = 100;
 // W22 (R planner): upcoming events ranked from your own results (where you've cashed, what you run), each with the
 // reason in plain words; the AI plans a whole season in chat from the same results.
 export async function PlanPage() {
+  track("planner_adds");
   const rules = await resultsRules();
   const off = !rules.on("results_where_to_enter");
   const today = new Date().toISOString().slice(0, "yyyy-mm-dd".length);

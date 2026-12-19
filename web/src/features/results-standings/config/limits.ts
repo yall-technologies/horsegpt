@@ -26,3 +26,8 @@ export const NUM = {
 
 /** English ordinal endings: 11th to 13th, else by last digit. */
 export const ORDINAL = { base: 10, teenFirst: 11, teenLast: 13, third: 3 } as const;
+
+/** Health card math: read-time bucket edges in ms (above the last is "slower"), one decimal place, percent,
+ * and the middle and slow-end shares of reads. */
+export const HEALTH = { fastMs: 100, okMs: 300, slowMs: 1000, slowestMs: 3000, tenths: 10, percent: 100, middle: 0.5, slowEnd: 0.95 } as const;
+export const READ_MS_BUCKETS = [HEALTH.fastMs, HEALTH.okMs, HEALTH.slowMs, HEALTH.slowestMs] as const;

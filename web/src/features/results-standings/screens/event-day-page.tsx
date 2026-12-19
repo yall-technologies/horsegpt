@@ -11,12 +11,14 @@ import { Block, Frame, Line } from "../components/frame";
 import { NearMe } from "../components/near-me";
 import { day } from "../components/format";
 import { LIST, TIME } from "../config/limits";
+import { track } from "../data/telemetry";
 
 export const eventDayMetadata: Metadata = { title: "Today" };
 
 // W34 (R20) event day board: my entries at events running today with draw position, riders out and the wait to
 // my run at the pace so far, my results so far, each event's arenas, streams and updates, directions and weather.
 export async function EventDayPage() {
+  track("event_day_opens");
   const rules = await resultsRules();
   const off = !rules.on("results_event_day");
   const today = new Date().toISOString().slice(0, "yyyy-mm-dd".length);

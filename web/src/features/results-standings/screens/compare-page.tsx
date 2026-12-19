@@ -9,6 +9,7 @@ import { Block, Frame } from "../components/frame";
 import { usd } from "../components/format";
 import { FIELD, NUM } from "../config/limits";
 import type { Kind, Src } from "../domain/published-types";
+import { track } from "../data/telemetry";
 
 export const compareMetadata: Metadata = { title: "Compare" };
 type Side = { kind: Kind; src: Src; ref: string; name: string };
@@ -29,6 +30,7 @@ export async function ComparePage({ searchParams }: { searchParams: Promise<{ a?
   const rules = await resultsRules();
   const q = await searchParams;
   const a = side(q.a), b = side(q.b);
+  if (a && b) track("compare_uses");
   const sides = [a, b].filter((x): x is Side => x != null && rules.sourceLive(x.src));
   const lines = await Promise.all(sides.map((s) => resultsFor(s.kind, s.src, s.ref, rules.setting("results_history_rows") ?? 0)));
   const totals = lines.map((l) => (l.ok ? totalsOf(l.data) : null));

@@ -7,12 +7,14 @@ import { standings, standingsBoards } from "../data/published-read";
 import { Block, Frame, Line } from "../components/frame";
 import { usd } from "../components/format";
 import { movement, moveWords } from "../domain/movement";
+import { track } from "../data/telemetry";
 
 export const leadersMetadata: Metadata = { title: "Leaders" };
 
 // R23 (W38, W43): the top of every standings board, how each name moved since the last snapshot, and the
 // qualification line where the association has one. How many names show is an Admin setting.
 export async function LeadersPage() {
+  track("leaders_views");
   const rules = await resultsRules();
   const top = rules.setting("results_leaders_top_n") ?? 0;
   const [cat, pub] = await Promise.all([boardsWithLastSnapshot(rules.setting("results_history_rows") ?? 0), standingsBoards()]);
