@@ -99,7 +99,7 @@ async function posts(args: { p_scope: string; p_before?: string | null; p_limit?
   const r = await loadRows<PostRow>(sb.rpc("social_posts", { p_scope: args.p_scope, p_before: args.p_before ?? null, p_limit: args.p_limit ?? (await socialLimits()).social_feed_page_size, p_post: args.p_post, p_author: args.p_author }));
   return { ...r, rows: await withCards(await withLinks(await withHandles(r.rows.map(toPost)))) };
 }
-export type FeedScope = "following" | "for_you" | "nearby" | "everyone" | "friends" | "favorites" | "list" | "hashtag" | "tags" | "hub";
+export type FeedScope = "following" | "for_you" | "nearby" | "everyone" | "friends" | "favorites" | "list" | "hashtag" | "tags" | "hub" | "event";
 export const listFeed = (scope: FeedScope, before?: string | null, ref?: string | null) => posts({ p_scope: scope, p_before: before ?? null, ...(ref ? { p_post: ref } : {}) });
 export const getPost = (id: string) => posts({ p_scope: "post", p_post: id, p_limit: 1 });
 export const listMemberPosts = (userId: string, before?: string | null) => posts({ p_scope: "author", p_author: userId, p_before: before ?? null });

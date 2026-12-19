@@ -103,3 +103,5 @@ export { SavedIdScreen, savedIdMetadata } from "./keep/screens/saved-id-page";
 export { MemoriesScreen, memoriesMetadata } from "./keep/screens/memories-page";
 export { SettingsActivityScreen, settingsActivityMetadata } from "./keep/screens/settings-activity-page";
 export { myPostsGet } from "./keep/my-posts-route";
+export { FeedEventScreen, feedEventMetadata } from "./events/screens/feed-event-page";
+export { RsvpPanel } from "./events/rsvp-panel";

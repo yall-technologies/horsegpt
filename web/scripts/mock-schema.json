@@ -1380,6 +1380,12 @@
    "qty_available",
    "sort"
   ],
+  "event_invites": [
+   "event_id",
+   "inviter",
+   "invitee",
+   "created_at"
+  ],
   "event_reminders": [
    "id",
    "event_id",
@@ -10117,6 +10123,24 @@
     "type": "trigger"
    }
   ],
+  "event_attendees": [
+   {
+    "args": [
+     "p_event",
+     "p_limit"
+    ],
+    "required": [
+     "p_event",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "member",
+     "status"
+    ]
+   }
+  ],
   "event_can": [
    {
     "args": [
@@ -10174,6 +10198,32 @@
      "rider_name",
      "horse_name",
      "entry_status"
+    ]
+   }
+  ],
+  "event_invite_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "event_rsvp_summary": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "going",
+     "interested",
+     "friends_going",
+     "mine"
     ]
    }
   ],
@@ -19005,6 +19055,20 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "social_rsvp": [
+   {
+    "args": [
+     "p_event",
+     "p_status"
+    ],
+    "required": [
+     "p_event",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "social_scope_ok": [
