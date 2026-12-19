@@ -29,7 +29,7 @@ test("My Horses admin: words, fix requests, chip lookups and view-as", async ({ 
 
   await page.goto("/admin/my-horses/fixes");
   const card = page.getByRole("listitem").filter({ hasText: `TEST ${tag} Gelding` });
-  await expect(card.getByText("Paint")).toBeVisible();
+  await expect(card.getByText("Paint", { exact: true })).toBeVisible();
   await checkA11y(page, "my-horses-admin-fixes");
   await card.getByRole("button", { name: "Turn down" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
