@@ -55,6 +55,15 @@ jobs:
       - run: npm run test:mock
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      # The database pipeline (scripts/db_apply.py) proven on a throwaway database: order, undo, dry run, refusals.
+      - run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - run: python3 ../scripts/db_apply_scan_test.py
+      - run: python3 ../scripts/db_apply_test.py
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      # Its guard: only Kinnon's account, only from main, only with "APPLY <bundle>" typed; guard before every secret.
+      - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+      - run: python3 ../scripts/db_guard_test.py
 
   e2e:
     name: click-through + accessibility (${{ matrix.project }})

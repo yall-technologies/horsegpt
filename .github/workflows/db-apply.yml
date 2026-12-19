@@ -1,0 +1,126 @@
+name: db-apply
+# NOTE: the SUPABASE_DB_URL secret should live ONLY in environment db-live (restricted to main), not as a repo secret.
+# The database pipeline (SYNC-1). Started by hand only, from main, by Kinnon's account only.
+# GitHub's "required reviewers" needs a paid plan on private repos, so the go is given in the run itself:
+# scripts/db_guard.py refuses any other account (also on re-runs), any branch but main, and any run whose
+# confirmation is not typed exactly "APPLY <bundle name>". The bundle file decides which change files may run.
+# Order: guard + plan (read only) -> full backup with restore check -> dry run (all files in one transaction,
+# rolled back) -> apply each file in its own transaction and record it on live's list -> three-way match.
+# Secrets this workflow reads (target: environment "db-live" only, no approval rule): SUPABASE_DB_URL,
+# SUPABASE_DB_URL_READONLY, VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_TEAM_ID.
+# source_ref must be main or the branch named inside the bundle yaml (branch:); it is resolved once, in the first job,
+# to a commit SHA that is printed and used by every later job.
+on:
+  workflow_dispatch:
+    inputs:
+      bundle:
+        description: "Bundle name, as in web/supabase/bundles/<name>.yaml (e.g. 20261219_phase2_held)"
+        required: true
+      confirm:
+        description: "Type exactly: APPLY <bundle name>"
+        required: true
+      source_ref:
+        description: "Branch the bundle and change files come from (main, or the branch whose bundle ships before its code)"
+        required: true
+        default: main
+      dry_run_only:
+        description: "Stop after the dry run (nothing is kept on live)"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: db-apply
+  cancel-in-progress: false
+env:
+  DB_OWNER: yall-technologies       # the only account allowed to start or re-run this pipeline
+  BUNDLE: ${{ inputs.bundle }}
+  CONFIRM: ${{ inputs.confirm }}
+  SOURCE_REF: ${{ inputs.source_ref }}
+  BUNDLE_DIR: src/web/supabase/bundles
+  MIG_DIR: src/web/supabase/migrations
+  UNDO_DIR: src/web/supabase/undo
+jobs:
+  plan:
+    name: guard and plan (read only)
+    runs-on: [self-hosted, linux, horsegpt]
+    environment: db-live
+    outputs:
+      sha: ${{ steps.pin.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683          # the pipeline itself always comes from main
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683          # the bundle and change files come from source_ref
+        with:
+          ref: ${{ inputs.source_ref }}
+          path: src
+      - name: Guard (owner, main, typed bundle, source_ref)
+        run: python3 scripts/db_guard.py
+      - name: Pin source_ref to one commit
+        id: pin
+        working-directory: src
+        run: |
+          sha=$(git rev-parse HEAD)
+          echo "source_ref $SOURCE_REF is commit $sha; every later job uses it"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Plan
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL_READONLY }}
+        run: python3 scripts/db_apply.py plan
+
+  backup:
+    needs: plan
+    uses: ./.github/workflows/db-backup.yml
+    secrets: inherit
+
+  apply:
+    name: dry run, apply, record
+    needs: [plan, backup]
+    runs-on: [self-hosted, linux, horsegpt]
+    environment: db-live
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683          # the pipeline itself always comes from main
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683          # the bundle and change files come from source_ref
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          path: src
+      - name: Guard (owner, main, typed bundle, source_ref)
+        run: python3 scripts/db_guard.py
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Dry run (rolled back)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python3 scripts/db_apply.py dry-run
+      - name: Apply in order and record
+        if: ${{ !inputs.dry_run_only }}
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: python3 scripts/db_apply.py apply
+
+  match:
+    name: three-way match
+    needs: [plan, apply]
+    if: ${{ !inputs.dry_run_only }}
+    runs-on: [self-hosted, linux, horsegpt]
+    environment: db-live
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683          # the pipeline itself always comes from main
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683          # the bundle and change files come from source_ref
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          path: src
+          fetch-depth: 0
+      - name: Guard (owner, main, typed bundle, source_ref)
+        run: python3 scripts/db_guard.py
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Three-way match
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
+          SUPABASE_DB_URL_READONLY: ${{ secrets.SUPABASE_DB_URL_READONLY }}
+        working-directory: src
+        run: python3 ../scripts/three_way_match.py
