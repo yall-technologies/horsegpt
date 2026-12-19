@@ -1,0 +1,35 @@
+import type { ReactNode } from "react";
+import { initials } from "@/lib/social-core";
+import { Avatar } from "@core/ui";
+import type { Message } from "../services/list-messages";
+import type { ThreadInfo } from "../services/thread-info";
+import { KIND_LABEL } from "../domain/thread-kind";
+import { MessageList } from "./message-list";
+import { MessageComposer } from "./message-composer";
+import { LoadFailed } from "@/components/social/states";
+
+// A group or team chat (BarnLine M05 to M07): group name and size on top, bubbles with each sender's name, send box.
+export function GroupConversation({ info, msgs, page, before, back }: {
+  info: ThreadInfo; msgs: { state: string; rows: Message[] }; page: number; before: string | null; back: ReactNode;
+}) {
+  const title = info.title ?? KIND_LABEL[info.kind];
+  return (
+    <div className="mx-auto grid max-w-[760px] gap-3">
+      <div>{back}</div>
+      <header className="flex items-center gap-3 rounded-[16px] border border-line bg-card p-3 md:p-4">
+        <Avatar initials={initials(title)} size={48} />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[21px] md:text-[24px]">{title}</h1>
+          <p className="text-[14.5px] text-muted">{KIND_LABEL[info.kind]} · <span className="num">{info.member_count}</span> {info.member_count === 1 ? "member" : "members"}</p>
+        </div>
+      </header>
+      <section aria-label="Messages" className="grid gap-2">
+        {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${info.thread_id}`} /> : (
+          <MessageList threadId={info.thread_id} rows={msgs.rows} page={page} before={before} otherName={null} otherReadAt={null}
+            empty="No messages yet. Say hello to the group." />
+        )}
+      </section>
+      <MessageComposer threadId={info.thread_id} />
+    </div>
+  );
+}

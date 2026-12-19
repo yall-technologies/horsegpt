@@ -8461,6 +8461,18 @@
     "type": "boolean"
    }
   ],
+  "dm_group_open": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "dm_inbox": [
    {
     "args": [
@@ -8479,6 +8491,35 @@
      "last_from_me",
      "other_read_at",
      "state"
+    ]
+   }
+  ],
+  "dm_inbox_ex": [
+   {
+    "args": [
+     "p_box"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "kind",
+     "title",
+     "other_user",
+     "other_name",
+     "group_id",
+     "team_id",
+     "page_id",
+     "last_message_at",
+     "preview",
+     "unread",
+     "last_from_me",
+     "other_read_at",
+     "state",
+     "muted",
+     "pinned",
+     "archived"
     ]
    }
   ],
@@ -8520,6 +8561,24 @@
     "type": "void"
    }
   ],
+  "dm_member_prefs_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_muted_until",
+     "p_pinned",
+     "p_archived"
+    ],
+    "required": [
+     "p_thread",
+     "p_muted_until",
+     "p_pinned",
+     "p_archived"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "dm_member_request_state": [
    {
     "args": [],
@@ -8548,6 +8607,32 @@
      "card",
      "created_at",
      "hidden"
+    ]
+   }
+  ],
+  "dm_messages_ex": [
+   {
+    "args": [
+     "p_thread",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender",
+     "sender_name",
+     "mine",
+     "body",
+     "attachments",
+     "card",
+     "created_at",
+     "hidden",
+     "client_id"
     ]
    }
   ],
@@ -8622,6 +8707,47 @@
     "type": "uuid"
    }
   ],
+  "dm_send_ex": [
+   {
+    "args": [
+     "p_thread",
+     "p_body",
+     "p_attachments",
+     "p_card",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_team_open": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_thread_access": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "dm_thread_card": [
    {
     "args": [
@@ -8642,6 +8768,30 @@
      "blocked",
      "can_message",
      "other_read_at"
+    ]
+   }
+  ],
+  "dm_thread_info": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "kind",
+     "title",
+     "group_id",
+     "team_id",
+     "page_id",
+     "member_count",
+     "muted",
+     "pinned",
+     "archived"
     ]
    }
   ],

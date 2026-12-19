@@ -1,49 +1,41 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { listThreads } from "../services/list-threads";
-import { initials, timeAgo } from "@/lib/social-core";
-import { Avatar, Badge, ButtonLink, EmptyState, Icon, PageHeader, cx } from "@core/ui";
+import { listInbox } from "../services/list-inbox";
+import { INBOX_TABS, parseInboxTab, type InboxTab } from "../domain/inbox-tabs";
+import { ButtonLink, EmptyState, PageHeader, Tabs } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
+import { ThreadRow } from "./thread-row";
 
 export const inboxMetadata: Metadata = { title: "Messages" };
 
-export async function InboxPage() {
-  const list = await listThreads();
+const EMPTY: Record<InboxTab, { title: string; body: string }> = {
+  chats: { title: "No messages yet", body: "Message a rider, trainer or farm." },
+  groups: { title: "No group chats yet", body: "Group and team chats show here once you write in one." },
+  requests: { title: "No message requests", body: "Messages from people you don't know yet wait here until you answer." },
+  archived: { title: "Nothing archived", body: "Archive a conversation to tidy your inbox. New messages still reach you." },
+};
+
+export async function InboxPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const tab = parseInboxTab((await searchParams).tab);
+  const list = await listInbox(tab);
   const now = new Date();
   return (
     <div className="mx-auto grid max-w-[760px] gap-1">
       <PageHeader title="Messages" sub="Private messages with other members. Separate from your chats with HorseGPT."
         action={<ButtonLink href="/messages/new" variant="primary" icon="plus" className="max-md:hidden">New message</ButtonLink>} />
       <ButtonLink href="/messages/new" variant="primary" icon="plus" className="mb-3 w-full md:hidden">New message</ButtonLink>
+      <Tabs label="Message folders" current={tab}
+        items={INBOX_TABS.map((t) => ({ key: t.key, label: t.label, href: t.key === "chats" ? "/messages" : `/messages?tab=${t.key}` }))} />
       {list.state === "missing" ? (
-        <EmptyState icon="envelope" title="Messages aren't switched on yet"
-          body="Soon you can message riders, trainers and farms. Nothing to do now." />
+        <EmptyState icon="envelope" title="Messages aren't switched on yet" body="Soon you can message riders, trainers and farms. Nothing to do now." />
       ) : list.state === "error" ? (
         <LoadFailed what="your messages" href="/messages" />
       ) : list.rows.length === 0 ? (
-        <EmptyState icon="envelope" title="No messages yet" body="Message a rider, trainer or farm." action={{ label: "Message someone", href: "/messages/new" }} />
+        <EmptyState icon="envelope" title={EMPTY[tab].title} body={EMPTY[tab].body}
+          action={tab === "chats" ? { label: "Message someone", href: "/messages/new" } : undefined} />
       ) : (
         <ul className="grid divide-y divide-line overflow-hidden rounded-[16px] border border-line bg-card" aria-label="Conversations">
-          {list.rows.map((t) => (
-            <li key={t.thread_id}>
-              <Link href={`/messages/${t.thread_id}`} className="flex min-h-[72px] items-center gap-3 px-4 py-3 text-ink no-underline hover:bg-soft">
-                <Avatar initials={initials(t.other_name)} size={44} />
-                <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0.5">
-                  <span className="flex items-baseline gap-2">
-                    <span className={cx("min-w-0 flex-1 truncate", t.unread > 0 ? "font-bold" : "font-semibold")}>{t.other_name}</span>
-                    {t.last_at && <time dateTime={t.last_at} className="shrink-0 text-[14px] text-muted">{timeAgo(t.last_at, now)}</time>}
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <span className={cx("min-w-0 flex-1 truncate text-[15px]", t.unread > 0 ? "text-ink" : "text-muted")}>
-                      {t.last_body === "[attachment]" ? "Photo or file" : t.last_body ?? "No messages yet"}
-                    </span>
-                    {t.unread > 0 && <Badge tone="teal"><span className="num">{t.unread}</span> new</Badge>}
-                  </span>
-                </span>
-                <Icon name="chevronRight" size={18} className="text-muted max-md:hidden" />
-              </Link>
-            </li>
-          ))}
+          {list.rows.map((t) => <li key={t.thread_id}><ThreadRow t={t} now={now} /></li>)}
         </ul>
       )}
       {list.state === "ok" && (

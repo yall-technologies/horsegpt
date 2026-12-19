@@ -2,13 +2,15 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { loadRows, type Loaded } from "@core/data/safe";
 
-export type Message = { id: string; from_me: boolean; body: string; sent_at: string; hidden: boolean };
+export type Message = { id: string; from_me: boolean; sender_name: string; body: string; sent_at: string; hidden: boolean };
 
-// Oldest first for showing; reads newest-first pages from the database.
+// Oldest first for showing; reads newest-first pages from the database (horsegpt.dm_messages_ex: any kind, with names).
 export async function listMessages(threadId: string, before: string | null, page: number): Promise<Loaded<Message>> {
   const sb = await supabaseServer();
-  type Row = { id: string; mine: boolean; body: string | null; created_at: string; hidden: boolean };
-  const r = await loadRows<Row>(sb.rpc("dm_messages", { p_thread: threadId, p_before: before ?? null, p_limit: page }));
-  const rows = r.rows.map((m) => ({ id: m.id, from_me: m.mine, body: m.body ?? "", sent_at: m.created_at, hidden: Boolean(m.hidden) }));
+  type Row = { id: string; mine: boolean; sender_name: string | null; body: string | null; created_at: string; hidden: boolean };
+  const r = await loadRows<Row>(sb.rpc("dm_messages_ex", { p_thread: threadId, p_before: before ?? null, p_limit: page }));
+  const rows = r.rows.map((m) => ({
+    id: m.id, from_me: m.mine, sender_name: m.sender_name ?? "Member", body: m.body ?? "", sent_at: m.created_at, hidden: Boolean(m.hidden),
+  }));
   return { ...r, rows: rows.sort((a, b) => a.sent_at.localeCompare(b.sent_at)) };
 }

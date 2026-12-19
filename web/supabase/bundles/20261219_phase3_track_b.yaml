@@ -11,7 +11,10 @@ apply_in_order:
   - file: migrations/20261219111000_horsegpt_track_b_settings.sql
     does: "Messages M1 + My Horses W4: daily message, group message and new-horse limits, thread page size, files per upload and file and photo sizes become admin-panel settings (same numbers as today; empty = no limit); on/off switch per app. Note for the join-up: it replaces guard_hidden_and_limits keeping the page limit (20) as is; if Track A also replaces it, merge both bodies"
     undo: undo/UNDO_20261219111000_horsegpt_track_b_settings.sql
-undo_in_order: [111000, 110000]
+  - file: migrations/20261219112000_horsegpt_messages_thread_kinds.sql
+    does: "Messages M3: one message store for 1:1, group and team chats (kind column, default direct, so today's threads are unchanged); each member's mute, pin and archive; phone-made id so a repeat send is ignored; inbox tabs Chats, Groups, Requests, Archived; dm_send hands group and team threads to the new dm_send_ex"
+    undo: undo/UNDO_20261219112000_horsegpt_messages_thread_kinds.sql
+undo_in_order: [112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

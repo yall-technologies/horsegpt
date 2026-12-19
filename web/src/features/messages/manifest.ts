@@ -8,7 +8,7 @@ export const manifest = {
   id: "messages",
   name: "Messages",
   status: "legacy",
-  owns: ["dm_delete_message", "dm_mark_read", "dm_messages", "dm_open", "dm_send", "dm_thread_card", "dm_threads"],
+  owns: ["dm_delete_message", "dm_group_open", "dm_inbox_ex", "dm_mark_read", "dm_member_prefs_set", "dm_messages", "dm_messages_ex", "dm_open", "dm_send", "dm_send_ex", "dm_team_open", "dm_thread_card", "dm_thread_info", "dm_threads"],
   reads: ["feature_switches", "member_card", "member_lookup", "member_search", "member_search_handles", "profiles", "report_item", "social_relation"],
   routes: ["/messages", "/messages/[id]", "/messages/new"],
   aiTools: [],
