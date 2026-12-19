@@ -23,12 +23,20 @@ steps:
     why: 22 undo files present for 22 change files, but no gate log for PR 26 in gate-logs; 49 scripts/loaders/**
       files are outside every playbook's trigger paths
   SL-3:
-    status: missing
-    why: 21 pipeline.load_runs rows today, all with git_commit empty; the 17:09 SaddleBook/NBHA load (148,956 rows)
-      and the records/ident fills have no load_runs row
+    status: done
+    evidence:
+    - kind: audit_row
+      ref: pipeline.load_runs ids 32-42 backfilled 21:3x incl. SaddleBook/NBHA 17:09; git_commit filled on today's
+        rows
+    - kind: gate_log
+      ref: /mnt/project-files/gate-logs/2026-12-19-process-audit-backfill-site-loads.txt
   SL-4:
-    status: missing
-    why: 'pipeline.quality_rules has 11 rules, pipeline.quality_results has 0 rows: quality checks never ran'
+    status: done
+    evidence:
+    - kind: audit_row
+      ref: pipeline.quality_results 0 -> 123 rows; 5 sources below the line raised as open pipeline.alerts quality_failed
+    - kind: gate_log
+      ref: /mnt/project-files/gate-logs/2026-12-19-process-audit-backfill-site-loads.txt
   SL-5:
     status: missing
     why: only SaddleBook/NBHA has a reconciliation log; PRCA/NFR money, CPRA, PBR, Equipe, APRA, SGP not compared

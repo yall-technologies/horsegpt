@@ -32,8 +32,9 @@ steps:
     why: unmerge path relies on the ident UNDO that the inspector found broken
   RM-5:
     status: missing
-    why: 'no inspector spot check; 1,024 horses were linked by score: check whether these were automatic links (settled
-      rule 17:58: automatic links on exact keys only until ~500 checked pairs)'
+    why: 'confirmed 21:3x: the 1,024 score links (0.950-0.952) were automatic, breaking the settled 17:58 rule;
+      fix ident_8 + ident_9 on PR 31 @ 8846ee0 moves them to suggestions, waits for inspector VERIFIED and Kinnon''s
+      yes'
   RM-6:
     status: done
     evidence:

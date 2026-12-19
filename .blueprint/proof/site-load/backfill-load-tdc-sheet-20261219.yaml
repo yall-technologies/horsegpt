@@ -22,11 +22,19 @@ steps:
     why: loader code is in scripts/loaders/** (no playbook trigger covers it); undo exists only as yalls-backend
       change files on unmerged PR 26
   SL-3:
-    status: missing
-    why: load_runs 8 rows ok, 14,453 added, no git_commit
+    status: done
+    evidence:
+    - kind: audit_row
+      ref: pipeline.load_runs (ids 32-42 backfilled 21:3x; git_commit filled)
+    - kind: gate_log
+      ref: /mnt/project-files/gate-logs/2026-12-19-process-audit-backfill-site-loads.txt
   SL-4:
-    status: missing
-    why: pipeline.quality_results is empty
+    status: done
+    evidence:
+    - kind: audit_row
+      ref: pipeline.quality_results rows for this source (123 total); failures raised as pipeline.alerts quality_failed
+    - kind: gate_log
+      ref: /mnt/project-files/gate-logs/2026-12-19-process-audit-backfill-site-loads.txt
   SL-5:
     status: missing
     why: no reconciliation with the official report logged

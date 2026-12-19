@@ -39,8 +39,9 @@ steps:
       ref: 'approval: standing full-auto message cmsg_01WW137n9H7GCZqBpA7dWu7DGwbQN5fHUMYEuf1iRRWz2k (add-only only)'
   DB-8:
     status: missing
-    why: applied by hand (Mac psql / connector) before merge; yalls-backend migration list newest is 20261216053951,
-      so none of today's changes are recorded
+    why: applied by hand before merge, not by the pipeline after a backup; 21:3x the 36 applied files were added
+      to the yalls-backend list as history rows (see process-audit-backfill-site-loads log) and three_way_match.py
+      now checks yalls-backend (needs secret BACKEND_DB_URL_READONLY)
   DB-9:
     status: missing
     why: after-merge step; owed when the PR merges
