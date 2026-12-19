@@ -181,6 +181,11 @@ class Refusals(unittest.TestCase):
                      'select 1 as "a--"; drop table t;', "select E'\\'--'; drop table t;"):
             self.refused(text, "DROP")
 
+    def test_dollar_tags_close_only_on_their_own_tag(self) -> None:
+        self.refused("select $a$ $$ /* $a$;\ndrop table x;\n/* */", "DROP")
+        self.refused("select 1 as a$b$, ' $b$ /* ';\ndrop table x;\n-- */", "DROP")
+        self.refused("select $q$ never closed; drop table x;", "never closed")
+
     def test_protected_schemas_by_search_path_set_schema_or_spaces(self) -> None:
         for text in ("set search_path = mail, public;", "alter table x set schema fleet_ops;", "select * from yalls_id . ids;"):
             self.refused(text, "protected schema")

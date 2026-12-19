@@ -28,7 +28,7 @@ GUARDS = "set local lock_timeout = '5s';\nset local statement_timeout = '15min';
 # Refusal rules: every change file is scanned (comments removed, string and function bodies kept) before anything runs.
 # Order matters: quoted things first, so a "--" or "/*" inside a string, a quoted name or a dollar body is not a comment.
 TOKENS = re.compile(
-    r"\$(?P<tag>[A-Za-z_]\w*)?\$.*?\$(?P=tag)?\$"  # dollar-quoted body ($$ ... $$ or $tag$ ... $tag$)
+    r"(?<![\w$])(?:\$\$.*?\$\$|\$(?P<tag>[A-Za-z_]\w*)\$.*?\$(?P=tag)\$)"  # dollar body; $a$ closes only at $a$
     r"|(?<!\w)[eE]'(?:[^'\\]|\\.|'')*'"  # E'...' string with backslash escapes
     r"|'(?:[^']|'')*'"  # plain string
     r"|\"(?:[^\"]|\"\")*\""  # quoted name
@@ -36,6 +36,7 @@ TOKENS = re.compile(
     re.DOTALL,
 )
 PROTECTED = r"(mail|fleet_ops|yalls_id)"
+DOLLAR_OPEN = re.compile(r"(?<![\w$])\$(?:[A-Za-z_]\w*)?\$")
 RULES = [
     (re.compile(r"\bdrop\s+(?!default\b|not\s+null\b)\w+", re.IGNORECASE), "DROP (only DROP DEFAULT / DROP NOT NULL are allowed)"),
     (re.compile(r"\btruncate\b", re.IGNORECASE), "TRUNCATE"),
@@ -62,6 +63,11 @@ def refuse_destructive(name: str, text: str) -> None:
             return open_tag + TOKENS.sub(blank, t[len(open_tag): -len(open_tag)]) + open_tag
         return "\n" * t.count("\n") if t.startswith(("--", "/*")) else t
     clean = TOKENS.sub(blank, text)
+    outside = TOKENS.sub(lambda m: "\n" * m.group(0).count("\n"), text)  # only what is in no string, name or comment
+    opener = DOLLAR_OPEN.search(outside)
+    if opener:
+        line = outside.count("\n", 0, opener.start()) + 1
+        raise Refused(f"{name} line {line}: refused, a dollar quote is never closed")
     for rule, what in RULES:
         hit = rule.search(clean)
         if hit:
