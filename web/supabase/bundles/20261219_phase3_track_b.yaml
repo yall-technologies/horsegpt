@@ -20,7 +20,10 @@ apply_in_order:
   - file: migrations/20261219114000_horsegpt_messages_page_channels.sql
     does: "Messages M5: page updates to every follower (team posts, followers read, minors too), the page's shared customer inbox (private, so the minor rule applies unless the page owner is the minor's linked parent), text opt-ins per page with the consent wording version kept, and the owner-only 'text from my phone' list (leaves out stopped, do-not-contact, under-13 and unconfirmed phones; every read logged). Settings rows for the consent words and the text sender (empty)"
     undo: undo/UNDO_20261219114000_horsegpt_messages_page_channels.sql
-undo_in_order: [114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219115000_horsegpt_messages_parent_door.sql
+    does: "Messages M6: the linked parent's view lists every chat the teen can read (1:1, group, team, page) and opens each with sender names; the list itself is now logged too. Return shapes unchanged; Accounts switches to the named version in the join-up"
+    undo: undo/UNDO_20261219115000_horsegpt_messages_parent_door.sql
+undo_in_order: [115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

@@ -8856,6 +8856,20 @@
     "type": "boolean"
    }
   ],
+  "dm_thread_access_for": [
+   {
+    "args": [
+     "p_user",
+     "p_thread"
+    ],
+    "required": [
+     "p_user",
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "dm_thread_card": [
    {
     "args": [
@@ -10714,6 +10728,31 @@
     "columns": [
      "id",
      "from_teen",
+     "body",
+     "attachments",
+     "created_at",
+     "hidden"
+    ]
+   }
+  ],
+  "guardian_teen_dm_messages_ex": [
+   {
+    "args": [
+     "p_teen",
+     "p_thread",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_teen",
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "from_teen",
+     "sender_name",
      "body",
      "attachments",
      "created_at",
