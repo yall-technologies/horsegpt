@@ -6,6 +6,7 @@
 export const SUPABASE_REDIRECT_ALLOWLIST = [
   "https://horsegpt.com/**",
   "https://www.horsegpt.com/**",
+  "https://admin.horsegpt.com/**",
   "https://horsegpt-web.vercel.app/**",
   "https://horsegpt-web-*-yall-technologies.vercel.app/**",
   "https://*-yall-technologies.vercel.app/**",
