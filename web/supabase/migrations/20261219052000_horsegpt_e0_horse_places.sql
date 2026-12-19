@@ -175,6 +175,16 @@ create function horsegpt.horse_team(p_animal uuid) returns boolean
 $$;
 alter function horsegpt.horse_team(uuid) owner to postgres;
 
+-- Who may see a Public horse at all (used by step 5 below): adult, active owner (minor safety rule).
+create function horsegpt.public_owner_ok(p_owner uuid) returns boolean
+  language sql stable security definer set search_path = '' as $$
+  select p_owner is not null and horsegpt.account_active(p_owner) and not exists (
+    select 1 from horsegpt.accounts ac where ac.user_id = p_owner and (ac.age_group = '13_17' or ac.is_18_plus is false));
+$$;
+alter function horsegpt.public_owner_ok(uuid) owner to postgres;
+revoke all on function horsegpt.public_owner_ok(uuid) from public;
+grant execute on function horsegpt.public_owner_ok(uuid) to anon, authenticated, service_role;
+-- The place of a Public horse whose place switch is Public is readable by a visitor too (step 5).
 create function horsegpt.horse_field_allowed(p_animal uuid, p_group text) returns boolean
   language sql stable security definer set search_path = '' as $$
   select case horsegpt.horse_field_audience(p_animal, p_group)
@@ -182,6 +192,8 @@ create function horsegpt.horse_field_allowed(p_animal uuid, p_group text) return
     when 'team' then horsegpt.horse_team(p_animal)
     when 'members' then horsegpt.horse_team(p_animal) or horsegpt.can_view_animal(p_animal)
     when 'public' then horsegpt.horse_team(p_animal) or horsegpt.can_view_animal(p_animal)
+      or exists (select 1 from horsegpt.animals a where a.id = p_animal and a.audience = 'public' and a.hidden_at is null
+                 and horsegpt.public_owner_ok(a.owner_id))
     else false end;
 $$;
 alter function horsegpt.horse_field_allowed(uuid, text) owner to postgres;
@@ -325,14 +337,6 @@ create policy horse_revisions_place_private on horsegpt.horse_revisions as restr
 --    page. Never a hidden one, never one owned by a minor or a closed account (minor safety rule), never the two place
 --    columns straight from the table (the place goes through horse_place and the owner's switch), and never the
 --    admin-only columns or map points. Reading only; visitors write nothing.
-create function horsegpt.public_owner_ok(p_owner uuid) returns boolean
-  language sql stable security definer set search_path = '' as $$
-  select p_owner is not null and horsegpt.account_active(p_owner) and not exists (
-    select 1 from horsegpt.accounts ac where ac.user_id = p_owner and (ac.age_group = '13_17' or ac.is_18_plus is false));
-$$;
-alter function horsegpt.public_owner_ok(uuid) owner to postgres;
-revoke all on function horsegpt.public_owner_ok(uuid) from public;
-grant execute on function horsegpt.public_owner_ok(uuid) to anon, authenticated, service_role;
 -- Written out (no SQL built at run time). Visitors read every column but the place columns and the moderation notes.
 grant select (id, owner_id, farm_id, name, barn_name, species, breed, sex, color, foal_year, sire, dam, registry_ref, visibility,
   created_at, updated_at, photo_path, hidden_at, markings, jobs, sale_status, unnamed, foaled_on, audience)
@@ -346,18 +350,6 @@ create policy animals_public_read on horsegpt.animals for select to anon
 create policy profiles_public_read on horsegpt.profiles for select to anon
   using (audience = 'public' and hidden_at is null and not is_minor and horsegpt.public_owner_ok(owner_id));
 
--- The place of a Public horse whose place switch is Public is readable by a visitor too.
-create or replace function horsegpt.horse_field_allowed(p_animal uuid, p_group text) returns boolean
-  language sql stable security definer set search_path = '' as $$
-  select case horsegpt.horse_field_audience(p_animal, p_group)
-    when 'owner' then horsegpt.horse_owner_or_parent(p_animal)
-    when 'team' then horsegpt.horse_team(p_animal)
-    when 'members' then horsegpt.horse_team(p_animal) or horsegpt.can_view_animal(p_animal)
-    when 'public' then horsegpt.horse_team(p_animal) or horsegpt.can_view_animal(p_animal)
-      or exists (select 1 from horsegpt.animals a where a.id = p_animal and a.audience = 'public' and a.hidden_at is null
-                 and horsegpt.public_owner_ok(a.owner_id))
-    else false end;
-$$;
 grant execute on function horsegpt.horse_place(uuid) to anon;
 
 -- Built-in checks.
