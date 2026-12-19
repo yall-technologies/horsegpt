@@ -4,6 +4,9 @@
 import pg from "pg";
 import { randomUUID } from "node:crypto";
 
+// Made up at run time so no key-shaped text is ever committed (secrets scan).
+const FAKE_KEY = `fake-${randomUUID()}`;
+
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required");
 const db = new pg.Client({ connectionString: url });
@@ -87,7 +90,7 @@ const R = "testing the pool";
 async function account(a, label, share = 50, url = "https://ai.example.test/v1") {
   await as("authenticated", a);
   const id = (await one(SAVE, [null, label, url, share, true, R])).id;
-  await db.query(`select horsegpt.admin_set_ai_account_key($1, $2, $3)`, [id, "test-key-123456", R]);
+  await db.query(`select horsegpt.admin_set_ai_account_key($1, $2, $3)`, [id, FAKE_KEY, R]);
   const m = (await one(`select horsegpt.admin_save_ai_model($1, 'demo-model:7b', 'typed', false, true, $2) id`, [id, R])).id;
   await db.query(`select horsegpt.admin_set_preset_model('fast', $1, 1, $2)`, [m, R]);
   return id;
@@ -120,9 +123,9 @@ await check("key is write-only: admins never read it, the log never holds it", a
   const a = await admin(); await vaultStub(); const id = await account(a, "Pool K");
   await as("authenticated", a);
   const row = await one(`select * from horsegpt.ai_accounts where id = $1`, [id]);
-  expect(row.has_key === true && !JSON.stringify(row).includes("test-key"), "key leaked in row");
+  expect(row.has_key === true && !JSON.stringify(row).includes(FAKE_KEY), "key leaked in row");
   await asOwner();
-  expect((await n(`select count(*)::int n from horsegpt.audit_log where after::text like '%test-key%'`)) === 0, "key in audit log");
+  expect((await n(`select count(*)::int n from horsegpt.audit_log where strpos(after::text, $1) > 0`, [FAKE_KEY])) === 0, "key in audit log");
 });
 
 await check("pool lists healthy accounts; breaker trips after the set failures and skips the account", async () => {
@@ -136,7 +139,7 @@ await check("pool lists healthy accounts; breaker trips after the set failures a
   expect((await db.query(`select * from horsegpt.ai_pool('fast')`)).rows.length === 2, "tripped too early");
   await db.query(`select horsegpt.ai_account_report($1, false, 'timeout')`, [x]);
   const left = (await db.query(`select account_label, api_key from horsegpt.ai_pool('fast')`)).rows;
-  expect(left.length === 1 && left[0].account_label === "Pool Y" && left[0].api_key === "test-key-123456", "breaker did not skip X");
+  expect(left.length === 1 && left[0].account_label === "Pool Y" && left[0].api_key === FAKE_KEY, "breaker did not skip X");
   await asOwner();
   await db.query(`update horsegpt.ai_accounts set cooldown_until = now() - interval '1 second' where id = $1`, [x]);
   await as("service_role", null);
@@ -164,7 +167,7 @@ await check("web search reads healthy ollama.com accounts and their keys only", 
   await db.query(`update horsegpt.system_settings set value = '1'::jsonb where key = 'ai_account_failures_to_trip'`);
   await as("service_role", null);
   const rows = (await db.query(`select account_label, api_key from horsegpt.ai_search_accounts()`)).rows;
-  expect(rows.length === 1 && rows[0].account_label === "Search S" && rows[0].api_key === "test-key-123456", "wrong search accounts");
+  expect(rows.length === 1 && rows[0].account_label === "Search S" && rows[0].api_key === FAKE_KEY, "wrong search accounts");
   await db.query(`select horsegpt.ai_account_report($1, false, 'timeout')`, [s]);
   expect((await db.query(`select * from horsegpt.ai_search_accounts()`)).rows.length === 0, "cooling account still searched");
 });
