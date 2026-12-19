@@ -8,10 +8,13 @@ import { MessageList } from "./message-list";
 import { threadLinks } from "../services/thread-links";
 import { MessageComposer } from "./message-composer";
 import { LoadFailed } from "@/components/social/states";
+import type { ActionSwitches } from "../services/action-switches";
+import { PinnedBar } from "./pinned-bar";
 
 // A group or team chat (BarnLine M05 to M07): group name and size on top, bubbles with each sender's name, send box.
-export async function GroupConversation({ info, msgs, page, before, back }: {
+export async function GroupConversation({ info, msgs, page, before, back, on, replyTo, editing }: {
   info: ThreadInfo; msgs: { state: string; rows: Message[] }; page: number; before: string | null; back: ReactNode;
+  on: ActionSwitches; replyTo: Message | null; editing: Message | null;
 }) {
   const title = info.title ?? KIND_LABEL[info.kind];
   const links = await threadLinks(msgs.rows);
@@ -25,13 +28,14 @@ export async function GroupConversation({ info, msgs, page, before, back }: {
           <p className="text-[14.5px] text-muted">{KIND_LABEL[info.kind]} · <span className="num">{info.member_count}</span> {info.member_count === 1 ? "member" : "members"}</p>
         </div>
       </header>
+      <PinnedBar threadId={info.thread_id} />
       <section aria-label="Messages" className="grid gap-2">
         {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${info.thread_id}`} /> : (
-          <MessageList threadId={info.thread_id} rows={msgs.rows} page={page} before={before} otherName={null} otherReadAt={null} links={links}
+          <MessageList threadId={info.thread_id} rows={msgs.rows} page={page} before={before} otherName={null} otherReadAt={null} links={links} on={on}
             empty="No messages yet. Say hello to the group." />
         )}
       </section>
-      <MessageComposer threadId={info.thread_id} />
+      <MessageComposer threadId={info.thread_id} replyTo={replyTo} editing={editing} />
     </div>
   );
 }

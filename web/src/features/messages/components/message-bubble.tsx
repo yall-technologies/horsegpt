@@ -1,0 +1,43 @@
+import Link from "next/link";
+import { timeAgo } from "@/lib/social-core";
+import { Icon, cx } from "@core/ui";
+import type { Message } from "../services/list-messages";
+import type { ActionSwitches } from "../services/action-switches";
+import { MessageAttachments } from "./message-attachments";
+import { MessageActions } from "./message-actions";
+import { ReactionChips } from "./reaction-chips";
+
+// One message: sender (group chats), the message it answers, text, files, reactions, time, Read/Sent and the actions sheet.
+export function MessageBubble({ threadId, m, who, showName, status, links, on, now }: {
+  threadId: string; m: Message; who: string; showName: boolean; status: string | null; links: Map<string, string>;
+  on: ActionSwitches; now: Date;
+}) {
+  return (
+    <li id={`m-${m.id}`} className={cx("flex", m.from_me ? "justify-end" : "justify-start")}>
+      <div className={cx("grid max-w-[85%] gap-1 md:max-w-[70%]", m.from_me && "justify-items-end")}>
+        {showName && <span className="px-1 text-[13.5px] font-semibold text-muted">{m.sender_name}</span>}
+        <div className={cx("grid gap-2 rounded-[18px] border px-4 py-2.5 text-[16.5px]",
+          m.from_me ? "rounded-br-[6px] border-line bg-side" : "rounded-bl-[6px] border-line bg-card")}>
+          <span className="sr-only">{who}: </span>
+          {m.reply && (
+            <Link href={`#m-${m.reply.id}`} className="grid rounded-[10px] border-l-4 border-teal bg-soft px-3 py-1.5 text-[14.5px]">
+              <span className="font-semibold">{m.reply.name || "Earlier message"}</span>
+              <span className="line-clamp-2 text-muted">{m.reply.body || "Message no longer available"}</span>
+            </Link>
+          )}
+          {m.body && <p className="whitespace-pre-line long-text">{m.body}</p>}
+          <MessageAttachments files={m.attachments} links={links} transcript={m.transcript} />
+        </div>
+        <ReactionChips threadId={threadId} m={m} canReact={on.reactions} />
+        {m.hidden && <p className="px-1 text-[13.5px] text-gold-ink">Hidden by an admin. Others can&rsquo;t see it.</p>}
+        <div className="flex flex-wrap items-center gap-1 px-1 text-[13.5px] text-muted">
+          {m.pinned && <span className="inline-flex items-center gap-0.5"><Icon name="pin" size={14} />Pinned ·</span>}
+          <time dateTime={m.sent_at}>{timeAgo(m.sent_at, now)}</time>
+          {m.edited && <span>· Edited</span>}
+          {status && <span>· {status}</span>}
+          <MessageActions threadId={threadId} m={m} on={on} />
+        </div>
+      </div>
+    </li>
+  );
+}

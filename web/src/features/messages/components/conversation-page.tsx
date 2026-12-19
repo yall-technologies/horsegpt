@@ -16,18 +16,22 @@ import { MessageComposer } from "./message-composer";
 import { ReportButton } from "./report-button";
 import { MessageList } from "./message-list";
 import { GroupConversation } from "./group-conversation";
+import { PinnedBar } from "./pinned-bar";
+import { actionSwitches } from "../services/action-switches";
 import { LoadFailed } from "@/components/social/states";
 
 export const conversationMetadata: Metadata = { title: "Conversation" };
 
-export async function ConversationPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ before?: string }> }) {
+export async function ConversationPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ before?: string; reply?: string; edit?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const back = <Link href="/messages" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />All messages</Link>;
   if (!isUuid(id)) return <div className="mx-auto max-w-[760px]">{back}<NotHere /></div>;
   const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? sp.before : null;
   const page = await threadPageSize();
-  const [info, msgs] = await Promise.all([getThread(id), listMessages(id, before, page)]);
+  const [info, msgs, on] = await Promise.all([getThread(id), listMessages(id, before, page), actionSwitches()]);
+  const replyTo = msgs.rows.find((m) => m.id === sp.reply && !m.hidden) ?? null;
+  const editing = on.edit ? msgs.rows.find((m) => m.id === sp.edit && m.from_me && !m.hidden) ?? null : null;
   const t = info.rows[0];
   if (info.state === "error") return <div className="mx-auto max-w-[760px]">{back}<LoadFailed what="this conversation" href={`/messages/${id}`} /></div>;
   if (!t) {
@@ -35,7 +39,7 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
     if (g?.kind === "page_channel" && g.page_id) redirect(`/messages/p/${g.page_id}`);
     if (g && g.kind !== "direct") {
       if (!before) await markRead(id);
-      return <GroupConversation info={g} msgs={msgs} page={page} before={before} back={back} />;
+      return <GroupConversation info={g} msgs={msgs} page={page} before={before} back={back} on={on} replyTo={replyTo} editing={editing} />;
     }
   }
   if (!t) return <div className="mx-auto max-w-[760px]">{back}<NotHere notOn={info.state === "missing"} /></div>;
@@ -71,13 +75,14 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
         </p>
       )}
 
+      {!t.blocked && <PinnedBar threadId={id} />}
       <section aria-label="Messages" className="grid gap-2">
         {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${id}`} /> : (
-          <MessageList threadId={id} rows={msgs.rows} page={page} before={before} otherName={t.other_name} otherReadAt={t.other_read_at} links={links}
+          <MessageList threadId={id} rows={msgs.rows} page={page} before={before} otherName={t.other_name} otherReadAt={t.other_read_at} links={links} on={on}
             empty={t.blocked ? "Messages are hidden while this member is blocked." : canWrite ? `Say hello to ${t.other_name}.` : "No messages here."} />
         )}
       </section>
-      {canWrite && <MessageComposer threadId={id} />}
+      {canWrite && <MessageComposer threadId={id} replyTo={replyTo} editing={editing} />}
     </div>
   );
 }

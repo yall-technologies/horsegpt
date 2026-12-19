@@ -5,9 +5,9 @@ import type { FormState } from "../domain/form-state";
 
 // Messages' own text box + Send. Keeps the text when sending fails, so Retry is one tap; Ctrl or Cmd + Enter sends.
 // Each message gets a phone-made id (client_id) on its first tap; Retry reuses it, so the server never stores it twice.
-export function SendBox({ action, hidden, label, placeholder, rows = 2, sticky, extra }: {
+export function SendBox({ action, hidden, label, placeholder, rows = 2, sticky, extra, initial, submitLabel = "Send" }: {
   action: (s: FormState, f: FormData) => Promise<FormState>; hidden: Record<string, string>; label: string; placeholder: string;
-  rows?: number; sticky?: boolean; extra?: ReactNode;
+  rows?: number; sticky?: boolean; extra?: ReactNode; initial?: string; submitLabel?: string;
 }) {
   const [s, run, pending] = useActionState<FormState, FormData>(action, {});
   const box = useRef<HTMLTextAreaElement>(null);
@@ -32,12 +32,12 @@ export function SendBox({ action, hidden, label, placeholder, rows = 2, sticky, 
       {s.done && s.note && <p role="status" className="notice">{s.note}</p>}
       {extra}
       <div className="flex items-end gap-2">
-        <textarea ref={box} id={id} name="body" rows={rows} required placeholder={placeholder} defaultValue={s.text ?? ""}
+        <textarea ref={box} id={id} name="body" rows={rows} required placeholder={placeholder} defaultValue={s.text ?? initial ?? ""}
           key={s.text ?? "fresh"}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) form.current?.requestSubmit(); }}
           className="input min-h-14 flex-1 resize-y py-3 text-[16.5px]" />
         <button type="submit" disabled={pending} className={buttonClass("primary", "md", "min-h-12 shrink-0")}>
-          <Icon name="send" size={20} />{pending ? "Sending…" : "Send"}
+          <Icon name="send" size={20} />{pending ? `${submitLabel}…` : submitLabel}
         </button>
       </div>
     </form>
