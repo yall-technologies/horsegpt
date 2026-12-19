@@ -30,7 +30,7 @@ export function SendBox({ action, hidden, label, placeholder, rows = 2, sticky, 
     run(f);
   };
   return (
-    <form ref={form} action={send} className={cx("grid gap-2", sticky && "sticky bottom-0 -mx-4 border-t border-line bg-main px-4 pb-3 pt-3 md:mx-0 md:rounded-[16px] md:border md:px-3")}>
+    <form ref={form} action={send} className={cx("grid gap-2", sticky && "sticky bottom-0 -mx-4 border-t border-line bg-main px-4 pb-3 pt-3 md:mx-0 md:rounded-[16px] md:border md:px-3 max-md:[body:has(details[data-action-sheet][open])_&]:invisible")}>
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <label htmlFor={id} className="sr-only">{label}</label>
       {s.error && <p role="alert" className="error-box">{s.error}</p>}

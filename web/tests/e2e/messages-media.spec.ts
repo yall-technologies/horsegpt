@@ -49,6 +49,6 @@ test("media: photo, describe, photo search, album, links tab, low-data mode", as
 
   await page.goto("/messages/settings");
   await page.getByLabel(/Low-data mode/).check();
-  await page.getByRole("button", { name: "Save" }).last().click();
+  await page.getByRole("form", { name: "Photos and data" }).getByRole("button", { name: "Save" }).click();
   await expect.poll(async () => (await sql<{ n: string }>(`select count(*) n from horsegpt_lockbox.member_media_prefs where low_data`))[0]?.n).not.toBe("0");
 });

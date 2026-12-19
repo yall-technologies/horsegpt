@@ -15,7 +15,7 @@ test("new-chat safety card and block and report", async ({ page }) => {
   await expect(card.getByText(/Joined /)).toBeVisible();
   await expect(card.getByText("Doesn't follow you")).toBeVisible();
   await checkA11y(page, "safety-card");
-  await card.getByText("Block and report").click();
+  await card.locator("summary").filter({ hasText: "Block and report" }).click();
   await card.getByLabel("What's wrong").selectOption("spam");
   await card.getByRole("button", { name: "Block and report" }).click();
   await expect(page).toHaveURL(/\/messages\?blocked=1$/);

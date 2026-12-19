@@ -29,7 +29,7 @@ export async function ChatSettingsPage() {
         <button type="submit" className="btn btn-primary min-h-12 justify-self-start">Save</button>
       </form>
       {(on.lowData || on.hd) && (
-        <form action={mediaPrefsAction} className="grid gap-2">
+        <form action={mediaPrefsAction} aria-label="Photos and data" className="grid gap-2">
           <h2 className="text-[18px]">Photos and data</h2>
           {on.lowData && <label className={box}><input type="checkbox" name="low_data" defaultChecked={media.lowData} className="h-5 w-5" />Low-data mode: show small photos first</label>}
           {on.hd && <label className={box}><input type="checkbox" name="hd_default" defaultChecked={media.hdDefault} className="h-5 w-5" />Send photos in HD</label>}
