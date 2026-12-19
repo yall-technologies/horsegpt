@@ -7,3 +7,5 @@ export { PlanLimitsPage, planLimitsMetadata } from "./components/plan-limits-pag
 export { listPlanLimits } from "./services/list-plan-limits";
 export { PhoneCountriesPage, phoneCountriesMetadata } from "./components/phone-countries-page";
 export { listPhoneCountries } from "./services/list-phone-countries";
+export { AiAccountsPage, aiAccountsMetadata } from "./components/ai-accounts-page";
+export { listAiPool } from "./services/list-ai-pool";

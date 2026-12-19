@@ -31,7 +31,7 @@ function overrides(json: string | undefined): Record<string, Price> {
 
 // "ollama/glm-5.4 (backup key)" or "glm-5.4" -> "glm-5.4"
 export function modelName(label: string) {
-  return label.replace(/^ollama\//, "").replace(/ \(backup key\)$/, "").trim();
+  return label.replace(/^(ollama|openai-compat)\//, "").replace(/ \(backup key\)$/, "").trim();
 }
 
 export function priceFor(label: string, env: string | undefined = process.env.AI_PRICES_JSON): Price | null {

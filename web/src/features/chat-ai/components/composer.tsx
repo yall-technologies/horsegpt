@@ -7,8 +7,9 @@ import { useT } from "@core/i18n/client";
 import { isVideoFile } from "@/lib/switches-core";
 import { heicToJpeg } from "@features/uploads-documents";
 
+import type { PresetLabels } from "@core/ai/model-route";
+
 export type ModelChoice = "fast" | "deep";
-export const MODEL_LABEL: Record<ModelChoice, string> = { fast: "HorseGPT Fast", deep: "HorseGPT Deep" };
 
 // Browser dictation (Chrome, Edge, Safari). Not every browser has it; the mic button hides when missing.
 type Recognition = {
@@ -34,9 +35,9 @@ export type ComposerSwitches = { voice: boolean; camera: boolean; video: boolean
 const ALL_ON: ComposerSwitches = { voice: true, camera: true, video: true };
 const MAX_FILES = 6;
 
-export function Composer({ value, onChange, onSend, onStop, busy, model, onModel, deepAvailable, autoFocus, big, files = [], onFiles, placeholder, openAttach, switches = ALL_ON, disabledNote, maxChars }: {
+export function Composer({ value, onChange, onSend, onStop, busy, model, onModel, labels, autoFocus, big, files = [], onFiles, placeholder, openAttach, switches = ALL_ON, disabledNote, maxChars }: {
   value: string; onChange: (v: string) => void; onSend: () => void; onStop: () => void; busy: boolean;
-  model: ModelChoice; onModel: (m: ModelChoice) => void; deepAvailable: boolean; autoFocus?: boolean; big?: boolean;
+  model: ModelChoice; onModel: (m: ModelChoice) => void; labels: PresetLabels; autoFocus?: boolean; big?: boolean;
   files?: File[]; onFiles?: (files: File[]) => void; placeholder?: string; openAttach?: boolean;
   /** Longest question: admin setting chat_question_max_chars (the server checks it again). */
   maxChars: number;
@@ -133,7 +134,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
         />
         <div className="flex items-center gap-1 px-2.5 pb-2.5 pt-1.5">
           {onFiles ? <AttachMenu onPick={addFiles} startOpen={openAttach} camera={switches.camera} video={switches.video} /> : null}
-          <ModelPicker model={model} onModel={onModel} deepAvailable={deepAvailable} />
+          <ModelPicker model={model} onModel={onModel} labels={labels} />
           <span className="flex-1" />
           {canDictate && switches.voice && (
             <button type="button" onClick={toggleMic} aria-pressed={listening}
@@ -203,7 +204,9 @@ function AttachMenu({ onPick, startOpen, camera, video }: { onPick: (files: File
   );
 }
 
-function ModelPicker({ model, onModel, deepAvailable }: { model: ModelChoice; onModel: (m: ModelChoice) => void; deepAvailable: boolean }) {
+function ModelPicker({ model, onModel, labels }: { model: ModelChoice; onModel: (m: ModelChoice) => void; labels: PresetLabels }) {
+  const deepAvailable = labels.deep !== null;
+  const name = (m: ModelChoice) => labels[m] ?? labels.fast ?? "HorseGPT";
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -214,7 +217,7 @@ function ModelPicker({ model, onModel, deepAvailable }: { model: ModelChoice; on
       onClick={() => { if (!disabled) { onModel(m); setOpen(false); } }}
       className={cx("flex w-full items-start gap-3 rounded-[10px] px-3 py-2.5 text-left", disabled ? "cursor-not-allowed" : "hover:bg-soft")}>
       <span className="min-w-0 flex-1">
-        <span className={cx("block text-[15px] font-semibold", disabled && "text-muted")}>{MODEL_LABEL[m]}</span>
+        <span className={cx("block text-[15px] font-semibold", disabled && "text-muted")}>{name(m)}</span>
         <span className="block text-[13.5px] text-muted">{sub}</span>
       </span>
       {model === m && <Icon name="check" className="mt-0.5 text-teal" />}
@@ -223,9 +226,9 @@ function ModelPicker({ model, onModel, deepAvailable }: { model: ModelChoice; on
   return (
     <div ref={box} className="relative">
       <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open}
-        aria-label={t("chat.changeModel", { model: MODEL_LABEL[model] })}
+        aria-label={t("chat.changeModel", { model: name(model) })}
         className="inline-flex h-12 items-center gap-1.5 rounded-full px-2.5 text-[15px] font-semibold text-ink hover:bg-soft md:h-11">
-        {MODEL_LABEL[model]}<Icon name="chevronDown" size={16} className="text-muted" />
+        {name(model)}<Icon name="chevronDown" size={16} className="text-muted" />
       </button>
       {open && (
         <div role="menu" aria-label={t("chat.model")}

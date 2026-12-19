@@ -53,8 +53,10 @@ test("search filter drops pages that share no word with the question", () => {
 });
 
 test("members see HorseGPT Fast or Deep", () => {
-  assert.equal(memberLabel("deep"), "HorseGPT Deep");
-  assert.equal(memberLabel(), "HorseGPT Fast");
+  const labels = { fast: "Preset A", deep: "Preset B" };
+  assert.equal(memberLabel("deep", labels), "Preset B");
+  assert.equal(memberLabel(undefined, labels), "Preset A");
+  assert.equal(memberLabel("deep", { fast: "Preset A", deep: null }), "Preset A");
 });
 
 test("no source file embeds web_sources from known_facts (two links between them)", () => {

@@ -16,7 +16,9 @@ export function pickRoute(question: string, choice: ModelChoice, deepOverChars: 
   return "tools";
 }
 
-// What members see for the picker's choice. The real model id stays in the usage records (admin only).
-export function memberLabel(choice: ModelChoice = "fast") {
-  return choice === "deep" ? "HorseGPT Deep" : "HorseGPT Fast";
+// What members see for the picker's choice: the admin-named preset (Admin > AI accounts), never a model id.
+// The real model id stays in the usage records (admin only).
+export type PresetLabels = Record<ModelChoice, string | null>;
+export function memberLabel(choice: ModelChoice = "fast", labels: PresetLabels) {
+  return labels[choice] ?? labels.fast ?? "HorseGPT";
 }

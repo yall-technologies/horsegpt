@@ -1,6 +1,7 @@
 import "server-only";
 import { streamText, isStepCount } from "ai";
 import { memberLabel } from "./model-route";
+import { presetLabels } from "./pool/presets";
 import { recordUsage } from "./usage";
 import { NoModelAvailable, charsIn, slots, FIRST_CHUNK_MS } from "./models";
 import { routeOf, toolsStopAt, type AnswerOpts } from "./answer-opts";
@@ -50,12 +51,12 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       if (opts.signal.aborted) throw new Error("stopped");
       // One line per answer for the logs: how the steps ended, which tools failed and the total time. No member text.
       console.info("chat steps", slot.label, wrote ? "wrote" : "no-text", `${Date.now() - t0}ms`, trace.join(" "));
-      await recordUsage({ label: slot.label, billing: slot.billing, route, job: "chat", ...(await used(result)), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: errors.length ? "backup" : "ok" }, opts.usage);
-      yield { type: "done", model: `${slot.label} · ${route}`, modelLabel: memberLabel(opts.choice) };
+      await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "chat", ...(await used(result)), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: errors.length ? "backup" : "ok" }, opts.usage);
+      yield { type: "done", model: `${slot.label} · ${route}`, modelLabel: memberLabel(opts.choice, await presetLabels()) };
       return;
     } catch (e) {
       const stopped = opts.signal.aborted;
-      await recordUsage({ label: slot.label, billing: slot.billing, route, job: "chat", ...(result ? await used(result) : {}), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: stopped ? "stopped" : "failed" }, opts.usage);
+      await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "chat", ...(result ? await used(result) : {}), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: stopped ? "stopped" : "failed" }, opts.usage);
       if (stopped || wrote) throw e;
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
       console.error("model failed, trying next", slot.label, (e as Error).message.slice(0, 200));

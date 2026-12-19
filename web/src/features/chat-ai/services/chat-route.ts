@@ -11,6 +11,7 @@ import { systemPrompt } from "./system-prompt";
 import { intentAction, parseIntent } from "@/lib/market/intent";
 import { tidyCitations } from "../domain/citations";
 import { memberLabel } from "@core/ai/model-route";
+import { presetLabels } from "@core/ai";
 import { monthlyCap } from "@core/ai";
 import { appRecordsFor } from "@features/uploads-documents/server";
 import { askedAbout } from "@features/uploads-documents/server";
@@ -129,9 +130,9 @@ export async function chatRoute(req: Request) {
   if (intentBtn) actions.push(intentBtn);
   const HERE = "Here's what you asked for. Tap the button to carry on; it opens filled in, so one more tap finishes it.";
 
-  // The member sees "HorseGPT Fast" or "HorseGPT Deep" (also what is stored in messages.model, so old chats show it too).
+  // The member sees the admin-named preset (e.g. "HorseGPT Fast") (also what is stored in messages.model, so old chats show it too).
   // The real model id is in ai_usage (admin) and the logs.
-  const label = memberLabel(choice);
+  const label = memberLabel(choice, await presetLabels());
   async function save(raw: string, modelId: string | null) {
     const { text, citations: used } = tidyCitations(raw, citations);
     await sb.rpc("chat_add_message", {

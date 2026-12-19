@@ -8,6 +8,7 @@ import { Icon } from "@core/ui/icons";
 import { type Source } from "@core/ui/source";
 import { splitFollowUps } from "../domain/answer-format";
 import { Composer, type ComposerSwitches, type ModelChoice } from "./composer";
+import type { PresetLabels } from "@core/ai/model-route";
 import { UploadSession, type SessionReady } from "@features/uploads-documents";
 import type { ReviewState } from "@features/uploads-documents";
 import { AddsBar, AddsPanel } from "@features/uploads-documents";
@@ -31,8 +32,8 @@ const TOOL_STATUS: Record<string, string> = {
 };
 
 
-export function ChatView({ conversationId, title, initial, deepAvailable, draft, switches, paused, maxChars }: {
-  conversationId: string | null; title?: string; initial: Msg[]; deepAvailable: boolean;
+export function ChatView({ conversationId, title, initial, labels, draft, switches, paused, maxChars }: {
+  conversationId: string | null; title?: string; initial: Msg[]; labels: PresetLabels;
   switches?: ComposerSwitches; paused?: boolean; maxChars: number;
   /** Text to start the box with, for example an area helper's context ("/chat?q=..."). */
   draft?: string;
@@ -156,7 +157,7 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft,
 
   const composer = (
     <Composer value={text} onChange={setText} onSend={() => (files.length ? sendFiles() : send(text))} onStop={stop} busy={busy}
-      model={model} onModel={setModel} deepAvailable={deepAvailable} autoFocus big={empty}
+      model={model} onModel={setModel} labels={labels} autoFocus big={empty}
       files={files} onFiles={setFiles} openAttach={openAttach} switches={switches} maxChars={maxChars} disabledNote={paused ? t("chat.aiStopped") : null} placeholder={reviewing && !files.length ? "Or tell me what's wrong" : undefined} />
   );
 
