@@ -64,3 +64,4 @@ export { socialPublishGet } from "./console/publish-route";
 export { DoorPersonScreen, doorPersonMetadata } from "./door/screens/door-person-page";
 export { DoorPageScreen, doorPageMetadata, DoorGroupScreen, doorGroupMetadata } from "./door/screens/door-page-page";
 export { AdminSocialScreen, adminSocialMetadata } from "./admin/screens/admin-social-page";
+export { StoriesNewScreen, storiesNewMetadata, StoriesOwnerScreen, storiesOwnerMetadata } from "./stories/screens/stories-page";

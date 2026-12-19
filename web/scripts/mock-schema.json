@@ -1745,6 +1745,18 @@
    "active",
    "updated_at"
   ],
+  "highlight_items": [
+   "highlight_id",
+   "story_id",
+   "added_at"
+  ],
+  "highlights": [
+   "id",
+   "owner_id",
+   "title",
+   "audience",
+   "created_at"
+  ],
   "horse_field_settings": [
    "animal_id",
    "group_key",
@@ -3577,6 +3589,34 @@
    "what",
    "notes",
    "created_at"
+  ],
+  "stories": [
+   "id",
+   "owner_id",
+   "media_path",
+   "media_kind",
+   "caption",
+   "audience",
+   "created_at",
+   "expires_at",
+   "hidden_at"
+  ],
+  "story_answers": [
+   "sticker_id",
+   "user_id",
+   "answer",
+   "answered_at"
+  ],
+  "story_stickers": [
+   "id",
+   "story_id",
+   "kind",
+   "payload"
+  ],
+  "story_views": [
+   "story_id",
+   "viewer",
+   "viewed_at"
   ],
   "streams": [
    "id",
@@ -17384,6 +17424,14 @@
     "type": "integer"
    }
   ],
+  "social_story_expiry": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "timestamp with time zone"
+   }
+  ],
   "social_switch_on": [
    {
     "args": [
@@ -17580,6 +17628,47 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "stories_tray": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "owner_id",
+     "name",
+     "latest",
+     "stories",
+     "unseen"
+    ]
+   }
+  ],
+  "story_owner": [
+   {
+    "args": [
+     "p_story"
+    ],
+    "required": [
+     "p_story"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "story_visible": [
+   {
+    "args": [
+     "p_story"
+    ],
+    "required": [
+     "p_story"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "stripe_apply_event": [

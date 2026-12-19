@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StoriesTray } from "../../stories/stories-tray";
 import { PendingPosts } from "../../posts/pending-posts";
 import type { Metadata } from "next";
 import { listFeed, type FeedScope } from "../social-data";
@@ -30,6 +31,7 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
         { key: "nearby", label: "Nearby", href: "/feed?show=nearby" },
         { key: "everyone", label: "Everyone", href: "/feed?show=everyone" },
       ]} />
+      <StoriesTray limit={L.social_feed_page_size} />
       <div className="mb-3 empty:hidden"><PendingPosts /></div>
       {feed.state === "missing" ? (
         <EmptyState icon="newsfeed" title="The feed isn't switched on yet"

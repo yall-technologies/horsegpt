@@ -67,6 +67,8 @@ export const SETTINGS = {
   social_scheduled_late_minutes: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 120 },
   social_link_fail_alert_pct: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 100 },
   social_connect_target: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 50 },
+  social_story_hours: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 168 },
+  social_story_edit_minutes: { table: S, kind: "integer", owner: "social-feed", min: 0, max: 1440 },
   social_comments_page_size: { table: S, kind: "integer", owner: "social-feed", min: 5, max: 500 },
   social_comments_max: { table: S, kind: "integer", owner: "social-feed", min: 5, max: 500 },
   social_follower_list_max: { table: S, kind: "integer", owner: "social-feed", min: 50, max: 100_000 },
