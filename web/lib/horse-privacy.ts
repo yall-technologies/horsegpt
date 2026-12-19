@@ -1,5 +1,5 @@
 // Who can see a kind of horse detail. The values match the database check on horse_field_settings and
-// horse_field_groups; the labels are what owners and admins read. Shared by the owner form and the admin page.
+// visibility_defaults; the labels are what owners and admins read. Shared by the owner form and the admin page.
 export const AUDIENCES = [
   { value: "public", label: "Everyone", hint: "Anyone who can see the horse" },
   { value: "members", label: "Members", hint: "Signed-in HorseGPT members who can see the horse" },

@@ -7,17 +7,17 @@ import { NotOnYet, day } from "@/components/admin/bits";
 import { ReasonForm } from "@/components/admin/reason-form";
 import { setFieldDefaultAction } from "./actions";
 
-export const metadata: Metadata = { title: "Horse privacy (admin)" };
+export const metadata: Metadata = { title: "Visibility (admin)" };
 
 // Default "who can see" for each kind of horse detail. An owner's own pick on Edit horse always wins.
-export default async function HorsePrivacy() {
+export default async function Visibility() {
   await requireAdmin();
   const res = await fieldGroups();
   return (
     <>
-      <PageHeader title="Horse privacy" sub="The starting setting for horses whose owner hasn't picked. Owners change their own horses on Edit horse. Every change here goes in the audit log." />
+      <PageHeader title="Visibility" sub="Who sees things to start with. Everything starts Public. Owners narrow their own horses on Edit horse. Every change here goes in the audit log." />
       {res.state === "error" ? <ErrorState title="Settings didn't load" body="Reload the page to try again." />
-        : res.state === "missing" ? <NotOnYet what="Horse privacy settings" />
+        : res.state === "missing" ? <NotOnYet what="Visibility settings" />
         : res.rows.length === 0 ? <EmptyState icon="lock" title="No settings yet" body="They appear here once the database change is applied." />
         : (
           <ul className="grid gap-3">

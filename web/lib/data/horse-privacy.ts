@@ -4,9 +4,9 @@ import { loadRows } from "./safe";
 import type { Audience } from "@/lib/horse-privacy";
 
 // Per-horse "who can see this" settings (change file 20261219052000_horsegpt_e0_horse_places.sql).
-//   horse_field_groups (key, label, default_audience): one row per kind of detail; admins change the default.
+//   visibility_defaults (key, label, applies_to, default_audience): admin defaults, all starting Public.
 //   horse_field_audiences(p_animal): the owner's view of each detail and whether it is the default.
-export type FieldGroup = { key: string; label: string; default_audience: Audience; updated_at: string };
+export type FieldGroup = { key: string; label: string; applies_to: "horse_field" | "new_horse" | "new_page"; default_audience: Audience; updated_at: string };
 export type HorseAudience = { group_key: string; label: string; audience: Audience; is_default: boolean; default_audience: Audience };
 type Done = { ok: true } | { ok: false; error: string };
 
@@ -14,7 +14,7 @@ const said = (msg?: string) => (msg ?? "").replace(/^HG_[A-Z_]+:\s*/, "") || "Th
 
 export async function fieldGroups() {
   const sb = await supabaseServer();
-  return loadRows<FieldGroup>(sb.from("horse_field_groups").select("key,label,default_audience,updated_at").order("label"));
+  return loadRows<FieldGroup>(sb.from("visibility_defaults").select("key,label,applies_to,default_audience,updated_at").order("label"));
 }
 
 export async function horseAudiences(animalId: string) {
@@ -30,6 +30,6 @@ export async function setHorseAudience(animalId: string, group: string, audience
 
 export async function setFieldDefault(group: string, audience: Audience, reason: string): Promise<Done> {
   const sb = await supabaseServer();
-  const { error } = await sb.rpc("admin_set_horse_field_default", { p_group: group, p_audience: audience, p_reason: reason });
+  const { error } = await sb.rpc("admin_set_visibility_default", { p_group: group, p_audience: audience, p_reason: reason });
   return error ? { ok: false, error: said(error.message) } : { ok: true };
 }

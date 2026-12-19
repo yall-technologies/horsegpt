@@ -1,21 +1,18 @@
--- Step E0 of the My Horses switch-over (StableBook spec, Part B, 6.5 and 6.8; Kinnon's pick D10, Dec 19 05:18 UTC),
--- reworked Dec 19 05:35 UTC on Kinnon's no-hard-coding rule: who sees a horse detail is a per-horse owner setting.
+-- Step E0 of the My Horses switch-over (StableBook spec, Part B; Kinnon's pick D10, Dec 19 05:18 UTC), redone Dec 19
+-- under Kinnon's public-by-default rule (05:31-05:41 UTC): horses, where they live, and pages are public by default;
+-- each owner can narrow a horse's place with a switch; every default is an admin setting, logged. No lockbox move.
 -- NOT applied to live: waits for Kinnon's go by name. Undo: undo/UNDO_20261219052000_horsegpt_e0_horse_places.sql
 --
 -- What it does, in order:
---   1. New lockbox table horsegpt_lockbox.horse_places (one row per horse), no rights for members or visitors.
---      Copies the two place columns of horsegpt.animals (lives_at_profile_id, lives_at_text) into it.
---   2. A trigger keeps that copy current, so the app's save paths keep working until the columns go in step C2.
---   3. Members can no longer read those two columns straight from the table; every other column reads as before.
---      The place is read through horse_place(horse), which applies the horse's setting.
---   4. horse_field_groups (one row per kind of detail; first row "place", default Public) and horse_field_settings
---      (the owner's pick per horse). Owner picks Public, Members, Team or Only me on Edit horse; an admin changes the
---      default on Admin > Horse privacy, logged in the audit log. With the default left at Public, members see the
---      place exactly as today; an owner who narrows it is protected by the database.
---   5. my_horses() and profile_horses() read the place through the setting.
---   6. "Lives at" and "stands at" ties and place history in horse_revisions follow the same setting.
--- Built-in checks: horse, tie and history counts are the same before and after; lockbox rows = horses with a place.
--- Touches only horsegpt and horsegpt_lockbox. Nothing in mail, fleet_ops or yalls_id.
+--   1. The two place columns of horsegpt.animals (lives_at_profile_id, lives_at_text) stay on the horse row, but are
+--      read through horse_place(horse), which applies the owner's switch. Every other column reads as before.
+--   2. visibility_defaults (admin defaults, all starting Public: "place", "new_horse", "new_page") and
+--      horse_field_settings (an owner's pick for one horse: Public, Members, Team or Only me). New horses and new
+--      pages take their starting visibility from the admin default instead of a fixed value.
+--   3. my_horses() and profile_horses() read the place through the switch.
+--   4. "Lives at" and "stands at" ties and place history in horse_revisions follow the same switch.
+-- Built-in checks: horse, tie, history and place counts are the same before and after.
+-- Touches only horsegpt (it reads horsegpt_lockbox guardian links for the parent rule). Nothing in mail, fleet_ops or yalls_id.
 
 create temp table _e0_before as
 select (select count(*) from horsegpt.animals) animals,
@@ -23,47 +20,8 @@ select (select count(*) from horsegpt.animals) animals,
        (select count(*) from horsegpt.horse_revisions) revisions,
        (select count(*) from horsegpt.animals where lives_at_profile_id is not null or lives_at_text is not null) places;
 
--- 1. The lockbox table and the copy.
-create table horsegpt_lockbox.horse_places (
-  animal_id uuid primary key references horsegpt.animals (id) on delete cascade,
-  place_page_id uuid references horsegpt.profiles (id) on delete set null,
-  place_text text check (place_text is null or char_length(place_text) <= 120),
-  set_by uuid,
-  set_at timestamptz not null default now()
-);
-create index horse_places_page_idx on horsegpt_lockbox.horse_places (place_page_id);
-alter table horsegpt_lockbox.horse_places owner to postgres;
-alter table horsegpt_lockbox.horse_places enable row level security;
-alter table horsegpt_lockbox.horse_places force row level security;
-revoke all on horsegpt_lockbox.horse_places from public, anon, authenticated;
-grant all on horsegpt_lockbox.horse_places to service_role;
-
-insert into horsegpt_lockbox.horse_places (animal_id, place_page_id, place_text, set_by, set_at)
-select a.id, a.lives_at_profile_id, a.lives_at_text, a.owner_id, a.updated_at
-from horsegpt.animals a
-where a.lives_at_profile_id is not null or a.lives_at_text is not null;
-
--- 2. Keep the lockbox current while the old columns still exist.
-create function horsegpt.animals_sync_place() returns trigger
-  language plpgsql security definer set search_path = '' as $$
-begin
-  if new.lives_at_profile_id is null and new.lives_at_text is null then
-    delete from horsegpt_lockbox.horse_places where animal_id = new.id;
-  else
-    insert into horsegpt_lockbox.horse_places (animal_id, place_page_id, place_text, set_by, set_at)
-    values (new.id, new.lives_at_profile_id, new.lives_at_text, coalesce((select auth.uid()), new.owner_id), now())
-    on conflict (animal_id) do update
-      set place_page_id = excluded.place_page_id, place_text = excluded.place_text,
-          set_by = excluded.set_by, set_at = excluded.set_at;
-  end if;
-  return null;
-end $$;
-alter function horsegpt.animals_sync_place() owner to postgres;
-revoke all on function horsegpt.animals_sync_place() from public, anon, authenticated;
-create trigger animals_place_sync after insert or update of lives_at_profile_id, lives_at_text on horsegpt.animals
-  for each row execute function horsegpt.animals_sync_place();
-
--- 3. Members can no longer read the two place columns. Every other column keeps its read right.
+-- 1. The two place columns are read through the owner's switch (horse_place), not straight from the table.
+--    Every other column keeps its read right. The data stays on the horse row.
 revoke select on horsegpt.animals from authenticated;
 do $$
 declare v_cols text;
@@ -75,30 +33,45 @@ begin
   execute format('grant select (%s) on horsegpt.animals to authenticated', v_cols);
 end $$;
 
--- 4. Who may see each kind of horse detail: one setting per horse, picked by its owner. A horse with no pick uses the
---    default for that kind of detail, which an admin changes on Admin > Horse privacy (logged). Starts at Public.
+-- 2. Defaults live in visibility_defaults; an admin changes them on Admin > Visibility (logged). All start Public.
+--    "place" is a per-horse switch the owner can narrow; "new_horse" and "new_page" are the starting visibility of a
+--    new horse and a new page.
 --    Audiences: public (anyone who can see the horse), members (same, for signed-in members), team (owner, tied
 --    helpers, barn team, place page owner, linked parent) and owner (owner and a linked parent only).
-create table horsegpt.horse_field_groups (
+create table horsegpt.visibility_defaults (
   key text primary key check (key ~ '^[a-z_]{2,40}$'),
   label text not null check (char_length(label) between 2 and 80),
+  applies_to text not null check (applies_to in ('horse_field', 'new_horse', 'new_page')),
   default_audience text not null check (default_audience in ('public', 'members', 'team', 'owner')),
   updated_by uuid,
   updated_at timestamptz not null default now()
 );
-alter table horsegpt.horse_field_groups owner to postgres;
-alter table horsegpt.horse_field_groups enable row level security;
-alter table horsegpt.horse_field_groups force row level security;
-revoke all on horsegpt.horse_field_groups from public, anon, authenticated;
-grant select on horsegpt.horse_field_groups to authenticated;
-grant all on horsegpt.horse_field_groups to service_role;
-create policy horse_field_groups_read on horsegpt.horse_field_groups for select to authenticated using (true);
-insert into horsegpt.horse_field_groups (key, label, default_audience)
-values ('place', 'Where the horse lives or stands', 'public');
+alter table horsegpt.visibility_defaults owner to postgres;
+alter table horsegpt.visibility_defaults enable row level security;
+alter table horsegpt.visibility_defaults force row level security;
+revoke all on horsegpt.visibility_defaults from public, anon, authenticated;
+grant select on horsegpt.visibility_defaults to authenticated;
+grant all on horsegpt.visibility_defaults to service_role;
+create policy visibility_defaults_read on horsegpt.visibility_defaults for select to authenticated using (true);
+insert into horsegpt.visibility_defaults (key, label, applies_to, default_audience) values
+  ('place', 'Where a horse lives or stands', 'horse_field', 'public'),
+  ('new_horse', 'A new horse', 'new_horse', 'public'),
+  ('new_page', 'A new page (person, barn, business)', 'new_page', 'public');
+
+-- Starting visibility of a new horse or page, from the admin default. A horse or page row has members, team and
+-- private today (there is no visitor-facing horse page yet), so Public and Members both start as members.
+create function horsegpt.visibility_default_row(p_key text) returns text
+  language sql stable security definer set search_path = '' as $$
+  select coalesce((select case d.default_audience when 'team' then 'team' when 'owner' then 'private' else 'members' end
+                   from horsegpt.visibility_defaults d where d.key = p_key), 'members');
+$$;
+alter function horsegpt.visibility_default_row(text) owner to postgres;
+alter table horsegpt.animals alter column visibility set default horsegpt.visibility_default_row('new_horse');
+alter table horsegpt.profiles alter column visibility set default horsegpt.visibility_default_row('new_page');
 
 create table horsegpt.horse_field_settings (
   animal_id uuid not null references horsegpt.animals (id) on delete cascade,
-  group_key text not null references horsegpt.horse_field_groups (key) on delete cascade,
+  group_key text not null references horsegpt.visibility_defaults (key) on delete cascade,
   audience text not null check (audience in ('public', 'members', 'team', 'owner')),
   set_by uuid,
   set_at timestamptz not null default now(),
@@ -113,7 +86,7 @@ grant all on horsegpt.horse_field_settings to service_role;
 create function horsegpt.horse_field_audience(p_animal uuid, p_group text) returns text
   language sql stable security definer set search_path = '' as $$
   select coalesce((select s.audience from horsegpt.horse_field_settings s where s.animal_id = p_animal and s.group_key = p_group),
-                  (select g.default_audience from horsegpt.horse_field_groups g where g.key = p_group));
+                  (select g.default_audience from horsegpt.visibility_defaults g where g.key = p_group));
 $$;
 alter function horsegpt.horse_field_audience(uuid, text) owner to postgres;
 
@@ -139,8 +112,8 @@ create function horsegpt.horse_team(p_animal uuid) returns boolean
        horsegpt.horse_owner_or_parent(p_animal)
     or horsegpt.has_animal_tie(p_animal)
     or p_animal = any (horsegpt.my_care_animal_ids())
-    or exists (select 1 from horsegpt_lockbox.horse_places hp join horsegpt.profiles p on p.id = hp.place_page_id
-               where hp.animal_id = p_animal and p.owner_id = me.uid)
+    or exists (select 1 from horsegpt.animals a join horsegpt.profiles p on p.id = a.lives_at_profile_id
+               where a.id = p_animal and p.owner_id = me.uid)
     or exists (select 1 from horsegpt_lockbox.guardian_links g
                join horsegpt_lockbox.links l on l.link_id = g.minor_link
                join horsegpt.accounts ac on ac.user_id = l.user_id
@@ -170,7 +143,7 @@ begin
   if not exists (select 1 from horsegpt.animals a where a.id = p_animal and a.owner_id = (select auth.uid())) then
     raise exception 'HG_NOT_ALLOWED: only the horse''s owner can change who sees this' using errcode = '42501';
   end if;
-  if not exists (select 1 from horsegpt.horse_field_groups g where g.key = p_group) then
+  if not exists (select 1 from horsegpt.visibility_defaults g where g.key = p_group and g.applies_to = 'horse_field') then
     raise exception 'HG_NOT_FOUND: no such detail' using errcode = '22023';
   end if;
   if p_audience is null then
@@ -188,15 +161,15 @@ create function horsegpt.horse_field_audiences(p_animal uuid)
   returns table (group_key text, label text, audience text, is_default boolean, default_audience text)
   language sql stable security definer set search_path = '' as $$
   select g.key, g.label, coalesce(s.audience, g.default_audience), s.audience is null, g.default_audience
-  from horsegpt.horse_field_groups g
+  from horsegpt.visibility_defaults g
   left join horsegpt.horse_field_settings s on s.animal_id = p_animal and s.group_key = g.key
-  where horsegpt.horse_owner_or_parent(p_animal)
+  where horsegpt.horse_owner_or_parent(p_animal) and g.applies_to = 'horse_field'
   order by g.label;
 $$;
 alter function horsegpt.horse_field_audiences(uuid) owner to postgres;
 
--- Admin changes the default for horses whose owner hasn't picked. Logged in the audit log with the reason.
-create function horsegpt.admin_set_horse_field_default(p_group text, p_audience text, p_reason text) returns void
+-- Admin changes a default (the place switch for horses whose owner hasn't picked, new horses, new pages). Logged.
+create function horsegpt.admin_set_visibility_default(p_group text, p_audience text, p_reason text) returns void
   language plpgsql security definer set search_path = '' as $$
 declare v_before text;
 begin
@@ -204,41 +177,42 @@ begin
   if char_length(coalesce(btrim(p_reason), '')) < 5 then
     raise exception 'HG_REASON: write a reason of at least 5 letters' using errcode = '22023';
   end if;
-  select default_audience into v_before from horsegpt.horse_field_groups where key = p_group for update;
+  select default_audience into v_before from horsegpt.visibility_defaults where key = p_group for update;
   if not found then raise exception 'HG_NOT_FOUND: no such detail' using errcode = '22023'; end if;
-  update horsegpt.horse_field_groups set default_audience = p_audience, updated_by = (select auth.uid()), updated_at = now()
+  update horsegpt.visibility_defaults set default_audience = p_audience, updated_by = (select auth.uid()), updated_at = now()
    where key = p_group;
-  perform horsegpt.audit_write('horse_field.default', 'horse_field_group', p_group, jsonb_build_object('audience', v_before),
+  perform horsegpt.audit_write('visibility.default', 'visibility_default', p_group, jsonb_build_object('audience', v_before),
                                jsonb_build_object('audience', p_audience), p_reason);
 end $$;
-alter function horsegpt.admin_set_horse_field_default(text, text, text) owner to postgres;
+alter function horsegpt.admin_set_visibility_default(text, text, text) owner to postgres;
 
 create function horsegpt.horse_place(p_animal uuid) returns table (place_page_id uuid, place_text text)
   language sql stable security definer set search_path = '' as $$
-  select hp.place_page_id, hp.place_text from horsegpt_lockbox.horse_places hp
-  where hp.animal_id = p_animal and horsegpt.horse_field_allowed(p_animal, 'place');
+  select a.lives_at_profile_id, a.lives_at_text from horsegpt.animals a
+  where a.id = p_animal and (a.lives_at_profile_id is not null or a.lives_at_text is not null)
+    and horsegpt.horse_field_allowed(p_animal, 'place');
 $$;
 alter function horsegpt.horse_place(uuid) owner to postgres;
 
 create function horsegpt.horses_placed_at(p_profile uuid) returns setof uuid
   language sql stable security definer set search_path = '' as $$
-  select hp.animal_id from horsegpt_lockbox.horse_places hp
-  where hp.place_page_id = p_profile and horsegpt.horse_field_allowed(hp.animal_id, 'place');
+  select a.id from horsegpt.animals a
+  where a.lives_at_profile_id = p_profile and horsegpt.horse_field_allowed(a.id, 'place');
 $$;
 alter function horsegpt.horses_placed_at(uuid) owner to postgres;
 
 do $$
 declare f text;
 begin
-  foreach f in array array['horse_field_audience(uuid, text)', 'horse_owner_or_parent(uuid)', 'horse_team(uuid)',
+  foreach f in array array['visibility_default_row(text)', 'horse_field_audience(uuid, text)', 'horse_owner_or_parent(uuid)', 'horse_team(uuid)',
     'horse_field_allowed(uuid, text)', 'horse_set_field_audience(uuid, text, text)', 'horse_field_audiences(uuid)',
-    'admin_set_horse_field_default(text, text, text)', 'horse_place(uuid)', 'horses_placed_at(uuid)'] loop
+    'admin_set_visibility_default(text, text, text)', 'horse_place(uuid)', 'horses_placed_at(uuid)'] loop
     execute format('revoke all on function horsegpt.%s from public, anon', f);
     execute format('grant execute on function horsegpt.%s to authenticated, service_role', f);
   end loop;
 end $$;
 
--- 5. The two readers that used the columns. Same names, inputs and outputs as before.
+-- 3. The two readers that used the columns. Same names, inputs and outputs as before.
 create or replace function horsegpt.my_horses() returns table (id uuid, name text, barn_name text, unnamed boolean,
   species text, breed text, sex text, color text, foal_year integer, jobs text[], sale_status text, lives_at_text text,
   lives_at_profile_id uuid, photo_path text, registry_ref text, visibility text, my_role text, in_foal boolean)
@@ -269,7 +243,7 @@ create or replace function horsegpt.profile_horses(p_profile uuid, p_roles text[
   order by 2;
 $$;
 
--- 6. Place ties (lives at, stands at) and place history follow the same setting.
+-- 4. Place ties (lives at, stands at) and place history follow the same setting.
 create policy animal_ties_place_private on horsegpt.animal_ties as restrictive for select to authenticated using (
   role not in ('lives_at', 'standing_location')
   or party_user_id = (select auth.uid())
@@ -287,11 +261,11 @@ do $$
 declare b record; v_lock bigint;
 begin
   select * into b from _e0_before;
-  select count(*) into v_lock from horsegpt_lockbox.horse_places;
+  select count(*) into v_lock from horsegpt.animals where lives_at_profile_id is not null or lives_at_text is not null;
   if (select count(*) from horsegpt.animals) <> b.animals then raise exception 'E0 check: horse count changed'; end if;
   if (select count(*) from horsegpt.animal_ties) <> b.ties then raise exception 'E0 check: tie count changed'; end if;
   if (select count(*) from horsegpt.horse_revisions) <> b.revisions then raise exception 'E0 check: history count changed'; end if;
-  if v_lock <> b.places then raise exception 'E0 check: lockbox has % places, horses have %', v_lock, b.places; end if;
+  if v_lock <> b.places then raise exception 'E0 check: % places now, % before', v_lock, b.places; end if;
   if has_column_privilege('authenticated', 'horsegpt.animals', 'lives_at_text', 'select')
      or has_column_privilege('authenticated', 'horsegpt.animals', 'lives_at_profile_id', 'select') then
     raise exception 'E0 check: members can still read the place columns';
@@ -299,6 +273,6 @@ begin
   if not has_column_privilege('authenticated', 'horsegpt.animals', 'name', 'select') then
     raise exception 'E0 check: members lost read on other columns';
   end if;
-  raise notice 'E0 check ok: % horses, % ties, % history rows, % places copied', b.animals, b.ties, b.revisions, v_lock;
+  raise notice 'E0 check ok: % horses, % ties, % history rows, % places kept on the horse rows', b.animals, b.ties, b.revisions, v_lock;
 end $$;
 drop table _e0_before;

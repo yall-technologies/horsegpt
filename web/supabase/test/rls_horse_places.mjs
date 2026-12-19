@@ -1,4 +1,4 @@
-// Step E0 (where a horse lives): row-level security tests, run AS the signed-in role ("authenticated" with a JWT
+// Step E0 (who sees where a horse lives; public by default): row-level security tests, run AS the signed-in role ("authenticated" with a JWT
 // subject), as anon, and as the database owner for setup. Each check is rolled back.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_horse_places.mjs
 import pg from "pg";
@@ -90,8 +90,38 @@ await check("default Public: a member sees the place through horse_place, but ne
   expect(p.n === 1 && p.txt === "North pasture", "member should see a Public place: " + JSON.stringify(p));
   await mustFail(`select lives_at_text from horsegpt.animals where id = $1`, [w.h], /permission denied/);
   await mustFail(`select * from horsegpt.animals where id = $1`, [w.h], /permission denied/);
-  await mustFail(`select * from horsegpt_lockbox.horse_places`, [], /permission denied/);
   await mustFail(`select * from horsegpt.horse_field_settings`, [], /permission denied/);
+});
+
+await check("Public by default: a NEW horse with a place and a NEW member page are readable by another member", async () => {
+  const O = await member(), X = await member();
+  await as("authenticated", O);
+  const h = (await one(`insert into horsegpt.animals (name, lives_at_text) values ('SAMPLE NEW DAWN', 'South barn') returning id, visibility`));
+  const pg = (await one(`insert into horsegpt.profiles (kind, slug, name) values ('person', $1, 'Sample Person') returning id, visibility`, ["sample-" + randomUUID().slice(0, 8)]));
+  expect(h.visibility === "members" && pg.visibility === "members", `starting visibility ${h.visibility}/${pg.visibility}`);
+  await as("authenticated", X);
+  expect((await n(`select count(*) n from horsegpt.animals where id = $1`, [h.id])) === 1, "new horse not readable");
+  expect((await placeOf(h.id)).txt === "South barn", "new horse place not readable");
+  expect((await n(`select count(*) n from horsegpt.profiles where id = $1`, [pg.id])) === 1, "new page not readable");
+  const d = await one(`select string_agg(key || '=' || default_audience, ',' order by key) s from horsegpt.visibility_defaults`);
+  expect(d.s === "new_horse=public,new_page=public,place=public", "defaults are not all Public: " + d.s);
+});
+
+await check("the starting visibility of new horses and pages comes from the admin default (logged)", async () => {
+  const AD = await member(), O = await member(), X = await member();
+  await asOwner();
+  await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [AD]);
+  await as("authenticated", AD);
+  await db.query(`select horsegpt.admin_set_visibility_default('new_horse', 'team', 'Trying a team default')`);
+  await db.query(`select horsegpt.admin_set_visibility_default('new_page', 'owner', 'Trying an only-me default')`);
+  await as("authenticated", O);
+  const h = await one(`insert into horsegpt.animals (name) values ('SAMPLE LATE STAR') returning id, visibility`);
+  const pg = await one(`insert into horsegpt.profiles (kind, slug, name) values ('person', $1, 'Sample Person') returning id, visibility`, ["sample-" + randomUUID().slice(0, 8)]);
+  expect(h.visibility === "team" && pg.visibility === "private", `got ${h.visibility}/${pg.visibility}`);
+  await as("authenticated", X);
+  expect((await n(`select count(*) n from horsegpt.animals where id = $1`, [h.id])) === 0, "team horse visible to stranger");
+  await asOwner();
+  expect((await n(`select count(*) n from horsegpt.audit_log where action = 'visibility.default' and actor = $1`, [AD])) === 2, "not logged");
 });
 
 await check("owner sets Team: a stranger member loses the place, the tie and the place history", async () => {
@@ -188,38 +218,36 @@ await check("admin changes the default (logged with the reason); horses without 
   await asOwner();
   await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [AD]);
   await as("authenticated", w.X);
-  await mustFail(`select horsegpt.admin_set_horse_field_default('place', 'team', 'trying it')`, [], /Only an admin/);
-  await mustFail(`update horsegpt.horse_field_groups set default_audience = 'team'`, [], /permission denied/);
+  await mustFail(`select horsegpt.admin_set_visibility_default('place', 'team', 'trying it')`, [], /Only an admin/);
+  await mustFail(`update horsegpt.visibility_defaults set default_audience = 'team'`, [], /permission denied/);
   await as("authenticated", AD);
-  await mustFail(`select horsegpt.admin_set_horse_field_default('place', 'team', 'no')`, [], /HG_REASON/);
-  await db.query(`select horsegpt.admin_set_horse_field_default('place', 'team', 'Safer default for now')`);
+  await mustFail(`select horsegpt.admin_set_visibility_default('place', 'team', 'no')`, [], /HG_REASON/);
+  await db.query(`select horsegpt.admin_set_visibility_default('place', 'team', 'Safer default for now')`);
   await as("authenticated", w.X);
   expect((await placeOf(w.h)).n === 0, "horse without a pick ignores the new default");
   await asOwner();
-  const log = await one(`select actor, before, after, reason from horsegpt.audit_log where action = 'horse_field.default' order by id desc limit 1`);
+  const log = await one(`select actor, before, after, reason from horsegpt.audit_log where action = 'visibility.default' order by id desc limit 1`);
   expect(log && log.actor === AD && log.before.audience === "public" && log.after.audience === "team" && log.reason === "Safer default for now", JSON.stringify(log));
 });
 
-await check("visitors (anon) cannot call the privacy functions or read the tables", async () => {
+await check("visitors (signed out) still have no horse access, as on live today (visitor horse pages are spec step E5)", async () => {
   const w = await world();
   await as("anon", null);
   for (const sql of [`select * from horsegpt.horse_place($1)`, `select horsegpt.horse_field_allowed($1, 'place')`,
     `select * from horsegpt.horse_field_audiences($1)`]) await mustFail(sql, [w.h], /permission denied/);
   await mustFail(`select * from horsegpt.horses_placed_at($1)`, [w.barn], /permission denied/);
-  await mustFail(`select * from horsegpt_lockbox.horse_places`, [], /permission denied/);
-  await mustFail(`select * from horsegpt.horse_field_groups`, [], /permission denied/);
+  await mustFail(`select * from horsegpt.visibility_defaults`, [], /permission denied/);
 });
 
-await check("members can still add a horse and edit their own horse; clearing the place clears the lockbox", async () => {
+await check("members can still add a horse and edit their own horse; clearing the place clears it", async () => {
   const O = await member();
   await as("authenticated", O);
   const h = (await one(`insert into horsegpt.animals (name, lives_at_text) values ('SAMPLE BRIGHT HILL', 'Arena barn') returning id`)).id;
   await db.query(`update horsegpt.animals set barn_name = 'Hill' where id = $1`, [h]);
   expect((await one(`select barn_name from horsegpt.animals where id = $1`, [h])).barn_name === "Hill", "edit");
-  expect((await placeOf(h)).txt === "Arena barn", "insert place not in lockbox");
+  expect((await placeOf(h)).txt === "Arena barn", "new place not readable by owner");
   await db.query(`update horsegpt.animals set lives_at_text = null where id = $1`, [h]);
-  await asOwner();
-  expect((await n(`select count(*) n from horsegpt_lockbox.horse_places where animal_id = $1`, [h])) === 0, "clear kept the row");
+  expect((await placeOf(h)).n === 0, "cleared place still shows");
 });
 
 await asOwner();

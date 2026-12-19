@@ -1681,13 +1681,6 @@
    "active",
    "updated_at"
   ],
-  "horse_field_groups": [
-   "key",
-   "label",
-   "default_audience",
-   "updated_by",
-   "updated_at"
-  ],
   "horse_field_settings": [
    "animal_id",
    "group_key",
@@ -3742,6 +3735,14 @@
    "created_at",
    "revoked_at"
   ],
+  "visibility_defaults": [
+   "key",
+   "label",
+   "applies_to",
+   "default_audience",
+   "updated_by",
+   "updated_at"
+  ],
   "volunteer_shifts": [
    "id",
    "event_id",
@@ -4928,22 +4929,6 @@
     "type": "text"
    }
   ],
-  "admin_set_horse_field_default": [
-   {
-    "args": [
-     "p_group",
-     "p_audience",
-     "p_reason"
-    ],
-    "required": [
-     "p_group",
-     "p_audience",
-     "p_reason"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
   "admin_set_member_status": [
    {
     "args": [
@@ -5047,6 +5032,22 @@
     "required": [
      "p_page",
      "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_set_visibility_default": [
+   {
+    "args": [
+     "p_group",
+     "p_audience",
+     "p_reason"
+    ],
+    "required": [
+     "p_group",
+     "p_audience",
+     "p_reason"
     ],
     "returns": "void",
     "type": "void"
@@ -5618,14 +5619,6 @@
    }
   ],
   "animals_log_history": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "animals_sync_place": [
    {
     "args": [],
     "required": [],
@@ -17876,6 +17869,18 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "visibility_default_row": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "volunteer_drop": [

@@ -16,6 +16,6 @@ export async function setFieldDefaultAction(_: FormState, f: FormData): Promise<
   if (reason.length < 5) return { error: "Write a reason of at least 5 letters. It goes in the audit log." };
   const r = await setFieldDefault(group, pick, reason);
   if (!r.ok) return { error: r.error };
-  revalidatePath("/admin/horse-privacy");
-  return { done: "Saved. Horses whose owner hasn't picked follow the new default now." };
+  revalidatePath("/admin/visibility");
+  return { done: "Saved. It applies from now on to anything whose owner hasn't picked." };
 }
