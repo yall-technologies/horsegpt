@@ -14760,6 +14760,18 @@
     "type": "jsonb"
    }
   ],
+  "public_owner_ok": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "public_settings": [
    {
     "args": [],

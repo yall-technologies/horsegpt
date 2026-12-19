@@ -230,11 +230,12 @@ await check("admin changes the default (logged with the reason); horses without 
   expect(log && log.actor === AD && log.before.audience === "public" && log.after.audience === "team" && log.reason === "Safer default for now", JSON.stringify(log));
 });
 
-await check("visitors (signed out) still have no horse access, as on live today (visitor horse pages are spec step E5)", async () => {
+await check("visitors (signed out) see a Public horse's place and nothing of the owner's settings (Kinnon: public by default)", async () => {
   const w = await world();
   await as("anon", null);
-  for (const sql of [`select * from horsegpt.horse_place($1)`, `select horsegpt.horse_field_allowed($1, 'place')`,
-    `select * from horsegpt.horse_field_audiences($1)`]) await mustFail(sql, [w.h], /permission denied/);
+  expect((await placeOf(w.h)).txt === "North pasture", "visitor can't see a Public horse's place");
+  for (const sql of [`select horsegpt.horse_field_allowed($1, 'place')`, `select * from horsegpt.horse_field_audiences($1)`])
+    await mustFail(sql, [w.h], /permission denied/);
   await mustFail(`select * from horsegpt.horses_placed_at($1)`, [w.barn], /permission denied/);
   await mustFail(`select * from horsegpt.visibility_defaults`, [], /permission denied/);
 });

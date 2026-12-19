@@ -14,7 +14,7 @@
 -- Built-in checks: horse, tie, history and place counts are the same before and after.
 -- Touches only horsegpt (it reads horsegpt_lockbox guardian links for the parent rule). Nothing in mail, fleet_ops or yalls_id.
 
-create temp table _e0_before on commit drop as
+create temp table _e0_before as
 select (select count(*) from horsegpt.animals) animals,
        (select count(*) from horsegpt.animal_ties) ties,
        (select count(*) from horsegpt.horse_revisions) revisions,
@@ -311,6 +311,49 @@ create policy horse_revisions_place_private on horsegpt.horse_revisions as restr
   or horsegpt.horse_field_allowed(animal_id, 'place')
   or horsegpt.is_admin());
 
+-- 5. Public means public (Kinnon, Dec 19, "like Facebook"): a visitor who is not signed in can read a Public horse or
+--    page. Never a hidden one, never one owned by a minor or a closed account (minor safety rule), never the two place
+--    columns straight from the table (the place goes through horse_place and the owner's switch), and never the
+--    admin-only columns or map points. Reading only; visitors write nothing.
+create function horsegpt.public_owner_ok(p_owner uuid) returns boolean
+  language sql stable security definer set search_path = '' as $$
+  select p_owner is not null and horsegpt.account_active(p_owner) and not exists (
+    select 1 from horsegpt.accounts ac where ac.user_id = p_owner and (ac.age_group = '13_17' or ac.is_18_plus is false));
+$$;
+alter function horsegpt.public_owner_ok(uuid) owner to postgres;
+revoke all on function horsegpt.public_owner_ok(uuid) from public;
+grant execute on function horsegpt.public_owner_ok(uuid) to anon, authenticated, service_role;
+do $$
+declare v_cols text;
+begin
+  select string_agg(quote_ident(column_name), ', ' order by ordinal_position) into v_cols from information_schema.columns
+  where table_schema = 'horsegpt' and table_name = 'animals'
+    and column_name not in ('lives_at_profile_id', 'lives_at_text', 'hidden_by');
+  execute format('grant select (%s) on horsegpt.animals to anon', v_cols);
+  select string_agg(quote_ident(column_name), ', ' order by ordinal_position) into v_cols from information_schema.columns
+  where table_schema = 'horsegpt' and table_name = 'profiles'
+    and column_name not in ('hidden_by', 'verified_by', 'made_from_upload_id', 'lat', 'lng');
+  execute format('grant select (%s) on horsegpt.profiles to anon', v_cols);
+end $$;
+create policy animals_public_read on horsegpt.animals for select to anon
+  using (audience = 'public' and hidden_at is null and horsegpt.public_owner_ok(owner_id));
+create policy profiles_public_read on horsegpt.profiles for select to anon
+  using (audience = 'public' and hidden_at is null and not is_minor and horsegpt.public_owner_ok(owner_id));
+
+-- The place of a Public horse whose place switch is Public is readable by a visitor too.
+create or replace function horsegpt.horse_field_allowed(p_animal uuid, p_group text) returns boolean
+  language sql stable security definer set search_path = '' as $$
+  select case horsegpt.horse_field_audience(p_animal, p_group)
+    when 'owner' then horsegpt.horse_owner_or_parent(p_animal)
+    when 'team' then horsegpt.horse_team(p_animal)
+    when 'members' then horsegpt.horse_team(p_animal) or horsegpt.can_view_animal(p_animal)
+    when 'public' then horsegpt.horse_team(p_animal) or horsegpt.can_view_animal(p_animal)
+      or exists (select 1 from horsegpt.animals a where a.id = p_animal and a.audience = 'public' and a.hidden_at is null
+                 and horsegpt.public_owner_ok(a.owner_id))
+    else false end;
+$$;
+grant execute on function horsegpt.horse_place(uuid) to anon;
+
 -- Built-in checks.
 do $$
 declare b record; v_lock bigint;
@@ -331,6 +374,11 @@ begin
   if exists (select 1 from horsegpt.animals where visibility is distinct from horsegpt.audience_to_visibility(audience))
      or exists (select 1 from horsegpt.profiles where visibility is distinct from horsegpt.audience_to_visibility(audience)) then
     raise exception 'E0 check: audience and visibility out of step';
+  end if;
+  if has_column_privilege('anon', 'horsegpt.animals', 'lives_at_text', 'select')
+     or has_column_privilege('anon', 'horsegpt.profiles', 'lat', 'select')
+     or has_table_privilege('anon', 'horsegpt.animals', 'insert') or has_table_privilege('anon', 'horsegpt.animals', 'update') then
+    raise exception 'E0 check: visitors got more than reading Public rows';
   end if;
   raise notice 'E0 check ok: % horses, % ties, % history rows, % places kept on the horse rows', b.animals, b.ties, b.revisions, v_lock;
 end $$;

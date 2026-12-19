@@ -10,6 +10,12 @@ select (select count(*) from horsegpt.animals) animals,
        (select count(*) from horsegpt.animal_ties) ties,
        (select count(*) from horsegpt.animals where lives_at_profile_id is not null or lives_at_text is not null) places;
 
+drop policy if exists animals_public_read on horsegpt.animals;
+drop policy if exists profiles_public_read on horsegpt.profiles;
+revoke select on horsegpt.animals from anon;
+revoke select on horsegpt.profiles from anon;
+revoke execute on function horsegpt.horse_place(uuid) from anon;
+drop function if exists horsegpt.public_owner_ok(uuid);
 drop trigger if exists animals_audience_sync on horsegpt.animals;
 drop trigger if exists profiles_audience_sync on horsegpt.profiles;
 drop function if exists horsegpt.sync_audience();
