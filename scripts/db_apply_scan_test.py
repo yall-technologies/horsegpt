@@ -47,8 +47,9 @@ class Refusals(unittest.TestCase):
 
     def test_quoted_comment_marks_cannot_hide_a_statement(self) -> None:
         for text in ("select $x$--$x$; drop table t;", "select $$/*$$; drop table t; select $$*/$$;",
-                     'select 1 as "a--"; drop table t;', "select E'\\'--'; drop table t;"):
+                     'select 1 as "a--"; drop table t;'):
             self.refused(text, "DROP")
+        self.refused("select E'\\'--'; drop table t;", "E'...' string")
 
     def test_dollar_tags_close_only_on_their_own_tag(self) -> None:
         self.refused("select $a$ $$ /* $a$;\ndrop table x;\n/* */", "DROP")
@@ -68,7 +69,8 @@ class Refusals(unittest.TestCase):
                      "do $$ begin execute 'dr' || 'op table x'; end $$;", "do $$ begin execute format('select %s', 1); end $$;",
                      "do 'begin perform 1; end';", "alter schema app owner to anon;",
                      "select pg_catalog.setval('horsegpt.prompts_id_seq', 1, false);", "select setval(('yalls' || '_id.s')::regclass, 9);",
-                     "select pg_terminate_backend(1);", "copy horsegpt.accounts to '/tmp/x';", "copy (select 1) to program 'id';"):
+                     "select pg_terminate_backend(1);", "copy horsegpt.accounts to '/tmp/x';", "copy (select 1) to program 'id';",
+                     "create function public.f() returns bigint language sql as E'select nex\\164val(''public.s''::regclass)';"):
             with self.assertRaises(self.mod.Refused, msg=text):
                 self.mod.refuse_destructive("f.sql", text)
 

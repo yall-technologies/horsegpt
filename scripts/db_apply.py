@@ -124,6 +124,8 @@ def refuse_destructive(name: str, text: str) -> None:
         if t.startswith("$"):  # a function body: keep it, but remove the comments inside it too
             open_tag = t[: t.index("$", 1) + 1]
             return open_tag + TOKENS.sub(blank, t[len(open_tag): -len(open_tag)]) + open_tag
+        if t[:2] in ("e'", "E'"):  # backslash escapes spell words this scan can't see (nex\164val): write plain strings
+            raise Refused(f"{name} line {text.count(chr(10), 0, text.find(t)) + 1}: refused, an E'...' string (backslash escapes)")
         if t.startswith("/*") and "/*" in t[2:]:  # postgres nests block comments; a scanner can't safely guess where one ends
             raise Refused(f"{name} line {text.count(chr(10), 0, text.find(t)) + 1}: refused, a block comment inside a block comment")
         return " " + "\n" * t.count("\n") if t.startswith(("--", "/*")) else t  # a comment still splits words
