@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/tools/back-link";
 import { QrMaker } from "@/components/tools/qr-maker";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@core/ui/page-header";
 import { callName, listHorses } from "@/lib/data/care";
 import { horseHref } from "@/lib/data/horses";
 

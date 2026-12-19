@@ -3,9 +3,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { confirmAgent, cancelAgent, undoAgent, readAgent } from "@/app/(app)/ai/actions";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
-import { cx } from "@/components/ui/cx";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
+import { cx } from "@core/ui/cx";
 
 type Row = NonNullable<Awaited<ReturnType<typeof readAgent>>>;
 const STATUS: Record<Row["status"], string> = {

@@ -2,7 +2,7 @@
 import { useActionState, useId, useState } from "react";
 import { addGoalAction, type FormResult } from "@/app/(app)/ride/actions";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { GOAL_KINDS, type Units } from "@/lib/ride-core";
 
 export function GoalForm({ horses, units }: { horses: { id: string; name: string }[]; units: Units }) {

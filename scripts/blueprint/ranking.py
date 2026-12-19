@@ -241,6 +241,15 @@ APPS: dict[str, dict] = {
         top=("Customer support", 36),
         why="Admin queue, AI support first, switches, evening report.",
     ),
+    "app-shell": dict(
+        kind="platform",
+        kinnon=4,
+        demand=3,
+        risk=3,
+        needed=5,
+        top=("(the frame every screen sits in)", 0),
+        why="Side menu, top bar, tab bar, public page frame, offline and install; composes every other app.",
+    ),
     "trust-safety": dict(
         kind="platform",
         kinnon=5,

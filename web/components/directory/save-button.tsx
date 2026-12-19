@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { savePro, type DirState } from "@/app/(app)/directory/actions";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 // "Save to my pros": adds the business to the member's own private list (Vets, farriers and other pros).
 export function SaveProButton({ profileId, name, saved }: { profileId: string; name: string; saved: boolean }) {

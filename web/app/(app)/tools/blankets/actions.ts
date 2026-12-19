@@ -4,7 +4,7 @@ import { todayIn } from "@/lib/care-dates";
 import { readProfile, type HorseProfile } from "@/lib/blanket";
 import { saveBlanket, saveBlanketProfile } from "@/lib/data/blanket";
 import { getHorse } from "@/lib/data/care";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export type ActionResult = { ok: boolean; message: string; id?: string };
 const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";

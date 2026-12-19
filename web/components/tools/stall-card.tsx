@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { Field, Select, TextArea } from "@/components/care/fields";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { cardText, type CardContact, type CardData } from "@/lib/tools/stall-card";
 import { PrintStyles } from "./print-styles";
 import { DownloadQr, QrSvg } from "./qr";

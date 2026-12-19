@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Bar } from "@/components/riding/dialog";
-import { Badge, ButtonLink, Icon } from "@/components/ui";
+import { Badge, ButtonLink, Icon } from "@core/ui";
 import { feedBoard, lowStock } from "@/lib/data/barn";
 import { roundOverview } from "@/lib/data/barn-deep";
 import { MissedAlert } from "./rounds-summary";

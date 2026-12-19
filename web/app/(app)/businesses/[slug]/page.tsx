@@ -11,9 +11,9 @@ import { BusinessMap } from "@/components/businesses/business-map";
 import { TrackOnView } from "@/components/track";
 import { trackAttrs } from "@/lib/analytics-events";
 import { claimBusiness, linkMe, tieHorse, unlinkMe } from "@/lib/data/business-directory";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
-import { US_STATES } from "@/lib/states";
-import { Badge, Button, ButtonLink, Card, Icon } from "@/components/ui";
+import { getMe, supabaseServer } from "@core/supabase/server";
+import { US_STATES } from "@core/config/states";
+import { Badge, Button, ButtonLink, Card, Icon } from "@core/ui";
 
 export const metadata: Metadata = { title: "Business" };
 

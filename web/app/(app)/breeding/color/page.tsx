@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { horseLabel, myHorses } from "@/lib/data/breeding";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { ColorCalculator } from "@/components/breeding/color-calculator";
 
 export const metadata: Metadata = { title: "Foal color calculator" };

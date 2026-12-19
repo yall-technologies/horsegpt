@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { entityForName } from "@/lib/data/entities";
 import { entityHref, normName } from "@/lib/entity-core";
 

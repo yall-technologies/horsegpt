@@ -1,6 +1,6 @@
 import { SECTION_ICON, SECTION_LABEL } from "../config/setup-choices";
 import { summary } from "../domain/setup-plan";
-import { Icon, cx } from "@/components/ui";
+import { Icon, cx } from "@core/ui";
 
 export function ProfilePanel({ sections }: { sections: ReturnType<typeof summary> }) {
   return (

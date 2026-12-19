@@ -3,7 +3,7 @@ import Link from "next/link";
 import { myBlocks, myReports } from "@/lib/data/support";
 import { listMutes } from "@/lib/data/social";
 import { REASON_LABEL } from "../config/report-reasons";
-import { Card, ErrorState, PageHeader } from "@/components/ui";
+import { Card, ErrorState, PageHeader } from "@core/ui";
 import { BlockButton } from "./block-button";
 import { MuteButton } from "@/components/social/toggle-forms";
 

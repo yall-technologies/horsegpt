@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { db } from "./db";
+import { supabaseServer } from "@core/supabase/server";
+import { db } from "@core/data/db";
 import { myEntries } from "./events";
 import { SOURCE, type ExistingResult, type ResultRow, type SourceTag } from "@/lib/extract/core";
 import { groupByHorse, type EventCard, type HorseResults } from "@/lib/results-core";

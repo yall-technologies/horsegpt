@@ -4,8 +4,8 @@ import { useSubmit } from "./use-submit";
 import { addAlertAction, deleteAlertAction, type ActionResult } from "@/app/(app)/health/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Button } from "@/components/ui/button";
-import { US_STATES } from "@/lib/states";
+import { Button } from "@core/ui/button";
+import { US_STATES } from "@core/config/states";
 
 export function AlertForm({ today, state }: { today: string; state: string }) {
   const { result, pending, onSubmit } = useSubmit((fd) => addAlertAction(null, fd));

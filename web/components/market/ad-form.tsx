@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { saveAdAction, writeAdAction, type AdState } from "@/app/(app)/market/actions";
-import { supabaseBrowser } from "@/lib/supabase/client";
-import { Badge, Button, Icon, buttonClass, cx } from "@/components/ui";
+import { supabaseBrowser } from "@core/supabase/client";
+import { Badge, Button, Icon, buttonClass, cx } from "@core/ui";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
-import { US_STATES } from "@/lib/states";
+import { US_STATES } from "@core/config/states";
 import {
   AD_MAX, BREEDS, DETAIL_FIELDS, DISCIPLINES, KIND_LABEL, PHOTO_BYTES, PHOTO_MAX, PRICE_MODE_LABEL, SEXES, factsLine, isHorseKind, perMonth,
   placeLine, priceLabel, priceModesFor, priceToCents, readDetails, safeFileName, type AdFacts, type Kind,

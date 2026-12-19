@@ -2,7 +2,7 @@
 import { useActionState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveOffer, type BookState } from "@/app/(app)/book/actions";
-import { Button, Card, Icon } from "@/components/ui";
+import { Button, Card, Icon } from "@core/ui";
 import { DAY_SHORT } from "@/lib/booking-core";
 
 const ZONES = ["America/Denver", "America/Chicago", "America/New_York", "America/Los_Angeles", "America/Phoenix", "America/Anchorage", "Pacific/Honolulu", "America/Edmonton", "America/Toronto"];

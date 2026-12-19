@@ -1,11 +1,11 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
-import { supabaseService } from "@/lib/supabase/service";
+import { getMe, supabaseServer } from "@core/supabase/server";
+import { supabaseService } from "@core/supabase/service";
 import { registryRows } from "@/lib/registry-read";
 import { claimMessageKey, isClaimRole, type ClaimKind } from "@/lib/registry-claims-core";
-import { isMissing } from "./safe";
+import { isMissing } from "@core/data/safe";
 
 // "Claim this page" on horse and person pages built from public records. The page's name and the proof check both
 // come from the results database (read here with the server key), never from the form. Proof = the member's verified

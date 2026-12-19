@@ -3,15 +3,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useActionState, useCallback, useEffect, useRef, useState } from "react";
-import { TopBar } from "@/components/shell/top-bar";
-import { useDismiss } from "@/components/shell/use-dismiss";
+import { TopBar } from "@features/app-shell";
+import { useDismiss } from "@core/ui/use-dismiss";
 import { deleteChat } from "@/app/(app)/chat/actions";
-import { ConfirmButton } from "@/components/confirm-button";
-import { ButtonLink } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
-import { Icon } from "@/components/ui/icons";
-import { SourceList, type Source } from "@/components/ui/source";
-import { cx } from "@/components/ui/cx";
+import { ConfirmButton } from "@core/ui/confirm-button";
+import { ButtonLink } from "@core/ui/button";
+import { Chip } from "@core/ui/chip";
+import { Icon } from "@core/ui/icons";
+import { SourceList, type Source } from "@core/ui/source";
+import { cx } from "@core/ui/cx";
 import { citedIds, splitFollowUps } from "@/lib/answer-format";
 import { answerLabel, tidySources } from "./answer-sources";
 import { renameChat, type RenameState } from "@/app/(app)/chat/actions";
@@ -25,7 +25,7 @@ import { MarkdownAnswer } from "./markdown-answer";
 import { AgentCard } from "@/components/agent/agent-card";
 
 const AGENT = "/ai/do/";
-import { useT } from "@/lib/i18n/client";
+import { useT } from "@core/i18n/client";
 
 export type Action = { label: string; href: string };
 // upload: files the member added in this visit (kept on the phone until read; the review is saved on the upload).

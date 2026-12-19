@@ -4,7 +4,7 @@ import { addDays, isYmd, todayIn } from "@/lib/care-dates";
 import { CONDITIONS, readDetails, type GearDetails } from "@/lib/tack-extra";
 import { getHorse } from "@/lib/data/care";
 import { GEAR_KINDS, addPhoto, deleteGear, patchGear, removePhoto, saveGear, listGear } from "@/lib/data/gear";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export type Result = { ok: boolean; message: string; id?: string };
 const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";

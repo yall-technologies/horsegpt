@@ -1,7 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { db, loaded, savedError, type Loaded, type Saved } from "./db";
-import { forgetCached, shortCached } from "@/lib/user-cache";
+import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
+import { forgetCached, shortCached } from "@core/data/user-cache";
 import { slugify, type PaperRecord, type PlanStep } from "@/lib/events-core";
 import type { DraftFromFlyer } from "@/lib/extract/flyer";
 import { myHorsesRpc } from "./horses";

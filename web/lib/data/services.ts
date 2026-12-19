@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { isMissing, loadRows, type Loaded } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 // Business services and sponsors (migration 20261217040000_horsegpt_wave5_content.sql).
 //   service_request_create(kind 'entry_service'|'custom_software', subject, body, details) -> the support ticket

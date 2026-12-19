@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/data/admin";
 import { ADMIN_STATUSES, AdminKeyMissing, adminFind, adminStats, type AdminRow, type AdminStats } from "@/lib/directory-admin";
-import { Badge, Icon } from "@/components/ui";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
+import { Badge, Icon } from "@core/ui";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
 
 export const metadata: Metadata = { title: "Business directory (admin)" };
 

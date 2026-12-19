@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { TRUST, statusLabel, type RecordStatus, type TrustLevel } from "@/lib/community-core";
-import { Icon, type IconName } from "@/components/ui/icons";
-import { cx } from "@/components/ui/cx";
+import { Icon, type IconName } from "@core/ui/icons";
+import { cx } from "@core/ui/cx";
 
 // Trust level on any fact (result, record line, sire, dam): "T3 Published source". The words carry the
 // meaning; the look only groups them (verified = green, published = blue-grey, community = plain, unproven = dashed).

@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { reactivateAction, type ReState } from "../actions/reactivate";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 export function ReactivateForm() {
   const [s, run, pending] = useActionState<ReState>(reactivateAction, {});

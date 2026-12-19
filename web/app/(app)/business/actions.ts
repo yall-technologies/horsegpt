@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { ORG_TYPES, SIZES, STATUSES, WANTS, createEnquiry, setEnquiryStatus } from "@/lib/data/business";
 
 export type FormResult = { ok: boolean; message: string } | null;

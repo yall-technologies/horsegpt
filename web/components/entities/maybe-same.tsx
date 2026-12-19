@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { maybeSame } from "@/lib/data/entities";
 import { entityHref } from "@/lib/entity-core";
-import { Badge } from "@/components/ui/badge";
-import { Icon } from "@/components/ui/icons";
+import { Badge } from "@core/ui/badge";
+import { Icon } from "@core/ui/icons";
 import { count, usd } from "@/components/results/format";
 import { Section } from "@/components/entities/bits";
 

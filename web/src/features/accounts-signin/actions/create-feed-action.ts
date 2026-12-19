@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { feedUrl, webcalUrl } from "@/lib/barn-team";
 import { createFeed } from "@/lib/data/barn-team";
-import { supabaseConfig } from "@/lib/env";
+import { supabaseConfig } from "@core/config/env";
 import { FeedResult, isUuid } from "../domain/feed-actions-shared";
 import { OFFLINE, str } from "../domain/form-helpers";
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/tools/back-link";
 import { DressagePlayer } from "@/components/tools/dressage-player";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@core/ui/page-header";
 import { testBySlug } from "@/lib/tools/dressage";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

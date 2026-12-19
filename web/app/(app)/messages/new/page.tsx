@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { findRecipient, searchMembers } from "@/lib/data/messages";
 import { initials, isUuid, messageBlockedReason } from "@/lib/social-core";
-import { Avatar, Button, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Avatar, Button, EmptyState, Icon, PageHeader } from "@core/ui";
 import { StartMessage } from "@/components/social/composers";
 import { LoadFailed } from "@/components/social/states";
 

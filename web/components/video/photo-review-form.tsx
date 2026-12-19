@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 import { Field, Select, TextArea } from "@/components/care/fields";
 import { KINDS, type ReviewKind } from "@/lib/vision/kinds";
 import { requestReview, shrinkPhoto } from "./media";

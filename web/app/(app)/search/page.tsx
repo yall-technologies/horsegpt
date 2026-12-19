@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { findAppHorses, horsePath, type AppHorse } from "@/lib/app-records";
 import { searchEntities, type EntityHit } from "@/lib/data/entities";
 import { entityHref } from "@/lib/entity-core";
 import { findPeople, type FoundMember, type FoundPage } from "@/lib/data/profiles";
 import { searchEvents, type EventHit } from "@/lib/data/events";
-import { NAV } from "@/components/shell/nav";
-import { EmptyState, Icon, PageHeader } from "@/components/ui";
+import { NAV } from "@features/app-shell";
+import { EmptyState, Icon, PageHeader } from "@core/ui";
 
 // One search box for the whole app (the search button in the top bar on every screen).
 // Searches, as the signed-in member (row security decides what they see): screens in the menu, the member's own

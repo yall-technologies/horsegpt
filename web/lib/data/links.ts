@@ -1,5 +1,5 @@
 import "server-only";
-import { db } from "./db";
+import { db } from "@core/data/db";
 import { getMyHorses } from "./horses";
 import { LINK_KINDS, type LinkKind, type LinkRef, type SourceKind } from "@/lib/links";
 

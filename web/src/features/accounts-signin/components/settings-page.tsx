@@ -1,7 +1,7 @@
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { BarnForm, UnitsForm } from "@/components/riding/settings-forms";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { CalendarLinkCard } from "@/components/barn/calendar-link";
 import { listFeeds, myBarns } from "@/lib/data/barn-team";
 import { getSettings } from "@/lib/data/riding";

@@ -5,7 +5,7 @@ import { useSubmit } from "./use-submit";
 import { deleteVitalsAction, saveVitalsAction, type ActionResult } from "@/app/(app)/health/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { longDate } from "@/lib/care-dates";
 import { AGE_GROUPS, ATTITUDE_WORDS, DP_WORDS, FEET, examFlags, GUM_WORDS, GUT_WORDS, QUADS, vitalSpec, type AgeGroup, type Reading } from "@/lib/vitals";
 import type { TempUnit, WeightUnit } from "@/lib/units";

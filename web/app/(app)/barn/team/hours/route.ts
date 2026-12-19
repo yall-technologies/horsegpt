@@ -4,7 +4,7 @@ import { hoursCsv, weekHours } from "@/lib/barn-hours";
 import { myBarns, me } from "@/lib/data/barn-team";
 import { nameMap, timeEntries } from "@/lib/data/barn-deep";
 import { teamPowers } from "@/lib/barn-team";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 // The hours report for one week as a spreadsheet file. Owner and managers only.
 export async function GET(req: Request) {

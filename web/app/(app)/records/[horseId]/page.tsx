@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getHorseRecord, isHorse, signedLinks } from "@/lib/data/uploads";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Tabs } from "@/components/ui/tabs";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Tabs } from "@core/ui/tabs";
 import { HorseRecordView, RecordHeader, SavedSummary } from "@/components/records";
 
 export const metadata: Metadata = { title: "Horse record" };

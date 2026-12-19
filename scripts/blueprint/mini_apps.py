@@ -119,6 +119,8 @@ def feature_key(path: str) -> str:
 # Files whose folder name points at the wrong app (checked by hand when the app was rebuilt).
 PATH_OWNER = {
     "components/billing/owner-forms.tsx": "barn-manager",  # barn billing forms, not member plans
+    "lib/data/context.ts": "horse-health",  # care screens' shared reads, not core
+    "components/shell/chat-history.tsx": "chat-ai",  # the chat list in the side menu
 }
 
 

@@ -1,8 +1,8 @@
 "use client";
 import { useActionState, useId } from "react";
 import { saveNomination, type NominateState } from "@/app/(app)/incentives/check/actions";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 
 // 1.32: "Bear is in Royal Crown, so show Royal Crown inside Bear." The horse page lists the incentive programs this
 // horse is nominated to, and the owner adds one here in one step (type the program; suggestions only, any name works).

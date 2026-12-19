@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { boardLabel, disciplines, prcaBoardSums, prcaGapLabel, standings, standingsBoards, type PrcaSum } from "@/lib/data/results-read";
-import { buttonClass } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { buttonClass } from "@core/ui/button";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { Field, Select } from "@/components/care/fields";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { count, historyHref, usd } from "@/components/results/format";

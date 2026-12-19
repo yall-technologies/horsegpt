@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@core/ui/badge";
 import { TrustChip } from "@/components/records/trust-chip";
 import { STATUS_WORDS, sportLabel, UPLOAD_SPORTS } from "@/lib/sport-results-core";
 import type { SportResult } from "@/lib/data/sport-results";

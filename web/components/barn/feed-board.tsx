@@ -3,12 +3,12 @@ import { useOptimistic, useState, useTransition } from "react";
 import { addFeedItemAction, feedTickAction, type ActionResult } from "@/app/(app)/barn/actions";
 import { changeFeedAction, stopFeedAction } from "@/app/(app)/barn/feed/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { Badge, Button, EmptyState, Icon } from "@/components/ui";
-import { cx } from "@/components/ui/cx";
+import { Badge, Button, EmptyState, Icon } from "@core/ui";
+import { cx } from "@core/ui/cx";
 import { FEED_KINDS, TIMES, TIME_LABEL, type BoardRow, type FeedLine, type FeedPlan } from "@/lib/barn-shared";
 import { Bar } from "@/components/riding/dialog";
 import { FormDialog, Note } from "./kit";
-import { ButtonLink } from "@/components/ui";
+import { ButtonLink } from "@core/ui";
 
 /** Extra facts for the board: who fed and when, which feedings are late, and what changed in the last 3 days (by plan id). */
 export type BoardInfo = { fedBy: Record<string, string>; late: string[]; changes: Record<string, { text: string; tone: string }[]> };

@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 import { Field, Select, TextArea } from "@/components/care/fields";
-import { Button } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
+import { Button } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
 import { PrintStyles } from "./print-styles";
 import { DownloadQr, QrSvg } from "./qr";
 

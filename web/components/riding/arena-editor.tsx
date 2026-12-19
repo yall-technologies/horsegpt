@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import { deleteLayoutAction, saveLayoutAction, type ActionResult } from "@/app/(app)/arena/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { Button, ButtonLink, Icon } from "@/components/ui";
-import { cx } from "@/components/ui/cx";
+import { Button, ButtonLink, Icon } from "@core/ui";
+import { cx } from "@core/ui/cx";
 import {
   checkBarrels, clampEl, cloverleaf, CLOVERLEAF_DEFAULTS_FT, convertLayout, EL_NAMES, EL_TYPES, legs, M_PER_FT, newId, numbers, round1,
   type ArenaEl, type ElType, type Layout,

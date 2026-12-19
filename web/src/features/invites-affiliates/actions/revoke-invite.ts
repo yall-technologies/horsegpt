@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 
 /** Turn off an invite link that hasn't been used yet. */
 export async function revokeInvite(form: FormData) {

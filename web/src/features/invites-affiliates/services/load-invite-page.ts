@@ -1,5 +1,5 @@
 import "server-only";
-import { supabaseServer, getMe } from "@/lib/supabase/server";
+import { supabaseServer, getMe } from "@core/supabase/server";
 import { memberHandles } from "@/lib/data/handles";
 import { phoneInvitesOn } from "../config/invites";
 import type { ChainLink, InviteCounts, InviteRow } from "../domain/types";

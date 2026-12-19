@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@core/ui/page-header";
 import { DISEASES, TRAVEL_NOTE, diseaseBySlug } from "@/lib/outbreak";
 
 export function generateStaticParams() { return DISEASES.map((d) => ({ slug: d.slug })); }

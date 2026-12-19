@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 import { FormNote } from "@/components/care/fields";
 import { addCommentAction, deleteCommentAction, type FormResult } from "@/app/(app)/video/actions";
 import type { Comment, Drawing, Stroke } from "@/lib/data/vision";

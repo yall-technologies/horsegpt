@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { listPatterns } from "@/lib/data/learn";
 import { DISCIPLINES, disciplineLabel, isDiscipline } from "@/lib/learn-core";
-import { ButtonLink, EmptyState, Icon, PageHeader, cx } from "@/components/ui";
+import { ButtonLink, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { LearnTabs, NotOnYet, StatusBadge } from "@/components/learn/parts";
 import { LearnIcon } from "@/components/learn/icons";

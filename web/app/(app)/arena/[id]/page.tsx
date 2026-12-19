@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArenaEditor } from "@/components/riding/arena-editor";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { ErrorState } from "@/components/ui/error-state";
+import { ErrorState } from "@core/ui/error-state";
 import { getLayout } from "@/lib/data/riding";
 
 export const metadata: Metadata = { title: "Arena designer" };

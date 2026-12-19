@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card } from "@/components/ui/card";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { FIRST_AID, FIRST_AID_NOTE } from "@/lib/first-aid";
 
 export const metadata: Metadata = { title: "First aid" };

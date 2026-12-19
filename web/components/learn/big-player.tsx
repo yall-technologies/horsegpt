@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { cx } from "@/components/ui";
+import { cx } from "@core/ui";
 import { formatSeconds } from "@/lib/learn-core";
 import { LearnIcon } from "./icons";
 

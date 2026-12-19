@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { answer } from "@/lib/ai";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import {
   addAlert, addReview, contactSeller, getMyListing, removeAlert, replyToReview, saveListing, setLeadStatus, setListingStatus, setSaved,
   startFeature, type Photo,

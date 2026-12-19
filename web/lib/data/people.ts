@@ -2,9 +2,9 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { isAccess, isRole, roleName, type Access, type Role } from "@/lib/people";
-import { isMissing } from "./safe";
+import { isMissing } from "@core/data/safe";
 
 // Writes for the People screens (shared ownership and roles). Reads are in lib/data/page-people.ts, with the tables
 // and how the screens' words map to the backend's. Every write is a request: nothing changes until the other side says yes.

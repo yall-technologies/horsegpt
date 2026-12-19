@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShareForm, ShareRow } from "@/components/horses/share-forms";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { ButtonLink, Card, EmptyState, ErrorState } from "@/components/ui";
+import { ButtonLink, Card, EmptyState, ErrorState } from "@core/ui";
 import { getHorseAccess } from "@/lib/data/horses";
 import { horseShares } from "@/lib/data/barn-team";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 
 export const metadata: Metadata = { title: "Share with your vet or farrier" };
 

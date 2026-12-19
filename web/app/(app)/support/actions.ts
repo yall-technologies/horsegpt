@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { createDataRequest, createFeedback, createTicket, replyTicket, TOPICS, type DataKind } from "@/lib/data/support";
 import { appVersion, describeDevice, FEEDBACK_MAX, okShotPath } from "@/lib/feedback-core";
 

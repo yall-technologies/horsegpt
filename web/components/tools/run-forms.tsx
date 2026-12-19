@@ -2,8 +2,8 @@
 import { useId, useState } from "react";
 import { saveRunAction } from "@/app/(app)/tools/actions";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
-import { Button } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
+import { Button } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
 import { PATTERNS, divisionBands, divisionFor, formatMs, parseTime } from "@/lib/tools/runs";
 import { useToolAction } from "./use-tool-action";
 

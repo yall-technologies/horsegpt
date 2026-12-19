@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { KIND_LABEL, type Profile } from "@/lib/profiles";
-import { US_STATES } from "@/lib/states";
+import { US_STATES } from "@core/config/states";
 import { getFollowing, getPageFollowCount } from "@/lib/data/profiles";
 import { getLines, getPageState } from "@/lib/data/page-people";
 import { deleteAnimal, deleteProfile } from "../actions";
-import { ConfirmButton } from "@/components/confirm-button";
+import { ConfirmButton } from "@core/ui/confirm-button";
 import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
 import { FollowButton } from "@/components/profiles/follow-button";
 import { HorseCard, horseLine } from "@/components/horses/horse-card";
 import { PeopleLists } from "@/components/people/people-lists";
-import { Badge, ButtonLink, Card, EmptyState, Icon } from "@/components/ui";
+import { Badge, ButtonLink, Card, EmptyState, Icon } from "@core/ui";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

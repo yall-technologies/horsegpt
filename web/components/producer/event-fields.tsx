@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { EVENT_KINDS } from "@/lib/producer-core";
 
 export type EventDefaults = {

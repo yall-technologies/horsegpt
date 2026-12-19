@@ -1,6 +1,6 @@
 // Shared words and helpers for the feed, messages, notifications, member pages and safety
 // (safe in client and server code, and unit tested in tests/unit/social-core.test.mjs).
-import type { IconName } from "@/components/ui/icons";
+import type { IconName } from "@core/ui/icons";
 
 // Who can see a post (posts.audience in the database: everyone | followers | team).
 // A farm-team post is sent as "team:<page id>" from the post form.

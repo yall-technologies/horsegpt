@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { shortDate, timeIn, todayIn, ymdIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { PHASE_WORDS, dueFrom } from "@/lib/breeding/dates";
 import {
   CHECK_HOURS, FOAL_WATCH_SOURCES, VET_LINE, nextCheckAt, readiness, signWords, watchFromRecords, watchGroup, type Level,
 } from "@/lib/breeding/foal-watch";
 import { boardItem, listBreedingRecords, listBreedings, myHorses, myStallions, recordsFor, type BoardItem, type BreedingRecord } from "@/lib/data/breeding";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
-import { SourceChip } from "@/components/ui/source";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
+import { SourceChip } from "@core/ui/source";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { ActionForm, QuickSigns } from "@/components/breeding/action-form";
 import { Disclosure, GuidanceNote } from "@/components/breeding/bits";

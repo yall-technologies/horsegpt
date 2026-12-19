@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useActionState, useOptimistic, useState, useTransition } from "react";
 import { createLayoutAction, deleteLayoutAction, renameLayoutAction, type ActionResult } from "@/app/(app)/arena/actions";
 import { TextInput } from "@/components/care/fields";
-import { Button, EmptyState } from "@/components/ui";
+import { Button, EmptyState } from "@core/ui";
 import type { SavedLayout } from "@/lib/data/riding";
 import { ArenaSvg } from "./arena-svg";
 import { Note } from "./dialog";

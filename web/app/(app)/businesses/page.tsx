@@ -6,9 +6,9 @@ import { BUSINESS_TYPES, DIRECTORY_KINDS, DIRECTORY_KIND_LABEL, RADIUS_MILES, di
 import { NearMeButton } from "@/components/directory/near-me";
 import { BusinessMap } from "@/components/businesses/business-map";
 import { TrackOnView } from "@/components/track";
-import { US_STATES } from "@/lib/states";
-import { Badge, EmptyState, Icon, PageHeader, cx } from "@/components/ui";
-import { supabaseServer } from "@/lib/supabase/server";
+import { US_STATES } from "@core/config/states";
+import { Badge, EmptyState, Icon, PageHeader, cx } from "@core/ui";
+import { supabaseServer } from "@core/supabase/server";
 
 export const metadata: Metadata = { title: "Business directory" };
 

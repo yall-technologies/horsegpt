@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ButtonLink, EmptyState, PageHeader, Tabs } from "@/components/ui";
+import { ButtonLink, EmptyState, PageHeader, Tabs } from "@core/ui";
 import { LoadFailed, NotOnYet, PhotoBox, ProgressBar, Saved } from "@/components/community/view";
 import { endsLabel } from "@/lib/community";
 import { fundraiserProgress, listFundraisers, myPages, photoUrls } from "@/lib/data/community-board";

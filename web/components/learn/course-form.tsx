@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useId } from "react";
 import Link from "next/link";
-import { Button, buttonClass } from "@/components/ui";
+import { Button, buttonClass } from "@core/ui";
 import { createCourse, type FormState } from "@/app/(app)/learn/actions";
 import { LEVELS, LIMITS, TOPICS } from "@/lib/learn-core";
 import type { Barn } from "@/lib/data/learn";

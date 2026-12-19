@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { safeNext } from "../domain/safe-next";
 import { oauthFailure } from "../domain/providers";
 

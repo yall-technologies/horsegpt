@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logo } from "@/components/logo";
+import { Logo } from "@core/ui/logo";
 import { LegalRequestForm } from "./legal-request-form";
-import { PublicPage } from "@/components/public-page";
+import { PublicPage } from "@features/app-shell";
 
 
 export function CopyrightNotice() {

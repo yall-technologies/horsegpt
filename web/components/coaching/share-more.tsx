@@ -2,7 +2,7 @@
 import { CoachPicker } from "./coach-picker";
 import { useActionState } from "react";
 import { shareWithCoach, type CoachState } from "@/app/(app)/coaching/actions";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 export function ShareWithCoach({ logId }: { logId: string }) {
   const [s, run, pending] = useActionState<CoachState, FormData>(shareWithCoach, {});

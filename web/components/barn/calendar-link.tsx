@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { createFeedAction, revokeFeedAction } from "@features/accounts-signin";
 import { Field, Select } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import { APPLE_STEPS, GOOGLE_STEPS } from "@/lib/barn-team";
 import { CopyField } from "./copy-field";
 

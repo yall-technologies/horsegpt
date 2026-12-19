@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logo } from "@/components/logo";
-import { PublicPage } from "@/components/public-page";
-import { InstallButton } from "@/components/install-button";
-import { getT } from "@/lib/i18n/server";
-import type { Key } from "@/lib/i18n";
+import { Logo } from "@core/ui/logo";
+import { PublicPage } from "@features/app-shell";
+import { InstallButton } from "@features/app-shell";
+import { getT } from "@core/i18n/server";
+import type { Key } from "@core/i18n";
 
 
 function Steps({ title, keys, t }: { title: string; keys: Key[]; t: (k: Key) => string }) {

@@ -1,7 +1,7 @@
 "use client";
 import { useOptimistic, useState, useTransition } from "react";
 import { toggleSaveAction } from "@/app/(app)/event/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 
 // Save / Saved toggle: flips at once (optimistic), then confirms or flips back with a reason.
 export function SaveButton({ eventId, saved, name }: { eventId: string; saved: boolean; name: string }) {

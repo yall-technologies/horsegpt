@@ -2,10 +2,10 @@ import Link from "next/link";
 import { kindLabel, monthName, rideLine, statsLine, type RideCard, type StatsCard } from "@/lib/groups-core";
 import { initials, timeAgo } from "@/lib/social-core";
 import type { GroupPost } from "@/lib/data/groups";
-import { Avatar, Badge, Icon } from "@/components/ui";
+import { Avatar, Badge, Icon } from "@core/ui";
 import { BlockButton } from "@features/trust-safety";
-import { ConfirmButton } from "@/components/confirm-button";
-import { buttonClass } from "@/components/ui/button";
+import { ConfirmButton } from "@core/ui/confirm-button";
+import { buttonClass } from "@core/ui/button";
 import { deletePostAction } from "@/app/(app)/groups/actions";
 import { ReportButton } from "./report-button";
 

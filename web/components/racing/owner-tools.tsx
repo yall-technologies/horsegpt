@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useId } from "react";
 import { addEntryAction, resultsAction, type FormResult } from "@/app/(app)/race-picks/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { Field, FormNote, TextInput } from "@/components/care/fields";
 
 const safe = (fn: (p: FormResult, f: FormData) => Promise<FormResult>) => async (p: FormResult, f: FormData) => {

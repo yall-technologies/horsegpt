@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { myHorsesForAd, myProfiles } from "@/lib/data/market";
 import { priceReport, registryParents } from "@/lib/data/sales";
 import { isHorseKind, isKind, isUuid, KIND_LABEL, KIND_PICK } from "@/lib/market/core";
-import { Icon, PageHeader } from "@/components/ui";
+import { Icon, PageHeader } from "@core/ui";
 import { MarketNav } from "@/components/market/bits";
 import { AdForm, type AdValues } from "@/components/market/ad-form";
 

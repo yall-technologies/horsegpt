@@ -3,7 +3,7 @@ import { useActionState, useMemo, useState } from "react";
 import { gradualAction } from "@/app/(app)/barn/feed/actions";
 import type { ActionResult } from "@/app/(app)/barn/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { Button, Card } from "@/components/ui";
+import { Button, Card } from "@core/ui";
 import { FEED_KINDS, type FeedPlan } from "@/lib/barn-shared";
 import { FEED_SOURCES, GRADUAL_MAX, GRADUAL_MIN, gradualPlan, feedLineWords } from "@/lib/feed-deep";
 import { Note } from "./kit";

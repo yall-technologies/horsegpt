@@ -5,7 +5,7 @@ import { logSessionAction, updateLogAction, type FormResult } from "@/app/(app)/
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
 import { RideExtras } from "./billing-fields";
 import type { LinkRef } from "@/lib/links";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { HOW_LABEL, LOG_KINDS } from "@/lib/ride-core";
 
 export type HorseOption = { id: string; name: string };

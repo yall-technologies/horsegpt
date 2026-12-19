@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { isMissing, loadRows } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { isMissing, loadRows } from "@core/data/safe";
 import { FEEDBACK_PREFIX, feedbackBody, feedbackSubject } from "@/lib/feedback-core";
 
 // Support and safety for members (and the admin side of tickets and data requests).

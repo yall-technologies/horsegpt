@@ -1,6 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { safeNext } from "../domain/safe-next";
 import { cleanCode, isE164 } from "../domain/phone";
 import { phoneSignInOn } from "./phone-sign-in-on";

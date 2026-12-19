@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { searchDirectory } from "@/lib/data/directory";
-import { US_STATES, isState } from "@/lib/states";
-import { Button, ButtonLink, EmptyState, PageHeader } from "@/components/ui";
+import { US_STATES, isState } from "@core/config/states";
+import { Button, ButtonLink, EmptyState, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { DirCard } from "@/components/directory/dir-card";
 import { NearMeButton } from "@/components/directory/near-me";
@@ -11,7 +11,7 @@ import { TrackOnView } from "@/components/track";
 import { isServiceKind } from "@/components/directory/kinds";
 import { searchBusinesses } from "@/lib/directory";
 import { BUSINESS_TYPE_LABEL, DISCIPLINES, PRO_KIND_TO_TYPE, PRO_TYPES, TYPE_TO_PRO_KIND, directoryHref, isBusinessType, milesText, ratingText, typeLabel, type BusinessType, type Listing } from "@/lib/directory-core";
-import { Badge, Icon } from "@/components/ui";
+import { Badge, Icon } from "@core/ui";
 
 // Business directory listings that fit the same search (83k public listings, yalls-backend). Joined here so
 // "Find a pro" shows both members' own pages and every listed business nearby (Dec 16 2026, directory step 4).

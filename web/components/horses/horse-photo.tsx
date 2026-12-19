@@ -1,9 +1,9 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseBrowser } from "@core/supabase/client";
 import { setHorsePhoto } from "@/app/(app)/horses/actions";
-import { Icon } from "@/components/ui";
+import { Icon } from "@core/ui";
 
 // Phone photos are big: shrink to 1600 px JPEG before sending (the photos bucket takes 5 MB a file).
 async function shrink(f: File): Promise<File> {

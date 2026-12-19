@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { fileLinks, listVoiceNotes } from "@/lib/data/learn";
 import { formatSeconds } from "@/lib/learn-core";
-import { Badge, Card, EmptyState, PageHeader, buttonClass } from "@/components/ui";
-import { ConfirmButton } from "@/components/confirm-button";
+import { Badge, Card, EmptyState, PageHeader, buttonClass } from "@core/ui";
+import { ConfirmButton } from "@core/ui/confirm-button";
 import { LoadFailed } from "@/components/social/states";
 import { LearnTabs, NotOnYet, SectionTitle } from "@/components/learn/parts";
 import { VoiceNotePlayer } from "@/components/learn/voice-note-player";

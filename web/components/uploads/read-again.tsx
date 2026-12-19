@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 import type { Extraction, Proposal } from "@/lib/extract/core";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { Button } from "@core/ui/button";
+import { EmptyState } from "@core/ui/empty-state";
 import { UploadReviewPage } from "./review-page";
 
 // An upload that couldn't be read, or never finished reading: "Read again" reads the stored files once more (up to 5 minutes

@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { startTransition, useActionState, useEffect, useState } from "react";
 import { sendTicket, type SendState } from "@/app/(app)/support/actions";
-import { Button, ButtonLink, Icon } from "@/components/ui";
-import { cx } from "@/components/ui/cx";
+import { Button, ButtonLink, Icon } from "@core/ui";
+import { cx } from "@core/ui/cx";
 
 const DRAFT = "horsegpt-support-draft";
 

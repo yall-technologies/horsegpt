@@ -1,5 +1,5 @@
 import "server-only";
-import { db, loaded, savedError, type Loaded, type Saved } from "./db";
+import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 
 // Connections: barn cameras (horsegpt.barn_cameras), calendar feed links (horsegpt.calendar_feeds via
 // calendar_feed_create / calendar_feed_revoke), and imports into training_logs, animals and care_records.

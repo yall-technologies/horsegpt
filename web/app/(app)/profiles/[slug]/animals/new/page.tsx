@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { AnimalForm } from "./form";
 
 export const metadata: Metadata = { title: "Add horse" };

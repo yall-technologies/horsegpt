@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { claimRegistryPage, decideRegistryClaim, leaveRegistryPage, withdrawRegistryClaim } from "@/lib/data/registry-claims";
 import { CLAIM_MESSAGES, HORSE_CLAIM_ROLES, roleWord, type ClaimKind } from "@/lib/registry-claims-core";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Icon } from "@/components/ui/icons";
+import { Badge } from "@core/ui/badge";
+import { Button } from "@core/ui/button";
+import { Card } from "@core/ui/card";
+import { Icon } from "@core/ui/icons";
 import { WrongButton } from "@/components/community/wrong-sheet";
 
 type Member = { name: string; role: string; is_me: boolean; link_id: string | null };

@@ -1,4 +1,4 @@
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 
 /** Sent / not sent line for safety alerts (FormNote says "Saved", which isn't right for an alert). */
 export function SentNote({ result }: { result: { ok: boolean; message: string } | null }) {

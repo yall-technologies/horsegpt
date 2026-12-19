@@ -4,13 +4,13 @@ import { FootChart, FootLogForm } from "@/components/health/foot-log";
 import { GrazingHelper } from "@/components/health/grazing-helper";
 import { LaminitisChecker } from "@/components/health/laminitis-checker";
 import { Sheet } from "@/components/care/sheet";
-import { Badge } from "@/components/ui/badge";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { listFootLogs, listLaminitisChecks } from "@/lib/data/health";
 import { ENDO_GUIDE, LAMINITIS_NUMBER_SOURCES, LAMINITIS_SOURCES, LEVEL_WORDS, compareChecks, footFlags, obelFor, testReminder } from "@/lib/laminitis";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Laminitis and metabolic risk" };
 

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { addCameraAction, type FormResult } from "@/app/(app)/connect/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { Button, Icon } from "@/components/ui";
+import { Button, Icon } from "@core/ui";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
 import type { CameraKind } from "@/lib/data/connect";
 

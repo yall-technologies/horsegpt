@@ -1,6 +1,6 @@
 "use server";
-import { supabaseServer } from "@/lib/supabase/server";
-import { isState } from "@/lib/states";
+import { supabaseServer } from "@core/supabase/server";
+import { isState } from "@core/config/states";
 import { isAgeGroup } from "@features/trust-safety";
 
 // Google/Apple: check the same answers (no password), then record a short-lived claim so the account Google/Apple

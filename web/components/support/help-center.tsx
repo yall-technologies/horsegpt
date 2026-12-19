@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState, type ReactNode } from "react";
-import { Icon } from "@/components/ui";
+import { Icon } from "@core/ui";
 
 export type Article = { id: string; group: string; title: string; words: string; body: ReactNode };
 

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FeedMaker } from "@/components/connect/feed-maker";
-import { Button, Card, Icon, PageHeader, type IconName } from "@/components/ui";
+import { Button, Card, Icon, PageHeader, type IconName } from "@core/ui";
 import { longDate, ymdIn } from "@/lib/care-dates";
 import { listCameras, listFeeds } from "@/lib/data/connect";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { revokeFeedAction } from "./actions";
 
 export const metadata: Metadata = { title: "Connections" };

@@ -1,7 +1,7 @@
 import "server-only";
 import { tool, type ToolSet } from "ai";
 import { z } from "zod";
-import type { supabaseServer } from "@/lib/supabase/server";
+import type { supabaseServer } from "@core/supabase/server";
 import { findEvents, findPrograms } from "@/lib/data/results-read";
 import { ASSOCIATIONS } from "@/lib/rules/associations";
 import { PATTERNS } from "@/lib/rules/patterns";

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Icon } from "@/components/ui";
+import { Icon } from "@core/ui";
 import { OfferForm } from "./offer-form";
 
 // "Edit" on one of my offers opens the same form, filled in, right under it.

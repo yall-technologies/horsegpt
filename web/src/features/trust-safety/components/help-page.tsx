@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logo } from "@/components/logo";
-import { PublicPage } from "@/components/public-page";
+import { Logo } from "@core/ui/logo";
+import { PublicPage } from "@features/app-shell";
 import { HelpCenter, type Article } from "@/components/support/help-center";
 
 

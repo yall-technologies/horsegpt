@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { Decisions, Extraction, Proposal, Step } from "@/lib/extract/core";
-import { ButtonLink } from "@/components/ui/button";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { cx } from "@/components/ui/cx";
+import { ButtonLink } from "@core/ui/button";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { cx } from "@core/ui/cx";
 import { FactGrid } from "@/components/records/fact-grid";
 import { QuoteBox } from "@/components/records/quote-box";
 import { Rich } from "@/components/records/rich";

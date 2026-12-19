@@ -9,8 +9,8 @@ import { clockWords, FEED_DUE, feedLineWords } from "@/lib/feed-deep";
 import { feedBoard, listAssignments, listPlaces } from "@/lib/data/barn";
 import { feedInfo } from "@/lib/data/barn-deep";
 import { getMyBarn } from "@/lib/data/care";
-import { getMe } from "@/lib/supabase/server";
-import { getTz } from "@/lib/tz";
+import { getMe } from "@core/supabase/server";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Feed chart" };
 

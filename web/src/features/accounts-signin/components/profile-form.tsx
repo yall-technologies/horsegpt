@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import { KINDS, KIND_LABEL, type Kind, type Profile } from "@/lib/profiles";
-import { US_STATES } from "@/lib/states";
+import { US_STATES } from "@core/config/states";
 import type { PState } from "@/app/(app)/profiles/actions";
 
 type Props = { action: (s: PState, f: FormData) => Promise<PState>; profile?: Profile; defaultKind?: Kind; submitLabel: string };

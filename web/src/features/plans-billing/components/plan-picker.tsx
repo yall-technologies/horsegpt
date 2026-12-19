@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { Badge, Button, Icon, cx } from "@/components/ui";
+import { Badge, Button, Icon, cx } from "@core/ui";
 import { startCheckout } from "../services/start-checkout";
 import { openBillingPortal } from "../services/open-billing-portal";
 import {

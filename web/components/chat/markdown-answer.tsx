@@ -2,7 +2,7 @@
 import { memo } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { SourceChip, type Source } from "@/components/ui/source";
+import { SourceChip, type Source } from "@core/ui/source";
 import { MARKER } from "@/lib/answer-format";
 
 const CITE = "#source-";

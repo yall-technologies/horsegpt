@@ -1,7 +1,7 @@
 "use server";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { normalizePhone } from "../domain/phone";
-import { isState } from "@/lib/states";
+import { isState } from "@core/config/states";
 import { isAgeGroup } from "@features/trust-safety";
 import { phoneSignInOn } from "./phone-sign-in-on";
 import { PhoneState, off, sendProblem } from "../domain/phone-actions-shared";

@@ -2,7 +2,7 @@
 import { useActionState, useId } from "react";
 import { pickAction, scoreAction } from "@/app/(app)/fan/actions";
 import type { FormState } from "@/app/(app)/groups/actions";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 // Pick or take off one horse-and-rider pair (fantasy). Errors show right under the button.
 export function PickButton({ event, horse, rider, picked, disabled }: { event: string; horse: string; rider: string | null; picked: boolean; disabled?: boolean }) {

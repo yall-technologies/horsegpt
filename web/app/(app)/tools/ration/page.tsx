@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { RationForm } from "@/components/barn/ration-form";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@core/ui/page-header";
 import { callName, listHorses } from "@/lib/data/care";
 import { getUnits } from "@/lib/data/riding";
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Logo } from "@/components/logo";
-import { Icon, cx } from "@/components/ui";
+import { Logo } from "@core/ui/logo";
+import { Icon, cx } from "@core/ui";
 
 const STEPS = ["Create account", "Your profile"];
 

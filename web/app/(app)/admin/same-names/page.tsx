@@ -4,8 +4,8 @@ import { requireAdmin } from "@/lib/data/admin";
 import { AdminKeyMissing, sameQueue, type SamePair, type SameStatus } from "@/lib/directory-admin";
 import { entityHref } from "@/lib/entity-core";
 import { AdminActionForm } from "@/components/admin/directory-forms";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
 import { count, usd } from "@/components/results/format";
 import { decidePair } from "./actions";
 

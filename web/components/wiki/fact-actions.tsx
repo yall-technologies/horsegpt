@@ -1,8 +1,8 @@
 "use client";
 import { useActionState } from "react";
 import { ActionForm, type ActionResult } from "@/components/community/action-form";
-import { Button } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
+import { Button } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
 
 type Act = (prev: ActionResult, f: FormData) => Promise<ActionResult>;
 

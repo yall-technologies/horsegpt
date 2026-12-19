@@ -1,8 +1,8 @@
 import { cancelChange } from "@/lib/data/people";
 import { pct, shortDate } from "@/lib/people";
 import type { ChangeLine } from "@/lib/data/page-people";
-import { Badge, Card } from "@/components/ui";
-import { ConfirmButton } from "@/components/confirm-button";
+import { Badge, Card } from "@core/ui";
+import { ConfirmButton } from "@core/ui/confirm-button";
 import { PartyMark } from "./party-mark";
 import { SectionLabel } from "./sub-page";
 

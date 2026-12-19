@@ -4,7 +4,7 @@ import { logVisitAction, billOwnerAction } from "@/app/(app)/vet/actions";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
 import { useSubmit } from "@/components/health/use-submit";
 import { Note } from "@/components/riding/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { VISIT_TYPES, type VisitType } from "@/lib/vet";
 
 // Log an exam, a treatment or a medicine on a horse that was shared with me.

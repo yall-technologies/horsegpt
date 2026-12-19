@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { acceptAction } from "@/app/(app)/barn/team/actions";
 import { Note } from "@/components/riding/dialog";
-import { Badge, Button, ButtonLink, Card } from "@/components/ui";
+import { Badge, Button, ButtonLink, Card } from "@core/ui";
 
 const WHY: Record<string, string> = {
   used: "This invite was already used.",

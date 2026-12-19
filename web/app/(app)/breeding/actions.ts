@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { todayIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { checkPlan, dayDiff, dueFrom, foalMilestones, isDay, lastBred, nextHeat, plusDays, semenQuality } from "@/lib/breeding/dates";
 import { cleanCameraUrl, isCheckHours, signWords, typedNumber, hasAnySign, type Signs } from "@/lib/breeding/foal-watch";
 import { searchEntities } from "@/lib/data/entities";

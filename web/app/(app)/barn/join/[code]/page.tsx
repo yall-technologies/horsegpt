@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { JoinCard } from "@/components/barn/accept-invite";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { ButtonLink, Card, ErrorState, PageHeader } from "@/components/ui";
+import { ButtonLink, Card, ErrorState, PageHeader } from "@core/ui";
 import { healthWords, isInviteCode, roleLabel } from "@/lib/barn-team";
 import { peekInvite } from "@/lib/data/barn-team";
 

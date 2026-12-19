@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash, randomUUID } from "node:crypto";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import type { Decisions, ExistingRecord, Extraction, FileInfo, HorseRecordData, Proposal, WritePlan } from "@/lib/extract/core";
 import { myHorsesRpc } from "./horses";
 

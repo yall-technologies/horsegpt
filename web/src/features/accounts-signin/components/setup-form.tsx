@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveSetupForm, type FormSetupState } from "../actions/save-setup-form";
 import { EVENTS, ROLE_INFO } from "../config/setup-choices";
-import { US_STATES } from "@/lib/states";
-import { Button, Icon, buttonClass, cx } from "@/components/ui";
+import { US_STATES } from "@core/config/states";
+import { Button, Icon, buttonClass, cx } from "@core/ui";
 
 type Acc = { first_name: string; last_name: string; city: string | null; state: string | null; roles: string[] };
 

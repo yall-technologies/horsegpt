@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EmptyState } from "@/components/ui/empty-state";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { EmptyState } from "@core/ui/empty-state";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { ProfileForm } from "@features/accounts-signin";
 import { updateProfile } from "../../actions";
 import type { Profile } from "@/lib/profiles";

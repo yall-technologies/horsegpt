@@ -2,7 +2,7 @@ import "server-only";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { labelOf } from "@/lib/care-report-plus";
 import { snapshotCsv } from "@/lib/care-share";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { callName, getHorse } from "./care";
 import { loadReport, parseQuery } from "./care-report";
 import { createShare } from "./care-share";

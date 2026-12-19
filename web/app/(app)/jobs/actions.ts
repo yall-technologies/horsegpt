@@ -1,9 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { CONTACT_IN_TEXT, isJobKind } from "@/components/jobs/kinds";
-import { isState } from "@/lib/states";
+import { isState } from "@core/config/states";
 import { REPORT_REASONS } from "@features/trust-safety";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows } from "@/lib/data/safe";
+import { supabaseServer } from "@core/supabase/server";
+import { loadRows } from "@core/data/safe";
 
 /** Whether the member's plan includes a feature (plan_features.feature_key). False when it can't be checked. */
 export async function planAllows(feature: string): Promise<boolean> {

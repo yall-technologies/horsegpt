@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { isMissing } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { isMissing } from "@core/data/safe";
 import { myHorsesRpc } from "./horses";
 
 // The member's own incentive / futurity nominations (HorseGPT APP tables program_enrollments, programs,

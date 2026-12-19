@@ -3,7 +3,7 @@ import { useId, useState, useTransition } from "react";
 import Link from "next/link";
 import { saveProfileAction, type ActionResult } from "@/app/(app)/tools/blankets/actions";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
-import { Badge, Button, Icon } from "@/components/ui";
+import { Badge, Button, Icon } from "@core/ui";
 import { barnTonight, DEFAULT_PROFILE, matchBlanket, planWeek, weatherInput, type AgeGroup, type BlanketAdvice, type Clip, type Condition, type ForecastDay, type ForecastLike, type HorseProfile, type OwnBlanket, type Runs } from "@/lib/blanket";
 import { formatTemp, type TempUnit } from "@/lib/units";
 

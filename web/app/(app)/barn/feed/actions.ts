@@ -5,7 +5,7 @@ import { FEED_KINDS } from "@/lib/barn-shared";
 import { isYmd, todayIn } from "@/lib/care-dates";
 import { GRADUAL_MAX, GRADUAL_MIN, gradualPlan } from "@/lib/feed-deep";
 import { applyGradual, changeFeedItem, stopFeedItem } from "@/lib/data/barn-deep";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";
 const isUuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);

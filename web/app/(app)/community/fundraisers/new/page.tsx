@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState, PageHeader } from "@/components/ui";
+import { EmptyState, PageHeader } from "@core/ui";
 import { FundraiserForm } from "@/components/community/fundraiser-forms";
 import { BackLink, LoadFailed } from "@/components/community/view";
 import { myId, myPages } from "@/lib/data/community-board";

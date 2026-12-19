@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { adminOverview, requireAdmin } from "@/lib/data/admin";
 import { aiUsage } from "@/lib/data/admin-quality";
-import { PageHeader } from "@/components/ui";
+import { PageHeader } from "@core/ui";
 import { Section, StatTile, day, usd } from "@/components/admin/bits";
 
 export const metadata: Metadata = { title: "Admin" };

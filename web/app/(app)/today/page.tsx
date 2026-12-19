@@ -8,15 +8,15 @@ import { RoundsToday } from "@/components/barn/rounds-today";
 import { QuickLogBox } from "@/components/quick-log/quick-log-box";
 import { RidingToday } from "@/components/riding/today-cards";
 import { TzCookie } from "@/components/care/tz-cookie";
-import { ButtonLink } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Icon } from "@/components/ui/icons";
+import { ButtonLink } from "@core/ui/button";
+import { EmptyState } from "@core/ui/empty-state";
+import { Icon } from "@core/ui/icons";
 import { addDays, dayTitle, dueWords, shortDate } from "@/lib/care-dates";
 import { getMyBarn } from "@/lib/data/care";
 import { careContext } from "@/lib/data/context";
 import { pickPrompts } from "@/lib/helper-pick";
-import { getLang } from "@/lib/i18n/server";
-import { makeT } from "@/lib/i18n";
+import { getLang } from "@core/i18n/server";
+import { makeT } from "@core/i18n";
 
 export const metadata: Metadata = { title: "Today" };
 

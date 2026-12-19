@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 export function SaveBox({ saving, error, offline, onSave, later, onAdd }: {
   saving: boolean; error: string | null; offline: boolean; onSave: () => void;

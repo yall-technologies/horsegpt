@@ -7,7 +7,7 @@ import { fromPlacings, fromProgeny, fromSales, fromStandings, type DbFact } from
 import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { searchHorses, getPedigree, getFoals, pathLabel, REGISTRY_SOURCE, RegistryUnavailable } from "@/lib/registry";
-import type { supabaseServer } from "@/lib/supabase/server";
+import type { supabaseServer } from "@core/supabase/server";
 import { findResults, resultsFor, findEvents, eventPlacings, standingsBoards, standings, boardLabel, sireProgeny, findSales, incentivePayouts, placeLabel } from "@/lib/data/results-read";
 import {
   weightTapeLb, weightTapeFromCm, feedPerDay, waterGallons, dewormerDose, heightAll, foalingDates, footingUS, hennekeFor, isYmdDate,

@@ -13,7 +13,6 @@ export { blockMember } from "./actions/block-member";
 export { unblockMember } from "./actions/unblock-member";
 export { sendLegalRequest } from "./actions/send-legal-request";
 export { BlockButton } from "./components/block-button";
-export { CookieNotice } from "./components/cookie-notice";
 export { LegalRequestForm } from "./components/legal-request-form";
 export { LegalText } from "./components/legal-text";
 export { ReportForm } from "./components/report-form";

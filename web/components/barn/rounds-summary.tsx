@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Bar } from "@/components/riding/dialog";
-import { Badge, Icon } from "@/components/ui";
+import { Badge, Icon } from "@core/ui";
 import { dayShort } from "@/lib/care-dates";
 import { hasPhotoFlag, horseCode, plainNote, splitKey, type Missed, type RoundList, type RoundTick, type weeklyCompletion } from "@/lib/rounds";
 

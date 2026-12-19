@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows, type Loaded } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { loadRows, type Loaded } from "@core/data/safe";
 import type { BookingKind, BookingStatus, OpenTime } from "@/lib/booking-core";
 
 // Lesson, stall and service booking (migration 20261217260001_horsegpt_bookings.sql).

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon } from "@/components/ui/icons";
+import { Icon } from "@core/ui/icons";
 import { shortDate } from "@/lib/care-dates";
 import type { TrainingLog } from "@/lib/data/ride";
 import { HOW_LABEL, KIND_LABEL, distWords, minutesWords, runWords, type Units } from "@/lib/ride-core";

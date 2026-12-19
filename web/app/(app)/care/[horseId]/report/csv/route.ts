@@ -2,7 +2,7 @@ import { isSection, tableCsv, tablesCsv } from "@/lib/care-report-plus";
 import { todayIn } from "@/lib/care-dates";
 import { callName, getHorse } from "@/lib/data/care";
 import { loadReport, parseQuery } from "@/lib/data/care-report";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 // A horse's care report as a CSV file. Same choices as the page: ?from=&to=&preset=&s=vaccines&s=health. ?section=vaccines = that one section.
 export const dynamic = "force-dynamic";

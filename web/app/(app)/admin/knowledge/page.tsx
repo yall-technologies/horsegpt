@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { memberNames, requireAdmin } from "@/lib/data/admin";
 import { listKnowledge } from "@/lib/data/admin-quality";
-import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { NotOnYet, day } from "@/components/admin/bits";
-import { ConfirmButton } from "@/components/confirm-button";
-import { buttonClass } from "@/components/ui/button";
+import { ConfirmButton } from "@core/ui/confirm-button";
+import { buttonClass } from "@core/ui/button";
 import { removeKnowledgeAction } from "../actions";
 
 export const metadata: Metadata = { title: "Knowledge sources (admin)" };

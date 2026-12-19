@@ -1,5 +1,5 @@
 import "server-only";
-import type { supabaseService } from "@/lib/supabase/service";
+import type { supabaseService } from "@core/supabase/service";
 import { stripe } from "./stripe-request";
 import { applyLearnSession } from "./apply-learn-session";
 import {

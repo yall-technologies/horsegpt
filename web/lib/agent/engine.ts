@@ -1,6 +1,6 @@
 import "server-only";
-import { db } from "@/lib/data/db";
-import { getTz } from "@/lib/tz";
+import { db } from "@core/data/db";
+import { getTz } from "@core/config/tz";
 import { todayIn } from "@/lib/care-dates";
 import { AGENT_ACTIONS, ALREADY_GONE, isAgentKey, type AnyAgentAction, type Ctx } from "./actions";
 import { canMove, decide, expired, quotaLeft, QUOTA_MSG, type AgeGroup, type Quota } from "./policy";

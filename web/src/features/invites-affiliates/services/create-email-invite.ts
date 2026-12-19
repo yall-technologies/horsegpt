@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { sendInviteEmail, siteUrl } from "@/lib/email/send";
+import { supabaseServer } from "@core/supabase/server";
+import { sendInviteEmail, siteUrl } from "@core/email/send";
 import type { InviteChannel } from "../config/invites";
 import { inviteErrorText } from "../domain/invite-errors";
 import type { InviteState } from "../domain/types";

@@ -5,7 +5,7 @@ import { sendCellCode } from "../actions/send-cell-code";
 import type { CellState } from "../domain/cell-actions-shared";
 import { PhoneInput } from "./phone-input";
 import { CodeEntry } from "./code-entry";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import { formatPhone, lastFour } from "../domain/phone";
 
 // Account page, "Cell number" (PHONE_SIGNIN=1): add a number or change it. A code is texted to the new number first.

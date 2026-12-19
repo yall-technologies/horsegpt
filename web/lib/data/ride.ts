@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { addCalendarItem } from "./calendar";
-import { db, loaded, savedError, type Loaded, type Saved } from "./db";
+import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import type { Gaits, GoalKind, Route, Units } from "@/lib/ride-core";
 
 // Riding and training data. Tables (horsegpt schema, row security on):

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { createTripAction, type FormResult } from "@/app/(app)/travel/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import { US_STATES } from "@/lib/travel/states";
 import { Note, Submit, useKeepForm } from "./ui";
 

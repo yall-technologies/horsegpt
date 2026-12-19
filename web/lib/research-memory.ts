@@ -1,5 +1,5 @@
 import "server-only";
-import { supabaseService } from "@/lib/supabase/service";
+import { supabaseService } from "@core/supabase/service";
 import type { WebHit } from "@/lib/web-search";
 
 // Research memory (Kinnon 2026-12-16: "save those responses in our database so it pulls from our info").

@@ -2,7 +2,7 @@
 import { useActionState, useEffect, useId, useRef } from "react";
 import { commentAction, sendAction, startAction, type FormState } from "@/lib/data/social-actions";
 import { COMMENT_MAX, MESSAGE_MAX } from "@/lib/social-core";
-import { Icon, buttonClass, cx } from "@/components/ui";
+import { Icon, buttonClass, cx } from "@core/ui";
 
 // Text box + Send. Keeps the text when sending fails, so "tap to retry" is one tap.
 function TextSend({ action, hidden, label, placeholder, max, sendLabel, rows = 2, sticky }: {

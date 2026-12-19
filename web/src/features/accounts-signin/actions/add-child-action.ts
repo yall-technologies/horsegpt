@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { addChild } from "../services/add-child";
 
 export type ChildState = { error?: string; done?: string };

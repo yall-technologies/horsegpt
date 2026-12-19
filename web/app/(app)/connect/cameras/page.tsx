@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CameraForm, KIND_LABEL } from "@/components/connect/camera";
-import { Badge, Card, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Badge, Card, EmptyState, Icon, PageHeader } from "@core/ui";
 import { callName, listHorses } from "@/lib/data/care";
 import { listCameras, myBarns } from "@/lib/data/connect";
 

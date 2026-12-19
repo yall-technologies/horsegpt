@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ButtonLink } from "@/components/ui";
+import { ButtonLink } from "@core/ui";
 import { feedBoard, lowStock } from "@/lib/data/barn";
 import { roundOverview } from "@/lib/data/barn-deep";
 import { runsOn } from "@/lib/rounds";

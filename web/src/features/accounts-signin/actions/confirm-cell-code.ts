@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { cleanCode, isE164 } from "../domain/phone";
 import { CellState, off, on } from "../domain/cell-actions-shared";
 

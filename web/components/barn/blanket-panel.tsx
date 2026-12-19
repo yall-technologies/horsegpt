@@ -5,7 +5,7 @@ import { todayIn } from "@/lib/care-dates";
 import { listBlanketProfiles, listOwnBlankets } from "@/lib/data/blanket";
 import { callName, listHorses } from "@/lib/data/care";
 import { getSettings } from "@/lib/data/riding";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { ageGroup, DEFAULT_PROFILE, weatherInput } from "@/lib/blanket";
 import { barnWeather, type WeatherResult } from "@/lib/weather";
 

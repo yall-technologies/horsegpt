@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { adminEdit, adminHide, adminMerge, adminSplit } from "@/lib/directory-admin";
 
 // Directory admin actions. Checks: HorseGPT admin here, admin key in the database, reason required, every change logged.

@@ -2,7 +2,7 @@
 import { useRef, useState, useTransition } from "react";
 import { placeRectAction } from "@/app/(app)/barn/places/actions";
 import type { ActionResult } from "@/app/(app)/barn/actions";
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 import { PLACE_LABEL } from "@/lib/barn-shared";
 import { MAP_MAX, autoLayout, barSpan, clampRect, groupsOn, type Group, type PlaceGeo, type Rect } from "@/lib/barn-map";
 import { DAY_NAMES } from "@/lib/barn-shared";

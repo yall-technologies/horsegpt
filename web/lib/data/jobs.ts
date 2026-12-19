@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows, type Loaded } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { loadRows, type Loaded } from "@core/data/safe";
 
 // Jobs board (migration 20261217040000_horsegpt_wave5_content.sql).
 //   job_list(q, kind, state, mine, before, limit), job_get(id) -> can_contact ok|own|minor|closed|contacted|youth_rule|unavailable

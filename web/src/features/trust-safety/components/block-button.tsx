@@ -1,7 +1,7 @@
 import { blockMember } from "../actions/block-member";
 import { unblockMember } from "../actions/unblock-member";
-import { ConfirmButton } from "@/components/confirm-button";
-import { buttonClass } from "@/components/ui/button";
+import { ConfirmButton } from "@core/ui/confirm-button";
+import { buttonClass } from "@core/ui/button";
 
 export function BlockButton({ userId, back, blocked, label = "Block this member" }: { userId: string; back: string; blocked?: boolean; label?: string }) {
   if (blocked) {

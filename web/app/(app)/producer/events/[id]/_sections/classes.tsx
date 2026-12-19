@@ -1,9 +1,9 @@
 import { classPurse, eventClasses, eventEntries, eventExtras } from "@/lib/data/producer";
 import { CLASS_STATUS, EXTRA_KINDS, label, money, whenIn } from "@/lib/producer-core";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
 import { ClassFields } from "./class-fields";

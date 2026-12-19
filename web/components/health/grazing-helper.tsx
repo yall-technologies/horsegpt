@@ -1,7 +1,7 @@
 "use client";
 import { useId, useMemo, useState } from "react";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@core/ui/badge";
 import { GRAZING_TIPS, grazingRisk, type GrazeInput } from "@/lib/laminitis";
 
 const TONE = { lower: "ok", caution: "warn", high: "danger" } as const;

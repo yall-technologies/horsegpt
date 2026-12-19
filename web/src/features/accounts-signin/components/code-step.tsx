@@ -4,7 +4,7 @@ import { resendCode } from "../actions/resend-code";
 import { verifyPhoneCode } from "../actions/verify-phone-code";
 import type { PhoneState } from "../domain/phone-actions-shared";
 import { formatPhone, lastFour } from "../domain/phone";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import { CodeEntry, useCountdown } from "./code-entry";
 
 // Step 2 of phone sign-in or sign-up: type the 6-digit code we texted. Sends itself when all 6 are in.

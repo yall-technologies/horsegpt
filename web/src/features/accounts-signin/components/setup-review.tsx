@@ -2,7 +2,7 @@ import Link from "next/link";
 import { SECTION_LABEL } from "../config/setup-choices";
 import { summary } from "../domain/setup-plan";
 import type { SectionKey } from "../domain/setup-types";
-import { Button, Icon, buttonClass, cx } from "@/components/ui";
+import { Button, Icon, buttonClass, cx } from "@core/ui";
 
 export function Review({ sections, onEdit }: { sections: ReturnType<typeof summary>; onEdit: (k: SectionKey) => void }) {
   return (

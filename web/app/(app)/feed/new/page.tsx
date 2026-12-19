@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { getResultCard, tagOptions } from "@/lib/data/social";
 import { isUuid } from "@/lib/social-core";
-import { Icon, PageHeader } from "@/components/ui";
+import { Icon, PageHeader } from "@core/ui";
 import { ComposeForm } from "@/components/social/compose-form";
 
 export const metadata: Metadata = { title: "New post" };

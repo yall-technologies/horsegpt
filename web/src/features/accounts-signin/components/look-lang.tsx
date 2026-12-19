@@ -1,9 +1,9 @@
 "use client";
 import { useActionState, useRef, useState, useSyncExternalStore } from "react";
-import { savePrefs, type PrefsState } from "@/lib/i18n/actions";
-import { LANGS, LOOKS, type Lang, type Look } from "@/lib/i18n";
-import { useT } from "@/lib/i18n/client";
-import { cx } from "@/components/ui/cx";
+import { savePrefs, type PrefsState } from "@core/i18n/actions";
+import { LANGS, LOOKS, type Lang, type Look } from "@core/i18n";
+import { useT } from "@core/i18n/client";
+import { cx } from "@core/ui/cx";
 
 const pill = "relative inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-[10px] px-3 text-center text-[15px] font-semibold " +
   "has-[:checked]:bg-teal has-[:checked]:text-white has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-teal has-[:focus-visible]:outline-offset-2";

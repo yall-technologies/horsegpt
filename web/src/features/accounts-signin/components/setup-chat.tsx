@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEv
 import { saveChatSetup } from "../actions/save-chat-setup";
 import { filledCount, plan, sectionQuestionIds, summary } from "../domain/setup-plan";
 import type { Answers, Ctx, Question, RoleKey, SectionKey } from "../domain/setup-types";
-import { Button, Icon, cx } from "@/components/ui";
+import { Button, Icon, cx } from "@core/ui";
 import { Bot } from "./setup-bot";
 import { Progress } from "./setup-progress";
 import { ProfilePanel } from "./setup-profile-panel";

@@ -1,7 +1,7 @@
 "use client";
 import qrcode from "qrcode-generator";
 import { useMemo } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 
 // QR codes made in the browser with qrcode-generator (MIT licence, Kazuhiko Arase). Nothing is sent anywhere.
 // Text is encoded as UTF-8 so accents and symbols survive.

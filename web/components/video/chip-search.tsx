@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { chipSearchAction, saveChipAction, type ChipState, type FormResult } from "@/app/(app)/video/actions";
 import type { HorseOption } from "./video-review-form";

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { ButtonLink } from "@core/ui/button";
+import { PageHeader } from "@core/ui/page-header";
 import { ReviewResult } from "@/components/video/review-result";
 import { SaveCareForm } from "@/components/video/save-care-form";
 import { careRecordForReview, getReview, signedUrls } from "@/lib/data/vision";
 import { longDate, ymdIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { KINDS } from "@/lib/vision/kinds";
 
 export const metadata: Metadata = { title: "AI look" };

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { eventClasses, eventSchedule, eventSponsors, myProducerApp, signedImage, type EventAccess } from "@/lib/data/producer";
 import { localInput, whenIn } from "@/lib/producer-core";
-import { Card } from "@/components/ui/card";
+import { Card } from "@core/ui/card";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
 import { EventFields } from "@/components/producer/event-fields";

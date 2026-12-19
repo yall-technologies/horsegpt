@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useId, useRef } from "react";
 import { enquiryAction, statusAction, type FormResult } from "@/app/(app)/business/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
 
 type Opt = readonly (readonly [string, string])[];

@@ -1,4 +1,4 @@
-import { cx } from "@/components/ui";
+import { cx } from "@core/ui";
 import { initials } from "@/lib/people";
 
 // Initials mark for a line on a People list: round for a person, a rounded square in the gold tone for a business,

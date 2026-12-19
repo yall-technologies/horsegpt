@@ -2,9 +2,9 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Extraction, Proposal } from "@/lib/extract/core";
-import { supabaseBrowser } from "@/lib/supabase/client";
-import { ErrorState } from "@/components/ui/error-state";
-import { LoadingRows } from "@/components/ui/skeleton";
+import { supabaseBrowser } from "@core/supabase/client";
+import { ErrorState } from "@core/ui/error-state";
+import { LoadingRows } from "@core/ui/skeleton";
 import { FileCard } from "./file-card";
 import { UploadReview, type ReviewState } from "./upload-review";
 

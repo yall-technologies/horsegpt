@@ -2,7 +2,7 @@
 import { useActionState } from "react";
 import { prefsAction, type FormState } from "@/lib/data/social-actions";
 import { NOTIF_CATEGORIES } from "@/lib/social-core";
-import { buttonClass } from "@/components/ui";
+import { buttonClass } from "@core/ui";
 
 // SOC-22: notification settings by category, in the app and by email.
 export function PrefsForm({ prefs }: { prefs: { category: string; in_app: boolean; email: boolean }[] }) {

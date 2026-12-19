@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { isMissing } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { isMissing } from "@core/data/safe";
 import type { WikiKind } from "@/lib/wiki-core";
 
 // Horse wiki (Kinnon 2026-12-16: "like our own horse wiki"). Browse every saved fact by horse, rider and event,

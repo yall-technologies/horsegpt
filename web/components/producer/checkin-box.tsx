@@ -1,8 +1,8 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
+import { Icon } from "@core/ui/icons";
 import { checkInAction } from "@/app/(app)/producer/office-actions";
 
 type Detector = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> };

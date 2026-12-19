@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import { closeAccountAction, type CloseState } from "@/app/(app)/support/close-actions";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 // Close my account: it stops at once and can be reactivated for 90 days; after that a daily job removes it.
 export function CloseAccountForm() {

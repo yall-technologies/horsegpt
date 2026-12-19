@@ -4,7 +4,7 @@ import { cleanItems, type ArenaItem, type Design } from "@/lib/tools/arena";
 import type { Run } from "@/lib/tools/runs";
 import { feedLine, medLine } from "@/lib/tools/stall-card";
 import { UNITS_COOKIE, isUnits, type Units } from "@/lib/units-system";
-import { db, loaded, savedError, type Loaded, type Saved } from "./db";
+import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 
 // Data for the Tools area: units setting, saved runs (training_logs kind 'run'), arena designs,
 // emergency contacts (lockbox functions) and what goes on a stall card. Row security limits all of it

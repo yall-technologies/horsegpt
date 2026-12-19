@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, ButtonLink, Icon } from "@/components/ui";
+import { Badge, ButtonLink, Icon } from "@core/ui";
 import type { DirEntry } from "@/lib/data/directory";
 import { SERVICE_LABEL } from "./kinds";
 import { SaveProButton } from "./save-button";

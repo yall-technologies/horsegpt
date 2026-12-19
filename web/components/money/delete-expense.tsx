@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { deleteExpenseAction, type MoneyResult } from "@/app/(app)/money/actions";
 import { Note } from "@/components/riding/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 
 // Two taps to delete: "Remove", then "Tap again to remove".
 export function DeleteExpense({ id, label }: { id: string; label: string }) {

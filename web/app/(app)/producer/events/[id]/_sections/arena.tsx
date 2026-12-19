@@ -1,6 +1,6 @@
 import { eventUpdates } from "@/lib/data/producer";
 import { ARENA_STATUS, label, whenIn } from "@/lib/producer-core";
-import { Card } from "@/components/ui/card";
+import { Card } from "@core/ui/card";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
 import { arenaStatusAction } from "../../../office-actions";

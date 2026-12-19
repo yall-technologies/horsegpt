@@ -2,7 +2,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { saveAiTraining, type TState } from "../actions/save-ai-training";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 // Settings > Privacy. `optedOut` is null when the setting can't be read yet (backend not applied): the box is
 // then shown disabled with a plain note, never silently on.

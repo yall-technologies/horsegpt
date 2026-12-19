@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { myClosedAccount } from "../services/my-closed-account";
 import { signOut } from "../actions/sign-out";
-import { Card, PageHeader } from "@/components/ui";
+import { Card, PageHeader } from "@core/ui";
 import { ReactivateForm } from "./reactivate-form";
 
 const day = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });

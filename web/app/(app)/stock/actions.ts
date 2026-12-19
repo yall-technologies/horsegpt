@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { addHealth, addStock, addUse, deleteRow, deleteStock, updateStock, type StockIn } from "@/lib/data/stock";
 import { STOCK_KINDS, STOCK_SEXES, STOCK_STATUSES, STOCK_USES, isOneOf } from "@/lib/stock-use";
 import { addDays, isYmd, todayIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 // Writes from the stock screens. Each returns plain words for the form to show.
 export type FormResult = { ok: boolean; message: string } | null;

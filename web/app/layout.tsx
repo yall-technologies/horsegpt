@@ -1,15 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { KeyboardFit } from "@/components/ui/keyboard-fit";
+import { KeyboardFit } from "@core/ui/keyboard-fit";
 import localFont from "next/font/local";
 import "./globals.css";
-import { OfflineBanner } from "@/components/offline-banner";
-import { ServiceWorkerRegister } from "@/components/sw-register";
+import { OfflineBanner } from "@features/app-shell";
+import { ServiceWorkerRegister } from "@features/app-shell";
 import { Analytics } from "@/components/analytics";
 import { TrackClicks } from "@/components/track";
-import { LangProvider } from "@/lib/i18n/client";
-import { makeT } from "@/lib/i18n";
-import { getLang, getLook } from "@/lib/i18n/server";
-import { DomTranslate } from "@/components/dom-translate";
+import { LangProvider } from "@core/i18n/client";
+import { makeT } from "@core/i18n";
+import { getLang, getLook } from "@core/i18n/server";
+import { DomTranslate } from "@features/app-shell";
 
 // Inter, served from our own files (no outside font request at build or page load).
 const inter = localFont({ src: "./fonts/inter.woff2", weight: "400 700", variable: "--font-inter", display: "swap" });

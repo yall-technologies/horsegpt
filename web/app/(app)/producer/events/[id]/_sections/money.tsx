@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { classPurse, eventClasses, eventLedger } from "@/lib/data/producer";
 import { LEDGER_KINDS, label, money, whenIn } from "@/lib/producer-core";
-import { Card } from "@/components/ui/card";
-import { ErrorState } from "@/components/ui/error-state";
+import { Card } from "@core/ui/card";
+import { ErrorState } from "@core/ui/error-state";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
 import { addLedgerAction } from "../../../office-actions";

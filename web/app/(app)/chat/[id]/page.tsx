@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { ChatView, type Msg } from "@/components/chat/chat-view";
 import { deepAvailable } from "@/lib/ai";
 import { getSwitches } from "@/lib/switches";

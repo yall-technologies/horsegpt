@@ -5,7 +5,7 @@ import { roleName, shortDate } from "@/lib/people";
 import { PeopleLists } from "@/components/people/people-lists";
 import { Flash } from "@/components/people/flash";
 import { SubPage } from "@/components/people/sub-page";
-import { Badge, Card, EmptyState, Tabs } from "@/components/ui";
+import { Badge, Card, EmptyState, Tabs } from "@core/ui";
 import { profileCtx } from "./ctx";
 
 export const metadata: Metadata = { title: "Team" };

@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { toChannel } from "../config/invites";
 
 /** Record how a member sent their invite link (copy, text, email, share). */

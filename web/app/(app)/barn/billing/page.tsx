@@ -4,16 +4,16 @@ import { BarnTabs } from "@/components/barn/barn-tabs";
 import { EndPlan, InvoiceActions, PlanForm, RunBillingForm } from "@/components/billing/owner-forms";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate, monthTitle, todayIn } from "@/lib/care-dates";
 import { barnTeam, myBarns } from "@/lib/data/barn-team";
 import { barnHorses, listBarnInvoices, listBoardPlans, listUnbilledExpenses } from "@/lib/data/invoices";
 import { dueWords, money, shownStatus, STATUS_WORDS } from "@/lib/invoices";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Barn billing" };
 

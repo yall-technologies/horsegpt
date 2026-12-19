@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { requestReset, type ForgotState } from "../actions/request-reset";
-import { useT } from "@/lib/i18n/client";
+import { useT } from "@core/i18n/client";
 
 export function ForgotForm() {
   const [s, action, pending] = useActionState<ForgotState, FormData>(requestReset, {});

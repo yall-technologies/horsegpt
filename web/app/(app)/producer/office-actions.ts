@@ -2,8 +2,8 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getMe } from "@/lib/supabase/server";
-import { getTz } from "@/lib/tz";
+import { getMe } from "@core/supabase/server";
+import { getTz } from "@core/config/tz";
 import { gateCoggins } from "@/lib/coggins-scan";
 import { safeTz, zonedToUtc } from "@/lib/care-dates";
 import {

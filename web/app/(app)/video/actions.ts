@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { callName, getHorse } from "@/lib/data/care";
 import { addComment, addLookToCare, careRecordForReview, deleteComment, findByNumber, getReview, getVideoLog, saveChip, type ChipHit, type Drawing, type Stroke } from "@/lib/data/vision";
 import { todayIn, ymdIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { KINDS } from "@/lib/vision/kinds";
 
 export type FormResult = { ok: boolean; message: string } | null;

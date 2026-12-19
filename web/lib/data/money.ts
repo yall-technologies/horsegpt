@@ -1,8 +1,8 @@
 import "server-only";
 import type { ExportExpense, ExpenseKind, ImportRow } from "@/lib/expense-csv";
 import { callName, listHorses, type Horse } from "./care";
-import { db, savedError, type Saved } from "./db";
-import { loadRows, type Loaded } from "./safe";
+import { db, savedError, type Saved } from "@core/data/db";
+import { loadRows, type Loaded } from "@core/data/safe";
 
 // Expenses with splits by horse, and the money report. Backend (20261216130000_horsegpt_barn_care.sql, schema horsegpt):
 //   expenses (id, created_by, barn_id null = mine, animal_id, kind (vet, farrier, ... other), amount_cents, spent_on, vendor, notes, care_record_id),

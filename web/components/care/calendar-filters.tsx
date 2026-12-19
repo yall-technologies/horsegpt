@@ -2,7 +2,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { AREAS, type AreaSlug } from "@/lib/areas";
-import { Icon } from "@/components/ui/icons";
+import { Icon } from "@core/ui/icons";
 import { AreaGlyph } from "./area-icon";
 
 type H = { id: string; name: string };

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BlanketLocker, BlanketSizer } from "@/components/barn/blanket-locker";
 import { BlanketPanel } from "@/components/barn/blanket-panel";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@core/ui/page-header";
 import { BLANKET_SOURCES } from "@/lib/blanket";
 import { listOwnBlankets } from "@/lib/data/blanket";
 import { callName, listHorses } from "@/lib/data/care";

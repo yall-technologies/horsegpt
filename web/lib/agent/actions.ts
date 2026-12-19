@@ -2,7 +2,7 @@ import { findDuplicate, normalizeBreed, splitBarnName } from "@/lib/horse-names"
 import "server-only";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
-import { db } from "@/lib/data/db";
+import { db } from "@core/data/db";
 import { listHorses, addCareRecord, callName, type Horse } from "@/lib/data/care";
 import { addCalendarItem, listCalendar, getCalendarItem, moveCalendarItem, type Occurrence } from "@/lib/data/calendar";
 import { addDays } from "@/lib/care-dates";

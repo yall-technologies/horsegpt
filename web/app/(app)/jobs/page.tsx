@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { JOBS_PAGE, listJobs } from "@/lib/data/jobs";
-import { US_STATES, isState } from "@/lib/states";
-import { Button, ButtonLink, EmptyState, PageHeader, Tabs } from "@/components/ui";
+import { US_STATES, isState } from "@core/config/states";
+import { Button, ButtonLink, EmptyState, PageHeader, Tabs } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { JobCard } from "@/components/jobs/job-card";
 import { JOB_KINDS, isJobKind } from "@/components/jobs/kinds";

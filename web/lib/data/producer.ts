@@ -1,6 +1,6 @@
 import "server-only";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
-import { loadRows, isMissing, type Loaded } from "./safe";
+import { getMe, supabaseServer } from "@core/supabase/server";
+import { loadRows, isMissing, type Loaded } from "@core/data/safe";
 
 // Organizer side of events (HorseGPT APP, schema horsegpt): the event, its classes, extras, schedule,
 // sponsors, staff, volunteers, sanctions, entries, stalls, draw, scoring, office money and reports.

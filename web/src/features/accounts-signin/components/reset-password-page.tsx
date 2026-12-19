@@ -1,7 +1,7 @@
-import { Logo } from "@/components/logo";
-import { PublicPage } from "@/components/public-page";
+import { Logo } from "@core/ui/logo";
+import { PublicPage } from "@features/app-shell";
 import { ResetForm } from "./reset-form";
-import { getT } from "@/lib/i18n/server";
+import { getT } from "@core/i18n/server";
 
 export async function ResetPasswordPage() {
   const t = await getT();

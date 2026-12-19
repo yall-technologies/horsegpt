@@ -1,4 +1,4 @@
-import { Badge, EmptyState } from "@/components/ui";
+import { Badge, EmptyState } from "@core/ui";
 import { formatPhone, isE164 } from "@features/accounts-signin";
 import { revokeInvite } from "../actions/revoke-invite";
 import { inviteStatus, shortDate } from "../domain/invite-status";

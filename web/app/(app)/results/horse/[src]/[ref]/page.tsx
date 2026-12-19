@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { isSrc } from "@/lib/data/results-read";
 import { horseNameBySource } from "@/lib/data/entities";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState } from "@core/ui/empty-state";
 import { ResultHistoryPage } from "@/components/results/history";
 import { param } from "@/components/results/format";
 

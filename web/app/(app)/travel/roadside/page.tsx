@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AddContactForm, ShareLocation } from "@/components/travel/roadside";
-import { Icon } from "@/components/ui";
+import { Icon } from "@core/ui";
 import { emergencyContacts } from "@/lib/data/travel";
 
 export const metadata: Metadata = { title: "Roadside help" };

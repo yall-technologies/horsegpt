@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { addCard, addEntry, deleteCard, deleteEntry, deletePick, enterResults, getCard, savePick, setScratched } from "@/lib/data/racing";
 import { cleanOdds, parseRaceCsv } from "@/lib/race-picks";
 import { isYmd } from "@/lib/care-dates";

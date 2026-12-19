@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { mapPoints } from "@/lib/directory";
 import { DIRECTORY_KINDS, type DirectoryKind } from "@/lib/directory-core";
 

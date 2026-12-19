@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/data/admin";
 import { aiUsage, configuredModels, listRuns, monthToDateUsd } from "@/lib/data/admin-quality";
-import { Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { DataTable, FilterLinks, NotOnYet, Section, StatTile, day, num, td, usd } from "@/components/admin/bits";
 
 export const metadata: Metadata = { title: "AI and cost (admin)" };

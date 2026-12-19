@@ -1,5 +1,5 @@
 "use server";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { checkRequest, mailtoFallback, type RequestKind } from "../domain/legal-requests";
 
 export type LegalFormState = { error?: string; field?: string; sent?: boolean; fallback?: string; fields?: Record<string, string> };

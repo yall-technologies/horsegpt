@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getNeedsMe, type NeedsItem } from "@/lib/data/page-people";
 import { answerItem } from "@/lib/data/people";
 import { pct, roleName } from "@/lib/people";
-import { Button, Card, EmptyState, PageHeader } from "@/components/ui";
+import { Button, Card, EmptyState, PageHeader } from "@core/ui";
 import { Flash } from "@/components/people/flash";
 import { PartyMark } from "@/components/people/party-mark";
 

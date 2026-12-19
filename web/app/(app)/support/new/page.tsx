@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TOPICS } from "@/lib/data/support";
 import { safeBack } from "@features/trust-safety";
-import { PageHeader } from "@/components/ui";
+import { PageHeader } from "@core/ui";
 import { ContactForm } from "@/components/support/contact-form";
 
 export const metadata: Metadata = { title: "Contact support" };

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { createPost, storePostMedia, type MediaItem } from "@/lib/data/social";
 import { saveLinks } from "@/lib/data/links";
 import { parseLinks } from "@/lib/links";

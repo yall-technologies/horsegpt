@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { myReports, myTickets, TOPIC_LABEL } from "@/lib/data/support";
-import { ButtonLink, Card, ErrorState, Icon, PageHeader, type IconName } from "@/components/ui";
+import { ButtonLink, Card, ErrorState, Icon, PageHeader, type IconName } from "@core/ui";
 import { StatusBadge } from "@/components/admin/bits";
 
 export const metadata: Metadata = { title: "Help and support" };

@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useId, useState } from "react";
 import { addEventAction, type FormResult } from "@/app/(app)/care/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { AREAS, type AreaSlug } from "@/lib/areas";
 import type { HorseOption } from "./add-record-form";
 import { Field, FormNote, Select, TextArea, TextInput } from "./fields";

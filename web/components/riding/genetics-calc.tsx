@@ -1,7 +1,7 @@
 "use client";
 import { useId, useMemo, useState } from "react";
 import { Select } from "@/components/care/fields";
-import { Badge, Button, Icon } from "@/components/ui";
+import { Badge, Button, Icon } from "@core/ui";
 import { COLOR_PRESETS, DEFAULT_PARENT, foalOdds, LOCI, parentFromColor, type Parent } from "@/lib/genetics";
 import { Bar } from "./dialog";
 

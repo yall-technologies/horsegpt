@@ -1,8 +1,8 @@
 import "server-only";
 import { getMyBarn } from "./care";
-import { db } from "./db";
+import { db } from "@core/data/db";
 import { myResultsByHorse } from "./results";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { BUCKET } from "./uploads";
 import { moneyReport } from "./money";
 

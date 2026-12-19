@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { QrCode } from "@/components/events/qr";
-import { PageHeader } from "@/components/ui";
+import { PageHeader } from "@core/ui";
 import { PrintButton } from "./print-button";
 
 // The member's HorseGPT ID card: name, member number and a QR code to their member page. Show it at a show office,

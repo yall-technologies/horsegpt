@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import {
   LIMITS, answersFromForm, courseHref, isDiscipline, isLevel, isTopic, isUuid, lessonHref, ownsPath, parseSteps, parseVideoUrl,
 } from "@/lib/learn-core";

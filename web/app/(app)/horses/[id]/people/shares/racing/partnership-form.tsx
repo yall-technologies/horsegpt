@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { Field, FormNote, TextArea, TextInput } from "@/components/care/fields";
 import type { Partner } from "@/lib/data/rules";
 import { savePartnership } from "./actions";

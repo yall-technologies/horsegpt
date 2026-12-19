@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useTransition, type FormEvent } from "react";
 import { useFormStatus } from "react-dom";
-import { Icon, buttonClass, cx, type ButtonVariant, type IconName } from "@/components/ui";
+import { Icon, buttonClass, cx, type ButtonVariant, type IconName } from "@core/ui";
 
 // Small shared pieces for the travel and connect forms.
 

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { meetCards, meetMatches, meetStatus, type MeetCard, type MeetMatch } from "@/lib/data/meet";
 import { lookingForLabel } from "@/lib/groups-core";
 import { initials } from "@/lib/social-core";
-import { Avatar, Button, Card, EmptyState, Icon, PageHeader, Tabs } from "@/components/ui";
+import { Avatar, Button, Card, EmptyState, Icon, PageHeader, Tabs } from "@core/ui";
 import { BlockButton } from "@features/trust-safety";
 import { LoadFailed } from "@/components/social/states";
 import { ReportButton } from "@/components/groups/report-button";

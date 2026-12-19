@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { myServiceRequests } from "@/lib/data/services";
-import { Badge, Card, Icon, PageHeader } from "@/components/ui";
+import { Badge, Card, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 
 export const metadata: Metadata = { title: "Services" };

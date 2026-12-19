@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 import { Field, TextArea } from "@/components/care/fields";
 import { UploadSession } from "@/components/uploads/upload-session";
 

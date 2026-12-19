@@ -1,7 +1,7 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 // "Near me": asks the browser for a rough location (rounded to about 1 km, never saved) and sorts by distance.
 export function NearMeButton({ basePath = "/directory" }: { basePath?: string } = {}) {

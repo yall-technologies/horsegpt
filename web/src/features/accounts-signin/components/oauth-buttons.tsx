@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseBrowser } from "@core/supabase/client";
 import { OAUTH_LABELS, type OAuthProvider } from "../domain/providers";
-import { buttonClass } from "@/components/ui/button";
+import { buttonClass } from "@core/ui/button";
 
 // "Continue with Google / Apple". Shown only for providers switched on (NEXT_PUBLIC_AUTH_PROVIDERS).
 // beforeStart runs first (the join page saves the invite answers there) and can stop the sign-in with a message.

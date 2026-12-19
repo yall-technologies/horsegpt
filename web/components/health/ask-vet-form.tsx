@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import { askVetAction, type AskVetResult } from "@/app/(app)/vet/ask/actions";
-import { Button, Icon, buttonClass } from "@/components/ui";
+import { Button, Icon, buttonClass } from "@core/ui";
 
 // Pick horses, make the message, then copy, text or email it yourself. HorseGPT sends nothing.
 export function AskVetForm({ horses }: { horses: { id: string; name: string }[] }) {

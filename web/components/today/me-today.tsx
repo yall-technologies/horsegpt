@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { MyOtherGoals } from "@/components/riding/my-other-goals";
-import { Icon } from "@/components/ui/icons";
+import { Icon } from "@core/ui/icons";
 import { dayShort, dueWords, ymdIn } from "@/lib/care-dates";
 import { assignedItems } from "@/lib/data/barn-team";
 import { myEntries } from "@/lib/data/events";

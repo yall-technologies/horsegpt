@@ -1,5 +1,5 @@
 import "server-only";
-import type { supabaseServer } from "@/lib/supabase/server";
+import type { supabaseServer } from "@core/supabase/server";
 
 // HorseGPT's own records (horses on member pages, farms and businesses with their horse lists). The chat reads these
 // first and cites them as the app page. Row security decides what the member may see.

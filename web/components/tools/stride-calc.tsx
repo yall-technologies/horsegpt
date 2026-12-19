@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState } from "react";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 import { STRIDE_FT, metersToFeet, strideCount, type StrideSize } from "@/lib/tools/strides";
 import { ftToM, num, type Units } from "@/lib/units-system";
 

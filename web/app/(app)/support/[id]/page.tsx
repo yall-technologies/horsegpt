@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTicket, TOPIC_LABEL } from "@/lib/data/support";
-import { Card, ErrorState, PageHeader } from "@/components/ui";
+import { Card, ErrorState, PageHeader } from "@core/ui";
 import { StatusBadge } from "@/components/admin/bits";
 import { TicketThread } from "@/components/support/ticket-thread";
 import { MemberReply } from "@/components/support/member-reply";

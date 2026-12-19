@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card } from "@/components/ui/card";
-import { Icon, type IconName } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { Icon, type IconName } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 
 export const metadata: Metadata = { title: "Health tools" };
 

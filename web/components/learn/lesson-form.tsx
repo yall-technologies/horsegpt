@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import { addLesson } from "@/app/(app)/learn/actions";
 import { FILE_KINDS, LIMITS, fileProblem } from "@/lib/learn-core";
 import { uploadLearnFile } from "./upload";

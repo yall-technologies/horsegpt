@@ -2,7 +2,7 @@ import "server-only";
 import { zonedToUtc } from "@/lib/care-dates";
 import { type StopType } from "@/lib/travel/stop-types";
 import { readChecklist, type CheckItem } from "@/lib/travel/trip";
-import { db, loaded, savedError, type Loaded, type Saved } from "./db";
+import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 
 // Travel and hauling: trips (horsegpt.trips), trailers (horsegpt.equipment kind 'trailer'), Coggins and
 // health certificates (horsegpt.care_records kinds 'coggins' / 'health_certificate'), the hauling load board

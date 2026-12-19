@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { entityStats } from "@/lib/data/entities";
 import { ENTITY_TABS, tabOf } from "@/lib/entity-core";
-import { PageHeader } from "@/components/ui/page-header";
-import { Tabs } from "@/components/ui/tabs";
+import { PageHeader } from "@core/ui/page-header";
+import { Tabs } from "@core/ui/tabs";
 import { LiveSearch } from "@/components/results/live-search";
 import { count } from "@/components/results/format";
 import { EntityHits } from "@/components/entities/search";

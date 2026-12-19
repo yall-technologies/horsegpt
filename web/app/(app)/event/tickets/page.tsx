@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { dollars } from "@/lib/auction";
 import { myTicketOrders } from "@/lib/data/events-extra";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { eventDates, eventPlace, timeIn } from "../_parts";
 
 export const metadata: Metadata = { title: "My tickets" };

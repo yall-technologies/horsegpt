@@ -1,5 +1,5 @@
 "use server";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { REPORT_REASONS } from "../config/report-reasons";
 import { isUuid } from "../domain/is-uuid";
 import type { ReportState } from "../domain/report-state";

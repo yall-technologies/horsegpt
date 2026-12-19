@@ -2,7 +2,7 @@
 import { useActionState, useId } from "react";
 import { reportAction, type FormState } from "@/app/(app)/groups/actions";
 import { REPORT_REASONS } from "@features/trust-safety";
-import { Icon, buttonClass, cx } from "@/components/ui";
+import { Icon, buttonClass, cx } from "@core/ui";
 
 // "Report" on every group, member, post, chat message, Meet card and announcement: pick a reason, Send.
 export type ReportKind = "group" | "group_post" | "group_message" | "meet_profile" | "barn_announcement" | "member";

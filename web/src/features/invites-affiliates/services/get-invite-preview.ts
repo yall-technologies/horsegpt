@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows } from "@/lib/data/safe";
+import { supabaseServer } from "@core/supabase/server";
+import { loadRows } from "@core/data/safe";
 import type { InvitePreview } from "../domain/types";
 
 // Backend (20261216140000_horsegpt_profiles_social.sql, 20261216230000_horsegpt_screen_gaps.sql):

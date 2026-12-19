@@ -4,8 +4,8 @@ import { useActionState, useState } from "react";
 import { reportItem } from "../actions/report-item";
 import type { ReportState } from "../domain/report-state";
 import { REPORT_REASONS, type ReportKind } from "../config/report-reasons";
-import { Button, Icon } from "@/components/ui";
-import { cx } from "@/components/ui/cx";
+import { Button, Icon } from "@core/ui";
+import { cx } from "@core/ui/cx";
 
 // "Report" opens a short form: pick a reason, add a note if you like, send (a second tap confirms).
 export function ReportForm({ kind, id, what }: { kind: ReportKind; id: string; what: string }) {

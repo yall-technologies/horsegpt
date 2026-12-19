@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { correctInviter, isAdminNow, memberIdByNo, setMemberStatus } from "@/lib/data/admin";
 import { resolveReport } from "@/lib/data/admin-moderation";
 import { addQuestion, removeKnowledge, setQuestionActive } from "@/lib/data/admin-quality";

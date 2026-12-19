@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { call } from "@/lib/data/groups";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { REPORT_REASONS } from "@features/trust-safety";
 import { isUuid } from "@/lib/social-core";
 import {

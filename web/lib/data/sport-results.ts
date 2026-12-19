@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { isMissing } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { isMissing } from "@core/data/safe";
 import type { SportResultStatus } from "@/lib/sport-results-core";
 
 // Member-added results for sports with no published results (migration 20261217270000_horsegpt_sport_result_uploads.sql).

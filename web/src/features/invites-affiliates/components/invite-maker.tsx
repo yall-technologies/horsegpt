@@ -3,7 +3,7 @@ import { useActionState, useState } from "react";
 import { makeInvite } from "../actions/make-invite";
 import { markSent } from "../actions/mark-sent";
 import type { InviteState } from "../domain/types";
-import { Button, Icon, buttonClass } from "@/components/ui";
+import { Button, Icon, buttonClass } from "@core/ui";
 import { inviteMessage } from "../domain/invite-message";
 import { formatPhone } from "@features/accounts-signin";
 

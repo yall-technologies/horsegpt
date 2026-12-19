@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { normName } from "@/lib/entity-core";
 import { searchHorses, getFoals, RegistryUnavailable, REGISTRY_SOURCE, type HorseHit, type Foal } from "@/lib/registry";
 import { getMyHorses, horseHref } from "@/lib/data/horses";
 import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
 import { MyHorsesList } from "@/components/horses/my-horses-list";
-import { ButtonLink, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { ButtonLink, EmptyState, Icon, PageHeader } from "@core/ui";
 
 export const metadata: Metadata = { title: "Horses" };
 

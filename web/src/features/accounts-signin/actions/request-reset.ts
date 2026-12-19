@@ -1,7 +1,7 @@
 "use server";
-import { supabaseServer } from "@/lib/supabase/server";
-import { siteUrl } from "@/lib/email/send";
-import { getT } from "@/lib/i18n/server";
+import { supabaseServer } from "@core/supabase/server";
+import { siteUrl } from "@core/email/send";
+import { getT } from "@core/i18n/server";
 import { resetRedirect } from "../config/redirect-allowlist";
 
 export type ForgotState = { sent?: boolean; error?: string; email?: string };

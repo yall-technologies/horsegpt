@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import { createFeedAction, type FeedResult } from "@/app/(app)/connect/actions";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import { Note, Submit } from "@/components/travel/ui";
 
 // Make a private calendar link and copy it (shown once).

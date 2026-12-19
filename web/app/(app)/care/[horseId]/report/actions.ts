@@ -7,7 +7,7 @@ import { loadReport, parseQuery } from "@/lib/data/care-report";
 import { createShare, revokeShare } from "@/lib/data/care-share";
 import { labelOf } from "@/lib/care-report-plus";
 import { snapshotCsv } from "@/lib/care-share";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export type ShareResult = { ok: boolean; message: string; url?: string } | null;
 

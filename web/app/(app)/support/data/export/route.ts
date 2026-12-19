@@ -1,4 +1,4 @@
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { exportMyData } from "@/lib/data/support";
 
 // "Download my data": everything the signed-in member can read about themselves, as one JSON file.

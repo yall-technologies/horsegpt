@@ -2,12 +2,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { listEvents } from "@/lib/data/results";
 import { savedEvents } from "@/lib/data/events-extra";
-import { ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@core/ui/button";
 import { eventStatus } from "@/lib/results-core";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
-import { Icon } from "@/components/ui/icons";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
+import { Icon } from "@core/ui/icons";
 import { EventCardView } from "@/components/records";
 
 export const metadata: Metadata = { title: "Event visits and live" };

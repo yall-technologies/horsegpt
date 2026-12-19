@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { coachingList, type CoachingRow } from "@/lib/data/coaching";
-import { Badge, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Badge, EmptyState, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { ShareRideForm } from "@/components/coaching/share-form";
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Icon, PageHeader, type IconName } from "@/components/ui";
+import { Icon, PageHeader, type IconName } from "@core/ui";
 
 export const metadata: Metadata = { title: "Community" };
 

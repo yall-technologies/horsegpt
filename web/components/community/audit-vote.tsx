@@ -1,8 +1,8 @@
 "use client";
 import { useActionState, useId, useState } from "react";
 import { REASON_MAX } from "@/lib/community-core";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 import { Field, TextArea } from "@/components/care/fields";
 import type { ActionResult } from "./action-form";
 

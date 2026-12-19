@@ -2,7 +2,7 @@ import "server-only";
 import { dayShort, timeIn, todayIn, ymdIn } from "@/lib/care-dates";
 import { everyWords, isMissed, summarizePlan } from "@/lib/med-schedule";
 import { clearance } from "@/lib/withdrawal";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { callName, listHorses } from "./care";
 import { listDoses, listPlans, type Plan } from "./health";
 import { givenDoses, listAllPlans, recentGiven } from "./medicine";

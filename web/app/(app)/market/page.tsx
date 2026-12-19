@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { matchesForYou, markAlertSeen, myAlerts, searchListings } from "@/lib/data/market";
 import { activeFilterCount, describeFilters, filtersToQuery, isUuid, KIND_LABEL, marketHref, NO_PAYMENT_NOTE, PAGE_SIZE, parseFilters, TABS, tabOf } from "@/lib/market/core";
-import { ButtonLink, EmptyState, Icon, PageHeader, cx } from "@/components/ui";
+import { ButtonLink, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 import { CardGrid, Failed, ListingCard, MarketNav, NotOn } from "@/components/market/bits";
 import { intentAction, parseIntent } from "@/lib/market/intent";
 import { StandingStallions, BreedingStations } from "@/components/market/stallion-service-extras";

@@ -2,7 +2,7 @@
 import { useActionState, useState } from "react";
 import { proposeChange, type ChangeState } from "@/lib/data/people";
 import { pct } from "@/lib/people";
-import { Button, ButtonLink, Card } from "@/components/ui";
+import { Button, ButtonLink, Card } from "@core/ui";
 
 export type OwnerNow = { id: string; name: string; share: number };
 

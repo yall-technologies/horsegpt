@@ -1,5 +1,5 @@
 "use client";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseBrowser } from "@core/supabase/client";
 import { LEARN_BUCKET, fileProblem, learnPath, type FileKind } from "@/lib/learn-core";
 
 // Puts a picked or recorded file in the member's own folder of the private learn-media bucket.

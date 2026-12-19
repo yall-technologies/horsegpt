@@ -2,8 +2,8 @@
 import { useActionState, useId, useState, useSyncExternalStore } from "react";
 import { addPlanAction, type FormResult } from "@/app/(app)/ride/actions";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 import { EXERCISES, EXERCISE_BY_KEY, GROUP_LABEL, WEEKDAYS, type ExerciseGroup } from "@/lib/ride-exercises";
 
 type Item = { day: number; exercise: string; minutes: number };

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/data/admin";
 import { getTicket, readyReplies, ticketScreenshot, TOPIC_LABEL } from "@/lib/data/support";
-import { Button, Card, ErrorState, PageHeader } from "@/components/ui";
+import { Button, Card, ErrorState, PageHeader } from "@core/ui";
 import { NotOnYet, StatusBadge, when } from "@/components/admin/bits";
 import { TicketReply } from "@/components/admin/ticket-reply";
 import { TicketThread } from "@/components/support/ticket-thread";

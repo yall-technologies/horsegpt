@@ -1,5 +1,5 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { said } from "../domain/parent-data-shared";
 
 // Close and reactivate (AFF-1: closed accounts keep their spot for the window, then a daily job removes them).

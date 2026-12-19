@@ -2,7 +2,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Button, buttonClass } from "@/components/ui";
+import { Button, buttonClass } from "@core/ui";
 import { savePattern } from "@/app/(app)/learn/actions";
 import { DISCIPLINES, FILE_KINDS, LIMITS, ORGS, fileProblem, orgByCode, parseSteps } from "@/lib/learn-core";
 import type { Barn } from "@/lib/data/learn";

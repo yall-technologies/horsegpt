@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/data/admin";
 import { readyReplies } from "@/lib/data/support";
-import { Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
-import { CopyButton } from "@/components/copy-button";
+import { Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
+import { CopyButton } from "@core/ui/copy-button";
 
 export const metadata: Metadata = { title: "Ready-made replies (admin)" };
 

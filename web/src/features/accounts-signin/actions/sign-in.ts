@@ -1,9 +1,9 @@
 "use server";
 import { redirect } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { safeNext } from "../domain/safe-next";
-import { getT } from "@/lib/i18n/server";
-import { syncPrefCookies } from "@/lib/i18n/actions";
+import { getT } from "@core/i18n/server";
+import { syncPrefCookies } from "@core/i18n/actions";
 
 export type FormState = { error?: string; fields?: Record<string, string> };
 

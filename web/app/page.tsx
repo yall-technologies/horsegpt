@@ -1,8 +1,8 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Logo } from "@/components/logo";
-import { getMe } from "@/lib/supabase/server";
-import { PublicPage } from "@/components/public-page";
+import { Logo } from "@core/ui/logo";
+import { getMe } from "@core/supabase/server";
+import { PublicPage } from "@features/app-shell";
 
 export default async function Home() {
   if (await getMe()) redirect("/chat");

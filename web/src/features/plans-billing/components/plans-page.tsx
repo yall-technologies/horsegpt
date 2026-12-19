@@ -6,8 +6,8 @@ import { PlanPicker, type PaidInfo } from "./plan-picker";
 import { ReplacesSection } from "./replaces-section";
 import { InviteEarnings } from "./invite-earnings";
 import { FreeForEveryone } from "./free-for-everyone";
-import { PageHeader } from "@/components/ui";
-import { getMe } from "@/lib/supabase/server";
+import { PageHeader } from "@core/ui";
+import { getMe } from "@core/supabase/server";
 import { toCatalog, type PlanSlug } from "../domain/plan-catalog";
 import { getSwitches } from "@/lib/switches";
 

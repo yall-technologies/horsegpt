@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { safetyAlertAction, safetyPingAction, saveTrackedRideAction, type FormResult } from "@/app/(app)/ride/actions";
 import { FormNote, Select, TextArea } from "@/components/care/fields";
 import { SentNote } from "./note";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import {
   clock, distWords, fallStep, haversine, mapsLink, newFallState, rideStats, speedWords, type Pt, type Units,
 } from "@/lib/ride-core";

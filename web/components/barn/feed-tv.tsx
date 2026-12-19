@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 import { TIME_LABEL } from "@/lib/barn-shared";
 
 export type TvCell = { planId: string; time: string; lines: { kind: string; text: string; soaked: boolean }[]; fed: boolean; fedBy: string | null; late: boolean; changes: string[] };

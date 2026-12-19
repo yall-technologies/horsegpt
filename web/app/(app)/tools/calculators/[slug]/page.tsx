@@ -5,14 +5,14 @@ import {
   BodyConditionCalc, DewormerCalc, FeedCalc, FoalingCalc, FootingCalc, HeightCalc, TrailerCalc, WaterCalc, WeightCalc,
 } from "@/components/tools/calculators";
 import { BackLink } from "@/components/tools/back-link";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { PageHeader } from "@core/ui/page-header";
 import { todayIn } from "@/lib/care-dates";
 import { getUnits, latestWeights } from "@/lib/data/tools";
 import { callName, listHorses } from "@/lib/data/care";
 import { ToolHorseScope } from "@/components/tools/horse-link";
 import { CALCULATORS } from "@/lib/tools/catalog";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { unitsLabel } from "@/lib/units-system";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

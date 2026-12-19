@@ -2,9 +2,9 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { randomBytes } from "node:crypto";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { KINDS, slugify, type Kind } from "@/lib/profiles";
-import { isState } from "@/lib/states";
+import { isState } from "@core/config/states";
 
 export type PState = { error?: string; field?: string };
 

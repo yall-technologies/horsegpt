@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { FEED_PAGE, listFeed } from "@/lib/data/social";
-import { ButtonLink, EmptyState, PageHeader, Tabs } from "@/components/ui";
+import { ButtonLink, EmptyState, PageHeader, Tabs } from "@core/ui";
 import { PostCard } from "@/components/social/post-card";
 import { LoadFailed } from "@/components/social/states";
 

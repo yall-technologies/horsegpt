@@ -4,10 +4,10 @@ import Link from "next/link";
 import { bidAction, refreshLots, type BidState } from "@/app/(app)/auctions/actions";
 import type { Lot } from "@/lib/data/auctions";
 import { ANTI_SNIPE_TEXT, NO_PAYMENT_TEXT, countdown, inSnipeWindow, isOpen, nextMinimum, standingOf } from "@/lib/sales/auction";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/icons";
+import { Badge } from "@core/ui/badge";
+import { Button } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
+import { Icon } from "@core/ui/icons";
 
 const usd = (c: number | null) => (c == null ? "–" : (c / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
 const dollars = (c: number) => String(Math.round(c / 100));

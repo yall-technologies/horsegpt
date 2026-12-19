@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMember, inviteChain, invitesMadeBy, memberNames, reportsAbout, reportsBy, requireAdmin } from "@/lib/data/admin";
 import { REASON_LABEL } from "@features/trust-safety";
-import { Card, ErrorState, PageHeader } from "@/components/ui";
+import { Card, ErrorState, PageHeader } from "@core/ui";
 import { Section, StatusBadge, day } from "@/components/admin/bits";
 import { ReasonForm } from "@/components/admin/reason-form";
 import { correctInviterAction, memberStatusAction } from "../../actions";

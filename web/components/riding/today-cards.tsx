@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, ButtonLink, Icon } from "@/components/ui";
+import { Badge, ButtonLink, Icon } from "@core/ui";
 import { getSettings, listGoals, logsFor } from "@/lib/data/riding";
 import { goalProgress, streakWords } from "@/lib/goals";
 import { barnWeather } from "@/lib/weather";

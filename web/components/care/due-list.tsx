@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { closeItemAction } from "@/app/(app)/care/actions";
-import { buttonClass } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/icons";
+import { buttonClass } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
+import { Icon } from "@core/ui/icons";
 import { dayShort, dueWords, timeIn } from "@/lib/care-dates";
 import type { Occurrence } from "@/lib/data/calendar";
 import { AreaTag } from "./area-icon";

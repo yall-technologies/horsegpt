@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 
 // Take a file off a horse's Files tab. Nothing is deleted: the file is untied from the horse (uploads.animal_id = null)
 // and stays in the member's Uploads, where it can be linked again. Only the person who added the file can do this

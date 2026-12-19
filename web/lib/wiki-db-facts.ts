@@ -1,5 +1,5 @@
 import "server-only";
-import { supabaseService } from "@/lib/supabase/service";
+import { supabaseService } from "@core/supabase/service";
 import type { DbFact } from "@/lib/wiki-db-core";
 
 // Saves facts the chat read from HorseGPT's own results database into the horse wiki (horsegpt.known_facts,

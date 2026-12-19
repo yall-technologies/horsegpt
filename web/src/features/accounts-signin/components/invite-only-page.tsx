@@ -1,5 +1,5 @@
-import { Logo } from "@/components/logo";
-import { PublicPage } from "@/components/public-page";
+import { Logo } from "@core/ui/logo";
+import { PublicPage } from "@features/app-shell";
 import { signOut } from "../actions/sign-out";
 
 // Shown to anyone who signs in to a private test build (TESTER_MODE=1) without being on the tester list.

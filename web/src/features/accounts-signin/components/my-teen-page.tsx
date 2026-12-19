@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { myTeens } from "../services/my-teens";
 import { teenActivity, type TeenActivity } from "../services/teen-activity";
 import { teenThreads } from "../services/teen-threads";
-import { EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { EmptyState, ErrorState, PageHeader } from "@core/ui";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (s: string) => new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { eventClasses, eventEntries, eventExtras, eventStalls, type EventAccess } from "@/lib/data/producer";
 import { ENTRY_STATUS, entryCode, money } from "@/lib/producer-core";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
 import { addEntryAction, stallAction, updateEntryAction } from "../../../office-actions";

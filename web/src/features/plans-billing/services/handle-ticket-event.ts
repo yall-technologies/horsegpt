@@ -1,5 +1,5 @@
 import "server-only";
-import type { supabaseService } from "@/lib/supabase/service";
+import type { supabaseService } from "@core/supabase/service";
 import { ticketOrderFromSession, type TicketSession } from "@/lib/event-tickets";
 import { recordTicketOrder } from "./record-ticket-order";
 

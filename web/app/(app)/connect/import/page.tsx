@@ -3,12 +3,12 @@ import Link from "next/link";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { CsvImport, GpxImport, TemplateLink } from "@/components/connect/imports";
 import { RouteSketch } from "@/components/connect/route-sketch";
-import { Card, Icon, PageHeader } from "@/components/ui";
+import { Card, Icon, PageHeader } from "@core/ui";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { recentImports } from "@/lib/data/connect";
 import { METERS_PER_MILE } from "@/lib/travel/gpx";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Import" };
 

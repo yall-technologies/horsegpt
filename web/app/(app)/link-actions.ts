@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { linkOptions, saveLinks } from "@/lib/data/links";
-import { db } from "@/lib/data/db";
+import { db } from "@core/data/db";
 import { parseLinks, SOURCE_KINDS, type LinkRef, type SourceKind } from "@/lib/links";
 
 export async function loadLinkOptionsAction(): Promise<LinkRef[]> {

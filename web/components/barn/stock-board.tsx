@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { deleteItemAction, receiveAction, recountAction, saveItemAction, type Result } from "@/app/(app)/barn/stock/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
-import { Badge, Button, EmptyState, Icon } from "@/components/ui";
+import { Badge, Button, EmptyState, Icon } from "@core/ui";
 import { longDate } from "@/lib/care-dates";
 import { STOCK_KINDS, STOCK_LABEL } from "@/lib/barn-shared";
 import { runOutOn, shoppingList, shoppingText, reorderPoint, needsReorder } from "@/lib/inventory-math";

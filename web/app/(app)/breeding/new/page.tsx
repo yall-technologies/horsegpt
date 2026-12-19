@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { todayIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { horseLabel, isMareLike, isUuid, money, myHorses, myStallions, stallionDirectory } from "@/lib/data/breeding";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { NewBreedingForm, type PickedStallion } from "@/components/breeding/new-breeding-form";
 
 export const metadata: Metadata = { title: "Track a breeding" };

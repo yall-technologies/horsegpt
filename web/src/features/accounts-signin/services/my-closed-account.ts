@@ -1,5 +1,5 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 
 // The signed-in person's own account row when it is closed (getMe() returns null for closed accounts).
 export async function myClosedAccount(): Promise<{ firstName: string; reactivateUntil: string | null } | null> {

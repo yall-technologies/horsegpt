@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Icon, buttonClass } from "@/components/ui";
+import { Icon, buttonClass } from "@core/ui";
 
 // Share a post to other apps (Facebook, X, text, email...). Only the link leaves HorseGPT, never the post's text or
 // photos: people who open it see the post only if they're signed in and allowed to (the post's "Seen by" still applies).

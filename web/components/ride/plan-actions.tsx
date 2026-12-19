@@ -2,7 +2,7 @@
 import { useActionState } from "react";
 import { logPlanItemAction, planCalendarAction, type FormResult } from "@/app/(app)/ride/actions";
 import { FormNote } from "@/components/care/fields";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 
 const NO_SIGNAL: FormResult = { ok: false, message: "No signal. Nothing was saved: try again." };
 

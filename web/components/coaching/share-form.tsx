@@ -1,8 +1,8 @@
 "use client";
 import { startTransition, useActionState, useRef, useState } from "react";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseBrowser } from "@core/supabase/client";
 import { shareRide, type CoachState } from "@/app/(app)/coaching/actions";
-import { Button, Icon } from "@/components/ui";
+import { Button, Icon } from "@core/ui";
 
 import { CoachPicker } from "./coach-picker";
 import { VIDEO_LIMIT_BYTES, VIDEO_LIMIT_WORDS, uploadVideo } from "./video-upload";

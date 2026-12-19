@@ -4,8 +4,8 @@ import { addDays, isYmd, todayIn, zonedToUtc } from "@/lib/care-dates";
 import { getHorse, callName } from "@/lib/data/care";
 import { isAdminNow } from "@/lib/data/admin";
 import { addAlert, addFootLog, addLaminitisCheck, addReading, createPlan, deleteAlert, deletePlan, deleteReading, tickDose } from "@/lib/data/health";
-import { isState } from "@/lib/states";
-import { getTz } from "@/lib/tz";
+import { isState } from "@core/config/states";
+import { getTz } from "@core/config/tz";
 import { checkVital, readEntered, VITALS, ageGroupFor, callVetNow, examFlags, type VitalKey } from "@/lib/vitals";
 import { laminitisCheck, obelFor, footFlags, FEET, type FootLog } from "@/lib/laminitis";
 

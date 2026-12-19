@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { EnquiryForm } from "@/components/business/forms";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { Icon, type IconName } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { Icon, type IconName } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate } from "@/lib/care-dates";
 import { ORG_TYPES, SIZES, STATUSES, WANTS, myEnquiries } from "@/lib/data/business";
 

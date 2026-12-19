@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows, type Loaded } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { loadRows, type Loaded } from "@core/data/safe";
 
 // Reads and writes for the Rules area: loaded rulebook passages (the same knowledge_search the chat's
 // search_rules_and_results tool uses), members' saved patterns, and racing partnerships on a member's horse.

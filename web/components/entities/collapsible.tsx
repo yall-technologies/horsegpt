@@ -3,7 +3,7 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 const EVT = "hg-sec-change";
 const subscribe = (cb: () => void) => { window.addEventListener(EVT, cb); window.addEventListener("storage", cb); return () => { window.removeEventListener(EVT, cb); window.removeEventListener("storage", cb); }; };
-import { Icon } from "@/components/ui/icons";
+import { Icon } from "@core/ui/icons";
 
 /** A page section that opens and closes from its header, remembering the choice on this device. */
 export function Collapsible({ id, title, count, defaultOpen = true, children }: { id: string; title: string; count?: number | null; defaultOpen?: boolean; children: ReactNode }) {

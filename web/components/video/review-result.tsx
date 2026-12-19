@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Icon } from "@/components/ui/icons";
+import { Badge } from "@core/ui/badge";
+import { Icon } from "@core/ui/icons";
 import type { Review } from "@/lib/data/vision";
 import type {
   BodyConditionResult, BreedResult, ConformationResult, GaitResult, HoofResult, MarkingsResult, RideResult, SaddleResult, Sure,

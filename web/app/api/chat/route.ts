@@ -2,7 +2,7 @@ import { quotaBlock } from "@/lib/chat-limit";
 import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import type { ModelMessage } from "ai";
-import { supabaseServer, getMe } from "@/lib/supabase/server";
+import { supabaseServer, getMe } from "@core/supabase/server";
 import { answer, streamAnswer, NoModelAvailable } from "@/lib/ai";
 import { buildTools, savedResearchFor, systemPrompt, type Action, type Citation } from "@/lib/chat-tools";
 import { intentAction, parseIntent } from "@/lib/market/intent";
@@ -12,8 +12,8 @@ import { monthlyCap } from "@/lib/ai-usage";
 import { appRecordsFor, askedAbout, memberRecordsFor } from "@/lib/app-records";
 import { agentTools, AGENT_PROMPT } from "@/lib/agent/tools";
 import { pageNote } from "@/lib/page-helper";
-import { getLang } from "@/lib/i18n/server";
-import { isLang } from "@/lib/i18n";
+import { getLang } from "@core/i18n/server";
+import { isLang } from "@core/i18n";
 import { getSwitches } from "@/lib/switches";
 
 // Several searches plus a long answer can take over a minute.

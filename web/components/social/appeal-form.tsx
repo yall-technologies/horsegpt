@@ -2,7 +2,7 @@
 import { useActionState, useId } from "react";
 import Link from "next/link";
 import { appealAction, type FormState } from "@/lib/data/social-actions";
-import { buttonClass } from "@/components/ui";
+import { buttonClass } from "@core/ui";
 
 // "Ask us to look again" on a hidden post or comment. Sends a support ticket with the rule and the item.
 export function AppealForm({ kind, id, reason }: { kind: "post" | "comment"; id: string; reason: string }) {

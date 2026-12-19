@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Chip } from "@core/ui/chip";
+import { Icon } from "@core/ui/icons";
 import { Field, Select, TextArea } from "@/components/care/fields";
 import { DISCIPLINES, KINDS, RIDE_FOCUS, VIDEO_AUTO_FRAMES, VISION_MAX_IMAGES, clock } from "@/lib/vision/kinds";
 import { evenTimes, extractFrames, requestReview, uploadVideo, videoDuration, videoProblem } from "./media";

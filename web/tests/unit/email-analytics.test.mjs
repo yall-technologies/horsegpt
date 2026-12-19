@@ -2,7 +2,7 @@
 //   node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { escapeHtml, inviteEmail, receiptEmail, safeLink, sendWith, formatMoney } from "../../lib/email/core.ts";
+import { escapeHtml, inviteEmail, receiptEmail, safeLink, sendWith, formatMoney } from "../../src/core/email/core.ts";
 import { scrubUrl, scrubEventProps } from "../../lib/analytics-core.ts";
 import { scrubSentryEvent } from "../../lib/sentry-options.ts";
 import { safeNext, passwordProblem } from "../../src/features/accounts-signin/domain/safe-next.ts";

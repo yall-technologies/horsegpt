@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AgentCard } from "@/components/agent/agent-card";
-import { EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { listLog } from "@/lib/agent/engine";
 import { NEVER } from "@/lib/agent/policy";
 

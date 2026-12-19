@@ -1,4 +1,4 @@
-import { Tabs } from "@/components/ui/tabs";
+import { Tabs } from "@core/ui/tabs";
 
 const ITEMS = [
   { key: "mine", href: "/results", label: "My results" },

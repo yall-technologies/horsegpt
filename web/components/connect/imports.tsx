@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useId, useState } from "react";
 import { importCsvAction, importGpxRideAction, type FormResult, type ImportState } from "@/app/(app)/connect/actions";
-import { Button, Icon, cx } from "@/components/ui";
+import { Button, Icon, cx } from "@core/ui";
 import { Note, Submit } from "@/components/travel/ui";
 import { METERS_PER_MILE, parseGpx, type ParsedRide } from "@/lib/travel/gpx";
 import { TEMPLATES, templateCsv, type ImportKind } from "@/lib/travel/imports";

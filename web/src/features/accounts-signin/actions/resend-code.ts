@@ -1,5 +1,5 @@
 "use server";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { isE164 } from "../domain/phone";
 import { phoneSignInOn } from "./phone-sign-in-on";
 import { PhoneState, off, sendProblem } from "../domain/phone-actions-shared";

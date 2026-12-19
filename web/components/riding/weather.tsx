@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { ButtonLink, Icon } from "@/components/ui";
-import { cx } from "@/components/ui/cx";
+import { ButtonLink, Icon } from "@core/ui";
+import { cx } from "@core/ui/cx";
 import type { BarnPlace } from "@/lib/data/riding";
 import { formatDistance, formatTemp, fToC, type Units } from "@/lib/units";
 import type { WeatherResult } from "@/lib/weather";

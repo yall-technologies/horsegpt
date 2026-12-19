@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ENTITY_TABS, type EntityTab } from "@/lib/entity-core";
 import { searchEntities } from "@/lib/data/entities";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
 import { EntityRow } from "./bits";
 
 /**

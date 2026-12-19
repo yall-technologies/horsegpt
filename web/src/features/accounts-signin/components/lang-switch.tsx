@@ -1,5 +1,5 @@
-import { setLangCookie } from "@/lib/i18n/actions";
-import { LANGS, type Lang } from "@/lib/i18n";
+import { setLangCookie } from "@core/i18n/actions";
+import { LANGS, type Lang } from "@core/i18n";
 
 // For signed-out pages: "English · Español". Works without JavaScript (a plain form per language).
 export function LangSwitch({ lang }: { lang: Lang }) {

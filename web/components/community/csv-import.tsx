@@ -3,9 +3,9 @@ import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { RESULT_FIELDS, duplicateLines, guessMapping, mapRows, parseCsv, sheetTotals, type CsvTable, type Mapping, type ResultField } from "@/lib/csv-results";
 import { PENDING_DAYS } from "@/lib/community-core";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
-import { cx } from "@/components/ui/cx";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
+import { cx } from "@core/ui/cx";
 import { Field, Select, TextInput } from "@/components/care/fields";
 
 const PREVIEW = 8;

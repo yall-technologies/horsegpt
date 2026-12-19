@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
 import type { Extraction, FileInfo, Proposal } from "@/lib/extract/core";
-import { Icon } from "@/components/ui/icons";
+import { Icon } from "@core/ui/icons";
 import { AddsBar, AddsPanel } from "./adds-panel";
 import { FileCard } from "./file-card";
 import { ReviewProgress } from "./progress";

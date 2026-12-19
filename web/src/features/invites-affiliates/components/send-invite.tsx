@@ -4,7 +4,7 @@ import { makeInvite } from "../actions/make-invite";
 import { markSent } from "../actions/mark-sent";
 import { inviteMessage } from "../domain/invite-message";
 import type { InviteState } from "../domain/types";
-import { Button, Icon, buttonClass } from "@/components/ui";
+import { Button, Icon, buttonClass } from "@core/ui";
 import { formatPhone, normalizePhone } from "@features/accounts-signin";
 
 // "Send them their invite" on a person who isn't on HorseGPT yet. Adding them by name sends nothing; this does.

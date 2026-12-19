@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 import type { Line, Proposal } from "@/lib/extract/core";
-import { Icon, type IconName } from "@/components/ui/icons";
-import { cx } from "@/components/ui/cx";
+import { Icon, type IconName } from "@core/ui/icons";
+import { cx } from "@core/ui/cx";
 
 function Group({ icon, title, count, lines }: { icon: IconName; title: string; count?: string; lines: Line[] }) {
   if (!lines.length) return null;

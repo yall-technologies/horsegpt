@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 
 export type CardHorse = { id: string; name: string; ageWords: string; usual: { label: string; range: string; basis: string }[] };
 const KEY = "hg-emergency-card";

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, Icon } from "@/components/ui";
+import { Badge, Icon } from "@core/ui";
 import type { JobRow } from "@/lib/data/jobs";
 import { JOB_KIND_LABEL } from "./kinds";
 

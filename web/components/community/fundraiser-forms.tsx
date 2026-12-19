@@ -3,7 +3,7 @@ import { useState } from "react";
 import { createFundraiserAction, donateAction, updateFundraiserAction } from "@/app/(app)/community/actions";
 import { GIFT_AMOUNTS, money } from "@/lib/community";
 import { ActionForm, Check, PhotoField, Submit, TextArea, TextInput } from "./bits";
-import { cx } from "@/components/ui";
+import { cx } from "@core/ui";
 
 type Page = { id: string; name: string; kind: string };
 type Existing = { id: string; title: string; story: string; goal_cents: number; ends_on: string | null; thank_you: string | null };

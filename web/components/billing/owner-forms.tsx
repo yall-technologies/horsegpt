@@ -4,7 +4,7 @@ import { addPlanAction, endPlanAction, invoiceAction, runBillingAction } from "@
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { useSubmit } from "@/components/health/use-submit";
 import { Note } from "@/components/riding/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 
 export function RunBillingForm({ barn, months }: { barn: string; months: { value: string; label: string }[] }) {
   const id = useId();

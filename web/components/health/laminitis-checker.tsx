@@ -1,9 +1,9 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Badge } from "@core/ui/badge";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 import { useSubmit } from "./use-submit";
 import { saveLaminitisCheckAction } from "@/app/(app)/health/actions";
 import { Field, TextInput, Select } from "@/components/care/fields";

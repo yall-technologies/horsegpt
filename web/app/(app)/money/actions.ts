@@ -10,7 +10,7 @@ import { monthRows, parseRecurring } from "@/lib/money-plus";
 import { MILEAGE_RATE_CENTS_2026, mileageCents, mileageNotes } from "@/lib/schedule-f";
 import { EXPENSE_KINDS, equalSplit, importExpensesCsv, isKind, KIND_LABEL } from "@/lib/expense-csv";
 import { parseMoney } from "@/lib/csv-results";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 // Writes for the money screens. Each returns plain words the screen shows (and reads out).
 export type MoneyResult = { ok: boolean; message: string } | null;

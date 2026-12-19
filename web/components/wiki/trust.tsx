@@ -1,6 +1,6 @@
 import { FACT_TRUST, STATUS_WORDS } from "@/lib/wiki-core";
-import { Icon, type IconName } from "@/components/ui/icons";
-import { cx } from "@/components/ui/cx";
+import { Icon, type IconName } from "@core/ui/icons";
+import { cx } from "@core/ui/cx";
 
 const LOOK: Record<number, { icon: IconName; cls: string }> = {
   5: { icon: "shield", cls: "bg-ok-soft text-ok border-ok-line" },

@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { useActionState, useId, useState, useTransition } from "react";
 import { createBreedingAction, findAnyHorseAction, findStallionsAction, type BreedingResult, type StallionHit } from "@/app/(app)/breeding/actions";
-import { Button } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
+import { Icon } from "@core/ui/icons";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
 
 export type Option = { id: string; label: string };

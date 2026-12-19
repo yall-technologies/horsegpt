@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import { LearnIcon } from "./icons";
 import { useSpeech } from "./speech";
 

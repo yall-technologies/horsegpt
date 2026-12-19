@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { myNotesForSale, searchSales } from "@/lib/data/sales";
 import { platformLabel, saleDay, sexLabel } from "@/lib/sales/format";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
-import { Tabs } from "@/components/ui/tabs";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
+import { Tabs } from "@core/ui/tabs";
 import { NoteForm } from "@/components/sales/note-form";
 import { OutcomeBadge, Pager, SalePrice, SourceLink } from "@/components/sales/parts";
 

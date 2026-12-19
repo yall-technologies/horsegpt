@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getPattern, myBarns, myCourses } from "@/lib/data/learn";
 import { isUuid } from "@/lib/learn-core";
-import { EmptyState, Icon, PageHeader } from "@/components/ui";
+import { EmptyState, Icon, PageHeader } from "@core/ui";
 import { BackLink } from "@/components/learn/parts";
 import { LearnIcon, type LearnIconName } from "@/components/learn/icons";
 import { CourseForm } from "@/components/learn/course-form";

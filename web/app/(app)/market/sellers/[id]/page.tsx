@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getListing, myInquiriesFor, profileName, sellerAds, sellerReviews, sellerVerified, signedInId, signPaths } from "@/lib/data/market";
 import { isUuid, ratingLabel, sinceLabel } from "@/lib/market/core";
-import { Badge, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Badge, EmptyState, Icon, PageHeader } from "@core/ui";
 import { CardGrid, Failed, ListingCard, Notice, Stars } from "@/components/market/bits";
 import { ReplyForm, ReviewForm } from "@/components/market/forms";
 

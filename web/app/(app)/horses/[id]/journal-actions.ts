@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { addDays, isYmd, todayIn } from "@/lib/care-dates";
 import { addCareRecord } from "@/lib/data/care";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 // Horse journal: a dated note on one horse. Saved as a care note (care_note_add), so it also shows on the horse's care page.
 export type JournalResult = { ok: boolean; message: string } | null;

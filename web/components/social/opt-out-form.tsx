@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { optOutAction, type FormState } from "@/lib/data/social-actions";
-import { buttonClass } from "@/components/ui";
+import { buttonClass } from "@core/ui";
 
 // SOC-12: one switch to leave every business client list (and keep new ones from adding you).
 export function OptOutForm({ optedOut }: { optedOut: boolean }) {

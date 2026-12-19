@@ -2,7 +2,7 @@
 import { useId, useMemo, useState, useTransition } from "react";
 import { feedsToPlanAction, type ActionResult } from "@/app/(app)/tools/ration/actions";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
-import { Badge, Button, Icon } from "@/components/ui";
+import { Badge, Button, Icon } from "@core/ui";
 import { TIMES, TIME_LABEL } from "@/lib/barn-shared";
 import { check, goalPlan, KEEPERS, MARE_NOTE, monthly, needs, NUTRIENT_SOURCES, supply, TYPICAL_FEEDS, type Feed, type FeedKind, type Keeper } from "@/lib/nutrients";
 import type { Work } from "@/lib/ration";

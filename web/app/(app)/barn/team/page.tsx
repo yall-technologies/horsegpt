@@ -5,7 +5,7 @@ import { TzCookie } from "@/components/care/tz-cookie";
 import { AssignedRow, ChoreForm, InviteForm, MemberCard, type Person } from "@/components/barn/team-forms";
 import { ClockCard, HandoffBox, ShiftWeek } from "@/components/barn/team-deep";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { Card, EmptyState, ErrorState, PageHeader, Tabs } from "@/components/ui";
+import { Card, EmptyState, ErrorState, PageHeader, Tabs } from "@core/ui";
 import { teamPowers } from "@/lib/barn-team";
 import { addDays, dayShort, startOfWeek, timeIn, todayIn, ymdIn } from "@/lib/care-dates";
 import { ROLE_TABLE, hm as hoursWords } from "@/lib/barn-hours";
@@ -16,7 +16,7 @@ import { callName, listHorses } from "@/lib/data/care";
 import { currentStays } from "@/lib/barn-map";
 import { feedLineWords } from "@/lib/feed-deep";
 import { assignedItems, barnTeam, listChecklists, me as whoAmI, myBarns } from "@/lib/data/barn-team";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Barn team" };
 

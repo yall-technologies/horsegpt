@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { findGroups, myGroups, recentRides, rideStats } from "@/lib/data/groups";
 import { meetStatus } from "@/lib/data/meet";
 import { GROUP_KINDS, isGroupKind, isState, milesFromMeters, minutesText, monthName } from "@/lib/groups-core";
-import { Badge, Button, ButtonLink, Card, EmptyState, PageHeader, Tabs } from "@/components/ui";
+import { Badge, Button, ButtonLink, Card, EmptyState, PageHeader, Tabs } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { GroupRow } from "@/components/groups/cards";
 import { RideShareForm } from "@/components/groups/forms";

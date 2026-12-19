@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { allSponsors, sponsorCards, sponsorsAllowed, upcomingEventSponsors, type EventSponsor } from "@/lib/data/services";
 import { hostOf } from "@/lib/news-core";
-import { Badge, Button, Card, EmptyState, PageHeader } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { SponsoredCard } from "@/components/sponsors/sponsored-card";
 import { AddSponsorForm } from "@/components/sponsors/add-sponsor-form";

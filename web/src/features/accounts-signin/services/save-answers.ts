@@ -1,6 +1,6 @@
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import type { Answers } from "../domain/setup-types";
-import { isMissing } from "@/lib/data/safe";
+import { isMissing } from "@core/data/safe";
 import { FOLLOW_UPS } from "../domain/setup-actions-shared";
 
 export async function saveAnswers(answers: Answers | Record<string, unknown>, skipped: string[], later: string[], wholeChat = false): Promise<boolean> {

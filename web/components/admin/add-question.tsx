@@ -1,6 +1,6 @@
 "use client";
 import { startTransition, useActionState } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import type { FormState } from "./reason-form";
 
 const TOPICS = [["pedigree", "Pedigree"], ["barrel_rules", "Barrel racing rules"], ["horse_care", "Horse care"], ["results", "Results"], ["app_help", "How to use HorseGPT"], ["other", "Other"]];

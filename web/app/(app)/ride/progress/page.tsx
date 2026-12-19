@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import { BarChart } from "@/components/ride/bar-chart";
 import { HorseFilter } from "@/components/ride/horse-filter";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { getUnits, weeklySummary } from "@/lib/data/ride";
 import { distWords, fromMetres, minutesWords, mondayOf, runWords, ymdAdd } from "@/lib/ride-core";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Progress" };
 const WEEKS = 12;

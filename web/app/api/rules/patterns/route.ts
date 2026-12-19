@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { storeFile, newUploadId } from "@/lib/data/uploads";
 
 const MAX_BYTES = 20 * 1024 * 1024;

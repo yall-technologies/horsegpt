@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { sendLegalRequest, type LegalFormState } from "../actions/send-legal-request";
 import { CORRECTION_TYPES, PRIVACY_TYPES, RELATIONS, type RequestKind } from "../domain/legal-requests";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 const SENT: Record<RequestKind, string> = {
   privacy: "We got your request. We'll email you to confirm it's you, then tell you what we did. If you asked us to hide or delete, we start hiding your name while we check.",

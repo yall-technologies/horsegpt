@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { TRUST, PENDING_DAYS, APPEAL_DAYS, type RecordStatus, type TrustLevel } from "@/lib/community-core";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { PageHeader } from "@core/ui/page-header";
 import { RecordStatusTag, TrustChip } from "@/components/records/trust-chip";
 
 

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NEIGHBORS, statesNear, sortAlerts, forDisease, lastChecked, checkedWords, DISEASES, diseaseBySlug, diseaseForAlert, FEED_DECISION, TRAVEL_NOTE } from "../../lib/outbreak.ts";
-import { US_STATES } from "../../lib/states.ts";
+import { US_STATES } from "../../src/core/config/states.ts";
 
 test("neighbors are real states and the borders are mutual", () => {
   const codes = new Set(US_STATES.map(([c]) => c));

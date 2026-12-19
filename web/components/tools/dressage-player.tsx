@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
+import { Button } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
 import { arenaLength, arenaLetters, callText, resolvePath, type PracticeTest } from "@/lib/tools/dressage";
 
 // One practice test in three ways: Learn (step by step), Read out (the phone calls it), Practise (each movement drawn).

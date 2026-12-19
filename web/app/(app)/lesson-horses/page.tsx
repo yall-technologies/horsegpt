@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { LessonBoard } from "@/components/riding/lesson-board";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { addDays, dayTitle, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { listLessonHorses, listUses } from "@/lib/data/riding";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { weekStart } from "@/lib/workload";
 
 export const metadata: Metadata = { title: "Lesson horses" };

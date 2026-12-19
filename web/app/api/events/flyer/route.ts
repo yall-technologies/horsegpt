@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { readFlyer } from "@/lib/uploads-ai";
 import { draftFromFlyer } from "@/lib/extract/flyer";
 import { createDraftFromFlyer } from "@/lib/data/events";
 import { todayIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const maxDuration = 60;
 const MAX_BYTES = 4 * 1024 * 1024;

@@ -10,7 +10,7 @@ PHASES: list[tuple[str, str, list[str]]] = [
     (
         "1 Shared foundation",
         "Every app leans on these; move them once so the others import one clean core.",
-        ["core", "accounts-signin", "trust-safety", "plans-billing"],
+        ["core", "app-shell", "accounts-signin", "trust-safety", "plans-billing"],
     ),
     (
         "2 Front door",
@@ -60,6 +60,20 @@ NOT_REFACTORED: dict[str, str] = {
 }
 
 DONE: dict[str, str] = {
+    "core": (
+        "refactored Dec 19, 2026: web/src/core/{ui,data,supabase,email,i18n,config,plans} (design pieces, database "
+        "client and safe reads, sign-in clients, email, English and Spanish, env, time zone, US states, short cache); "
+        "imports no app; boundaries + client doors pass, 0 type errors in its files. Next.js files that must sit at "
+        "fixed places (app/layout, error, loading, not-found, proxy.ts, instrumentation, configs, public/) stay. "
+        "mock-supabase.mjs split under 300 (seed in mock-seed-results.mjs). lib/data/context.ts was mis-filed here "
+        "(care screens) and now belongs to horse-health."
+    ),
+    "app-shell": (
+        "refactored Dec 19, 2026: web/src/features/app-shell (side menu, top bar, tab bar, account menu, public page "
+        "frame, footer, cookie notice, offline and install helpers, nav list). Split from core because it uses other "
+        "apps (sign out, chat list, unread count, feedback), and core may never import an app. Drift: chat-history "
+        "stays in components/shell (owned by chat-ai) until chat-ai moves."
+    ),
     "accounts-signin": (
         "refactored Dec 19, 2026: web/src/features/accounts-signin (sign in by email or phone, invite join, setup "
         "form and chat, backup email, password reset, close and reactivate, profile, cell number, AI training "

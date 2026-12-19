@@ -3,13 +3,13 @@ import { revalidatePath } from "next/cache";
 import { addDays, isYmd, todayIn, zonedToUtc } from "@/lib/care-dates";
 import { addCareRecord, callName, getHorse, listHorses } from "@/lib/data/care";
 import { createPlansForHorses, giveDose, myName } from "@/lib/data/medicine";
-import { db } from "@/lib/data/db";
-import { loadRows } from "@/lib/data/safe";
+import { db } from "@core/data/db";
+import { loadRows } from "@core/data/safe";
 import { fecPlan, parseEpg, reductionPercent, reductionWords } from "@/lib/parasite";
 import { shotsFor, type ShotRecord } from "@/lib/shots-view";
 import { cogginsExpiry, vaccineByKey } from "@/lib/vaccines";
 import { rollNext } from "@/lib/due-rules";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { addMonths } from "@/lib/care-dates";
 
 // Medicine plans for one or many horses, giving a dose (who, when, note), and logging vaccines, deworming, fecal counts and Coggins.

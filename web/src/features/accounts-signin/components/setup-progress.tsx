@@ -1,4 +1,4 @@
-import { cx } from "@/components/ui";
+import { cx } from "@core/ui";
 
 export function Progress({ total, position }: { total: number; position: number }) {
   return (

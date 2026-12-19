@@ -4,17 +4,17 @@ import { Sheet } from "@/components/care/sheet";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { LogShotForm } from "@/components/health/shots-form";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { listShotRecords } from "@/lib/data/shots";
 import { SHEDDER_WORDS, SOURCES as PARASITE_SOURCES } from "@/lib/parasite";
 import { shotsFor } from "@/lib/shots-view";
 import { COGGINS_STATE_NOTE, CORE, SOURCES as VACCINE_SOURCES } from "@/lib/vaccines";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Vaccines, deworming and Coggins" };
 

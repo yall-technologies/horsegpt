@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { coachingComments, coachingLog } from "@/lib/data/coaching";
-import { Button, ButtonLink, Card, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Button, ButtonLink, Card, EmptyState, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { VideoReview } from "@/components/coaching/video-review";
 import { ShareWithCoach } from "@/components/coaching/share-more";

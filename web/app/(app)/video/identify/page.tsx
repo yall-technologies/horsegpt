@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader } from "@core/ui/page-header";
 import { ChipSearch } from "@/components/video/chip-search";
 import { PhotoReviewForm } from "@/components/video/photo-review-form";
 import { callName, listHorses } from "@/lib/data/care";

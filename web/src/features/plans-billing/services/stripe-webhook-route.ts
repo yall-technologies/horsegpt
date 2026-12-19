@@ -1,6 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { supabaseService } from "@/lib/supabase/service";
+import { supabaseService } from "@core/supabase/service";
 import { HANDLED_EVENTS, isInvoiceEvent, verifyStripeSignature } from "../domain/billing-rules";
 import { stripe } from "./stripe-request";
 import { stripeReady } from "./stripe-ready";

@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 import { answerHelperAction } from "@/app/(app)/care/actions";
-import { buttonClass } from "@/components/ui/button";
-import { Chip } from "@/components/ui/chip";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/icons";
+import { buttonClass } from "@core/ui/button";
+import { Chip } from "@core/ui/chip";
+import { cx } from "@core/ui/cx";
+import { Icon } from "@core/ui/icons";
 import { AREA_BY_SLUG, type AreaSlug } from "@/lib/areas";
 import type { HelperPrompt } from "@/lib/helper-pick";
 

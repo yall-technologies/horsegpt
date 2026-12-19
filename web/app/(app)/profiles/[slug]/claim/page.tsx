@@ -5,7 +5,7 @@ import { PAGE_ROLES, roleName } from "@/lib/people";
 import { Flash } from "@/components/people/flash";
 import { FrozenBanner } from "@/components/people/people-lists";
 import { SubPage } from "@/components/people/sub-page";
-import { Button, ButtonLink, Card } from "@/components/ui";
+import { Button, ButtonLink, Card } from "@core/ui";
 import { profileCtx } from "../people/ctx";
 
 export const metadata: Metadata = { title: "Claim this page" };

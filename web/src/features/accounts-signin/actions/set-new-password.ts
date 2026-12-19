@@ -1,8 +1,8 @@
 "use server";
 import { redirect } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { passwordProblem } from "../domain/safe-next";
-import { getT } from "@/lib/i18n/server";
+import { getT } from "@core/i18n/server";
 
 export type ResetState = { error?: string };
 

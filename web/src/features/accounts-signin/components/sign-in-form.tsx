@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { signIn, type FormState } from "../actions/sign-in";
-import { useT } from "@/lib/i18n/client";
+import { useT } from "@core/i18n/client";
 
 export function SignInForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(signIn, {});

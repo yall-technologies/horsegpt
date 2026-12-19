@@ -5,7 +5,7 @@ import { useActionState, useId, useState } from "react";
 import { safetyAlertAction, safetyDoneAction, safetyStartAction, type FormResult } from "@/app/(app)/ride/actions";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { SentNote } from "./note";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@core/ui/button";
 
 const NO_SIGNAL: FormResult = { ok: false, message: "No signal. Nothing was sent: try again." };
 type Person = { user_id: string; display_name: string; why: string };

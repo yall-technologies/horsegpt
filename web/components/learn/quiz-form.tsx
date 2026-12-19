@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useState } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import { submitQuiz, type FormState } from "@/app/(app)/learn/actions";
 import type { QuizQuestion } from "@/lib/data/learn";
 

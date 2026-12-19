@@ -2,7 +2,7 @@
 import { useActionState, useId } from "react";
 import { noteAction, type FormState } from "@/lib/data/social-actions";
 import { NOTE_MAX } from "@/lib/social-core";
-import { buttonClass } from "@/components/ui";
+import { buttonClass } from "@core/ui";
 
 // SOC-13: a private note about a person. Only you (and your HorseGPT helper) can read it. Empty = delete.
 export function NoteForm({ kind, id, note, name }: { kind: "member" | "profile" | "animal"; id: string; note: string; name: string }) {

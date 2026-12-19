@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows, type Loaded } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { loadRows, type Loaded } from "@core/data/safe";
 
 // Remote coaching on ride videos (migration 20261217040000; tables training_logs + video_comments from 20261216130000).
 //   coaching_list() -> my shared rides (role 'rider') and rides shared with me (role 'coach')

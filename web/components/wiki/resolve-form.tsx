@@ -1,8 +1,8 @@
 "use client";
 import { useActionState } from "react";
 import type { ActionResult } from "@/components/community/action-form";
-import { Button } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
+import { Button } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
 
 // One correction in the admin queue: keep the fact, use a value, or reject.
 export function ResolveForm({ dispute, proposed, action }: { dispute: string; proposed: string | null; action: (p: ActionResult, f: FormData) => Promise<ActionResult> }) {

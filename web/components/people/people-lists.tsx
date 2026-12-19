@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type React from "react";
-import { Badge, ButtonLink, Card, EmptyState, Icon } from "@/components/ui";
+import { Badge, ButtonLink, Card, EmptyState, Icon } from "@core/ui";
 import { pct, roleName, shortDate, statusTag, type Line, type PageState } from "@/lib/people";
 import { PartyMark } from "./party-mark";
 import { SectionLabel } from "./sub-page";

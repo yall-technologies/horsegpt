@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Icon } from "@/components/ui/icons";
-import { buttonClass } from "@/components/ui/button";
+import { Icon } from "@core/ui/icons";
+import { buttonClass } from "@core/ui/button";
 
 // One search box that updates the results as you type (and still works as a plain form without scripts).
 export function LiveSearch({ name = "q", value, label, placeholder, min = 2, extra }: {

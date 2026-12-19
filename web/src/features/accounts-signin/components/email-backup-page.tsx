@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { SetupFrame } from "./setup-frame";
 import { EmailBackupForm } from "./email-backup-form";
 

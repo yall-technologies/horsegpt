@@ -1,4 +1,4 @@
-import { Icon } from "@/components/ui";
+import { Icon } from "@core/ui";
 import {
   REPLACES, SOURCES_SHEET_URL, PRICES_CHECKED, coverage, totalMonthlyCents, totalYearlyCents, usd,
   type Coverage,

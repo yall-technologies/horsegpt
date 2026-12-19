@@ -1,4 +1,4 @@
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 import { Confidence } from "./source-tag";
 
 export type GridFact = { label: string; value: string; confidence?: number | null; title?: string };

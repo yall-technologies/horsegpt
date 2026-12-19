@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { myTeens } from "../services/my-teens";
-import { Card, EmptyState, ErrorState, Icon, PageHeader } from "@/components/ui";
+import { Card, EmptyState, ErrorState, Icon, PageHeader } from "@core/ui";
 
 const day = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 

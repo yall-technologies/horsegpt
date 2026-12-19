@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { listSources, myNewsFollows } from "@/lib/data/news";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { ago, hostOf, NEWS_TOPICS, TOPIC_LABEL } from "@/lib/news-core";
-import { Badge, Button, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Badge, Button, EmptyState, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { AddSourceForm } from "@/components/news/add-source-form";
 import { adminSourceAction, toggleNewsFollow } from "../actions";

@@ -1,16 +1,16 @@
 import { redirect } from "next/navigation";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
-import { AppShell } from "@/components/shell/app-shell";
+import { getMe, supabaseServer } from "@core/supabase/server";
+import { AppShell } from "@features/app-shell";
 import type { ChatSummary } from "@/components/shell/chat-history";
 import { gateConfig, isTester } from "@features/accounts-signin";
 import { appVersion } from "@/lib/feedback-core";
 import { isVetPro } from "@/lib/data/vet";
 import { unreadCount } from "@/lib/data/unread";
-import { OfflineMember } from "@/components/sw-register";
+import { OfflineMember } from "@features/app-shell";
 import { myClosedAccount } from "@features/accounts-signin/server";
 import { getMyPlanRow } from "@features/plans-billing/server";
 import { accountPlanName } from "@features/plans-billing";
-import { shortCached } from "@/lib/user-cache";
+import { shortCached } from "@core/data/user-cache";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await getMe();

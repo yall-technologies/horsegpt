@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows } from "@/lib/data/safe";
+import { supabaseServer } from "@core/supabase/server";
+import { loadRows } from "@core/data/safe";
 
 // Which child riders have the parent's AI-training yes (migration 20261217210000).
 export async function childTrainingYes(): Promise<Set<string>> {

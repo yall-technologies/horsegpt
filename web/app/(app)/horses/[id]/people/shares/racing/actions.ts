@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { animalIdOf } from "@/lib/data/rules";
 
 export type PartnershipResult = { ok: boolean; message: string } | null;

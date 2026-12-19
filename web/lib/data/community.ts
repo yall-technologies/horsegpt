@@ -1,8 +1,8 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { asTrust, type ClaimField, type ClaimStatus, type RecordStatus, type Reputation, type Rights, type SireResult, type TrustLevel } from "@/lib/community-core";
 import type { ResultDraft } from "@/lib/csv-results";
-import { loadRows, isMissing, type Loaded } from "./safe";
+import { loadRows, isMissing, type Loaded } from "@core/data/safe";
 import { BUCKET, createUpload, kindOf, storeFile, type Result, type UploadFile } from "./uploads";
 
 // Community records: "This is wrong" claims, the audit queue, producer events, member-added results,

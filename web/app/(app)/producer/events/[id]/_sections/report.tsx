@@ -1,6 +1,6 @@
 import { eventLedger, eventReport } from "@/lib/data/producer";
 import { money } from "@/lib/producer-core";
-import { ErrorState } from "@/components/ui/error-state";
+import { ErrorState } from "@core/ui/error-state";
 
 export async function ReportSection({ eventId }: { eventId: string }) {
   const [rep, ledger] = await Promise.all([eventReport(eventId), eventLedger(eventId)]);

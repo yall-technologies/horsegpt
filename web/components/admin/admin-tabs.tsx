@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 
 // Admin sections as underlined tabs. Each is its own address, so Back works. The row wraps onto more lines so no tab is cut off.
 export const ADMIN_SECTIONS = [

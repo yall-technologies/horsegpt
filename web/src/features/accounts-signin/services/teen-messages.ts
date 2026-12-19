@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows } from "@/lib/data/safe";
+import { supabaseServer } from "@core/supabase/server";
+import { loadRows } from "@core/data/safe";
 
 export type TeenMessage = { id: string; from_teen: boolean; body: string | null; attachments: unknown; created_at: string; hidden: boolean };
 

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { myJobPages } from "@/lib/data/jobs";
-import { supabaseServer } from "@/lib/supabase/server";
-import { EmptyState, Icon, PageHeader } from "@/components/ui";
+import { supabaseServer } from "@core/supabase/server";
+import { EmptyState, Icon, PageHeader } from "@core/ui";
 import { JobForm } from "@/components/jobs/job-form";
 
 export const metadata: Metadata = { title: "Post a job" };

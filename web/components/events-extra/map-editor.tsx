@@ -1,7 +1,7 @@
 "use client";
 import { useId, useRef, useState, useTransition } from "react";
 import { addPinAction, deletePinAction } from "@/app/(app)/event/actions";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { PIN_KINDS, pinFromTap, pinLabel } from "@/lib/event-media";
 import type { Pin } from "@/lib/data/events-extra";

@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows } from "@/lib/data/safe";
+import { supabaseServer } from "@core/supabase/server";
+import { loadRows } from "@core/data/safe";
 import type { PlanRow } from "../domain/plan-catalog";
 
 /** The plans as members see them (horsegpt.plans; members can read it). Falls back to the seeded rows. */

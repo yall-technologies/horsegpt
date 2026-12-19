@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { setNewPassword, type ResetState } from "../actions/set-new-password";
-import { useT } from "@/lib/i18n/client";
+import { useT } from "@core/i18n/client";
 
 export function ResetForm() {
   const [s, action, pending] = useActionState<ResetState, FormData>(setNewPassword, {});

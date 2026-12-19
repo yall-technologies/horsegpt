@@ -2,9 +2,9 @@
 import { revalidatePath } from "next/cache";
 import { readStructured } from "@/lib/ai";
 import { addCareRecord, callName, listHorses } from "@/lib/data/care";
-import { db } from "@/lib/data/db";
+import { db } from "@core/data/db";
 import { todayIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { checkCoggins, COGGINS_SYSTEM, CogginsReading, formFromReading, type CogginsForm } from "@/lib/coggins-scan";
 import { addHorseFiles, type HorseFileIn } from "@/app/(app)/horses/actions";
 import { hasWords, pdfWords } from "@/lib/pdf-words";

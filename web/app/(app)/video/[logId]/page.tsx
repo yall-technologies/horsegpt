@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ButtonLink } from "@/components/ui/button";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { ButtonLink } from "@core/ui/button";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { CoachPlayer } from "@/components/video/coach-player";
 import { ReviewResult } from "@/components/video/review-result";
 import { getVideoLog, listComments, reviewsForLog, signedUrls } from "@/lib/data/vision";

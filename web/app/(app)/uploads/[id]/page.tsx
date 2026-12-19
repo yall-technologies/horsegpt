@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getUpload } from "@/lib/data/uploads";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
 import { UploadReviewPage } from "@/components/uploads/review-page";
 import { ReadAgain } from "@/components/uploads/read-again";
 

@@ -3,8 +3,8 @@ import { childTrainingYes } from "../services/child-training-yes";
 import { myChildren } from "../services/my-children";
 import { setTrainingAction } from "../actions/set-training-action";
 import { AddChildForm } from "./add-child-form";
-import { Card, ErrorState, PageHeader } from "@/components/ui";
-import { buttonClass } from "@/components/ui/button";
+import { Card, ErrorState, PageHeader } from "@core/ui";
+import { buttonClass } from "@core/ui/button";
 
 export async function KidsPage() {
   const [kids, yes] = await Promise.all([myChildren(), childTrainingYes()]);

@@ -2,9 +2,9 @@ import "server-only";
 import { cache } from "react";
 import { itemKeys, isLow, type Assignment, type BoardRow, type CheckItem, type Checklist, type FeedItem, type FeedPlan, type Place, type Progress, type Stock, type Tack, type Turnout } from "@/lib/barn-shared";
 import { getMyBarn } from "./care";
-import { db, savedError, type Saved } from "./db";
+import { db, savedError, type Saved } from "@core/data/db";
 import { listStockCompat } from "./inventory";
-import { isMissing, loadRows, type Loaded } from "./safe";
+import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 // Barn care (group b). Backend: 20261216130000_horsegpt_barn_care.sql (schema horsegpt).
 //   checklists (name, time_of_day, days, items [{key,label}], active, barn_id null = mine) + checklist_ticks (unique per item per day);

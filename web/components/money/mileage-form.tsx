@@ -4,7 +4,7 @@ import { addMileageAction } from "@/app/(app)/money/actions";
 import { Field, TextInput } from "@/components/care/fields";
 import { useSubmit } from "@/components/health/use-submit";
 import { Note } from "@/components/riding/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { MILEAGE_RATE_CENTS_2026 } from "@/lib/schedule-f";
 
 export function MileageForm({ horses, today }: { horses: { id: string; name: string }[]; today: string }) {

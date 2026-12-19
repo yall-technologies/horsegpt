@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { getMe } from "@/lib/supabase/server";
-import { supabaseService } from "@/lib/supabase/service";
+import { getMe } from "@core/supabase/server";
+import { supabaseService } from "@core/supabase/service";
 import { applyLearnSession, stripe, stripeReady } from "@features/plans-billing/server";
 import { outcomeWords, safeLearnPath, type LearnSession } from "@features/plans-billing";
 import { courseHref } from "@/lib/learn-core";
-import { ButtonLink, Card, Icon } from "@/components/ui";
+import { ButtonLink, Card, Icon } from "@core/ui";
 
 export const metadata: Metadata = { title: "Payment" };
 export const dynamic = "force-dynamic";

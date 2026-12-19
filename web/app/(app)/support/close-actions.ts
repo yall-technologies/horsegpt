@@ -1,6 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { closeMyAccount } from "@features/accounts-signin/server";
 
 export type CloseState = { error?: string };

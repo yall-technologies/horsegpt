@@ -1,5 +1,5 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { said } from "../domain/parent-data-shared";
 
 export async function addChild(first: string, last: string, birth: string, aiTraining: boolean) {

@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
-import { supabaseService } from "@/lib/supabase/service";
+import { getMe, supabaseServer } from "@core/supabase/server";
+import { supabaseService } from "@core/supabase/service";
 import { checkoutSessionParams, dbErrorToResponse, parseCheckoutBody, safeOrigin, type CheckoutContext } from "../domain/billing-rules";
 import { stripe } from "./stripe-request";
 import { stripeReady } from "./stripe-ready";

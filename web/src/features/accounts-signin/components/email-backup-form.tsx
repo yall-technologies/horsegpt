@@ -2,7 +2,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { addBackupEmail, type EmailBackupState } from "../actions/add-backup-email";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 export function EmailBackupForm({ defaultEmail }: { defaultEmail: string }) {
   const [s, send, pending] = useActionState<EmailBackupState, FormData>(addBackupEmail, {});

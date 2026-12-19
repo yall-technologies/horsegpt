@@ -5,8 +5,8 @@ import { deletePlanAction, tickDoseAction, type ActionResult } from "@/app/(app)
 import { giveDoseAction, startMedicineAction } from "@/app/(app)/health/meds-actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@core/ui/badge";
+import { Button } from "@core/ui/button";
 import { doseTimes } from "@/lib/med-schedule";
 import { FOLLOW_VET, MED_TEMPLATES, SOURCES, templateByKey, templateDefaults } from "@/lib/med-templates";
 import { WITHDRAWAL_WARNING } from "@/lib/withdrawal";

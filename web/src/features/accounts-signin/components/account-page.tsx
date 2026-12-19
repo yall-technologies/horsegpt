@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { AccountForm } from "./account-form";
-import { CopyButton } from "@/components/copy-button";
+import { CopyButton } from "@core/ui/copy-button";
 import { BlockButton } from "@features/trust-safety";
 import { AiTrainingForm } from "./ai-training-form";
 import { LookLangForm } from "./look-lang";
-import { asLang, asLook } from "@/lib/i18n";
-import { getLang, getLook, getT } from "@/lib/i18n/server";
+import { asLang, asLook } from "@core/i18n";
+import { getLang, getLook, getT } from "@core/i18n/server";
 import { UnitsSwitch } from "@/components/tools/units-switch";
 import { getUnits } from "@/lib/data/tools";
 import { CellNumber } from "./cell-number";

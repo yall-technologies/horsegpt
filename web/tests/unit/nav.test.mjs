@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { NAV_GROUPS, titleFor } from "../../components/shell/nav.ts";
+import { NAV_GROUPS, titleFor } from "../../src/features/app-shell/config/nav.ts";
 
 const items = NAV_GROUPS.flatMap((g) => g.items);
 const page = (href) => `app/(app)${href}/page.tsx`;

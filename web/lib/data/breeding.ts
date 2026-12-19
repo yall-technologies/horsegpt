@@ -1,10 +1,10 @@
 import "server-only";
 import { cache } from "react";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { searchHorses, getPedigree, RegistryUnavailable, type Ancestor, type HorseHit } from "@/lib/registry";
 import { zonedToUtc } from "@/lib/care-dates";
 import { checkPlan, countdown, dayDiff, dueFrom, lastBred, nextCheck, type Countdown, type PlannedCheck } from "@/lib/breeding/dates";
-import { isMissing, loadRows, type Loaded } from "./safe";
+import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 // Breeding and foaling: the mare side and the stallion side of a member's breedings, their checks, foals,
 // stallion collections and shipments, planned crosses. Contract: Wave 4 contract Doc https://docs.google.com/document/d/1W9c1COi9jnZBxIAjaYGAV7Vc1Z_AXrfth4AJ_u8CFtA (section B, breeding).

@@ -1,6 +1,6 @@
 "use client";
 import { startTransition, useActionState, useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { Button, type ButtonVariant } from "@/components/ui";
+import { Button, type ButtonVariant } from "@core/ui";
 
 export type FormState = { error?: string; done?: string };
 type Btn = { value: string; label: string; variant?: ButtonVariant; confirm?: string };

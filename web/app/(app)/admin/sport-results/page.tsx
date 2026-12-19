@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/data/admin";
 import { sportResultQueue } from "@/lib/data/sport-results";
-import { PageHeader } from "@/components/ui/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
 import { ActionForm } from "@/components/community/action-form";
 import { TextInput } from "@/components/community/bits";
 import { SportResultSummary } from "@/components/community/sport-result-row";

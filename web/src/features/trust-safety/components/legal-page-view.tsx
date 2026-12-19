@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Logo } from "@/components/logo";
+import { Logo } from "@core/ui/logo";
 import { LegalText } from "./legal-text";
-import { PublicPage } from "@/components/public-page";
+import { PublicPage } from "@features/app-shell";
 import { LEGAL_PAGES, LEGAL_UPDATED, legalPage } from "../config/legal-pages";
 
 

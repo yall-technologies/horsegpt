@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { EVENTS, ROLE_INFO } from "../config/setup-choices";
 import type { Answers, RoleKey } from "../domain/setup-types";
 import { SetupChat } from "./setup-chat";

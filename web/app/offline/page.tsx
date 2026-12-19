@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { Logo } from "@/components/logo";
-import { PublicPage } from "@/components/public-page";
+import { Logo } from "@core/ui/logo";
+import { PublicPage } from "@features/app-shell";
 
 export const metadata: Metadata = { title: "No signal" };
 export const dynamic = "force-static";

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { auctionLots, getAuction, serverNow } from "@/lib/data/auctions";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { ANTI_SNIPE_TEXT, NO_PAYMENT_TEXT, phaseOf } from "@/lib/sales/auction";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { LotsBoard } from "@/components/auctions/lots-board";
 
 export const metadata: Metadata = { title: "Online auction" };

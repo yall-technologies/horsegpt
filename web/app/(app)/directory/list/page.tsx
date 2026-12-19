@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { myListablePages } from "@/lib/data/directory";
-import { Badge, Card, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Badge, Card, EmptyState, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { ListingForm } from "@/components/directory/listing-form";
 import { SERVICE_LABEL } from "@/components/directory/kinds";

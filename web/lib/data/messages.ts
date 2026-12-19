@@ -1,7 +1,7 @@
 import "server-only";
 import { memberHandles } from "./handles";
-import { supabaseServer } from "@/lib/supabase/server";
-import { isMissing, loadRows, type Loaded } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 // Direct messages between members (kept apart from AI chat), on the live backend: tables in the private lockbox,
 // reached only through these functions (security definer; each checks the caller is in the thread):

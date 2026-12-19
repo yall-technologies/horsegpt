@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { PageHeader } from "@core/ui/page-header";
 import { DISEASES, TRAVEL_NOTE } from "@/lib/outbreak";
 
 export const metadata: Metadata = { title: "Horse diseases to know" };

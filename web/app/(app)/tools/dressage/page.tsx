@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BackLink } from "@/components/tools/back-link";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { PageHeader } from "@core/ui/page-header";
 import { PRACTICE_TESTS } from "@/lib/tools/dressage";
 
 export const metadata: Metadata = { title: "Dressage practice tests" };

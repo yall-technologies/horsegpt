@@ -2,7 +2,7 @@
 import { useActionState, useEffect, useRef } from "react";
 import { addNewsSource, type NewsFormState } from "@/app/(app)/news/actions";
 import { NEWS_TOPICS } from "@/lib/news-core";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 // Admins only: add a public RSS or Atom feed. It's hidden from members until the first good read.
 export function AddSourceForm() {

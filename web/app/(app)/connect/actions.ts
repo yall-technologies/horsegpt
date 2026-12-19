@@ -8,7 +8,7 @@ import {
   addCamera, careKinds, createFeed, importHealth, importHorses, importLogs, myBarns, removeCamera, revokeFeed, type CameraKind,
 } from "@/lib/data/connect";
 import { checkHealth, checkHorses, checkRides, type HealthRow, type HorseRow, type ImportKind, type RideRow, type RowCheck } from "@/lib/travel/imports";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export type FormResult = { ok: boolean; message: string; id?: string } | null;
 const str = (f: FormData, k: string, max = 300) => String(f.get(k) ?? "").trim().slice(0, max);

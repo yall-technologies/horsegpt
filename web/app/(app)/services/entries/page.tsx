@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Card, Icon, PageHeader } from "@/components/ui";
+import { Card, Icon, PageHeader } from "@core/ui";
 import { EntryRequestForm } from "@/components/services/entry-form";
 
 export const metadata: Metadata = { title: "Done-for-you entries" };

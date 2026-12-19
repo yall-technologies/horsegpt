@@ -1,4 +1,4 @@
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 
 // A simple drawing of a GPS route: no map tiles, no key. North is up; start is a green ring, finish a dark dot.
 export function RouteSvg({ coords, label, className, small }: { coords: [number, number, ...number[]][]; label: string; className?: string; small?: boolean }) {

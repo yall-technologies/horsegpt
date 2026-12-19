@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Icon } from "@/components/ui/icons";
+import { Icon } from "@core/ui/icons";
 
 // A possible result that needs the member's yes before it is tied to the horse. Saved through the API.
 export function RecordQuestion({ recordId, id, text }: { recordId?: string; id: string; text: string }) {

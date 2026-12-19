@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { whoHasMe } from "@/lib/data/social";
-import { Card, EmptyState, Icon, PageHeader } from "@/components/ui";
+import { Card, EmptyState, Icon, PageHeader } from "@core/ui";
 import { OptOutForm } from "@/components/social/opt-out-form";
 import { LoadFailed } from "@/components/social/states";
 

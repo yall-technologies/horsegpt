@@ -4,7 +4,7 @@ import { shareAction, stopShareAction } from "@/app/(app)/horses/[id]/share/acti
 import { CopyField } from "@/components/barn/copy-field";
 import { Field, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Badge, Button, cx } from "@/components/ui";
+import { Badge, Button, cx } from "@core/ui";
 import { healthWords, rolePreset, SHARE_ROLES, SHARE_ROLE_WORDS, type ShareRole } from "@/lib/barn-team";
 
 // Pick a role (vet, farrier, trainer, family): each role starts with its own default access, which the owner can

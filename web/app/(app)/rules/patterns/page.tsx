@@ -6,10 +6,10 @@ import { listSavedPatterns } from "@/lib/data/rules";
 import { PatternDrawing } from "@/components/rules/pattern-svg";
 import { Practice } from "@/components/rules/practice";
 import { OutLink } from "@/components/rules/rule-search";
-import { buttonClass } from "@/components/ui/button";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { buttonClass } from "@core/ui/button";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
 
 export const metadata: Metadata = { title: "Show patterns" };

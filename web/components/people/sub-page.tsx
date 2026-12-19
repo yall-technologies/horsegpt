@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Icon } from "@/components/ui";
+import { Icon } from "@core/ui";
 
 // Frame for the People sub-screens: a back link, the title and one line saying what happens here.
 export function SubPage({ back, backLabel, title, sub, children, wide }: {

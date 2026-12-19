@@ -4,18 +4,18 @@ import { TzCookie } from "@/components/care/tz-cookie";
 import { Sheet } from "@/components/care/sheet";
 import { PlanForm, Plans, WithdrawalNote } from "@/components/health/meds-panel";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { myName, recentGiven } from "@/lib/data/medicine";
 import { planViews } from "@/lib/data/medicine-view";
 import { MED_TEMPLATES, FOLLOW_VET, sourcesFor } from "@/lib/med-templates";
 import { WITHDRAWAL_SOURCES, clearance } from "@/lib/withdrawal";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Medicine" };
 

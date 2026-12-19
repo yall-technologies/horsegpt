@@ -4,7 +4,7 @@ import { useSubmit } from "./use-submit";
 import { saveFootLogAction } from "@/app/(app)/health/actions";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { FEET, footScore, type FootLog } from "@/lib/laminitis";
 import { longDate } from "@/lib/care-dates";
 

@@ -1,6 +1,6 @@
 "use client";
 import { startTransition, useActionState, useState } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import type { FormState } from "./reason-form";
 
 // Admin reply to a support ticket. Can start from a ready-made reply, then edit it to fit.

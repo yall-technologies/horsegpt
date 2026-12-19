@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader } from "@/components/ui/page-header";
-import { Tabs } from "@/components/ui/tabs";
-import { Card } from "@/components/ui/card";
+import { PageHeader } from "@core/ui/page-header";
+import { Tabs } from "@core/ui/tabs";
+import { Card } from "@core/ui/card";
 import { TrustChip } from "@/components/records/trust-chip";
 import { CsvImport } from "@/components/community/csv-import";
 import { FileAdd } from "@/components/community/file-add";

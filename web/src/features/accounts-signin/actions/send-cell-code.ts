@@ -1,5 +1,5 @@
 "use server";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { normalizePhone } from "../domain/phone";
 import { CellState, off, on } from "../domain/cell-actions-shared";
 

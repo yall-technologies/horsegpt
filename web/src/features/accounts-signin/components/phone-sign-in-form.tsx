@@ -4,7 +4,7 @@ import { sendSignInCode } from "../actions/send-sign-in-code";
 import type { PhoneState } from "../domain/phone-actions-shared";
 import { PhoneInput } from "./phone-input";
 import { CodeStep } from "./code-step";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 // Sign in with a cell number: number, then the texted code.
 export function PhoneSignInForm({ next }: { next: string }) {

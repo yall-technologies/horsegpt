@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader } from "@/components/ui/page-header";
-import { Card } from "@/components/ui/card";
+import { PageHeader } from "@core/ui/page-header";
+import { Card } from "@core/ui/card";
 import { OfficeForm } from "@/components/producer/office-form";
 import { EventFields } from "@/components/producer/event-fields";
 import { myProducerApp } from "@/lib/data/producer";

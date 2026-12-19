@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { supabaseServer, getMe } from "@/lib/supabase/server";
+import { supabaseServer, getMe } from "@core/supabase/server";
 
 // The Stop button. Records the request in the database (the answer may be running on another server instance);
 // the stream sees it within about a second, stops the model and saves what was written so far.

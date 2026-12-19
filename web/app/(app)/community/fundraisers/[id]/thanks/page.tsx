@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ButtonLink, Card, Icon, PageHeader } from "@/components/ui";
+import { ButtonLink, Card, Icon, PageHeader } from "@core/ui";
 import { BackLink } from "@/components/community/view";
 import { money } from "@/lib/community";
 import { confirmDonation, getFundraiser, myDonation } from "@/lib/data/community-board";

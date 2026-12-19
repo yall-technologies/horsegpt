@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Icon } from "@/components/ui";
+import { Icon } from "@core/ui";
 
 // 1.49: with 35+ horses, search alone is too slow. Your horses list now has: a type-to-filter box (instant, matches
 // registered or barn name), a star on each horse (Starred show first), "Most used" (the horses you open most from

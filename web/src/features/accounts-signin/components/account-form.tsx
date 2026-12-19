@@ -2,8 +2,8 @@
 import { useActionState, useState } from "react";
 import Image from "next/image";
 import { saveAccount, type AState } from "../actions/save-account";
-import { supabaseBrowser } from "@/lib/supabase/client";
-import { US_STATES } from "@/lib/states";
+import { supabaseBrowser } from "@core/supabase/client";
+import { US_STATES } from "@core/config/states";
 
 const ROLES: [string, string][] = [["rider", "Rider"], ["trainer", "Trainer"], ["owner", "Horse owner"], ["breeder", "Breeder"], ["producer", "Event producer"], ["farm", "Farm or ranch"], ["business", "Business"], ["fan", "Fan"]];
 

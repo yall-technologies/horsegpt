@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/data/admin";
 import { listQuestions, listRuns } from "@/lib/data/admin-quality";
-import { Button, Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { Button, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { DataTable, FilterLinks, NotOnYet, Section, td, when } from "@/components/admin/bits";
 import { AddQuestion } from "@/components/admin/add-question";
 import { addQuestionAction, questionActiveAction } from "../actions";

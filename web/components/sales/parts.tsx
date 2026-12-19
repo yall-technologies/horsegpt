@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Tabs } from "@/components/ui/tabs";
+import { Badge } from "@core/ui/badge";
+import { Tabs } from "@core/ui/tabs";
 import { OUTCOME_LABEL, OUTCOME_SHORT, outcomeOf, money, platformLabel, saleDay, sexLabel } from "@/lib/sales/format";
 
 // Section tabs for the sales area (each tab has its own address, so Back works).

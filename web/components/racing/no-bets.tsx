@@ -1,4 +1,4 @@
-import { Icon } from "@/components/ui/icons";
+import { Icon } from "@core/ui/icons";
 
 // Said plainly on every race screen. No links to betting sites, anywhere.
 export function NoBets() {

@@ -1,7 +1,7 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { EMPTY_STATE, type Access, type Line, type PageKind, type PageState, type Role } from "@/lib/people";
-import { loadRows, isMissing, type Loaded } from "./safe";
+import { loadRows, isMissing, type Loaded } from "@core/data/safe";
 
 // Reads for the People screens: shared ownership and roles on horse, farm and business pages.
 // Each read returns { rows, state }: state "missing" when the backend piece isn't built yet (screens show their

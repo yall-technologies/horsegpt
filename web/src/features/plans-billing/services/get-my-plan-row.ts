@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows } from "@/lib/data/safe";
+import { supabaseServer } from "@core/supabase/server";
+import { loadRows } from "@core/data/safe";
 import type { MyPlan } from "../domain/my-plan";
 
 export async function getMyPlanRow(): Promise<MyPlan | null> {

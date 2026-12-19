@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getHorseAccess } from "@/lib/data/horses";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { HorseEditForm } from "@/components/horses/horse-edit-form";
-import { ButtonLink, EmptyState } from "@/components/ui";
+import { ButtonLink, EmptyState } from "@core/ui";
 
 export const metadata: Metadata = { title: "Edit horse" };
 

@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { wikiStats, wikiSubjects } from "@/lib/data/wiki";
 import { KIND_LABEL, cleanQ, day, fieldLabel, isWikiKind, wikiHref, type WikiKind } from "@/lib/wiki-core";
-import { Badge } from "@/components/ui/badge";
-import { Button, ButtonLink } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
-import { Tabs } from "@/components/ui/tabs";
+import { Badge } from "@core/ui/badge";
+import { Button, ButtonLink } from "@core/ui/button";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
+import { Tabs } from "@core/ui/tabs";
 
 export const metadata: Metadata = { title: "Horse wiki" };
 

@@ -1,9 +1,9 @@
-import { Logo } from "@/components/logo";
-import { PublicPage } from "@/components/public-page";
+import { Logo } from "@core/ui/logo";
+import { PublicPage } from "@features/app-shell";
 import { ForgotForm } from "./forgot-form";
 import { LangSwitch } from "./lang-switch";
-import { getLang } from "@/lib/i18n/server";
-import { makeT } from "@/lib/i18n";
+import { getLang } from "@core/i18n/server";
+import { makeT } from "@core/i18n";
 
 export async function ForgotPasswordPage({ searchParams }: { searchParams: Promise<{ expired?: string }> }) {
   const { expired } = await searchParams;

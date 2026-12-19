@@ -2,9 +2,9 @@
 import { useActionState, useId, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import Image from "next/image";
-import { supabaseBrowser } from "@/lib/supabase/client";
-import { US_STATES } from "@/lib/states";
-import { buttonClass, cx, Icon, type ButtonVariant } from "@/components/ui";
+import { supabaseBrowser } from "@core/supabase/client";
+import { US_STATES } from "@core/config/states";
+import { buttonClass, cx, Icon, type ButtonVariant } from "@core/ui";
 import type { FormResult } from "@/app/(app)/community/actions";
 
 // Small shared pieces for the community forms: a form that shows its result, the submit button, fields, the photo picker.

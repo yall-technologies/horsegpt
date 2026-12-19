@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { appealSportResult, disputeSportResult, submitSportResult } from "@/lib/data/sport-results";
 import { isHttpUrl, isUploadSport } from "@/lib/sport-results-core";
 import type { ActionResult } from "@/components/community/action-form";

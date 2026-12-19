@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AgentCard } from "@/components/agent/agent-card";
-import { PageHeader } from "@/components/ui";
+import { PageHeader } from "@core/ui";
 import { readAgent } from "../../actions";
 
 export const metadata: Metadata = { title: "AI action" };

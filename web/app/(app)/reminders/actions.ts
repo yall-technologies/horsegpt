@@ -5,7 +5,7 @@ import { dismissReminder } from "@/lib/data/barn-team";
 import { markDone, snooze } from "@/lib/data/due";
 import { addDays, isYmd, todayIn, zonedToUtc } from "@/lib/care-dates";
 import { snoozeTo, type Category } from "@/lib/due-rules";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export type Result = { ok: boolean; message: string };
 const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";

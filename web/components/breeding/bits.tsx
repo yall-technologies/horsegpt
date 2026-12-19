@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
-import { cx } from "@/components/ui/cx";
+import { Badge } from "@core/ui/badge";
+import { cx } from "@core/ui/cx";
 import { longDate, shortDate } from "@/lib/care-dates";
 import { GESTATION, PHASE_WORDS, type Countdown, type Due } from "@/lib/breeding/dates";
 import { STATUS_WORDS, type BreedingStatus } from "@/lib/data/breeding";

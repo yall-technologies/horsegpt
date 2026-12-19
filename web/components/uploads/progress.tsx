@@ -1,4 +1,4 @@
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 
 // "Check 2 of 5": segments filled as questions are answered. The words carry it; the bar only echoes them.
 export function ReviewProgress({ answered, total, className }: { answered: number; total: number; className?: string }) {

@@ -1,14 +1,14 @@
 import Link from "next/link";
-import { Logo } from "@/components/logo";
+import { Logo } from "@core/ui/logo";
 import { SignInForm } from "./sign-in-form";
 import { PhoneSignInForm } from "./phone-sign-in-form";
-import { PublicPage } from "@/components/public-page";
+import { PublicPage } from "@features/app-shell";
 import { OAuthButtons } from "./oauth-buttons";
 import { enabledProviders } from "../domain/providers";
 import { safeNext } from "../domain/safe-next";
 import { LangSwitch } from "./lang-switch";
-import { getLang } from "@/lib/i18n/server";
-import { makeT } from "@/lib/i18n";
+import { getLang } from "@core/i18n/server";
+import { makeT } from "@core/i18n";
 
 const OAUTH_MESSAGES: Record<string, string> = {
   not_invited: "That Google or Apple account isn\u2019t on HorseGPT yet. HorseGPT is invite-only: open your invite link and use the email it was sent to. Already a member? Sign in with your email and password, or with the Google or Apple account that uses your HorseGPT email.",

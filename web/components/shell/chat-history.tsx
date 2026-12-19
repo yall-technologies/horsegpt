@@ -3,10 +3,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useActionState, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { deleteChat, renameChat, type RenameState } from "@/app/(app)/chat/actions";
-import { ConfirmButton } from "@/components/confirm-button";
-import { Icon } from "@/components/ui/icons";
-import { cx } from "@/components/ui/cx";
-import { useDismiss } from "./use-dismiss";
+import { ConfirmButton } from "@core/ui/confirm-button";
+import { Icon } from "@core/ui/icons";
+import { cx } from "@core/ui/cx";
+import { useDismiss } from "@core/ui/use-dismiss";
 
 export type ChatSummary = { id: string; title: string; updated_at: string };
 

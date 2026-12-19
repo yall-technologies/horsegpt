@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { CLAIM_FIELDS, OPEN_CLAIMS_MAX, REASON_MAX, claimRule, type ClaimField, type ClaimStatus } from "@/lib/community-core";
-import { Button, buttonClass } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/icons";
+import { Button, buttonClass } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
+import { Icon } from "@core/ui/icons";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
 import { ClaimTracker } from "./claim-tracker";
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { buildProposal, type Extraction } from "@/lib/extract/core";
 import { createUpload, kindOf, mimeOf, readStoredFile, saveReview, sha256Of, storeFile, type UploadFile } from "@/lib/data/uploads";
 import { matchContext, readUploadedFile, unreadableRead } from "@/lib/uploads-ai";

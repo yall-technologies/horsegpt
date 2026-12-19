@@ -1,6 +1,6 @@
 import "server-only";
-import { db } from "./db";
-import { isMissing, loadRows, type Loaded } from "./safe";
+import { db } from "@core/data/db";
+import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 import { isLiveNow } from "@/lib/event-media";
 import { matchRow, parseTiming, secondsText, type EntryForMatch } from "@/lib/timing-import";
 

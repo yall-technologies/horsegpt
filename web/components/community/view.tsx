@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Card, EmptyState, Icon, cx, type IconName } from "@/components/ui";
+import { Card, EmptyState, Icon, cx, type IconName } from "@core/ui";
 import { money, percent } from "@/lib/community";
 
 // Read-only pieces shared by the community screens.

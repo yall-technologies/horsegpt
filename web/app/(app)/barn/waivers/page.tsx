@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import Link from "next/link";
 import { BarnTabs } from "@/components/barn/barn-tabs";
-import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { EmptyState } from "@core/ui/empty-state";
+import { PageHeader } from "@core/ui/page-header";
 import { myBarns } from "@/lib/data/barn-team";
 import { pageForms, pageSignatures } from "@/lib/data/waivers";
 import { FormEditor } from "./forms";

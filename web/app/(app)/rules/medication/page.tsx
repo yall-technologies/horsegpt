@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ASSOCIATIONS, checkedLabel } from "@/lib/rules/associations";
 import { OutLink, chatHref } from "@/components/rules/rule-search";
-import { ButtonLink, buttonClass } from "@/components/ui/button";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { ButtonLink, buttonClass } from "@core/ui/button";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { Field, TextInput } from "@/components/care/fields";
 
 export const metadata: Metadata = { title: "Medication rules" };

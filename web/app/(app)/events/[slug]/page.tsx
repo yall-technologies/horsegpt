@@ -3,19 +3,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eventFileUrl, getEventPage, myHorses, papersFor, type EventPage, type Live, type MyHorse } from "@/lib/data/events";
 import { eventPhase } from "@/lib/event-status";
-import { getTz } from "@/lib/tz";
-import { getMe } from "@/lib/supabase/server";
+import { getTz } from "@core/config/tz";
+import { getMe } from "@core/supabase/server";
 import { pickId } from "@/lib/chat-shortcuts-core";
 import { safeTz, todayIn } from "@/lib/care-dates";
 import {
   ARENA_STATUS, canScratch, checkPapers, clock, dateRange, ENTRY_STATUS, EXTRA_LABEL, KIND_LABEL, money, osmLink, PAPER_LABEL, STEP_LABEL, when,
 } from "@/lib/events-core";
-import { Badge } from "@/components/ui/badge";
-import { ButtonLink, buttonClass } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
+import { Badge } from "@core/ui/badge";
+import { ButtonLink, buttonClass } from "@core/ui/button";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { EventForm } from "@/components/events/event-form";
 import { LiveRefresh } from "@/components/events/live-refresh";

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ConfirmButton } from "@/components/confirm-button";
+import { ConfirmButton } from "@core/ui/confirm-button";
 import { CameraView, KIND_LABEL } from "@/components/connect/camera";
-import { Icon, PageHeader } from "@/components/ui";
+import { Icon, PageHeader } from "@core/ui";
 import { getCamera } from "@/lib/data/connect";
 import { removeCameraAction } from "../../actions";
 

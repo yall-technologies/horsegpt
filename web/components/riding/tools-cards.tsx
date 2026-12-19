@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon, type IconName } from "@/components/ui";
+import { Icon, type IconName } from "@core/ui";
 
 // Riding tools on All areas: one card each.
 const TOOLS: { href: string; title: string; body: string; icon: IconName }[] = [

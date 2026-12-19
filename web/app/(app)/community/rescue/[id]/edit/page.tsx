@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { EmptyState, PageHeader } from "@/components/ui";
+import { EmptyState, PageHeader } from "@core/ui";
 import { ListingForm } from "@/components/community/rescue-forms";
 import { BackLink, LoadFailed, NotOnYet } from "@/components/community/view";
 import { getListing, myId, myPages, photoUrls } from "@/lib/data/community-board";

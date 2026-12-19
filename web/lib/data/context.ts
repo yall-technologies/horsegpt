@@ -1,6 +1,6 @@
 import "server-only";
 import { addDays, todayIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { callName, listCareRecords, listHelperAnswers, listHorses } from "./care";
 import { listCalendar } from "./calendar";
 

@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState, type ReactNode } from "react";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 import { SaveToHorse, useToolHorse, weightText } from "./horse-link";
 import {
   DEFAULT_TONNES_PER_M3, DEFAULT_TONS_PER_YD3, GESTATION, HENNEKE, dewormerDose, feedPerDay, foalingDates, footingMetric, footingUS,

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Icon } from "@/components/ui";
+import { Icon } from "@core/ui";
 import type { ChainLink } from "../domain/types";
 
 /** "How you got here": who invited you, and who invited them, up to the top. */

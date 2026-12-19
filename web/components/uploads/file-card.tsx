@@ -2,8 +2,8 @@
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import type { FileInfo } from "@/lib/extract/core";
-import { Icon } from "@/components/ui/icons";
-import { cx } from "@/components/ui/cx";
+import { Icon } from "@core/ui/icons";
+import { cx } from "@core/ui/cx";
 
 export function sizeLabel(n: number) {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)} MB`;

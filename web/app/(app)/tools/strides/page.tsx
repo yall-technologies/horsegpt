@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BackLink } from "@/components/tools/back-link";
 import { StrideCalc } from "@/components/tools/stride-calc";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { PageHeader } from "@core/ui/page-header";
 import { getUnits } from "@/lib/data/tools";
 
 export const metadata: Metadata = { title: "Course walk and strides" };

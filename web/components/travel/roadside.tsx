@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { saveContactAction, type FormResult } from "@/app/(app)/travel/actions";
 import { Field, TextInput } from "@/components/care/fields";
-import { Button, Icon } from "@/components/ui";
+import { Button, Icon } from "@core/ui";
 import { Note, Submit, useKeepForm } from "./ui";
 
 // "Share my location": reads the phone's GPS (works without signal), then copy it or send it by text.

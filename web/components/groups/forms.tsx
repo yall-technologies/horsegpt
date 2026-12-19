@@ -9,7 +9,7 @@ import {
   ANNOUNCE_BODY_MAX, ANNOUNCE_TITLE_MAX, AUDIENCES, GROUP_ABOUT_MAX, GROUP_KINDS, GROUP_MESSAGE_MAX, GROUP_NAME_MAX,
   GROUP_POST_MAX, JOIN_RULES, milesFromMeters, minutesText,
 } from "@/lib/groups-core";
-import { Button, Icon, buttonClass, cx } from "@/components/ui";
+import { Button, Icon, buttonClass, cx } from "@core/ui";
 
 type Action = (s: FormState, f: FormData) => Promise<FormState>;
 

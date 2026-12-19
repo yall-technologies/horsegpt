@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { isYmd, todayIn } from "@/lib/care-dates";
 import { getHorse } from "@/lib/data/care";
 import { addGoal, addGoalLog, copyPublicGoal, deleteGoal, deleteGoalLog, setGoalPublic, updateGoal, type GoalInput } from "@/lib/data/riding";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 // Goals: add, change, delete, and log progress. Each returns plain words the screen shows (and reads out).
 export type ActionResult = { ok: boolean; message: string; id?: string };

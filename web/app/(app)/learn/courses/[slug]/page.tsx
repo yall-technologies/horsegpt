@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { editorQuestions, getCourse, listLessons, paywall } from "@/lib/data/learn";
 import { courseHref, lessonHref, levelLabel, nextLesson, topicLabel } from "@/lib/learn-core";
-import { Badge, ButtonLink, Card, EmptyState, Icon, PageHeader, buttonClass } from "@/components/ui";
-import { ConfirmButton } from "@/components/confirm-button";
+import { Badge, ButtonLink, Card, EmptyState, Icon, PageHeader, buttonClass } from "@core/ui";
+import { ConfirmButton } from "@core/ui/confirm-button";
 import { LoadFailed } from "@/components/social/states";
 import { AdminBar, BackLink, NotOnYet, OwnerBar, ProgressBar, SectionTitle } from "@/components/learn/parts";
 import { LearnIcon } from "@/components/learn/icons";

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { MediaItem } from "@/lib/data/social";
-import { Icon, cx } from "@/components/ui";
+import { Icon, cx } from "@core/ui";
 
 // Photos and videos on a post. A file that can't be shown right now gets a plain placeholder.
 export function PostMedia({ items, author }: { items: MediaItem[]; author: string }) {

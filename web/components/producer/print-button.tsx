@@ -1,5 +1,5 @@
 "use client";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 
 export function PrintButton() {
   return <Button variant="primary" icon="doc" onClick={() => window.print()}>Print</Button>;

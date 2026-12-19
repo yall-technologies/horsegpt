@@ -3,7 +3,7 @@ import { ChatView } from "@/components/chat/chat-view";
 import { deepAvailable } from "@/lib/ai";
 import { getSwitches } from "@/lib/switches";
 import { redirect } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 
 export const metadata: Metadata = { title: "Chat" };
 

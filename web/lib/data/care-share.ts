@@ -1,8 +1,8 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { signToken, SHARE_DAYS } from "@/lib/care-share";
-import { supabaseServer } from "@/lib/supabase/server";
-import { db } from "./db";
+import { supabaseServer } from "@core/supabase/server";
+import { db } from "@core/data/db";
 import { BUCKET } from "./uploads";
 
 // Expiring care-report links (design in lib/care-share.ts). The frozen report is a CSV file in the member's own folder.

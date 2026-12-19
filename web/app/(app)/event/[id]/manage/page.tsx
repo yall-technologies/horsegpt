@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
-import { ButtonLink } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
-import { Tabs } from "@/components/ui/tabs";
+import { Badge } from "@core/ui/badge";
+import { ButtonLink } from "@core/ui/button";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
+import { Tabs } from "@core/ui/tabs";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { ActForm } from "@/components/events-extra/act-form";
 import { MapEditor } from "@/components/events-extra/map-editor";
@@ -20,8 +20,8 @@ import {
 } from "@/lib/data/events-extra";
 import { salesTotals } from "@/lib/event-tickets";
 import { timeIn } from "../../_parts";
-import type { Loaded } from "@/lib/data/safe";
-import { getTz } from "@/lib/tz";
+import type { Loaded } from "@core/data/safe";
+import { getTz } from "@core/config/tz";
 import {
   addStreamAction, addTicketAction, applyProducerAction, deleteStreamAction, deleteTicketAction, discardUploadAction, mapImageAction,
   publishEventAction, publishTimingAction, removeRowAction, streamLiveAction, updateEventAction, visitInfoAction,

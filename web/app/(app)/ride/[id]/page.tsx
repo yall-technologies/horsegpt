@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ConfirmButton } from "@/components/confirm-button";
+import { ConfirmButton } from "@core/ui/confirm-button";
 import { GaitBar } from "@/components/ride/gait-bar";
 import { LogForm } from "@/components/ride/log-form";
 import { RouteSvg } from "@/components/ride/route-svg";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { linksFor } from "@/lib/data/links";
 import { LinkChips } from "@/components/links/link-picker";
 import { getLog, getUnits } from "@/lib/data/ride";
-import { db } from "@/lib/data/db";
+import { db } from "@core/data/db";
 import { rideAmountCents, HOW_LABEL, KIND_LABEL, clock, distWords, mapsLink, minutesWords, runWords, speedWords } from "@/lib/ride-core";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { deleteLogAction } from "../actions";
 
 export const metadata: Metadata = { title: "Session" };

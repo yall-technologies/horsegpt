@@ -4,8 +4,8 @@ import { cleanElements, type ArenaEl, type Layout, type LengthUnit } from "@/lib
 import type { GoalCounts, GoalLog, GoalPeriod } from "@/lib/goals";
 import { asUnits, US_UNITS, type Units } from "@/lib/units";
 import type { Limits } from "@/lib/workload";
-import { db, savedError, type Saved } from "./db";
-import { loadRows, type Loaded } from "./safe";
+import { db, savedError, type Saved } from "@core/data/db";
+import { loadRows, type Loaded } from "@core/data/safe";
 
 // Riding tools (group d): settings (units, barn location), goals and logs, arena layouts, lesson-horse limits and uses.
 // Tables (horsegpt schema, migration 20261216300000_horsegpt_riding_tools.sql):

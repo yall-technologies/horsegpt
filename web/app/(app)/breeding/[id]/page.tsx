@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { longDate, shortDate, todayIn } from "@/lib/care-dates";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import {
   ageMonths, checkPlan, countdown, dayDiff, dueFrom, foalHeat, foalMilestones, growthWords, iggFlag, lastBred, nextHeat, semenQuality,
   typicalWeight,
@@ -10,11 +10,11 @@ import {
   getBreeding, horseLabel, isMareLike, listBreedingContracts, listBreedingRecords, methodLabel, money, myHorses, recordsFor,
   type Breeding, type BreedingRecord,
 } from "@/lib/data/breeding";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
-import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
+import { PageHeader } from "@core/ui/page-header";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { ActionForm, QuickCheck } from "@/components/breeding/action-form";
 import { Disclosure, DueCountdown, Fact, GuidanceNote, Section, StatusBadge, daysWords } from "@/components/breeding/bits";

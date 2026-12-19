@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 import { confirmResults } from "@/lib/data/results";
 
 const Body = z.object({ resultId: z.string().min(1).max(200), answer: z.enum(["yes", "no"]) });

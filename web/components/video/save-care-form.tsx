@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 import { FormNote } from "@/components/care/fields";
 import { saveToCareAction, type FormResult } from "@/app/(app)/video/actions";
 

@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { deletePlaceAction, deleteTurnoutAction, moveHorseAction, saveTurnoutAction, type ActionResult } from "@/app/(app)/barn/actions";
 import { horseFlagsAction, placeAction } from "@/app/(app)/barn/places/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
-import { Badge, Button, EmptyState, Icon } from "@/components/ui";
+import { Badge, Button, EmptyState, Icon } from "@core/ui";
 import { DAY_NAMES, PLACE_KINDS, PLACE_LABEL, type Assignment, type Place, type Turnout } from "@/lib/barn-shared";
 import { FLAGS, FLAG_WORDS, pastureRest, restTarget as restOf, stripRest, turnoutConflicts, type PlaceGeo } from "@/lib/barn-map";
 import { BarnMap, TurnoutTimeline } from "./barn-map";

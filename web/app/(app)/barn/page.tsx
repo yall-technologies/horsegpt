@@ -5,13 +5,13 @@ import { BarnTabs } from "@/components/barn/barn-tabs";
 import { BlanketPanel } from "@/components/barn/blanket-panel";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { Bar } from "@/components/riding/dialog";
-import { Badge, ButtonLink, Icon, PageHeader } from "@/components/ui";
+import { Badge, ButtonLink, Icon, PageHeader } from "@core/ui";
 import { dayTitle, todayIn } from "@/lib/care-dates";
 import { feedBoard, lowStock } from "@/lib/data/barn";
 import { roundOverview } from "@/lib/data/barn-deep";
 import { MissedAlert, WeeklyCard } from "@/components/barn/rounds-summary";
 import { getMyBarn } from "@/lib/data/care";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Barn care" };
 

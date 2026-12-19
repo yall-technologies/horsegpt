@@ -3,7 +3,7 @@ import { useActionState, useId } from "react";
 import { meetSetAction } from "@/app/(app)/meet/actions";
 import type { FormState } from "@/app/(app)/groups/actions";
 import { LOOKING_FOR, MEET_ABOUT_MAX } from "@/lib/groups-core";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 // Switch Meet on with a short card, or save changes. Off by default; nothing shows until you switch it on.
 export function MeetForm({ initial, on }: {

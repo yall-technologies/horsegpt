@@ -1,6 +1,6 @@
 import type { SourceKind, SourceTag as Tag } from "@/lib/extract/core";
-import { Icon, type IconName } from "@/components/ui/icons";
-import { cx } from "@/components/ui/cx";
+import { Icon, type IconName } from "@core/ui/icons";
+import { cx } from "@core/ui/cx";
 
 // Where a fact came from, in words: "From registration paper", "From Equistat PDF", "Registry data",
 // "You confirmed". The words carry the meaning; the tint only groups them.

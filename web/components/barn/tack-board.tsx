@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import { deleteGearAction, lendAction, markAction, photoAction, removePhotoAction, repairAction, returnedAction, saveGearAction, type Result } from "@/app/(app)/barn/tack/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
-import { Badge, Button, EmptyState } from "@/components/ui";
+import { Badge, Button, EmptyState } from "@core/ui";
 import { longDate } from "@/lib/care-dates";
 import { GEAR_KINDS, GEAR_LABEL, type Gear } from "@/lib/data/gear-shared";
 import { CONDITIONS, conditionWords, daysSince, insuranceTotal, isVehicle, lentLate, repairCost } from "@/lib/tack-extra";

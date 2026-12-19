@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listMembers, requireAdmin } from "@/lib/data/admin";
-import { Button, EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { Button, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { DataTable, FilterLinks, NotOnYet, StatusBadge, day, td } from "@/components/admin/bits";
 
 export const metadata: Metadata = { title: "Members (admin)" };

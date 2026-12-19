@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { addChildAction, type ChildState } from "../actions/add-child-action";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 
 const ok = "rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold text-ok";
 

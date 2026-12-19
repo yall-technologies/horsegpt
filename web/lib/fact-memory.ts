@@ -1,5 +1,5 @@
 import "server-only";
-import { supabaseService } from "@/lib/supabase/service";
+import { supabaseService } from "@core/supabase/service";
 import { extractJson, type UsageCtx } from "@/lib/ai";
 import type { WebHit } from "@/lib/web-search";
 import { cleanFacts, parseJsonObject, scoreFact, searchTerms, trustFor, FACT_CLASSES, SUBJECT_KINDS, type RawFact } from "@/lib/fact-terms";

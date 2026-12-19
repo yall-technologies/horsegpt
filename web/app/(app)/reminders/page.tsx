@@ -4,7 +4,7 @@ import { DueSoon } from "@/components/barn/due-soon";
 import { OwnReminderForm, ReminderRow, SetReminderForm } from "@/components/barn/reminders-ui";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { reminderKind } from "@/lib/barn-team";
 import { dayShort, timeIn, todayIn, ymdIn, addDays } from "@/lib/care-dates";
 import { myReminders } from "@/lib/data/barn-team";
@@ -12,7 +12,7 @@ import { listCalendar } from "@/lib/data/calendar";
 import { callName, listHorses } from "@/lib/data/care";
 import { dueList } from "@/lib/data/due";
 import { INTERVALS, SOURCES } from "@/lib/due-rules";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Reminders" };
 

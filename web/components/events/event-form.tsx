@@ -1,8 +1,8 @@
 "use client";
 import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
-import { Button, type ButtonVariant, type ButtonSize } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/icons";
+import { Button, type ButtonVariant, type ButtonSize } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
+import { Icon } from "@core/ui/icons";
 import type { FormResult } from "@/app/(app)/events/actions";
 
 // A form posting to an events server action. Keeps the form after it runs and says what happened in words.

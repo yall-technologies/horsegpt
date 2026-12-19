@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { classBoard, fanClasses, fanEvents, fantasyField, leaderboard, myPicks, type FanEvent } from "@/lib/data/fan";
 import { FANTASY_MAX_PICKS, scoreVsJudges } from "@/lib/groups-core";
 import { isUuid, ordinal } from "@/lib/social-core";
-import { Badge, Card, EmptyState, Icon, PageHeader, Tabs, cx } from "@/components/ui";
+import { Badge, Card, EmptyState, Icon, PageHeader, Tabs, cx } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { PickButton, ScoreForm } from "@/components/fan/forms";
 

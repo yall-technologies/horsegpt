@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { saveRunAction } from "@/app/(app)/tools/actions";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
-import { Button } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
+import { Button } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
 import { PATTERNS, formatMs, patternOf, segmentsFromMarks, splitLabel, type PatternKey } from "@/lib/tools/runs";
 import { useToolAction } from "./use-tool-action";
 

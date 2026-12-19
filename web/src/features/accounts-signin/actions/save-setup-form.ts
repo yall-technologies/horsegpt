@@ -1,8 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
-import { isState } from "@/lib/states";
+import { getMe, supabaseServer } from "@core/supabase/server";
+import { isState } from "@core/config/states";
 import { EVENTS } from "../config/setup-choices";
 import type { RoleKey } from "../domain/setup-types";
 import { ROLE_KEYS, clean } from "../domain/setup-actions-shared";

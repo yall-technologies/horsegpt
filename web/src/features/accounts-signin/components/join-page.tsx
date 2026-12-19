@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseServer } from "@core/supabase/server";
 import { getInvitePreview } from "@features/invites-affiliates/server";
 import { SetupFrame } from "./setup-frame";
 import { JoinForm } from "./join-form";

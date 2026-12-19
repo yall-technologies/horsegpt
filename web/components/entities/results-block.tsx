@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { resultsFor, placeLabel, type Kind } from "@/lib/data/results-read";
 import { sumMoney, type ResultRef } from "@/lib/entity-core";
-import { ErrorState } from "@/components/ui/error-state";
+import { ErrorState } from "@core/ui/error-state";
 import { SRC_LABEL, count, day, eventHref, historyHref, timeOrScore, usd } from "@/components/results/format";
 import { Figure, Note } from "./bits";
 

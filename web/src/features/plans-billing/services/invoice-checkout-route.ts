@@ -5,7 +5,7 @@ import { barnCheckoutParams, isOpen } from "@/lib/invoices";
 import { safeOrigin } from "../domain/billing-rules";
 import { stripe } from "./stripe-request";
 import { stripeReady } from "./stripe-ready";
-import { getMe } from "@/lib/supabase/server";
+import { getMe } from "@core/supabase/server";
 
 // POST (form) invoice=<id> -> 303 to a Stripe Checkout page (TEST MODE) that pays one invoice made out to the signed-in member.
 // The invoice is read with the member's own sign-in, so row-level security only lets them pay their own. Lines come from invoice_lines;

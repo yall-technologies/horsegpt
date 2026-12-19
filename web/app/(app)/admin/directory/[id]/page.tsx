@@ -6,8 +6,8 @@ import { AdminKeyMissing, adminGet, type AdminListing } from "@/lib/directory-ad
 import { PRECISION_TEXT, type GeoPrecision } from "@/lib/directory-core";
 import { AdminActionForm, ReasonField } from "@/components/admin/directory-forms";
 import { hideListing, mergeListing, saveListing, splitListing } from "../actions";
-import { Badge, Card } from "@/components/ui";
-import { ErrorState } from "@/components/ui/error-state";
+import { Badge, Card } from "@core/ui";
+import { ErrorState } from "@core/ui/error-state";
 
 export const metadata: Metadata = { title: "Edit listing (admin)" };
 

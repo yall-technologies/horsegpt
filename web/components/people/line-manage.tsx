@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { cancelInvite, makePrimary, removeLine, setAccess } from "@/lib/data/people";
 import { ACCESS_HELP, accessFor, pct, roleName, shortDate, statusTag, type Line, type PageState } from "@/lib/people";
-import { Badge, Button, ButtonLink, Card, EmptyState } from "@/components/ui";
-import { ConfirmButton } from "@/components/confirm-button";
+import { Badge, Button, ButtonLink, Card, EmptyState } from "@core/ui";
+import { ConfirmButton } from "@core/ui/confirm-button";
 import { PartyMark } from "./party-mark";
 import { FrozenBanner } from "./people-lists";
 import { SectionLabel } from "./sub-page";

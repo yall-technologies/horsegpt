@@ -1,4 +1,4 @@
-import { Icon } from "@/components/ui";
+import { Icon } from "@core/ui";
 import { FREE_FOR_EVERYONE } from "../domain/plan-catalog";
 
 // Everything in the app is free on every plan. Paid plans only raise AI use (Kinnon, Dec 16, 2026).

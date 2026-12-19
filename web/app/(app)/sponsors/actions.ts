@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { getMe, supabaseServer } from "@/lib/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { safeUrl } from "@/lib/news-core";
 
 export type SponsorFormState = { error?: string; done?: string };

@@ -5,7 +5,7 @@ import { sendJoinCode } from "../actions/send-join-code";
 import type { PhoneState } from "../domain/phone-actions-shared";
 import { PhoneInput } from "./phone-input";
 import { CodeStep } from "./code-step";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import { AGE_GROUPS } from "@features/trust-safety";
 
 // Invite sign-up with a cell number (PHONE_SIGNIN=1). The number is the account's ID: one account per number.

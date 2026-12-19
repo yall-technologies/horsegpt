@@ -1,8 +1,8 @@
 "use client";
 import { startTransition, useActionState, type FormEvent, type ReactNode } from "react";
-import { Button, type ButtonVariant } from "@/components/ui/button";
-import { cx } from "@/components/ui/cx";
-import { Icon } from "@/components/ui/icons";
+import { Button, type ButtonVariant } from "@core/ui/button";
+import { cx } from "@core/ui/cx";
+import { Icon } from "@core/ui/icons";
 
 export type ActionResult = { ok: boolean; message: string } | null;
 

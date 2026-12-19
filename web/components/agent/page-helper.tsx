@@ -5,8 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { AgentCard } from "@/components/agent/agent-card";
 import { MarkdownAnswer } from "@/components/chat/markdown-answer";
-import { Icon } from "@/components/ui/icons";
-import { cx } from "@/components/ui/cx";
+import { Icon } from "@core/ui/icons";
+import { cx } from "@core/ui/cx";
 import { helpFor, canList } from "@/lib/page-helper";
 import { splitFollowUps } from "@/lib/answer-format";
 

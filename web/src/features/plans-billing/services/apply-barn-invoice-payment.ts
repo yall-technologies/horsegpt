@@ -1,5 +1,5 @@
 import "server-only";
-import type { supabaseService } from "@/lib/supabase/service";
+import type { supabaseService } from "@core/supabase/service";
 import { invoiceTotal, judgeBarnPayment, type PaidSession } from "@/lib/invoices";
 
 // Marks a barn or vet invoice paid after Stripe Checkout (TEST MODE) finishes. Called by app/api/stripe/webhook with the

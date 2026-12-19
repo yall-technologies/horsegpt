@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import { cx } from "@/components/ui/cx";
+import { cx } from "@core/ui/cx";
 
 // Form pieces for the care forms: label above, hint under, 56px tall on phones.
 const control = "input min-h-14 md:min-h-12 text-[16.5px] md:text-base";

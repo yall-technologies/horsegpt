@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Badge, ButtonLink } from "@/components/ui";
+import { Badge, ButtonLink } from "@core/ui";
 
 // "Earn from invites": members earn from the paid accounts they invite, through Yalls Affiliates.
 // No amounts are shown until the program is live: earnings say "Coming soon".

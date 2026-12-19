@@ -1,7 +1,7 @@
 import { eventSanctions, eventShifts, eventStaff, type EventAccess } from "@/lib/data/producer";
 import { SANCTION_STATUS, STAFF_ROLES, label, localInput, whenIn } from "@/lib/producer-core";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { PersonPicker } from "@/components/people/person-picker";
 import { OfficeForm } from "@/components/producer/office-form";

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { businessForCode, claimBusiness } from "@/lib/data/business-directory";
-import { Button, Card, Icon } from "@/components/ui";
+import { Button, Card, Icon } from "@core/ui";
 
 export const metadata: Metadata = { title: "Claim your business" };
 

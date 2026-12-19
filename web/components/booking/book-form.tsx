@@ -2,7 +2,7 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { requestBooking, type BookState } from "@/app/(app)/book/actions";
-import { Button, Card, Icon } from "@/components/ui";
+import { Button, Card, Icon } from "@core/ui";
 
 type Day = { day: string; label: string; slots: { starts_at: string; label: string; spots_left: number }[] };
 

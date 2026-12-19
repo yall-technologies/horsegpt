@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { myOwnedHorses } from "@/lib/data/groups";
-import { Icon, PageHeader } from "@/components/ui";
+import { Icon, PageHeader } from "@core/ui";
 import { NewGroupForm } from "@/components/groups/forms";
 
 export const metadata: Metadata = { title: "Start a group" };

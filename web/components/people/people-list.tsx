@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { roleLabel } from "./role-label";
-import { Avatar, Badge, ButtonLink, EmptyState, Icon } from "@/components/ui";
+import { Avatar, Badge, ButtonLink, EmptyState, Icon } from "@core/ui";
 
 export type PersonRow = { id: string; name: string; kind?: string | null; roles: string[]; slug?: string | null; confirmed?: boolean };
 

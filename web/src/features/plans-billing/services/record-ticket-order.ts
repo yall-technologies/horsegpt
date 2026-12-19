@@ -1,5 +1,5 @@
 import "server-only";
-import type { supabaseService } from "@/lib/supabase/service";
+import type { supabaseService } from "@core/supabase/service";
 import type { TicketOrderInput } from "@/lib/event-tickets";
 
 // Saves a card ticket sale. The webhook and the return page both call this; the database keys on the Checkout

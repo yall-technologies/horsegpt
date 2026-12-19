@@ -3,7 +3,7 @@ import { useActionState, useId } from "react";
 import { addJournalAction } from "@/app/(app)/horses/[id]/journal-actions";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@core/ui/button";
 
 export function JournalForm({ animalId, today }: { animalId: string; today: string }) {
   const id = useId();

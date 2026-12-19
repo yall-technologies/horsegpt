@@ -1,9 +1,9 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Icon } from "@/components/ui/icons";
-import { cx } from "@/components/ui/cx";
-import { useDismiss } from "@/components/shell/use-dismiss";
-import { useT } from "@/lib/i18n/client";
+import { Icon } from "@core/ui/icons";
+import { cx } from "@core/ui/cx";
+import { useDismiss } from "@core/ui/use-dismiss";
+import { useT } from "@core/i18n/client";
 import { isVideoFile } from "@/lib/switches-core";
 import { heicToJpeg } from "@/lib/heic-client";
 

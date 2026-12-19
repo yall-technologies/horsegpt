@@ -1,8 +1,8 @@
 import { searchRules, excerpt } from "@/lib/data/rules";
 import { checkedLabel, domainOf, type Link as Src } from "@/lib/rules/associations";
-import { ButtonLink, buttonClass } from "@/components/ui/button";
-import { ErrorState } from "@/components/ui/error-state";
-import { Icon } from "@/components/ui/icons";
+import { ButtonLink, buttonClass } from "@core/ui/button";
+import { ErrorState } from "@core/ui/error-state";
+import { Icon } from "@core/ui/icons";
 import { Field, TextInput } from "@/components/care/fields";
 
 export const chatHref = (q: string) => `/chat?q=${encodeURIComponent(q.slice(0, 300))}`;

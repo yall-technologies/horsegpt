@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useOptimistic, useRef, useTransition } from "react";
 import { addItemAction, removeItemAction, toggleItemAction, type FormResult } from "@/app/(app)/travel/actions";
-import { Icon, cx } from "@/components/ui";
+import { Icon, cx } from "@core/ui";
 import type { CheckItem } from "@/lib/travel/trip";
 import { Note, Submit } from "./ui";
 

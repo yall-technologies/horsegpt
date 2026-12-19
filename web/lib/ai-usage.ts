@@ -1,5 +1,5 @@
 import "server-only";
-import { supabaseService } from "@/lib/supabase/service";
+import { supabaseService } from "@core/supabase/service";
 import { capUsd, estimateCostUsd, modelName } from "@/lib/ai-cost";
 
 // Every model call writes one row to horsegpt.ai_usage (admin "AI and cost" reads it) and the monthly cap

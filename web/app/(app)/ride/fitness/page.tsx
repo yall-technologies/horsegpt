@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FitnessLog } from "@/components/ride/fitness-log";
 import { ProgressBar } from "@/components/ride/progress-bar";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@core/ui/badge";
+import { Card } from "@core/ui/card";
+import { PageHeader } from "@core/ui/page-header";
 import { shortDate, todayIn } from "@/lib/care-dates";
 import { listLogs } from "@/lib/data/ride";
 import { FITNESS_BY_KEY, FITNESS_PROGRAMS, fitnessWhat } from "@/lib/ride-exercises";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Rider fitness" };
 

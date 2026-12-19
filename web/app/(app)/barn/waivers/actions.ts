@@ -1,5 +1,5 @@
 "use server";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 import { revalidatePath } from "next/cache";
 import { saveForm, signForm } from "@/lib/data/waivers";
 

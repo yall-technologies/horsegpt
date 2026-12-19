@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/ui";
+import { PageHeader } from "@core/ui";
 import { loadInvitePage } from "../services/load-invite-page";
 import { InviteChain } from "./invite-chain";
 import { InviteCounts } from "./invite-counts";

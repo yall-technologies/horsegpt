@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/tools/back-link";
 import { StallCard } from "@/components/tools/stall-card";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ErrorState } from "@/components/ui/error-state";
-import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@core/ui/empty-state";
+import { ErrorState } from "@core/ui/error-state";
+import { PageHeader } from "@core/ui/page-header";
 import { todayIn } from "@/lib/care-dates";
 import { callName, getHorse } from "@/lib/data/care";
 import { listContacts, stallExtras } from "@/lib/data/tools";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Stall card" };
 

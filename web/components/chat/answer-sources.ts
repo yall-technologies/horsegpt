@@ -1,5 +1,5 @@
 import { MARKER } from "@/lib/answer-format";
-import type { Source } from "@/components/ui/source";
+import type { Source } from "@core/ui/source";
 
 // Makes the sources under an answer and the [n] markers in its text agree, whatever the server sent:
 // the same address is listed once, and the numbers run 1..n in the order the text first cites them

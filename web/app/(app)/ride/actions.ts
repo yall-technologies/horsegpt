@@ -15,7 +15,7 @@ import { EXERCISE_BY_KEY, FITNESS_BY_KEY, fitnessWhat } from "@/lib/ride-exercis
 import { saveLinks } from "@/lib/data/links";
 import { parseLinks } from "@/lib/links";
 import { parseMoney } from "@/lib/csv-results";
-import { getTz } from "@/lib/tz";
+import { getTz } from "@core/config/tz";
 
 export type FormResult = { ok: boolean; message: string; id?: string } | null;
 
