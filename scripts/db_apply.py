@@ -100,7 +100,7 @@ RULES = [
     (re.compile(rf"(?<![\w$])\"?{PROTECTED}\"?\s*\.\s*[\"\w]", re.IGNORECASE), "a protected schema (mail, fleet_ops, yalls_id)"),
     (re.compile(rf"\bschema\b[^;]*?\b{PROTECTED}\b", re.IGNORECASE), "a protected schema (mail, fleet_ops, yalls_id)"),
     (re.compile(r"\bstandard_conforming_strings\b", re.IGNORECASE), "standard_conforming_strings (changes how strings are read)"),
-    (re.compile(r"\b(?:create|alter)\s+role\b|\bset\s+role\b|session_authorization|default\s+privileges", re.IGNORECASE),
+    (re.compile(r"\b(?:create|alter)\s+role\b|session_authorization|default\s+privileges", re.IGNORECASE),
      "a role or privilege-default change"),
     (re.compile(r"\balter\s+(?:system|database)\b|\b(?:create|alter)\s+extension\b|\blo_unlink\b", re.IGNORECASE),
      "a database-wide setting, extension or large-object change"),
@@ -119,6 +119,22 @@ RULES = [
 
 class Refused(Exception):
     pass
+
+
+# SET ROLE switches who the rest of the file runs as, so it is always refused, with one exception that is not a role
+# switch at all: a plain column write, UPDATE <table> [alias] SET role = ... (a table with a column named "role").
+SET_ROLE = re.compile(r"\bset\s+(?:(?:local|session)\s+)?role\b", re.IGNORECASE)
+UPDATE_TARGET = re.compile(r"\bupdate\s+(?:only\s+)?(?:\"?[\w$]+\"?\s*\.\s*)?\"?[\w$]+\"?"
+                           r"(?:\s+(?:as\s+)?(?!set\b)[\w$]+)?\s+$", re.IGNORECASE)
+
+
+def set_role_hit(clean: str) -> re.Match | None:
+    for m in SET_ROLE.finditer(clean):
+        before = clean[max(0, m.start() - 200): m.start()]
+        column_write = re.match(r"\s*=(?!=)", clean[m.end():]) and UPDATE_TARGET.search(before)
+        if not column_write:
+            return m
+    return None
 
 
 def refuse_destructive(name: str, text: str) -> None:
@@ -150,6 +166,11 @@ def refuse_destructive(name: str, text: str) -> None:
         if hit:
             line = clean.count("\n", 0, hit.start()) + 1
             raise Refused(f"{name} line {line}: refused, contains {what}: {clean.splitlines()[line - 1].strip()[:80]}")
+    hit = set_role_hit(clean)
+    if hit:
+        line = clean.count("\n", 0, hit.start()) + 1
+        shown = clean.splitlines()[line - 1].strip()[:80]
+        raise Refused(f"{name} line {line}: refused, contains a role switch (SET ROLE): {shown}")
     for m in DO_BODY.finditer(clean):  # a DO block runs right away: no EXECUTE at all inside one (a trigger's call aside)
         if DO_EXECUTE.search(m.group(2)):
             raise Refused(f"{name} line {clean.count(chr(10), 0, m.start()) + 1}: refused, EXECUTE inside a DO block")
