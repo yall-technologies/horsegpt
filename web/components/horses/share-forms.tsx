@@ -53,7 +53,7 @@ export type ShareRowView = { kind: "share" | "link"; id: string; name: string; r
 export function ShareRow({ s, animalId, page }: { s: ShareRowView; animalId: string; page: string }) {
   const [r, action, pending] = useActionState(stopShareAction, null);
   const [ask, setAsk] = useState(false);
-  const role = s.role[0].toUpperCase() + s.role.slice(1);
+  const role = (s.role[0] ?? "").toUpperCase() + s.role.slice(1);
   return (
     <li className="grid gap-2 rounded-[16px] border border-line bg-card p-4" data-testid={`share-row-${s.kind}`}>
       <div className="flex flex-wrap items-center gap-2">

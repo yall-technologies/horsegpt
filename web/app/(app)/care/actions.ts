@@ -207,7 +207,7 @@ export async function answerHelperAction(f: FormData): Promise<{ ok: boolean; re
 
   // "Is it done?" about a calendar item.
   if (key.startsWith("due:")) {
-    const itemId = key.split(":")[1];
+    const itemId = key.split(":")[1] ?? "";
     const item = await getCalendarItem(itemId);
     if (!item) return { ok: false, reply: "That item is no longer on the calendar." };
     const area = item.area;

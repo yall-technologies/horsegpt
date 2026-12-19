@@ -88,21 +88,21 @@ export function findDate(text: string, today: string, mode: "past" | "future"): 
   }
   const monRe = new RegExp(`\\b(?:on\\s+)?(${MONTHS.map((x) => x + "[a-z]*").join("|")})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b`, "i");
   if ((m = take(monRe))) {
-    const mo = MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) + 1, d = Number(m[2]); const y = m[3] ? Number(m[3]) : ty;
+    const mo = MONTHS.indexOf((m[1] ?? "").slice(0, 3).toLowerCase()) + 1, d = Number(m[2]); const y = m[3] ? Number(m[3]) : ty;
     if (validYmd(y, mo, d)) return { value: fixYear(y, mo, d, !m[3], today, mode), rest: t };
   }
   if ((m = take(/\bday before yesterday\b/i))) return { value: addDays(today, -2), rest: t };
   if ((m = take(/\byesterday\b/i))) return { value: addDays(today, -1), rest: t };
   if ((m = take(/\b(?:today|tonight|this morning|this afternoon|this evening)\b/i))) return { value: today, rest: t };
   if ((m = take(/\btomorrow\b/i))) return { value: addDays(today, 1), rest: t };
-  if ((m = take(new RegExp(`\\b${NUM}\\s+(day|week|month)s?\\s+ago\\b`, "i")))) { const n = numOf(m[1].toLowerCase()); const u = m[2].toLowerCase(); return { value: u === "day" ? addDays(today, -n) : u === "week" ? addDays(today, -7 * n) : addMonths(today, -n), rest: t }; }
-  if (mode === "future" && (m = take(new RegExp(`\\bin\\s+${NUM}\\s+(day|week|month)s?\\b`, "i")))) { const n = numOf(m[1].toLowerCase()); const u = m[2].toLowerCase(); return { value: u === "day" ? addDays(today, n) : u === "week" ? addDays(today, 7 * n) : addMonths(today, n), rest: t }; }
+  if ((m = take(new RegExp(`\\b${NUM}\\s+(day|week|month)s?\\s+ago\\b`, "i")))) { const n = numOf((m[1] ?? "").toLowerCase()); const u = (m[2] ?? "").toLowerCase(); return { value: u === "day" ? addDays(today, -n) : u === "week" ? addDays(today, -7 * n) : addMonths(today, -n), rest: t }; }
+  if (mode === "future" && (m = take(new RegExp(`\\bin\\s+${NUM}\\s+(day|week|month)s?\\b`, "i")))) { const n = numOf((m[1] ?? "").toLowerCase()); const u = (m[2] ?? "").toLowerCase(); return { value: u === "day" ? addDays(today, n) : u === "week" ? addDays(today, 7 * n) : addMonths(today, n), rest: t }; }
   if ((m = take(/\blast week\b/i))) return { value: addDays(today, -7), rest: t };
   if ((m = take(/\bnext week\b/i))) return { value: addDays(today, 7), rest: t };
   if ((m = take(/\bnext month\b/i))) return { value: addMonths(today, 1), rest: t };
   const wdRe = /\b(?:(last|next|this|on)\s+)?(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)(?:day|sday|nesday|rsday|urday)?\b/i;
   if ((m = take(wdRe))) {
-    const wd = WEEKDAYS.indexOf(m[2].slice(0, 3).toLowerCase()); const w = (m[1] ?? "").toLowerCase();
+    const wd = WEEKDAYS.indexOf((m[2] ?? "").slice(0, 3).toLowerCase()); const w = (m[1] ?? "").toLowerCase();
     return { value: weekdayDate(today, wd, w === "last" ? "past" : w === "next" ? "future" : mode, w === "next"), rest: t };
   }
   return { value: null, rest: t };
@@ -131,13 +131,13 @@ export function findNextDue(text: string, from: string): Found<{ date: string | 
   const m = re.exec(t);
   if (m) {
     t = t.replace(m[0], " ");
-    const n = numOf(m[1].toLowerCase()); const u = m[2].toLowerCase();
+    const n = numOf((m[1] ?? "").toLowerCase()); const u = (m[2] ?? "").toLowerCase();
     const date = u === "day" ? addDays(from, n) : u.startsWith("w") ? addDays(from, 7 * n) : u.startsWith("m") ? addMonths(from, n) : addMonths(from, 12 * n);
     return { value: { date, none: false }, rest: t };
   }
   const re2 = /\b(?:next\s+)?due\s+(?:on\s+)?((?:\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)|(?:\d{4}-\d{2}-\d{2})|(?:[a-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?))\b/i.exec(t);
   if (re2) {
-    const f = findDate(re2[1], from, "future");
+    const f = findDate((re2[1] ?? ""), from, "future");
     if (f.value) { t = t.replace(re2[0], " "); return { value: { date: f.value, none: false }, rest: t }; }
   }
   return { value: { date: null, none: false }, rest: t };
@@ -164,8 +164,8 @@ export function editDistance(a: string, b: string): number {
   for (let i = 1; i <= m; i++) {
     const cur = [i];
     for (let j = 1; j <= n; j++) {
-      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], prev[j - 2] ?? Infinity); // swapped letters count once
+      cur[j] = Math.min((prev[j] ?? 0) + 1, (cur[j - 1] ?? 0) + 1, (prev[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min((cur[j] ?? 0), prev[j - 2] ?? Infinity); // swapped letters count once
     }
     prev = cur;
   }
@@ -204,7 +204,7 @@ export function findHorses(text: string, horses: QHorse[]): { found: QHorse[]; a
       for (const c of cands) {
         if (hits.some((x) => x.horse.id === c.h.id)) continue;
         if (pass === 1) {
-          for (const ph of c.phrases) if (ph.length > 1 && ph.every((p, k) => words[i + k] === p || (p.length >= 4 && words[i + k] && nearly(words[i + k], p)))) matches.push({ horse: c.h, start: i, end: i + ph.length, exact: true });
+          for (const ph of c.phrases) if (ph.length > 1 && ph.every((p, k) => words[i + k] === p || (p.length >= 4 && words[i + k] && nearly((words[i + k] ?? ""), p)))) matches.push({ horse: c.h, start: i, end: i + ph.length, exact: true });
         } else {
           for (const f of [...c.firsts, ...c.phrases.filter((p) => p.length === 1).map((p) => p[0])]) {
             if (words[i] === f) { matches.push({ horse: c.h, start: i, end: i + 1, exact: true }); break; }
@@ -215,12 +215,12 @@ export function findHorses(text: string, horses: QHorse[]): { found: QHorse[]; a
       if (pass === 2 && !matches.length) {
         for (const c of cands) {
           if (hits.some((x) => x.horse.id === c.h.id)) continue;
-          for (const f of [...c.firsts, ...c.phrases.filter((p) => p.length === 1).map((p) => p[0])]) if (nearly(words[i], f)) { matches.push({ horse: c.h, start: i, end: i + 1, exact: false }); break; }
+          for (const f of [...c.firsts, ...c.phrases.filter((p) => p.length === 1).map((p) => p[0])]) if (nearly((words[i] ?? ""), f)) { matches.push({ horse: c.h, start: i, end: i + 1, exact: false }); break; }
         }
       }
       const ids = new Set(matches.map((m) => m.horse.id));
       if (ids.size === 1) { hits.push(matches[0]); for (let k = matches[0].start; k < matches[0].end; k++) used[k] = true; }
-      else if (ids.size > 1) { ambiguous.push(words[i]); for (let k = i; k < i + 1; k++) used[k] = true; }
+      else if (ids.size > 1) { ambiguous.push((words[i] ?? "")); for (let k = i; k < i + 1; k++) used[k] = true; }
     }
   }
   const allRe = /\b(all|every|each)\b(?:\s+(?:of\s+)?(?:the\s+|my\s+|our\s+))?\s*(?:horses?|ponies|pony|animals?|them|everyone|barn)\b|\beveryone\b|\bthe whole barn\b|\ball (?:of )?them\b/i;
@@ -303,7 +303,7 @@ function parseVitals(text: string, ctx: QContext): QuickResult {
   if ((m = grab(/\b(?:bcs|body (?:condition )?score|condition score|body condition)\s*(?:is|of|at|:|=)?\s*(\d(?:\.\d)?)(?:\s*(?:\/|out of|of)\s*9)?\b/))) e.bcs = Number(m[1]);
   else if ((m = grab(/\b(\d(?:\.\d)?)\s*(?:\/|out of)\s*9\b/))) e.bcs = Number(m[1]);
   if ((m = grab(new RegExp(`\\b(?:weigh(?:s|ed)?|weight|scale)\\s*(?:is|of|at|:|=)?\\s*(\\d{2,4}(?:\\.\\d+)?)\\s*(lbs?|pounds?|kgs?|kilos?|kilograms?)?\\b`)))) { e.weight = Number(m[1]); e.weightUnit = /^k/.test(m[2] ?? "") ? "kg" : "lb"; }
-  else if ((m = grab(/\b(\d{2,4}(?:\.\d+)?)\s*(lbs?|pounds?|kgs?|kilos?|kilograms?)\b/))) { e.weight = Number(m[1]); e.weightUnit = /^k/.test(m[2]) ? "kg" : "lb"; }
+  else if ((m = grab(/\b(\d{2,4}(?:\.\d+)?)\s*(lbs?|pounds?|kgs?|kilos?|kilograms?)\b/))) { e.weight = Number(m[1]); e.weightUnit = /^k/.test((m[2] ?? "")) ? "kg" : "lb"; }
   if ((m = grab(/\b(?:pulse|heart ?rate|hr|beats)\s*(?:is|of|at|:|=)?\s*(\d{1,3})\b/)) || (m = grab(/\b(\d{1,3})\s*(?:bpm|beats)\b/))) e.pulse = Number(m[1]);
   if ((m = grab(/\b(?:resp(?:iration|irations|iratory rate)?|rr|breath(?:s|ing)?(?: rate)?)\s*(?:is|of|at|:|=)?\s*(\d{1,3})\b/)) || (m = grab(/\b(\d{1,3})\s*(?:breaths|resp)\b/))) e.resp = Number(m[1]);
   // temperature: "temp 99.8", "99.8", "37.5 c", "99.8°F"
@@ -343,10 +343,10 @@ export function findMinutes(text: string): Found<number | null> {
   // "an hour and 15" (minutes word left off or not)
   take(/\b(?:an|one) hour and (\d{1,2})\b(?:\s*(?:minutes?|mins?))?/i, (m) => 60 + Number(m[1]));
 
-  take(new RegExp(`\\b${NUM}\\s*(?:and a half|& a half)\\s*(?:hours?|hrs?)\\b`, "i"), (m) => numOf(m[1].toLowerCase()) * 60 + 30);
-  take(new RegExp(`\\b${NUM}\\s*(?:hours?|hrs?|h)\\b(?:\\s*and a half\\b)?`, "i"), (m) => Math.round(numOf(m[1].toLowerCase()) * 60) + (/and a half/i.test(m[0]) ? 30 : 0));
+  take(new RegExp(`\\b${NUM}\\s*(?:and a half|& a half)\\s*(?:hours?|hrs?)\\b`, "i"), (m) => numOf((m[1] ?? "").toLowerCase()) * 60 + 30);
+  take(new RegExp(`\\b${NUM}\\s*(?:hours?|hrs?|h)\\b(?:\\s*and a half\\b)?`, "i"), (m) => Math.round(numOf((m[1] ?? "").toLowerCase()) * 60) + (/and a half/i.test(m[0]) ? 30 : 0));
   if (!found) take(/\b(?:an|one) hour\b(?:\s*and a half\b)?/i, (m) => 60 + (/and a half/i.test(m[0]) ? 30 : 0));
-  take(new RegExp(`\\b(?:and\\s+)?${NUM}\\s*(?:minutes?|mins?|m)\\b`, "i"), (m) => numOf(m[1].toLowerCase()));
+  take(new RegExp(`\\b(?:and\\s+)?${NUM}\\s*(?:minutes?|mins?|m)\\b`, "i"), (m) => numOf((m[1] ?? "").toLowerCase()));
   return { value: found && total > 0 && total <= 1440 ? Math.round(total) : null, rest: t.replace(/\s+/g, " ").trim() };
 }
 const HOW_WORDS: [RegExp, number][] = [[/\bnot (?:great|good)\b/i, 2], [/\b(great|awesome|amazing|perfect|best|excellent)\b/i, 5], [/\b(good|nice|solid)\b/i, 4], [/\b(ok|okay|fine|alright|so-so)\b/i, 3], [/\b(rough|hard|tough|not great|meh)\b/i, 2], [/\b(bad|terrible|awful|horrible)\b/i, 1]];
@@ -455,7 +455,7 @@ function parseFeed(text: string, ctx: QContext): QuickResult {
   let body = " " + text.replace(/['’]s\b/gi, "") + " ";
   for (const w of [horse.name, hDisplay(horse)]) body = body.replace(new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "ig"), " ");
   // a misspelled name: drop the first word that fuzzy-matches
-  body = body.split(/\s+/).filter((w) => !(w && nearly(norm(w), norm(hDisplay(horse)).split(" ")[0]))).join(" ");
+  body = body.split(/\s+/).filter((w) => !(w && nearly(norm(w), (norm(hDisplay(horse)).split(" ")[0] ?? "")))).join(" ");
   body = body.replace(/^\s*(?:feeding|feed|diet|gets?|eats?|ration|fed)\s*[:\-]?\s*/i, " ").replace(/^[\s:,\-]+/, "");
   const wholeTimes = timesIn(body.replace(/,/g, " ")).length && /\b(twice a day|2x a day|two times a day|bid|three times a day|3x a day)\b/i.test(body) ? timesIn(body) : [];
   const split = /\bsplit\b/i.test(body);
@@ -468,9 +468,9 @@ function parseFeed(text: string, ctx: QContext): QuickResult {
     const am = new RegExp(`\\b(\\d+(?:\\.\\d+)?|\\d+\\s*\\/\\s*\\d+|a|one|two|three|four|half|1/2)\\s*${UNIT_RE}\\b(?:\\s+of)?`, "i").exec(p);
     let amount: number | null = null, unit: string | null = null;
     if (am) {
-      const a = am[1].toLowerCase();
+      const a = (am[1] ?? "").toLowerCase();
       amount = a === "half" ? 0.5 : a.includes("/") ? Number(a.split("/")[0]) / Number(a.split("/")[1]) : a in WORD_NUM ? WORD_NUM[a] : Number(a);
-      unit = UNIT_NAME[am[2].toLowerCase()] ?? am[2].toLowerCase();
+      unit = UNIT_NAME[(am[2] ?? "").toLowerCase()] ?? (am[2] ?? "").toLowerCase();
       p = p.replace(am[0], " ");
     }
     const soaked = /\b(soaked|wet|mash)\b/i.test(p);
@@ -484,7 +484,7 @@ function parseFeed(text: string, ctx: QContext): QuickResult {
     product = product.split(" ").map((w, i) => (i === 0 || /^[a-z]/.test(w) ? cap(w) : w)).join(" ").replace(/\bHay\b/g, (m, off, s) => (off === 0 ? m : "hay"));
     raw.push({ time: times, line: { kind, product: product.slice(0, 120), amount: amount != null && split && times.length === 0 ? amount : amount, unit, soaked } });
   }
-  if (!raw.length) return fail("unclear", "I didn't find what to feed. Try like this:", { examples: [EXAMPLES[4]] });
+  if (!raw.length) return fail("unclear", "I didn't find what to feed. Try like this:", { examples: [(EXAMPLES[4] ?? "")] });
   const notes: string[] = h.note ? [h.note] : [];
   const lines: FeedLine[] = [];
   let defaulted = false;
@@ -519,11 +519,11 @@ function parseReminder(text: string, ctx: QContext): QuickResult {
   if ((rm = new RegExp(`\\bevery\\s+(?:${NUM}\\s+)?(?:other\\s+)?(day|week|month|year)s?\\b`, "i").exec(t))) {
     const other = /other/i.test(rm[0]);
     const n = other ? 2 : rm[1] ? numOf(rm[1].toLowerCase()) : 1;
-    const freq = ({ day: "DAILY", week: "WEEKLY", month: "MONTHLY", year: "YEARLY" } as const)[rm[2].toLowerCase() as "day"];
+    const freq = ({ day: "DAILY", week: "WEEKLY", month: "MONTHLY", year: "YEARLY" } as const)[(rm[2] ?? "").toLowerCase() as "day"];
     repeat = repeatRule({ freq, interval: Math.max(1, Math.min(520, Math.round(n))) });
     t = t.replace(rm[0], " ");
   } else if ((rm = /\b(daily|weekly|monthly|yearly|annually)\b/i.exec(t))) {
-    repeat = repeatRule({ freq: ({ daily: "DAILY", weekly: "WEEKLY", monthly: "MONTHLY", yearly: "YEARLY", annually: "YEARLY" } as const)[rm[1].toLowerCase() as "daily"], interval: 1 });
+    repeat = repeatRule({ freq: ({ daily: "DAILY", weekly: "WEEKLY", monthly: "MONTHLY", yearly: "YEARLY", annually: "YEARLY" } as const)[(rm[1] ?? "").toLowerCase() as "daily"], interval: 1 });
     t = t.replace(rm[0], " ");
   }
   // time of day
@@ -547,12 +547,12 @@ function parseReminder(text: string, ctx: QContext): QuickResult {
   else title = title.replace(/\bfor\b\s*$/i, " ");
   title = title.replace(/\bfor\s*$/i, "").replace(/[^\w'&/$ -]+/g, " ").replace(/\s+/g, " ").trim();
   // a misspelled name left in the title
-  if (horse) title = title.split(" ").filter((w) => !nearly(norm(w), norm(hDisplay(horse)).split(" ")[0])).join(" ").replace(/\bfor\s*$/i, "").trim();
+  if (horse) title = title.split(" ").filter((w) => !nearly(norm(w), (norm(hDisplay(horse)).split(" ")[0] ?? ""))).join(" ").replace(/\bfor\s*$/i, "").trim();
   title = cap(title);
-  if (!title) return fail("unclear", "What should I remind you about? Try like this:", { examples: [EXAMPLES[5], EXAMPLES[6]] });
+  if (!title) return fail("unclear", "What should I remind you about? Try like this:", { examples: [(EXAMPLES[5] ?? ""), (EXAMPLES[6] ?? "")] });
   const area = REM_AREAS.find(([re]) => re.test(text))?.[1] ?? "barn";
   const full = horse && !new RegExp(`\\b${norm(hDisplay(horse))}\\b`, "i").test(norm(title)) ? `${title}: ${hDisplay(horse)}` : title;
-  const rw = repeat ? (() => { const r = /FREQ=(\w+);INTERVAL=(\d+)/.exec(repeat)!; const n = Number(r[2]); const u = ({ DAILY: "day", WEEKLY: "week", MONTHLY: "month", YEARLY: "year" } as Record<string, string>)[r[1]]; return n === 1 ? `Every ${u}` : `Every ${n} ${u}s`; })() : null;
+  const rw = repeat ? (() => { const r = /FREQ=(\w+);INTERVAL=(\d+)/.exec(repeat)!; const n = Number(r[2]); const u = ({ DAILY: "day", WEEKLY: "week", MONTHLY: "month", YEARLY: "year" } as Record<string, string>)[(r[1] ?? "")]; return n === 1 ? `Every ${u}` : `Every ${n} ${u}s`; })() : null;
   return { ok: true, draft: { type: "reminder", title: full.slice(0, 200), date, time, repeat, repeatWords: rw, horseId: horse?.id ?? null, horseName: horse ? hDisplay(horse) : null, area }, notes: h.note ? [h.note, ...notes] : notes };
 }
 
@@ -566,14 +566,14 @@ const EXP_KINDS: [RegExp, string, string][] = [
 ];
 function parseExpense(text: string, ctx: QContext): QuickResult {
   const money = findMoney(text);
-  if (money.value == null || money.value <= 0) return fail("bad_number", "How much was it? Put the amount in, like $85.", { examples: [EXAMPLES[8 - 1]] });
+  if (money.value == null || money.value <= 0) return fail("bad_number", "How much was it? Put the amount in, like $85.", { examples: [(EXAMPLES[8 - 1] ?? "")] });
   const h = pickHorses(money.rest, ctx, { many: true, need: false });
   if (isFail(h)) return h;
   const d = findDate(money.rest, ctx.today, "past");
   const ek = EXP_KINDS.find(([re]) => re.test(text));
   const kind = ek?.[1] ?? "other", kindLabel = ek?.[2] ?? "Other";
   const vm = /\b(?:from|at|to)\s+([A-Z][\w&'.-]*(?:\s+[A-Z][\w&'.-]*){0,3})/.exec(text);
-  const vendor = vm && !h.horses.some((x) => norm(hDisplay(x)) === norm(vm[1])) ? vm[1].trim() : null;
+  const vendor = vm && !h.horses.some((x) => norm(hDisplay(x)) === norm((vm[1] ?? ""))) ? (vm[1] ?? "").trim() : null;
   const n = h.horses.length;
   const horses = h.horses.map((x, i) => ({ id: x.id, name: hDisplay(x), cents: n ? Math.floor(money.value! / n) + (i === 0 ? money.value! - Math.floor(money.value! / n) * n : 0) : 0 }));
   const notes: string[] = h.note ? [h.note] : [];
@@ -584,10 +584,10 @@ function parseExpense(text: string, ctx: QContext): QuickResult {
 
 function parseInvoice(text: string, ctx: QContext): QuickResult {
   const money = findMoney(text);
-  if (money.value == null || money.value <= 0) return fail("bad_number", "How much should the bill be? Put the amount in, like $450.", { examples: [EXAMPLES[8]] });
+  if (money.value == null || money.value <= 0) return fail("bad_number", "How much should the bill be? Put the amount in, like $450.", { examples: [(EXAMPLES[8] ?? "")] });
   const clients = ctx.clients ?? [];
   const m = /\b(?:bill|invoice|charge)\s+(?:the\s+)?([A-Za-z][\w'.-]*(?:\s+[A-Za-z][\w'.-]*)?)/i.exec(money.rest);
-  const heard = m ? m[1].trim() : "";
+  const heard = m ? (m[1] ?? "").trim() : "";
   const words = norm(heard).split(" ").filter(Boolean);
   // the client is the longest run of the words after "bill" that fits a client's name
   let found: QClient | null = null;
@@ -624,7 +624,7 @@ function parseShare(text: string, ctx: QContext): QuickResult {
     if (want > 30) notes.push("30 days is the longest a link can last.");
   } else if (/\btomorrow|overnight|24 hours\b/i.test(text)) days = 1;
   const rm = /\bwith\s+((?:dr\.?\s+)?[A-Za-z][\w'.-]*(?:\s+[A-Za-z][\w'.-]*)?)/i.exec(text);
-  const recipient = rm ? rm[1].replace(/\s+(for|until|to)\b.*$/i, "").trim() : null;
+  const recipient = rm ? (rm[1] ?? "").replace(/\s+(for|until|to)\b.*$/i, "").trim() : null;
   const preset = /\b(sale|sell|selling|buyer|pre-?purchase)\b/i.test(text) ? "sale" : /\b(everything|all records|all of it|full)\b/i.test(text) ? "all" : "vet";
   const presetWords = preset === "vet" ? "Last 12 months of visits and shots, medicines, usual vitals, allergies and notes. No money." : preset === "sale" ? "Shots, deworming, papers, health and vet history, farrier, dental and vitals. No money." : "Every section, including expenses.";
   notes.push("This makes a link anyone who has it can open until it runs out. You can take it back any time.");
@@ -638,7 +638,7 @@ const tidyDate = (ymd: string, today: string) => {
   if (ymd === addDays(today, -1)) return "Yesterday";
   if (ymd === addDays(today, 1)) return "Tomorrow";
   const [y, m, d] = ymd.split("-").map(Number);
-  return `${MONTH_NAMES[m - 1]} ${d}${y !== Number(today.slice(0, 4)) ? `, ${y}` : ""}`;
+  return `${((MONTH_NAMES[m - 1] ?? "") ?? "")} ${d}${y !== Number(today.slice(0, 4)) ? `, ${y}` : ""}`;
 };
 const joinNames = (n: string[]) => (n.length <= 2 ? n.join(" and ") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`);
 const TIME_LABEL: Record<FeedLine["time"], string> = { morning: "Morning", noon: "Noon", evening: "Evening", night: "Night" };

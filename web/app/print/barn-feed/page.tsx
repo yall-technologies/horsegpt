@@ -42,7 +42,7 @@ export default async function PrintFeed({ searchParams }: { searchParams: Promis
         <>
           <header><h1 className="text-[26px]">{barn?.name ?? "Barn"}: feed chart</h1><p className="text-muted">{dayTitle(today)}</p></header>
           <table className="w-full border-collapse text-left text-[15px]" aria-label="Feed chart">
-            <thead><tr><th className="border border-ink p-2">Horse</th>{times.map((t) => <th key={t} className="border border-ink p-2">{TIME_LABEL[t]} ({clockWords(FEED_DUE[t])})</th>)}</tr></thead>
+            <thead><tr><th className="border border-ink p-2">Horse</th>{times.map((t) => <th key={t} className="border border-ink p-2">{TIME_LABEL[t]} ({clockWords((FEED_DUE[t] ?? ""))})</th>)}</tr></thead>
             <tbody>
               {horses.map(([id, name]) => (
                 <tr key={id} className="break-inside-avoid">

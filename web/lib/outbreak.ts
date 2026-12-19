@@ -40,7 +40,7 @@ export function forDisease(a: AlertView[], disease: string): AlertView[] {
 /** The latest day any alert was copied in from its source. Null if there are none. */
 export function lastChecked(a: AlertView[]): string | null {
   const days = a.map((x) => x.addedOn).filter((d): d is string => !!d).sort();
-  return days.length ? days[days.length - 1] : null;
+  return days.length ? (days[days.length - 1] ?? "") : null;
 }
 /** Plain words for "last checked" on one alert. */
 export function checkedWords(a: Pick<AlertView, "addedOn" | "sourceName">): string {

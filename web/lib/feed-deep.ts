@@ -16,14 +16,14 @@ export const FEED_SOURCES = [
 
 export const FEED_DUE: Record<string, string> = { morning: "07:00", noon: "12:00", evening: "17:00", night: "20:00" };
 export const FEED_GRACE_MIN = 60;
-export const minutes = (hm: string) => { const [h, m] = hm.split(":").map(Number); return h * 60 + (m || 0); };
+export const minutes = (hm: string) => { const [h = 0, m] = hm.split(":").map(Number); return h * 60 + (m || 0); };
 
 /** Not yet fed and more than the grace past its usual time (today only). */
 export function feedLate(time: string, ticked: boolean, nowHm: string, isToday = true): boolean {
   if (ticked || !isToday || !FEED_DUE[time]) return false;
   return minutes(nowHm) > minutes(FEED_DUE[time]) + FEED_GRACE_MIN;
 }
-export const clockWords = (hm: string) => { const [h, m] = hm.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+export const clockWords = (hm: string) => { const [h = 0, m] = hm.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
 // ---- what changed ------------------------------------------------------------------------------
 export type ItemHistory = {

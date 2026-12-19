@@ -211,7 +211,7 @@ export type FileKind = keyof typeof FILE_KINDS;
 // A plain-words problem with a picked file, or null when it is fine.
 export function fileProblem(kind: FileKind, file: { type: string; size: number }): string | null {
   const k = FILE_KINDS[kind];
-  const type = file.type.split(";")[0].trim().toLowerCase();
+  const type = (file.type.split(";")[0] ?? "").trim().toLowerCase();
   if (!(k.types as readonly string[]).includes(type)) return `That file isn't ${kind === "doc" ? "a PDF or picture" : `an ${k.label} file`} we can use.`;
   if (file.size > k.max) return `That file is too big. The most is ${Math.round(k.max / 1024 / 1024)} MB.`;
   if (file.size === 0) return "That file is empty.";

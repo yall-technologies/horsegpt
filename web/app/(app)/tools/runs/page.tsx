@@ -74,7 +74,7 @@ export default async function RunsPage({ searchParams }: { searchParams: Promise
               <h2 id="analysis">Analysis</h2>
               <ul className="grid gap-3 lg:grid-cols-2">
                 {groups.map(({ k, rs, st }) => {
-                  const [hid, pat] = k.split("::");
+                  const [hid = "", pat] = k.split("::");
                   const title = `${hid === "none" ? "No horse" : names.get(hid) ?? "Horse"} · ${patternLabel(pat === "none" ? null : pat)}`;
                   return (
                     <li key={k}>

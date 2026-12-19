@@ -98,7 +98,7 @@ async function saveCare(d: CareDraft): Promise<SavedDraft> {
       if (ids.length) await undoDraft(token("care", ids)); // never leave half of a group saved
       return fail(r);
     }
-    ids.push(r.id); names.push(d.horseNames[i]);
+    ids.push(r.id); names.push((d.horseNames[i] ?? ""));
   }
   return { ok: true, message: `Saved ${d.kindLabel.toLowerCase()} for ${names.join(", ")}.`, undo: token("care", ids), link: d.horseIds.length === 1 ? { href: `/care/${d.horseIds[0]}`, label: "Open record" } : { href: "/care", label: "Open records" } };
 }

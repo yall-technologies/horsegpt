@@ -61,7 +61,7 @@ export function cleanOdds(ml: string | null | undefined): string | null {
   const s = ml.trim().toLowerCase();
   if (s === "even" || s === "evens") return "1-1";
   const m = /^(\d{1,3})(?:[-/](\d{1,2}))?$/.exec(s);
-  return m ? (m[2] ? `${m[1]}-${m[2]}` : m[1]) : null;
+  return m ? (m[2] ? `${m[1]}-${m[2]}` : (m[1] ?? "")) : null;
 }
 
 export type CsvEntry = { programNo: string; horseName: string; jockey: string | null; trainer: string | null; morningLine: string | null };

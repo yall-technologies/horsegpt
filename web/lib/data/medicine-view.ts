@@ -27,7 +27,7 @@ export async function planViews(horseId: string | null): Promise<{ plans: PlanVi
     const sum = summarizePlan(ds.map((d) => ({ ...d })), p.everyHours, now, 3);
     const label = (iso: string) => `${dayShort(ymdIn(iso, tz))}, ${timeIn(iso, tz)}`;
     const how = [p.dose != null ? `${p.dose}${p.doseUnit ? ` ${p.doseUnit}` : ""}` : null, p.route ? ROUTE[p.route] : null, everyWords(p.everyHours)].filter(Boolean).join(", ");
-    const lastDay = recent.rows.filter((r) => r.horseId === p.animalId && r.drug.toLowerCase().includes(p.drug.toLowerCase().split(" ")[0])).map((r) => r.on).sort().pop() ?? (sum.lastGivenAt ? ymdIn(sum.lastGivenAt, tz) : null);
+    const lastDay = recent.rows.filter((r) => r.horseId === p.animalId && r.drug.toLowerCase().includes((p.drug.toLowerCase().split(" ")[0] ?? ""))).map((r) => r.on).sort().pop() ?? (sum.lastGivenAt ? ymdIn(sum.lastGivenAt, tz) : null);
     const c = clearance(p.drug, lastDay, today);
     const stockItem = stockForDrug(p.drug, inv.rows);
     return {

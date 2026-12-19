@@ -145,7 +145,7 @@ export function nickNote(a: CrossAnalysis, sireName: string, damName: string): {
     : `${level === "moderate" ? "Moderate" : "Light"} line-breeding on ${names.join(" and ")}`;
   for (const c of top.slice(0, 4)) {
     const gen = (p: string) => (p.length === 0 ? "the horse itself" : `generation ${p.length}`);
-    lines.push(`${c.name} is on both sides: ${gen(c.sirePaths[0])} of ${sireName}'s pedigree and ${gen(c.damPaths[0])} of ${damName}'s${c.share > 0 ? `, adding ${pct(c.share)}` : ""}.`);
+    lines.push(`${c.name} is on both sides: ${gen((c.sirePaths[0] ?? ""))} of ${sireName}'s pedigree and ${gen((c.damPaths[0] ?? ""))} of ${damName}'s${c.share > 0 ? `, adding ${pct(c.share)}` : ""}.`);
   }
   if (level === "close") lines.push("At 12.5% or more, the foal is as inbred as a half-brother and half-sister mating. Breeders usually avoid this; talk it over with your vet.");
   else if (level === "strong") lines.push("Many breeders treat 6.25% and up (a first-cousin mating) as the line to think hard about.");

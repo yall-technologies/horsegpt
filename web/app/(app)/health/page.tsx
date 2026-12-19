@@ -25,7 +25,7 @@ export default function HealthHubPage() {
             <Card className="h-full">
               <h2 className="mb-1 flex items-center gap-2 text-[19px]"><Icon name={t.icon} className="text-teal" />{t.title}</h2>
               <p className="mb-3 text-muted">{t.body}</p>
-              <Link href={t.href} className="font-semibold">Open {t.title.split(" and ")[0].toLowerCase()}</Link>
+              <Link href={t.href} className="font-semibold">Open {(t.title.split(" and ")[0] ?? "").toLowerCase()}</Link>
             </Card>
           </li>
         ))}

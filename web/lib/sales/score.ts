@@ -16,7 +16,7 @@ export function percentile(values: number[], p: number): number | null {
   const rank = (Math.min(100, Math.max(0, p)) / 100) * (v.length - 1);
   const lo = Math.floor(rank);
   const hi = Math.ceil(rank);
-  return v[lo] + (v[hi] - v[lo]) * (rank - lo);
+  return (v[lo] ?? 0) + ((v[hi] ?? 0) - (v[lo] ?? 0)) * (rank - lo);
 }
 export const median = (values: number[]) => percentile(values, 50);
 

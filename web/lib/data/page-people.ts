@@ -99,7 +99,7 @@ export async function memberCards(ids: (string | null | undefined)[]): Promise<M
 // A horse page address ("a-<uuid>" or a registry id) -> the HorseGPT horse id, when the horse has a page.
 export async function animalIdOf(ref: string): Promise<{ id: string | null; state: Loaded<unknown>["state"] }> {
   const m = /^a-([0-9a-f-]{36})$/i.exec(ref);
-  if (m && UUID.test(m[1])) return { id: m[1], state: "ok" };
+  if (m && UUID.test((m[1] ?? ""))) return { id: m[1], state: "ok" };
   if (UUID.test(ref)) return { id: ref, state: "ok" };
   const sb = await supabaseServer();
   const r = await loadRows<{ animal_id: string }>(sb.from("horse_links").select("animal_id").eq("registry_horse_id", ref.slice(0, 80)).limit(1));

@@ -153,7 +153,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
               {plans.rows.map((p) => {
                 const m = p.mare_animal_id ? `a:${p.mare_animal_id}` : `r:${p.mare_registry_id}`;
                 const s = p.stallion_animal_id ? `a:${p.stallion_animal_id}` : `r:${p.stallion_registry_id}`;
-                const [mn, sn] = (p.label ?? "").split(" × ");
+                const [mn = "", sn] = (p.label ?? "").split(" × ");
                 const names = sn ? `&mn=${encodeURIComponent(mn)}&sn=${encodeURIComponent(sn)}` : "";
                 return (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-5">

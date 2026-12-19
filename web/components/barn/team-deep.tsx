@@ -11,7 +11,7 @@ import { hm, shiftHours, type Shift } from "@/lib/barn-hours";
 import { toggleAssignee } from "@/lib/barn-team";
 import type { Person } from "./team-forms";
 
-const clock12 = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+const clock12 = (t: string) => { const [h = 0, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
 /** Clock in and out. Shows how long you have been in. */
 export function ClockCard({ barn, since, sinceLabel }: { barn: string; since: string | null; sinceLabel: string | null }) {

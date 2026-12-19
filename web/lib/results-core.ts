@@ -53,5 +53,5 @@ export function groupByHorse(rows: (ResultRow & { horse: string; recordId?: stri
 export function runTime(t: string | null | undefined): string | null {
   if (!t) return null;
   const m = /^\s*(\d{1,3}\.\d{2,3})\s*$/.exec(t);
-  return m ? m[1] : t.trim();
+  return m ? (m[1] ?? "") : t.trim();
 }

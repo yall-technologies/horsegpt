@@ -136,7 +136,7 @@ export async function createAuction(a: NewAuction): Promise<Result<{ id: string;
 // The backend's own rule messages ("HG_LOT_CLOSED: bidding on this lot has ended") are written for members.
 export function memberMessage(e: { code?: string; message?: string } | null): string | null {
   const m = /^HG_[A-Z_]+:\s*(.+)$/.exec(e?.message ?? "");
-  if (m) { const t = m[1].trim(); return `${t.charAt(0).toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}`; }
+  if (m) { const t = (m[1] ?? "").trim(); return `${t.charAt(0).toUpperCase()}${t.slice(1)}${/[.!?]$/.test(t) ? "" : "."}`; }
   return e?.code === "P0001" && e.message ? e.message : null;
 }
 

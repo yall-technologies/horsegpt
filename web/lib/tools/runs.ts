@@ -95,7 +95,7 @@ export function runStats(runs: Run[]): RunStats | null {
     const same = withSplits.filter((r) => r.splits!.length === len);
     bestSplits = Array.from({ length: len }, (_, i) => Math.min(...same.map((r) => r.splits![i])));
     if (same.length >= 2) {
-      const loss = bestSplits.map((b, i) => same.reduce((a, r) => a + (r.splits![i] - b), 0) / same.length);
+      const loss = bestSplits.map((b, i) => same.reduce((a, r) => a + ((r.splits![i] ?? 0) - b), 0) / same.length);
       const idx = loss.indexOf(Math.max(...loss));
       slowestSplit = { index: idx, avgLossMs: loss[idx] };
     }

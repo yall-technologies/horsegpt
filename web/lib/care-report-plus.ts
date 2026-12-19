@@ -65,7 +65,7 @@ export function buildTables(input: ReportInput, keys: SectionKey[]): Table[] {
     } else if (s.key === "meds") {
       const t = recordTable("meds", mine);
       const plans = input.meds.map((m) => [m.starts, m.drug, [m.dose, m.route, every(m.everyHours)].filter(Boolean).join(", "), "", m.ends ? `Until ${m.ends}` : ""]);
-      out.push({ ...t, rows: [...plans, ...t.rows].sort((a, b) => b[0].localeCompare(a[0])) });
+      out.push({ ...t, rows: [...plans, ...t.rows].sort((a, b) => (b[0] ?? "").localeCompare(a[0])) });
     } else if (s.key === "feed") {
       out.push({ key: s.key, label: s.label, columns: ["Feeding", "What", "Notes"], rows: [...input.feed.map((f) => [f.time, f.items, f.notes ?? ""]), ...mine.map((r) => [r.date, r.title || r.kind, detailWords(r.details)])] });
     } else if (s.key === "expenses") {
@@ -87,7 +87,7 @@ export function tablesCsv(ts: Table[]): string {
 }
 
 // ---------------------------------------------------------------- vet-visit summary
-const median = (n: number[]) => { const s = n.slice().sort((a, b) => a - b); const m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
+const median = (n: number[]) => { const s = n.slice().sort((a, b) => a - b); const m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2) : null; };
 export type Baseline = { key: VitalKey; label: string; unit: string; usual: number; count: number; words: string };
 /** The horse's own usual vitals: the middle value of readings in the window, with how many readings it comes from. Needs 3 or more. */
 export function baseline(readings: Reading[], since: string): Baseline[] {

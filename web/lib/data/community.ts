@@ -71,7 +71,7 @@ function packNote(c: { posted_at: string | null }) {
 function unpackNote(note: string | null) {
   const get = (k: string) => (note ?? "").split("\n").find((l) => l.startsWith(`${k}: `))?.slice(k.length + 2) ?? null;
   const proof = (get(NOTE_KEYS.proof) ?? "").split(" ; ").filter(Boolean).map((x): Evidence => {
-    const [path, kind, size] = x.split("|");
+    const [path = "", kind, size] = x.split("|");
     return { path, name: path.split("/").pop()?.replace(/^\d+-/, "") ?? "file", kind: kind || "file", size: Number(size) || 0 };
   });
   return { label: get(NOTE_KEYS.label), current: get(NOTE_KEYS.current), reason: get(NOTE_KEYS.reason), link: get(NOTE_KEYS.link), posted: get(NOTE_KEYS.posted), proof };

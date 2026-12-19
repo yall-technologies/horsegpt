@@ -39,7 +39,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const range = view === "month" ? [monthStart, addDays(monthStart, 41)] : view === "week" ? [startOfWeek(d), addDays(startOfWeek(d), 6)] : [d, addDays(d, 30)];
   const weekStart = startOfWeek(d);
   const agendaEnd = addDays(d, 30);
-  const from = [range[0], weekStart].sort()[0];
+  const from = [range[0], weekStart].sort()[0] ?? "";
   const to = [range[1], agendaEnd].sort().at(-1)!;
   const { rows, failed } = await listCalendar(from, to, tz, filter);
   const on = (day: string) => rows.filter((o) => o.on === day);
@@ -146,7 +146,7 @@ function MonthGrid({ start, month, today, on, names, more }: {
   start: string; month: string; today: string; on: (d: string) => Occurrence[]; names: Map<string, string>; more: (d: string) => string;
 }) {
   const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
-  const weeks = Array.from({ length: 6 }, (_, w) => days.slice(w * 7, w * 7 + 7)).filter((w, i) => i < 5 || w[0].slice(0, 7) === month);
+  const weeks = Array.from({ length: 6 }, (_, w) => days.slice(w * 7, w * 7 + 7)).filter((w, i) => i < 5 || (w[0] ?? "").slice(0, 7) === month);
   return (
     <div className="overflow-hidden rounded-[16px] border border-line bg-card">
       <table className="w-full table-fixed border-collapse">

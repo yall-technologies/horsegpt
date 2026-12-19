@@ -28,7 +28,7 @@ function localTime(f: FormData, k: string, tz: string): string | null | "bad" {
   const v = str(f, k, 30);
   if (!v) return null;
   const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(v);
-  return m ? zonedToUtc(m[1], m[2], tz) : "bad";
+  return m ? zonedToUtc((m[1] ?? ""), (m[2] ?? ""), tz) : "bad";
 }
 const ymd = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 

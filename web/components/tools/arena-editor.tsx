@@ -123,7 +123,7 @@ export function ArenaEditor({ initial, id: designId, units }: { initial: Design;
   }
 
   const where = (it: ArenaItem) => `${formatLength(it.x * w, units, 0)} from the left, ${formatLength(it.y * l, units, 0)} from the entry end`;
-  const measured = picks.length === 2 && items[picks[0]] && items[picks[1]] ? distanceM(items[picks[0]], items[picks[1]], w, l) : null;
+  const measured = picks.length === 2 && items[(picks[0] ?? 0)] && items[(picks[1] ?? 0)] ? distanceM(items[(picks[0] ?? 0)], items[(picks[1] ?? 0)], w, l) : null;
   const s = sel !== null ? items[sel] : null;
   const gridStep = metric ? 10 : ftToM(25);
 
@@ -175,8 +175,8 @@ export function ArenaEditor({ initial, id: designId, units }: { initial: Design;
               <text x={w / 2} y={l + pad * 0.75} fontSize={1.1 * k} textAnchor="middle" fill="#45504E">Entry end · grid every {metric ? "10 m" : "25 ft"}</text>
               {measured !== null && (
                 <g>
-                  <line x1={tx(items[picks[0]].x)} y1={ty(items[picks[0]].y)} x2={tx(items[picks[1]].x)} y2={ty(items[picks[1]].y)} stroke="#095751" strokeWidth={0.25 * k} strokeDasharray={`${0.8 * k} ${0.5 * k}`} />
-                  <text x={(tx(items[picks[0]].x) + tx(items[picks[1]].x)) / 2} y={(ty(items[picks[0]].y) + ty(items[picks[1]].y)) / 2 - 0.8 * k} fontSize={1.4 * k} textAnchor="middle" fontWeight={700} fill="#08524C" stroke="#fff" strokeWidth={0.3 * k} paintOrder="stroke">{formatLength(measured, units, 1)}</text>
+                  <line x1={tx(items[(picks[0] ?? 0)].x)} y1={ty(items[(picks[0] ?? 0)].y)} x2={tx(items[(picks[1] ?? 0)].x)} y2={ty(items[(picks[1] ?? 0)].y)} stroke="#095751" strokeWidth={0.25 * k} strokeDasharray={`${0.8 * k} ${0.5 * k}`} />
+                  <text x={(tx(items[(picks[0] ?? 0)].x) + tx(items[(picks[1] ?? 0)].x)) / 2} y={(ty(items[(picks[0] ?? 0)].y) + ty(items[(picks[1] ?? 0)].y)) / 2 - 0.8 * k} fontSize={1.4 * k} textAnchor="middle" fontWeight={700} fill="#08524C" stroke="#fff" strokeWidth={0.3 * k} paintOrder="stroke">{formatLength(measured, units, 1)}</text>
                 </g>
               )}
               {items.map((it, i) => (
@@ -198,7 +198,7 @@ export function ArenaEditor({ initial, id: designId, units }: { initial: Design;
         <div role="status" aria-live="polite" className="rounded-[14px] border border-line bg-side px-4 py-3" data-testid="arena-status">
           {measure
             ? measured !== null
-              ? <><span className="font-semibold">Distance: {formatLength(measured, units, 1)}</span> ({metric ? `${num(mToFt(measured), 1)} ft` : `${num(measured, 1)} m`}) between {typeLabel(items[picks[0]].t).toLowerCase()} {items[picks[0]].label ?? ""} and {typeLabel(items[picks[1]].t).toLowerCase()} {items[picks[1]].label ?? ""}, centre to centre.</>
+              ? <><span className="font-semibold">Distance: {formatLength(measured, units, 1)}</span> ({metric ? `${num(mToFt(measured), 1)} ft` : `${num(measured, 1)} m`}) between {typeLabel(items[(picks[0] ?? 0)].t).toLowerCase()} {items[(picks[0] ?? 0)].label ?? ""} and {typeLabel(items[(picks[1] ?? 0)].t).toLowerCase()} {items[(picks[1] ?? 0)].label ?? ""}, centre to centre.</>
               : `Tap ${picks.length ? "a second" : "two"} items to measure between them.`
             : s ? <>{typeLabel(s.t)}{s.label ? ` ${s.label}` : ""}: {where(s)}. Drag it, or use the arrow keys (hold Shift for bigger steps).</>
             : items.length ? "Tap an item to move, turn or delete it." : "Add barrels, cones, jumps or letters with the buttons above."}

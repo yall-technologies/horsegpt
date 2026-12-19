@@ -60,8 +60,8 @@ export function parseDateWords(text: string, now: Date = new Date()): Hit<string
   const tries: { re: RegExp; to: (m: RegExpExecArray) => string | null }[] = [
     { re: /(?:\bon\s+)?\b(\d{4})-(\d{2})-(\d{2})\b/i, to: (m) => build(Number(m[1]), Number(m[2]), Number(m[3])) },
     { re: /(?:\bon\s+)?\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?\b/i, to: (m) => build(yr(m[3]), Number(m[1]), Number(m[2])) },
-    { re: new RegExp(`(?:\\bon\\s+)?\\b(${MONTH_RE})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b`, "i"), to: (m) => build(yr(m[3]), MONTHS[m[1].toLowerCase()], Number(m[2])) },
-    { re: new RegExp(`(?:\\bon\\s+)?\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTH_RE})\\.?(?:,?\\s+(\\d{4}))?\\b`, "i"), to: (m) => build(yr(m[3]), MONTHS[m[2].toLowerCase()], Number(m[1])) },
+    { re: new RegExp(`(?:\\bon\\s+)?\\b(${MONTH_RE})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b`, "i"), to: (m) => build(yr(m[3]), (MONTHS[(m[1] ?? "").toLowerCase()] ?? 0), Number(m[2])) },
+    { re: new RegExp(`(?:\\bon\\s+)?\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTH_RE})\\.?(?:,?\\s+(\\d{4}))?\\b`, "i"), to: (m) => build(yr(m[3]), (MONTHS[(m[2] ?? "").toLowerCase()] ?? 0), Number(m[1])) },
   ];
   for (const t of tries) {
     const m = t.re.exec(text);
@@ -71,7 +71,7 @@ export function parseDateWords(text: string, now: Date = new Date()): Hit<string
   }
   const rel = /\b(today|yesterday)\b/i.exec(text);
   if (rel) {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (rel[1].toLowerCase() === "yesterday" ? 1 : 0)));
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - ((rel[1] ?? "").toLowerCase() === "yesterday" ? 1 : 0)));
     return { value: `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`, start: rel.index, end: rel.index + rel[0].length };
   }
   return null;
@@ -155,7 +155,7 @@ function readState(text: string): Hit<string> | null {
   const re = /(?:\b(?:in|near|around|from|within)\s+|,\s*)([A-Za-z]{2})\b/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
-    const tok = m[1];
+    const tok = m[1] ?? "";
     const code = tok.toUpperCase();
     if (!STATES.some(([c]) => c === code)) continue;
     const upper = tok === code;
@@ -289,10 +289,10 @@ function parseBid(text: string): Intent | null {
 function parseNominate(text: string): Intent | null {
   const m = /\bnominat(?:e|ing|ion)\s+(.+)$/i.exec(text);
   if (!m) return null;
-  let rest = m[1];
+  let rest = m[1] ?? "";
   let program: string | null = null;
   const p = /\s+(?:for|in|into|to)\s+(?:the\s+)?(.+)$/i.exec(rest);
-  if (p) { program = trimName(p[1]) || null; rest = rest.slice(0, p.index); }
+  if (p) { program = trimName((p[1] ?? "")) || null; rest = rest.slice(0, p.index); }
   const horse = trimName(rest.replace(/^(?:my|our)\s+(?:horse|mare|gelding|colt|filly|foal|yearling)\s+/i, ""));
   if (!horse) return null;
   return { flow: "nominate", horse: cap(horse, 120), program: program ? cap(program, 120) : null };
@@ -324,24 +324,24 @@ function parseBreeding(text: string, now: Date): Intent | null {
   const to = /\bbred\s+(?:my\s+|our\s+)?(?:mare\s+)?(.+?)\s+to\s+(.+)$/i.exec(body);
   const clip = (s: string) => trimName(s.replace(/\s+(?:on|last|this|in|for|at|today|yesterday)\s*$/i, ""));
   if (to) {
-    const mare = clip(to[1]);
-    const stallion = clip(to[2]);
+    const mare = clip((to[1] ?? ""));
+    const stallion = clip((to[2] ?? ""));
     if (mare && stallion) return { flow: "breeding", mare: cap(mare, 120), stallion: cap(stallion, 120), date: when?.value ?? null };
   }
   const mareFirst = /\bmare\s+(.+?)\s+(?:was\s+|got\s+|is\s+)?bred\b(.*)$/i.exec(body);
   if (mareFirst) {
-    const st = /\bto\s+(.+)$/i.exec(mareFirst[2]);
-    return { flow: "breeding", mare: cap(clip(mareFirst[1]), 120) || null, stallion: st ? cap(clip(st[1]), 120) || null : null, date: when?.value ?? null };
+    const st = /\bto\s+(.+)$/i.exec((mareFirst[2] ?? ""));
+    return { flow: "breeding", mare: cap(clip((mareFirst[1] ?? "")), 120) || null, stallion: st ? cap(clip((st[1] ?? "")), 120) || null : null, date: when?.value ?? null };
   }
   const plain = /^(?:i\s+)?(?:just\s+)?(?:my\s+|our\s+)?(.+?)\s+(?:was\s+|got\s+|is\s+)?bred\b(.*)$/i.exec(body);
   if (plain && when) {
-    const st = /\bto\s+(.+)$/i.exec(plain[2]);
-    const mare = clip(plain[1].replace(/^(?:i\s+(?:just\s+)?)/i, ""));
-    if (mare && mare.split(" ").length <= 5) return { flow: "breeding", mare: cap(mare, 120), stallion: st ? cap(clip(st[1]), 120) || null : null, date: when.value };
+    const st = /\bto\s+(.+)$/i.exec((plain[2] ?? ""));
+    const mare = clip((plain[1] ?? "").replace(/^(?:i\s+(?:just\s+)?)/i, ""));
+    if (mare && mare.split(" ").length <= 5) return { flow: "breeding", mare: cap(mare, 120), stallion: st ? cap(clip((st[1] ?? "")), 120) || null : null, date: when.value };
   }
   const after = /\bbred\s+(?:my\s+|our\s+)?(?:mare\s+)?(.+)$/i.exec(body);
   if (after && when) {
-    const mare = clip(after[1]);
+    const mare = clip((after[1] ?? ""));
     if (mare && mare.split(" ").length <= 5) return { flow: "breeding", mare: cap(mare, 120), stallion: null, date: when.value };
   }
   return null;
@@ -353,7 +353,7 @@ function parseStallion(text: string): Intent | null {
   const wantsCross = /\b(?:cross(?:es)?|nick(?:s)?|match(?:es)?|suit(?:s)?|breed(?:ing)?\s+(?:to|with)|pair|good\s+fit|find|need|pick|choose|recommend|which)\b/i.test(text);
   const mareName = /\b(?:my\s+)?mare\s+(.+)$/i.exec(text) ?? /\b(?:for|on|with)\s+(?:my\s+|our\s+)?(?!a\s|an\s|the\s|me\b)(.+)$/i.exec(text);
   if (!wantsCross && !mareName) return null;
-  const mare = mareName ? trimName(mareName[1].replace(/^(?:named|called)\s+/i, "")) : "";
+  const mare = mareName ? trimName((mareName[1] ?? "").replace(/^(?:named|called)\s+/i, "")) : "";
   return { flow: "stallion", mare: mare && mare.split(" ").length <= 5 ? cap(mare, 120) : null };
 }
 
@@ -367,7 +367,7 @@ function parseResearch(text: string): Intent | null {
   for (const re of pats) {
     const m = re.exec(text);
     if (!m) continue;
-    const name = trimName(m[1].replace(/\s+(?:the\s+)?horse$/i, "").replace(/^(?:the\s+)?horse\s+/i, ""));
+    const name = trimName((m[1] ?? "").replace(/\s+(?:the\s+)?horse$/i, "").replace(/^(?:the\s+)?horse\s+/i, ""));
     if (name && name.length >= 2 && name.split(" ").length <= 6) return { flow: "research", name: cap(name, 120) };
   }
   return null;

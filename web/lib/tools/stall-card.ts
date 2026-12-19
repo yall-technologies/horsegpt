@@ -34,7 +34,7 @@ export function cardText(d: CardData): string {
 /** "Strategy 2 lb" or "Hay 2 flakes (soaked)". */
 export function feedLine(i: { feedingTime: string; product: string; amount?: number | null; unit?: string | null; soaked?: boolean }) {
   const amt = i.amount != null ? ` ${Number(i.amount)}${i.unit ? ` ${i.unit}` : ""}` : "";
-  const when = i.feedingTime ? i.feedingTime[0].toUpperCase() + i.feedingTime.slice(1) : "";
+  const when = i.feedingTime ? (i.feedingTime[0] ?? "").toUpperCase() + i.feedingTime.slice(1) : "";
   return `${when}: ${i.product}${amt}${i.soaked ? " (soaked)" : ""}`;
 }
 const ROUTE: Record<string, string> = {

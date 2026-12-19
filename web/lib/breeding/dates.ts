@@ -2,7 +2,7 @@
 // foal milestones and growth. Pure helpers (no server imports): screens, data functions and unit tests share them.
 // Figures are common guidance for horses, not a vet's plan. Screens say so and point to the member's vet.
 
-const parse = (ymd: string) => { const [y, m, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const parse = (ymd: string) => { const [y, m = 0, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
 export function plusDays(ymd: string, n: number) { const d = parse(ymd); d.setUTCDate(d.getUTCDate() + n); return fmt(d); }
 export function dayDiff(a: string, b: string) { return Math.round((parse(b).getTime() - parse(a).getTime()) / 86_400_000); }
@@ -15,7 +15,7 @@ export const GESTATION = { typical: 340, early: 320, late: 370 } as const;
 /** The last breeding (or ovulation) date of a list of bred dates. */
 export function lastBred(dates: (string | null | undefined)[]): string | null {
   const ok = dates.filter(isDay).sort();
-  return ok.length ? ok[ok.length - 1] : null;
+  return ok.length ? (ok[ok.length - 1] ?? "") : null;
 }
 
 export type Due = { due: string; early: string; late: string; foalWatch: string };
@@ -104,7 +104,7 @@ export function foalHeat(foaledOn: string) { return { from: plusDays(foaledOn, 7
 export function averageCycle(heatStarts: string[]): number | null {
   const s = heatStarts.filter(isDay).sort();
   const gaps: number[] = [];
-  for (let i = 1; i < s.length; i++) { const g = dayDiff(s[i - 1], s[i]); if (g >= 14 && g <= 35) gaps.push(g); }
+  for (let i = 1; i < s.length; i++) { const g = dayDiff((s[i - 1] ?? ""), (s[i] ?? "")); if (g >= 14 && g <= 35) gaps.push(g); }
   return gaps.length ? Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length) : null;
 }
 

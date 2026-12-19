@@ -42,7 +42,7 @@ export function FeedSwitch({ plans, horses, today }: { plans: FeedPlan[]; horses
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="New feed" htmlFor="sw-new"><TextInput id="sw-new" name="product" required maxLength={120} value={product} onChange={(e) => setProduct(e.target.value)} placeholder="For example: Senior feed" /></Field>
-            <Field label="Kind" htmlFor="sw-kind"><Select id="sw-kind" name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>{FEED_KINDS.map((k) => <option key={k} value={k}>{k[0].toUpperCase() + k.slice(1)}</option>)}</Select></Field>
+            <Field label="Kind" htmlFor="sw-kind"><Select id="sw-kind" name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>{FEED_KINDS.map((k) => <option key={k} value={k}>{(k[0] ?? "").toUpperCase() + k.slice(1)}</option>)}</Select></Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Full amount of new feed" htmlFor="sw-amt" hint="What the horse gets once the switch is done"><TextInput id="sw-amt" name="amount" type="number" inputMode="decimal" min={0} step="any" required value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={old?.amount != null ? String(old.amount) : ""} /></Field>

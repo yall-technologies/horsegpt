@@ -24,7 +24,7 @@ export function parseAmount(text: string | number | null | undefined): number | 
   if (/^(free|no (fee|charge)|none|\$?0+(\.0+)?)$/i.test(t)) return 0;
   const m = t.match(/(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?\s*(k\b)?/i);
   if (!m) return null;
-  let n = Number(m[1].replace(/,/g, "") + (m[2] ?? ""));
+  let n = Number((m[1] ?? "").replace(/,/g, "") + (m[2] ?? ""));
   if (m[3]) n *= 1000;
   return Number.isFinite(n) ? n : null;
 }
@@ -78,12 +78,12 @@ export function parseDueDate(text: string | null | undefined, rowYear?: string |
   if (m) return valid(Number(m[1]), Number(m[2]), Number(m[3]));
   m = t.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/);
   if (m) {
-    const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+    const y = (m[3] ?? "").length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
     return valid(y, Number(m[1]), Number(m[2]));
   }
   m = t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+((?:19|20)\d{2}))?/);
   if (m) {
-    const mon = MONTHS[m[1]];
+    const mon = MONTHS[(m[1] ?? "")] ?? 0;
     const day = Number(m[2]);
     if (m[3]) return valid(Number(m[3]), mon, day);
     const r = parseYearRange(rowYear ?? null);
@@ -164,7 +164,7 @@ export function relevantSireYear(years: string[] | null | undefined, foalYear: n
     }
   }
   const nums = list.map((y) => parseYearRange(y)?.to ?? 0).filter(Boolean);
-  return nums.length ? String(Math.max(...nums)) : list[list.length - 1];
+  return nums.length ? String(Math.max(...nums)) : (list[list.length - 1] ?? "");
 }
 
 /**

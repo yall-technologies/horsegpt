@@ -106,7 +106,7 @@ export async function barrelGates(
           }
           const res = await s.run({ [s.inputNames[0]]: new ort.Tensor("float32", input, [1, 3, SIZE, SIZE]) });
           const k = side / SIZE;
-          return decodeYolox(res[s.outputNames[0]].data as Float32Array, SIZE).map((b) => ({ ...b, x0: b.x0 * k + x0, x1: b.x1 * k + x0, y0: b.y0 * k + y0, y1: b.y1 * k + y0 }));
+          return decodeYolox(res[(s.outputNames[0] ?? "")].data as Float32Array, SIZE).map((b) => ({ ...b, x0: b.x0 * k + x0, x1: b.x1 * k + x0, y0: b.y0 * k + y0, y1: b.y1 * k + y0 }));
         };
         let boxes = await detect(prev ? prev.cx : bx, prev ? prev.cy : bp.y * sy);
         if (!boxes.length && prev) boxes = await detect(bx, bp.y * sy); // lost it: look around the barrel again

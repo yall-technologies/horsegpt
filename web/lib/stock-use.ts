@@ -52,8 +52,8 @@ export function runsInLast(log: UseEntry[], days: number, today: string): number
 /** "8 months", "2 years", "1 year 3 months" from a birth date (YYYY-MM-DD or YYYY-MM). Null when unknown or in the future. */
 export function ageText(bornOn: string | null | undefined, today: string): string | null {
   if (!bornOn || !/^\d{4}-\d{2}/.test(bornOn)) return null;
-  const [by, bm] = bornOn.split("-").map(Number);
-  const [ty, tm, td] = today.split("-").map(Number);
+  const [by = 0, bm = 0] = bornOn.split("-").map(Number);
+  const [ty = 0, tm = 0, td = 0] = today.split("-").map(Number);
   const bd = bornOn.length >= 10 ? Number(bornOn.slice(8, 10)) : 1;
   let months = (ty - by) * 12 + (tm - bm) - (td < bd ? 1 : 0);
   if (months < 0) return null;

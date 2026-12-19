@@ -31,7 +31,7 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
 
   const labelled = b.data.map((x) => ({ ...x, label: boardLabel(x.board, names) }));
   const board = labelled.find((x) => x.board === sp.board) ?? labelled.find((x) => x.board === "barrel_horses") ?? labelled[0];
-  const season = board.seasons.includes(Number(sp.season)) ? Number(sp.season) : board.seasons[0];
+  const season = board.seasons.includes(Number(sp.season)) ? Number(sp.season) : ((board.seasons[0] ?? 0) ?? 0);
   const isPrca = board.board.startsWith("prca_");
   const [rows, sumsRes] = season
     ? await Promise.all([standings(board.board, season), isPrca ? prcaBoardSums(board.board, season) : Promise.resolve(null)])

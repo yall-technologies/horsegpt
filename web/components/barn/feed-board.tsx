@@ -123,7 +123,7 @@ export function FeedPlans({ plans, horses }: { plans: (FeedPlan & { upcoming?: n
           <>
             <input type="hidden" name="id" value={changing.id} />
             <p className="text-muted">The old amount stops yesterday and the new one starts today. The feed board shows what changed for 3 days.</p>
-            <Field label="Kind" htmlFor="ch-kind"><Select id="ch-kind" name="kind" defaultValue={changing.kind}>{FEED_KINDS.map((k) => <option key={k} value={k}>{k[0].toUpperCase() + k.slice(1)}</option>)}</Select></Field>
+            <Field label="Kind" htmlFor="ch-kind"><Select id="ch-kind" name="kind" defaultValue={changing.kind}>{FEED_KINDS.map((k) => <option key={k} value={k}>{(k[0] ?? "").toUpperCase() + k.slice(1)}</option>)}</Select></Field>
             <Field label="What" htmlFor="ch-product"><TextInput id="ch-product" name="product" required maxLength={120} defaultValue={changing.product} /></Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Amount" htmlFor="ch-amount"><TextInput id="ch-amount" name="amount" type="number" inputMode="decimal" min={0} step="any" defaultValue={changing.amount ?? ""} /></Field>
@@ -139,7 +139,7 @@ export function FeedPlans({ plans, horses }: { plans: (FeedPlan & { upcoming?: n
             <Field label="Horse" htmlFor="fd-horse"><Select id="fd-horse" name="horse" defaultValue={adding === "any" ? horses[0].id : adding}>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Feeding" htmlFor="fd-time"><Select id="fd-time" name="time" defaultValue="morning">{TIMES.map((t) => <option key={t} value={t}>{TIME_LABEL[t]}</option>)}</Select></Field>
-              <Field label="Kind" htmlFor="fd-kind"><Select id="fd-kind" name="kind" defaultValue="hay">{FEED_KINDS.map((k) => <option key={k} value={k}>{k[0].toUpperCase() + k.slice(1)}</option>)}</Select></Field>
+              <Field label="Kind" htmlFor="fd-kind"><Select id="fd-kind" name="kind" defaultValue="hay">{FEED_KINDS.map((k) => <option key={k} value={k}>{(k[0] ?? "").toUpperCase() + k.slice(1)}</option>)}</Select></Field>
             </div>
             <Field label="What" htmlFor="fd-product"><TextInput id="fd-product" name="product" required maxLength={120} placeholder="For example: Coastal hay" /></Field>
             <div className="grid grid-cols-2 gap-3">

@@ -42,7 +42,7 @@ export function accessFor(role: Role): Access[] {
 export function defaultAccess(role: Role): Access {
   if (role === "owner") return "Full owner";
   const list = accessFor(role);
-  return list.includes("Can add records") ? "Can add records" : list[list.length - 1];
+  return list.includes("Can add records") ? "Can add records" : ((list[list.length - 1] ?? "") ?? "");
 }
 export const isAccess = (v: string): v is Access => (ACCESS_LEVELS as string[]).includes(v);
 export const isRole = (v: string): v is Role => v in ROLE_LABEL;
@@ -99,7 +99,7 @@ export function firstWord(name: string) {
 
 export function initials(name: string) {
   const w = name.replace(/\b(LLC|Inc|Co)\b\.?/gi, "").trim().split(/\s+/).filter(Boolean);
-  return ((w[0]?.[0] ?? "?") + (w.length > 1 ? w[1][0] : "")).toUpperCase();
+  return ((w[0]?.[0] ?? "?") + (w.length > 1 ? (w[1] ?? "")[0] : "")).toUpperCase();
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

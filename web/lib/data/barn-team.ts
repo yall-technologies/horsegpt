@@ -77,7 +77,7 @@ export async function createHorseShare(i: { animalId: string; role: string; emai
   const { sb } = await db();
   const { data, error } = await sb.rpc("care_invite_create", {
     p_email: i.email, p_role: i.role, p_animal: i.animalId, p_can_see_health: i.canSeeHealth, p_can_see_money: false, p_can_edit: i.canEdit,
-    p_health_areas: i.healthAreas, p_label: `${i.role[0].toUpperCase()}${i.role.slice(1)} link`,
+    p_health_areas: i.healthAreas, p_label: `${(i.role[0] ?? "").toUpperCase()}${i.role.slice(1)} link`,
   });
   const row = (Array.isArray(data) ? data[0] : data) as { code?: string; expires_at?: string } | null;
   if (error || !row?.code) return { ok: false, error: isMissing(error) ? "Sharing isn't switched on yet." : friendly(error?.message) };

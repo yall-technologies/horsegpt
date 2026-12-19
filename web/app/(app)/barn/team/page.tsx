@@ -238,7 +238,7 @@ async function VisitTab({ barn, today }: { barn: string; today: string }) {
             <li key={h.id} className="grid gap-1 rounded-[16px] border border-line bg-card p-4" aria-label={callName(h)}>
               <h3 className="text-[18px]">{callName(h)}</h3>
               <p className="text-[15px] text-muted">{placeName.get(cur.get(h.id)?.placeId ?? "") ?? "No stall set"}</p>
-              {feed.length === 0 ? <p className="text-[15px]">No feed plan.</p> : <ul className="text-[15px]">{feed.map((f) => <li key={f.planId}><span className="font-semibold">{f.time[0].toUpperCase() + f.time.slice(1)}:</span> {f.items.map(feedLineWords).join(", ") || "nothing"}</li>)}</ul>}
+              {feed.length === 0 ? <p className="text-[15px]">No feed plan.</p> : <ul className="text-[15px]">{feed.map((f) => <li key={f.planId}><span className="font-semibold">{(f.time[0] ?? "").toUpperCase() + f.time.slice(1)}:</span> {f.items.map(feedLineWords).join(", ") || "nothing"}</li>)}</ul>}
             </li>
           );
         })}

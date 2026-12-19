@@ -105,7 +105,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
       ) : r.rows.length === 0 ? (
         <EmptyState icon="search" title={filtered ? "No one found" : "No businesses listed yet"}
           body={filtered
-            ? `Nothing matched${type ? ` for ${BUSINESS_TYPE_LABEL[type].toLowerCase()}` : ""}${state ? ` in ${US_STATES.find(([c]) => c === state)?.[1]}` : ""}. Try a nearby town, any state, or fewer words.`
+            ? `Nothing matched${type ? ` for ${(BUSINESS_TYPE_LABEL[type] ?? "").toLowerCase()}` : ""}${state ? ` in ${US_STATES.find(([c]) => c === state)?.[1]}` : ""}. Try a nearby town, any state, or fewer words.`
             : "When vets, farriers, trainers and barns list their HorseGPT page, they show here."}
           action={{ label: "List my business", href: "/directory/list" }} />
       ) : (

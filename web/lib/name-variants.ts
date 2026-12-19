@@ -19,7 +19,7 @@ export function parseName(raw: string): Parsed {
   let toks: string[];
   if (s.includes(",") && !hadState) {
     // "Garrett, Jamie" or "Garrett, Jamie & Darrell"
-    const [last, rest = ""] = s.split(",", 2).map((x) => x.trim());
+    const [last = "", rest = ""] = s.split(",", 2).map((x) => x.trim());
     toks = [...rest.replace(/&/g, " ").split(" "), ...last.split(" ").slice(-1)];
   } else {
     toks = s.replace(/,/g, " ").replace(/&/g, " ").split(" ");
@@ -38,7 +38,7 @@ const firstsMatch = (a: string[], b: string[]) => a.some((x) => b.some((y) => x 
 export function groupNameVariants<T extends NamedRow>(rows: T[]): NameGroup<T>[] {
   const parsed = rows.map((r) => ({ r, p: parseName(r.name) }));
   const parent = rows.map((_, i) => i);
-  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find((parent[i] ?? 0))));
   for (let i = 0; i < rows.length; i++) {
     for (let j = i + 1; j < rows.length; j++) {
       const a = parsed[i].p, b = parsed[j].p;

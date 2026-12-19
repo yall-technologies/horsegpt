@@ -7,7 +7,7 @@ import { PLACE_LABEL } from "@/lib/barn-shared";
 import { MAP_MAX, autoLayout, barSpan, clampRect, groupsOn, type Group, type PlaceGeo, type Rect } from "@/lib/barn-map";
 import { DAY_NAMES } from "@/lib/barn-shared";
 
-const hm = (t: string | null) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+const hm = (t: string | null) => { if (!t) return ""; const [h = 0, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 const KIND_TONE: Record<string, string> = { stall: "bg-[#EFE8D8] border-[#C9BB98]", paddock: "bg-[#E4EFD9] border-[#A9C98F]", pasture: "bg-[#DCEBD0] border-[#8FBF73]", arena: "bg-[#F1E3CF] border-[#D3B07F]", round_pen: "bg-[#F1E3CF] border-[#D3B07F]", wash_rack: "bg-[#DDEAF1] border-[#9CC1D6]", other: "bg-soft border-line" };
 
 /** The barn map: places as boxes. Drag one on a laptop (or move with the arrow keys) and the spot is saved. Phones use the list below. */

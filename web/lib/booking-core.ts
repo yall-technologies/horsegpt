@@ -102,7 +102,7 @@ export function bookingError(message: string): string {
 
 // "Every day 8 AM-8 PM" / "Mon, Wed 8 AM-12 PM · Sat 9 AM-1 PM": open times in plain words.
 export function hoursText(times: OpenTime[]): string {
-  const t12 = (s: string) => { const [h, m] = s.split(":").map(Number); const hh = h % 12 || 12; return `${hh}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 || h === 24 ? "AM" : "PM"}`; };
+  const t12 = (s: string) => { const [h = 0, m] = s.split(":").map(Number); const hh = h % 12 || 12; return `${hh}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 || h === 24 ? "AM" : "PM"}`; };
   const groups = new Map<string, number[]>();
   for (const t of [...times].sort((a, b) => a.dow - b.dow)) {
     const k = `${t12(t.start)}-${t12(t.end)}`;

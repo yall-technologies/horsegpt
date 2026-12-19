@@ -74,7 +74,7 @@ export function listProgress(l: RoundList, ticks: RoundTick[], date: string, hor
 }
 
 export type Missed = { id: string; name: string; due: string; left: number; total: number };
-const minutes = (hm: string) => { const [h, m] = hm.split(":").map(Number); return h * 60 + (m || 0); };
+const minutes = (hm: string) => { const [h = 0, m] = hm.split(":").map(Number); return h * 60 + (m || 0); };
 /** Rounds scheduled today that are past their time and not finished. */
 export function missedRounds(lists: RoundList[], ticks: RoundTick[], today: string, nowHm: string, horseIds: string[]): Missed[] {
   const out: Missed[] = [];

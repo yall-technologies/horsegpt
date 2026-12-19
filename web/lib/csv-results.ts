@@ -127,14 +127,14 @@ export function parseDate(s: string): string | null {
   const t = s.trim();
   if (!t) return null;
   let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
-  if (m) return ymd(+m[1], +m[2], +m[3]);
+  if (m) return ymd(+(m[1] ?? ""), +(m[2] ?? ""), +(m[3] ?? ""));
   m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(t);
-  if (m) { const y = m[3].length === 2 ? 2000 + +m[3] : +m[3]; return ymd(y > new Date().getUTCFullYear() + 1 ? y - 100 : y, +m[1], +m[2]); }
+  if (m) { const y = (m[3] ?? "").length === 2 ? 2000 + +(m[3] ?? "") : +(m[3] ?? ""); return ymd(y > new Date().getUTCFullYear() + 1 ? y - 100 : y, +(m[1] ?? ""), +(m[2] ?? "")); }
   const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
   m = /^(\d{1,2})[\s-]([a-z]{3})[a-z]*[\s-,]+(\d{4})$/i.exec(t);
-  if (m) { const mo = MONTHS.indexOf(m[2].toLowerCase()) + 1; return mo ? ymd(+m[3], mo, +m[1]) : null; }
+  if (m) { const mo = MONTHS.indexOf((m[2] ?? "").toLowerCase()) + 1; return mo ? ymd(+(m[3] ?? ""), mo, +(m[1] ?? "")) : null; }
   m = /^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})$/i.exec(t);
-  if (m) { const mo = MONTHS.indexOf(m[1].toLowerCase()) + 1; return mo ? ymd(+m[3], mo, +m[2]) : null; }
+  if (m) { const mo = MONTHS.indexOf((m[1] ?? "").toLowerCase()) + 1; return mo ? ymd(+(m[3] ?? ""), mo, +(m[2] ?? "")) : null; }
   return null;
 }
 function ymd(y: number, m: number, d: number) {

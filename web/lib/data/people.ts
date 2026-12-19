@@ -57,7 +57,7 @@ function safeBack(v: FormDataEntryValue | null, fallback = "/horses") {
   return s.startsWith("/") && !s.startsWith("//") && s.length < 400 ? s : fallback;
 }
 function withMsg(path: string, msg: string) {
-  const [p, hash] = path.split("#");
+  const [p = "", hash] = path.split("#");
   return `${p}${p.includes("?") ? "&" : "?"}msg=${msg}${hash ? `#${hash}` : ""}`;
 }
 const text = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
@@ -95,7 +95,7 @@ const TEAM_ACCESS_ROLE: Record<Access, string> = { "Full owner": "admin", "Can e
 // A horse page address ("a-<uuid>" or a registry id) -> the horse id. Only horses with a HorseGPT page have people.
 async function animalId(ref: string): Promise<string | null> {
   const m = /^a-([0-9a-f-]{36})$/i.exec(ref);
-  if (m && UUID.test(m[1])) return m[1];
+  if (m && UUID.test((m[1] ?? ""))) return m[1];
   if (UUID.test(ref)) return ref;
   const sb = await supabaseServer();
   const { data } = await sb.from("horse_links").select("animal_id").eq("registry_horse_id", ref.slice(0, 80)).maybeSingle();
@@ -104,14 +104,14 @@ async function animalId(ref: string): Promise<string | null> {
 // "t:<profile id>:<user id>" (a team line) -> its parts.
 function teamLine(line: string): { profile: string; user: string } | null {
   const m = /^t:([0-9a-f-]{36}):([0-9a-f-]{36})$/i.exec(line);
-  return m && UUID.test(m[1]) && UUID.test(m[2]) ? { profile: m[1], user: m[2] } : null;
+  return m && UUID.test((m[1] ?? "")) && UUID.test((m[2] ?? "")) ? { profile: m[1], user: m[2] } : null;
 }
 // "u:<user id>:<member no>" or "p:<profile id>" (a search hit) -> its parts.
 function partyOf(v: string): { user?: string; memberNo?: number; profile?: string } | null {
   const u = /^u:([0-9a-f-]{36}):(\d{1,12})$/i.exec(v);
-  if (u && UUID.test(u[1])) return { user: u[1], memberNo: Number(u[2]) };
+  if (u && UUID.test((u[1] ?? ""))) return { user: u[1], memberNo: Number(u[2]) };
   const p = /^p:([0-9a-f-]{36})$/i.exec(v);
-  return p && UUID.test(p[1]) ? { profile: p[1] } : null;
+  return p && UUID.test((p[1] ?? "")) ? { profile: p[1] } : null;
 }
 
 // Add someone (people/new). Returns field errors to the form; on success goes back to the People tab.

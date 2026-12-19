@@ -33,17 +33,17 @@ const attr = (tag: string, name: string) => {
 export function parseGpxPoints(xml: string): { name: string | null; points: TrackPoint[] } {
   if (typeof xml !== "string" || !/<gpx[\s>]/i.test(xml)) throw new Error("That file isn't a GPX file.");
   const nameM = /<(?:trk|rte|metadata)[^>]*>[\s\S]*?<name>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/name>/i.exec(xml);
-  const name = nameM ? nameM[1].trim().slice(0, 120) || null : null;
+  const name = nameM ? (nameM[1] ?? "").trim().slice(0, 120) || null : null;
   const points: TrackPoint[] = [];
   for (const tagName of ["trkpt", "rtept"]) {
     const re = new RegExp(`<${tagName}\\b([^>]*?)(\\/>|>([\\s\\S]*?)<\\/${tagName}>)`, "gi");
     let m: RegExpExecArray | null;
     while ((m = re.exec(xml))) {
-      const lat = Number(attr(m[1], "lat"));
-      const lng = Number(attr(m[1], "lon"));
+      const lat = Number(attr((m[1] ?? ""), "lat"));
+      const lng = Number(attr((m[1] ?? ""), "lon"));
       if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
       const tm = m[3] ? /<time>\s*([^<]+?)\s*<\/time>/i.exec(m[3]) : null;
-      const t = tm ? Date.parse(tm[1]) : NaN;
+      const t = tm ? Date.parse((tm[1] ?? "")) : NaN;
       points.push({ lat, lng, t: Number.isFinite(t) ? t : null });
       if (points.length > 200_000) throw new Error("That track is too long to import (over 200,000 points).");
     }
@@ -134,10 +134,10 @@ export function readDate(s: string): string | null {
   const t = s.trim();
   let y: number, m: number, d: number;
   let r = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
-  if (r) { y = +r[1]; m = +r[2]; d = +r[3]; } else {
+  if (r) { y = +(r[1] ?? ""); m = +(r[2] ?? ""); d = +(r[3] ?? ""); } else {
     r = /^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(t);
     if (!r) return null;
-    m = +r[1]; d = +r[2]; y = r[3].length === 2 ? 2000 + +r[3] : +r[3];
+    m = +(r[1] ?? ""); d = +(r[2] ?? ""); y = (r[3] ?? "").length === 2 ? 2000 + +(r[3] ?? "") : +(r[3] ?? "");
   }
   const dt = new Date(Date.UTC(y, m - 1, d));
   if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;

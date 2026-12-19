@@ -184,7 +184,7 @@ export function examFlags(e: Exam | undefined): Flag[] {
   if (!e) return [];
   const out: Flag[] = [];
   const quiet = QUADS.filter((q) => e.gut?.[q.key] === "absent");
-  if (quiet.length) out.push({ level: "call", text: `No gut sounds on the ${quiet.map((q) => q.label.split(" (")[0].toLowerCase()).join(", ")}. Silence is a colic warning sign.` });
+  if (quiet.length) out.push({ level: "call", text: `No gut sounds on the ${quiet.map((q) => (q.label.split(" (")[0] ?? "").toLowerCase()).join(", ")}. Silence is a colic warning sign.` });
   const reduced = QUADS.filter((q) => e.gut?.[q.key] === "reduced" || e.gut?.[q.key] === "increased");
   if (!quiet.length && reduced.length) out.push({ level: "watch", text: "Gut sounds are quieter or louder than usual in at least one spot. Listen again in 15 minutes." });
   if (e.gums && e.gums !== "pink") {
@@ -424,7 +424,7 @@ export function chartGeometry(points: Point[], key: VitalKey, width = 640, heigh
   const ticks = [0, 1, 2, 3].map((i) => { const v = yMin + ((yMax - yMin) * i) / 3; return { y: y(v), label: Math.round(v * 10) / 10 }; });
   return {
     width, height, pad, yMin, yMax,
-    points: points.map((p, i) => ({ x: x(days[i]), y: y(p.value), p })),
+    points: points.map((p, i) => ({ x: x((days[i] ?? 0)), y: y(p.value), p })),
     band: s.low != null && s.high != null ? { y1: y(s.high), y2: y(s.low) } : null,
     yTicks: ticks,
   };

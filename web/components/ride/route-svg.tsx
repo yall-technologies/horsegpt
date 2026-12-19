@@ -19,7 +19,7 @@ export function RouteSvg({ coords, label, className, small }: { coords: [number,
   const sx = (w - pad * 2) / span, sy = (h - pad * 2) / span;
   const s = Math.min(sx, sy);
   const ox = (w - (maxX - minX) * s) / 2, oy = (h - (maxY - minY) * s) / 2;
-  const P = (i: number) => [ox + (xs[i] - minX) * s, h - (oy + (ys[i] - minY) * s)] as const;
+  const P = (i: number) => [ox + ((xs[i] ?? 0) - minX) * s, h - (oy + ((ys[i] ?? 0) - minY) * s)] as const;
   const step = Math.max(1, Math.floor(coords.length / 1500));
   let d = "";
   for (let i = 0; i < coords.length; i += step) { const [x, y] = P(i); d += `${d ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`; }

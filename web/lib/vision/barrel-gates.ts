@@ -27,9 +27,9 @@ export function decodeYolox(out: ArrayLike<number>, size: number, minScore = 0.0
     const g = Math.round(size / st);
     for (let gy = 0; gy < g; gy++) for (let gx = 0; gx < g; gx++, k++) {
       const o = k * 85;
-      const score = out[o + 4] * out[o + 5 + cls];
+      const score = (out[o + 4] ?? 0) * (out[o + 5 + cls] ?? 0);
       if (!(score >= minScore)) continue;
-      const cx = (out[o] + gx) * st, cy = (out[o + 1] + gy) * st, w = Math.exp(out[o + 2]) * st, h = Math.exp(out[o + 3]) * st;
+      const cx = ((out[o] ?? 0) + gx) * st, cy = ((out[o + 1] ?? 0) + gy) * st, w = Math.exp((out[o + 2] ?? 0)) * st, h = Math.exp((out[o + 3] ?? 0)) * st;
       boxes.push({ x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2, score });
     }
   }

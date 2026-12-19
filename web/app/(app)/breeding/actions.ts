@@ -150,7 +150,7 @@ export async function addCheckAction(_: BreedingResult, f: FormData): Promise<Br
     const next = lb && RESULT_STATUS[result] === "in_foal" ? checkPlan(lb).filter((c) => c.recordKind !== "vaccine_note").find((c) => c.on > on && c.day - (day ?? 0) > 7) ?? null : null;
     const r = await addBreedingRecord({
       animalId: carrier, kind, on, tz,
-      title: `${day != null && day > 0 ? `Day ${day} ` : ""}${kind === "ultrasound" ? "ultrasound" : "pregnancy check"}: ${RESULT_WORDS[result].toLowerCase()}`.replace(/^./, (c) => c.toUpperCase()),
+      title: `${day != null && day > 0 ? `Day ${day} ` : ""}${kind === "ultrasound" ? "ultrasound" : "pregnancy check"}: ${(RESULT_WORDS[result] ?? "").toLowerCase()}`.replace(/^./, (c) => c.toUpperCase()),
       details: { breeding_id: b.id, result, day, vet: vet || null, findings: notes || null, twins: result === "twins" || undefined },
       nextDueOn: next?.on ?? null,
     });

@@ -102,7 +102,7 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
             body="Follow topics like barrel racing or horse health, or follow a magazine or podcast. Their headlines show here."
             action={{ label: "Choose topics and sources", href: "/news/sources" }} />
         ) : (
-          <EmptyState icon="newsfeed" title={source ? "No headlines from this source yet" : topic ? `No ${TOPIC_LABEL[topic].toLowerCase()} headlines yet` : show === "podcasts" ? "No podcast episodes yet" : "No headlines yet"}
+          <EmptyState icon="newsfeed" title={source ? "No headlines from this source yet" : topic ? `No ${(TOPIC_LABEL[topic] ?? "").toLowerCase()} headlines yet` : show === "podcasts" ? "No podcast episodes yet" : "No headlines yet"}
             body="We're checking the magazine and podcast feeds. New stories show up here within half an hour."
             action={topic || source ? { label: "See all topics", href: show === "latest" ? "/news" : `/news?show=${show}` } : undefined} />
         )

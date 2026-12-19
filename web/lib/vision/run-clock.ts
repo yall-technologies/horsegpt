@@ -41,11 +41,11 @@ export function greyArea(px: Uint8ClampedArray, w: number, h: number, k: number)
       let j = ((y * k + dy) * W) * 4;
       for (let x = 0; x < w; x++) {
         let s = 0;
-        for (let dx = 0; dx < k; dx++, j += 4) s += px[j] * 77 + px[j + 1] * 150 + px[j + 2] * 29;
-        row[x] += s;
+        for (let dx = 0; dx < k; dx++, j += 4) s += (px[j] ?? 0) * 77 + (px[j + 1] ?? 0) * 150 + (px[j + 2] ?? 0) * 29;
+        row[x] = (row[x] ?? 0) + s;
       }
     }
-    for (let x = 0; x < w; x++) g[y * w + x] = (row[x] / n + 128) >> 8;
+    for (let x = 0; x < w; x++) g[y * w + x] = ((row[x] ?? 0) / n + 128) >> 8;
   }
   return g;
 }
@@ -57,7 +57,7 @@ function half(g: Uint8Array, w: number, h: number): { g: Uint8Array; w: number; 
     const r0 = 2 * y * w, r1 = r0 + w;
     for (let x = 0; x < w2; x++) {
       const i = 2 * x;
-      out[y * w2 + x] = (g[r0 + i] + g[r0 + i + 1] + g[r1 + i] + g[r1 + i + 1] + 2) >> 2;
+      out[y * w2 + x] = ((g[r0 + i] ?? 0) + (g[r0 + i + 1] ?? 0) + (g[r1 + i] ?? 0) + (g[r1 + i + 1] ?? 0) + 2) >> 2;
     }
   }
   return { g: out, w: w2, h: h2 };
@@ -67,7 +67,7 @@ function blockSad(a: Uint8Array, b: Uint8Array, w: number, x0: number, y0: numbe
   let s = 0;
   for (let y = 0; y < bs; y++) {
     const ra = (y0 + y) * w + x0, rb = (y0 + y + dy) * w + x0 + dx;
-    for (let x = 0; x < bs; x++) { const d = a[ra + x] - b[rb + x]; s += d < 0 ? -d : d; }
+    for (let x = 0; x < bs; x++) { const d = (a[ra + x] ?? 0) - (b[rb + x] ?? 0); s += d < 0 ? -d : d; }
   }
   return s;
 }
@@ -76,11 +76,11 @@ function blockTexture(a: Uint8Array, w: number, x0: number, y0: number, bs: numb
   let s = 0;
   for (let y = 0; y < bs; y++) {
     const r = (y0 + y) * w + x0;
-    for (let x = 0; x < bs - 1; x++) { const d = a[r + x] - a[r + x + 1]; s += d < 0 ? -d : d; }
+    for (let x = 0; x < bs - 1; x++) { const d = (a[r + x] ?? 0) - (a[r + x + 1] ?? 0); s += d < 0 ? -d : d; }
   }
   for (let y = 0; y < bs - 1; y++) {
     const r = (y0 + y) * w + x0;
-    for (let x = 0; x < bs; x++) { const d = a[r + x] - a[r + w + x]; s += d < 0 ? -d : d; }
+    for (let x = 0; x < bs; x++) { const d = (a[r + x] ?? 0) - (a[r + w + x] ?? 0); s += d < 0 ? -d : d; }
   }
   return s / (bs * bs);
 }
@@ -105,9 +105,9 @@ function fitSimilarity(src: Pt[], dst: Pt[]): Motion {
     m = { s, tx: nx - s * mx, ty: ny - s * my, ok: true };
     const res = keep.map((i) => Math.hypot(s * src[i].x + m.tx - dst[i].x, s * src[i].y + m.ty - dst[i].y));
     const sorted = [...res].sort((a, b) => a - b);
-    const med = sorted[Math.floor(sorted.length / 2)];
+    const med = sorted[Math.floor(sorted.length / 2)] ?? 0;
     const cut = Math.max(1.5, 2.5 * med);
-    const next = keep.filter((_, k) => res[k] <= cut);
+    const next = keep.filter((_, k) => (res[k] ?? 0) <= cut);
     if (next.length === keep.length) break;
     keep = next;
   }
@@ -199,25 +199,25 @@ export function movingBlob(prev: Uint8Array, cur: Uint8Array, w: number, h: numb
       const px = Math.round(p.x), py = Math.round(p.y);
       if (px < 1 || py < 1 || px >= w - 1 || py >= h - 1) continue;
       // smallest difference against the 3x3 around the matched spot: forgives half-pixel camera errors on edges
-      const c = cur[y * w + x];
+      const c = cur[y * w + x] ?? 0;
       let best = 255;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        const d = Math.abs(c - prev[(py + dy) * w + px + dx]);
+        const d = Math.abs(c - (prev[(py + dy) * w + px + dx] ?? 0));
         if (d < best) best = d;
       }
       diff[y * w + x] = best;
-      hist[best]++;
+      hist[best] = (hist[best] ?? 0) + 1;
     }
   }
   // threshold: well above the noise floor of this pair of frames
-  let total = 0; for (let i = 0; i < 256; i++) total += hist[i];
+  let total = 0; for (let i = 0; i < 256; i++) total += (hist[i] ?? 0);
   let acc = 0, p90 = 0;
-  for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= total * 0.9) { p90 = i; break; } }
+  for (let i = 0; i < 256; i++) { acc += (hist[i] ?? 0); if (acc >= total * 0.9) { p90 = i; break; } }
   const thr = Math.max(14, p90 * 2);
   // ignore a thin band at the frame edges: new scenery slides in there as the camera pans
   const edge = Math.max(4, Math.round(w / 64));
   const mask = new Uint8Array(w * h);
-  for (let y = edge; y < h - edge; y++) for (let x = edge; x < w - edge; x++) { const i = y * w + x; if (diff[i] >= thr) mask[i] = 1; }
+  for (let y = edge; y < h - edge; y++) for (let x = edge; x < w - edge; x++) { const i = y * w + x; if ((diff[i] ?? 0) >= thr) mask[i] = 1; }
   // close small gaps (one dilation) so the horse's outline joins up
   const grown = new Uint8Array(w * h);
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
@@ -235,7 +235,7 @@ export function movingBlob(prev: Uint8Array, cur: Uint8Array, w: number, h: numb
     let sp = 0, n = 0, x0 = w, x1 = 0, y0 = h, y1 = 0, gx = 0, gy = 0;
     stack[sp++] = i; label[i] = next;
     while (sp) {
-      const j = stack[--sp]; n++;
+      const j = stack[--sp] ?? 0; n++;
       const x = j % w, y = (j / w) | 0;
       gx += x; gy += y;
       if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
@@ -271,7 +271,7 @@ export function movingBlob(prev: Uint8Array, cur: Uint8Array, w: number, h: numb
   // keep only the original (not grown) pixels of those pieces
   const pts: number[] = [];
   let sx = 0, sy = 0;
-  for (let i = 0; i < w * h; i++) if (mask[i] && keep.has(label[i])) { pts.push(i); sx += i % w; sy += (i / w) | 0; }
+  for (let i = 0; i < w * h; i++) if (mask[i] && keep.has((label[i] ?? 0))) { pts.push(i); sx += i % w; sy += (i / w) | 0; }
   if (pts.length < minPx / 2) return null;
   let top = h, bot = 0;
   for (const i of pts) { const y = (i / w) | 0; if (y < top) top = y; if (y > bot) bot = y; }
@@ -300,10 +300,10 @@ export function frontPoint(blob: Blob, w: number, u: Pt): Pt {
   const proj = use.map((i) => (i % w) * u.x + ((i / w) | 0) * u.y);
   const sorted = [...proj].sort((p, q) => p - q);
   const trim = Math.min(3, Math.floor(n / 50));
-  const cut = sorted[n - 1 - trim];
+  const cut = sorted[n - 1 - trim] ?? 0;
   // average the pixels at the very front (within 1 px of the cut) for a steadier point
   let sx = 0, sy = 0, c = 0;
-  for (let k = 0; k < n; k++) if (proj[k] <= cut && proj[k] >= cut - 1) { const i = use[k]; sx += i % w; sy += (i / w) | 0; c++; }
+  for (let k = 0; k < n; k++) if ((proj[k] ?? 0) <= cut && (proj[k] ?? 0) >= cut - 1) { const i = use[k] ?? 0; sx += i % w; sy += (i / w) | 0; c++; }
   return { x: sx / c, y: sy / c };
 }
 
@@ -357,7 +357,7 @@ export function dropRepeats(frames: Frame[]): Frame[] {
     if (i === 0) return true;
     const p = frames[i - 1].g;
     let s = 0, n = 0;
-    for (let k = 0; k < f.g.length; k += 7) { s += Math.abs(f.g[k] - p[k]); n++; }
+    for (let k = 0; k < f.g.length; k += 7) { s += Math.abs((f.g[k] ?? 0) - (p[k] ?? 0)); n++; }
     return s / n > 0.3 && f.t > frames[i - 1].t;
   });
 }
@@ -376,7 +376,7 @@ export function lineCrossing(frames: Frame[], tr: Track, w: number, mark: LineMa
   const B = carry(tr.motions, mark.frame, mark.b, lo, hi);
   // which way the horse is going across the picture near this mark (start: in, finish: home)
   const near = (s: number) => { let i = mark.frame; while (i > lo && t0 - frames[i - 1].t <= s) i--; let j = mark.frame; while (j < hi && frames[j + 1].t - t0 <= s) j++; return [i, j]; };
-  const [nlo, nhi] = near(0.7);
+  const [nlo = 0, nhi = 0] = near(0.7);
   const u = travelDirection(tr, nlo, nhi);
   if (!u) return { t: t0, frameBefore: mark.frame, plusMinus: windowS, found: false, note: "The horse wasn't seen moving near this mark." };
   // d(i) = how far the horse's front point (the nose, galloping) is past the line along its direction of travel
@@ -425,7 +425,7 @@ export function lineCrossing(frames: Frame[], tr: Track, w: number, mark: LineMa
 function median(v: number[]): number {
   const s = [...v].sort((p, q) => p - q);
   const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  return s.length % 2 ? (s[m] ?? 0) : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2;
 }
 
 /** When the horse is closest to the barrel (its turn), within +/-windowS of the frame the barrel was tapped in. */
@@ -444,7 +444,7 @@ export function barrelTime(frames: Frame[], tr: Track, w: number, mark: BarrelMa
     // nearest horse pixel to the barrel (the turn hugs the barrel; the centre of the horse swings wide)
     let nd = Infinity;
     for (let k = 0; k < blob.pts.length; k += 2) {
-      const j = blob.pts[k];
+      const j = blob.pts[k] ?? 0;
       const dd = Math.hypot((j % w) - p.x, ((j / w) | 0) - p.y);
       if (dd < nd) nd = dd;
     }
@@ -477,7 +477,7 @@ export function timeRun(frames: Frame[], w: number, h: number, marks: { start: L
   let splitsS: number[] | null = null;
   if (ok && barrels.length > 0 && barrels.every((b) => b.found)) {
     const marksT = [start.t, ...barrels.map((b) => b.t), finish.t];
-    if (marksT.every((v, i) => i === 0 || v > marksT[i - 1])) splitsS = marksT.slice(1).map((v, i) => v - marksT[i]);
+    if (marksT.every((v, i) => i === 0 || v > (marksT[i - 1] ?? 0))) splitsS = marksT.slice(1).map((v, i) => v - (marksT[i] ?? 0));
   }
   return { start, finish, barrels, totalS, totalPlusMinus, splitsS, fps, frames: frames.length };
 }

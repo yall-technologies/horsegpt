@@ -148,7 +148,7 @@ export async function writeAdAction(facts: AdFacts): Promise<{ ok: boolean; text
 // The model must write about this ad: its title, sire or dam has to appear. Otherwise use the plain draft.
 function aboutThis(text: string, f: AdFacts) {
   const t = text.toLowerCase();
-  const name = f.title.toLowerCase().split(/[,(]/)[0].trim();
+  const name = (f.title.toLowerCase().split(/[,(]/)[0] ?? "").trim();
   return [name, f.sire, f.dam].some((w) => w && w.trim().length >= 3 && t.includes(w.toLowerCase().trim()));
 }
 

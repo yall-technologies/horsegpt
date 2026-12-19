@@ -55,7 +55,7 @@ export function OwnerChangeForm({ owners, what, pageKind, page, back, preset, to
                       <input name={`after_${o.id}`} value={after[o.id]} onChange={(e) => setAfter({ ...after, [o.id]: e.target.value })}
                         inputMode="decimal" aria-label={`${o.name} after, percent`} className="input min-h-12 w-24 text-right tabular-nums" />
                     ) : (
-                      <><input type="hidden" name={`after_${o.id}`} value={after[o.id]} />{pct(n(after[o.id]))}</>
+                      <><input type="hidden" name={`after_${o.id}`} value={after[o.id]} />{pct(n((after[o.id] ?? "")))}</>
                     )}
                   </td>
                 </tr>

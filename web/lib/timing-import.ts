@@ -161,7 +161,7 @@ function parseFixed(lines: { text: string; no: number }[], headerAt: number): { 
     const row = labels.map(() => "");
     spans.forEach(([s, e], i) => {
       const piece = l.text.slice(s, e).trim();
-      if (piece) row[owner[i]] = row[owner[i]] ? `${row[owner[i]]} ${piece}` : piece;
+      if (piece) row[(owner[i] ?? 0)] = row[(owner[i] ?? 0)] ? `${row[(owner[i] ?? 0)]} ${piece}` : piece;
     });
     return { no: l.no, cells: row };
   });
@@ -186,7 +186,7 @@ export function parseTiming(text: string): TimingParse {
   let delim = "";
   for (const [f, d] of cands) {
     const counts = sample.map((l) => countOutside(l, d));
-    if (counts[0] >= 2 && counts.filter((c) => c === counts[0]).length >= Math.ceil(sample.length * 0.6)) { format = f; delim = d; break; }
+    if ((counts[0] ?? 0) >= 2 && counts.filter((c) => c === counts[0]).length >= Math.ceil(sample.length * 0.6)) { format = f; delim = d; break; }
   }
 
   let headers: string[] = [];

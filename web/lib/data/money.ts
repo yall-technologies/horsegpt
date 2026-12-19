@@ -84,7 +84,7 @@ export async function importExpenses(rows: ImportRow[]): Promise<{ ok: true; add
   const horses = (await listHorses()).rows;
   const byName = new Map<string, Horse>();
   for (const h of horses) { byName.set(h.name.toLowerCase(), h); byName.set(callName(h).toLowerCase(), h); }
-  const lo = rows.map((r) => r.date).sort()[0], hi = rows.map((r) => r.date).sort().at(-1)!;
+  const lo = rows.map((r) => r.date).sort()[0] ?? "", hi = rows.map((r) => r.date).sort().at(-1)!;
   const have = await listExpenses(lo, hi);
   if (have.state === "error") return { ok: false, error: "I couldn't check what is already saved, so nothing was added. Try again." };
   const seen = new Set(have.rows.map((e) => `${e.date}|${e.cents}|${(e.vendor ?? "").toLowerCase()}`));

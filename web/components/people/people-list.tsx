@@ -45,5 +45,5 @@ export function PeopleList({ people, addHref, addLabel = "Add person", what, sta
 
 function initials(name: string) {
   const w = name.trim().split(/\s+/);
-  return (w[0]?.[0] ?? "?") + (w.length > 1 ? w[w.length - 1][0] : "");
+  return (w[0]?.[0] ?? "?") + (w.length > 1 ? (w[w.length - 1] ?? "")[0] : "");
 }

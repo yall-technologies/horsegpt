@@ -111,7 +111,7 @@ export function ColorCalculator({ horses, initial }: { horses: ColorHorse[]; ini
         <p className="text-[15px] text-muted">
           Genes without a test are filled in from the color: when a color can hide one or two copies, each possible pair counts as equally likely.
           Rare hidden genes (pearl, and silver on a chestnut) count as absent unless you add a test.
-          {assumed.length ? ` Here that matters for ${assumed.map((g) => GENE_NAMES[g.locus].split(" (")[0].toLowerCase()).join(" and ")}: a test would sharpen the odds.` : ""}
+          {assumed.length ? ` Here that matters for ${assumed.map((g) => ((GENE_NAMES[g.locus] ?? "").split(" (")[0] ?? "").toLowerCase()).join(" and ")}: a test would sharpen the odds.` : ""}
         </p>
       </section>
 

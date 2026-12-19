@@ -98,7 +98,7 @@ export function cleanRoute(v: unknown, maxPoints = 6000): Route | null {
   const pts: Pt[] = [];
   for (const p of c) {
     if (!Array.isArray(p) || p.length < 3) continue;
-    const [lng, lat, t] = p.map(Number);
+    const [lng = 0, lat = 0, t = 0] = p.map(Number);
     if (!Number.isFinite(lng) || !Number.isFinite(lat) || !Number.isFinite(t)) continue;
     if (lng < -180 || lng > 180 || lat < -90 || lat > 90 || t < 0) continue;
     if (pts.length && t < pts[pts.length - 1][2]) continue;

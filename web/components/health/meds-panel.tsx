@@ -88,7 +88,7 @@ export function PlanForm({ horses, defaultHorseId, today }: { horses: HorseOpt[]
           <p className="font-semibold">Doses will be on:</p>
           <ol className="mt-1 grid gap-0.5 text-[16px]">
             {times.slice(0, 8).map((x, i) => <li key={x} className="num">{i + 1}. {fmt(x)}</li>)}
-            {times.length > 8 && <li className="text-muted">...and {times.length - 8} more, the last on {fmt(times[times.length - 1])}</li>}
+            {times.length > 8 && <li className="text-muted">...and {times.length - 8} more, the last on {fmt((times[times.length - 1] ?? ""))}</li>}
           </ol>
         </div>
       )}

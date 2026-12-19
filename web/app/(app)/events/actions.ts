@@ -198,7 +198,7 @@ export async function saveDraftAction(_: FormResult, f: FormData): Promise<FormR
   const dollars = (s: string) => { const n = Number(s.replace(/[$,\s]/g, "")); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : 0; };
   for (let i = 0; i < names.length && i < 100; i++) {
     const cid = uuid(ids[i]);
-    const nm = names[i].trim().slice(0, 120);
+    const nm = (names[i] ?? "").trim().slice(0, 120);
     if (!cid && !nm) continue;
     classes.push({ id: cid, name: nm || "Class", feeCents: dollars(fees[i] ?? ""), addedCents: dollars(added[i] ?? ""), remove: Boolean(cid && removes.has(cid)) });
   }

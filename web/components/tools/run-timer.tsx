@@ -109,7 +109,7 @@ export function RunTimer({ horses, today }: { horses: { id: string; name: string
             {segs.map((v, i) => (
               <li key={i} className="flex justify-between gap-3 border-b border-line py-1.5 last:border-0">
                 <span>{splitLabel(s.pattern, i)}</span>
-                <span className="num font-semibold">{formatMs(v, 2)} s <span className="font-normal text-muted">(at {formatMs(s.marks[i], 2)})</span></span>
+                <span className="num font-semibold">{formatMs(v, 2)} s <span className="font-normal text-muted">(at {formatMs((s.marks[i] ?? 0), 2)})</span></span>
               </li>
             ))}
           </ol>

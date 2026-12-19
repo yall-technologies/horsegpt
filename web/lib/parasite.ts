@@ -64,6 +64,6 @@ export function reductionWords(pct: number | null): string {
 export function parseEpg(text: string | null | undefined): number | null {
   const m = /(\d[\d,]*(?:\.\d+)?)/.exec(text ?? "");
   if (!m) return null;
-  const n = Number(m[1].replace(/,/g, ""));
+  const n = Number((m[1] ?? "").replace(/,/g, ""));
   return Number.isFinite(n) ? n : null;
 }

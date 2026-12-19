@@ -132,7 +132,7 @@ export function Scorer({ eventId, classId, runs }: { eventId: string; classId: s
   const saveFilled = () => {
     const list: RunInput[] = [];
     for (const r of filledToSave) {
-      const x = toInput(r.entryId, values[r.entryId]);
+      const x = toInput(r.entryId, (values[r.entryId] ?? ""));
       if (typeof x !== "string") list.push(x);
     }
     if (!list.length) return;

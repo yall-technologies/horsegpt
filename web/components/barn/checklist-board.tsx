@@ -12,7 +12,7 @@ import { FormDialog, Note } from "./kit";
 
 type Horse = { id: string; name: string };
 type Change = { key: string; on: boolean } | { all: string };
-const hmWords = (t: string) => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+const hmWords = (t: string) => { const [h = 0, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 
 /** Daily rounds: one tap per item, per-horse items with "something's wrong", one tap for "All done". */
 /** While a save is on its way, ask before the page is left or reloaded. */
