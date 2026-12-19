@@ -10626,6 +10626,20 @@
     "type": "uuid"
    }
   ],
+  "dm_owner_handover": [
+   {
+    "args": [
+     "p_thread",
+     "p_link"
+    ],
+    "required": [
+     "p_thread",
+     "p_link"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "dm_page_auto_reply": [
    {
     "args": [],
@@ -17316,6 +17330,18 @@
      "revoked_at",
      "expires_at",
      "status"
+    ]
+   }
+  ],
+  "my_listed_animals": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "my_role"
     ]
    }
   ],
