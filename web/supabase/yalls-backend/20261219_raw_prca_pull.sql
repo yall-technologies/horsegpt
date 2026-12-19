@@ -1,0 +1,3 @@
+-- Add-only (Dec 19 2026): raw.prca_rodeos_pull and raw.prca_runs_pull, built and applied by
+-- scripts/loaders/prca/load.py (create table if not exists + inserts that skip loaded rows).
+-- Only rodeos not already in prca_db.runs are pulled. Undo: UNDO_20261219_raw_prca_pull.sql.
