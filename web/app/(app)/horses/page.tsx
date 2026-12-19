@@ -26,7 +26,7 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
   const mine = await getMyHorses();
   const searching = Boolean(foals) || query.length >= 2;
   // 2.106: searching used to look only in the registry and hid your own horses. Your horses that match (registered or
-  // barn name) now come first, so "Bear" finds BRAZILLIONAIRE.
+  // barn name) now come first, so "Bear" finds SILVERADO SUNRISE.
   const want = normName(query);
   const myHits = searching && !foals && want && mine.state !== "error"
     ? mine.rows.filter((h) => [h.name, h.barn_name].some((n) => n && normName(n).includes(want))) : [];

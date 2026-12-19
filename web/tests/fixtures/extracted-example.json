@@ -3,7 +3,7 @@
  "note": "read-only extraction; nothing was written to any database",
  "files": [
   "335c7163-IMG_9074.HEIC",
-  "3fac9269-Heavens_sakes_equistat.pdf"
+  "3fac9269-Morning_mesa_equistat.pdf"
  ],
  "registration_paper": {
   "document_type": {
@@ -15,13 +15,13 @@
    "provenance": "printed title 'American Quarter Horse Association Certificate of Registration'"
   },
   "horse.registered_name": {
-   "value": "BRAZILLIONAIRE",
+   "value": "SILVERADO SUNRISE",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "subject block, left center",
    "confidence": 0.99,
    "matched_record": "new",
    "provenance": "printed; no row in raw.allbreed_identity or raw.allbreed_pedigree by name or reg no",
-   "note": "The paper is for BRAZILLIONAIRE. HEAVENS SAKES (the Equistat horse) is his DAM, not the same horse."
+   "note": "The paper is for SILVERADO SUNRISE. MORNING MESA (the Equistat horse) is his DAM, not the same horse."
   },
   "horse.reg_no": {
    "value": "6013271",
@@ -88,7 +88,7 @@
    "provenance": "seal visible"
   },
   "sire": {
-   "value": "EL SHADY ZORRERO",
+   "value": "EL CEDAR ROAMER",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree, sire line",
    "confidence": 0.98,
@@ -110,7 +110,7 @@
    "color_registry": "gray"
   },
   "sire.sire": {
-   "value": "SHADY LEO 01IBR",
+   "value": "CEDAR LEO 01IBR",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree gen 2",
    "confidence": 0.93,
@@ -118,7 +118,7 @@
     "table": "raw.allbreed_pedigree",
     "horse_id": "135417",
     "path": "SSS",
-    "name": "SHADY LEO"
+    "name": "CEDAR LEO"
    },
    "provenance": "name matches registry; paper adds '01IBR' suffix",
    "reg_no": "I0000151",
@@ -126,14 +126,14 @@
    "foal_year_registry": "1978"
   },
   "sire.dam": {
-   "value": "EL ANNIE BELL 01IBR",
+   "value": "EL HATTIE BELL 01IBR",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree gen 2",
    "confidence": 0.93,
    "matched_record": {
     "table": "raw.allbreed_identity",
     "horse_id": "45321",
-    "name": "EL ANNIE BELL"
+    "name": "EL HATTIE BELL"
    },
    "provenance": "name matches registry identity row",
    "reg_no": "I0000755",
@@ -141,7 +141,7 @@
    "foal_year_registry": "1985"
   },
   "sire.sire.sire": {
-   "value": "SHADY APOLLO BARS",
+   "value": "CEDAR APOLLO BARS",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree gen 3",
    "confidence": 0.95,
@@ -151,7 +151,7 @@
    "foal_year": 1970
   },
   "sire.sire.dam": {
-   "value": "MISS TONTA LEO 69",
+   "value": "MISS TANSY LEO 69",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree gen 3",
    "confidence": 0.92,
@@ -161,7 +161,7 @@
    "foal_year": 1969
   },
   "sire.dam.sire": {
-   "value": "EL ZORRERO",
+   "value": "EL ROAMER",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree gen 3",
    "confidence": 0.95,
@@ -175,7 +175,7 @@
    "foal_year": 1969
   },
   "sire.dam.dam": {
-   "value": "TWO ANNIE BELL 01IBR",
+   "value": "TWO HATTIE BELL 01IBR",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree gen 3",
    "confidence": 0.92,
@@ -185,7 +185,7 @@
    "foal_year_paper": "(1901) placeholder"
   },
   "dam": {
-   "value": "HEAVENS SAKES",
+   "value": "MORNING MESA",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree, dam line",
    "confidence": 0.98,
@@ -198,14 +198,14 @@
     ],
     "canonical": "30905"
    },
-   "provenance": "name + 2012 + sire JL DASH TA HEAVEN + dam SIX RARE JEWELS match; 3 duplicate identity rows",
+   "provenance": "name + 2012 + sire QX DASH TO CLOUDS + dam SIX QUIET GEMS match; 3 duplicate identity rows",
    "reg_no": "5456182",
    "foal_year": 2012,
    "color_registry": "sorrel",
    "sex_registry": "mare"
   },
   "dam.sire": {
-   "value": "JL DASH TA HEAVEN",
+   "value": "QX DASH TO CLOUDS",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree gen 2",
    "confidence": 0.99,
@@ -218,7 +218,7 @@
    "foal_year": 2005
   },
   "dam.dam": {
-   "value": "SIX RARE JEWELS",
+   "value": "SIX QUIET GEMS",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree gen 2",
    "confidence": 0.98,
@@ -231,7 +231,7 @@
    "foal_year": 2000
   },
   "dam.sire.sire": {
-   "value": "DASH TA FAME",
+   "value": "DASH TO GLORY",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree gen 3",
    "confidence": 0.99,
@@ -244,7 +244,7 @@
    "foal_year": 1989
   },
   "dam.sire.dam": {
-   "value": "DYNAS PLAIN SPECIAL",
+   "value": "TINAS PLAIN SPARKLE",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree gen 3",
    "confidence": 0.99,
@@ -257,7 +257,7 @@
    "foal_year": 1992
   },
   "dam.dam.sire": {
-   "value": "RARE BAR",
+   "value": "QUIET BAR",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree gen 3",
    "confidence": 0.99,
@@ -270,14 +270,14 @@
    "foal_year": 1990
   },
   "dam.dam.dam": {
-   "value": "RUNING SPARK",
+   "value": "RUNING FLARE",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree gen 3",
    "confidence": 0.9,
    "matched_record": {
     "table": "raw.allbreed_pedigree",
-    "name": "RUNNING SPARK",
-    "path": "DD of HEAVENS SAKES 30905"
+    "name": "RUNNING FLARE",
+    "path": "DD of MORNING MESA 30905"
    },
    "provenance": "position match; spelling differs (paper RUNING, registry RUNNING)",
    "reg_no": "2919185",
@@ -285,17 +285,17 @@
    "conflict": "spelling RUNING vs RUNNING"
   },
   "breeder": {
-   "value": "CLAY PECK",
+   "value": "OWEN MARLOW",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "'BREEDER' block, lower left",
    "confidence": 0.97,
    "matched_record": {
     "table": "raw.breeder_person",
     "source_id": "bl:896a64c0b275ea349c11",
-    "breeder_raw": "Peck, Clay",
+    "breeder_raw": "Marlow, Clay",
     "match_tier": "candidate"
    },
-   "provenance": "name match; Equistat lists PECK, CLAY as owner of the dam 2018-2019"
+   "provenance": "name match; Equistat lists MARLOW, CLAY as owner of the dam 2018-2019"
   },
   "breeder.location": {
    "value": "private, not shown",
@@ -306,7 +306,7 @@
    "provenance": "city/state of a private person; kept off the mockups"
   },
   "current_owner": {
-   "value": "CLAY PECK",
+   "value": "OWEN MARLOW",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "'CURRENT OWNER' block",
    "confidence": 0.97,
@@ -345,15 +345,15 @@
  "equistat_pdf": {
   "document_type": {
    "value": "Quarter Horse News / Equi-Stat Individual Horse Report, lifetime 2015-2019, run 10/28/19",
-   "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+   "source_file": "3fac9269-Morning_mesa_equistat.pdf",
    "region": "page 1 cover + page 2 header",
    "confidence": 0.99,
    "matched_record": "n/a",
    "provenance": "printed"
   },
   "horse": {
-   "value": "HEAVENS SAKES",
-   "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+   "value": "MORNING MESA",
+   "source_file": "3fac9269-Morning_mesa_equistat.pdf",
    "region": "page 2 header",
    "confidence": 0.99,
    "matched_record": {
@@ -363,8 +363,8 @@
    "provenance": "same horse as the dam on the paper (sire/dam/MGS agree)"
   },
   "sire": {
-   "value": "JL DASH TA HEAVEN",
-   "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+   "value": "QX DASH TO CLOUDS",
+   "source_file": "3fac9269-Morning_mesa_equistat.pdf",
    "region": "page 2 header",
    "confidence": 0.99,
    "matched_record": {
@@ -374,8 +374,8 @@
    "provenance": "agrees with paper"
   },
   "dam": {
-   "value": "SIX RARE JEWELS",
-   "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+   "value": "SIX QUIET GEMS",
+   "source_file": "3fac9269-Morning_mesa_equistat.pdf",
    "region": "page 2 header",
    "confidence": 0.99,
    "matched_record": {
@@ -384,8 +384,8 @@
    "provenance": "agrees with paper"
   },
   "mgs": {
-   "value": "RARE BAR",
-   "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+   "value": "QUIET BAR",
+   "source_file": "3fac9269-Morning_mesa_equistat.pdf",
    "region": "page 2 header",
    "confidence": 0.99,
    "matched_record": {
@@ -396,54 +396,54 @@
   },
   "owners": [
    {
-    "value": "BRAD LIEBLONG",
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "value": "SAM ALDER",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "owner column 2015-2017",
     "confidence": 0.97,
     "matched_record": "new",
-    "provenance": "printed 'LIEBLONG, BRAD'",
+    "provenance": "printed 'ALDER, SAM'",
     "years": "2015-2017"
    },
    {
-    "value": "CLAY PECK",
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "value": "OWEN MARLOW",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "owner column 2018-2019",
     "confidence": 0.97,
     "matched_record": {
      "table": "raw.breeder_person",
      "source_id": "bl:896a64c0b275ea349c11"
     },
-    "provenance": "printed 'PECK, CLAY'",
+    "provenance": "printed 'MARLOW, CLAY'",
     "years": "2018-2019"
    }
   ],
   "riders": [
    {
-    "value": "CRAIG W BROOKS",
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "value": "WADE N TOLLER",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "exhibitor column 2015-2017",
     "confidence": 0.97,
     "matched_record": "new",
-    "provenance": "printed 'BROOKS, CRAIG W'"
+    "provenance": "printed 'TOLLER, WADE N'"
    },
    {
-    "value": "BRAD LIEBLONG",
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "value": "SAM ALDER",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "exhibitor column June 2017",
     "confidence": 0.97,
     "matched_record": "new",
     "provenance": "printed"
    },
    {
-    "value": "TERESSA PECK",
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "value": "JUNE MARLOW",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "exhibitor column 2018-2019",
     "confidence": 0.97,
     "matched_record": {
      "table": "raw.wpra_results",
-     "rider_norm": "teressa peck"
+     "rider_norm": "june marlow"
     },
-    "provenance": "printed 'PECK, TERESSA'; same rider on 2023-2024 results for HEAVENS SAKES"
+    "provenance": "printed 'MARLOW, JUNE'; same rider on 2023-2024 results for MORNING MESA"
    }
   ],
   "earnings_by_year": {
@@ -455,8 +455,8 @@
   },
   "earnings_lifetime": {
    "value": 77407.4,
-   "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
-   "region": "page 3 'TOTAL EARNINGS FOR HEAVENS SAKES'",
+   "source_file": "3fac9269-Morning_mesa_equistat.pdf",
+   "region": "page 3 'TOTAL EARNINGS FOR MORNING MESA'",
    "confidence": 0.99,
    "matched_record": "new",
    "provenance": "printed; recomputed from 48 rows, matches to the cent"
@@ -464,7 +464,7 @@
   "placings_count": 48,
   "producers": {
    "value": "not stated on the Equistat report",
-   "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+   "source_file": "3fac9269-Morning_mesa_equistat.pdf",
    "region": "n/a",
    "confidence": null,
    "matched_record": "n/a",
@@ -475,8 +475,8 @@
   "results": [
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 4527.0,
      "round": "F",
      "place": 7,
@@ -487,7 +487,7 @@
      "restricts": "FT1D",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 12/07/15 BFA WORLD CHAMP FUT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -495,8 +495,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 8500.0,
      "round": "F",
      "place": 3,
@@ -507,7 +507,7 @@
      "restricts": "S9FT02",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 12/07/15 FUTURE FORTUNES/BFA",
     "confidence": 0.97,
     "matched_record": "new",
@@ -515,8 +515,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 3261.0,
      "round": "F",
      "place": 2,
@@ -527,7 +527,7 @@
      "restricts": "FT1D",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 01/01/16 SO REBEL BARREL FUT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -535,8 +535,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 804.0,
      "round": "F",
      "place": 2,
@@ -547,7 +547,7 @@
      "restricts": "D11D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 01/01/16 SO REBEL BARREL FUT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -555,8 +555,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 1450.0,
      "round": "F",
      "place": 1,
@@ -567,7 +567,7 @@
      "restricts": "FT02",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 01/01/16 FUTURE FORTUNES/REBEL",
     "confidence": 0.97,
     "matched_record": "new",
@@ -575,8 +575,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 500.57,
      "round": "G1",
      "place": 5,
@@ -587,7 +587,7 @@
      "restricts": "1D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 01/08/16 NO BULL BARREL JAXVLLE",
     "confidence": 0.97,
     "matched_record": "new",
@@ -595,8 +595,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 3119.04,
      "round": "F",
      "place": 1,
@@ -607,7 +607,7 @@
      "restricts": "FT1D",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 01/08/16 NO BULL BARREL JAXVLLE",
     "confidence": 0.97,
     "matched_record": "new",
@@ -615,8 +615,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 316.8,
      "round": "G1",
      "place": 3,
@@ -627,7 +627,7 @@
      "restricts": "1D",
      "asn": "S"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 01/08/16 NO BULL BARREL JAXVLLE",
     "confidence": 0.97,
     "matched_record": "new",
@@ -635,8 +635,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 2934.6,
      "round": "F",
      "place": 1,
@@ -647,7 +647,7 @@
      "restricts": "FT1D",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 02/05/16 NO BULL BARREL PERRY",
     "confidence": 0.97,
     "matched_record": "new",
@@ -655,8 +655,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 4764.0,
      "round": "F",
      "place": 4,
@@ -667,7 +667,7 @@
      "restricts": "FT1D",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 02/11/16 LG PRO CLASSIC FUT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -675,8 +675,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 1000.0,
      "round": "G1",
      "place": 7,
@@ -687,7 +687,7 @@
      "restricts": "S9FT18",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 02/11/16 LG PRO CLASSIC FUT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -695,8 +695,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 1440.0,
      "round": "F",
      "place": 3,
@@ -707,7 +707,7 @@
      "restricts": "FT02",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 02/12/16 FUTURE FORTUNES/LG CLS",
     "confidence": 0.97,
     "matched_record": "new",
@@ -715,8 +715,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 1483.0,
      "round": "F",
      "place": 4,
@@ -727,7 +727,7 @@
      "restricts": "FT1D",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 02/25/16 SOUTHEASTERN ARENA FT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -735,8 +735,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 320.0,
      "round": "F",
      "place": 6,
@@ -747,7 +747,7 @@
      "restricts": "D21D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 02/25/16 SOUTHEASTERN ARENA FT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -755,8 +755,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 830.0,
      "round": "F",
      "place": 4,
@@ -767,7 +767,7 @@
      "restricts": "FT02",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 02/25/16 FUTURE FORTUNES/SE FT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -775,8 +775,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 1749.22,
      "round": "G2",
      "place": 1,
@@ -787,7 +787,7 @@
      "restricts": "FT1D",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 03/04/16 LUCKY DOG FUTURITY",
     "confidence": 0.97,
     "matched_record": "new",
@@ -795,8 +795,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 696.92,
      "round": "F",
      "place": 5,
@@ -807,7 +807,7 @@
      "restricts": "D21D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 03/04/16 LUCKY DOG FUTURITY",
     "confidence": 0.97,
     "matched_record": "new",
@@ -815,8 +815,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 175.0,
      "round": "F",
      "place": 1,
@@ -827,7 +827,7 @@
      "restricts": "FTD21D",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 03/04/16 LUCKY DOG FUTURITY",
     "confidence": 0.97,
     "matched_record": "new",
@@ -835,8 +835,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 591.0,
      "round": "G2",
      "place": 1,
@@ -847,7 +847,7 @@
      "restricts": "FT02",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 03/04/16 FUTURE FORTUNES/LKY FT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -855,8 +855,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 18000.0,
      "round": "F",
      "place": 4,
@@ -867,7 +867,7 @@
      "restricts": "S9FT",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 03/07/16 DIAMONDS & DIRT FT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -875,68 +875,68 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 731.11,
      "round": "F",
      "place": 8,
      "tie": false,
      "date": "04/07/16",
-     "show": "OTR DAWN/CLEA PANTY RD",
+     "show": "OTR DUSK/CLOVA PINTY RD",
      "code": "BROP",
      "restricts": "D21D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
-    "region": "page 2, row 04/07/16 OTR DAWN/CLEA PANTY RD",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
+    "region": "page 2, row 04/07/16 OTR DUSK/CLOVA PINTY RD",
     "confidence": 0.97,
     "matched_record": "new",
     "provenance": "printed row; event not in raw.events (our results start later)"
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 394.36,
      "round": "F",
      "place": 6,
      "tie": false,
      "date": "04/07/16",
-     "show": "OTR DAWN/CLEA PANTY RD",
+     "show": "OTR DUSK/CLOVA PINTY RD",
      "code": "BROP",
      "restricts": "D31D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
-    "region": "page 2, row 04/07/16 OTR DAWN/CLEA PANTY RD",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
+    "region": "page 2, row 04/07/16 OTR DUSK/CLOVA PINTY RD",
     "confidence": 0.97,
     "matched_record": "new",
     "provenance": "printed row; event not in raw.events (our results start later)"
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 4976.79,
      "round": "F",
      "place": 2,
      "tie": false,
      "date": "04/07/16",
-     "show": "OTR DAWN/CLEA PANTY RD",
+     "show": "OTR DUSK/CLOVA PINTY RD",
      "code": "BROP40",
      "restricts": "FT1D",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
-    "region": "page 2, row 04/07/16 OTR DAWN/CLEA PANTY RD",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
+    "region": "page 2, row 04/07/16 OTR DUSK/CLOVA PINTY RD",
     "confidence": 0.97,
     "matched_record": "new",
     "provenance": "printed row; event not in raw.events (our results start later)"
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 207.0,
      "round": "G1",
      "place": 8,
@@ -947,7 +947,7 @@
      "restricts": "1D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 04/15/16 NO BULL BR SWAINS APRL",
     "confidence": 0.97,
     "matched_record": "new",
@@ -955,8 +955,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 93.0,
      "round": "G1",
      "place": 2,
@@ -967,7 +967,7 @@
      "restricts": "MN1D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 04/15/16 NO BULL BR SWAINS APRL",
     "confidence": 0.97,
     "matched_record": "new",
@@ -975,8 +975,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 129.0,
      "round": "F",
      "place": 6,
@@ -987,7 +987,7 @@
      "restricts": "D11D",
      "asn": "S"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 04/15/16 NO BULL BR SWAINS APRL",
     "confidence": 0.97,
     "matched_record": "new",
@@ -995,8 +995,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 1450.0,
      "round": "F",
      "place": 1,
@@ -1007,7 +1007,7 @@
      "restricts": "FT02",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 04/15/16 FUTURE FORTUNES/H3 FT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1015,8 +1015,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 2349.0,
      "round": "F",
      "place": 2,
@@ -1027,7 +1027,7 @@
      "restricts": "FT",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 04/15/16 H3 FUTURITY",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1035,8 +1035,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 110.0,
      "round": "F",
      "place": 1,
@@ -1047,7 +1047,7 @@
      "restricts": "MND12D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 05/19/16 NO BULL BARREL CONYERS",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1055,8 +1055,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 157.0,
      "round": "F",
      "place": 6,
@@ -1067,7 +1067,7 @@
      "restricts": "D11D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 06/10/16 WEST VIRGINIA BR FUT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1075,8 +1075,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 720.98,
      "round": "G1",
      "place": 2,
@@ -1087,7 +1087,7 @@
      "restricts": "FT1D",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 06/10/16 WEST VIRGINIA BR FUT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1095,8 +1095,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 242.0,
      "round": "G2",
      "place": 5,
@@ -1107,7 +1107,7 @@
      "restricts": "FT1D",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 09/09/16 INDIANA BARREL FUT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1115,8 +1115,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 3505.0,
      "round": "F",
      "place": 20,
@@ -1127,7 +1127,7 @@
      "restricts": "FT1D",
      "asn": ""
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 12/05/16 BFA WORLD CHAMP FUT",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1135,8 +1135,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 636.0,
      "round": "F",
      "place": 1,
@@ -1147,7 +1147,7 @@
      "restricts": "D21D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 03/24/17 NO BULL BARREL BILLY K",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1155,8 +1155,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 301.0,
      "round": "F",
      "place": 1,
@@ -1167,7 +1167,7 @@
      "restricts": "D21D",
      "asn": "S"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 03/24/17 NO BULL BARREL BILLY K",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1175,8 +1175,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 511.0,
      "round": "G1",
      "place": 5,
@@ -1187,7 +1187,7 @@
      "restricts": "2D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 05/05/17 NO BULL SWAIN GRAND SL",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1195,8 +1195,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 311.0,
      "round": "G1",
      "place": 3,
@@ -1207,7 +1207,7 @@
      "restricts": "2D05",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 05/05/17 NO BULL SWAIN GRAND SL",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1215,8 +1215,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 44.0,
      "round": "G2",
      "place": 4,
@@ -1227,7 +1227,7 @@
      "restricts": "PE1D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 05/05/17 NO BULL SWAIN GRAND SL",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1235,8 +1235,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "BROOKS, CRAIG W",
+     "owner": "ALDER, SAM",
+     "exhibitor": "TOLLER, WADE N",
      "money": 149.0,
      "round": "G1",
      "place": 1,
@@ -1247,7 +1247,7 @@
      "restricts": "PE2D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 2, row 05/05/17 NO BULL SWAIN GRAND SL",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1255,8 +1255,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "LIEBLONG, BRAD",
+     "owner": "ALDER, SAM",
+     "exhibitor": "ALDER, SAM",
      "money": 142.05,
      "round": "F",
      "place": 8,
@@ -1267,7 +1267,7 @@
      "restricts": "D12D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 3, row 06/02/17 LUCKY DOG JUNE",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1275,8 +1275,8 @@
    },
    {
     "value": {
-     "owner": "LIEBLONG, BRAD",
-     "exhibitor": "LIEBLONG, BRAD",
+     "owner": "ALDER, SAM",
+     "exhibitor": "ALDER, SAM",
      "money": 105.28,
      "round": "F",
      "place": 1,
@@ -1287,7 +1287,7 @@
      "restricts": "D1311D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 3, row 06/02/17 LUCKY DOG JUNE",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1295,8 +1295,8 @@
    },
    {
     "value": {
-     "owner": "PECK, CLAY",
-     "exhibitor": "PECK, TERESSA",
+     "owner": "MARLOW, CLAY",
+     "exhibitor": "MARLOW, JUNE",
      "money": 479.42,
      "round": "G1",
      "place": 9,
@@ -1307,20 +1307,20 @@
      "restricts": "05",
      "asn": "O"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 3, row 06/15/18 RENO RODEO",
     "confidence": 0.97,
     "matched_record": {
      "table": "raw.wpra_results",
-     "source_id": "wpra|6837|Wrangler ProRodeo Tour (Barrels) - 1st Go|teressa peck|1",
+     "source_id": "wpra|6837|Wrangler ProRodeo Tour (Barrels) - 1st Go|june marlow|1",
      "label": "Reno, NV 06/15/2018 rodeo, 9th, $479.42"
     },
     "provenance": "printed row; WPRA match by rider + date + exact payout (WPRA row has no horse name)"
    },
    {
     "value": {
-     "owner": "PECK, CLAY",
-     "exhibitor": "PECK, TERESSA",
+     "owner": "MARLOW, CLAY",
+     "exhibitor": "MARLOW, JUNE",
      "money": 1500.0,
      "round": "F",
      "place": 4,
@@ -1331,7 +1331,7 @@
      "restricts": "D32D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 3, row 12/06/18 ALL IN BARREL RACE",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1339,8 +1339,8 @@
    },
    {
     "value": {
-     "owner": "PECK, CLAY",
-     "exhibitor": "PECK, TERESSA",
+     "owner": "MARLOW, CLAY",
+     "exhibitor": "MARLOW, JUNE",
      "money": 218.44,
      "round": "F",
      "place": 4,
@@ -1351,7 +1351,7 @@
      "restricts": "D42D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 3, row 02/25/19 DINOSAUR CLASSIC",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1359,8 +1359,8 @@
    },
    {
     "value": {
-     "owner": "PECK, CLAY",
-     "exhibitor": "PECK, TERESSA",
+     "owner": "MARLOW, CLAY",
+     "exhibitor": "MARLOW, JUNE",
      "money": 209.25,
      "round": "F",
      "place": 2,
@@ -1371,7 +1371,7 @@
      "restricts": "D12D05",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 3, row 02/25/19 DINOSAUR CLASSIC",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1379,8 +1379,8 @@
    },
    {
     "value": {
-     "owner": "PECK, CLAY",
-     "exhibitor": "PECK, TERESSA",
+     "owner": "MARLOW, CLAY",
+     "exhibitor": "MARLOW, JUNE",
      "money": 168.75,
      "round": "F",
      "place": 1,
@@ -1391,7 +1391,7 @@
      "restricts": "D1AD2D",
      "asn": "J"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 3, row 02/25/19 DINOSAUR CLASSIC",
     "confidence": 0.97,
     "matched_record": "new",
@@ -1399,8 +1399,8 @@
    },
    {
     "value": {
-     "owner": "PECK, CLAY",
-     "exhibitor": "PECK, TERESSA",
+     "owner": "MARLOW, CLAY",
+     "exhibitor": "MARLOW, JUNE",
      "money": 804.4,
      "round": "F",
      "place": 3,
@@ -1411,20 +1411,20 @@
      "restricts": "05",
      "asn": "O"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 3, row 05/24/19 PONY EXPRESS RODEO",
     "confidence": 0.97,
     "matched_record": {
      "table": "raw.wpra_results",
-     "source_id": "wpra|8699|WPRA Tour (Barrels) - 1st Go|teressa peck|1",
+     "source_id": "wpra|8699|WPRA Tour (Barrels) - 1st Go|june marlow|1",
      "label": "Eagle Mountain, UT 05/24/2019 rodeo, 3rd, $804.40"
     },
     "provenance": "printed row; WPRA match by rider + date + exact payout (WPRA row has no horse name)"
    },
    {
     "value": {
-     "owner": "PECK, CLAY",
-     "exhibitor": "PECK, TERESSA",
+     "owner": "MARLOW, CLAY",
+     "exhibitor": "MARLOW, JUNE",
      "money": 300.42,
      "round": "F",
      "place": 6,
@@ -1435,12 +1435,12 @@
      "restricts": "05",
      "asn": "O"
     },
-    "source_file": "3fac9269-Heavens_sakes_equistat.pdf",
+    "source_file": "3fac9269-Morning_mesa_equistat.pdf",
     "region": "page 3, row 06/13/19 SAN JUAN STAMPEDE",
     "confidence": 0.97,
     "matched_record": {
      "table": "raw.wpra_results",
-     "source_id": "wpra|8454|Barrels (Barrels) - 1st Go|teressa peck|1",
+     "source_id": "wpra|8454|Barrels (Barrels) - 1st Go|june marlow|1",
      "label": "Monticello, UT 06/13/2019 rodeo, 6th, $300.42"
     },
     "provenance": "printed row; WPRA match by rider + date + exact payout (WPRA row has no horse name)"
@@ -1448,7 +1448,7 @@
   ]
  },
  "registry_backload": {
-  "dam_HEAVENS_SAKES_later_results": [
+  "dam_MORNING_MESA_later_results": [
    {
     "table": "raw.barrel_results",
     "ids": [
@@ -1457,7 +1457,7 @@
     ],
     "event": "Xtreme Las Vegas Fall Classic (event 66, Las Vegas NV, 2023-10-31)",
     "placings": "Friday Open 5th $747.00; Friday Over N Under 1st $506.00",
-    "rider": "Teressa Peck",
+    "rider": "June Marlow",
     "producer": "Burns Events LLC"
    },
    {
@@ -1483,23 +1483,23 @@
      "316-37-r00006",
      "316-39-r00005"
     ],
-    "event": "Diamond Classic 2024 (event 316, Abilene TX, 2024-04-15)",
+    "event": "Valley Classic 2024 (event 316, Abilene TX, 2024-04-15)",
     "placings": "6 entries, no payout listed",
-    "rider": "Teressa Peck",
-    "owner": "Clay Peck",
+    "rider": "June Marlow",
+    "owner": "Owen Marlow",
     "producer": "not in data"
    }
   ],
   "dam_offspring_in_registry": [
    {
-    "name": "NOPRESSURENODIAMONDS",
+    "name": "NOWORRIESNOHURRY",
     "table": "raw.allbreed_identity",
     "horse_ids": [
      "27265",
      "27266"
     ],
     "dob": "2018",
-    "sire": "NO PRESSURE ON ME",
+    "sire": "NO WORRIES FOR ME",
     "note": "2 duplicate rows",
     "results": {
      "table": "raw.barrel_results",
@@ -1507,7 +1507,7 @@
      "event": "Xtreme Mini Million (The Grande Prix), Stephenville TX, 2026-02-19",
      "place": 3,
      "payout": 491.0,
-     "rider": "Emily-Faith Holder"
+     "rider": "Emily-Ivy Brennan"
     }
    },
    {
@@ -1517,12 +1517,12 @@
      "48861"
     ],
     "dob": "2018",
-    "sire": "A SMOOTH GUY"
+    "sire": "A SMOOTH FELLA"
    }
   ],
   "sire_EL_SHADY_ZORRERO_offspring_in_registry": [
    {
-    "name": "ZORRO FLIT",
+    "name": "ROAMER FLIT",
     "horse_ids": [
      "7918",
      "35904"
@@ -1531,39 +1531,39 @@
     "note": "2 duplicate rows"
    },
    {
-    "name": "HOT SHOT SHADY",
+    "name": "HOT SHOT CEDAR",
     "horse_ids": [
      "128887"
     ],
     "dob": "2013"
    },
    {
-    "name": "HE DARES THE DEVIL",
+    "name": "HE CHASES THE WIND",
     "horse_ids": [
      "26806"
     ],
     "dob": "2021",
     "results": [
-     "raw.barrel_results 1142-5-r00008 Xtreme Mini Million (Run at the Rose) 2025-06-06 1st $1,143.00, rider Danyelle Campbell",
-     "raw.barrel_results 2762-* ANHA Shootout 2026-09-04, rider Dale Long"
+     "raw.barrel_results 1142-5-r00008 Xtreme Mini Million (Run at the Rose) 2025-06-06 1st $1,143.00, rider Rosa Fenwick",
+     "raw.barrel_results 2762-* ANHA Shootout 2026-09-04, rider Gus Pell"
     ]
    }
   ],
   "possible_matches_need_a_yes": [
    {
-    "what": "BRAZILLIONAIRE result",
+    "what": "SILVERADO SUNRISE result",
     "table": "raw.barrel_results",
     "id": "2362-2-r00031",
     "event": "The BROTY 2026, Fort Worth TX, 2026-07-15 (Wild West Promotions)",
     "place": 31,
-    "rider": "Kyle Leleux",
+    "rider": "Toby Harlan",
     "why_unsure": "result row has no sire/dam/reg no; name is unique in our data",
     "confidence": 0.7
    },
    {
-    "what": "HEAVENS SAKES WPRA result not on Equistat",
+    "what": "MORNING MESA WPRA result not on Equistat",
     "table": "raw.wpra_results",
-    "id": "wpra|9620|ProRodeo Tour (Barrels) - 1st Go|teressa peck|1",
+    "id": "wpra|9620|ProRodeo Tour (Barrels) - 1st Go|june marlow|1",
     "event": "Heber City, UT 08/02/2019, 8th, $714.23",
     "why_unsure": "WPRA row has no horse name; rider may have run a different horse",
     "confidence": 0.45
@@ -1574,44 +1574,44 @@
   "create": [
    {
     "kind": "horse",
-    "name": "BRAZILLIONAIRE",
+    "name": "SILVERADO SUNRISE",
     "reg_no": "6013271",
     "why": "not in registry"
    },
    {
     "kind": "horse page (stallion)",
-    "name": "EL SHADY ZORRERO",
+    "name": "EL CEDAR ROAMER",
     "reg_no": "3775591",
-    "why": "exists only as a pedigree ancestor row; no identity row. Page links 4 offspring incl. BRAZILLIONAIRE"
+    "why": "exists only as a pedigree ancestor row; no identity row. Page links 4 offspring incl. SILVERADO SUNRISE"
    },
    {
     "kind": "horse",
-    "name": "SHADY APOLLO BARS",
+    "name": "CEDAR APOLLO BARS",
     "reg_no": "0662789"
    },
    {
     "kind": "horse",
-    "name": "MISS TONTA LEO 69",
+    "name": "MISS TANSY LEO 69",
     "reg_no": "0692409"
    },
    {
     "kind": "horse",
-    "name": "TWO ANNIE BELL 01IBR",
+    "name": "TWO HATTIE BELL 01IBR",
     "reg_no": "I0000752"
    },
    {
     "kind": "person",
-    "name": "BRAD LIEBLONG",
+    "name": "SAM ALDER",
     "roles": [
-     "owner of HEAVENS SAKES 2015-2017",
+     "owner of MORNING MESA 2015-2017",
      "rider June 2017"
     ]
    },
    {
     "kind": "person",
-    "name": "CRAIG W BROOKS",
+    "name": "WADE N TOLLER",
     "roles": [
-     "rider of HEAVENS SAKES 2015-2017"
+     "rider of MORNING MESA 2015-2017"
     ]
    },
    {
@@ -1628,39 +1628,39 @@
   "link": [
    {
     "kind": "dam",
-    "name": "HEAVENS SAKES",
+    "name": "MORNING MESA",
     "to": "raw.allbreed_identity 30905 (merge 45319, 124208)"
    },
    {
     "kind": "dam's sire",
-    "name": "JL DASH TA HEAVEN",
+    "name": "QX DASH TO CLOUDS",
     "to": "reg 4700490"
    },
    {
     "kind": "dam's dam",
-    "name": "SIX RARE JEWELS"
+    "name": "SIX QUIET GEMS"
    },
    {
     "kind": "ancestors",
     "names": [
-     "DASH TA FAME 2874147",
-     "DYNAS PLAIN SPECIAL 3528837",
-     "RARE BAR 2957125",
-     "RUNNING SPARK (paper: RUNING SPARK)",
-     "SHADY LEO",
-     "EL ANNIE BELL",
-     "EL ZORRERO"
+     "DASH TO GLORY 2874147",
+     "TINAS PLAIN SPARKLE 3528837",
+     "QUIET BAR 2957125",
+     "RUNNING FLARE (paper: RUNING FLARE)",
+     "CEDAR LEO",
+     "EL HATTIE BELL",
+     "EL ROAMER"
     ]
    },
    {
     "kind": "person (breeder + owner)",
-    "name": "CLAY PECK",
+    "name": "OWEN MARLOW",
     "to": "raw.breeder_person bl:896a64c0b275ea349c11"
    },
    {
     "kind": "person (rider)",
-    "name": "TERESSA PECK",
-    "to": "rider_norm 'teressa peck' in raw.wpra_results and raw.barrel_results"
+    "name": "JUNE MARLOW",
+    "to": "rider_norm 'june marlow' in raw.wpra_results and raw.barrel_results"
    },
    {
     "kind": "results",
@@ -1679,18 +1679,18 @@
    }
   ],
   "duplicates_avoided": [
-   "HEAVENS SAKES: 3 identity rows (30905, 45319, 124208) -> one horse",
-   "NOPRESSURENODIAMONDS: 2 rows (27265, 27266) -> one horse",
-   "ZORRO FLIT: 2 rows (7918, 35904) -> one horse",
+   "MORNING MESA: 3 identity rows (30905, 45319, 124208) -> one horse",
+   "NOWORRIESNOHURRY: 2 rows (27265, 27266) -> one horse",
+   "ROAMER FLIT: 2 rows (7918, 35904) -> one horse",
    "Xtreme Las Vegas Fall Classic 2023: saddlebook 4184 rows 55, 251 = barrel_results 66-2-r00005, 66-6-r00001",
    "3 Equistat rodeo rows = WPRA rows (not added twice)",
-   "CLAY PECK as breeder, owner, and Equistat owner -> one person",
-   "BRAD LIEBLONG as owner and rider -> one person"
+   "OWEN MARLOW as breeder, owner, and Equistat owner -> one person",
+   "SAM ALDER as owner and rider -> one person"
   ],
   "conflicts_to_ask": [
-   "EL SHADY ZORRERO foal year: paper 1991, registry 1990",
-   "Dam's dam spelling: paper RUNING SPARK, registry RUNNING SPARK",
-   "SHADY LEO, EL ANNIE BELL, TWO ANNIE BELL show '(1901)' on the paper, a placeholder year for imported 'IBR' horses; registry has 1978 and 1985"
+   "EL CEDAR ROAMER foal year: paper 1991, registry 1990",
+   "Dam's dam spelling: paper RUNING FLARE, registry RUNNING FLARE",
+   "CEDAR LEO, EL HATTIE BELL, TWO HATTIE BELL show '(1901)' on the paper, a placeholder year for imported 'IBR' horses; registry has 1978 and 1985"
   ],
   "privacy": "Breeder/owner city printed on the paper is a private person's location: private, not shown. No street address or phone on either file."
  }

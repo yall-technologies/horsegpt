@@ -70,6 +70,20 @@
    "decided_at",
    "undone_at"
   ],
+  "ai_accounts": [
+   "id",
+   "label",
+   "kind",
+   "base_url",
+   "share_of_traffic",
+   "enabled",
+   "has_key",
+   "failures",
+   "cooldown_until",
+   "last_error",
+   "updated_by",
+   "updated_at"
+  ],
   "ai_alerts": [
    "id",
    "kind",
@@ -105,6 +119,28 @@
    "no_training_confirmed",
    "updated_at",
    "updated_by"
+  ],
+  "ai_models": [
+   "id",
+   "account_id",
+   "model_id",
+   "source",
+   "reads_images",
+   "enabled",
+   "updated_at"
+  ],
+  "ai_preset_models": [
+   "preset_slug",
+   "model_id",
+   "priority"
+  ],
+  "ai_presets": [
+   "slug",
+   "member_label",
+   "description",
+   "enabled",
+   "sort_order",
+   "updated_at"
   ],
   "ai_reviews": [
    "id",
@@ -2461,6 +2497,17 @@
    "after",
    "at"
   ],
+  "phone_countries": [
+   "code",
+   "name",
+   "dial",
+   "national_min",
+   "national_max",
+   "enabled",
+   "sort_order",
+   "updated_by",
+   "updated_at"
+  ],
   "place_assignments": [
    "id",
    "place_id",
@@ -2522,7 +2569,14 @@
    "stripe_price_id_month",
    "stripe_price_id_year",
    "updated_by",
-   "updated_at"
+   "updated_at",
+   "photo_pdf_per_day",
+   "deep_per_day",
+   "paper_reads_per_day",
+   "research_per_month",
+   "model_choice",
+   "priority",
+   "storage_gb"
   ],
   "post_comments": [
    "id",
@@ -3447,7 +3501,15 @@
    "owner_only",
    "description",
    "updated_by",
-   "updated_at"
+   "updated_at",
+   "value_kind",
+   "min_value",
+   "max_value",
+   "max_length",
+   "nullable",
+   "label",
+   "category",
+   "unit"
   ],
   "team_join_requests": [
    "id",
@@ -4883,6 +4945,88 @@
     "type": "void"
    }
   ],
+  "admin_save_ai_account": [
+   {
+    "args": [
+     "p_id",
+     "p_label",
+     "p_base_url",
+     "p_share",
+     "p_enabled",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_label",
+     "p_base_url",
+     "p_share",
+     "p_enabled",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "admin_save_ai_model": [
+   {
+    "args": [
+     "p_account",
+     "p_model_id",
+     "p_source",
+     "p_reads_images",
+     "p_enabled",
+     "p_reason"
+    ],
+    "required": [
+     "p_account",
+     "p_model_id",
+     "p_source",
+     "p_reads_images",
+     "p_enabled",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "admin_save_ai_preset": [
+   {
+    "args": [
+     "p_slug",
+     "p_label",
+     "p_description",
+     "p_enabled",
+     "p_sort",
+     "p_reason"
+    ],
+    "required": [
+     "p_slug",
+     "p_label",
+     "p_description",
+     "p_enabled",
+     "p_sort",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_set_ai_account_key": [
+   {
+    "args": [
+     "p_id",
+     "p_key",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_key",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_set_feature_status": [
    {
     "args": [
@@ -4930,6 +5074,31 @@
     "type": "integer"
    }
   ],
+  "admin_set_phone_country": [
+   {
+    "args": [
+     "p_code",
+     "p_name",
+     "p_dial",
+     "p_min",
+     "p_max",
+     "p_enabled",
+     "p_sort",
+     "p_reason"
+    ],
+    "required": [
+     "p_code",
+     "p_name",
+     "p_dial",
+     "p_min",
+     "p_max",
+     "p_enabled",
+     "p_sort"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_set_plan_feature": [
    {
     "args": [
@@ -4944,6 +5113,40 @@
      "p_feature",
      "p_included",
      "p_limit",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_set_plan_limits": [
+   {
+    "args": [
+     "p_slug",
+     "p_patch",
+     "p_reason"
+    ],
+    "required": [
+     "p_slug",
+     "p_patch",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_set_preset_model": [
+   {
+    "args": [
+     "p_preset",
+     "p_model",
+     "p_priority",
+     "p_reason"
+    ],
+    "required": [
+     "p_preset",
+     "p_model",
+     "p_priority",
      "p_reason"
     ],
     "returns": "void",
@@ -5208,6 +5411,45 @@
     ]
    }
   ],
+  "ai_account_report": [
+   {
+    "args": [
+     "p_account",
+     "p_ok",
+     "p_error"
+    ],
+    "required": [
+     "p_account",
+     "p_ok"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "ai_account_secret": [
+   {
+    "args": [
+     "p_account"
+    ],
+    "required": [
+     "p_account"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "ai_admin_guard": [
+   {
+    "args": [
+     "p_reason"
+    ],
+    "required": [
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "ai_budget_state": [
    {
     "args": [],
@@ -5250,6 +5492,29 @@
      "plan_required",
      "plan_label",
      "sort"
+    ]
+   }
+  ],
+  "ai_pool": [
+   {
+    "args": [
+     "p_preset"
+    ],
+    "required": [
+     "p_preset"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "account_id",
+     "account_label",
+     "kind",
+     "base_url",
+     "share_of_traffic",
+     "model_id",
+     "reads_images",
+     "priority",
+     "api_key"
     ]
    }
   ],
@@ -13899,6 +14164,14 @@
     "type": "text"
    }
   ],
+  "plans_mirror_daily_cap": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "post_author": [
    {
     "args": [
@@ -15790,6 +16063,40 @@
     "type": "jsonb"
    }
   ],
+  "setting_int": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "setting_problem": [
+   {
+    "args": [
+     "p_kind",
+     "p_min",
+     "p_max",
+     "p_max_length",
+     "p_nullable",
+     "p_value"
+    ],
+    "required": [
+     "p_kind",
+     "p_min",
+     "p_max",
+     "p_max_length",
+     "p_nullable",
+     "p_value"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "settings_get": [
    {
     "args": [],
@@ -17041,6 +17348,14 @@
      "source_id",
      "changed"
     ]
+   }
+  ],
+  "system_settings_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "team_accept": [

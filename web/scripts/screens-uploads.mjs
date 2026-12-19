@@ -19,7 +19,7 @@ mkdirSync(OUT, { recursive: true });
 const dir = join(tmpdir(), "r4-upload-files");
 mkdirSync(dir, { recursive: true });
 const PAPER = join(dir, "IMG_9074.HEIC");
-const PDF = join(dir, "Heavens_sakes_equistat.pdf");
+const PDF = join(dir, "Morning_mesa_equistat.pdf");
 writeFileSync(PAPER, Buffer.alloc(1_540_000, 7));
 writeFileSync(PDF, "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
 
@@ -38,7 +38,7 @@ async function startUpload(page) {
   const salt = randomBytes(16).toString("hex");
   await page.locator('[data-testid="attach-files"]').setInputFiles([
     { name: "IMG_9074.HEIC", mimeType: "application/octet-stream", buffer: Buffer.concat([Buffer.alloc(1_540_000, 7), Buffer.from(salt)]) },
-    { name: "Heavens_sakes_equistat.pdf", mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.4\n%${salt}\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n`) },
+    { name: "Morning_mesa_equistat.pdf", mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.4\n%${salt}\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n`) },
   ]);
   await page.getByLabel("Your question").fill("Here are his papers and an Equistat report");
   await page.getByRole("button", { name: "Send message" }).click();
@@ -87,8 +87,8 @@ const SCREENS = [
       await page.getByRole("button", { name: "Add all" }).click();
       const possible = page.getByRole("button", { name: "Yes, that's him" });
       if (await possible.count()) await possible.click();
-      await page.getByRole("button", { name: /^Save to BRAZILLIONAIRE/ }).first().click();
-      await page.getByRole("link", { name: "Open BRAZILLIONAIRE" }).waitFor();
+      await page.getByRole("button", { name: /^Save to SILVERADO SUNRISE/ }).first().click();
+      await page.getByRole("link", { name: "Open SILVERADO SUNRISE" }).waitFor();
     } },
   { name: "upload-no-storage", path: "/chat", run: async (page) => {
       await toggle("nobucket", true);

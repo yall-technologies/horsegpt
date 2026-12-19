@@ -5,7 +5,8 @@ import { saveAiPresetAction } from "../services/save-ai-preset-action";
 import type { AiPool } from "../domain/ai-pool-rows";
 
 type Choice = { id: string; name: string; priority: number | null };
-const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+const TOP_PRIORITY = 9; // same bound as ai_preset_models.priority
+const LEVELS = Array.from({ length: TOP_PRIORITY }, (_, i) => i + 1);
 
 /** One preset: the name members see, and which models stand behind it, each at a priority (1 tried first) or off. */
 export function AiPresetForm({ preset, choices }: { preset: AiPool["presets"][number]; choices: readonly Choice[] }) {

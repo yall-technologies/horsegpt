@@ -6,6 +6,7 @@ import { parseAiPreset } from "../domain/parse-ai-preset";
 import { adminReason } from "./admin-reason";
 
 const PRIORITY = /^[1-9]$/;
+const KEY_PREFIX = "prio:".length;
 
 /** Saves a preset's member-facing name and which models stand behind it, each at a priority (1 tried first) or off. */
 export async function saveAiPresetAction(_: FormState, f: FormData): Promise<FormState> {
@@ -19,9 +20,9 @@ export async function saveAiPresetAction(_: FormState, f: FormData): Promise<For
   for (const [k, v] of f.entries()) {
     if (!k.startsWith("prio:")) continue;
     const val = String(v);
-    if (val === String(f.get(`was:${k.slice(5)}`) ?? "")) continue; // unchanged: nothing to write or log
+    if (val === String(f.get(`was:${k.slice(KEY_PREFIX)}`) ?? "")) continue; // unchanged: nothing to write or log
     if (val !== "" && !PRIORITY.test(val)) return { error: "Priority is 1 to 9, or Off." };
-    const { error } = await sb.rpc("admin_set_preset_model", { p_preset: p.slug, p_model: k.slice(5), p_priority: val === "" ? null : Number(val), p_reason: who.reason });
+    const { error } = await sb.rpc("admin_set_preset_model", { p_preset: p.slug, p_model: k.slice(KEY_PREFIX), p_priority: val === "" ? null : Number(val), p_reason: who.reason });
     if (error) return { error: "A model choice didn't save. Try again." };
   }
   revalidatePath("/admin/ai-accounts");

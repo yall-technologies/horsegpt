@@ -7,6 +7,7 @@ import { liveNumbers } from "@core/policy/live";
 // bounce the server somewhere private. Tries the OpenAI-style /models list, then Ollama's /api/tags.
 export type ModelList = { ok: true; models: string[] } | { ok: false; reason: string };
 const MAX_MODELS = 500;
+const MS_PER_SECOND = 1000;
 
 async function getJson(url: string, key: string, waitMs: number): Promise<unknown> {
   const checked = await checkEndpoint(url);
@@ -23,7 +24,7 @@ function names(body: unknown): string[] {
 }
 
 export async function listAccountModels(baseUrl: string, key: string): Promise<ModelList> {
-  const waitMs = (await liveNumbers(["ai_model_list_wait_seconds"] as const)).ai_model_list_wait_seconds * 1000;
+  const waitMs = (await liveNumbers(["ai_model_list_wait_seconds"] as const)).ai_model_list_wait_seconds * MS_PER_SECOND;
   const base = baseUrl.replace(/\/+$/, "");
   const tries = [`${base}/models`, `${new URL(base).origin}/api/tags`];
   let reason = "No model list found at that address.";

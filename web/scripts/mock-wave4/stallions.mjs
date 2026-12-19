@@ -24,7 +24,7 @@ const PROGRAMS = [
   { program_slug: "riata-buckle", program: "Riata Buckle", discipline: "roping", stallion_count: 88, foal_count: 940, payout_total: 2_310_000, first_year: "2017", last_year: "2026" },
 ].map((p) => ({ ...p, website: SRC(p.program_slug) }));
 
-const NAMES = ["FAMOUS BAY", "FIREWATER FLIT", "BRAZILLIONAIRE", "SHAWNE BAY", "A FAMOUS FAMILY", "FRENCHMANS GUY", "DASH TA FAME",
+const NAMES = ["FAMOUS BAY", "FIREWATER FLIT", "SILVERADO SUNRISE", "SHAWNE BAY", "A FAMOUS FAMILY", "FRENCHMANS GUY", "DASH TO GLORY",
   "JL SIRSEDALOT", "SLICK BY DESIGN", "STREAKIN SIX", "FURYOFTHEWIND", "EPIC LEADER", "BLAZIN JETOLENA", "TR DASHING EYSA", "ONE FAMOUS EAGLE",
   "PC REDNECK", "JESS LOUISIANA BLUE", "IVORY JAMES", "CORONA CARTEL", "PERRY SAN", "HEZA FAST DASH", "SIXES PRIDE", "MR JESS PERRY",
   "CHICKS BEDUINO", "SHAWNE BAY CAT", "VF RED HOT CHILI", "FAMOUS JOHNNY CAKE", "BLUE BEN"];
@@ -98,7 +98,7 @@ function priceStats(name) {
   });
 }
 
-const MY_HORSE_SIRE = { PEPPER: "FAMOUS BAY", RIO: "FIREWATER FLIT", LACEY: "DASH TA FAME" };
+const MY_HORSE_SIRE = { PEPPER: "FAMOUS BAY", RIO: "FIREWATER FLIT", LACEY: "DASH TO GLORY" };
 function eligibility(body) {
   const sireName = String(body.p_sire ?? "").trim().toUpperCase() || MY_HORSE_SIRE[String(body.p_horse ?? "").trim().toUpperCase()] || "";
   const s = byName(sireName);

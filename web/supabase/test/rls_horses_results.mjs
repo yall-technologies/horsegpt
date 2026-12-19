@@ -403,7 +403,7 @@ await check("data_fixes: members suggest, see their own; the horse owner sees fi
 
 await check("stallion details: owner and stallion manager write, members read, directory search filters by fee and state", async () => {
   const a = await member(), mgr = await member(), x = await member();
-  const st = await horse(a, { name: "EL SHADY ZORRERO", sex: "stallion" });
+  const st = await horse(a, { name: "EL CEDAR ROAMER", sex: "stallion" });
   await as("authenticated", a);
   const farm = (await one(`insert into horsegpt.profiles (kind, slug, name, state) values ('farm', 'stud-farm', 'Stud Farm', 'OK') returning id`)).id;
   await db.query(`insert into horsegpt.stallion_details (animal_id, fee_cents, fee_year, standing_at_profile_id, methods) values ($1, 150000, 2027, $2, '{fresh_cooled,frozen}')`, [st, farm]);
@@ -411,7 +411,7 @@ await check("stallion details: owner and stallion manager write, members read, d
   await as("authenticated", x);
   const u = await db.query(`update horsegpt.stallion_details set fee_cents = 1 where animal_id = $1`, [st]);
   expect(u.rowCount === 0, "stranger changed stud fee");
-  expect((await q(`select * from horsegpt.stallion_search('shady', 'ok', null, 200000)`)).length === 1, "directory search missed");
+  expect((await q(`select * from horsegpt.stallion_search('cedar', 'ok', null, 200000)`)).length === 1, "directory search missed");
   expect((await q(`select * from horsegpt.stallion_search(null, null, null, 100000)`)).length === 0, "fee filter ignored");
   await as("authenticated", mgr);
   await db.query(`select horsegpt.tie_respond($1, true)`, [t]);
@@ -1021,10 +1021,10 @@ await check("rider claims ('these are all me'): claimer owns the page; admin app
 await check("records, earnings, money lines, personal bests, leaderboards, registry earnings, AI results", async () => {
   const p = await producer(), a = await member(), m = await member();
   const ev = await event(p, { starts_on: "2026-06-01" });
-  const h = await horse(a, { name: "HEAVENS SAKES" });
+  const h = await horse(a, { name: "MORNING MESA" });
   await as("authenticated", a);
   await db.query(`insert into horsegpt.horse_links (animal_id, registry_horse_id, is_primary) values ($1, 'REG-HS', true)`, [h]);
-  const e = await enter(a, ev, { animal: h, horseName: "HEAVENS SAKES", riderName: "Pat" });
+  const e = await enter(a, ev, { animal: h, horseName: "MORNING MESA", riderName: "Pat" });
   const other = await enter(await member(), ev, { horseName: "Other", riderName: "Lee" });
   await as("authenticated", p);
   await db.query(`update horsegpt.entries set status = 'paid' where id = $1`, [e]);
@@ -1049,16 +1049,16 @@ await check("records, earnings, money lines, personal bests, leaderboards, regis
   expect(rec.some((r) => r.yr === 2026 && r.source === "horsegpt" && r.wins === 1), "record wrong");
   await as("authenticated", m);
   const lb = await q(`select * from horsegpt.leaderboard('horse', 'barrels', '1D', 2026)`);
-  expect(lb[0].name === "HEAVENS SAKES" && lb[0].rank === 1 && lb[0].money_cents === "60000", "leaderboard wrong: " + JSON.stringify(lb));
+  expect(lb[0].name === "MORNING MESA" && lb[0].rank === 1 && lb[0].money_cents === "60000", "leaderboard wrong: " + JSON.stringify(lb));
   const lr = await q(`select * from horsegpt.leaderboard('rider')`);
   expect(lr.length === 2, "rider leaderboard wrong");
   const reg = await q(`select * from horsegpt.earnings_by_registry_ids(array['REG-HS'])`);
   expect(reg.length === 1 && reg[0].money_cents === "60000", "registry earnings wrong");
-  expect((await q(`select * from horsegpt.ai_results_search('heavens')`)).length === 1, "AI search missed");
+  expect((await q(`select * from horsegpt.ai_results_search('morning')`)).length === 1, "AI search missed");
   await as("authenticated", p);
   await db.query(`update horsegpt.classes set let_ai_use = false where id = $1`, [ev.cls]);
   await as("authenticated", m);
-  expect((await q(`select * from horsegpt.ai_results_search('heavens')`)).length === 0, "AI switch ignored");
+  expect((await q(`select * from horsegpt.ai_results_search('morning')`)).length === 0, "AI switch ignored");
   expect((await q(`select * from horsegpt.app_runs`)).length === 0, "member sees private report rows");
   const season = await q(`select * from horsegpt.producer_season_report(2026)`);
   expect(season.length === 0, "member gets someone's season report");

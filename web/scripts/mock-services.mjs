@@ -7,7 +7,7 @@ import { exampleContext, exampleExtractions } from "../src/features/uploads-docu
 import { weatherRoute } from "./mock-riding.mjs";
 import { wave4Registry } from "./mock-wave4/index.mjs";
 
-// The worked example (BRAZILLIONAIRE's paper, HEAVENS SAKES's Equistat PDF) for smart uploads:
+// The worked example (SILVERADO SUNRISE's paper, MORNING MESA's Equistat PDF) for smart uploads:
 // what the model "reads" from each file and what the registry returns for each name.
 const EX = JSON.parse(readFileSync(new URL("../tests/fixtures/extracted-example.json", import.meta.url), "utf8"));
 const [PAPER, REPORT] = exampleExtractions(EX).map((e) => e.read);
@@ -202,8 +202,8 @@ http.createServer((req, res) => {
         if (body.p_horse_id === "39616") return json(res, 200, PEDIGREE);
         if (body.p_horse_id === "5447175") return json(res, 200, ACRES_PED);
         const parent = PED_FOR.get(body.p_horse_id);
-        const sire = parent && parent === normName("EL SHADY ZORRERO");
-        return json(res, 200, sire ? [{ gen: "1", path: "S", ancestor_name: "EL SHADY ZORRERO", ancestor_breed: "QUARTER HORSE", ancestor_color: "GRAY", ancestor_foaled: CTX.ancestorYears[parent], ancestor_sex: null }] : []);
+        const sire = parent && parent === normName("EL CEDAR ROAMER");
+        return json(res, 200, sire ? [{ gen: "1", path: "S", ancestor_name: "EL CEDAR ROAMER", ancestor_breed: "QUARTER HORSE", ancestor_color: "GRAY", ancestor_foaled: CTX.ancestorYears[parent], ancestor_sex: null }] : []);
       }
       if (req.url.endsWith("horsegpt_horse_offspring")) {
         if (/acres of docsanna/i.test(body.p_parent_name)) return json(res, 200, ACRES_FOALS);

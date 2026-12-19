@@ -102,7 +102,7 @@ async function complete(jobId, result) {
 const paperResult = (extra = []) => ({
   kind: "registration_certificate", kind_confidence: 0.99, report_date: null, model: "gemini-2.5-flash-lite", ms: 1200,
   fields: [
-    { field: "horse.registered_name", grp: "horse", value: "BRAZILLIONAIRE", confidence: 0.99, page: 1, region: "subject block", quote: "BRAZILLIONAIRE" },
+    { field: "horse.registered_name", grp: "horse", value: "SILVERADO SUNRISE", confidence: 0.99, page: 1, region: "subject block", quote: "SILVERADO SUNRISE" },
     { field: "horse.reg_no", grp: "horse", value: "6013271", confidence: 0.98, page: 1, quote: "6013271" },
     { field: "horse.color", grp: "horse", value: "Bay", confidence: 0.97, page: 1, quote: "BAY" },
     { field: "sire.sire", grp: "pedigree", value: null, unknown: true, confidence: 0.4, page: 1, quote: "(1901)" },
@@ -123,7 +123,7 @@ async function fieldId(up, field) {
   const r = await db.query(`select id from horsegpt.upload_fields where upload_id = $1 and field = $2 and decision <> 'replaced'`, [up, field]);
   return r.rows[0].id;
 }
-async function horse(uid, name = "Brazillionaire", visibility = "members") {
+async function horse(uid, name = "Silverado Sunrise", visibility = "members") {
   await as("authenticated", uid);
   return (await db.query(`insert into horsegpt.animals (name, visibility) values ($1, $2) returning id`, [name, visibility])).rows[0].id;
 }
@@ -174,7 +174,7 @@ await check("upload: owner registers a file, it is queued; another member cannot
   await mustFail(`update horsegpt.uploads set status = 'saved' where id = $1`, [up], /permission denied/);
   await mustFail(`insert into horsegpt.uploads (file_path, mime_type, size_bytes, file_sha256) values ($1, 'image/jpeg', 1, $2)`,
     [`${a}/x.jpg`, sha("z")], /permission denied/);
-  assert((await db.query(`update horsegpt.uploads set title = 'Brazillionaire papers' where id = $1`, [up])).rowCount === 1, "owner edit");
+  assert((await db.query(`update horsegpt.uploads set title = 'Silverado Sunrise papers' where id = $1`, [up])).rowCount === 1, "owner edit");
 });
 
 await check("upload: refused in someone else's folder, wrong file kind, too big, unknown kind", async () => {
@@ -376,7 +376,7 @@ await check("review: 'Same horse?' match to the member's or a members-visible ho
   const { up } = await readPaper(a);
   const name = await fieldId(up, "horse.registered_name");
   const hidden = await horse(b, "Secret Mare", "private");
-  const open = await horse(b, "Heavens Sakes", "members");
+  const open = await horse(b, "Morning Mesa", "members");
   await as("authenticated", a);
   await mustFail(`select horsegpt.upload_field_match($1, 'animal', $2, 0.9)`, [name, hidden], /HG_NOT_FOUND/);
   await db.query(`select horsegpt.upload_field_match($1, 'animal', $2, 0.7)`, [name, open]);
@@ -393,7 +393,7 @@ await check("save: nothing becomes a fact before the tap; then facts carry file,
   const a = await member();
   const b = await member();
   const { up } = await readPaper(a);
-  const h = await horse(a, "BRAZILLIONAIRE", "private");
+  const h = await horse(a, "SILVERADO SUNRISE", "private");
   await as("authenticated", a);
   for (const fld of ["horse.registered_name", "horse.reg_no", "horse.color"]) {
     await db.query(`select horsegpt.upload_field_match($1, 'animal', $2, 1)`, [await fieldId(up, fld), h]);
@@ -450,8 +450,8 @@ await check("undo: removes facts, the horse and membership it created; keeps a h
   await clearQueue();
   const a = await member();
   const { up } = await readPaper(a);
-  const created = await horse(a, "BRAZILLIONAIRE", "private");
-  const shared = await horse(a, "HEAVENS SAKES", "private");
+  const created = await horse(a, "SILVERADO SUNRISE", "private");
+  const shared = await horse(a, "MORNING MESA", "private");
   const second = await addUpload(a);
   await as("authenticated", a);
   await db.query(`select horsegpt.upload_field_match($1, 'animal', $2)`, [await fieldId(up, "horse.reg_no"), created]);
@@ -627,7 +627,7 @@ await check("facts: sources that disagree are both kept as disputed; the horse's
   await asOwner();
   const a = await member();
   const b = await member();
-  const h = await horse(a, "EL SHADY ZORRERO", "members");
+  const h = await horse(a, "EL CEDAR ROAMER", "members");
   await as("authenticated", a);
   const f1 = (await db.query(`select horsegpt.fact_add('animal', $1, 'foal_year', '1991', 'user', null, 'paper says 1991') id`, [h])).rows[0].id;
   await as("authenticated", b);

@@ -19,11 +19,11 @@ test("barn name 'X or Y' keeps X as the barn name", () => {
 });
 
 test("a second copy of a horse is found, the same horse is not", () => {
-  const rows = [{ id: "1", name: "BRAZILLIONAIRE", barn_name: "Bear" }, { id: "2", name: "Heavens Sakes", barn_name: null }];
-  assert.equal(findDuplicate(rows, "Brazillionaire", null)?.id, "1");
-  assert.equal(findDuplicate(rows, "Heavens  Sakes!", null)?.id, "2");
+  const rows = [{ id: "1", name: "SILVERADO SUNRISE", barn_name: "Bear" }, { id: "2", name: "Morning Mesa", barn_name: null }];
+  assert.equal(findDuplicate(rows, "Silverado Sunrise", null)?.id, "1");
+  assert.equal(findDuplicate(rows, "Morning  Mesa!", null)?.id, "2");
   assert.equal(findDuplicate(rows, "New Horse", "bear")?.id, "1");
-  assert.equal(findDuplicate(rows, "BRAZILLIONAIRE", "Bear", "1"), null); // editing Bear himself
+  assert.equal(findDuplicate(rows, "SILVERADO SUNRISE", "Bear", "1"), null); // editing Bear himself
   assert.equal(findDuplicate(rows, "Kite", null), null);
   assert.ok(sameName("Baby Bear", "babybear"));
 });

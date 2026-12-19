@@ -18,14 +18,14 @@ test("each file read fits the model schema", () => {
   assert.equal(parseFileRead({ document_kind: "nope" }), null);
 });
 
-test("the paper is for BRAZILLIONAIRE and the PDF is for his dam", () => {
-  assert.equal(paper.read.horse.name.value, "BRAZILLIONAIRE");
+test("the paper is for SILVERADO SUNRISE and the PDF is for his dam", () => {
+  assert.equal(paper.read.horse.name.value, "SILVERADO SUNRISE");
   assert.equal(paper.read.horse.reg_no.value, "6013271");
-  assert.equal(report.read.horse.name.value, "HEAVENS SAKES");
-  assert.equal(paper.read.ancestors.find((a) => a.path === "D").name, "HEAVENS SAKES");
+  assert.equal(report.read.horse.name.value, "MORNING MESA");
+  assert.equal(paper.read.ancestors.find((a) => a.path === "D").name, "MORNING MESA");
   const p = buildProposal(extractions, ctx);
-  assert.match(p.intro, /registration paper for BRAZILLIONAIRE/);
-  assert.match(p.intro, /HEAVENS SAKES\*\*, his dam/);
+  assert.match(p.intro, /registration paper for SILVERADO SUNRISE/);
+  assert.match(p.intro, /MORNING MESA\*\*, his dam/);
 });
 
 test("48 placings add up to the printed $77,407.40, to the cent", () => {
@@ -37,7 +37,7 @@ test("48 placings add up to the printed $77,407.40, to the cent", () => {
   assert.deepEqual(years.map((y) => [y.year, y.placings, y.earnings]), [
     ["2015", 2, 13027], ["2016", 31, 58500.39], ["2017", 8, 2199.33], ["2018", 2, 1979.42], ["2019", 5, 1701.26],
   ]);
-  assert.deepEqual(years.find((y) => y.year === "2017").riders, ["Craig W Brooks", "Brad Lieblong"]);
+  assert.deepEqual(years.find((y) => y.year === "2017").riders, ["Wade N Toller", "Sam Alder"]);
 });
 
 test("a wrong total is shown, not hidden", () => {
@@ -47,22 +47,22 @@ test("a wrong total is shown, not hidden", () => {
   assert.match(p.steps.find((s) => s.id === "results").text, /doesn't match the rows/);
 });
 
-test("matcher: 3 registry rows for HEAVENS SAKES become one horse", () => {
-  const m = matchHorse({ name: "HEAVENS SAKES", reg_no: "5456182", year: "2012" }, ctx);
+test("matcher: 3 registry rows for MORNING MESA become one horse", () => {
+  const m = matchHorse({ name: "MORNING MESA", reg_no: "5456182", year: "2012" }, ctx);
   assert.equal(m.status, "linked");
   assert.equal(m.duplicates, 2);
   assert.deepEqual(m.ids, ["30905", "45319", "124208"]);
 });
 
 test("matcher: new horse, IBR placeholder years, spelling conflict", () => {
-  assert.equal(matchHorse({ name: "BRAZILLIONAIRE", reg_no: "6013271", year: "2019" }, ctx).status, "new");
-  const leo = matchHorse({ name: "SHADY LEO 01IBR", reg_no: "I0000151", year: "1901" }, ctx);
+  assert.equal(matchHorse({ name: "SILVERADO SUNRISE", reg_no: "6013271", year: "2019" }, ctx).status, "new");
+  const leo = matchHorse({ name: "CEDAR LEO 01IBR", reg_no: "I0000151", year: "1901" }, ctx);
   assert.equal(leo.status, "linked");
   assert.equal(leo.conflict, undefined);
-  const spark = matchHorse({ name: "RUNING SPARK", reg_no: "2919185", year: "1990" }, ctx);
+  const spark = matchHorse({ name: "RUNING FLARE", reg_no: "2919185", year: "1990" }, ctx);
   assert.equal(spark.status, "linked");
-  assert.match(spark.conflict, /spelling: paper RUNING SPARK, registry RUNNING SPARK/);
-  assert.equal(matchHorse({ name: "EL SHADY ZORRERO", reg_no: "3775591", year: "1991" }, ctx).status, "new");
+  assert.match(spark.conflict, /spelling: paper RUNING FLARE, registry RUNNING FLARE/);
+  assert.equal(matchHorse({ name: "EL CEDAR ROAMER", reg_no: "3775591", year: "1991" }, ctx).status, "new");
 });
 
 test("matcher: a horse with the same year and number in the member's records links to it", () => {
@@ -75,26 +75,26 @@ test("review: five checks in order, plus the possible BROTY result, nothing deci
   const p = buildProposal(extractions, ctx);
   assert.deepEqual(p.steps.map((s) => s.kind), ["confirm-horse", "link-dam", "sire", "people", "results", "possible"]);
   const sire = p.steps.find((s) => s.id === "sire");
-  assert.match(sire.text, /3 other horses' pedigrees \(ZORRO FLIT, HOT SHOT SHADY and HE DARES THE DEVIL\)/);
+  assert.match(sire.text, /3 other horses' pedigrees \(ROAMER FLIT, HOT SHOT CEDAR and HE CHASES THE WIND\)/);
   assert.match(sire.text, /link all 4 foals/);
   const dam = p.steps.find((s) => s.id === "dam");
   assert.match(dam.note, /listed 3 times/);
   const people = p.steps.find((s) => s.id === "people");
-  assert.match(people.text, /CLAY PECK\*\* is the breeder and current owner on the paper, already in our records, and the Equistat PDF lists him as HEAVENS SAKES's owner in 2018 to 2019\. One person, 3 places/);
+  assert.match(people.text, /OWEN MARLOW\*\* is the breeder and current owner on the paper, already in our records, and the Equistat PDF lists him as MORNING MESA's owner in 2018 to 2019\. One person, 3 places/);
   const res = p.steps.find((s) => s.id === "results");
   assert.equal(res.stats[0].n, "45");
   assert.equal(res.stats[1].n, "3");
   assert.equal(res.rows.filter((r) => r.dup).length, 3);
   const maybe = p.steps.find((s) => s.kind === "possible");
-  assert.match(maybe.text, /31st at The BROTY 2026 in Fort Worth, ridden by Kyle Leleux/);
+  assert.match(maybe.text, /31st at The BROTY 2026 in Fort Worth, ridden by Toby Harlan/);
   assert.equal(maybe.confidence, 0.7);
 });
 
 test("review: conflicts are listed for the member", () => {
   const p = buildProposal(extractions, ctx);
-  assert.ok(p.conflicts.some((c) => /RUNING SPARK spelling/.test(c)));
-  assert.ok(p.conflicts.some((c) => /SHADY LEO, EL ANNIE BELL and TWO ANNIE BELL/.test(c)));
-  assert.ok(p.conflicts.some((c) => /EL SHADY ZORRERO foal year: paper 1991, registry 1990/.test(c)));
+  assert.ok(p.conflicts.some((c) => /RUNING FLARE spelling/.test(c)));
+  assert.ok(p.conflicts.some((c) => /CEDAR LEO, EL HATTIE BELL and TWO HATTIE BELL/.test(c)));
+  assert.ok(p.conflicts.some((c) => /EL CEDAR ROAMER foal year: paper 1991, registry 1990/.test(c)));
   assert.match(p.steps.find((s) => s.id === "sire").note, /foaled in 1991\. Pedigree records say 1990/);
   assert.match(p.draft.conflictsNote, /The paper wins here/);
 });
@@ -102,18 +102,18 @@ test("review: conflicts are listed for the member", () => {
 test("what this adds: creates, links and duplicates avoided", () => {
   const p = buildProposal(extractions, ctx);
   const strong = (xs) => xs.map((x) => x.strong);
-  assert.ok(strong(p.adds.creates).includes("BRAZILLIONAIRE"));
-  assert.ok(strong(p.adds.creates).includes("EL SHADY ZORRERO"));
+  assert.ok(strong(p.adds.creates).includes("SILVERADO SUNRISE"));
+  assert.ok(strong(p.adds.creates).includes("EL CEDAR ROAMER"));
   assert.ok(strong(p.adds.creates).includes("3 ancestors"));
-  assert.ok(strong(p.adds.creates).includes("Brad Lieblong and Craig W Brooks"));
+  assert.ok(strong(p.adds.creates).includes("Sam Alder and Wade N Toller"));
   assert.ok(strong(p.adds.creates).includes("28 shows, 45 results"));
-  assert.ok(strong(p.adds.links).includes("HEAVENS SAKES"));
-  assert.ok(strong(p.adds.links).includes("JL DASH TA HEAVEN, SIX RARE JEWELS"));
+  assert.ok(strong(p.adds.links).includes("MORNING MESA"));
+  assert.ok(strong(p.adds.links).includes("QX DASH TO CLOUDS, SIX QUIET GEMS"));
   assert.equal(p.counts.creates, 7);
-  assert.ok(strong(p.adds.duplicates).includes("HEAVENS SAKES listed 3 times"));
-  assert.ok(strong(p.adds.duplicates).includes("ZORRO FLIT and NOPRESSURENODIAMONDS"));
+  assert.ok(strong(p.adds.duplicates).includes("MORNING MESA listed 3 times"));
+  assert.ok(strong(p.adds.duplicates).includes("ROAMER FLIT and NOWORRIESNOHURRY"));
   assert.equal(p.draft.laterResults.length, 8);
-  assert.match(p.draft.question.text, /Teressa Peck 8th at Heber City, UT on Aug 2, 2019 for \$714\.23/);
+  assert.match(p.draft.question.text, /June Marlow 8th at Heber City, UT on Aug 2, 2019 for \$714\.23/);
 });
 
 test("nothing is saved on No; skipped steps are left out", () => {
@@ -132,17 +132,17 @@ test("nothing is saved on No; skipped steps are left out", () => {
 });
 
 test("privacy: street addresses, phones, emails and card numbers are masked", () => {
-  const s = maskPrivate("CLAY PECK 1234 N Cedar Ridge Rd, Box 55, call (435) 555-0182 or clay@example.com, card 4111 1111 1111 1111. AQHA 6013271");
+  const s = maskPrivate("OWEN MARLOW 1234 N Cedar Ridge Rd, Box 55, call (435) 555-0182 or clay@example.com, card 4111 1111 1111 1111. AQHA 6013271");
   assert.doesNotMatch(s, /1234|Cedar|555|example\.com|4111/);
-  assert.match(s, /CLAY PECK/);
+  assert.match(s, /OWEN MARLOW/);
   assert.match(s, /6013271/);
-  const read = parseFileRead({ ...paper.read, people: [{ ...paper.read.people[0], name: "CLAY PECK 1234 Main St" }] });
-  assert.equal(read.people[0].name, "CLAY PECK [address hidden]");
+  const read = parseFileRead({ ...paper.read, people: [{ ...paper.read.people[0], name: "OWEN MARLOW 1234 Main St" }] });
+  assert.equal(read.people[0].name, "OWEN MARLOW [address hidden]");
 });
 
 test("names and dates", () => {
-  assert.equal(normName("SHADY LEO 01IBR"), "SHADY LEO");
-  assert.equal(personName("LIEBLONG, BRAD"), "Brad Lieblong");
+  assert.equal(normName("CEDAR LEO 01IBR"), "CEDAR LEO");
+  assert.equal(personName("ALDER, SAM"), "Sam Alder");
   assert.equal(isoDate("12/07/15"), "2015-12-07");
   assert.equal(isoDate("2019-04-07"), "2019-04-07");
 });

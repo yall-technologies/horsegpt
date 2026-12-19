@@ -48,6 +48,9 @@ run "policy" python3 "$ROOT/scripts/policy_check.py"
 run "catalog" python3 "$ROOT/scripts/blueprint/catalog_ts.py" --check
 run "pinned-apps-guard" python3 "$ROOT/scripts/pinned_apps_guard.py"
 run "language-law" python3 "$ROOT/scripts/language_law.py"
+run "no-md-files" bash -c "cd \"$ROOT\" && python3 scripts/no_md.py"
+run "sharding" python3 "$ROOT/scripts/shard_check.py"
+run "bare-numbers" node scripts/magic-numbers.mjs
 run "line-law-py-sh" python3 "$ROOT/scripts/line_law.py"
 run "weakening-scan" weakening_scan
 run "three-way-match" three_way

@@ -53,8 +53,8 @@ const RAW = [
   ["hpFall26", "167", "SHAWNE BAY STREAK", "SHAWNE BAY", "THUNDERS FIRST LADY", "C", 2025, 12500, "Sold"],
   ["hpFall26", "171", "BAY THUNDER JET", "SHAWNE BAY", "JETS LAST DANCE", "F", 2025, 9500, "Sold"],
   ["hpFall26", "188", "STREAKIN SIXES", "SIX MOVES", "STREAKIN DIVA", "F", 2025, 16000, "Sold"],
-  ["hpFall26", "203", "DASH TA THE CASH", "DASH TA FAME", "BLUES CASH GIRL", "C", 2025, null, "Out"],
-  ["hpFall26", "215", "BRAZILLIONAIRES GIRL", "BRAZILLIONAIRE", "FAMES FIRST LADY", "F", 2025, 52000, "Sold"],
+  ["hpFall26", "203", "DASH TA THE CASH", "DASH TO GLORY", "BLUES CASH GIRL", "C", 2025, null, "Out"],
+  ["hpFall26", "215", "SILVERADO SUNRISES GIRL", "SILVERADO SUNRISE", "FAMES FIRST LADY", "F", 2025, 52000, "Sold"],
   ["hpFall26", "226", "EPIC FIRST DOWN", "EPIC LEADER", "FIRST DOWN DAISY", "C", 2025, 14500, "Sold"],
   ["hpFall26", "239", "SLICK SIX DESIGN", "SLICK BY DESIGN", "SIX MOVES BABE", "F", 2025, 19500, "Sold"],
   ["hpFall26", "244", "FLITTIN TO FAME", "FIRE WATER FLIT", "FAMOUS LADY JET", "F", 2025, 8000, "RNA"],
@@ -62,7 +62,7 @@ const RAW = [
   ["hpFall26", "263", "JL STREAKIN SIX", "JL SIRIUSLY STREAKIN", "SIX MOVES LADY", "G", 2025, 13500, "Sold"],
   ["hpFall26", "270", "BOLD BAY FAME", "FAMOUS BAY", "BOLD DASH BABE", "C", 2025, 7500, "Sold"],
   ["hpWinter26", "18", "SIX MOVES N JETS", "SIX MOVES", "FAMOUS JET LADY", "M", 2019, 28500, "Sold", "FAMOUS LIL JET"],
-  ["hpWinter26", "24", "DASHIN FRENCH GIRL", "FRENCHMANS GUY", "DASHIN BLUE DIVA", "M", 2017, 21000, "Sold", "BRAZILLIONAIRE"],
+  ["hpWinter26", "24", "DASHIN FRENCH GIRL", "FRENCHMANS GUY", "DASHIN BLUE DIVA", "M", 2017, 21000, "Sold", "SILVERADO SUNRISE"],
   ["hpWinter26", "37", "JETS BAY LADY", "SHAWNE BAY", "JET LADY DASH", "M", 2016, 6500, "RNA", "SHAWNE BAY"],
   ["hpWinter26", "45", "FAMOUS FIRST ROSE", "FAMOUS LIL JET", "ROSE OF THE STREAK", "F", 2025, 15500, "Sold"],
   ["hpWinter26", "52", "BAY BOLD THUNDER", "SHAWNE BAY", "BOLD THUNDER GIRL", "G", 2024, 10500, "Sold"],
@@ -75,9 +75,9 @@ const RAW = [
   ["hpFall25", "164", "BAY DASH THUNDER", "SHAWNE BAY", "DASHING FIRST LADY", "G", 2024, 6000, "RNA"],
   ["hpFall25", "172", "FAMOUS BAY DREAM", "FAMOUS BAY", "FAMOUS DREAM GIRL", "F", 2024, 12000, "Sold"],
   ["hpFall25", "181", "FAMOUS BAY CASH", "FAMOUS BAY", "BLUES CASH GIRL", "C", 2024, 9000, "Sold"],
-  ["hpFall25", "195", "BRAZILLIONAIRE BLUE", "BRAZILLIONAIRE", "DASHIN BLUE DIVA", "C", 2024, 47500, "Sold"],
+  ["hpFall25", "195", "SILVERADO SUNRISE BLUE", "SILVERADO SUNRISE", "DASHIN BLUE DIVA", "C", 2024, 47500, "Sold"],
   ["hpFall25", "208", "SIX MOVES FAME", "SIX MOVES", "FAMES FIRST LADY", "F", 2024, 17500, "Sold"],
-  ["hpFall25", "214", "DASH TA RICHES", "DASH TA FAME", "RICH LADY JET", "F", 2024, 25000, "Sold"],
+  ["hpFall25", "214", "DASH TA RICHES", "DASH TO GLORY", "RICH LADY JET", "F", 2024, 25000, "Sold"],
   ["hpFall17", "141", "GUNS R FOR THUNDER", "SHAWNE BAY", "THUNDERS FIRST LADY", "C", 2016, 18500, "Sold"],
   ["pink26", "7", "PINK JET SET", "FAMOUS LIL JET", "PINK STREAK LADY", "F", 2025, 38000, "Sold"],
   ["pink26", "12", "FRENCH PINK GUY", "FRENCHMANS GUY", "PINK DASH DIVA", "G", 2025, 29500, "Sold"],
@@ -167,11 +167,11 @@ function nameCheck(b) {
 }
 
 const PROGRAMS = {
-  "FAMOUS LIL JET": ["Pink Buckle", "Ruby Buckle", "Future Fame Fall Sale Incentive", "Royal Crown", "Diamond Classic"],
+  "FAMOUS LIL JET": ["Pink Buckle", "Ruby Buckle", "Future Fame Fall Sale Incentive", "Royal Crown", "Valley Classic"],
   "FRENCHMANS GUY": ["Pink Buckle", "Ruby Buckle", "Future Fame Fall Sale Incentive", "Royal Crown"],
   "SHAWNE BAY": ["Pink Buckle", "Future Fame Fall Sale Incentive"],
   "FAMOUS BAY": ["Ruby Buckle"],
-  "BRAZILLIONAIRE": ["Pink Buckle", "Ruby Buckle", "Royal Crown"],
+  "SILVERADO SUNRISE": ["Pink Buckle", "Ruby Buckle", "Royal Crown"],
   "SIX MOVES": ["Pink Buckle", "Ruby Buckle"],
 };
 function stallionPrograms(b) {
@@ -224,8 +224,8 @@ function seed() {
       lot("b1000000-0000-4000-8000-000000000002", A1, 2, "2025 bay colt by SHAWNE BAY", 250000, 25000, 400000, 5, 3 * H + 21 * 60_000, "open", { leader: OTHER, other_max: 600000, my_max: null, you_bid: true, reserve_cents: 450000 }),
       lot("b1000000-0000-4000-8000-000000000003", A1, 3, "2024 gray filly by FRENCHMANS GUY", 750000, 50000, 1100000, 12, 3 * H + 22 * 60_000, "open", { leader: ME, my_max: 1300000, reserve_cents: 1000000 }),
       lot("b1000000-0000-4000-8000-000000000004", A1, 4, "2025 palomino colt by SIX MOVES", 300000, 25000, null, 0, 3 * H + 23 * 60_000, "open", { reserve_cents: 500000 }),
-      lot("b1000000-0000-4000-8000-000000000005", A2, 1, "2024 sorrel gelding by BRAZILLIONAIRE", 1000000, 50000, null, 0, 7 * 24 * H),
-      lot("b1000000-0000-4000-8000-000000000006", A3, 1, "2015 bay mare by DASH TA FAME, in foal to FAMOUS LIL JET", 1500000, 50000, 2350000, 14, -27 * 24 * H, "sold", { leader: OTHER }),
+      lot("b1000000-0000-4000-8000-000000000005", A2, 1, "2024 sorrel gelding by SILVERADO SUNRISE", 1000000, 50000, null, 0, 7 * 24 * H),
+      lot("b1000000-0000-4000-8000-000000000006", A3, 1, "2015 bay mare by DASH TO GLORY, in foal to FAMOUS LIL JET", 1500000, 50000, 2350000, 14, -27 * 24 * H, "sold", { leader: OTHER }),
       lot("b1000000-0000-4000-8000-000000000007", A3, 2, "2012 sorrel mare by FRENCHMANS GUY", 800000, 50000, 950000, 4, -27 * 24 * H + 60_000, "passed", { leader: OTHER, reserve_cents: 1200000 }),
     ],
     listings: [

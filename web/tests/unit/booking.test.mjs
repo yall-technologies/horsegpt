@@ -31,10 +31,10 @@ test("slots group by local day", () => {
 });
 
 test("calendar file has the time, place and a 1-hour alarm", () => {
-  const ics = bookingIcs({ id: "abc", title: "Lesson; barrels", place: "Peck Ranch, Gillette", starts_at: "2026-12-17T15:00:00Z", ends_at: "2026-12-17T16:00:00Z" }, new Date("2026-12-16T00:00:00Z"));
+  const ics = bookingIcs({ id: "abc", title: "Lesson; barrels", place: "Marlow Ranch, Gillette", starts_at: "2026-12-17T15:00:00Z", ends_at: "2026-12-17T16:00:00Z" }, new Date("2026-12-16T00:00:00Z"));
   assert.match(ics, /DTSTART:20261217T150000Z/);
   assert.ok(ics.includes("SUMMARY:Lesson\\; barrels"));
-  assert.ok(ics.includes("LOCATION:Peck Ranch\\, Gillette"));
+  assert.ok(ics.includes("LOCATION:Marlow Ranch\\, Gillette"));
   assert.match(ics, /TRIGGER:-PT1H/);
 });
 
