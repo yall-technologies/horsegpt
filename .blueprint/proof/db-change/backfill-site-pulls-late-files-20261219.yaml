@@ -42,8 +42,8 @@ steps:
       ref: 'approval: Kinnon Dec 19 16:45 UTC, load every horse site and entry app (site-pulls thread); 21:04 worldwide'
   DB-8:
     status: missing
-    why: applied live by the Mac; not on the yalls-backend list (history-row insert blocked by auto mode, approval
-      being sought by the data-pull thread)
+    why: applied live by the Mac before inspection, not by the pipeline; history rows 20261219220000-220090 recorded
+      22:06 after Kinnon's card yes 22:05
   DB-9:
     status: missing
     why: after-merge step

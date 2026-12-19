@@ -10,7 +10,7 @@ roadmap_item: S-D-02-02
 status: backfill
 backfill:
   audited_by: Audit thread 'Audit today's work against the locked processes', Dec 19 21:15-22:00 UTC, read only
-  note: 'Self-reported miss: schema change live before VERIFIED, after the audit rule was set.'
+  note: 'Self-reported miss: schema change live before VERIFIED (by 22:02:21 UTC).'
 steps:
   DB-1:
     status: done
@@ -37,8 +37,9 @@ steps:
       ref: read by scripts/loaders/pipeline/quality.py
   DB-6:
     status: missing
-    why: applied ~22:10 before any inspector pass; inspector to check quality.py splicing row_filter as raw SQL
-      from the rules table
+    why: applied by 22:02:21 UTC before any inspector pass; inspector High (raw SQL from the rules table) fixed
+      in 9fef373 (allow-listed JSON, read-only check with time limit, CI test), JSON change file held, re-inspection
+      pending
   DB-7:
     status: done
     evidence:
@@ -46,7 +47,8 @@ steps:
       ref: 'approval: standing full-auto message cmsg_01WW137n9H7GCZqBpA7dWu7DGwbQN5fHUMYEuf1iRRWz2k (add-only only)'
   DB-8:
     status: missing
-    why: applied live by the Mac before inspection (process miss reported by the data-pull thread 22:02)
+    why: applied live by the Mac by 22:02:21 UTC before inspection (process miss reported by the data-pull thread);
+      history row recorded 22:06 after Kinnon's 22:05 yes
   DB-9:
     status: missing
     why: after-merge step
