@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Pure helpers for the organizer (producer) screens. Safe on the client and the server.
 
 export const EVENT_KINDS = [
@@ -55,7 +56,7 @@ const DIV_SPLITS: Record<number, number[]> = {
   1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10], 5: [30, 25, 20, 15, 10], 6: [28, 22, 18, 14, 10, 8],
 };
 export function defaultDivisionSplit(n: number): number[] {
-  return DIV_SPLITS[Math.max(1, Math.min(6, n))];
+  return need(DIV_SPLITS[Math.max(1, Math.min(6, n))], "DIV_SPLITS[Math.max(1, Math.min(6, n))]");
 }
 const PLACE_PCTS: Record<number, number[]> = {
   1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10], 5: [30, 25, 20, 15, 10], 6: [25, 20, 18, 15, 12, 10],

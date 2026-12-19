@@ -117,7 +117,7 @@ export function splitHandles(text: string): { text: string; handle?: boolean }[]
   for (const m of text.matchAll(re)) {
     const at = (m.index ?? 0) + (m[1] ?? "").length;
     if (at > last) out.push({ text: text.slice(last, at) });
-    out.push({ text: m[2], handle: true });
+    out.push({ text: (m[2] ?? ""), handle: true });
     last = at + (m[2] ?? "").length;
   }
   if (last < text.length) out.push({ text: text.slice(last) });

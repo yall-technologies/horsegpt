@@ -34,7 +34,7 @@ export type Done = { ok: true; data?: unknown } | { ok: false; error: string };
 /** Plain words for a database refusal (the functions raise "HG_CODE: words"). */
 export function friendly(message: string | undefined, fallback = "That didn't save. Check your signal and try again."): string {
   const m = /HG_[A-Z_]+: (.+)$/.exec(message ?? "");
-  if (m) return m[1];
+  if (m) return (m[1] ?? "");
   if (/Sign in first/.test(message ?? "")) return "Sign in again to do that.";
   return fallback;
 }

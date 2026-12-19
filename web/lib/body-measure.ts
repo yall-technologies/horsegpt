@@ -66,7 +66,7 @@ export type BcsBand = { score: number; name: string; plain: string; tone: "bad" 
 /** The whole-number band name for a score. */
 export function bcsName(score: number): string {
   const s = Math.round(score);
-  return ["", "Poor", "Very thin", "Thin", "Moderately thin", "Moderate (ideal)", "Moderately fleshy", "Fleshy", "Fat", "Extremely fat"][Math.min(9, Math.max(1, s))];
+  return (["", "Poor", "Very thin", "Thin", "Moderately thin", "Moderate (ideal)", "Moderately fleshy", "Fleshy", "Fat", "Extremely fat"][Math.min(9, Math.max(1, s))] ?? "");
 }
 
 /** Average of the area scores (1 to 9), to the nearest half point. null when no area is scored. */

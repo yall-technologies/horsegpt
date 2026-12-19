@@ -126,7 +126,7 @@ function MareCard({ it, records, now, tz, today }: { it: BoardItem; records: Bre
       <div className="grid gap-1 rounded-[12px] border border-line bg-side px-3 py-3" aria-label={`${it.mareLabel}: readiness`} role="group">
         <p className="text-[17px] font-semibold">{r.words}</p>
         <ul className="list-disc pl-5 text-[15px]">{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
-        {r.sourceIds.length > 0 && <p className="text-[14px] text-muted">Sources {r.sourceIds.map((sid) => { const s = FOAL_WATCH_SOURCES.find((x) => x.id === sid)!; return <SourceChip key={sid} source={{ id: SRC_NUM[sid], label: s.label, href: s.href }} />; })}</p>}
+        {r.sourceIds.length > 0 && <p className="text-[14px] text-muted">Sources {r.sourceIds.map((sid) => { const s = FOAL_WATCH_SOURCES.find((x) => x.id === sid)!; return <SourceChip key={sid} source={{ id: (SRC_NUM[sid] ?? 0), label: s.label, href: s.href }} />; })}</p>}
         <p className="mt-1 text-[15px]"><span className="text-muted">Last sign logged: </span>
           {last ? <span className="font-semibold">{signWords(last.signs)}</span> : <span className="font-semibold">none yet</span>}{when ? <span className="num"> · {when}</span> : null}</p>
       </div>

@@ -40,7 +40,7 @@ export function decodeYolox(out: ArrayLike<number>, size: number, minScore = 0.0
 /** The horse to follow: near where it was last frame, otherwise the most certain one. */
 export function pickHorse(boxes: Box[], prevCx: number | null, scale: number): Box | null {
   if (!boxes.length) return null;
-  if (prevCx == null) return boxes[0];
+  if (prevCx == null) return need(boxes[0], "boxes[0]");
   const cost = (b: Box) => Math.abs((b.x0 + b.x1) / 2 - prevCx) - 200 * scale * b.score;
   return boxes.reduce((a, b) => (cost(b) < cost(a) ? b : a));
 }
@@ -118,7 +118,7 @@ export function gatesFromRows(rows: GateRow[], tapT: number): BarrelGates {
       if (d < MIN_TURN_S || d > MAX_TURN_S) continue;
       const outside = Math.max(0, i0 - tapT, tapT - i1); // 0 when the tap is inside the turn
       const s = outside * 10 + Math.abs(tapT - (i0 + i1) / 2);
-      if (!best || s < best.s) best = { s, inside: outside === 0, entrance: lead[j - 1], exit: lead[j] };
+      if (!best || s < best.s) best = { s, inside: outside === 0, entrance: need(lead[j - 1], "lead[j - 1]"), exit: need(lead[j], "lead[j]") };
     }
     return best;
   };
@@ -141,7 +141,7 @@ export function gatesWithSpread(rows: GateRow[], tapT: number, tapPx: number): B
   const at = (off: number) => gatesFromRows(off ? rows.map((r) => ({ ...r, L: r.L + off, R: r.R + off })) : rows, tapT);
   const runs = [0, -tapPx, tapPx].map(at);
   const base = runs.find((g) => g.found);
-  if (!base || !base.entrance || !base.exit) return runs[0];
+  if (!base || !base.entrance || !base.exit) return need(runs[0], "runs[0]");
   const spread = (pick: (g: BarrelGates) => Gate | undefined, own: Gate) => {
     let pm = own.plusMinus;
     for (const g of runs) { const x = pick(g); if (x) pm = Math.max(pm, Math.abs(x.t - own.t)); }

@@ -251,7 +251,7 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
             <div className="flex flex-wrap gap-2">
               {step === "finish" && <Button type="button" variant="ghost" onClick={() => setStep("start")}>Back</Button>}
               {(step === "start" || (SPLITS_ON && (step === "finish" || step === "b1" || step === "b2"))) && (
-                <Button type="button" variant="primary" disabled={!canNext} onClick={() => { setStep(nextStep[step] ?? ""); if (step === "start") setI(Math.min(frameCount - 1, Math.round(frameCount * 0.9))); }}>
+                <Button type="button" variant="primary" disabled={!canNext} onClick={() => { setStep((nextStep[step] ?? "") ?? ""); if (step === "start") setI(Math.min(frameCount - 1, Math.round(frameCount * 0.9))); }}>
                   {step === "start" ? "Next: the finish" : step === "finish" ? "Next: barrels (optional)" : "Next barrel"}
                 </Button>
               )}

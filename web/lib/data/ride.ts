@@ -282,7 +282,7 @@ export async function watcherChoices(): Promise<Loaded<Watcher>> {
   const cards = await Promise.all(missing.slice(0, 50).map((id) => sb.rpc("member_card", { p_user: id })));
   cards.forEach((c) => {
     const card = (c.data as { user_id: string; display_name: string }[] | null)?.[0];
-    if (card) byId.set(card.user_id, { user_id: card.user_id, display_name: card.display_name, why: WHY.follow });
+    if (card) byId.set(card.user_id, { user_id: card.user_id, display_name: card.display_name, why: (WHY.follow ?? "") });
   });
   const failed = Boolean(conn.error && fol.error);
   return { rows: [...byId.values()].sort((a, b) => a.display_name.localeCompare(b.display_name)), failed };

@@ -73,18 +73,18 @@ export function parseVideoUrl(input: string): VideoRef | null {
   if (u.protocol !== "https:") return null;
   const host = u.hostname.replace(/^(www|m)\./, "");
   const parts = u.pathname.split("/").filter(Boolean);
-  if (host === "youtu.be") return YT_ID.test(parts[0] ?? "") ? { provider: "youtube", key: parts[0] } : null;
+  if (host === "youtu.be") return YT_ID.test(parts[0] ?? "") ? { provider: "youtube", key: (parts[0] ?? "") } : null;
   if (host === "youtube.com" || host === "youtube-nocookie.com" || host === "music.youtube.com") {
     const v = u.searchParams.get("v");
     if (parts[0] === "watch" && v && YT_ID.test(v)) return { provider: "youtube", key: v };
-    if (["embed", "shorts", "live", "v"].includes(parts[0] ?? "") && YT_ID.test(parts[1] ?? "")) return { provider: "youtube", key: parts[1] };
+    if (["embed", "shorts", "live", "v"].includes(parts[0] ?? "") && YT_ID.test(parts[1] ?? "")) return { provider: "youtube", key: (parts[1] ?? "") };
     return null;
   }
   if (host === "vimeo.com") {
     const id = parts.find((p) => VIMEO_ID.test(p));
     return id ? { provider: "vimeo", key: id } : null;
   }
-  if (host === "player.vimeo.com" && parts[0] === "video" && VIMEO_ID.test(parts[1] ?? "")) return { provider: "vimeo", key: parts[1] };
+  if (host === "player.vimeo.com" && parts[0] === "video" && VIMEO_ID.test(parts[1] ?? "")) return { provider: "vimeo", key: (parts[1] ?? "") };
   return null;
 }
 export function validVideoKey(provider: string, key: string): boolean {

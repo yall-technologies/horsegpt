@@ -34,7 +34,7 @@ export async function addExpenseAction(_: MoneyResult, f: FormData): Promise<Mon
     const have = new Map((await listHorses()).rows.map((h) => [h.id, h]));
     const ids = [...new Set(f.getAll("horse").map(String))].filter((id) => have.has(id));
     let horses: { id: string; cents: number }[] = [];
-    if (ids.length === 1) horses = [{ id: ids[0], cents }];
+    if (ids.length === 1) horses = [{ id: (ids[0] ?? ""), cents }];
     else if (ids.length > 1) {
       if (str(f, "split", 8) === "custom") {
         horses = ids.map((id) => ({ id, cents: Math.round((parseMoney(str(f, `amt_${id}`, 14)) ?? 0) * 100) }));

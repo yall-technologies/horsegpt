@@ -98,7 +98,7 @@ export function runStats(runs: Run[]): RunStats | null {
     if (same.length >= 2) {
       const loss = bestSplits.map((b, i) => same.reduce((a, r) => a + ((r.splits![i] ?? 0) - b), 0) / same.length);
       const idx = loss.indexOf(Math.max(...loss));
-      slowestSplit = { index: idx, avgLossMs: loss[idx] };
+      slowestSplit = { index: idx, avgLossMs: (loss[idx] ?? 0) };
     }
   }
   return { count: valid.length, best, average, last10, trendPerRun, trendWords, bestSplits, slowestSplit };

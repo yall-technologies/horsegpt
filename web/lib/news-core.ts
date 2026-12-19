@@ -136,7 +136,7 @@ function child(block: string, names: string[]): string | null {
   for (const n of names) {
     const esc = n.replace(":", "\\:");
     const m = new RegExp(`<${esc}(?:\\s[^>]*)?>([\\s\\S]*?)</${esc}\\s*>`, "i").exec(block);
-    if (m) return m[1];
+    if (m) return (m[1] ?? "");
   }
   return null;
 }
@@ -149,7 +149,7 @@ function blocks(xml: string, name: string): { attrs: string; body: string }[] {
   const out: { attrs: string; body: string }[] = [];
   const re = new RegExp(`<${name}(\\s[^>]*)?>([\\s\\S]*?)</${name}\\s*>`, "gi");
   let m: RegExpExecArray | null;
-  while ((m = re.exec(xml)) && out.length < MAX_ITEMS) out.push({ attrs: m[1] ?? "", body: m[2] });
+  while ((m = re.exec(xml)) && out.length < MAX_ITEMS) out.push({ attrs: m[1] ?? "", body: (m[2] ?? "") });
   return out;
 }
 

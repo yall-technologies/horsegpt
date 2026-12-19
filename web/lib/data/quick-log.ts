@@ -89,9 +89,9 @@ export async function saveDraft(d: Draft, ctx: QuickCtx, origin: { shareUrl: (t:
 async function saveCare(d: CareDraft): Promise<SavedDraft> {
   const ids: string[] = [];
   const names: string[] = [];
-  for (let i = 0; i < d.horseIds.length; i++) {
+  for (const [i, animalId] of d.horseIds.entries()) {
     const r = await addCareRecord({
-      animalId: d.horseIds[i], area: d.area as AreaSlug, kind: d.appKind, title: d.title, date: d.date, details: d.product ? { product: d.product } : {},
+      animalId, area: d.area as AreaSlug, kind: d.appKind, title: d.title, date: d.date, details: d.product ? { product: d.product } : {},
       cost: d.centsEach != null ? d.centsEach / 100 : null, nextDueOn: d.nextDueOn,
     });
     if (!r.ok) {
@@ -160,5 +160,5 @@ export async function undoDraft(raw: string): Promise<Saved> {
     }
     if (!r.ok) fails.push(r.error);
   }
-  return fails.length ? { ok: false, error: fails[0] } : { ok: true, id: "" };
+  return fails.length ? { ok: false, error: fails[0] ?? "" } : { ok: true, id: "" };
 }

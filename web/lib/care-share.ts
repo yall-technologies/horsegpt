@@ -51,7 +51,7 @@ export function readSnapshot(text: string): { meta: SnapshotMeta; tables: (Table
   for (const r of t.rows) {
     const c = r.map(undefang);
     if (c[0] === "meta") { try { meta = JSON.parse((r[1] ?? "")) as SnapshotMeta; } catch { return null; } }
-    else if (c[0] === "table") tables.push({ key: c[1] as SectionKey, label: c[2], columns: c.slice(3).filter((x, i, a) => x !== "" || a.slice(i).some((y) => y !== "")), rows: [] });
+    else if (c[0] === "table") tables.push({ key: c[1] as SectionKey, label: (c[2] ?? ""), columns: c.slice(3).filter((x, i, a) => x !== "" || a.slice(i).some((y) => y !== "")), rows: [] });
     else if (c[0] === "row") tables.find((x) => x.key === c[1])?.rows.push(c.slice(2));
   }
   if (!meta) return null;
