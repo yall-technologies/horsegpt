@@ -2440,6 +2440,17 @@
    "target_id",
    "created_at"
   ],
+  "my_horses_alert_rules": [
+   "measure",
+   "app",
+   "target",
+   "alert_over",
+   "per",
+   "stop_ship",
+   "screen",
+   "active",
+   "updated_at"
+  ],
   "my_horses_events": [
    "id",
    "kind",
@@ -3722,6 +3733,24 @@
    "accepted_at",
    "removed_at"
   ],
+  "telemetry_daily": [
+   "day",
+   "app",
+   "measure",
+   "dim",
+   "total",
+   "n",
+   "updated_at"
+  ],
+  "telemetry_measures": [
+   "app",
+   "measure",
+   "label",
+   "unit",
+   "how",
+   "mode",
+   "sort"
+  ],
   "time_entries": [
    "id",
    "barn_id",
@@ -4297,6 +4326,26 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "_my_horses_set": [
+   {
+    "args": [
+     "p_day",
+     "p_measure",
+     "p_dim",
+     "p_total",
+     "p_n"
+    ],
+    "required": [
+     "p_day",
+     "p_measure",
+     "p_dim",
+     "p_total",
+     "p_n"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "_occurrences": [
@@ -17040,6 +17089,95 @@
      "my_role",
      "in_foal"
     ]
+   }
+  ],
+  "my_horses_alert_rule_save": [
+   {
+    "args": [
+     "p_measure",
+     "p_target",
+     "p_alert_over",
+     "p_per",
+     "p_active"
+    ],
+    "required": [
+     "p_measure",
+     "p_target",
+     "p_alert_over",
+     "p_per",
+     "p_active"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "my_horses_alerts_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "my_horses_health": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "measure",
+     "label",
+     "unit",
+     "how",
+     "today",
+     "target",
+     "alert_over",
+     "per",
+     "stop_ship",
+     "active",
+     "state",
+     "line",
+     "sort"
+    ]
+   }
+  ],
+  "my_horses_measure_value": [
+   {
+    "args": [
+     "p_measure",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_measure",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "numeric"
+   }
+  ],
+  "my_horses_telemetry_roll": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "my_horses_track": [
+   {
+    "args": [
+     "p_measure",
+     "p_dim",
+     "p_value"
+    ],
+    "required": [
+     "p_measure"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "my_invite_counts": [

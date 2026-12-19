@@ -29,7 +29,7 @@ export async function ChipsAdminPage() {
                     <td className="p-3">{r.member ?? "A member"}</td>
                     <td className="p-3">{r.found ? (r.horse ?? "A horse") : "No horse"}</td>
                     <td className="p-3">{r.told ? "Yes" : "No"}</td>
-                    <td className={`p-3 tabular-nums ${r.in_hour >= r.hour_limit ? "font-semibold text-danger" : ""}`}>{r.in_hour} of {r.hour_limit}</td>
+                    <td className={`p-3 tabular-nums ${r.in_hour >= r.hour_limit ? "font-semibold text-error" : ""}`}>{r.in_hour} of {r.hour_limit}</td>
                   </tr>
                 ))}
               </tbody>

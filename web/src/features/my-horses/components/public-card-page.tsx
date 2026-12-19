@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@core/ui";
 import { horseCard } from "../services/public-reads";
+import { track } from "../services/track";
 
 export const publicCardMetadata: Metadata = { title: "Horse" };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -13,6 +14,7 @@ const ID_WORDS: Record<string, string> = { microchip: "Microchip", tattoo: "Tatt
 export async function PublicCardPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const h = UUID.test(id) ? await horseCard(id) : null;
+  void track("public_card_renders");
   if (!h) return <main className="mx-auto max-w-[640px] p-4"><EmptyState icon="horse" title="This horse isn't shown here" body="Its owner keeps it to members or their team, or the link is wrong." action={{ label: "Find a horse", href: "/horse/find" }} /></main>;
   const facts: [string, string | number | null | undefined][] = [["Breed", h.breed], ["Sex", h.sex], ["Colour", h.color], ["Foaled", h.foal_year], ["Markings", h.markings],
     ["Registration", h.registry_ref], ["Lives at", [h.place?.page, h.place?.text].filter(Boolean).join(", ") || undefined],

@@ -4,6 +4,7 @@ import type { Me } from "@core/supabase/server";
 import { SEXES, clip } from "../domain/horse-actions-shared";
 import { editableAnimal } from "./editable-animal";
 import { BREED_TEXT, FOAL_YEAR_MIN, NAME_TEXT, NOTE_TEXT, SHORT_TEXT } from "../domain/text-limits";
+import { track } from "./track";
 
 const SALE = ["not_for_sale", "for_sale", "for_lease", "sold", "leased"];
 
@@ -29,6 +30,7 @@ export async function saveHorseFields(me: Me, form: FormData): Promise<string | 
     markings: clip(form.get("markings"), NOTE_TEXT),
     ...(SALE.includes(String(form.get("sale_status"))) ? { sale_status: String(form.get("sale_status")) } : {}),
   }).eq("id", id);
+  if (error && /HG_LOCKED/.test(error.message)) void track("locked_refusals");
   if (error) return /HG_LOCKED/.test(error.message) ? "A locked fact changed. Ask for a fix on the horse page instead." : "That didn't save. Check your signal and try again.";
   return null;
 }

@@ -33,3 +33,5 @@ export { WordsAdminPage, wordsAdminMetadata } from "./components/admin/words-pag
 export { FixesAdminPage, fixesAdminMetadata } from "./components/admin/fixes-page";
 export { ChipsAdminPage, chipsAdminMetadata } from "./components/admin/chips-page";
 export { ViewAsAdminPage, viewAsAdminMetadata } from "./components/admin/view-as-page";
+export { HealthAdminPage, healthAdminMetadata } from "./components/admin/health-page";
+export { telemetryJobsRoute } from "./services/telemetry-jobs-route";
