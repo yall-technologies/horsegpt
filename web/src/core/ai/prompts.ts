@@ -5,7 +5,7 @@ import { supabaseService } from "@core/supabase/service";
 // {{placeholders}} a prompt names, from lists that code owns (tool names, kinds). A missing prompt stops the caller.
 export type PromptKey =
   | "chat.system" | "chat.lang_es" | "chat.shortcuts" | "chat.agent" | "wiki.extract_facts"
-  | "uploads.extract" | "uploads.flyer" | "uploads.coggins" | "messages.translate" | "messages.call_recap" | "messages.catch_up" | "messages.help_write" | "messages.sticker_caption";
+  | "uploads.extract" | "uploads.flyer" | "uploads.coggins" | "messages.translate" | "messages.call_recap" | "messages.catch_up" | "messages.help_write" | "messages.sticker_caption" | "messages.page_assistant";
 
 const CACHE_MS = 60_000;
 const cache = new Map<PromptKey, { at: number; body: string }>();
