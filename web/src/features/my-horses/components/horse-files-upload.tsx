@@ -6,7 +6,8 @@ import { addHorseFiles, type HorseFileIn } from "../actions/add-horse-files";
 import { Button } from "@core/ui";
 import { HORSE_FILE_KINDS } from "@features/uploads-documents";
 import { BYTES_PER_KB, HEX_RADIX, REF_TEXT } from "../domain/text-limits";
-import { FILES_PER_UPLOAD, HORSE_FILE_MAX_BYTES, HORSE_FILE_MAX_MB } from "../config/limits";
+import type { UploadLimits } from "../services/upload-limits";
+import { mbToBytes } from "../domain/bytes";
 
 const TYPE_BY_EXT: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", heic: "image/heic", heif: "image/heif", webp: "image/webp" };
 const safe = (n: string) => n.replace(/[^\w.-]+/g, "_").slice(-REF_TEXT) || "file";
@@ -18,7 +19,7 @@ async function sha256(f: File) {
 
 // Add papers, Equi-Stat records, Coggins and other files (PDF or photo) to one horse. Files go straight from the
 // phone or laptop to the member's private folder, then are tied to the horse and shared with its people.
-export function HorseFilesUpload({ animalId, horseName }: { animalId: string; horseName: string }) {
+export function HorseFilesUpload({ animalId, horseName, limits }: { animalId: string; horseName: string; limits: UploadLimits }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState("registration_certificate");
@@ -41,7 +42,7 @@ export function HorseFilesUpload({ animalId, horseName }: { animalId: string; ho
         setBusy(`Uploading ${i + 1} of ${picked.length}…`);
         const type = TYPE_BY_EXT[f.name.split(".").pop()?.toLowerCase() ?? ""] ?? f.type;
         if (!/^(application\/pdf|image\/)/.test(type)) { setErr(`${f.name} isn't a PDF or photo.`); return; }
-        if (f.size > HORSE_FILE_MAX_BYTES) { setErr(`${f.name} is over ${HORSE_FILE_MAX_MB} MB.`); return; }
+        if (f.size > mbToBytes(limits.fileMb)) { setErr(`${f.name} is over ${limits.fileMb} MB.`); return; }
         const path = `${data.user.id}/horse-files/${batch}/${i}-${safe(f.name)}`;
         const { error } = await sb.storage.from("records").upload(path, f, { contentType: type, upsert: false });
         if (error) { setErr(`${f.name} didn't upload. Check your signal and try again.`); return; }
@@ -73,7 +74,7 @@ export function HorseFilesUpload({ animalId, horseName }: { animalId: string; ho
         <input id="file-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="AQHA papers" className="input min-h-14 md:min-h-12" />
       </div>
       <input ref={input} id="horse-file-input" type="file" multiple accept="application/pdf,image/*,.pdf,.heic" className="sr-only"
-        onChange={(e) => { setPicked(Array.from(e.target.files ?? []).slice(0, FILES_PER_UPLOAD)); setErr(null); setDone(null); e.target.value = ""; }} data-testid="horse-file-input" />
+        onChange={(e) => { setPicked(Array.from(e.target.files ?? []).slice(0, limits.files)); setErr(null); setDone(null); e.target.value = ""; }} data-testid="horse-file-input" />
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" icon="file" onClick={() => input.current?.click()} disabled={Boolean(busy)}>{picked.length ? "Pick different files" : "Pick PDF or photo"}</Button>
         <Button variant="primary" icon="check" onClick={send} disabled={Boolean(busy) || !picked.length} data-testid="horse-file-save">{busy ?? "Save to horse"}</Button>

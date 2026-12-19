@@ -5,7 +5,8 @@ import { supabaseBrowser } from "@core/supabase/client";
 import { setHorsePhoto } from "../actions/set-horse-photo";
 import { Photo, Icon } from "@core/ui";
 import { ID_SUFFIX_CHARS } from "../domain/text-limits";
-import { HORSE_PHOTO_MAX_BYTES, HORSE_PHOTO_MAX_MB, PHOTO_EDGE_PX, PHOTO_JPEG_QUALITY } from "../config/limits";
+import { PHOTO_EDGE_PX, PHOTO_JPEG_QUALITY } from "../config/limits";
+import { mbToBytes } from "../domain/bytes";
 
 // Phone photos are big: shrink to 1600 px JPEG before sending (the photos bucket takes 5 MB a file).
 async function shrink(f: File): Promise<File> {
@@ -23,7 +24,7 @@ async function shrink(f: File): Promise<File> {
 }
 
 // The horse's photo spot. Owners and editors tap it (or "Add photo" / "Change photo") to pick or take a photo.
-export function HorsePhoto({ url, name, animalId, canEdit }: { url: string | null; name: string; animalId: string | null; canEdit: boolean }) {
+export function HorsePhoto({ url, name, animalId, canEdit, maxMb }: { url: string | null; name: string; animalId: string | null; canEdit: boolean; maxMb: number }) {
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -39,7 +40,7 @@ export function HorsePhoto({ url, name, animalId, canEdit }: { url: string | nul
     setBusy(true); setErr(null);
     try {
       const small = await shrink(f);
-      if (small.size > HORSE_PHOTO_MAX_BYTES) { setErr(`That photo is over ${HORSE_PHOTO_MAX_MB} MB. Pick a smaller one.`); return; }
+      if (small.size > mbToBytes(maxMb)) { setErr(`That photo is over ${maxMb} MB. Pick a smaller one.`); return; }
       const sb = supabaseBrowser();
       const { data } = await sb.auth.getUser();
       if (!data.user) { setErr("Sign in again, then try once more."); return; }

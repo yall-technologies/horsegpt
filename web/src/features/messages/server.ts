@@ -2,6 +2,7 @@
 // Travel, Marketplace and Accounts switch to this door in the Phase 3 join-up batch.
 import "server-only";
 
+export { MessagesGate } from "./components/messages-gate";
 export { InboxPage, inboxMetadata } from "./components/inbox-page";
 export { ConversationPage, conversationMetadata } from "./components/conversation-page";
 export { NewMessagePage, newMessageMetadata } from "./components/new-message-page";

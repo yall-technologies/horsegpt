@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { MESSAGES_PAGE } from "../domain/messages-data-shared";
 import { getThread } from "../services/get-thread";
 import { listMessages } from "../services/list-messages";
+import { threadPageSize } from "../services/thread-page-size";
 import { markRead } from "../services/mark-read";
 import { deleteMessageAction } from "../actions/delete-message-action";
 import { initials, timeAgo } from "@/lib/social-core";
@@ -23,7 +23,8 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
   const back = <Link href="/messages" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />All messages</Link>;
   if (!isUuid(id)) return <div className="mx-auto max-w-[760px]">{back}<NotHere /></div>;
   const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? sp.before : null;
-  const [info, msgs] = await Promise.all([getThread(id), listMessages(id, before)]);
+  const page = await threadPageSize();
+  const [info, msgs] = await Promise.all([getThread(id), listMessages(id, before, page)]);
   const t = info.rows[0];
   if (info.state === "error") return <div className="mx-auto max-w-[760px]">{back}<LoadFailed what="this conversation" href={`/messages/${id}`} /></div>;
   if (!t) return <div className="mx-auto max-w-[760px]">{back}<NotHere notOn={info.state === "missing"} /></div>;
@@ -64,7 +65,7 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
       <section aria-label="Messages" className="grid gap-2">
         {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${id}`} /> : (
           <>
-            {msgs.rows.length >= MESSAGES_PAGE && first && (
+            {msgs.rows.length >= page && first && (
               <Link href={`/messages/${id}?before=${encodeURIComponent(first.sent_at)}`} className="inline-flex min-h-12 items-center justify-self-center font-semibold">Show older messages</Link>
             )}
             {before && <Link href={`/messages/${id}`} className="inline-flex min-h-12 items-center justify-self-center font-semibold">Back to the newest</Link>}

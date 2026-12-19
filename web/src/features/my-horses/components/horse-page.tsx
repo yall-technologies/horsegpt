@@ -24,6 +24,7 @@ import { CARE_KINDS } from "@/lib/care-kinds";
 import { JournalTab, PeopleTab } from "./people-journal";
 import { REF_TEXT, YEAR_CHARS } from "../domain/text-limits";
 import { FOALS_SHOWN, PROGRAMS_SHOWN } from "../config/limits";
+import { uploadLimits } from "../services/upload-limits";
 
 export const horseMetadata: Metadata = { title: "Horse" };
 
@@ -46,7 +47,7 @@ export async function HorsePage({ params, searchParams }: {
     ? await sb.from("animals").select("id").eq("owner_id", me.userId).eq("registry_ref", ref).limit(1)
     : await sb.from("animals").select("id").eq("owner_id", me.userId).eq("id", ref.slice(2)).limit(1);
   const isMine = Boolean(mineRows?.length);
-  const access = await getHorseAccess(ref, horse.photoPath);
+  const [access, limits] = await Promise.all([getHorseAccess(ref, horse.photoPath), uploadLimits()]);
   const canEdit = access.canEdit;
 
   const saleStatus = programAnimalId(horse.source, ref, mineRows) ? ((await sb.from("animals").select("sale_status").eq("id", programAnimalId(horse.source, ref, mineRows)!).maybeSingle()).data?.sale_status ?? null) : null;
@@ -81,7 +82,7 @@ export async function HorsePage({ params, searchParams }: {
       )}
       <header className="grid gap-3 md:grid-cols-[168px_1fr] md:gap-6">
         <div className="flex items-center gap-3 md:block">
-          <HorsePhoto url={access.photoUrl} name={horse.name} animalId={access.animalId} canEdit={canEdit} />
+          <HorsePhoto url={access.photoUrl} name={horse.name} animalId={access.animalId} canEdit={canEdit} maxMb={limits.photoMb} />
           <div className="min-w-0 md:hidden"><Title horse={horse} /></div>
         </div>
         <div className="grid content-start gap-4">
@@ -152,7 +153,7 @@ export async function HorsePage({ params, searchParams }: {
       {tab === "results" && <RecordsTab what="results" horse={horse} isMine={canEdit} load={getHorseResults(ref)} />}
       {tab === "files" && (
         <div className="grid gap-5">
-          {canEdit && access.animalId && <HorseFilesUpload animalId={access.animalId} horseName={horse.callName || horse.name} />}
+          {canEdit && access.animalId && <HorseFilesUpload animalId={access.animalId} horseName={horse.callName || horse.name} limits={limits} />}
           <RecordsTab what="files" horse={horse} isMine={canEdit} load={getHorseFiles(ref)} />
         </div>
       )}

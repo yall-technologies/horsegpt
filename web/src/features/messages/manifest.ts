@@ -9,7 +9,7 @@ export const manifest = {
   name: "Messages",
   status: "legacy",
   owns: ["dm_delete_message", "dm_mark_read", "dm_messages", "dm_open", "dm_send", "dm_thread_card", "dm_threads"],
-  reads: ["member_card", "member_lookup", "member_search", "member_search_handles", "profiles", "report_item", "social_relation"],
+  reads: ["feature_switches", "member_card", "member_lookup", "member_search", "member_search_handles", "profiles", "report_item", "social_relation"],
   routes: ["/messages", "/messages/[id]", "/messages/new"],
   aiTools: [],
   switches: [],

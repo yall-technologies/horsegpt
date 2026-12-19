@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { getMe } from "@core/supabase/server";
 import { editableAnimal } from "../services/editable-animal";
 import { NAME_TEXT } from "../domain/text-limits";
-import { FILES_PER_UPLOAD } from "../config/limits";
+import { uploadLimits } from "../services/upload-limits";
 
 const FILE_KINDS = ["registration_certificate", "earnings_report", "coggins", "health_certificate", "vaccine_record", "vet_record",
   "show_record", "bill_of_sale", "dna_report", "breeding_certificate", "horse_photo", "other"];
@@ -18,7 +18,8 @@ export async function addHorseFiles(animalId: string, kind: string, title: strin
   if (!me) return { error: "Sign in again." };
   const sb = await editableAnimal(animalId);
   if (!sb) return { error: "Only this horse's owners and people with Can edit can add files." };
-  if (!files.length || files.length > FILES_PER_UPLOAD) return { error: `Pick between 1 and ${FILES_PER_UPLOAD} files.` };
+  const { files: most } = await uploadLimits();
+  if (!files.length || files.length > most) return { error: `Pick between 1 and ${most} files.` };
   const k = FILE_KINDS.includes(kind) ? kind : "other";
   const batch = crypto.randomUUID();
   let added = 0, duplicates = 0;

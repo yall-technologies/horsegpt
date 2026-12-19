@@ -3,6 +3,8 @@
 // Phase 3 join-up gives them a home every app can reach without an import loop.
 import "server-only";
 
+export { MyHorsesGate } from "./components/my-horses-gate";
+
 export { ClaimPage, claimMetadata } from "./components/claim-page";
 export { ClaimsPage, claimsMetadata } from "./components/claims-page";
 export { PublicHorsePage, publicHorseMetadata } from "./components/public-horse-page";

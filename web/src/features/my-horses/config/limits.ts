@@ -1,10 +1,5 @@
-// Product numbers My Horses uses today, named in one place. Build package W4 moves each into a database setting
-// edited in Admin Studio (StableBook spec 9.2 and 9.3); until then they keep today's behaviour unchanged.
-export const FILES_PER_UPLOAD = 20;
-export const HORSE_FILE_MAX_BYTES = 50_000_000;
-export const HORSE_FILE_MAX_MB = 50;
-export const HORSE_PHOTO_MAX_BYTES = 5_000_000;
-export const HORSE_PHOTO_MAX_MB = 5;
+// Screen layout numbers and the claim proof size. Files per upload and file and photo sizes moved to Admin Studio
+// settings in W4 (services/upload-limits.ts); the claim proof size moves with the claims queue panel (W10).
 export const CLAIM_PROOF_MAX_BYTES = 10_485_760;
 export const FOALS_SHOWN = 12;
 export const PROGRAMS_SHOWN = 50;
