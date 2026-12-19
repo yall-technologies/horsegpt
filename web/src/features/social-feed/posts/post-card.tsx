@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { tagLink } from "./tag-link";
+import { LinkCardView } from "./link-card-view";
+import { HandlePeek } from "../people/handle-peek";
 import type { FeedPost } from "../feed/social-data";
 import { reactAction } from "./social-actions";
 import { REASON_LABEL } from "@features/trust-safety";
@@ -15,7 +17,7 @@ const LONG = 360;
 export function RichText({ text, className }: { text: string; className?: string }) {
   return (
     <p className={cx("whitespace-pre-line long-text", className)}>
-      {splitHandles(text).map((p, i) => (p.handle ? <strong key={i} className="font-semibold text-teal-dark">{p.text}</strong> : <span key={i}>{p.text}</span>))}
+      {splitHandles(text).map((p, i) => (p.handle ? <HandlePeek key={i} handle={p.text} /> : <span key={i}>{p.text}</span>))}
     </p>
   );
 }
@@ -53,6 +55,7 @@ export function PostCard({ post, now, full, reportOpen }: { post: FeedPost; now:
           {long && <Link href={`/feed/${post.id}`} className="mt-1 inline-flex min-h-12 items-center font-semibold">Read the whole post</Link>}
         </div>
       )}
+      {post.cards?.map((c) => <LinkCardView key={c.url} card={c} />)}
 
       {r && (
         <div className="flex gap-3 rounded-[14px] border border-line bg-side p-3.5">

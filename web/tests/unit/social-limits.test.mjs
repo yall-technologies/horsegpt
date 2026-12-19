@@ -1,5 +1,5 @@
 // Corral (social): every business limit is a settings row the admin panel edits, never a number in code.
-// Checks that each key Corral reads exists in its change file with a range, and that the old hard-coded names are gone.
+// Checks that each key Corral reads exists in one of its change files with a range, and that the old hard-coded names are gone.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -8,7 +8,8 @@ import { join } from "node:path";
 const WEB = new URL("../../", import.meta.url).pathname;
 const APP = join(WEB, "src/features/social-feed");
 const read = (p) => readFileSync(p, "utf8");
-const mig = read(join(WEB, "supabase/migrations/20261219110000_horsegpt_social_settings_lists.sql"));
+const MIGS = join(WEB, "supabase/migrations");
+const mig = readdirSync(MIGS).filter((n) => /^20261219110\d{3}_horsegpt_social_/.test(n)).map((n) => read(join(MIGS, n))).join("\n");
 const keys = [...read(join(APP, "config/limits.ts")).matchAll(/"(social_[a-z_]+)"/g)].map((m) => m[1]);
 
 function walk(dir, out = []) {
@@ -23,7 +24,7 @@ test("every limit Corral reads is a settings row with a lowest and highest value
   assert.ok(keys.length >= 20, `only ${keys.length} keys`);
   for (const k of keys) {
     const row = new RegExp(`\\('${k}', '[^']+'::jsonb, \\w+, \\w+, '(?:[^']|'')*', 'integer', \\d+, \\d+,`);
-    assert.match(mig, row, `${k} has no integer row with a range in the change file`);
+    assert.match(mig, row, `${k} has no integer row with a range in Corral's change files`);
   }
 });
 

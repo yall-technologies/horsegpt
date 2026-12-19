@@ -4,6 +4,7 @@ import "server-only";
 import { forgetCached } from "@core/data/user-cache";
 import { supabaseServer } from "@core/supabase/server";
 import { memberHandles } from "../people/handles";
+import { withCards, type LinkCard } from "./link-cards";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 import { mediaKind, mediaName, parseAudience, type Audience, type MediaKind, type Reaction } from "../domain/social-core";
 
@@ -36,6 +37,7 @@ export type FeedPost = {
   comment_count: number; reactions: Partial<Record<Reaction, number>>; my_reaction: Reaction | null;
   reason: string | null; // why it's in the feed: "You follow Cedar Draw Performance Horses"
   hidden: boolean; hidden_reason: string | null; // hidden by an admin; reason only for the author
+  cards?: LinkCard[]; // link previews (SO-14), added after loading
 };
 export type Comment = { id: string; author_id: string; author_name: string; author_handle: string | null; body: string; created_at: string; mine: boolean; hidden: boolean; hidden_reason: string | null };
 export type Notification = { id: string; category: string; kind: string; title: string; body: string | null; link: string | null; actor_name: string | null; created_at: string; read_at: string | null };
@@ -95,7 +97,7 @@ export async function signedLinks(paths: string[]): Promise<Record<string, strin
 async function posts(args: { p_scope: string; p_before?: string | null; p_limit?: number; p_post?: string; p_author?: string }): Promise<Loaded<FeedPost>> {
   const sb = await supabaseServer();
   const r = await loadRows<PostRow>(sb.rpc("social_posts", { p_scope: args.p_scope, p_before: args.p_before ?? null, p_limit: args.p_limit ?? (await socialLimits()).social_feed_page_size, p_post: args.p_post, p_author: args.p_author }));
-  return { ...r, rows: await withLinks(await withHandles(r.rows.map(toPost))) };
+  return { ...r, rows: await withCards(await withLinks(await withHandles(r.rows.map(toPost)))) };
 }
 export const listFeed = (scope: "following" | "everyone", before?: string | null) => posts({ p_scope: scope, p_before: before ?? null });
 export const getPost = (id: string) => posts({ p_scope: "post", p_post: id, p_limit: 1 });

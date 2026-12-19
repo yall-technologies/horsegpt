@@ -1,0 +1,23 @@
+import "server-only";
+import { supabaseService } from "@core/supabase/service";
+
+// Corral's on/off switches, read live from horsegpt.feature_flags (Admin Studio flips them, logged). Members can't
+// read that table, so this uses the server key. A missing row or no key reads as off. Cached briefly.
+export type SocialSwitch =
+  | "social_app" | "social_public_door" | "social_link_reader" | "social_auto_join" | "social_day_one_follows"
+  | "social_follower_export" | "social_meet" | "social_live" | "social_console" | "social_review_posts"
+  | "social_fundraisers" | "social_rehoming";
+
+const CACHE_MS = 30_000;
+let cache: { at: number; on: Set<string> } | null = null;
+
+export async function socialSwitch(key: SocialSwitch): Promise<boolean> {
+  if (!cache || Date.now() - cache.at >= CACHE_MS) {
+    const sb = supabaseService();
+    if (!sb) return false;
+    const { data, error } = await sb.from("feature_flags").select("key, enabled").like("key", "social\\_%");
+    if (error) return false;
+    cache = { at: Date.now(), on: new Set(((data ?? []) as { key: string; enabled: boolean }[]).filter((r) => r.enabled).map((r) => r.key)) };
+  }
+  return cache.on.has(key);
+}

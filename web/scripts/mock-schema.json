@@ -2183,6 +2183,16 @@
    "handled_at",
    "admin_note"
   ],
+  "link_cards": [
+   "url_hash",
+   "url",
+   "title",
+   "description",
+   "image_url",
+   "site",
+   "ok",
+   "fetched_at"
+  ],
   "listing_alerts": [
    "id",
    "owner_id",

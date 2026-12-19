@@ -1,12 +1,14 @@
 import { CAP_LINKS_JSON, CAP_POST_FILES, MB } from "../config/caps";
 import { socialLimits } from "../config/limits";
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import { getMe } from "@core/supabase/server";
 import { createPost, storePostMedia, type MediaItem } from "../feed/social-data";
 import { saveLinks } from "@features/uploads-documents/server";
 import { parseLinks } from "@features/uploads-documents";
 import { isAudience, isUuid } from "../domain/social-core";
+import { extractUrls } from "../domain/link-meta";
+import { readLinkCards } from "./link-reader";
 
 const Stored = z.array(z.object({ path: z.string().max(400), name: z.string().max(200), type: z.string().max(100) })).max(CAP_POST_FILES);
 const opt = (v: FormDataEntryValue | null) => (isUuid(String(v ?? "")) ? String(v) : null);
@@ -58,5 +60,8 @@ export async function postsPost(req: Request) {
   });
   if (!r.ok) return NextResponse.json({ error: r.error, missing: r.missing }, { status: r.missing ? 503 : 400 });
   if (tagged.length) await saveLinks("feed_post", r.data || postId, tagged);
+  // Link previews are read after the answer goes back, so a slow site never holds up the post (SO-11, SO-14).
+  const urls = extractUrls(body, L.social_link_cards_per_post);
+  if (urls.length) after(() => readLinkCards(urls));
   return NextResponse.json({ id: r.data || postId });
 }

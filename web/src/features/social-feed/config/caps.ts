@@ -81,3 +81,11 @@ const GIFT_50 = 5000;
 const GIFT_100 = 10_000;
 export const GIFT_AMOUNTS_CENTS = [GIFT_10, GIFT_25, GIFT_50, GIFT_100] as const;
 export const CAP_POST_FILES = 10; // database ceiling (posts_media_check); the live limit is the social_post_max_files setting
+// Link reader format ceilings (link_cards columns and how much of a page is read for its preview tags).
+export const CAP_URL = 2048;
+export const CAP_CARD_TITLE = 300;
+export const CAP_CARD_TEXT = 600;
+export const CAP_CARD_SITE = 120;
+export const CAP_LINK_HTML_BYTES = 262_144;
+export const CAP_LINK_HOPS = 3;
+export const HTTP_REDIRECT_FIRST = 300; // 3xx answers are redirects
