@@ -1,3 +1,5 @@
+import { friendState } from "../../friends/friend-data";
+import { FriendButton } from "../../friends/friend-bits";
 import { socialLimits } from "../../config/limits";
 import { SIGNED_URL_SECONDS } from "../../config/caps";
 import type { Metadata } from "next";
@@ -31,7 +33,7 @@ export async function MembersHandleScreen({ params }: { params: Promise<{ handle
   if (!userId) notFound();
   const me = await getMe();
   const self = me?.userId === userId;
-  const [prof, rel, note, hidden] = await Promise.all([getMemberProfile(userId), self ? null : getRelation(userId), self ? null : getNote("member", userId), self ? false : isCircleHidden(userId)]);
+  const [prof, rel, note, hidden, friend] = await Promise.all([getMemberProfile(userId), self ? null : getRelation(userId), self ? null : getNote("member", userId), self ? false : isCircleHidden(userId), self || !me ? null : friendState(me.userId, userId)]);
   let p: (Card & Partial<MemberProfile>) | undefined = prof.rows[0];
   if (!p) {
     // member_profile leaves out members you blocked; the plain card still shows so you can unblock.
@@ -70,6 +72,7 @@ export async function MembersHandleScreen({ params }: { params: Promise<{ handle
         {!self && rel && !blocked && (
           <div className="flex flex-wrap items-start gap-2">
             <FollowMemberButton userId={userId} following={rel.i_follow} name={p.display_name} back={back} />
+            {friend && <FriendButton user={userId} state={friend.state} row={friend.id} />}
             {!stop && <ButtonLink href={`/messages/new?to=${userId}`} variant="secondary" icon="envelope">Message</ButtonLink>}
             {rel.follows_me && <span className="inline-flex min-h-12 items-center text-[15px] text-muted">Follows you</span>}
           </div>

@@ -1601,6 +1601,14 @@
    "created_at",
    "updated_at"
   ],
+  "friendships": [
+   "id",
+   "requester",
+   "addressee",
+   "status",
+   "created_at",
+   "accepted_at"
+  ],
   "fundraiser_donations": [
    "id",
    "fundraiser_id",
@@ -2243,6 +2251,11 @@
    "ok",
    "fetched_at"
   ],
+  "list_members": [
+   "list_id",
+   "member",
+   "added_at"
+  ],
   "listing_alerts": [
    "id",
    "owner_id",
@@ -2357,6 +2370,13 @@
    "updated_at",
    "hidden_at",
    "hidden_by"
+  ],
+  "member_lists": [
+   "id",
+   "owner",
+   "kind",
+   "name",
+   "created_at"
   ],
   "member_settings": [
    "user_id",
@@ -2749,7 +2769,9 @@
    "alt_text",
    "listing_ref",
    "quote_of",
-   "comments_off"
+   "comments_off",
+   "friends_only",
+   "share_list"
   ],
   "price_changes": [
    "id",
@@ -6415,6 +6437,20 @@
     "type": "void"
    }
   ],
+  "are_friends": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "area_helper_context": [
    {
     "args": [
@@ -10060,6 +10096,14 @@
    }
   ],
   "forbid_change": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "friendship_rules": [
    {
     "args": [],
     "required": [],
@@ -15035,6 +15079,34 @@
     "type": "boolean"
    }
   ],
+  "post_share_ok": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "post_share_row_ok": [
+   {
+    "args": [
+     "p_author",
+     "p_friends",
+     "p_list"
+    ],
+    "required": [
+     "p_author",
+     "p_friends",
+     "p_list"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "post_slides_limit": [
    {
     "args": [],
@@ -15062,6 +15134,14 @@
    }
   ],
   "posts_rich_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "posts_share_rules": [
    {
     "args": [],
     "required": [],
@@ -17353,6 +17433,22 @@
     "type": "boolean"
    }
   ],
+  "social_feed_ok": [
+   {
+    "args": [
+     "p_post",
+     "p_author",
+     "p_scope"
+    ],
+    "required": [
+     "p_post",
+     "p_author",
+     "p_scope"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "social_field_public": [
    {
     "args": [
@@ -17596,6 +17692,24 @@
      "blocked",
      "can_message"
     ]
+   }
+  ],
+  "social_scope_ok": [
+   {
+    "args": [
+     "p_scope",
+     "p_post",
+     "p_author",
+     "p_ref"
+    ],
+    "required": [
+     "p_scope",
+     "p_post",
+     "p_author",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "social_setting_bool": [

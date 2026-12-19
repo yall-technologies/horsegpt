@@ -99,8 +99,8 @@ async function posts(args: { p_scope: string; p_before?: string | null; p_limit?
   const r = await loadRows<PostRow>(sb.rpc("social_posts", { p_scope: args.p_scope, p_before: args.p_before ?? null, p_limit: args.p_limit ?? (await socialLimits()).social_feed_page_size, p_post: args.p_post, p_author: args.p_author }));
   return { ...r, rows: await withCards(await withLinks(await withHandles(r.rows.map(toPost)))) };
 }
-export type FeedScope = "following" | "for_you" | "nearby" | "everyone";
-export const listFeed = (scope: FeedScope, before?: string | null) => posts({ p_scope: scope, p_before: before ?? null });
+export type FeedScope = "following" | "for_you" | "nearby" | "everyone" | "friends" | "favorites" | "list";
+export const listFeed = (scope: FeedScope, before?: string | null, ref?: string | null) => posts({ p_scope: scope, p_before: before ?? null, ...(ref ? { p_post: ref } : {}) });
 export const getPost = (id: string) => posts({ p_scope: "post", p_post: id, p_limit: 1 });
 export const listMemberPosts = (userId: string, before?: string | null) => posts({ p_scope: "author", p_author: userId, p_before: before ?? null });
 // SO-13: posts tagged with one horse, minus the ones its owner hid from the horse page (social_posts scope "animal").
@@ -218,7 +218,8 @@ export async function storePostMedia(userId: string, postId: string, n: number, 
 
 // New post. audience is "everyone" | "followers" | "team:<page id>". A result (or else an event) is shared as a card;
 // a horse and a page are tagged. Returns the new post's id.
-export async function createPost(p: { id: string; body: string; media: MediaItem[]; audience: string; horses: string[]; profiles: string[]; event: string | null; result: string | null }): Promise<Done<string>> {
+export type PostNarrow = { friends_only: boolean; share_list: string | null; draft: boolean };
+export async function createPost(p: { id: string; body: string; media: MediaItem[]; audience: string; horses: string[]; profiles: string[]; event: string | null; result: string | null; narrow?: PostNarrow }): Promise<Done<string>> {
   const aud = parseAudience(p.audience);
   if (!aud) return { ok: false, error: "Pick who can see this post." };
   const result = p.result ? await getResultCard(p.result) : null;
@@ -229,6 +230,7 @@ export async function createPost(p: { id: string; body: string; media: MediaItem
   const made = await run<{ id: string }>((sb) => sb.from("posts").insert({
     body: p.body || null, media: p.media.map((m) => m.path), audience: aud.audience, team_profile_id: aud.team,
     share_kind: share.kind, share_ref: share.ref, share_snapshot: share.snap,
+    friends_only: p.narrow?.friends_only ?? false, share_list: p.narrow?.share_list ?? null, status: p.narrow?.draft ? "draft" : "live",
   }).select("id").single(), "You've posted a lot today. You can post again tomorrow.");
   if (!made.ok) return made;
   const id = made.data.id;

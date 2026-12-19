@@ -32,6 +32,9 @@ alter table horsegpt.posts add column members_only boolean not null default hors
 -- deleted ones (kept for the restore window) never show to visitors.
 alter table horsegpt.posts add column status text not null default 'live' check (status in ('draft', 'live', 'archived'));
 alter table horsegpt.posts add column deleted_at timestamptz;
+-- Friends-only and list-only posts (Corral W32 adds the list table and its link) never reach the public door.
+alter table horsegpt.posts add column friends_only boolean not null default false;
+alter table horsegpt.posts add column share_list uuid;
 
 -- Adults with an active, non-test account and a public address.
 create function horsegpt.social_door_person(p_user uuid) returns boolean
@@ -62,7 +65,7 @@ create view horsegpt.public_posts_v with (security_barrier) as
               else a.first_name || ' ' || left(a.last_name, 1) || '.' end as author_name,
          p.body, p.media, p.created_at
   from horsegpt.posts p join horsegpt.accounts a on a.user_id = p.author
-  where p.audience = 'everyone' and not p.members_only and p.status = 'live' and p.deleted_at is null and p.hidden_at is null and p.team_profile_id is null and horsegpt.social_door_person(p.author);
+  where p.audience = 'everyone' and not p.members_only and p.status = 'live' and p.deleted_at is null and not p.friends_only and p.share_list is null and p.hidden_at is null and p.team_profile_id is null and horsegpt.social_door_person(p.author);
 
 create view horsegpt.public_pages_v with (security_barrier) as
   select pr.id, pr.slug, pr.name, pr.kind, pr.about, pr.city, pr.state, pr.photo_path, pr.website, pr.disciplines, pr.verified_at

@@ -47,7 +47,6 @@ export async function applyRich(postId: string, form: FormData): Promise<RichDon
   const patch: Record<string, string> = {};
   const quote = String(form.get("quote_of") ?? "");
   if (isUuid(quote)) patch.quote_of = quote;
-  if (form.get("draft") === "1") patch.status = "draft";
   const alt = String(form.get("alt_text") ?? "").trim();
   if (alt) patch.alt_text = alt;
   if (Object.keys(patch).length) {

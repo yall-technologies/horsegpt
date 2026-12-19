@@ -6,7 +6,7 @@ import { supabaseService } from "@core/supabase/service";
 export type SocialSwitch =
   | "social_app" | "social_public_door" | "social_link_reader" | "social_auto_join" | "social_day_one_follows"
   | "social_follower_export" | "social_meet" | "social_live" | "social_console" | "social_review_posts"
-  | "social_fundraisers" | "social_rehoming" | "social_stories" | "social_videos_tab" | "social_editor" | "social_remix" | "social_polls" | "social_collabs" | "social_reposts";
+  | "social_fundraisers" | "social_rehoming" | "social_stories" | "social_videos_tab" | "social_editor" | "social_remix" | "social_polls" | "social_collabs" | "social_reposts" | "social_friends";
 
 const CACHE_MS = 30_000;
 let cache: { at: number; on: Set<string> } | null = null;

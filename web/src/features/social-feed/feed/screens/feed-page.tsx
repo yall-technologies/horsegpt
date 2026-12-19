@@ -4,21 +4,29 @@ import { StoriesTray } from "../../stories/stories-tray";
 import { PendingPosts } from "../../posts/pending-posts";
 import type { Metadata } from "next";
 import { listFeed, type FeedScope } from "../social-data";
+import { isUuid } from "../../domain/social-core";
 import { socialLimits } from "../../config/limits";
 import { ButtonLink, EmptyState, PageHeader, Tabs } from "@core/ui";
 import { PostCard } from "../../posts/post-card";
 import { LoadFailed } from "../../posts/states";
 
+const EMPTY: Partial<Record<FeedScope, string>> = {
+  nearby: "When members in your state share a post, it shows here. Add your state on your member page to see them.",
+  friends: "Posts from your friends show here. Add friends from their member pages.",
+  favorites: "Put people on your Favorites list and their posts show here.",
+  list: "Posts from the people on this list show here.",
+};
 export const feedMetadata: Metadata = { title: "Feed" };
-const SCOPES: Record<string, FeedScope> = { everyone: "everyone", for_you: "for_you", nearby: "nearby" };
+const SCOPES: Record<string, FeedScope> = { everyone: "everyone", for_you: "for_you", nearby: "nearby", friends: "friends", favorites: "favorites", list: "list" };
 
-export async function FeedScreen({ searchParams }: { searchParams: Promise<{ show?: string; before?: string }> }) {
+export async function FeedScreen({ searchParams }: { searchParams: Promise<{ show?: string; before?: string; list?: string }> }) {
   const sp = await searchParams;
-  const scope: FeedScope = SCOPES[sp.show ?? ""] ?? "following";
+  const list = sp.list && isUuid(sp.list) ? sp.list : null;
+  const scope: FeedScope = SCOPES[sp.show ?? ""] === "list" && !list ? "following" : SCOPES[sp.show ?? ""] ?? "following";
   const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? sp.before : null;
-  const [feed, L] = await Promise.all([listFeed(scope, before), socialLimits()]);
+  const [feed, L] = await Promise.all([listFeed(scope, before, list), socialLimits()]);
   const now = new Date();
-  const base = scope === "following" ? "/feed" : `/feed?show=${scope}`;
+  const base = scope === "following" ? "/feed" : scope === "list" ? `/feed?show=list&list=${list}` : `/feed?show=${scope}`;
   const last = feed.rows.at(-1);
   const rich = await richFor(feed.rows.map((p) => p.id));
   return (
@@ -31,6 +39,8 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
         { key: "following", label: "Following", href: "/feed" },
         { key: "for_you", label: "For you", href: "/feed?show=for_you" },
         { key: "nearby", label: "Nearby", href: "/feed?show=nearby" },
+        { key: "friends", label: "Friends", href: "/feed?show=friends" },
+        { key: "favorites", label: "Favorites", href: "/feed?show=favorites" },
         { key: "everyone", label: "Everyone", href: "/feed?show=everyone" },
       ]} />
       <StoriesTray limit={L.social_feed_page_size} />
@@ -52,8 +62,8 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
           </EmptyState>
         ) : (
           <EmptyState icon="newsfeed" title="No posts yet"
-            body={scope === "nearby" ? "When members in your state share a post, it shows here. Add your state on your member page to see them." : "When members share a post with everyone on HorseGPT, it shows here."}
-            action={{ label: "Write a post", href: "/feed/new" }} />
+            body={EMPTY[scope] ?? "When members share a post with everyone on HorseGPT, it shows here."}
+            action={scope === "friends" || scope === "favorites" || scope === "list" ? { label: "Your friends and lists", href: "/lists" } : { label: "Write a post", href: "/feed/new" }} />
         )
       ) : (
         <>

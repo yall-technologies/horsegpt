@@ -69,3 +69,6 @@ export { VideosScreen, videosMetadata, VideoIdScreen, videoIdMetadata, VideosNew
 export { videoCompareGet } from "./videos/compare-route";
 export { FeedManageScreen, feedManageMetadata } from "./posts/screens/feed-manage-page";
 export { CommentWordsScreen, commentWordsMetadata } from "./comments/screens/comment-words-page";
+export { FriendsScreen, friendsMetadata } from "./friends/screens/friends-page";
+export { ListsScreen, listsMetadata } from "./friends/screens/lists-page";
+export { ListIdScreen, listIdMetadata } from "./friends/screens/list-id-page";

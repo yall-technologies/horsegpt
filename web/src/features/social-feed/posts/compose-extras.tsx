@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-const EXTRA = ["poll_question", "poll_options", "poll_multi", "quote_of", "draft", "alt_text"] as const;
+const EXTRA = ["poll_question", "poll_options", "poll_multi", "quote_of", "draft", "alt_text", "share_with"] as const;
 // The composer copies these named fields into the post it sends (see compose-form submit).
 export const copyExtras = (from: HTMLFormElement, to: FormData) => {
   const f = new FormData(from);
@@ -9,7 +9,8 @@ export const copyExtras = (from: HTMLFormElement, to: FormData) => {
 };
 
 // Under the post box: a poll, a description for people who can't see the photos, save as a draft, and the quoted post.
-export function ComposeExtras({ quote, polls }: { quote: string | null; polls: boolean }) {
+export type ShareList = { id: string; name: string };
+export function ComposeExtras({ quote, polls, lists }: { quote: string | null; polls: boolean; lists: ShareList[] }) {
   const [poll, setPoll] = useState(false);
   return (
     <div className="grid gap-3">
@@ -22,6 +23,12 @@ export function ComposeExtras({ quote, polls }: { quote: string | null; polls: b
           <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="poll_multi" value="1" className="size-5 accent-teal" />People can pick more than one</label>
         </fieldset>
       ) : <button type="button" onClick={() => setPoll(true)} className="justify-self-start font-semibold underline">Add a poll</button>)}
+      <label className="grid gap-1 text-[14.5px]"><span className="font-semibold">Narrow it to</span>
+        <select name="share_with" defaultValue="" className="input min-h-12">
+          <option value="">No one extra: who you picked above</option>
+          <option value="friends">Friends only</option>
+          {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select></label>
       <label className="grid gap-1 text-[14.5px]"><span className="font-semibold">Describe the photos (optional)</span>
         <input name="alt_text" maxLength={1000} className="input" placeholder="For people using a screen reader" /></label>
       <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="draft" value="1" className="size-5 accent-teal" />Save as a draft (only you see it)</label>
