@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { EmptyState } from "@core/ui/empty-state";
 import { resultsRules } from "../data/rules";
-import { myFollows } from "../data/statbook-read";
+import { alertLeads, myFollows } from "../data/statbook-read";
 import { Act } from "../components/act";
 import { Block, Frame, Line } from "../components/frame";
 import { day } from "../components/format";
@@ -17,6 +17,7 @@ export async function FollowingPage() {
   const rules = await resultsRules();
   const kinds = rules.list("alert_kinds");
   const pinnable = (f: { target_kind: string }) => rules.on("results_pins") && (f.target_kind === "board" || f.target_kind === "association");
+  const leads = await alertLeads();
   const { follows, alerts } = await myFollows(rules.setting("results_history_shown") ?? 0);
   return (
     <Frame title="Following" tab="following" off={!rules.on("results_follows")} sub="Get word the minute results post for the horses, riders and events you follow.">
@@ -26,6 +27,12 @@ export async function FollowingPage() {
             <Line key={f.id}>
               <div className="min-w-0 flex-1"><p className="font-semibold">{f.target_label ?? f.target_ref}</p>
                 <p className="text-[14.5px] text-muted">{f.target_kind} · {f.alert_kinds.map((k) => kinds.find((x) => x.item_key === k)?.label ?? k).join(", ") || "no alerts"}</p></div>
+              {f.alert_kinds.includes("class_approaching") && leads.length ? (
+                <Act act="lead_set" back={BACK} values={{ kind: f.target_kind, ref: f.target_ref }} submit="Save">
+                  <label className="field">Class coming up<select name="minutes" defaultValue={String(f.lead_minutes ?? leads[0])} className="input">
+                    {leads.map((m) => <option key={m} value={m}>{m} minutes before</option>)}</select></label>
+                </Act>
+              ) : null}
               {pinnable(f) ? <Act act="pin_set" back={BACK} values={{ kind: f.target_kind, ref: f.target_ref, order: f.pin_order ? "" : String(PIN_LAST) }} submit={f.pin_order ? "Unpin" : "Pin to Results home"} /> : null}
               <Act act="unfollow" back={BACK} values={{ kind: f.target_kind, ref: f.target_ref }} submit="Unfollow" />
             </Line>
@@ -39,6 +46,7 @@ export async function FollowingPage() {
             <label className="field">Name<input name="label" required className="input" /></label>
             <label className="field">Link or id<input name="ref" required className="input" /></label>
           </div>
+          <label className="flex items-center gap-2"><input type="checkbox" name="hold" />Hold results until I&apos;ve watched (no spoilers)</label>
           <fieldset className="flex flex-wrap gap-3"><legend className="label">Alerts</legend>
             {kinds.map((k) => <label key={k.item_key} className="flex items-center gap-2"><input type="checkbox" name="alerts" value={k.item_key} defaultChecked />{k.label}</label>)}
           </fieldset>

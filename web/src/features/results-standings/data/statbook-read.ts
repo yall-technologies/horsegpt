@@ -39,12 +39,12 @@ export async function myMoney() {
   return { fees, runFees, goals, riderPages: pages.rows.map((p): RiderPage => ({ ...p, show_initials: pref.get(p.id) ?? null })) };
 }
 
-export type Follow = { id: string; target_kind: string; target_ref: string; target_label: string | null; alert_kinds: string[]; audience: string; pin_order: number | null };
+export type Follow = { id: string; target_kind: string; target_ref: string; target_label: string | null; alert_kinds: string[]; audience: string; pin_order: number | null; lead_minutes: number | null };
 export type AlertSent = { id: string; target_label?: string | null; target_kind: string; target_ref: string; kind: string; sent_at: string; opened_at: string | null };
 export async function myFollows(limit: number) {
   const sb = await supabaseServer(), uid = await me();
   const [f, a] = await Promise.all([
-    rows<Follow>(sb.from("result_follows").select("id,target_kind,target_ref,target_label,alert_kinds,audience,pin_order").eq("member_id", uid ?? "").order("created_at", { ascending: false })),
+    rows<Follow>(sb.from("result_follows").select("id,target_kind,target_ref,target_label,alert_kinds,audience,pin_order,lead_minutes").eq("member_id", uid ?? "").order("created_at", { ascending: false })),
     rows<AlertSent>(sb.from("result_alert_log").select("id,target_kind,target_ref,kind,sent_at,opened_at").eq("member_id", uid ?? "").order("sent_at", { ascending: false }).limit(limit)),
   ]);
   return { follows: f, alerts: a };
@@ -114,4 +114,12 @@ export async function boardsWithLastSnapshot(limit: number) {
     else if (have[0]?.taken_at === r.taken_at) have.push(r);
   }
   return { boards: b, last };
+}
+
+// The Admin list of lead times for "Class coming up" (minutes), read from settings.
+export async function alertLeads(): Promise<number[]> {
+  const sb = await supabaseServer();
+  const { data } = await sb.rpc("results_settings" as never);
+  const v = ((data ?? []) as { key: string; value: unknown }[]).find((r) => r.key === "results_alert_lead_minutes")?.value;
+  return Array.isArray(v) ? v.filter((x): x is number => Number.isInteger(x)) : [];
 }

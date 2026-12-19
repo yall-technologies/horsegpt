@@ -39,3 +39,4 @@ export { EventDayPage, eventDayMetadata } from "./screens/event-day-page";
 export { ArenaStatusPage, arenaStatusMetadata } from "./screens/arena-status-page";
 export { ScorecardPage, scorecardMetadata } from "./screens/scorecard-page";
 export { JudgePage, judgeMetadata } from "./screens/judge-page";
+export { resultsCronGet } from "./services/results-cron-route";

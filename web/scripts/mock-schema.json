@@ -3149,7 +3149,8 @@
    "hold_until_watched",
    "audience",
    "created_at",
-   "pin_order"
+   "pin_order",
+   "lead_minutes"
   ],
   "result_horse_links": [
    "id",
@@ -16449,6 +16450,14 @@
     "type": "boolean"
    }
   ],
+  "results_alert_on_post": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "results_alert_targets": [
    {
     "args": [
@@ -16463,6 +16472,22 @@
      "user_id",
      "reason"
     ]
+   }
+  ],
+  "results_class_alerts": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "results_digest": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "results_live_now": [
@@ -16533,6 +16558,30 @@
      "status",
      "as_of"
     ]
+   }
+  ],
+  "results_send_alert": [
+   {
+    "args": [
+     "p_target_kind",
+     "p_target_ref",
+     "p_alert",
+     "p_about",
+     "p_title",
+     "p_body",
+     "p_link"
+    ],
+    "required": [
+     "p_target_kind",
+     "p_target_ref",
+     "p_alert",
+     "p_about",
+     "p_title",
+     "p_body",
+     "p_link"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "results_setting_int": [
@@ -17240,6 +17289,22 @@
     ],
     "required": [
      "p_claim"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "set_follow_lead": [
+   {
+    "args": [
+     "p_kind",
+     "p_ref",
+     "p_minutes"
+    ],
+    "required": [
+     "p_kind",
+     "p_ref",
+     "p_minutes"
     ],
     "returns": "void",
     "type": "void"

@@ -36,6 +36,7 @@ export const ACTIONS: Record<string, ActionSpec> = {
   correction_set: { fn: "admin_set_correction", args: { p_id: id("id"), p_status: s("status"), p_reason: reason }, done: "Updated and logged." },
   follow: { fn: "follow_target", args: { p_kind: s("kind"), p_ref: s("ref"), p_label: s("label", FIELD.place), p_alerts: list("alerts"), p_hold: bool("hold"), p_audience: s("audience") }, done: "Following. Alerts come when results post." },
   unfollow: { fn: "unfollow_target", args: { p_kind: s("kind"), p_ref: s("ref") }, done: "Stopped following." },
+  lead_set: { fn: "set_follow_lead", args: { p_kind: s("kind"), p_ref: s("ref"), p_minutes: num("minutes") }, done: "Saved. Class coming up arrives that far ahead." },
   pin_set: { fn: "pin_result_follow", args: { p_kind: s("kind"), p_ref: s("ref"), p_order: num("order") }, done: "Pins saved." },
   event_page: { fn: "set_result_event_page", args: { p_event: id("event"), p_slug: s("slug", FIELD.query), p_audience: s("audience"), p_paused: bool("paused") }, done: "Results page saved." },
   rider_name: { fn: "set_rider_name_choice", args: { p_rider: id("rider"), p_initials: bool("initials") }, done: "Saved. Results show the name your way." },
