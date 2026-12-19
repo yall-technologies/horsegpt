@@ -17,9 +17,10 @@ const EMPTY: Partial<Record<FeedScope, string>> = {
   friends: "Posts from your friends show here. Add friends from their member pages.",
   favorites: "Put people on your Favorites list and their posts show here.",
   list: "Posts from the people on this list show here.",
+  tags: "Follow a #tag or a discipline hub and its posts show here.",
 };
 export const feedMetadata: Metadata = { title: "Feed" };
-const SCOPES: Record<string, FeedScope> = { everyone: "everyone", for_you: "for_you", nearby: "nearby", friends: "friends", favorites: "favorites", list: "list" };
+const SCOPES: Record<string, FeedScope> = { everyone: "everyone", for_you: "for_you", nearby: "nearby", friends: "friends", favorites: "favorites", list: "list", tags: "tags" };
 
 export async function FeedScreen({ searchParams }: { searchParams: Promise<{ show?: string; before?: string; list?: string }> }) {
   const sp = await searchParams;
@@ -58,7 +59,7 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
         ) : (
           <EmptyState icon="newsfeed" title="No posts yet"
             body={EMPTY[scope] ?? "When members share a post with everyone on HorseGPT, it shows here."}
-            action={scope === "friends" || scope === "favorites" || scope === "list" ? { label: "Your friends and lists", href: "/lists" } : { label: "Write a post", href: "/feed/new" }} />
+            action={scope === "tags" ? { label: "Hubs and tags", href: "/hubs" } : scope === "friends" || scope === "favorites" || scope === "list" ? { label: "Your friends and lists", href: "/lists" } : { label: "Write a post", href: "/feed/new" }} />
         )
       ) : (
         <>

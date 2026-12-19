@@ -8,7 +8,7 @@ import {
 
 // One action for every feed control (W33). Row security keeps each row the member's own.
 export type ControlState = { error?: string; done?: string };
-const FEEDS = new Set(["following", "for_you", "nearby", "friends", "favorites", "everyone"]);
+const FEEDS = new Set(["following", "for_you", "nearby", "friends", "favorites", "tags", "everyone"]);
 const TOPIC = /^[a-z0-9_]{1,60}$/;
 
 export async function controlAction(_: ControlState, f: FormData): Promise<ControlState> {

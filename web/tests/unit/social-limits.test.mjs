@@ -9,7 +9,7 @@ const WEB = new URL("../../", import.meta.url).pathname;
 const APP = join(WEB, "src/features/social-feed");
 const read = (p) => readFileSync(p, "utf8");
 const MIGS = join(WEB, "supabase/migrations");
-const mig = readdirSync(MIGS).filter((n) => /^20261219110\d{3}_horsegpt_social_/.test(n)).map((n) => read(join(MIGS, n))).join("\n");
+const mig = readdirSync(MIGS).filter((n) => /^2026121911\d{4}_horsegpt_social_/.test(n)).map((n) => read(join(MIGS, n))).join("\n");
 const keys = [...read(join(APP, "config/limits.ts")).matchAll(/"(social_[a-z_]+)"/g)].map((m) => m[1]);
 
 function walk(dir, out = []) {

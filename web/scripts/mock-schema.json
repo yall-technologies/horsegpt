@@ -1721,6 +1721,11 @@
    "owner_id",
    "created_at"
   ],
+  "hashtags": [
+   "id",
+   "tag",
+   "created_at"
+  ],
   "haul_posts": [
    "id",
    "created_by",
@@ -1847,6 +1852,20 @@
    "rider",
    "note",
    "created_at"
+  ],
+  "hub_follows": [
+   "owner",
+   "hub_id",
+   "followed_at"
+  ],
+  "hubs": [
+   "id",
+   "slug",
+   "name",
+   "about",
+   "tags",
+   "sort",
+   "active"
   ],
   "impersonation_sessions": [
    "id",
@@ -2733,6 +2752,10 @@
    "post_id",
    "body_before",
    "edited_at"
+  ],
+  "post_hashtags": [
+   "post_id",
+   "hashtag_id"
   ],
   "post_reactions": [
    "post_id",
@@ -3825,6 +3848,11 @@
    "label",
    "category",
    "unit"
+  ],
+  "tag_follows": [
+   "owner",
+   "hashtag_id",
+   "followed_at"
   ],
   "team_join_requests": [
    "id",
@@ -11095,6 +11123,14 @@
     "type": "boolean"
    }
   ],
+  "hashtags_on": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "help_search": [
    {
     "args": [
@@ -15184,6 +15220,14 @@
     "type": "boolean"
    }
   ],
+  "posts_hashtags": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "posts_rich_rules": [
    {
     "args": [],
@@ -18712,6 +18756,22 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "tag_trending": [
+   {
+    "args": [
+     "p_days",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "tag",
+     "posts"
+    ]
    }
   ],
   "team_accept": [

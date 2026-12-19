@@ -21,6 +21,8 @@ export const SWITCHES = {
   social_follower_export: { table: F, kind: B, owner: "social-feed", whenOff: "Page owners see their follower list but cannot export it" },
   social_meet: { table: F, kind: B, owner: "social-feed", whenOff: "Meet closed for everyone" },
   social_live: { table: F, kind: B, owner: "social-feed", whenOff: "Go live hidden; podcasts still play" },
+  social_hashtags: { table: F, kind: B, owner: "social-feed", whenOff: "Tags show as plain text." },
+  social_hubs: { table: F, kind: B, owner: "social-feed", whenOff: "Hub pages are hidden." },
   social_topic_feeds: { table: F, kind: B, owner: "social-feed", whenOff: "Show more or less of a topic is hidden." },
   social_friends: { table: F, kind: B, owner: "social-feed", whenOff: "Friend requests are off; following still works." },
   social_polls: { table: F, kind: B, owner: "social-feed", whenOff: "No new polls; old ones still show" },

@@ -12,6 +12,7 @@ import { Avatar, Icon, buttonClass, cx } from "@core/ui";
 import { PostMedia } from "./media";
 import { ReportSheet } from "./report-sheet";
 import { PostControls } from "../controls/post-controls";
+import { splitTags } from "../hashtags/tag-text";
 import { AppealForm } from "./appeal-form";
 import { ShareOut } from "./share-out";
 
@@ -20,7 +21,8 @@ const LONG = 360;
 export function RichText({ text, className }: { text: string; className?: string }) {
   return (
     <p className={cx("whitespace-pre-line long-text", className)}>
-      {splitHandles(text).map((p, i) => (p.handle ? <HandlePeek key={i} handle={p.text} /> : <span key={i}>{p.text}</span>))}
+      {splitHandles(text).map((p, i) => (p.handle ? <HandlePeek key={i} handle={p.text} /> : splitTags(p.text).map((t, j) =>
+        t.tag ? <Link key={`${i}-${j}`} href={`/tags/${t.tag}`} className="font-semibold">{t.text}</Link> : <span key={`${i}-${j}`}>{t.text}</span>)))}
     </p>
   );
 }

@@ -5,6 +5,7 @@ export const FEED_TABS = [
   { key: "nearby", label: "Nearby", href: "/feed?show=nearby" },
   { key: "friends", label: "Friends", href: "/feed?show=friends" },
   { key: "favorites", label: "Favorites", href: "/feed?show=favorites" },
+  { key: "tags", label: "Tags", href: "/feed?show=tags" },
   { key: "everyone", label: "Everyone", href: "/feed?show=everyone" },
 ];
 export function orderedTabs(pinned: string[]) {

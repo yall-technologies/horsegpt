@@ -73,3 +73,6 @@ export { FriendsScreen, friendsMetadata } from "./friends/screens/friends-page";
 export { ListsScreen, listsMetadata } from "./friends/screens/lists-page";
 export { ListIdScreen, listIdMetadata } from "./friends/screens/list-id-page";
 export { SettingsFeedScreen, settingsFeedMetadata } from "./controls/screens/settings-feed-page";
+export { TagScreen, generateTagMetadata } from "./hashtags/screens/tag-page";
+export { HubsScreen, hubsMetadata } from "./hashtags/screens/hubs-page";
+export { HubScreen, hubMetadata } from "./hashtags/screens/hub-page";
