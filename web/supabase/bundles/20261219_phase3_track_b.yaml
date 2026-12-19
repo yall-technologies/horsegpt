@@ -8,11 +8,14 @@ apply_in_order:
   - file: migrations/20261219110000_horsegpt_messages_minor_rule.sql
     does: "Messages M2: no adult-to-minor private messages either way (following or a shared team no longer opens it); the minor's own approved linked parent may message them; the parent's messages-off switch, logged"
     undo: undo/UNDO_20261219110000_horsegpt_messages_minor_rule.sql
-undo_in_order: [110000]
+  - file: migrations/20261219111000_horsegpt_track_b_settings.sql
+    does: "Messages M1 + My Horses W4: daily message, group message and new-horse limits, thread page size, files per upload and file and photo sizes become admin-panel settings (same numbers as today; empty = no limit); on/off switch per app. Note for the join-up: it replaces guard_hidden_and_limits keeping the page limit (20) as is; if Track A also replaces it, merge both bodies"
+    undo: undo/UNDO_20261219111000_horsegpt_track_b_settings.sql
+undo_in_order: [111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:
   - three-way match: main, horsegpt.com and live's list agree (SYNC-1)
 ships_with_code: true
 proof:
-  fresh_database: "all change files apply on a fresh postgres 17; every row-security test file passes, incl. rls_messages_minors (10)"
+  fresh_database: "all change files apply on a fresh postgres 17; every row-security test file passes, incl. rls_messages_minors (10) and rls_track_b_settings (3)"
