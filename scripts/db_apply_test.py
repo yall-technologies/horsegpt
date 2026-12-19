@@ -174,6 +174,9 @@ class DbApply(unittest.TestCase):
                             "execute 'dr' || 'op table public.horses'; return new; end $f$;\n",
             "rule_via_path": "do $s$ begin execute 'set local search_path = ' || 'ma'||'il' || ', public'; end $s$;\n"
                              "create rule r as on insert to public.horses do also delete from msgs;\n",
+            "unicode_body": "do $s$ begin execute 'create function public.tidy() returns void language sql as $f$ select 1 $f$'; end $s$;\n"
+                            "create or replace function public.noop() returns trigger language plpgsql as $f$ begin "
+                            "perform 1 from \"u&\"; return new; end $f$;\n",
             "drop_constraint": "do $$ begin execute 'alter table public.horses dr'||'op constraint horses_id_pos'; end $$;\n",
         }
         for i, (label, body) in enumerate(attacks.items()):
@@ -225,6 +228,7 @@ class Refusals(unittest.TestCase):
 
     def test_refuses_protected_schemas_quoted_or_not(self) -> None:
         self.refused("set local search_path to 'ma'\n'il', public;", "string pieces")
+        self.refused('create function public.tidy() returns void language sql as $f$ delete from U&"\\006dail".messages $f$;', "U&")
         self.refused("select cron.schedule('j', '*/5 * * * *', 'tr'||'uncate t');", "scheduled job")
         for ref in ("mail.messages", '"mail"."x"', "fleet_ops.t", "yalls_id.ids", "MAIL.x"):
             self.refused(f"select * from {ref};", "protected schema")

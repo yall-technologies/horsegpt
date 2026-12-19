@@ -79,7 +79,7 @@ BODY_Q = """select n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_fun
   from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
   where n.nspname not in ('pg_catalog', 'information_schema') and n.nspname !~ '^pg_(toast|temp)'"""
 BODY_BAD = (r"\mexecute\M(?!\s+(function|procedure)\M)(?!\s*'([^']|'')*'\s*(into|using|;))|_to_xml\M|\mset_config\s*\(\s*(?!'(horsegpt|request)\.)"
-            r"|\m(mail|fleet_ops|yalls_id|cron|dblink|net)\M").replace("'", "''")
+            r"|\m(mail|fleet_ops|yalls_id|cron|dblink|net)\M|\mu&").replace("'", "''")
 # Catalog check, run in the same transaction as the change: whatever the text scan missed, nothing that existed before may
 # disappear or change type, no table may be emptied or rewritten (TRUNCATE), no role may change, and nothing in mail,
 # fleet_ops or yalls_id may change, rows included. The snapshot is held in a psql variable (the file can't touch it:
@@ -129,7 +129,7 @@ PROTECTED = r"(mail|fleet_ops|yalls_id)"
 DOLLAR_OPEN = re.compile(r"(?<![\w$])\$(?:[A-Za-z_]\w*)?\$")
 TXN_ANY = re.compile(r"(?:\A|;)\s*(commit|end|abort|rollback|begin|start|savepoint|release|prepare)\b", re.IGNORECASE)
 OUTSIDE_META = re.compile(r"\\")  # outside strings and names a backslash can only be a psql command (\!, \gexec, \c ...)
-UNICODE_NAME = re.compile(r"(?<![\w$])u&\s", re.IGNORECASE)  # U&"..." / U&'...' (its quoted part is blanked to a space)
+UNICODE_NAME = re.compile(r"(?<![\w$])u&\s*[\s\"']", re.IGNORECASE)  # U&"..." / U&'...' anywhere, function bodies too
 RULES = [
     (re.compile(r"\bdrop\b(?!\s+(?:default|not\s+null)\b)", re.IGNORECASE), "DROP (only DROP DEFAULT / DROP NOT NULL are allowed)"),
     (re.compile(r"\btruncate\b", re.IGNORECASE), "TRUNCATE"),
@@ -172,11 +172,11 @@ def refuse_destructive(name: str, text: str) -> None:
         return " " + "\n" * t.count("\n") if t.startswith(("--", "/*")) else t  # a comment still splits words
     clean = TOKENS.sub(blank, text)
     outside = TOKENS.sub(lambda m: " " + "\n" * m.group(0).count("\n"), text)  # only what is in no string, name or comment
-    for bad, what in ((OUTSIDE_META, "a psql meta-command (backslash)"), (UNICODE_NAME, "a U& escaped name or string"),
-                      (TXN_ANY, "transaction control (the pipeline runs the only begin/commit)")):
-        hit = bad.search(outside)
+    for bad, what, where in ((OUTSIDE_META, "a psql meta-command (backslash)", outside), (UNICODE_NAME, "a U& escape", clean),
+                             (TXN_ANY, "transaction control (the pipeline runs the only begin/commit)", outside)):
+        hit = bad.search(where)
         if hit:
-            raise Refused(f"{name} line {outside.count(chr(10), 0, hit.start()) + 1}: refused, contains {what}")
+            raise Refused(f"{name} line {where.count(chr(10), 0, hit.start()) + 1}: refused, contains {what}")
     opener = DOLLAR_OPEN.search(outside)
     if opener:
         line = outside.count("\n", 0, opener.start()) + 1
