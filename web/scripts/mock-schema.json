@@ -177,6 +177,11 @@
    "ms",
    "created_at"
   ],
+  "alert_reads": [
+   "user_id",
+   "alert_id",
+   "read_at"
+  ],
   "animal_disputes": [
    "id",
    "animal_id",
@@ -419,6 +424,23 @@
    "notes",
    "created_at",
    "updated_at"
+  ],
+  "area_alerts": [
+   "id",
+   "state",
+   "lat",
+   "lng",
+   "radius_miles",
+   "kind",
+   "level",
+   "title",
+   "body",
+   "source",
+   "source_url",
+   "starts_at",
+   "expires_at",
+   "created_by",
+   "created_at"
   ],
   "area_helpers": [
    "area_code",
@@ -888,6 +910,19 @@
   "chat_stops": [
    "conversation_id",
    "requested_at"
+  ],
+  "checkins": [
+   "id",
+   "user_id",
+   "place_kind",
+   "place_id",
+   "place_name",
+   "lat",
+   "lng",
+   "state",
+   "note",
+   "audience",
+   "created_at"
   ],
   "checklist_ticks": [
    "id",
@@ -1587,6 +1622,16 @@
    "created_at",
    "share_contact",
    "text_opt_in"
+  ],
+  "footsteps": [
+   "place_kind",
+   "place_id",
+   "place_name",
+   "state",
+   "visits",
+   "last_at",
+   "lat",
+   "lng"
   ],
   "format_profiles": [
    "id",
@@ -3574,7 +3619,9 @@
    "user_id",
    "post_audience",
    "share_on_follow",
-   "updated_at"
+   "updated_at",
+   "local_lat",
+   "local_lng"
   ],
   "social_official_pages": [
    "profile_id",
@@ -8292,6 +8339,20 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "checkin_visible": [
+   {
+    "args": [
+     "p_user",
+     "p_audience"
+    ],
+    "required": [
+     "p_user",
+     "p_audience"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "checklist_all_done": [
@@ -13148,6 +13209,28 @@
     ]
    }
   ],
+  "local_checkins": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "user_id",
+     "place_kind",
+     "place_id",
+     "place_name",
+     "lat",
+     "lng",
+     "note",
+     "created_at",
+     "miles"
+    ]
+   }
+  ],
   "log_email_change": [
    {
     "args": [],
@@ -13761,6 +13844,24 @@
     "type": "void"
    }
   ],
+  "miles_between": [
+   {
+    "args": [
+     "p_lat1",
+     "p_lng1",
+     "p_lat2",
+     "p_lng2"
+    ],
+    "required": [
+     "p_lat1",
+     "p_lng1",
+     "p_lat2",
+     "p_lng2"
+    ],
+    "returns": "value",
+    "type": "double precision"
+   }
+  ],
   "money_lines": [
    {
     "args": [
@@ -13811,6 +13912,26 @@
      "slug",
      "clients",
      "staff"
+    ]
+   }
+  ],
+  "my_area_alerts": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "level",
+     "title",
+     "body",
+     "source",
+     "source_url",
+     "starts_at",
+     "expires_at",
+     "read"
     ]
    }
   ],
@@ -14240,6 +14361,19 @@
      "created_at",
      "lead_id",
      "lead_status"
+    ]
+   }
+  ],
+  "my_local_spot": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "lat",
+     "lng",
+     "state"
     ]
    }
   ],
@@ -17576,6 +17710,18 @@
     "required": [
      "p_user",
      "p_field"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_flag": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
     ],
     "returns": "value",
     "type": "boolean"

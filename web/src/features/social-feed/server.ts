@@ -79,3 +79,6 @@ export { HubScreen, hubMetadata } from "./hashtags/screens/hub-page";
 export { ExploreScreen, exploreMetadata } from "./explore/screens/explore-page";
 // For the AI connector (join-up): posts the asking member may see that match a question, each with a link.
 export { postsForAnswer } from "./explore/explore-data";
+export { LocalScreen, localMetadata } from "./local/screens/local-page";
+export { CheckinNewScreen, checkinNewMetadata } from "./local/screens/checkin-new-page";
+export { FootstepsScreen, footstepsMetadata } from "./local/screens/footsteps-page";

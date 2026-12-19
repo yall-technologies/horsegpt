@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { richFor } from "../../posts/rich-data";
 import { StoriesTray } from "../../stories/stories-tray";
+import { AlertBanner } from "../../local/alert-banner";
 import { PendingPosts } from "../../posts/pending-posts";
 import type { Metadata } from "next";
 import { listFeed, type FeedScope } from "../social-data";
@@ -39,6 +40,7 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
       <ButtonLink href="/feed/new" variant="primary" icon="plus" className="mb-2 w-full md:hidden">New post</ButtonLink>
       <div className="mb-2 flex flex-wrap gap-4"><Link href="/people" className="inline-flex min-h-12 items-center font-semibold underline">Find people to follow</Link><Link href="/settings/feed" className="inline-flex min-h-12 items-center font-semibold underline">Feed settings</Link></div>
       <Tabs label="Which posts" current={scope} items={orderedTabs(pinned)} />
+      <div className="mb-2 empty:hidden"><AlertBanner /></div>
       <StoriesTray limit={L.social_feed_page_size} />
       <div className="mb-3 empty:hidden"><PendingPosts /></div>
       {feed.state === "missing" ? (

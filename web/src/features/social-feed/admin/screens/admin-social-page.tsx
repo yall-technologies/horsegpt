@@ -8,6 +8,7 @@ import { audienceDefaults, exportLog, liveItems, officialPages, socialFlags, tel
 import { audienceAction, flagAction, itemOffAction, officialAction } from "../admin-actions";
 import { ReasonForm } from "../admin-forms";
 import { Block, Rows } from "./admin-bits";
+import { AlertForm } from "../../local/local-forms";
 
 export const adminSocialMetadata: Metadata = { title: "Social (admin)" };
 const LEVELS = [["public", "Public"], ["members", "Members"], ["followers", "Followers"], ["team", "Team"], ["owner", "Only them"]] as const;
@@ -79,6 +80,11 @@ export async function AdminSocialScreen() {
           <li key={e.id}>{day(e.at)}: page {e.target_id?.split("-")[0]}, {e.after?.rows ?? 0} rows</li>
         )} />
       </Block>
+      <section className="grid gap-3 rounded-[16px] border border-line bg-card p-4" aria-label="Area alerts">
+        <h2 className="text-[19px] font-bold">Post an area alert</h2>
+        <p className="text-muted">Members in that state, or inside the circle, see it at the top of their feed until it ends.</p>
+        <AlertForm />
+      </section>
     </div>
   );
 }

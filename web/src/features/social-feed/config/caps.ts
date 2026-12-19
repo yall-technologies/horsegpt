@@ -95,3 +95,7 @@ export const PREVIEW_CHARS = 140; // text shown on a "Posting…" card
 export const CIRCLE_PREVIEW = 12; // people shown per circle on Find people
 // Random tail on a community slug so two with the same name never clash.
 export const SLUG_TAIL = 4;
+// Middle of the lower 48 states, [longitude, latitude]: where a map with no pins starts.
+const US_LNG = -98.35;
+const US_LAT = 39.5;
+export const US_CENTER: [number, number] = [US_LNG, US_LAT];
