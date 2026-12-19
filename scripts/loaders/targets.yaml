@@ -1,0 +1,36 @@
+# Horse data sites and entry apps to pull with reverse-api-engineer (Dec 19 2026).
+# Ranked by data value: rank 1 first. login: none = public pages; own = Kinnon's own signed-in Chrome.
+# have = what yalls-backend already holds from it. Every load is add-only into yalls-backend with a source label.
+# Logins come only from Kinnon's signed-in Chrome or 1Password through him; no passwords in this repo.
+targets:
+  - {rank: 1, name: SaddleBook, url: https://www.saddlebook.com, kind: barrel entry + results, login: none, have: "86,089 runs Nov 22 file (load waiting)", pull: events, courses, scoreboards, entries, draws}
+  - {rank: 2, name: BarrelEntryPro, url: https://barrelentrypro.com, kind: barrel entry + results, login: none, have: "548 runs", pull: events, entries, draws, results, payouts}
+  - {rank: 3, name: Better Barrel Races, url: https://www.betterbarrelraces.com, kind: barrel results + standings, login: own, have: "442,062 staged rows", pull: results, standings, member horses}
+  - {rank: 4, name: NBHA, url: https://nbha.com, kind: barrel association results, login: none, have: "62,916 show rows (load waiting)", pull: show results, district results, world show}
+  - {rank: 5, name: WPRA, url: https://www.wpra.com, kind: pro rodeo results + standings, login: none, have: "508,630 runs", pull: new results, standings, entries}
+  - {rank: 6, name: PRCA ProRodeo, url: https://www.prorodeo.com, kind: pro rodeo entries + results, login: none, have: "1.9M results", pull: daysheets, entries, results, standings}
+  - {rank: 7, name: eBarrelRacing, url: https://www.ebarrelracing.com, kind: barrel entry + results, login: none, have: "509,705 combined rows", pull: new events, results}
+  - {rank: 8, name: NextGen, url: https://www.nextgenbarrelracing.com, kind: barrel entry + results, login: none, have: "44,224 runs", pull: events, results}
+  - {rank: 9, name: Stockyard, url: https://stockyard.com, kind: barrel entry + results, login: none, have: "2,691 runs", pull: events, results}
+  - {rank: 10, name: RodeoReady, url: https://rodeoready.com, kind: rodeo + barrel entry app, login: own, have: none, pull: events, entries, draws, results}
+  - {rank: 11, name: MyEntryForm, url: https://myentryform.com, kind: horse show + barrel entry app, login: own, have: none, pull: events, entries, results}
+  - {rank: 12, name: Barrel Racing App, url: https://www.barrel-racing.app, kind: barrel entry app, login: own, have: none, pull: events, entries, results}
+  - {rank: 13, name: BarrelConnect, url: https://barrelconnect.pro, kind: barrel entry app, login: own, have: none, pull: events, results}
+  - {rank: 14, name: "Dally'd", url: https://www.dallyd.com, kind: rodeo entry app, login: own, have: none, pull: events, entries, results}
+  - {rank: 15, name: RodeoProducer, url: https://rodeoproducer.com, kind: rodeo entry software, login: own, have: none, pull: events, results}
+  - {rank: 16, name: Arena Management Software, url: http://www.arenamanagementsoftware.com, kind: live results (barrels, roping, sorting), login: none, have: none, pull: live results}
+  - {rank: 17, name: RodeoSystem, url: https://www.rodeosystem.com, kind: rodeo entry + results, login: none, have: "in 45col", pull: new results}
+  - {rank: 18, name: SportEntry, url: https://www.sportentry.com, kind: youth rodeo entry + results, login: none, have: "in 45col", pull: new results}
+  - {rank: 19, name: World Series of Team Roping, url: https://wstr.com, kind: team roping entry + results, login: own, have: none, pull: results, classifications}
+  - {rank: 20, name: USTRC, url: https://www.ustrc.com, kind: team roping entry + results, login: own, have: none, pull: results, numbers}
+  - {rank: 21, name: Equi-Stat, url: https://www.equistat.com, kind: paid earnings database (all western), login: own, have: none, pull: horse and rider earnings}
+  - {rank: 22, name: AQHA records, url: https://www.aqha.com, kind: breed registry records, login: own, have: none, pull: horse records, show points}
+  - {rank: 23, name: NRHA, url: https://nrha.com, kind: reining results + earnings, login: own, have: "654,871 results", pull: new results, earnings}
+  - {rank: 24, name: NCHA, url: https://www.nchacutting.com, kind: cutting results + earnings, login: own, have: "69,807 results", pull: new results, earnings}
+  - {rank: 25, name: NRCHA, url: https://www.nrcha.com, kind: cow horse results, login: none, have: "751,869 results", pull: new results}
+  - {rank: 26, name: HorseShowsOnline, url: https://www.horseshowsonline.com, kind: horse show entries + live scoring, login: none, have: none, pull: shows, classes, live scores}
+  - {rank: 27, name: Horse Show Office, url: https://www.horseshowoffice.com, kind: horse show entries + results, login: none, have: none, pull: shows, results}
+  - {rank: 28, name: ShowGroundsLive, url: https://www.showgroundslive.com, kind: hunter/jumper entries + results, login: none, have: none, pull: shows, results}
+  - {rank: 29, name: USEF results, url: https://www.usef.org, kind: English sport results + horse records, login: own, have: none, pull: results, horse records}
+  - {rank: 30, name: Equibase, url: https://www.equibase.com, kind: racing results + entries, login: none, have: "in racing rollup", pull: entries, results}
+  - {rank: 31, name: AllBreed Pedigree, url: https://www.allbreedpedigree.com, kind: pedigrees, login: own, have: "3,028,862 pedigree rows", pull: new pedigrees}
