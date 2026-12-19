@@ -4,11 +4,12 @@ import { loadRows, type Loaded } from "@core/data/safe";
 import { isAttachment, type Attachment } from "../domain/attachment";
 import { toReactions, type Reaction } from "../domain/reaction";
 import { readCallLine, type CallLine } from "../domain/call";
+import { readAuto, type AutoKind } from "../domain/auto-reply";
 
 export type Message = {
   id: string; from_me: boolean; sender_name: string; body: string; sent_at: string; hidden: boolean;
   attachments: Attachment[]; transcript: string | null; edited: boolean; reactions: Reaction[]; pinned: boolean; saved: boolean;
-  reply: { id: string; name: string; body: string } | null; threadReplies: number; rich: boolean; call: CallLine | null;
+  reply: { id: string; name: string; body: string } | null; threadReplies: number; rich: boolean; call: CallLine | null; auto: AutoKind | null;
 };
 
 type Row = {
@@ -31,7 +32,7 @@ export async function listMessages(threadId: string, before: string | null, page
     attachments: Array.isArray(m.attachments) ? m.attachments.filter(isAttachment) : [], transcript: m.transcript ?? null,
     edited: Boolean(m.edited), reactions: toReactions(m.reactions), pinned: Boolean(m.pinned), saved: Boolean(m.saved),
     reply: m.reply_to ? { id: m.reply_to, name: m.reply_name ?? "", body: m.reply_body ?? "" } : null,
-    threadReplies: m.thread_replies ?? 0, rich: m.format === "rich", call: readCallLine(m.card),
+    threadReplies: m.thread_replies ?? 0, rich: m.format === "rich", call: readCallLine(m.card), auto: readAuto(m.card),
   }));
   return { ...r, rows: rows.sort((a, b) => a.sent_at.localeCompare(b.sent_at)) };
 }

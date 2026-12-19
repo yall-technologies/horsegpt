@@ -14,6 +14,7 @@ import { LocationView } from "./location-view";
 import { CallLineView } from "./call-line-view";
 import { MessageButtons } from "./message-buttons";
 import type { ChatButton } from "../domain/button";
+import { AUTO_LABEL } from "../domain/auto-reply";
 
 // One message: sender (group chats), the message it answers, text, files, reactions, time, Read/Sent and the actions sheet.
 export function MessageBubble({ threadId, m, who, showName, status, links, on, now, translated, object, spot, buttons, view }: {
@@ -33,6 +34,7 @@ export function MessageBubble({ threadId, m, who, showName, status, links, on, n
               <span className="line-clamp-2 text-muted">{m.reply.body || "Message no longer available"}</span>
             </Link>
           )}
+          {m.auto && <span className="text-[13px] font-semibold text-muted">{AUTO_LABEL[m.auto]}</span>}
           {m.call && <CallLineView threadId={threadId} l={m.call} canCall={view.calls} />}
           {m.body && <RichText text={m.body} rich={m.rich} />}
           {translated && translated !== m.body && (

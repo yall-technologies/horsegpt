@@ -5,6 +5,12 @@ import { INBOX_TABS, parseInboxTab, type InboxTab } from "../domain/inbox-tabs";
 import { ButtonLink, EmptyState, PageHeader, Tabs } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { ThreadRow } from "./thread-row";
+import { InboxFilters } from "./inbox-filters";
+import { IdentitySwitch } from "./identity-switch";
+import { parseInboxFilter } from "../domain/inbox-filter";
+import { isUuid } from "../domain/is-uuid";
+import { foldersList } from "../services/folders-list";
+import { switchOn } from "../services/switch-on";
 
 export const inboxMetadata: Metadata = { title: "Messages" };
 
@@ -15,9 +21,13 @@ const EMPTY: Record<InboxTab, { title: string; body: string }> = {
   archived: { title: "Nothing archived", body: "Archive a conversation to tidy your inbox. New messages still reach you." },
 };
 
-export async function InboxPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
-  const tab = parseInboxTab((await searchParams).tab);
-  const list = await listInbox(tab);
+export async function InboxPage({ searchParams }: { searchParams: Promise<{ tab?: string; filter?: string; folder?: string }> }) {
+  const sp = await searchParams;
+  const tab = parseInboxTab(sp.tab);
+  const filter = parseInboxFilter(sp.filter);
+  const folder = sp.folder && isUuid(sp.folder) ? sp.folder : null;
+  const [list, foldersOn] = await Promise.all([listInbox(tab, filter, folder), switchOn("messages_folders_on")]);
+  const folders = foldersOn ? await foldersList() : [];
   const now = new Date();
   return (
     <div className="mx-auto grid max-w-[760px] gap-1">
@@ -30,14 +40,16 @@ export async function InboxPage({ searchParams }: { searchParams: Promise<{ tab?
           <ButtonLink href="/messages/settings" variant="ghost" icon="settings">Settings</ButtonLink>
           <ButtonLink href="/messages/new" variant="primary" icon="plus" className="max-md:hidden">New message</ButtonLink></span>} />
       <ButtonLink href="/messages/new" variant="primary" icon="plus" className="mb-3 w-full md:hidden">New message</ButtonLink>
+      <IdentitySwitch />
       <Tabs label="Message folders" current={tab}
         items={INBOX_TABS.map((t) => ({ key: t.key, label: t.label, href: t.key === "chats" ? "/messages" : `/messages?tab=${t.key}` }))} />
+      {foldersOn && <InboxFilters filter={filter} folder={folder} folders={folders} />}
       {list.state === "missing" ? (
         <EmptyState icon="envelope" title="Messages aren't switched on yet" body="Soon you can message riders, trainers and farms. Nothing to do now." />
       ) : list.state === "error" ? (
         <LoadFailed what="your messages" href="/messages" />
       ) : list.rows.length === 0 ? (
-        <EmptyState icon="envelope" title={EMPTY[tab].title} body={EMPTY[tab].body}
+        <EmptyState icon="envelope" title={filter || folder ? "Nothing here" : EMPTY[tab].title} body={filter || folder ? "No chats match. Pick another filter or folder." : EMPTY[tab].body}
           action={tab === "chats" ? { label: "Message someone", href: "/messages/new" } : undefined} />
       ) : (
         <ul className="grid divide-y divide-line overflow-hidden rounded-[16px] border border-line bg-card" aria-label="Conversations">

@@ -16,6 +16,7 @@ import { ConversationTools } from "./conversation-tools";
 import { WelcomeBanner } from "./welcome-banner";
 import { CallBar } from "./call-bar";
 import { switchOn } from "../services/switch-on";
+import { pageTools } from "../services/page-tools";
 import type { AiChatState } from "../services/catch-up-state";
 import { CatchUpCard } from "./catch-up-card";
 
@@ -25,7 +26,8 @@ export async function GroupConversation({ info, ai, msgs, page, before, back, on
   on: ActionSwitches; replyTo: Message | null; editing: Message | null; tr: { auto: string | null; translations: Map<string, string> };
 }) {
   const title = info.title ?? KIND_LABEL[info.kind];
-  const [links, topics] = await Promise.all([threadLinks(msgs.rows), switchOn("messages_topics_on")]);
+  const [links, topics, tools] = await Promise.all([threadLinks(msgs.rows), switchOn("messages_topics_on"),
+    info.kind === "page_inbox" && info.page_id ? pageTools(info.page_id) : Promise.resolve(null)]);
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
       <div>{back}</div>
@@ -51,7 +53,7 @@ export async function GroupConversation({ info, ai, msgs, page, before, back, on
         )}
       </section>
       <ConversationLive threadId={info.thread_id} />
-      <MessageComposer threadId={info.thread_id} replyTo={replyTo} editing={editing} canSchedule={on.scheduled} on={on} mentionAll={on.mentionAll && (info.kind === "group" || info.kind === "team")} />
+      <MessageComposer threadId={info.thread_id} replyTo={replyTo} editing={editing} canSchedule={on.scheduled} on={on} mentionAll={on.mentionAll && (info.kind === "group" || info.kind === "team")} savedReplies={tools?.replies} />
     </div>
   );
 }

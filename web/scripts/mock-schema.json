@@ -9000,6 +9000,39 @@
     "type": "text"
    }
   ],
+  "dm_assistant_pending": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "page_id",
+     "page_name",
+     "page_kind",
+     "page_about",
+     "page_place",
+     "page_website",
+     "replies",
+     "recent"
+    ]
+   }
+  ],
+  "dm_assistant_post": [
+   {
+    "args": [
+     "p_thread",
+     "p_body"
+    ],
+    "required": [
+     "p_thread",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "dm_attachment_ok": [
    {
     "args": [
@@ -9303,6 +9336,63 @@
     "type": "boolean"
    }
   ],
+  "dm_folder_put": [
+   {
+    "args": [
+     "p_folder",
+     "p_thread",
+     "p_in"
+    ],
+    "required": [
+     "p_folder",
+     "p_thread",
+     "p_in"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_folder_remove": [
+   {
+    "args": [
+     "p_folder"
+    ],
+    "required": [
+     "p_folder"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_folder_save": [
+   {
+    "args": [
+     "p_folder",
+     "p_name",
+     "p_keyword"
+    ],
+    "required": [
+     "p_folder",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_folders_list": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "keyword",
+     "chats"
+    ]
+   }
+  ],
   "dm_group_open": [
    {
     "args": [
@@ -9342,6 +9432,41 @@
      "p_box"
     ],
     "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "kind",
+     "title",
+     "other_user",
+     "other_name",
+     "group_id",
+     "team_id",
+     "page_id",
+     "last_message_at",
+     "preview",
+     "unread",
+     "last_from_me",
+     "other_read_at",
+     "state",
+     "muted",
+     "pinned",
+     "archived"
+    ]
+   }
+  ],
+  "dm_inbox_view": [
+   {
+    "args": [
+     "p_box",
+     "p_filter",
+     "p_folder"
+    ],
+    "required": [
+     "p_box",
+     "p_filter",
+     "p_folder"
+    ],
     "returns": "rows",
     "type": "record",
     "columns": [
@@ -9916,6 +10041,14 @@
     "type": "uuid"
    }
   ],
+  "dm_page_auto_reply": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "dm_page_inbox_notify": [
    {
     "args": [],
@@ -10363,6 +10496,20 @@
     "required": [
      "p_message",
      "p_text"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_spam_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_on"
+    ],
+    "required": [
+     "p_thread",
+     "p_on"
     ],
     "returns": "void",
     "type": "void"
@@ -16325,6 +16472,34 @@
      "name",
      "phone"
     ]
+   }
+  ],
+  "page_tool_set": [
+   {
+    "args": [
+     "p_page",
+     "p_tool",
+     "p_args"
+    ],
+    "required": [
+     "p_page",
+     "p_tool",
+     "p_args"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "page_tools_get": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "page_update_reach": [

@@ -31,6 +31,8 @@ export { TopicsPage, topicsMetadata } from "./components/topics-page";
 export { TopicPage, topicMetadata } from "./components/topic-page";
 export { CommunitiesPage, communitiesMetadata } from "./components/communities-page";
 export { CommunityPage, communityMetadata } from "./components/community-page";
+export { FoldersPage, foldersMetadata } from "./components/folders-page";
+export { PageToolsPage, pageToolsMetadata } from "./components/page-tools-page";
 export { StickerMakePage, stickerMakeMetadata } from "./components/sticker-make-page";
 export { messageJobsRoute } from "./components/message-jobs-route";
 export { openChat } from "./services/open-chat";

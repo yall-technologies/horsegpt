@@ -20,6 +20,7 @@ export async function PageTeamView({ page, name, counts, tab }: { page: string; 
           <h1 className="truncate text-[24px]">{name}</h1>
           <p className="text-[14.5px] text-muted"><span className="num">{counts.followers}</span> followers · <span className="num">{counts.text_optins}</span> get texts</p>
         </div>
+        <ButtonLink href={`${base}/tools`} variant="secondary" icon="settings">Inbox tools</ButtonLink>
         <ButtonLink href={`${base}/new`} variant="primary" icon="send">Message followers</ButtonLink>
       </header>
       <Tabs label={`${name} messages`} current={tab}
