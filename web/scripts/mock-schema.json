@@ -23,11 +23,11 @@
    "age_group",
    "ai_training_opt_out",
    "ai_training_opt_out_at",
-   "is_test",
-   "public_handle",
    "invited_by_deleted",
    "closed_at",
-   "reactivate_until"
+   "reactivate_until",
+   "is_test",
+   "public_handle"
   ],
   "add_later": [
    "user_id",

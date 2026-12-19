@@ -1,5 +1,5 @@
 // Dev-only fake AI accounts pool for the pretend-server click-through tests (stand-in data, never counts as built).
-// The real pool (change file 20261219070000) keeps keys in Vault; here one fake account points every preset at the
+// The real pool (change file 20261219080400) keeps keys in Vault; here one fake account points every preset at the
 // fake AI in scripts/mock-services.mjs. The app lets that local address through only under `next dev` with
 // MOCK_AI_BASE_URL set to the same address (src/core/net/dev-mock-endpoint.ts).
 // Web search gets no account, so it never reaches the real ollama.com from a test.

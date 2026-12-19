@@ -1,4 +1,4 @@
-// The routing rule for one preset (change file 20261219070000; Kinnon, Dec 19). Pure, so it is unit tested.
+// The routing rule for one preset (change file 20261219080400; Kinnon, Dec 19). Pure, so it is unit tested.
 //  1. Lowest priority number first (1 before 2).
 //  2. Within one priority number, accounts split requests by share of traffic: each try picks among the rows left,
 //     weighted by share, so shares 60 and 40 lead about 6 and 4 times in 10.

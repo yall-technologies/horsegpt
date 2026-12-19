@@ -3,7 +3,7 @@ import type { ModelMessage } from "ai";
 import { poolSlots, NoModelAvailable, type Slot } from "./pool";
 import type { Route } from "./model-route";
 
-// Which models answer comes from the admin AI accounts pool (Admin > AI accounts; change file 20261219070000):
+// Which models answer comes from the admin AI accounts pool (Admin > AI accounts; change file 20261219080400):
 // each route is a preset (fast, tools, deep, vision) whose models, accounts, priorities and traffic shares are rows.
 // No model name, key or address lives in code. The one place that opens a model connection.
 export { NoModelAvailable, type Slot };

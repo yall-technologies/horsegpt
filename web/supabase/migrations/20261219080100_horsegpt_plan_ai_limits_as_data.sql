@@ -4,7 +4,7 @@
 -- storage GB in code (plan-catalog.ts AI_LIMITS and STORAGE_GB), plus a backup copy of the whole plans table.
 -- This moves them into horsegpt.plans beside daily_cap, seeded with the same numbers, and adds
 -- admin_set_plan_limits() so the Owner can change them (checked, audited). The $500 cap is untouched.
--- Undo: supabase/undo/UNDO_20261219030000_horsegpt_plan_ai_limits_as_data.sql
+-- Undo: supabase/undo/UNDO_20261219080100_horsegpt_plan_ai_limits_as_data.sql
 begin;
 
 alter table horsegpt.plans

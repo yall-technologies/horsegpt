@@ -1,4 +1,4 @@
-// Admin AI accounts pool (change file 20261219070000): who can read and change accounts, models and presets, the
+// Admin AI accounts pool (change file 20261219080400): who can read and change accounts, models and presets, the
 // write-only key, the healthy-candidate list and the circuit breaker. Each check is rolled back.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_ai_pool.mjs
 import pg from "pg";

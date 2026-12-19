@@ -9,7 +9,7 @@
 --  3. horsegpt.plans.daily_cap becomes the only home of each plan's daily question limit (admins already edit it with
 --     admin_update_plan). plan_daily_cap() reads only that; the two old copies (plan_limits.daily_questions and the
 --     chat_questions numbers in plan_features) become mirrors a trigger keeps equal to it. The $500 cap (ai_budget_state) is untouched.
--- Undo: supabase/undo/UNDO_20261219020000_horsegpt_settings_rules_as_data.sql
+-- Undo: supabase/undo/UNDO_20261219080000_horsegpt_settings_rules_as_data.sql
 begin;
 
 -- 1. Rules live in the row.

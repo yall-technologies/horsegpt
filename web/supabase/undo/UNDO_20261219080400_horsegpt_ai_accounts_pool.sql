@@ -1,4 +1,4 @@
--- Undo for 20261219070000_horsegpt_ai_accounts_pool.sql. Removes only what that file added: the four AI account
+-- Undo for 20261219080400_horsegpt_ai_accounts_pool.sql. Removes only what that file added: the four AI account
 -- settings, the account, model and preset tables, their functions, and the Vault keys it stored.
 begin;
 do $$ begin

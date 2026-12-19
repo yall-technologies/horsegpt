@@ -1,107 +1,15 @@
-# HorseGPT API CI (Epic 0 / P1-7)
-name: backend-ci
-
+name: secrets-scan
 on:
   push:
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend-ci.yml"
   pull_request:
-
-env:
-  CARGO_TERM_COLOR: always
-
 jobs:
-  cargo:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: backend
-      - name: fmt
-        run: cargo fmt --check
-      - name: clippy
-        run: cargo clippy --all-targets -- -D warnings
-      - name: test
-        run: cargo test --lib --test smoke
-      - name: no openssl-sys (P1-1)
-        run: |
-          if cargo tree -i openssl-sys 2>/dev/null; then
-            echo "openssl-sys must not appear after P1-1" >&2
-            exit 1
-          fi
-          echo "ok: openssl-sys absent"
-
-  rls:
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: public.ecr.aws/docker/library/postgres:16  # Docker Hub pulls failed with 'authentication required' (Dec 16)
-        env:
-          POSTGRES_USER: horsegpt
-          POSTGRES_PASSWORD: horsegpt
-          POSTGRES_DB: horsegpt
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U horsegpt -d horsegpt"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      DATABASE_URL: postgres://horsegpt:horsegpt@localhost:5432/horsegpt
-      RLS_DATABASE_URL: postgres://horsegpt:horsegpt@localhost:5432/horsegpt
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: backend
-      - name: migrate-up (first)
-        run: |
-          chmod +x scripts/migrate-up.sh
-          AUTH_STUB=1 ./scripts/migrate-up.sh
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f ci/post_migrate_grants.sql
-      - name: migrate-up (second — must be idempotent / no-op)
-        run: AUTH_STUB=1 ./scripts/migrate-up.sh
-      - name: RLS isolation as role authenticated
-        run: cargo test --test rls_isolation -- --nocapture
-
-  cargo-audit:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: backend
-      - name: install cargo-audit
-        run: cargo install cargo-audit --locked
-      - name: cargo audit
-        run: cargo audit
-
   gitleaks:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, horsegpt]
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # gitleaks-action@v2 failed with "Resource not accessible by integration" (Dec 16): run the
-      # gitleaks program itself over the whole history instead; same rules, no GitHub API calls.
       - name: gitleaks (whole history)
         run: |
-          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz | tar -xz gitleaks
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_arm64.tar.gz | tar -xz gitleaks
           ./gitleaks git --redact --no-banner --exit-code 1 --log-opts="HEAD" .

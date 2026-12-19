@@ -19,7 +19,9 @@ test("teen (horse_only): only horse and riding info survives; no name, ids, cont
   const out = scrubForTraining(TEEN_RESULT, "horse_only");
   assert.ok(out);
   assert.deepEqual(Object.keys(out.fields).sort(), ["breed", "dam", "discipline", "division", "earnings", "event_date", "event_name", "foal_year", "horse_name", "placing", "sire", "state", "time"]);
-  const all = JSON.stringify(out);
+  // The random example_id can contain "555" by chance; check everything except it.
+  const { example_id: _random, ...rest } = out;
+  const all = JSON.stringify(rest);
   for (const bad of ["Sample Teen Rider", "teen.rider@", "555", "School", "Sample Town", "rider-and-horse", "10482", "6f1c2a90", "0b7d9e44", "mom"])
     assert.ok(!all.includes(bad), bad);
 });

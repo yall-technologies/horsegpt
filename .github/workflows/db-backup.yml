@@ -1,0 +1,61 @@
+name: db-backup
+# Full backup of the live HorseGPT APP database (structure, data, every schema), taken on the Mac Studio test
+# machine and kept there in ~/horsegpt-backups. Read only on live. The backup is then restored into a throwaway
+# local database and every table's row count is compared with live, so we know it restores.
+# Member data never leaves Kinnon's machines: nothing is uploaded as a GitHub artifact.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/db-backup.yml
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: [self-hosted, linux, horsegpt]
+    timeout-minutes: 90
+    env:
+      PGIMG: public.ecr.aws/docker/library/postgres:17
+    steps:
+      - name: Take the backup (read only)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          test -n "$SUPABASE_DB_URL" || { echo "Secret SUPABASE_DB_URL is not set"; exit 1; }
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          dir="$HOME/horsegpt-backups"; mkdir -p "$dir"; chmod 700 "$dir"
+          if [ "${HOME#*/_temp/}" != "$HOME" ]; then dir="$(getent passwd "$(id -un)" | cut -d: -f6)/horsegpt-backups"; mkdir -p "$dir"; chmod 700 "$dir"; fi
+          echo "BACKUP_DIR=$dir" >> "$GITHUB_ENV"; echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v "$dir":/out "$PGIMG" \
+            sh -c 'pg_dump "$PGURL" -Fc -Z 6 -f /out/horsegpt_app_'"$stamp"'.dump'
+          ls -la "$dir"/horsegpt_app_"$stamp".dump
+          (cd "$dir" && sha256sum horsegpt_app_"$stamp".dump > horsegpt_app_"$stamp".dump.sha256 && cat horsegpt_app_"$stamp".dump.sha256)
+      - name: Count every table on live
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          cat > /tmp/counts.sql <<'SQL'
+          select n.nspname||'.'||c.relname||'='||(xpath('/row/n/text()', query_to_xml(format('select count(*) n from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text
+          from pg_class c join pg_namespace n on n.oid=c.relnamespace
+          where c.relkind in ('r','p') and n.nspname in ('horsegpt','horsegpt_lockbox','yalls_id','mail','fleet_ops','auth','storage','supabase_migrations','cron','public')
+          order by 1;
+          SQL
+          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" sh -c 'psql "$PGURL" -X -A -t -v ON_ERROR_STOP=1 -f /q/counts.sql' > /tmp/live_counts.txt
+          wc -l < /tmp/live_counts.txt
+      - name: Restore into a throwaway database and compare
+        run: |
+          docker rm -f hg-restore-check >/dev/null 2>&1 || true
+          docker run -d --name hg-restore-check -e POSTGRES_PASSWORD=check "$PGIMG" >/dev/null
+          for i in $(seq 1 30); do docker exec hg-restore-check pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
+          docker cp "$BACKUP_DIR/horsegpt_app_$STAMP.dump" hg-restore-check:/tmp/b.dump
+          docker cp /tmp/counts.sql hg-restore-check:/tmp/counts.sql
+          # Supabase's own roles and extensions don't exist in a plain Postgres, so restore data without owners or grants.
+          docker exec hg-restore-check pg_restore -U postgres -d postgres --no-owner --no-acl /tmp/b.dump > /tmp/restore.log 2>&1 || true
+          echo "restore messages: $(grep -c 'error' /tmp/restore.log)"; grep -i 'error' /tmp/restore.log | sort | uniq -c | sort -rn | head -20 || true
+          docker exec hg-restore-check psql -U postgres -X -A -t -f /tmp/counts.sql > /tmp/restored_counts.txt
+          docker rm -f hg-restore-check >/dev/null
+          echo "tables on live: $(wc -l < /tmp/live_counts.txt)  tables restored: $(wc -l < /tmp/restored_counts.txt)"
+          diff /tmp/live_counts.txt /tmp/restored_counts.txt > /tmp/count_diff.txt && echo "ROW COUNTS MATCH ON EVERY TABLE" || { echo "differences (live < > restored):"; cat /tmp/count_diff.txt | head -60; }
+          tr '=' ' ' < /tmp/live_counts.txt | awk '$1 ~ /^horsegpt/ {s+=$2} END {print "horsegpt rows on live: " s}'
+          cp /tmp/count_diff.txt "$BACKUP_DIR/horsegpt_app_$STAMP.count_diff.txt"; cp /tmp/live_counts.txt "$BACKUP_DIR/horsegpt_app_$STAMP.live_counts.txt"
+          ls -la "$BACKUP_DIR"

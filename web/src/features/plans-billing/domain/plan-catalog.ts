@@ -14,7 +14,7 @@ export type PlanRow = {
   recommended: boolean; active: boolean; sort: number;
 } & AiLimitRow;
 
-/** The plan's AI limits and storage, columns of horsegpt.plans (change file 20261219030000). */
+/** The plan's AI limits and storage, columns of horsegpt.plans (change file 20261219080100). */
 export type AiLimitRow = {
   /** Of the daily questions, how many may be about a photo or a PDF. */
   photo_pdf_per_day: number;
