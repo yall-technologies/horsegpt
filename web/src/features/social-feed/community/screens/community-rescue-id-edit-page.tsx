@@ -1,3 +1,4 @@
+import { socialLimits } from "../../config/limits";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EmptyState, PageHeader } from "@core/ui";
@@ -8,6 +9,7 @@ import { getListing, myId, myPages, photoUrls } from "../community-board";
 export const communityRescueIdEditMetadata: Metadata = { title: "Edit listing" };
 
 export async function CommunityRescueIdEditScreen({ params }: { params: Promise<{ id: string }> }) {
+  const L = await socialLimits();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const [r, pages, me] = await Promise.all([getListing(id), myPages(), myId()]);
@@ -21,7 +23,7 @@ export async function CommunityRescueIdEditScreen({ params }: { params: Promise<
     <div className="mx-auto max-w-2xl">
       <BackLink href={`/community/rescue/${id}`}>Back to {l.horse_name}</BackLink>
       <PageHeader title="Edit listing" />
-      {mine ? <ListingForm pages={pages.rows} userId={me ?? ""} existing={l} photoUrl={l.photo_path ? photos.get(l.photo_path) : null} />
+      {mine ? <ListingForm pages={pages.rows} userId={me ?? ""} photoMb={L.social_photo_mb} existing={l} photoUrl={l.photo_path ? photos.get(l.photo_path) : null} />
         : <EmptyState icon="lock" title="Only the person or rescue that listed this horse can edit it" />}
     </div>
   );

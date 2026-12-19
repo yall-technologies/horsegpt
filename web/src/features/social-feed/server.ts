@@ -50,3 +50,4 @@ export { findPeople, type FoundMember, type FoundPage } from "./pages/profiles-d
 export { unreadCount } from "./settings/unread";
 export { LineManage } from "./pages/line-manage";
 export { HistoryList } from "./pages/history-list";
+export { socialLimits, type SocialLimits } from "./config/limits";

@@ -11,7 +11,7 @@ type Existing = {
   height_hh: number | null; color: string | null; city: string | null; state: string | null; fee_text: string | null; suited_for: string | null; story: string;
 };
 
-export function ListingForm({ pages, userId, existing, photoUrl }: { pages: Page[]; userId: string; existing?: Existing; photoUrl?: string | null }) {
+export function ListingForm({ pages, userId, existing, photoUrl, photoMb }: { pages: Page[]; userId: string; existing?: Existing; photoUrl?: string | null; photoMb: number }) {
   const [kind, setKind] = useState(existing?.kind ?? (pages.length ? "adoption" : "rehoming"));
   return (
     <ActionForm action={existing ? updateListingAction : createListingAction} className="max-w-2xl" label={existing ? "Edit listing" : "New listing"}>
@@ -41,7 +41,7 @@ export function ListingForm({ pages, userId, existing, photoUrl }: { pages: Page
       </div>
       <TextInput name="suited_for" label="Best suited for" maxLength={200} placeholder="Trail riding, a confident beginner, a companion" defaultValue={existing?.suited_for ?? ""} />
       <TextArea name="story" label="About this horse" hint="Temperament, health, feet, what they know, and the home they need." required maxLength={3000} rows={6} defaultValue={existing?.story} />
-      <PhotoField userId={userId} current={photoUrl} />
+      <PhotoField userId={userId} current={photoUrl} maxMb={photoMb} />
       <Submit pendingText={existing ? "Saving…" : "Listing…"}>{existing ? "Save changes" : "List this horse"}</Submit>
     </ActionForm>
   );

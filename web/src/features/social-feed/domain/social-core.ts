@@ -80,11 +80,7 @@ export function mediaName(path: string): string {
 export const POST_MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime"];
 export const isPostMediaType = (t: string) => POST_MEDIA_TYPES.includes(t);
 
-export const POST_MAX = 3000;
-export const COMMENT_MAX = 1000;
 export const MESSAGE_MAX = 2000;
-export const NOTE_MAX = 4000;
-export const POST_FILES_MAX = 6;
 
 export function initials(name: string) {
   const parts = name.replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).filter(Boolean);

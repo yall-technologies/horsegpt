@@ -1,5 +1,5 @@
 "use client";
-import { MB, PHOTO_MB } from "../config/caps";
+import { MB } from "../config/caps";
 import { useActionState, useId, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import Image from "next/image";
@@ -105,7 +105,7 @@ export function Check({ name, value = "yes", label, defaultChecked, required }: 
 }
 
 /** Photo picker: uploads straight to the member's own folder in the private "photos" bucket, then sends the path. */
-export function PhotoField({ userId, label = "Photo (optional)", current }: { userId: string; label?: string; current?: string | null }) {
+export function PhotoField({ userId, label = "Photo (optional)", current, maxMb }: { userId: string; label?: string; current?: string | null; maxMb: number }) {
   const i = useId();
   const [path, setPath] = useState("");
   const [preview, setPreview] = useState<string | null>(current ?? null);
@@ -114,7 +114,7 @@ export function PhotoField({ userId, label = "Photo (optional)", current }: { us
   async function upload(file: File) {
     setErr(null);
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return setErr("Use a JPG, PNG or WebP photo.");
-    if (file.size > PHOTO_MB * MB) return setErr("Photos can be up to 5 MB.");
+    if (file.size > maxMb * MB) return setErr(`Photos can be up to ${maxMb} MB.`);
     setBusy(true);
     const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
     const p = `${userId}/community/${Date.now()}.${ext}`;

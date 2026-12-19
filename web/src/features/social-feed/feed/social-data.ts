@@ -1,3 +1,4 @@
+import { socialLimits } from "../config/limits";
 import { CAP_EVENT_PICK, CAP_FILE_NAME, CAP_PICK_ROWS, SIGNED_URL_SECONDS } from "../config/caps";
 import "server-only";
 import { forgetCached } from "@core/data/user-cache";
@@ -22,7 +23,6 @@ import { mediaKind, mediaName, parseAudience, type Audience, type MediaKind, typ
 //   (the database only lets you post files from your own folder; readers need to be able to see the post).
 
 export const SOCIAL_BUCKET = "post-media";
-export const FEED_PAGE = 20;
 
 export type MediaItem = { path: string; kind: MediaKind; name: string; type?: string; url?: string | null };
 export type Tag = { kind: "animal" | "profile" | "member"; id: string; name: string; slug?: string | null; handle?: string | null };
@@ -94,7 +94,7 @@ export async function signedLinks(paths: string[]): Promise<Record<string, strin
 
 async function posts(args: { p_scope: string; p_before?: string | null; p_limit?: number; p_post?: string; p_author?: string }): Promise<Loaded<FeedPost>> {
   const sb = await supabaseServer();
-  const r = await loadRows<PostRow>(sb.rpc("social_posts", { p_scope: args.p_scope, p_before: args.p_before ?? null, p_limit: args.p_limit ?? FEED_PAGE, p_post: args.p_post, p_author: args.p_author }));
+  const r = await loadRows<PostRow>(sb.rpc("social_posts", { p_scope: args.p_scope, p_before: args.p_before ?? null, p_limit: args.p_limit ?? (await socialLimits()).social_feed_page_size, p_post: args.p_post, p_author: args.p_author }));
   return { ...r, rows: await withLinks(await withHandles(r.rows.map(toPost))) };
 }
 export const listFeed = (scope: "following" | "everyone", before?: string | null) => posts({ p_scope: scope, p_before: before ?? null });

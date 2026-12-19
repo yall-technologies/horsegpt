@@ -2,11 +2,12 @@
 import { useActionState, useId } from "react";
 import { meetSetAction } from "./actions";
 import type { FormState } from "../groups/actions";
-import { LOOKING_FOR, MEET_ABOUT_MAX } from "../domain/groups-core";
+import { LOOKING_FOR } from "../domain/groups-core";
 import { Button } from "@core/ui";
 
 // Switch Meet on with a short card, or save changes. Off by default; nothing shows until you switch it on.
-export function MeetForm({ initial, on }: {
+export function MeetForm({ initial, on, aboutMax }: {
+  aboutMax: number;
   initial: { about: string | null; looking_for: string[] | null; disciplines: string | null; state: string | null }; on: boolean;
 }) {
   const [s, run, pending] = useActionState<FormState, FormData>(meetSetAction, {});
@@ -27,7 +28,7 @@ export function MeetForm({ initial, on }: {
       </fieldset>
       <div className="field">
         <label htmlFor={`${id}-about`}>About you</label>
-        <textarea id={`${id}-about`} name="about" rows={3} maxLength={MEET_ABOUT_MAX} defaultValue={initial.about ?? ""} className="input resize-y py-3"
+        <textarea id={`${id}-about`} name="about" rows={3} maxLength={aboutMax} defaultValue={initial.about ?? ""} className="input resize-y py-3"
           placeholder="What you ride, where, and what you'd like to do" aria-describedby={`${id}-about-h`} />
         <p id={`${id}-about-h`} className="hint">Don&rsquo;t put your phone number, email or address here.</p>
       </div>

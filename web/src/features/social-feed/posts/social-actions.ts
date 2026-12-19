@@ -1,10 +1,11 @@
 "use server";
+import { socialLimits } from "../config/limits";
 import { CAP_LONG, CAP_MESSAGE } from "../config/caps";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { REASON_LABEL, REPORT_REASONS, safeBack } from "@features/trust-safety";
-import { COMMENT_MAX, NOTE_MAX, NOTIF_CATEGORIES, appealText, isReaction, isUuid } from "../domain/social-core";
+import { NOTIF_CATEGORIES, appealText, isReaction, isUuid } from "../domain/social-core";
 import {
   addComment, deleteComment, deletePost, reactToPost, readAllNotifications, setContactOptOut, setFollowRow, setMute, setNote, setPref,
 } from "../feed/social-data";
@@ -14,7 +15,7 @@ export type FormState = { error?: string; done?: boolean; text?: string };
 
 export async function commentAction(_: FormState, form: FormData): Promise<FormState> {
   const post = String(form.get("post") ?? "");
-  const body = String(form.get("body") ?? "").trim().slice(0, COMMENT_MAX);
+  const body = String(form.get("body") ?? "").trim().slice(0, (await socialLimits()).social_comment_max_chars);
   if (!isUuid(post)) return { error: "Reload the page and try again." };
   if (!body) return { error: "Write a comment first." };
   const r = await addComment(post, body);
@@ -74,7 +75,7 @@ export async function muteAction(form: FormData) {
 export async function noteAction(_: FormState, form: FormData): Promise<FormState> {
   const id = String(form.get("id") ?? "");
   const kind = String(form.get("kind") ?? "member");
-  const note = String(form.get("note") ?? "").slice(0, NOTE_MAX);
+  const note = String(form.get("note") ?? "").slice(0, (await socialLimits()).social_note_max_chars);
   if (!isUuid(id) || !["member", "profile", "animal"].includes(kind)) return { error: "Reload the page and try again." };
   const r = await setNote(kind as "member" | "profile" | "animal", id, note);
   if (!r.ok) return { error: r.missing ? "Private notes aren't switched on yet. Nothing was saved." : "Your note didn't save. Try again.", text: note };

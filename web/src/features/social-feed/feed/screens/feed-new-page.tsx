@@ -1,3 +1,4 @@
+import { socialLimits } from "../../config/limits";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getMe } from "@core/supabase/server";
@@ -10,6 +11,7 @@ export const feedNewMetadata: Metadata = { title: "New post" };
 
 // New post. Can start from a horse, page, event or result: /feed/new?horse=ID&event=ID&profile=ID&result=ID
 export async function FeedNewScreen({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const L = await socialLimits();
   const sp = await searchParams;
   const me = await getMe();
   const [tags, result] = await Promise.all([
@@ -21,7 +23,7 @@ export async function FeedNewScreen({ searchParams }: { searchParams: Promise<Re
     <div className="mx-auto max-w-[680px]">
       <Link href="/feed" className="mb-1 inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Feed</Link>
       <PageHeader title="New post" sub="Share a ride, a result, a new horse or barn news." />
-      <ComposeForm tags={tags} result={result}
+      <ComposeForm tags={tags} result={result} maxChars={L.social_post_max_chars} maxFiles={L.social_post_max_files}
         initial={{ horse: pick(sp.horse, tags.horses), profile: pick(sp.profile, tags.profiles), event: pick(sp.event, tags.events), body: (sp.text ?? "").slice(0, 500) }} />
     </div>
   );

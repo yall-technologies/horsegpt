@@ -919,6 +919,11 @@
    "status",
    "created_at"
   ],
+  "circle_hides": [
+   "user_id",
+   "hidden_user_id",
+   "created_at"
+  ],
   "class_divisions": [
    "id",
    "class_id",
@@ -1541,7 +1546,9 @@
    "favorite",
    "pinned",
    "alerts",
-   "created_at"
+   "created_at",
+   "share_contact",
+   "text_opt_in"
   ],
   "format_profiles": [
    "id",
@@ -1658,7 +1665,8 @@
    "created_at",
    "updated_at",
    "hidden_at",
-   "hidden_by"
+   "hidden_by",
+   "audience"
   ],
   "handles": [
    "handle",
@@ -3286,6 +3294,19 @@
    "total_money_cents",
    "avg_money_cents_per_offspring",
    "top_offspring_money_cents"
+  ],
+  "social_audience_defaults": [
+   "key",
+   "label",
+   "default_audience",
+   "updated_by",
+   "updated_at"
+  ],
+  "social_field_settings": [
+   "user_id",
+   "field_key",
+   "level",
+   "set_at"
   ],
   "sponsors": [
    "id",
@@ -5180,6 +5201,21 @@
     "required": [
      "p_key",
      "p_value"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_set_social_audience_default": [
+   {
+    "args": [
+     "p_key",
+     "p_audience",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_audience"
     ],
     "returns": "void",
     "type": "void"
@@ -9501,6 +9537,62 @@
     ]
    }
   ],
+  "follow_contact_set": [
+   {
+    "args": [
+     "p_profile",
+     "p_share",
+     "p_text"
+    ],
+    "required": [
+     "p_profile",
+     "p_share",
+     "p_text"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "follower_contacts": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "phone",
+     "email",
+     "text_ok",
+     "followed_at"
+    ]
+   }
+  ],
+  "follower_export": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "phone",
+     "email",
+     "text_ok",
+     "followed_at"
+    ]
+   }
+  ],
   "follows_member": [
    {
     "args": [
@@ -9651,6 +9743,14 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "group_audience_default": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "group_chat_delete": [
@@ -12820,6 +12920,20 @@
      "residence_state",
      "photo_path"
     ]
+   }
+  ],
+  "member_field_visible": [
+   {
+    "args": [
+     "p_owner",
+     "p_field"
+    ],
+    "required": [
+     "p_owner",
+     "p_field"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "member_handle_of": [
@@ -16552,6 +16666,18 @@
     "type": "boolean"
    }
   ],
+  "social_audience_default": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "social_comments": [
    {
     "args": [
@@ -16612,6 +16738,26 @@
      "p_id",
      "p_author"
     ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "social_is_parent_of": [
+   {
+    "args": [
+     "p_child"
+    ],
+    "required": [
+     "p_child"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_join_rule_default": [
+   {
+    "args": [],
+    "required": [],
     "returns": "value",
     "type": "text"
    }
@@ -16722,6 +16868,30 @@
      "blocked",
      "can_message"
     ]
+   }
+  ],
+  "social_setting_bool": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_setting_int": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "social_unread_count": [
@@ -17537,6 +17707,14 @@
    }
   ],
   "sync_audience": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "sync_group_audience": [
    {
     "args": [],
     "required": [],
@@ -18360,6 +18538,22 @@
      "role",
      "since",
      "opted_out"
+    ]
+   }
+  ],
+  "who_has_me_follows": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "page_id",
+     "page_name",
+     "page_slug",
+     "share_contact",
+     "text_opt_in",
+     "since"
     ]
    }
   ],

@@ -1,16 +1,17 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { call } from "@features/social-feed/server";
+import { call, socialLimits } from "@features/social-feed/server";
 import { isUuid } from "@features/social-feed";
-import { ANNOUNCE_BODY_MAX, ANNOUNCE_TITLE_MAX, isBarnAudience } from "@features/social-feed";
+import { isBarnAudience } from "@features/social-feed";
 import type { GroupFormState as FormState } from "@features/social-feed";
 
 // Barn owner or manager sends one announcement to everyone, clients or staff on the barn.
 export async function announceAction(_: FormState, form: FormData): Promise<FormState> {
   const barn = String(form.get("barn") ?? "");
   const audience = String(form.get("audience") ?? "");
-  const title = String(form.get("title") ?? "").trim().slice(0, ANNOUNCE_TITLE_MAX);
-  const body = String(form.get("body") ?? "").trim().slice(0, ANNOUNCE_BODY_MAX);
+  const L = await socialLimits();
+  const title = String(form.get("title") ?? "").trim().slice(0, L.social_announce_title_max);
+  const body = String(form.get("body") ?? "").trim().slice(0, L.social_announce_body_max);
   if (!isUuid(barn)) return { error: "Pick a barn." };
   if (!isBarnAudience(audience)) return { error: "Pick who it's for." };
   if (!title || !body) return { error: "Write a title and a message.", text: body };

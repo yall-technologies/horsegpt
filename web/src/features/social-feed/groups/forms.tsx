@@ -5,8 +5,8 @@ import {
   chatSendAction, createGroupAction, inviteAction, inviteOwnersAction, postAction, shareRideAction, type FormState,
 } from "./actions";
 import {
-  GROUP_ABOUT_MAX, GROUP_KINDS, GROUP_MESSAGE_MAX, GROUP_NAME_MAX,
-  GROUP_POST_MAX, JOIN_RULES, milesFromMeters, minutesText,
+  GROUP_KINDS, GROUP_MESSAGE_MAX,
+  JOIN_RULES, milesFromMeters, minutesText,
 } from "../domain/groups-core";
 import { Button, Icon, buttonClass, cx } from "@core/ui";
 
@@ -42,9 +42,9 @@ export function TextSend({ action, hidden, label, placeholder, max, sendLabel, r
   );
 }
 
-export function PostForm({ groupId, slug }: { groupId: string; slug: string }) {
+export function PostForm({ groupId, slug, max }: { groupId: string; slug: string; max: number }) {
   return <TextSend action={postAction} hidden={{ group: groupId, slug }} label="Write a post for the group"
-    placeholder="Share news, a question or a ride" max={GROUP_POST_MAX} sendLabel="Post" rows={3} />;
+    placeholder="Share news, a question or a ride" max={max} sendLabel="Post" rows={3} />;
 }
 
 export function ChatForm({ groupId, slug }: { groupId: string; slug: string }) {
@@ -131,7 +131,7 @@ export function RideShareForm({ rides, groupId, slug }: { rides: RideOption[]; g
   );
 }
 
-export function NewGroupForm({ horses }: { horses: { id: string; name: string }[] }) {
+export function NewGroupForm({ horses, nameMax, aboutMax }: { horses: { id: string; name: string }[]; nameMax: number; aboutMax: number }) {
   const [s, run, pending] = useActionState<FormState, FormData>(createGroupAction, {});
   const [kind, setKind] = useState("club");
   const id = useId();
@@ -139,7 +139,7 @@ export function NewGroupForm({ horses }: { horses: { id: string; name: string }[
     <form action={run} className="grid gap-5">
       <div className="field">
         <label htmlFor={`${id}-name`}>Group name</label>
-        <input id={`${id}-name`} name="name" required minLength={2} maxLength={GROUP_NAME_MAX} className="input" autoComplete="off" />
+        <input id={`${id}-name`} name="name" required minLength={2} maxLength={nameMax} className="input" autoComplete="off" />
       </div>
       <fieldset className="grid gap-2">
         <legend className="mb-1 font-semibold">What kind of group?</legend>
@@ -165,7 +165,7 @@ export function NewGroupForm({ horses }: { horses: { id: string; name: string }[
       )}
       <div className="field">
         <label htmlFor={`${id}-about`}>About the group (optional)</label>
-        <textarea id={`${id}-about`} name="about" rows={4} maxLength={GROUP_ABOUT_MAX} className="input resize-y py-3" />
+        <textarea id={`${id}-about`} name="about" rows={4} maxLength={aboutMax} className="input resize-y py-3" />
       </div>
       <fieldset className="grid gap-2">
         <legend className="mb-1 font-semibold">How do people join?</legend>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { FEED_PAGE, listFeed } from "../social-data";
+import { listFeed } from "../social-data";
+import { socialLimits } from "../../config/limits";
 import { ButtonLink, EmptyState, PageHeader, Tabs } from "@core/ui";
 import { PostCard } from "../../posts/post-card";
 import { LoadFailed } from "../../posts/states";
@@ -11,7 +12,7 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
   const sp = await searchParams;
   const scope = sp.show === "everyone" ? "everyone" : "following";
   const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? sp.before : null;
-  const feed = await listFeed(scope, before);
+  const [feed, L] = await Promise.all([listFeed(scope, before), socialLimits()]);
   const now = new Date();
   const base = scope === "everyone" ? "/feed?show=everyone" : "/feed";
   const last = feed.rows.at(-1);
@@ -49,7 +50,7 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
           <ul className="grid gap-4">
             {feed.rows.map((p) => <li key={p.id}><PostCard post={p} now={now} /></li>)}
           </ul>
-          {feed.rows.length >= FEED_PAGE && last && (
+          {feed.rows.length >= L.social_feed_page_size && last && (
             <Link href={`${base}${base.includes("?") ? "&" : "?"}before=${encodeURIComponent(last.created_at)}`}
               className="mt-4 inline-flex min-h-12 items-center justify-center rounded-[12px] border-[1.5px] border-line font-semibold text-ink no-underline hover:bg-soft">
               Show older posts

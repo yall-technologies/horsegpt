@@ -1,7 +1,6 @@
 "use client";
 import { useActionState, useEffect, useId, useRef } from "react";
 import { commentAction, type FormState } from "./social-actions";
-import { COMMENT_MAX } from "../domain/social-core";
 import { Icon, buttonClass, cx } from "@core/ui";
 
 // Text box + Send. Keeps the text when sending fails, so "tap to retry" is one tap.
@@ -38,6 +37,6 @@ export function TextSend({ action, hidden, label, placeholder, max, sendLabel, r
   );
 }
 
-export function CommentForm({ postId }: { postId: string }) {
-  return <TextSend action={commentAction} hidden={{ post: postId }} label="Write a comment" placeholder="Write a comment" max={COMMENT_MAX} sendLabel="Send" />;
+export function CommentForm({ postId, max }: { postId: string; max: number }) {
+  return <TextSend action={commentAction} hidden={{ post: postId }} label="Write a comment" placeholder="Write a comment" max={max} sendLabel="Send" />;
 }

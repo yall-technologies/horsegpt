@@ -1,6 +1,7 @@
+import { socialLimits } from "../../config/limits";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getGroup, groupMembers, groupPosts, POSTS_PAGE, recentRides, type GroupMember, type GroupPage } from "../groups-data";
+import { getGroup, groupMembers, groupPosts, recentRides, type GroupMember, type GroupPage } from "../groups-data";
 import { isHttpsUrl, isSlug, kindLabel } from "../../domain/groups-core";
 import { initials } from "../../domain/social-core";
 import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, Icon, Tabs } from "@core/ui";
@@ -124,6 +125,7 @@ function JoinBar({ g }: { g: GroupPage }) {
 }
 
 async function Posts({ g, before }: { g: GroupPage; before?: string }) {
+  const L = await socialLimits();
   const b = before && !Number.isNaN(Date.parse(before)) ? before : null;
   const [posts, rides] = await Promise.all([groupPosts(g.id, b), recentRides()]);
   const now = new Date();
@@ -133,7 +135,7 @@ async function Posts({ g, before }: { g: GroupPage; before?: string }) {
       {!b && (
         <Card className="grid gap-3">
           <h2 className="text-[17px]">Post to the group</h2>
-          <PostForm groupId={g.id} slug={g.slug} />
+          <PostForm groupId={g.id} slug={g.slug} max={L.social_group_post_max} />
           <details>
             <summary className="inline-flex min-h-12 cursor-pointer items-center gap-2 font-semibold"><Icon name="horse" size={20} />Share a ride or your month</summary>
             <div className="mt-2"><RideShareForm rides={rides.rows} groupId={g.id} slug={g.slug} /></div>
@@ -148,7 +150,7 @@ async function Posts({ g, before }: { g: GroupPage; before?: string }) {
           <>
             {b && <Link href={`/groups/${g.slug}`} className="inline-flex min-h-12 items-center font-semibold">Back to the newest posts</Link>}
             <ul className="grid gap-3">{posts.rows.map((p) => <li key={p.id}><GroupPostCard post={p} slug={g.slug} now={now} /></li>)}</ul>
-            {posts.rows.length >= POSTS_PAGE && last && (
+            {posts.rows.length >= L.social_feed_page_size && last && (
               <Link href={`/groups/${g.slug}?before=${encodeURIComponent(last.created_at)}`}
                 className="inline-flex min-h-12 items-center justify-center rounded-[12px] border-[1.5px] border-line font-semibold text-ink no-underline hover:bg-soft">
                 Show older posts

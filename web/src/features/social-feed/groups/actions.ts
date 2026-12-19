@@ -1,4 +1,5 @@
 "use server";
+import { socialLimits } from "../config/limits";
 import { CAP_ABOUT, CAP_ID, CAP_LONG, CAP_NOTE, CAP_REF } from "../config/caps";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -7,7 +8,7 @@ import { supabaseServer } from "@core/supabase/server";
 import { REPORT_REASONS } from "@features/trust-safety";
 import { isUuid } from "../domain/social-core";
 import {
-  GROUP_ABOUT_MAX, GROUP_MESSAGE_MAX, GROUP_NAME_MAX, GROUP_POST_MAX, isGroupKind, isHttpsUrl, isJoinRule, isSlug, isState,
+  GROUP_MESSAGE_MAX, isGroupKind, isHttpsUrl, isJoinRule, isSlug, isState,
 } from "../domain/groups-core";
 
 // Server actions for groups: start, join, members, posts, chat, ride cards, and Report (all Wave 5 kinds).
@@ -17,7 +18,8 @@ const str = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim()
 const back = (slug: string, extra = "") => (isSlug(slug) ? `/groups/${slug}${extra}` : "/groups");
 
 export async function createGroupAction(_: FormState, form: FormData): Promise<FormState> {
-  const name = str(form, "name", GROUP_NAME_MAX);
+  const L = await socialLimits();
+  const name = str(form, "name", L.social_group_name_max);
   const kind = str(form, "kind");
   const joinRule = str(form, "join_rule");
   const visibility = form.get("hidden") === "on" ? "hidden" : "members";
@@ -31,7 +33,7 @@ export async function createGroupAction(_: FormState, form: FormData): Promise<F
   if (state && !isState(state)) return { error: "Use the two-letter state, like UT." };
   if (kind === "ownership" && !isUuid(animal)) return { error: "Pick the horse this owners group is for." };
   const r = await call<{ id: string; slug: string }[]>("group_create", {
-    p_name: name, p_kind: kind, p_about: str(form, "about", GROUP_ABOUT_MAX) || null, p_join_rule: joinRule,
+    p_name: name, p_kind: kind, p_about: str(form, "about", L.social_group_about_max) || null, p_join_rule: joinRule,
     p_visibility: visibility, p_city: str(form, "city", CAP_REF) || null, p_state: state || null, p_donate_url: donate || null,
     p_animal: kind === "ownership" ? animal : null,
   }, "The group wasn't made. Check your signal and try again.");
@@ -113,7 +115,7 @@ export async function inviteOwnersAction(_: FormState, form: FormData): Promise<
 
 export async function postAction(_: FormState, form: FormData): Promise<FormState> {
   const id = str(form, "group");
-  const body = str(form, "body", GROUP_POST_MAX);
+  const body = str(form, "body", (await socialLimits()).social_group_post_max);
   if (!isUuid(id)) return { error: "Reload the page and try again." };
   if (!body) return { error: "Write something first." };
   const r = await call("group_post_add", { p_group: id, p_body: body }, "The post didn't send. Check your signal and try again.");

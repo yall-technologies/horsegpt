@@ -8,7 +8,7 @@ export { FileAdd } from "./community/file-add";
 export { ActionForm, type ActionResult } from "./community/action-form";
 export { ListSkeleton, LoadFailed, FeedSkeleton } from "./posts/states";
 export { isUuid, timeAgo, MESSAGE_MAX, ACTION_CATEGORIES, NOTIF_CATEGORIES, notificationHref, ordinal, initials, messageBlockedReason } from "./domain/social-core";
-export { AUDIENCES as BARN_AUDIENCES, ANNOUNCE_BODY_MAX, ANNOUNCE_TITLE_MAX, isBarnAudience, audienceLabel, parseScore, FANTASY_MAX_PICKS, scoreVsJudges } from "./domain/groups-core";
+export { AUDIENCES as BARN_AUDIENCES, isBarnAudience, audienceLabel, parseScore, FANTASY_MAX_PICKS, scoreVsJudges } from "./domain/groups-core";
 export { type FormState as GroupFormState } from "./groups/actions";
 export { Status } from "./groups/forms";
 export { ReportButton } from "./groups/report-button";

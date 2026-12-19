@@ -9,13 +9,14 @@ import { cropPhoto, rotatePhoto, CROP_LABEL, type CropShape } from "@features/up
 import type { LinkRef } from "@features/uploads-documents";
 import { supabaseBrowser } from "@core/supabase/client";
 import type { ResultCard, TagOption } from "../feed/social-data";
-import { AUDIENCES, POST_FILES_MAX, POST_MAX, isPostMediaType, ordinal, type Audience } from "../domain/social-core";
+import { AUDIENCES, isPostMediaType, ordinal, type Audience } from "../domain/social-core";
 import { Button, Icon, buttonClass, cx } from "@core/ui";
 
 const DIRECT_OVER = DIRECT_UPLOAD_MB * MB; // bigger files go straight to the member's folder from the phone, like uploads
 type Picked = { key: string; file: File; original: File; url: string; caption: string; shape: CropShape; state: "ready" | "sending" | "failed" };
 
-export function ComposeForm({ tags, result, initial }: {
+export function ComposeForm({ tags, result, initial, maxChars, maxFiles }: {
+  maxChars: number; maxFiles: number;
   tags: { horses: TagOption[]; profiles: TagOption[]; events: TagOption[]; teams: TagOption[] };
   result: ResultCard | null;
   initial: { horse: string; profile: string; event: string; body: string };
@@ -36,7 +37,7 @@ export function ComposeForm({ tags, result, initial }: {
   const [editMsg, setEditMsg] = useState<string | null>(null);
   useEffect(() => () => files.forEach((f) => URL.revokeObjectURL(f.url)), [files]);
   const empty = !body.trim() && files.length === 0 && !result;
-  const left = POST_MAX - body.length;
+  const left = maxChars - body.length;
   const tagCount = links.length + (event ? 1 : 0);
 
   function add(list: FileList | null) {
@@ -44,7 +45,7 @@ export function ComposeForm({ tags, result, initial }: {
     const ok = [...list].filter((f) => isPostMediaType(f.type));
     if (ok.length < list.length) setError("Only JPG, PNG or WebP photos and MP4 or MOV videos can go on a post. Other files were left out. On an iPhone, pick \"Most Compatible\" in Camera settings.");
     else setError(null);
-    setFiles((cur) => [...cur, ...ok.map((file) => ({ key: crypto.randomUUID(), file, original: file, url: URL.createObjectURL(file), caption: "", shape: "original" as CropShape, state: "ready" as const }))].slice(0, POST_FILES_MAX));
+    setFiles((cur) => [...cur, ...ok.map((file) => ({ key: crypto.randomUUID(), file, original: file, url: URL.createObjectURL(file), caption: "", shape: "original" as CropShape, state: "ready" as const }))].slice(0, maxFiles));
     if (fileInput.current) fileInput.current.value = "";
   }
 
@@ -72,7 +73,7 @@ export function ComposeForm({ tags, result, initial }: {
     const form = new FormData();
     form.set("postId", postId.current);
     const caps = files.map((f, i) => (f.caption.trim() ? `Photo ${i + 1}: ${f.caption.trim()}` : "")).filter(Boolean);
-    form.set("body", [body.trim(), ...caps].filter(Boolean).join("\n\n").slice(0, POST_MAX));
+    form.set("body", [body.trim(), ...caps].filter(Boolean).join("\n\n").slice(0, maxChars));
     form.set("audience", audience === "team" ? `team:${team}` : audience);
     const firstHorse = links.find((l) => l.kind === "horse")?.id ?? initial.horse;
     const firstPage = links.find((l) => l.kind === "farm" || l.kind === "business")?.id ?? initial.profile;
@@ -116,7 +117,7 @@ export function ComposeForm({ tags, result, initial }: {
     <form onSubmit={submit} className="grid gap-5" aria-busy={sending}>
       <div className="field">
         <label htmlFor={`${id}-body`}>Your post</label>
-        <textarea id={`${id}-body`} rows={5} maxLength={POST_MAX} value={body} onChange={(e) => setBody(e.target.value)}
+        <textarea id={`${id}-body`} rows={5} maxLength={maxChars} value={body} onChange={(e) => setBody(e.target.value)}
           placeholder="How did the run go? Use @ to name a horse, farm or rider."
           className="input resize-y py-3 text-[16.5px] leading-7" aria-describedby={`${id}-count`} />
         <p id={`${id}-count`} className="hint" aria-live="polite">{left < COUNT_WARN_AT ? `${left} characters left` : "Tip: write @ and a name to tag someone."}</p>
@@ -170,14 +171,14 @@ export function ComposeForm({ tags, result, initial }: {
             ))}
           </ul>
         )}
-        {files.length < POST_FILES_MAX && (
+        {files.length < maxFiles && (
           <label className={buttonClass("secondary", "md", "cursor-pointer justify-self-start")}>
             <Icon name="photo" size={20} />Add photos or video
             <input ref={fileInput} type="file" accept="image/*,video/*" multiple className="sr-only" onChange={(e) => add(e.target.files)} disabled={sending} />
           </label>
         )}
         {editMsg && <p role="alert" className="error-box">{editMsg}</p>}
-        <p className="hint text-[14.5px] text-muted">Up to {POST_FILES_MAX}. Rotate or crop a photo, and add a caption to each; captions are added under your post. Big videos take longer on a weak signal.</p>
+        <p className="hint text-[14.5px] text-muted">Up to {maxFiles}. Rotate or crop a photo, and add a caption to each; captions are added under your post. Big videos take longer on a weak signal.</p>
       </section>
 
       <section aria-labelledby={`${id}-tags`} className="grid gap-2">

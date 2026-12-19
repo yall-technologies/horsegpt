@@ -1,3 +1,4 @@
+import { socialLimits } from "../../config/limits";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { meetCards, meetMatches, meetStatus, type MeetCard, type MeetMatch } from "../meet-data";
@@ -15,6 +16,7 @@ export const meetMetadata: Metadata = { title: "Meet horse people" };
 // Meet horse people: 18+ only (checked in the database), off by default, both say Interested before messaging.
 // Members under 18 (or with no age on file) get "page not found": they never see that this exists.
 export async function MeetScreen({ searchParams }: { searchParams: Promise<{ show?: string; new?: string; error?: string }> }) {
+  const L = await socialLimits();
   const sp = await searchParams;
   const st = await meetStatus();
   if (st.state === "missing") {
@@ -43,7 +45,7 @@ export async function MeetScreen({ searchParams }: { searchParams: Promise<{ sho
         </Card>
         <Card className="grid gap-3">
           <h2 className="text-[17px]">Your card</h2>
-          <MeetForm initial={me} on={false} />
+          <MeetForm initial={me} on={false} aboutMax={L.social_meet_about_max} />
         </Card>
       </div>
     );
@@ -63,7 +65,7 @@ export async function MeetScreen({ searchParams }: { searchParams: Promise<{ sho
       <details className="mt-6 rounded-[16px] border border-line bg-card p-4">
         <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold">Your card and settings</summary>
         <div className="mt-3 grid gap-5">
-          <MeetForm initial={me} on />
+          <MeetForm initial={me} on aboutMax={L.social_meet_about_max} />
           <MeetOffForm />
         </div>
       </details>

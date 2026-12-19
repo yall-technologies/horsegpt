@@ -41,13 +41,7 @@ export type LookingFor = (typeof LOOKING_FOR)[number]["value"];
 export const lookingForLabel = (list: string[] | null | undefined) =>
   (list ?? []).map((v) => LOOKING_FOR.find((l) => l.value === v)?.label).filter(Boolean).join(", ");
 
-export const GROUP_NAME_MAX = 80;
-export const GROUP_ABOUT_MAX = 2000;
-export const GROUP_POST_MAX = 3000;
 export const GROUP_MESSAGE_MAX = 2000;
-export const ANNOUNCE_TITLE_MAX = 120;
-export const ANNOUNCE_BODY_MAX = 4000;
-export const MEET_ABOUT_MAX = 500;
 export const FANTASY_MAX_PICKS = 5;
 
 // Donation links: the group's OWN page, https only, no spaces or angle brackets (same rule as the database).

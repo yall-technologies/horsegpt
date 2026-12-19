@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { announceBarns, announcements } from "@features/social-feed/server";
+import { announceBarns, announcements, socialLimits } from "@features/social-feed/server";
 import { audienceLabel } from "@features/social-feed";
 import { isUuid, timeAgo } from "@features/social-feed";
 import { Badge, Card, EmptyState, PageHeader } from "@core/ui";
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Barn announcements" };
 export default async function BarnAnnouncementsPage({ searchParams }: { searchParams: Promise<{ barn?: string }> }) {
   const sp = await searchParams;
   const barn = isUuid(sp.barn) ? sp.barn : null;
-  const [barns, list] = await Promise.all([announceBarns(), announcements(barn)]);
+  const [barns, list, L] = await Promise.all([announceBarns(), announcements(barn), socialLimits()]);
   const canSend = barns.rows.length > 0;
   const now = new Date();
   const barnName = barn ? (barns.rows.find((b) => b.barn_id === barn)?.name ?? list.rows[0]?.barn_name) : null;
@@ -32,7 +32,7 @@ export default async function BarnAnnouncementsPage({ searchParams }: { searchPa
               ? `${need(barns.rows[0], "barns.rows[0]").name}: ${need(barns.rows[0], "barns.rows[0]").clients} ${need(barns.rows[0], "barns.rows[0]").clients === 1 ? "client" : "clients"}, ${need(barns.rows[0], "barns.rows[0]").staff} staff.`
               : "Pick the barn, then who it's for."}
           </p>
-          <AnnounceForm barns={barns.rows} barn={barn ?? need(barns.rows[0], "barns.rows[0]").barn_id} />
+          <AnnounceForm barns={barns.rows} barn={barn ?? need(barns.rows[0], "barns.rows[0]").barn_id} titleMax={L.social_announce_title_max} bodyMax={L.social_announce_body_max} />
         </Card>
       )}
       <section aria-labelledby="list-h" className="grid gap-3">

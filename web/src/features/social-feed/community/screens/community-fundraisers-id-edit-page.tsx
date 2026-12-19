@@ -1,3 +1,4 @@
+import { socialLimits } from "../../config/limits";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EmptyState, PageHeader } from "@core/ui";
@@ -8,6 +9,7 @@ import { getFundraiser, myId, myPages, photoUrls } from "../community-board";
 export const communityFundraisersIdEditMetadata: Metadata = { title: "Edit fundraiser" };
 
 export async function CommunityFundraisersIdEditScreen({ params }: { params: Promise<{ id: string }> }) {
+  const L = await socialLimits();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const [r, pages, me] = await Promise.all([getFundraiser(id), myPages(), myId()]);
@@ -21,7 +23,7 @@ export async function CommunityFundraisersIdEditScreen({ params }: { params: Pro
       <BackLink href={`/community/fundraisers/${id}`}>Back to the fundraiser</BackLink>
       <PageHeader title="Edit fundraiser" />
       {pages.rows.some((p) => p.id === f.profile_id) ? (
-        <FundraiserForm pages={pages.rows} userId={me ?? ""} existing={f} photoUrl={f.photo_path ? photos.get(f.photo_path) : null} />
+        <FundraiserForm pages={pages.rows} userId={me ?? ""} photoMb={L.social_photo_mb} existing={f} photoUrl={f.photo_path ? photos.get(f.photo_path) : null} />
       ) : <EmptyState icon="lock" title="Only the page's admins can edit this" />}
     </div>
   );

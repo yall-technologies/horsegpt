@@ -1,16 +1,17 @@
 "use server";
+import { socialLimits } from "../config/limits";
 import { CAP_LOOKING_FOR, CAP_NAME } from "../config/caps";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { call } from "../groups/groups-data";
 import { isUuid } from "../domain/social-core";
-import { LOOKING_FOR, MEET_ABOUT_MAX, isState } from "../domain/groups-core";
+import { LOOKING_FOR, isState } from "../domain/groups-core";
 import type { FormState } from "../groups/actions";
 
 // Meet: switch on/off, Interested / Pass, message a match. The 18+ rule is checked again in the database.
 export async function meetSetAction(_: FormState, form: FormData): Promise<FormState> {
   const on = form.get("on") === "1";
-  const about = String(form.get("about") ?? "").trim().slice(0, MEET_ABOUT_MAX);
+  const about = String(form.get("about") ?? "").trim().slice(0, (await socialLimits()).social_meet_about_max);
   const state = String(form.get("state") ?? "").trim().toUpperCase().slice(0, 2);
   const looking = form.getAll("looking_for").map(String).filter((v) => LOOKING_FOR.some((l) => l.value === v)).slice(0, CAP_LOOKING_FOR);
   if (on && looking.length === 0) return { error: "Pick at least one thing you're looking for." };

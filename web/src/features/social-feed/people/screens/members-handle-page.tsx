@@ -1,3 +1,4 @@
+import { socialLimits } from "../../config/limits";
 import { SIGNED_URL_SECONDS } from "../../config/caps";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -21,6 +22,7 @@ export const membersHandleMetadata: Metadata = { title: "Member" };
 type Card = { user_id: string; display_name: string; roles: string[]; city: string | null; residence_state: string | null; photo_path: string | null };
 
 export async function MembersHandleScreen({ params }: { params: Promise<{ handle: string }> }) {
+  const L = await socialLimits();
   const { handle } = await params;
   const sb = await supabaseServer();
   const userId = await resolveMemberRef(handle);
@@ -83,7 +85,7 @@ export async function MembersHandleScreen({ params }: { params: Promise<{ handle
 
       {note && note.state !== "missing" && (
         <section aria-label="Private note" className="rounded-[16px] border border-line bg-side p-4">
-          <NoteForm kind="member" id={userId} note={note.rows[0]?.note ?? ""} name={p.display_name} />
+          <NoteForm kind="member" id={userId} note={note.rows[0]?.note ?? ""} name={p.display_name} max={L.social_note_max_chars} />
         </section>
       )}
 

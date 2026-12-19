@@ -3,6 +3,7 @@ import { supabaseServer } from "@core/supabase/server";
 import { friendlyError } from "../domain/groups-core";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 import { memberHandles } from "../people/handles";
+import { socialLimits } from "../config/limits";
 
 // Groups, clubs and teams; group posts and chat; barn announcements; ride cards and stats.
 // Backend: supabase/migrations/20261217020000_horsegpt_wave5_groups.sql (functions named below).
@@ -39,7 +40,6 @@ export type Announcement = {
   sent_count: number | null; created_at: string; mine: boolean;
 };
 
-export const POSTS_PAGE = 20;
 export const CHAT_PAGE = 50;
 
 async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<Loaded<T>> {
@@ -56,8 +56,8 @@ export async function groupMembers(groupId: string): Promise<Loaded<GroupMember>
   const h = await memberHandles(r.rows.map((m) => m.user_id));
   return { ...r, rows: r.rows.map(({ member_no: _n, ...m }) => ({ ...m, handle: h.get(m.user_id) ?? null })) };
 }
-export const groupPosts = (groupId: string, before?: string | null) =>
-  rpc<GroupPost>("group_post_list", { p_group: groupId, p_before: before ?? null, p_limit: POSTS_PAGE });
+export const groupPosts = async (groupId: string, before?: string | null) =>
+  rpc<GroupPost>("group_post_list", { p_group: groupId, p_before: before ?? null, p_limit: (await socialLimits()).social_feed_page_size });
 
 // Oldest first for showing.
 export async function chatMessages(groupId: string, before?: string | null): Promise<Loaded<ChatMessage>> {

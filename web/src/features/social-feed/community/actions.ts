@@ -1,10 +1,11 @@
 "use server";
-import { AGE_MAX_YEARS, CAP_AMOUNT_TEXT, CAP_DIGITS, CAP_ID, CAP_LINE, CAP_LONG, CAP_MESSAGE, CAP_MONEY, CAP_NAME, CAP_NOTE, CAP_REF, CAP_SHORT_CODE, CAP_STORY, CAP_STORY_LONG, CAP_WORD, DONATION_MAX_CENTS, DONATION_MIN_CENTS, ISO_DAY, MIN_TITLE } from "../config/caps";
+import { socialLimits } from "../config/limits";
+import { AGE_MAX_YEARS, CAP_AMOUNT_TEXT, CAP_DIGITS, CAP_ID, CAP_LINE, CAP_LONG, CAP_MESSAGE, CAP_MONEY, CAP_NAME, CAP_NOTE, CAP_REF, CAP_SHORT_CODE, CAP_STORY, CAP_STORY_LONG, CAP_WORD, ISO_DAY, MIN_TITLE } from "../config/caps";
 import type { FormResult } from "./form-result";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { DISCIPLINES, isState, parseDollars, parseHands, splitList } from "../domain/community";
+import { DISCIPLINES, isState, money, parseDollars, parseHands, splitList } from "../domain/community";
 import {
   createFundraiser, createListing, deleteFundraiser, deleteListing, enquire, getFundraiser, myId, myPages, ownPhoto,
   setDonationSession, startDonation, updateFundraiser, updateListing, type Done, type ListingInput,
@@ -97,7 +98,9 @@ export async function donateAction(_: FormResult, f: FormData): Promise<FormResu
   if (!id) return bad("Reload the page and try again.");
   const pick = str(f, "amount", CAP_MONEY);
   const cents = parseDollars(pick === "other" ? str(f, "other", CAP_MONEY) : pick);
-  if (!cents || cents < DONATION_MIN_CENTS || cents > DONATION_MAX_CENTS) return bad("Pick an amount between $1 and $10,000.");
+  const L = await socialLimits();
+  const lo = L.social_donation_min_cents, hi = L.social_donation_max_cents;
+  if (!cents || cents < lo || cents > hi) return bad(`Pick an amount between ${money(lo)} and ${money(hi)}.`);
   const fr = (await getFundraiser(id)).rows[0];
   if (!fr) return bad("This fundraiser isn't here any more.");
   const gift = await startDonation(id, cents, str(f, "show_name") === "yes", orNull(str(f, "message", CAP_NOTE)));

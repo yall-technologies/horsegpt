@@ -1,11 +1,11 @@
 "use client";
 import { useActionState, useEffect, useId, useRef } from "react";
-import { ANNOUNCE_BODY_MAX, ANNOUNCE_TITLE_MAX, BARN_AUDIENCES as AUDIENCES, Status, type GroupFormState as FormState } from "@features/social-feed";
+import { BARN_AUDIENCES as AUDIENCES, Status, type GroupFormState as FormState } from "@features/social-feed";
 import { Button } from "@core/ui";
 import { announceAction } from "./actions";
 
 // Barn announcement form (Barn Manager's; it moves into that app in Phase 4).
-export function AnnounceForm({ barns, barn }: { barns: { barn_id: string; name: string; clients: number; staff: number }[]; barn: string }) {
+export function AnnounceForm({ barns, barn, titleMax, bodyMax }: { barns: { barn_id: string; name: string; clients: number; staff: number }[]; barn: string; titleMax: number; bodyMax: number }) {
   const [s, run, pending] = useActionState<FormState, FormData>(announceAction, {});
   const form = useRef<HTMLFormElement>(null);
   const id = useId();
@@ -34,11 +34,11 @@ export function AnnounceForm({ barns, barn }: { barns: { barn_id: string; name: 
       </fieldset>
       <div className="field">
         <label htmlFor={`${id}-title`}>Title</label>
-        <input id={`${id}-title`} name="title" required maxLength={ANNOUNCE_TITLE_MAX} className="input" placeholder="Farrier on Tuesday" />
+        <input id={`${id}-title`} name="title" required maxLength={titleMax} className="input" placeholder="Farrier on Tuesday" />
       </div>
       <div className="field">
         <label htmlFor={`${id}-body`}>Message</label>
-        <textarea id={`${id}-body`} name="body" required rows={4} maxLength={ANNOUNCE_BODY_MAX} defaultValue={s.text ?? ""} key={s.text ?? "fresh"}
+        <textarea id={`${id}-body`} name="body" required rows={4} maxLength={bodyMax} defaultValue={s.text ?? ""} key={s.text ?? "fresh"}
           className="input resize-y py-3" />
       </div>
       <Status s={s} />

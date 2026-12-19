@@ -12,4 +12,17 @@ export const SWITCHES = {
   business_plan: { table: F, kind: B, owner: "plans-billing", whenOff: "Business plan hidden from the plans page" },
   parent_pays_for_child: { table: F, kind: B, owner: "plans-billing", whenOff: "A parent can't buy a plan for a linked child" },
   impersonation: { table: F, kind: B, owner: "admin-support", whenOff: "Support can't view the app as a member" },
+  // Corral (social) switches (change file 20261219110000, Phase 3 Track A).
+  social_app: { table: F, kind: B, owner: "social-feed", whenOff: "Corral hidden from menus and the store; links say Corral is off right now" },
+  social_public_door: { table: F, kind: B, owner: "social-feed", whenOff: "Visitors see Members only for now; members unaffected" },
+  social_link_reader: { table: F, kind: B, owner: "social-feed", whenOff: "Links in posts show as plain links" },
+  social_auto_join: { table: F, kind: B, owner: "social-feed", whenOff: "Adding a horse joins no programs; existing circles stay" },
+  social_day_one_follows: { table: F, kind: B, owner: "social-feed", whenOff: "New members start with no follows" },
+  social_follower_export: { table: F, kind: B, owner: "social-feed", whenOff: "Page owners see their follower list but cannot export it" },
+  social_meet: { table: F, kind: B, owner: "social-feed", whenOff: "Meet closed for everyone" },
+  social_live: { table: F, kind: B, owner: "social-feed", whenOff: "Go live hidden; podcasts still play" },
+  social_console: { table: F, kind: B, owner: "social-feed", whenOff: "Content console hidden; scheduled items still post" },
+  social_review_posts: { table: F, kind: B, owner: "social-feed", whenOff: "Reviews stay reviews (no share as a post)" },
+  social_fundraisers: { table: F, kind: B, owner: "social-feed", whenOff: "Fundraisers are read only (no gifts)" },
+  social_rehoming: { table: F, kind: B, owner: "social-feed", whenOff: "Rescue and rehoming listings are read only" },
 } as const satisfies Record<string, PolicySpec>;

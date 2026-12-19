@@ -1,4 +1,4 @@
-import { COMMENTS_MAX, COMMENTS_STEP } from "../../config/caps";
+import { socialLimits } from "../../config/limits";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getPost, listComments } from "../social-data";
@@ -16,11 +16,12 @@ import { LoadFailed } from "../../posts/states";
 export const feedIdMetadata: Metadata = { title: "Post" };
 
 export async function FeedIdScreen({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ report?: string; c?: string }> }) {
+  const L = await socialLimits();
   const { id } = await params;
   const sp = await searchParams;
   const back = <Link href="/feed" className="mb-2 inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Feed</Link>;
   if (!isUuid(id)) return <div className="mx-auto max-w-[680px]">{back}<Gone /></div>;
-  const limit = Math.min(COMMENTS_MAX, Math.max(COMMENTS_STEP, Number(sp.c) || COMMENTS_STEP));
+  const limit = Math.min(L.social_comments_max, Math.max(L.social_comments_page_size, Number(sp.c) || L.social_comments_page_size));
   const [post, comments] = await Promise.all([getPost(id), listComments(id, limit)]);
   const p = post.rows[0];
   if (post.state === "error") return <div className="mx-auto max-w-[680px]">{back}<LoadFailed what="this post" href={`/feed/${id}`} /></div>;
@@ -75,9 +76,9 @@ export async function FeedIdScreen({ params, searchParams }: { params: Promise<{
           </ul>
         )}
         {comments.rows.length >= limit && (
-          <Link href={`/feed/${id}?c=${limit + COMMENTS_STEP}#comments`} className="inline-flex min-h-12 items-center font-semibold">Show more comments</Link>
+          <Link href={`/feed/${id}?c=${limit + L.social_comments_page_size}#comments`} className="inline-flex min-h-12 items-center font-semibold">Show more comments</Link>
         )}
-        {comments.state !== "missing" && !p.hidden && <CommentForm postId={p.id} />}
+        {comments.state !== "missing" && !p.hidden && <CommentForm postId={p.id} max={L.social_comment_max_chars} />}
       </section>
     </div>
   );

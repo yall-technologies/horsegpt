@@ -9,7 +9,7 @@ import { need } from "@core/data/need";
 type Page = { id: string; name: string; kind: string };
 type Existing = { id: string; title: string; story: string; goal_cents: number; ends_on: string | null; thank_you: string | null };
 
-export function FundraiserForm({ pages, userId, existing, photoUrl }: { pages: Page[]; userId: string; existing?: Existing; photoUrl?: string | null }) {
+export function FundraiserForm({ pages, userId, existing, photoUrl, photoMb }: { pages: Page[]; userId: string; existing?: Existing; photoUrl?: string | null; photoMb: number }) {
   return (
     <ActionForm action={existing ? updateFundraiserAction : createFundraiserAction} className="max-w-2xl" label={existing ? "Edit fundraiser" : "New fundraiser"}>
       {existing ? <input type="hidden" name="id" value={existing.id} /> : (
@@ -27,7 +27,7 @@ export function FundraiserForm({ pages, userId, existing, photoUrl }: { pages: P
         <TextInput name="goal" label="Goal in dollars" inputMode="decimal" defaultValue={existing ? String(existing.goal_cents / 100) : ""} required placeholder="2500" />
         <TextInput name="ends_on" label="End date (optional)" type="date" defaultValue={existing?.ends_on ?? ""} />
       </div>
-      <PhotoField userId={userId} current={photoUrl} />
+      <PhotoField userId={userId} current={photoUrl} maxMb={photoMb} />
       <TextArea name="thank_you" label="Thank-you note (optional)" hint="Donors see this after they give." defaultValue={existing?.thank_you ?? ""} maxLength={1000} rows={3} />
       <Submit pendingText={existing ? "Saving…" : "Starting…"}>{existing ? "Save changes" : "Start fundraiser"}</Submit>
     </ActionForm>
