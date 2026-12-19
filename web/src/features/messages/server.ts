@@ -10,6 +10,7 @@ export { GroupChatPage, PageReplyPage, TeamChatPage, openChatMetadata } from "./
 export { PageMessagesPage, pageMessagesMetadata } from "./components/page-messages-page";
 export { PageUpdateNewPage, pageUpdateNewMetadata } from "./components/page-update-new-page";
 export { PageTextPage, pageTextMetadata } from "./components/page-text-page";
+export { SearchPage, searchMetadata } from "./components/search-page";
 export { openChat } from "./services/open-chat";
 export { listThreads } from "./services/list-threads";
 export { sendMessage } from "./services/send-message";

@@ -8,6 +8,7 @@
 --   4. dm_set_transcript: the sender adds the words of a voice message (now, or later when the phone or the speech
 --      service has them). The transcript column itself comes with M3.
 --   5. dm_search(p_q): search my own conversations' messages and transcripts (pg_trgm index).
+--   Settings rows: messages_voice_max_seconds (300), messages_file_max_mb (50).
 -- Undo: undo/UNDO_20261219116000_horsegpt_messages_voice_search.sql.
 -- Touches horsegpt, horsegpt_lockbox and the dm-media bucket row only. Nothing in mail, fleet_ops or yalls_id.
 
@@ -16,6 +17,15 @@ update storage.buckets
    set allowed_mime_types = array(select distinct x from unnest(coalesce(allowed_mime_types, '{}'::text[])
                                    || array['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/ogg', 'audio/aac']) x order by x)
  where id = 'dm-media';
+
+-- Limits for the send box, edited in Admin Studio (the bucket's own size cap stays the outer limit).
+insert into horsegpt.system_settings
+  (key, value, is_public, owner_only, description, value_kind, min_value, max_value, nullable, label, category, unit) values
+  ('messages_voice_max_seconds', '300'::jsonb, false, true, 'Longest voice message a member can record in Messages.',
+   'integer', 10, 3600, false, 'Longest voice message', 'Messages', 'seconds'),
+  ('messages_file_max_mb', '50'::jsonb, false, true, 'Largest photo, video or file a member can send in Messages (the storage bucket allows up to 50).',
+   'integer', 1, 50, false, 'Largest file in Messages', 'Messages', 'MB')
+on conflict (key) do nothing;
 
 -- 2. Attachments follow the same access as the conversation.
 CREATE OR REPLACE FUNCTION "horsegpt"."dm_folder_ok"("p_folder" "text") RETURNS boolean

@@ -5,12 +5,13 @@ import { ConfirmButton } from "@core/ui/confirm-button";
 import { deleteMessageAction } from "../actions/delete-message-action";
 import type { Message } from "../services/list-messages";
 import { ReportButton } from "./report-button";
+import { MessageAttachments } from "./message-attachments";
 
 // The bubbles of one conversation, oldest first, with older/newest paging. In a 1:1 chat `otherName` names the other
 // member and "Read" shows under your last message; in a group or team chat (otherName null) each bubble shows its sender.
-export function MessageList({ threadId, rows, page, before, otherName, otherReadAt, empty }: {
+export function MessageList({ threadId, rows, page, before, otherName, otherReadAt, empty, links }: {
   threadId: string; rows: Message[]; page: number; before: string | null; otherName: string | null;
-  otherReadAt: string | null; empty: string;
+  otherReadAt: string | null; empty: string; links: Map<string, string>;
 }) {
   const now = new Date();
   const first = rows[0];
@@ -31,10 +32,12 @@ export function MessageList({ threadId, rows, page, before, otherName, otherRead
               <li key={m.id} className={cx("flex", m.from_me ? "justify-end" : "justify-start")}>
                 <div className={cx("grid max-w-[85%] gap-1 md:max-w-[70%]", m.from_me && "justify-items-end")}>
                   {!otherName && !m.from_me && <span className="px-1 text-[13.5px] font-semibold text-muted">{m.sender_name}</span>}
-                  <p className={cx("whitespace-pre-line rounded-[18px] border px-4 py-2.5 text-[16.5px] long-text",
+                  <div className={cx("grid gap-2 rounded-[18px] border px-4 py-2.5 text-[16.5px]",
                     m.from_me ? "rounded-br-[6px] border-line bg-side" : "rounded-bl-[6px] border-line bg-card")}>
-                    <span className="sr-only">{who}: </span>{m.body || "Photo or file"}
-                  </p>
+                    <span className="sr-only">{who}: </span>
+                    {m.body && <p className="whitespace-pre-line long-text">{m.body}</p>}
+                    <MessageAttachments files={m.attachments} links={links} transcript={m.transcript} />
+                  </div>
                   {m.hidden && <p className="px-1 text-[13.5px] text-gold-ink">Hidden by an admin. Others can&rsquo;t see it.</p>}
                   <div className="flex flex-wrap items-center gap-1 px-1 text-[13.5px] text-muted">
                     <time dateTime={m.sent_at}>{timeAgo(m.sent_at, now)}</time>

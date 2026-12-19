@@ -22,7 +22,8 @@ export async function InboxPage({ searchParams }: { searchParams: Promise<{ tab?
   return (
     <div className="mx-auto grid max-w-[760px] gap-1">
       <PageHeader title="Messages" sub="Private messages with other members. Separate from your chats with HorseGPT."
-        action={<ButtonLink href="/messages/new" variant="primary" icon="plus" className="max-md:hidden">New message</ButtonLink>} />
+        action={<span className="flex gap-2"><ButtonLink href="/messages/search" variant="secondary" icon="search">Search</ButtonLink>
+          <ButtonLink href="/messages/new" variant="primary" icon="plus" className="max-md:hidden">New message</ButtonLink></span>} />
       <ButtonLink href="/messages/new" variant="primary" icon="plus" className="mb-3 w-full md:hidden">New message</ButtonLink>
       <Tabs label="Message folders" current={tab}
         items={INBOX_TABS.map((t) => ({ key: t.key, label: t.label, href: t.key === "chats" ? "/messages" : `/messages?tab=${t.key}` }))} />

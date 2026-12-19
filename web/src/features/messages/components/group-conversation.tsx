@@ -5,14 +5,16 @@ import type { Message } from "../services/list-messages";
 import type { ThreadInfo } from "../services/thread-info";
 import { KIND_LABEL } from "../domain/thread-kind";
 import { MessageList } from "./message-list";
+import { threadLinks } from "../services/thread-links";
 import { MessageComposer } from "./message-composer";
 import { LoadFailed } from "@/components/social/states";
 
 // A group or team chat (BarnLine M05 to M07): group name and size on top, bubbles with each sender's name, send box.
-export function GroupConversation({ info, msgs, page, before, back }: {
+export async function GroupConversation({ info, msgs, page, before, back }: {
   info: ThreadInfo; msgs: { state: string; rows: Message[] }; page: number; before: string | null; back: ReactNode;
 }) {
   const title = info.title ?? KIND_LABEL[info.kind];
+  const links = await threadLinks(msgs.rows);
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
       <div>{back}</div>
@@ -25,7 +27,7 @@ export function GroupConversation({ info, msgs, page, before, back }: {
       </header>
       <section aria-label="Messages" className="grid gap-2">
         {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${info.thread_id}`} /> : (
-          <MessageList threadId={info.thread_id} rows={msgs.rows} page={page} before={before} otherName={null} otherReadAt={null}
+          <MessageList threadId={info.thread_id} rows={msgs.rows} page={page} before={before} otherName={null} otherReadAt={null} links={links}
             empty="No messages yet. Say hello to the group." />
         )}
       </section>

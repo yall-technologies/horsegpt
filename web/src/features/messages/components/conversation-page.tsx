@@ -6,6 +6,7 @@ import { listMessages } from "../services/list-messages";
 import { threadPageSize } from "../services/thread-page-size";
 import { markRead } from "../services/mark-read";
 import { threadInfo } from "../services/thread-info";
+import { threadLinks } from "../services/thread-links";
 import { initials } from "@/lib/social-core";
 import { isUuid } from "../domain/is-uuid";
 import { messageBlockedReason } from "../domain/blocked-reason";
@@ -39,6 +40,7 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
   }
   if (!t) return <div className="mx-auto max-w-[760px]">{back}<NotHere notOn={info.state === "missing"} /></div>;
   if (!t.blocked && !before) await markRead(id);
+  const links = await threadLinks(msgs.rows);
   const stop = t.blocked ? null : messageBlockedReason(t.can_message, t.other_name);
   const canWrite = !t.blocked && !stop;
   return (
@@ -71,7 +73,7 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
 
       <section aria-label="Messages" className="grid gap-2">
         {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${id}`} /> : (
-          <MessageList threadId={id} rows={msgs.rows} page={page} before={before} otherName={t.other_name} otherReadAt={t.other_read_at}
+          <MessageList threadId={id} rows={msgs.rows} page={page} before={before} otherName={t.other_name} otherReadAt={t.other_read_at} links={links}
             empty={t.blocked ? "Messages are hidden while this member is blocked." : canWrite ? `Say hello to ${t.other_name}.` : "No messages here."} />
         )}
       </section>

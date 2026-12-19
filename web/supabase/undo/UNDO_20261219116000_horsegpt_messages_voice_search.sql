@@ -2,6 +2,7 @@
 -- dm_send_ex to their earlier bodies, removes search, transcripts setter and the attachment helper, and takes the voice
 -- types off the message bucket. Voice files already stored stay; the transcript column (M3) stays.
 drop function if exists horsegpt.dm_search(text);
+delete from horsegpt.system_settings where key in ('messages_voice_max_seconds', 'messages_file_max_mb');
 drop index if exists horsegpt_lockbox.dm_messages_transcript_trgm;
 drop index if exists horsegpt_lockbox.dm_messages_body_trgm;
 drop function if exists horsegpt.dm_set_transcript(uuid, text);
