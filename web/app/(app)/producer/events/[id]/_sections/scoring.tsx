@@ -9,6 +9,7 @@ import { OfficeForm } from "@/components/producer/office-form";
 import { ResultsTable } from "./results-table";
 import { finalizeAction } from "../../../office-actions";
 
+import { need } from "@core/data/need";
 export async function ScoringSection({ eventId }: { eventId: string; pick?: string }) {
   const classes = await eventClasses(eventId);
   if (classes.state === "error") return <ErrorState title="Classes can't be read right now" body="Try again in a minute." />;
@@ -17,7 +18,7 @@ export async function ScoringSection({ eventId }: { eventId: string; pick?: stri
   return (
     <div className="grid gap-6">
       {classes.rows.map((c, i) => {
-        const { results, purse } = data[i];
+        const { results, purse } = need(data[i], "class results");
         const saved = results.rows.length;
         const divPcts = defaultDivisionSplit(c.division_count);
         const placePcts = defaultPlacePcts(c.places_paid ?? 4);

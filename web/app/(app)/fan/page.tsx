@@ -8,6 +8,7 @@ import { Badge, Card, EmptyState, Icon, PageHeader, Tabs, cx } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { PickButton, ScoreForm } from "@/components/fan/forms";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Fan games" };
 
 // Fan judging and fantasy: points only, no money and no prizes. Points come from real, official results.
@@ -144,7 +145,7 @@ async function Judge({ ev, cls, base }: { ev: FanEvent; cls: string | null; base
   const classes = await fanClasses(ev.id);
   if (classes.state === "error") return <LoadFailed what="the classes" href={`${base}&tab=judge`} />;
   if (classes.rows.length === 0) return <EmptyState icon="ribbon" title="No classes shown yet" body="When the show office posts runs, you can score them here." />;
-  const pick = classes.rows.find((c) => c.class_id === cls) ?? classes.rows[0];
+  const pick = classes.rows.find((c) => c.class_id === cls) ?? need(classes.rows[0], "class");
   const runs = await classBoard(pick.class_id);
   return (
     <div className="grid gap-4">

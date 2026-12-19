@@ -8,6 +8,7 @@ import { Button } from "@core/ui/button";
 import { FEET, footScore, type FootLog } from "@/lib/laminitis";
 import { longDate } from "@/lib/care-dates";
 
+import { need } from "@core/data/need";
 // Daily check of the pulse at the ankle and the heat of the hoof, for each foot.
 export function FootLogForm({ horseId, today }: { horseId: string; today: string }) {
   const { result, pending, onSubmit } = useSubmit((fd) => saveFootLogAction(null, fd));
@@ -47,7 +48,7 @@ export function FootChart({ logs }: { logs: { id: string; date: string; feet: Fo
   const W = 340, H = 220, pad = { l: 34, r: 12, t: 12, b: 34 };
   const x = (i: number) => (rows.length === 1 ? pad.l + (W - pad.l - pad.r) / 2 : pad.l + (i / (rows.length - 1)) * (W - pad.l - pad.r));
   const y = (v: number) => pad.t + (1 - v / 4) * (H - pad.t - pad.b);
-  const summary = `Pulse and hoof heat for each foot over ${rows.length} day${rows.length === 1 ? "" : "s"}, from ${longDate(rows[0].date)} to ${longDate(rows[rows.length - 1].date)}. Higher means stronger pulse or hotter hoof.`;
+  const summary = `Pulse and hoof heat for each foot over ${rows.length} day${rows.length === 1 ? "" : "s"}, from ${longDate(need(rows[0], "rows[0]").date)} to ${longDate(need(rows[rows.length - 1], "rows[rows.length - 1]").date)}. Higher means stronger pulse or hotter hoof.`;
   return (
     <figure>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary} className="h-auto w-full max-w-[560px]">
@@ -64,8 +65,8 @@ export function FootChart({ logs }: { logs: { id: string; date: string; feet: Fo
             </g>
           );
         })}
-        <text x={pad.l} y={H - 6} fontSize="16" fill="#5C5446">{rows[0].date.slice(5)}</text>
-        {rows.length > 1 && <text x={W - pad.r} y={H - 6} textAnchor="end" fontSize="16" fill="#5C5446">{rows[rows.length - 1].date.slice(5)}</text>}
+        <text x={pad.l} y={H - 6} fontSize="16" fill="#5C5446">{need(rows[0], "rows[0]").date.slice(5)}</text>
+        {rows.length > 1 && <text x={W - pad.r} y={H - 6} textAnchor="end" fontSize="16" fill="#5C5446">{need(rows[rows.length - 1], "rows[rows.length - 1]").date.slice(5)}</text>}
       </svg>
       <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1" aria-label="Which line is which foot">
         {FEET.map((f) => <li key={f.key} className="flex items-center gap-2"><svg width="34" height="10" aria-hidden="true"><line x1="0" x2="34" y1="5" y2="5" stroke={COLORS[f.key]} strokeWidth="3" strokeDasharray={DASH[f.key]} /></svg>{f.label}</li>)}

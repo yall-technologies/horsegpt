@@ -6,6 +6,7 @@ import { getMe, supabaseServer } from "@core/supabase/server";
 import { isAccess, isRole, roleName, type Access, type Role } from "@/lib/people";
 import { isMissing } from "@core/data/safe";
 
+import { need } from "../../src/core/data/need.ts";
 // Writes for the People screens (shared ownership and roles). Reads are in lib/data/page-people.ts, with the tables
 // and how the screens' words map to the backend's. Every write is a request: nothing changes until the other side says yes.
 //
@@ -275,7 +276,7 @@ async function buyerId(party: string, who: string): Promise<string | null> {
   if (who.trim().length < 2) return null;
   const { data } = await sb.rpc("member_search", { p_q: who.trim(), p_limit: 5 });
   const exact = ((data ?? []) as { user_id: string; display_name: string }[]).filter((m) => m.display_name.toLowerCase() === who.trim().toLowerCase());
-  return exact.length === 1 ? exact[0].user_id : null;
+  return exact.length === 1 ? need(exact[0], "exact[0]").user_id : null;
 }
 
 // Owner share change (from chat or the People tab) and sales.

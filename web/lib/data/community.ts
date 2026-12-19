@@ -8,6 +8,7 @@ import { createUpload } from "@features/uploads-documents/server";
 import { kindOf } from "@features/uploads-documents/server";
 import { storeFile } from "@features/uploads-documents/server";
 
+import { need } from "../../src/core/data/need.ts";
 // Community records: "This is wrong" claims, the audit queue, producer events, member-added results,
 // sire pages and the member's own claims. Every read returns { rows, state }: state "missing" when the
 // table/function isn't built yet (screens show their empty state), "error" when it failed. Every write
@@ -292,7 +293,7 @@ export async function mySubmissions(): Promise<Loaded<Submission>> {
   const groups = new Map<string, RunRow[]>();
   for (const x of r.rows) groups.set(x.created_at, [...(groups.get(x.created_at) ?? []), x]);
   const rows = [...groups.values()].slice(0, 100).map((g): Submission => {
-    const first = g[0];
+    const first = need(g[0], "g[0]");
     const file = first.proof_path?.split("/").pop()?.replace(/^\d+-/, "") ?? null;
     const method: Submission["method"] = first.source === "photo" ? "photo" : file && /\.(csv|xlsx?|tsv)$/i.test(file) ? "csv" : file && /\.pdf$/i.test(file) ? "pdf" : "typed";
     return {

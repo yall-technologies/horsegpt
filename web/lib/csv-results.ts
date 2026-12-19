@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Results sheets (CSV) for "Add results": read the file, guess which column is which, let the member
 // fix the guesses, then turn each row into a result with plain-words problems. Pure, so it runs in the
 // browser and in unit tests. Excel files: save as CSV first (the screen says so).
@@ -10,7 +11,7 @@ export const CSV_MAX_ROWS = 2000;
 export function parseCsv(text: string): CsvTable {
   const src = text.replace(/^﻿/, "");
   const firstLine = src.split(/\r?\n/, 1)[0] ?? "";
-  const best = [",", ";", "\t"].map((d) => ({ d, n: countOutsideQuotes(firstLine, d) })).sort((a, b) => b.n - a.n)[0];
+  const best = need([",", ";", "\t"].map((d) => ({ d, n: countOutsideQuotes(firstLine, d) })).sort((a, b) => b.n - a.n)[0], "[\",\", \";\", \"\\t\"].map((d) => ({ d, n: countOutsideQuotes(firstLine, d) })).sort((a, b) => b.n - a.n)[0]");
   const delimiter = best.n > 0 ? best.d : ",";
   const out: string[][] = [];
   const starts: number[] = [];

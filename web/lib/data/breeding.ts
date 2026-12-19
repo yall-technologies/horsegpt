@@ -6,6 +6,7 @@ import { zonedToUtc } from "@/lib/care-dates";
 import { checkPlan, countdown, dayDiff, dueFrom, lastBred, nextCheck, type Countdown, type PlannedCheck } from "@/lib/breeding/dates";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
+import { need } from "../../src/core/data/need.ts";
 // Breeding and foaling: the mare side and the stallion side of a member's breedings, their checks, foals,
 // stallion collections and shipments, planned crosses. Contract: Wave 4 contract Doc https://docs.google.com/document/d/1W9c1COi9jnZBxIAjaYGAV7Vc1Z_AXrfth4AJ_u8CFtA (section B, breeding).
 //   breedings (20261216120000 + wave 4 columns recipient_name, recipient_animal_id, contract_id, fee_cents,
@@ -324,7 +325,7 @@ export async function planEvents(b: Pick<Breeding, "id" | "mare_animal_id" | "ma
   if (!lb) return;
   const mare = b.mare_name ?? "Mare";
   if (b.status === "bred") {
-    const first = checkPlan(lb)[0];
+    const first = need(checkPlan(lb)[0], "checkPlan(lb)[0]");
     if (first.on >= today) await addBreedingEvent({ breedingId: b.id, animalId: b.mare_animal_id, kind: "check", title: `${mare}: ${first.label}`, on: first.on, tz, recordKind: "ultrasound" });
   }
   if (b.status === "in_foal") {

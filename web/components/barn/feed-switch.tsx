@@ -8,6 +8,7 @@ import { FEED_KINDS, type FeedPlan } from "@/lib/barn-shared";
 import { FEED_SOURCES, GRADUAL_MAX, GRADUAL_MIN, gradualPlan, feedLineWords } from "@/lib/feed-deep";
 import { Note } from "./kit";
 
+import { need } from "@core/data/need";
 const fmt = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
 /** Switch a horse from one feed to another in steps, and write each step as a dated feed item. */
@@ -65,7 +66,7 @@ export function FeedSwitch({ plans, horses, today }: { plans: FeedPlan[]; horses
               <ol className="divide-y divide-line rounded-[12px] border border-line">
                 {Array.from({ length: plan.steps }, (_, k) => k + 1).map((k) => {
                   const rows = plan.rows.filter((r) => r.step === k);
-                  const first = rows[0];
+                  const first = need(rows[0], "rows[0]");
                   return (
                     <li key={k} className="px-3 py-2">
                       <p className="font-semibold">{fmt(first.startsOn)}{first.stopsOn ? ` to ${fmt(first.stopsOn)}` : " on"}: {first.pct}% new</p>

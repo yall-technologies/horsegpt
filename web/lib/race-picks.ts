@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Race picks: scoring, leaderboard and race-card CSV import. Pure functions (no database), unit-tested in
 // tests/unit/race-picks.test.mjs. HorseGPT doesn't take bets: points are for fun only.
 
@@ -40,7 +41,7 @@ export function leaderboard(rows: BoardRow[]): BoardLine[] {
     by.set(r.userId, l);
   }
   const out = [...by.values()].sort((a, b) => b.points - a.points || b.winHits - a.winHits || a.races - b.races || a.who.localeCompare(b.who));
-  out.forEach((l, i) => { l.rank = i > 0 && out[i - 1].points === l.points ? out[i - 1].rank : i + 1; });
+  out.forEach((l, i) => { l.rank = i > 0 && need(out[i - 1], "out[i - 1]").points === l.points ? need(out[i - 1], "out[i - 1]").rank : i + 1; });
   return out;
 }
 
@@ -103,7 +104,7 @@ export function parseRaceCsv(text: string): CsvResult {
   const entries: CsvEntry[] = [];
   if (!lines.length) return { entries, problems: ["The file is empty."] };
   let cols = ORDER;
-  const first = csvCells(lines[0].l).map((c) => c.toLowerCase());
+  const first = csvCells(need(lines[0], "lines[0]").l).map((c) => c.toLowerCase());
   if (first.some((c) => HEAD[c] === "horseName")) {
     cols = first.map((c) => HEAD[c]).filter(Boolean) as (keyof CsvEntry)[];
     if (first.length !== cols.length) problems.push(`Line 1: column${first.length - cols.length > 1 ? "s" : ""} not used: ${first.filter((c) => !HEAD[c]).join(", ")}.`);

@@ -2,6 +2,7 @@
 import { carry, type Frame, type Track } from "@/lib/vision/run-clock";
 import { decodeYolox, gatesWithSpread, pickHorse, type BarrelGates, type GateRow } from "@/lib/vision/barrel-gates";
 
+import { need } from "../../src/core/data/need.ts";
 // Finds the horse on the frames near each tapped barrel with a small horse detector that runs in this browser
 // (YOLOX-Tiny, Apache-2.0, ONNX Runtime Web, MIT). Nothing is uploaded. Only about 5 s of frames per barrel
 // are looked at, one real frame at a time (the video is moved to each frame's own timestamp), at full size,
@@ -80,10 +81,10 @@ export async function barrelGates(
     let done = 0;
     for (const m of marks) {
       if (!m) { out.push(null); continue; }
-      const t0 = frames[m.frame].t;
+      const t0 = need(frames[m.frame], "frames[m.frame]").t;
       let lo = m.frame, hi = m.frame;
-      while (lo > 1 && t0 - frames[lo - 1].t <= WINDOW_S) lo--;
-      while (hi < frames.length - 1 && frames[hi + 1].t - t0 <= WINDOW_S) hi++;
+      while (lo > 1 && t0 - need(frames[lo - 1], "frames[lo - 1]").t <= WINDOW_S) lo--;
+      while (hi < frames.length - 1 && need(frames[hi + 1], "frames[hi + 1]").t - t0 <= WINDOW_S) hi++;
       const P = carry(tr.motions, m.frame, m.p, lo, hi);
       const rows: (GateRow & { painted: number | null })[] = [];
       seen.push({ tap: t0, rows });
@@ -93,9 +94,9 @@ export async function barrelGates(
         const bp = P.get(i);
         if (!bp) continue;
         const bx = bp.x * sx;
-        const painted = await showFrame(v, frames[i].t + 0.001);
+        const painted = await showFrame(v, need(frames[i], "frames[i]").t + 0.001);
         // a different frame was painted than the one asked for: skip it rather than time it wrong
-        if (painted != null && i > 0 && Math.abs(painted - frames[i].t) > (frames[i].t - frames[i - 1].t) / 2) continue;
+        if (painted != null && i > 0 && Math.abs(painted - need(frames[i], "frames[i]").t) > (need(frames[i], "frames[i]").t - need(frames[i - 1], "frames[i - 1]").t) / 2) continue;
         const detect = async (cx: number, cy: number) => {
           const x0 = Math.max(0, Math.min(vw - side, Math.round(cx - side / 2)));
           const y0 = Math.max(0, Math.min(vh - side, Math.round(cy - side / 2)));
@@ -106,13 +107,13 @@ export async function barrelGates(
           }
           const res = await s.run({ [s.inputNames[0]]: new ort.Tensor("float32", input, [1, 3, SIZE, SIZE]) });
           const k = side / SIZE;
-          return decodeYolox(res[(s.outputNames[0] ?? "")].data as Float32Array, SIZE).map((b) => ({ ...b, x0: b.x0 * k + x0, x1: b.x1 * k + x0, y0: b.y0 * k + y0, y1: b.y1 * k + y0 }));
+          return decodeYolox(need(res[(s.outputNames[0] ?? "")], "res[(s.outputNames[0] ?? \"\")]").data as Float32Array, SIZE).map((b) => ({ ...b, x0: b.x0 * k + x0, x1: b.x1 * k + x0, y0: b.y0 * k + y0, y1: b.y1 * k + y0 }));
         };
         let boxes = await detect(prev ? prev.cx : bx, prev ? prev.cy : bp.y * sy);
         if (!boxes.length && prev) boxes = await detect(bx, bp.y * sy); // lost it: look around the barrel again
         const pick = pickHorse(boxes, prev?.cx ?? null, vw / 640);
         if (pick) {
-          rows.push({ i, t: frames[i].t, L: pick.x0 - bx, R: pick.x1 - bx, painted });
+          rows.push({ i, t: need(frames[i], "frames[i]").t, L: pick.x0 - bx, R: pick.x1 - bx, painted });
           prev = { cx: (pick.x0 + pick.x1) / 2, cy: (pick.y0 + pick.y1) / 2 };
         }
         onProgress?.((done + (i - lo + 1) / (hi - lo + 1)) / todo);
@@ -120,7 +121,7 @@ export async function barrelGates(
       done++;
       const g = gatesWithSpread(rows, t0, vw / 100); // ± includes a barrel spot tapped 1% of the width to either side
       let frame = m.frame;
-      if (g.entrance) { frame = lo; while (frame + 1 <= hi && frames[frame + 1].t <= g.entrance.t) frame++; }
+      if (g.entrance) { frame = lo; while (frame + 1 <= hi && need(frames[frame + 1], "frames[frame + 1]").t <= g.entrance.t) frame++; }
       out.push({ ...g, frame });
     }
     return out;

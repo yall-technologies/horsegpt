@@ -3,6 +3,7 @@ import { getMe } from "@core/supabase/server";
 import { mapPoints } from "@/lib/directory";
 import { DIRECTORY_KINDS, type DirectoryKind } from "@/lib/directory-core";
 
+import { need } from "@core/data/need";
 // GET /api/businesses/map?s=&w=&n=&e=&q=&state=&kind=&type=&group=&service=&discipline=&breed=&open=1
 // Map points for the business directory inside the box the member is looking at (members only, like the directory).
 export async function GET(req: Request) {
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
       group: group === "equine" || group === "non_equine" ? group : null,
       service: u.get("service"), discipline: u.get("discipline"), breed: u.get("breed"), type: u.get("type"), openOnly: u.get("open") === "1",
     });
-    return NextResponse.json({ points, total: points.length ? Number(points[0].total) : 0 }, { headers: { "Cache-Control": "private, max-age=60" } });
+    return NextResponse.json({ points, total: points.length ? Number(need(points[0], "points[0]").total) : 0 }, { headers: { "Cache-Control": "private, max-age=60" } });
   } catch {
     return NextResponse.json({ error: "The map didn't load. Check your signal and try again." }, { status: 502 });
   }

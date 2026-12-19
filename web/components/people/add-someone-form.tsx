@@ -6,6 +6,7 @@ import type { PartyHit } from "@/lib/data/page-people";
 import { Badge, Button, ButtonLink, Chip, Icon } from "@core/ui";
 import { PartyMark } from "./party-mark";
 
+import { need } from "@core/data/need";
 // Add someone (R2, R4, R8): who, what they are to the page, and what they can do here are picked separately.
 // They get an invite; nothing changes until they say yes. Invites run out after 30 days.
 export function AddSomeoneForm({ pageKind, page, back, what, roles, hits, searched, startRole }: {
@@ -13,7 +14,7 @@ export function AddSomeoneForm({ pageKind, page, back, what, roles, hits, search
 }) {
   const [s, action, pending] = useActionState<InviteState, FormData>(invitePerson, {});
   const isEmail = /@/.test(searched);
-  const [party, setParty] = useState<string>(hits.length === 1 && !isEmail ? hits[0].party_id : "");
+  const [party, setParty] = useState<string>(hits.length === 1 && !isEmail ? need(hits[0], "hits[0]").party_id : "");
   const [role, setRole] = useState<Role>(startRole && roles.includes(startRole) ? startRole : roles.includes("trainer") ? "trainer" : roles[0]);
   const [access, setAccess] = useState<Access>(defaultAccess(role));
   const pickRole = (r: Role) => { setRole(r); setAccess(defaultAccess(r)); };

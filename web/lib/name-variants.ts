@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Groups the many spellings of one owner or breeder ("Garrett, Jamie", "Darrell & Jamie Garrett", "Jamie Garrett Byrdstown, TN")
 // into one entry for display. Nothing is changed in the data: only the page shows the merged list.
 
@@ -41,9 +42,9 @@ export function groupNameVariants<T extends NamedRow>(rows: T[]): NameGroup<T>[]
   const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find((parent[i] ?? 0))));
   for (let i = 0; i < rows.length; i++) {
     for (let j = i + 1; j < rows.length; j++) {
-      const a = parsed[i].p, b = parsed[j].p;
+      const a = need(parsed[i], "parsed[i]").p, b = need(parsed[j], "parsed[j]").p;
       if (!a.last || a.last !== b.last) continue;
-      if (rows[i].slug === rows[j].slug || firstsMatch(a.firsts, b.firsts) || (!a.firsts.length && !b.firsts.length)) parent[find(j)] = find(i);
+      if (need(rows[i], "rows[i]").slug === need(rows[j], "rows[j]").slug || firstsMatch(a.firsts, b.firsts) || (!a.firsts.length && !b.firsts.length)) parent[find(j)] = find(i);
     }
   }
   const by = new Map<number, T[]>();

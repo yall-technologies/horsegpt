@@ -1,6 +1,7 @@
 "use client";
 import { greyArea, type Frame } from "@/lib/vision/run-clock";
 
+import { need } from "../../src/core/data/need.ts";
 // Reads EVERY real frame of a video on the phone or laptop, small and grey, each with the time the video file
 // gives it (requestVideoFrameCallback's mediaTime = the frame's own timestamp). The video plays once, muted, at
 // normal speed so no frame is skipped. Nothing is uploaded.
@@ -53,7 +54,7 @@ export async function readFrames(src: string, onProgress?: (share: number) => vo
         if (signal?.aborted) { v.pause(); reject(new Error("Stopped.")); return; }
         if (lastPresented >= 0 && meta.presentedFrames > lastPresented + 1) skipped += meta.presentedFrames - lastPresented - 1;
         lastPresented = meta.presentedFrames;
-        const prevT = frames.length ? frames[frames.length - 1].t : -1;
+        const prevT = frames.length ? need(frames[frames.length - 1], "frames[frames.length - 1]").t : -1;
         if (meta.mediaTime > prevT) {
           ctx.drawImage(v, 0, 0, w * k, h * k);
           frames.push({ t: meta.mediaTime, g: greyArea(ctx.getImageData(0, 0, w * k, h * k).data, w, h, k) });
@@ -68,7 +69,7 @@ export async function readFrames(src: string, onProgress?: (share: number) => vo
     });
     onProgress?.(1);
     // if the file's first frame isn't at 0 s, the frame taken on load is that same first frame under the wrong time
-    if (frames.length > 2 && frames[1].t - frames[0].t < 0.5 * (frames[2].t - frames[1].t)) frames.shift();
+    if (frames.length > 2 && need(frames[1], "frames[1]").t - need(frames[0], "frames[0]").t < 0.5 * (need(frames[2], "frames[2]").t - need(frames[1], "frames[1]").t)) frames.shift();
     return { frames, w, h, skipped, duration };
   } finally {
     v.pause();

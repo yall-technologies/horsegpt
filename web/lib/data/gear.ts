@@ -16,6 +16,7 @@ import { loadRows, type Loaded } from "@core/data/safe";
 export { GEAR_KINDS, GEAR_LABEL, type Gear } from "./gear-shared";
 import type { Gear } from "./gear-shared";
 
+import { need } from "../../src/core/data/need.ts";
 type Row = { id: string; name: string; kind: string; serial: string | null; animal_id: string | null; notes: string | null; photo_paths: string[] | null; details: unknown };
 const COLS = "id,name,kind,serial,animal_id,notes,photo_paths,details";
 const toGear = (r: Row): Gear => ({ id: r.id, name: r.name, kind: r.kind, serial: r.serial, animalId: r.animal_id, notes: r.notes, photos: r.photo_paths ?? [], details: readDetails(r.details), raw: r.details });
@@ -135,7 +136,7 @@ async function syncVehicleDates(equipmentId: string, name: string, kind: string,
     if (!w) { if (mine.length) await sb.from("calendar_events").delete().in("id", mine.map((r) => r.id)); continue; }
     const startsAt = zonedToUtc(w.on, null, tz);
     if (mine.length) {
-      await sb.from("calendar_events").update({ starts_at: startsAt, title: `${name}: ${w.title}`.slice(0, 200), tz }).eq("id", mine[0].id);
+      await sb.from("calendar_events").update({ starts_at: startsAt, title: `${name}: ${w.title}`.slice(0, 200), tz }).eq("id", need(mine[0], "mine[0]").id);
       if (mine.length > 1) await sb.from("calendar_events").delete().in("id", mine.slice(1).map((r) => r.id));
     } else {
       const barn = (await getMyBarn())?.id ?? null;

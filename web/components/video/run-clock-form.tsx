@@ -15,6 +15,7 @@ import { canReadFrames, readFrames } from "./read-frames";
 import { barrelGates, type BarrelResult } from "./barrel-detect";
 import { videoProblem } from "./media";
 
+import { need } from "@core/data/need";
 // Time a barrel run from the video itself. Every real frame is read on this phone or laptop (nothing is
 // uploaded), the member marks the timer line near the start and near the finish (two taps each) and, if they
 // want splits, taps each barrel. The clock starts and stops when the horse's nose crosses the line, placed
@@ -127,8 +128,8 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
     }
     d.tr = tr;
     const px = (p: NPt): Pt => ({ x: p.x * d.w, y: p.y * d.h });
-    const s = lineCrossing(d.frames, tr, d.w, { frame: start.frame, a: px(start.pts[0]), b: px(start.pts[1]) });
-    const f = lineCrossing(d.frames, tr, d.w, { frame: finish.frame, a: px(finish.pts[0]), b: px(finish.pts[1]) });
+    const s = lineCrossing(d.frames, tr, d.w, { frame: start.frame, a: px(need(start.pts[0], "start.pts[0]")), b: px(need(start.pts[1], "start.pts[1]")) });
+    const f = lineCrossing(d.frames, tr, d.w, { frame: finish.frame, a: px(need(finish.pts[0], "finish.pts[0]")), b: px(need(finish.pts[1], "finish.pts[1]")) });
     let bs: (BarrelResult | null)[] = [null, null, null];
     if (barrels.some(Boolean) && src) {
       setStep("barrels"); setProgress(0);
@@ -136,10 +137,10 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
         bs = await barrelGates(src, d.frames, tr, d.w, d.h, barrels.map((b) => (b ? { frame: b.frame, p: px(b.p) } : null)), setProgress);
       } catch (e) {
         setError(`Barrels: ${(e as Error).message || "the horse finder couldn't start on this device"}. The run time below doesn't need them.`);
-        bs = barrels.map((b) => (b ? { found: false, t: d.frames[b.frame].t, plusMinus: 0, frame: b.frame, note: "not checked" } : null));
+        bs = barrels.map((b) => (b ? { found: false, t: need(d.frames[b.frame], "d.frames[b.frame]").t, plusMinus: 0, frame: b.frame, note: "not checked" } : null));
       }
     }
-    const span = d.frames[d.frames.length - 1].t - d.frames[0].t;
+    const span = need(d.frames[d.frames.length - 1], "d.frames[d.frames.length - 1]").t - need(d.frames[0], "d.frames[0]").t;
     setResult({ start: s, finish: f, barrels: bs, fps: span > 0 ? (d.frames.length - 1) / span : 0, skipped: d.skipped });
     setStep("done");
     if (s.found) setI(s.frameBefore);
@@ -167,8 +168,8 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
         if (!m || m.pts.length < 2) continue;
         const lo = Math.min(m.frame, i), hi = Math.max(m.frame, i);
         if (Math.abs(tAt(i) - tAt(m.frame)) > 2.5) continue; // only near where it was marked
-        const A = carry(d.tr.motions, m.frame, { x: m.pts[0].x * d.w, y: m.pts[0].y * d.h }, lo, hi).get(i)!;
-        const B = carry(d.tr.motions, m.frame, { x: m.pts[1].x * d.w, y: m.pts[1].y * d.h }, lo, hi).get(i)!;
+        const A = carry(d.tr.motions, m.frame, { x: need(m.pts[0], "m.pts[0]").x * d.w, y: need(m.pts[0], "m.pts[0]").y * d.h }, lo, hi).get(i)!;
+        const B = carry(d.tr.motions, m.frame, { x: need(m.pts[1], "m.pts[1]").x * d.w, y: need(m.pts[1], "m.pts[1]").y * d.h }, lo, hi).get(i)!;
         items.push(line({ x: A.x / d.w, y: A.y / d.h }, { x: B.x / d.w, y: B.y / d.h }, key, "#f5c542"));
         const c = key === "s" ? result.start : result.finish;
         const blob = d.tr.blobs[i];
@@ -188,7 +189,7 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
     } else if (lineFor) {
       if (lineFor.frame === i) {
         lineFor.pts.forEach((p, k) => items.push(dot(p, "p" + k, "#f5c542")));
-        if (lineFor.pts.length === 2) items.push(line(lineFor.pts[0], lineFor.pts[1], "l", "#f5c542"));
+        if (lineFor.pts.length === 2) items.push(line(need(lineFor.pts[0], "lineFor.pts[0]"), need(lineFor.pts[1], "lineFor.pts[1]"), "l", "#f5c542"));
       }
     } else if (bIndex >= 0) {
       const b = barrels[bIndex];
@@ -250,7 +251,7 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
             <div className="flex flex-wrap gap-2">
               {step === "finish" && <Button type="button" variant="ghost" onClick={() => setStep("start")}>Back</Button>}
               {(step === "start" || (SPLITS_ON && (step === "finish" || step === "b1" || step === "b2"))) && (
-                <Button type="button" variant="primary" disabled={!canNext} onClick={() => { setStep(((nextStep[step] ?? "") ?? "")); if (step === "start") setI(Math.min(frameCount - 1, Math.round(frameCount * 0.9))); }}>
+                <Button type="button" variant="primary" disabled={!canNext} onClick={() => { setStep(nextStep[step] ?? ""); if (step === "start") setI(Math.min(frameCount - 1, Math.round(frameCount * 0.9))); }}>
                   {step === "start" ? "Next: the finish" : step === "finish" ? "Next: barrels (optional)" : "Next barrel"}
                 </Button>
               )}

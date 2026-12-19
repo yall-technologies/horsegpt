@@ -14,6 +14,7 @@ import { Field, Select, TextInput } from "@/components/care/fields";
 import { SaleResults, SalesTabs } from "@/components/sales/parts";
 import { PriceHistory } from "@/components/sales/price-history";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Price a horse" };
 
 type SP = { mine?: string; reg?: string; find?: string; horse?: string; sire?: string; gs?: string; dam?: string; sex?: string; foal?: string };
@@ -144,7 +145,7 @@ function Report({ r }: { r: PriceReport }) {
   const facts = [sexLabel(s.sex), s.foalYear ? `foaled ${s.foalYear}${age != null ? ` (${age === 0 ? "weanling" : `${age} yr`})` : ""}` : null].filter(Boolean).join(" · ");
   const sire = r.comparables.filter((c) => c.tier === "sire");
   const gs = r.comparables.filter((c) => c.tier === "grandsire");
-  const conf = CONF[r.score.confidence];
+  const conf = need(CONF[r.score.confidence], "CONF[r.score.confidence]");
   if (r.state === "error") return <ErrorState title="Sale results can't be read right now" body="Nothing is lost. Try again in a minute." />;
   if (r.state === "missing") return <EmptyState icon="database" title="Sale results aren't switched on yet" body="Prices and scores need the sale records. They appear here once those are connected." action={{ label: "Check a name meanwhile", href: "/sales/name-check" }} />;
   return (

@@ -3,6 +3,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Icon } from "@core/ui";
 
+import { need } from "@core/data/need";
 type Rec = { start: () => void; stop: () => void; lang: string; interimResults: boolean; continuous: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: ((e?: { error?: string }) => void) | null };
 type RecCtor = new () => Rec;
 
@@ -30,7 +31,7 @@ export function QuickLogBox({ horseId, defaultValue = "", autoFocus = false, pla
     // and nothing is lost when it stops. Words already in the box stay in front.
     const before = text.trim();
     r.lang = navigator.language || "en-US"; r.interimResults = true; r.continuous = true;
-    r.onresult = (e) => { const t = Array.from(e.results).map((x) => x[0].transcript).join(" ").replace(/\s+/g, " ").trim(); setText(before ? `${before} ${t}` : t); };
+    r.onresult = (e) => { const t = Array.from(e.results).map((x) => need(x[0], "x[0]").transcript).join(" ").replace(/\s+/g, " ").trim(); setText(before ? `${before} ${t}` : t); };
     r.onend = () => { setListening(false); setMicNote((n) => n || "The mic stopped. Tap it to keep talking, or tap Go."); };
     r.onerror = (e) => { setListening(false); setMicNote(e?.error === "not-allowed" ? "The mic is blocked. Allow the microphone for this site in your phone's settings." : "The mic stopped. Tap it to try again."); };
     rec.current = r; setMicNote(""); setListening(true);

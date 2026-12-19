@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Medicine dose schedules: when each dose is due, which are missed, and what is next. Pure functions, unit-tested in
 // tests/unit/med-schedule.test.mjs. The database keeps the real calendar (medication_plan_create); these helpers
 // preview a plan before it is saved and read the saved doses back.
@@ -41,8 +42,8 @@ export function summarizePlan(doses: DoseLike[], everyHours: number, now: Date |
   return {
     total: sorted.length, given: given.length, skipped: sorted.filter((d) => d.status === "skipped").length, missed: missed.length, open,
     next: upcoming.slice(0, Math.max(0, nextCount)), nextMissed: missed[0] ?? null,
-    lastGivenAt: given.length ? given[given.length - 1].occursAt : null,
-    finished: sorted.length > 0 && open === 0, endsAt: sorted.length ? sorted[sorted.length - 1].occursAt : null,
+    lastGivenAt: given.length ? need(given[given.length - 1], "given[given.length - 1]").occursAt : null,
+    finished: sorted.length > 0 && open === 0, endsAt: sorted.length ? need(sorted[sorted.length - 1], "sorted[sorted.length - 1]").occursAt : null,
   };
 }
 

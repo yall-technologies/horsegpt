@@ -19,6 +19,7 @@ import { ActionForm, QuickSigns } from "@/components/breeding/action-form";
 import { Disclosure, GuidanceNote } from "@/components/breeding/bits";
 import { logSignsAction, nightSettingsAction } from "../actions";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Foal watch" };
 
 const TONE: Record<Level, "neutral" | "warn" | "danger"> = { far: "neutral", close: "warn", likely: "danger" };
@@ -49,7 +50,7 @@ export default async function FoalWatchPage() {
             <aside aria-labelledby="vet-h" className="rounded-[16px] border border-error-line bg-error-soft px-4 py-3 md:px-5">
               <h2 id="vet-h" className="sr-only">When to call your vet</h2>
               <p className="long-text">{VET_LINE}
-                {[1, 2].map((n) => <SourceChip key={n} source={{ id: n, label: FOAL_WATCH_SOURCES[n - 1].label, href: FOAL_WATCH_SOURCES[n - 1].href }} />)}</p>
+                {[1, 2].map((n) => <SourceChip key={n} source={{ id: n, label: need(FOAL_WATCH_SOURCES[n - 1], "FOAL_WATCH_SOURCES[n - 1]").label, href: need(FOAL_WATCH_SOURCES[n - 1], "FOAL_WATCH_SOURCES[n - 1]").href }} />)}</p>
             </aside>
 
             {!watch.length && !soon.length && (

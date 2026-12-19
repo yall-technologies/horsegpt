@@ -1,3 +1,4 @@
+import { need } from "../../src/core/data/need.ts";
 // Speed-event runs (barrels, poles, goat tying...): time formats, split labels and analysis. Pure, unit-tested.
 
 export type PatternKey = "barrels" | "poles" | "goat tying" | "flags" | "keyhole" | "other";
@@ -91,7 +92,7 @@ export function runStats(runs: Run[]): RunStats | null {
   if (withSplits.length) {
     const counts = new Map<number, number>();
     for (const r of withSplits) counts.set(r.splits!.length, (counts.get(r.splits!.length) ?? 0) + 1);
-    const len = [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+    const len = need([...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0], "[...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]")[0];
     const same = withSplits.filter((r) => r.splits!.length === len);
     bestSplits = Array.from({ length: len }, (_, i) => Math.min(...same.map((r) => r.splits![i])));
     if (same.length >= 2) {

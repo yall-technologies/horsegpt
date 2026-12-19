@@ -1,3 +1,4 @@
+import { need } from "../../src/core/data/need.ts";
 // Barrel ENTRANCE and EXIT from the video, the way the hand-timed Castle Rock key does it.
 //
 // Gate = the upright line through the barrel in the picture (the plane through the camera and the barrel),
@@ -92,17 +93,17 @@ export function gatesFromRows(rows: GateRow[], tapT: number): BarrelGates {
   const clear: Gate[] = [], touch: Gate[] = [];
   // does the edge get past the line by h before coming back across it, from row j on?
   const holds = (j: number, edge: (x: GateRow) => number) => {
-    const h = 0.04 * Math.max(1, r[j].R - r[j].L);
+    const h = 0.04 * Math.max(1, need(r[j], "r[j]").R - need(r[j], "r[j]").L);
     for (let m = j; m < r.length; m++) {
-      if (m > j && r[m].t - r[m - 1].t > MAX_GAP_S) return false;
-      const e = edge(r[m]);
+      if (m > j && need(r[m], "r[m]").t - need(r[m - 1], "r[m - 1]").t > MAX_GAP_S) return false;
+      const e = edge(need(r[m], "r[m]"));
       if (e >= h) return true;
       if (e < 0) return false;
     }
     return false;
   };
   for (let j = 1; j < r.length; j++) {
-    const a = r[j - 1], c = r[j];
+    const a = need(r[j - 1], "r[j - 1]"), c = need(r[j], "r[j]");
     const dt = c.t - a.t;
     if (!(dt > 0) || dt > MAX_GAP_S) continue;
     const pm = Math.max(GATE_PM_S, dt / 2);
@@ -113,7 +114,7 @@ export function gatesFromRows(rows: GateRow[], tapT: number): BarrelGates {
     lead.sort((p, q) => p.t - q.t);
     let best: { s: number; inside: boolean; entrance: Gate; exit: Gate } | null = null;
     for (let j = 1; j < lead.length; j++) {
-      const i0 = lead[j - 1].t, i1 = lead[j].t, d = i1 - i0;
+      const i0 = need(lead[j - 1], "lead[j - 1]").t, i1 = need(lead[j], "lead[j]").t, d = i1 - i0;
       if (d < MIN_TURN_S || d > MAX_TURN_S) continue;
       const outside = Math.max(0, i0 - tapT, tapT - i1); // 0 when the tap is inside the turn
       const s = outside * 10 + Math.abs(tapT - (i0 + i1) / 2);

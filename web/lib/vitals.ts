@@ -1,3 +1,4 @@
+import { need } from "../src/core/data/need.ts";
 // Vital signs and weight: what is normal for a resting adult horse, and how to chart readings over time.
 // Pure, so it runs on the server, in the browser and in unit tests.
 //
@@ -303,7 +304,7 @@ export function baselineFlags(readings: Reading[]): { key: VitalKey; value: numb
   for (const key of ["temp", "pulse", "resp", "weight", "bcs"] as VitalKey[]) {
     const pts = series(readings, key);
     if (pts.length < BASELINE_MIN_READINGS + 1) continue;
-    const last = pts[pts.length - 1];
+    const last = need(pts[pts.length - 1], "pts[pts.length - 1]");
     const b = baselineOf(pts.slice(0, -1).map((p) => p.value), key);
     if (!b) continue;
     const c = checkBaseline(key, last.value, b);
@@ -332,15 +333,15 @@ export function trendAlerts(readings: Reading[]): Trend[] {
   const out: Trend[] = [];
   const temps = series(readings, "temp");
   const lastN = temps.slice(-TEMP_RISE.readings);
-  if (lastN.length === TEMP_RISE.readings && dayDiff(lastN[0].date, lastN[lastN.length - 1].date) <= TEMP_RISE.withinDays) {
-    const rising = lastN.every((p, i) => i === 0 || p.value > lastN[i - 1].value);
-    const rise = lastN[lastN.length - 1].value - lastN[0].value;
+  if (lastN.length === TEMP_RISE.readings && dayDiff(need(lastN[0], "lastN[0]").date, need(lastN[lastN.length - 1], "lastN[lastN.length - 1]").date) <= TEMP_RISE.withinDays) {
+    const rising = lastN.every((p, i) => i === 0 || p.value > need(lastN[i - 1], "lastN[i - 1]").value);
+    const rise = need(lastN[lastN.length - 1], "lastN[lastN.length - 1]").value - need(lastN[0], "lastN[0]").value;
     if (rising && rise >= TEMP_RISE.totalF - 1e-9)
-      out.push({ kind: "temp", level: lastN[lastN.length - 1].value > 101.5 ? "call" : "watch", words: `Temperature has risen over the last ${TEMP_RISE.readings} readings (${lastN.map((p) => p.value).join(", ")} °F). ${lastN[lastN.length - 1].value > 101.5 ? "The latest is over 101.5 °F: call your vet." : "Take it again today and keep an eye on your horse."}` });
+      out.push({ kind: "temp", level: need(lastN[lastN.length - 1], "lastN[lastN.length - 1]").value > 101.5 ? "call" : "watch", words: `Temperature has risen over the last ${TEMP_RISE.readings} readings (${lastN.map((p) => p.value).join(", ")} °F). ${need(lastN[lastN.length - 1], "lastN[lastN.length - 1]").value > 101.5 ? "The latest is over 101.5 °F: call your vet." : "Take it again today and keep an eye on your horse."}` });
   }
   const w = series(readings, "weight");
   if (w.length >= 2) {
-    const last = w[w.length - 1];
+    const last = need(w[w.length - 1], "w[w.length - 1]");
     const old = w.slice(0, -1).find((p) => dayDiff(p.date, last.date) <= WEIGHT_CHANGE.days);
     if (old) {
       const pct = ((last.value - old.value) / old.value) * 100;
@@ -350,7 +351,7 @@ export function trendAlerts(readings: Reading[]): Trend[] {
   }
   const b = series(readings, "bcs");
   if (b.length >= 2) {
-    const last = b[b.length - 1];
+    const last = need(b[b.length - 1], "b[b.length - 1]");
     const old = b.slice(0, -1).filter((p) => dayDiff(p.date, last.date) <= BCS_DROP.days).sort((x, y) => y.value - x.value)[0];
     if (old && old.value - last.value >= BCS_DROP.points)
       out.push({ kind: "bcs", level: "watch", words: `Body score dropped from ${old.value} to ${last.value} in ${dayDiff(old.date, last.date)} days. Check the feed, teeth, worming and ask your vet if it is not planned.` });
@@ -433,7 +434,7 @@ export function chartGeometry(points: Point[], key: VitalKey, width = 640, heigh
 /** Change between the last two weight readings, in plain words (null with fewer than two). */
 export function weightChange(points: Point[]): { lb: number; pct: number; words: string } | null {
   if (points.length < 2) return null;
-  const a = points[points.length - 2].value, b = points[points.length - 1].value;
+  const a = need(points[points.length - 2], "points[points.length - 2]").value, b = need(points[points.length - 1], "points[points.length - 1]").value;
   const lb = Math.round((b - a) * 10) / 10;
   const pct = Math.round(((b - a) / a) * 1000) / 10;
   const big = Math.abs(pct) >= 5;

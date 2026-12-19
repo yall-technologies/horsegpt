@@ -24,6 +24,7 @@ import {
   stallAction, watchAction,
 } from "../actions";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Event" };
 
 const SECTIONS = [["live", "Live"], ["bill", "Show bill"], ["enter", "Enter"], ["owe", "What you owe"], ["stalls", "Stalls and RV"], ["papers", "Health papers"],
@@ -438,7 +439,7 @@ function StallSection({ page, horses, open }: { page: EventPage; horses: MyHorse
               <EventForm action={stallAction} hidden={{ slug: e.slug, event: e.id }} submit="Ask for it">
                 <div className="grid gap-3 md:grid-cols-3">
                   <Field label="What" htmlFor="st-extra">
-                    <Select id="st-extra" name="extra" defaultValue={`${offers[0].id}:${offers[0].kind}`}>
+                    <Select id="st-extra" name="extra" defaultValue={`${need(offers[0], "offers[0]").id}:${need(offers[0], "offers[0]").kind}`}>
                       {offers.map((x) => <option key={x.id} value={`${x.id}:${x.kind}`}>{x.label}</option>)}
                     </Select>
                   </Field>

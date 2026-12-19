@@ -1,3 +1,4 @@
+import { need } from "../../src/core/data/need.ts";
 // GPX and CSV reading for imports. Plain text parsing, no DOM and no server imports, so it runs in the
 // browser, in a server action and under `node --test`.
 // GPX 1.1 format: https://www.topografix.com/GPX/1/1/  (Equilab, Strava, Garmin and most watches export it).
@@ -58,7 +59,7 @@ export function thin<T>(pts: T[], max: number): T[] {
   if (pts.length <= max) return pts;
   const out: T[] = [];
   const step = (pts.length - 1) / (max - 1);
-  for (let i = 0; i < max; i++) out.push(pts[Math.round(i * step)]);
+  for (let i = 0; i < max; i++) out.push(need(pts[Math.round(i * step)], "pts[Math.round(i * step)]"));
   return out;
 }
 
@@ -69,7 +70,7 @@ export function parseGpx(xml: string, maxPoints = 3000): ParsedRide {
   const { name, points } = parseGpxPoints(xml);
   let distanceM = 0;
   for (let i = 1; i < points.length; i++) {
-    const d = haversine(points[i - 1], points[i]);
+    const d = haversine(need(points[i - 1], "points[i - 1]"), need(points[i], "points[i]"));
     if (d < 1000) distanceM += d; // skip jumps over 1 km between two points (a GPS glitch or a paused watch)
   }
   const timed = points.filter((p) => p.t !== null) as (TrackPoint & { t: number })[];
@@ -124,7 +125,7 @@ const norm = (h: string) => h.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").r
 export function csvObjects(text: string): { headers: string[]; rows: Record<string, string>[] } {
   const all = parseCsv(text);
   if (!all.length) return { headers: [], rows: [] };
-  const headers = all[0].map(norm);
+  const headers = need(all[0], "all[0]").map(norm);
   const rows = all.slice(1).map((r) => Object.fromEntries(headers.map((h, i) => [h, (r[i] ?? "").trim()])));
   return { headers, rows };
 }

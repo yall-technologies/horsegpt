@@ -23,6 +23,7 @@ import {
   addBredDateAction, addCheckAction, addFoalMilestoneAction, addHeatAction, embryoAction, feeAction, recordFoalingAction, semenAction, statusAction,
 } from "../actions";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Breeding timeline" };
 
 const KIND_WORDS: Record<string, string> = {
@@ -195,7 +196,7 @@ export default async function BreedingTimeline({ params, searchParams }: { param
                   <Field label="Biggest follicle (mm, optional)" htmlFor="h-f"><TextInput id="h-f" name="follicle_mm" inputMode="numeric" maxLength={3} /></Field>
                 </div>
                 <Field label="Notes" htmlFor="h-n"><TextArea id="h-n" name="notes" maxLength={1000} /></Field>
-                {heats.length > 0 && <p className="text-[15px] text-muted">Last heat {shortDate(heats[0].occurred_on, today)}. Cycles run about 21 days (18 to 24).</p>}
+                {heats.length > 0 && <p className="text-[15px] text-muted">Last heat {shortDate(need(heats[0], "heats[0]").occurred_on, today)}. Cycles run about 21 days (18 to 24).</p>}
               </ActionForm>
             </Disclosure>
           )}

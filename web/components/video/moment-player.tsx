@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { clock } from "@/lib/vision/kinds";
 
+import { need } from "@core/data/need";
 export type Moment = { atMs: number | null; note: string; frameUrl: string | null; frame: number };
 
 // The video with its AI observations under it. Tapping a time jumps the player there (paused), so you see
@@ -27,7 +28,7 @@ export function MomentPlayer({ videoUrl, moments, label }: { videoUrl: string | 
         <video ref={ref} src={videoUrl} controls playsInline preload="metadata" className="max-h-[55vh] w-full rounded-[14px] bg-black" aria-label={label} />
       ) : still ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={still} alt={`Frame ${moments[current!].frame}`} className="max-h-[55vh] w-full rounded-[14px] bg-black object-contain" />
+        <img src={still} alt={`Frame ${need(moments[current!], "moments[current!]").frame}`} className="max-h-[55vh] w-full rounded-[14px] bg-black object-contain" />
       ) : null}
       {moments.length > 0 && (
         <ol className="grid gap-2">

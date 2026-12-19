@@ -17,6 +17,7 @@ import { MED_TEMPLATES, FOLLOW_VET, sourcesFor } from "@/lib/med-templates";
 import { WITHDRAWAL_SOURCES, clearance } from "@/lib/withdrawal";
 import { getTz } from "@core/config/tz";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Medicine" };
 
 // Medicine for every horse: plans (one or many horses at once), next doses, missed doses, who gave what,
@@ -74,7 +75,7 @@ export default async function MedicinePage() {
                   </ul>
                 )}
                 <WithdrawalNote />
-                <p className="text-[15px] text-muted">Source: {WITHDRAWAL_SOURCES.map((s) => <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a>)} ({WITHDRAWAL_SOURCES[0].checked}). Only drugs on that list have a number here. Anything else says &quot;Ask your vet&quot;.</p>
+                <p className="text-[15px] text-muted">Source: {WITHDRAWAL_SOURCES.map((s) => <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a>)} ({need(WITHDRAWAL_SOURCES[0], "WITHDRAWAL_SOURCES[0]").checked}). Only drugs on that list have a number here. Anything else says &quot;Ask your vet&quot;.</p>
               </section>
 
               <section aria-labelledby="h-series" className="grid gap-3">

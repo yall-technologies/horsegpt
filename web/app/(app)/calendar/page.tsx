@@ -17,6 +17,7 @@ import { listCalendar, type Occurrence } from "@/lib/data/calendar";
 import { careContext } from "@/lib/data/context";
 import { pickPrompts } from "@features/chat-ai";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Calendar" };
 
 type View = "month" | "week" | "list";
@@ -103,7 +104,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             </div>
           ) : (
             <>
-              {prompts.length > 0 && <AreaHelper variant="strip" prompts={prompts} area={prompts[0].area} today={today} className="mb-4 hidden md:flex" />}
+              {prompts.length > 0 && <AreaHelper variant="strip" prompts={prompts} area={need(prompts[0], "prompts[0]").area} today={today} className="mb-4 hidden md:flex" />}
 
               {/* Phone: week strip, two filters, then the agenda. */}
               <div className="grid gap-4 md:hidden">

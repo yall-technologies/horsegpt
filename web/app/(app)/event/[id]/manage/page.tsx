@@ -28,6 +28,7 @@ import {
 } from "../../actions";
 import { EventFields } from "../../new/event-fields";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Manage event" };
 
 const TABS = ["details", "tickets", "map", "video", "timing"] as const;
@@ -276,7 +277,7 @@ async function TimingTab({ id, hidden }: { id: string; hidden: Record<string, st
               <caption className="sr-only">Draft rows for {u.class_name ?? "this class"}</caption>
               <thead className="bg-side"><tr>{["Place", "Back", "Rider", "Horse", "Time", "Match", ""].map((h, k) => <th key={k} scope="col" className="px-3 py-2 font-semibold">{h || <span className="sr-only">Actions</span>}</th>)}</tr></thead>
               <tbody>
-                {draftRows[i].rows.map((r) => {
+                {need(draftRows[i], "draftRows[i]").rows.map((r) => {
                   const bad = (r.issues ?? []).length > 0 || r.match_status === "needs_review";
                   return (
                     <tr key={r.id} className="border-t border-line align-top">

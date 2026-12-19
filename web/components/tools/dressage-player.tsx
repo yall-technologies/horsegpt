@@ -4,6 +4,7 @@ import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { arenaLength, arenaLetters, callText, resolvePath, type PracticeTest } from "@/lib/tools/dressage";
 
+import { need } from "@core/data/need";
 // One practice test in three ways: Learn (step by step), Read out (the phone calls it), Practise (each movement drawn).
 type Mode = "learn" | "read" | "practise";
 
@@ -13,7 +14,7 @@ function Arena({ test, index, showAll }: { test: PracticeTest; index: number; sh
   const pad = 3;
   const W = 20 + pad * 2, H = len + pad * 2;
   const tx = (x: number) => x + pad, ty = (y: number) => len - y + pad; // A at the bottom, C at the top
-  const m = test.movements[index];
+  const m = need(test.movements[index], "test.movements[index]");
   const pts = resolvePath(m, test.arena);
   const line = (p: { x: number; y: number }[]) => p.map((q) => `${tx(q.x)},${ty(q.y)}`).join(" ");
   const last = pts[pts.length - 1], prev = pts[pts.length - 2];
@@ -55,7 +56,7 @@ export function DressagePlayer({ test }: { test: PracticeTest }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const playing = useRef(false);
   const count = test.movements.length;
-  const m = test.movements[i];
+  const m = need(test.movements[i], "test.movements[i]");
 
   useEffect(() => { setCanSpeak(typeof window !== "undefined" && "speechSynthesis" in window); }, []); // eslint-disable-line react-hooks/set-state-in-effect
 
@@ -74,7 +75,7 @@ export function DressagePlayer({ test }: { test: PracticeTest }) {
     if (!("speechSynthesis" in window)) return;
     const speak = (idx: number) => {
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(callText(test.movements[idx]));
+      const u = new SpeechSynthesisUtterance(callText(need(test.movements[idx], "test.movements[idx]")));
       u.rate = 0.95;
       u.onend = () => {
         if (!playing.current) return;

@@ -12,6 +12,7 @@ import { DISCIPLINES, IMAGE_MAX_BYTES, KINDS, REVIEW_KINDS, RIDE_FOCUS, VISION_M
 import { runVision, type VisionImage } from "@/lib/vision/run";
 import type { StoredResult } from "@/lib/vision/schemas";
 
+import { need } from "@core/data/need";
 export const maxDuration = 60;
 
 const DAILY_LIMIT = 40; // AI looks per member per day (each is one model call)
@@ -97,7 +98,7 @@ export async function POST(req: Request) {
   if (!ai.ok) return err(ai.error, 502);
 
   const reviewId = randomUUID();
-  const stored = await storeFrames(reviewId, images.map((img, i) => ({ data: img.data, atMs: img.atMs, label: b.images[i].label })));
+  const stored = await storeFrames(reviewId, images.map((img, i) => ({ data: img.data, atMs: img.atMs, label: need(b.images[i], "b.images[i]").label })));
   if (!stored.ok) return err(stored.error, 502);
 
   let logId: string | null = null;

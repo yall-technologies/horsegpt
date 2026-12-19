@@ -23,12 +23,12 @@ export async function saveOffer(_: BookState, form: FormData): Promise<BookState
   const fields: Record<string, string> = {};
   for (const k of ["id", "kind", "title", "place", "details", "minutes", "capacity", "price", "tz", "start", "end"]) fields[k] = get(k);
   for (let d = 0; d < 7; d++) if (form.get(`day_${d}`)) fields[`day_${d}`] = "on";
-  if (!KINDS.has(fields.kind)) return { error: "Pick lesson, stall or service.", fields };
-  if (fields.title.length < 2) return { error: "Give it a name riders will know, like \"Private barrel lesson\".", fields };
+  if (!KINDS.has((fields.kind ?? ""))) return { error: "Pick lesson, stall or service.", fields };
+  if ((fields.title ?? "").length < 2) return { error: "Give it a name riders will know, like \"Private barrel lesson\".", fields };
   const minutes = Number(fields.minutes), capacity = Number(fields.capacity || "1");
   if (!Number.isInteger(minutes) || minutes < 15 || minutes > 1440) return { error: "How long is each booking? 15 minutes to 1 day.", fields };
   if (!Number.isInteger(capacity) || capacity < 1 || capacity > 200) return { error: "How many riders or horses fit in one time? 1 to 200.", fields };
-  const price = dollarsToCents(fields.price);
+  const price = dollarsToCents((fields.price ?? ""));
   if (price === "bad") return { error: "Price: numbers only, like 60 or 45.50.", fields };
   const times = parseOpenTimes(form);
   if (!times.ok) return { error: times.error, fields };

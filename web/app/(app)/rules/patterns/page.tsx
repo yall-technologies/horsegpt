@@ -12,6 +12,7 @@ import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Show patterns" };
 
 const ERRORS: Record<string, string> = {
@@ -26,7 +27,7 @@ const ERRORS: Record<string, string> = {
 
 export default async function PatternsPage({ searchParams }: { searchParams: Promise<{ o?: string; p?: string; saved?: string; removed?: string; err?: string }> }) {
   const sp = await searchParams;
-  const pattern = patternByKey(sp.p ?? "barrels") ?? PATTERNS[0];
+  const pattern = patternByKey(sp.p ?? "barrels") ?? need(PATTERNS[0], "patterns");
   const saved = await listSavedPatterns();
   const official = ASSOCIATIONS.flatMap((a) => (a.patterns ?? []).map((l) => ({ a, l })));
   const err = sp.err ? ERRORS[sp.err] ?? ERRORS.save : null;

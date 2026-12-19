@@ -6,6 +6,7 @@ import { Badge, Icon } from "@core/ui";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Business directory (admin)" };
 
 const n = (v: number | undefined) => Number(v ?? 0).toLocaleString("en-US");
@@ -24,7 +25,7 @@ export default async function AdminDirectory({ searchParams }: { searchParams: P
   } catch (e) {
     problem = e instanceof AdminKeyMissing ? "key" : "error";
   }
-  const total = rows.length ? Number(rows[0].total) : 0;
+  const total = rows.length ? Number(need(rows[0], "rows[0]").total) : 0;
   const href = (p: Record<string, string | number>) => `/admin/directory?${new URLSearchParams(Object.entries({ q, status, ...p }).filter(([, v]) => String(v) !== "" && String(v) !== "0").map(([k, v]) => [k, String(v)]))}`;
 
   return (

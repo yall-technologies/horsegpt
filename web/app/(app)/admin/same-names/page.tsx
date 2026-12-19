@@ -9,6 +9,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { count, usd } from "@/components/results/format";
 import { decidePair } from "./actions";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Same names (admin)" };
 
 const STATUSES: [SameStatus, string][] = [["open", "Not checked"], ["same", "Same"], ["different", "Different"]];
@@ -33,7 +34,7 @@ export default async function SameNames({ searchParams }: { searchParams: Promis
   let rows: SamePair[] = [];
   let problem: "key" | "error" | null = null;
   try { rows = await sameQueue(kind || null, status, page); } catch (e) { problem = e instanceof AdminKeyMissing ? "key" : "error"; }
-  const total = rows.length ? Number(rows[0].total) : 0;
+  const total = rows.length ? Number(need(rows[0], "rows[0]").total) : 0;
   const href = (p: Record<string, string | number>) => `/admin/same-names?${new URLSearchParams(Object.entries({ kind, status, ...p }).filter(([k, v]) => String(v) !== "" && !(k === "page" && String(v) === "0") && !(k === "status" && v === "open")).map(([k, v]) => [k, String(v)]))}`;
 
   const backHref = href({ page });

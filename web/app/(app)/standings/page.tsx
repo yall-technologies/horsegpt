@@ -11,6 +11,7 @@ import { Field, Select } from "@/components/care/fields";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { count, historyHref, usd } from "@/components/results/format";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Standings" };
 
 const GROUPS = ["Rodeo", "Barrel racing", "By discipline", "Other"];
@@ -30,8 +31,8 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
   if (!b.data.length) return <div className="mx-auto grid max-w-[1000px] gap-4">{header}<EmptyState icon="ribbon" title="No standings yet" body="Boards appear here once published results are summed up." /></div>;
 
   const labelled = b.data.map((x) => ({ ...x, label: boardLabel(x.board, names) }));
-  const board = labelled.find((x) => x.board === sp.board) ?? labelled.find((x) => x.board === "barrel_horses") ?? labelled[0];
-  const season = board.seasons.includes(Number(sp.season)) ? Number(sp.season) : ((board.seasons[0] ?? 0) ?? 0);
+  const board = labelled.find((x) => x.board === sp.board) ?? labelled.find((x) => x.board === "barrel_horses") ?? need(labelled[0], "standings board");
+  const season = board.seasons.includes(Number(sp.season)) ? Number(sp.season) : (board.seasons[0] ?? 0);
   const isPrca = board.board.startsWith("prca_");
   const [rows, sumsRes] = season
     ? await Promise.all([standings(board.board, season), isPrca ? prcaBoardSums(board.board, season) : Promise.resolve(null)])

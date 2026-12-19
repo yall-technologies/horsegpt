@@ -7,6 +7,7 @@ import { Button } from "@core/ui";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
 
+import { need } from "@core/data/need";
 // Scan a Coggins: take a photo or pick a PDF, the AI reads the dates, the member checks them and taps Save.
 // Photos are made smaller on the phone (long side 2000 px, JPEG) so text stays readable and uploads are quick.
 const LONG_SIDE = 2000;
@@ -27,7 +28,7 @@ async function sha256(b: Blob) {
 }
 
 export function CogginsScan({ horses, horseId }: { horses: { id: string; name: string }[]; horseId?: string }) {
-  const [horse, setHorse] = useState(horseId ?? (horses.length === 1 ? horses[0].id : ""));
+  const [horse, setHorse] = useState(horseId ?? (horses.length === 1 ? need(horses[0], "horses[0]").id : ""));
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [form, setForm] = useState<CogginsForm | null>(null);

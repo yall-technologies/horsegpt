@@ -12,6 +12,7 @@ import { listFootLogs, listLaminitisChecks } from "@/lib/data/health";
 import { ENDO_GUIDE, LAMINITIS_NUMBER_SOURCES, LAMINITIS_SOURCES, LEVEL_WORDS, compareChecks, footFlags, obelFor, testReminder } from "@/lib/laminitis";
 import { getTz } from "@core/config/tz";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Laminitis and metabolic risk" };
 
 const TONE = { low: "ok", watch: "warn", high: "warn", now: "danger" } as const;
@@ -50,8 +51,8 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
             <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
               <FootChart logs={logs.rows} />
               <div className="grid gap-2">
-                {flags.length > 0 && <div role="status" className="rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4"><h3 className="mb-1 text-[18px]">From the latest check ({longDate(logsNew[0].date)})</h3><ul className="grid list-disc gap-1 pl-5">{flags.map((f) => <li key={f.text}>{f.text}</li>)}</ul></div>}
-                {flags.length === 0 && <p className="rounded-[12px] border border-line bg-card p-3">Latest check ({longDate(logsNew[0].date)}): nothing stronger or warmer than normal.</p>}
+                {flags.length > 0 && <div role="status" className="rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4"><h3 className="mb-1 text-[18px]">From the latest check ({longDate(need(logsNew[0], "logsNew[0]").date)})</h3><ul className="grid list-disc gap-1 pl-5">{flags.map((f) => <li key={f.text}>{f.text}</li>)}</ul></div>}
+                {flags.length === 0 && <p className="rounded-[12px] border border-line bg-card p-3">Latest check ({longDate(need(logsNew[0], "logsNew[0]").date)}): nothing stronger or warmer than normal.</p>}
               </div>
             </div>
           )}

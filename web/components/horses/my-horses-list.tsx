@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@core/ui";
 
+import { need } from "@core/data/need";
 // 1.49: with 35+ horses, search alone is too slow. Your horses list now has: a type-to-filter box (instant, matches
 // registered or barn name), a star on each horse (Starred show first), "Most used" (the horses you open most from
 // here), and an A–Z jump bar. Stars and use counts are kept on this phone or computer (localStorage); syncing them
@@ -98,7 +99,7 @@ export function MyHorsesList({ rows: all }: { rows: MyHorseRow[] }) {
         {(starred.length > 0 || most.length > 0) && <h3 className="text-[15px] font-semibold text-muted">All {rows.length}, A–Z</h3>}
         {shown.length === 0 ? <p className="text-muted">None of your horses match &ldquo;{q}&rdquo;.</p> : (
           <ul className="grid gap-2 md:grid-cols-2">
-            {shown.map((h, i) => { const l = letterOf(h.name); const a = jump && (i === 0 || letterOf(shown[i - 1].name) !== l) ? `horses-${l}` : undefined; return card(h, a); })}
+            {shown.map((h, i) => { const l = letterOf(h.name); const a = jump && (i === 0 || letterOf(need(shown[i - 1], "shown[i - 1]").name) !== l) ? `horses-${l}` : undefined; return card(h, a); })}
           </ul>
         )}
       </section>

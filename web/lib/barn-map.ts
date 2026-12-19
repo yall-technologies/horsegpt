@@ -2,6 +2,7 @@
 // Map spots live in barn_places.map_x / map_y / map_w / map_h: whole numbers 0 to 10000 = hundredths of a percent of the map.
 import { daysBetween, weekday } from "./care-dates.ts";
 
+import { need } from "../src/core/data/need.ts";
 export const MAP_MAX = 10000;
 export type Rect = { x: number; y: number; w: number; h: number };
 export type PlaceGeo = { id: string; name: string; kind: string; capacity: number | null; notes: string | null; rect: Rect | null };
@@ -82,7 +83,7 @@ export function turnoutConflicts(groups: Group[], places: { id: string; name: st
     if (p?.capacity && ids.length > p.capacity) out.push({ groupId: g.id, level: "warn", text: `${ids.length} horses in this group, but ${p.name} has room for ${p.capacity}.` });
   }
   for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
-    const a = groups[i], b = groups[j];
+    const a = need(groups[i], "groups[i]"), b = need(groups[j], "groups[j]");
     if (!shareDay(a, b) || !sameTime(a, b)) continue;
     for (const id of a.animalIds.filter((x) => b.animalIds.includes(x))) out.push({ groupId: a.id, level: "warn", text: `${name(id)} is in both "${a.name}" and "${b.name}" at the same time.` });
     if (a.placeId && a.placeId === b.placeId) {

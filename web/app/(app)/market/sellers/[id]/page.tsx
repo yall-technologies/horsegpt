@@ -6,6 +6,7 @@ import { Badge, EmptyState, Icon, PageHeader } from "@core/ui";
 import { CardGrid, Failed, ListingCard, Notice, Stars } from "@/components/market/bits";
 import { ReplyForm, ReviewForm } from "@/components/market/forms";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Seller" };
 
 // A seller's reviews and other live ads. Buyers who contacted them about an ad can leave one review per ad.
@@ -42,7 +43,7 @@ export default async function SellerPage({ params, searchParams }: { params: Pro
       {canReview.length > 0 && (
         <section aria-labelledby="leave-h" className="mb-5 grid gap-3 rounded-[16px] border border-line bg-side p-4">
           <h2 id="leave-h" className="text-[19px]">Review this seller</h2>
-          <p className="text-[15px] text-muted">You contacted them about {canReview.length === 1 ? canReview[0].title : "their ads"}. Be fair and stick to what happened.</p>
+          <p className="text-[15px] text-muted">You contacted them about {canReview.length === 1 ? need(canReview[0], "canReview[0]").title : "their ads"}. Be fair and stick to what happened.</p>
           <ReviewForm sellerId={id} ads={canReview} from={l && isUuid(l) ? l : null} />
         </section>
       )}

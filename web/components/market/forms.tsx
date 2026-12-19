@@ -8,6 +8,7 @@ import { Button, Icon, buttonClass, cx } from "@core/ui";
 import { Field, Select, TextArea } from "@/components/care/fields";
 import { LEAD_STATUSES, STATUS_ACTION, type LeadStatus, type ListingStatus } from "@/lib/market/core";
 
+import { need } from "@core/data/need";
 function Said({ r }: { r: Done }) {
   return (
     <p role="status" aria-live="polite" className={cx(!r && "sr-only", r && (r.ok
@@ -100,7 +101,7 @@ export function ReviewForm({ sellerId, ads, from }: { sellerId: string; ads: { i
     <form action={run} className="grid gap-3">
       <input type="hidden" name="seller" value={sellerId} />
       {from && <input type="hidden" name="from" value={from} />}
-      {ads.length === 1 ? <input type="hidden" name="listing" value={ads[0].id} /> : (
+      {ads.length === 1 ? <input type="hidden" name="listing" value={need(ads[0], "ads[0]").id} /> : (
         <Field label="Which ad" htmlFor="rv-listing">
           <Select id="rv-listing" name="listing" defaultValue={ads[0]?.id}>{ads.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</Select>
         </Field>

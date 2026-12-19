@@ -13,6 +13,7 @@ import { HowPicker } from "./log-form";
 import { RideExtras } from "./billing-fields";
 import { RouteSvg } from "./route-svg";
 
+import { need } from "@core/data/need";
 // GPS ride tracker. Points are kept on the phone (localStorage) while riding, so a reload, a dead
 // screen or lost signal doesn't lose the ride. Saved to the server only when the rider taps Save.
 
@@ -108,7 +109,7 @@ export function Tracker({ horses, units, checkin }: { horses: { id: string; name
       if (!r || r.status !== "tracking") return;
       if (accuracy > MAX_ACCURACY_M) { setGpsMsg(`Weak GPS signal (about ${Math.round(accuracy)} m). Keep going: it usually gets better in the open.`); return; }
       setGpsMsg(null);
-      const t = Math.max(p.timestamp || Date.now(), r.pts.length ? r.pts[r.pts.length - 1][2] + 1 : 0);
+      const t = Math.max(p.timestamp || Date.now(), r.pts.length ? need(r.pts[r.pts.length - 1], "r.pts[r.pts.length - 1]")[2] + 1 : 0);
       const last = r.pts[r.pts.length - 1];
       if (last && last[0] === lng && last[1] === lat && t - last[2] < 5000) return;
       const pt: Pt = [lng, lat, t];

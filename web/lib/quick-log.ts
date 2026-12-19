@@ -9,6 +9,7 @@ import { CARE_KINDS } from "./care-kinds.ts";
 import { INTERVALS, rollNext, type Category } from "./due-rules.ts";
 import { checkVital, readEntered, VITALS, type VitalDetails, type VitalKey, type VitalStatus } from "./vitals.ts";
 
+import { need } from "../src/core/data/need.ts";
 // ---------------------------------------------------------------- types
 export type QHorse = { id: string; name: string; callName?: string | null };
 export type QClient = { id: string; name: string };
@@ -219,7 +220,7 @@ export function findHorses(text: string, horses: QHorse[]): { found: QHorse[]; a
         }
       }
       const ids = new Set(matches.map((m) => m.horse.id));
-      if (ids.size === 1) { hits.push(matches[0]); for (let k = matches[0].start; k < matches[0].end; k++) used[k] = true; }
+      if (ids.size === 1) { hits.push(need(matches[0], "matches[0]")); for (let k = need(matches[0], "matches[0]").start; k < need(matches[0], "matches[0]").end; k++) used[k] = true; }
       else if (ids.size > 1) { ambiguous.push((words[i] ?? "")); for (let k = i; k < i + 1; k++) used[k] = true; }
     }
   }
@@ -283,7 +284,7 @@ function pickHorses(text: string, ctx: QContext, opts: { many: boolean; need: bo
     if (!opts.many && f.found.length > 1) return fail("no_horse", `That one is for one horse at a time. Pick one of ${f.found.map(hDisplay).join(" or ")}.`);
     return { horses: f.found, rest: f.rest };
   }
-  if (ctx.horses.length === 1) return { horses: ctx.horses, note: `I used ${hDisplay(ctx.horses[0])} because it is your only horse.`, rest: f.rest };
+  if (ctx.horses.length === 1) return { horses: ctx.horses, note: `I used ${hDisplay(need(ctx.horses[0], "ctx.horses[0]"))} because it is your only horse.`, rest: f.rest };
   if (!opts.need) return { horses: [], rest: f.rest };
   const names = ctx.horses.slice(0, 6).map(hDisplay).join(", ");
   return fail("no_horse", `Which horse? I didn't find a name I know in that.${names ? ` Your horses: ${names}.` : ""}`);
@@ -315,7 +316,7 @@ function parseVitals(text: string, ctx: QContext): QuickResult {
   if (e.bcs == null && e.temp == null && e.pulse == null && e.resp == null && e.weight == null) return fail("unclear", "I didn't find a number I know. Try like this:", { examples: EXAMPLES.slice(0, 1) });
   const r = readEntered(e);
   if (!r.ok) return fail("bad_number", r.error, { examples: EXAMPLES.slice(0, 1) });
-  const horse = h.horses[0];
+  const horse = need(h.horses[0], "h.horses[0]");
   const flags: VitalFlag[] = [];
   const add = (key: VitalKey, value: number, shown: string) => {
     const c = checkVital(key, value);
@@ -450,7 +451,7 @@ function timesIn(s: string): FeedLine["time"][] {
 function parseFeed(text: string, ctx: QContext): QuickResult {
   const h = pickHorses(text, ctx, { many: false, need: true });
   if (isFail(h)) return h;
-  const horse = h.horses[0];
+  const horse = need(h.horses[0], "h.horses[0]");
   // Cut the horse's name and a leading "feeding" off, then split into parts.
   let body = " " + text.replace(/['’]s\b/gi, "") + " ";
   for (const w of [horse.name, hDisplay(horse)]) body = body.replace(new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "ig"), " ");
@@ -475,7 +476,7 @@ function parseFeed(text: string, ctx: QContext): QuickResult {
     }
     const soaked = /\b(soaked|wet|mash)\b/i.test(p);
     p = p.replace(/\b(soaked|wet|mash|of|some|a little|the|with|plus|then|and|gets|get|eats|feed|fed)\b/ig, " ").replace(/[^\w/&' -]+/g, " ").replace(/\s+/g, " ").trim();
-    if (!p && amount == null) { if (soaked && raw.length) raw[raw.length - 1].line.soaked = true; continue; }
+    if (!p && amount == null) { if (soaked && raw.length) need(raw[raw.length - 1], "raw[raw.length - 1]").line.soaked = true; continue; }
     let kind: FeedLine["kind"] = SUPP.test(part) ? "supplement" : HAY.test(part) ? "hay" : "grain";
     if (unit === "flake" || unit === "flake") kind = "hay";
     let product = p;
@@ -611,7 +612,7 @@ function parseInvoice(text: string, ctx: QContext): QuickResult {
 function parseShare(text: string, ctx: QContext): QuickResult {
   const h = pickHorses(text, ctx, { many: false, need: true });
   if (isFail(h)) return h;
-  const horse = h.horses[0];
+  const horse = need(h.horses[0], "h.horses[0]");
   const notes: string[] = h.note ? [h.note] : [];
   let days: 1 | 7 | 30 = 7;
   const dm = new RegExp(`\\bfor\\s+${NUM}\\s*(hour|day|week|month)s?\\b|\\b${NUM}\\s*-?\\s*(hour|day|week|month)s?\\b`, "i").exec(text);
@@ -638,7 +639,7 @@ const tidyDate = (ymd: string, today: string) => {
   if (ymd === addDays(today, -1)) return "Yesterday";
   if (ymd === addDays(today, 1)) return "Tomorrow";
   const [y, m, d] = ymd.split("-").map(Number);
-  return `${((MONTH_NAMES[m - 1] ?? "") ?? "")} ${d}${y !== Number(today.slice(0, 4)) ? `, ${y}` : ""}`;
+  return `${((MONTH_NAMES[m - 1] ?? "" ?? "") ?? "")} ${d}${y !== Number(today.slice(0, 4)) ? `, ${y}` : ""}`;
 };
 const joinNames = (n: string[]) => (n.length <= 2 ? n.join(" and ") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`);
 const TIME_LABEL: Record<FeedLine["time"], string> = { morning: "Morning", noon: "Noon", evening: "Evening", night: "Night" };

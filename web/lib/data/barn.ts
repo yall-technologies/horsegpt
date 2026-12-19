@@ -6,6 +6,7 @@ import { db, savedError, type Saved } from "@core/data/db";
 import { listStockCompat } from "./inventory";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
+import { need } from "../../src/core/data/need.ts";
 // Barn care (group b). Backend: 20261216130000_horsegpt_barn_care.sql (schema horsegpt).
 //   checklists (name, time_of_day, days, items [{key,label}], active, barn_id null = mine) + checklist_ticks (unique per item per day);
 //     rpc checklist_tick(p_checklist, p_item_key, p_date), checklist_all_done(p_checklist, p_date), checklist_progress(p_barn, p_date)
@@ -117,7 +118,7 @@ export async function moveHorse(barn: string, animalId: string, placeId: string 
   const open = await sb.from("place_assignments").select("id,place_id,starts_on").eq("barn_id", barn).eq("animal_id", animalId).is("ends_on", null);
   if (open.error) return savedError(open.error, "moveHorse read");
   const stays = (open.data ?? []) as { id: string; place_id: string; starts_on: string }[];
-  if (placeId && stays.some((s) => s.place_id === placeId)) return { ok: true, id: stays[0].id };
+  if (placeId && stays.some((s) => s.place_id === placeId)) return { ok: true, id: need(stays[0], "stays[0]").id };
   const insert = async () => placeId ? sb.from("place_assignments").insert({ place_id: placeId, barn_id: barn, animal_id: animalId, starts_on: on }).select("id").single() : null;
   let ins = await insert();
   if (ins?.error && /HG_NOT_AT_BARN/.test(ins.error.message ?? "") && ownerCanAdd) {

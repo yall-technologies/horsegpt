@@ -13,6 +13,7 @@ import {
 import { ArenaGround, ElLabel, ElShape, Legs, markScale } from "./arena-svg";
 import { Note } from "./dialog";
 
+import { need } from "@core/data/need";
 type Props = { id: string; initial: Layout };
 
 export function ArenaEditor({ id, initial }: Props) {
@@ -72,7 +73,9 @@ export function ArenaEditor({ id, initial }: Props) {
     const i = x.elements.findIndex((e) => e.id === eid), j = i + dir;
     if (i < 0 || j < 0 || j >= x.elements.length) return x;
     const els = [...x.elements];
-    [els[i], els[j]] = [els[j], els[i]];
+    const a = els[i], b = els[j];
+    if (!a || !b) return x;
+    els[i] = b; els[j] = a;
     return { ...x, elements: els };
   });
 
@@ -81,7 +84,7 @@ export function ArenaEditor({ id, initial }: Props) {
     const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
     if (moves[e.key]) {
       e.preventDefault();
-      setEl(el.id, (x) => ({ ...x, x: x.x + moves[e.key][0], y: x.y + moves[e.key][1] }));
+      setEl(el.id, (x) => ({ ...x, x: x.x + need(moves[e.key], "moves[e.key]")[0], y: x.y + need(moves[e.key], "moves[e.key]")[1] }));
       setSel(el.id);
     } else if (e.key === "r" || e.key === "R") {
       e.preventDefault();

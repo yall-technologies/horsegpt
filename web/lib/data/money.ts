@@ -4,6 +4,7 @@ import { callName, listHorses, type Horse } from "./care";
 import { db, savedError, type Saved } from "@core/data/db";
 import { loadRows, type Loaded } from "@core/data/safe";
 
+import { need } from "../../src/core/data/need.ts";
 // Expenses with splits by horse, and the money report. Backend (20261216130000_horsegpt_barn_care.sql, schema horsegpt):
 //   expenses (id, created_by, barn_id null = mine, animal_id, kind (vet, farrier, ... other), amount_cents, spent_on, vendor, notes, care_record_id),
 //   expense_splits (expense_id, animal_id, amount_cents): when a bill is shared between horses, expenses.animal_id stays empty and
@@ -40,7 +41,7 @@ export type NewExpense = { date: string; kind: ExpenseKind; cents: number; vendo
 export async function addExpense(e: NewExpense): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
-  const single = e.horses.length === 1 ? e.horses[0].id : null;
+  const single = e.horses.length === 1 ? need(e.horses[0], "e.horses[0]").id : null;
   const { data, error } = await sb.from("expenses").insert({
     kind: e.kind, amount_cents: e.cents, spent_on: e.date, vendor: e.vendor, notes: e.notes, animal_id: single,
   }).select("id").single();

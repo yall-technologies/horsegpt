@@ -10,6 +10,7 @@ import { Field, TextInput, Select } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
 import { DISCLAIMER, OBEL, RISKS, SIGNS, laminitisCheck, type Item, type Level } from "@/lib/laminitis";
 
+import { need } from "@core/data/need";
 const TONE: Record<Level, { box: string; badge: "ok" | "warn" | "danger" | "teal"; word: string }> = {
   low: { box: "border-[#B9D8BF] bg-ok-soft", badge: "ok", word: "Low" },
   watch: { box: "border-gold-line bg-gold-soft", badge: "warn", word: "Watch" },
@@ -87,7 +88,7 @@ export function LaminitisChecker({ horses, horseId, today }: { horses: { id: str
             {[...signs].map((id) => <input key={`s${id}`} type="hidden" name="sign" value={id} />)}
             {[...risks].map((id) => <input key={`r${id}`} type="hidden" name="risk" value={id} />)}
             <input type="hidden" name="obel" value={obel} />
-            <Field label="Horse" htmlFor="lam-horse"><Select id="lam-horse" name="horse" defaultValue={horseId ?? horses[0].id}>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></Field>
+            <Field label="Horse" htmlFor="lam-horse"><Select id="lam-horse" name="horse" defaultValue={horseId ?? need(horses[0], "horses[0]").id}>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></Field>
             <Field label="Day of the check" htmlFor="lam-date"><TextInput id="lam-date" name="date" type="date" defaultValue={today} max={today} required /></Field>
             <Field label="Last EMS or Cushing's blood test (if you know)" htmlFor="lam-tested" hint="Day of the test. We use it to remind you when it is time again."><TextInput id="lam-tested" name="tested" type="date" max={today} aria-describedby="lam-tested-hint" /></Field>
             <Field label="Note" htmlFor="lam-note"><TextInput id="lam-note" name="note" maxLength={300} autoComplete="off" /></Field>
