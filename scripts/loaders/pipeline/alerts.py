@@ -21,9 +21,10 @@ def clean(text):
     return SECRET.sub("[hidden]", text or "")[-1000:]
 
 
-def record(slug, alerts, run_id=None, pull_ran=True):
-    """Raise each alert; when the pull ran, close this site's open alerts that did not happen again."""
+def record(slug, alerts, run_id=None, pull_ran=True, keep=()):
+    """Raise each alert; when the pull ran, close this site's open alerts that did not happen again,
+    except the kinds in `keep` (ones this run could not re-check, such as quality_failed with no new rows)."""
     for kind, detail in alerts:
         db.run(RAISE, slug=slug, kind=kind, detail=clean(detail), run_id=run_id or "")
     if pull_ran:
-        db.run(CLOSE, slug=slug, keep=",".join(sorted({kind for kind, _ in alerts})))
+        db.run(CLOSE, slug=slug, keep=",".join(sorted({kind for kind, _ in alerts} | set(keep))))

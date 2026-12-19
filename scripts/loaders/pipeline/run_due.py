@@ -23,7 +23,8 @@ import runbook
 
 LOADERS = runbook.LOADERS
 STATE = os.environ.get("PULL_STATE_DIR", os.path.expanduser("~/.horsegpt-pulls"))
-LOAD_RESERVE_S = 300  # kept back from each pull for its load, checks and the closing refreshes
+LOAD_RESERVE_S = 300  # default for run_load_reserve_s: kept back from each pull for its load and checks
+JOB_SLACK_S = 600  # default for run_job_slack_s: the job's timeout-minutes minus the pulling budget
 TARGET = re.compile(r"insert\s+into\s+([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)", re.IGNORECASE)
 
 DUE = """select concat_ws('|', slug, client_module, round(extract(epoch from now() - next_pull_at) / 3600)::int)
@@ -45,7 +46,8 @@ REFRESH = (  # the records layer (PR 28) links new rows to places and asks; each
 )
 SUMMARIES = (  # the app's event summary and boards; rebuilt only when a load touched the results tables.
     # The _live version deletes and refills in one transaction, so readers keep the old rows until it commits.
-    "set local statement_timeout = '15min'; select horsegpt_read.refresh_summaries_live();"
+    # Its time limit is what is left before the job is stopped; if it runs out, it rolls back and stays pending.
+    "set local statement_timeout = :'ms'; select horsegpt_read.refresh_summaries_live();"
 )
 BOOK = """update pipeline.sources set last_pulled_at = now(), next_pull_at = now() + repull_every,
   updated_at = now() where slug = :'slug';"""
@@ -121,7 +123,8 @@ def pull_since(rb, pull_path):
 
 
 def apply(slug, sql, stats, since):
-    """Apply the load SQL and record a load_runs row per target table; returns ({table: run_id}, passed).
+    """Apply the load SQL and record a load_runs row per target table; returns ({table: run_id}, passed), where
+    passed is None when no table got new rows (nothing was measured, so earlier quality alerts stay as they are).
     `since` is when the pull began: the quality checks measure rows pulled at or after it."""
     tables = sorted({t.lower() for t in TARGET.findall(sql)})
     before = {t: count(t) for t in tables}
@@ -132,7 +135,7 @@ def apply(slug, sql, stats, since):
         for t, run_id in runs.items():
             db.run(FINISH, run_id=run_id, after=count(t), status="failed", note=alerts.clean(str(err)))
         raise SourceError("load_failed", f"Load into {', '.join(tables)} failed: {err}") from err
-    passed = True
+    passed = None
     for t, run_id in runs.items():
         if count(t) == before[t]:  # a repeat pull of rows already loaded: nothing new to check
             db.run(FINISH, run_id=run_id, after=before[t], status="ok", note="no new rows")
@@ -143,21 +146,21 @@ def apply(slug, sql, stats, since):
             ok = quality.check(run_id, slug, t, since)
         finally:  # the load_runs row is always closed, even if the checks themselves break
             db.run(FINISH, run_id=run_id, after=count(t), status="ok" if ok else "checks_failed", note="")
-        passed = passed and ok
+        passed = ok and passed is not False
         print(f"{slug} {t}: before {before[t]} after {count(t)} quality {'ok' if ok else 'FAILED'}")
     return runs, passed
 
 
 NONZERO = re.compile(r"[1-9]")
-MAX_REPEATS = 50
+MAX_REPEATS = 50  # default for run_after_load_max_repeats
 
 
-def after_load(rb, deadline=None):
+def after_load(rb, deadline=None, max_repeats=MAX_REPEATS):
     """Run the runbook's after_load steps; a repeat step runs until its output holds no non-zero number.
     Past the run's deadline a repeat step stops (each pass only picks up rows still waiting; the next load goes on)."""
     for sql, repeat in rb.after_load:
-        for i in range(MAX_REPEATS if repeat else 1):
-            if i and deadline is not None and time.monotonic() > deadline:
+        for _ in range(int(max_repeats) if repeat else 1):
+            if deadline is not None and time.monotonic() > deadline:
                 print(f"{rb.slug} after_load: stopped at the time limit; the next load continues", file=sys.stderr)
                 break
             out = " ".join(db.run(sql))
@@ -180,12 +183,13 @@ def run_source(slug, module_dir, limits, limit_s, deadline=None):
         sql = load_sql(rb, pull_path) if rows else ""
         stats = {"pulled": rows, "skipped": skipped, "seconds": seconds, "partial": str(cut_short).lower()}
         stats["commit"] = os.environ.get("GITHUB_SHA", "")
-        runs, passed = apply(slug, sql, stats, since) if sql.strip() else ({}, True)
-        if not passed:
+        runs, passed = apply(slug, sql, stats, since) if sql.strip() else ({}, None)
+        if passed is False:
             found.append(("quality_failed", "New rows failed a quality rule; see pipeline.quality_results."))
         if runs:
-            after_load(rb, deadline)
-        alerts.record(slug, found, next(iter(runs.values()), None))
+            after_load(rb, deadline, limits.get("run_after_load_max_repeats", MAX_REPEATS))
+        unmeasured = ("quality_failed",) if passed is None else ()  # rows still bad: keep the alert until new rows pass
+        alerts.record(slug, found, next(iter(runs.values()), None), keep=unmeasured)
         if cut_short:
             print(f"{slug}: resumable pull used its {limit_s // 60} minutes; continues next run", file=sys.stderr)
         else:
@@ -196,9 +200,9 @@ def run_source(slug, module_dir, limits, limit_s, deadline=None):
     return found, set(runs)
 
 
-def time_left(deadline, rb_or_none):
+def time_left(deadline, rb_or_none, reserve_s=LOAD_RESERVE_S):
     """Seconds this source may pull for, or 0 to leave it due for the next run (it would not fit)."""
-    left = int(deadline - time.monotonic()) - LOAD_RESERVE_S
+    left = int(deadline - time.monotonic()) - int(reserve_s)
     if rb_or_none is not None and not rb_or_none.resumable and left < rb_or_none.max_minutes * 60:
         return 0  # a pull that can't stop part-way only starts when its whole time fits
     return max(left, 0) if left >= 60 else 0
@@ -222,7 +226,7 @@ def left_due(slug, overdue_h, limits):
     return found
 
 
-def finish(loaded, deadline):
+def finish(loaded, deadline, slack_s=JOB_SLACK_S):
     """Rebuild summaries after a results load and run the records refreshes, unless the run is out of time.
     A skipped summary rebuild is remembered in the state folder and done by the next run."""
     pending = os.path.join(STATE, "summaries.pending")
@@ -232,8 +236,12 @@ def finish(loaded, deadline):
         print("summaries and refreshes skipped: the run is out of time; the next run does them", file=sys.stderr)
         return
     if os.path.exists(pending):
-        db.run(SUMMARIES)
-        os.remove(pending)
+        ms = int(1000 * (deadline + slack_s - 60 - time.monotonic()))  # a minute kept for the job to close
+        try:
+            db.run(SUMMARIES, ms=str(max(ms, 1000)))
+            os.remove(pending)
+        except RuntimeError as err:
+            print(f"summary rebuild stopped ({str(err)[:200]}); the next run does it", file=sys.stderr)
     for sql in REFRESH:  # separate statements: each stays under the 2 minute statement limit
         db.run(sql)
 
@@ -241,13 +249,14 @@ def finish(loaded, deadline):
 def main():
     limits = health.settings()
     deadline = time.monotonic() + budget_s()
+    reserve = limits.get("run_load_reserve_s", LOAD_RESERVE_S)
     os.makedirs(STATE, exist_ok=True)
     raised, loaded = 0, set()
     for slug, module_dir, overdue_h in (line.split("|", 2) for line in db.run(DUE)):
         try:
-            limit_s = time_left(deadline, runbook.load(module_dir))
+            limit_s = time_left(deadline, runbook.load(module_dir), reserve)
         except ValueError:
-            limit_s = time_left(deadline, None)
+            limit_s = time_left(deadline, None, reserve)
         if not limit_s:
             raised += bool(left_due(slug, int(overdue_h), limits))
             continue
@@ -266,7 +275,7 @@ def main():
         for kind, detail in found:
             print(f"ALERT {slug} {kind}: {alerts.clean(detail)[:300]}", file=sys.stderr)
         raised += bool(found)
-    finish(loaded, deadline)
+    finish(loaded, deadline, limits.get("run_job_slack_s", JOB_SLACK_S))
     return 1 if raised else 0
 
 

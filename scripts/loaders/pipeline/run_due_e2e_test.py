@@ -81,6 +81,8 @@ class RunSourceTest(unittest.TestCase):
         self.assertIn("quality_failed", kinds)
         self.assertEqual(status, "checks_failed|")
         self.assertEqual(db.run(OPEN), ["1"])
+        self.run_once(rows)  # the same rows again: nothing new measured, the bad rows are still there
+        self.assertEqual(db.run(OPEN), ["1"])
         good = [{"id": i, "name": f"horse {i}"} for i in range(16, 21)]
         self.assertEqual(self.run_once(good), ([], "ok|"))
         self.assertEqual(db.run(OPEN), ["0"])  # the clean run closed quality_failed

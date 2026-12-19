@@ -39,3 +39,4 @@ order:
   - 20261219_pipeline_quality_row_filter
   - 20261219_pipeline_quality_row_filter_json
   - 20261219_role_three_way_reader
+  - 20261219_pipeline_runner_settings
