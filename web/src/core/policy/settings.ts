@@ -68,6 +68,7 @@ export const SETTINGS = {
   messages_catch_up_min_unread: { table: S, kind: "integer", owner: "messages", min: 1, max: 1000 },
   messages_catch_up_max_messages: { table: S, kind: "integer", owner: "messages", min: 10, max: 2000 },
   messages_page_assistant_wait_seconds: { table: S, kind: "integer", owner: "messages", min: 0, max: 86_400 },
+  messages_disappear_hours: { table: S, kind: "json", owner: "messages" },
   messages_call_ice_servers: { table: S, kind: "text", owner: "messages", maxLength: 1000 },
   messages_call_relay_urls: { table: S, kind: "text", owner: "messages", maxLength: 1000 },
   horse_add_daily_limit: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 1000 },
