@@ -61,7 +61,7 @@ create table horsegpt.proof_steps (
 );
 
 create table horsegpt.change_requests (
-  id bigint generated always as identity primary key,
+  id uuid primary key default gen_random_uuid(),
   kind text not null check (kind in ('roadmap', 'playbook')),
   target_ids text[] not null check (cardinality(target_ids) >= 1),
   what text not null check (char_length(what) between 5 and 2000),

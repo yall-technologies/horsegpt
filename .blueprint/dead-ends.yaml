@@ -2,8 +2,8 @@
 # known: every dead end on main when the ratchet started. Each line is wiring work still owed. The list can only
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
-generated: "2026-12-19 18:02 UTC"
-ceiling: 361
+generated: "2026-12-19 18:16 UTC"
+ceiling: 353
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -62,7 +62,6 @@ known:
     - "admin_research_savings"
     - "admin_revenue_daily"
     - "admin_set_feature_status"
-    - "admin_set_flag"
     - "admin_set_plan_feature"
     - "admin_set_source"
     - "admin_set_test_account"
@@ -369,13 +368,6 @@ known:
     - "claim-website-check"
     - "commission-events"
     - "invite-mailer"
-  setting-no-editor:
-    - "feature_flags.business_plan"
-    - "feature_flags.free_trials"
-    - "feature_flags.impersonation"
-    - "feature_flags.parent_pays_for_child"
-    - "feature_flags.pause_paid_signups"
-    - "feature_flags.promo_codes"
-    - "feature_flags.stop_ai"
+  setting-no-editor: []
   timed-route-no-schedule:
     - "/api/cron/reminders"

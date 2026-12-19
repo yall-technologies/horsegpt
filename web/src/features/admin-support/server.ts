@@ -10,3 +10,4 @@ export { listPhoneCountries } from "./services/list-phone-countries";
 export { AiAccountsPage, aiAccountsMetadata } from "./components/ai-accounts-page";
 export { listAiPool } from "./services/list-ai-pool";
 export { ProofPage, proofMetadata } from "./components/proof-page";
+export { SwitchesPage, switchesMetadata } from "./components/switches-page";

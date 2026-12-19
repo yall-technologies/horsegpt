@@ -22,6 +22,7 @@ export const ADMIN_SECTIONS = [
   { href: "/admin/plans", label: "Plans" },
   { href: "/admin/phone-countries", label: "Phone countries" },
   { href: "/admin/settings", label: "Settings" },
+  { href: "/admin/switches", label: "Switches" },
   { href: "/admin/audit", label: "Audit log" },
   { href: "/admin/process-proof", label: "Process proof" },
   { href: "/admin/business", label: "Business" },
