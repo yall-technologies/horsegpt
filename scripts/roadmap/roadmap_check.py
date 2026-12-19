@@ -30,8 +30,11 @@ def problems() -> list[str]:
             bad.append(f"{rid}: id used {ids[rid]} times")
         if orders[r.get("order")] > 1:
             bad.append(f"{rid}: order {r.get('order')} used more than once")
-        if idx["state"].get(r.get("state")) != r.get("status"):
+        ok = idx["state"].get(r.get("state"))
+        if r.get("status") not in (ok if isinstance(ok, list) else [ok]):
             bad.append(f"{rid}: state {r.get('state')} does not match status {r.get('status')}")
+        if r.get("kind") == "epic" and r.get("status") == "doing":
+            bad.append(f"{rid}: epics are never doing; only stories a live thread is on")
         if r.get("lane") not in idx["lanes"]:
             bad.append(f"{rid}: unknown lane {r.get('lane')}")
         try:
