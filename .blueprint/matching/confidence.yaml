@@ -50,3 +50,22 @@ calibration:
           compare predicted percent to share actually right in 5-point bins; refit weights; log precision and recall
   alarm: audited precision of auto-links below match.audit_alarm_precision -> raise the line 0.01 and alert Admin
   cold_start: until match.cold_start_pairs reviewed pairs exist per entity kind, auto-link only on hard keys; scores still shown as suggestions
+candidate_ranking:            # owner's "Bear" idea, Dec 19 18:46 - used whenever one record could belong to several
+  when: an incomplete record (barn name only, rider only, placeholder, name shared by many) needs an owner record
+  steps:
+    - gather candidates - every horse with that name or other name (registry, name memory, member horses, earlier results),
+      widened by phonetic and close spelling; then rank by place (venue, region, travel distance), riders, owners, producer
+    - add a performance-fit feature - does this run's time and placing fit the candidate's history in that event type
+      (a 15.2-second 1D horse vs a 17-second 4D horse), plus age and class eligibility
+    - score each candidate pair with the same Fellegi-Sunter weights (one model, no special cases)
+    - include a "none of these / a horse we don't have" option with its own prior, then turn the scores into shares that
+      add to 100% across candidates (one record can belong to only one horse)
+    - top share at or above match.auto_link_min and the next one far behind -> link; else ask the person named with the
+      top match.max_ai_suggestions_per_ask choices and their percents
+    - every later run, answer or result re-ranks the open ones, so probabilities narrow over time
+  engine: Python, Splink-style Fellegi-Sunter (MIT licence; runs on DuckDB and Postgres; Spark if we outgrow them),
+          weights estimated by EM to start and re-fitted nightly from confirmed and rejected pairs
+  active_learning: the review list and one-tap cards show first the pairs closest to the line that unlock the most
+          records, so each human answer teaches the model the most (the Zingg/Dedupe approach, on our own list)
+  llm_role: the AI may find candidates and explain them; it never sets the score
+  measured: precision and recall per record kind from the weekly audit; blocking pair-completeness from reviewed pairs

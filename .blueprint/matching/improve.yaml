@@ -1,0 +1,45 @@
+# How HorseGPT tracks and keeps improving five things: the data, the AI, the site, the build and the process.
+# Each has metrics, a target (an Admin Studio setting, not code), an owner, a check cadence and a fix loop.
+# Shown on one Admin Studio "Health" page (five tiles, red/amber/green) and in a short Monday report to the owner.
+loops:
+  data:
+    metrics: [freshness per source, row volume vs normal, schema drift, value distribution shifts, lineage (which load made which value),
+      field completeness per record kind, match precision and recall per kind, review list age, open alerts]
+    targets: {freshness: per source schedule, completeness_min: health.data_completeness_min, match_precision_min: match.audit_alarm_precision}
+    built_on: pipeline.load_runs, quality_rules/results, alerts, source_health (PR 26) - checks in our own database, no paid tool
+    owner: data-pull and record-merge work; owner only for logins
+    cadence: every run; weekly audit sample; monthly trend
+    loop: alert -> runbook fix -> test added so it can't recur -> lesson logged
+  ai:
+    metrics: [answers with a source, wrong-answer rate on the eval set, Not-right taps per 100 answers, refusals and
+      dead ends, latency, cost per answer, tool errors]
+    targets: {eval_pass_min: health.ai_eval_pass_min, sourced_answer_min: health.ai_sourced_min}
+    built_on: an eval set in the repo (.yaml) of real questions with expected answers and sources, grown from every
+      Not-right tap and every owner correction; run on every prompt, model or rule change in CI; prompts are database rows with versions
+    owner: AI rule changes follow the ai-rule-change playbook
+    cadence: every change (CI); daily sample of live answers
+    loop: bad answer -> case added to the eval set -> fix -> eval must pass before merge
+  site:
+    metrics: [Core Web Vitals from real phones at the 75th percentile - LCP <= 2.5 s, INP <= 200 ms, CLS <= 0.1,
+      error rate, uptime vs the monthly error budget, task success on key journeys, click-through tests on phone and laptop]
+    targets: {slo_success: health.site_slo (starts 99.9%), vitals: health.vitals_* settings}
+    built_on: the open web-vitals library and app events into our own tables (free, inside the $500 cap); existing click-through CI
+    owner: build threads; the inspector checks before merge
+    cadence: live; weekly review
+    loop: error budget burned -> fixes before features until it recovers (error budget policy)
+  build:
+    metrics: [DORA five - lead time for changes, deployment frequency, failed deployment recovery time, change failure rate,
+      rework rate; CI duration, flaky tests, time main is red, gate pass rate, PRs waiting]
+    targets: {ci_minutes_max: health.ci_minutes_max, change_failure_max: health.change_failure_max}
+    built_on: GitHub API (runs, PRs, deploys) read weekly into a table
+    owner: builder threads; inspector
+    cadence: weekly
+    loop: slow or flaky step -> fix ticket on the roadmap
+  process:
+    metrics: [owner corrections per week (tracker tab Kinnon corrections), repeat corrections (should be zero), time from his ask
+      to delivered, BLOCKED rows and their age, re-asked settled questions (should be zero), roadmap items done vs planned]
+    targets: {repeat_corrections_max: 0, reasked_max: 0}
+    built_on: tracker tabs, change_requests, lessons files (.blueprint/lessons)
+    owner: coordinator
+    cadence: weekly retro, written, three lines - what went well, what broke, the one change we make
+    loop: every correction becomes a rule, a check or a playbook step so it can't happen twice

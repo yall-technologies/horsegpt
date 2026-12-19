@@ -28,6 +28,15 @@ settings:
   match.auto_link_min_by_kind: {value: {}, kind: map, note: "SETTLED Dec 19. One line (match.auto_link_min) for all kinds; per-kind overrides possible here, empty by default."}
   match.weights_learning:     {value: on, kind: switch, note: "Re-estimate m/u weights nightly from reviewed pairs."}
   match.ai_explain:           {value: on, kind: switch, note: "AI shows 'why we think so' on linked data."}
+  health.data_completeness_min: {value: 0.80, kind: share, note: "Share of expected fields filled per record kind before the data tile goes amber."}
+  health.ai_eval_pass_min:    {value: 0.95, kind: share, note: "AI eval set must pass at this rate before a prompt/model/rule change merges."}
+  health.ai_sourced_min:      {value: 0.90, kind: share, note: "Share of records answers that cite a source."}
+  health.site_slo:            {value: 0.999, kind: share, note: "Monthly share of good requests; the rest is the error budget."}
+  health.vitals_lcp_ms:       {value: 2500, kind: ms, note: "Largest paint at p75 on real phones."}
+  health.vitals_inp_ms:       {value: 200, kind: ms, note: "Tap response at p75."}
+  health.vitals_cls:          {value: 0.1, kind: score, note: "Layout shift at p75."}
+  health.ci_minutes_max:      {value: 20, kind: minutes, note: "CI run time before the build tile goes amber."}
+  health.change_failure_max:  {value: 0.15, kind: share, note: "Changes that need a fix or rollback."}
   public_record.owner_hide_allowed: {value: off, kind: switch, note: "Existing owner rule, starts off."}
 lists:                        # database lists, edited in Admin Studio
   placeholder_words: ["horse 1", "horse 2", "horse #", "tba", "tbd", "tbn", "htbn", "to be named", "unknown",

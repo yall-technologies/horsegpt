@@ -16,6 +16,7 @@ read_order:
   - survivorship.yaml    # which value shows when sources disagree (nothing is deleted)
   - gaps.yaml            # column parity across sources and asking people to fill gaps
   - ops.yaml             # how pull steps are recorded in git, logged, checked and alerted; who fixes what
+  - improve.yaml         # how data, AI, site, build and process are measured and improved
   - review.yaml          # review list, appeal, edit, undo, not-a-match memory
   - ai-explain.yaml      # how the AI talks about given vs linked vs guessed data
   - scenarios/*.yaml     # every if/then case, by area
