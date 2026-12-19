@@ -195,8 +195,8 @@ const handler = (req, res) => {
       const w4 = wave4Registry(req.url.split("/").pop(), body); // wave 4 stand-ins answer first (sample pedigrees for mating plans)
       if (w4) return json(res, w4.code, w4.body);
       if (req.url.endsWith("horsegpt_horse_search")) {
-        if (/thunder|guns/i.test(body.p_q)) return json(res, 200, [HORSE]);
-        if (/acres|docsanna/i.test(body.p_q)) return json(res, 200, [ACRES]);
+        if (/dusty echo/i.test(body.p_q)) return json(res, 200, [HORSE]);
+        if (/brisk arrow/i.test(body.p_q)) return json(res, 200, [ACRES]);
         return json(res, 200, (CTX.hits[normName(body.p_q)] ?? []).map((h) => ({ source_url: null, breed: "QUARTER HORSE", sex: null, color: null, ...h })));
       }
       if (req.url.endsWith("horsegpt_horse_pedigree")) {
