@@ -12,7 +12,7 @@ apply_in_order:
     does: "Messages M1 + My Horses W4: daily message, group message and new-horse limits, thread page size, files per upload and file and photo sizes become admin-panel settings (same numbers as today; empty = no limit); on/off switch per app. Note for the join-up: it replaces guard_hidden_and_limits keeping the page limit (20) as is; if Track A also replaces it, merge both bodies"
     undo: undo/UNDO_20261219111000_horsegpt_track_b_settings.sql
   - file: migrations/20261219112000_horsegpt_messages_thread_kinds.sql
-    does: "Messages M3: one message store for 1:1, group and team chats (kind column, default direct, so today's threads are unchanged); each member's mute, pin and archive; phone-made id so a repeat send is ignored; inbox tabs Chats, Groups, Requests, Archived; dm_send hands group and team threads to the new dm_send_ex"
+    does: "Messages M3: one message store for 1:1, group and team chats (plus a transcript column for voice messages) (kind column, default direct, so today's threads are unchanged); each member's mute, pin and archive; phone-made id so a repeat send is ignored; inbox tabs Chats, Groups, Requests, Archived; dm_send hands group and team threads to the new dm_send_ex"
     undo: undo/UNDO_20261219112000_horsegpt_messages_thread_kinds.sql
   - file: migrations/20261219113000_horsegpt_messages_group_copy.sql
     does: "Messages M4: copies the 6 group chat rows and 3 barn team notes into the one message store with the same ids (recorded in dm_copy_log) and keeps the group chat page and Messages in step both ways (send, hide, delete); barn team notes keep reaching the team chat. Nothing is deleted and no old function changes"
@@ -23,7 +23,10 @@ apply_in_order:
   - file: migrations/20261219115000_horsegpt_messages_parent_door.sql
     does: "Messages M6: the linked parent's view lists every chat the teen can read (1:1, group, team, page) and opens each with sender names; the list itself is now logged too. Return shapes unchanged; Accounts switches to the named version in the join-up"
     undo: undo/UNDO_20261219115000_horsegpt_messages_parent_door.sql
-undo_in_order: [115000, 114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219116000_horsegpt_messages_voice_search.sql
+    does: "Messages M7: voice recordings allowed in the message bucket; group, team and page chat members can add and open files there; one attachment rule (photo, video, file, voice) for every send; the sender adds a voice message's transcript; search over my own conversations (messages and transcripts)"
+    undo: undo/UNDO_20261219116000_horsegpt_messages_voice_search.sql
+undo_in_order: [116000, 115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

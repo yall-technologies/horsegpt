@@ -134,6 +134,7 @@ drop index if exists horsegpt_lockbox.dm_messages_client_once;
 drop index if exists horsegpt_lockbox.dm_threads_one_group_chat;
 drop index if exists horsegpt_lockbox.dm_threads_one_team_chat;
 alter table horsegpt_lockbox.dm_members drop constraint if exists dm_members_role_check;
+alter table horsegpt_lockbox.dm_messages drop constraint if exists dm_messages_transcript_check;
 alter table horsegpt_lockbox.dm_threads drop constraint if exists dm_threads_kind_target_check;
 alter table horsegpt_lockbox.dm_threads drop constraint if exists dm_threads_title_check;
 alter table horsegpt_lockbox.dm_threads drop constraint if exists dm_threads_kind_check;

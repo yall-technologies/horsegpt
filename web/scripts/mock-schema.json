@@ -8425,6 +8425,22 @@
     "type": "text"
    }
   ],
+  "dm_attachments_ok": [
+   {
+    "args": [
+     "p_thread",
+     "p_uid",
+     "p_attachments"
+    ],
+    "required": [
+     "p_thread",
+     "p_uid",
+     "p_attachments"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "dm_can_message": [
    {
     "args": [
@@ -8646,7 +8662,8 @@
      "card",
      "created_at",
      "hidden",
-     "client_id"
+     "client_id",
+     "transcript"
     ]
    }
   ],
@@ -8775,6 +8792,27 @@
     ]
    }
   ],
+  "dm_search": [
+   {
+    "args": [
+     "p_q"
+    ],
+    "required": [
+     "p_q"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "message_id",
+     "kind",
+     "title",
+     "snippet",
+     "mine",
+     "created_at"
+    ]
+   }
+  ],
   "dm_send": [
    {
     "args": [
@@ -8806,6 +8844,20 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "dm_set_transcript": [
+   {
+    "args": [
+     "p_message",
+     "p_text"
+    ],
+    "required": [
+     "p_message",
+     "p_text"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "dm_sync_from_barn": [

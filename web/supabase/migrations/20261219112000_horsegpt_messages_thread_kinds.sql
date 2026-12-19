@@ -3,7 +3,8 @@
 -- page_channel and page_inbox (M5 fills these in). Today every thread is direct, so existing rows keep working.
 --   1. dm_threads: kind (default direct), group_id, team_id, page_id, title.
 --      dm_members: role, muted_until, pinned, archived (each member's own settings).
---      dm_messages: client_id (the phone-made id) with a unique index per sender, so a repeat send is ignored.
+--      dm_messages: client_id (the phone-made id) with a unique index per sender, so a repeat send is ignored, and
+--      transcript (the words of a voice message; M7 fills it in), so the reader below returns it from the start.
 --   2. dm_thread_access: who may read and write a thread (direct: its two members; group: group members;
 --      team: the page owner and active team members).
 --   3. dm_open, dm_inbox, dm_threads and dm_thread_card look at direct threads only (a group chat never shows up as a
@@ -49,6 +50,9 @@ alter table horsegpt_lockbox.dm_members
   add constraint dm_members_role_check check (role in ('owner', 'admin', 'member'));
 
 alter table horsegpt_lockbox.dm_messages add column if not exists client_id uuid;
+alter table horsegpt_lockbox.dm_messages add column if not exists transcript text;
+alter table horsegpt_lockbox.dm_messages
+  add constraint dm_messages_transcript_check check (transcript is null or char_length(transcript) <= 10000);
 create unique index if not exists dm_messages_client_once on horsegpt_lockbox.dm_messages (sender_link, client_id)
   where client_id is not null;
 
@@ -253,12 +257,12 @@ grant execute on function horsegpt.dm_inbox_ex(text) to authenticated, service_r
 -- 6. Messages with sender names (group chats show who wrote what). Page size follows messages_thread_page.
 create function horsegpt.dm_messages_ex(p_thread uuid, p_before timestamptz default null, p_limit integer default null)
   returns table (id uuid, sender uuid, sender_name text, mine boolean, body text, attachments jsonb, card jsonb,
-                 created_at timestamptz, hidden boolean, client_id uuid)
+                 created_at timestamptz, hidden boolean, client_id uuid, transcript text)
   language sql stable security definer set search_path = ''
 as $$
   select d.id, horsegpt.user_of_link(d.sender_link), horsegpt.safe_name(horsegpt.user_of_link(d.sender_link)),
          d.sender_link = horsegpt_lockbox.my_link(), d.body, d.attachments, d.card, d.created_at, d.hidden_at is not null,
-         case when d.sender_link = horsegpt_lockbox.my_link() then d.client_id end
+         case when d.sender_link = horsegpt_lockbox.my_link() then d.client_id end, d.transcript
   from horsegpt_lockbox.dm_messages d
   where d.thread_id = p_thread
     and horsegpt.dm_thread_access(p_thread)
