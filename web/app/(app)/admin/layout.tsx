@@ -1,15 +1,2 @@
-import type { ReactNode } from "react";
-import { requireAdmin } from "@/lib/data/admin";
-import { AdminTabs } from "@/components/admin/admin-tabs";
-
-// Every admin page: admin check on the server (a member who isn't an admin gets "page not found"),
-// then the admin section tabs. Each page and action checks again; the database checks a third time.
-export default async function AdminLayout({ children }: { children: ReactNode }) {
-  await requireAdmin();
-  return (
-    <div>
-      <AdminTabs />
-      {children}
-    </div>
-  );
-}
+import { AdminLayout } from "@features/admin-support/server";
+export default AdminLayout;

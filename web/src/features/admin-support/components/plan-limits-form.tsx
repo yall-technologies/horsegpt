@@ -1,6 +1,6 @@
 "use client";
 import { useId } from "react";
-import { ReasonForm } from "@/components/admin/reason-form";
+import { ReasonForm } from "./reason-form";
 import { savePlanLimitsAction } from "../services/save-plan-limits-action";
 import { PLAN_LIMIT_FIELDS, PRIORITY_CHOICES } from "../domain/plan-limit-fields";
 import type { PlanLimitRow } from "../domain/plan-limit-row";

@@ -1,4 +1,4 @@
-// Admin and support: public door. Pure pieces only (safe on the phone).
+// Admin and support: public door. Pure pieces and phone-safe UI.
 export { parseSetting } from "./domain/parse-setting";
 export { groupSettings } from "./domain/group-settings";
 export type { SettingRow, SettingKind } from "./domain/setting-row";
@@ -12,3 +12,13 @@ export { parseAiAccount, type AiAccountInput } from "./domain/parse-ai-account";
 export { parseAiModel } from "./domain/parse-ai-model";
 export { parseAiPreset, type AiPresetInput } from "./domain/parse-ai-preset";
 export type { AiPool } from "./domain/ai-pool-rows";
+export { sentryOptions, scrubSentryEvent } from "./domain/sentry-options";
+export { scrubUrl, scrubEventProps } from "./domain/analytics-core";
+export { DIRECTORY_EVENTS, isTrackedEvent, cleanEventProps, parseTrackProps, trackAttrs } from "./domain/analytics-events";
+export type { DirectoryEvent } from "./domain/analytics-events";
+export { FEEDBACK_PREFIX, FEEDBACK_MAX, SHOT_TYPES, SHOT_MAX_BYTES, isFeedbackSubject, describeDevice, feedbackSubject, feedbackBody, appVersion, okShotPath } from "./domain/feedback-core";
+export { Analytics } from "./components/analytics";
+export { track, TrackOnView, TrackClicks } from "./components/track";
+export { FeedbackSheet } from "./components/feedback-sheet";
+export { HelpCenter } from "./components/help-center";
+export type { Article } from "./components/help-center";

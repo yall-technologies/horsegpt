@@ -8,8 +8,8 @@ import {
   type LinkRole, type Listing, PRECISION_TEXT, placeFromAddress,
 } from "@/lib/directory-core";
 import { BusinessMap } from "@/components/businesses/business-map";
-import { TrackOnView } from "@/components/track";
-import { trackAttrs } from "@/lib/analytics-events";
+import { TrackOnView } from "@features/admin-support";
+import { trackAttrs } from "@features/admin-support";
 import { claimBusiness, linkMe, tieHorse, unlinkMe } from "@/lib/data/business-directory";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { US_STATES } from "@core/config/states";

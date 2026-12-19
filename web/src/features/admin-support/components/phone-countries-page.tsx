@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@core/ui";
-import { Section } from "@/components/admin/bits";
+import { Section } from "./bits";
 import { listPhoneCountries } from "../services/list-phone-countries";
 import { PhoneCountryForm } from "./phone-country-form";
 

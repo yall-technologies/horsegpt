@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@core/supabase/server";
 import { checkEndpoint } from "@core/net";
-import type { FormState } from "@/components/admin/reason-form";
+import type { FormState } from "../components/reason-form";
 import { parseAiAccount } from "../domain/parse-ai-account";
 import { adminReason } from "./admin-reason";
 

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { BUSINESS_TYPES, DIRECTORY_KINDS, DIRECTORY_KIND_LABEL, RADIUS_MILES, directoryHref, isBusinessType, milesText, typeLabel, type DirectoryKind, type Listing, NON_EQUINE_LABEL, ratingText, placeFromAddress } from "@/lib/directory-core";
 import { NearMeButton } from "@/components/directory/near-me";
 import { BusinessMap } from "@/components/businesses/business-map";
-import { TrackOnView } from "@/components/track";
+import { TrackOnView } from "@features/admin-support";
 import { US_STATES } from "@core/config/states";
 import { Badge, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 import { supabaseServer } from "@core/supabase/server";

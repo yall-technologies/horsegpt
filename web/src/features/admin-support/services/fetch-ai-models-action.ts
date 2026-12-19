@@ -1,5 +1,5 @@
 "use server";
-import { isAdminNow } from "@/lib/data/admin";
+import { isAdminNow } from "../server/admin";
 import { supabaseService } from "@core/supabase/service";
 import { listAccountModels, type ModelList } from "@core/ai";
 

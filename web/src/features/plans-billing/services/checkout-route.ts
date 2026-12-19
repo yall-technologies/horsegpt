@@ -6,7 +6,7 @@ import { checkoutSessionParams, dbErrorToResponse, parseCheckoutBody, safeOrigin
 import { stripe } from "./stripe-request";
 import { stripeReady } from "./stripe-ready";
 import { StripeError } from "../domain/stripe-error";
-import { getSwitches } from "@/lib/switches";
+import { getSwitches } from "@core/switches/get-switches";
 
 // POST { plan, interval: "month"|"year", seats?, consent: true, termsVersion, consentHash }
 // -> { url } of a Stripe Checkout page (TEST MODE). The database checks the plan, consent, trial and
