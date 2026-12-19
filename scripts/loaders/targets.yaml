@@ -34,3 +34,26 @@ targets:
   - {rank: 29, name: USEF results, url: https://www.usef.org, kind: English sport results + horse records, login: own, have: none, pull: results, horse records}
   - {rank: 30, name: Equibase, url: https://www.equibase.com, kind: racing results + entries, login: none, have: "in racing rollup", pull: entries, results}
   - {rank: 31, name: AllBreed Pedigree, url: https://www.allbreedpedigree.com, kind: pedigrees, login: own, have: "3,028,862 pedigree rows", pull: new pedigrees}
+  - {rank: 32, name: SGP events, url: https://www.sgpevents.com, kind: barrel entry + results, login: none, have: "556 events, 127,718 runs", pull: events, classes, runs}
+# Worldwide (Kinnon Dec 19 21:04: "results and info from all across the world should be pulled").
+# Ranked by size of the data. verify: true = address and data shape still to be confirmed by the Mac session.
+world:
+  - {rank: 40, region: World, name: FEI database, url: https://data.fei.org, kind: "Olympic-sport results + horse/rider ids (jumping, dressage, eventing, endurance, reining, vaulting, driving)", login: none, pull: "events, results, horses, athletes"}
+  - {rank: 41, region: Europe, name: Equipe Online, url: https://online.equipe.com, kind: "show jumping + dressage live results (Europe, many national shows)", login: none, pull: "shows, classes, results, horses, riders"}
+  - {rank: 42, region: Australia, name: Racing Australia, url: https://www.racingaustralia.horse, kind: "thoroughbred racing results + horse records", login: none, verify: true, pull: "meetings, results, horses, trainers"}
+  - {rank: 43, region: UK + Ireland, name: British Horseracing Authority, url: https://www.britishhorseracing.com, kind: "racing results + horse records", login: none, verify: true, pull: "results, horses"}
+  - {rank: 44, region: France, name: France Galop, url: https://www.france-galop.com, kind: "racing results + horse records", login: none, verify: true, pull: "results, horses"}
+  - {rank: 45, region: Japan + Hong Kong, name: JRA and HKJC, url: https://www.hkjc.com, kind: "racing results", login: none, verify: true, pull: "results, horses"}
+  - {rank: 46, region: US Brazil Canada Australia Mexico, name: PBR global, url: https://pbr.com, kind: "bull riding results all tours", login: none, verify: true, pull: "events, rounds, riders, bulls"}
+  - {rank: 47, region: Canada, name: CPRA (Canadian Pro Rodeo), url: https://rodeocanada.com, kind: "pro rodeo results + standings", login: none, pull: "results, standings, CFR"}
+  - {rank: 48, region: Brazil, name: ABQM (Brazil Quarter Horse), url: https://www.abqm.com.br, kind: "breed registry + show results (barrels, reining, cutting)", login: none, verify: true, pull: "results, horses"}
+  - {rank: 49, region: Brazil, name: Tres Tambores and LNR rodeo (Barretos etc), url: https://www.lnr.com.br, kind: "barrel racing + rodeo results", login: none, verify: true, pull: "results, standings"}
+  - {rank: 50, region: Australia, name: ABCRA (campdraft + rodeo), url: https://www.abcra.com.au, kind: "campdraft, rodeo and barrel results", login: none, verify: true, pull: "results, standings"}
+  - {rank: 51, region: Australia, name: APRA (Australian Pro Rodeo), url: https://prorodeo.com.au, kind: "rodeo results PDFs + standings PDFs", login: none, pull: "results, standings"}
+  - {rank: 52, region: Australia, name: National Rodeo Association, url: https://www.nationalrodeoassociation.com.au, kind: "rodeo + barrel results PDFs", login: none, pull: "results, draws"}
+  - {rank: 53, region: Canada Australia Brazil Europe, name: NBHA international affiliates, url: https://nbha.com, kind: "barrel results outside the US", login: none, verify: true, pull: "affiliate results"}
+  - {rank: 54, region: Canada, name: Canadian barrel and reining associations, url: https://www.canadianbarrelracing.com, kind: "barrel + reining results", login: none, verify: true, pull: "results"}
+  - {rank: 55, region: New Zealand, name: NZ Rodeo Cowboys Association, url: https://www.nzrodeo.co.nz, kind: "rodeo results", login: none, verify: true, pull: "results, standings"}
+  - {rank: 56, region: Europe, name: EWU and European western sport, url: https://www.ewu-bund.de, kind: "western sport results Germany/Europe", login: none, verify: true, pull: "results"}
+  - {rank: 57, region: Mexico, name: Federacion Mexicana de Charreria, url: https://www.fmcharreria.com, kind: "charreria results", login: none, verify: true, pull: "results"}
+  - {rank: 58, region: Europe, name: Horsetelex and Rimondo, url: https://www.horsetelex.com, kind: "European horse records + results", login: own, verify: true, pull: "horses, pedigrees, results"}
