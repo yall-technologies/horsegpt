@@ -1,10 +1,12 @@
-"""App Store identity per module (Kinnon's names, Dec 19, 2026) and which back-end layers each plugs into.
+"""App Store identity per module and which back-end layers each plugs into. Names, taglines and pins are
+PLACEHOLDERS (Kinnon, Dec 19 04:23: he renames them once each app works); approval says what he has checked off.
 The one home for these values: catalog_ts.py writes them into web/src/features/catalog.ts, and each built app's
 manifest.ts reads its row from there. Icons: iconAsset is the planned path; no SVG is drawn yet."""
 
+from store_text import AGE_LOCKED_SECTIONS, APPROVAL, APPROVAL_VALUES, DESCRIPTION, PARENT_CAN_ENABLE_UNDER_13
+
 TEAL, GOLD, CREAM, SLATE = "#0B6E66", "#F2C14E", "#F8F4EA", "#14201F"
 NAME_MAX = 30  # store name and tagline (Apple subtitle length)
-DOCK_LABEL_FIT = 12  # longer names may be cut short under a phone icon: warned, not failed
 
 # id: (storeName, tagline, category, iconConcept, background, age, permissions, universalPath)
 _VISIBLE = {
@@ -54,7 +56,7 @@ _VISIBLE = {
                      "Cream ear-tag badge", TEAL, "4+", ["camera"], "/stock"),
     "invites-affiliates": ("InviteClub", "Invite friends & earn rewards", "Business",
                            "Gold ticket and link chain", CREAM, "13+", ["contacts"], "/invite"),
-    "app-store": ("App Store", "Install & pin HorseGPT apps", "Tools",
+    "app-store": ("Apps", "Install & pin HorseGPT apps", "Tools",
                   "2x2 grid of tiny squircle pins", TEAL, "4+", [], "/apps"),
 }
 # Built-in account and settings screens, and internal plumbing: never listed in the store.
@@ -83,6 +85,9 @@ def _row(name, tagline, cat, concept, bg, age, perms, path, app, hidden) -> dict
         "storeName": name, "tagline": tagline, "storeCategory": cat, "iconConcept": concept,
         "iconAsset": f"/icons/apps/{app}.svg", "iconBgHex": bg, "ageRating": age, "developerType": "first_party",
         "requiredPermissions": perms, "universalPath": path, "pinnableToSocial": not hidden, "hiddenFromStore": hidden,
+        "version": "0.0.0", "description": DESCRIPTION[app], "approval": APPROVAL[app],
+        "parentCanEnableUnder13": app in PARENT_CAN_ENABLE_UNDER_13,
+        "ageLockedSections": AGE_LOCKED_SECTIONS.get(app, []),
     }
 
 
@@ -103,11 +108,18 @@ def problems() -> list[str]:
         if s["storeName"] in seen:
             out.append(f"{app}: store name {s['storeName']} also used by {seen[s['storeName']]}")
         seen[s["storeName"]] = app
+        if s["approval"] not in APPROVAL_VALUES:
+            out.append(f"{app}: approval must be one of {APPROVAL_VALUES}")
+        if s["parentCanEnableUnder13"] and s["ageRating"] != "13+":
+            out.append(f"{app}: parent switch only applies to 13+ apps")
         if not s["hiddenFromStore"] and not s["universalPath"].startswith("/"):
             out.append(f"{app}: no universal path")
     return out
 
 
-def warnings() -> list[str]:
-    return [f"{a}: '{s['storeName']}' is {len(s['storeName'])} letters; may be cut short under a phone icon"
-            for a, s in STORE.items() if not s["hiddenFromStore"] and len(s["storeName"]) > DOCK_LABEL_FIT]
+def approval_summary() -> str:
+    counts = {v: sorted(a for a, s in STORE.items() if s["approval"] == v) for v in APPROVAL_VALUES}
+    lines = [f"approval: {', '.join(f'{len(a)} {v}' for v, a in counts.items())} (nothing is final until approved)"]
+    lines += [f"  {v}: {', '.join(a)}" for v, a in counts.items() if a and v != "placeholder"]
+    return "\n".join(lines)
+

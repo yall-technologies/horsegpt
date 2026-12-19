@@ -10,7 +10,7 @@ from pathlib import Path
 from notes import NOTES
 from order import DONE, NOT_REFACTORED, PHASES
 from ranking import APPS
-from store import BACK_END, STORE, problems, warnings
+from store import BACK_END, STORE, approval_summary, problems
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "web/src/features/catalog.ts"
@@ -61,8 +61,7 @@ def render() -> str:
 
 def main() -> int:
     text = render()
-    for w in warnings():
-        print(f"warning: {w}")
+    print(approval_summary())
     if problems():
         print("\n".join(problems()))
         return 1
