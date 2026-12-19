@@ -1,0 +1,41 @@
+import { Badge, EmptyState } from "@/components/ui";
+import { formatPhone, isE164 } from "@/lib/auth/phone";
+import { revokeInvite } from "../actions/revoke-invite";
+import { inviteStatus, shortDate } from "../domain/invite-status";
+import type { InviteRow } from "../domain/types";
+
+function InviteItem({ i }: { i: InviteRow }) {
+  const st = inviteStatus(i.status);
+  return (
+    <li className="grid gap-2 rounded-[14px] border border-line bg-card p-3.5 sm:flex sm:items-center sm:justify-between">
+      <div className="min-w-0">
+        <h3 className="long-text text-[16.5px]">{i.email && isE164(i.email) ? formatPhone(i.email) : i.email ?? "UNKNOWN"}</h3>
+        {i.label && <p className="text-[15px] text-muted long-text">{i.label}</p>}
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px] text-muted tabular-nums">
+          <Badge tone={st.tone}>{st.label}</Badge>
+          <span>Made {shortDate(i.created_at)}</span>
+          {i.sent_at && <span>Sent {shortDate(i.sent_at)} by {i.channel}</span>}
+          {i.opened_at && <span>Opened {shortDate(i.opened_at)}</span>}
+          {i.used_at && <span>Joined {shortDate(i.used_at)}</span>}
+        </p>
+      </div>
+      {i.status === "ok" && (
+        <form action={revokeInvite}><input type="hidden" name="id" value={i.id} />
+          <button className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-error bg-card px-4 font-semibold text-error hover:bg-error-soft">Turn off</button>
+        </form>
+      )}
+    </li>
+  );
+}
+
+export function InviteList({ invites, failed, phoneOn }: { invites: InviteRow[]; failed: boolean; phoneOn: boolean }) {
+  return (
+    <section aria-labelledby="list" className="grid gap-3">
+      <h2 id="list">Your invite links</h2>
+      {failed ? <p role="alert" className="error-box">Your invites didn&rsquo;t load. Check your signal and reload the page.</p> :
+        invites.length === 0 ? <EmptyState icon="invite" title="No invites yet" body={`Make your first invite link above. Each one works once, for the ${phoneOn ? "number or email" : "email"} you type.`} /> : (
+        <ul className="grid gap-2">{invites.map((i) => <InviteItem key={i.id} i={i} />)}</ul>
+      )}
+    </section>
+  );
+}

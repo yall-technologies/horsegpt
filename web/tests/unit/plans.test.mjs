@@ -108,7 +108,7 @@ test("consent gate: Business seats are whole numbers 1 to 500; other plans are 1
 });
 
 test("invite message: link, what it replaces, and the invite-earnings block", async () => {
-  const { inviteMessage } = await import("../../lib/plans/invite-message.ts");
+  const { inviteMessage } = await import("../../src/features/invites-affiliates/domain/invite-message.ts");
   const m = inviteMessage({ email: "pat@example.com", link: "https://horsegpt.com/join/AbC123", origin: "https://horsegpt.com" });
   assert.ok(m.startsWith("You're invited to HorseGPT. This link is just for you (pat@example.com) and works once: https://horsegpt.com/join/AbC123"));
   assert.ok(m.includes("$44.28 a month together (prices checked Dec 16, 2026)"));

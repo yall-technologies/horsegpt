@@ -6,7 +6,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { PartyMark } from "./party-mark";
 import { FrozenBanner } from "./people-lists";
 import { SectionLabel } from "./sub-page";
-import { SendInvite } from "./send-invite";
+import { SendInvite } from "@features/invites-affiliates";
 
 const SOURCE: Record<string, string> = {
   invite: "Invited", claim: "Claimed with proof", upload: "From uploaded papers", sale: "Bought", share_sale: "Bought a share", lease: "Lease",

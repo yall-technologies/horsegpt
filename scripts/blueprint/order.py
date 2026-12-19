@@ -26,3 +26,10 @@ NOT_REFACTORED: dict[str, str] = {
     "mail-fleet": "no code in web/: mail and fleet_ops are other systems' database sections; leave alone without Kinnon's yes",
     "yalls-cash-wallet": "separate system (Yalls Cash); commissions pay out there, not in this repo",
 }
+
+DONE: dict[str, str] = {
+    "invites-affiliates": "refactored Dec 19, 2026: web/src/features/invites-affiliates; gate eslint + boundaries pass, 0 type errors in"
+                          " its files, unit tests 762/762, next build passes. Drift: its 2 server functions (invite-mailer,"
+                          " commission-events) are still not deployed and stay in web/supabase/functions. The record 'Link to'"
+                          " picker (links) was mis-filed here and moved to uploads-documents.",
+}

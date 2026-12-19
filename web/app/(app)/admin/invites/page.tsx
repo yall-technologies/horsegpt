@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listInvites, memberNames, requireAdmin } from "@/lib/data/admin";
-import { InviteMaker } from "@/components/invite-maker";
+import { InviteMaker } from "@features/invites-affiliates";
 import { Button, ButtonLink, Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
 import { DataTable, FilterLinks, NotOnYet, Section, StatusBadge, day, td } from "@/components/admin/bits";
 import { ConfirmButton } from "@/components/confirm-button";

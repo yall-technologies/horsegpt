@@ -1,6 +1,7 @@
 import "server-only";
 import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows } from "./safe";
+import { loadRows } from "@/lib/data/safe";
+import type { InvitePreview } from "../domain/types";
 
 // Backend (20261216140000_horsegpt_profiles_social.sql, 20261216230000_horsegpt_screen_gaps.sql):
 //   horsegpt.invite_preview(p_code text) -> table (status text, inviter_name text, note text, team_page text)
@@ -12,7 +13,7 @@ import { loadRows } from "./safe";
 // so inviter_name ("First L.") is not used.
 // phoneHint: the last 2 digits of the number a phone invite was sent to (horsegpt.invite_phone_hint(p_code) -> text, or null).
 // The full number is never sent to a signed-out page, so the number box stays open; the database checks the number again.
-export async function getInvitePreview(code: string): Promise<{ from: string | null; emailHint: string | null; phoneHint: string | null }> {
+export async function getInvitePreview(code: string): Promise<InvitePreview> {
   const sb = await supabaseServer();
   const res = await loadRows<{ status: string | null; inviter_name: string | null; note: string | null; team_page: string | null }>(
     sb.rpc("invite_preview", { p_code: code }));
@@ -23,5 +24,5 @@ export async function getInvitePreview(code: string): Promise<{ from: string | n
   const ph = ok ? await loadRows<string>(sb.rpc("invite_phone_hint", { p_code: code })) : null;
   const raw = ph?.rows[0];
   const phoneHint = typeof raw === "string" && /^\d{2}$/.test(raw.trim().slice(-2)) ? raw.trim().slice(-2) : null;
-  return { from: ok ? row.team_page ?? null : null, emailHint, phoneHint };
+  return { from: ok ? row?.team_page ?? null : null, emailHint, phoneHint };
 }

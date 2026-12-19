@@ -1,0 +1,24 @@
+import "server-only";
+import { supabaseServer, getMe } from "@/lib/supabase/server";
+import { memberHandles } from "@/lib/data/handles";
+import { phoneInvitesOn } from "../config/invites";
+import type { ChainLink, InviteCounts, InviteRow } from "../domain/types";
+
+const NO_COUNTS: InviteCounts = { made: 0, sent: 0, opened: 0, joined: 0 };
+
+/** Everything the "Invite someone" page shows: my invites, their counts, and who invited whom up to me. */
+export async function loadInvitePage() {
+  const [me, sb] = await Promise.all([getMe(), supabaseServer()]);
+  const [inv, cnt, chain] = await Promise.all([sb.rpc("my_invites"), sb.rpc("my_invite_counts"), sb.rpc("invite_chain")]);
+  const upRaw = ((chain.data ?? []) as ChainLink[]).filter((l) => l.depth > 0).sort((a, b) => b.depth - a.depth);
+  const handles = await memberHandles(upRaw.map((l) => l.user_id));
+  return {
+    phoneOn: phoneInvitesOn(),
+    isAdmin: Boolean(me?.isAdmin),
+    invites: (inv.data ?? []) as InviteRow[],
+    invitesFailed: Boolean(inv.error),
+    counts: ((cnt.data ?? []) as InviteCounts[])[0] ?? NO_COUNTS,
+    chain: upRaw.map((l) => ({ ...l, handle: handles.get(l.user_id) ?? null })),
+    chainFailed: Boolean(chain.error),
+  };
+}

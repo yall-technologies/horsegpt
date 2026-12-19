@@ -1,8 +1,10 @@
 "use client";
 import { useActionState, useState } from "react";
-import { makeInvite, markSent, type InviteState } from "@/app/(app)/invite/actions";
+import { makeInvite } from "../actions/make-invite";
+import { markSent } from "../actions/mark-sent";
+import type { InviteState } from "../domain/types";
 import { Button, Icon, buttonClass } from "@/components/ui";
-import { inviteMessage } from "@/lib/plans/invite-message";
+import { inviteMessage } from "../domain/invite-message";
 import { formatPhone } from "@/lib/auth/phone";
 
 // Make a one-time invite link for one email, then copy it, share it, or send it from your own phone.

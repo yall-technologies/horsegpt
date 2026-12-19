@@ -8,9 +8,9 @@ MINI_APPS: list[tuple[str, str]] = [
                 r"|research-memory|research|helper-.*|page-helper|wiki.*|search|search-filter|shared-cache|knowledge"
                 r"|load-knowledge|answer-test|agent-.*|ask-ai-actions|chat-quality)$"),
     ("messages", r"^(messages|unread|dm.*)$"),
-    ("invites-affiliates", r"^(invite|invites|invite-maker|link-actions|links|commission-events|invite-mailer)$"),
+    ("invites-affiliates", r"^(invite|invites|invite-maker|invite-message|commission-events|invite-mailer)$"),
     ("uploads-documents", r"^(uploads.*|records|app-records|extract.*|pdf-.*|heic-.*|photo-tools|horse-files|record-flow"
-                          r"|coggins-scan|connect)$"),
+                          r"|coggins-scan|connect|links|link-actions)$"),
     ("video-ai", r"^(video|vision|run-clock.*|barrel-gates|barrels-header|poles-semicolon|timer-printout|make-run-clock-video)$"),
     ("racing-fan", r"^(racing|race-picks|fan)$"),
     ("results-standings", r"^(results.*|add-results|standings|sport-results.*|csv-results|timing-import)$"),
@@ -80,6 +80,8 @@ def feature_key(path: str) -> str:
 
 def mini_app_of(path: str) -> str:
     parts = path.split("/")
+    if parts[0] == "src" and len(parts) > 2:
+        return parts[2] if parts[1] == "features" else "core"  # already moved: the folder is the app
     if parts[0] == "supabase" and parts[1] not in ("functions", "test"):
         return "database"  # migrations, undo, registry loads: owned by the database road work, exempt here
     key = feature_key(path)

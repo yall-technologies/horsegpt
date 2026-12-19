@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { supabaseServer } from "@/lib/supabase/server";
-import { getInvitePreview } from "@/lib/data/invites";
+import { getInvitePreview } from "@features/invites-affiliates";
 import { SetupFrame } from "@/components/setup/setup-frame";
 import { JoinForm } from "./form";
 import { JoinPhoneForm, ResumeJoinForm } from "./phone-form";
