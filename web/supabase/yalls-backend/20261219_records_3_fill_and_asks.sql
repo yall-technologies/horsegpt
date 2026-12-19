@@ -14,7 +14,7 @@ create function records.street_town_key(st text, city text, state text) returns 
 -- venue in one source takes the place another source gives the same event (same page or same name + date);
 -- 4) keep every value with its source; 5) near-same names in one town merge or go to review.
 create function records.refresh_places() returns jsonb language plpgsql as $$
-declare r record; pid bigint; n_new int := 0; n_links int; n_event_fill int; n_vals int; n_merge int; n_tmp int;
+declare r record; pid bigint; n_new int := 0; n_links int; n_event_fill int; n_vals int; n_merge int;
         auto_min numeric; rev_min numeric;
 begin
   select value into auto_min from records.settings where key = 'place_auto_link_min';
@@ -47,22 +47,18 @@ begin
   on conflict do nothing;
   get diagnostics n_links = row_count;
 
-  n_event_fill := 0;
-  for r in select unnest(array['event_url_key', 'event_name_key']) col loop
-    execute format($q$
-      insert into records.place_links (src_table, ref, source, place_id, method, score)
-      select distinct on (vm.src_table, vm.ref) vm.src_table, vm.ref, vm.source, l.place_id,
-             'same event in ' || o.source, 0.9
-      from vm
-      join allm o on o.%1$I = vm.%1$I and (o.src_table, o.ref) <> (vm.src_table, vm.ref)
-      join records.place_links l on l.src_table = o.src_table and l.ref = o.ref
-      where coalesce(vm.nk, vm.sk) is null and vm.%1$I is not null
-        and not exists (select 1 from records.place_links x where x.src_table = vm.src_table and x.ref = vm.ref)
-      order by vm.src_table, vm.ref, l.score desc
-      on conflict do nothing$q$, r.col);
-    get diagnostics n_tmp = row_count;
-    n_event_fill := n_event_fill + n_tmp;
-  end loop;
+  -- Same event page in another source is a hard key (score 1.0): link it. Same name + date is below the
+  -- copy line, so it is not linked here; refresh_asks offers it to the producer as a suggested venue.
+  insert into records.place_links (src_table, ref, source, place_id, method, score)
+  select distinct on (vm.src_table, vm.ref) vm.src_table, vm.ref, vm.source, l.place_id,
+         'same event page in ' || o.source, 1.0
+  from vm
+  join allm o on o.event_url_key = vm.event_url_key and (o.src_table, o.ref) <> (vm.src_table, vm.ref)
+  join records.place_links l on l.src_table = o.src_table and l.ref = o.ref
+  where coalesce(vm.nk, vm.sk) is null and vm.event_url_key is not null
+  order by vm.src_table, vm.ref, l.score desc
+  on conflict do nothing;
+  get diagnostics n_event_fill = row_count;
 
   insert into records.field_values (entity_kind, entity_id, field_key, value, value_key, source, src_table, ref,
                                     source_url, pulled_at, method, is_public_record)
@@ -71,7 +67,7 @@ begin
   from vm join records.place_links l on l.src_table = vm.src_table and l.ref = vm.ref
   cross join lateral (values ('name', vm.name), ('street', vm.street), ('city', vm.city), ('state', vm.state),
                              ('zip', vm.zip), ('country', vm.country), ('arena', vm.arena)) f(k, v)
-  where nullif(trim(f.v), '') is not null and l.method not like 'same event in %'
+  where nullif(trim(f.v), '') is not null and l.method not like 'same event page in %'
   on conflict do nothing;
   get diagnostics n_vals = row_count;
 
@@ -183,9 +179,16 @@ begin
   get diagnostics n_place = row_count;
 
   -- Events no source places anywhere: ask the producer, and suggest the usual venue in that town.
+  create temp table mentions on commit drop as select * from records.venue_mentions;
   with unplaced as (
-    select m.* from records.venue_mentions m
+    select m.* from mentions m
     where not exists (select 1 from records.place_links l where l.src_table = m.src_table and l.ref = m.ref)
+  ), sib as (  -- the same event name + date in another source already has a venue
+    select distinct on (u.src_table, u.ref) u.src_table, u.ref, c.place_id, c.name, o.source
+    from unplaced u join mentions o on o.event_name_key = u.event_name_key and (o.src_table, o.ref) <> (u.src_table, u.ref)
+    join records.place_links l on l.src_table = o.src_table and l.ref = o.ref
+    join records.places p on p.id = l.place_id join pc c on c.place_id = coalesce(p.merged_into, p.id)
+    where c.name is not null order by u.src_table, u.ref, l.score desc
   ), town as (
     select lower(c.city) || '|' || coalesce(c.state, '') town, c.place_id, c.name, c.linked_rows,
            sum(c.linked_rows) over (partition by lower(c.city) || '|' || coalesce(c.state, '')) town_rows,
@@ -195,11 +198,15 @@ begin
   insert into records.asks (entity_kind, entity_ref, field_key, ask_who, prompt, suggestion, suggestion_ref,
                             suggestion_basis, suggestion_score, suggested_by)
   select 'event', u.src_table || ':' || u.ref, 'venue', 'producer', 'Where was ' || coalesce(u.event_name, 'this event') || ' held?',
-         t.name, t.place_id::text,
-         case when t.name is not null then t.linked_rows || ' of ' || t.town_rows || ' events we know of in ' || u.city
+         coalesce(sb.name, t.name), coalesce(sb.place_id, t.place_id)::text,
+         case when sb.name is not null then sb.source || ' lists the same event (same name and date) at ' || sb.name
+              when t.name is not null then t.linked_rows || ' of ' || t.town_rows || ' events we know of in ' || u.city
               || ' were at ' || t.name end,
-         round(t.linked_rows / nullif(t.town_rows, 0), 2), case when t.name is not null then 'rule: usual venue in town' end
+         case when sb.name is not null then 0.9 else round(t.linked_rows / nullif(t.town_rows, 0), 2) end,
+         case when sb.name is not null then 'rule: same event in another source'
+              when t.name is not null then 'rule: usual venue in town' end
   from unplaced u
+  left join sib sb on sb.src_table = u.src_table and sb.ref = u.ref
   left join town t on t.rk = 1 and t.town = lower(u.city) || '|' || coalesce(u.state, '')
    and t.linked_rows >= min_events and t.linked_rows / nullif(t.town_rows, 0) >= min_share
   on conflict do nothing;
