@@ -48,7 +48,7 @@ test("filled states: every horse screen", async ({ page, context }) => {
   for (const [name, url, sees] of screens) {
     await page.goto(url);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-    await expect(page.getByText(sees).first()).toBeVisible();
+    await expect(page.getByText(sees).filter({ visible: true }).first()).toBeVisible();
     await shot(page, name);
   }
 });

@@ -14,8 +14,8 @@ test("compare two horses and follow a DNA order", async ({ page }) => {
   await page.getByRole("button", { name: "Pick horses" }).click();
   const sheet = page.getByRole("dialog", { name: "Pick horses" });
   await sheet.getByLabel("Find a horse").fill("TEST Compare");
-  await sheet.getByRole("region", { name: "All horses" }).getByRole("button", { name: /Uno/ }).click();
-  await sheet.getByRole("region", { name: "All horses" }).getByRole("button", { name: /Dos/ }).click();
+  await sheet.getByRole("region", { name: "All horses" }).getByRole("button", { name: /^Uno/ }).click();
+  await sheet.getByRole("region", { name: "All horses" }).getByRole("button", { name: /^Dos/ }).click();
   await sheet.getByRole("button", { name: "Done (2)" }).click();
   await expect(page.getByText("Picked 2 horses: Uno and Dos.")).toBeVisible();
   await page.getByRole("button", { name: "Compare" }).click();
