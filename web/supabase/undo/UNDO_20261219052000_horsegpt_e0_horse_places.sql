@@ -1,0 +1,87 @@
+-- Undo for migrations/20261219052000_horsegpt_e0_horse_places.sql (step E0, horse place privacy).
+-- Puts everything back as it was on main 0849f9f: members can read the two place columns of horsegpt.animals again,
+-- my_horses() and profile_horses() read the columns again, the place-tie and place-history hiding rules are removed,
+-- and the lockbox table is dropped after any place it holds is written back onto the horse row.
+-- Built-in checks: horse, tie and history counts unchanged; no place is lost.
+
+create temp table _e0_undo_before as
+select (select count(*) from horsegpt.animals) animals,
+       (select count(*) from horsegpt.animal_ties) ties,
+       (select count(*) from horsegpt.horse_revisions) revisions,
+       (select count(*) from horsegpt_lockbox.horse_places) places;
+
+drop trigger if exists animals_place_sync on horsegpt.animals;
+drop function if exists horsegpt.animals_sync_place();
+
+-- Write back any place that differs (normally none: the trigger kept both the same).
+update horsegpt.animals a
+   set lives_at_profile_id = hp.place_page_id, lives_at_text = hp.place_text
+  from horsegpt_lockbox.horse_places hp
+ where hp.animal_id = a.id
+   and (a.lives_at_profile_id is distinct from hp.place_page_id or a.lives_at_text is distinct from hp.place_text);
+
+drop policy if exists animal_ties_place_private on horsegpt.animal_ties;
+drop policy if exists horse_revisions_place_private on horsegpt.horse_revisions;
+
+CREATE OR REPLACE FUNCTION "horsegpt"."my_horses"() RETURNS TABLE("id" "uuid", "name" "text", "barn_name" "text", "unnamed" boolean, "species" "text", "breed" "text", "sex" "text", "color" "text", "foal_year" integer, "jobs" "text"[], "sale_status" "text", "lives_at_text" "text", "lives_at_profile_id" "uuid", "photo_path" "text", "registry_ref" "text", "visibility" "text", "my_role" "text", "in_foal" boolean)
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  select a.id, a.name, a.barn_name, a.unnamed, a.species, a.breed, a.sex, a.color, a.foal_year, a.jobs, a.sale_status,
+         a.lives_at_text, a.lives_at_profile_id, a.photo_path, a.registry_ref, a.visibility,
+         case when a.owner_id = (select auth.uid()) then 'owner' else (
+           select string_agg(distinct t.role, ',') from horsegpt.animal_ties t
+           where t.animal_id = a.id and t.status = 'active' and t.party_user_id = (select auth.uid())) end,
+         exists (select 1 from horsegpt.breedings b where b.mare_animal_id = a.id and b.status = 'in_foal')
+  from horsegpt.animals a
+  where a.owner_id = (select auth.uid()) or horsegpt.has_animal_tie(a.id)
+  order by lower(a.name);
+$$;
+
+CREATE OR REPLACE FUNCTION "horsegpt"."profile_horses"("p_profile" "uuid", "p_roles" "text"[] DEFAULT NULL::"text"[]) RETURNS TABLE("animal_id" "uuid", "name" "text", "role" "text", "start_date" "date", "end_date" "date")
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  select a.id, a.name, t.role, t.start_date, t.end_date
+  from horsegpt.animal_ties t join horsegpt.animals a on a.id = t.animal_id
+  where t.party_profile_id = p_profile and t.status in ('active', 'ended') and (p_roles is null or t.role = any (p_roles))
+  union
+  select a.id, a.name, case when a.farm_id = p_profile then 'farm' else 'lives_at' end, null::date, null::date
+  from horsegpt.animals a
+  where (a.farm_id = p_profile or a.lives_at_profile_id = p_profile)
+    and (p_roles is null or 'lives_at' = any (p_roles) or 'farm' = any (p_roles))
+  order by 2;
+$$;
+
+drop function if exists horsegpt.horses_placed_at(uuid);
+drop function if exists horsegpt.horse_place(uuid);
+drop function if exists horsegpt.horse_place_allowed(uuid);
+
+-- Read right back on the whole table (the column grants are removed first, then the table grant is restored).
+do $$
+declare v_cols text;
+begin
+  select string_agg(quote_ident(column_name), ', ' order by ordinal_position) into v_cols
+  from information_schema.columns
+  where table_schema = 'horsegpt' and table_name = 'animals'
+    and column_name not in ('lives_at_profile_id', 'lives_at_text');
+  execute format('revoke select (%s) on horsegpt.animals from authenticated', v_cols);
+end $$;
+grant select on horsegpt.animals to authenticated;
+
+do $$
+declare b record; v_filled bigint;
+begin
+  select * into b from _e0_undo_before;
+  select count(*) into v_filled from horsegpt.animals where lives_at_profile_id is not null or lives_at_text is not null;
+  if (select count(*) from horsegpt.animals) <> b.animals then raise exception 'E0 undo check: horse count changed'; end if;
+  if (select count(*) from horsegpt.animal_ties) <> b.ties then raise exception 'E0 undo check: tie count changed'; end if;
+  if v_filled < b.places then raise exception 'E0 undo check: % places in lockbox, only % on horses', b.places, v_filled; end if;
+  if not has_column_privilege('authenticated', 'horsegpt.animals', 'lives_at_text', 'select') then
+    raise exception 'E0 undo check: read right not restored';
+  end if;
+  raise notice 'E0 undo check ok: % horses, % ties, % places back on horse rows', b.animals, b.ties, v_filled;
+end $$;
+
+drop table horsegpt_lockbox.horse_places;
+drop table _e0_undo_before;

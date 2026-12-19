@@ -5595,6 +5595,14 @@
     "type": "trigger"
    }
   ],
+  "animals_sync_place": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "answer_cache_scrub": [
    {
     "args": [],
@@ -10231,6 +10239,34 @@
     "type": "trigger"
    }
   ],
+  "horse_place": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "place_page_id",
+     "place_text"
+    ]
+   }
+  ],
+  "horse_place_allowed": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "horse_share_list": [
    {
     "args": [
@@ -10271,6 +10307,18 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "horses_placed_at": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "rows",
+    "type": "uuid"
    }
   ],
   "hours_summary": [
