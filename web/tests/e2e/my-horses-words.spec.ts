@@ -18,7 +18,7 @@ test("typed Spanish words fill sex, colour and year, then save", async ({ page, 
   await expect(page.locator("#color")).toHaveValue("Chestnut");
   await expect(page.locator("#foal_year")).toHaveValue("2019");
   await checkA11y(page, "horse-edit-voice");
-  await page.getByRole("button", { name: /Save changes|Guardar/ }).click();
+  await page.locator("form", { has: page.locator("#sex") }).getByRole("button", { name: /Save changes|Guardar/ }).click();
   await expect.poll(async () => (await sql<{ sex: string; color: string; foal_year: number }>(
     `select sex, color, foal_year from horsegpt.animals where id = $1`, [h.id]))[0]).toEqual({ sex: "mare", color: "Chestnut", foal_year: 2019 });
 });

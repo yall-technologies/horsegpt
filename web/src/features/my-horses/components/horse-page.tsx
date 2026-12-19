@@ -10,6 +10,7 @@ import { fmtDay, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import type { Loaded } from "@core/data/safe";
 import { PedigreeTree, pedigreeLine } from "./pedigree";
+import { HorseFacts } from "./horse-facts";
 import { ParentName, parentHrefs } from "./parent-link";
 import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
 import { AddHorseButton } from "./add-horse-button";
@@ -32,10 +33,10 @@ const TABS = [["info", "Info"], ["health", "Health"], ["results", "Results"], ["
 type Tab = (typeof TABS)[number][0];
 
 export async function HorsePage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; tab?: string; added?: string; msg?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; tab?: string; added?: string; msg?: string; facts?: string; facts_error?: string }>;
 }) {
   const { id: rawId } = await params;
-  const { name, tab: rawTab, added, msg } = await searchParams;
+  const { name, tab: rawTab, added, msg, facts, facts_error: factsError } = await searchParams;
   const ref = decodeURIComponent(rawId).slice(0, REF_TEXT);
   const tab: Tab = (TABS.find(([k]) => k === rawTab)?.[0] ?? "info");
   const { horse, problem } = await getHorse(ref, name?.trim() || undefined);
@@ -136,6 +137,7 @@ export async function HorsePage({ params, searchParams }: {
 
       <Tabs label="Horse sections" current={tab} items={TABS.map(([k, l]) => ({ key: k, label: l, href: tabHref(k) }))} />
 
+      {tab === "info" && access.animalId && <HorseFacts animalId={access.animalId} canEdit={canEdit} back={`/horses/${encodeURIComponent(ref)}`} note={{ done: facts, error: factsError }} />}
       {tab === "info" && <InfoTab horse={horse} ped={ped} programs={{ animal: programAnimal, rows: programRows, names: programNames, canAdd: isMine }} />}
       {tab === "health" && (
         <>

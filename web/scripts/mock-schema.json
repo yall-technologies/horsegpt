@@ -307,7 +307,8 @@
    "sale_status",
    "unnamed",
    "foaled_on",
-   "audience"
+   "audience",
+   "unclaimed_since"
   ],
   "answer_cache": [
    "id",
@@ -1413,6 +1414,11 @@
    "created_at",
    "proposed_value"
   ],
+  "fact_fields": [
+   "field",
+   "grp",
+   "label"
+  ],
   "fact_proposals": [
    "id",
    "job_id",
@@ -1429,6 +1435,13 @@
    "reviewed_by",
    "reviewed_at",
    "created_at"
+  ],
+  "fact_source_rank": [
+   "grp",
+   "source",
+   "rank",
+   "updated_at",
+   "updated_by"
   ],
   "fact_votes": [
    "fact_id",
@@ -1759,6 +1772,27 @@
    "version",
    "active",
    "updated_at"
+  ],
+  "horse_facts": [
+   "id",
+   "animal_id",
+   "field",
+   "value",
+   "source",
+   "source_ref",
+   "confirmed",
+   "state",
+   "offered_by",
+   "offered_at",
+   "decided_by",
+   "decided_at"
+  ],
+  "horse_field_locks": [
+   "animal_id",
+   "field",
+   "source",
+   "fact_id",
+   "locked_at"
   ],
   "horse_field_settings": [
    "animal_id",
@@ -2304,6 +2338,13 @@
    "expires_at",
    "created_at",
    "updated_at"
+  ],
+  "locked_fields": [
+   "field",
+   "locks_when",
+   "active",
+   "updated_at",
+   "updated_by"
   ],
   "management_areas": [
    "code",
@@ -6080,7 +6121,31 @@
     "type": "trigger"
    }
   ],
+  "animals_claimed_clear": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "animals_locked_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "animals_log_history": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "animals_parent_typed": [
    {
     "args": [],
     "required": [],
@@ -12091,6 +12156,20 @@
     "type": "uuid"
    }
   ],
+  "fact_current": [
+   {
+    "args": [
+     "p_animal",
+     "p_field"
+    ],
+    "required": [
+     "p_animal",
+     "p_field"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "fact_dispute": [
    {
     "args": [
@@ -12106,6 +12185,26 @@
     "type": "uuid"
    }
   ],
+  "fact_offer": [
+   {
+    "args": [
+     "p_animal",
+     "p_field",
+     "p_value",
+     "p_source",
+     "p_source_ref",
+     "p_confirmed"
+    ],
+    "required": [
+     "p_animal",
+     "p_field",
+     "p_value",
+     "p_source"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "fact_pick": [
    {
     "args": [
@@ -12116,6 +12215,18 @@
     ],
     "returns": "void",
     "type": "void"
+   },
+   {
+    "args": [
+     "p_fact",
+     "p_use"
+    ],
+    "required": [
+     "p_fact",
+     "p_use"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "fact_proposals_to_known_facts": [
@@ -12159,6 +12270,20 @@
     ]
    }
   ],
+  "fact_rank": [
+   {
+    "args": [
+     "p_field",
+     "p_source"
+    ],
+    "required": [
+     "p_field",
+     "p_source"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "fact_review": [
    {
     "args": [
@@ -12168,6 +12293,28 @@
     "required": [
      "p_id",
      "p_decision"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fact_rules_save": [
+   {
+    "args": [
+     "p_kind",
+     "p_key",
+     "p_source",
+     "p_rank",
+     "p_locks",
+     "p_active"
+    ],
+    "required": [
+     "p_kind",
+     "p_key",
+     "p_source",
+     "p_rank",
+     "p_locks",
+     "p_active"
     ],
     "returns": "void",
     "type": "void"
@@ -12203,6 +12350,26 @@
      "confirmed_by_me",
      "confirmed_at"
     ]
+   }
+  ],
+  "fact_write": [
+   {
+    "args": [
+     "p_animal",
+     "p_field",
+     "p_value",
+     "p_source",
+     "p_ref"
+    ],
+    "required": [
+     "p_animal",
+     "p_field",
+     "p_value",
+     "p_source",
+     "p_ref"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "fan_class_board": [
@@ -13713,6 +13880,40 @@
     ]
    }
   ],
+  "horse_fix_request": [
+   {
+    "args": [
+     "p_animal",
+     "p_field",
+     "p_value",
+     "p_note",
+     "p_link"
+    ],
+    "required": [
+     "p_animal",
+     "p_field",
+     "p_value",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "horse_fix_settle": [
+   {
+    "args": [
+     "p_fix",
+     "p_accept",
+     "p_note"
+    ],
+    "required": [
+     "p_fix",
+     "p_accept"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "horse_level": [
    {
     "args": [
@@ -13843,6 +14044,21 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "horse_unclaimed_claim": [
+   {
+    "args": [
+     "p_animal",
+     "p_proof_path",
+     "p_proof_upload_id",
+     "p_note"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "horses_placed_at": [
@@ -17842,6 +18058,58 @@
      "in_app_count",
      "text_count"
     ]
+   }
+  ],
+  "parent_candidates": [
+   {
+    "args": [
+     "p_animal",
+     "p_side"
+    ],
+    "required": [
+     "p_animal",
+     "p_side"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "foal_year",
+     "sex",
+     "unclaimed",
+     "score"
+    ]
+   }
+  ],
+  "parent_link": [
+   {
+    "args": [
+     "p_animal",
+     "p_side",
+     "p_parent"
+    ],
+    "required": [
+     "p_animal",
+     "p_side",
+     "p_parent"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "parent_unclaimed_make": [
+   {
+    "args": [
+     "p_animal",
+     "p_side"
+    ],
+    "required": [
+     "p_animal",
+     "p_side"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "parentage_trust": [
