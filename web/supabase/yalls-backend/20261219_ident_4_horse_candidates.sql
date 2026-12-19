@@ -75,7 +75,8 @@ language sql stable as $$
          case when s.slug is null then 'none of these'
               when s.rnk = 1 and s.pct >= ident.setting('cand_auto_link_min')
                    and s.pct - s.next_pct >= ident.setting('cand_min_lead') then 'link'
-              when s.rnk <= 3 then 'ask the person named' else 'suggest' end,
+              when s.rnk <= 3 and s.pct > 0 then 'ask the person named'
+              when coalesce(s.pct, 0) = 0 then 'ruled out' else 'suggest' end,
          jsonb_strip_nulls(jsonb_build_object(
            'rider_has_ridden_this_horse', s.rider_hit, 'tied_to_town', s.town_hit, 'tied_to_state', s.state_hit,
            'year_fits_competing_years', s.years_hit, 'too_young_or_old', nullif(s.impossible, false),
