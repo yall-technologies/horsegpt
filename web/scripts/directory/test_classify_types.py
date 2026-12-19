@@ -1,4 +1,6 @@
-"""Checks for classify_types.py on cases from the Dec 16 spot checks. Run: python3 web/scripts/directory/test_classify_types.py"""
+"""Checks for classify_types.py on cases from the Dec 16 spot checks.
+
+Run: python3 web/scripts/directory/test_classify_types.py"""
 
 import os
 import sys

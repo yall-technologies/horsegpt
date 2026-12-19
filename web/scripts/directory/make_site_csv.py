@@ -22,7 +22,8 @@ def main():
     for line in open(src):
         try:
             j = json.loads(line)
-        except Exception:
+        except ValueError as e:
+            print("skipped a bad line:", e, file=sys.stderr)
             continue
         if j.get("listing_id"):
             rows[j["listing_id"]] = j

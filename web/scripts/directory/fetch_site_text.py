@@ -61,6 +61,24 @@ class Text(HTMLParser):
                 self.out.append(d)
 
 
+def web_only_opener():
+    """Opener that can only speak http and https (no file:, ftp: or data: handlers), sending our User-Agent."""
+    o = urllib.request.OpenerDirector()
+    for h in (
+        urllib.request.HTTPHandler,
+        urllib.request.HTTPSHandler,
+        urllib.request.HTTPRedirectHandler,
+        urllib.request.HTTPDefaultErrorHandler,
+        urllib.request.HTTPErrorProcessor,
+    ):
+        o.add_handler(h())
+    o.addheaders = [("User-Agent", UA), ("Accept", "text/html")]
+    return o
+
+
+OPENER = web_only_opener()
+
+
 def fetch(url):
     u = urllib.parse.urlsplit(url)
     if u.scheme not in ("http", "https") or not u.netloc or SKIP_HOSTS.search(u.netloc):
@@ -68,15 +86,13 @@ def fetch(url):
     base = f"{u.scheme}://{u.netloc}"
     rp = urllib.robotparser.RobotFileParser()
     try:
-        req = urllib.request.Request(base + "/robots.txt", headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=8) as r:
+        with OPENER.open(base + "/robots.txt", timeout=8) as r:
             rp.parse(r.read(200_000).decode("utf-8", "ignore").splitlines())
         if not rp.can_fetch(UA, url):
             return {"status": "robots_no"}
-    except Exception:
-        pass  # no robots.txt = allowed
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html"})
-    with urllib.request.urlopen(req, timeout=10) as r:
+    except (OSError, ValueError) as e:  # no robots.txt = allowed
+        print("robots.txt not read for", base, "-", e, file=sys.stderr)
+    with OPENER.open(url, timeout=10) as r:
         if "html" not in (r.headers.get("Content-Type") or "html"):
             return {"status": "not_html"}
         raw = r.read(2_000_000)
@@ -102,8 +118,8 @@ def main():
         for line in open(out):
             try:
                 done.add(json.loads(line)["listing_id"])
-            except Exception:
-                pass
+            except (ValueError, KeyError) as e:
+                print("skipped a bad line in", out, "-", e, file=sys.stderr)
     # One visit per web host: chain stores (hundreds of listings on one site) share the answer.
     by_host = {}
     for r in csv.DictReader(open(src, newline="")):
@@ -111,7 +127,7 @@ def main():
             host = urllib.parse.urlsplit(r["website"]).netloc.lower().removeprefix("www.")
             by_host.setdefault(host, []).append((r["listing_id"], r["website"]))
     q = queue.Queue()
-    for host, items in by_host.items():
+    for items in by_host.values():
         q.put(items)
     total = q.qsize()
     print("hosts to visit:", total, flush=True)

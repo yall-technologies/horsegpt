@@ -7,11 +7,22 @@ import json
 import hashlib
 
 F = os.path.expanduser(
-    "~/Library/CloudStorage/GoogleDrive-mysuper.andyh@gmail.com/My Drive/Email Contacts - All Files/Master_Contacts_All.csv"
+    "~/Library/CloudStorage/GoogleDrive-mysuper.andyh@gmail.com/My Drive/"
+    "Email Contacts - All Files/Master_Contacts_All.csv"
 )
 SUFFIX = re.compile(r"^(llc|l\.?l\.?c\.?|inc\.?|corp\.?|co\.?|company|lp|l p|l\.p\.|ltd\.?|pllc|dba)$", re.I)
 BIZ = re.compile(
-    r"\b(llc|l\.?l\.?c|inc|corp|co|company|lp|l p|ltd|pllc|construct\w*|builders?|building|homes?|roofing|roofers?|plumbing|plumbers?|electric\w*|services?|solar|landscap\w*|renovations?|remodel\w*|contractors?|contracting|concrete|paving|painting|painters?|hvac|air|heating|cooling|enterprises?|group|design|designs|development|properties|realty|restoration|fenc\w*|pools?|cabinets?|flooring|floors|carpets?|appliances?|supply|supercenter|industries|systems|solutions|mechanical|glass|doors?|windows?|masonry|steel|signs?|lumber|tile|granite|stone|repair|associates|partners|holdings|interiors?|trucking|excavat\w*|drywall|insulation|irrigation|lawn|tree|generators?|foundation|exteriors?|custom|works|studio|club|church|school|center|centre|outdoor|energy|security|technologies|tech|builds?)\b",
+    (
+        r"\b(llc|l\.?l\.?c|inc|corp|co|company|lp|l p|ltd|pllc|construct\w*|builders?|building|homes?|"
+        r"roofing|roofers?|plumbing|plumbers?|electric\w*|services?|solar|landscap\w*|renovations?|"
+        r"remodel\w*|contractors?|contracting|concrete|paving|painting|painters?|hvac|air|heating|cooling|"
+        r"enterprises?|group|design|designs|development|properties|realty|restoration|fenc\w*|pools?|"
+        r"cabinets?|flooring|floors|carpets?|appliances?|supply|supercenter|industries|systems|solutions|"
+        r"mechanical|glass|doors?|windows?|masonry|steel|signs?|lumber|tile|granite|stone|repair|"
+        r"associates|partners|holdings|interiors?|trucking|excavat\w*|drywall|insulation|irrigation|lawn|"
+        r"tree|generators?|foundation|exteriors?|custom|works|studio|club|church|school|center|centre|"
+        r"outdoor|energy|security|technologies|tech|builds?)\b"
+    ),
     re.I,
 )
 EXCL_CATS = {
@@ -92,7 +103,7 @@ out = []
 for k, g in groups.items():
     out.append(
         {
-            "source_id": "mc-" + hashlib.md5(k.encode()).hexdigest()[:16],
+            "source_id": "mc-" + hashlib.md5(k.encode(), usedforsecurity=False).hexdigest()[:16],
             "name": g["name"][:120],
             "category": {
                 "Construction": "Construction and home services",

@@ -1,7 +1,9 @@
-# Re-check every site whose fetch failed with a DNS error. A site counts as dead only if its host still does not resolve now (twice).
+# Re-check every site whose fetch failed with a DNS error.
+# A site counts as dead only if its host still does not resolve now (twice).
+import csv
 import json
 import socket
-import csv
+from collections import Counter
 from urllib.parse import urlparse
 from concurrent.futures import ThreadPoolExecutor
 
@@ -10,7 +12,8 @@ rows = []
 for line in open("sitetext.jsonl"):
     try:
         j = json.loads(line)
-    except Exception:
+    except ValueError as e:
+        print("skipped a bad line:", e)
         continue
     if j.get("status") == "error" and "nodename nor servname" in (j.get("error") or ""):
         rows.append(j)
@@ -45,6 +48,4 @@ with ThreadPoolExecutor(64) as ex:
 w = csv.writer(open("final_i/dead_sites.csv", "w", newline=""))
 w.writerow(["listing_id", "url", "host", "result"])
 w.writerows(out)
-from collections import Counter
-
 print(len(out), Counter(r[3] for r in out))

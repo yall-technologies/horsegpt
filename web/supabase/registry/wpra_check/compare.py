@@ -34,7 +34,7 @@ for r in uniq:
     else:
         tot[r["rider"]] += p
 if mode == "max":
-    for (rid, go, rider), p in best.items():
+    for (_rid, _go, rider), p in best.items():
         tot[rider] += p
 off = {}
 for r in csv.DictReader(open("official_2026.csv")):

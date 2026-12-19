@@ -12,8 +12,8 @@ for line in open("sitetext.jsonl"):
     try:
         j = json.loads(line)
         S[j["listing_id"]] = j
-    except Exception:
-        pass
+    except (ValueError, KeyError) as e:
+        print("skipped a bad sitetext line:", e, file=sys.stderr)
 T = [r for r in csv.DictReader(open(sys.argv[1], newline="")) if L[r["listing_id"]]["hidden"] == "f"]
 seed, n = int(sys.argv[2]), int(sys.argv[3])
 if len(sys.argv) > 4:
@@ -29,5 +29,6 @@ for i, t in enumerate(random.sample(T, min(n, len(T))), 1):
     )
     print(f"{i}|{r['name'][:55]}|G={r['google_types'][:50]}|D={r['description'][:120]}|SITE={site}")
     print(
-        f"   => {t['main_type']} tags={t['type_tags']} disc={t['disciplines']} serv={t['services_found']} breeds={t.get('breeds', '')}"
+        f"   => {t['main_type']} tags={t['type_tags']} disc={t['disciplines']} "
+        f"serv={t['services_found']} breeds={t.get('breeds', '')}"
     )

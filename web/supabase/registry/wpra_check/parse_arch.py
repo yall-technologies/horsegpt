@@ -3,7 +3,8 @@ import html
 import sys
 import csv
 
-# Parse WPRA static archive standings page (archives_all/standings-group-season_...html) -> table,rank,name,hometown,money,rodeos
+# Parse WPRA static archive standings page (archives_all/standings-group-season_...html)
+# -> table,rank,name,hometown,money,rodeos
 t = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
 i = t.find('id="standingsTable"')
 t = t[i:]
@@ -28,7 +29,7 @@ for r in rows:
         continue
     if hdr is None or len(cells) != len(hdr):
         continue
-    d = dict(zip(hdr, cells))
+    d = dict(zip(hdr, cells, strict=True))
     if not re.match(r"^\d+$", d.get("Rank", "")):
         continue
     money = next((v for k, v in d.items() if re.search("(?i)earn|money|\\$", k)), "")

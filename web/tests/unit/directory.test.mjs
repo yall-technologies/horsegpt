@@ -80,8 +80,8 @@ test("type stays in directory links", () => {
 test("discipline list matches the classifier", async () => {
   const { DISCIPLINES } = await import("../../lib/directory-core.ts");
   const { readFileSync } = await import("node:fs");
-  const py = readFileSync(new URL("../../scripts/directory/classify_types.py", import.meta.url), "utf8");
+  const py = readFileSync(new URL("../../scripts/directory/ct_tags.py", import.meta.url), "utf8");
   const block = py.slice(py.indexOf("DISC = ["), py.indexOf("DISC = [(d"));
-  const names = [...block.matchAll(/\(\s*"([^"]+)",\s*r"/g)].map((m) => m[1]);
+  const names = [...block.matchAll(/\(\s*"([^"]+)",\s*\(?\s*r"/g)].map((m) => m[1]);
   assert.deepEqual([...DISCIPLINES].sort(), names.sort());
 });
