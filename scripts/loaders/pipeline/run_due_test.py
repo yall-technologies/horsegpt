@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Proves run_due.pull_since: taken before the pull, kept across the parts of a resumable pull (no database needed).
+Usage: python3 scripts/loaders/pipeline/run_due_test.py"""
+import datetime
+import os
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).parent))
+import run_due
+
+
+class PullSinceTest(unittest.TestCase):
+    def test_one_shot_pull_is_before_rows_are_stamped(self):
+        since = run_due.pull_since(SimpleNamespace(resumable=False), "/nonexistent/pull.json")
+        stamped = datetime.datetime.now(datetime.UTC).isoformat()  # what a loader writes during the pull
+        self.assertLessEqual(since, stamped)
+
+    def test_resumable_pull_keeps_its_first_start(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            rb, path = SimpleNamespace(resumable=True), os.path.join(tmp, "src.pull")
+            first = run_due.pull_since(rb, path)
+            time.sleep(0.01)
+            self.assertEqual(run_due.pull_since(rb, path), first)
+            os.remove(path + ".since")  # what run_source does once the pull finishes
+            self.assertGreater(run_due.pull_since(rb, path), first)
+
+
+if __name__ == "__main__":
+    unittest.main()

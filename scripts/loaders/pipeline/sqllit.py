@@ -41,7 +41,8 @@ def lit(v, *, keep_empty=False, strip=False, jsonb=False, ensure_ascii=True):
             raise ValueError(f"refusing non-finite number {v!r}")
         return repr(v)
     if isinstance(v, (dict, list)):
-        clean = json.loads(json.dumps(v, ensure_ascii=False).encode("utf-8", "replace"))  # lone surrogates -> ?
+        raw = json.dumps(v, ensure_ascii=False, allow_nan=False)  # NaN/Infinity inside JSON refused too
+        clean = json.loads(raw.encode("utf-8", "replace"))  # lone surrogates become ?
         text = JSON_TOKEN.sub(lambda m: "" if m[0] == JSON_NUL else m[0], json.dumps(clean, ensure_ascii=ensure_ascii))
         return _text(text) + ("::jsonb" if jsonb else "")
     s = str(v)

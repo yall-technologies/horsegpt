@@ -6,6 +6,7 @@ the time limit in pipeline.settings quality_check_timeout_s (120 if unset); only
 """
 
 import json
+import sys
 
 import db
 import row_filter
@@ -18,7 +19,8 @@ RULES = """select json_build_object('field', field, 'min_pct', min_fill_pct, 'ro
 from (select distinct on (field) * from pipeline.quality_rules
       where source_slug = :'slug' or source_slug is null order by field, source_slug nulls last) r;"""
 
-TIMEOUT = """select coalesce((select value from pipeline.settings where key = 'quality_check_timeout_s'), 120)::int;"""
+TIMEOUT = """select greatest(1, coalesce((select value from pipeline.settings
+                                         where key = 'quality_check_timeout_s'), 120))::int;"""
 
 COUNT = """set transaction read only;
 select set_config('statement_timeout', :'timeout_s' || 's', true);
@@ -56,8 +58,9 @@ def _score(run_id, schema, name, cols, rule, since, timeout_s):
         where, params = row_filter.build(rule["row_filter"], cols)
         params.update(schema=schema, name=name, field=field, pattern=rule["pattern"], since=since, timeout_s=timeout_s)
         n, filled, bad = (int(x) for x in db.run(COUNT.format(where=where), **params)[-1].split())
-    except (ValueError, TypeError, RuntimeError):
+    except (ValueError, TypeError, RuntimeError) as err:
         n = filled = bad = 0
+        print(f"quality {schema}.{name} {field}: not measured: {str(err)[:300]}", file=sys.stderr)
     passed = n > 0 and 100.0 * filled / n >= min_pct and bad == 0
     db.run(RECORD, run_id=run_id, table=f"{schema}.{name}", field=field, n=n, filled=filled, bad=bad,
            min_pct=min_pct, passed="true" if passed else "false")

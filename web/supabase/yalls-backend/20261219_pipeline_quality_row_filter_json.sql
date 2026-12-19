@@ -17,3 +17,14 @@ begin
 end $$;
 comment on column pipeline.quality_rules.row_filter is
   'JSON list of allow-listed conditions (see scripts/loaders/pipeline/row_filter.py); null = all rows. Never SQL.';
+-- The time limit for one quality count (quality.py reads it; at least 1 second, so it can't switch the limit off).
+insert into pipeline.settings (key, value, note)
+values ('quality_check_timeout_s', 120, 'seconds one quality-rule count may run before it is recorded as failed')
+on conflict (key) do nothing;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'settings_quality_timeout_min') then
+    alter table pipeline.settings add constraint settings_quality_timeout_min
+      check (key <> 'quality_check_timeout_s' or value >= 1);
+  end if;
+end $$;

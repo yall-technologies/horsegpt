@@ -18,8 +18,9 @@ REVERSE=$(echo "$ORDER" | tr ' ' '\n' | tac | tr '\n' ' ')
 fails=0
 step() {
   for n in $2; do
-    out=$(psql "$U" -X -q -v ON_ERROR_STOP=1 -1 -f "$1$n.sql" 2>&1 | grep ERROR | head -1)
-    if [ -n "$out" ]; then echo "FAIL $1$n: $out"; fails=$((fails + 1)); fi
+    if ! out=$(psql "$U" -X -q -v ON_ERROR_STOP=1 -1 -f "$1$n.sql" 2>&1); then
+      echo "FAIL $1$n: $(echo "$out" | grep -m1 ERROR)"; fails=$((fails + 1))
+    fi
   done
   echo "$3: done"
 }

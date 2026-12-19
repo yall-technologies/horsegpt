@@ -99,9 +99,23 @@ def load_sql(rb, pull_path):
     return done.stdout
 
 
-def apply(slug, sql, stats):
-    """Apply the load SQL and record a load_runs row per target table; returns ({table: run_id}, passed)."""
-    since = datetime.datetime.now(datetime.UTC).isoformat()
+def pull_since(rb, pull_path):
+    """When this pull's rows started being stamped (taken before the pull runs), so the quality checks see them.
+    A resumable pull keeps the time its first part began beside its state file until the pull finishes."""
+    now = datetime.datetime.now(datetime.UTC).isoformat()
+    if not rb.resumable:
+        return now
+    mark = pull_path + ".since"
+    if not os.path.exists(mark):
+        with open(mark, "w", encoding="utf-8") as f:
+            f.write(now)
+    with open(mark, encoding="utf-8") as f:
+        return f.read().strip() or now
+
+
+def apply(slug, sql, stats, since):
+    """Apply the load SQL and record a load_runs row per target table; returns ({table: run_id}, passed).
+    `since` is when the pull began: the quality checks measure rows pulled at or after it."""
     tables = sorted({t.lower() for t in TARGET.findall(sql)})
     before = {t: count(t) for t in tables}
     runs = {t: int(db.run(START, slug=slug, table=t, before=before[t], **stats)[0]) for t in tables}
@@ -143,6 +157,7 @@ def run_source(slug, module_dir, limits):
     os.makedirs(STATE, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         pull_path = os.path.join(STATE, f"{slug}.pull") if rb.resumable else os.path.join(tmp, "pull.json")
+        since = pull_since(rb, pull_path)
         stdout, stderr, seconds, cut_short = pull(rb, pull_path)
         found, rows, skipped = health.from_pull(rb, pull_path, stdout, stderr, limits)
         if not cut_short:
@@ -150,7 +165,7 @@ def run_source(slug, module_dir, limits):
         sql = load_sql(rb, pull_path) if rows else ""
         stats = {"pulled": rows, "skipped": skipped, "seconds": seconds, "partial": str(cut_short).lower()}
         stats["commit"] = os.environ.get("GITHUB_SHA", "")
-        runs, passed = apply(slug, sql, stats) if sql.strip() else ({}, True)
+        runs, passed = apply(slug, sql, stats, since) if sql.strip() else ({}, True)
         if not passed:
             found.append(("quality_failed", "New rows failed a quality rule; see pipeline.quality_results."))
         if runs:
@@ -158,8 +173,9 @@ def run_source(slug, module_dir, limits):
         alerts.record(slug, found, next(iter(runs.values()), None))
         if not cut_short:
             db.run(BOOK, slug=slug)
-            if rb.resumable and os.path.exists(pull_path):
-                os.remove(pull_path)  # finished: the next scheduled pull starts fresh
+            for done_file in (pull_path, pull_path + ".since") if rb.resumable else ():
+                if os.path.exists(done_file):
+                    os.remove(done_file)  # finished: the next scheduled pull starts fresh
     return found, set(runs)
 
 
