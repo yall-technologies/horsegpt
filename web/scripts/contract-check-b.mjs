@@ -77,7 +77,8 @@ function selectCols(list) {
   let depth = 0, tok = "";
   const push = () => {
     const t = tok.trim(); tok = "";
-    if (!t || t === "*" || t === "count" || t === "count()") return; // PostgREST aggregate
+    if (t === "*") { out.star = true; return; }
+    if (!t || t === "count" || t === "count()") return; // PostgREST aggregate
     const emb = /^(?:\w+:)?(\w+)(?:!\w+)?\((.*)\)$/s.exec(t);
     if (emb) { out.embeds.push({ table: emb[1], ...selectCols(emb[2]) }); return; }
     const m = /^(?:\w+:)?(\w+)(?:::\w+)?$/.exec(t);
@@ -190,7 +191,12 @@ for (const [, calls] of scanned) {
         if (!et) bad.push(`embedded ${e.table} missing`);
         else for (const col of e.cols) if (!et.cols.includes(col)) bad.push(`embedded ${e.table}.${col} missing`);
       }
-      if ((c.select || !c.write) && !(await priv(c.role, c.name, "SELECT"))) bad.push(`${c.role} may not select`);
+      // A select that names its columns needs read on those columns only (some tables keep a column private,
+      // e.g. a horse's place); "*", no list, or a read with no select needs read on the whole table.
+      const named = c.select && !c.select.star && c.select.cols.length > 0;
+      if (named) {
+        for (const col of new Set(cols)) if (t.cols.includes(col) && !(await priv(c.role, c.name, "SELECT", col))) bad.push(`${c.role} may not select ${col}`);
+      } else if ((c.select || !c.write) && !(await priv(c.role, c.name, "SELECT"))) bad.push(`${c.role} may not select`);
       if (c.write === "delete" && !(await priv(c.role, c.name, "DELETE"))) bad.push(`${c.role} may not delete`);
       if (c.write === "insert" || c.write === "update") {
         const how = c.write.toUpperCase();
