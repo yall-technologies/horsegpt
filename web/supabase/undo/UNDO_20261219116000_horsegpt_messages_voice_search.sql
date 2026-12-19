@@ -3,6 +3,7 @@
 -- types off the message bucket. Voice files already stored stay; the transcript column (M3) stays.
 drop function if exists horsegpt.dm_search(text);
 delete from horsegpt.system_settings where key in ('messages_voice_max_seconds', 'messages_file_max_mb');
+delete from horsegpt.feature_switches where key = 'messages_ai_tool_on';
 drop index if exists horsegpt_lockbox.dm_messages_transcript_trgm;
 drop index if exists horsegpt_lockbox.dm_messages_body_trgm;
 drop function if exists horsegpt.dm_set_transcript(uuid, text);

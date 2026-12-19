@@ -8,7 +8,7 @@
 --   4. dm_set_transcript: the sender adds the words of a voice message (now, or later when the phone or the speech
 --      service has them). The transcript column itself comes with M3.
 --   5. dm_search(p_q): search my own conversations' messages and transcripts (pg_trgm index).
---   Settings rows: messages_voice_max_seconds (300), messages_file_max_mb (50).
+--   Settings rows: messages_voice_max_seconds (300), messages_file_max_mb (50); switch messages_ai_tool_on.
 -- Undo: undo/UNDO_20261219116000_horsegpt_messages_voice_search.sql.
 -- Touches horsegpt, horsegpt_lockbox and the dm-media bucket row only. Nothing in mail, fleet_ops or yalls_id.
 
@@ -25,6 +25,11 @@ insert into horsegpt.system_settings
    'integer', 10, 3600, false, 'Longest voice message', 'Messages', 'seconds'),
   ('messages_file_max_mb', '50'::jsonb, false, true, 'Largest photo, video or file a member can send in Messages (the storage bucket allows up to 50).',
    'integer', 1, 50, false, 'Largest file in Messages', 'Messages', 'MB')
+on conflict (key) do nothing;
+
+-- The chat's "send a message" action can be turned off (it always waits for the member's tap when on).
+insert into horsegpt.feature_switches (key, enabled, members_can_read, note) values
+  ('messages_ai_tool_on', true, true, 'Messages: off removes "Send a message" from HorseGPT chat. Drafts always wait for the member to tap Send.')
 on conflict (key) do nothing;
 
 -- 2. Attachments follow the same access as the conversation.

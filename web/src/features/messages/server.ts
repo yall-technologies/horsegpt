@@ -19,3 +19,4 @@ export { deleteMessage } from "./services/delete-message";
 export { openThread } from "./services/open-thread";
 export { sendCard } from "./services/send-card";
 export type { Sent } from "./domain/messages-data-shared";
+export { aiSendMessageAction } from "./services/ai-send-message";
