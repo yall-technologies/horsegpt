@@ -11,7 +11,6 @@
 --  4. change_requests: the edit process for the roadmap and the playbooks (playbook roadmap-change, step RC-1).
 -- Admins read all of it (Admin Studio > Process proof). Members see none of it.
 -- Undo: supabase/undo/UNDO_20261219180000_horsegpt_playbooks_and_proof.sql
-begin;
 
 create table horsegpt.playbooks (
   id text primary key check (id ~ '^(_template|[a-z][a-z0-9-]{1,40})$'),
@@ -219,4 +218,3 @@ revoke all on function horsegpt.proof_record(jsonb) from public, anon, authentic
 revoke all on function horsegpt.playbook_problem(jsonb) from public, anon;
 grant execute on function horsegpt.proof_record(jsonb) to service_role;
 
-commit;
