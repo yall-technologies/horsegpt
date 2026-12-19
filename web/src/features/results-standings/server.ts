@@ -33,3 +33,4 @@ export { PublicEventPage, publicEventMetadata } from "./screens/public-event-pag
 export { resultsRules, type Rules } from "./data/rules";
 export { aiResults } from "./data/ai-reads";
 export { LeadersPage, leadersMetadata } from "./screens/leaders-page";
+export { ComparePage, compareMetadata } from "./screens/compare-page";

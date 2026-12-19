@@ -18,7 +18,7 @@ import { FIELD, LIST, NUM } from "../config/limits";
 const LIMIT = 500;
 const SHOW = 100;
 
-type Totals = { results: number; money: number; wins: number; bestTime: number | null; bestScore: number | null; repeats: number; years: { year: string; money: number; results: number }[] };
+export type Totals = { results: number; money: number; wins: number; bestTime: number | null; bestScore: number | null; repeats: number; years: { year: string; money: number; results: number }[] };
 
 export function totalsOf(lines: ResultLine[]): Totals {
   const years = new Map<string, { money: number; results: number }>();
@@ -106,6 +106,7 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
         sub={<>{kind === "horse" ? "Horse" : "Rider"} · {SRC_LABEL[src]}{sire ? <> · By <Link href={`/sires/${encodeURIComponent(sire)}`} className="underline">{sire}</Link></> : null}</>} />
       <ResultsTabs current="find" />
       <EntityLinkCard name={name} kind={kind === "horse" ? "horse" : "person"} />
+      <Link className="link" href={`/results/compare?a=${encodeURIComponent(`${kind}:${src}:${ref}:${name}`)}`}>Compare with another {kind}</Link>
 
       <section aria-labelledby="tot-h" className="grid gap-3">
         <h2 id="tot-h" className="sr-only">Totals</h2>
