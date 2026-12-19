@@ -56,8 +56,8 @@ test.describe("Wave 3: published results", () => {
 
   test("Rider page from PRCA results", async ({ page }) => {
     await signUpMember(page, "res-rider");
-    await page.goto("/results/find?q=J.J.");
-    await page.getByRole("link", { name: /J\.J\. Alley/ }).click();
+    await page.goto("/results/find?q=R.J.");
+    await page.getByRole("link", { name: /R\.J\. Testa/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "R.J. Testa" })).toBeVisible();
     await expect(page.getByText("Rider · PRCA")).toBeVisible();
     await expect(page.getByText("85.5 pts")).toBeVisible();

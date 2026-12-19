@@ -74,7 +74,7 @@ const SCREENS = [
   { name: "catalog-mine-empty", path: "/sales/catalogs/Pink%20Buckle%20Elite%20Sale%202026?mine=1" },
   { name: "catalog-arqana", path: "/sales/catalogs/Arqana%20August%20Yearling%20Sale%202026" },
   { name: "price-pick", path: "/sales/price" },
-  { name: "price-registry", path: "/sales/price?find=acres" },
+  { name: "price-registry", path: "/sales/price?find=brisk%20arrow" },
   { name: "price-report", path: "/sales/price?horse=SAMPLE+SILVER+CREEK&sire=SAMPLE+DUSTY+DRIFTER&dam=SAMPLE+SILVER+GROVE&sex=F&foal=2025" },
   { name: "price-report-score", path: "/sales/price?horse=SAMPLE+SILVER+CREEK&sire=SAMPLE+DUSTY+DRIFTER&dam=SAMPLE+SILVER+GROVE&sex=F&foal=2025", run: (p) => scrollTo(p.locator("#score-h")) },
   { name: "price-report-comps", path: "/sales/price?horse=SAMPLE+SILVER+CREEK&sire=SAMPLE+DUSTY+DRIFTER&dam=SAMPLE+SILVER+GROVE&sex=F&foal=2025", run: (p) => scrollTo(p.locator("#comp-h")) },

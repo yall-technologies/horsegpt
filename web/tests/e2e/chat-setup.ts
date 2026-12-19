@@ -37,6 +37,6 @@ export async function ask(page: Page, q = "How do I cool out a barrel horse?") {
 /** Signs up a new member before each test in the calling spec file. */
 export function newMemberEachTest(): void {
   test.beforeEach(async ({ page }) => {
-    email = await signUpMember(page, "chatfix");
+    await signUpMember(page, "chatfix");
   });
 }

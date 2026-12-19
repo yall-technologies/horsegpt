@@ -36,7 +36,7 @@ test("flow 233: research a sale horse and sire, price a prospect, keep catalog n
   await page.getByText("More filters").click();
   await page.getByLabel("Sort by").selectOption("price");
   await page.getByRole("button", { name: "Search sales" }).click();
-  await expect(page).toHaveURL(/sire=FAMOUS/);
+  await expect(page).toHaveURL(/sire=SAMPLE\+DUSTY\+DRIFTER/);
   await expect(page.getByRole("heading", { name: /Price history: offspring of SAMPLE DUSTY DRIFTER/ })).toBeVisible();
   await expect(page.getByText("RNA").filter({ visible: true }).first()).toBeVisible();
   await checkA11y(page, "sales-sire");
@@ -108,7 +108,7 @@ test("registry name check: taken, close spellings, rules and checked name ideas"
   await page.getByRole("button", { name: "Check name" }).click();
   await expect(page.getByText("Taken in the registry copy: 2 horses")).toBeVisible();
   await expect(page.getByRole("heading", { name: /Name ideas from SAMPLE DUSTY DRIFTER and SAMPLE SILVER GROVE/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /SAMPLE LONE ECHO/ })).toContainText("Taken");
+  await expect(page.getByRole("link", { name: /SAMPLE DUSTY GROVE/ })).toContainText("Taken");
   await expect(page.getByRole("link", { name: "Check with your breed association" })).toHaveAttribute("href", /aqha\.com/);
   await checkA11y(page, "name-taken");
 

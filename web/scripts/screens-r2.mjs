@@ -35,7 +35,7 @@ async function chatStart(page) {
 }
 const SCREENS = [
   { name: "horses", path: "/horses" },
-  { name: "horses-search", path: "/horses?q=acres" },
+  { name: "horses-search", path: "/horses?q=brisk%20arrow" },
   { name: "horses-none", path: "/horses?q=zzzz" },
   { name: "horse", path: ACRES },
   { name: "horse-people", path: `${ACRES}&tab=people` },

@@ -1,7 +1,7 @@
 import { test, expect, type Page, type Browser } from "@playwright/test";
 import pg from "pg";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { signUpMember, sql } from "./helpers";
 // Days in the test barn's time zone (Chicago), not UTC: evening runs were a day ahead.
@@ -230,8 +230,9 @@ test("add_horse Undo removes the horse, and every AI action is covered here", as
   await expect(card).toHaveAttribute("data-status", "undone", { timeout: 15_000 });
   expect(await rowCount("animals", horseLog.result.id)).toBe(0);
 
-  // Every key in lib/agent/actions.ts (read as text: that file is server-only).
-  const src = readFileSync(path.join(__dirname, "../../lib/agent/actions.ts"), "utf8");
+  // Every key in src/features/chat-ai/config/agent-actions/*.ts (read as text: those files are server-only).
+  const dir = path.join(__dirname, "../../src/features/chat-ai/config/agent-actions");
+  const src = readdirSync(dir).filter((f) => f.endsWith(".ts")).map((f) => readFileSync(path.join(dir, f), "utf8")).join("\n");
   const keys = [...src.matchAll(/^\s+key: "([a-z_]+)", label:/gm)].map((m) => m[1]);
   expect(keys.length).toBeGreaterThan(15);
   const missing = keys.filter((k) => !covered.has(k));
