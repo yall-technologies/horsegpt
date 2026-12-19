@@ -31,7 +31,7 @@ scenarios:
     ai: "{source} changed its pages, so today's pull read nothing. Old data is safe; a fix is being made."
   - id: D-04
     case: Zero rows when some were expected, or far fewer rows than normal
-    signal: rows_seen outside the normal range (ops.row_change_alarm)
+    signal: rows_seen outside the normal range (alert_row_drop_pct)
     method: check if the source really has none (off-season, no events) vs a break; compare with the source's own counts
     score: warn if plausible, error if not
     action: board amber/red
@@ -50,7 +50,7 @@ scenarios:
   - id: D-06
     case: Rate limit or slow site
     signal: 429, timeouts, rising response times
-    method: retry with growing waits up to ops.retry_max; spread schedule; never hammer
+    method: retry with growing waits up to pull_retry_max; spread schedule; never hammer
     score: warn, error if it never finishes
     action: board amber
     tags: retry_count
@@ -67,7 +67,7 @@ scenarios:
     ai: n/a
   - id: D-08
     case: Duplicate rows (source repeats rows, or we loaded twice)
-    signal: fingerprint repeats above ops.duplicate_alarm
+    signal: fingerprint repeats above alert_duplicate_pct
     method: flag with dup_reason; never delete; counts use one row
     score: warn
     action: board amber
@@ -95,7 +95,7 @@ scenarios:
   - id: D-11
     case: Backfill needed (new source, missed weeks, fixed parser)
     signal: gap in freshness or a new source
-    method: backfill in chunks of at most ops.backfill_max_days, oldest first, same add-only load; mark backfill runs
+    method: backfill in chunks of at most backfill_max_days, oldest first, same add-only load; mark backfill runs
     score: info
     action: board shows progress
     tags: run kind=backfill
