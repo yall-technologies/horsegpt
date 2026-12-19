@@ -1,0 +1,2 @@
+-- Add-only (Dec 19 2026): Equipe Online tables (raw.equipe_horses raw.equipe_starts raw.equipe_meetings), built and applied by scripts/loaders/equipe/load.py.
+-- Each row has source_url, pulled_at, row_uuid. Undo: UNDO_20261219_raw_equipe.sql.

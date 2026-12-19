@@ -1,0 +1,2 @@
+-- Add-only (Dec 19 2026): PBR tables (raw.pbr_result_rows raw.pbr_events), built and applied by scripts/loaders/pbr/load.py.
+-- Each row has source_url, pulled_at, row_uuid. Undo: UNDO_20261219_raw_pbr.sql.

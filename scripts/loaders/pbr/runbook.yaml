@@ -1,0 +1,23 @@
+# Runbook: how PBR Professional Bull Riders, all tours results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: pbr
+name: PBR Professional Bull Riders, all tours
+url: https://www.pbr.com
+login: none
+steps:
+  - Read the season list on /results/, then each season's tours (resultTourDropdown) and events (resultEventList).
+  - For each event read ResultsAsync?emsId= and keep every table (leaderboard, each round) row by row.
+  - One request at a time with a pause. The pull is resumable; re-runs skip what is already in the file.
+  - load.py adds new rows to the raw.pbr_* tables.
+pull:
+  script: pull.py
+  args: []
+  resumable: true
+  max_minutes: 600
+records: rows
+expected_fields: []
+normal:
+  min_rows: 1
+markers:
+  sign_in: []
+  blocked: ["BLOCKED:"]
+fix_login: ""

@@ -1,0 +1,23 @@
+# Runbook: how APRA Pro Rodeo Australia results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: apra
+name: APRA Pro Rodeo Australia
+url: https://prorodeo.com.au
+login: none
+steps:
+  - Read the public media feed (wp-json/wp/v2/media) for PDFs whose name mentions results.
+  - Download each PDF into the pdf folder, read it with pdftotext -layout, and parse the result rows.
+  - One request at a time with a pause. The pull is resumable; re-runs skip what is already in the file.
+  - load.py adds new rows to the raw.apra_* tables.
+pull:
+  script: pull.py
+  args: []
+  resumable: true
+  max_minutes: 600
+records: rows
+expected_fields: []
+normal:
+  min_rows: 1
+markers:
+  sign_in: []
+  blocked: ["BLOCKED:"]
+fix_login: ""

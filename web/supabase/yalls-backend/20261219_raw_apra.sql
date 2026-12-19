@@ -1,0 +1,2 @@
+-- Add-only (Dec 19 2026): APRA tables (raw.apra_results_rows raw.apra_results_files), built and applied by scripts/loaders/apra/load.py.
+-- Each row has source_url, pulled_at, row_uuid. Undo: UNDO_20261219_raw_apra.sql.

@@ -1,0 +1,23 @@
+# Runbook: how Equipe Online (Europe and worldwide shows) results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: equipe
+name: Equipe Online (Europe and worldwide shows)
+url: https://online.equipe.com
+login: none
+steps:
+  - Read /api/v1/meetings (about six weeks back and ahead) and keep the finished meetings.
+  - For each: /meetings/ID/schedule, /class_sections/ID for every section with results, /meetings/ID/horses.
+  - One request at a time with a pause. The pull is resumable; re-runs skip what is already in the file.
+  - load.py adds new rows to the raw.equipe_* tables.
+pull:
+  script: pull.py
+  args: []
+  resumable: true
+  max_minutes: 600
+records: rows
+expected_fields: []
+normal:
+  min_rows: 1
+markers:
+  sign_in: []
+  blocked: ["BLOCKED:"]
+fix_login: ""
