@@ -47,6 +47,10 @@ await check("adult to minor refused even when they share a farm team", async () 
   const kno = (await one(`select member_no from horsegpt.accounts where user_id = $1`, [kid])).member_no;
   await as("authenticated", adult);
   await db.query(`select horsegpt.team_add_member($1, $2, 'staff')`, [pid, kno]);
+  await as("authenticated", kid);
+  await db.query(`select horsegpt.team_accept($1)`, [pid]);
+  await asOwner();
+  assert((await one(`select horsegpt.share_team($1, $2) t`, [kid, adult])).t, "team not joined");
   assert((await can(adult, kid)) === "youth_rule", "team loosens the minor rule");
   assert((await can(kid, adult)) === "youth_rule", "team loosens the minor rule (minor side)");
 });

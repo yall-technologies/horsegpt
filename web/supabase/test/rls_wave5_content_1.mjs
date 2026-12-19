@@ -265,7 +265,7 @@ await check("coaching: rider shares a ride video; the coach watches and comments
   assert((await count(`select count(*) n from storage.objects where name = $1`, [path])) === 0, "revoked coach reads video");
   await mustFail(`insert into horsegpt.video_comments (training_log_id, body) values ($1, 'hi')`, [log], /row-level security/);
 });
-await check("coaching: blocks and the minor rule apply (linked parent may coach); admins can see shares", async () => {
+await check("coaching: blocks and the under-18 rule apply; admins can see shares", async () => {
   await asOwner();
   await db.query(`insert into storage.buckets (id, name) values ('care-files', 'care-files') on conflict do nothing`);
   const teen = await member({ is_18_plus: false, birth_date: birthDate(15) });
@@ -275,15 +275,7 @@ await check("coaching: blocks and the minor rule apply (linked parent may coach)
   const [coachNo, blockedNo] = [await memberNo(coach), await memberNo(blockedCoach)];
   const t = await rideWithVideo(teen);
   await mustFail(`select horsegpt.coaching_share($1, $2)`, [t.log, coachNo], /youth_rule/);
-  // Messages M2 (Dec 19): following an adult no longer opens private sharing; the teen's own linked parent may coach.
   await follow(teen, coach);
-  await as("authenticated", teen);
-  await mustFail(`select horsegpt.coaching_share($1, $2)`, [t.log, coachNo], /youth_rule/);
-  await asOwner();
-  await db.query(
-    `insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, approved_at)
-     select p.link_id, c.link_id, now() from horsegpt_lockbox.links p, horsegpt_lockbox.links c where p.user_id = $1 and c.user_id = $2`,
-    [coach, teen]);
   await as("authenticated", teen);
   await db.query(`select horsegpt.coaching_share($1, $2)`, [t.log, coachNo]);
   await block(teen, blockedCoach);

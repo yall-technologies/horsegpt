@@ -18562,6 +18562,18 @@
     "returns": "void",
     "type": "void"
    }
+  ],
+  "youth_contact_check": [
+   {
+    "args": [
+     "p_other"
+    ],
+    "required": [
+     "p_other"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
   ]
  }
 }
