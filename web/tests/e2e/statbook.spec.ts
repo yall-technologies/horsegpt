@@ -109,6 +109,9 @@ test.describe("StatBook", () => {
     await checkA11y(page, "arena status");
     await page.goto(`/results/run/${encodeURIComponent(`result:${ev!.id}`)}/scorecard`);
     await expect(page.getByText("This source does not publish scorecards.")).toBeVisible();
+    await page.goto("/results/brief");
+    await expect(page.getByText("Nothing new from your follows")).toBeVisible();
+    await checkA11y(page, "daily brief");
     await page.goto("/results/today");
     await expect(page.getByText("No runs today")).toBeVisible();
     await checkA11y(page, "event day");

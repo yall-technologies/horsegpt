@@ -21,6 +21,7 @@ export async function FollowingPage() {
   const { follows, alerts } = await myFollows(rules.setting("results_history_shown") ?? 0);
   return (
     <Frame title="Following" tab="following" off={!rules.on("results_follows")} sub="Get word the minute results post for the horses, riders and events you follow.">
+      {rules.on("results_brief") ? <p><a href="/results/brief" className="inline-flex min-h-12 items-center font-semibold underline">Today&apos;s brief</a></p> : null}
       <Block title="You follow" n={follows.rows.length}>
         {!follows.rows.length ? <EmptyState icon="bell" title="Nothing followed yet" body="Tap Follow on any horse, rider, event or standings board." /> : (
           <ul className="divide-y divide-line">{follows.rows.map((f) => (

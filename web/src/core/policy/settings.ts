@@ -88,6 +88,8 @@ export const SETTINGS = {
   results_event_updates_rows: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 100 },
   results_program_next: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 20 },
   results_alert_batch: { table: S, kind: "integer", owner: "results-standings", min: 50, max: 20_000 },
+  results_brief_lines: { table: S, kind: "integer", owner: "results-standings", min: 5, max: 200 },
+  results_brief_hours: { table: S, kind: "integer", owner: "results-standings", min: 6, max: 168 },
   results_brief_local_hour: { table: S, kind: "integer", owner: "results-standings", min: 0, max: 23 },
   results_rider_initials_default: { table: S, kind: "boolean", owner: "results-standings" },
 } as const satisfies Record<string, PolicySpec>;
