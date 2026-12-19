@@ -49,22 +49,23 @@ export async function saveChatSetup(p: ChatSetupPayload): Promise<ChatSetupResul
   if (farm) {
     const town = one("F3") === "Different town" ? one("F3n") : p.town;
     farmId = await page("farm", farm, { city: town || null, state, disciplines,
-      visibility: one("F4") === "Yes, members can find it" ? "members" : "private" });
+      // Only the owner's own answer sets a visibility; no answer leaves the database default (public by default).
+      ...(one("F4") ? { visibility: one("F4") === "Yes, members can find it" ? "members" : "private" } : {}) });
   }
   const bizName = one("X2") === "Yes, same name" ? null : one("X2") === "Different name" ? one("X2n") : one("X2");
-  if (roles.includes("business") && bizName) await page("business", bizName, { city: p.town || null, state, visibility: "private" });
-  if (roles.includes("producer") && one("P1")) await page("event", one("P1"), { state, visibility: "private" });
+  if (roles.includes("business") && bizName) await page("business", bizName, { city: p.town || null, state });
+  if (roles.includes("producer") && one("P1")) await page("event", one("P1"), { state });
 
   const horse = one("O2a");
   if (horse) {
     const barn = one("O2b") === "Barn name";
     // 2.99: "Baby Bear or crook" typed as a barn name became one name; the first is the barn name.
-    const { error } = await sb.from("animals").insert({ name: horse, barn_name: barn ? splitBarnName(horse).barn : null, farm_id: farmId, visibility: "members" });
+    const { error } = await sb.from("animals").insert({ name: horse, barn_name: barn ? splitBarnName(horse).barn : null, farm_id: farmId });
     if (error) problems.push(horse);
   }
   const stallion = one("B2");
   if (stallion) {
-    const { error } = await sb.from("animals").insert({ name: stallion, sex: "stallion", farm_id: one("B3").startsWith("At ") ? farmId : null, visibility: "members" });
+    const { error } = await sb.from("animals").insert({ name: stallion, sex: "stallion", farm_id: one("B3").startsWith("At ") ? farmId : null });
     if (error) problems.push(stallion);
   }
 

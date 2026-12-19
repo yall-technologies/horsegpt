@@ -189,7 +189,10 @@ await check("settings rules are data: the Owner changes chat limits on the admin
   await mustFail(`select horsegpt.admin_set_setting('chat_per_minute_limit', '2.5')`, [], /HG_BAD_VALUE/);
   await mustFail(`select horsegpt.admin_set_setting('chat_daily_safety_limit', '"lots"')`, [], /HG_BAD_VALUE/);
   await db.query(`select horsegpt.admin_set_setting('chat_per_minute_limit', '7', 'tighter for launch')`);
+  await mustFail(`select horsegpt.setting_int('chat_per_minute_limit')`, [], /permission denied/); // not callable by signed-in people
+  await asService();
   if ((await one(`select horsegpt.setting_int('chat_per_minute_limit') n`)).n !== 7) throw new Error("not saved");
+  await as("authenticated", owner);
   await db.query(`select horsegpt.admin_set_setting('chat_per_minute_limit', '10', 'back')`);
   await asOwner();
   await mustFail(`update horsegpt.system_settings set value = '-1' where key = 'grace_days'`, [], /HG_BAD_VALUE/);

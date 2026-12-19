@@ -109,8 +109,10 @@ create or replace function horsegpt.setting_int(p_key text)
 returns int language sql stable security definer set search_path = '' as $$
   select (s.value #>> '{}')::int from horsegpt.system_settings s where s.key = p_key and s.value_kind = 'integer';
 $$;
-revoke all on function horsegpt.setting_int(text) from public, anon;
-grant execute on function horsegpt.setting_int(text) to authenticated;
+-- Server side only: its one caller is the circuit breaker (a definer function that runs as the owner). Members and
+-- signed-in people cannot call it, so no setting value is readable through it (admin-only settings included).
+revoke all on function horsegpt.setting_int(text) from public, anon, authenticated;
+grant execute on function horsegpt.setting_int(text) to service_role;
 
 -- The setter: who may change it, then the row's own rule (the trigger), then the audit log.
 create or replace function horsegpt.admin_set_setting(p_key text, p_value jsonb, p_reason text default null)

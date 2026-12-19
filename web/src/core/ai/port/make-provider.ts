@@ -8,6 +8,9 @@ import { checkEndpoint, isDevMockEndpoint } from "@core/net";
 import { OFFICIAL_URLS } from "./official-urls";
 import type { LLMProviderPort, ProviderConfig } from "./types";
 
+// A redirect could carry the key to another host, so any redirect is an error.
+const noRedirectFetch: typeof fetch = (input, init) => fetch(input, { ...init, redirect: "error" });
+
 export class ProviderRefused extends Error {}
 
 async function baseUrlFor(cfg: ProviderConfig): Promise<string> {
@@ -24,6 +27,6 @@ async function baseUrlFor(cfg: ProviderConfig): Promise<string> {
 export async function makeProvider(cfg: ProviderConfig): Promise<LLMProviderPort> {
   const baseURL = await baseUrlFor(cfg);
   const label = cfg.label ?? cfg.kind;
-  const sdk = createOpenAICompatible({ name: label, baseURL, apiKey: cfg.apiKey });
+  const sdk = createOpenAICompatible({ name: label, baseURL, apiKey: cfg.apiKey, fetch: noRedirectFetch });
   return { kind: cfg.kind, label, billing: cfg.billing, chatModel: (name) => sdk.chatModel(name) };
 }

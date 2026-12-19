@@ -322,7 +322,7 @@ export async function addCommunityResults(userId: string, method: "csv" | "typed
     horse_name: r.horse.slice(0, 120), rider_name: r.rider?.slice(0, 120) ?? null, event_id: evId,
     event_name: (r.event || event.name || "").slice(0, 160) || null, class_name: r.className?.slice(0, 120) ?? null, division: r.division?.slice(0, 20) ?? null,
     run_on: r.date ?? event.date, time_text: r.time?.slice(0, 20) ?? null, place: r.place, money_cents: r.money == null ? 0 : Math.round(r.money * 100),
-    source: "typed", proof_path: stored?.path ?? null, visibility: "private",
+    source: "typed", proof_path: stored?.path ?? null,
     notes: [r.owner && `Owner: ${r.owner}`, r.sire && `Sire: ${r.sire}`, r.dam && `Dam: ${r.dam}`, r.regNo && `Reg: ${r.regNo}`, r.tie && "Tie", `Line ${r.line} (${method})`]
       .filter(Boolean).join("; ").slice(0, 1000),
   }));
