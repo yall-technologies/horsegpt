@@ -16,7 +16,7 @@ import { voteAction } from "../actions/vote-action";
 
 type P = { kind: string; ref: string };
 
-export async function generateMetadata({ params }: { params: Promise<P> }): Promise<Metadata> {
+export async function wikiSubjectMetadata({ params }: { params: Promise<P> }): Promise<Metadata> {
   const { ref } = await params;
   return { title: `${safeDecode(ref).slice(0, 80)} · Horse wiki` };
 }
@@ -28,7 +28,7 @@ function safeDecode(s: string) {
 // One horse, rider or event: every saved fact, grouped by what it says. The value that stands is first; other
 // values sources gave stay below it. Each shows its source, the date it was true, when we last checked, how sure
 // we are, its history, votes and "Suggest a correction".
-export default async function WikiSubjectPage({ params }: { params: Promise<P> }) {
+export async function WikiSubjectPage({ params }: { params: Promise<P> }) {
   const { kind, ref: raw } = await params;
   if (!isWikiKind(kind)) notFound();
   const ref = safeDecode(raw).trim().slice(0, 160);

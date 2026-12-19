@@ -12,14 +12,14 @@ import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Tabs } from "@core/ui/tabs";
 
-export const metadata: Metadata = { title: "Horse wiki" };
+export const wikiMetadata: Metadata = { title: "Horse wiki" };
 
 const SIZE = 30;
 type SP = { q?: string; kind?: string; offset?: string };
 
 // HorseGPT's own horse wiki: every fact the chat has found (on the web or in our results database), by horse,
 // rider and event, each with its source and the date it was true. Members check, vote and suggest corrections.
-export default async function WikiPage({ searchParams }: { searchParams: Promise<SP> }) {
+export async function WikiPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const q = cleanQ(sp.q);
   const kind: WikiKind | null = isWikiKind(sp.kind) ? sp.kind : null;

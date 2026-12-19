@@ -21,7 +21,6 @@ import { isLang } from "@core/i18n";
 import { getSwitches } from "@/lib/switches";
 
 // Several searches plus a long answer can take over a minute.
-export const maxDuration = 120;
 
 const Body = z.object({
   conversationId: z.string().uuid().nullable().optional(),
@@ -55,7 +54,7 @@ const PAUSED = "HorseGPT's AI is paused for this month. It starts again on the 1
 //   {type:"done", reply}                   final saved answer (reply.modelLabel = what members see; source numbers are final)
 //   {type:"stopped", reply}                the member pressed Stop (POST /api/chat/stop): partial answer, saved
 //   {type:"error", error}                  plain-words problem
-export async function POST(req: Request) {
+export async function chatRoute(req: Request) {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: "Sign in to chat." }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));

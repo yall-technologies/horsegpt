@@ -5,10 +5,10 @@ import { EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { listLog } from "../services/list-log";
 import { NEVER } from "../domain/agent-policy";
 
-export const metadata: Metadata = { title: "AI activity" };
+export const aiActivityMetadata: Metadata = { title: "AI activity" };
 
 // The member's own log of everything their AI did or asked to do, newest first, with Undo / Confirm.
-export default async function AgentActivityPage() {
+export async function AgentActivityPage() {
   const { rows, failed } = await listLog(100);
   const waiting = rows.filter((r) => r.status === "pending");
   const rest = rows.filter((r) => r.status !== "pending");

@@ -18,7 +18,7 @@ import { AREA_BY_SLUG, isAreaSlug } from "@/lib/areas";
 import { longDate } from "@/lib/care-dates";
 import { kindLabel, kindsForArea } from "@/lib/care-kinds";
 import { careContext } from "@/lib/data/context";
-import { chatHref, pickPrompts } from "@features/chat-ai/domain/helper-pick";
+import { chatHref, pickPrompts } from "@features/chat-ai";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

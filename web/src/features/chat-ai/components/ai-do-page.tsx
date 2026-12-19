@@ -5,10 +5,10 @@ import { AgentCard } from "./agent-card";
 import { PageHeader } from "@core/ui";
 import { readAgent } from "../actions/read-agent";
 
-export const metadata: Metadata = { title: "AI action" };
+export const aiDoMetadata: Metadata = { title: "AI action" };
 
 // One "do it for me" card on its own page (for links from notifications or the activity log).
-export default async function AgentActionPage({ params }: { params: Promise<{ id: string }> }) {
+export async function AgentActionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const row = await readAgent(id);
   if (!row) notFound();

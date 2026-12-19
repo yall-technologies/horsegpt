@@ -6,7 +6,7 @@ import { addDays, addMonths, isYmd, longDate, repeatRule, todayIn, weekday, zone
 import { kindLabel, kindOf, writesRecord } from "@/lib/care-kinds";
 import { addCareRecord, callName, getHorse, saveHelperAnswer, updateHorseField, type CareDetails } from "@/lib/data/care";
 import { addCalendarItem, addReminders, cancelCalendarItem, closeCalendarItem, getCalendarItem, moveCalendarItem, renameCalendarItem, restoreCalendarItem } from "@/lib/data/calendar";
-import { QUESTION_BY_KEY, fillName, whenToDate, type Effect } from "@features/chat-ai/domain/helper-questions";
+import { QUESTION_BY_KEY, fillName, whenToDate, type Effect } from "@features/chat-ai";
 import { getTz } from "@core/config/tz";
 
 // Every write from the care screens. Each returns a plain-words result the form shows (and reads out).

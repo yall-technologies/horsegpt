@@ -5,7 +5,7 @@ import { CARE_TABS, kindLabel, kindOf, kindsForTab, type CareTab } from "@/lib/c
 import { callName, type CareRecord, type Horse } from "@/lib/data/care";
 import type { Occurrence } from "@/lib/data/calendar";
 import { careContext } from "@/lib/data/context";
-import { pickPrompts } from "@features/chat-ai/domain/helper-pick";
+import { pickPrompts } from "@features/chat-ai";
 import { Badge } from "@core/ui/badge";
 import { cx } from "@core/ui/cx";
 import { EmptyState } from "@core/ui/empty-state";

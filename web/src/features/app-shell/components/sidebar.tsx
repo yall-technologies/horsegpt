@@ -7,7 +7,7 @@ import { UNREAD_EVENT, latestUnread } from "@/components/social/unread-sync";
 import { Icon } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
 import { AccountMenu, type ShellMe } from "./account-menu";
-import { ChatHistory, type ChatSummary } from "@features/chat-ai/components/chat-history";
+import { ChatHistory, type ChatSummary } from "@features/chat-ai";
 import { NAV_GROUPS, isActive } from "../config/nav";
 import { useShell } from "./shell-context";
 import { navLabel } from "@core/i18n";

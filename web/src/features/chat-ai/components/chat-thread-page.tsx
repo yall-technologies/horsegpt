@@ -5,9 +5,9 @@ import { ChatView, type Msg } from "./chat-view";
 import { deepAvailable } from "@core/ai";
 import { getSwitches } from "@/lib/switches";
 
-export const metadata: Metadata = { title: "Chat" };
+export const chatThreadMetadata: Metadata = { title: "Chat" };
 
-export default async function ChatPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string }> }) {
+export async function ChatThreadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string }> }) {
   const { id } = await params;
   const { q } = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();

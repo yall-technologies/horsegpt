@@ -6,7 +6,7 @@ import { supabaseServer, getMe } from "@core/supabase/server";
 // the stream sees it within about a second, stops the model and saves what was written so far.
 const Body = z.object({ conversationId: z.string().uuid() });
 
-export async function POST(req: Request) {
+export async function chatStopRoute(req: Request) {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: "Sign in to chat." }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));

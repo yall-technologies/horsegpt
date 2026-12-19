@@ -5,7 +5,7 @@ import { getSwitches } from "@/lib/switches";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@core/supabase/server";
 
-export const metadata: Metadata = { title: "Chat" };
+export const chatMetadata: Metadata = { title: "Chat" };
 
 // /chat?q=... starts the box with that text (area helpers use it to open the chat with their context).
 // 1.13: every "Ask about this horse" / area helper question opened a brand-new chat, so one morning made a pile of
@@ -23,7 +23,7 @@ async function recentChatId(): Promise<string | null> {
   return recent?.id ?? null;
 }
 
-export default async function NewChatPage({ searchParams }: { searchParams: Promise<{ q?: string; new?: string }> }) {
+export async function NewChatPage({ searchParams }: { searchParams: Promise<{ q?: string; new?: string }> }) {
   const [{ q, new: fresh }, sw] = await Promise.all([searchParams, getSwitches()]);
   if (q && !fresh) {
     const recent = await recentChatId();

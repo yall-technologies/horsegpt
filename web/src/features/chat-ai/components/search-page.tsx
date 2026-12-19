@@ -12,7 +12,7 @@ import { EmptyState, Icon, PageHeader } from "@core/ui";
 // One search box for the whole app (the search button in the top bar on every screen).
 // Searches, as the signed-in member (row security decides what they see): screens in the menu, the member's own
 // horses, every horse and person in HorseGPT's records, members and farm/business pages, and events.
-export const metadata: Metadata = { title: "Search" };
+export const searchMetadata: Metadata = { title: "Search" };
 
 type Hit = { href: string; name: string; sub: string };
 
@@ -43,7 +43,7 @@ const join = (...a: (string | number | null | undefined | false)[]) => a.filter(
 const money = (n: number | null) => (n ? "$" + Math.round(n).toLocaleString("en-US") + " won" : null);
 const kindName = (k: string) => (k === "person" ? "Person" : k.charAt(0).toUpperCase() + k.slice(1));
 
-export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const q = ((await searchParams).q ?? "").trim().slice(0, 80);
   const ok = q.length >= 2;
   const lower = q.toLowerCase();
