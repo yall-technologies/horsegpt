@@ -110,7 +110,10 @@ apply_in_order:
   - file: migrations/20261219148000_horsegpt_my_horses_dna.sql
     does: "My Horses W12 (S18, D5): HorseGPT DNA parentage orders (UC Davis VGL first), kit price from Admin Studio, dated steps staff move (logged), excluded parent named, papers marked HorseGPT record not a breed registration; plus the horse picker size setting (S02)"
     undo: undo/UNDO_20261219148000_horsegpt_my_horses_dna.sql
-undo_in_order: [148000, 147000, 146000, 145000, 144000, 143000, 142000, 141000, 140000, 135000, 134000, 133000, 132000, 131000, 130000, 129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219149000_horsegpt_messages_owner_handover.sql
+    does: "Messages W27 (M13 item 5): the chat owner hands ownership to another person in the chat, stays on as admin, logged; Admin switch messages_owner_handover_on. Needs the narrowed database checker (PR 25) first."
+    undo: undo/UNDO_20261219149000_horsegpt_messages_owner_handover.sql
+undo_in_order: [149000, 148000, 147000, 146000, 145000, 144000, 143000, 142000, 141000, 140000, 135000, 134000, 133000, 132000, 131000, 130000, 129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

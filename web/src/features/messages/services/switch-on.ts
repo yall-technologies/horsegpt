@@ -12,7 +12,7 @@ export type MessagesSwitch = "messages_app_on" | "messages_ai_tool_on" | "messag
   | "messages_playback_speed_on" | "messages_alt_text_on" | "messages_albums_on" | "messages_media_tab_on" | "messages_photo_search_on"
   | "messages_scanning_on" | "messages_stickers_on"
   | "messages_calls_on" | "messages_video_calls_on" | "messages_group_calls_on" | "messages_audio_rooms_on" | "messages_screen_share_on" | "messages_call_recap_on"
-  | "messages_labels_on" | "messages_role_mentions_on" | "messages_invite_links_on" | "messages_welcome_on"
+  | "messages_labels_on" | "messages_role_mentions_on" | "messages_invite_links_on" | "messages_welcome_on" | "messages_owner_handover_on"
   | "messages_topics_on" | "messages_communities_on"
   | "messages_help_write_on" | "messages_ask_horsegpt_on" | "messages_ai_stickers_on" | "messages_no_ai_on"
   | "messages_folders_on" | "messages_spam_on" | "messages_page_tools_on" | "messages_page_assistant_on"

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { checkA11y, signUpMember, sql } from "./helpers";
 
 // Messages W27 on the real database: a group's admin tags themself, writes a welcome note and shares an invite link;
-// a second member opens the link, joins, and sees the welcome note in the chat. Made-up "Sample" names only.
+// a second member opens the link, joins, and sees the welcome note in the chat; the owner hands the chat to them. Made-up "Sample" names only.
 test("group chat: tag, welcome note, invite link join", async ({ page, browser }) => {
   await signUpMember(page, "chatadmin");
   const name = `Sample Link Club ${randomUUID().slice(0, 6)}`;
@@ -40,4 +40,12 @@ test("group chat: tag, welcome note, invite link join", async ({ page, browser }
   await expect(b).toHaveURL(new RegExp(`/messages/${thread}$`));
   await expect(b.getByText("Haul times go in the pinned list.")).toBeVisible();
   await ctx.close();
+
+  // The owner hands the chat to the person who joined and stays on as an admin.
+  await page.goto(`/messages/${thread}/info`);
+  await page.getByText("Make owner", { exact: true }).click();
+  await page.getByRole("button", { name: /^Hand over to / }).click();
+  await expect(page.getByText("Make owner", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Admin", { exact: true })).toBeVisible();
+  await expect(page.getByText("Owner", { exact: true })).toBeVisible();
 });

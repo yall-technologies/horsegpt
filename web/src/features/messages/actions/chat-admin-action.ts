@@ -3,9 +3,10 @@ import { revalidatePath } from "next/cache";
 import { isUuid } from "../domain/is-uuid";
 import { chatAdminTool } from "../services/chat-admin-tool";
 
-const TOOLS = ["label", "welcome"] as const;
+const TOOLS = ["label", "welcome", "owner"] as const;
 
-// Chat info forms: my tag and nickname (or someone's, for chat admins) and the welcome note.
+// Chat info forms: my tag and nickname (or someone's, for chat admins), the welcome note, and handing the chat to a
+// new owner.
 export async function chatAdminAction(form: FormData) {
   const thread = String(form.get("thread") ?? "");
   const tool = TOOLS.find((t) => t === form.get("tool"));

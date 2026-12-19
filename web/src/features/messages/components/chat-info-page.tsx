@@ -13,20 +13,22 @@ import { chatAdminAction } from "../actions/chat-admin-action";
 import { inviteLinkAction } from "../actions/invite-link-action";
 import { isInviteToken } from "../domain/invite-token";
 import { MemberTagForm } from "./member-tag-form";
+import { OwnerHandoverForm } from "./owner-handover-form";
 
 export const chatInfoMetadata: Metadata = { title: "Chat info" };
 type Search = Promise<{ link?: string }>;
 
 // /messages/[id]/info (BarnLine M22): people with their tags, my tag and nickname, the welcome note and the invite
-// link (chat admins), and the way to photos, files and links.
+// link (chat admins), handing the chat to a new owner (the owner), and the way to photos, files and links.
 export async function ChatInfoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Search }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const back = <Link href={`/messages/${isUuid(id) ? id : ""}`} className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Back to the conversation</Link>;
   const people = isUuid(id) ? await chatMembers(id) : null;
   if (!people) return <div className="mx-auto grid max-w-[760px] gap-3">{back}<EmptyState icon="chat" title="This chat isn't here" body="You may not be in it." /></div>;
-  const [admin, welcome, info, tags, links] = await Promise.all([chatIsAdmin(id), chatWelcome(id), threadInfo(id), switchOn("messages_labels_on"), switchOn("messages_invite_links_on")]);
+  const [admin, welcome, info, tags, links, handover] = await Promise.all([chatIsAdmin(id), chatWelcome(id), threadInfo(id), switchOn("messages_labels_on"), switchOn("messages_invite_links_on"), switchOn("messages_owner_handover_on")]);
   const nicknames = info.rows[0]?.kind === "direct" && await switchOn("messages_nicknames_on");
   const isGroup = info.rows[0]?.kind === "group";
+  const iOwn = handover && people.some((m) => m.me && m.role === "owner");
   const hidden = (tool: string) => <><input type="hidden" name="thread" value={id} /><input type="hidden" name="tool" value={tool} /></>;
   const invitePath = isInviteToken(sp.link) ? `/messages/join/${sp.link}` : null;
   return (
@@ -44,6 +46,7 @@ export async function ChatInfoPage({ params, searchParams }: { params: Promise<{
                 {m.role !== "member" && <span className="ml-2 text-[13px] text-muted">{m.role === "owner" ? "Owner" : "Admin"}</span>}
                 {tags && m.label && <span className="ml-2 rounded-full border border-line px-2 text-[13px]">{m.label}</span>}</span>
               {tags && (m.me || admin) ? <MemberTagForm threadId={id} m={m} /> : nicknames && !m.me && <MemberTagForm threadId={id} m={m} nicknameOnly />}
+              {iOwn && !m.me && <OwnerHandoverForm threadId={id} m={m} />}
             </li>
           ))}
         </ul>
