@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TopBar } from "@features/app-shell";
+import { TopBar } from "@core/ui/top-bar";
 import { Icon } from "@core/ui/icons";
 import { type Source } from "@core/ui/source";
 import { splitFollowUps } from "../domain/answer-format";
@@ -15,10 +15,10 @@ import { ReviewProgress } from "@/components/uploads/progress";
 import { useT } from "@core/i18n/client";
 import { UserBubble, Answer, LiveAnswer, ChatError } from "./chat-answer";
 import { ChatOptions, RenameForm } from "./chat-options";
+import type { Msg, Live } from "../domain/chat-message";
+export type { Msg };
 
-export type Action = { label: string; href: string };
 // upload: files the member added in this visit (kept on the phone until read; the review is saved on the upload).
-export type Msg = { role: "user" | "assistant"; content: string; citations?: Source[]; actions?: Action[]; model?: string | null; modelLabel?: string | null; stopped?: boolean; upload?: { key: string; files: File[]; note: string | null } };
 
 const TOOL_STATUS: Record<string, string> = {
   saved_facts: "Checking HorseGPT's saved research",
@@ -30,7 +30,6 @@ const TOOL_STATUS: Record<string, string> = {
   search_rules_and_results: "Checking rulebooks and results",
 };
 
-export type Live = { text: string; sources: Source[]; status: string | null };
 
 export function ChatView({ conversationId, title, initial, deepAvailable, draft, switches, paused }: {
   conversationId: string | null; title?: string; initial: Msg[]; deepAvailable: boolean;

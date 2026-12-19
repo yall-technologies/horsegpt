@@ -5,7 +5,7 @@ import { signOut } from "@features/accounts-signin";
 import { Avatar, initialsOf } from "@core/ui/avatar";
 import { Icon, type IconName } from "@core/ui/icons";
 import { useDismiss } from "@core/ui/use-dismiss";
-import { useShell } from "./shell-context";
+import { useShell } from "@core/ui/shell-context";
 import { useT } from "@core/i18n/client";
 import { forgetOfflinePages } from "./sw-register";
 

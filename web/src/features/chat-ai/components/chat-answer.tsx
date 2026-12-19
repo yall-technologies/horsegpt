@@ -13,7 +13,7 @@ import { ListenButton } from "@/components/learn/listen-button";
 import { MarkdownAnswer } from "./markdown-answer";
 import { AgentCard } from "./agent-card";
 import { useT } from "@core/i18n/client";
-import { Msg, Live } from "./chat-view";
+import type { Msg, Live } from "../domain/chat-message";
 
 const AGENT = "/ai/do/";
 

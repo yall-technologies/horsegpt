@@ -679,6 +679,32 @@ await check("deleting an account queues an immediate Stripe cancel", async () =>
   if (r.reason !== "account_deleted") throw new Error(r.reason);
 });
 
+await check("settings rules are data: the Owner changes chat limits on the admin panel, each checked by its own row", async () => {
+  const owner = await admin("owner"), helper = await admin("helper");
+  await as("authenticated", helper);
+  await mustFail(`select horsegpt.admin_set_setting('chat_per_minute_limit', '5')`, [], /Only the Owner/);
+  await as("authenticated", owner);
+  await mustFail(`select horsegpt.admin_set_setting('chat_per_minute_limit', '0')`, [], /HG_BAD_VALUE/);
+  await mustFail(`select horsegpt.admin_set_setting('chat_per_minute_limit', '2.5')`, [], /HG_BAD_VALUE/);
+  await mustFail(`select horsegpt.admin_set_setting('chat_daily_safety_limit', '"lots"')`, [], /HG_BAD_VALUE/);
+  await db.query(`select horsegpt.admin_set_setting('chat_per_minute_limit', '7', 'tighter for launch')`);
+  if ((await one(`select horsegpt.setting_int('chat_per_minute_limit') n`)).n !== 7) throw new Error("not saved");
+  await db.query(`select horsegpt.admin_set_setting('chat_per_minute_limit', '10', 'back')`);
+  await asOwner();
+  await mustFail(`update horsegpt.system_settings set value = '-1' where key = 'grace_days'`, [], /HG_BAD_VALUE/);
+});
+
+await check("plans.daily_cap is the only home of a plan's daily questions; the old copies follow it", async () => {
+  await asOwner();
+  await db.query(`update horsegpt.plans set daily_cap = 4 where slug = 'free'`);
+  const f = await one(`select limit_value n from horsegpt.plan_features where plan_slug = 'free' and feature_key = 'chat_questions'`);
+  const l = await one(`select daily_questions n from horsegpt.plan_limits where plan_code = 'free'`);
+  const c = await one(`select horsegpt.plan_daily_cap('free') n`);
+  await db.query(`update horsegpt.plans set daily_cap = 3 where slug = 'free'`);
+  if (f.n !== 4 || l.n !== 4 || c.n !== 4) throw new Error(`mirror ${f.n} ${l.n} cap ${c.n}`);
+  if ((await one(`select horsegpt.plan_daily_cap('no_such_plan') n`)).n !== null) throw new Error("unknown plan has a cap");
+});
+
 await check("settings: Helpers change the banner, not Owner-only settings; values checked; members read only public ones", async () => {
   const helper = await admin("helper"), owner = await admin("owner"), a = await member();
   await as("authenticated", helper);

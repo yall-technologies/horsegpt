@@ -1,9 +1,9 @@
 import type { supabaseServer } from "@core/supabase/server";
 import type { DbFact } from "./wiki-db-core";
-import type { Citation } from "./chat-tools-shared";
+import type { Action, Citation } from "./chat-types";
 
 export type Sb = Awaited<ReturnType<typeof supabaseServer>>;
-export type Action = { label: string; href: string };
+export type { Action };
 // question + background: the horse wiki saves pages and learns facts after the answer (route.ts waits for them).
 export type WikiCtx = { question: string; conversationId: string | null; background: Promise<unknown>[]; savedFirst?: boolean; userId?: string | null };
 // What every group of chat tools shares: the sign-in, the citation list, the action buttons and the wiki hooks.

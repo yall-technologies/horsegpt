@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { Icon } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
 import { NAV, isActive } from "../config/nav";
-import { useShell } from "./shell-context";
+import { useShell } from "@core/ui/shell-context";
 import { navLabel } from "@core/i18n";
 import { useLang, useT } from "@core/i18n/client";
 

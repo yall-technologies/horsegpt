@@ -3,7 +3,7 @@ import { saveDbFacts } from "./save-db-facts";
 import { type DbFact } from "../domain/wiki-db-core";
 import { type ToolSet } from "ai";
 import { RegistryUnavailable } from "@/lib/registry";
-import { Citation } from "../domain/chat-tools-shared";
+import type { Citation } from "../domain/chat-types";
 import type { Action, ToolCtx, WikiCtx } from "../domain/tool-ctx";
 import { toolsRegistry } from "./tools-registry";
 import { toolsAppRecords } from "./tools-app-records";

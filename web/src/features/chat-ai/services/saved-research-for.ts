@@ -1,6 +1,6 @@
 import "server-only";
 import { findFacts } from "./find-facts";
-import { Citation } from "../domain/chat-tools-shared";
+import type { Citation } from "../domain/chat-types";
 
 // Before the model starts: fresh saved facts that match every word of the question. When there are enough,
 // the answer is written from them (cited to their pages) and the web is searched only for what they leave out.

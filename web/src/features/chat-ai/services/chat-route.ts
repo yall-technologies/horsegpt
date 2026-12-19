@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { ModelMessage } from "ai";
 import { supabaseServer, getMe } from "@core/supabase/server";
 import { answer, streamAnswer, NoModelAvailable } from "@core/ai";
-import type { Citation } from "../domain/chat-tools-shared";
+import type { Citation } from "../domain/chat-types";
 import { buildTools, type Action } from "./build-tools";
 import { savedResearchFor } from "./saved-research-for";
 import { systemPrompt } from "./system-prompt";

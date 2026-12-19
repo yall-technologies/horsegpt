@@ -1,18 +1,18 @@
-// The plan's daily question limit, in one pure place (the database applies the same rule in horsegpt.chat_quota(),
-// migration 20261217133000). Free is 3 a day. A member whose plan isn't set counts as Free. Admins skip the plan limit
-// on purpose; the per-minute and per-day safety limits still apply to everyone.
-export const FREE_DAILY_QUESTIONS = 3;
-export const PLAN_DAILY: Record<string, number | null> = { free: FREE_DAILY_QUESTIONS, starter: 30, plus: 100, pro: 300, max: 600, business: 100 };
-
-export type QuestionCheck = { plan: string | null; isAdmin: boolean; askedToday: number; askedLastMinute?: number };
+// The question limit rule, in one pure place. The database applies the same rule in horsegpt.chat_quota()
+// (migration 20261219020000). No numbers live here: the plan's daily limit comes from horsegpt.plans.daily_cap and the
+// two safety limits from the settings chat_per_minute_limit and chat_daily_safety_limit, all changed on the admin panel.
+// A member whose plan isn't known is stopped (never unlimited). Admins skip the plan limit; safety limits apply to all.
+export type ChatLimits = { perMinute: number; dailySafety: number };
+export type QuestionCheck = {
+  planDailyCap: number | null; isAdmin: boolean; askedToday: number; askedLastMinute?: number; limits: ChatLimits;
+};
 export type QuotaState = "ok" | "plan" | "minute" | "day";
 
 export function questionCheck(c: QuestionCheck): QuotaState {
-  if ((c.askedLastMinute ?? 0) >= 10) return "minute";
-  if (c.askedToday >= 200) return "day";
+  if ((c.askedLastMinute ?? 0) >= c.limits.perMinute) return "minute";
+  if (c.askedToday >= c.limits.dailySafety) return "day";
   if (c.isAdmin) return "ok";
-  const cap = PLAN_DAILY[c.plan ?? "free"] ?? null;
-  return cap != null && c.askedToday >= cap ? "plan" : "ok";
+  return c.planDailyCap == null || c.askedToday >= c.planDailyCap ? "plan" : "ok";
 }
 
 /** What to tell a member who is stopped, or null to go ahead. Takes the text chat_quota() returns. */

@@ -1,7 +1,6 @@
 import "server-only";
-import { Action } from "../services/build-tools";
+import type { Action } from "./chat-types";
 
-export type Citation = { id: number; label: string; href: string };
 
 // Features the chat can open. Keep in step with the app's navigation.
 export const FEATURES: Record<string, Action> = {
