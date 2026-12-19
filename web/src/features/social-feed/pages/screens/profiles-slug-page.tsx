@@ -11,6 +11,8 @@ import { ConfirmButton } from "@core/ui/confirm-button";
 import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
 import { FollowButton } from "../../follow/follow-button";
+import { ContactSwitches } from "../../follow/contact-switches";
+import { myFollowContact } from "../../follow/contact-data";
 import { HorseCard, horseLine } from "@/components/horses/horse-card";
 import { PeopleLists } from "../../people/people-lists";
 import { Badge, ButtonLink, Card, EmptyState, Icon } from "@core/ui";
@@ -41,7 +43,7 @@ export async function ProfilesSlugScreen({ params }: { params: Promise<{ slug: s
     : { data: [] as Animal[], error: null };
   const horses = (animals ?? []) as Animal[];
   const peoplePage = { kind: "profile" as const, ref: p.id };
-  const [lines, pst, follow, followers] = await Promise.all([getLines(peoplePage), getPageState(peoplePage), getFollowing(p.id), getPageFollowCount(p.id)]);
+  const [lines, pst, follow, followers, contact] = await Promise.all([getLines(peoplePage), getPageState(peoplePage), getFollowing(p.id), getPageFollowCount(p.id), myFollowContact(p.id)]);
   // Until shared ownership is switched on, the member who made the page manages it.
   const peopleState = pst.load === "missing" && mine ? { ...pst.state, my_access: "Full owner" as const } : pst.state;
   const place = [p.city, stateName(p.state)].filter(Boolean).join(", ");
@@ -97,6 +99,7 @@ export async function ProfilesSlugScreen({ params }: { params: Promise<{ slug: s
           </div>
         </div>
       </header>
+      {!mine && follow.following && contact && <div className="mt-3"><ContactSwitches profileId={p.id} pageName={p.name} share={contact.share} text={contact.text} /></div>}
 
       {p.hidden_at && mine && (
         <p className="notice">An admin hid this page after a report, so other members can&rsquo;t see it. Questions? Email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.</p>

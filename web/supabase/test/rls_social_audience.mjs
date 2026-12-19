@@ -128,4 +128,22 @@ await check("settings rows refuse values outside their range (admins change them
   expect(Number(v.value) === 3000, "the bad value saved");
 });
 
+await check("export stops when Admin switches social_follower_export off; the list itself still shows", async () => {
+  const O = await member(), A = await member();
+  await as("authenticated", O);
+  const p = await newPage();
+  await as("authenticated", A); await follow(p.id);
+  await asOwner();
+  await db.query(`update horsegpt.feature_flags set enabled = false where key = 'social_follower_export'`);
+  try {
+    await as("authenticated", O);
+    await mustFail(`select * from horsegpt.follower_export($1)`, [p.id], /HG_OFF/);
+    const rows = (await db.query(`select * from horsegpt.follower_contacts($1)`, [p.id])).rows;
+    expect(rows.length === 1, `list gave ${rows.length}`);
+  } finally {
+    await asOwner();
+    await db.query(`update horsegpt.feature_flags set enabled = true where key = 'social_follower_export'`);
+  }
+});
+
 await finish();
