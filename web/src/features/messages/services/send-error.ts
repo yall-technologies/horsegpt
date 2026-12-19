@@ -12,5 +12,8 @@ export function sendError(error: { code?: string; message?: string }): { ok: fal
   if (m.includes("HG_NOT_MEMBER")) return { ok: false, error: "Only members can use this chat." };
   if (m.includes("HG_SELF")) return { ok: false, error: "This is your own page. Its messages are on the Inbox tab." };
   if (m.includes("HG_DM_NOT_ALLOWED")) return { ok: false, error: "You can't message this member." };
+  if (m.includes("HG_TOO_LONG")) return { ok: false, error: "That's too long. Make it shorter and save again." };
+  if (m.includes("HG_BAD_ATTACHMENT")) return { ok: false, error: "That file couldn't be added. Reload the page and send it again." };
+  if (m.includes("HG_NOT_MEDIA")) return { ok: false, error: "Only photos and videos go in an album." };
   return { ok: false, error: "Not sent. Check your signal and tap Send again." };
 }

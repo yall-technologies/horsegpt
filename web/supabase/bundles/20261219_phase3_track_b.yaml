@@ -44,7 +44,10 @@ apply_in_order:
   - file: migrations/20261219122000_horsegpt_messages_location_checkin.sql
     does: "Messages M10 (W21): share a location pin or live location in a conversation (live for one of Admin's times; stopping or running out deletes its points and spot), and Check In: name one contact you can message and a time; if you don't tap I'm OK by then plus Admin's grace minutes, the server alerts that contact once with your last known spot. Only you and that contact can read it"
     undo: undo/UNDO_20261219122000_horsegpt_messages_location_checkin.sql
-undo_in_order: [122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219123000_horsegpt_messages_media.sql
+    does: "Messages M11 (W22-W23): HD or standard photos, low-data previews, live photos, round video notes, trimmed voice messages, photo descriptions (sender can add later), albums anyone in the chat builds, a media tab per chat (photos and videos, files, voice, links) with photo search, scanned pages, and stickers from Admin-run packs (new private stickers bucket, admins upload, members read). Every stored piece must sit in the chat's and sender's folder; Admin sizes and a description cap (empty = none)"
+    undo: undo/UNDO_20261219123000_horsegpt_messages_media.sql
+undo_in_order: [123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

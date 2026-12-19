@@ -3,7 +3,7 @@ import { timeAgo } from "@/lib/social-core";
 import { Icon, cx } from "@core/ui";
 import type { Message } from "../services/list-messages";
 import type { ActionSwitches } from "../services/action-switches";
-import { MessageAttachments } from "./message-attachments";
+import { MessageAttachments, type PieceView } from "./message-attachments";
 import { MessageActions } from "./message-actions";
 import { ReactionChips } from "./reaction-chips";
 import { RichText } from "./rich-text";
@@ -13,9 +13,9 @@ import type { SharedLocation } from "../domain/location";
 import { LocationView } from "./location-view";
 
 // One message: sender (group chats), the message it answers, text, files, reactions, time, Read/Sent and the actions sheet.
-export function MessageBubble({ threadId, m, who, showName, status, links, on, now, translated, object, spot }: {
+export function MessageBubble({ threadId, m, who, showName, status, links, on, now, translated, object, spot, view }: {
   threadId: string; m: Message; who: string; showName: boolean; status: string | null; links: Map<string, string>;
-  on: ActionSwitches; now: Date; translated?: string; object?: ChatObject; spot?: SharedLocation;
+  on: ActionSwitches; now: Date; translated?: string; object?: ChatObject; spot?: SharedLocation; view: PieceView & { describe: boolean };
 }) {
   return (
     <li id={`m-${m.id}`} className={cx("flex", m.from_me ? "justify-end" : "justify-start")}>
@@ -36,7 +36,7 @@ export function MessageBubble({ threadId, m, who, showName, status, links, on, n
           )}
           {object && !m.hidden && <ChatObjectView threadId={threadId} messageId={m.id} o={object} />}
           {spot && !m.hidden && <LocationView threadId={threadId} l={spot} />}
-          <MessageAttachments files={m.attachments} links={links} transcript={m.transcript} />
+          <MessageAttachments files={m.attachments} links={links} transcript={m.transcript} view={view} />
         </div>
         <ReactionChips threadId={threadId} m={m} canReact={on.reactions} />
         {m.threadReplies > 0 && (
@@ -50,7 +50,7 @@ export function MessageBubble({ threadId, m, who, showName, status, links, on, n
           <time dateTime={m.sent_at}>{timeAgo(m.sent_at, now)}</time>
           {m.edited && <span>· Edited</span>}
           {status && <span>· {status}</span>}
-          <MessageActions threadId={threadId} m={m} on={on} />
+          <MessageActions threadId={threadId} m={m} on={on} describe={view.describe} />
         </div>
       </div>
     </li>

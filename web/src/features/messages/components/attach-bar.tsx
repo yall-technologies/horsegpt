@@ -1,93 +1,100 @@
 "use client";
-import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useId, useState } from "react";
 import { Icon, buttonClass, cx } from "@core/ui";
-import { supabaseBrowser } from "@core/supabase/client";
-import { sendAttachmentsAction } from "../actions/send-attachments-action";
-import { BYTES_PER_MB, kindOfFile, type Attachment } from "../domain/attachment";
+import { kindOfFile, type Attachment } from "../domain/attachment";
+import { pairLive } from "../domain/media";
+import type { SendLimits } from "../services/send-limits";
+import type { MediaSwitches } from "../services/media-switches";
+import type { StickerPack } from "../services/sticker-packs";
 import { useRecorder } from "./use-recorder";
+import { useUploader } from "./use-uploader";
+import { shrinkImage } from "./shrink-image";
+import { VoiceTrim, trimFields, type Trim } from "./voice-trim";
+import { VideoNoteButton } from "./video-note-button";
+import { ScanButton } from "./scan-button";
+import { StickerPicker } from "./sticker-picker";
 
-// Add photo or file, or record a voice message (M12). Files go to the conversation's folder first, then one send with
-// a phone-made id, so Retry never doubles. Limits come from the admin panel.
+// Add photos (HD or standard, with a small copy for low-data readers, live photos paired with their clip), files, a
+// trimmed voice message (M12), a round video note, a scanned page or a sticker. Sizes and lengths come from the admin
+// panel; each piece hides when Admin turns it off.
 const EXT: Record<string, string> = { "audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg" };
 
-export function AttachBar({ threadId, voiceSeconds, fileMb }: { threadId: string; voiceSeconds: number; fileMb: number }) {
-  const router = useRouter();
-  const pick = useRef<HTMLInputElement>(null);
-  const clientId = useRef<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const voice = useRecorder(voiceSeconds);
+export function AttachBar({ threadId, limits, media, hdDefault, stickers }: {
+  threadId: string; limits: SendLimits; media: MediaSwitches; hdDefault: boolean; stickers: StickerPack[];
+}) {
+  const id = useId();
+  const up = useUploader(threadId, limits.fileMb);
+  const voice = useRecorder(limits.voiceSeconds);
+  const [hd, setHd] = useState(hdDefault);
+  const [trim, setTrim] = useState<Trim | null>(null);
 
-  async function upload(blob: Blob, name: string, kind: Attachment["kind"], seconds?: number): Promise<Attachment | string> {
-    if (blob.size > fileMb * BYTES_PER_MB) return `Files can be up to ${fileMb} MB.`;
-    const sb = supabaseBrowser();
-    const { data } = await sb.auth.getUser();
-    if (!data.user) return "Sign in again, then try.";
-    const path = `${threadId}/${data.user.id}/${crypto.randomUUID()}-${name.replace(/[^\w.-]/g, "_")}`;
-    const up = await sb.storage.from("dm-media").upload(path, blob, { contentType: blob.type || undefined });
-    if (up.error) return "The file didn't upload. Check your signal and try again.";
-    return { kind, path, name, ...(seconds ? { seconds } : {}) };
+  async function photo(f: File, motion?: File): Promise<Attachment> {
+    const full = media.hd && hd ? f : await shrinkImage(f, limits.photoPx);
+    const small = await shrinkImage(f, limits.previewPx);
+    const a: Attachment = { kind: "photo", path: await up.put(full, f.name), name: f.name, quality: media.hd && hd ? "hd" : "standard" };
+    if (small !== f && small.size < full.size) a.preview = await up.put(small, `small-${f.name}`);
+    if (motion) a.live = await up.put(motion, motion.name);
+    return a;
   }
 
-  async function send(files: Attachment[], transcript: string | null) {
-    clientId.current ??= crypto.randomUUID();
-    const r = await sendAttachmentsAction({ thread: threadId, body: "", files, transcript, clientId: clientId.current });
-    if (r.error) { setError(r.error); return false; }
-    clientId.current = null;
-    router.refresh();
-    return true;
-  }
-
-  async function onFiles(list: FileList | null) {
-    if (!list?.length || busy) return;
-    setBusy(true); setError(null);
-    const done: Attachment[] = [];
-    for (const f of Array.from(list)) {
-      const a = await upload(f, f.name, kindOfFile(f.type));
-      if (typeof a === "string") { setError(a); setBusy(false); return; }
-      done.push(a);
-    }
-    await send(done, null);
-    if (pick.current) pick.current.value = "";
-    setBusy(false);
+  async function onFiles(input: HTMLInputElement) {
+    const list = Array.from(input.files ?? []);
+    if (!list.length) return;
+    await up.run(async () => {
+      const groups = media.livePhotos ? pairLive(list) : list.map((still) => ({ still, motion: undefined }));
+      const out: Attachment[] = [];
+      for (const g of groups) {
+        const kind = kindOfFile(g.still.type);
+        out.push(kind === "photo" ? await photo(g.still, g.motion) : { kind, path: await up.put(g.still, g.still.name), name: g.still.name });
+      }
+      return out;
+    });
+    input.value = "";
   }
 
   async function sendVoice() {
-    if (!voice.clip || busy) return;
-    setBusy(true); setError(null);
-    const a = await upload(voice.clip.blob, `voice.${EXT[voice.clip.type] ?? "webm"}`, "voice", voice.clip.seconds);
-    if (typeof a === "string") setError(a);
-    else if (await send([a], voice.clip.transcript || null)) voice.clear();
-    setBusy(false);
+    const clip = voice.clip;
+    if (!clip) return;
+    const extra = trim && media.voiceTrim ? trimFields(trim, clip.seconds) : {};
+    const ok = await up.run(async () => [{ kind: "voice", path: await up.put(clip.blob, `voice.${EXT[clip.type] ?? "webm"}`), seconds: clip.seconds, ...extra }],
+      clip.transcript || null);
+    if (ok) { voice.clear(); setTrim(null); }
   }
 
   const small = buttonClass("secondary", "md", "min-h-12");
+  const error = up.error ?? voice.error;
   return (
     <div className="grid gap-2">
-      {(error ?? voice.error) && <p role="alert" className="error-box">{error ?? voice.error}</p>}
+      {error && <p role="alert" className="error-box">{error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <input ref={pick} type="file" multiple accept="image/*,video/*,application/pdf" className="sr-only" id={`pick-${threadId}`}
-          onChange={(e) => void onFiles(e.target.files)} />
-        <label htmlFor={`pick-${threadId}`} className={cx(small, busy && "pointer-events-none opacity-60")}><Icon name="image" size={18} />Photo or file</label>
+        <input id={id} type="file" multiple accept="image/*,video/*,application/pdf" className="sr-only" onChange={(e) => void onFiles(e.currentTarget)} />
+        <label htmlFor={id} className={cx(small, up.busy && "pointer-events-none opacity-60")}><Icon name="image" size={18} />Photo or file</label>
+        {media.hd && (
+          <label className="inline-flex min-h-12 items-center gap-2 px-1 font-semibold">
+            <input type="checkbox" checked={hd} onChange={(e) => setHd(e.target.checked)} className="h-5 w-5" />HD
+          </label>
+        )}
+        {media.scanning && <ScanButton up={up} photoPx={limits.photoPx} />}
+        {media.stickers && <StickerPicker up={up} packs={stickers} />}
         {voice.recording ? (
           <button type="button" onClick={voice.stop} className={buttonClass("primary", "md", "min-h-12")}>
             <Icon name="stop" size={18} />Stop <span className="num">{voice.seconds}s</span>
           </button>
-        ) : (
-          <button type="button" onClick={() => void voice.start()} disabled={busy} className={small}><Icon name="mic" size={18} />Voice message</button>
-        )}
+        ) : !voice.clip && <button type="button" onClick={() => void voice.start()} disabled={up.busy} className={small}><Icon name="mic" size={18} />Voice message</button>}
         {voice.clip && !voice.recording && (
           <>
-            <button type="button" onClick={() => void sendVoice()} disabled={busy} className={buttonClass("primary", "md", "min-h-12")}>
-              <Icon name="send" size={18} />{busy ? "Sending…" : `Send voice (${voice.clip.seconds}s)`}
+            <button type="button" onClick={() => void sendVoice()} disabled={up.busy} className={buttonClass("primary", "md", "min-h-12")}>
+              <Icon name="send" size={18} />{up.busy ? "Sending…" : `Send voice (${voice.clip.seconds}s)`}
             </button>
-            <button type="button" onClick={voice.clear} disabled={busy} className={small}>Discard</button>
+            {media.voiceTrim && voice.clip.seconds > 1 && !trim && <button type="button" onClick={() => setTrim({ start: 0, end: voice.clip?.seconds ?? 1 })} className={small}>Trim</button>}
+            <button type="button" onClick={() => { voice.clear(); setTrim(null); }} disabled={up.busy} className={small}>Discard</button>
           </>
         )}
-        {busy && !voice.clip && <span role="status" className="text-[14px] text-muted">Uploading…</span>}
+        {up.busy && !voice.clip && <span role="status" className="text-[14px] text-muted">Uploading…</span>}
       </div>
+      {voice.clip && trim && <VoiceTrim seconds={voice.clip.seconds} trim={trim} onChange={setTrim} />}
       {voice.clip?.transcript && !voice.recording && <p className="text-[15px] text-muted">&ldquo;{voice.clip.transcript}&rdquo;</p>}
+      {media.videoNotes && <VideoNoteButton up={up} maxSeconds={limits.videoNoteSeconds} />}
     </div>
   );
 }

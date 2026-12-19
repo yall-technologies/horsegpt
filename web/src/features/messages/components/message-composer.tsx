@@ -11,8 +11,11 @@ import { ScheduleFields } from "./schedule-fields";
 import { PlusSheet } from "./plus-sheet";
 import type { ActionSwitches } from "../services/action-switches";
 import { mentionChoices } from "../services/mention-choices";
+import { mediaSwitches } from "../services/media-switches";
+import { mediaPrefs } from "../services/media-prefs";
+import { stickerPacks } from "../services/sticker-packs";
 
-// The send box in a conversation: text, plus photo, file and voice (limits from the admin panel). With a reply it
+// The send box in a conversation: text, plus photos, files, voice, video notes, scans and stickers (limits from the admin panel). With a reply it
 // shows the message being answered; with root it answers in that message's side thread; with an edit it becomes the
 // edit box for that message. @ Mention puts a member's handle in the text.
 export async function MessageComposer({ threadId, replyTo, editing, root, mentionAll, canSchedule, on }: {
@@ -27,7 +30,8 @@ export async function MessageComposer({ threadId, replyTo, editing, root, mentio
         extra={<div className="flex items-center justify-between gap-2 text-[14.5px]"><span className="font-semibold">Editing your message. Everyone sees &ldquo;Edited&rdquo;.</span>{cancel}</div>} />
     );
   }
-  const [limits, choices] = await Promise.all([sendLimits(), mentionChoices(threadId)]);
+  const [limits, choices, media, prefs] = await Promise.all([sendLimits(), mentionChoices(threadId), mediaSwitches(), mediaPrefs()]);
+  const stickers = media.stickers ? await stickerPacks() : [];
   const hidden: Record<string, string> = { thread: threadId };
   if (root) hidden.thread_root = root;
   else if (replyTo) hidden.reply_to = replyTo.id;
@@ -41,6 +45,6 @@ export async function MessageComposer({ threadId, replyTo, editing, root, mentio
   return (
     <SendBox action={sendMessageAction} hidden={hidden}
       label="Write a message" placeholder={root ? "Answer in this thread" : replyTo ? "Write your reply" : "Write a message"} sticky
-      extra={<>{!root && quote}<MentionPicker choices={choices.rows} allowAll={Boolean(mentionAll)} />{canSchedule && !root && !replyTo && <ScheduleFields />}{on && !root && <PlusSheet threadId={threadId} on={on} />}<AttachBar threadId={threadId} voiceSeconds={limits.voiceSeconds} fileMb={limits.fileMb} /></>} />
+      extra={<>{!root && quote}<MentionPicker choices={choices.rows} allowAll={Boolean(mentionAll)} />{canSchedule && !root && !replyTo && <ScheduleFields />}{on && !root && <PlusSheet threadId={threadId} on={on} />}<AttachBar threadId={threadId} limits={limits} media={media} hdDefault={prefs.hdDefault} stickers={stickers} /></>} />
   );
 }

@@ -4,8 +4,10 @@ import type { ActionSwitches } from "../services/action-switches";
 import { MessageBubble } from "./message-bubble";
 import { chatObjects } from "../services/chat-objects";
 import { locationsFor } from "../services/locations-for";
+import { mediaSwitches } from "../services/media-switches";
+import { mediaPrefs } from "../services/media-prefs";
 
-// The bubbles of one conversation (with their polls, checklists and event cards), oldest first, with older/newest paging. In a 1:1 chat `otherName` names the other
+// The bubbles of one conversation (with their polls, checklists, event cards and my low-data choice), oldest first, with older/newest paging. In a 1:1 chat `otherName` names the other
 // member and "Read" shows under your last message; in a group or team chat (otherName null) each bubble shows its sender.
 export async function MessageList({ threadId, rows, page, before, otherName, otherReadAt, empty, links, on, translations }: {
   threadId: string; rows: Message[]; page: number; before: string | null; otherName: string | null;
@@ -13,7 +15,8 @@ export async function MessageList({ threadId, rows, page, before, otherName, oth
 }) {
   const now = new Date();
   const ids = rows.map((m) => m.id);
-  const [objects, spots] = await Promise.all([chatObjects(ids), locationsFor(ids)]);
+  const [objects, spots, media, prefs] = await Promise.all([chatObjects(ids), locationsFor(ids), mediaSwitches(), mediaPrefs()]);
+  const view = { lowData: media.lowData && prefs.lowData, livePhotos: media.livePhotos, speed: media.speed, describe: media.alt };
   const first = rows[0];
   const lastMineAt = [...rows].reverse().find((m) => m.from_me)?.sent_at ?? null;
   return (
@@ -29,7 +32,7 @@ export async function MessageList({ threadId, rows, page, before, otherName, oth
             const read = lastMine && otherReadAt && otherReadAt >= m.sent_at;
             return (
               <MessageBubble key={m.id} threadId={threadId} m={m} who={m.from_me ? "You" : otherName ?? m.sender_name}
-                showName={!otherName && !m.from_me} status={lastMine ? (read ? "Read" : "Sent") : null} links={links} on={on} now={now} translated={translations?.get(m.id)} object={objects.get(m.id)} spot={spots.get(m.id)} />
+                showName={!otherName && !m.from_me} status={lastMine ? (read ? "Read" : "Sent") : null} links={links} on={on} now={now} translated={translations?.get(m.id)} object={objects.get(m.id)} spot={spots.get(m.id)} view={view} />
             );
           })}
         </ol>

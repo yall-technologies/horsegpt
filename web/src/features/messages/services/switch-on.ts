@@ -7,7 +7,10 @@ import { supabaseServer } from "@core/supabase/server";
 export type MessagesSwitch = "messages_app_on" | "messages_ai_tool_on" | "messages_edit_on" | "messages_reactions_on"
   | "messages_pins_on" | "messages_saved_on" | "messages_rich_text_on" | "messages_threads_on" | "messages_mentions_all_on"
   | "messages_reminders_on" | "messages_scheduled_on" | "messages_translate_on" | "messages_auto_translate_on"
-  | "messages_polls_on" | "messages_checklists_on" | "messages_events_in_chat_on" | "messages_location_on" | "messages_checkin_on";
+  | "messages_polls_on" | "messages_checklists_on" | "messages_events_in_chat_on" | "messages_location_on" | "messages_checkin_on"
+  | "messages_hd_media_on" | "messages_low_data_on" | "messages_live_photos_on" | "messages_video_notes_on" | "messages_voice_trim_on"
+  | "messages_playback_speed_on" | "messages_alt_text_on" | "messages_albums_on" | "messages_media_tab_on" | "messages_photo_search_on"
+  | "messages_scanning_on" | "messages_stickers_on";
 
 export async function switchOn(key: MessagesSwitch): Promise<boolean> {
   try {

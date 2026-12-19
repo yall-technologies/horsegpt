@@ -14,10 +14,11 @@ import { REMIND_HOURS } from "../domain/repeat";
 
 const row = "flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-left font-semibold hover:bg-soft";
 
-// The message actions sheet (BarnLine M16): react, reply, reply in thread, translate, copy, edit, pin, remind me, save, delete or
+// The message actions sheet (BarnLine M16): react, reply, reply in thread, translate, copy, edit, describe photo, pin, remind me, save, delete or
 // report. A fold-out, so it works with one thumb and without scripts; each action is hidden when Admin Studio turns it
 // off.
-export function MessageActions({ threadId, m, on }: { threadId: string; m: Message; on: ActionSwitches }) {
+export function MessageActions({ threadId, m, on, describe }: { threadId: string; m: Message; on: ActionSwitches; describe: boolean }) {
+  const hasPhoto = m.attachments.some((a) => a.kind === "photo" || a.kind === "video");
   const tool = (name: string, flip: boolean) => (
     <><input type="hidden" name="message" value={m.id} /><input type="hidden" name="thread" value={threadId} />
       <input type="hidden" name="tool" value={name} /><input type="hidden" name="on" value={flip ? "1" : "0"} /></>
@@ -46,6 +47,7 @@ export function MessageActions({ threadId, m, on }: { threadId: string; m: Messa
         {on.translate && !m.from_me && m.body && <Link href={`/messages/${threadId}?tr=${m.id}#m-${m.id}`} className={row}><Icon name="globe" size={18} />Translate</Link>}
         {m.body && <CopyButton text={m.body} label="Copy text" />}
         {on.edit && m.from_me && !m.hidden && m.body && <Link href={`/messages/${threadId}?edit=${m.id}`} className={row}><Icon name="pencil" size={18} />Edit</Link>}
+        {describe && m.from_me && !m.hidden && hasPhoto && <Link href={`/messages/m/${m.id}/describe`} className={row}><Icon name="image" size={18} />Describe photo</Link>}
         {m.from_me && m.edited && <Link href={`/messages/m/${m.id}/history`} className={row}><Icon name="clock" size={18} />Earlier versions</Link>}
         {on.pins && !m.hidden && (
           <form action={messageToolAction}>{tool("pin", !m.pinned)}

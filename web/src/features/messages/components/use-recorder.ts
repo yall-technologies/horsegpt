@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { MS_PER_SECOND } from "../domain/attachment";
+import { MS_PER_SECOND } from "../domain/media";
 
 // Records a voice message on the phone (microphone asked at the first tap), stops at the admin-set longest length,
 // and keeps the live words when the browser can hear them (the transcript; empty when it can't).
