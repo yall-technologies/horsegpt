@@ -1,0 +1,32 @@
+# Playbook: build or rebuild one mini-app. Locked (rule PB-1 in _template.yaml).
+# Sources: Refactor Execution and Speed-Up Plan 2026-12-19 v1 (Drive 15gtxg-Rkno4XFQBrxO3wWyBe-UeFqVKYAX4yQQ1_ZP0),
+# Kinnon's Prompt 2 (track builder) and Prompt 3 (inspector), message cmsg_01WW137n9H7GCZqBpA7dWu7D8mneSSNzUCqPVDXB7q5L3H,
+# the UX blueprint (Drive 1fUjSlS7Z5d8bwfd3SwDUPv0OmS5fOhEpyVCCEtTaQRY), the code law in the project instructions,
+# and the full-auto build mode message cmsg_01WW137n9H7GCZqBpA7dWu7DGwbQN5fHUMYEuf1iRRWz2k.
+id: mini-app
+title: Build or rebuild one mini-app
+version: 1
+purpose: Every mini-app is built the same way, wired end to end, proven, inspected and merged with a proof record.
+owner: kinnon
+triggers:
+  paths: ["web/src/features/*/**", "web/app/**"]
+  runtime: []
+subject: pr
+checked_by: [ci, inspector]
+steps:
+  - { id: MA-1, name: "Start-of-session check: git status, last 5 commits, refactor-map.yaml, features/index.ts, catalog.ts, Handoffs tab BLOCKED rows", who: builder, when: before_pr, must_leave: [gate_log], may_skip: false }
+  - { id: MA-2, name: "Pick the next app from .blueprint/refactor-map.yaml order; its catalog row exists and Kinnon has seen it", who: builder, when: before_pr, must_leave: [catalog_row], may_skip: false }
+  - { id: MA-3, name: "Spec or delta spec with a deep competitor and usage audit; every walkthrough item is Day 1, nothing parked", who: builder, when: before_pr, must_leave: [spec_link], may_skip: false }
+  - { id: MA-4, name: "Side branch phase<N>/track-<x>-<app>; touch only web/src/features/<app>/, its route wrappers, its tests and change files", who: builder, when: in_pr, must_leave: [commit], may_skip: false }
+  - { id: MA-5, name: "Move, split and wrap: two doors (index.ts phone-safe, server.ts server-only) plus manifest.ts with real store name, tagline up to 30 characters, pin, age rating; no file over 300 lines; no reach-ins", who: builder, when: in_pr, must_leave: [gate_log], may_skip: false }
+  - { id: MA-6, name: "Rules as data: every limit, prompt, switch and quota is a database row with an Admin Studio editor; public by default with owner switches; only Kinnon's written rules restrict", who: builder, when: in_pr, must_leave: [gate_log], may_skip: false }
+  - { id: MA-7, name: "Wire it: every screen has a route and a nav or link entry, every server function has a caller, every table a reader, every timed route a schedule, every setting an editor (no new dead ends)", who: builder, when: in_pr, must_leave: [gate_log], may_skip: false }
+  - { id: MA-8, name: "UX states: empty, loading, error, offline, voice input on every field, buttons at least 48px, report and block where members post, help and suggestion box", who: builder, when: in_pr, must_leave: [screenshot], may_skip: false }
+  - { id: MA-9, name: "Full gate green with raw output: npm run build, scripts/gate.sh <app>, RLS tests, Playwright phone and laptop; never weaken a check", who: builder, when: before_merge, must_leave: [gate_log, test_log, ci_run], may_skip: false }
+  - { id: MA-10, name: "Database changes go as a bundle with an undo file each, add-only; any DROP, TRUNCATE, destructive ALTER or mail/fleet_ops/yalls_id touch is a hard stop", who: builder, when: before_merge, must_leave: [undo_file], may_skip: "the PR has no database change file" }
+  - { id: MA-11, name: "End-of-phase join-up: features/index.ts, catalog.ts, core/events/registry.ts, core/policy/registry.ts, refactor-map regenerated", who: builder, when: before_merge, must_leave: [commit], may_skip: "this PR is a track PR, not the join-up PR" }
+  - { id: MA-12, name: "Fresh read-only Opus inspector pass (Prompt 3): security and minor safety, barn-reality UX, zero hard-coding, doors; verdict VERIFIED for the head commit", who: inspector, when: before_merge, must_leave: [inspector_verdict], may_skip: false }
+  - { id: MA-13, name: "Merge under the standing full-auto message (or Kinnon's go by name when it no longer covers the change)", who: pipeline, when: after_merge, must_leave: [approval, commit], may_skip: false }
+  - { id: MA-14, name: "db-apply through the pipeline after a backup, then SYNC-1 three-way match green, written in the tracker", who: pipeline, when: after_merge, must_leave: [backup, sync_check], may_skip: "the PR has no database change file" }
+  - { id: MA-15, name: "Append the inspector's lessons to .blueprint/lessons/mini-app.yaml and update the catalog row status", who: builder, when: after_merge, must_leave: [lesson], may_skip: false }
+done_when: The app's screens work on real data on phone and laptop, the inspector said VERIFIED, it is on main and live, SYNC-1 is green, and the proof record is complete.

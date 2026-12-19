@@ -877,6 +877,18 @@
    "updated_at",
    "barn_id"
   ],
+  "change_requests": [
+   "id",
+   "kind",
+   "target_ids",
+   "what",
+   "why",
+   "status",
+   "pr",
+   "approval_ref",
+   "created_at",
+   "decided_at"
+  ],
   "chat_stops": [
    "conversation_id",
    "requested_at"
@@ -2586,6 +2598,25 @@
    "priority",
    "storage_gb"
   ],
+  "playbook_steps": [
+   "playbook_id",
+   "step_id",
+   "position",
+   "name",
+   "who",
+   "when_at",
+   "must_leave",
+   "may_skip"
+  ],
+  "playbooks": [
+   "id",
+   "version",
+   "hash",
+   "body",
+   "approval_ref",
+   "sync_no",
+   "loaded_at"
+  ],
   "post_comments": [
    "id",
    "post_id",
@@ -2718,6 +2749,37 @@
    "notes",
    "created_by",
    "created_at"
+  ],
+  "proof_gaps": [
+   "run_id",
+   "playbook_id",
+   "subject_kind",
+   "subject_ref",
+   "roadmap_item",
+   "step_id",
+   "step_name",
+   "when_at",
+   "status",
+   "why"
+  ],
+  "proof_runs": [
+   "id",
+   "playbook_id",
+   "playbook_hash",
+   "subject_kind",
+   "subject_ref",
+   "roadmap_item",
+   "status",
+   "started_at",
+   "finished_at"
+  ],
+  "proof_steps": [
+   "run_id",
+   "step_id",
+   "status",
+   "why",
+   "evidence",
+   "at"
   ],
   "provider_horses": [
    "provider_id",
@@ -14346,6 +14408,56 @@
     "type": "trigger"
    }
   ],
+  "playbook_load": [
+   {
+    "args": [
+     "p_body",
+     "p_hash",
+     "p_approval",
+     "p_sync"
+    ],
+    "required": [
+     "p_body",
+     "p_hash",
+     "p_approval",
+     "p_sync"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "playbook_lock": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "playbook_problem": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "playbook_unload": [
+   {
+    "args": [
+     "p_sync"
+    ],
+    "required": [
+     "p_sync"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "post_author": [
    {
     "args": [
@@ -14710,6 +14822,18 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "proof_record": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "public_event_page": [

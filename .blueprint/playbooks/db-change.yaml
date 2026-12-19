@@ -1,0 +1,22 @@
+# Playbook: change the database (any file in web/supabase/migrations). Locked (rule PB-1). SYNC-1 rule.
+id: db-change
+title: Change the database
+version: 1
+purpose: Every database change is a file with an undo, add-only, applied only by the pipeline after a backup, and recorded.
+owner: kinnon
+triggers:
+  paths: ["web/supabase/migrations/**", "web/supabase/undo/**", "web/supabase/bundles/**"]
+  runtime: []
+subject: pr
+checked_by: [ci, inspector]
+steps:
+  - { id: DB-1, name: "Spec or finding the change answers", who: builder, when: before_pr, must_leave: [spec_link], may_skip: false }
+  - { id: DB-2, name: "Change file plus undo file; db_guard refuses DROP, TRUNCATE, destructive ALTER and mail/fleet_ops/yalls_id", who: builder, when: in_pr, must_leave: [undo_file, gate_log], may_skip: false }
+  - { id: DB-3, name: "Undo and redo round trip on a fresh local database; RLS tests green", who: builder, when: before_merge, must_leave: [test_log], may_skip: false }
+  - { id: DB-4, name: "Bundle yaml lists files in order with their undo", who: builder, when: before_merge, must_leave: [commit], may_skip: false }
+  - { id: DB-5, name: "Every new table, function and setting has a reader, caller or editor (no dead ends)", who: builder, when: before_merge, must_leave: [gate_log], may_skip: false }
+  - { id: DB-6, name: "Inspector pass on the change and its undo; verdict VERIFIED", who: inspector, when: before_merge, must_leave: [inspector_verdict], may_skip: false }
+  - { id: DB-7, name: "Approval: standing full-auto message for add-only changes, Kinnon's go by name for anything else", who: kinnon, when: after_merge, must_leave: [approval], may_skip: false }
+  - { id: DB-8, name: "Backup, db-apply through the pipeline, then three-way match green", who: pipeline, when: after_merge, must_leave: [backup, ci_run, sync_check], may_skip: false }
+  - { id: DB-9, name: "Lessons appended to .blueprint/lessons/db-change.yaml", who: builder, when: after_merge, must_leave: [lesson], may_skip: false }
+done_when: The change is on main, applied by the pipeline, recorded on live's list, SYNC-1 green, proof record complete.

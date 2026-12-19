@@ -1,0 +1,53 @@
+# The process-definition template (the meta-playbook). Every file in .blueprint/playbooks/ must match it, or
+# scripts/playbook/template_check.py fails the PR and horsegpt.playbook_load() refuses to load it into the database.
+# Based on in-toto layouts (named steps, who may do each, what each step must leave behind, a final check),
+# SOC 2 CC8.1 change evidence, ISO 9001 7.5 (approved, versioned, protected documents) and OpenLineage runs.
+# Locked: changing this file needs a PR and Kinnon's yes (rule PB-1 below).
+template_version: 1
+required_fields:
+  id: "kebab-case, same as the file name"
+  title: "plain words"
+  version: "whole number, +1 on every change"
+  purpose: "one sentence"
+  owner: "kinnon (the only one who can approve a change to the steps)"
+  triggers: "what starts a run: paths (files a PR touches) and/or runtime (a database event)"
+  subject: "what one run is about: pr, load_run, record_merge, settings_change, ai_rule_change, event_record"
+  checked_by: "list: ci (PR check), database (trigger or proof_gaps view), inspector"
+  steps: "ordered list; ids unique; each step uses the step fields below"
+  done_when: "plain words"
+step_fields:
+  id: "PREFIX-n, unique inside the playbook"
+  name: "plain words"
+  who: "builder | inspector | pipeline | database | kinnon"
+  when: "before_pr | in_pr | before_merge | after_merge | runtime"
+  must_leave: "list of evidence kinds (see evidence_kinds); at least one"
+  may_skip: "false, or the one written reason it may be marked n/a"
+evidence_kinds:
+  gate_log: "raw output file of scripts/gate.sh or a named check, path in /mnt/project-files/gate-logs or a CI run URL"
+  ci_run: "GitHub Actions run URL with conclusion success for the evaluated commit"
+  test_log: "raw test output (unit, RLS, Playwright phone and laptop)"
+  inspector_verdict: "the read-only inspector's verdict text, must say VERIFIED for the commit it read"
+  spec_link: "Drive doc or sheet row the work was built from"
+  catalog_row: "row in the mini-app index and catalog sheet"
+  undo_file: "path of the undo change file"
+  backup: "db-backup run URL with restore count check"
+  sync_check: "three-way match run URL (main = horsegpt.com = database list)"
+  audit_row: "audit_log id or load_runs id written by the database"
+  screenshot: "phone and laptop screenshot paths"
+  approval: "link to Kinnon's message or decision card, or the standing full-auto message id"
+  lesson: "line appended to .blueprint/lessons/<playbook>.yaml"
+  commit: "commit sha"
+required_steps:  # every playbook must contain a step with each of these kinds of evidence
+  - spec_link
+  - gate_log
+  - inspector_verdict
+  - approval
+  - lesson
+rules:
+  - { id: PB-1, rule: "Steps are locked. A change to any playbook (or this template) needs a PR, a version bump, a new hash in .blueprint/playbooks/lock.yaml with Kinnon's approval link, and a database sync change file." }
+  - { id: PB-2, rule: "Lessons are append-only, in .blueprint/lessons/; old lines never change. A lesson that should change a step becomes a PB-1 change." }
+  - { id: PB-3, rule: "Every run leaves one proof record (.blueprint/proof/<playbook>/<run>.yaml for PRs; horsegpt.proof_runs for runtime). A PR whose files trigger a playbook fails CI without a complete record." }
+  - { id: PB-4, rule: "A new process is a new playbook file. It loads only if it matches this template; the database refuses anything else." }
+  - { id: PB-5, rule: "Never mark a step done without its evidence. UNKNOWN is allowed in a backfill record and counts as missing." }
+  - { id: DE-1, rule: "Nothing merges that adds a dead end (scripts/deadends/check.py)." }
+  - { id: DE-2, rule: ".blueprint/dead-ends.yaml can only shrink; adding a line needs Kinnon's yes." }

@@ -1,0 +1,42 @@
+name: process-proof
+# Proof of process (Kinnon, Dec 19): every PR follows its locked playbook and proves it; nothing adds a dead end.
+# On a PR: the template, lock, lessons and dead-end checks, then the proof record and roadmap order for this branch.
+# On main: copies the proof records into the database (horsegpt.proof_runs) so Admin Studio > Process proof lists
+# every step still owed. Rules: .blueprint/playbooks/_template.yaml (PB-1..PB-5, DE-1, DE-2).
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    name: process proof
+    if: github.event_name == 'pull_request'
+    runs-on: [self-hosted, linux, horsegpt]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+      - run: python3 scripts/playbook/template_check.py
+      - run: python3 scripts/playbook/lock_tool.py check
+      - run: python3 scripts/playbook/lessons_check.py --base origin/${{ github.base_ref }}
+      - run: python3 scripts/deadends/check.py
+      - run: python3 scripts/playbook/proof_check.py --base origin/${{ github.base_ref }} --branch "${{ github.head_ref }}"
+
+  sync:
+    name: proof records into the database
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, horsegpt]
+    environment: db-live
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+      - run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - run: python3 scripts/playbook/proof_sync.py
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}

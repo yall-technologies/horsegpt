@@ -1,0 +1,17 @@
+# Playbooks and proof of process: 2 add-only change files (new tables, view and functions; no existing object changes).
+# Covered by Kinnon's standing full-auto message cmsg_01WW137n9H7GCZqBpA7dWu7DGwbQN5fHUMYEuf1iRRWz2k (add-only),
+# after the inspector says VERIFIED and a backup is taken.
+bundle: 20261219_playbooks_proof
+branch: blueprint/playbooks-proof-deadends
+apply_in_order:
+  - file: migrations/20261219180000_horsegpt_playbooks_and_proof.sql
+    does: locked playbook tables, proof runs and steps, change requests, the proof gaps view, and the template check in the database
+    undo: undo/UNDO_20261219180000_horsegpt_playbooks_and_proof.sql
+  - file: migrations/20261219180803_horsegpt_playbooks_sync_1.sql
+    does: loads the 10 playbooks and the template from .blueprint/playbooks (sync 1)
+    undo: undo/UNDO_20261219180803_horsegpt_playbooks_sync_1.sql
+undo_in_order: [180803, 180000]
+before:
+  - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts
+after:
+  - three-way match green (SYNC-1); Admin Studio > Process proof shows 11 locked playbooks
