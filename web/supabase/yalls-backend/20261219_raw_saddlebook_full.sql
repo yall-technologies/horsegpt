@@ -1,0 +1,3 @@
+-- Add-only (Dec 19 2026): raw.saddlebook_full_events and raw.saddlebook_full_runs, built and applied by
+-- scripts/loaders/saddlebook/load.py from a pull read in Kinnon's own signed-in Chrome (collect.js).
+-- Undo: UNDO_20261219_raw_saddlebook_full.sql.

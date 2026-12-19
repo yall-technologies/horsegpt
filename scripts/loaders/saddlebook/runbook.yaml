@@ -1,0 +1,24 @@
+# Runbook: how SaddleBook results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: saddlebook
+name: SaddleBook
+url: https://saddlebook.com
+login: own
+steps:
+  - Kinnon signs in to saddlebook.com himself in Chrome on the Mac Studio (results pages need a free account).
+  - In that tab, set window.SB_IDS to the event ids wanted and run collect.js; it reads each event page,
+    every class the scoreboard lists and every scoreboard page, one request every 1.5 seconds.
+  - When window.__sb.running is false, run exportSb() to save saddlebook_pull.json to Downloads.
+  - load.py adds new rows to raw.saddlebook_full_events and raw.saddlebook_full_runs.
+pull:
+  script: collect.js
+  args: []
+  resumable: false
+  max_minutes: 360
+records: events.*.courses.*.rows.*
+expected_fields: [rider, horse, time, rank]
+normal:
+  min_rows: 1
+markers:
+  sign_in: [users/sign_in, LOGIN_EXPIRED]
+  blocked: ["BLOCKED:"]
+fix_login: "Sign in to saddlebook.com again in Chrome on the Mac Studio."
