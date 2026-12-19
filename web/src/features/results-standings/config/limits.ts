@@ -31,3 +31,6 @@ export const ORDINAL = { base: 10, teenFirst: 11, teenLast: 13, third: 3 } as co
  * and the middle and slow-end shares of reads. */
 export const HEALTH = { fastMs: 100, okMs: 300, slowMs: 1000, slowestMs: 3000, tenths: 10, percent: 100, middle: 0.5, slowEnd: 0.95 } as const;
 export const READ_MS_BUCKETS = [HEALTH.fastMs, HEALTH.okMs, HEALTH.slowMs, HEALTH.slowestMs] as const;
+// The storage bucket that holds members' own uploads (videos included). uploads-documents owns it (its BUCKET); named here so
+// reading a run's video doesn't import that app's server door, which imports Results back (an import loop). Join-up: move to core.
+export const STORAGE = { memberFiles: "records" } as const;

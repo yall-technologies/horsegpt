@@ -12,6 +12,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { ActionForm } from "@/components/community/action-form";
 import { Select, TextInput } from "@/components/community/bits";
 import { SportResultSummary } from "../components/sport-result-summary";
+import { TrustChip } from "@features/uploads-documents";
 import { addSportResultAction } from "../actions/add-sport-result-action";
 import { appealSportResultAction } from "../actions/appeal-sport-result-action";
 import { disputeSportResultAction } from "../actions/dispute-sport-result-action";
@@ -84,7 +85,7 @@ export async function SportResultsPage({ searchParams }: { searchParams: Promise
           <ul className="grid gap-3">
             {myHere.map((r) => (
               <li key={r.id} className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
-                <SportResultSummary r={r} sports={sports} />
+                <SportResultSummary r={r} sports={sports} trust={<TrustChip level={r.trust_level} />} />
                 {r.status === "rejected" && !r.appealed_at && (
                   <ActionForm action={appealSportResultAction} submit="Appeal" variant="secondary" hidden={{ id: r.id }}>
                     <TextInput name="reason" label="Why it should stand" maxLength={1000} />
@@ -104,7 +105,7 @@ export async function SportResultsPage({ searchParams }: { searchParams: Promise
             <ul className="grid gap-3">
               {reviewed.data.map((r) => (
                 <li key={r.id} className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
-                  <SportResultSummary r={r} sports={sports} />
+                  <SportResultSummary r={r} sports={sports} trust={<TrustChip level={r.trust_level} />} />
                   {me && r.status === "approved" && r.submitted_by !== me.userId && (
                     <details>
                       <summary className="cursor-pointer font-semibold">Something wrong? Dispute it</summary>

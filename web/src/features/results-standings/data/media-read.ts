@@ -1,8 +1,7 @@
 import "server-only";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
-import { BUCKET } from "@features/uploads-documents/server";
-import { LIST, TIME } from "../config/limits";
+import { LIST, STORAGE, TIME } from "../config/limits";
 import type { Split } from "../domain/splits";
 
 // W42 (RS-43): video, replay links and splits on one run. Row security on run_media decides which rows the viewer
@@ -25,7 +24,7 @@ export async function runMedia(kind: string, ref: string): Promise<{ ok: boolean
     .filter((u) => /^video\//.test(u.mime_type ?? "")).map((u) => [u.id, u]));
   const ok = vids.filter((v) => files.get(v.upload_id!)?.owner_id === v.member_id);
   const { data: signed } = ok.length
-    ? await svc.storage.from(BUCKET).createSignedUrls(ok.map((v) => files.get(v.upload_id!)!.file_path), TIME.videoLinkSeconds)
+    ? await svc.storage.from(STORAGE.memberFiles).createSignedUrls(ok.map((v) => files.get(v.upload_id!)!.file_path), TIME.videoLinkSeconds)
     : { data: [] };
   const byPath = new Map((signed ?? []).map((s) => [s.path, s.signedUrl]));
   return { ok: true, rows: rows.map((r) => (r.kind === "video" ? { ...r, watch: byPath.get(files.get(r.upload_id ?? "")?.file_path ?? "") ?? null } : r)) };

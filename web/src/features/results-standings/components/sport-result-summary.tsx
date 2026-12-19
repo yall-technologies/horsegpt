@@ -1,5 +1,5 @@
 import { Badge } from "@core/ui/badge";
-import { TrustChip } from "@features/uploads-documents";
+import type { ReactNode } from "react";
 import { STATUS_WORDS, sportLabel, type UploadSport } from "../domain/sport-results-core";
 import type { SportResult } from "../domain/sport-types";
 import { ORDINAL } from "../config/limits";
@@ -21,7 +21,8 @@ function ord(n: number) {
 }
 
 // One member-added result: what it says, where it comes from, and its review status in words.
-export function SportResultSummary({ r, sports, showSport }: { r: SportResult; sports: UploadSport[]; showSport?: boolean }) {
+// The trust chip comes from the caller (uploads-documents owns it), so this file needs no import from that app (no import loop).
+export function SportResultSummary({ r, sports, showSport, trust }: { r: SportResult; sports: UploadSport[]; showSport?: boolean; trust?: ReactNode }) {
   const sport = sports.find((s) => s.id === r.discipline_id);
   const extras = [
     r.score_text && `${sport?.score ?? "Score"}: ${r.score_text}`,
@@ -43,7 +44,7 @@ export function SportResultSummary({ r, sports, showSport }: { r: SportResult; s
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={TONE[r.status]}>{STATUS_WORDS[r.status]}</Badge>
-        <TrustChip level={r.trust_level} />
+        {trust}
         <span className="text-[14px] text-muted">Added by a member</span>
       </div>
       {r.review_note && <p className="text-[15px] text-muted">Reviewer: {r.review_note}</p>}

@@ -48,3 +48,16 @@ export type EventExtra = {
   riders: { rider_key: string; hometown: string | null; member_no: string | null }[];
   points?: { rider_key: string; time_sec: number | null; points: number | string }[];
 };
+// Added Dec 19 (registry 20261219_statbook_event_run_extras.sql): producer, website, place, registered, division, pedigree.
+export type EventMore = {
+  details: {
+    name: string | null; producer: string | null; producer_website: string | null; venue: string | null; city: string | null; state: string | null;
+    dates_text: string | null; start_date: string | null; end_date: string | null; entry_fee: string | null; added_money: string | null;
+    source_url: string | null; source: string | null;
+  } | null;
+  runs: { class_name: string | null; place: string | null; horse_key: string | null; rider_key: string | null; time_sec: number | string | null; registered: boolean | null; division: string | null; go_round: string | null }[];
+};
+export type HorseMore = {
+  pedigree: { sire: string | null; dam: string | null; dam_sire: string | null; breed: string | null; foal_year: number | null; match_method: string | null } | null;
+  records: { reg_no: string | null; owner: string | null; breeder: string | null; sire: string | null; dam: string | null; dam_sire: string | null } | null;
+};

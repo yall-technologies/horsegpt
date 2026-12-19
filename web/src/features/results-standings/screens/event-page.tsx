@@ -9,6 +9,8 @@ import { ResultsTabs } from "../components/results-tabs";
 import { MoneyCell } from "../components/money-cell";
 import { SRC_LABEL, count, day, historyHref, param, timeOrScore, usd } from "../components/format";
 import { NUM } from "../config/limits";
+import { eventMore } from "../data/extras-read";
+import { feeList, indexRuns, runFacts, runKey, safeSite } from "../domain/run-extras";
 
 export const eventResultsMetadata: Metadata = { title: "Event results" };
 
@@ -26,7 +28,7 @@ export async function EventResultsPage({ params }: { params: Promise<{ src: stri
   const ref = param(raw);
   const back = <p><Link href="/results/find" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Find results</Link></p>;
   if (!isSrc(src)) return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<EmptyState icon="flag" title="No event here" body="This link doesn't point to a results source we hold." /></div>;
-  const [ev, pl, extra] = await Promise.all([getEvent(src, ref), eventPlacings(src, ref), eventExtra(src, ref)]);
+  const [ev, pl, extra, plus] = await Promise.all([getEvent(src, ref), eventPlacings(src, ref), eventExtra(src, ref), eventMore(src, ref)]);
   if (!ev.ok || !pl.ok) {
     const e = !ev.ok ? ev : !pl.ok ? pl : null;
     return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<ErrorState title={e?.offline ? "Published results aren't connected yet" : "This event didn't load"} body={e?.error} /></div>;
@@ -42,6 +44,10 @@ export async function EventResultsPage({ params }: { params: Promise<{ src: stri
   }
   for (const g of groups.values()) g.sort((a, b) => (a.place_n ?? NUM.lastPlace) - (b.place_n ?? NUM.lastPlace));
   const det = extra?.details ?? null;
+  const d2 = plus?.details ?? null;
+  const site = safeSite(d2?.producer_website);
+  const fee = feeList(det?.entry_fee ?? d2?.entry_fee);
+  const runInfo = indexRuns((plus?.runs ?? []).map((r) => ({ ...r, horse_ref: r.horse_key, rider_ref: r.rider_key })), () => null);
   const horseInfo = new Map((extra?.horses ?? []).map((h) => [h.horse_key, h]));
   const riderInfo = new Map((extra?.riders ?? []).map((r) => [r.rider_key, r]));
   const ptsKey = (rider: string, t: number | null) => `${rider}|${t == null ? "" : Number(t).toFixed(NUM.timeDecimals)}`;
@@ -57,18 +63,20 @@ export async function EventResultsPage({ params }: { params: Promise<{ src: stri
     ["Horses", horses ? count(horses) : "Not listed"],
     ["Paid out", usd(n(det?.total_paid_out) ?? head?.money ?? paid)],
     ...(fastest != null ? [["Fastest time", `${fastest.toFixed(NUM.timeDecimals)} s`] as [string, string]] : []),
-    ...(n(det?.added_money) ? [["Added money", usd(n(det?.added_money)!)] as [string, string]] : []),
-    ...(det?.entry_fee ? [["Entry fee", det.entry_fee] as [string, string]] : []),
+    ...(n(det?.added_money ?? d2?.added_money) ? [["Added money", usd(n(det?.added_money ?? d2?.added_money)!)] as [string, string]] : []),
+    ...(fee ? [["Entry fee", typeof fee === "string" ? fee : fee.map(usd).join(", ")] as [string, string]] : []),
   ];
   const more: [string, string][] = ([
-    ["Producer", det?.producer], ["Association", det?.association], ["Arena", det?.arena && det.arena !== det?.venue ? det.arena : null],
-    ["Address", det?.venue_address],
+    ["Producer", det?.producer ?? d2?.producer], ["Association", det?.association], ["Arena", det?.arena && det.arena !== det?.venue ? det.arena : null],
+    ["Address", det?.venue_address ?? ([d2?.venue, d2?.city, d2?.state].filter(Boolean).join(", ") || null)],
   ] as [string, string | null | undefined][]).filter((x): x is [string, string] => !!x[1]);
   const noHorses = !horses && extra?.platform ? NO_HORSES[extra.platform] : undefined;
-  const when = head?.start_date ? (head.end_date && head.end_date !== head.start_date ? `${day(head.start_date)} to ${day(head.end_date)}` : day(head.start_date)) : "Dates not listed";
-  const where = [head?.venue ?? det?.venue, head?.city ?? det?.city, head?.state ?? det?.state].filter(Boolean).join(", ");
+  const start = head?.start_date ?? d2?.start_date ?? null;
+  const end = head?.end_date ?? d2?.end_date ?? null;
+  const when = start ? (end && end !== start ? `${day(start)} to ${day(end)}` : day(start)) : "Dates not listed";
+  const where = [head?.venue ?? det?.venue ?? d2?.venue, head?.city ?? det?.city ?? d2?.city, head?.state ?? det?.state ?? d2?.state].filter(Boolean).join(", ");
   const unnamed = !head?.name || / event$/.test(head.name);
-  const title = (unnamed && det?.name) || head?.name || `Event ${ref}`;
+  const title = (unnamed && (det?.name ?? d2?.name)) || head?.name || `Event ${ref}`;
   return (
     <div className="mx-auto grid max-w-[1000px] gap-5">
       {back}
@@ -88,6 +96,10 @@ export async function EventResultsPage({ params }: { params: Promise<{ src: stri
             <dl className="grid gap-2 text-[15.5px]">
               {more.map(([k, v]) => <div key={k} className="flex flex-wrap gap-x-2"><dt className="text-muted">{k}:</dt><dd className="long-text">{v}</dd></div>)}
             </dl>
+          )}
+          {site && (
+            <p className="text-[15.5px]"><span className="text-muted">Producer website: </span>
+              <a href={site} target="_blank" rel="noopener noreferrer" className="underline long-text">{new URL(site).hostname}<span className="sr-only"> (opens a new tab)</span></a></p>
           )}
           {groups.size > 1 && (
             <ul className="grid gap-1 text-[15px]">
@@ -113,7 +125,8 @@ export async function EventResultsPage({ params }: { params: Promise<{ src: stri
             <ol className="divide-y divide-line rounded-[16px] border border-line bg-card">
               {rows.map((p, i) => {
                 const pts = p.rider_ref ? pointsOf.get(ptsKey(p.rider_ref, p.time_sec)) : undefined;
-                const ts = [timeOrScore(p.time_sec, p.score), pts != null && !Number.isNaN(pts) ? `${pts} pts` : ""].filter(Boolean).join(" · ");
+                const facts = runFacts(runInfo.get(runKey(null, p)), !!p.go_round);
+                const ts = [timeOrScore(p.time_sec, p.score), pts != null && !Number.isNaN(pts) ? `${pts} pts` : "", facts].filter(Boolean).join(" · ");
                 return (
                   <li key={i} className="grid grid-cols-[56px_1fr_auto] items-start gap-x-3 px-4 py-3 md:px-5">
                     <p className="text-[20px] font-bold leading-tight num">{placeLabel(p.place)}</p>

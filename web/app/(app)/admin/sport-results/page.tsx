@@ -7,6 +7,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { ActionForm } from "@/components/community/action-form";
 import { TextInput } from "@/components/community/bits";
 import { SportResultSummary, uploadSports } from "@features/results-standings";
+import { TrustChip } from "@features/uploads-documents";
 import { resultsRules } from "@features/results-standings/server";
 import { decideSportResultAction } from "./actions";
 
@@ -34,7 +35,7 @@ export default async function AdminSportResultsPage() {
               return (
                 <li key={r.id} className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:grid-cols-[1fr_340px] md:p-5">
                   <div className="grid gap-2">
-                    <SportResultSummary r={r} sports={sports} showSport />
+                    <SportResultSummary r={r} sports={sports} showSport trust={<TrustChip level={r.trust_level} />} />
                     <p className="text-[14px] text-muted">Added {day(r.created_at)}{r.appealed_at ? ` · appealed ${day(r.appealed_at)}` : ""}</p>
                     {log.length > 0 && (
                       <ul className="grid gap-1 text-[15px]">

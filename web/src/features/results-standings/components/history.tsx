@@ -16,6 +16,9 @@ import { SRC_LABEL, count, day, eventHref, historyHref, isRepeat, timeOrScore, u
 import { FIELD, LIST, NUM } from "../config/limits";
 import { sortLines } from "../domain/record-depth";
 import { RecordDepth, SortRow } from "./record-depth";
+import { HorseMoreCard } from "./horse-more-card";
+import { horseMore, resultsMore } from "../data/extras-read";
+import { indexRuns, runFacts, runKey, safeSite, type RunMore } from "../domain/run-extras";
 
 const LIMIT = 500;
 const SHOW = 100;
@@ -91,12 +94,15 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
   }
   const t = totalsOf(lines);
   const sire = kind === "horse" ? lines.find((l) => l.sire)?.sire ?? null : null;
-  const [boards, payouts, wpra, prca] = await Promise.all([
+  const [boards, payouts, wpra, prca, extras, horse] = await Promise.all([
     boardsFor(kind, src, ref, lines),
     kind === "horse" ? incentivePayouts(name) : Promise.resolve(null),
     kind === "rider" && src === "barrel" ? wpraRiderSeasons(ref) : Promise.resolve(null),
     kind === "rider" && src === "prca" ? prcaRiderSeasons(ref) : Promise.resolve(null),
+    resultsMore(kind, src, ref, LIMIT),
+    kind === "horse" ? horseMore(src, ref) : Promise.resolve(null),
   ]);
+  const runInfo = indexRuns(extras, (x) => x.event_ref);
   const prcaSeasons = prca?.ok ? prca.data.filter((s) => s.official != null) : [];
   const seasons = wpra?.ok ? wpra.data.filter((s) => s.money != null) : [];
   const sorted = sortLines(lines, sort);
@@ -122,7 +128,8 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
         <p className="text-[15px] text-muted">Money only counts results we hold; it&apos;s never called lifetime earnings.{t.repeats ? ` ${t.repeats} ${t.repeats === 1 ? "run is" : "runs are"} listed by two WPRA sources and counted once.` : ""}</p>
       </section>
 
-      {sire && (
+      {kind === "horse" && <HorseMoreCard more={horse} />}
+      {sire && !horse?.pedigree && (
         <Card tone="cream" className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Icon name="database" className="text-teal" />
           <p className="min-w-0 flex-1">Sire: <strong>{sire}</strong>. See how the sire&apos;s other offspring have done.</p>
@@ -204,7 +211,7 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
         <h2 id="all-h">Every result{lines.length > SHOW && !showAll ? ` (latest ${SHOW} of ${count(lines.length)})` : ""}</h2>
         <SortRow base={base} current={sort ?? "date"} />
         <ol className="divide-y divide-line rounded-[16px] border border-line bg-card">
-          {shown.map((l, i) => <Line key={i} l={l} kind={kind} />)}
+          {shown.map((l, i) => <Line key={i} l={l} kind={kind} more={runInfo.get(runKey(l.event_ref, l))} />)}
         </ol>
         {lines.length > SHOW && !showAll && <p><Link href={`${base}?all=1${sort ? `&sort=${encodeURIComponent(sort)}` : ""}`} className="inline-flex min-h-12 items-center font-semibold underline">Show all {count(lines.length)} results</Link></p>}
       </section>
@@ -222,7 +229,7 @@ function Figure({ label, value, note }: { label: string; value: string; note?: s
   );
 }
 
-function Line({ l, kind }: { l: ResultLine; kind: Kind }) {
+function Line({ l, kind, more }: { l: ResultLine; kind: Kind; more?: RunMore }) {
   const ts = timeOrScore(l.time_sec, l.score);
   const other = kind === "horse" ? { name: l.rider, ref: l.rider_ref, k: "rider" as const, word: "Rider" } : { name: l.horse, ref: l.horse_ref, k: "horse" as const, word: "Horse" };
   const otherSrc = l.event_src ?? "barrel";
@@ -242,6 +249,7 @@ function Line({ l, kind }: { l: ResultLine; kind: Kind }) {
           <p className="text-[14.5px]">{other.word}: {other.ref && !(otherSrc === "prca" && other.k === "horse")
             ? <Link href={historyHref(other.k, otherSrc, other.ref)} className="underline">{other.name}</Link> : other.name}</p>
         )}
+        <RunExtra more={more} goShown={!!l.go_round} />
         <p className="mt-0.5 text-[14px] text-muted">
           Source: {l.source_url ? <a href={l.source_url} target="_blank" rel="noopener noreferrer" className="underline">{l.source_label ?? "Published results"}<span className="sr-only"> (opens a new tab)</span></a> : (l.source_label ?? "Published results")}
         </p>
@@ -269,5 +277,15 @@ function Payouts({ rows }: { rows: Payout[] }) {
       </ul>
       <p className="text-[14.5px] text-muted">Incentive payouts are listed as the program publishes them and are not added to the money counted above.</p>
     </section>
+  );
+}
+
+function RunExtra({ more, goShown }: { more?: RunMore; goShown: boolean }) {
+  const facts = runFacts(more, goShown);
+  const site = safeSite(more?.producer_website);
+  if (!facts && !more?.producer) return null;
+  return (
+    <p className="text-[14.5px] long-text">{facts}{facts && more?.producer ? " · " : ""}
+      {more?.producer && <>Producer: {site ? <a href={site} target="_blank" rel="noopener noreferrer" className="underline">{more.producer}<span className="sr-only"> (opens a new tab)</span></a> : more.producer}</>}</p>
   );
 }
