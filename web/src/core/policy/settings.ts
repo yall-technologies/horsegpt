@@ -42,4 +42,12 @@ export const SETTINGS = {
   ai_account_failures_to_trip: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 10 },
   ai_max_tries: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 10 },
   ai_model_list_wait_seconds: { table: S, kind: "integer", owner: "admin-support", min: 2, max: 25 },
+  // Phase 3 Track B (change file 20261219111000): Messages and My Horses numbers, same values as before.
+  messages_daily_send_limit: { table: S, kind: "integer", owner: "messages", min: 1, max: 100_000 },
+  messages_group_daily_send_limit: { table: S, kind: "integer", owner: "messages", min: 1, max: 100_000 },
+  messages_thread_page: { table: S, kind: "integer", owner: "messages", min: 10, max: 200 },
+  horse_add_daily_limit: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 1000 },
+  horse_files_per_upload: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 100 },
+  horse_file_max_mb: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 500 },
+  horse_photo_max_mb: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 50 },
 } as const satisfies Record<string, PolicySpec>;
