@@ -30,7 +30,8 @@ after_load:
   - sql: "select rulebook.seed_orgs();"
   - sql: "select rulebook.seed_programs();"
   - sql: "select rulebook.link_programs();"
-  - sql: "select rulebook.refresh_mentions(source_table) from rulebook.mention_sources where active order by rank;"
+  - sql: "select rulebook.refresh_next_mention();"
+    repeat: true
   - sql: "select rulebook.refresh_system_events();"
   - sql: "select rulebook.refresh_horses();"
   - sql: "select rulebook.refresh_rules();"

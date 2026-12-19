@@ -19,7 +19,8 @@ begin
                          m.event_thing_home, m.event_thing_key);
     subj := format('coalesce(t.thing_uuid, s.%I)', m.row_key);
   end if;
-  pid := coalesce(format('nullif(s.%I, '''')', m.producer_id_column), 'null::text');
+  pid := case when m.producer_id_column is null then 'null::text'
+              else format('nullif(s.%I::text, '''')', m.producer_id_column) end;
   if m.organizer_column is not null then
     parts := parts || format('select %s, %s, btrim(x), ''organizer'', %s from %s cross join lateral
       regexp_split_to_table(%s, %L) x where coalesce(%s, '''') <> ''''', subj, '%T', pid, src,
@@ -92,6 +93,20 @@ begin
   return jsonb_build_object('source', p_source, 'names', (select count(*) from _mention), 'new_orgs', n_new,
                             'id_aliases', n_alias, 'links_added', n_links,
                             'unmatched', (select count(*) from _mention where org is null and role <> 'prefix'));
+end $$;
+
+-- Reads the next mention source that is due and returns how many are still due, so a caller can repeat it
+-- until 0 and each source stays its own statement (each under the 2 minute statement limit).
+create or replace function rulebook.refresh_next_mention() returns integer language plpgsql as $$
+declare src text; cutoff timestamptz := now() - make_interval(mins => rulebook.num('mentions.every_minutes')::int);
+begin
+  select source_table into src from rulebook.mention_sources
+  where active and (last_refreshed_at is null or last_refreshed_at < cutoff) order by rank limit 1;
+  if src is null then return 0; end if;
+  update rulebook.mention_sources set last_result = rulebook.refresh_mentions(src), last_refreshed_at = now()
+  where source_table = src;
+  return (select count(*) from rulebook.mention_sources
+          where active and (last_refreshed_at is null or last_refreshed_at < cutoff))::int;
 end $$;
 
 -- Events whose id comes from an association's own system belong to it (rulebook.system_orgs).

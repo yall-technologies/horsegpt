@@ -67,6 +67,6 @@ select
 create or replace view rulebook.refresh_steps as
 select * from (values
   (1, 'select rulebook.seed_orgs()'), (2, 'select rulebook.seed_programs()'), (3, 'select rulebook.link_programs()'),
-  (4, 'select rulebook.refresh_mentions(source_table) from rulebook.mention_sources where active order by rank'),
+  (4, 'select rulebook.refresh_next_mention()  -- repeat until it returns 0'),
   (5, 'select rulebook.refresh_system_events()'), (6, 'select rulebook.refresh_horses()'),
   (7, 'select rulebook.refresh_rules()'), (8, 'select rulebook.refresh_watch_list()')) s(step, sql);

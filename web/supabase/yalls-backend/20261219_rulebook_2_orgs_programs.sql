@@ -13,13 +13,15 @@ create or replace function rulebook.norm(p text) returns text language sql stabl
            '\m(' || (select string_agg(w, '|') from jsonb_array_elements_text(rulebook.setting('strip_words')) w) || ')\M',
            ' ', 'g'), '\s+', ' ', 'g')), '') $$;
 
--- What kind of organization a name sounds like (settings org_kind_patterns, in their listed order).
+-- What kind of organization a name sounds like (settings org_kind_patterns, in their listed order); a name in
+-- capitals like an abbreviation (settings abbrev_pattern) is an association.
 create or replace function rulebook.org_kind(p_name text, p_default text default 'unknown') returns text
 language sql stable as $$
   select coalesce((select k from (values (1, 'producer'), (2, 'series'), (3, 'club'), (4, 'venue'), (5, 'association')) o(i, k)
                    where lower(btrim(p_name)) ~ (rulebook.setting('org_kind_patterns') ->> k)
-                      or replace(lower(btrim(p_name)), ' ', '') ~ (rulebook.setting('org_kind_patterns') ->> k)
-                   order by i limit 1), p_default) $$;
+                   order by i limit 1),
+                  case when btrim(p_name) ~ (rulebook.setting('abbrev_pattern') #>> '{}') then 'association' end,
+                  p_default) $$;
 
 -- A date written like "January 10th, 2027" or "2027-01-10"; null when it can't be read for sure.
 create or replace function rulebook.try_date(p text) returns date language plpgsql immutable as $$
@@ -137,7 +139,7 @@ begin
   insert into rulebook.links (subject_uuid, subject_table, rel, object_uuid, score, method, evidence)
   select program, 'rulebook.programs', 'run_by', org, score, method, evidence from best
   on conflict (subject_uuid, rel, object_uuid, season) do update set score = greatest(rulebook.links.score, excluded.score)
-  where rulebook.links.status = 'auto';
+  where rulebook.links.status = 'auto' and excluded.score > rulebook.links.score;
   get diagnostics n = row_count;
   return n;
 end $$;

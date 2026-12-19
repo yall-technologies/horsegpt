@@ -28,6 +28,7 @@ insert into rulebook.settings (key, value, note) values
   ('score.horse_name_key', '0.85', 'Score for a horse-to-program link made through a unique name key.'),
   ('watch.every_days', '7', 'Days between checks of each association, program and rule page.'),
   ('watch.pages_per_run', '150', 'Most pages the watcher reads in one run.'),
+  ('mentions.every_minutes', '60', 'A mention source is read again once this many minutes have passed.'),
   ('split_pattern', '",|/|;| & (?=[A-Z]{2,})"', 'How an organizer field holding several names is split.'),
   ('strip_words', '["inc", "llc", "ltd", "co", "the"]', 'Words dropped when names are compared.'),
   ('org_kind_patterns', '{
@@ -35,8 +36,9 @@ insert into rulebook.settings (key, value, note) values
      "series": "(series|barrel race|barrel races|barrel racing|futurity|classic|incentive|jackpot|shootout|tour)",
      "club": "(club|church|riders|roundup|saddle club|4-h|posse)",
      "venue": "(arena|expo|fairgrounds|coliseum|event center|equestrian center|ranch)",
-     "association": "(association|alliance|federation|society|council|league|circuit|^[a-z0-9]{2,6}$)"}',
+     "association": "(association|alliance|federation|society|council|league|circuit)"}',
    'Words that suggest what kind of organization a name is, checked in this order: producer, series, club, venue, association.'),
+  ('abbrev_pattern', '"^[A-Z0-9.&-]{2,8}$"', 'A name written all in capitals like this (IPRA, S.W.B.R.A.) is taken as an association.'),
   ('rule_kind_patterns', '[
      ["late_fee", "(late fee|late entry|late nomination|penalty)"],
      ["refund", "(refund|draw out|scratch|sell your spot|rider change)"],
@@ -44,12 +46,12 @@ insert into rulebook.settings (key, value, note) values
      ["enrollment", "(enrol|enroll|subscri|stallion fee|sire fee|stallion service)"],
      ["entry_fee", "(entry fee|entry:|entries|office fee|arena fee|stock charge|judge fee|fee)"],
      ["deadline", "(deadline|due |due:|postmark|no later than)"],
-     ["eligibility", "(eligib|age |years old|born |foaled|must be|cannot enter|qualif)"],
+     ["eligibility", "(eligib|\\mage\\M|years old|\\mborn\\M|foaled|must be|cannot enter|qualif)"],
      ["payout", "(payout|payoff|pays|added money|purse|split|place|bonus|prize|jackpot|royalt)"],
      ["points", "(point|standing|counted|count toward)"],
      ["format", "(division|1d|2d|3d|4d|5d|go-round|go round|average|progressive|format)"]]',
    'Words that say what kind of rule a line is, checked in this order. A line that matches none is "other".'),
-  ('currency_patterns', '{"EUR": "(€|\\meur\\M)", "AUD": "(\\maud\\M|a\\$)", "CAD": "(\\mcad\\M|c\\$)", "BRL": "(r\\$|\\mbrl\\M)"}',
+  ('currency_patterns', '{"EUR": "(€|\\meur\\M)", "AUD": "(\\maud\\M|\\ma\\$)", "CAD": "(\\mcad\\M|\\mc\\$)", "BRL": "(\\mr\\$|\\mbrl\\M)"}',
    'How a money amount''s currency is recognized; anything else is the program''s own currency or USD.'),
   ('program_currency', '{"abha_australia": "AUD", "italian_incentive_futurity_sire": "EUR", "royal_crown_canada": "CAD"}',
    'Currency of programs that pay outside the US, by program id; a "$" there is not US dollars.');
@@ -123,6 +125,7 @@ create table rulebook.mention_sources (
   source_table text primary key, row_key text not null default 'row_uuid', event_thing_home text,
   event_thing_key text, organizer_column text, association_column text, producer_column text,
   producer_id_column text, prefix_column text, rank int not null default 100, active boolean not null default true,
+  last_refreshed_at timestamptz, last_result jsonb,
   updated_by text not null default 'seed', updated_at timestamptz not null default now());
 
 insert into rulebook.mention_sources (source_table, event_thing_home, event_thing_key, organizer_column,
