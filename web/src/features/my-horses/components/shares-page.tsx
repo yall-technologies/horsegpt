@@ -8,15 +8,27 @@ import { SubPage } from "@/components/people/sub-page";
 import { ButtonLink, EmptyState } from "@core/ui";
 import { horseCtx } from "../services/horse-ctx";
 import { ISO_DATE_CHARS, NAME_TEXT, NOTE_TEXT } from "../domain/text-limits";
+import { ownershipOn } from "../services/ownership-on";
+import { sharesFor } from "../services/shares-for";
+import { OwnershipView } from "./ownership-view";
 
 export const sharesMetadata: Metadata = { title: "Change owner shares" };
 
 // Owner share change. Chat links here prefilled: ?said=...&buyer=Jess%20M.&pct=20&from=<line id>.
 export async function SharesPage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; said?: string; buyer?: string; pct?: string; from?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; said?: string; buyer?: string; pct?: string; from?: string; sent?: string; error?: string }>;
 }) {
   const sp = await searchParams;
   const c = await horseCtx(params, Promise.resolve(sp));
+  // Switch-over (spec 6.5): with the switch on, Shares reads and writes the one ownership table.
+  const shared = c.ref.startsWith("a-") && (await ownershipOn()) ? await sharesFor("horse", c.ref.slice(2)) : null;
+  if (shared) {
+    return (
+      <SubPage back={c.back} backLabel={`Back to ${c.short}`} title="Owner shares" sub={`Who owns ${c.short}, including companies and partners.`}>
+        <OwnershipView horse={c.ref.slice(2)} short={c.short} back={`${c.base}/shares${c.q}`} s={shared} note={{ sent: sp.sent, error: sp.error }} />
+      </SubPage>
+    );
+  }
   const [lines, st, open] = await Promise.all([getLines(c.page), getPageState(c.page), getOpenChange(c.page)]);
   let owners = lines.rows.filter((l) => l.role === "owner" && l.status === "active" && l.share_pct != null)
     .map((l) => ({ id: l.id, name: l.name, share: l.share_pct ?? 0 }));

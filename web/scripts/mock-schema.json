@@ -2354,6 +2354,14 @@
    "target_id",
    "created_at"
   ],
+  "my_horses_events": [
+   "id",
+   "kind",
+   "ref_kind",
+   "ref_id",
+   "payload",
+   "created_at"
+  ],
   "news_follows": [
    "user_id",
    "kind",
@@ -2494,6 +2502,49 @@
    "created_by",
    "created_at",
    "decided_at"
+  ],
+  "ownership_real": [
+   "owned_kind",
+   "owned_id",
+   "holder_kind",
+   "holder_user",
+   "holder_group",
+   "holder_name",
+   "percent",
+   "joint",
+   "via"
+  ],
+  "ownership_requests": [
+   "id",
+   "owned_kind",
+   "owned_id",
+   "lines",
+   "requested_by",
+   "signers",
+   "signed",
+   "state",
+   "source",
+   "note",
+   "created_at",
+   "done_at"
+  ],
+  "ownership_shares": [
+   "id",
+   "owned_kind",
+   "owned_id",
+   "holder_kind",
+   "holder_user",
+   "holder_page",
+   "holder_group",
+   "holder_name",
+   "percent",
+   "joint_no_split",
+   "managing",
+   "starts_on",
+   "ended_on",
+   "change_id",
+   "source",
+   "created_at"
   ],
   "page_claims": [
    "id",
@@ -17012,6 +17063,45 @@
     ]
    }
   ],
+  "ownership_apply": [
+   {
+    "args": [
+     "p_change"
+    ],
+    "required": [
+     "p_change"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "ownership_below": [
+   {
+    "args": [
+     "p_page",
+     "p_cap"
+    ],
+    "required": [
+     "p_page",
+     "p_cap"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "owned_kind",
+     "owned_id",
+     "depth"
+    ]
+   }
+  ],
+  "ownership_chain_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "ownership_change_answer": [
    {
     "args": [
@@ -17053,6 +17143,111 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "ownership_pages_above": [
+   {
+    "args": [
+     "p_page",
+     "p_cap"
+    ],
+    "required": [
+     "p_page",
+     "p_cap"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "ownership_real_build": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "ownership_real_refresh": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "ownership_signer": [
+   {
+    "args": [
+     "p_kind",
+     "p_user",
+     "p_page",
+     "p_group"
+    ],
+    "required": [
+     "p_kind",
+     "p_user",
+     "p_page",
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "ownership_signers": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_lines"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_lines"
+    ],
+    "returns": "value",
+    "type": "uuid[]"
+   }
+  ],
+  "ownership_sync_from_ties": [
+   {
+    "args": [
+     "p_animal",
+     "p_source"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "ownership_tie_copy": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "ownership_total_assert": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "owns_animal": [
@@ -19923,6 +20118,68 @@
      "owner_name",
      "expires_at"
     ]
+   }
+  ],
+  "shares_for": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "shares_holder_find": [
+   {
+    "args": [
+     "p_words"
+    ],
+    "required": [
+     "p_words"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "name"
+    ]
+   }
+  ],
+  "shares_request": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_lines",
+     "p_note"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_lines"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "shares_sign": [
+   {
+    "args": [
+     "p_change",
+     "p_yes"
+    ],
+    "required": [
+     "p_change",
+     "p_yes"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "show_day_steps": [
