@@ -8,6 +8,7 @@ from pathlib import Path
 
 from mini_apps import mini_app_of
 from order import ORDER, NOT_REFACTORED
+from ranking import APPS, ranked, score
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "web"
@@ -59,6 +60,8 @@ def main() -> None:
         "refactor_order:",
     ]
     lines += [f"  - {{ step: {i}, mini_app: {q(n)}, why: {q(why)} }}" for i, (n, why) in enumerate(ORDER, 1)]
+    lines.append("rank:  # most important first; see scripts/blueprint/ranking.py for the scoring")
+    lines += [f"  - {{ rank: {i}, app: {q(n)}, score: {score(n)}, kind: {q(APPS[n]['kind'])} }}" for i, n in enumerate(ranked(), 1)]
     lines.append("mini_apps:")
     for name in names:
         files = groups.get(name, [])
@@ -66,6 +69,9 @@ def main() -> None:
         lines += [
             f"  {name}:",
             f"    status: {q('not refactored' if name not in NOT_REFACTORED else NOT_REFACTORED[name])}",
+            *([f"    kind: {q(APPS[name]['kind'])}", f"    rank_score: {score(name)}",
+               f"    top_competitor_feature: {{ name: {q(APPS[name]['top'][0])}, apps_with_it: {APPS[name]['top'][1]} }}",
+               f"    why: {q(APPS[name]['why'])}"] if name in APPS else []),
             f"    files: {len(files)}",
             f"    code_files: {sum(1 for f, _ in files if f.endswith(CODE))}",
             f"    code_lines: {sum(s for _, s in files)}",

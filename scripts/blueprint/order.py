@@ -1,25 +1,28 @@
-"""Refactor order for the mini-apps (Kinnon picks the first; this is the proposal). One line each: why."""
+"""Build (refactor) order for the apps, in phases. Rank comes from ranking.py; order also weighs what
+each app depends on and size. Every app is day one: order is sequence, never a cut (Kinnon, Dec 15)."""
 
-ORDER: list[tuple[str, str]] = [
-    ("affiliates-invites", "Smallest (10 files, none over 300): proves the refactor loop at lowest risk."),
-    ("billing-stripe", "Small; money path not proven yet and 2 Stripe server functions never deployed (stop-ship area)."),
-    ("chat-ai", "Highest stop-ship: the $500 cap is checked only on /api/chat; prompts still in code."),
-    ("uploads-records", "Stop-ship area: uploads not linked to horses; extract-upload never deployed; 4 files over 300."),
-    ("auth-onboarding", "Minors rule and phone sign-in live here; 2 files over 300."),
-    ("admin-ops", "No files over 300; mostly moves."),
-    ("results-standings", "No files over 300; WPRA double-count recheck lives here."),
-    ("health-care", "2 files over 300."),
-    ("events-producers", "6 files over 300."),
-    ("market-business", "3 files over 300."),
-    ("horses-registry", "5 files over 300."),
-    ("social-feed", "5 files over 300."),
-    ("riding-training", "6 files over 300; large."),
-    ("barn-ops", "Largest (212 files, 7 over 300): last, once the loop is proven."),
-    ("core", "Move shared auth, db, config and observability into web/src/core once mini-apps stop reaching into web/lib."),
-    ("test-tooling", "Tests and stand-in scripts not tied to one mini-app; 8 over 300."),
+PHASES: list[tuple[str, str, list[str]]] = [
+    ("0 Prove the loop", "Small, high-ranked app with no file over 300 lines: proves the refactor loop safely.",
+     ["invites-affiliates"]),
+    ("1 Shared foundation", "Every app leans on these; move them once so the others import one clean core.",
+     ["core", "accounts-signin", "trust-safety", "plans-billing"]),
+    ("2 Front door", "The AI chat and the uploads it reads; the $500 cap gap is fixed here.",
+     ["chat-ai", "uploads-documents"]),
+    ("3 Horses, results and people", "The rest of the top 10: what chat answers from and where people meet.",
+     ["my-horses", "results-standings", "social-feed", "messages"]),
+    ("4 Daily use", "What members open every day at the barn and at events.",
+     ["today-reminders", "horse-health", "barn-manager", "events-entries", "directory-services"]),
+    ("5 Business and sport", "Ranked 16 to 24.",
+     ["admin-support", "marketplace", "video-ai", "breeding-stallions", "money", "producer-office",
+      "riding-training", "learn", "racing-fan"]),
+    ("6 Helpers", "Ranked 25 to 27, plus shared test tooling.",
+     ["tools", "travel-hauling", "cattle-stock", "test-tooling"]),
 ]
+
+ORDER: list[tuple[str, str]] = [(app, f"Phase {phase}: {why}") for phase, why, apps in PHASES for app in apps]
 
 NOT_REFACTORED: dict[str, str] = {
     "database": "exempt: migrations, undo files and data loads; handled by the database road work (SYNC-1), not this refactor",
     "mail-fleet": "no code in web/: mail and fleet_ops are other systems' database sections; leave alone without Kinnon's yes",
+    "yalls-cash-wallet": "separate system (Yalls Cash); commissions pay out there, not in this repo",
 }

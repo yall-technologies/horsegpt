@@ -3,32 +3,52 @@ refactor_map.py. Keys are the path piece that names the feature (see feature_key
 import re
 
 MINI_APPS: list[tuple[str, str]] = [
-    ("chat-ai", r"^(chat|ai|agent|ai-.*|answer-.*|citations|chat-.*|fact-.*|model-route|web-search|research-memory"
-                r"|helper-.*|page-helper|wiki.*|search|search-filter|shared-cache|knowledge|load-knowledge|answer-test|agent-.*|ask-ai-actions|scrub|research|chat-quality)$"),
-    ("auth-onboarding", r"^(auth|sign-in|join|setup.*|forgot-password|reset-password|reactivate|invite-only|oauth-buttons"
-                        r"|account|account-form|settings|prefs|parent|profile-form|ai-training-form|ai-training|code-entry|seed-test-member|minor|parent-close|seed-parent|phone-signup|oauth|auth-redirects|phone|member)$"),
-    ("affiliates-invites", r"^(invite|invites|invite-maker|link-actions|links|commission-events|invite-mailer)$"),
-    ("billing-stripe", r"^(billing|stripe.*|plans|money.*|invoices|expense-csv|learn-pay|w2d-pay|screens-plans)$"),
-    ("admin-ops", r"^(admin.*|audit|support|feedback.*|report-form|switches.*|analytics.*|track|sentry-options|legal.*"
-                  r"|privacy|terms|help|cookie-notice|legal-request-form|legal-text|safe|block-button|trust|safety)$"),
-    ("uploads-records", r"^(uploads.*|records|app-records|extract.*|pdf-.*|heic-.*|photo-tools|horse-files|coggins-scan|record-flow)$"),
-    ("horses-registry", r"^(horse|horses|horse-names|name-variants|registry.*|genetics|sires|stallions|breeding|semen-log"
-                        r"|incentives|claims|entities|entity-core|lesson-horses|my-horses-list|edit-horse|my-horse|horse-photo|foal-watch)$"),
-    ("results-standings", r"^(results.*|add-results|standings|sport-results.*|csv-results|timing-import|rules|racing|race-picks)$"),
-    ("health-care", r"^(health.*|care.*|vet|vaccines|shots.*|medicine.*|med-.*|first-aid|laminitis|outbreak|parasite|withdrawal"
-                    r"|vitals.*|body-measure|nutrients|nutrient-check|ration|feed-deep|due.*|blanket|reminders|grazing-helper|mock-care|screens-care)$"),
-    ("barn-ops", r"^(barn.*|arena|stock.*|inventory.*|tack-.*|gear.*|tools|quick-log.*|log|schedule-f|areas|weather.*|workload"
-                 r"|waiver.*|travel.*|calendar.*|calendar-feed|goals|needs-you|today|rounds|stall-card|units.*|w2b.*|cron|forecast|place-from-address|gpx|hourly)$"),
-    ("riding-training", r"^(ride.*|riding|coaching|lesson|learn.*|video|vision|book|booking.*|bookings|run-timer|dressage-player|run-clock.*|barrel-gates|barrels-header|poles-semicolon|timer-printout|make-run-clock-video)$"),
-    ("events-producers", r"^(event.*|events.*|producer.*|program.*|fan|sponsors|claim-website-check)$"),
-    ("market-business", r"^(market.*|sales.*|auction.*|jobs|services|business.*|businesses|directory.*|mock-wave4)$"),
-    ("social-feed", r"^(feed|posts|community.*|groups.*|social.*|people|person|profiles|members|messages|meet|follow|connect"
-                    r"|news.*|notifications|handles|member-handle|unread|page-people|news|private-test|podcast|rss)$"),
+    # Member apps (Kinnon, Dec 19: AI chat and social are apps; many features are their own apps)
+    ("chat-ai", r"^(chat|ai|agent|ai-actions|ai-cost|ai-usage|answer-.*|citations|chat-.*|fact-.*|model-route|web-search"
+                r"|research-memory|research|helper-.*|page-helper|wiki.*|search|search-filter|shared-cache|knowledge"
+                r"|load-knowledge|answer-test|agent-.*|ask-ai-actions|chat-quality)$"),
+    ("messages", r"^(messages|unread|dm.*)$"),
+    ("invites-affiliates", r"^(invite|invites|invite-maker|link-actions|links|commission-events|invite-mailer)$"),
+    ("uploads-documents", r"^(uploads.*|records|app-records|extract.*|pdf-.*|heic-.*|photo-tools|horse-files|record-flow"
+                          r"|coggins-scan|connect)$"),
+    ("video-ai", r"^(video|vision|run-clock.*|barrel-gates|barrels-header|poles-semicolon|timer-printout|make-run-clock-video)$"),
+    ("racing-fan", r"^(racing|race-picks|fan)$"),
+    ("results-standings", r"^(results.*|add-results|standings|sport-results.*|csv-results|timing-import)$"),
+    ("producer-office", r"^(producer.*|sponsors)$"),
+    ("events-entries", r"^(event|events|event-(?!auctions).*|events-.*|programs?|program-.*)$"),
+    ("breeding-stallions", r"^(breeding|stallions|sires|semen-log|incentives|foal-watch|genetics)$"),
+    ("my-horses", r"^(horse|horses|horse-names|name-variants|registry.*|entities|entity-core|my-horses-list|edit-horse"
+                  r"|my-horse|horse-photo|claims)$"),
+    ("horse-health", r"^(health.*|care.*|vet|vaccines|shots.*|medicine.*|med-.*|first-aid|laminitis|outbreak|parasite"
+                     r"|withdrawal|vitals.*|body-measure|nutrients|nutrient-check|ration|feed-deep|blanket|grazing-helper"
+                     r"|mock-care|screens-care)$"),
+    ("today-reminders", r"^(today|reminders|calendar.*|needs-you|due.*|notifications|cron)$"),
+    ("barn-manager", r"^(barn.*|arena|inventory.*|tack-.*|gear.*|quick-log.*|log|areas|workload|waiver.*|rounds|stall-card"
+                     r"|w2b.*|units.*)$"),
+    ("cattle-stock", r"^(stock.*)$"),
+    ("money", r"^(money.*|invoices|expense-csv|schedule-f)$"),
+    ("riding-training", r"^(ride.*|riding|coaching|lesson|lesson-horses|goals|run-timer|dressage-player|safety)$"),
+    ("learn", r"^(learn(?!-pay).*|news.*|rules|podcast|rss)$"),
+    ("marketplace", r"^(market.*|sales.*|auction.*|event-auctions|mock-wave4)$"),
+    ("directory-services", r"^(business.*|businesses|directory.*|services|jobs|book|booking.*|bookings|claim-website-check)$"),
+    ("travel-hauling", r"^(travel.*|weather.*|forecast|place-from-address|gpx|hourly)$"),
+    ("tools", r"^(tools|print)$"),
+    ("social-feed", r"^(feed|posts|community.*|groups.*|social.*|people|person|profiles|members|meet|follow|handles"
+                    r"|member-handle|page-people|private-test)$"),
+    # Platform apps every member app shares
+    ("accounts-signin", r"^(auth|sign-in|join|setup.*|forgot-password|reset-password|reactivate|invite-only|oauth-buttons"
+                        r"|account|account-form|settings|prefs|parent|profile-form|ai-training-form|ai-training|code-entry"
+                        r"|seed-test-member|minor|parent-close|seed-parent|phone-signup|oauth|auth-redirects|phone|member)$"),
+    ("plans-billing", r"^(billing|stripe.*|plans|learn-pay|w2d-pay|screens-plans|pay)$"),
+    ("admin-support", r"^(admin.*|audit|support|feedback.*|report-form|switches.*|analytics.*|track|sentry-options"
+                      r"|email-analytics)$"),
+    ("trust-safety", r"^(legal.*|privacy|terms|help|cookie-notice|legal-request-form|legal-text|safe|block-button|trust"
+                     r"|security|scrub)$"),
 ]
 
 CORE = r"^(supabase|env|tz|states|i18n|email|user-cache|ui|shell|layout|error|loading|fonts|offline|proxy|instrumentation.*" \
        r"|db|context|stamp|nav-links|site-footer|logo|public-page|copy-button|confirm-button|install-button|sw-register" \
-       r"|offline-banner|dom-translate|global-error|print|package|package-lock|tsconfig|\.env\.example|\.gitignore|AGENTS|nav|keyboard-fit|spanish-all|next-env|next.config|postcss.config|eslint.*|playwright.*|page|not-found|manifest|globals|icon)$"
+       r"|offline-banner|dom-translate|\.dependency-cruiser|global-error|print|package|package-lock|tsconfig|\.env\.example|\.gitignore|AGENTS|nav|keyboard-fit|spanish-all|next-env|next.config|postcss.config|eslint.*|playwright.*|page|not-found|manifest|globals|icon)$"
 
 
 def feature_key(path: str) -> str:
