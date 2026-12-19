@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { money } from "./money";
-import { normName } from "./norm-name";
 
 // ---------- What the model returns for one file ----------
 
@@ -89,7 +87,6 @@ export const MONTHS = ["January", "February", "March", "April", "May", "June", "
 
 export const yearOf = (s: string | null | undefined) => (s && /(\d{4})/.exec(s)?.[1]) || null;
 
-const pct = (c: number | null | undefined) => (c == null ? null : Math.round(c * 100));
 
 export type EarningsYear = { year: string; owners: string[]; riders: string[]; placings: number; earnings: number };
 

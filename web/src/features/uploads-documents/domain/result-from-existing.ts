@@ -1,5 +1,4 @@
-import { ExistingResult, ResultRow } from "./extract-core-shared";
-import { money } from "./money";
+import type { ExistingResult, ResultRow } from "./extract-core-shared.ts";
 
 export function resultFromExisting(r: ExistingResult): ResultRow {
   return {

@@ -1,7 +1,6 @@
-import { EarningsYear, PlacingRead, cents, yearOf } from "./extract-core-shared";
-import { isoDate } from "./iso-date";
-import { money } from "./money";
-import { personName } from "./person-name";
+import { type EarningsYear, type PlacingRead, cents, yearOf } from "./extract-core-shared.ts";
+import { isoDate } from "./iso-date.ts";
+import { personName } from "./person-name.ts";
 
 export function earningsByYear(placings: PlacingRead[]): EarningsYear[] {
   const by = new Map<string, EarningsYear>();

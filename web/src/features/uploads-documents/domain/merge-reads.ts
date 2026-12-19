@@ -1,4 +1,4 @@
-import { FileRead } from "./extract-core-shared";
+import type { FileRead } from "./extract-core-shared.ts";
 
 /** Joins the reads of a long PDF's pieces into one: the first value found for each horse fact, every ancestor,
  *  person and yearly total once, every placing row in page order (pieces don't overlap), the printed total. */
@@ -6,6 +6,7 @@ export function mergeReads(parts: FileRead[]): FileRead | null {
   const ok = parts.filter((p) => p.readable);
   if (!ok.length) return parts[0] ?? null;
   const first = ok[0];
+  if (!first) return parts[0] ?? null;
   const horse = { ...first.horse };
   for (const k of Object.keys(horse) as (keyof FileRead["horse"])[]) {
     if (horse[k].value == null) { const hit = ok.find((p) => p.horse[k].value != null); if (hit) horse[k] = hit.horse[k]; }

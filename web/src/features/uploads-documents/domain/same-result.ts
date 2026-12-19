@@ -1,6 +1,5 @@
-import { ExistingResult, PlacingRead, cents } from "./extract-core-shared";
-import { isoDate } from "./iso-date";
-import { money } from "./money";
+import { type ExistingResult, type PlacingRead, cents } from "./extract-core-shared.ts";
+import { isoDate } from "./iso-date.ts";
 
 // A placing from a report that is already in our results (same day and same money) is not added twice.
 export function sameResult(p: PlacingRead, r: ExistingResult): boolean {

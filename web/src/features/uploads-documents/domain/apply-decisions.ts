@@ -1,5 +1,5 @@
-import { Extraction, HorseRecordData, Proposal, ResultRow, SOURCE, SourceKind } from "./extract-core-shared";
-import { normName } from "./norm-name";
+import { type Extraction, type HorseRecordData, type Proposal, type ResultRow, SOURCE, type SourceKind } from "./extract-core-shared.ts";
+import { normName } from "./norm-name.ts";
 
 // ---------- Applying the member's answers ----------
 

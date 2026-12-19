@@ -94,13 +94,13 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
     void run();
   }, [run]);
 
-  const infos = files.map((f) => ready?.proposal.files.find((x) => x.name === f.name) ?? { name: f.name, kind: kindOf(f), size: f.size, pages: null, path: null });
+  const infoFor = (f: File) => (ready?.proposal.files.find((x) => x.name === f.name) ?? { name: f.name, kind: kindOf(f), size: f.size, pages: null, path: null });
   return (
     <>
       <li className="mt-5 grid justify-items-end gap-2">
         <h2 className="sr-only">You added:</h2>
         <div className="flex w-full flex-col items-end gap-2 md:flex-row md:flex-wrap md:justify-end">
-          {files.map((f, i) => <FileCard key={`${f.name}-${i}`} info={infos[i]} file={f} status={phase === "sending" ? "Sending…" : null} />)}
+          {files.map((f, i) => <FileCard key={`${f.name}-${i}`} info={infoFor(f)} file={f} status={phase === "sending" ? "Sending…" : null} />)}
         </div>
         {note && <p className="max-w-[88%] whitespace-pre-wrap rounded-[22px] bg-soft px-[18px] py-3 text-[16.5px] long-text md:max-w-[80%]">{note}</p>}
       </li>

@@ -1,14 +1,17 @@
-import { Match, MatchContext, RegistryHit, yearOf } from "./extract-core-shared";
-import { normName } from "./norm-name";
+import { type Match, type MatchContext, type RegistryHit, yearOf } from "./extract-core-shared.ts";
+import { normName } from "./norm-name.ts";
 
 function editDistance(a: string, b: string): number {
   if (Math.abs(a.length - b.length) > 2) return 9;
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++)
+  // Two rolling rows of the edit table: prev = row i-1, cur = row i.
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
     for (let j = 1; j <= b.length; j++)
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return d[a.length][b.length];
+      cur[j] = Math.min((prev[j] ?? 0) + 1, (cur[j - 1] ?? 0) + 1, (prev[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length] ?? 0;
 }
 
 // Matches one horse read from a paper. Order: member's own record by number, registry by number,
@@ -26,16 +29,17 @@ export function matchHorse(h: { name: string; reg_no?: string | null; year?: str
     status, confidence, ids: list.map((x) => x.horse_id), recordId: own?.id ?? null, duplicates: Math.max(0, list.length - 1),
     registryName: list[0]?.name, registryYear: yearOf(list[0]?.foaled), registryColor: list[0]?.color ?? null, registrySex: list[0]?.sex ?? null,
   });
-  if (pick.length) {
+  const top = pick[0];
+  if (top) {
     const m = base(pick, "linked", byNo.length ? 0.99 : sameYear.length ? 0.96 : year ? 0.9 : 0.93);
-    const ry = yearOf(pick[0].foaled);
+    const ry = yearOf(top.foaled);
     if (year && ry && ry !== year) m.conflict = `foal year: paper ${year}, registry ${ry}`;
-    else if (normName(pick[0].name) !== key) m.conflict = `spelling: paper ${key}, registry ${normName(pick[0].name)}`;
+    else if (normName(top.name) !== key) m.conflict = `spelling: paper ${key}, registry ${normName(top.name)}`;
     return m;
   }
   // Close spelling (one letter off) at the same foal year: linked, with the spelling asked about.
   const close = hits.filter((x) => key.length >= 6 && editDistance(normName(x.name), key) === 1 && (!year || !x.foaled || yearOf(x.foaled) === year));
-  if (close.length) return { ...base(close, "linked", 0.9), conflict: `spelling: paper ${key}, registry ${normName(close[0].name)}` };
+  if (close[0]) return { ...base(close, "linked", 0.9), conflict: `spelling: paper ${key}, registry ${normName(close[0].name)}` };
   if (own) return { status: "linked", confidence: 0.95, ids: [], recordId: own.id, duplicates: 0 };
   return { status: "new", confidence: 1, ids: [], recordId: null, duplicates: 0 };
 }

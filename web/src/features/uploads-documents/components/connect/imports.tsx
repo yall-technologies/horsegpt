@@ -106,13 +106,13 @@ export function GpxImport({ horses, today }: { horses: { id: string; name: strin
     const next = [...picked];
     for (let i = 0; i < next.length; i++) {
       const p = next[i];
-      if (!p.ride || p.result?.ok) continue;
+      if (!p?.ride || p.result?.ok) continue;
       const fd = new FormData();
       fd.set("ride", JSON.stringify({ ...p.ride, date: p.date }));
       fd.set("date", p.date);
       fd.set("horse", horse);
       const r = await importGpxRideAction(null, fd).catch(() => ({ ok: false, message: "Not saved. Check your signal and try again." }));
-      next[i] = { ...p, result: r };
+      next[i] = { ...p, result: r } as Picked;
       setPicked([...next]);
     }
     setBusy(false);

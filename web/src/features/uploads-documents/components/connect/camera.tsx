@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { addCameraAction } from "../../actions/add-camera-action";
 import type { FormResult } from "../../domain/connect-actions-shared";
@@ -106,8 +107,8 @@ export function CameraView({ name, url, kind }: { name: string; url: string; kin
           <video ref={video} controls muted autoPlay playsInline className="aspect-video w-full" aria-label={`Live: ${name}`}
             onError={() => setProblem("The stream didn't load. The camera may be off, or the link may have changed.")} />
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} alt={`Camera: ${name}`} className="aspect-video w-full object-contain" onError={() => setProblem("The camera picture didn't load. The camera may be off, or the link may have changed.")} />
+          // A member's own camera link, refreshed every few seconds: shown as-is (unoptimized), never proxied.
+          <Image unoptimized src={src} width={1280} height={720} alt={`Camera: ${name}`} className="aspect-video w-full object-contain" onError={() => setProblem("The camera picture didn't load. The camera may be off, or the link may have changed.")} />
         )}
       </div>
       {problem && <p role="alert" className="error-box">{problem} <a href={url} target="_blank" rel="noopener noreferrer">Open the link directly<span className="sr-only"> (opens in a new tab)</span></a></p>}

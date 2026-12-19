@@ -1,4 +1,3 @@
-import { money } from "./money";
 
 // ---------- Names, dates, money ----------
 

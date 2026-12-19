@@ -1,6 +1,6 @@
-import { FactRead, FileRead, FileReadSchema } from "./extract-core-shared";
-import { maskPrivate } from "./mask-private";
-import { repairFileRead } from "./repair-file-read";
+import { type FactRead, type FileRead, FileReadSchema } from "./extract-core-shared.ts";
+import { maskPrivate } from "./mask-private.ts";
+import { repairFileRead } from "./repair-file-read.ts";
 
 function maskRead(read: FileRead): FileRead {
   const f = (x: FactRead): FactRead => ({ ...x, value: x.value == null ? null : maskPrivate(x.value), quote: maskPrivate(x.quote) });

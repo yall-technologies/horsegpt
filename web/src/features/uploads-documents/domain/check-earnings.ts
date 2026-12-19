@@ -1,5 +1,4 @@
-import { FileRead, cents } from "./extract-core-shared";
-import { money } from "./money";
+import { type FileRead, cents } from "./extract-core-shared.ts";
 
 // ---------- Earnings math ----------
 

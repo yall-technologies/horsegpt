@@ -16,7 +16,7 @@ export function pdfText(bytes: Uint8Array, maxChars = 60_000): { text: string; p
     const start = m.index + m[0].length;
     const end = raw.indexOf("endstream", start);
     if (end < 0) break;
-    const dict = m[1];
+    const dict = m[1] ?? "";
     if (/\/Subtype\s*\/Image|\/FontFile|\/XRef|\/ObjStm/.test(dict)) { re.lastIndex = end; continue; }
     let data = buf.subarray(start, end);
     if (/\/FlateDecode/.test(dict)) {

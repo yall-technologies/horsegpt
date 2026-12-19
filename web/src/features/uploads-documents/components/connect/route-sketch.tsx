@@ -8,7 +8,7 @@ export function RouteSketch({ coords, label, className }: { coords: [number, num
   const s = 92 / Math.max(w, h);
   const ox = (100 - w * s) / 2, oy = (100 - h * s) / 2;
   const pts = coords.map(([x, y]) => `${(ox + (x - minX) * Math.cos(midLat) * s).toFixed(2)},${(oy + (maxY - y) * s).toFixed(2)}`);
-  const [sx, sy] = pts[0].split(","), [ex, ey] = pts[pts.length - 1].split(",");
+  const [sx, sy] = (pts[0] ?? "0,0").split(","), [ex, ey] = (pts.at(-1) ?? "0,0").split(",");
   return (
     <svg viewBox="0 0 100 100" role="img" aria-label={label} className={className ?? "h-28 w-28 shrink-0 rounded-[12px] border border-line bg-side"}>
       <polyline points={pts.join(" ")} fill="none" stroke="var(--color-teal)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />

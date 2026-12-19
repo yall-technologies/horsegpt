@@ -1,5 +1,5 @@
 import "server-only";
-import type { FileRead } from "./extract-core";
+import type { FileRead } from "./extract-core.ts";
 
 export const blank = () => ({ value: null, confidence: null, region: "", quote: "" });
 

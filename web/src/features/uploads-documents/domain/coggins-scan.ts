@@ -2,7 +2,7 @@
 // unit-tested in tests/unit/coggins-scan.test.mjs. The member always checks the fields and taps Save: nothing is
 // saved from the AI alone.
 import { z } from "zod";
-import { cogginsExpiry } from "@/lib/vaccines";
+import { cogginsExpiry } from "../../../../lib/vaccines.ts";
 
 /** The marker line the test stand-in model looks for (scripts/mock-services.mjs). */
 export const COGGINS_TASK = "[HorseGPT vision task: coggins]";
@@ -35,8 +35,8 @@ export function cleanDate(v: string | null | undefined): string | null {
   let y: number, m: number, d: number;
   const iso = YMD.exec(t);
   const us = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(t);
-  if (iso) { y = +iso[1]; m = +iso[2]; d = +iso[3]; }
-  else if (us) { m = +us[1]; d = +us[2]; y = us[3].length === 2 ? 2000 + +us[3] : +us[3]; }
+  if (iso) { const [, yy = "", mm = "", dd = ""] = iso; y = +yy; m = +mm; d = +dd; }
+  else if (us) { const [, mm = "", dd = "", yy = ""] = us; m = +mm; d = +dd; y = yy.length === 2 ? 2000 + +yy : +yy; }
   else return null;
   const dt = new Date(Date.UTC(y, m - 1, d));
   if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d || y < 1990) return null;

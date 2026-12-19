@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { Ancestor, FileReadSchema, Person, Placing, v } from "./extract-core-shared";
-import { money } from "./money";
+import { Ancestor, FileReadSchema, Person, Placing } from "./extract-core-shared.ts";
 
 // Reading models often send a near miss: a missing list, a confidence of 95 instead of 0.95, a kind not on the list, one bad
 // placing row. This fixes the shape only (never the words read): fills what is missing as "not read", keeps the rows that

@@ -5,17 +5,19 @@ import { NAV_GROUPS, titleFor } from "../../src/features/app-shell/config/nav.ts
 
 const items = NAV_GROUPS.flatMap((g) => g.items);
 const page = (href) => `app/(app)${href}/page.tsx`;
-const DOORS = { "@features/chat-ai/server": "src/features/chat-ai/server.ts" };
+// "@features/<app>/server" -> its door file; any app's server door works.
+const doorOf = (spec) => /^@features\/([a-z0-9-]+)\/server$/.exec(spec)?.[1] ?? null;
 
 // A route file can be a thin wrapper that re-exports a page from its app's door; follow the names it imports to their page files.
 function withWrapped(src) {
   const m = /import \{([^}]+)\} from "(@features\/[^"]+)"/.exec(src);
-  if (!m || !DOORS[m[2]]) return src;
+  const app = m && doorOf(m[2]);
+  if (!app) return src;
   const names = m[1].split(",").map((x) => x.trim());
-  const doorSrc = readFileSync(DOORS[m[2]], "utf8");
+  const doorSrc = readFileSync(`src/features/${app}/server.ts`, "utf8");
   const files = [...doorSrc.matchAll(/export \{([^}]+)\} from "\.\/([^"]+)"/g)]
     .filter((e) => e[1].split(",").some((x) => names.includes(x.trim())))
-    .map((e) => `src/features/chat-ai/${e[2]}.tsx`);
+    .map((e) => `src/features/${app}/${e[2]}.tsx`);
   return [src, ...files.filter(existsSync).map((x) => readFileSync(x, "utf8"))].join("\n");
 }
 

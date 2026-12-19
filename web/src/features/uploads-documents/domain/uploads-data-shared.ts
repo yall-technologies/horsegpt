@@ -1,6 +1,6 @@
 import "server-only";
-import type { Decisions, Extraction, FileInfo, Proposal } from "./extract-core";
-import { kindOf } from "../services/kind-of";
+import type { Decisions, Extraction, FileInfo, Proposal } from "./extract-core.ts";
+import { kindOf } from "../services/kind-of.ts";
 
 // Every read and write for smart uploads and the records they make. Each function returns a plain
 // result: { ok: true, data } or { ok: false, error, missing } so screens can show an empty or error state
@@ -68,7 +68,7 @@ export function batchOf(id: string, rows: MyUpload[], reviews: ReviewRow[] = [])
   return {
     id, note: reviews.find((r) => r.note)?.note ?? null, status, proposal: mine?.review?.proposal ?? null, extractions: mine?.review?.extractions ?? null,
     decisions: mine?.review?.decisions ?? null, record_id: animal,
-    created_at: rows.map((r) => r.created_at).sort()[0],
+    created_at: rows.map((r) => r.created_at).sort()[0] ?? "",
     files: rows.map((r) => ({ name: r.file_name ?? "File", kind: kindOf(r.mime_type, r.file_name ?? ""), size: 0, path: null, type: r.mime_type, sha256: "" })),
   };
 }
