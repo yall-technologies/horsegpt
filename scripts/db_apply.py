@@ -16,7 +16,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from db_apply_catalog import BODY_BAD, BODY_Q, PROTECTED_ROWS, SNAP_Q
+from db_apply_catalog import BODY_BAD, BODY_Q, NO_UNDO, PROTECTED_ROWS, SNAP_Q
 
 MIG_DIR = Path(os.environ.get("MIG_DIR", "web/supabase/migrations"))
 UNDO_DIR = Path(os.environ.get("UNDO_DIR", "web/supabase/undo"))
@@ -82,6 +82,8 @@ UNICODE_NAME = re.compile(r"(?<![\w$])u&\s*[\s\"']", re.IGNORECASE)  # U&"..." /
 RULES = [
     (re.compile(r"\bdrop\b(?!\s+(?:default|not\s+null)\b)", re.IGNORECASE), "DROP (only DROP DEFAULT / DROP NOT NULL are allowed)"),
     (re.compile(r"\btruncate\b", re.IGNORECASE), "TRUNCATE"),
+    (re.compile(NO_UNDO, re.IGNORECASE), "a call a rollback can't undo (id counters, other sessions, server files, slots, stats)"),
+    (re.compile(r"\bcopy\s+(?:\(|[\w.\"]+\s*(?:\([^)]*\)\s*)?(?:to|from)\b)", re.IGNORECASE), "COPY (reads or writes outside the database)"),
     (re.compile(r"\bexecute\b(?!\s+(?:on|function|procedure)\b)(?!\s*'(?:[^']|'')*'\s*(?:into|using|;))", re.IGNORECASE),
      "SQL built at run time (EXECUTE of anything but one fixed string): write the statement out"),
     (re.compile(r"\bdo\s+(?:language\s+\w+\s+)?[eE]?'", re.IGNORECASE), "a DO block written as a string (use $$ ... $$)"),

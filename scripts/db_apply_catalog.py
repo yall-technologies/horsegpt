@@ -3,6 +3,10 @@
 # may disappear or change type, no table may be emptied or rewritten (TRUNCATE), and nothing in mail, fleet_ops or yalls_id
 # may change at all, rows included. A miss raises, so the transaction rolls back.
 _P = "('mail', 'fleet_ops', 'yalls_id')"
+# Calls whose effect a rollback does not undo: a dry run would change live. Refused in files and in new function bodies.
+NO_UNDO = (r"\b(?:setval|nextval|currval|lastval|pg_terminate_backend|pg_cancel_backend|pg_reload_conf|pg_rotate_logfile"
+           r"|pg_switch_wal|pg_create_restore_point|pg_stat_reset\w*|pg_\w*replication_\w*|pg_logical_emit_message|pg_promote"
+           r"|pg_log_backend_memory_contexts|lo_import|lo_export|pg_file_\w+|pg_read_\w*file|pg_ls_\w+)\b")
 PROTECTED_ROWS = "('mail', 'fleet_ops', 'yalls_id', 'cron', 'net')"  # + scheduled jobs and outgoing calls: they run outside this check
 SNAP_Q = f"""select k || ' ' || id || ' ' || d as line from (
   select 'schema' k, nspname::text id, nspowner::text || case when nspname in {_P} then coalesce(nspacl::text, '') else '' end d
@@ -79,4 +83,4 @@ BODY_Q = """select n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_fun
   from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
   where n.nspname not in ('pg_catalog', 'information_schema') and n.nspname !~ '^pg_(toast|temp)'"""
 BODY_BAD = (r"\mexecute\M(?!\s*'([^']|'')*'\s*(into|using|;))|xml|ts_stat|ts_rewrite|graphql|\mset_config\s*\(\s*(?!'(horsegpt|request)\.)"
-            r"|\m(mail|fleet_ops|yalls_id|cron|dblink|net)\M|\mu&").replace("'", "''")
+            r"|\m(mail|fleet_ops|yalls_id|cron|dblink|net)\M|\mu&|" + NO_UNDO.replace(r"\b", r"\y")).replace("'", "''")

@@ -66,7 +66,9 @@ class Refusals(unittest.TestCase):
                      "/* /* */ -- */ drop table public.x;", "grant service_role to anon;", "revoke authenticated from anon;",
                      "alter table public.t set schema other;", "alter type t alter attribute a type bigint;",
                      "do $$ begin execute 'dr' || 'op table x'; end $$;", "do $$ begin execute format('select %s', 1); end $$;",
-                     "do 'begin perform 1; end';", "alter schema app owner to anon;"):
+                     "do 'begin perform 1; end';", "alter schema app owner to anon;",
+                     "select pg_catalog.setval('horsegpt.prompts_id_seq', 1, false);", "select setval(('yalls' || '_id.s')::regclass, 9);",
+                     "select pg_terminate_backend(1);", "copy horsegpt.accounts to '/tmp/x';", "copy (select 1) to program 'id';"):
             with self.assertRaises(self.mod.Refused, msg=text):
                 self.mod.refuse_destructive("f.sql", text)
 
