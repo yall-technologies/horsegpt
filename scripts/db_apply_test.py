@@ -139,6 +139,20 @@ class DbApply(unittest.TestCase):
         self.assertEqual(self.listed(), ["20260101000000"])
         self.assertEqual(sql(TEST_URL, "select to_regclass('public.t1') is not null"), "t")
 
+    def test_catalog_check_cannot_be_fooled_by_temp_views_or_search_path(self) -> None:
+        sql(TEST_URL, "create schema mail; create table mail.messages (id int); insert into mail.messages values (1), (2);"
+                      "create table public.horses (id int);")
+        self.add("20260101000000", "fool", "create temp view pg_stat_xact_user_tables as select * from "
+                 "pg_catalog.pg_stat_xact_user_tables where false;\nselect set_config('search_path', 'ma'||'il', true);\n"
+                 "delete from messages;\nselect set_config('search_path', 'public', true);\n"
+                 "do $x$ begin execute 'dr'||'op table public.horses'; end $x$;\n")
+        for mode in ("dry-run", "apply"):
+            r = self.run_mode(mode, "20260101000000")
+            self.assertEqual(r.returncode, 1, mode)
+            self.assertIn("DB_APPLY_REFUSED", r.stderr)
+        self.assertEqual(sql(TEST_URL, "select count(*) from mail.messages"), "2")
+        self.assertEqual(sql(TEST_URL, "select to_regclass('public.horses') is not null"), "t")
+
     def test_a_destructive_file_is_refused_in_every_mode_before_any_change(self) -> None:
         self.two_files()
         self.add("20260101000002", "bad", "drop table public.t1;\n")
