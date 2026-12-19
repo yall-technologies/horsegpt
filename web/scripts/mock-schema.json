@@ -8710,6 +8710,52 @@
     "type": "uuid"
    }
   ],
+  "dm_page_inbox_notify": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "dm_page_inbox_open": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_page_inbox_rule": [
+   {
+    "args": [
+     "p_page",
+     "p_customer"
+    ],
+    "required": [
+     "p_page",
+     "p_customer"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_page_open": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "dm_requests": [
    {
     "args": [],
@@ -10333,6 +10379,14 @@
    }
   ],
   "guard_directory_ref": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_dm_page_threads": [
    {
     "args": [],
     "required": [],
@@ -14351,6 +14405,42 @@
     "type": "uuid"
    }
   ],
+  "page_channel_counts": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "followers",
+     "text_optins"
+    ]
+   }
+  ],
+  "page_inbox": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "customer_id",
+     "customer_name",
+     "last_message_at",
+     "preview",
+     "unread"
+    ]
+   }
+  ],
   "page_search": [
    {
     "args": [
@@ -14375,6 +14465,45 @@
      "claim_status",
      "verified",
      "disambiguation"
+    ]
+   }
+  ],
+  "page_text_recipients": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "phone"
+    ]
+   }
+  ],
+  "page_update_send": [
+   {
+    "args": [
+     "p_page",
+     "p_body",
+     "p_text",
+     "p_client_id"
+    ],
+    "required": [
+     "p_page",
+     "p_body"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "update_id",
+     "message_id",
+     "in_app_count",
+     "text_count"
     ]
    }
   ],
@@ -18094,6 +18223,52 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "text_list": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "name",
+     "phone"
+    ]
+   }
+  ],
+  "text_optin_set": [
+   {
+    "args": [
+     "p_page",
+     "p_on"
+    ],
+    "required": [
+     "p_page",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "text_optin_state": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "texts_on",
+     "consent_text"
+    ]
    }
   ],
   "tie_add": [
