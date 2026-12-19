@@ -68,3 +68,4 @@ export { StoriesNewScreen, storiesNewMetadata, StoriesOwnerScreen, storiesOwnerM
 export { VideosScreen, videosMetadata, VideoIdScreen, videoIdMetadata, VideosNewScreen, videosNewMetadata } from "./videos/screens/videos-page";
 export { videoCompareGet } from "./videos/compare-route";
 export { FeedManageScreen, feedManageMetadata } from "./posts/screens/feed-manage-page";
+export { CommentWordsScreen, commentWordsMetadata } from "./comments/screens/comment-words-page";

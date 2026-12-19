@@ -67,6 +67,7 @@ export const SETTINGS = {
   social_scheduled_late_minutes: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 120 },
   social_link_fail_alert_pct: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 100 },
   social_connect_target: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 50 },
+  social_comment_edit_minutes: { table: S, kind: "integer", owner: "social-feed", min: 0, max: 1440 },
   social_carousel_max: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 100 },
   social_pinned_posts_max: { table: S, kind: "integer", owner: "social-feed", min: 0, max: 20 },
   social_restore_days: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 365 },

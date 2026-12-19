@@ -4,16 +4,14 @@ import { PostTools } from "../../posts/rich-bits";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getPost, listComments } from "../social-data";
-import { deleteCommentAction } from "../../posts/social-actions";
-import { initials, isUuid, timeAgo } from "../../domain/social-core";
-import { Avatar, EmptyState, Icon } from "@core/ui";
-import { ConfirmButton } from "@core/ui/confirm-button";
-import { PostCard, RichText } from "../../posts/post-card";
-import { CommentForm } from "../../posts/composers";
-import { ReportSheet } from "../../posts/report-sheet";
-import { AppealForm } from "../../posts/appeal-form";
-import { REASON_LABEL } from "@features/trust-safety";
 import { LoadFailed } from "../../posts/states";
+import { isUuid } from "../../domain/social-core";
+import { EmptyState, Icon } from "@core/ui";
+import { PostCard } from "../../posts/post-card";
+import { CommentList } from "../../comments/comment-list";
+import { ReplyForm } from "../../comments/comment-bits";
+import { CommentsSwitch } from "../../comments/comments-switch";
+import { commentsOff, extrasFor } from "../../comments/comment-data";
 
 export const feedIdMetadata: Metadata = { title: "Post" };
 
@@ -29,7 +27,8 @@ export async function FeedIdScreen({ params, searchParams }: { params: Promise<{
   if (post.state === "error") return <div className="mx-auto max-w-[680px]">{back}<LoadFailed what="this post" href={`/feed/${id}`} /></div>;
   if (!p) return <div className="mx-auto max-w-[680px]">{back}<Gone notOn={post.state === "missing"} /></div>;
   const now = new Date();
-  const r = (await richFor([p.id])).get(p.id);
+  const [rich, extras, off] = await Promise.all([richFor([p.id]), extrasFor(p.id), commentsOff(p.id)]);
+  const r = rich.get(p.id);
   return (
     <div className="mx-auto grid max-w-[680px] gap-4">
       <div>{back}</div>
@@ -42,41 +41,14 @@ export async function FeedIdScreen({ params, searchParams }: { params: Promise<{
         ) : comments.rows.length === 0 ? (
           <p className="rounded-[14px] border border-line bg-side px-4 py-3 text-muted">No comments yet. Be the first to say something.</p>
         ) : (
-          <ul className="grid gap-2">
-            {comments.rows.map((c) => (
-              <li key={c.id} id={`c-${c.id}`} className="flex gap-3 rounded-[14px] border border-line bg-card p-3.5">
-                <Avatar initials={initials(c.author_name)} size={36} />
-                <div className="grid min-w-0 flex-1 gap-1">
-                  <p className="text-[15px]">
-                    {c.author_handle ? <Link href={`/members/${c.author_handle}`} className="font-semibold text-ink">{c.author_name}</Link> : <strong>{c.author_name}</strong>}
-                    <span className="text-muted"> · <time dateTime={c.created_at}>{timeAgo(c.created_at, now)}</time></span>
-                  </p>
-                  <RichText text={c.body} />
-                  {c.hidden && (c.mine ? (
-                    <div className="grid gap-2 rounded-[12px] border border-gold-line bg-gold-soft p-3 text-[15px]">
-                      <p><strong>Hidden: only you can see this comment.</strong> Rule it broke: {REASON_LABEL[c.hidden_reason ?? "other"] ?? "Something else"}.</p>
-                      <AppealForm kind="comment" id={c.id} reason={c.hidden_reason ?? "other"} />
-                    </div>
-                  ) : <p className="text-[14.5px] text-muted">Hidden from members by an admin.</p>)}
-                  <div className="flex flex-wrap gap-1">
-                    {c.mine ? (
-                      <form action={deleteCommentAction}>
-                        <input type="hidden" name="comment" value={c.id} /><input type="hidden" name="post" value={p.id} />
-                        <ConfirmButton label="Delete" confirmLabel="Tap again to delete" className="inline-flex min-h-12 items-center rounded-[12px] px-3 font-semibold text-error hover:bg-error-soft" />
-                      </form>
-                    ) : (
-                      <ReportSheet kind="comment" id={c.id} what="this comment" compact />
-                    )}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <CommentList postId={p.id} rows={comments.rows} extras={extras} now={now} max={L.social_comment_max_chars} open={!off || p.mine} />
         )}
         {comments.rows.length >= limit && (
           <Link href={`/feed/${id}?c=${limit + L.social_comments_page_size}#comments`} className="inline-flex min-h-12 items-center font-semibold">Show more comments</Link>
         )}
-        {comments.state !== "missing" && !p.hidden && <CommentForm postId={p.id} max={L.social_comment_max_chars} />}
+        {p.mine && <CommentsSwitch postId={p.id} off={off} />}
+        {off && !p.mine && <p className="text-muted">The poster turned comments off.</p>}
+        {comments.state !== "missing" && !p.hidden && (!off || p.mine) && <ReplyForm postId={p.id} max={L.social_comment_max_chars} label="Write a comment" />}
       </section>
     </div>
   );

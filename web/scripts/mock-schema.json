@@ -1000,6 +1000,17 @@
    "created_at",
    "updated_at"
   ],
+  "comment_filters": [
+   "owner",
+   "word",
+   "added_at"
+  ],
+  "comment_reactions": [
+   "comment_id",
+   "user_id",
+   "kind",
+   "reacted_at"
+  ],
   "communities": [
    "id",
    "owner_id",
@@ -2680,7 +2691,12 @@
    "body",
    "created_at",
    "hidden_at",
-   "hidden_by"
+   "hidden_by",
+   "parent_id",
+   "pinned_at",
+   "media_ref",
+   "edited_at",
+   "filtered_at"
   ],
   "post_edits": [
    "id",
@@ -2732,7 +2748,8 @@
    "pinned_at",
    "alt_text",
    "listing_ref",
-   "quote_of"
+   "quote_of",
+   "comments_off"
   ],
   "price_changes": [
    "id",
@@ -8510,6 +8527,29 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "comment_extras": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "parent_id",
+     "pinned",
+     "media_ref",
+     "edited",
+     "filtered",
+     "reactions",
+     "my_reaction",
+     "can_pin"
+    ]
    }
   ],
   "community_join": [
@@ -14973,6 +15013,14 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "post_comments_plus_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "post_media_ok": [
