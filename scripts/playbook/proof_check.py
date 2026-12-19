@@ -44,15 +44,18 @@ def git(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
 
 
-def verdict_problem(text: str) -> str | None:
-    """The verdict must read 'VERIFIED for commit <sha>' for HEAD, or for an ancestor followed only by proof files."""
+def verdict_problem(text: str, base: str = "origin/main") -> str | None:
+    """The verdict must read 'VERIFIED for commit <sha>' for HEAD, or for an ancestor followed only by proof files.
+    Files that changed after <sha> only because the base branch was merged in don't count: a file counts when it is
+    also one of the PR's own changes (base...HEAD), so a merge of main (or CI's merge commit) keeps the verdict."""
     m = re.match(r"^VERIFIED for commit ([0-9a-f]{7,40})\b", text.strip())
     if not m:
         return "inspector verdict must start with 'VERIFIED for commit <sha>'"
     sha = m[1]
     if git("merge-base", "--is-ancestor", sha, "HEAD").returncode != 0:
         return f"inspector verdict names commit {sha}, which is not in this branch"
-    later = [f for f in git("diff", "--name-only", sha, "HEAD").stdout.splitlines() if f]
+    own = set(git("diff", "--name-only", f"{base}...HEAD").stdout.split())
+    later = [f for f in git("diff", "--name-only", sha, "HEAD").stdout.splitlines() if f in own]
     if any(not f.startswith(PROOF_ONLY) for f in later):
         return f"code changed after the inspected commit {sha}; run the inspector again"
     return None
@@ -64,7 +67,7 @@ def uncovered(files: list[str]) -> list[str]:
     return [f for f in files if not f.startswith(PROOF_ONLY) and not any(path_match(f, p) for p in pats)]
 
 
-def step_problems(pid: str, record: dict, kinds: dict, files: list[str]) -> list[str]:
+def step_problems(pid: str, record: dict, kinds: dict, files: list[str], base: str = "origin/main") -> list[str]:
     out, book = [], playbooks()[pid]
     if record.get("playbook_hash") != lock().get("hashes", {}).get(pid):
         out.append(f"{pid}: playbook_hash is not the locked version")
@@ -91,7 +94,7 @@ def step_problems(pid: str, record: dict, kinds: dict, files: list[str]) -> list
         for e in ev:
             if e.get("kind") not in kinds:
                 out.append(f"{pid} {st['id']}: unknown evidence kind {e.get('kind')}")
-            if e.get("kind") == "inspector_verdict" and (why := verdict_problem(str(e.get("verdict", "")))):
+            if e.get("kind") == "inspector_verdict" and (why := verdict_problem(str(e.get("verdict", "")), base)):
                 out.append(f"{pid} {st['id']}: {why}")
     return out
 
@@ -120,7 +123,7 @@ def check_branch(branch: str, files: list[str], base: str = "origin/main") -> li
             probs.append(f"{pid}: no proof record at {path.relative_to(ROOT)}")
             continue
         record = load_yaml(path)
-        probs += step_problems(pid, record, kinds, files)
+        probs += step_problems(pid, record, kinds, files, base)
         why = order_problem(record.get("roadmap_item"), record.get("lane"))
         if why:
             probs.append(f"{pid}: {why}")
