@@ -31,7 +31,7 @@ test("media: photo, describe, photo search, album, links tab, low-data mode", as
   await expect(page.getByRole("heading", { name: "Photos, files and links" })).toBeVisible();
   await checkA11y(page, "media-tab");
   await page.getByLabel("Search photos, files and links").fill("gelding");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("search").getByRole("button", { name: "Search" }).click();
   await expect(page.getByRole("img", { name: "Gray gelding warming up in the arena" })).toBeVisible();
 
   await page.goto(`/messages/${thread}/media`);

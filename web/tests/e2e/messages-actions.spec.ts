@@ -28,7 +28,7 @@ test("message actions: react, reply, edit, pin, side thread and save", async ({ 
   await expect(page.getByRole("button", { name: /👍 1, yours/ })).toBeVisible();
 
   bubble = await openSheet(page, "Trailer leaves at six");
-  await bubble.getByRole("link", { name: "Reply" }).click();
+  await bubble.getByRole("link", { name: "Reply", exact: true }).click();
   await expect(page.getByText(/Replying to yourself/)).toBeVisible();
   await page.getByLabel("Write a message").fill("Bring the hay net too");
   await page.getByRole("button", { name: "Send", exact: true }).click();
