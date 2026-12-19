@@ -43,6 +43,8 @@ run "client-doors" python3 "$ROOT/scripts/client_door.py"
 run "server-functions" npx deno check supabase/functions/*/index.ts
 run "python-lint" ruff check "$ROOT"
 run "manifests" python3 "$ROOT/scripts/manifest_check.py"
+run "events" python3 "$ROOT/scripts/events_check.py"
+run "policy" python3 "$ROOT/scripts/policy_check.py"
 run "language-law" python3 "$ROOT/scripts/language_law.py"
 run "line-law-py-sh" python3 "$ROOT/scripts/line_law.py"
 run "weakening-scan" weakening_scan

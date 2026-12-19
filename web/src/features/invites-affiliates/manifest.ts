@@ -11,6 +11,6 @@ export const manifest = {
   routes: ["/invite"],
   aiTools: [],
   switches: [],
-  emits: [],
+  emits: ["invite_sent", "invite_opened", "invite_accepted", "inviter_corrected"],
   consumes: [],
 } as const satisfies AppManifest;

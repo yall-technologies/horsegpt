@@ -11,6 +11,6 @@ export const manifest = {
   routes: ["/account", "/account/card", "/auth/callback", "/forgot-password", "/invite-only", "/join/[code]", "/parent", "/parent/[teen]", "/parent/[teen]/messages/[thread]", "/parent/kids", "/reactivate", "/reset-password", "/settings", "/setup", "/setup/chat", "/setup/email", "/sign-in"],
   aiTools: [],
   switches: [],
-  emits: [],
+  emits: ["joined", "account_status_changed"],
   consumes: [],
 } as const satisfies AppManifest;

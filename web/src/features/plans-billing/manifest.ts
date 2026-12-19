@@ -11,6 +11,6 @@ export const manifest = {
   routes: ["/api/billing/checkout", "/api/billing/invoice-checkout", "/api/billing/portal", "/api/stripe/webhook", "/plans"],
   aiTools: [],
   switches: [],
-  emits: [],
+  emits: ["sale_paid", "refund", "chargeback"],
   consumes: [],
 } as const satisfies AppManifest;

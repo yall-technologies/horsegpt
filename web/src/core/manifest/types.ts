@@ -1,3 +1,5 @@
+import type { EventName } from "@core/events";
+
 // The shape every mini-app's manifest.ts follows. Facts about code only; live values stay in the database.
 export type AppStatus = "rebuilt" | "moving" | "legacy";
 export type AppManifest = {
@@ -15,6 +17,6 @@ export type AppManifest = {
   /** Switch keys (horsegpt.feature_flags / system_settings) that can turn this app or its parts off without a deploy. */
   readonly switches: readonly string[];
   /** Event names from core/events this app sends and listens to. */
-  readonly emits: readonly string[];
-  readonly consumes: readonly string[];
+  readonly emits: readonly EventName[];
+  readonly consumes: readonly EventName[];
 };
