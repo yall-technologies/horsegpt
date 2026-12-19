@@ -77,7 +77,7 @@ BODY_Q = """select n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_fun
     || pg_catalog.md5(p.prosrc || coalesce(pg_catalog.pg_get_function_sqlbody(p.oid), '') || coalesce(p.proconfig::text, '')) as line
   from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
   where n.nspname not in ('pg_catalog', 'information_schema') and n.nspname !~ '^pg_(toast|temp)'"""
-BODY_BAD = (r"\mexecute\M(?!\s+(function|procedure)\M)(?!\s*'([^']|'')*'\s*(into|using|;))|xml|ts_stat|ts_rewrite|graphql|\mset_config\s*\(\s*(?!'(horsegpt|request)\.)"
+BODY_BAD = (r"\mexecute\M(?!\s*'([^']|'')*'\s*(into|using|;))|xml|ts_stat|ts_rewrite|graphql|\mset_config\s*\(\s*(?!'(horsegpt|request)\.)"
             r"|\m(mail|fleet_ops|yalls_id|cron|dblink|net)\M|\mu&").replace("'", "''")
 # Catalog check, run in the same transaction as the change: whatever the text scan missed, nothing that existed before may
 # disappear or change type, no table may be emptied or rewritten (TRUNCATE), no role may change, and nothing in mail,

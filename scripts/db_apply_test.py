@@ -177,6 +177,8 @@ class DbApply(unittest.TestCase):
             "unicode_body": "do $s$ begin execute 'create function public.tidy() returns void language sql as $f$ select 1 $f$'; end $s$;\n"
                             "create or replace function public.noop() returns trigger language plpgsql as $f$ begin "
                             "perform 1 from \"u&\"; return new; end $f$;\n",
+            "var_named_function": "create function public.f() returns trigger language plpgsql as $$\ndeclare function text := "
+                                  "'delete from public.horses';\nbegin execute function; return null; end $$;\n",
             "drop_constraint": "do $$ begin execute 'alter table public.horses dr'||'op constraint horses_id_pos'; end $$;\n",
         }
         for i, (label, body) in enumerate(attacks.items()):
