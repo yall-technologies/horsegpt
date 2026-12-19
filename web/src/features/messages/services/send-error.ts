@@ -15,5 +15,7 @@ export function sendError(error: { code?: string; message?: string }): { ok: fal
   if (m.includes("HG_TOO_LONG")) return { ok: false, error: "That's too long. Make it shorter and save again." };
   if (m.includes("HG_BAD_ATTACHMENT")) return { ok: false, error: "That file couldn't be added. Reload the page and send it again." };
   if (m.includes("HG_NOT_MEDIA")) return { ok: false, error: "Only photos and videos go in an album." };
+  if (m.includes("HG_TOPIC_CLOSED")) return { ok: false, error: "This topic was closed while you were writing. Your words are still here." };
+  if (m.includes("HG_NOT_ALLOWED")) return { ok: false, error: "You can't do that here." };
   return { ok: false, error: "Not sent. Check your signal and tap Send again." };
 }

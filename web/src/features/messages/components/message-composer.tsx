@@ -17,9 +17,9 @@ import { stickerPacks } from "../services/sticker-packs";
 
 // The send box in a conversation: text, plus photos, files, voice, video notes, scans and stickers (limits from the admin panel). With a reply it
 // shows the message being answered; with root it answers in that message's side thread; with an edit it becomes the
-// edit box for that message. @ Mention puts a member's handle in the text.
-export async function MessageComposer({ threadId, replyTo, editing, root, mentionAll, canSchedule, on }: {
-  threadId: string; replyTo?: Message | null; editing?: Message | null; root?: string; mentionAll?: boolean; canSchedule?: boolean;
+// edit box for that message; with topic it posts in that topic (text and mentions). @ Mention puts a member's handle in the text.
+export async function MessageComposer({ threadId, replyTo, editing, root, topic, mentionAll, canSchedule, on }: {
+  threadId: string; replyTo?: Message | null; editing?: Message | null; root?: string; topic?: string; mentionAll?: boolean; canSchedule?: boolean;
   on?: ActionSwitches;
 }) {
   const cancel = <Link href={`/messages/${threadId}`} className="inline-flex min-h-11 items-center gap-1 font-semibold"><Icon name="close" size={18} />Cancel</Link>;
@@ -33,6 +33,8 @@ export async function MessageComposer({ threadId, replyTo, editing, root, mentio
   const [limits, choices, media, prefs] = await Promise.all([sendLimits(), mentionChoices(threadId), mediaSwitches(), mediaPrefs()]);
   const stickers = media.stickers ? await stickerPacks() : [];
   const hidden: Record<string, string> = { thread: threadId };
+  if (topic) return <SendBox action={sendMessageAction} hidden={{ thread: threadId, topic }} label="Write in this topic" placeholder="Write in this topic" sticky
+    extra={<MentionPicker choices={choices.rows} allowAll={Boolean(mentionAll)} />} />;
   if (root) hidden.thread_root = root;
   else if (replyTo) hidden.reply_to = replyTo.id;
   const quote = replyTo && (

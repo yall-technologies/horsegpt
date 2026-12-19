@@ -18,10 +18,14 @@ type Row = {
 };
 
 // Oldest first for showing; reads newest-first pages (horsegpt.dm_thread_messages: any kind, with names, edits,
-// replies, reactions, pins, my saved marks and side-thread counts). With root: that message's side thread.
-export async function listMessages(threadId: string, before: string | null, page: number, root: string | null = null): Promise<Loaded<Message>> {
+// replies, reactions, pins, my saved marks and side-thread counts). With root: that message's side thread. With topic:
+// that topic's posts (horsegpt.dm_topic_messages); otherwise the General stream leaves topic posts out.
+export async function listMessages(threadId: string, before: string | null, page: number, root: string | null = null,
+  topic: string | null = null): Promise<Loaded<Message>> {
   const sb = await supabaseServer();
-  const r = await loadRows<Row>(sb.rpc("dm_thread_messages", { p_thread: threadId, p_before: before ?? null, p_limit: page, p_root: root }));
+  const r = await loadRows<Row>(topic
+    ? sb.rpc("dm_topic_messages", { p_topic: topic, p_before: before ?? null, p_limit: page })
+    : sb.rpc("dm_thread_messages", { p_thread: threadId, p_before: before ?? null, p_limit: page, p_root: root }));
   const rows = r.rows.map((m): Message => ({
     id: m.id, from_me: m.mine, sender_name: m.sender_name ?? "Member", body: m.body ?? "", sent_at: m.created_at, hidden: Boolean(m.hidden),
     attachments: Array.isArray(m.attachments) ? m.attachments.filter(isAttachment) : [], transcript: m.transcript ?? null,

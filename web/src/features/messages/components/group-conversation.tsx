@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { initials } from "@/lib/social-core";
-import { Avatar } from "@core/ui";
+import Link from "next/link";
+import { Avatar, Icon } from "@core/ui";
 import type { Message } from "../services/list-messages";
 import type { ThreadInfo } from "../services/thread-info";
 import { KIND_LABEL } from "../domain/thread-kind";
@@ -14,6 +15,7 @@ import { ConversationLive } from "./conversation-live";
 import { ConversationTools } from "./conversation-tools";
 import { WelcomeBanner } from "./welcome-banner";
 import { CallBar } from "./call-bar";
+import { switchOn } from "../services/switch-on";
 
 // A group or team chat (BarnLine M05 to M07): group name and size on top, bubbles with each sender's name, send box.
 export async function GroupConversation({ info, msgs, page, before, back, on, replyTo, editing, tr }: {
@@ -21,7 +23,7 @@ export async function GroupConversation({ info, msgs, page, before, back, on, re
   on: ActionSwitches; replyTo: Message | null; editing: Message | null; tr: { auto: string | null; translations: Map<string, string> };
 }) {
   const title = info.title ?? KIND_LABEL[info.kind];
-  const links = await threadLinks(msgs.rows);
+  const [links, topics] = await Promise.all([threadLinks(msgs.rows), switchOn("messages_topics_on")]);
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
       <div>{back}</div>
@@ -33,6 +35,9 @@ export async function GroupConversation({ info, msgs, page, before, back, on, re
         </div>
       </header>
       <WelcomeBanner threadId={info.thread_id} />
+      {topics && (info.kind === "group" || info.kind === "team") && (
+        <Link href={`/messages/${info.thread_id}/topics`} className="inline-flex min-h-12 items-center justify-between rounded-[14px] border border-line bg-card px-4 font-semibold">Topics<Icon name="chevronRight" size={18} /></Link>
+      )}
       <ConversationTools threadId={info.thread_id} auto={tr.auto} showTranslate={on.autoTranslate} />
       <CallBar threadId={info.thread_id} threadKind={info.kind} />
       <PinnedBar threadId={info.thread_id} />

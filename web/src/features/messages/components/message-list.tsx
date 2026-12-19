@@ -10,10 +10,11 @@ import { callSwitches } from "../services/call-switches";
 
 // The bubbles of one conversation (with their polls, checklists, event cards and my low-data choice), oldest first, with older/newest paging. In a 1:1 chat `otherName` names the other
 // member and "Read" shows under your last message; in a group or team chat (otherName null) each bubble shows its sender.
-export async function MessageList({ threadId, rows, page, before, otherName, otherReadAt, empty, links, on, translations }: {
+export async function MessageList({ threadId, rows, page, before, otherName, otherReadAt, empty, links, on, translations, base }: {
   threadId: string; rows: Message[]; page: number; before: string | null; otherName: string | null;
-  otherReadAt: string | null; empty: string; links: Map<string, string>; on: ActionSwitches; translations?: Map<string, string>;
+  otherReadAt: string | null; empty: string; links: Map<string, string>; on: ActionSwitches; translations?: Map<string, string>; base?: string;
 }) {
+  const home = base ?? `/messages/${threadId}`;
   const now = new Date();
   const ids = rows.map((m) => m.id);
   const [objects, spots, media, prefs, calls] = await Promise.all([chatObjects(ids), locationsFor(ids), mediaSwitches(), mediaPrefs(), callSwitches()]);
@@ -23,9 +24,9 @@ export async function MessageList({ threadId, rows, page, before, otherName, oth
   return (
     <>
       {rows.length >= page && first && (
-        <Link href={`/messages/${threadId}?before=${encodeURIComponent(first.sent_at)}`} className="inline-flex min-h-12 items-center justify-self-center font-semibold">Show older messages</Link>
+        <Link href={`${home}?before=${encodeURIComponent(first.sent_at)}`} className="inline-flex min-h-12 items-center justify-self-center font-semibold">Show older messages</Link>
       )}
-      {before && <Link href={`/messages/${threadId}`} className="inline-flex min-h-12 items-center justify-self-center font-semibold">Back to the newest</Link>}
+      {before && <Link href={home} className="inline-flex min-h-12 items-center justify-self-center font-semibold">Back to the newest</Link>}
       {rows.length === 0 ? <p className="py-8 text-center text-muted">{empty}</p> : (
         <ol className="grid gap-2">
           {rows.map((m) => {

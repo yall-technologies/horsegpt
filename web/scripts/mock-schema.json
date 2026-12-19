@@ -987,6 +987,21 @@
    "created_at",
    "updated_at"
   ],
+  "communities": [
+   "id",
+   "name",
+   "about",
+   "page_id",
+   "owner_id",
+   "created_at",
+   "hidden_at"
+  ],
+  "community_groups": [
+   "community_id",
+   "group_id",
+   "added_by",
+   "added_at"
+  ],
   "contact_optouts": [
    "user_id",
    "all_businesses",
@@ -8509,6 +8524,62 @@
     "type": "uuid"
    }
   ],
+  "communities_mine": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "groups",
+     "mine"
+    ]
+   }
+  ],
+  "community_create": [
+   {
+    "args": [
+     "p_name",
+     "p_about",
+     "p_page"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "community_group_set": [
+   {
+    "args": [
+     "p_community",
+     "p_group",
+     "p_in"
+    ],
+    "required": [
+     "p_community",
+     "p_group",
+     "p_in"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "community_home": [
+   {
+    "args": [
+     "p_community"
+    ],
+    "required": [
+     "p_community"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "community_name": [
    {
     "args": [
@@ -9624,6 +9695,48 @@
     "type": "boolean"
    }
   ],
+  "dm_messages_view": [
+   {
+    "args": [
+     "p_thread",
+     "p_before",
+     "p_limit",
+     "p_root",
+     "p_topic"
+    ],
+    "required": [
+     "p_thread",
+     "p_before",
+     "p_limit",
+     "p_root",
+     "p_topic"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender",
+     "sender_name",
+     "mine",
+     "body",
+     "attachments",
+     "card",
+     "created_at",
+     "hidden",
+     "client_id",
+     "transcript",
+     "edited",
+     "format",
+     "reply_to",
+     "reply_name",
+     "reply_body",
+     "reactions",
+     "pinned",
+     "saved",
+     "thread_replies"
+    ]
+   }
+  ],
   "dm_mirror_barn_row": [
    {
     "args": [
@@ -10332,6 +10445,123 @@
      "preview",
      "unread"
     ]
+   }
+  ],
+  "dm_topic_close": [
+   {
+    "args": [
+     "p_topic",
+     "p_closed"
+    ],
+    "required": [
+     "p_topic",
+     "p_closed"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_topic_create": [
+   {
+    "args": [
+     "p_thread",
+     "p_title",
+     "p_tags"
+    ],
+    "required": [
+     "p_thread",
+     "p_title"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_topic_messages": [
+   {
+    "args": [
+     "p_topic",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_topic"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender",
+     "sender_name",
+     "mine",
+     "body",
+     "attachments",
+     "card",
+     "created_at",
+     "hidden",
+     "client_id",
+     "transcript",
+     "edited",
+     "format",
+     "reply_to",
+     "reply_name",
+     "reply_body",
+     "reactions",
+     "pinned",
+     "saved",
+     "thread_replies"
+    ]
+   }
+  ],
+  "dm_topic_post": [
+   {
+    "args": [
+     "p_topic",
+     "p_body",
+     "p_client_id",
+     "p_format"
+    ],
+    "required": [
+     "p_topic",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_topics_list": [
+   {
+    "args": [
+     "p_thread",
+     "p_tag"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "tags",
+     "closed",
+     "mine",
+     "last_at",
+     "posts",
+     "unread",
+     "older"
+    ]
+   }
+  ],
+  "dm_topics_ok": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "dm_wants_alert": [
