@@ -194,7 +194,7 @@ test.describe("StatBook", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Coverage and corrections" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Sources and how fresh they are" }).getByText(/Updated|Not updated yet/).first()).toBeVisible();
     await page.getByLabel("Which result (event name or link)").fill("SAMPLE REINING CLASSIC");
-    await page.getByLabel("Association").selectOption("nrha");
+    await page.locator("select[name=association]").selectOption("nrha");
     await page.getByLabel("Event date").fill("2026-11-01");
     await page.getByLabel("What's wrong").fill("My score was typed wrong");
     await page.getByRole("button", { name: "Send for a fix" }).click();
