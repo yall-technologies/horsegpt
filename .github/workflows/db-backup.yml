@@ -40,7 +40,7 @@ jobs:
           where c.relkind in ('r','p') and n.nspname in ('horsegpt','horsegpt_lockbox','yalls_id','mail','fleet_ops','auth','storage','supabase_migrations','cron','public')
           order by 1;
           SQL
-          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" psql "$PGURL" -X -A -t -f /q/counts.sql > /tmp/live_counts.txt
+          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" sh -c 'psql "$PGURL" -X -A -t -v ON_ERROR_STOP=1 -f /q/counts.sql' > /tmp/live_counts.txt
           wc -l < /tmp/live_counts.txt
       - name: Restore into a throwaway database and compare
         run: |
