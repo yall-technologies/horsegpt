@@ -34,6 +34,7 @@ export async function LiveBoardPage({ params }: { params: Promise<{ event: strin
       {b && !b.ok ? <ErrorState title="This board didn't load" body="Pull down or try again in a moment." /> : null}
       <div className="flex flex-wrap items-center gap-3">
         <AutoRefresh seconds={rules.setting("results_live_refresh_seconds") ?? 0} />
+        {rules.on("results_arena_status") ? <a href={`/results/live/${eventId}/arenas`} className="inline-flex min-h-12 items-center font-semibold underline">Arenas and program</a> : null}
         {rules.on("results_follows") && b?.head ? (
           <Act act="follow" back={back} values={{ kind: "event", ref: eventId, label: b.head.name }} submit="Follow this event" />
         ) : null}

@@ -98,6 +98,13 @@ test.describe("StatBook", () => {
     await expect(page.getByText("Projected until official")).toBeVisible();
     await checkA11y(page, "live board");
     await noHorizontalScroll(page);
+    await page.getByRole("link", { name: "Arenas and program" }).click();
+    await expect(page.getByText("The producer has not posted the program yet.")).toBeVisible();
+    await checkA11y(page, "arena status");
+    await page.goto("/results/today");
+    await expect(page.getByText("No runs today")).toBeVisible();
+    await checkA11y(page, "event day");
+    await noHorizontalScroll(page);
   });
 
   test("public event page opens for a visitor (no sign-in) and says plainly when there is nothing", async ({ page }) => {

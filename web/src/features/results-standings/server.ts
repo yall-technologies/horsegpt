@@ -35,3 +35,5 @@ export { aiResults } from "./data/ai-reads";
 export { LeadersPage, leadersMetadata } from "./screens/leaders-page";
 export { ComparePage, compareMetadata } from "./screens/compare-page";
 export { LiveBoardPage, liveBoardMetadata } from "./screens/live-board-page";
+export { EventDayPage, eventDayMetadata } from "./screens/event-day-page";
+export { ArenaStatusPage, arenaStatusMetadata } from "./screens/arena-status-page";

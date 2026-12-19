@@ -11,7 +11,7 @@ export const FIELD = {
 /** How many rows a read takes or a list shows. */
 export const LIST = {
   horseNames: 60, foundEvents: 40, riders: 20, myRuns: 1000, myHorses: 300, sharedResults: 1000, upcomingEvents: 300, sportResults: 300,
-  standingsPairs: 16, sampleLines: 8, headerSearchLines: 6,
+  standingsPairs: 16, sampleLines: 8, upcomingShown: 3, headerSearchLines: 6,
 } as const;
 
 /** Time math and waits. */

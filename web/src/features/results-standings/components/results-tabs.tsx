@@ -2,6 +2,7 @@ import { Tabs } from "@core/ui/tabs";
 
 const ITEMS = [
   { key: "mine", href: "/results", label: "My results" },
+  { key: "today", href: "/results/today", label: "Today" },
   { key: "find", href: "/results/find", label: "Find results" },
   { key: "standings", href: "/standings", label: "Standings" },
   { key: "racing", href: "/racing", label: "Race records and sales" },
