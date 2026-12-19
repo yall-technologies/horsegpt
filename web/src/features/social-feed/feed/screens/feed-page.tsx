@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PendingPosts } from "../../posts/pending-posts";
 import type { Metadata } from "next";
 import { listFeed } from "../social-data";
 import { socialLimits } from "../../config/limits";
@@ -26,6 +27,7 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
         { key: "following", label: "Following", href: "/feed" },
         { key: "everyone", label: "Everyone", href: "/feed?show=everyone" },
       ]} />
+      <div className="mb-3 empty:hidden"><PendingPosts /></div>
       {feed.state === "missing" ? (
         <EmptyState icon="newsfeed" title="The feed isn't switched on yet"
           body="Posts from the people, farms, horses and events you follow will show here. You can follow pages now, and their posts appear once the feed opens."

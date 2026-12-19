@@ -1,5 +1,5 @@
 "use client";
-import { CAP_FILE_NAME, COUNT_WARN_AT, DIRECT_UPLOAD_MB, MB } from "../config/caps";
+import { COUNT_WARN_AT, DIRECT_UPLOAD_MB, MB, PREVIEW_CHARS } from "../config/caps";
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,7 +8,7 @@ import { RecentTags, type RecentTag } from "./recent-tags";
 import { LinkPicker } from "@features/uploads-documents";
 import { cropPhoto, rotatePhoto, CROP_LABEL, type CropShape } from "@features/uploads-documents";
 import type { LinkRef } from "@features/uploads-documents";
-import { supabaseBrowser } from "@core/supabase/client";
+import { queuePost } from "./post-queue";
 import type { ResultCard, TagOption } from "../feed/social-data";
 import { AUDIENCES, isPostMediaType, ordinal, type Audience } from "../domain/social-core";
 import { Button, Icon, buttonClass, cx } from "@core/ui";
@@ -82,38 +82,10 @@ export function ComposeForm({ tags, result, initial, maxChars, maxFiles, default
     const firstPage = links.find((l) => l.kind === "farm" || l.kind === "business")?.id ?? initial.profile;
     for (const [k, v] of Object.entries({ horse: firstHorse, profile: firstPage, event, result: result?.id ?? "" })) if (v) form.set(k, v);
     form.set("links", JSON.stringify(links.map((l) => ({ kind: l.kind, id: l.id }))));
-    const stored: { path: string; name: string; type: string }[] = [];
-    try {
-      const big = files.filter((f) => f.file.size > DIRECT_OVER);
-      if (big.length) {
-        const sb = supabaseBrowser();
-        const { data } = await sb.auth.getUser();
-        if (!data.user) throw new Error("Sign in again to post.");
-        for (const [i, f] of big.entries()) {
-          const path = `${data.user.id}/${postId.current}/big-${i}-${f.file.name.replace(/[^\w.-]+/g, "_").slice(-CAP_FILE_NAME)}`;
-          const { error: up } = await sb.storage.from("post-media").upload(path, f.file, { contentType: f.file.type, upsert: true });
-          if (up) {
-            setFiles((cur) => cur.map((x) => (x.key === f.key ? { ...x, state: "failed" } : x)));
-            throw new Error(/not found/i.test(up.message) ? "Photo and video storage isn't switched on yet, so nothing was posted." : `${f.file.name} didn't upload. Check your signal and try again.`);
-          }
-          stored.push({ path, name: f.file.name, type: f.file.type });
-        }
-      }
-      for (const f of files) if (f.file.size <= DIRECT_OVER) form.append("file", f.file);
-      form.set("stored", JSON.stringify(stored));
-      const res = await fetch("/api/posts", { method: "POST", body: form });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        if (data.file) setFiles((cur) => cur.map((x) => (x.file.name === data.file ? { ...x, state: "failed" } : { ...x, state: "ready" })));
-        throw new Error(data.error ?? "The post didn't send. Check your signal and try again.");
-      }
-      router.push(`/feed/${data.id}`);
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "The post didn't send. Try again.");
-      setFiles((cur) => cur.map((f) => (f.state === "sending" ? { ...f, state: "ready" } : f)));
-      setSending(false);
-    }
+    for (const f of files) if (f.file.size <= DIRECT_OVER) form.append("file", f.file);
+    // Hand the post to the queue and go straight back to the feed; it shows as "Posting…" until it lands (SO-11).
+    queuePost(postId.current, body.trim().slice(0, PREVIEW_CHARS), form, files.filter((f) => f.file.size > DIRECT_OVER).map((f) => f.file));
+    router.push("/feed");
   }
 
   return (
