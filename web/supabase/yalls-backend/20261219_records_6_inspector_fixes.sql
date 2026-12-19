@@ -34,16 +34,21 @@ begin
     where not exists (select 1 from records.place_links l where l.src_table = m.src_table and l.ref = m.ref);
   create index on allm (event_url_key); create index on allm (event_name_key);
   analyze allm; analyze vm;
-  -- Places that have a town. A name with no town never reuses one of these (it could be any town).
+  -- Places that have a town, however they got it (a town key, a city value from any source or answer, or a
+  -- merge into a place that has one). A name with no town never reuses one of these (it could be any town).
+  -- Its old town-less key stays on file but is ignored, so nothing is deleted here.
   create temp table towned on commit drop as
-    select distinct place_id from records.place_keys where split_part(key, '|', 3) <> '';
+    select records.place_of(place_id) place_id from records.place_keys where split_part(key, '|', 3) <> ''
+    union select records.place_of(entity_id) from records.field_values
+     where entity_kind = 'place' and field_key = 'city' and nullif(trim(value), '') is not null;
+  create index on towned (place_id);
   create temp table keymap (nk text, sk text, place_id bigint, method text) on commit drop;
   for r in select distinct nk, sk from vm where coalesce(nk, sk) is not null loop
     select k.place_id, case k.kind when 'name' then 'same venue name and town' else 'same street and town' end
       into pid, mth
     from records.place_keys k
     where k.key in (r.nk, r.sk)
-      and not (k.key = r.nk and r.nk like '%||%' and k.place_id in (select place_id from towned))
+      and not (k.key = r.nk and r.nk like '%||%' and records.place_of(k.place_id) in (select place_id from towned))
     order by k.kind limit 1;
     if pid is null then
       insert into records.places default values returning id into pid; n_new := n_new + 1;
@@ -212,7 +217,7 @@ end $$;
 -- An answer from the app (server.ts only, after its owner check). Link score is owner_answer_trust or
 -- member_answer_trust from records.settings.
 create or replace function records.answer_ask(p_ask bigint, p_answer text, p_by text, p_is_owner boolean)
-returns void language plpgsql security definer set search_path = records, public, pg_temp as $$
+returns void language plpgsql security definer set search_path = records, pg_temp as $$
 declare a records.asks; pid bigint; trust numeric; who text; st text; rf text; ev_city text; ev_state text; k text;
 begin
   select * into a from records.asks where id = p_ask and status = 'open' for update;

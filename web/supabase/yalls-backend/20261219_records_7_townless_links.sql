@@ -4,11 +4,14 @@
 -- backs up those links, the values they added and the 9 keys, removes them, and reruns the fill job so each
 -- such row gets its own name-only place plus an Admin review row. Run after part 6.
 -- Changes live rows (deletes), so it needs Kinnon's yes. Undo: UNDO_20261219_records_7_townless_links.sql.
-drop table if exists pg_temp.bad_keys, pg_temp.bad_rows;
+drop table if exists pg_temp.towned, pg_temp.bad_keys, pg_temp.bad_rows;
+create temp table towned as  -- same "has a town" rule as refresh_places in part 6
+  select records.place_of(place_id) place_id from records.place_keys where split_part(key, '|', 3) <> ''
+  union select records.place_of(entity_id) from records.field_values
+   where entity_kind = 'place' and field_key = 'city' and nullif(trim(value), '') is not null;
 create temp table bad_keys as
   select k.key, k.place_id from records.place_keys k
-  where k.key like '%||%'
-    and k.place_id in (select place_id from records.place_keys where split_part(key, '|', 3) <> '');
+  where k.key like '%||%' and records.place_of(k.place_id) in (select place_id from towned);
 create temp table bad_rows as
   select m.src_table, m.ref, b.place_id from records.venue_mentions m
   join bad_keys b on b.key = records.name_town_key(m.name, m.city, m.state)
