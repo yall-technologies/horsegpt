@@ -1,0 +1,8 @@
+# Python law for HorseGPT scripts (Dec 19, 2026). Do not weaken without Kinnon's yes by name.
+# The 300-line rule for Python, Rust and shell is scripts/line_law.py (ruff has no file-length rule).
+target-version = "py312"
+line-length = 120
+
+[lint]
+select = ["E", "F", "W", "B", "UP", "S", "PGH004"]  # errors, bugs, modern syntax, security, no blanket noqa
+ignore = ["S603", "S607"]  # subprocess calls to fixed tools (git, psql) are how these scripts work

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # HorseGPT gate: prints raw output of every check and exits non-zero if any fails.
+# Covers every language in the repo: TypeScript/JavaScript (tsc, eslint, boundaries), Supabase server
+# functions (deno check), Python (ruff), Python/Rust/shell 300-line law, and the three-way match.
 # Usage: bash scripts/gate.sh            whole app
 #        bash scripts/gate.sh chat-ai    lint scoped to web/src/features/chat-ai (types,
 #                                        boundaries, weakening scan and three-way match stay full)
@@ -16,15 +18,16 @@ run() { # run <name> <command...>
 }
 
 weakening_scan() { # no switched-off checks may help anything pass
-  ! grep -rnE "eslint-disable|@ts-ignore|@ts-nocheck|@ts-expect-error|\b(test|it|describe)\.(skip|only)\b" \
-    --include='*.ts' --include='*.tsx' --include='*.js' --include='*.mjs' --include='*.cjs' \
-    --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=eslint "$WEB"
+  ! grep -rnE "eslint-disable|@ts-ignore|@ts-nocheck|@ts-expect-error|\b(test|it|describe)\.(skip|only)\b|# *noqa|# *type: *ignore|#\[allow\(" \
+    --include='*.ts' --include='*.tsx' --include='*.js' --include='*.mjs' --include='*.cjs' --include='*.py' --include='*.rs' \
+    --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=eslint --exclude-dir=target "$ROOT"
 }
 
 three_way() { (cd "$ROOT" && python3 scripts/three_way_match.py); } # needs repo root + GitHub secrets
 
 cd "$WEB" || exit 2
 [ -d node_modules ] || npm ci --no-audit --no-fund
+command -v ruff >/dev/null || pip install -q ruff
 
 LINT_TARGET="."
 if [ -n "$SCOPE" ]; then
@@ -36,6 +39,9 @@ CRUISE=(app components lib proxy.ts); [ -d src ] && [ -n "$(ls -A src 2>/dev/nul
 run "typescript" npx tsc --noEmit --pretty false
 run "eslint" npx eslint --max-warnings 0 "$LINT_TARGET"
 run "boundaries" npx depcruise "${CRUISE[@]}" --config .dependency-cruiser.cjs
+run "server-functions" npx deno check supabase/functions/*/index.ts
+run "python-lint" ruff check "$ROOT"
+run "line-law-py-rs-sh" python3 "$ROOT/scripts/line_law.py"
 run "weakening-scan" weakening_scan
 run "three-way-match" three_way
 

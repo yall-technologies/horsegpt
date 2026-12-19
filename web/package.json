@@ -44,6 +44,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "deno": "^2.9.9",
     "dependency-cruiser": "^18.9.1",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.2",

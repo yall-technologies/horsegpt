@@ -2,34 +2,70 @@
 each app depends on and size. Every app is day one: order is sequence, never a cut (Kinnon, Dec 15)."""
 
 PHASES: list[tuple[str, str, list[str]]] = [
-    ("0 Prove the loop", "Small, high-ranked app with no file over 300 lines: proves the refactor loop safely.",
-     ["invites-affiliates"]),
-    ("1 Shared foundation", "Every app leans on these; move them once so the others import one clean core.",
-     ["core", "accounts-signin", "trust-safety", "plans-billing"]),
-    ("2 Front door", "The AI chat and the uploads it reads; the $500 cap gap is fixed here.",
-     ["chat-ai", "uploads-documents"]),
-    ("3 Horses, results and people", "The rest of the top 10: what chat answers from and where people meet.",
-     ["my-horses", "results-standings", "social-feed", "messages"]),
-    ("4 Daily use", "What members open every day at the barn and at events.",
-     ["today-reminders", "horse-health", "barn-manager", "events-entries", "directory-services"]),
-    ("5 Business and sport", "Ranked 16 to 24.",
-     ["admin-support", "marketplace", "video-ai", "breeding-stallions", "money", "producer-office",
-      "riding-training", "learn", "racing-fan"]),
-    ("6 Helpers", "Ranked 25 to 27, plus shared test tooling.",
-     ["tools", "travel-hauling", "cattle-stock", "test-tooling"]),
+    (
+        "0 Prove the loop",
+        "Small, high-ranked app with no file over 300 lines: proves the refactor loop safely.",
+        ["invites-affiliates"],
+    ),
+    (
+        "1 Shared foundation",
+        "Every app leans on these; move them once so the others import one clean core.",
+        ["core", "accounts-signin", "trust-safety", "plans-billing"],
+    ),
+    (
+        "2 Front door",
+        "The AI chat and the uploads it reads; the $500 cap gap is fixed here.",
+        ["chat-ai", "uploads-documents"],
+    ),
+    (
+        "3 Horses, results and people",
+        "The rest of the top 10: what chat answers from and where people meet.",
+        ["my-horses", "results-standings", "social-feed", "messages"],
+    ),
+    (
+        "4 Daily use",
+        "What members open every day at the barn and at events.",
+        ["today-reminders", "horse-health", "barn-manager", "events-entries", "directory-services"],
+    ),
+    (
+        "5 Business and sport",
+        "Ranked 16 to 24.",
+        [
+            "admin-support",
+            "marketplace",
+            "video-ai",
+            "breeding-stallions",
+            "money",
+            "producer-office",
+            "riding-training",
+            "learn",
+            "racing-fan",
+        ],
+    ),
+    (
+        "6 Helpers",
+        "Ranked 25 to 27, plus shared test tooling.",
+        ["tools", "travel-hauling", "cattle-stock", "test-tooling"],
+    ),
 ]
 
 ORDER: list[tuple[str, str]] = [(app, f"Phase {phase}: {why}") for phase, why, apps in PHASES for app in apps]
 
 NOT_REFACTORED: dict[str, str] = {
-    "database": "exempt: migrations, undo files and data loads; handled by the database road work (SYNC-1), not this refactor",
-    "mail-fleet": "no code in web/: mail and fleet_ops are other systems' database sections; leave alone without Kinnon's yes",
+    "database": "exempt: migrations, undo files and data loads; handled by the database road work (SYNC-1),"
+    " not this refactor",
+    "mail-fleet": "no code in web/: mail and fleet_ops are other systems' database sections;"
+    " leave alone without Kinnon's yes",
     "yalls-cash-wallet": "separate system (Yalls Cash); commissions pay out there, not in this repo",
 }
 
 DONE: dict[str, str] = {
-    "invites-affiliates": "refactored Dec 19, 2026: web/src/features/invites-affiliates; gate eslint + boundaries pass, 0 type errors in"
-                          " its files, unit tests 762/762, next build passes. Drift: its 2 server functions (invite-mailer,"
-                          " commission-events) are still not deployed and stay in web/supabase/functions. The record 'Link to'"
-                          " picker (links) was mis-filed here and moved to uploads-documents.",
+    "invites-affiliates": (
+        "refactored Dec 19, 2026: web/src/features/invites-affiliates;"
+        " gate eslint + boundaries pass, 0 type errors in its files,"
+        " unit tests 762/762, next build passes."
+        " Drift: its 2 server functions (invite-mailer, commission-events) are still not deployed"
+        " and stay in web/supabase/functions."
+        " The record 'Link to' picker (links) was mis-filed here and moved to uploads-documents."
+    ),
 }

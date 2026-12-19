@@ -20,7 +20,6 @@
 import {
   assertTestObject, assertTestSecretKey, bearerToken, type CheckoutContext, checkoutSessionParams, constantTimeEqual,
   formEncode, GuardError, STRIPE_API, STRIPE_API_VERSION,
-// @ts-ignore TS5097: Deno imports need the .ts extension; the Next.js type check does not allow it.
 } from "../stripe-webhook/guard.ts";
 
 declare const Deno: {
