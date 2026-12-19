@@ -9,6 +9,7 @@ import { LinkPicker } from "@features/uploads-documents";
 import { cropPhoto, rotatePhoto, CROP_LABEL, type CropShape } from "@features/uploads-documents";
 import type { LinkRef } from "@features/uploads-documents";
 import { queuePost } from "./post-queue";
+import { ComposeExtras, copyExtras } from "./compose-extras";
 import type { ResultCard, TagOption } from "../feed/social-data";
 import { AUDIENCES, isPostMediaType, ordinal, type Audience } from "../domain/social-core";
 import { Button, Icon, buttonClass, cx } from "@core/ui";
@@ -16,8 +17,8 @@ import { Button, Icon, buttonClass, cx } from "@core/ui";
 const DIRECT_OVER = DIRECT_UPLOAD_MB * MB; // bigger files go straight to the member's folder from the phone, like uploads
 type Picked = { key: string; file: File; original: File; url: string; caption: string; shape: CropShape; state: "ready" | "sending" | "failed" };
 
-export function ComposeForm({ tags, result, initial, maxChars, maxFiles, defaultAudience, recent }: {
-  maxChars: number; maxFiles: number; defaultAudience: Audience; recent: RecentTag[];
+export function ComposeForm({ tags, result, initial, maxChars, maxFiles, defaultAudience, recent, quote = null, polls = false }: {
+  maxChars: number; maxFiles: number; defaultAudience: Audience; recent: RecentTag[]; quote?: string | null; polls?: boolean;
   tags: { horses: TagOption[]; profiles: TagOption[]; events: TagOption[]; teams: TagOption[] };
   result: ResultCard | null;
   initial: { horse: string; profile: string; event: string; body: string };
@@ -82,6 +83,7 @@ export function ComposeForm({ tags, result, initial, maxChars, maxFiles, default
     const firstPage = links.find((l) => l.kind === "farm" || l.kind === "business")?.id ?? initial.profile;
     for (const [k, v] of Object.entries({ horse: firstHorse, profile: firstPage, event, result: result?.id ?? "" })) if (v) form.set(k, v);
     form.set("links", JSON.stringify(links.map((l) => ({ kind: l.kind, id: l.id }))));
+    if (e.currentTarget instanceof HTMLFormElement) copyExtras(e.currentTarget, form);
     for (const f of files) if (f.file.size <= DIRECT_OVER) form.append("file", f.file);
     // Hand the post to the queue and go straight back to the feed; it shows as "Posting…" until it lands (SO-11).
     queuePost(postId.current, body.trim().slice(0, PREVIEW_CHARS), form, files.filter((f) => f.file.size > DIRECT_OVER).map((f) => f.file));
@@ -216,6 +218,7 @@ export function ComposeForm({ tags, result, initial, maxChars, maxFiles, default
 
       {error && <p role="alert" className="error-box">{error}</p>}
       <div className="flex flex-wrap gap-3">
+        <ComposeExtras quote={quote} polls={polls} />
         <Button type="submit" variant="primary" icon="send" disabled={empty || sending} className="w-full sm:w-auto">{sending ? "Posting…" : "Post"}</Button>
         <Link href="/feed" className={buttonClass("ghost", "md", "w-full sm:w-auto")}>Cancel</Link>
       </div>

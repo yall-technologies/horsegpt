@@ -67,3 +67,4 @@ export { AdminSocialScreen, adminSocialMetadata } from "./admin/screens/admin-so
 export { StoriesNewScreen, storiesNewMetadata, StoriesOwnerScreen, storiesOwnerMetadata } from "./stories/screens/stories-page";
 export { VideosScreen, videosMetadata, VideoIdScreen, videoIdMetadata, VideosNewScreen, videosNewMetadata } from "./videos/screens/videos-page";
 export { videoCompareGet } from "./videos/compare-route";
+export { FeedManageScreen, feedManageMetadata } from "./posts/screens/feed-manage-page";

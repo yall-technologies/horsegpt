@@ -2654,6 +2654,25 @@
    "audience",
    "published_at"
   ],
+  "poll_votes": [
+   "post_id",
+   "user_id",
+   "option_index",
+   "voted_at"
+  ],
+  "polls": [
+   "post_id",
+   "question",
+   "options",
+   "multi",
+   "closes_at"
+  ],
+  "post_authors": [
+   "post_id",
+   "user_id",
+   "status",
+   "invited_at"
+  ],
   "post_comments": [
    "id",
    "post_id",
@@ -2663,11 +2682,24 @@
    "hidden_at",
    "hidden_by"
   ],
+  "post_edits": [
+   "id",
+   "post_id",
+   "body_before",
+   "edited_at"
+  ],
   "post_reactions": [
    "post_id",
    "user_id",
    "kind",
    "created_at"
+  ],
+  "post_slides": [
+   "post_id",
+   "position",
+   "media_path",
+   "caption",
+   "alt_text"
   ],
   "post_tag_hides": [
    "post_id",
@@ -2694,7 +2726,13 @@
    "updated_at",
    "hidden_at",
    "hidden_by",
-   "members_only"
+   "members_only",
+   "status",
+   "deleted_at",
+   "pinned_at",
+   "alt_text",
+   "listing_ref",
+   "quote_of"
   ],
   "price_changes": [
    "id",
@@ -14900,6 +14938,31 @@
     "type": "trigger"
    }
   ],
+  "poll_results": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "option_index",
+     "votes",
+     "mine"
+    ]
+   }
+  ],
+  "poll_vote_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "post_author": [
    {
     "args": [
@@ -14924,6 +14987,14 @@
     "type": "boolean"
    }
   ],
+  "post_slides_limit": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "post_visible": [
    {
     "args": [
@@ -14940,6 +15011,14 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "posts_rich_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "producer_draw_class": [
@@ -17371,10 +17450,34 @@
     "type": "boolean"
    }
   ],
+  "social_post_author": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "social_post_members_only_default": [
    {
     "args": [],
     "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_post_seen": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
     "returns": "value",
     "type": "boolean"
    }

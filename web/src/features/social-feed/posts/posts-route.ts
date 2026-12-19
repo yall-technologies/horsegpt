@@ -4,6 +4,7 @@ import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import { getMe } from "@core/supabase/server";
 import { createPost, storePostMedia, type MediaItem } from "../feed/social-data";
+import { applyRich } from "./rich-data";
 import { saveLinks } from "@features/uploads-documents/server";
 import { parseLinks } from "@features/uploads-documents";
 import { isAudience, isUuid } from "../domain/social-core";
@@ -60,8 +61,9 @@ export async function postsPost(req: Request) {
   });
   if (!r.ok) return NextResponse.json({ error: r.error, missing: r.missing }, { status: r.missing ? 503 : 400 });
   if (tagged.length) await saveLinks("feed_post", r.data || postId, tagged);
+  const rich = await applyRich(r.data || postId, form);
   // Link previews are read after the answer goes back, so a slow site never holds up the post (SO-11, SO-14).
   const urls = extractUrls(body, L.social_link_cards_per_post);
   if (urls.length) after(() => readLinkCards(urls));
-  return NextResponse.json({ id: r.data || postId });
+  return NextResponse.json(rich.ok ? { id: r.data || postId } : { id: r.data || postId, warning: rich.error });
 }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { tagLink } from "./tag-link";
 import { LinkCardView } from "./link-card-view";
+import { RichBlock } from "./rich-bits";
+import type { Rich } from "./rich-data";
 import { HandlePeek } from "../people/handle-peek";
 import type { FeedPost } from "../feed/social-data";
 import { reactAction } from "./social-actions";
@@ -27,7 +29,7 @@ function AuthorLink({ name, handle }: { name: string; handle: string | null }) {
 }
 
 // One post in the feed (full = on its own page: no folding, open report).
-export function PostCard({ post, now, full, reportOpen }: { post: FeedPost; now: Date; full?: boolean; reportOpen?: boolean }) {
+export function PostCard({ post, now, full, reportOpen, rich }: { post: FeedPost; now: Date; full?: boolean; reportOpen?: boolean; rich?: Rich }) {
   const long = !full && post.body.length > LONG;
   // An event already shown as the post's event card isn't repeated as a tag.
   const tags = post.tags.filter((t) => !(t.kind === "event" && t.id === post.event?.id)).map(tagLink).filter((t) => t.href);
@@ -55,6 +57,7 @@ export function PostCard({ post, now, full, reportOpen }: { post: FeedPost; now:
           {long && <Link href={`/feed/${post.id}`} className="mt-1 inline-flex min-h-12 items-center font-semibold">Read the whole post</Link>}
         </div>
       )}
+      {rich && <RichBlock postId={post.id} rich={rich} />}
       {post.cards?.map((c) => <LinkCardView key={c.url} card={c} />)}
 
       {r && (

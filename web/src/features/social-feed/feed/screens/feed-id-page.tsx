@@ -1,8 +1,10 @@
 import { socialLimits } from "../../config/limits";
+import { richFor } from "../../posts/rich-data";
+import { PostTools } from "../../posts/rich-bits";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getPost, listComments } from "../social-data";
-import { deleteCommentAction, deletePostAction } from "../../posts/social-actions";
+import { deleteCommentAction } from "../../posts/social-actions";
 import { initials, isUuid, timeAgo } from "../../domain/social-core";
 import { Avatar, EmptyState, Icon } from "@core/ui";
 import { ConfirmButton } from "@core/ui/confirm-button";
@@ -27,16 +29,12 @@ export async function FeedIdScreen({ params, searchParams }: { params: Promise<{
   if (post.state === "error") return <div className="mx-auto max-w-[680px]">{back}<LoadFailed what="this post" href={`/feed/${id}`} /></div>;
   if (!p) return <div className="mx-auto max-w-[680px]">{back}<Gone notOn={post.state === "missing"} /></div>;
   const now = new Date();
+  const r = (await richFor([p.id])).get(p.id);
   return (
     <div className="mx-auto grid max-w-[680px] gap-4">
       <div>{back}</div>
-      <PostCard post={p} now={now} full reportOpen={sp.report === "1"} />
-      {p.mine && (
-        <form action={deletePostAction} className="-mt-1">
-          <input type="hidden" name="post" value={p.id} />
-          <ConfirmButton label="Delete this post" confirmLabel="Tap again to delete the post" />
-        </form>
-      )}
+      <PostCard post={p} now={now} full reportOpen={sp.report === "1"} rich={r} />
+      {p.mine && <PostTools postId={p.id} state={r?.pinned ? "pinned" : r?.status === "draft" ? "draft" : r?.status === "archived" ? "archived" : "live"} />}
       <section id="comments" aria-labelledby="comments-h" className="grid gap-3">
         <h2 id="comments-h">Comments{p.comment_count > 0 ? ` (${p.comment_count})` : ""}</h2>
         {comments.state === "error" ? (

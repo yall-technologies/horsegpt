@@ -28,6 +28,10 @@ create function horsegpt.social_post_members_only_default() returns boolean
 $$;
 alter function horsegpt.social_post_members_only_default() owner to postgres;
 alter table horsegpt.posts add column members_only boolean not null default horsegpt.social_post_members_only_default();
+-- Post state (used by W30 rich posts, defined here so the public view can honor it): drafts and archived posts and
+-- deleted ones (kept for the restore window) never show to visitors.
+alter table horsegpt.posts add column status text not null default 'live' check (status in ('draft', 'live', 'archived'));
+alter table horsegpt.posts add column deleted_at timestamptz;
 
 -- Adults with an active, non-test account and a public address.
 create function horsegpt.social_door_person(p_user uuid) returns boolean
@@ -58,7 +62,7 @@ create view horsegpt.public_posts_v with (security_barrier) as
               else a.first_name || ' ' || left(a.last_name, 1) || '.' end as author_name,
          p.body, p.media, p.created_at
   from horsegpt.posts p join horsegpt.accounts a on a.user_id = p.author
-  where p.audience = 'everyone' and not p.members_only and p.hidden_at is null and p.team_profile_id is null and horsegpt.social_door_person(p.author);
+  where p.audience = 'everyone' and not p.members_only and p.status = 'live' and p.deleted_at is null and p.hidden_at is null and p.team_profile_id is null and horsegpt.social_door_person(p.author);
 
 create view horsegpt.public_pages_v with (security_barrier) as
   select pr.id, pr.slug, pr.name, pr.kind, pr.about, pr.city, pr.state, pr.photo_path, pr.website, pr.disciplines, pr.verified_at

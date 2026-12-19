@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { richFor } from "../../posts/rich-data";
 import { StoriesTray } from "../../stories/stories-tray";
 import { PendingPosts } from "../../posts/pending-posts";
 import type { Metadata } from "next";
@@ -19,6 +20,7 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
   const now = new Date();
   const base = scope === "following" ? "/feed" : `/feed?show=${scope}`;
   const last = feed.rows.at(-1);
+  const rich = await richFor(feed.rows.map((p) => p.id));
   return (
     <div className="mx-auto grid max-w-[680px] gap-1">
       <PageHeader title="Feed" sub="Rides, results, horses and barn news from who you follow."
@@ -57,7 +59,7 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
         <>
           {before && <Link href={base} className="mb-2 inline-flex min-h-12 items-center font-semibold">Back to the newest posts</Link>}
           <ul className="grid gap-4">
-            {feed.rows.map((p) => <li key={p.id}><PostCard post={p} now={now} /></li>)}
+            {feed.rows.map((p) => <li key={p.id}><PostCard post={p} now={now} rich={rich.get(p.id)} /></li>)}
           </ul>
           {feed.rows.length >= L.social_feed_page_size && last && (
             <Link href={`${base}${base.includes("?") ? "&" : "?"}before=${encodeURIComponent(last.created_at)}`}
