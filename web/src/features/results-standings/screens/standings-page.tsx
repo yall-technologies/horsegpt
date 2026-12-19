@@ -13,14 +13,15 @@ import { count, historyHref, usd } from "../components/format";
 
 import { need } from "@core/data/need";
 import { NUM } from "../config/limits";
+import { resultsRules } from "../data/rules";
 export const standingsMetadata: Metadata = { title: "Standings" };
 
-const GROUPS = ["Rodeo", "Barrel racing", "By discipline", "Other"];
 
 // Standings and leaderboards: pick a board and a season, see who leads and what money counts.
 export async function StandingsPage({ searchParams }: { searchParams: Promise<{ board?: string; season?: string }> }) {
   const sp = await searchParams;
-  const [b, d] = await Promise.all([standingsBoards(), disciplines()]);
+  const [b, d, rules] = await Promise.all([standingsBoards(), disciplines(), resultsRules()]);
+  const groups = rules.list("board_groups");
   const names = d.ok ? Object.fromEntries(d.data.map((x) => [x.id, x.name])) : {};
   const header = (
     <>
@@ -47,9 +48,9 @@ export async function StandingsPage({ searchParams }: { searchParams: Promise<{ 
       <form method="get" aria-label="Pick a board and season" className="grid grid-cols-1 gap-3 rounded-[16px] border border-line bg-side p-3.5 md:grid-cols-[2fr_1fr_auto] md:items-end">
         <Field label="Board" htmlFor="st-board">
           <Select id="st-board" name="board" defaultValue={board.board}>
-            {GROUPS.map((g) => {
-              const list = labelled.filter((x) => x.label.group === g).sort((a, c) => a.label.title.localeCompare(c.label.title));
-              return list.length ? <optgroup key={g} label={g}>{list.map((x) => <option key={x.board} value={x.board}>{x.label.title}</option>)}</optgroup> : null;
+            {groups.map((g) => {
+              const list = labelled.filter((x) => x.label.group === g.item_key).sort((a, c) => a.label.title.localeCompare(c.label.title));
+              return list.length ? <optgroup key={g.item_key} label={g.label}>{list.map((x) => <option key={x.board} value={x.board}>{x.label.title}</option>)}</optgroup> : null;
             })}
           </Select>
         </Field>
@@ -65,7 +66,7 @@ export async function StandingsPage({ searchParams }: { searchParams: Promise<{ 
       <section aria-labelledby="board-h" className="grid gap-3">
         <div>
           <h2 id="board-h">{board.label.title}{season ? `, ${season}` : ""}</h2>
-          <p className="text-[14.5px] text-muted">{board.label.group}</p>
+          <p className="text-[14.5px] text-muted">{groups.find((g) => g.item_key === board.label.group)?.label ?? ""}</p>
         </div>
         <Card tone="cream" className="text-[15.5px]"><span className="font-semibold">What money counts: </span>{board.label.note || "Money as published by the source."}</Card>
         {!rows ? (

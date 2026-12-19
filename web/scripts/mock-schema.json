@@ -18033,6 +18033,14 @@
     "type": "uuid"
    }
   ],
+  "sport_upload_sport_on": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "stallion_booking_request": [
    {
     "args": [

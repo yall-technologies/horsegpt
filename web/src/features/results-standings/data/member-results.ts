@@ -8,6 +8,7 @@ import { groupByHorse, type EventCard, type HorseResults } from "../domain/resul
 import type { Result } from "@core/data/result";
 import { myHorsesRpc } from "@/lib/data/horses";
 import { FIELD, LIST } from "../config/limits";
+import { resultsRules } from "./rules";
 
 // Results and events reads/writes. Plain results: { ok, data } or { ok: false, error, missing }.
 // Backend: 20261216120000_horsegpt_horses_results.sql (schema horsegpt).
@@ -50,22 +51,28 @@ function fromShared(r: SharedRow): ResultRow & { horse: string; recordId: string
     source: sharedSource(r), status: r.status === "unofficial" ? "unofficial" : "official",
   };
 }
-const RUN_SOURCE: Record<string, SourceTag> = {
-  report_equistat: SOURCE.report, report_other: SOURCE.upload, report_nrha: SOURCE.upload, report_aqha: SOURCE.upload, photo: SOURCE.upload,
-  typed: { kind: "confirmed", label: "Added by you" },
-};
-function fromRun(r: RunRow): ResultRow & { horse: string; recordId: string | null } {
+// How each run source shows (W9): the database list "run_sources", each item's extra.trust and extra.member_label.
+type Tags = Map<string, SourceTag>;
+async function runSourceTags(): Promise<Tags> {
+  const kinds = new Set(Object.keys(SOURCE));
+  return new Map((await resultsRules()).list("run_sources").map((i) => {
+    const trust = String(i.extra?.trust ?? "upload"), label = i.extra?.member_label;
+    const kind = (kinds.has(trust) ? trust : "upload") as keyof typeof SOURCE;
+    return [i.item_key, { kind: SOURCE[kind].kind, label: typeof label === "string" && label ? label : i.label }];
+  }));
+}
+function fromRun(r: RunRow, tags: Tags): ResultRow & { horse: string; recordId: string | null } {
   return {
     id: r.id, horse: r.horse_name ?? "Horse not named", recordId: r.animal_id, date: r.run_on, event: r.event_name ?? "Event", city: null,
     producer: r.notes, className: r.class_name, division: r.division, place: r.place, tie: false, money: money(r.money_cents), rider: r.rider_name,
-    time: r.time_text, source: r.matched_result_id ? SOURCE.confirmed : RUN_SOURCE[r.source] ?? SOURCE.upload,
+    time: r.time_text, source: r.matched_result_id ? SOURCE.confirmed : tags.get(r.source) ?? SOURCE.upload,
     status: r.matched_result_id ? "confirmed" : r.source === "typed" ? "added-by-rider" : "from-upload",
   };
 }
 // Shared rows plus the member's runs, without counting a confirmed shared row twice.
-function merge(shared: SharedRow[], runs: RunRow[]) {
+function merge(shared: SharedRow[], runs: RunRow[], tags: Tags) {
   const confirmed = new Set(runs.map((r) => r.matched_result_id).filter(Boolean));
-  return [...shared.filter((s) => !confirmed.has(s.id)).map(fromShared), ...runs.map(fromRun)]
+  return [...shared.filter((s) => !confirmed.has(s.id)).map(fromShared), ...runs.map((r) => fromRun(r, tags))]
     .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
 }
 
@@ -94,29 +101,31 @@ export async function findExistingResults(horseNames: string[], riders: string[]
 export async function myResultsByHorse(): Promise<Result<HorseResults[]>> {
   const { sb, userId } = await db(); // token checked locally, no sign-in server round trip (load test Dec 16)
   if (!userId) return { ok: true, data: [] };
-  const [mine, runs] = await Promise.all([
+  const [mine, runs, tags] = await Promise.all([
     myHorsesRpc(),
     sb.from("app_runs").select(RUN).eq("owner_id", userId).order("run_on", { ascending: false }).limit(LIST.myRuns),
+    runSourceTags(),
   ]);
   if (mine.error) return failed(mine.error, "Results");
   if (runs.error) return failed(runs.error, "Results");
   const ids = ((mine.data ?? []) as { id: string }[]).map((h) => h.id).slice(0, LIST.myHorses);
   const shared = ids.length ? await sb.from("results").select(SHARED).in("animal_id", ids).limit(LIST.sharedResults) : { data: [], error: null };
   if (shared.error) return failed(shared.error, "Results");
-  return { ok: true, data: groupByHorse(merge((shared.data ?? []) as unknown as SharedRow[], (runs.data ?? []) as RunRow[])) };
+  return { ok: true, data: groupByHorse(merge((shared.data ?? []) as unknown as SharedRow[], (runs.data ?? []) as RunRow[], tags)) };
 }
 
 // Everything on one horse (recordId = horsegpt.animals id).
 export async function resultsForRecord(recordId: string): Promise<Result<ResultRow[]>> {
   if (!/^[0-9a-f-]{36}$/i.test(recordId)) return { ok: true, data: [] };
   const sb = await supabaseServer();
-  const [shared, runs] = await Promise.all([
+  const [shared, runs, tags] = await Promise.all([
     sb.from("results").select(SHARED).eq("animal_id", recordId).limit(500),
     sb.from("app_runs").select(RUN).eq("animal_id", recordId).order("run_on", { ascending: false }).limit(500),
+    runSourceTags(),
   ]);
   if (shared.error) return failed(shared.error, "Results");
   if (runs.error) return failed(runs.error, "Results");
-  return { ok: true, data: merge((shared.data ?? []) as unknown as SharedRow[], (runs.data ?? []) as RunRow[]) };
+  return { ok: true, data: merge((shared.data ?? []) as unknown as SharedRow[], (runs.data ?? []) as RunRow[], tags) };
 }
 
 const clip = (s: string | null | undefined, n: number) => (s ? s.trim().slice(0, n) || null : null);

@@ -1,6 +1,6 @@
 import { Badge } from "@core/ui/badge";
 import { TrustChip } from "@features/uploads-documents";
-import { STATUS_WORDS, sportLabel, UPLOAD_SPORTS } from "../domain/sport-results-core";
+import { STATUS_WORDS, sportLabel, type UploadSport } from "../domain/sport-results-core";
 import type { SportResult } from "../domain/sport-types";
 import { ORDINAL } from "../config/limits";
 
@@ -21,8 +21,8 @@ function ord(n: number) {
 }
 
 // One member-added result: what it says, where it comes from, and its review status in words.
-export function SportResultSummary({ r, showSport }: { r: SportResult; showSport?: boolean }) {
-  const sport = UPLOAD_SPORTS.find((s) => s.id === r.discipline_id);
+export function SportResultSummary({ r, sports, showSport }: { r: SportResult; sports: UploadSport[]; showSport?: boolean }) {
+  const sport = sports.find((s) => s.id === r.discipline_id);
   const extras = [
     r.score_text && `${sport?.score ?? "Score"}: ${r.score_text}`,
     r.money != null && `$${Number(r.money).toLocaleString("en-US")}`,
@@ -34,7 +34,7 @@ export function SportResultSummary({ r, showSport }: { r: SportResult; showSport
         {r.place ? `${ord(r.place)} · ` : ""}{r.horse_name}{r.rider_name ? ` · ${r.rider_name}` : ""}
       </p>
       <p className="text-muted">
-        {showSport && <>{sportLabel(r.discipline_id)} · </>}{r.event_name}{r.class_name ? ` · ${r.class_name}` : ""} · {r.event_date}{r.location ? ` · ${r.location}` : ""}
+        {showSport && <>{sportLabel(r.discipline_id, sports)} · </>}{r.event_name}{r.class_name ? ` · ${r.class_name}` : ""} · {r.event_date}{r.location ? ` · ${r.location}` : ""}
       </p>
       {extras.length > 0 && <p className="text-[15px]">{extras.join(" · ")}</p>}
       <p className="text-[15px]">

@@ -1,7 +1,7 @@
 // StatBook (Results and standings), part 5: telemetry and the health card (W28). Only the server adds to a measure;
 // members can't read the numbers, admins can; the daily roll counts the app's own rows and can run again without
 // doubling; a stop-ship (repeated money found) alerts every admin once a day; the return measure keeps one row
-// per member per day.
+// per member per day. Lists (W9): a sport hidden in the upload_sports list takes no new member results.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_results_5.mjs
 import { check, db, as, asOwner, mustFail, finish } from "./harness/rls-harness.mjs";
 import { one, q, expect, member, admin } from "./harness/horses_results-helpers.mjs";
@@ -70,6 +70,21 @@ await check("a stop-ship alerts every admin once a day; the open-days measure ke
   await db.query(`select horsegpt.results_opened()`);
   await asOwner();
   expect(Number((await one(`select count(*) n from horsegpt.result_open_days where member_id = $1`, [M])).n) === 1, "open day doubled");
+});
+
+await check("a sport hidden in the Admin list takes no new member results; shown again, it does", async () => {
+  const M = await member();
+  const add = () => db.query(`select horsegpt.sport_result_submit('vaulting', 'SAMPLE VAULT MEET', current_date, null, null, 1, 'SAMPLE VAULTER', null, null, null, null, null, 'Posted sheet at the gate')`);
+  await asOwner();
+  await db.query(`update horsegpt.results_lists set enabled = false where list_key = 'upload_sports' and item_key = 'vaulting'`);
+  await as("authenticated", M);
+  await mustFail(`select horsegpt.sport_result_submit('vaulting', 'SAMPLE VAULT MEET', current_date, null, null, 1, 'SAMPLE VAULTER', null, null, null, null, null, 'Posted sheet at the gate')`, [], /not taking results/);
+  await asOwner();
+  await db.query(`update horsegpt.results_lists set enabled = true where list_key = 'upload_sports' and item_key = 'vaulting'`);
+  await as("authenticated", M);
+  await add();
+  await asOwner();
+  expect(Number((await one(`select count(*) n from horsegpt.sport_result_uploads where submitted_by = $1`, [M])).n) === 1, "shown sport refused");
 });
 
 await finish();

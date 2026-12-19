@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getMe } from "@core/supabase/server";
 import { mySportResults, reviewedSportResults, sportResultCounts } from "../data/sport-results";
-import { UPLOAD_SPORTS, isUploadSport } from "../domain/sport-results-core";
+import { isUploadSport, uploadSports } from "../domain/sport-results-core";
+import { resultsRules } from "../data/rules";
 import { PageHeader } from "@core/ui/page-header";
 import { Tabs } from "@core/ui/tabs";
 import { Card } from "@core/ui/card";
@@ -17,11 +18,13 @@ import { disputeSportResultAction } from "../actions/dispute-sport-result-action
 
 export const sportResultsMetadata: Metadata = { title: "Add results for other sports" };
 
-// Sports with no published results we can hold (vaulting, Arabian racing, mule and other racing, mounted shooting,
-// working equitation). Members who were there add them with a source; nothing counts until a reviewer checks it.
+// Sports with no published results we can hold (the database list upload_sports, edited in the Results studio).
+// Members who were there add them with a source; nothing counts until a reviewer checks it.
 export async function SportResultsPage({ searchParams }: { searchParams: Promise<{ sport?: string }> }) {
   const sp = await searchParams;
-  const sport = isUploadSport(sp.sport) ? UPLOAD_SPORTS.find((s) => s.id === sp.sport)! : UPLOAD_SPORTS[0];
+  const sports = uploadSports((await resultsRules()).list("upload_sports"));
+  const sport = sports.find((s) => isUploadSport(sp.sport, sports) && s.id === sp.sport) ?? sports[0];
+  if (!sport) return <div className="mx-auto grid max-w-[900px] gap-4"><ErrorState title="No sports to add yet" body="An admin turns sports on in the Results studio." /></div>;
   const me = await getMe();
   const [mine, reviewed, counts] = await Promise.all([
     me ? mySportResults(me.userId) : Promise.resolve({ state: "ok" as const, data: [] }),
@@ -35,7 +38,7 @@ export async function SportResultsPage({ searchParams }: { searchParams: Promise
     <div className="mx-auto grid max-w-[900px] gap-4">
       <PageHeader title="Add results for other sports"
         sub={<>We hold no published results for these sports yet. If you were there or have the program, add them here. <Link href="/add-results">Other sports go here</Link>.</>} />
-      <Tabs label="Sport" current={sport.id} items={UPLOAD_SPORTS.map((s) => ({ key: s.id, label: s.label, href: `/add-results/sports?sport=${s.id}` }))} />
+      <Tabs label="Sport" current={sport.id} items={sports.map((s) => ({ key: s.id, label: s.label, href: `/add-results/sports?sport=${s.id}` }))} />
       {off && <ErrorState title="Adding results for these sports isn't switched on yet" body="Nothing was lost. Try again later." />}
       <p className="text-[15px] text-muted">
         {sport.label}: {c?.reviewed ?? 0} reviewed result{c?.reviewed === 1 ? "" : "s"}, {c?.waiting ?? 0} waiting for review.
@@ -81,7 +84,7 @@ export async function SportResultsPage({ searchParams }: { searchParams: Promise
           <ul className="grid gap-3">
             {myHere.map((r) => (
               <li key={r.id} className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
-                <SportResultSummary r={r} />
+                <SportResultSummary r={r} sports={sports} />
                 {r.status === "rejected" && !r.appealed_at && (
                   <ActionForm action={appealSportResultAction} submit="Appeal" variant="secondary" hidden={{ id: r.id }}>
                     <TextInput name="reason" label="Why it should stand" maxLength={1000} />
@@ -101,7 +104,7 @@ export async function SportResultsPage({ searchParams }: { searchParams: Promise
             <ul className="grid gap-3">
               {reviewed.data.map((r) => (
                 <li key={r.id} className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
-                  <SportResultSummary r={r} />
+                  <SportResultSummary r={r} sports={sports} />
                   {me && r.status === "approved" && r.submitted_by !== me.userId && (
                     <details>
                       <summary className="cursor-pointer font-semibold">Something wrong? Dispute it</summary>

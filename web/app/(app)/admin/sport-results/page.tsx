@@ -6,7 +6,8 @@ import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { ActionForm } from "@/components/community/action-form";
 import { TextInput } from "@/components/community/bits";
-import { SportResultSummary } from "@/components/community/sport-result-row";
+import { SportResultSummary, uploadSports } from "@features/results-standings";
+import { resultsRules } from "@features/results-standings/server";
 import { decideSportResultAction } from "./actions";
 
 export const metadata: Metadata = { title: "Member results to review" };
@@ -17,11 +18,12 @@ const day = (s: string) => s.slice(0, 10);
 // Disputed rows come back here with the dispute reason. You can't review a result you added.
 export default async function AdminSportResultsPage() {
   const me = await requireAdmin();
-  const q = await sportResultQueue();
+  const [q, rules] = await Promise.all([sportResultQueue(), resultsRules()]);
+  const sports = uploadSports(rules.list("upload_sports"));
   return (
     <div className="mx-auto grid max-w-[1000px] gap-5">
       <PageHeader title="Member results to review"
-        sub="Vaulting, Arabian racing, mule and other racing, mounted shooting, working equitation. Open the source, then decide. Nothing counts until approved; nothing is deleted." />
+        sub={`${sports.map((s) => s.label).join(", ")}. Open the source, then decide. Nothing counts until approved; nothing is deleted.`} />
       {q.state === "missing" ? <ErrorState title="This queue isn't switched on yet" body="The database change hasn't been applied." />
         : q.state === "error" ? <ErrorState title="The queue can't be read right now" body="Try again in a minute." />
         : !q.data.rows.length ? <EmptyState icon="check" title="Nothing waiting" body="New member results show up here." />
@@ -32,7 +34,7 @@ export default async function AdminSportResultsPage() {
               return (
                 <li key={r.id} className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:grid-cols-[1fr_340px] md:p-5">
                   <div className="grid gap-2">
-                    <SportResultSummary r={r} showSport />
+                    <SportResultSummary r={r} sports={sports} showSport />
                     <p className="text-[14px] text-muted">Added {day(r.created_at)}{r.appealed_at ? ` · appealed ${day(r.appealed_at)}` : ""}</p>
                     {log.length > 0 && (
                       <ul className="grid gap-1 text-[15px]">

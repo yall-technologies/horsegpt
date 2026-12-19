@@ -5,6 +5,7 @@ export { LiveSearch } from "./components/live-search";
 export { MoneyCell } from "./components/money-cell";
 export { ProgenyList } from "./components/progeny-list";
 export { ResultsTabs } from "./components/results-tabs";
+export { SportResultSummary } from "./components/sport-result-summary";
 export { isSrc, isKind, prcaGapLabel, PRCA_EVENT, boardLabel, placeLabel } from "./domain/labels";
 export type {
   Src, Kind, Loaded, FindHit, ResultLine, EventHit, EventHead, Placing, Board, Standing, WpraSeason, PrcaSeason, PrcaSum, Discipline, Program,
@@ -12,7 +13,7 @@ export type {
 } from "./domain/published-types";
 export { eventStatus, groupByHorse, runTime, type EventCard, type EventStatus, type HorseResults } from "./domain/results-core";
 export type { SportResult, SportLog } from "./domain/sport-types";
-export { UPLOAD_SPORTS, isUploadSport, sportLabel, STATUS_WORDS, isHttpUrl, type UploadSportId, type SportResultStatus } from "./domain/sport-results-core";
+export { uploadSports, isUploadSport, sportLabel, STATUS_WORDS, isHttpUrl, type UploadSport, type UploadSportId, type SportResultStatus } from "./domain/sport-results-core";
 export {
   TIMING_MAX_ROWS, fieldFor, readTime, parseTiming, placeRows, secondsText,
   type TimingField, type TimingFormat, type NoTimeCode, type TimingRow, type TimingParse,

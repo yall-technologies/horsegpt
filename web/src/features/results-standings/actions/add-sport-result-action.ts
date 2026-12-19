@@ -2,7 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { getMe } from "@core/supabase/server";
 import { submitSportResult } from "../data/sport-results";
-import { isHttpUrl, isUploadSport } from "../domain/sport-results-core";
+import { isHttpUrl, isUploadSport, uploadSports } from "../domain/sport-results-core";
+import { resultsRules } from "../data/rules";
 import type { ActionResult } from "@/components/community/action-form";
 import { txt } from "../domain/form-read";
 import { FIELD, NUM } from "../config/limits";
@@ -11,7 +12,7 @@ import { FIELD, NUM } from "../config/limits";
 export async function addSportResultAction(_: ActionResult, f: FormData): Promise<ActionResult> {
   if (!(await getMe())) return { ok: false, message: "Sign in to add results." };
   const discipline = String(f.get("sport") ?? "");
-  if (!isUploadSport(discipline)) return { ok: false, message: "Pick the sport." };
+  if (!isUploadSport(discipline, uploadSports((await resultsRules()).list("upload_sports")))) return { ok: false, message: "Pick the sport." };
   const event = txt(f, "event", 200), horse = txt(f, "horse", FIELD.name), date = txt(f, "date", FIELD.date);
   if (!event || event.length < 2) return { ok: false, message: "Type the event or show name." };
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, message: "Pick the date of the event." };
