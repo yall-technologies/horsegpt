@@ -27,7 +27,10 @@ create function horsegpt.social_post_members_only_default() returns boolean
      and not exists (select 1 from horsegpt.social_member_prefs m where m.user_id = (select auth.uid()) and m.post_audience is not null);
 $$;
 alter function horsegpt.social_post_members_only_default() owner to postgres;
-alter table horsegpt.posts add column members_only boolean not null default horsegpt.social_post_members_only_default();
+-- Added with a constant default first so the table is not rewritten (the pipeline refuses rewrites); posts that
+-- already exist were public and stay public. New posts then take the Admin default through the function.
+alter table horsegpt.posts add column members_only boolean not null default false;
+alter table horsegpt.posts alter column members_only set default horsegpt.social_post_members_only_default();
 -- Post state (used by W30 rich posts, defined here so the public view can honor it): drafts and archived posts and
 -- deleted ones (kept for the restore window) never show to visitors.
 alter table horsegpt.posts add column status text not null default 'live' check (status in ('draft', 'live', 'archived'));

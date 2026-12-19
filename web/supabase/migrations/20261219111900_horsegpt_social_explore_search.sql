@@ -1,5 +1,5 @@
 -- Corral W35 (Phase 3 Track A): Explore and post search.
---   posts.search_text (a stored word index of the post text), social_search_posts (posts the caller may see that
+--   posts_search_text (a word index on the post text), social_search_posts (posts the caller may see that
 --   match, with a highlighted snippet and a link id; the AI uses the same function through Corral's server door
 --   so its answers link to real posts), social_popular (most reactions and comments in the Admin's window) and
 --   post_searches (my recent searches, which I can clear). Explore has an Admin switch (social_explore).
@@ -15,8 +15,9 @@ insert into horsegpt.feature_flags (key, enabled, touches_money, description) va
   ('social_explore', true, false, 'Explore page with post search and popular posts. Off: Explore hidden.')
 on conflict (key) do nothing;
 
-alter table horsegpt.posts add column search_text tsvector generated always as (to_tsvector('simple', coalesce(body, ''))) stored;
-create index posts_search_text on horsegpt.posts using gin (search_text);
+-- A word index on the post text itself, not a stored column: adding a stored column rewrites the whole table,
+-- which the pipeline refuses. Search below uses the same expression so the index is used.
+create index posts_search_text on horsegpt.posts using gin (to_tsvector('simple', coalesce(body, '')));
 
 create table horsegpt.post_searches (
   id uuid primary key default gen_random_uuid(),
@@ -49,10 +50,10 @@ create function horsegpt.social_search_posts(p_q text, p_limit integer default 2
          ts_headline('simple', coalesce(p.body, ''), q.tsq, 'StartSel=<<, StopSel=>>, MaxWords=30, MinWords=10'),
          p.created_at
   from horsegpt.posts p, q
-  where horsegpt.is_member() and numnode(q.tsq) > 0 and p.search_text @@ q.tsq
+  where horsegpt.is_member() and numnode(q.tsq) > 0 and to_tsvector('simple', coalesce(p.body, '')) @@ q.tsq
     and p.created_at < coalesce(p_before, 'infinity'::timestamptz)
     and horsegpt.social_post_listable(p.id)
-  order by ts_rank(p.search_text, q.tsq) desc, p.created_at desc
+  order by ts_rank(to_tsvector('simple', coalesce(p.body, '')), q.tsq) desc, p.created_at desc
   limit greatest(1, least(coalesce(p_limit, 20), 100));
 $$;
 alter function horsegpt.social_search_posts(text, integer, timestamptz) owner to postgres;
