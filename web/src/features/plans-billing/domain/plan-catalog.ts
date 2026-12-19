@@ -30,6 +30,11 @@ export type AiLimitRow = {
   storage_gb: number;
 };
 
+/** The columns the app reads from horsegpt.plans, in one place. */
+export const PLAN_COLUMNS =
+  "slug,name,tagline,price_cents,yearly_price_cents,per_seat,price_note,daily_cap,fair_use,recommended,active,sort," +
+  "photo_pdf_per_day,deep_per_day,paper_reads_per_day,research_per_month,model_choice,priority,storage_gb";
+
 export type CatalogPlan = {
   slug: PlanSlug; name: string; tagline: string;
   monthlyCents: number | null; yearlyCents: number | null; perSeat: boolean;

@@ -1,0 +1,17 @@
+# Step E0 database bundle: who sees a horse, a page and where a horse lives. Public by default (Kinnon, Dec 19).
+# Applied by the db-apply workflow after 20261219_phase2_held (it needs nothing from it, but goes after it on the list).
+bundle: 20261219_e0_horse_places
+branch: fix/e0-horse-place-privacy
+after_live_entry: "20261219042400"   # last file of 20261219_phase2_held
+apply_in_order:
+  - file: migrations/20261219052000_horsegpt_e0_horse_places.sql
+    does: audience column on horses and pages that allows Public (default Public, from Admin > Visibility; old visibility column kept in step); per-horse owner switch for where a horse lives; admin defaults, logged
+    undo: undo/UNDO_20261219052000_horsegpt_e0_horse_places.sql
+undo_in_order: [52000]
+before:
+  - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
+after:
+  - three-way match: main, horsegpt.com and live's list agree (SYNC-1)
+ships_with_code: true   # the Edit horse switch and Admin > Visibility read these functions
+proof:
+  fresh_database: "all change files apply on a fresh postgres 17; every row-security test file passes, incl. rls_horse_audience (5) and rls_horse_places"

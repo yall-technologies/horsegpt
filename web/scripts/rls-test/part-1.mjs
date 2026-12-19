@@ -39,14 +39,18 @@ await check("an invite works once: account made, link marked used, second use re
   await mustFail(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'once@example.test', $2)`,
     [randomUUID(), { invite_code: code, first_name: "A", last_name: "B", is_18_plus: true }], /HG_INVITE_INVALID/);
 });
-await check("signed-out visitors can only ask invite_status, and read no tables", async () => {
+await check("signed-out visitors can only ask invite_status and read Public horses and pages (E0), no other tables", async () => {
   await asOwner();
   const code = await makeInvite("anon@example.test");
   await as("anon", null);
   const s = await db.query(`select horsegpt.invite_status($1) s`, [code]);
   if (s.rows[0].s !== "ok") throw new Error("anon could not check a code");
-  for (const t of ["accounts", "profiles", "animals", "invite_links", "admins"]) {
+  for (const t of ["accounts", "invite_links", "admins"]) {
     await mustFail(`select 1 from horsegpt.${t} limit 1`, [], /permission denied/);
+  }
+  for (const t of ["profiles", "animals"]) { // Public rows only (policy *_public_read); never every column
+    await mustFail(`select * from horsegpt.${t} limit 1`, [], /permission denied/);
+    await mustFail(`delete from horsegpt.${t}`, [], /permission denied/);
   }
   await mustFail(`select 1 from horsegpt_lockbox.messages limit 1`, [], /permission denied/);
   await mustFail(`select * from horsegpt.create_invite('a@example.test')`, [], /permission denied/);
