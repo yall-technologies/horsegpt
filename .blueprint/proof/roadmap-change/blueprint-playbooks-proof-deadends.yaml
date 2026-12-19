@@ -18,16 +18,17 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v6.txt (all pass except python-lint: 135 old E501 errors in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
+      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v7.txt (all pass except python-lint: 135 old E501 errors in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
         steps playbook-lock, playbook-template'
     - kind: commit
-      ref: f62ab255fe8278c2380c7557407b6448b1b75d9b
+      ref: 2f2ced79b45b036c842585356543ae8ce519aba6
   RC-3:
     status: done
     evidence:
     - kind: inspector_verdict
-      ref: Opus inspector pass 8 (pass 3 verified 572cb40, pass 4 the click-through f812747, passes 5-7 rejected the proof-check merge fix, pass 8 verified it)
-      verdict: VERIFIED for commit f62ab255fe8278c2380c7557407b6448b1b75d9b
+      ref: Opus inspector pass 8 (pass 3 verified 572cb40, pass 4 the click-through f812747, passes 5-7 rejected the proof-check merge fix, pass 8 verified it; pass 9 verified the pipeline-safe database
+        files)
+      verdict: VERIFIED for commit 2f2ced79b45b036c842585356543ae8ce519aba6
   RC-4:
     status: done
     evidence:

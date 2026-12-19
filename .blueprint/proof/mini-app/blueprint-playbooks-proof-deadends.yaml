@@ -10,7 +10,7 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v6.txt (all pass except python-lint: 135 old E501 errors in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)'
+      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v7.txt (all pass except python-lint: 135 old E501 errors in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)'
   MA-2:
     status: done
     evidence:
@@ -25,24 +25,24 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: f62ab255fe8278c2380c7557407b6448b1b75d9b
+      ref: 2f2ced79b45b036c842585356543ae8ce519aba6
   MA-5:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v6.txt (all pass except python-lint: 135 old E501 errors in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
+      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v7.txt (all pass except python-lint: 135 old E501 errors in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
         steps typescript, eslint, boundaries, client-doors'
   MA-6:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v6.txt (all pass except python-lint: 135 old E501 errors in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
+      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v7.txt (all pass except python-lint: 135 old E501 errors in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
         steps manifests, catalog, sharding, bare-numbers'
   MA-7:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v6.txt (all pass except python-lint: 135 old E501 errors in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
+      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v7.txt (all pass except python-lint: 135 old E501 errors in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
         steps dead-ends, weakening-scan'
   MA-8:
     status: done
@@ -53,7 +53,7 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v6.txt (all pass except python-lint: 135 old E501 errors in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)'
+      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v7.txt (all pass except python-lint: 135 old E501 errors in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)'
     - kind: test_log
       ref: gate-logs/2026-12-19-playbooks-test-db.txt (rls 29 + every rls_*.mjs, contract 0, mock ok, unit 785/0)
     - kind: ci_run
@@ -70,6 +70,7 @@ steps:
     status: done
     evidence:
     - kind: inspector_verdict
-      ref: Opus inspector pass 8 (pass 3 verified 572cb40, pass 4 the click-through f812747, passes 5-7 rejected the proof-check merge fix, pass 8 verified it)
-      verdict: VERIFIED for commit f62ab255fe8278c2380c7557407b6448b1b75d9b
+      ref: Opus inspector pass 8 (pass 3 verified 572cb40, pass 4 the click-through f812747, passes 5-7 rejected the proof-check merge fix, pass 8 verified it; pass 9 verified the pipeline-safe database
+        files)
+      verdict: VERIFIED for commit 2f2ced79b45b036c842585356543ae8ce519aba6
 note: secrets scan run https://github.com/yall-technologies/horsegpt/actions/runs/50525324429; merge under cmsg_01WW137n9H7GCZqBpA7dWu7DGwbQN5fHUMYEuf1iRRWz2k (standing full-auto build message, Dec 19 06:13)
