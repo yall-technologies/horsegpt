@@ -1,0 +1,34 @@
+# HELD, NOT APPLIED. Phases 0-2 database bundle: the 5 change files the Phase 1+2 code needs.
+# Waits for Kinnon's go by name. The files are the bundle, applied in order and each recorded on live's list of changes.
+# Gap: the repo has no apply-to-live workflow yet (checked .github/workflows Dec 19: only web-ci, three-way-match,
+# db-backup, backend-ci, answer-test). Until that pipeline exists, the last live change went in with Supabase apply_migration.
+bundle: 20261219_phase2_held
+branch: wip/phase2-chat-ai
+after_live_entry: "20261219041504"   # live's newest entry (Google/Apple invite sign-up), Dec 19
+apply_in_order:
+  - file: migrations/20261219042000_horsegpt_settings_rules_as_data.sql
+    does: every setting carries its own rule (kind, lowest, highest); chat safety limits 10/min and 200/day become settings; plans.daily_cap is the one home of each plan's daily limit
+    undo: undo/UNDO_20261219042000_horsegpt_settings_rules_as_data.sql
+  - file: migrations/20261219042100_horsegpt_plan_ai_limits_as_data.sql
+    does: plan AI limits and storage GB move from code into horsegpt.plans, edited on Admin > Plans
+    undo: undo/UNDO_20261219042100_horsegpt_plan_ai_limits_as_data.sql
+  - file: migrations/20261219042200_horsegpt_chat_settings_countries_prompts.sql
+    does: 14 chat and web-search dials, the phone countries table, and the chat prompts move onto the admin panel
+    undo: undo/UNDO_20261219042200_horsegpt_chat_settings_countries_prompts.sql
+  - file: migrations/20261219042300_horsegpt_upload_reader_prompts.sql
+    does: the 3 upload reader prompts (papers, flyers, Coggins) move into horsegpt.prompts
+    undo: undo/UNDO_20261219042300_horsegpt_upload_reader_prompts.sql
+  - file: migrations/20261219042400_horsegpt_ai_accounts_pool.sql
+    does: admin pool of Ollama accounts, models and branded presets (keys in Vault, https only, cooldown after failures)
+    undo: undo/UNDO_20261219042400_horsegpt_ai_accounts_pool.sql
+undo_in_order: [42400, 42300, 42200, 42100, 42000]   # newest first; each undo removes only what its file added
+before:
+  - full backup of HorseGPT APP with the db-backup workflow (Mac Studio runner), restore-checked by row counts
+  - live list still ends at 20261219041504 (three-way match green on main)
+  - fill the AI accounts pool right after 42400 and BEFORE the code merges (Admin > AI accounts, key from 1Password into Vault, models, presets), or chat has no model
+after:
+  - three-way match: main, horsegpt.com and live's list agree (SYNC-1), written in the tracker
+ships_with_code: true   # the branch's code reads these tables and settings; the code merges only after the bundle is live
+proof:
+  fresh_database: "all 20 change files apply on a fresh postgres 17; every row-security test file passes (gate-logs/2026-12-19-branch-fix-test-db.txt)"
+  undo_redo: "all 5 undone newest first, then re-applied, then the AI pool test 7/7 (gate-logs/2026-12-19-branch-fix-undo-redo.txt)"
