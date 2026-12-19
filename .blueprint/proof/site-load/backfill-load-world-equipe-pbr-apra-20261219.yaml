@@ -37,7 +37,9 @@ steps:
       ref: /mnt/project-files/gate-logs/2026-12-19-process-audit-backfill-site-loads.txt
   SL-5:
     status: unknown
-    why: '21:35: Equipe and APRA samples match exactly; PBR has no readable official total. Log /mnt/project-files/gate-logs/2026-12-19-process-audit-backfill-site-loads.txt'
+    why: '22:01: Equipe complete after run 50 (28,864 starts incl. 198 riders nested in team starts; rider_name
+      rule being narrowed to rows that can have a rider, 98% line kept); APRA typed files match the sheet after
+      run 49, 15 handwritten scans left unparsed; PBR has no readable official total. Log /mnt/project-files/gate-logs/2026-12-19-process-audit-backfill-site-loads.txt'
   SL-6:
     status: missing
     why: no screen reads these rows yet
