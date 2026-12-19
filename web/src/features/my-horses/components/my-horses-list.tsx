@@ -5,6 +5,7 @@ import { Icon } from "@core/ui";
 
 import { need } from "@core/data/need";
 import { useOnHydrated } from "@core/ui/use-on-hydrated";
+import { useOnline } from "./use-online";
 import { LIST_FILTER_AFTER, LIST_JUMP_AFTER, RECENT_HORSES } from "../config/limits";
 // 1.49: with 35+ horses, search alone is too slow. Your horses list now has: a type-to-filter box (instant, matches
 // registered or barn name), a star on each horse (Starred show first), "Most used" (the horses you open most from
@@ -14,6 +15,7 @@ export type MyHorseRow = { id: string; href: string; name: string; callName: str
 
 const FAV = "hg.horses.starred";
 const USE = "hg.horses.used";
+const COPY = "hg.horses.list";
 const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; } };
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "");
 const letterOf = (s: string) => { const c = s.trim().charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : "#"; };
@@ -26,7 +28,15 @@ export function MyHorsesList({ rows: all }: { rows: MyHorseRow[] }) {
   const [fav, setFav] = useState<string[]>([]);
   const [used, setUsed] = useState<Record<string, number>>({});
   // Read after hydration so the server render and the first client render match.
-  useOnHydrated(() => { setFav(read<string[]>(FAV, [])); setUsed(read<Record<string, number>>(USE, {})); });
+  const online = useOnline();
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  useOnHydrated(() => {
+    setFav(read<string[]>(FAV, [])); setUsed(read<Record<string, number>>(USE, {}));
+    // S01 state 5: keep the list on the phone so it opens with no signal.
+    const at = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    try { localStorage.setItem(COPY, JSON.stringify({ at, rows: all })); } catch {}
+    setSavedAt(at);
+  });
 
   const toggle = (id: string) => setFav((f) => {
     const next = f.includes(id) ? f.filter((x) => x !== id) : [...f, id];
@@ -69,6 +79,7 @@ export function MyHorsesList({ rows: all }: { rows: MyHorseRow[] }) {
 
   return (
     <div className="grid gap-4">
+      {!online && <p role="status" className="notice">Saved {savedAt ?? "on this phone"}. Waiting for signal. Horses you add now show &ldquo;Waiting to send&rdquo;.</p>}
       {rows.length > LIST_FILTER_AFTER && (
         <div className="relative">
           <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
