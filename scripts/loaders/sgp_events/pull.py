@@ -24,7 +24,7 @@ def main(out_path, years):
             for event in client.list_events(year):
                 if event["event_id"] in done:
                     continue
-                pulled_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                pulled_at = datetime.datetime.now(datetime.UTC).isoformat()
                 classes = []
                 try:
                     for cls in client.list_classes(event["event_id"]):

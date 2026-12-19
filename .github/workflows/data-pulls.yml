@@ -1,14 +1,19 @@
 name: data-pulls
 # Hourly: pull every horse data source that is due (pipeline.sources.next_pull_at <= now() in yalls-backend)
 # and load it add-only, recording before/after counts, quality checks and the next pull time.
+# Each site's written steps are in scripts/loaders/<site>/runbook.yaml. When a pull breaks (login expired,
+# blocked, 0 rows, a big drop, the site changed, a quality rule failed) it is written to pipeline.alerts,
+# a GitHub issue labelled data-pull-alert opens (GitHub emails the repository's watchers), and the issue
+# closes by itself once the site pulls cleanly again. Admin Studio reads pipeline.source_health.
 # Runs on the Mac Studio runner because the horse sites can't be reached from cloud runners.
-# Schedules and switches live in the database (pipeline.sources), not here.
+# Schedules, switches and alert limits live in the database (pipeline.sources, pipeline.settings), not here.
 on:
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
+  issues: write
 concurrency:
   group: data-pulls
   cancel-in-progress: false
@@ -19,11 +24,19 @@ jobs:
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
-      - name: Install the pull clients' one library
-        run: python3 -m pip install --quiet --user "requests>=2.33,<3"
+      - name: Install the pull clients' libraries
+        run: python3 -m pip install --quiet --user "requests>=2.33,<3" "pyyaml>=6.0.2,<7"
+      - name: Check every site has a good runbook
+        run: python3 scripts/loaders/pipeline/runbook.py --check
       - name: Run due sources
         env:
           BACKEND_DB_URL: ${{ secrets.BACKEND_DB_URL }}
         run: |
           test -n "$BACKEND_DB_URL" || { echo "Secret BACKEND_DB_URL is not set in environment data-pulls"; exit 1; }
           python3 scripts/loaders/pipeline/run_due.py
+      - name: Open or close alert issues
+        if: always()
+        env:
+          BACKEND_DB_URL: ${{ secrets.BACKEND_DB_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/loaders/pipeline/notify.py

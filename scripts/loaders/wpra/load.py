@@ -28,7 +28,8 @@ def main(path):
     for r in data["rows"]:
         if r["results_kind"] != "pro_rodeo":
             continue
-        key = hashlib.md5("|".join([str(r["rodeo_id"]), r["go_name"], r["line"]]).encode()).hexdigest()
+        raw_key = "|".join([str(r["rodeo_id"]), r["go_name"], r["line"]]).encode()
+        key = hashlib.md5(raw_key, usedforsecurity=False).hexdigest()
         if key in seen:
             continue
         seen.add(key)
@@ -36,7 +37,8 @@ def main(path):
     print(CREATE)
     for i in range(0, len(rows), 1000):
         values = ",\n".join("(" + ", ".join(lit(v) for v in row) + ")" for row in rows[i:i + 1000])
-        print(f"insert into raw.wpra_results_pull ({', '.join(COLS)}) values\n{values}\non conflict (row_key) do nothing;")
+        print(f"insert into raw.wpra_results_pull ({', '.join(COLS)}) values\n{values}\n"
+              "on conflict (row_key) do nothing;")
 
 
 if __name__ == "__main__":

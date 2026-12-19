@@ -23,7 +23,7 @@ def main(out_path):
     text = html.unescape(page.text)
     rows = [{**m.groupdict(), "payout": int(m["payout"].replace(",", "")), "source_url": URL}
             for m in SHOW.finditer(text)]
-    pulled_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    pulled_at = datetime.datetime.now(datetime.UTC).isoformat()
     json.dump({"pulled_at": pulled_at, "shows": rows}, open(out_path, "w", encoding="utf-8"))
     print(len(rows), "shows")
 

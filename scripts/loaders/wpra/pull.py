@@ -10,7 +10,7 @@ import client
 
 
 def main(out_path, years):
-    pulled_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    pulled_at = datetime.datetime.now(datetime.UTC).isoformat()
     rows = []
     for page in client.PAGES:
         for year in years:

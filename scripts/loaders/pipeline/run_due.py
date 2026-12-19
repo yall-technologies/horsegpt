@@ -1,9 +1,10 @@
-"""Run every source that is due (pipeline.sources.next_pull_at <= now()) and record each load.
+"""Run every source that is due (pipeline.sources.next_pull_at <= now()), record each load and raise alerts.
 
-For a source with client_module <dir>, it runs scripts/loaders/<dir>/pull.py <file>, then
-load.py <file> (which prints add-only INSERT SQL), applies that SQL in one transaction, records
-rows before and after in pipeline.load_runs, runs the quality checks and books the next pull.
-A failing source is recorded and skipped; the rest still run. Exit code 1 if any source failed.
+For a source with client_module <dir>, it reads scripts/loaders/<dir>/runbook.yaml, runs the pull script
+with the runbook's arguments, checks the pull (health.py), runs load.py (add-only INSERT SQL), applies it in
+one transaction, records rows before and after in pipeline.load_runs, runs the quality checks, writes or
+closes alerts (alerts.py) and books the next pull. A resumable pull that runs out of time loads what it has
+and continues next hour. A failing source is recorded and skipped. Exit code 1 if any source raised an alert.
 """
 
 import datetime
@@ -12,11 +13,16 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
+import alerts
 import db
+import health
 import quality
+import runbook
 
-LOADERS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LOADERS = runbook.LOADERS
+STATE = os.environ.get("PULL_STATE_DIR", os.path.expanduser("~/.horsegpt-pulls"))
 TARGET = re.compile(r"insert\s+into\s+([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)", re.IGNORECASE)
 
 DUE = """select slug || '|' || client_module from pipeline.sources
@@ -24,8 +30,10 @@ where enabled and client_module is not null and next_pull_at <= now() order by r
 COUNT = """select case when to_regclass(:'schema' || '.' || :'name') is null then 0
   else (xpath('/row/n/text()', query_to_xml(format('select count(*) n from %I.%I', :'schema', :'name'),
         false, true, '')))[1]::text::bigint end;"""
-START = """insert into pipeline.load_runs (source_slug, target_table, rows_before)
-values (:'slug', :'table', :'before'::bigint) returning id;"""
+START = """insert into pipeline.load_runs (source_slug, target_table, rows_before, rows_pulled, pages_skipped,
+  pull_seconds, partial)
+values (:'slug', :'table', :'before'::bigint, :'pulled'::bigint, :'skipped'::int, :'seconds'::int,
+  :'partial'::boolean) returning id;"""
 FINISH = """update pipeline.load_runs set finished_at = now(), rows_after = :'after'::bigint,
   rows_added = :'after'::bigint - rows_before, status = :'status', note = nullif(:'note', '')
 where id = :'run_id'::bigint;"""
@@ -33,54 +41,119 @@ BOOK = """update pipeline.sources set last_pulled_at = now(), next_pull_at = now
   updated_at = now() where slug = :'slug';"""
 
 
+class SourceError(Exception):
+    """A source failed; `kind` is the alert kind to raise."""
+
+    def __init__(self, kind, detail):
+        super().__init__(detail)
+        self.kind = kind
+
+
 def count(table):
     schema, name = table.split(".")
     return int(db.run(COUNT, schema=schema, name=name)[0])
 
 
-def step(module_dir, script, *args):
-    path = os.path.join(LOADERS, module_dir, script)
-    done = subprocess.run([sys.executable, path, *args], capture_output=True, text=True, check=False)
+def _text(output):
+    if isinstance(output, bytes):
+        return output.decode("utf-8", "replace")
+    return output or ""
+
+
+def pull(rb, out_path):
+    """Run the pull script; returns (stdout, stderr, seconds, cut_short)."""
+    script = os.path.join(LOADERS, rb.module_dir, rb.pull_script)
+    began = time.monotonic()
+    try:
+        done = subprocess.run(
+            [sys.executable, script, out_path, *rb.args()],
+            capture_output=True,
+            text=True,
+            timeout=rb.max_minutes * 60,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as err:
+        if not rb.resumable:
+            raise SourceError("timeout", f"Pull ran past {rb.max_minutes} minutes and is not resumable.") from err
+        return _text(err.stdout), _text(err.stderr), int(time.monotonic() - began), True
     if done.returncode != 0:
-        raise RuntimeError(f"{script}: {done.stderr.strip()[-800:]}")
+        found = health.from_errors(done.stderr, rb)
+        kind = found[0][0] if found else "pull_failed"
+        raise SourceError(kind, f"{rb.pull_script}: {done.stderr.strip()[-800:]}")
+    return done.stdout, done.stderr, int(time.monotonic() - began), False
+
+
+def load_sql(rb, pull_path):
+    script = os.path.join(LOADERS, rb.module_dir, "load.py")
+    done = subprocess.run([sys.executable, script, pull_path], capture_output=True, text=True, check=False)
+    if done.returncode != 0:
+        raise SourceError("load_failed", f"load.py: {done.stderr.strip()[-800:]}")
     return done.stdout
 
 
-def finish(run_id, table, status, note=""):
-    db.run(FINISH, run_id=run_id, after=count(table), status=status, note=note[-500:])
-
-
-def run_source(slug, module_dir):
+def apply(slug, sql, stats):
+    """Apply the load SQL and record a load_runs row per target table; returns ({table: run_id}, passed)."""
     since = datetime.datetime.now(datetime.UTC).isoformat()
-    with tempfile.TemporaryDirectory() as tmp:
-        pull_file = os.path.join(tmp, "pull.json")
-        step(module_dir, "pull.py", pull_file)
-        sql = step(module_dir, "load.py", pull_file)
     tables = sorted({t.lower() for t in TARGET.findall(sql)})
     before = {t: count(t) for t in tables}
-    runs = {t: int(db.run(START, slug=slug, table=t, before=before[t])[0]) for t in tables}
+    runs = {t: int(db.run(START, slug=slug, table=t, before=before[t], **stats)[0]) for t in tables}
     try:
         db.run(sql)
     except RuntimeError as err:
         for t, run_id in runs.items():
-            finish(run_id, t, "failed", str(err))
-        raise
+            db.run(FINISH, run_id=run_id, after=count(t), status="failed", note=alerts.clean(str(err)))
+        raise SourceError("load_failed", f"Load into {', '.join(tables)} failed: {err}") from err
+    passed = True
     for t, run_id in runs.items():
         ok = quality.check(run_id, slug, t, since)
-        finish(run_id, t, "ok" if ok else "checks_failed")
+        passed = passed and ok
+        db.run(FINISH, run_id=run_id, after=count(t), status="ok" if ok else "checks_failed", note="")
         print(f"{slug} {t}: before {before[t]} after {count(t)} quality {'ok' if ok else 'FAILED'}")
-    db.run(BOOK, slug=slug)
+    return runs, passed
+
+
+def run_source(slug, module_dir, limits):
+    """Pull, check, load and alert for one source; returns the alerts it raised."""
+    rb = runbook.load(module_dir)
+    os.makedirs(STATE, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        pull_path = os.path.join(STATE, f"{slug}.pull") if rb.resumable else os.path.join(tmp, "pull.json")
+        stdout, stderr, seconds, cut_short = pull(rb, pull_path)
+        found, rows, skipped = health.from_pull(rb, pull_path, stdout, stderr, limits)
+        if not cut_short:
+            found += health.row_drop(slug, rows, limits)
+        sql = load_sql(rb, pull_path) if rows else ""
+        stats = {"pulled": rows, "skipped": skipped, "seconds": seconds, "partial": str(cut_short).lower()}
+        runs, passed = apply(slug, sql, stats) if sql.strip() else ({}, True)
+        if not passed:
+            found.append(("quality_failed", "New rows failed a quality rule; see pipeline.quality_results."))
+        alerts.record(slug, found, next(iter(runs.values()), None))
+        if not cut_short:
+            db.run(BOOK, slug=slug)
+            if rb.resumable and os.path.exists(pull_path):
+                os.remove(pull_path)  # finished: the next scheduled pull starts fresh
+    return found
 
 
 def main():
-    failed = 0
+    limits = health.settings()
+    raised = 0
     for slug, module_dir in (line.split("|", 1) for line in db.run(DUE)):
         try:
-            run_source(slug, module_dir)
+            found = run_source(slug, module_dir, limits)
+        except ValueError as err:
+            found = [("runbook_missing", str(err))]
+            alerts.record(slug, found, pull_ran=False)
+        except SourceError as err:
+            found = [(err.kind, str(err))]
+            alerts.record(slug, found, pull_ran=False)
         except Exception as err:  # one site failing must not stop the others
-            failed += 1
-            print(f"{slug} FAILED: {err}", file=sys.stderr)
-    return 1 if failed else 0
+            found = [("pull_failed", f"{type(err).__name__}: {err}")]
+            alerts.record(slug, found, pull_ran=False)
+        for kind, detail in found:
+            print(f"ALERT {slug} {kind}: {alerts.clean(detail)[:300]}", file=sys.stderr)
+        raised += bool(found)
+    return 1 if raised else 0
 
 
 if __name__ == "__main__":

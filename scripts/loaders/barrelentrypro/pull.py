@@ -7,7 +7,7 @@ import client
 
 
 def main(out_path):
-    pulled_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    pulled_at = datetime.datetime.now(datetime.UTC).isoformat()
     events = []
     for event_id in client.list_event_ids():
         try:
