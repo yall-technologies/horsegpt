@@ -19,7 +19,7 @@ alter table horsegpt.posts add column search_text tsvector generated always as (
 create index posts_search_text on horsegpt.posts using gin (search_text);
 
 create table horsegpt.post_searches (
-  id bigint generated always as identity primary key,
+  id uuid primary key default gen_random_uuid(),
   owner uuid not null default auth.uid() references auth.users (id) on delete cascade,
   q text not null check (char_length(btrim(q)) between 1 and 200),
   searched_at timestamptz not null default now()

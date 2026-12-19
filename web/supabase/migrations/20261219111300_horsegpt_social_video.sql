@@ -64,7 +64,7 @@ create table horsegpt.video_chapters (
   primary key (video_id, at_seconds)
 );
 create table horsegpt.watch_events (
-  id bigint generated always as identity primary key,
+  id uuid primary key default gen_random_uuid(),
   video_id uuid not null references horsegpt.videos (id) on delete cascade,
   viewer uuid not null default auth.uid() references auth.users (id) on delete cascade,
   watched_seconds integer not null check (watched_seconds between 0 and 36000),

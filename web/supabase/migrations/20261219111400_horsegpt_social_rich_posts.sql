@@ -57,7 +57,7 @@ create table horsegpt.post_authors (
   primary key (post_id, user_id)
 );
 create table horsegpt.post_edits (
-  id bigint generated always as identity primary key,
+  id uuid primary key default gen_random_uuid(),
   post_id uuid not null references horsegpt.posts (id) on delete cascade,
   body_before text,
   edited_at timestamptz not null default now()
