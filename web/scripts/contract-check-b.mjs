@@ -16,7 +16,7 @@ import pg from "pg";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const FILES = [
-  "lib/data/barn.ts", "lib/data/barn-team.ts", "lib/data/health.ts", "lib/data/money.ts", "lib/data/people.ts", "lib/data/page-people.ts", "lib/data/community.ts", "lib/data/admin.ts", "lib/data/admin-moderation.ts",
+  "lib/data/barn.ts", "lib/data/barn-team.ts", "lib/data/health.ts", "lib/data/money.ts", "lib/data/people.ts", "lib/data/page-people.ts", "lib/data/page-people-shared.ts", "lib/data/community.ts", "lib/data/admin.ts", "lib/data/admin-moderation.ts",
   "lib/data/admin-quality.ts", "lib/data/invoices.ts", "lib/data/vet.ts", "src/features/plans-billing/services/apply-barn-invoice-payment.ts", "lib/data/support.ts", "lib/data/social.ts", "lib/data/social-actions.ts", "lib/data/messages.ts",
 ];
 const DIRS = ["app/api/cron", "app/(app)/money", "app/(app)/care/[horseId]/report", "app/api/claims", "app/api/community", "app/api/posts", "app/api/billing", "app/api/stripe/webhook", "src/features/plans-billing/services"];
@@ -93,6 +93,19 @@ function selectCols(list) {
   return out;
 }
 
+const CONST_RE = /const\s+([A-Z_][A-Z0-9_]*)\s*=\s*["'`]([^"'`]*)["'`]/g;
+const constsIn = (src) => Object.fromEntries([...src.matchAll(CONST_RE)].map((x) => [x[1], x[2]]));
+// String constants a file imports from its neighbours ("./x", "../x"), so a split file is still checked.
+function importedConsts(rel, src) {
+  const out = {};
+  for (const m of src.matchAll(/import\s*\{[^}]*\}\s*from\s*["'](\.\.?\/[^"']+)["']/g)) {
+    const base = path.join(path.dirname(rel), m[1]);
+    const hit = [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts")].find((f) => fs.existsSync(path.join(ROOT, f)) && fs.statSync(path.join(ROOT, f)).isFile());
+    if (hit) Object.assign(out, constsIn(read(hit)));
+  }
+  return out;
+}
+
 const problemsEarly = [];
 function scan(rel) {
   const src = read(rel).replace(/^\s*\/\/.*$/gm, (m) => " ".repeat(m.length)); // ignore whole-line comments
@@ -118,7 +131,7 @@ function scan(rel) {
     const c = { kind: "table", name, role, line: line(m.index), rel, select: null, filters: [], write: null, writeKeys: [], spread: false };
     const sel = /\.select\(\s*["'`]([^"'`]*)["'`]/.exec(seg);
     const selConst = /\.select\(\s*([A-Z_][A-Z0-9_]*)\s*[,)]/.exec(seg);
-    const consts = Object.fromEntries([...src.matchAll(/const\s+([A-Z_][A-Z0-9_]*)\s*=\s*["'`]([^"'`]*)["'`]/g)].map((x) => [x[1], x[2]]));
+    const consts = { ...importedConsts(rel, src), ...constsIn(src) };
     if (sel) c.select = selectCols(sel[1]);
     else if (selConst && consts[selConst[1]] != null) c.select = selectCols(consts[selConst[1]]);
     else if (selConst) problemsEarly.push(`${rel}:${line(m.index)} table ${name}: select(${selConst[1]}) is not a string constant in this file`);
