@@ -1,0 +1,3 @@
+-- Add-only (Dec 19 2026): raw.cpra_cfr_summary - Canadian Finals Rodeo summary rows (season, CFR round, aggregate
+-- and total money per contestant) from the CFR results PDFs, built by scripts/loaders/cpra/cfr.py.
+-- Undo: UNDO_20261219_raw_cpra_cfr.sql.

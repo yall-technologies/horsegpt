@@ -25,6 +25,15 @@ def _get(path, params):
     return resp
 
 
+def _get_url(url):
+    time.sleep(PAUSE_SECONDS)
+    resp = requests.get(url, timeout=120, headers={"User-Agent": "Mozilla/5.0"})
+    if resp.status_code in (403, 429):
+        raise RuntimeError(f"BLOCKED: {resp.status_code}")
+    resp.raise_for_status()
+    return resp
+
+
 def _text(fragment):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", fragment))).strip()
 
