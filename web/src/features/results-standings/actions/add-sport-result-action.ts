@@ -1,12 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getMe } from "@core/supabase/server";
-import { appealSportResult, disputeSportResult, submitSportResult } from "@/lib/data/sport-results";
-import { isHttpUrl, isUploadSport } from "@/lib/sport-results-core";
+import { submitSportResult } from "../data/sport-results";
+import { isHttpUrl, isUploadSport } from "../domain/sport-results-core";
 import type { ActionResult } from "@/components/community/action-form";
-
-const txt = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max) || null;
-const uuid = (s: unknown) => (typeof s === "string" && /^[0-9a-f-]{36}$/i.test(s) ? s : null);
+import { txt } from "../domain/form-read";
 
 // Add one result for a sport with no published results. It waits for review and doesn't count until then.
 export async function addSportResultAction(_: ActionResult, f: FormData): Promise<ActionResult> {
@@ -33,27 +31,4 @@ export async function addSportResultAction(_: ActionResult, f: FormData): Promis
   if (!r.ok) return { ok: false, message: r.error };
   revalidatePath("/add-results/sports");
   return { ok: true, message: `Added. It shows as "Waiting for review" and won't count until a reviewer checks the ${sourceUrl ? "link" : "source"} you gave.` };
-}
-
-export async function disputeSportResultAction(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const id = uuid(f.get("id"));
-  const reason = txt(f, "reason", 1000), evidence = txt(f, "evidence", 600);
-  if (!id) return { ok: false, message: "Try again from the results list." };
-  if (!reason || reason.length < 5) return { ok: false, message: "Say what's wrong. A short note is enough." };
-  if (evidence && !isHttpUrl(evidence)) return { ok: false, message: "The proof link should start with https://" };
-  const r = await disputeSportResult(id, reason, evidence);
-  if (!r.ok) return { ok: false, message: r.error };
-  revalidatePath("/add-results/sports");
-  return { ok: true, message: "Sent. The result is marked Disputed and goes back to a reviewer." };
-}
-
-export async function appealSportResultAction(_: ActionResult, f: FormData): Promise<ActionResult> {
-  const id = uuid(f.get("id"));
-  const reason = txt(f, "reason", 1000);
-  if (!id) return { ok: false, message: "Try again from your list." };
-  if (!reason || reason.length < 5) return { ok: false, message: "Say why it should stand." };
-  const r = await appealSportResult(id, reason);
-  if (!r.ok) return { ok: false, message: r.error };
-  revalidatePath("/add-results/sports");
-  return { ok: true, message: "Appeal sent. It's back in review. Each result gets one appeal." };
 }

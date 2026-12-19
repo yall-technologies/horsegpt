@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { eventPhase, eventLabel, fixedStatusTag } from "../../lib/event-status.ts";
-import { eventStatus } from "../../lib/results-core.ts";
+import { eventStatus } from "../../src/features/results-standings/domain/results-core.ts";
 
 const now = new Date("2026-12-16T15:00:00Z");
 
