@@ -7,25 +7,26 @@ import { toReactions, type Reaction } from "../domain/reaction";
 export type Message = {
   id: string; from_me: boolean; sender_name: string; body: string; sent_at: string; hidden: boolean;
   attachments: Attachment[]; transcript: string | null; edited: boolean; reactions: Reaction[]; pinned: boolean; saved: boolean;
-  reply: { id: string; name: string; body: string } | null;
+  reply: { id: string; name: string; body: string } | null; threadReplies: number;
 };
 
 type Row = {
   id: string; mine: boolean; sender_name: string | null; body: string | null; created_at: string; hidden: boolean;
   attachments: unknown; transcript: string | null; edited: boolean; reactions: unknown; pinned: boolean; saved: boolean;
-  reply_to: string | null; reply_name: string | null; reply_body: string | null;
+  reply_to: string | null; reply_name: string | null; reply_body: string | null; thread_replies: number | null;
 };
 
 // Oldest first for showing; reads newest-first pages (horsegpt.dm_thread_messages: any kind, with names, edits,
-// replies, reactions, pins and my saved marks).
-export async function listMessages(threadId: string, before: string | null, page: number): Promise<Loaded<Message>> {
+// replies, reactions, pins, my saved marks and side-thread counts). With root: that message's side thread.
+export async function listMessages(threadId: string, before: string | null, page: number, root: string | null = null): Promise<Loaded<Message>> {
   const sb = await supabaseServer();
-  const r = await loadRows<Row>(sb.rpc("dm_thread_messages", { p_thread: threadId, p_before: before ?? null, p_limit: page }));
+  const r = await loadRows<Row>(sb.rpc("dm_thread_messages", { p_thread: threadId, p_before: before ?? null, p_limit: page, p_root: root }));
   const rows = r.rows.map((m): Message => ({
     id: m.id, from_me: m.mine, sender_name: m.sender_name ?? "Member", body: m.body ?? "", sent_at: m.created_at, hidden: Boolean(m.hidden),
     attachments: Array.isArray(m.attachments) ? m.attachments.filter(isAttachment) : [], transcript: m.transcript ?? null,
     edited: Boolean(m.edited), reactions: toReactions(m.reactions), pinned: Boolean(m.pinned), saved: Boolean(m.saved),
     reply: m.reply_to ? { id: m.reply_to, name: m.reply_name ?? "", body: m.reply_body ?? "" } : null,
+    threadReplies: m.thread_replies ?? 0,
   }));
   return { ...r, rows: rows.sort((a, b) => a.sent_at.localeCompare(b.sent_at)) };
 }

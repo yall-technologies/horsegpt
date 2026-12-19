@@ -17,6 +17,7 @@ import { ReportButton } from "./report-button";
 import { MessageList } from "./message-list";
 import { GroupConversation } from "./group-conversation";
 import { PinnedBar } from "./pinned-bar";
+import { ConversationLive } from "./conversation-live";
 import { actionSwitches } from "../services/action-switches";
 import { LoadFailed } from "@/components/social/states";
 
@@ -82,6 +83,7 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
             empty={t.blocked ? "Messages are hidden while this member is blocked." : canWrite ? `Say hello to ${t.other_name}.` : "No messages here."} />
         )}
       </section>
+      {!t.blocked && <ConversationLive threadId={id} />}
       {canWrite && <MessageComposer threadId={id} replyTo={replyTo} editing={editing} />}
     </div>
   );

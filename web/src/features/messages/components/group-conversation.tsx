@@ -10,6 +10,9 @@ import { MessageComposer } from "./message-composer";
 import { LoadFailed } from "@/components/social/states";
 import type { ActionSwitches } from "../services/action-switches";
 import { PinnedBar } from "./pinned-bar";
+import { ConversationLive } from "./conversation-live";
+import { AlertLevelForm } from "./alert-level-form";
+import { notifyLevel } from "../services/notify-level";
 
 // A group or team chat (BarnLine M05 to M07): group name and size on top, bubbles with each sender's name, send box.
 export async function GroupConversation({ info, msgs, page, before, back, on, replyTo, editing }: {
@@ -17,7 +20,7 @@ export async function GroupConversation({ info, msgs, page, before, back, on, re
   on: ActionSwitches; replyTo: Message | null; editing: Message | null;
 }) {
   const title = info.title ?? KIND_LABEL[info.kind];
-  const links = await threadLinks(msgs.rows);
+  const [links, level] = await Promise.all([threadLinks(msgs.rows), notifyLevel(info.thread_id)]);
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
       <div>{back}</div>
@@ -28,6 +31,7 @@ export async function GroupConversation({ info, msgs, page, before, back, on, re
           <p className="text-[14.5px] text-muted">{KIND_LABEL[info.kind]} · <span className="num">{info.member_count}</span> {info.member_count === 1 ? "member" : "members"}</p>
         </div>
       </header>
+      <AlertLevelForm threadId={info.thread_id} level={level} />
       <PinnedBar threadId={info.thread_id} />
       <section aria-label="Messages" className="grid gap-2">
         {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${info.thread_id}`} /> : (
@@ -35,7 +39,8 @@ export async function GroupConversation({ info, msgs, page, before, back, on, re
             empty="No messages yet. Say hello to the group." />
         )}
       </section>
-      <MessageComposer threadId={info.thread_id} replyTo={replyTo} editing={editing} />
+      <ConversationLive threadId={info.thread_id} />
+      <MessageComposer threadId={info.thread_id} replyTo={replyTo} editing={editing} mentionAll={on.mentionAll && (info.kind === "group" || info.kind === "team")} />
     </div>
   );
 }

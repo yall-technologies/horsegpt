@@ -6,8 +6,8 @@
 --      live in their own table instead), dm_reminders, dm_scheduled, dm_mentions (filled by W17 and W18).
 --   3. Functions: dm_edit (sender only; old text kept), dm_message_history (sender and admins; the linked parent reads
 --      it through guardian_teen_dm_message_history), dm_react, dm_pin, dm_save, dm_saved_list, dm_pins,
---      dm_send_v2 (dm_send_ex plus reply and rich text), dm_thread_messages (dm_messages_ex plus edited, reply preview,
---      reactions, pinned and saved; dm_messages_ex is left as it is).
+--      dm_send_v2 (dm_send_ex plus reply, side thread and rich text), dm_thread_messages (one page with edited, reply
+--      preview, reactions, pinned, saved and side-thread counts; or one side thread; dm_messages_ex is left as it is).
 --   Settings rows: messages_edit_minutes (empty = edit any time), messages_pins_per_chat (empty = no cap).
 --   Switches: messages_edit_on, messages_reactions_on, messages_pins_on, messages_saved_on, messages_rich_text_on.
 -- Undo: undo/UNDO_20261219117000_horsegpt_messages_actions.sql (removes the new functions, switches and settings rows;
@@ -278,10 +278,12 @@ alter function horsegpt.dm_saved_list(timestamptz) owner to postgres;
 revoke all on function horsegpt.dm_saved_list(timestamptz) from public, anon;
 grant execute on function horsegpt.dm_saved_list(timestamptz) to authenticated, service_role;
 
--- Send with a reply and rich text. Everything else (rules, limits, repeat ids) is dm_send_ex's.
+-- Send with a reply (quoted in the conversation) or into a message's side thread, and rich text. Everything else (rules,
+-- limits, repeat ids) is dm_send_ex's.
 create function horsegpt.dm_send_v2(p_thread uuid, p_body text, p_attachments jsonb default '[]'::jsonb,
                                     p_card jsonb default null, p_client_id uuid default null,
-                                    p_reply_to uuid default null, p_format text default 'plain') returns uuid
+                                    p_reply_to uuid default null, p_format text default 'plain',
+                                    p_in_thread boolean default false) returns uuid
   language plpgsql security definer set search_path = ''
 as $$
 declare v_id uuid; v_root uuid;
@@ -291,38 +293,57 @@ begin
     select coalesce(d.thread_root_id, d.id) into v_root from horsegpt_lockbox.dm_messages d
     where d.id = p_reply_to and d.thread_id = p_thread and horsegpt.dm_message_ok(d.id) is not null;
     if v_root is null then raise exception 'HG_BAD_REPLY: that message is not in this conversation' using errcode = '22023'; end if;
+  elsif p_in_thread then
+    raise exception 'HG_BAD_REPLY: pick the message to answer in a thread' using errcode = '22023';
   end if;
   v_id := horsegpt.dm_send_ex(p_thread, p_body, p_attachments, p_card, p_client_id);
-  update horsegpt_lockbox.dm_messages set reply_to_id = p_reply_to, format = coalesce(p_format, 'plain')
+  update horsegpt_lockbox.dm_messages
+     set reply_to_id = p_reply_to, format = coalesce(p_format, 'plain'),
+         thread_root_id = case when coalesce(p_in_thread, false) then v_root end
    where id = v_id and sender_link = horsegpt_lockbox.my_link() and reply_to_id is null;
   return v_id;
 end $$;
-alter function horsegpt.dm_send_v2(uuid, text, jsonb, jsonb, uuid, uuid, text) owner to postgres;
-revoke all on function horsegpt.dm_send_v2(uuid, text, jsonb, jsonb, uuid, uuid, text) from public, anon;
-grant execute on function horsegpt.dm_send_v2(uuid, text, jsonb, jsonb, uuid, uuid, text) to authenticated, service_role;
+alter function horsegpt.dm_send_v2(uuid, text, jsonb, jsonb, uuid, uuid, text, boolean) owner to postgres;
+revoke all on function horsegpt.dm_send_v2(uuid, text, jsonb, jsonb, uuid, uuid, text, boolean) from public, anon;
+grant execute on function horsegpt.dm_send_v2(uuid, text, jsonb, jsonb, uuid, uuid, text, boolean) to authenticated, service_role;
 
--- One page of a conversation with everything the message actions sheet needs.
-create function horsegpt.dm_thread_messages(p_thread uuid, p_before timestamptz default null, p_limit integer default null)
+-- One page of a conversation (side-thread answers stay in their thread) with everything the actions sheet needs.
+-- p_root set: that message's side thread instead, oldest answers included the same way.
+create function horsegpt.dm_thread_messages(p_thread uuid, p_before timestamptz default null, p_limit integer default null,
+                                            p_root uuid default null)
   returns table (id uuid, sender uuid, sender_name text, mine boolean, body text, attachments jsonb, card jsonb,
                  created_at timestamptz, hidden boolean, client_id uuid, transcript text, edited boolean, format text,
-                 reply_to uuid, reply_name text, reply_body text, reactions jsonb, pinned boolean, saved boolean)
+                 reply_to uuid, reply_name text, reply_body text, reactions jsonb, pinned boolean, saved boolean,
+                 thread_replies integer)
   language sql stable security definer set search_path = ''
 as $$
-  select x.id, x.sender, x.sender_name, x.mine, x.body, x.attachments, x.card, x.created_at, x.hidden, x.client_id,
-         x.transcript, d.edited_at is not null, d.format, d.reply_to_id,
+  with me as (select horsegpt_lockbox.my_link() l),
+  page as (
+    select d.* from horsegpt_lockbox.dm_messages d, me
+    where d.thread_id = p_thread and horsegpt.dm_thread_access(p_thread)
+      and (d.sender_link = me.l or not horsegpt.blocked_either(horsegpt.user_of_link(d.sender_link)))
+      and (d.hidden_at is null or d.sender_link = me.l)
+      and d.created_at < coalesce(p_before, 'infinity'::timestamptz)
+      and (case when p_root is null then d.thread_root_id is null else d.thread_root_id = p_root or d.id = p_root end)
+    order by d.created_at desc
+    limit (select greatest(1, least(coalesce(p_limit, s), s)) from (select horsegpt.setting_int('messages_thread_page') s) x))
+  select d.id, horsegpt.user_of_link(d.sender_link), horsegpt.safe_name(horsegpt.user_of_link(d.sender_link)),
+         d.sender_link = me.l, d.body, d.attachments, d.card, d.created_at, d.hidden_at is not null,
+         case when d.sender_link = me.l then d.client_id end, d.transcript, d.edited_at is not null, d.format, d.reply_to_id,
          case when horsegpt.dm_message_ok(d.reply_to_id) is not null
               then horsegpt.safe_name(horsegpt.user_of_link(r.sender_link)) end,
          case when horsegpt.dm_message_ok(d.reply_to_id) is not null then left(coalesce(r.body, r.transcript, ''), 120) end,
          coalesce((select jsonb_agg(jsonb_build_object('emoji', g.emoji, 'count', g.n, 'mine', g.mine) order by g.n desc, g.emoji)
-                   from (select a.emoji, count(*) n, bool_or(a.link_id = horsegpt_lockbox.my_link()) mine
+                   from (select a.emoji, count(*) n, bool_or(a.link_id = me.l) mine
                          from horsegpt_lockbox.dm_reactions a where a.message_id = d.id group by a.emoji) g), '[]'::jsonb),
          d.pinned_at is not null,
-         exists (select 1 from horsegpt_lockbox.dm_saved s where s.message_id = d.id and s.link_id = horsegpt_lockbox.my_link())
-  from horsegpt.dm_messages_ex(p_thread, p_before, p_limit) x
-  join horsegpt_lockbox.dm_messages d on d.id = x.id
+         exists (select 1 from horsegpt_lockbox.dm_saved s where s.message_id = d.id and s.link_id = me.l),
+         (select count(*)::int from horsegpt_lockbox.dm_messages t
+          where t.thread_root_id = d.id and t.hidden_at is null and p_root is null)
+  from page d cross join me
   left join horsegpt_lockbox.dm_messages r on r.id = d.reply_to_id
-  order by x.created_at desc;
+  order by d.created_at desc;
 $$;
-alter function horsegpt.dm_thread_messages(uuid, timestamptz, integer) owner to postgres;
-revoke all on function horsegpt.dm_thread_messages(uuid, timestamptz, integer) from public, anon;
-grant execute on function horsegpt.dm_thread_messages(uuid, timestamptz, integer) to authenticated, service_role;
+alter function horsegpt.dm_thread_messages(uuid, timestamptz, integer, uuid) owner to postgres;
+revoke all on function horsegpt.dm_thread_messages(uuid, timestamptz, integer, uuid) from public, anon;
+grant execute on function horsegpt.dm_thread_messages(uuid, timestamptz, integer, uuid) to authenticated, service_role;

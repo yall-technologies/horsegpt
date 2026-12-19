@@ -1,8 +1,8 @@
 -- Undo for 20261219117000_horsegpt_messages_actions.sql (Messages M8).
 -- Removes the new functions, switches and settings rows. New columns and tables stay (unused); removing them waits
 -- for Kinnon's go.
-drop function if exists horsegpt.dm_thread_messages(uuid, timestamptz, integer);
-drop function if exists horsegpt.dm_send_v2(uuid, text, jsonb, jsonb, uuid, uuid, text);
+drop function if exists horsegpt.dm_thread_messages(uuid, timestamptz, integer, uuid);
+drop function if exists horsegpt.dm_send_v2(uuid, text, jsonb, jsonb, uuid, uuid, text, boolean);
 drop function if exists horsegpt.dm_saved_list(timestamptz);
 drop function if exists horsegpt.dm_save(uuid, boolean);
 drop function if exists horsegpt.dm_pins(uuid);

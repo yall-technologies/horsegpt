@@ -11,7 +11,7 @@ import { ReportButton } from "./report-button";
 
 const row = "flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-left font-semibold hover:bg-soft";
 
-// The message actions sheet (BarnLine M16): react, reply, copy, edit, pin, save, delete or report. A fold-out, so it
+// The message actions sheet (BarnLine M16): react, reply, reply in thread, copy, edit, pin, save, delete or report. A fold-out, so it
 // works with one thumb and without scripts; each action is hidden when Admin Studio turns it off.
 export function MessageActions({ threadId, m, on }: { threadId: string; m: Message; on: ActionSwitches }) {
   const tool = (name: string, flip: boolean) => (
@@ -40,6 +40,7 @@ export function MessageActions({ threadId, m, on }: { threadId: string; m: Messa
           </div>
         )}
         {!m.hidden && <Link href={`/messages/${threadId}?reply=${m.id}`} className={row}><Icon name="arrowRight" size={18} />Reply</Link>}
+        {on.threads && !m.hidden && <Link href={`/messages/${threadId}/t/${m.id}`} className={row}><Icon name="chat" size={18} />Reply in thread</Link>}
         {m.body && <CopyButton text={m.body} label="Copy text" />}
         {on.edit && m.from_me && !m.hidden && m.body && <Link href={`/messages/${threadId}?edit=${m.id}`} className={row}><Icon name="pencil" size={18} />Edit</Link>}
         {m.from_me && m.edited && <Link href={`/messages/m/${m.id}/history`} className={row}><Icon name="clock" size={18} />Earlier versions</Link>}

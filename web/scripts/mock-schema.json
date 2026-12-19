@@ -8453,6 +8453,32 @@
     "type": "text"
    }
   ],
+  "dm_chat_prefs": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "show_typing",
+     "show_online"
+    ]
+   }
+  ],
+  "dm_chat_prefs_set": [
+   {
+    "args": [
+     "p_show_typing",
+     "p_show_online"
+    ],
+    "required": [
+     "p_show_typing",
+     "p_show_online"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "dm_chat_thread": [
    {
     "args": [
@@ -8491,6 +8517,14 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "dm_fill_mentions": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "dm_folder_ok": [
@@ -8631,6 +8665,22 @@
     "type": "trigger"
    }
   ],
+  "dm_mention_choices": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "handle",
+     "name"
+    ]
+   }
+  ],
   "dm_message_history": [
    {
     "args": [
@@ -8740,6 +8790,32 @@
     ],
     "required": [
      "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_notify_level": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_notify_level_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_level"
+    ],
+    "required": [
+     "p_thread",
+     "p_level"
     ],
     "returns": "void",
     "type": "void"
@@ -8861,6 +8937,18 @@
     "type": "void"
    }
   ],
+  "dm_realtime_ok": [
+   {
+    "args": [
+     "p_topic"
+    ],
+    "required": [
+     "p_topic"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "dm_requests": [
    {
     "args": [],
@@ -8975,7 +9063,8 @@
      "p_card",
      "p_client_id",
      "p_reply_to",
-     "p_format"
+     "p_format",
+     "p_in_thread"
     ],
     "required": [
      "p_thread",
@@ -9113,7 +9202,8 @@
     "args": [
      "p_thread",
      "p_before",
-     "p_limit"
+     "p_limit",
+     "p_root"
     ],
     "required": [
      "p_thread"
@@ -9139,7 +9229,8 @@
      "reply_body",
      "reactions",
      "pinned",
-     "saved"
+     "saved",
+     "thread_replies"
     ]
    }
   ],
@@ -9169,6 +9260,20 @@
      "preview",
      "unread"
     ]
+   }
+  ],
+  "dm_wants_alert": [
+   {
+    "args": [
+     "p_thread",
+     "p_link"
+    ],
+    "required": [
+     "p_thread",
+     "p_link"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "doc_delete": [

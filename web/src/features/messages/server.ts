@@ -13,6 +13,8 @@ export { PageTextPage, pageTextMetadata } from "./components/page-text-page";
 export { SearchPage, searchMetadata } from "./components/search-page";
 export { SavedPage, savedMetadata } from "./components/saved-page";
 export { HistoryPage, historyMetadata } from "./components/history-page";
+export { SideThreadPage, sideThreadMetadata } from "./components/side-thread-page";
+export { ChatSettingsPage, chatSettingsMetadata } from "./components/chat-settings-page";
 export { openChat } from "./services/open-chat";
 export { listThreads } from "./services/list-threads";
 export { sendMessage } from "./services/send-message";

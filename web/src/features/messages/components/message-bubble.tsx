@@ -29,6 +29,11 @@ export function MessageBubble({ threadId, m, who, showName, status, links, on, n
           <MessageAttachments files={m.attachments} links={links} transcript={m.transcript} />
         </div>
         <ReactionChips threadId={threadId} m={m} canReact={on.reactions} />
+        {m.threadReplies > 0 && (
+          <Link href={`/messages/${threadId}/t/${m.id}`} className="inline-flex min-h-11 items-center gap-1 px-1 text-[14.5px] font-semibold">
+            <span className="num">{m.threadReplies}</span> {m.threadReplies === 1 ? "reply" : "replies"} in thread
+          </Link>
+        )}
         {m.hidden && <p className="px-1 text-[13.5px] text-gold-ink">Hidden by an admin. Others can&rsquo;t see it.</p>}
         <div className="flex flex-wrap items-center gap-1 px-1 text-[13.5px] text-muted">
           {m.pinned && <span className="inline-flex items-center gap-0.5"><Icon name="pin" size={14} />Pinned ·</span>}
