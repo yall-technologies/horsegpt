@@ -39,12 +39,12 @@ export async function myMoney() {
   return { fees, runFees, goals, riderPages: pages.rows.map((p): RiderPage => ({ ...p, show_initials: pref.get(p.id) ?? null })) };
 }
 
-export type Follow = { id: string; target_kind: string; target_ref: string; target_label: string | null; alert_kinds: string[]; audience: string };
+export type Follow = { id: string; target_kind: string; target_ref: string; target_label: string | null; alert_kinds: string[]; audience: string; pin_order: number | null };
 export type AlertSent = { id: string; target_label?: string | null; target_kind: string; target_ref: string; kind: string; sent_at: string; opened_at: string | null };
 export async function myFollows(limit: number) {
   const sb = await supabaseServer(), uid = await me();
   const [f, a] = await Promise.all([
-    rows<Follow>(sb.from("result_follows").select("id,target_kind,target_ref,target_label,alert_kinds,audience").eq("member_id", uid ?? "").order("created_at", { ascending: false })),
+    rows<Follow>(sb.from("result_follows").select("id,target_kind,target_ref,target_label,alert_kinds,audience,pin_order").eq("member_id", uid ?? "").order("created_at", { ascending: false })),
     rows<AlertSent>(sb.from("result_alert_log").select("id,target_kind,target_ref,kind,sent_at,opened_at").eq("member_id", uid ?? "").order("sent_at", { ascending: false }).limit(limit)),
   ]);
   return { follows: f, alerts: a };

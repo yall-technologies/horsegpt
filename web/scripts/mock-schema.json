@@ -3148,7 +3148,8 @@
    "alert_kinds",
    "hold_until_watched",
    "audience",
-   "created_at"
+   "created_at",
+   "pin_order"
   ],
   "result_horse_links": [
    "id",
@@ -14964,6 +14965,22 @@
     "type": "text"
    }
   ],
+  "pin_result_follow": [
+   {
+    "args": [
+     "p_kind",
+     "p_ref",
+     "p_order"
+    ],
+    "required": [
+     "p_kind",
+     "p_ref",
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "place_bid": [
    {
     "args": [
@@ -16350,6 +16367,20 @@
     "type": "uuid"
    }
   ],
+  "result_follows_count": [
+   {
+    "args": [
+     "p_kind",
+     "p_ref"
+    ],
+    "required": [
+     "p_kind",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "result_opt_in": [
    {
     "args": [
@@ -16431,6 +16462,29 @@
     "columns": [
      "user_id",
      "reason"
+    ]
+   }
+  ],
+  "results_live_now": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "event_id",
+     "event_name",
+     "city",
+     "starts_on",
+     "slug",
+     "lines",
+     "unofficial",
+     "last_posted",
+     "watchers"
     ]
    }
   ],

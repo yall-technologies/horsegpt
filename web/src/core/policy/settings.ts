@@ -78,6 +78,12 @@ export const SETTINGS = {
   results_pick_points_top5: { table: S, kind: "integer", owner: "results-standings", min: 0, max: 1000 },
   results_trivia_per_day: { table: S, kind: "integer", owner: "results-standings", min: 0, max: 20 },
   results_stale_hours: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 720 },
+  results_pins_max: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 50 },
+  results_live_window_hours: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 72 },
+  results_live_rows: { table: S, kind: "integer", owner: "results-standings", min: 5, max: 100 },
+  results_live_refresh_seconds: { table: S, kind: "integer", owner: "results-standings", min: 10, max: 300 },
+  results_live_board_rows: { table: S, kind: "integer", owner: "results-standings", min: 50, max: 5000 },
+  results_timeline_rows: { table: S, kind: "integer", owner: "results-standings", min: 10, max: 500 },
   results_brief_local_hour: { table: S, kind: "integer", owner: "results-standings", min: 0, max: 23 },
   results_rider_initials_default: { table: S, kind: "boolean", owner: "results-standings" },
 } as const satisfies Record<string, PolicySpec>;

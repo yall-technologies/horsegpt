@@ -16,10 +16,10 @@ export const manifest = {
     "arena_regulars", "arenas", "award_badge", "challenge_members", "challenge_visible", "challenges",
     "claim_rider_record", "entry_fees", "fan_leaderboard", "fan_pick_entries", "fan_picks", "fan_vote_tally",
     "fan_votes", "follow_target", "give_result_consent", "join_challenge", "link_result_to_horse", "make_fan_pick",
-    "member_badges", "my_run_fees", "request_correction", "result_alert_log", "result_alert_opened",
+    "member_badges", "my_run_fees", "pin_result_follow", "request_correction", "result_alert_log", "result_alert_opened",
     "result_alerts_sent", "result_audience_default", "result_audience_defaults", "result_briefs", "result_consents",
-    "result_corrections", "result_event_pages", "result_follows", "result_horse_links", "result_reviews",
-    "result_rider_prefs", "results", "results_lists", "results_parent_of", "results_public_view",
+    "result_corrections", "result_event_pages", "result_follows", "result_follows_count", "result_horse_links", "result_reviews",
+    "result_rider_prefs", "results", "results_lists", "results_live_now", "results_parent_of", "results_public_view",
     "results_setting_int", "results_settings", "results_sources", "results_switch_on", "results_switches",
     "review_run", "rider_record_claims", "run_media", "run_public_ok", "run_review_apply", "run_review_state",
     "run_scores", "run_visibility_default", "save_arena", "score_challenge", "season_goals",
@@ -31,7 +31,7 @@ export const manifest = {
   reads: ["admin_set_flag", "admin_set_setting", "data_sources", "events", "feature_flags", "profiles", "system_settings", "upload_link_record"],
   routes: [
     "/add-results", "/add-results/sports", "/r/[slug]", "/results", "/results/arenas", "/results/challenges", "/results/compare",
-    "/results/disciplines", "/results/event/[src]/[ref]", "/results/find", "/results/following", "/results/games", "/results/leaders",
+    "/results/disciplines", "/results/event/[src]/[ref]", "/results/find", "/results/following", "/results/games", "/results/leaders", "/results/live/[event]",
     "/results/horse/[src]/[ref]", "/results/me", "/results/review", "/results/rider/[src]/[ref]", "/results/studio",
     "/standings"
   ],
