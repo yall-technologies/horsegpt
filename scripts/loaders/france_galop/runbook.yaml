@@ -1,0 +1,23 @@
+# Runbook: how France Galop race results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: france_galop
+name: France Galop (French flat and jump racing)
+url: https://www.france-galop.com
+login: none
+steps:
+  - Read /fr/courses/hier (yesterday's meetings), then each meeting page and each race detail page.
+  - Keep every finisher row of the race results table (horse, sire/dam, owner, trainer, jockey, prize, breeders).
+  - One request at a time with a 2 second pause. Run daily; each run adds the previous day.
+  - load.py adds new rows to raw.france_galop_races and raw.france_galop_results.
+pull:
+  script: pull.py
+  args: ["hier"]
+  resumable: true
+  max_minutes: 60
+records: rows
+expected_fields: []
+normal:
+  min_rows: 1
+markers:
+  sign_in: []
+  blocked: ["BLOCKED:"]
+fix_login: ""
