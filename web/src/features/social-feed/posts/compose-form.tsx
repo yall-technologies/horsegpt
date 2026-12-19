@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { RecentTags, type RecentTag } from "./recent-tags";
 import { LinkPicker } from "@features/uploads-documents";
 import { cropPhoto, rotatePhoto, CROP_LABEL, type CropShape } from "@features/uploads-documents";
 import type { LinkRef } from "@features/uploads-documents";
@@ -15,8 +16,8 @@ import { Button, Icon, buttonClass, cx } from "@core/ui";
 const DIRECT_OVER = DIRECT_UPLOAD_MB * MB; // bigger files go straight to the member's folder from the phone, like uploads
 type Picked = { key: string; file: File; original: File; url: string; caption: string; shape: CropShape; state: "ready" | "sending" | "failed" };
 
-export function ComposeForm({ tags, result, initial, maxChars, maxFiles, defaultAudience }: {
-  maxChars: number; maxFiles: number; defaultAudience: Audience;
+export function ComposeForm({ tags, result, initial, maxChars, maxFiles, defaultAudience, recent }: {
+  maxChars: number; maxFiles: number; defaultAudience: Audience; recent: RecentTag[];
   tags: { horses: TagOption[]; profiles: TagOption[]; events: TagOption[]; teams: TagOption[] };
   result: ResultCard | null;
   initial: { horse: string; profile: string; event: string; body: string };
@@ -29,6 +30,7 @@ export function ComposeForm({ tags, result, initial, maxChars, maxFiles, default
   const [files, setFiles] = useState<Picked[]>([]);
   const [audience, setAudience] = useState<Audience>(defaultAudience);
   const [pickOpen, setPickOpen] = useState(false);
+  const [pickerKey, setPickerKey] = useState(0);
   const [team, setTeam] = useState(tags.teams[0]?.id ?? "");
   const [links, setLinks] = useState<LinkRef[]>([]);
   const [event, setEvent] = useState(initial.event);
@@ -188,14 +190,21 @@ export function ComposeForm({ tags, result, initial, maxChars, maxFiles, default
           <Button size="sm" icon="plus" className="justify-self-start" onClick={() => setTagsOpen(true)}>Tag horses, farms, businesses or events</Button>
         ) : (
           <div className="grid gap-4">
-            <LinkPicker name="tags-draft" label="Tag horses, farms, businesses or other animals" hint="Type a name and tap it. You can tag several." onChange={setLinks}
-              initial={[...tags.horses.filter((h) => h.id === initial.horse).map((h) => ({ kind: "horse" as const, id: h.id, label: h.name })), ...tags.profiles.filter((p) => p.id === initial.profile).map((p) => ({ kind: "farm" as const, id: p.id, label: p.name }))]} />
+            <RecentTags tags={recent} picked={new Set([...links.map((l) => `${l.kind === "horse" ? "animal" : "profile"}-${l.id}`), `event-${event}`])}
+              onPick={(t) => {
+                if (t.kind === "event") { setEvent(t.id); return; }
+                setLinks((cur) => [...cur, { kind: t.kind === "animal" ? "horse" : "farm", id: t.id, label: t.name }]);
+                setPickerKey((k) => k + 1);
+              }} />
+            <LinkPicker key={pickerKey} name="tags-draft" label="Tag horses, farms, businesses or other animals" hint="Type a name and tap it. You can tag several." onChange={setLinks}
+              initial={pickerKey ? links : [...tags.horses.filter((h) => h.id === initial.horse).map((h) => ({ kind: "horse" as const, id: h.id, label: h.name })), ...tags.profiles.filter((p) => p.id === initial.profile).map((p) => ({ kind: "farm" as const, id: p.id, label: p.name }))]} />
             {!result && (
               <div className="field">
                 <label htmlFor={`${id}-event`}>Event</label>
-                <select id={`${id}-event`} value={event} onChange={(e) => setEvent(e.target.value)} className="input" disabled={!tags.events.length}>
+                <select id={`${id}-event`} value={event} onChange={(e) => setEvent(e.target.value)} className="input" disabled={!tags.events.length && !event}>
                   <option value="">{tags.events.length ? "No event" : "No events yet."}</option>
                   {tags.events.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                  {event && !tags.events.some((o) => o.id === event) && <option value={event}>{recent.find((r) => r.id === event)?.name ?? "Event"}</option>}
                 </select>
               </div>
             )}

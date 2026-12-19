@@ -1,5 +1,5 @@
 import { socialLimits } from "../config/limits";
-import { CAP_EVENT_PICK, CAP_FILE_NAME, CAP_PICK_ROWS, SIGNED_URL_SECONDS } from "../config/caps";
+import { CAP_FILE_NAME, SIGNED_URL_SECONDS } from "../config/caps";
 import "server-only";
 import { forgetCached } from "@core/data/user-cache";
 import { supabaseServer } from "@core/supabase/server";
@@ -25,7 +25,7 @@ import { mediaKind, mediaName, parseAudience, type Audience, type MediaKind, typ
 export const SOCIAL_BUCKET = "post-media";
 
 export type MediaItem = { path: string; kind: MediaKind; name: string; type?: string; url?: string | null };
-export type Tag = { kind: "animal" | "profile" | "member"; id: string; name: string; slug?: string | null; handle?: string | null };
+export type Tag = { kind: "animal" | "profile" | "member" | "event"; id: string; name: string; slug?: string | null; handle?: string | null };
 export type ResultCard = { id: string; horse_name: string | null; event_name: string; class_name: string | null; place: number | null; time_text: string | null; event_date: string | null };
 export type EventCard = { id: string; name: string; slug: string | null; starts_on: string | null };
 
@@ -100,6 +100,8 @@ async function posts(args: { p_scope: string; p_before?: string | null; p_limit?
 export const listFeed = (scope: "following" | "everyone", before?: string | null) => posts({ p_scope: scope, p_before: before ?? null });
 export const getPost = (id: string) => posts({ p_scope: "post", p_post: id, p_limit: 1 });
 export const listMemberPosts = (userId: string, before?: string | null) => posts({ p_scope: "author", p_author: userId, p_before: before ?? null });
+// SO-13: posts tagged with one horse, minus the ones its owner hid from the horse page (social_posts scope "animal").
+export const listHorsePosts = (animalId: string, before?: string | null) => posts({ p_scope: "animal", p_post: animalId, p_before: before ?? null });
 
 type CommentRow = Omit<Comment, "author_id" | "author_handle"> & { author: string };
 export async function listComments(postId: string, limit = 20): Promise<Loaded<Comment>> {
@@ -131,26 +133,6 @@ export async function getEventCard(id: string): Promise<EventCard | null> {
 }
 
 // Choices for "Tag a horse / farm or person / event" and the farm teams the member can post to.
-export async function tagOptions(userId: string): Promise<{ horses: TagOption[]; profiles: TagOption[]; events: TagOption[]; teams: TagOption[] }> {
-  const sb = await supabaseServer();
-  const [h, p, e, own, on] = await Promise.all([
-    loadRows<{ id: string; name: string; barn_name: string | null }>(sb.from("animals").select("id,name,barn_name").eq("owner_id", userId).order("name").limit(200)),
-    loadRows<{ id: string; name: string }>(sb.from("profiles").select("id,name").eq("is_minor", false).order("name").limit(200)),
-    loadRows<{ id: string; name: string }>(sb.from("events").select("id,name").order("starts_on", { ascending: false }).limit(CAP_EVENT_PICK)),
-    loadRows<{ id: string; name: string }>(sb.from("profiles").select("id,name").eq("owner_id", userId).in("kind", ["farm", "business", "organization", "producer"]).order("name").limit(CAP_PICK_ROWS)),
-    loadRows<{ profile_id: string; profiles: { name: string } | null }>(sb.from("org_members").select("profile_id,profiles(name)").eq("user_id", userId).eq("status", "active").limit(CAP_PICK_ROWS)),
-  ]);
-  const teams = new Map<string, string>();
-  for (const x of own.rows) teams.set(x.id, x.name);
-  for (const x of on.rows) if (x.profiles?.name) teams.set(x.profile_id, x.profiles.name);
-  return {
-    horses: h.rows.map((x) => ({ id: x.id, name: x.barn_name && x.barn_name !== x.name ? `${x.name} (${x.barn_name})` : x.name })),
-    profiles: p.rows.map((x) => ({ id: x.id, name: x.name })),
-    events: e.rows.map((x) => ({ id: x.id, name: x.name })),
-    teams: [...teams].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
-  };
-}
-
 // ---- relation between me and another member ----
 export type Relation = { i_follow: boolean; follows_me: boolean; muted: boolean; blocked: boolean; can_message: string };
 export async function getRelation(userId: string): Promise<Relation | null> {
@@ -233,7 +215,7 @@ export async function storePostMedia(userId: string, postId: string, n: number, 
 
 // New post. audience is "everyone" | "followers" | "team:<page id>". A result (or else an event) is shared as a card;
 // a horse and a page are tagged. Returns the new post's id.
-export async function createPost(p: { id: string; body: string; media: MediaItem[]; audience: string; horse: string | null; profile: string | null; event: string | null; result: string | null }): Promise<Done<string>> {
+export async function createPost(p: { id: string; body: string; media: MediaItem[]; audience: string; horses: string[]; profiles: string[]; event: string | null; result: string | null }): Promise<Done<string>> {
   const aud = parseAudience(p.audience);
   if (!aud) return { ok: false, error: "Pick who can see this post." };
   const result = p.result ? await getResultCard(p.result) : null;
@@ -247,7 +229,11 @@ export async function createPost(p: { id: string; body: string; media: MediaItem
   }).select("id").single(), "You've posted a lot today. You can post again tomorrow.");
   if (!made.ok) return made;
   const id = made.data.id;
-  const tags = [p.horse ? { post_id: id, tag_kind: "animal", tag_id: p.horse } : null, p.profile ? { post_id: id, tag_kind: "profile", tag_id: p.profile } : null].filter((t) => t !== null);
+  const tags = [
+    ...[...new Set(p.horses)].map((t) => ({ post_id: id, tag_kind: "animal", tag_id: t })),
+    ...[...new Set(p.profiles)].map((t) => ({ post_id: id, tag_kind: "profile", tag_id: t })),
+    ...(p.event ? [{ post_id: id, tag_kind: "event", tag_id: p.event }] : []),
+  ];
   if (tags.length) {
     try { const sb = await supabaseServer(); await sb.from("post_tags").insert(tags); } catch { /* the post is up; a tag that can't be added is left off */ }
   }

@@ -54,3 +54,4 @@ export { socialLimits, type SocialLimits } from "./config/limits";
 export { SettingsContactScreen, settingsContactMetadata } from "./follow/screens/settings-contact-page";
 export { SettingsSocialScreen, settingsSocialMetadata } from "./settings/screens/settings-social-page";
 export { followerExportGet } from "./follow/export-route";
+export { HorsePosts } from "./feed/horse-posts";

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { tagLink } from "./tag-link";
 import type { FeedPost } from "../feed/social-data";
 import { reactAction } from "./social-actions";
 import { REASON_LABEL } from "@features/trust-safety";
@@ -26,12 +27,8 @@ function AuthorLink({ name, handle }: { name: string; handle: string | null }) {
 // One post in the feed (full = on its own page: no folding, open report).
 export function PostCard({ post, now, full, reportOpen }: { post: FeedPost; now: Date; full?: boolean; reportOpen?: boolean }) {
   const long = !full && post.body.length > LONG;
-  const tags = post.tags.map((t) => ({
-    key: `${t.kind}-${t.id}`,
-    href: t.kind === "animal" ? `/horses/a-${t.id}` : t.kind === "profile" ? (t.slug ? `/profiles/${t.slug}` : "") : (t.handle ? `/members/${t.handle}` : ""),
-    label: t.name, icon: t.kind === "animal" ? ("horse" as const) : t.kind === "profile" ? ("farm" as const) : ("user" as const),
-    kind: t.kind === "animal" ? "Horse" : t.kind === "profile" ? "Page" : "Member",
-  })).filter((t) => t.href);
+  // An event already shown as the post's event card isn't repeated as a tag.
+  const tags = post.tags.filter((t) => !(t.kind === "event" && t.id === post.event?.id)).map(tagLink).filter((t) => t.href);
   const ev = post.event;
   const r = post.result;
   return (

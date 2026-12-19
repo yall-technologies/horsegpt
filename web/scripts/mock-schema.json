@@ -2609,6 +2609,12 @@
    "kind",
    "created_at"
   ],
+  "post_tag_hides": [
+   "post_id",
+   "animal_id",
+   "hidden_by",
+   "created_at"
+  ],
   "post_tags": [
    "post_id",
    "tag_kind",
@@ -13773,6 +13779,20 @@
     ]
    }
   ],
+  "my_recent_tags": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "tag_kind",
+     "tag_id",
+     "name",
+     "last_used"
+    ]
+   }
+  ],
   "my_record_trust": [
    {
     "args": [],
@@ -16699,6 +16719,43 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "social_animal_posts": [
+   {
+    "args": [
+     "p_animal",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "author",
+     "author_name",
+     "author_member_no",
+     "mine",
+     "body",
+     "media",
+     "audience",
+     "team_profile_id",
+     "team_name",
+     "share_kind",
+     "share_ref",
+     "share_snapshot",
+     "created_at",
+     "comments",
+     "reactions",
+     "my_reaction",
+     "tags",
+     "reason",
+     "hidden",
+     "hidden_reason"
+    ]
    }
   ],
   "social_animal_visible": [

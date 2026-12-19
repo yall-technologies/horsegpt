@@ -48,13 +48,15 @@ export async function postsPost(req: Request) {
   }
   for (const s of stored.data) media.push({ path: s.path, name: s.name, type: s.type, kind: s.type.startsWith("video/") ? "video" : "photo" });
 
+  // Every horse, farm, business or animal tagged: all become post tags (so each horse page lists the post) and links.
+  const tagged = parseLinks(String(form.get("links") ?? "[]").slice(0, CAP_LINKS_JSON));
+  const ids = (kinds: string[], extra: string | null) => [...tagged.filter((t) => kinds.includes(t.kind)).map((t) => t.id), ...(extra ? [extra] : [])].filter(isUuid);
   const r = await createPost({
     id: postId, body, media, audience,
-    horse: opt(form.get("horse")), profile: opt(form.get("profile")), event: opt(form.get("event")), result: opt(form.get("result")),
+    horses: ids(["horse", "animal"], opt(form.get("horse"))), profiles: ids(["farm", "business"], opt(form.get("profile"))),
+    event: opt(form.get("event")), result: opt(form.get("result")),
   });
   if (!r.ok) return NextResponse.json({ error: r.error, missing: r.missing }, { status: r.missing ? 503 : 400 });
-  // Every horse, farm, business or animal tagged (the first horse and page also show on the post itself).
-  const tagged = parseLinks(String(form.get("links") ?? "[]").slice(0, CAP_LINKS_JSON));
   if (tagged.length) await saveLinks("feed_post", r.data || postId, tagged);
   return NextResponse.json({ id: r.data || postId });
 }

@@ -55,6 +55,7 @@ export const SETTINGS = {
   social_meet_about_max: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 2_000 },
   social_meet_min_age: { table: S, kind: "integer", owner: "social-feed", min: 18, max: 99 },
   social_feed_page_size: { table: S, kind: "integer", owner: "social-feed", min: 5, max: 100 },
+  social_recent_tags: { table: S, kind: "integer", owner: "social-feed", min: 0, max: 30 },
   social_comments_page_size: { table: S, kind: "integer", owner: "social-feed", min: 5, max: 500 },
   social_comments_max: { table: S, kind: "integer", owner: "social-feed", min: 5, max: 500 },
   social_follower_list_max: { table: S, kind: "integer", owner: "social-feed", min: 50, max: 100_000 },
