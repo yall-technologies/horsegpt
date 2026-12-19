@@ -1,0 +1,421 @@
+# Phase 3 database bundle (join-up): StatBook (Track C), Corral (Track A), BarnLine and StableBook (Track B), all additive.
+# Applied by the db-apply workflow after the Phase 3 join-up merges, under Kinnon's FULL-AUTO standing yes for additive
+# changes (Dec 19 06:13 UTC), once every GitHub check is green and the inspector says VERIFIED. Replaces the per-track
+# bundle 20261219_phase3_track_b (Corral files 110000/111000/112000 renumbered to 110030/111030/112030 so no two share a number).
+bundle: 20261219_phase3
+branch: phase3/join-up
+after_live_entry: '20261219052000'
+apply_in_order:
+- file: migrations/20261219073000_horsegpt_statbook_rules.sql
+  does: 'StatBook (Results and Standings) rules as data: Phase 3 Track C, change files RS-C6, RS-C8, RS-C9, RS-C10, RS-C22, RS-C23. Database is the rules (ADMIN-1): every number, list, switch and visibility
+    default the app reads is a row here,'
+  undo: undo/UNDO_20261219073000_horsegpt_statbook_rules.sql
+- file: migrations/20261219073100_horsegpt_statbook_public_runs.sql
+  does: 'StatBook public by default: Phase 3 Track C, change files RS-C1 (app_runs audience), RS-17 public event pages, RS-20 initials choice and visitor reads of results (Section 6.1). Kinnon, Dec 19:
+    results, horses and people are public'
+  undo: undo/UNDO_20261219073100_horsegpt_statbook_public_runs.sql
+- file: migrations/20261219073200_horsegpt_statbook_trust.sql
+  does: 'StatBook trust in the numbers: Phase 3 Track C, change files RS-C2 (confirm, flag, appeal), RS-C3 (confirm my horse), RS-C4 (This is me claims), RS-C5 (rider opt-in and results-up alerts sent),
+    RS-C7 (entry fees) and RS-C20 (correction'
+  undo: undo/UNDO_20261219073200_horsegpt_statbook_trust.sql
+- file: migrations/20261219073300_horsegpt_statbook_follows_boards.sql
+  does: 'StatBook follows, standings depth and run detail: Phase 3 Track C, change files RS-C12 (follows and alert rows), RS-C13 (standings boards and snapshots), RS-C14 (scorecards), RS-C15 (run video
+    and splits), RS-C19 (season goals)'
+  undo: undo/UNDO_20261219073300_horsegpt_statbook_follows_boards.sql
+- file: migrations/20261219073400_horsegpt_statbook_recognition_games.sql
+  does: 'StatBook recognition and fan games: Phase 3 Track C, change files RS-C16 (arenas, records, regulars, badges), RS-C17 (friend and barn challenges) and RS-C18 (fan picks, votes and trivia). Points
+    only, ever: no table here has a'
+  undo: undo/UNDO_20261219073400_horsegpt_statbook_recognition_games.sql
+- file: migrations/20261219073500_horsegpt_statbook_home_live.sql
+  does: 'StatBook results home, live board and event day: Phase 3 Track C, W19 (live leaderboard), W34 and W35 (event day board and arena status), W36 (rounds and pay) and W50 (results home: My Results
+    timeline first, Live now row,'
+  undo: undo/UNDO_20261219073500_horsegpt_statbook_home_live.sql
+- file: migrations/20261219073600_horsegpt_statbook_alerts.sql
+  does: 'StatBook alert delivery: Phase 3 Track C, W17 and W31 (alert kinds wired to the app''s notifications, class coming up, hold-until-watched, parent copy) and W32 (weekly digest). RS-34, RP-001 to
+    RP-007. Alerts go through'
+  undo: undo/UNDO_20261219073600_horsegpt_statbook_alerts.sql
+- file: migrations/20261219073700_horsegpt_statbook_brief.sql
+  does: 'StatBook daily brief and catch-up: Phase 3 Track C, W49 (RS-38, R32). The brief''s instructions live in horsegpt.prompts (key results.brief, seeded as version 1 only where no active version exists,
+    so nothing an admin'
+  undo: undo/UNDO_20261219073700_horsegpt_statbook_brief.sql
+- file: migrations/20261219073800_horsegpt_statbook_telemetry.sql
+  does: 'StatBook telemetry and health card: Phase 3 Track C, W28 (spec Section 10, D11, D12). Measures are rows (telemetry_measures), daily numbers go to telemetry_daily (shared: core takes ownership at
+    the join-up), screens add'
+  undo: undo/UNDO_20261219073800_horsegpt_statbook_telemetry.sql
+- file: migrations/20261219073900_horsegpt_statbook_lists_finish.sql
+  does: 'StatBook lists, finish of W9 (RS-C6): the app now reads member-added sports, standings board groups and run sources from results_lists (20261219073000). Two additive pieces:'
+  undo: undo/UNDO_20261219073900_horsegpt_statbook_lists_finish.sql
+- file: migrations/20261219074000_horsegpt_statbook_run_video.sql
+  does: 'StatBook run video (W42, RS-43): a video attached to a run must be the poster''s own video upload, so a member can never attach (and so share) someone else''s file. The app signs a run''s video
+    only for viewers row security lets'
+  undo: undo/UNDO_20261219074000_horsegpt_statbook_run_video.sql
+- file: migrations/20261219074100_horsegpt_statbook_auto_checks.sql
+  does: 'StatBook automatic checks on member-added runs: Phase 3 Track C, W44 (RS-45, ST-113). A new run is checked against the admin''s auto_check_rules list (results_lists, 20261219073000); each rule
+    that fits adds a review row of kind ''auto'' with'
+  undo: undo/UNDO_20261219074100_horsegpt_statbook_auto_checks.sql
+- file: migrations/20261219074200_horsegpt_statbook_freshness.sql
+  does: 'StatBook freshness per source: Phase 3 Track C, W44 (RS-45, ST-115). The timed job (/api/cron/results) reads each source''s latest event date and row count from the results database and records
+    them here; when either changes the'
+  undo: undo/UNDO_20261219074200_horsegpt_statbook_freshness.sql
+- file: migrations/20261219074300_horsegpt_statbook_trivia_admin.sql
+  does: 'StatBook Admin Studio games panel: Phase 3 Track C, W51. Admins add a day''s trivia question from a published result (the answer stays hidden from members until they answer, as in 20261219073400).
+    Logged like every Studio change.'
+  undo: undo/UNDO_20261219074300_horsegpt_statbook_trivia_admin.sql
+- file: migrations/20261219110000_horsegpt_messages_minor_rule.sql
+  does: 'Messages M2: no adult-to-minor private messages either way (following or a shared team no longer opens it); the minor''s own approved linked parent may message them; the parent''s messages-off
+    switch, logged. Coach voice notes, shared ride videos and group invites keep their own check (follow or shared team, plus the linked parent), and the parent''s activity view lists coach notes and shared
+    videos'
+  undo: undo/UNDO_20261219110000_horsegpt_messages_minor_rule.sql
+- file: migrations/20261219110030_horsegpt_social_settings_lists.sql
+  does: 'Corral (social) change file S1 + S2 + S12 (Corral spec v2, Section 6.2 and 9; Phase 3 Track A, Dec 19). Additive only. Nothing in mail, fleet_ops or yalls_id. Undo: undo/UNDO_20261219110030_horsegpt_social_settings_lists.sql'
+  undo: undo/UNDO_20261219110030_horsegpt_social_settings_lists.sql
+- file: migrations/20261219110100_horsegpt_social_audience_contact.sql
+  does: 'Corral (social) change file S3 to S7 (Corral spec v2, Section 6.2; Phase 3 Track A, Dec 19). Additive only: new columns, tables and functions; changed function bodies keep their names and shapes.'
+  undo: undo/UNDO_20261219110100_horsegpt_social_audience_contact.sql
+- file: migrations/20261219110200_horsegpt_social_member_prefs.sql
+  does: 'Corral W12 (Phase 3 Track A): set once, not per post. SO-12  A member''s own default post audience and "share my contact when I follow" (social_member_prefs). With no row, the Admin Studio default
+    (social_audience_defaults ''post'', share setting) is used.'
+  undo: undo/UNDO_20261219110200_horsegpt_social_member_prefs.sql
+- file: migrations/20261219110300_horsegpt_social_tags.sql
+  does: Corral W13 (Phase 3 Track A), SO-13 tags. Event tags show on posts next to horse, page and member tags (post_tags already allows 'event'). A tagged horse shows the post on its horse page (My Horses
+    reads social_animal_posts through Corral's door); the
+  undo: undo/UNDO_20261219110300_horsegpt_social_tags.sql
+- file: migrations/20261219110400_horsegpt_social_link_cards.sql
+  does: 'Corral W14 (Phase 3 Track A), SO-14 / S8: link preview cards. link_cards holds one row per web address (by its sha-256), filled only by the server''s link reader (service key)'
+  undo: undo/UNDO_20261219110400_horsegpt_social_link_cards.sql
+- file: migrations/20261219110500_horsegpt_social_search.sql
+  does: 'Corral W15 (Phase 3 Track A), SO-15: people search finds real members as you type. Every word typed must match (name, name they compete under, @handle or member number); no loose guesses from one'
+  undo: undo/UNDO_20261219110500_horsegpt_social_search.sql
+- file: migrations/20261219110600_horsegpt_social_ranking.sql
+  does: 'Corral W17 (Phase 3 Track A), SO-10: feed tabs Following, For you, Nearby; the For you order comes from the Admin''s ranking weights (social_rank_* settings from 20261219110030) inside a window
+    of social_rank_window_hours.'
+  undo: undo/UNDO_20261219110600_horsegpt_social_ranking.sql
+- file: migrations/20261219110700_horsegpt_social_day_one_circles.sql
+  does: 'Corral W18 (Phase 3 Track A), SO-05 / SO-06 / S9. Day-one follows: when a new member finishes setup, they follow the official HorseGPT page(s) (Admin''s list in social_official_pages), people they
+    already share a team or barn with, the people and pages the person who invited'
+  undo: undo/UNDO_20261219110700_horsegpt_social_day_one_circles.sql
+- file: migrations/20261219110800_horsegpt_social_review_posts.sql
+  does: 'Corral W19 (Phase 3 Track A), SO-26: a good review becomes a post, only with the reviewer''s OK. The reviewed member (seller) asks to share a review rated at least social_review_post_min_rating;
+    the reviewer is'
+  undo: undo/UNDO_20261219110800_horsegpt_social_review_posts.sql
+- file: migrations/20261219110900_horsegpt_social_live_console.sql
+  does: 'Corral W20 + W21 (Phase 3 Track A), SO-24 / SO-25 / S10: live streams, podcasts, communities, scheduled posts. Streams: a member schedules or starts a live stream and gives its https watch address
+    (any streaming service; a'
+  undo: undo/UNDO_20261219110900_horsegpt_social_live_console.sql
+- file: migrations/20261219111000_horsegpt_track_b_settings.sql
+  does: 'Messages M1 + My Horses W4: daily message, group message and new-horse limits, thread page size, files per upload and file and photo sizes become admin-panel settings (same numbers as today; empty
+    = no limit); on/off switch per app. Note for the join-up: it replaces guard_hidden_and_limits keeping the page limit (20) as is; if Track A also replaces it, merge both bodies'
+  undo: undo/UNDO_20261219111000_horsegpt_track_b_settings.sql
+- file: migrations/20261219111030_horsegpt_social_public_door.sql
+  does: 'Corral W22 (Phase 3 Track A), S11 / C24: the public door. Signed-out visitors see public people, pages, groups and posts, like Facebook, through four read-only views. Only what is Public shows:
+    a person''s fields only at level'
+  undo: undo/UNDO_20261219111030_horsegpt_social_public_door.sql
+- file: migrations/20261219111100_horsegpt_social_admin_telemetry.sql
+  does: 'Corral W23 (Phase 3 Track A), spec sections 9.5 and 10: Admin Studio screens for Corral and its telemetry. Admin can turn a live stream or community off with a reason (logged; the owner still sees
+    it, members don''t).'
+  undo: undo/UNDO_20261219111100_horsegpt_social_admin_telemetry.sql
+- file: migrations/20261219111200_horsegpt_social_stories.sql
+  does: 'Corral W26 (Phase 3 Track A), S13 / C25 / C26: Stories and highlights. A story is a photo or video with an optional caption that shows for the Admin''s story hours (setting'
+  undo: undo/UNDO_20261219111200_horsegpt_social_stories.sql
+- file: migrations/20261219111300_horsegpt_social_video.sql
+  does: 'Corral W27-W29 (Phase 3 Track A), S14 / C27 / C28: videos, the Videos tab, the editor and remix. A video is a file in the owner''s own folder plus its edit: trim, speed, overlay text, captions
+    (WebVTT), a sound'
+  undo: undo/UNDO_20261219111300_horsegpt_social_video.sql
+- file: migrations/20261219111400_horsegpt_social_rich_posts.sql
+  does: 'Corral W30 (Phase 3 Track A), S15: rich posts. Carousels (post_slides, a caption and alt text per slide; up to the Admin''s carousel setting), polls and votes, collabs (a co-author accepts and
+    is shown on the post), quote reposts (posts.quote_of), pins on my page (up to'
+  undo: undo/UNDO_20261219111400_horsegpt_social_rich_posts.sql
+- file: migrations/20261219111500_horsegpt_social_comments_plus.sql
+  does: 'Corral W31 (Phase 3 Track A), S16: comments plus and poster controls. Replies (post_comments.parent_id, one level shown under the comment), the poster pins comments (pinned_at),'
+  undo: undo/UNDO_20261219111500_horsegpt_social_comments_plus.sql
+- file: migrations/20261219111600_horsegpt_social_friends_lists.sql
+  does: 'Corral W32 (Phase 3 Track A), S17: friends, Inner Circle and lists. friendships (a request, then accepted; either side can end it), member_lists (one Inner Circle, one'
+  undo: undo/UNDO_20261219111600_horsegpt_social_friends_lists.sql
+- file: migrations/20261219111700_horsegpt_social_feed_controls.sql
+  does: 'Corral W33 (Phase 3 Track A), S18: feed controls. topic_prefs (show more or less of a #topic, for 1, 3 or 7 days or until changed), snoozes (hide a member from my feeds for the Admin''s snooze
+    days), restricts (their comments on my posts show only to them and me),'
+  undo: undo/UNDO_20261219111700_horsegpt_social_feed_controls.sql
+- file: migrations/20261219111800_horsegpt_social_tags_hubs.sql
+  does: 'Corral W34 (Phase 3 Track A), S19: hashtags and discipline hubs. hashtags (one row per #tag, lower case), post_hashtags (filled from the post text by a trigger, up to the'
+  undo: undo/UNDO_20261219111800_horsegpt_social_tags_hubs.sql
+- file: migrations/20261219111900_horsegpt_social_explore_search.sql
+  does: 'Corral W35 (Phase 3 Track A): Explore and post search. posts.search_text (a stored word index of the post text), social_search_posts (posts the caller may see that'
+  undo: undo/UNDO_20261219111900_horsegpt_social_explore_search.sql
+- file: migrations/20261219112000_horsegpt_messages_thread_kinds.sql
+  does: 'Messages M3: one message store for 1:1, group and team chats (plus a transcript column for voice messages) (kind column, default direct, so today''s threads are unchanged); each member''s mute,
+    pin and archive; phone-made id so a repeat send is ignored; inbox tabs Chats, Groups, Requests, Archived; dm_send hands group and team threads to the new dm_send_ex'
+  undo: undo/UNDO_20261219112000_horsegpt_messages_thread_kinds.sql
+- file: migrations/20261219112030_horsegpt_social_map_alerts.sql
+  does: 'Corral W36 (Phase 3 Track A), S20: map, Local, check-ins, Footsteps and area alerts. checkins (an event, a page or a spot; a note; who sees it, Public by default), footsteps (my own places, a'
+  undo: undo/UNDO_20261219112030_horsegpt_social_map_alerts.sql
+- file: migrations/20261219112100_horsegpt_social_groups_plus.sql
+  does: 'Corral W37 (Phase 3 Track A), S21: groups plus and group admin. groups.parent_id (sub-groups) and groups.allow_anonymous; group_posts.anonymous and group_posts.channel_id;'
+  undo: undo/UNDO_20261219112100_horsegpt_social_groups_plus.sql
+- file: migrations/20261219112200_horsegpt_social_pages_plus.sql
+  does: 'Corral W38 (Phase 3 Track A), S22 + S28 actor part: pages plus and acting as a page. page_buttons (a page''s action buttons: call, text, email, website, book, shop, message, directions, donate),'
+  undo: undo/UNDO_20261219112200_horsegpt_social_pages_plus.sql
+- file: migrations/20261219112300_horsegpt_social_insights.sql
+  does: 'Corral W39 (Phase 3 Track A), S23: insights. post_views and page_views (one row per viewer per day, written when a post or page is opened), post_daily_stats, page_daily_stats and live_stats (daily
+    roll-ups from the source rows), social_rollup_insights'
+  undo: undo/UNDO_20261219112300_horsegpt_social_insights.sql
+- file: migrations/20261219112400_horsegpt_social_creator.sql
+  does: 'Corral W40 (Phase 3 Track A), S24: creator earnings. fan_club_tiers (a member''s Fan Club levels; any price lives in Plans and Billing as price_ref, never here), fan_members (who is in which level;
+    a paid level is joined only by the server after Billing confirms it),'
+  undo: undo/UNDO_20261219112400_horsegpt_social_creator.sql
+- file: migrations/20261219112500_horsegpt_social_live_plus.sql
+  does: 'Corral W41 (Phase 3 Track A), S25: live at full level. live_cohosts (host invites a co-host or guest, they say yes or no), live_schedule (upcoming lives with how many'
+  undo: undo/UNDO_20261219112500_horsegpt_social_live_plus.sql
+- file: migrations/20261219112600_horsegpt_social_challenges.sql
+  does: 'Corral W42 (Phase 3 Track A), S26: challenges, badges, streaks, club totals, season recap. badges and challenges (Admin makes them; sponsor name optional), challenge_entries (members join; progress
+    is'
+  undo: undo/UNDO_20261219112600_horsegpt_social_challenges.sql
+- file: migrations/20261219112700_horsegpt_social_memories_notes.sql
+  does: 'Corral W43 (Phase 3 Track A), S27: memories, context notes, my activity, saves and collections, AI labels, bells, quiet hours. memories (my posts from this day in past years) and my_friend_anniversaries;
+    context_notes + note_ratings (members'
+  undo: undo/UNDO_20261219112700_horsegpt_social_memories_notes.sql
+- file: migrations/20261219112800_horsegpt_social_event_layer.sql
+  does: 'Corral W44 (Phase 3 Track A), S28: the event layer on top of the Events app''s records. The event and its RSVP rows stay the Events app''s (events, event_rsvps; ''maybe'' shows as Interested, so
+    its'
+  undo: undo/UNDO_20261219112800_horsegpt_social_event_layer.sql
+- file: migrations/20261219112900_horsegpt_social_offline_video.sql
+  does: 'Corral offline video (Phase 3 Track A, stress case SO-ST-117): members save a video to their phone and play it with no signal. The file and the play count queue live on the phone (browser storage);
+    nothing new is stored'
+  undo: undo/UNDO_20261219112900_horsegpt_social_offline_video.sql
+- file: migrations/20261219113000_horsegpt_messages_group_copy.sql
+  does: 'Messages M4: copies the 6 group chat rows and 3 barn team notes into the one message store with the same ids (recorded in dm_copy_log) and keeps the group chat page and Messages in step both ways
+    (send, hide, delete); barn team notes keep reaching the team chat. Nothing is deleted and no old function changes'
+  undo: undo/UNDO_20261219113000_horsegpt_messages_group_copy.sql
+- file: migrations/20261219114000_horsegpt_messages_page_channels.sql
+  does: 'Messages M5: page updates to every follower (team posts, followers read, minors too), the page''s shared customer inbox (private, so the minor rule applies unless the page owner is the minor''s
+    linked parent), text opt-ins per page with the consent wording version kept, and the owner-only ''text from my phone'' list (leaves out stopped, do-not-contact, under-13 and unconfirmed phones; every
+    read logged). Settings rows for the consent words and the text sender (empty)'
+  undo: undo/UNDO_20261219114000_horsegpt_messages_page_channels.sql
+- file: migrations/20261219115000_horsegpt_messages_parent_door.sql
+  does: 'Messages M6: the linked parent''s view lists every chat the teen can read (1:1, group, team, page) and opens each with sender names; the list itself is now logged too. Return shapes unchanged;
+    Accounts switches to the named version in the join-up'
+  undo: undo/UNDO_20261219115000_horsegpt_messages_parent_door.sql
+- file: migrations/20261219116000_horsegpt_messages_voice_search.sql
+  does: 'Messages M7: voice recordings allowed in the message bucket; group, team and page chat members can add and open files there; one attachment rule (photo, video, file, voice) for every send; the
+    sender adds a voice message''s transcript; search over my own conversations (messages and transcripts)'
+  undo: undo/UNDO_20261219116000_horsegpt_messages_voice_search.sql
+- file: migrations/20261219117000_horsegpt_messages_actions.sql
+  does: 'Messages M8: side threads (answers kept under one message), edit a message (old text kept; the sender, admins reviewing a report and the teen''s linked parent can read every version), reply to
+    a message, react with any emoji, pin for the conversation (page update channels: team only), save messages for myself; empty tables for reminders, scheduled messages and mentions (used by the next files).
+    Edit window and pins per chat are admin settings, empty = no cap'
+  undo: undo/UNDO_20261219117000_horsegpt_messages_actions.sql
+- file: migrations/20261219118000_horsegpt_messages_mentions_typing.sql
+  does: 'Messages W17: @name and @all mentions (kept and alerted, also for members who chose mentions-only alerts), an alert level per conversation (all, mentions, none), 1:1 mute now holds back alerts,
+    each member shows or hides typing and online (Admin default on), and a policy so only members who can read a conversation join its live typing channel'
+  undo: undo/UNDO_20261219118000_horsegpt_messages_mentions_typing.sql
+- file: migrations/20261219119000_horsegpt_messages_scheduled.sql
+  does: 'Messages W18: send a message later, once or every day, week or month, and ''remind me about this message''; a job (every minute, service role only) sends each due message exactly once with every
+    rule checked again at send time (blocked, under-18 rule, left the group pause it with the reason) and fires reminders once. The private-message rule gets a named-sender form (same rule, one source).
+    Furthest schedule date is an admin setting, empty = no cap'
+  undo: undo/UNDO_20261219119000_horsegpt_messages_scheduled.sql
+- file: migrations/20261219120000_horsegpt_messages_translate.sql
+  does: 'Messages W19: translate a message or turn on auto-translate per conversation (Admin language list, English and Spanish to start) through the one AI connector; the translation is shown, never stored,
+    and usage is logged as counts only. Translate prompt row (editable in Admin). Rich text marks (bold, italic, strike, code) use M8''s format column'
+  undo: undo/UNDO_20261219120000_horsegpt_messages_translate.sql
+- file: migrations/20261219121000_horsegpt_messages_chat_objects.sql
+  does: 'Messages M9 (W20): polls (one vote per member, change or take back a vote, owner closes), checklists anyone in the chat adds to and ticks (who ticked shows), and event cards (RSVP stays in Events)
+    in any conversation; each is a message plus its own row, so search, reports and the parent view work unchanged. Admin cap on choices, empty = none. Separate event chats need a new thread kind (a DROP
+    of the kind check), so they wait for Kinnon''s go'
+  undo: undo/UNDO_20261219121000_horsegpt_messages_chat_objects.sql
+- file: migrations/20261219122000_horsegpt_messages_location_checkin.sql
+  does: 'Messages M10 (W21): share a location pin or live location in a conversation (live for one of Admin''s times; stopping or running out deletes its points and spot), and Check In: name one contact
+    you can message and a time; if you don''t tap I''m OK by then plus Admin''s grace minutes, the server alerts that contact once with your last known spot. Only you and that contact can read it'
+  undo: undo/UNDO_20261219122000_horsegpt_messages_location_checkin.sql
+- file: migrations/20261219123000_horsegpt_messages_media.sql
+  does: 'Messages M11 (W22-W23): HD or standard photos, low-data previews, live photos, round video notes, trimmed voice messages, photo descriptions (sender can add later), albums anyone in the chat builds,
+    a media tab per chat (photos and videos, files, voice, links) with photo search, scanned pages, and stickers from Admin-run packs (new private stickers bucket, admins upload, members read). Every stored
+    piece must sit in the chat''s and sender''s folder; Admin sizes and a description cap (empty = none)'
+  undo: undo/UNDO_20261219123000_horsegpt_messages_media.sql
+- file: migrations/20261219124000_horsegpt_messages_calls.sql
+  does: 'Messages M12 (W24-W25): voice and video calls, group and team calls, open audio rooms with raised hands. A 1:1 call follows the private-message rule exactly (blocked, under-18 rule, parent''s messages-off),
+    checked at start and at join. Phones talk directly (public path helpers, no audio or video passes through us); the paid relay stays EMPTY until Kinnon''s go (pick B5). Only kinds and times are kept,
+    never audio, video or words. Each call leaves one line in the chat (length, or missed with Leave a voice note). Unanswered calls end as missed after Admin''s ring time (messages job). Live call channel
+    open only to members of that chat while the call is live'
+  undo: undo/UNDO_20261219124000_horsegpt_messages_calls.sql
+- file: migrations/20261219125000_horsegpt_messages_call_recap.sql
+  does: 'Messages W26: call recap only when EVERY person on the call says yes (anyone''s no stops it at once). Each phone sends its own speaker''s words while everyone agrees (never audio); after the call
+    the AI connector writes a summary and to-dos, kept for the people on the call only and never used for training. To-dos keep an empty Barn Manager link for Phase 4. Recap prompt row editable in Admin'
+  undo: undo/UNDO_20261219125000_horsegpt_messages_call_recap.sql
+- file: migrations/20261219126000_horsegpt_messages_groups_plus.sql
+  does: 'Messages W27: member tags and nicknames in group and team chats (set your own; chat admins can set anyone''s), @tag mentions reach everyone with that tag, a welcome note chat admins write for new
+    people, and invite links for group chats (a link only opens to signed-in members; the Group''s own join rule still decides; making a new link stops the old one). Owner hand-over is NOT included: the
+    pipeline refuses changing a column named role, so it waits for Kinnon''s pick'
+  undo: undo/UNDO_20261219126000_horsegpt_messages_groups_plus.sql
+- file: migrations/20261219127000_horsegpt_messages_topics_communities.sql
+  does: 'Messages W28: topics inside group and team chats (any member starts one with tags; the starter or a chat admin closes or reopens it; a closed topic refuses new posts; topics quiet for Admin''s
+    number of days sink into Older topics; the chat itself is the General tab, and switching topics off shows every post in one stream again). Community homes: a club or circuit gathers groups (added by
+    their owner or admin) and a page''s updates as announcements; anyone signed in sees a community and the groups in it they may already see'
+  undo: undo/UNDO_20261219127000_horsegpt_messages_topics_communities.sql
+- file: migrations/20261219128000_horsegpt_messages_ai_chat.sql
+  does: 'Messages W29: AI in chats, never training. Catch me up starts OFF for each member (pick B2; Admin default switch can flip it) and reads only the asking member''s unread words, only when they turned
+    it on; nothing is stored. No AI in this chat (either person in a 1:1 chat, a chat admin in a group) stops Catch me up, translation, Help me write and @HorseGPT for everyone there; translation''s reader
+    now refuses those chats. Three prompts editable in Admin'
+  undo: undo/UNDO_20261219128000_horsegpt_messages_ai_chat.sql
+- file: migrations/20261219129000_horsegpt_messages_buttons.sql
+  does: 'Messages W30: buttons on cards (Make offer, Book, RSVP, Pay, Open), up to six, each opening the owning app''s own page inside HorseGPT (no outside addresses, no money held). A money reference table
+    stays empty until Plans and Billing''s wallet door exists (Money, Phase 5)'
+  undo: undo/UNDO_20261219129000_horsegpt_messages_buttons.sql
+- file: migrations/20261219130000_horsegpt_messages_inbox_plus.sql
+  does: 'Messages W31: my folders and inbox filters (Unread, Unanswered, Followers, Verified), a Spam folder that silences alerts, page saved replies, keyword and away replies (marked automatic), the page
+    AI assistant after a wait set in Admin, and switching between me and my pages'
+  undo: undo/UNDO_20261219130000_horsegpt_messages_inbox_plus.sql
+- file: migrations/20261219131000_horsegpt_messages_protection.sql
+  does: 'Messages W32: disappearing messages (timer per chat, choices from Admin; saved and reported messages stay), View once photos and videos, Tighter protection (off by default), and sealed chats for
+    two adults (keys stay on their devices). None is offered in a chat with a member under 18'
+  undo: undo/UNDO_20261219131000_horsegpt_messages_protection.sql
+- file: migrations/20261219132000_horsegpt_messages_come_back.sql
+  does: 'Messages W33: streaks for 1:1 and group chats with a restore window set in Admin (each member can hide them), a Notes row atop the inbox (public by default, member''s choice), private notes on
+    a person, birthday nudges for friends who share and for my horses, and a year recap that holds counts only'
+  undo: undo/UNDO_20261219132000_horsegpt_messages_come_back.sql
+- file: migrations/20261219133000_horsegpt_messages_safety_signals.sql
+  does: 'Messages W34: new-chat safety card (joined, people in common, who follows whom; information only), Block and report in one step, a yes/no location notice flag (never the country or place), and
+    parent insights (time by kind and new contacts) for a linked parent'
+  undo: undo/UNDO_20261219133000_horsegpt_messages_safety_signals.sql
+- file: migrations/20261219134000_horsegpt_messages_page_channels_plus.sql
+  does: 'Messages W35: page updates with photos, video notes and voice (transcript kept), questions with choices or open answers under an update, a follow QR code the team can renew, followers suggest posts
+    the team posts or declines, kept translations of public updates, and a directory of pages with updates (size set in Admin)'
+  undo: undo/UNDO_20261219134000_horsegpt_messages_page_channels_plus.sql
+- file: migrations/20261219135000_horsegpt_messages_everywhere.sql
+  does: 'Messages W36: chat backgrounds from the Quiet Barn list Admin keeps (plain colours) or a member''s own photo, nicknames in 1:1 chats, a send-as-text number only for the member''s own emergency
+    contacts, storage by chat and kind with clearing of the member''s own uploads, and six switches'
+  undo: undo/UNDO_20261219135000_horsegpt_messages_everywhere.sql
+- file: migrations/20261219140000_horsegpt_my_horses_words.sql
+  does: 'My Horses W5 (E1): one words list (species, sex, breed, colour, tie role, job, record kind) with English and Spanish labels and spellings, matching spoken or typed words to keys, Admin edits (logged),
+    and a check on horses that points at the list beside the old fixed checks'
+  undo: undo/UNDO_20261219140000_horsegpt_my_horses_words.sql
+- file: migrations/20261219141000_horsegpt_my_horses_shares.sql
+  does: 'My Horses W6 (E2): one home for ownership (members, pages, groups, named people; LLC chains with worked-out real shares; totals of exactly 100% at the end of each save; loops and chains over the
+    Admin limit refused); every horse''s owner tie becomes a 100% row; the racing horse''s 2 partners wait as a change for the owner''s yes; owner ties copied across while the switch is off'
+  undo: undo/UNDO_20261219141000_horsegpt_my_horses_shares.sql
+- file: migrations/20261219142000_horsegpt_my_horses_levels.sql
+  does: 'My Horses W7 (E3): one home for access: tie levels in plain words (view, add records, edit, owner) kept in step with the old columns; horse_level gives the widest level from ties, owning pages,
+    the care team, a linked parent and lent cards; the four can_ access functions call it (edit and manage give exactly what they gave before, checked person by person); helper presets in Admin Studio;
+    lent horse cards with an end date, chosen parts and an open log'
+  undo: undo/UNDO_20261219142000_horsegpt_my_horses_levels.sql
+- file: migrations/20261219143000_horsegpt_my_horses_facts.sql
+  does: 'My Horses W8 (E4): every offered value lands in horse_facts with its source; the AI and unconfirmed paper reads only propose; ranked sources (Admin Studio) fill empty fields and never replace what
+    a person typed; locked fields refuse direct changes and take fix requests staff settle; typed sire and dam become pedigree rows, matched or given an unclaimed horse page (D6: no owner only while unclaimed)
+    that can be claimed with proof'
+  undo: undo/UNDO_20261219143000_horsegpt_my_horses_facts.sql
+- file: migrations/20261219144000_horsegpt_my_horses_public.sql
+  does: 'My Horses W9 (E5): one read for every horse field (horse_fields) by the owner''s per-field setting with Admin Studio defaults, all Public except chip and other id numbers (Team); public card, member
+    card and public search; chip lookup for members, limited per hour and logged without the number, that opens the horse only when its numbers are Public and otherwise tells the owner; offline sends that
+    never save twice (sync_ops)'
+  undo: undo/UNDO_20261219144000_horsegpt_my_horses_public.sql
+- file: migrations/20261219145000_horsegpt_my_horses_admin.sql
+  does: 'My Horses W10: Admin Studio reads for fix requests, chip lookups and read-only view-as (reason required, written to the audit log); every read refuses non-admins; row count is an Admin setting'
+  undo: undo/UNDO_20261219145000_horsegpt_my_horses_admin.sql
+- file: migrations/20261219146000_horsegpt_my_horses_telemetry.sql
+  does: 'My Horses W11 (Section 10): the 22 measurements as counts only (shared telemetry tables, made if missing), alert rules edited in Admin Studio and logged, a server check every 15 minutes that writes
+    one alert per rule per period (stop-ship ones say so), and the health card read'
+  undo: undo/UNDO_20261219146000_horsegpt_my_horses_telemetry.sql
+- file: migrations/20261219147000_horsegpt_my_horses_media.sql
+  does: 'My Horses W12 (S23): photos and videos on each horse (horse_media); anyone who can add records adds them, Can edit picks the cover (copied into the owner''s folder), the adder or an editor takes
+    one down (kept, hidden); videos in records play for whoever can see the horse'
+  undo: undo/UNDO_20261219147000_horsegpt_my_horses_media.sql
+- file: migrations/20261219148000_horsegpt_my_horses_dna.sql
+  does: 'My Horses W12 (S18, D5): HorseGPT DNA parentage orders (UC Davis VGL first), kit price from Admin Studio, dated steps staff move (logged), excluded parent named, papers marked HorseGPT record not
+    a breed registration; plus the horse picker size setting (S02)'
+  undo: undo/UNDO_20261219148000_horsegpt_my_horses_dna.sql
+- file: migrations/20261219149000_horsegpt_messages_owner_handover.sql
+  does: 'Messages W27 (M13 item 5): the chat owner hands ownership to another person in the chat, stays on as admin, logged; Admin switch messages_owner_handover_on. Needs the narrowed database checker
+    (PR 25) first.'
+  undo: undo/UNDO_20261219149000_horsegpt_messages_owner_handover.sql
+- file: migrations/20261219150000_horsegpt_my_horses_list_speed.sql
+  does: 'My Horses W13 (load run ST-042): the member''s horse list starts from their own horses and ties instead of checking every horse in the database; same rows, columns and order'
+  undo: undo/UNDO_20261219150000_horsegpt_my_horses_list_speed.sql
+undo_in_order:
+- '20261219150000'
+- '20261219149000'
+- '20261219148000'
+- '20261219147000'
+- '20261219146000'
+- '20261219145000'
+- '20261219144000'
+- '20261219143000'
+- '20261219142000'
+- '20261219141000'
+- '20261219140000'
+- '20261219135000'
+- '20261219134000'
+- '20261219133000'
+- '20261219132000'
+- '20261219131000'
+- '20261219130000'
+- '20261219129000'
+- '20261219128000'
+- '20261219127000'
+- '20261219126000'
+- '20261219125000'
+- '20261219124000'
+- '20261219123000'
+- '20261219122000'
+- '20261219121000'
+- '20261219120000'
+- '20261219119000'
+- '20261219118000'
+- '20261219117000'
+- '20261219116000'
+- '20261219115000'
+- '20261219114000'
+- '20261219113000'
+- '20261219112900'
+- '20261219112800'
+- '20261219112700'
+- '20261219112600'
+- '20261219112500'
+- '20261219112400'
+- '20261219112300'
+- '20261219112200'
+- '20261219112100'
+- '20261219112030'
+- '20261219112000'
+- '20261219111900'
+- '20261219111800'
+- '20261219111700'
+- '20261219111600'
+- '20261219111500'
+- '20261219111400'
+- '20261219111300'
+- '20261219111200'
+- '20261219111100'
+- '20261219111030'
+- '20261219111000'
+- '20261219110900'
+- '20261219110800'
+- '20261219110700'
+- '20261219110600'
+- '20261219110500'
+- '20261219110400'
+- '20261219110300'
+- '20261219110200'
+- '20261219110100'
+- '20261219110030'
+- '20261219110000'
+- '20261219074300'
+- '20261219074200'
+- '20261219074100'
+- '20261219074000'
+- '20261219073900'
+- '20261219073800'
+- '20261219073700'
+- '20261219073600'
+- '20261219073500'
+- '20261219073400'
+- '20261219073300'
+- '20261219073200'
+- '20261219073100'
+- '20261219073000'
+before:
+- full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
+after:
+- 'three-way match: main, horsegpt.com and live''s list agree (SYNC-1)'
+- scheduled jobs need CRON_SECRET in Vercel (vercel.json crons)
+ships_with_code: true
+proof:
+  fresh_database: all 81 files apply in order on a fresh postgres; npm run test:db 818 checks pass in 130 files; undo of all 81 in reverse then redo of all 81 passes and test:db passes again (gate-logs/2026-12-19-phase3-joinup-*)
+  refuse_destructive: db_apply scan run in the dry run job
