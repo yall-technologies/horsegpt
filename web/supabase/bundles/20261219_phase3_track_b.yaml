@@ -14,7 +14,10 @@ apply_in_order:
   - file: migrations/20261219112000_horsegpt_messages_thread_kinds.sql
     does: "Messages M3: one message store for 1:1, group and team chats (kind column, default direct, so today's threads are unchanged); each member's mute, pin and archive; phone-made id so a repeat send is ignored; inbox tabs Chats, Groups, Requests, Archived; dm_send hands group and team threads to the new dm_send_ex"
     undo: undo/UNDO_20261219112000_horsegpt_messages_thread_kinds.sql
-undo_in_order: [112000, 111000, 110000]
+  - file: migrations/20261219113000_horsegpt_messages_group_copy.sql
+    does: "Messages M4: copies the 6 group chat rows and 3 barn team notes into the one message store with the same ids (recorded in dm_copy_log) and keeps the group chat page and Messages in step both ways (send, hide, delete); barn team notes keep reaching the team chat. Nothing is deleted and no old function changes"
+    undo: undo/UNDO_20261219113000_horsegpt_messages_group_copy.sql
+undo_in_order: [113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

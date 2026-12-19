@@ -6,6 +6,8 @@ export { MessagesGate } from "./components/messages-gate";
 export { InboxPage, inboxMetadata } from "./components/inbox-page";
 export { ConversationPage, conversationMetadata } from "./components/conversation-page";
 export { NewMessagePage, newMessageMetadata } from "./components/new-message-page";
+export { GroupChatPage, TeamChatPage, openChatMetadata } from "./components/open-chat-page";
+export { openChat } from "./services/open-chat";
 export { listThreads } from "./services/list-threads";
 export { sendMessage } from "./services/send-message";
 export { startThread } from "./services/start-thread";

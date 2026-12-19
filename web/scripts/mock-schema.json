@@ -8437,6 +8437,20 @@
     "type": "text"
    }
   ],
+  "dm_chat_thread": [
+   {
+    "args": [
+     "p_kind",
+     "p_target"
+    ],
+    "required": [
+     "p_kind",
+     "p_target"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "dm_delete_message": [
    {
     "args": [
@@ -8648,6 +8662,30 @@
     "type": "boolean"
    }
   ],
+  "dm_mirror_barn_row": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_mirror_group_row": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "dm_open": [
    {
     "args": [
@@ -8722,6 +8760,30 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "dm_sync_from_barn": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "dm_sync_from_group": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "dm_sync_to_group": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "dm_team_open": [
