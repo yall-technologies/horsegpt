@@ -81,6 +81,7 @@ export const SETTINGS = {
   messages_call_ice_servers: { table: S, kind: "text", owner: "messages", maxLength: 1000 },
   messages_call_relay_urls: { table: S, kind: "text", owner: "messages", maxLength: 1000 },
   horse_add_daily_limit: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 1000 },
+  ownership_chain_most_hops: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 10 },
   horse_files_per_upload: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 100 },
   horse_file_max_mb: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 500 },
   horse_photo_max_mb: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 50 },
