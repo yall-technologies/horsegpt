@@ -37,13 +37,16 @@ TOKENS = re.compile(
 )
 PROTECTED = r"(mail|fleet_ops|yalls_id)"
 DOLLAR_OPEN = re.compile(r"(?<![\w$])\$(?:[A-Za-z_]\w*)?\$")
+OUTSIDE_META = re.compile(r"\\")  # outside strings and names a backslash can only be a psql command (\!, \gexec, \c ...)
+UNICODE_NAME = re.compile(r"(?<![\w$])u&\s", re.IGNORECASE)  # U&"..." / U&'...' (its quoted part is blanked to a space)
 RULES = [
-    (re.compile(r"\bdrop\s+(?!default\b|not\s+null\b)\w+", re.IGNORECASE), "DROP (only DROP DEFAULT / DROP NOT NULL are allowed)"),
+    (re.compile(r"\bdrop\b(?!\s+(?:default|not\s+null)\b)", re.IGNORECASE), "DROP (only DROP DEFAULT / DROP NOT NULL are allowed)"),
     (re.compile(r"\btruncate\b", re.IGNORECASE), "TRUNCATE"),
-    (re.compile(r"\brename\s+(to|column|constraint)\b", re.IGNORECASE), "RENAME"),
-    (re.compile(r"\balter\s+(?:column\s+)?\"?\w+\"?\s+(?:set\s+data\s+)?type\b", re.IGNORECASE), "ALTER COLUMN ... TYPE"),
+    (re.compile(r"\brename\b", re.IGNORECASE), "RENAME"),
+    (re.compile(r"\balter\s+(?:column\s+)?(?:\"(?:[^\"]|\"\")*\"|\w+)\s+(?:set\s+data\s+)?type\b", re.IGNORECASE), "ALTER COLUMN ... TYPE"),
     (re.compile(rf"(?<![\w$])\"?{PROTECTED}\"?\s*\.\s*[\"\w]", re.IGNORECASE), "a protected schema (mail, fleet_ops, yalls_id)"),
-    (re.compile(rf"\bset\s+schema\s+\"?{PROTECTED}\b", re.IGNORECASE), "a protected schema (mail, fleet_ops, yalls_id)"),
+    (re.compile(rf"\bschema\s+\"?{PROTECTED}\b", re.IGNORECASE), "a protected schema (mail, fleet_ops, yalls_id)"),
+    (re.compile(r"\bstandard_conforming_strings\b", re.IGNORECASE), "standard_conforming_strings (changes how strings are read)"),
     (re.compile(rf"\bsearch_path\b[^;]*?\b{PROTECTED}\b", re.IGNORECASE), "a protected schema in search_path"),
     (re.compile(r"^[ \t]*\\", re.MULTILINE), "a psql meta-command (backslash line)"),
 ]
@@ -61,9 +64,13 @@ def refuse_destructive(name: str, text: str) -> None:
         if t.startswith("$"):  # a function body: keep it, but remove the comments inside it too
             open_tag = t[: t.index("$", 1) + 1]
             return open_tag + TOKENS.sub(blank, t[len(open_tag): -len(open_tag)]) + open_tag
-        return "\n" * t.count("\n") if t.startswith(("--", "/*")) else t
+        return " " + "\n" * t.count("\n") if t.startswith(("--", "/*")) else t  # a comment still splits words
     clean = TOKENS.sub(blank, text)
-    outside = TOKENS.sub(lambda m: "\n" * m.group(0).count("\n"), text)  # only what is in no string, name or comment
+    outside = TOKENS.sub(lambda m: " " + "\n" * m.group(0).count("\n"), text)  # only what is in no string, name or comment
+    for bad, what in ((OUTSIDE_META, "a psql meta-command (backslash)"), (UNICODE_NAME, "a U& escaped name or string")):
+        hit = bad.search(outside)
+        if hit:
+            raise Refused(f"{name} line {outside.count(chr(10), 0, hit.start()) + 1}: refused, contains {what}")
     opener = DOLLAR_OPEN.search(outside)
     if opener:
         line = outside.count("\n", 0, opener.start()) + 1

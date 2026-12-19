@@ -186,6 +186,15 @@ class Refusals(unittest.TestCase):
         self.refused("select 1 as a$b$, ' $b$ /* ';\ndrop table x;\n-- */", "DROP")
         self.refused("select $q$ never closed; drop table x;", "never closed")
 
+    def test_third_inspector_bypasses_are_refused(self) -> None:
+        for text in ("drop/**/table t;", "truncate/**/t;", 'alter table t drop "name";', "alter table t rename a to b;",
+                     "alter type e rename value 'a' to 'b';", 'alter table t alter column "my col" type text;',
+                     'create table U&"\\006dail".x (id int);', "grant all on all tables in schema mail to anon;",
+                     "alter schema mail owner to x;", "select 1; \\! echo hi", "select 'dr'||'op table x' \\gexec",
+                     "set standard_conforming_strings = off;\nselect '\\' -- '; drop table x;"):
+            with self.assertRaises(self.mod.Refused, msg=text):
+                self.mod.refuse_destructive("f.sql", text)
+
     def test_protected_schemas_by_search_path_set_schema_or_spaces(self) -> None:
         for text in ("set search_path = mail, public;", "alter table x set schema fleet_ops;", "select * from yalls_id . ids;"):
             self.refused(text, "protected schema")
