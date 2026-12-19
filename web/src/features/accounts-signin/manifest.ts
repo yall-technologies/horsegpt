@@ -1,0 +1,16 @@
+import type { AppManifest } from "@core/manifest";
+
+// Accounts and sign-in: what this app owns and touches. Checked by scripts/manifest_check.py in the gate (code must match it).
+// Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
+export const manifest = {
+  id: "accounts-signin",
+  name: "Accounts and sign-in",
+  status: "rebuilt",
+  owns: ["close_account", "guardian_add_child", "guardian_my_teens", "guardian_set_child_ai_training", "guardian_teen_activity", "guardian_teen_dm_messages", "guardian_teen_dm_threads", "invite_email_ok", "invite_open", "invite_phone_ok", "invite_phone_resume_ok", "invite_status", "my_blocks", "my_children", "my_children_ai_training", "oauth_invite_claim", "reactivate_my_account", "setup_answer", "setup_finish", "setup_start"],
+  reads: ["accounts", "animals", "photos", "profiles", "settings_get"],
+  routes: ["/account", "/account/card", "/auth/callback", "/forgot-password", "/invite-only", "/join/[code]", "/parent", "/parent/[teen]", "/parent/[teen]/messages/[thread]", "/parent/kids", "/reactivate", "/reset-password", "/settings", "/setup", "/setup/chat", "/setup/email", "/sign-in"],
+  aiTools: [],
+  switches: [],
+  emits: [],
+  consumes: [],
+} as const satisfies AppManifest;

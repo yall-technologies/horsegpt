@@ -8,3 +8,4 @@ export { chatHref, pickPrompts, type HelperPrompt } from "./domain/helper-pick";
 export { QUESTION_BY_KEY, fillName, whenToDate, type Effect } from "./domain/helper-questions";
 export { day, fieldLabel, host, wikiHref } from "./domain/wiki-core";
 export { pickId } from "./domain/chat-shortcuts-core";
+export { manifest } from "./manifest";

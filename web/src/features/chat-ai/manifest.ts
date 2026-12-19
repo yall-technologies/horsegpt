@@ -1,0 +1,16 @@
+import type { AppManifest } from "@core/manifest";
+
+// AI chat: what this app owns and touches. Checked by scripts/manifest_check.py in the gate (code must match it).
+// Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
+export const manifest = {
+  id: "chat-ai",
+  name: "AI chat",
+  status: "rebuilt",
+  owns: ["admin_fact_resolve", "admin_wiki_queue", "agent_actions", "agent_context", "chat_add_message", "chat_delete", "chat_list", "chat_messages", "chat_new", "chat_quota", "chat_rename", "chat_stop_check", "chat_stop_clear", "chat_stop_request", "event_draw_list", "event_search", "knowledge_search", "svc_fact_record", "svc_fact_record_db", "svc_search_record", "svc_search_seen", "svc_source_upsert", "wiki_challenge", "wiki_stats", "wiki_subject", "wiki_subjects", "wiki_vote"],
+  reads: ["animals", "calendar_complete", "calendar_events", "classes", "entries", "events", "expenses", "known_facts", "my_horses", "profiles", "settings_get", "volunteer_shifts", "web_sources"],
+  routes: ["/ai/activity", "/ai/do/[id]", "/api/chat", "/api/chat/stop", "/chat", "/chat/[id]", "/search", "/wiki", "/wiki/[kind]/[ref]"],
+  aiTools: [],
+  switches: [],
+  emits: [],
+  consumes: [],
+} as const satisfies AppManifest;

@@ -14,3 +14,4 @@ export { saveBarnAction } from "./actions/save-barn-action";
 export { createFeedAction } from "./actions/create-feed-action";
 export { revokeFeedAction } from "./actions/revoke-feed-action";
 export { ProfileForm } from "./components/profile-form";
+export { manifest } from "./manifest";

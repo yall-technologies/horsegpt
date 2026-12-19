@@ -5,3 +5,4 @@ export type { SettingRow, SettingKind } from "./domain/setting-row";
 export { parsePlanLimits } from "./domain/parse-plan-limits";
 export { PLAN_LIMIT_FIELDS, PRIORITY_CHOICES } from "./domain/plan-limit-fields";
 export type { PlanLimitRow, PlanLimitKey } from "./domain/plan-limit-row";
+export { manifest } from "./manifest";

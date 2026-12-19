@@ -1,0 +1,16 @@
+import type { AppManifest } from "@core/manifest";
+
+// Trust and safety: what this app owns and touches. Checked by scripts/manifest_check.py in the gate (code must match it).
+// Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
+export const manifest = {
+  id: "trust-safety",
+  name: "Trust and safety",
+  status: "rebuilt",
+  owns: ["blocks", "report_item", "submit_legal_request"],
+  reads: [],
+  routes: ["/help", "/help/install", "/legal", "/legal/[slug]", "/legal/copyright-notice", "/legal/corrections", "/legal/parent-accounts", "/legal/requests", "/safety", "/safety/who-has-me", "/trust"],
+  aiTools: [],
+  switches: [],
+  emits: [],
+  consumes: [],
+} as const satisfies AppManifest;

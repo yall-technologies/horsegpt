@@ -1,0 +1,16 @@
+import type { AppManifest } from "@core/manifest";
+
+// Invites and affiliates: what this app owns and touches. Checked by scripts/manifest_check.py in the gate (code must match it).
+// Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
+export const manifest = {
+  id: "invites-affiliates",
+  name: "Invites and affiliates",
+  status: "rebuilt",
+  owns: ["create_invite", "create_phone_invite", "invite_chain", "invite_email_hint", "invite_phone_hint", "invite_preview", "mark_invite_sent", "my_invite_counts", "my_invites", "revoke_invite"],
+  reads: [],
+  routes: ["/invite"],
+  aiTools: [],
+  switches: [],
+  emits: [],
+  consumes: [],
+} as const satisfies AppManifest;

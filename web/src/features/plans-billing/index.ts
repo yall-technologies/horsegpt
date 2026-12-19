@@ -17,3 +17,4 @@ export { PlanPicker, type PaidInfo } from "./components/plan-picker";
 export { ReplacesSection } from "./components/replaces-section";
 export { FreeForEveryone } from "./components/free-for-everyone";
 export { InviteEarnings } from "./components/invite-earnings";
+export { manifest } from "./manifest";

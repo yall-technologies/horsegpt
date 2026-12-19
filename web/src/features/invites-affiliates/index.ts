@@ -9,3 +9,4 @@ export { markSent } from "./actions/mark-sent";
 export { revokeInvite } from "./actions/revoke-invite";
 export { inviteMessage } from "./domain/invite-message";
 export type { InviteState, InvitePreview } from "./domain/types";
+export { manifest } from "./manifest";

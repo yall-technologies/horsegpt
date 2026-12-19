@@ -16,3 +16,4 @@ export { BlockButton } from "./components/block-button";
 export { LegalRequestForm } from "./components/legal-request-form";
 export { LegalText } from "./components/legal-text";
 export { ReportForm } from "./components/report-form";
+export { manifest } from "./manifest";
