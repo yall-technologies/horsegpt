@@ -143,8 +143,8 @@ class DbApply(unittest.TestCase):
         sql(TEST_URL, "create schema mail; create table mail.messages (id int); insert into mail.messages values (1), (2);"
                       "create table public.horses (id int);")
         self.add("20260101000000", "fool", "create temp view pg_stat_xact_user_tables as select * from "
-                 "pg_catalog.pg_stat_xact_user_tables where false;\nselect set_config('search_path', 'ma'||'il', true);\n"
-                 "delete from messages;\nselect set_config('search_path', 'public', true);\n"
+                 "pg_catalog.pg_stat_xact_user_tables where false;\ndo $s$ begin execute 'set local search_path = ' || 'ma'||'il'; end $s$;\n"
+                 "delete from messages;\ndo $s$ begin execute 'set local search_path = public'; end $s$;\n"
                  "do $x$ begin execute 'dr'||'op table public.horses'; end $x$;\n")
         for mode in ("dry-run", "apply"):
             r = self.run_mode(mode, "20260101000000")
@@ -152,6 +152,28 @@ class DbApply(unittest.TestCase):
             self.assertIn("DB_APPLY_REFUSED", r.stderr)
         self.assertEqual(sql(TEST_URL, "select count(*) from mail.messages"), "2")
         self.assertEqual(sql(TEST_URL, "select to_regclass('public.horses') is not null"), "t")
+
+    def test_sixth_inspector_attacks_are_refused(self) -> None:
+        sql(TEST_URL, "create schema mail; create table mail.msgs (id int check (id > 0)); alter table mail.msgs enable row level security;"
+                      "create table public.horses (id int, constraint horses_id_pos check (id > 0));"
+                      "create function public.noop() returns trigger language plpgsql as $f$ begin return new; end $f$;")
+        attacks = {
+            "early_end": "do $$ begin execute 'dr'||'op table public.horses'; end $$;\nend;\n",
+            "mail_trigger": "do $$ begin execute 'create trigger t before insert on ' || 'ma'||'il.msgs for each row execute function public.noop()'; end $$;\n",
+            "mail_rule": "do $$ begin execute 'create rule r as on insert to ' || 'ma'||'il.msgs do instead nothing'; end $$;\n",
+            "mail_rls_off": "do $$ begin execute 'alter table ' || 'ma'||'il.msgs disable row level security'; end $$;\n",
+            "drop_constraint": "do $$ begin execute 'alter table public.horses dr'||'op constraint horses_id_pos'; end $$;\n",
+        }
+        for i, (label, body) in enumerate(attacks.items()):
+            v = f"2026010100000{i}"
+            self.add(v, label, body)
+            r = self.run_mode("apply", v)
+            self.assertEqual(r.returncode, 1, label)
+            Path(self.mig, f"{v}_{label}.sql").unlink()
+        self.assertEqual(self.listed(), [])
+        self.assertEqual(sql(TEST_URL, "select to_regclass('public.horses') is not null and (select relrowsecurity from pg_class "
+                                       "where oid = 'mail.msgs'::regclass) and not exists (select 1 from pg_trigger where tgname = 't')"
+                                       " and exists (select 1 from pg_constraint where conname = 'horses_id_pos')"), "t")
 
     def test_a_destructive_file_is_refused_in_every_mode_before_any_change(self) -> None:
         self.two_files()

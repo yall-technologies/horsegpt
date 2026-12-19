@@ -43,10 +43,25 @@ SNAP_Q = f"""select k || ' ' || id || ' ' || d as line from (
   union all select 'fn', n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')',
     case when n.nspname in {_P} then pg_catalog.md5(pg_catalog.pg_get_functiondef(p.oid)) else '' end
     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace where p.prokind in ('f', 'p')
-  union all select 'policy', n.nspname || '.' || c.relname || '.' || po.polname, ''
+  union all select 'policy', n.nspname || '.' || c.relname || '.' || po.polname,
+    case when n.nspname in {_P} then pg_catalog.md5(po.polcmd::text || po.polroles::text
+      || coalesce(pg_catalog.pg_get_expr(po.polqual, po.polrelid), '') || coalesce(pg_catalog.pg_get_expr(po.polwithcheck, po.polrelid), ''))
+      else '' end
     from pg_catalog.pg_policy po join pg_catalog.pg_class c on c.oid = po.polrelid join pg_catalog.pg_namespace n on n.oid = c.relnamespace
-  union all select 'trigger', c.relname || '.' || t.tgname, ''
-    from pg_catalog.pg_trigger t join pg_catalog.pg_class c on c.oid = t.tgrelid where not t.tgisinternal
+  union all select 'trigger', n.nspname || '.' || c.relname || '.' || t.tgname, t.tgenabled::text
+    from pg_catalog.pg_trigger t join pg_catalog.pg_class c on c.oid = t.tgrelid join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    where not t.tgisinternal
+  union all select 'rule', n.nspname || '.' || c.relname || '.' || r.rulename, pg_catalog.md5(pg_catalog.pg_get_ruledef(r.oid))
+    from pg_catalog.pg_rewrite r join pg_catalog.pg_class c on c.oid = r.ev_class join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    where r.rulename <> '_RETURN'
+  union all select 'rls', n.nspname || '.' || c.relname, c.relrowsecurity::text || c.relforcerowsecurity::text
+    from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace where c.relkind in ('r', 'p')
+  union all select 'con', n.nspname || '.' || c.conname || '@' || c.conrelid::text, pg_catalog.md5(pg_catalog.pg_get_constraintdef(c.oid))
+    from pg_catalog.pg_constraint c join pg_catalog.pg_namespace n on n.oid = c.connamespace
+  union all select 'enum', t.typname || '.' || e.enumlabel, ''
+    from pg_catalog.pg_enum e join pg_catalog.pg_type t on t.oid = e.enumtypid
+  union all select 'type', n.nspname || '.' || t.typname, t.typtype::text
+    from pg_catalog.pg_type t join pg_catalog.pg_namespace n on n.oid = t.typnamespace where t.typelem = 0 and t.typrelid = 0
 ) s where id !~ '^(pg_temp|pg_toast_temp)'"""
 # Catalog check, run in the same transaction as the change: whatever the text scan missed, nothing that existed before may
 # disappear or change type, no table may be emptied or rewritten (TRUNCATE), no role may change, and nothing in mail,
@@ -85,6 +100,7 @@ TOKENS = re.compile(
 )
 PROTECTED = r"(mail|fleet_ops|yalls_id)"
 DOLLAR_OPEN = re.compile(r"(?<![\w$])\$(?:[A-Za-z_]\w*)?\$")
+TXN_ANY = re.compile(r"(?:\A|;)\s*(commit|end|abort|rollback|begin|start|savepoint|release|prepare)\b", re.IGNORECASE)
 OUTSIDE_META = re.compile(r"\\")  # outside strings and names a backslash can only be a psql command (\!, \gexec, \c ...)
 UNICODE_NAME = re.compile(r"(?<![\w$])u&\s", re.IGNORECASE)  # U&"..." / U&'...' (its quoted part is blanked to a space)
 RULES = [
@@ -100,6 +116,9 @@ RULES = [
     (re.compile(r"\balter\s+(?:system|database)\b|\b(?:create|alter)\s+extension\b|\blo_unlink\b", re.IGNORECASE),
      "a database-wide setting, extension or large-object change"),
     (re.compile(r"_dbapply|dbapply\.snap", re.IGNORECASE), "the pipeline's own check"),
+    (re.compile(r"track_counts|session_replication_role|\bdblink|_fdw\b|foreign\s+(?:data\s+wrapper|server|table)", re.IGNORECASE),
+     "a setting or link that could hide a change from the check"),
+    (re.compile(r"\bset_config\s*\(\s*(?!'horsegpt\.)", re.IGNORECASE), "set_config of anything but a horsegpt.* note"),
     (re.compile(rf"\bsearch_path\b[^;]*?\b{PROTECTED}\b", re.IGNORECASE), "a protected schema in search_path"),
     (re.compile(r"^[ \t]*\\", re.MULTILINE), "a psql meta-command (backslash line)"),
 ]
@@ -122,7 +141,8 @@ def refuse_destructive(name: str, text: str) -> None:
         return " " + "\n" * t.count("\n") if t.startswith(("--", "/*")) else t  # a comment still splits words
     clean = TOKENS.sub(blank, text)
     outside = TOKENS.sub(lambda m: " " + "\n" * m.group(0).count("\n"), text)  # only what is in no string, name or comment
-    for bad, what in ((OUTSIDE_META, "a psql meta-command (backslash)"), (UNICODE_NAME, "a U& escaped name or string")):
+    for bad, what in ((OUTSIDE_META, "a psql meta-command (backslash)"), (UNICODE_NAME, "a U& escaped name or string"),
+                      (TXN_ANY, "transaction control (the pipeline runs the only begin/commit)")):
         hit = bad.search(outside)
         if hit:
             raise Refused(f"{name} line {outside.count(chr(10), 0, hit.start()) + 1}: refused, contains {what}")
@@ -173,7 +193,7 @@ def pending(on_disk: dict[str, Path], live: list[str], expected: list[str]) -> l
         if not (UNDO_DIR / f"UNDO_{p.name}").is_file():
             raise Refused(f"{p.name} has no undo file (expected {UNDO_DIR}/UNDO_{p.name})")
         unwrap(p)
-        refuse_destructive(p.name, p.read_text())
+        refuse_destructive(p.name, unwrap(p))
     if todo != expected:
         raise Refused(f"pending is [{', '.join(todo) or 'nothing'}] but the approved list is [{', '.join(expected) or 'nothing'}]")
     return todo
