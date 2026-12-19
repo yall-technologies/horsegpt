@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { helpFor, pageNote, PAGE_HELP, ACTION_WORDS } from "../../lib/page-helper.ts";
+import { helpFor, pageNote, PAGE_HELP, ACTION_WORDS } from "../../src/features/chat-ai/domain/page-helper.ts";
 
 test("pages pick the longest matching entry", () => {
   assert.equal(helpFor("/calendar").label, "Calendar");

@@ -1,7 +1,7 @@
 import "server-only";
 import type { ModelMessage } from "ai";
 import type { z } from "zod";
-import { readStructured, type ModelChoice } from "@/lib/ai";
+import { readStructured, type ModelChoice } from "@core/ai";
 import { VISION_MAX_IMAGES, type ReviewKind } from "./kinds";
 import { noSoundClaims, systemFor } from "./prompts";
 import { SCHEMAS } from "./schemas";

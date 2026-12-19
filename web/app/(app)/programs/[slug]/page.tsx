@@ -14,7 +14,7 @@ import { ActionForm } from "@/components/community/action-form";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { DeadlineList, NominationList } from "@/components/results/nominations";
 import { day, param } from "@/components/results/format";
-import { pickId } from "@/lib/chat-shortcuts-core";
+import { pickId } from "@features/chat-ai/domain/chat-shortcuts-core";
 import { nominateAction } from "../actions";
 
 export const metadata: Metadata = { title: "Program" };

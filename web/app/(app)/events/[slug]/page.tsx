@@ -5,7 +5,7 @@ import { eventFileUrl, getEventPage, myHorses, papersFor, type EventPage, type L
 import { eventPhase } from "@/lib/event-status";
 import { getTz } from "@core/config/tz";
 import { getMe } from "@core/supabase/server";
-import { pickId } from "@/lib/chat-shortcuts-core";
+import { pickId } from "@features/chat-ai/domain/chat-shortcuts-core";
 import { safeTz, todayIn } from "@/lib/care-dates";
 import {
   ARENA_STATUS, canScratch, checkPapers, clock, dateRange, ENTRY_STATUS, EXTRA_LABEL, KIND_LABEL, money, osmLink, PAPER_LABEL, STEP_LABEL, when,

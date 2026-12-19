@@ -1,0 +1,13 @@
+// The shared AI gateway (the "LLM Gateway" in Kinnon's architecture: model routing, fallbacks, usage ledger).
+// Server-only. Every app that uses AI comes through this door.
+import "server-only";
+
+export { pickRoute, memberLabel, type ModelChoice, type Route } from "./model-route";
+export { NoModelAvailable, deepAvailable, describeRouting } from "./models";
+export { monthlyCap, type CapState } from "./month-cost";
+export { recordUsage, type Usage, type UsageCtx } from "./usage";
+export { answer } from "./answer";
+export { streamAnswer, type AnswerEvent } from "./stream-answer";
+export { readStructured } from "./read-structured";
+export { extractJson } from "./extract-json";
+export { webSearch, type WebHit, type Recency, type SearchReport } from "./web-search";

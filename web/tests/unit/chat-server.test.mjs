@@ -2,10 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { estimateCostUsd, capUsd, priceFor, modelName, monthStartUtc } from "../../lib/ai-cost.ts";
-import { tidyCitations } from "../../lib/citations.ts";
-import { relevantHits } from "../../lib/search-filter.ts";
-import { memberLabel } from "../../lib/model-route.ts";
+import { estimateCostUsd, capUsd, priceFor, modelName, monthStartUtc } from "../../src/core/ai/cost.ts";
+import { tidyCitations } from "../../src/features/chat-ai/domain/citations.ts";
+import { relevantHits } from "../../src/core/ai/search-filter.ts";
+import { memberLabel } from "../../src/core/ai/model-route.ts";
 
 test("cost uses the price table and never invents a price", () => {
   assert.equal(modelName("ollama/glm-5.4 (backup key)"), "glm-5.4");

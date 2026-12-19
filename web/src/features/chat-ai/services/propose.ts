@@ -1,0 +1,47 @@
+import "server-only";
+import { db } from "@core/data/db";
+import { AGENT_ACTIONS, isAgentKey, type AnyAgentAction } from "../config/agent-actions";
+import { decide, quotaLeft, QUOTA_MSG } from "../domain/agent-policy";
+import { agentContext } from "./agent-context";
+import { ctxNow } from "./ctx-now";
+
+export type Proposed =
+  | { state: "done"; id: string; summary: string; link?: string }
+  | { state: "waiting"; id: string; summary: string }
+  | { state: "refused" | "failed"; message: string };
+
+
+/** The chat's AI asks to do something. Private undoable things run now; the rest wait for the member's tap. */
+export async function propose(key: string, raw: unknown, conversationId: string | null): Promise<Proposed> {
+  if (!isAgentKey(key)) return { state: "refused", message: "HorseGPT's AI can't do that one yet. Open the page for it instead." };
+  const act = AGENT_ACTIONS[key] as AnyAgentAction;
+  const parsed = act.input.safeParse(raw);
+  if (!parsed.success) return { state: "failed", message: `Some details are missing or off: ${parsed.error.issues.map((i) => i.path.join(".") || i.message).join(", ")}. Ask the member for them.` };
+  const me = await agentContext();
+  if (!me) return { state: "failed", message: "The member's account could not be read. Ask them to sign in again." };
+  const d = decide(act, me.age);
+  if (d.run === "no") return { state: "refused", message: d.why };
+  if (quotaLeft(me.quota) < 1) return { state: "refused", message: QUOTA_MSG(me.quota) };
+  const ctx = await ctxNow();
+  const preview = await act.preview(parsed.data, ctx);
+  if (typeof preview !== "string") return { state: "failed", message: preview.error };
+  const { sb } = await db();
+
+  if (d.run === "ask") {
+    const { data, error } = await sb.from("agent_actions").insert({
+      action: key, risk: "confirm", status: "pending", summary: preview.slice(0, 300), args: parsed.data, conversation_id: conversationId,
+    }).select("id").single();
+    if (error || !data) return { state: "failed", message: "The confirm card could not be made. Try again." };
+    return { state: "waiting", id: (data as { id: string }).id, summary: preview };
+  }
+
+  const out = await act.run(parsed.data, ctx);
+  const { data, error } = await sb.from("agent_actions").insert({
+    action: key, risk: "auto", status: out.ok ? "done" : "failed", summary: (out.ok ? out.summary : preview).slice(0, 300),
+    args: parsed.data, result: out.ok ? { ...out.result, link: out.link ?? null } : null, error: out.ok ? null : out.error.slice(0, 300),
+    conversation_id: conversationId, decided_at: new Date().toISOString(),
+  }).select("id").single();
+  if (!out.ok) return { state: "failed", message: out.error };
+  if (error || !data) console.error("[agent] log insert:", error?.message);
+  return { state: "done", id: (data as { id: string } | null)?.id ?? "", summary: out.summary, link: out.link };
+}

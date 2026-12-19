@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { readStructured } from "@/lib/ai";
+import { readStructured } from "@core/ai";
 import { addCareRecord, callName, listHorses } from "@/lib/data/care";
 import { db } from "@core/data/db";
 import { todayIn } from "@/lib/care-dates";

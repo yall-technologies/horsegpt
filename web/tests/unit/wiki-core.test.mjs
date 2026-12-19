@@ -1,7 +1,7 @@
 // Unit tests for the horse wiki screen helpers (lib/wiki-core.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fieldLabel, wikiHref, host, cleanQ, trustName, isWikiKind, day } from "../../lib/wiki-core.ts";
+import { fieldLabel, wikiHref, host, cleanQ, trustName, isWikiKind, day } from "../../src/features/chat-ai/domain/wiki-core.ts";
 
 test("field names read as words", () => {
   assert.equal(fieldLabel("sale_price_2024"), "Sale price 2024");

@@ -1,7 +1,7 @@
 // Unit tests for chat smart routing (lib/model-route.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pickRoute } from "../../lib/model-route.ts";
+import { pickRoute } from "../../src/core/ai/model-route.ts";
 
 test("small talk goes to the fast model", () => {
   for (const q of ["hi", "Thanks!", "ok", "good morning"]) assert.equal(pickRoute(q), "fast");

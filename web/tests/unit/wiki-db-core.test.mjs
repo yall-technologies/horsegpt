@@ -1,7 +1,7 @@
 // Unit tests for horse wiki facts saved from HorseGPT's own results database (lib/wiki-db-core.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fieldKey, dbTrust, mergeFacts, fromStandings, fromPlacings, fromProgeny, fromSales } from "../../lib/wiki-db-core.ts";
+import { fieldKey, dbTrust, mergeFacts, fromStandings, fromPlacings, fromProgeny, fromSales } from "../../src/features/chat-ai/domain/wiki-db-core.ts";
 
 test("field names are snake_case and at most 60 characters", () => {
   assert.equal(fieldKey("Open 1D  Go-Round 2 place 1"), "open_1d_go_round_2_place_1");

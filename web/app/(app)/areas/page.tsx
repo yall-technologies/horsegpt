@@ -9,7 +9,7 @@ import { PageHeader } from "@core/ui/page-header";
 import { AREAS } from "@/lib/areas";
 import { addDays, shortDate, todayIn } from "@/lib/care-dates";
 import { areaSummaries } from "@/lib/data/calendar";
-import { chatHref } from "@/lib/helper-pick";
+import { chatHref } from "@features/chat-ai/domain/helper-pick";
 import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "All areas" };

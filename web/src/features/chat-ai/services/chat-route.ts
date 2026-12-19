@@ -1,0 +1,214 @@
+import { quotaBlock } from "../domain/chat-limit";
+import { NextResponse, after } from "next/server";
+import { z } from "zod";
+import type { ModelMessage } from "ai";
+import { supabaseServer, getMe } from "@core/supabase/server";
+import { answer, streamAnswer, NoModelAvailable } from "@core/ai";
+import type { Citation } from "../domain/chat-tools-shared";
+import { buildTools, type Action } from "./build-tools";
+import { savedResearchFor } from "./saved-research-for";
+import { systemPrompt } from "./system-prompt";
+import { intentAction, parseIntent } from "@/lib/market/intent";
+import { tidyCitations } from "../domain/citations";
+import { memberLabel } from "@core/ai/model-route";
+import { monthlyCap } from "@core/ai";
+import { appRecordsFor, askedAbout, memberRecordsFor } from "@/lib/app-records";
+import { AGENT_PROMPT } from "../domain/agent-tools-shared";
+import { agentTools } from "./agent-tools";
+import { pageNote } from "../domain/page-helper";
+import { getLang } from "@core/i18n/server";
+import { isLang } from "@core/i18n";
+import { getSwitches } from "@/lib/switches";
+
+// Several searches plus a long answer can take over a minute.
+export const maxDuration = 120;
+
+const Body = z.object({
+  conversationId: z.string().uuid().nullable().optional(),
+  message: z.string().trim().min(1).max(2000),
+  model: z.enum(["fast", "deep"]).optional(),
+  // true: answer as a stream of JSON lines (the chat screen). Otherwise one JSON reply (scripts, tests).
+  stream: z.boolean().optional(),
+  // The page the small AI helper was opened on (e.g. "/calendar"): adds what the AI can do there.
+  page: z.string().max(200).regex(/^\/[\w\-/[\]]*$/).optional(),
+  // What is on that page right now (title, headings, the visible text), so answers are about this page.
+  pageContext: z.object({
+    title: z.string().max(200).optional(),
+    headings: z.array(z.string().max(200)).max(12).optional(),
+    text: z.string().max(2500).optional(),
+  }).optional(),
+});
+
+const EMPTY = "I couldn't put an answer together that time. Ask again, maybe with a few more details.";
+const BUSY = "HorseGPT can't reach its answer service right now. Send it again in a minute. If it keeps happening, email support@horsegpt.com.";
+const READY = "Here's what I found. Tap a button below to open it, already filled in.";
+const FAILED = "Something went wrong answering. Send it again.";
+const STOPPED = "HorseGPT's AI is paused right now. Your chats and records are still here. Try again a little later.";
+const PAUSED = "HorseGPT's AI is paused for this month. It starts again on the 1st. Thanks for your patience.";
+
+// Lines sent while streaming:
+//   {type:"meta", conversationId}          first line
+//   {type:"step"}                          new model step: drop text shown so far
+//   {type:"text", text}                    more answer text
+//   {type:"tool", name}                    looking something up (web, registry, rulebooks…)
+//   {type:"sources", citations}            sources found so far
+//   {type:"done", reply}                   final saved answer (reply.modelLabel = what members see; source numbers are final)
+//   {type:"stopped", reply}                the member pressed Stop (POST /api/chat/stop): partial answer, saved
+//   {type:"error", error}                  plain-words problem
+export async function POST(req: Request) {
+  const me = await getMe();
+  if (!me) return NextResponse.json({ error: "Sign in to chat." }, { status: 401 });
+  const parsed = Body.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Type a question first (up to 2,000 characters)." }, { status: 400 });
+  const { message } = parsed.data;
+  const choice = parsed.data.model ?? "fast";
+  const sb = await supabaseServer();
+  const t0 = Date.now();
+
+  // Admin "Stop AI" flag: no new answers at all until it is switched back.
+  if ((await getSwitches()).stopAi) return NextResponse.json({ error: STOPPED }, { status: 503 });
+
+  // Monthly AI cap (AI_MONTHLY_CAP_USD, default $500, or the admin setting): over it, no new answers.
+  if ((await monthlyCap()).paused) return NextResponse.json({ error: PAUSED }, { status: 503 });
+
+  const { data: quota } = await sb.rpc("chat_quota");
+  { const block = quotaBlock(quota); if (block) return NextResponse.json({ error: block.error }, { status: block.status }); }
+
+  let conversationId = parsed.data.conversationId ?? null;
+  if (!conversationId) {
+    const { data, error } = await sb.rpc("chat_new", { p_title: message.slice(0, 60) });
+    if (error) return NextResponse.json({ error: "Could not start a chat. Try again." }, { status: 500 });
+    conversationId = data as string;
+  }
+
+  const { data: history, error: histErr } = await sb.rpc("chat_messages", { p_conversation: conversationId });
+  if (histErr || (parsed.data.conversationId && (history ?? []).length === 0))
+    return NextResponse.json({ error: "Chat not found." }, { status: 404 });
+  const { error: saveErr } = await sb.rpc("chat_add_message", { p_conversation: conversationId, p_role: "user", p_content: message });
+  if (saveErr) return NextResponse.json({ error: "Could not save your message. Try again." }, { status: 500 });
+
+  const messages: ModelMessage[] = [
+    ...((history ?? []) as { role: "user" | "assistant"; content: string }[]).slice(-20).map((m) => ({ role: m.role, content: m.content })),
+    { role: "user", content: message },
+  ];
+  const citations: Citation[] = [];
+  const actions: Action[] = [];
+  const background: Promise<unknown>[] = [];
+  const cite = (label: string, href: string) => {
+    const found = citations.find((c) => c.href === href);
+    if (found) return found.id;
+    citations.push({ id: citations.length + 1, label, href });
+    return citations.length;
+  };
+  // These lookups run side by side. Language: the member's saved setting, else this device's choice.
+  // Horse wiki: HorseGPT's saved facts; app records: the horse named by the "Ask about this horse" button.
+  const about = askedAbout(message);
+  const [prefs, saved, appRecords, mine, deviceLang] = await Promise.all([
+    sb.rpc("settings_get"),
+    savedResearchFor(message, citations).catch(() => null),
+    about ? appRecordsFor(sb, about, cite).catch(() => null) : Promise.resolve(null),
+    memberRecordsFor(sb, me.userId, cite).catch(() => null),
+    getLang(),
+  ]);
+  const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
+  const system = systemPrompt(isLang(savedLang) ? savedLang : deviceLang) + AGENT_PROMPT + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "");
+  const usage = { userId: me.userId, conversationId };
+  const tools = {
+    ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
+    // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
+    ...agentTools(actions, () => conversationId),
+  };
+  // Horse wiki: pages and facts found in this answer are saved after it is sent.
+  const learned = () => Promise.allSettled(background);
+  // A sentence that is a job to do ("bid $8,000 on lot 12", "sell Dobe") always carries the button that does it.
+  const intent = parseIntent(message);
+  const intentBtn = intent ? intentAction(intent) : null;
+  if (intentBtn) actions.push(intentBtn);
+  const HERE = "Here's what you asked for. Tap the button to carry on; it opens filled in, so one more tap finishes it.";
+
+  // The member sees "HorseGPT Fast" or "HorseGPT Deep" (also what is stored in messages.model, so old chats show it too).
+  // The real model id is in ai_usage (admin) and the logs.
+  const label = memberLabel(choice);
+  async function save(raw: string, modelId: string | null) {
+    const { text, citations: used } = tidyCitations(raw, citations);
+    await sb.rpc("chat_add_message", {
+      p_conversation: conversationId, p_role: "assistant", p_content: text,
+      p_citations: used, p_actions: actions, p_model: modelId ? label : null,
+    });
+    return { role: "assistant" as const, content: text, citations: used, actions, model: modelId ? label : null, modelLabel: modelId ? label : null };
+  }
+
+  if (!parsed.data.stream) {
+    try {
+      const result = await answer({ system, messages, tools, choice, usage });
+      console.info("chat answer", `${Date.now() - t0}ms`, result.model);
+      const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
+      after(learned);
+      return NextResponse.json({ conversationId, reply });
+    } catch (e) {
+      console.error("chat failed", (e as Error).message);
+      if (intentBtn && e instanceof NoModelAvailable) return NextResponse.json({ conversationId, reply: await save(HERE, null) });
+      return NextResponse.json({ conversationId, error: e instanceof NoModelAvailable ? BUSY : FAILED }, { status: 503 });
+    }
+  }
+
+  // The answer is always finished and saved, even when the member leaves the page, locks the phone or presses
+  // Stop: next time they open the chat the full answer is there. (Before 2026-12-16 a closed page threw the
+  // answer away and left the question with no reply.)
+  const stop = new AbortController();
+  await sb.rpc("chat_stop_clear", { p_conversation: conversationId }); // a Stop from an earlier answer must not count
+  const enc = new TextEncoder();
+  let finish: () => void = () => {};
+  const finished = new Promise<void>((r) => { finish = r; });
+  after(() => finished.then(learned));
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const send = (o: unknown) => { try { controller.enqueue(enc.encode(JSON.stringify(o) + "\n")); } catch { /* reader gone */ } };
+      send({ type: "meta", conversationId });
+      let text = "";
+      let sourcesSent = 0;
+      // Stop button: another request wrote a row; look about once a second and stop the model (and its cost).
+      const watch = setInterval(async () => {
+        const { data } = await sb.rpc("chat_stop_check", { p_conversation: conversationId });
+        if (data === true) stop.abort();
+      }, 1000);
+      try {
+        let model = "";
+        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage })) {
+          if (ev.type === "step") { text = ""; send({ type: "step" }); }
+          else if (ev.type === "text") { text += ev.text; send({ type: "text", text: ev.text }); }
+          else if (ev.type === "tool") send({ type: "tool", name: ev.name });
+          else if (ev.type === "tool-done" && citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); }
+          else if (ev.type === "done") model = ev.model;
+        }
+        console.info("chat answer", `${Date.now() - t0}ms`, model);
+        send({ type: "done", reply: await save(text.trim() || (actions.length ? READY : EMPTY), model) });
+      } catch (e) {
+        if (stop.signal.aborted) {
+          // Stopped by the member: keep what was written so far, so the chat reads the same next time.
+          const partial = text.trim() ? text.trim() + "\n\n_(Stopped)_" : "_(Stopped)_";
+          const reply = await save(partial, "stopped").catch(() => null);
+          if (reply) send({ type: "stopped", reply });
+          await sb.rpc("chat_stop_clear", { p_conversation: conversationId });
+          console.info("chat stopped", `${Date.now() - t0}ms`);
+        } else {
+          console.error("chat failed", (e as Error).message);
+          if (intentBtn && e instanceof NoModelAvailable) {
+            send({ type: "text", text: HERE });
+            send({ type: "done", reply: await save(HERE, null) });
+            return;
+          }
+          send({ type: "error", error: e instanceof NoModelAvailable ? BUSY : FAILED });
+        }
+      } finally {
+        clearInterval(watch);
+        try { controller.close(); } catch { /* already closed */ }
+        finish();
+      }
+    },
+    cancel() { /* reader gone: keep answering so the reply is saved */ },
+  });
+  return new Response(body, {
+    headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
+  });
+}

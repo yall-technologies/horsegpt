@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { questionCheck, quotaBlock, FREE_DAILY_QUESTIONS } from "../../lib/chat-limit.ts";
+import { questionCheck, quotaBlock, FREE_DAILY_QUESTIONS } from "../../src/features/chat-ai/domain/chat-limit.ts";
 
 test("a free member is stopped on the 4th question of the day", () => {
   assert.equal(FREE_DAILY_QUESTIONS, 3);

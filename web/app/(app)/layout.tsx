@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { AppShell } from "@features/app-shell";
-import type { ChatSummary } from "@/components/shell/chat-history";
+import type { ChatSummary } from "@features/chat-ai/components/chat-history";
 import { gateConfig, isTester } from "@features/accounts-signin";
 import { appVersion } from "@/lib/feedback-core";
 import { isVetPro } from "@/lib/data/vet";

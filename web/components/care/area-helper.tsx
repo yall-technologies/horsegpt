@@ -9,7 +9,7 @@ import { Chip } from "@core/ui/chip";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
 import { AREA_BY_SLUG, type AreaSlug } from "@/lib/areas";
-import type { HelperPrompt } from "@/lib/helper-pick";
+import type { HelperPrompt } from "@features/chat-ai/domain/helper-pick";
 
 type Line = { who: "helper" | "me" | "saved" | "problem"; text: string };
 

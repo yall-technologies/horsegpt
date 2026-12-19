@@ -1,8 +1,8 @@
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { isMissing, loadRows } from "@core/data/safe";
-import { describeRouting } from "@/lib/ai";
-import { capUsd, monthStartUtc } from "@/lib/ai-cost";
+import { describeRouting } from "@core/ai";
+import { capUsd, monthStartUtc } from "@core/ai/cost";
 
 // Admin: answer quality (answer test), knowledge sources, AI model and cost.
 //

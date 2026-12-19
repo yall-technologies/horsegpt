@@ -1,7 +1,7 @@
 // "Do it for me" (AI agent mode) rules: what runs now, what waits for Confirm, what is refused.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decide, quotaLeft, QUOTA_MSG, expired, canMove, matchHorse, dayOf } from "../../lib/agent/policy.ts";
+import { decide, quotaLeft, QUOTA_MSG, expired, canMove, matchHorse, dayOf } from "../../src/features/chat-ai/domain/agent-policy.ts";
 
 const priv = { risk: "auto", reach: "private" };
 const sends = { risk: "confirm", reach: "sends" };

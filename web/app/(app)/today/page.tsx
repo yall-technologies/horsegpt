@@ -14,7 +14,7 @@ import { Icon } from "@core/ui/icons";
 import { addDays, dayTitle, dueWords, shortDate } from "@/lib/care-dates";
 import { getMyBarn } from "@/lib/data/care";
 import { careContext } from "@/lib/data/context";
-import { pickPrompts } from "@/lib/helper-pick";
+import { pickPrompts } from "@features/chat-ai/domain/helper-pick";
 import { getLang } from "@core/i18n/server";
 import { makeT } from "@core/i18n";
 

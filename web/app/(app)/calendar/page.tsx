@@ -15,7 +15,7 @@ import { AREA_BY_SLUG, isAreaSlug, type AreaSlug } from "@/lib/areas";
 import { addDays, addMonths, dayShort, dayTitle, isYmd, monthTitle, repeatWords, startOfMonth, startOfWeek, timeIn, weekdayShort } from "@/lib/care-dates";
 import { listCalendar, type Occurrence } from "@/lib/data/calendar";
 import { careContext } from "@/lib/data/context";
-import { pickPrompts } from "@/lib/helper-pick";
+import { pickPrompts } from "@features/chat-ai/domain/helper-pick";
 
 export const metadata: Metadata = { title: "Calendar" };
 

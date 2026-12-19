@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   bestMatch, drawSentence, entryHref, followHref, minutesPhrase, monthRange, nominationHref, ordinal, patternBookHref, patternHref, patternTarget,
   pickId, shiftHref, weekdayIndex,
-} from "../../lib/chat-shortcuts-core.ts";
+} from "../../src/features/chat-ai/domain/chat-shortcuts-core.ts";
 
 const NOW = new Date("2026-12-16T12:00:00Z");
 const ID = "11111111-1111-4111-8111-111111111111";
