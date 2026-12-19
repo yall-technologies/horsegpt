@@ -86,6 +86,20 @@ class Refusals(unittest.TestCase):
             self.refused(text, "protected schema")
         self.refused("alter table x set schema fleet_ops;", "SET SCHEMA")
 
+    def test_role_switches_are_refused_but_a_role_column_write_passes(self) -> None:
+        for text in ("set role postgres;", "set local role anon;", "SET SESSION ROLE x;", "set role = 'postgres';",
+                     "set role to postgres;", "select 1; set role = x;", "do $$ begin set role x; end $$;",
+                     "create function f() returns void language plpgsql as $$ begin set role = 'x'; end $$;",
+                     "update t set x = 1; set role = 'a';"):
+            with self.assertRaises(self.mod.Refused, msg=text):
+                self.mod.refuse_destructive("x.sql", text)
+        for text in ("update horsegpt.dm_members set role = 'owner' where id = 1;",
+                     "update horsegpt.dm_members m set role = 'owner';",
+                     "update dm_members as m set role='owner' where true;",
+                     "create function f(p int) returns void language plpgsql as $$ begin "
+                     "update horsegpt.dm_members set role = 'member' where id = p; end $$;"):
+            self.mod.refuse_destructive("x.sql", text)
+
     def test_comments_inside_function_bodies_pass(self) -> None:
         self.mod.refuse_destructive("f.sql", "create function f() returns void language plpgsql as $$\nbegin\n"
                                     "  -- drop table t (old note)\n  null;\nend $$;\n")
