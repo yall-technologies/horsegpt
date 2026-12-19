@@ -3,6 +3,7 @@ payoff, season), the averages, and official earnings per season. Used to find ro
 Usage: python athlete.py out.jsonl YEAR   (contestants = everyone in that year's world standings, every event)
        python athlete.py load out.jsonl > load.sql
 """
+
 import datetime
 import json
 import os
@@ -66,14 +67,41 @@ def load(path):
         cid, url, at = a["ContestantId"], a["source_url"], a["pulled_at"]
         for kind in ("Results", "Averages"):
             for r in a.get(kind) or []:
-                res.append([cid, r.get("RodeoResultId") or 0, kind.lower(), r.get("RodeoId"), r.get("RodeoName"),
-                            r.get("City"), r.get("StateAbbrv"), (r.get("StartDate") or "")[:10] or None,
-                            r.get("EventType"), r.get("Round"), r.get("Place"), r.get("Score"), r.get("Time"),
-                            r.get("Payoff"), r.get("Stock"), r.get("SeasonYear"), url, at])
+                res.append(
+                    [
+                        cid,
+                        r.get("RodeoResultId") or r.get("AggregateId") or 0,
+                        kind.lower(),
+                        r.get("RodeoId"),
+                        r.get("RodeoName"),
+                        r.get("City"),
+                        r.get("StateAbbrv"),
+                        (r.get("StartDate") or "")[:10] or None,
+                        r.get("EventType"),
+                        r.get("Round"),
+                        r.get("Place"),
+                        r.get("Score"),
+                        r.get("Time"),
+                        r.get("Payoff"),
+                        r.get("Stock"),
+                        r.get("SeasonYear"),
+                        url,
+                        at,
+                    ]
+                )
         for season in (a.get("Earnings") or {}).values():
             for e in season:
-                earn.append([cid, e["SeasonYear"], e["EventType"], e["Earnings"],
-                             f"{a.get('FirstName', '')} {a.get('LastName', '')}".strip(), url, at])
+                earn.append(
+                    [
+                        cid,
+                        e["SeasonYear"],
+                        e["EventType"],
+                        e["Earnings"],
+                        f"{a.get('FirstName', '')} {a.get('LastName', '')}".strip(),
+                        url,
+                        at,
+                    ]
+                )
     print(CREATE)
     for table, rows in (("raw.prca_athlete_results", res), ("raw.prca_athlete_earnings", earn)):
         for i in range(0, len(rows), 1000):
