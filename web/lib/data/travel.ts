@@ -4,6 +4,7 @@ import { type StopType } from "@/lib/travel/stop-types";
 import { readChecklist, type CheckItem } from "@/lib/travel/trip";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import { isId } from "./travel-shared";
+import { openThread, sendMessage } from "@features/messages/server";
 
 export * from "./travel-stops";
 
@@ -227,24 +228,17 @@ export async function closeHaulPost(id: string): Promise<Saved> {
   return { ok: true, id };
 }
 
-/** Sends a direct message to a member (opens or reuses the conversation). Returns the conversation id. */
+/** Sends a direct message to a member through the Messages door (opens or reuses the conversation; the database
+ *  applies blocks, the minor rule and the daily limit, and the refusal comes back as a plain sentence). */
 export async function messageMember(to: string, body: string): Promise<Saved> {
-  const { sb, userId } = await db();
+  const { userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to send." };
   if (to === userId) return { ok: false, error: "That's your own post." };
-  const open = await sb.rpc("dm_open", { p_user: to });
-  const why = (e: { message?: string } | null) => {
-    const m = e?.message ?? "";
-    if (/youth_rule/.test(m)) return "This member is under 18, so they can only get messages from people they follow.";
-    if (/unavailable|HG_DM_NOT_ALLOWED/.test(m)) return "You can't message this member.";
-    if (/HG_RATE_LIMIT/.test(m)) return "You've sent 100 messages today, the daily limit. You can send more tomorrow.";
-    return "Not sent. Check your signal and try again.";
-  };
-  if (open.error || !open.data) { console.error("[travel] dm_open:", open.error?.message); return { ok: false, error: why(open.error) }; }
-  const thread = String(open.data);
-  const sent = await sb.rpc("dm_send", { p_thread: thread, p_body: body });
-  if (sent.error) { console.error("[travel] dm_send:", sent.error.message); return { ok: false, error: why(sent.error) }; }
-  return { ok: true, id: thread };
+  const open = await openThread(to);
+  if (!open.ok) return { ok: false, error: open.error };
+  const sent = await sendMessage(open.data, body);
+  if (!sent.ok) return { ok: false, error: sent.error };
+  return { ok: true, id: open.data };
 }
 
 // ---- emergency contacts --------------------------------------------------------------------------

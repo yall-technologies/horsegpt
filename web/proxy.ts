@@ -6,6 +6,9 @@ import { gateConfig, testerGate } from "@features/accounts-signin";
 const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
   // StatBook public event results pages (share links); the database decides which are public.
   /^\/r\/[a-z0-9-]{4,80}$/,
+  // Corral visitor pages (people, pages, groups) and My Horses public cards, lent cards and horse search;
+  // each page reads only the public door views, which hold back anything not Public, minors and closed accounts.
+  /^\/p\//, /^\/horse\/(card|m|find)(\/|$)/,
   // Key health check: open for tests everywhere except production (the route itself also 404s there).
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 

@@ -119,4 +119,25 @@ DONE: dict[str, str] = {
         " and stay in web/supabase/functions."
         " The record 'Link to' picker (links) was mis-filed here and moved to uploads-documents."
     ),
+    "my-horses": (
+        "refactored Dec 19, 2026 (Phase 3 Track B, joined in phase3/join-up): web/src/features/my-horses with two "
+        "doors; W1-W13 built (words, shares, access levels, facts, public card, admin, health, media, DNA, list "
+        "speed), change files 20261219140000-150000 with undo. W14 switch-over waits for 14 days of matching and "
+        "Kinnon's go. Shared horse reads (lib/data/horses, registry) stay at old paths until that switch-over."
+    ),
+    "messages": (
+        "refactored Dec 19, 2026 (Phase 3 Track B, joined in phase3/join-up): web/src/features/messages (BarnLine) "
+        "with two doors; W1-W37 built, change files 20261219110000-149000 with undo; minor rule M2 in the database; "
+        "Travel now sends through the Messages door. Communities table is chat_communities."
+    ),
+    "social-feed": (
+        "refactored Dec 19, 2026 (Phase 3 Track A, joined in phase3/join-up): web/src/features/social-feed (Corral) "
+        "with two doors; W1-W45 plus offline video, change files 20261219110030-112900 with undo; visitor pages "
+        "/p/ open to signed-out visitors through the public door views."
+    ),
+    "results-standings": (
+        "refactored Dec 19, 2026 (Phase 3 Track C, joined in phase3/join-up): web/src/features/results-standings "
+        "(StatBook) with two doors; change files 20261219073000-074300 with undo; its challenges and badges tables "
+        "are result_challenges and result_badges. WPRA repeated rows counted once in reads; registry fix pending."
+    ),
 }
