@@ -1103,6 +1103,22 @@
    "paid_out_at",
    "created_at"
   ],
+  "creator_gifts": [
+   "id",
+   "giver",
+   "creator",
+   "post_id",
+   "stream_id",
+   "billing_ref",
+   "note",
+   "created_at"
+  ],
+  "creator_settings": [
+   "owner",
+   "gifts_on",
+   "fan_club_on",
+   "updated_at"
+  ],
   "data_fix_events": [
    "id",
    "fix_id",
@@ -1519,6 +1535,22 @@
    "status",
    "visibility",
    "created_at"
+  ],
+  "fan_club_tiers": [
+   "id",
+   "owner",
+   "name",
+   "perks",
+   "price_ref",
+   "active",
+   "created_at"
+  ],
+  "fan_members": [
+   "tier_id",
+   "member",
+   "billing_ref",
+   "started_at",
+   "ends_at"
   ],
   "fan_scores": [
    "user_id",
@@ -1965,6 +1997,11 @@
    "tags",
    "sort",
    "active"
+  ],
+  "hype_events": [
+   "post_id",
+   "member",
+   "at"
   ],
   "impersonation_sessions": [
    "id",
@@ -2722,6 +2759,12 @@
    "viewer",
    "day"
   ],
+  "partnership_labels": [
+   "post_id",
+   "sponsor_name",
+   "sponsor_page",
+   "created_at"
+  ],
   "pedigree_notes": [
    "id",
    "author_id",
@@ -2852,6 +2895,13 @@
    "multi",
    "closes_at"
   ],
+  "post_affiliate_links": [
+   "id",
+   "post_id",
+   "listing_ref",
+   "label",
+   "created_at"
+  ],
   "post_authors": [
    "post_id",
    "user_id",
@@ -2951,7 +3001,8 @@
    "friends_only",
    "share_list",
    "search_text",
-   "actor_page_id"
+   "actor_page_id",
+   "fans_only"
   ],
   "price_changes": [
    "id",
@@ -9020,6 +9071,14 @@
     ]
    }
   ],
+  "creator_gift_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "d_cutoffs": [
    {
     "args": [
@@ -10058,6 +10117,14 @@
     ]
    }
   ],
+  "fan_members_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "fan_score_set": [
    {
     "args": [
@@ -10425,6 +10492,18 @@
      "expires_on",
      "result"
     ]
+   }
+  ],
+  "gifts_open": [
+   {
+    "args": [
+     "p_creator"
+    ],
+    "required": [
+     "p_creator"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "glossary_search": [
@@ -11687,6 +11766,14 @@
     ]
    }
   ],
+  "hype_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "in_group": [
    {
     "args": [
@@ -12037,6 +12124,18 @@
     ],
     "required": [
      "p_event"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "is_fan": [
+   {
+    "args": [
+     "p_creator"
+    ],
+    "required": [
+     "p_creator"
     ],
     "returns": "value",
     "type": "boolean"
@@ -14429,6 +14528,18 @@
     ]
    }
   ],
+  "my_fan_counts": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "tier_id",
+     "fans"
+    ]
+   }
+  ],
   "my_feed": [
    {
     "args": [
@@ -14514,6 +14625,14 @@
      "my_role",
      "in_foal"
     ]
+   }
+  ],
+  "my_hypes_left": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "my_invite_counts": [
@@ -15592,6 +15711,51 @@
     "type": "trigger"
    }
   ],
+  "post_creator_bits": [
+   {
+    "args": [
+     "p_posts"
+    ],
+    "required": [
+     "p_posts"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "post_id",
+     "sponsor_name",
+     "sponsor_page",
+     "hypes",
+     "i_hyped",
+     "hype_on",
+     "gifts_open",
+     "fans_only",
+     "links"
+    ]
+   }
+  ],
+  "post_extra_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "post_fans_row_ok": [
+   {
+    "args": [
+     "p_author",
+     "p_fans"
+    ],
+    "required": [
+     "p_author",
+     "p_fans"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "post_media_ok": [
    {
     "args": [
@@ -15656,6 +15820,14 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "posts_fans_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "posts_hashtags": [

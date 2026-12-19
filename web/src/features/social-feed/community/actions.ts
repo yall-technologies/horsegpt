@@ -3,7 +3,7 @@ import { socialLimits } from "../config/limits";
 import { AGE_MAX_YEARS, CAP_AMOUNT_TEXT, CAP_DIGITS, CAP_ID, CAP_LINE, CAP_LONG, CAP_MESSAGE, CAP_MONEY, CAP_NAME, CAP_NOTE, CAP_REF, CAP_SHORT_CODE, CAP_STORY, CAP_STORY_LONG, CAP_WORD, ISO_DAY, MIN_TITLE } from "../config/caps";
 import type { FormResult } from "./form-result";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { siteOrigin as origin } from "../domain/site-origin";
 import { redirect } from "next/navigation";
 import { DISCIPLINES, isState, money, parseDollars, parseHands, splitList } from "../domain/community";
 import {
@@ -23,12 +23,6 @@ const refresh = () => revalidatePath("/community", "layout");
 const bad = (message: string): FormResult => ({ ok: false, message });
 const said = (d: Done<unknown>, ok: string): FormResult => (d.ok ? { ok: true, message: ok } : { ok: false, message: d.error });
 
-async function origin() {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
-  return `${proto}://${host}`;
-}
 async function photoFrom(f: FormData) {
   const p = str(f, "photo_path", CAP_NOTE);
   const me = await myId();

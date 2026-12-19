@@ -17,8 +17,8 @@ import { Button, Icon, buttonClass, cx } from "@core/ui";
 const DIRECT_OVER = DIRECT_UPLOAD_MB * MB; // bigger files go straight to the member's folder from the phone, like uploads
 type Picked = { key: string; file: File; original: File; url: string; caption: string; shape: CropShape; state: "ready" | "sending" | "failed" };
 
-export function ComposeForm({ tags, result, initial, maxChars, maxFiles, defaultAudience, recent, quote = null, polls = false, lists = [], pages = [] }: {
-  maxChars: number; maxFiles: number; defaultAudience: Audience; recent: RecentTag[]; quote?: string | null; polls?: boolean; lists?: ShareList[]; pages?: ShareList[];
+export function ComposeForm({ tags, result, initial, maxChars, maxFiles, defaultAudience, recent, quote = null, polls = false, lists = [], pages = [], fans = false }: {
+  maxChars: number; maxFiles: number; defaultAudience: Audience; recent: RecentTag[]; quote?: string | null; polls?: boolean; lists?: ShareList[]; pages?: ShareList[]; fans?: boolean;
   tags: { horses: TagOption[]; profiles: TagOption[]; events: TagOption[]; teams: TagOption[] };
   result: ResultCard | null;
   initial: { horse: string; profile: string; event: string; body: string };
@@ -218,7 +218,7 @@ export function ComposeForm({ tags, result, initial, maxChars, maxFiles, default
 
       {error && <p role="alert" className="error-box">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        <ComposeExtras quote={quote} polls={polls} lists={lists} pages={pages} />
+        <ComposeExtras quote={quote} polls={polls} lists={lists} pages={pages} fans={fans} />
         <Button type="submit" variant="primary" icon="send" disabled={empty || sending} className="w-full sm:w-auto">{sending ? "Posting…" : "Post"}</Button>
         <Link href="/feed" className={buttonClass("ghost", "md", "w-full sm:w-auto")}>Cancel</Link>
       </div>

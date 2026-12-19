@@ -87,3 +87,6 @@ export { PageExtrasScreen, pageExtrasMetadata } from "./pageplus/screens/page-ex
 export { InsightsScreen, insightsMetadata } from "./insights/screens/insights-page";
 export { PageInsightsScreen, pageInsightsMetadata } from "./insights/screens/page-insights-page";
 export { socialInsightsGet } from "./insights/rollup-route";
+export { StudioEarningsScreen, studioEarningsMetadata } from "./creator/screens/studio-earnings-page";
+export { GiftScreen, giftMetadata } from "./creator/screens/gift-page";
+export { GiftDoneScreen, giftDoneMetadata } from "./creator/screens/gift-done-page";

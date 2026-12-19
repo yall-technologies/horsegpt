@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getMe } from "@core/supabase/server";
 import { createPost, storePostMedia, type MediaItem } from "../feed/social-data";
 import { applyRich } from "./rich-data";
+import { applyCreator } from "../creator/creator-data";
 import { saveLinks } from "@features/uploads-documents/server";
 import { parseLinks } from "@features/uploads-documents";
 import { isAudience, isUuid } from "../domain/social-core";
@@ -12,6 +13,7 @@ import { extractUrls } from "../domain/link-meta";
 import { readLinkCards } from "./link-reader";
 
 const Stored = z.array(z.object({ path: z.string().max(400), name: z.string().max(200), type: z.string().max(100) })).max(CAP_POST_FILES);
+const words = (v: FormDataEntryValue | null) => String(v ?? "").trim() || null;
 const opt = (v: FormDataEntryValue | null) => (isUuid(String(v ?? "")) ? String(v) : null);
 
 // POST multipart form: postId (uuid made by the phone), body, audience, horse, profile, event, result,
@@ -58,13 +60,15 @@ export async function postsPost(req: Request) {
     id: postId, body, media, audience,
     horses: ids(["horse", "animal"], opt(form.get("horse"))), profiles: ids(["farm", "business"], opt(form.get("profile"))),
     event: opt(form.get("event")), result: opt(form.get("result")),
-    narrow: { friends_only: form.get("share_with") === "friends", share_list: isUuid(String(form.get("share_with") ?? "")) ? String(form.get("share_with")) : null, draft: form.get("draft") === "1", actor_page_id: isUuid(String(form.get("actor_page_id") ?? "")) ? String(form.get("actor_page_id")) : null },
+    narrow: { friends_only: form.get("share_with") === "friends", fans_only: form.get("share_with") === "fans", share_list: isUuid(String(form.get("share_with") ?? "")) ? String(form.get("share_with")) : null, draft: form.get("draft") === "1", actor_page_id: isUuid(String(form.get("actor_page_id") ?? "")) ? String(form.get("actor_page_id")) : null },
   });
   if (!r.ok) return NextResponse.json({ error: r.error, missing: r.missing }, { status: r.missing ? 503 : 400 });
   if (tagged.length) await saveLinks("feed_post", r.data || postId, tagged);
   const rich = await applyRich(r.data || postId, form);
+  const earn = await applyCreator(r.data || postId, { sponsor: words(form.get("sponsor")), listing: words(form.get("listing_ref")), label: words(form.get("listing_label")) });
   // Link previews are read after the answer goes back, so a slow site never holds up the post (SO-11, SO-14).
   const urls = extractUrls(body, L.social_link_cards_per_post);
   if (urls.length) after(() => readLinkCards(urls));
-  return NextResponse.json(rich.ok ? { id: r.data || postId } : { id: r.data || postId, warning: rich.error });
+  const warning = !rich.ok ? rich.error : !earn.ok ? earn.error : null;
+  return NextResponse.json(warning ? { id: r.data || postId, warning } : { id: r.data || postId });
 }

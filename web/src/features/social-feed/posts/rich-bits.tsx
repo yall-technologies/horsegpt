@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Button, cx } from "@core/ui";
 import { answerInviteAction, postToolAction, voteAction, type RichState } from "./rich-actions";
 import type { Rich } from "./rich-data";
+import { CreatorBar } from "../creator/creator-bar";
 
 function Said({ s }: { s: RichState }) {
   return s.error ? <p role="alert" className="basis-full text-[14.5px] text-error">{s.error}</p> : null;
@@ -49,6 +50,7 @@ export function RichBlock({ postId, rich }: { postId: string; rich: Rich }) {
           <span className="line-clamp-3">{rich.quote.body ?? "A post you can't see"}</span>
         </Link>
       )}
+      {rich.creator && <CreatorBar postId={postId} bits={rich.creator} />}
     </div>
   );
 }

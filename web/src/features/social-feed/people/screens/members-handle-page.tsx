@@ -5,6 +5,7 @@ import { SIGNED_URL_SECONDS } from "../../config/caps";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { FanClubPanel } from "../../creator/fan-club-panel";
 import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { resolveMemberRef } from "../handles";
@@ -93,6 +94,8 @@ export async function MembersHandleScreen({ params }: { params: Promise<{ handle
           <NoteForm kind="member" id={userId} note={note.rows[0]?.note ?? ""} name={p.display_name} max={L.social_note_max_chars} />
         </section>
       )}
+
+      {!blocked && <FanClubPanel owner={userId} self={self} />}
 
       <section className="grid gap-2" aria-labelledby="pages-h">
         <h2 id="pages-h">Pages</h2>
