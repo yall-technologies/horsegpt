@@ -79,11 +79,12 @@ test.describe("StatBook", () => {
     await expect(page.getByRole("button", { name: "Unpin" })).toBeVisible();
     const uid = await userId(email);
     const [ev] = await sql<{ id: string }>(`insert into horsegpt.events (owner_id, name, slug, starts_on, status, kind, state)
-      values ($1, 'SAMPLE LIVE SHOW', $2, current_date, 'published', 'jackpot', 'TX') returning id`, [uid, `sample-live-${Date.now()}`]);
+      values ($1, 'SAMPLE LIVE SHOW', $2, current_date, 'draft', 'jackpot', 'TX') returning id`, [uid, `sample-live-${Date.now()}`]);
     await sql(`with c as (insert into horsegpt.classes (event_id, name, discipline, kind, division_count, entry_fee_cents, office_fee_cents, show_on_horsegpt)
-      values ($1, 'Open 4D', 'barrels', '4d', 4, 0, 0, true) returning id)
-      insert into horsegpt.results (event_id, class_id, place, rider_name, horse_name, time_text, status)
-      select $1, id, 1, 'SAMPLE LIVE RIDER', 'SAMPLE LIVE HORSE', '15.1', 'unofficial' from c`, [ev!.id]);
+      values ($1, 'Open 4D', 'barrels', '4d', 4, 0, 0, true) returning id),
+      d as (insert into horsegpt.class_divisions (class_id, division, sort, purse_cents, payout_pcts) select id, '1D', 1, 100000, '{60,40}' from c)
+      insert into horsegpt.results (event_id, class_id, division, place, rider_name, horse_name, time_text, time_seconds, status)
+      select $1, id, '1D', 1, 'SAMPLE LIVE RIDER', 'SAMPLE LIVE HORSE', '15.1', 15.1, 'unofficial' from c`, [ev!.id]);
     await page.goto("/results");
     await expect(page.getByRole("region", { name: "Pinned" }).getByRole("link", { name: "SAMPLE HOME BOARD" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Live now" }).getByText("SAMPLE LIVE SHOW")).toBeVisible();
@@ -93,6 +94,8 @@ test.describe("StatBook", () => {
     await expect(page.getByRole("heading", { level: 1, name: "SAMPLE LIVE SHOW" })).toBeVisible();
     await expect(page.getByText("SAMPLE LIVE RIDER")).toBeVisible();
     await expect(page.getByText(/1 unofficial, can still change/)).toBeVisible();
+    await expect(page.getByText("Any 1D time cashes so far (2 paid).")).toBeVisible();
+    await expect(page.getByText("Projected until official")).toBeVisible();
     await checkA11y(page, "live board");
     await noHorizontalScroll(page);
   });

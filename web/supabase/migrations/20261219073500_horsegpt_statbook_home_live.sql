@@ -1,9 +1,10 @@
--- StatBook results home and live board: Phase 3 Track C, W19 (live leaderboard) and W50 (results home: My Results
--- timeline first, Live now row, pinned and reorderable boards and associations, filters). From the Section 13 audit
+-- StatBook results home and live board: Phase 3 Track C, W19 (live leaderboard), W36 (rounds and pay: top money
+-- rows) and W50 (results home: My Results timeline first, Live now row, pinned and reorderable boards and
+-- associations, filters). From the Section 13 audit
 -- (RP-066 Sofascore trending: Live now ranked by how many members are watching; RS-49). Kinnon, Dec 19: every
 -- missing piece is Day 1. Numbers are Admin settings; the switches results_live, results_trending and results_pins
 -- already exist (20261219073000).
--- Additive: one new column, new settings and new functions only. Undo: undo/UNDO_20261219073500_horsegpt_statbook_home_live.sql.
+-- Additive: one new column, seven new settings and new functions only. Undo: undo/UNDO_20261219073500_horsegpt_statbook_home_live.sql.
 -- Touches only horsegpt.
 
 -- 1. Settings (Admin Studio, logged; bounds checked by system_settings_check).
@@ -14,7 +15,8 @@ insert into horsegpt.system_settings
   ('results_live_rows', '20'::jsonb, false, false, 'Events in the Live now row.', 'integer', 5, 100, false, 'Live now events', 'Results', 'events'),
   ('results_live_refresh_seconds', '30'::jsonb, false, false, 'Seconds between live board refreshes.', 'integer', 10, 300, false, 'Live board refresh', 'Results', 'seconds'),
   ('results_live_board_rows', '500'::jsonb, false, false, 'Placings read for one live board.', 'integer', 50, 5000, false, 'Live board rows', 'Results', 'rows'),
-  ('results_timeline_rows', '50'::jsonb, false, false, 'Lines on the My Results timeline.', 'integer', 10, 500, false, 'Timeline lines', 'Results', 'lines')
+  ('results_timeline_rows', '50'::jsonb, false, false, 'Lines on the My Results timeline.', 'integer', 10, 500, false, 'Timeline lines', 'Results', 'lines'),
+  ('results_top_money_rows', '10'::jsonb, false, false, 'Riders in Top money here on a live board.', 'integer', 3, 100, false, 'Top money rows', 'Results', 'riders')
 on conflict (key) do nothing;
 
 -- 2. Pins (RS-49): a pin is a follow with a place in the member's order. Empty = not pinned.

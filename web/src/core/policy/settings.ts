@@ -84,6 +84,7 @@ export const SETTINGS = {
   results_live_refresh_seconds: { table: S, kind: "integer", owner: "results-standings", min: 10, max: 300 },
   results_live_board_rows: { table: S, kind: "integer", owner: "results-standings", min: 50, max: 5000 },
   results_timeline_rows: { table: S, kind: "integer", owner: "results-standings", min: 10, max: 500 },
+  results_top_money_rows: { table: S, kind: "integer", owner: "results-standings", min: 3, max: 100 },
   results_brief_local_hour: { table: S, kind: "integer", owner: "results-standings", min: 0, max: 23 },
   results_rider_initials_default: { table: S, kind: "boolean", owner: "results-standings" },
 } as const satisfies Record<string, PolicySpec>;

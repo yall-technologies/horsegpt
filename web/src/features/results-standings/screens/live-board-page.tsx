@@ -7,6 +7,7 @@ import { liveBoard } from "../data/live-read";
 import { groupBoard, statusWord } from "../domain/live-board";
 import { Act } from "../components/act";
 import { AutoRefresh } from "../components/auto-refresh";
+import { RoundsPanel } from "../components/rounds-panel";
 import { Block, Frame, Line } from "../components/frame";
 import { day, param, usd } from "../components/format";
 
@@ -57,6 +58,10 @@ export async function LiveBoardPage({ params }: { params: Promise<{ event: strin
           ))}</ol>
         </Block>
       ))}
+      {groups.length ? (
+        <RoundsPanel lines={b?.lines ?? []} divisions={b?.divisions ?? []}
+          show={{ pay: rules.on("results_projected_pay"), timeNeeded: rules.on("results_time_needed"), topRows: rules.setting("results_top_money_rows") ?? 0 }} />
+      ) : null}
     </Frame>
   );
 }

@@ -3,8 +3,8 @@
 // on the board (RS-08). Pure; the server reads rows with row security.
 
 export type BoardLine = {
-  id: string; className: string | null; goRound: number; division: string | null; place: number | null; tie: number;
-  timeText: string | null; score: number | null; moneyCents: number; noTime: string | null; back: string | null;
+  id: string; classId: string; className: string | null; goRound: number; division: string | null; place: number | null; tie: number;
+  timeText: string | null; time: number | null; score: number | null; moneyCents: number; noTime: string | null; back: string | null;
   runOrder: number | null; horse: string | null; rider: string | null; status: string; updatedAt: string;
 };
 export type BoardGroup = { title: string; lines: BoardLine[]; unofficial: number; lastPosted: string };

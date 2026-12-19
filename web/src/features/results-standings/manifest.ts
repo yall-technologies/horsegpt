@@ -28,7 +28,7 @@ export const manifest = {
     "sport_result_upload_log", "sport_result_uploads", "standings_boards", "standings_snapshots", "start_challenge",
     "trivia_answers", "trivia_questions", "unfollow_target", "unlink_result_horse", "unreview_run"
   ],
-  reads: ["admin_set_flag", "admin_set_setting", "data_sources", "events", "feature_flags", "profiles", "system_settings", "upload_link_record"],
+  reads: ["admin_set_flag", "admin_set_setting", "class_divisions", "classes", "data_sources", "events", "feature_flags", "profiles", "system_settings", "upload_link_record"],
   routes: [
     "/add-results", "/add-results/sports", "/r/[slug]", "/results", "/results/arenas", "/results/challenges", "/results/compare",
     "/results/disciplines", "/results/event/[src]/[ref]", "/results/find", "/results/following", "/results/games", "/results/leaders", "/results/live/[event]",
