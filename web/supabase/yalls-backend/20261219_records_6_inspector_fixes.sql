@@ -2,7 +2,8 @@
 -- 1) No bare numbers left in the fill job: the street-link score, the same-event suggestion score and the
 --    trust for a source with no trust row now live in records.settings (Admin Studio edits them).
 -- 2) The event venue question is built from records.fields (one place to change the wording).
--- 3) answer_ask only reuses a place in the event's own town; an answer with no town gets a name-only place
+-- 3) A venue name with no town never links to a place that has a town (new place + review row), and
+--    answer_ask only reuses a place in the event's own town; an answer with no town gets a name-only place
 --    and a review row, never a link to a same-named place somewhere else. Link score = owner/member trust.
 -- 4) refresh_places and refresh_asks can run more than once in one transaction (temp tables cleared first).
 -- 5) Nobody but the server can read or call records or ident (the app calls answer_ask from server.ts only,
@@ -19,12 +20,12 @@ on conflict (key) do nothing;
 
 create or replace function records.refresh_places() returns jsonb language plpgsql as $$
 declare r record; pid bigint; n_new int := 0; n_links int; n_event_fill int; n_vals int; n_merge int;
-        auto_min numeric; rev_min numeric; street_score numeric;
+        auto_min numeric; rev_min numeric; street_score numeric; mth text;
 begin
   select value into auto_min from records.settings where key = 'place_auto_link_min';
   select value into rev_min from records.settings where key = 'place_review_min';
   select value into street_score from records.settings where key = 'place_street_link_score';
-  drop table if exists allm, vm, pn;  -- lets the job run twice in one transaction
+  drop table if exists pg_temp.allm, pg_temp.vm, pg_temp.pn, pg_temp.towned, pg_temp.keymap;  -- re-runnable in one transaction
   create temp table allm on commit drop as
     select m.*, records.name_town_key(m.name, m.city, m.state) nk, records.street_town_key(m.street, m.city, m.state) sk
     from records.venue_mentions m;
@@ -33,23 +34,39 @@ begin
     where not exists (select 1 from records.place_links l where l.src_table = m.src_table and l.ref = m.ref);
   create index on allm (event_url_key); create index on allm (event_name_key);
   analyze allm; analyze vm;
+  -- Places that have a town. A name with no town never reuses one of these (it could be any town).
+  create temp table towned on commit drop as
+    select distinct place_id from records.place_keys where split_part(key, '|', 3) <> '';
+  create temp table keymap (nk text, sk text, place_id bigint, method text) on commit drop;
   for r in select distinct nk, sk from vm where coalesce(nk, sk) is not null loop
-    pid := (select place_id from records.place_keys where key in (r.nk, r.sk) order by kind limit 1);
-    if pid is null and r.nk like '%||%' then  -- a name with no town: use it only if just one place has that name
-      select min(place_id) into pid from records.place_keys where key like split_part(r.nk, '|', 1) || '|'
-        || split_part(r.nk, '|', 2) || '|%' having count(distinct place_id) = 1;
+    select k.place_id, case k.kind when 'name' then 'same venue name and town' else 'same street and town' end
+      into pid, mth
+    from records.place_keys k
+    where k.key in (r.nk, r.sk)
+      and not (k.key = r.nk and r.nk like '%||%' and k.place_id in (select place_id from towned))
+    order by k.kind limit 1;
+    if pid is null then
+      insert into records.places default values returning id into pid; n_new := n_new + 1;
+      mth := case when r.nk like '%||%' and r.sk is null then 'venue name only (no town)' else 'same venue name and town' end;
+      if mth = 'venue name only (no town)' then  -- same name elsewhere: Admin review, never a link
+        insert into records.place_merge_review (place_a, place_b, score, status)
+        select distinct least(pid, records.place_of(k.place_id)), greatest(pid, records.place_of(k.place_id)), rev_min, 'review'
+        from records.place_keys k
+        where k.key like split_part(r.nk, '|', 1) || '|' || split_part(r.nk, '|', 2) || '|%'
+          and records.place_of(k.place_id) <> pid
+        on conflict do nothing;
+      end if;
     end if;
-    if pid is null then insert into records.places default values returning id into pid; n_new := n_new + 1; end if;
-    insert into records.place_keys (key, place_id, kind)
+    insert into records.place_keys (key, place_id, kind)  -- a key already held by another place stays with it
     select k, pid, kd from (values (r.nk, 'name'), (r.sk, 'street')) v(k, kd) where k is not null on conflict do nothing;
+    insert into keymap values (r.nk, r.sk, pid, mth);
   end loop;
 
   insert into records.place_links (src_table, ref, source, place_id, method, score)
-  select distinct on (vm.src_table, vm.ref) vm.src_table, vm.ref, vm.source, k.place_id,
-         case k.kind when 'name' then 'same venue name and town' else 'same street and town' end,
-         case k.kind when 'name' then 1.0 else street_score end
-  from vm join records.place_keys k on k.key in (vm.nk, vm.sk)
-  order by vm.src_table, vm.ref, k.kind
+  select distinct on (vm.src_table, vm.ref) vm.src_table, vm.ref, vm.source, km.place_id, km.method,
+         case km.method when 'same street and town' then street_score else 1.0 end
+  from vm join keymap km on km.nk is not distinct from vm.nk and km.sk is not distinct from vm.sk
+  order by vm.src_table, vm.ref
   on conflict do nothing;
   get diagnostics n_links = row_count;
 
@@ -138,7 +155,7 @@ begin
   select value into sib_score from records.settings where key = 'sibling_suggest_score';
   select coalesce(ask_prompt, label), ask_who into ev_prompt, ev_who
     from records.fields where entity_kind = 'event' and field_key = 'venue';
-  drop table if exists pc, mentions;  -- lets the job run twice in one transaction
+  drop table if exists pg_temp.pc, pg_temp.mentions;  -- re-runnable in one transaction
   create temp table pc on commit drop as select * from records.place_card;  -- read the view once
   create index on pc (place_id);
   insert into records.asks (entity_kind, entity_ref, field_key, ask_who, prompt)
@@ -195,7 +212,7 @@ end $$;
 -- An answer from the app (server.ts only, after its owner check). Link score is owner_answer_trust or
 -- member_answer_trust from records.settings.
 create or replace function records.answer_ask(p_ask bigint, p_answer text, p_by text, p_is_owner boolean)
-returns void language plpgsql as $$
+returns void language plpgsql security definer set search_path = records, public, pg_temp as $$
 declare a records.asks; pid bigint; trust numeric; who text; st text; rf text; ev_city text; ev_state text; k text;
 begin
   select * into a from records.asks where id = p_ask and status = 'open' for update;
@@ -220,11 +237,12 @@ begin
        where m.src_table = st and m.ref = rf limit 1;
       ev_city := nullif(trim(ev_city), '');
       k := records.name_town_key(p_answer, ev_city, ev_state);
-      pid := (select records.place_of(place_id) from records.place_keys where key = k);
+      if ev_city is not null then  -- reuse only the exact name + town key
+        pid := (select records.place_of(place_id) from records.place_keys where key = k);
+      end if;
       if pid is null then
         insert into records.places default values returning id into pid;
         insert into records.place_keys (key, place_id, kind) values (k, pid, 'name') on conflict do nothing;
-        pid := (select records.place_of(place_id) from records.place_keys where key = k);
       end if;
       if ev_city is null then  -- no town: same-named places elsewhere go to review, never linked
         insert into records.place_merge_review (place_a, place_b, score, status)
