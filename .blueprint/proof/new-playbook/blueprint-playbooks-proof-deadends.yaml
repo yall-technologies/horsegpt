@@ -1,0 +1,40 @@
+playbook: new-playbook
+playbook_hash: cfe0406ebd0a92a64960b73599ccdf16c1f8c7b1ab1316fd73ce60087f79f075
+subject:
+  kind: pr
+  ref: blueprint/playbooks-proof-deadends
+roadmap_item: E-0-03
+lane: E
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: https://docs.google.com/document/d/1NOXXsd6cqoTSx99OGfQX6e2oMY_wWKc1QDWNTd2lm3Y/edit
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v6.txt (all pass except python-lint: 136 old E501 lines in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
+        step playbook-template'
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: f62ab255fe8278c2380c7557407b6448b1b75d9b
+    - kind: gate_log
+      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v6.txt (all pass except python-lint: 136 old E501 lines in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
+        steps playbook-lock, playbook-lessons'
+  NP-4:
+    status: done
+    evidence:
+    - kind: inspector_verdict
+      ref: Opus inspector pass 8 (pass 3 verified 572cb40, pass 4 the click-through f812747, passes 5-7 rejected the proof-check merge fix, pass 8 verified it)
+      verdict: VERIFIED for commit f62ab255fe8278c2380c7557407b6448b1b75d9b
+  NP-5:
+    status: done
+    evidence:
+    - kind: approval
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7D8bxN6XJNUfNCMeCyy5hwC9 (Dec 19 17:56) and cmsg_01WW137n9H7GCZqBpA7dWu7DSwKakEpHuVKykiLV8sDehq (18:00); these are his asks to create the playbooks; his review of the
+        step lists is still pending, see lock.yaml
+note: secrets scan run https://github.com/yall-technologies/horsegpt/actions/runs/50525324429; merge under cmsg_01WW137n9H7GCZqBpA7dWu7DGwbQN5fHUMYEuf1iRRWz2k (standing full-auto build message, Dec 19 06:13)

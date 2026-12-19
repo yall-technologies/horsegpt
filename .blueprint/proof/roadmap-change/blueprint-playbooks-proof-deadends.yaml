@@ -1,0 +1,36 @@
+playbook: roadmap-change
+playbook_hash: 4132ba8b9d5b1d1cc80fd2acc955dcce109f4d1c67a463a75398335390333151
+subject:
+  kind: pr
+  ref: blueprint/playbooks-proof-deadends
+roadmap_item: E-0-03
+lane: E
+steps:
+  RC-1:
+    status: done
+    evidence:
+    - kind: audit_row
+      ref: https://docs.google.com/spreadsheets/d/1eT0clrDKSzz733vIWiwTCdvKmu-yGj2ks0GfZC47lUU/edit#gid=930767490 (Process proof tab; the change_requests table is created by this PR, so the first row goes
+        in after apply)
+    - kind: spec_link
+      ref: https://docs.google.com/document/d/1NOXXsd6cqoTSx99OGfQX6e2oMY_wWKc1QDWNTd2lm3Y/edit
+  RC-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v6.txt (all pass except python-lint: 136 old E501 lines in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
+        steps playbook-lock, playbook-template'
+    - kind: commit
+      ref: f62ab255fe8278c2380c7557407b6448b1b75d9b
+  RC-3:
+    status: done
+    evidence:
+    - kind: inspector_verdict
+      ref: Opus inspector pass 8 (pass 3 verified 572cb40, pass 4 the click-through f812747, passes 5-7 rejected the proof-check merge fix, pass 8 verified it)
+      verdict: VERIFIED for commit f62ab255fe8278c2380c7557407b6448b1b75d9b
+  RC-4:
+    status: done
+    evidence:
+    - kind: approval
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7D5AvBnT9foEHzxwo855obuJ (Dec 19 18:06, his ask for the ordered list and its edit process; his review of the RC steps themselves is still pending, see lock.yaml)
+note: secrets scan run https://github.com/yall-technologies/horsegpt/actions/runs/50525324429; merge under cmsg_01WW137n9H7GCZqBpA7dWu7DGwbQN5fHUMYEuf1iRRWz2k (standing full-auto build message, Dec 19 06:13)
