@@ -505,6 +505,14 @@
    "created_at",
    "updated_at"
   ],
+  "audio_tracks": [
+   "id",
+   "title",
+   "artist",
+   "audio_url",
+   "added_by",
+   "created_at"
+  ],
   "audit_log": [
    "id",
    "actor",
@@ -3982,6 +3990,11 @@
    "y",
    "created_at"
   ],
+  "video_chapters": [
+   "video_id",
+   "at_seconds",
+   "title"
+  ],
   "video_comments": [
    "id",
    "training_log_id",
@@ -3989,6 +4002,12 @@
    "at_ms",
    "body",
    "drawing",
+   "created_at"
+  ],
+  "video_series": [
+   "id",
+   "owner_id",
+   "title",
    "created_at"
   ],
   "video_shares": [
@@ -3999,6 +4018,26 @@
    "note",
    "created_at",
    "revoked_at"
+  ],
+  "videos": [
+   "id",
+   "owner_id",
+   "media_path",
+   "title",
+   "duration_seconds",
+   "orientation",
+   "trim_start",
+   "trim_end",
+   "speed",
+   "overlay_text",
+   "captions_vtt",
+   "audio_track_id",
+   "remix_of",
+   "series_id",
+   "series_position",
+   "audience",
+   "created_at",
+   "hidden_at"
   ],
   "visibility_defaults": [
    "key",
@@ -4042,6 +4081,14 @@
    "body_signed",
    "body_sha256",
    "signed_at"
+  ],
+  "watch_events": [
+   "id",
+   "video_id",
+   "viewer",
+   "watched_seconds",
+   "finished",
+   "at"
   ],
   "watches": [
    "id",
@@ -19001,6 +19048,70 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "video_length_ok": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "video_stats": [
+   {
+    "args": [
+     "p_video"
+    ],
+    "required": [
+     "p_video"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "views",
+     "viewers",
+     "avg_watch",
+     "finish_rate",
+     "remixes"
+    ]
+   }
+  ],
+  "video_visible": [
+   {
+    "args": [
+     "p_video"
+    ],
+    "required": [
+     "p_video"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "videos_feed": [
+   {
+    "args": [
+     "p_kind",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "owner_id",
+     "owner_name",
+     "title",
+     "media_path",
+     "duration_seconds",
+     "orientation",
+     "remixes",
+     "avg_watch",
+     "finish_rate",
+     "score",
+     "created_at"
+    ]
    }
   ],
   "visibility_default_audience": [

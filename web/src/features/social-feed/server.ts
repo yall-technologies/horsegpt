@@ -65,3 +65,5 @@ export { DoorPersonScreen, doorPersonMetadata } from "./door/screens/door-person
 export { DoorPageScreen, doorPageMetadata, DoorGroupScreen, doorGroupMetadata } from "./door/screens/door-page-page";
 export { AdminSocialScreen, adminSocialMetadata } from "./admin/screens/admin-social-page";
 export { StoriesNewScreen, storiesNewMetadata, StoriesOwnerScreen, storiesOwnerMetadata } from "./stories/screens/stories-page";
+export { VideosScreen, videosMetadata, VideoIdScreen, videoIdMetadata, VideosNewScreen, videosNewMetadata } from "./videos/screens/videos-page";
+export { videoCompareGet } from "./videos/compare-route";
