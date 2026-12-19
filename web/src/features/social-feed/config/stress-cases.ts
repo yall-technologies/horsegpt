@@ -1,4 +1,4 @@
-// Corral stress cases SO-ST-001 to 100 (spec section 11) and what proves each one today. Typed data, read by the
+// Corral stress cases SO-ST-001 to 120 (spec section 11 and v2 additions) and what proves each one today. Typed data, read by the
 // unit test tests/unit/social-stress-map.test.mjs, which checks every "db" and "covered" test really exists.
 // db = written for W24; covered = an earlier Corral test; gate = a gate step; partial and gap are honest open items.
 export type StressStatus = "db" | "covered" | "gate" | "partial" | "gap" | "other-app" | "pick" | "by-design";
@@ -105,4 +105,25 @@ export const STRESS_CASES: readonly StressCase[] = [
   ["SO-ST-098", "other-app", "messages (join-up redirect)"],
   ["SO-ST-099", "other-app", "directory (join-up redirect)"],
   ["SO-ST-100", "by-design", "Every change file is additive"],
+  // SO-ST-101 to 120 (Corral v2 parity, W45).
+  ["SO-ST-101", "partial", "Stories start Public (rls_social_stories.mjs); a visitor door view for stories is a join-up item"],
+  ["SO-ST-102", "other-app", "messages (Track B rule M2 refuses the adult-to-minor reply)"],
+  ["SO-ST-103", "other-app", "accounts-signin (parent link door)"],
+  ["SO-ST-104", "covered", "rls_social_stories.mjs::an expired story leaves the tray"],
+  ["SO-ST-105", "covered", "rls_social_rich_posts.mjs::collabs: the invited member accepts or declines"],
+  ["SO-ST-106", "partial", "Co-author can decline; leaving after accepting has no test yet"],
+  ["SO-ST-107", "covered", "rls_social_feed_controls.mjs::restrict: their new comments"],
+  ["SO-ST-108", "covered", "rls_social_feed_controls.mjs::topics: less hides #topic posts"],
+  ["SO-ST-109", "partial", "Marketplace links show a label only and posts hold no price; card text has no click-through test"],
+  ["SO-ST-110", "partial", "Alerts reach the area and honor the switch (rls_social_map_alerts.mjs); full-screen takeover mounts in the app shell at join-up"],
+  ["SO-ST-111", "covered", "rls_social_map_alerts.mjs::check-ins are Public by default"],
+  ["SO-ST-112", "covered", "rls_social_creator.mjs::gifts hold only the Billing id"],
+  ["SO-ST-113", "covered", "rls_social_creator.mjs::hype: a few free a week"],
+  ["SO-ST-114", "covered", "rls_social_challenges.mjs::progress counts real posts"],
+  ["SO-ST-115", "covered", "rls_social_memories_notes.mjs::context notes show only when both sides rate them helpful"],
+  ["SO-ST-116", "partial", "postsForAnswer reads listable posts only (tests/unit/social-ai-door.test.mjs); the AI answer is wired at join-up"],
+  ["SO-ST-117", "gap", "Offline video playback not built"],
+  ["SO-ST-118", "covered", "rls_social_groups_plus.mjs::anonymous posts need the owner's yes"],
+  ["SO-ST-119", "covered", "rls_social_challenges.mjs::streaks: both sides answer inside the window"],
+  ["SO-ST-120", "covered", "rls_social_pages_plus.mjs::posting and commenting as a page"],
 ];

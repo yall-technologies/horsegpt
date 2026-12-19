@@ -1,13 +1,16 @@
-// Corral stress cases: all 100 are listed once, and every database test named really exists.
+// Corral stress cases: all 120 are listed once, and every database test named really exists.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { STRESS_CASES } from "../../src/features/social-feed/config/stress-cases.ts";
 
-test("SO-ST-001 to 100 each listed once", () => {
+const LAST = 120;
+
+test("SO-ST-001 to 120 each listed once", () => {
   const ids = STRESS_CASES.map(([id]) => id);
-  assert.equal(ids.length, 100);
-  assert.equal(new Set(ids).size, 100);
+  assert.equal(ids.length, LAST);
+  assert.equal(new Set(ids).size, LAST);
+  assert.equal(ids.at(-1), `SO-ST-${LAST}`);
 });
 
 test("every db and covered case names a check that exists in its test file", () => {
