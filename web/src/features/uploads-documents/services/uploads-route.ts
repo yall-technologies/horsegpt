@@ -15,10 +15,12 @@ import { readUploadedFile } from "./read-uploaded-file";
 import { unreadableRead } from "./unreadable-read";
 import { getSwitches } from "@/lib/switches";
 import { isVideoFile } from "@/lib/switches-core";
+import { FIELD, FILE } from "../config/limits";
+import { BYTES_PER_MIB } from "@core/config/units";
 
 
 const MAX_FILES = 6;
-const MAX_BYTES = 25 * 1024 * 1024; // papers and photos sent through this route
+const MAX_BYTES = FILE.routeUploadMiB * BYTES_PER_MIB; // papers and photos sent through this route
 const Stored = z.array(z.object({ path: z.string().max(400), name: z.string().max(200), size: z.number().int().nonnegative(), type: z.string().max(100), sha256: z.string().regex(/^[0-9a-f]{64}$/).optional() })).max(MAX_FILES);
 
 // POST multipart form: uploadId (uuid made by the phone), note (what the member typed; kept on the upload), file (one or more),
@@ -86,6 +88,6 @@ export async function uploadsPost(req: Request) {
   // 3. Match and build the review.
   const ctx = await matchContext(extractions);
   const proposal = buildProposal(extractions, ctx);
-  await saveReview(uploadId, { note: String(form.get("note") ?? "").slice(0, 1000) || null, proposal, extractions });
+  await saveReview(uploadId, { note: String(form.get("note") ?? "").slice(0, FIELD.note) || null, proposal, extractions });
   return NextResponse.json({ uploadId, proposal, extractions, unread, seenBefore, savedForLater: false });
 }

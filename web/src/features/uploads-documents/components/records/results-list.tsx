@@ -8,6 +8,7 @@ import { SourceTag } from "./source-tag";
 import { TrustChip } from "./trust-chip";
 import { trustOfResult } from "@/lib/community-core";
 import { WrongButton } from "@/components/community/wrong-sheet";
+import { YEAR_CHARS } from "@core/config/units";
 
 const STATUS_WORDS: Record<ResultRow["status"], string> = {
   official: "Official", unofficial: "Unofficial", "from-upload": "From your upload", "added-by-rider": "Added by rider", confirmed: "You confirmed",
@@ -16,7 +17,7 @@ const STATUS_WORDS: Record<ResultRow["status"], string> = {
 // One horse's results across producers: totals at the top, then each run with a big time (or place).
 export function ResultHistory({ group, limit }: { group: HorseResults; limit?: number }) {
   const rows = limit ? group.rows.slice(0, limit) : group.rows;
-  const since = group.since?.slice(0, 4);
+  const since = group.since?.slice(0, YEAR_CHARS);
   return (
     <section aria-labelledby={`h-${group.horse}`} className="rounded-[16px] border border-line bg-card">
       <header className="flex flex-wrap items-end gap-x-4 gap-y-1 border-b border-line px-4 py-3.5 md:px-5">

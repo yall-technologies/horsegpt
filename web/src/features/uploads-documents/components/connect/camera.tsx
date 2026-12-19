@@ -8,6 +8,8 @@ import { Button, Icon } from "@core/ui";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
 import type { CameraKind } from "../../domain/connect-data-shared";
 
+const REFRESH_MS = 10_000;
+
 export const KIND_LABEL: Record<CameraKind, string> = {
   hls: "Live video stream (.m3u8 link)",
   mjpeg: "Motion picture stream (MJPEG)",
@@ -87,7 +89,7 @@ export function CameraView({ name, url, kind }: { name: string; url: string; kin
 
   useEffect(() => {
     if (kind !== "image" || paused) return;
-    const t = setInterval(() => setTick((n) => n + 1), 10_000);
+    const t = setInterval(() => setTick((n) => n + 1), REFRESH_MS);
     return () => clearInterval(t);
   }, [kind, paused]);
 

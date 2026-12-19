@@ -8,6 +8,8 @@ import { plural, yearSpan } from "./words.ts";
 import type { Scene } from "./scene.ts";
 import type { Tally } from "./tally.ts";
 
+const CONFIDENCE = { subject: 0.7, other: 0.45 } as const;
+
 // Later results we already hold for the report horse (or dam), and possible matches that are asked, never added on a guess.
 export function laterResults(s: Scene, t: Tally, x: { resultRows: ResultRow[] }) {
   const { ctx, name, obj, dam, report, reportName } = s;
@@ -33,7 +35,7 @@ export function laterResults(s: Scene, t: Tally, x: { resultRows: ResultRow[] })
     const riderOfReport = !r.horse_name && report && r.rider && report.read.placings.some((p) => p.rider && normName(personName(p.rider)) === normName(r.rider!));
     if (!forSubject && !riderOfReport) continue;
     if (riderOfReport && resultRows.some((x) => x.note && x.date === r.date)) continue;
-    const conf = forSubject ? 0.7 : 0.45;
+    const conf = forSubject ? CONFIDENCE.subject : CONFIDENCE.other;
     if (forSubject) {
       possible[`possible-${r.id}`] = { ...resultFromExisting(r), source: SOURCE.registry, status: "confirmed" };
       steps.push({

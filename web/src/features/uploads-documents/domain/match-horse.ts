@@ -1,8 +1,14 @@
 import { type Match, type MatchContext, type RegistryHit, yearOf } from "./extract-core-shared.ts";
 import { normName } from "./norm-name.ts";
 
+/** Edit distance returned when two names are too far apart to compare. */
+const TOO_FAR = 9;
+/** Names this long or longer may match a registry name one letter off. */
+const MIN_NAME_FOR_SPELLING = 6;
+const CONFIDENCE = { regNo: 0.99, sameYear: 0.96, otherYear: 0.9, nameOnly: 0.93, spelling: 0.9 } as const;
+
 function editDistance(a: string, b: string): number {
-  if (Math.abs(a.length - b.length) > 2) return 9;
+  if (Math.abs(a.length - b.length) > 2) return TOO_FAR;
   // Two rolling rows of the edit table: prev = row i-1, cur = row i.
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
@@ -31,15 +37,15 @@ export function matchHorse(h: { name: string; reg_no?: string | null; year?: str
   });
   const top = pick[0];
   if (top) {
-    const m = base(pick, "linked", byNo.length ? 0.99 : sameYear.length ? 0.96 : year ? 0.9 : 0.93);
+    const m = base(pick, "linked", byNo.length ? CONFIDENCE.regNo : sameYear.length ? CONFIDENCE.sameYear : year ? CONFIDENCE.otherYear : CONFIDENCE.nameOnly);
     const ry = yearOf(top.foaled);
     if (year && ry && ry !== year) m.conflict = `foal year: paper ${year}, registry ${ry}`;
     else if (normName(top.name) !== key) m.conflict = `spelling: paper ${key}, registry ${normName(top.name)}`;
     return m;
   }
   // Close spelling (one letter off) at the same foal year: linked, with the spelling asked about.
-  const close = hits.filter((x) => key.length >= 6 && editDistance(normName(x.name), key) === 1 && (!year || !x.foaled || yearOf(x.foaled) === year));
-  if (close[0]) return { ...base(close, "linked", 0.9), conflict: `spelling: paper ${key}, registry ${normName(close[0].name)}` };
+  const close = hits.filter((x) => key.length >= MIN_NAME_FOR_SPELLING && editDistance(normName(x.name), key) === 1 && (!year || !x.foaled || yearOf(x.foaled) === year));
+  if (close[0]) return { ...base(close, "linked", CONFIDENCE.spelling), conflict: `spelling: paper ${key}, registry ${normName(close[0].name)}` };
   if (own) return { status: "linked", confidence: 0.95, ids: [], recordId: own.id, duplicates: 0 };
   return { status: "new", confidence: 1, ids: [], recordId: null, duplicates: 0 };
 }

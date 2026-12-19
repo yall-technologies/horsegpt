@@ -1,17 +1,22 @@
+
+const WIDE = { w: 16, h: 9 } as const;
+const TALL = { w: 4, h: 5 } as const;
+const REVOKE_AFTER_MS = 5000;
+const JPEG_QUALITY = 0.9;
 // Basic photo tools that run on the phone (no outside service): turn a photo a quarter turn, or crop it to a shape from the middle.
 export type CropShape = "original" | "square" | "wide" | "tall";
 export const CROP_LABEL: Record<CropShape, string> = { original: "Whole photo", square: "Square", wide: "Wide (16:9)", tall: "Tall (4:5)" };
-const RATIO: Record<CropShape, number | null> = { original: null, square: 1, wide: 16 / 9, tall: 4 / 5 };
+const RATIO: Record<CropShape, number | null> = { original: null, square: 1, wide: WIDE.w / WIDE.h, tall: TALL.w / TALL.h };
 
 async function load(file: File): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(file);
   try {
     return await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("That photo can't be edited here.")); i.src = url; });
-  } finally { setTimeout(() => URL.revokeObjectURL(url), 5000); }
+  } finally { setTimeout(() => URL.revokeObjectURL(url), REVOKE_AFTER_MS); }
 }
 const toFile = (c: HTMLCanvasElement, file: File) => new Promise<File>((res, rej) => {
   const png = file.type === "image/png";
-  c.toBlob((b) => (b ? res(new File([b], file.name.replace(/\.\w+$/, "") + (png ? ".png" : ".jpg"), { type: png ? "image/png" : "image/jpeg" })) : rej(new Error("That photo can't be edited here."))), png ? "image/png" : "image/jpeg", 0.9);
+  c.toBlob((b) => (b ? res(new File([b], file.name.replace(/\.\w+$/, "") + (png ? ".png" : ".jpg"), { type: png ? "image/png" : "image/jpeg" })) : rej(new Error("That photo can't be edited here."))), png ? "image/png" : "image/jpeg", JPEG_QUALITY);
 });
 
 export async function rotatePhoto(file: File): Promise<File> {

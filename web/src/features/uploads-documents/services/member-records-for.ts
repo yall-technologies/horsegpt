@@ -1,13 +1,14 @@
 import "server-only";
 import { AppHorse, AppPage, COLS, Cite, Sb, line } from "../domain/app-records-shared";
 import { horsePath } from "./horse-path";
+import { LIST } from "../config/limits";
 
 // The member's OWN farms and horses, put in the prompt on every question, so "which horses are at <my farm>" or
 // "how many horses do I have" never depends on the model choosing to call a lookup. Also the horses other people
 // shared with them (owner shares, ties, barn access). Ranches have 35+ horses: up to 400 are listed, one line each.
 export async function memberRecordsFor(sb: Sb, userId: string, cite: Cite): Promise<string | null> {
   const [pg, an, sh, ti] = await Promise.all([
-    sb.from("profiles").select("id,slug,kind,name,city,state").eq("owner_id", userId).in("kind", ["farm", "business", "trainer"]).limit(12),
+    sb.from("profiles").select("id,slug,kind,name,city,state").eq("owner_id", userId).in("kind", ["farm", "business", "trainer"]).limit(LIST.memberPages),
     sb.from("animals").select(COLS).eq("owner_id", userId).is("hidden_at", null).order("name").limit(400),
     sb.from("horse_shares").select("animal_id,role").eq("user_id", userId).is("revoked_at", null).limit(400),
     sb.from("animal_ties").select("animal_id,role").eq("party_user_id", userId).limit(400),

@@ -15,6 +15,7 @@ import { plural, listNames } from "./words.ts";
 import type { Scene } from "./scene.ts";
 import type { Tally } from "./tally.ts";
 import type { PersonTally } from "./person-tally.ts";
+import { LIST } from "../../config/limits.ts";
 
 // Step 5, report results: every placing, totals checked, rows already in our data matched instead of added.
 export function addReportStep(s: Scene, t: Tally, x: { newPeople: PersonTally[] }) {
@@ -33,7 +34,7 @@ export function addReportStep(s: Scene, t: Tally, x: { newPeople: PersonTally[] 
     const newRiders = newPeople;
     const years = [...new Set(rp.placings.map((p) => yearOf(isoDate(p.date))).filter(Boolean))].sort();
     const span = years.length ? (years.length > 1 ? `from ${years[0]} to ${years[years.length - 1]}` : `in ${years[0]}`) : "";
-    const examples = [...shows].slice(0, 4).map((s) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()));
+    const examples = [...shows].slice(0, LIST.exampleShows).map((s) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()));
     const matchedNames = dup.filter(Boolean).map((r) => r!.event);
     steps.push({
       id: "results", kind: "results", title: reportIsDam ? "Dam's earnings" : `${reportName}'s earnings`, sources: [reportSrc],

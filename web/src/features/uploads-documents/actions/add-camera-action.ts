@@ -6,6 +6,7 @@ import type { CameraKind } from "../domain/connect-data-shared";
 import { addCamera } from "../services/add-camera";
 import { myBarns } from "../services/my-barns";
 import { FormResult, str } from "../domain/connect-actions-shared";
+import { FIELD } from "../config/limits";
 
 const isId = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
@@ -14,11 +15,11 @@ const isId = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 const KINDS: CameraKind[] = ["hls", "mjpeg", "image", "page"];
 
 export async function addCameraAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const name = str(f, "name", 80);
+  const name = str(f, "name", FIELD.name);
   const url = str(f, "url", 500);
-  let kind = str(f, "kind", 10) as CameraKind;
-  const barnId = str(f, "barn", 40) || null;
-  const animalId = str(f, "horse", 40) || null;
+  let kind = str(f, "kind", FIELD.tiny) as CameraKind;
+  const barnId = str(f, "barn", FIELD.id) || null;
+  const animalId = str(f, "horse", FIELD.id) || null;
   if (!name) return { ok: false, message: "Give the camera a name, for example 'Foaling stall'." };
   if (!/^https:\/\/[^ ]{3,500}$/.test(url)) return { ok: false, message: "The camera link has to start with https:// (secure links only)." };
   if (!KINDS.includes(kind)) kind = /\.m3u8(\?|$)/i.test(url) ? "hls" : "page";

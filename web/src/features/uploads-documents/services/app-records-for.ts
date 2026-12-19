@@ -3,10 +3,11 @@ import { Cite, Sb, line } from "../domain/app-records-shared";
 import { findAppHorses } from "./find-app-horses";
 import { findAppPages } from "./find-app-pages";
 import { horsePath } from "./horse-path";
+import { LIST } from "../config/limits";
 
 // For the "Ask about this horse" button: what our own records hold under that name, put in the prompt.
 export async function appRecordsFor(sb: Sb, name: string, cite: Cite): Promise<string | null> {
-  const [horses, pages] = await Promise.all([findAppHorses(sb, name, 5), findAppPages(sb, name, undefined, 3)]);
+  const [horses, pages] = await Promise.all([findAppHorses(sb, name, LIST.appHorses), findAppPages(sb, name, undefined, LIST.appPages)]);
   if (!horses.length && !pages.length) return null;
   const farmIds = [...new Set(horses.map((h) => h.farm_id).filter((x): x is string => !!x))];
   const farms = new Map<string, string>();

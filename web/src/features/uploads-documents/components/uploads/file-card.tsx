@@ -4,10 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import type { FileInfo } from "../../domain/extract-core";
 import { Icon } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
+import { BYTES_PER_KB, BYTES_PER_MB } from "@core/config/units";
 
 export function sizeLabel(n: number) {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)} MB`;
-  if (n >= 1000) return `${Math.round(n / 1000)} KB`;
+  if (n >= BYTES_PER_MB) return `${(n / BYTES_PER_MB).toFixed(1)} MB`;
+  if (n >= BYTES_PER_KB) return `${Math.round(n / BYTES_PER_KB)} KB`;
   return `${n} bytes`;
 }
 const KIND: Record<FileInfo["kind"], string> = { photo: "Photo", pdf: "PDF", video: "Video", sheet: "Spreadsheet", other: "File" };

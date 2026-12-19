@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Line, Proposal } from "../../domain/extract-core";
 import { Icon, type IconName } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
+import { LIST } from "../../config/limits";
 
 function Group({ icon, title, count, lines }: { icon: IconName; title: string; count?: string; lines: Line[] }) {
   if (!lines.length) return null;
@@ -48,7 +49,7 @@ export function AddsPanel({ proposal, footer }: { proposal: Proposal; footer?: R
 // Phone: the same list folded into a cream bar under the top bar.
 export function AddsBar({ proposal }: { proposal: Proposal }) {
   const [open, setOpen] = useState(false);
-  const first = [...proposal.adds.creates, ...proposal.adds.links].slice(0, 3).map((l) => l.strong).join(", ");
+  const first = [...proposal.adds.creates, ...proposal.adds.links].slice(0, LIST.previewNames).map((l) => l.strong).join(", ");
   return (
     <div className="border-b border-line bg-side lg:hidden">
       <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)}

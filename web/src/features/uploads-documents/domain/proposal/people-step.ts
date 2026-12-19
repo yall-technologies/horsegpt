@@ -6,6 +6,9 @@ import type { Scene } from "./scene.ts";
 import type { Tally } from "./tally.ts";
 import type { PersonTally } from "./person-tally.ts";
 
+/** Width of the role column in the quoted paper text. */
+const ROLE_COLUMN = 15;
+
 // Step 4, people: breeder and owner on the paper, owners and riders on a report. One person per name.
 export function addPeopleStep(s: Scene, t: Tally) {
   const { extractions, ctx, subjectE, reportSrc } = s;
@@ -33,7 +36,7 @@ export function addPeopleStep(s: Scene, t: Tally) {
       sources: keyPerson.sources,
       text: `**${keyPerson.name.toUpperCase()}** is the ${listNames(keyPerson.paperRoles)} on the paper${known(keyPerson.name) ? ", already in our records" : ""}${rr.length && reportSrc ? `, and the ${reportSrc.label.replace(/^From /, "")}${he} ${listNames(rr.map((r) => `${r.horse}'s ${r.role}${r.years ? ` in ${r.years.replace("-", " to ")}` : ""}`))}` : ""}. ${places(keyPerson) > 1 ? `One person, ${places(keyPerson)} places. ` : ""}Link?`,
       confidence: Math.min(...subjectE.read.people.map((p) => p.confidence ?? 1)),
-      quote: { label: "Registration paper (town not shown)", text: subjectE.read.people.map((p) => `${p.role === "owner" ? "CURRENT OWNER" : p.role.toUpperCase()}`.padEnd(15) + p.name.toUpperCase()).join("\n") },
+      quote: { label: "Registration paper (town not shown)", text: subjectE.read.people.map((p) => `${p.role === "owner" ? "CURRENT OWNER" : p.role.toUpperCase()}`.padEnd(ROLE_COLUMN) + p.name.toUpperCase()).join("\n") },
       answers: [{ id: "link", label: "Link", primary: true }, { id: "skip", label: "Skip" }],
     });
     links.push({ strong: keyPerson.name, rest: keyPerson.paperRoles.map((r) => r.replace("current ", "")).join(", ") });

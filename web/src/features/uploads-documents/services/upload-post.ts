@@ -7,13 +7,14 @@ import { saveConfirmed } from "./save-confirmed";
 import { saveReview } from "./save-review";
 import { uploadRowIds } from "./upload-row-ids";
 import { addResults, confirmResults } from "@/lib/data/results";
+import { FIELD, LIST } from "../config/limits";
 
 // The review comes back from the phone with the answers (it is also kept with the files, but the phone's copy is the one answered). It only shapes what the member saves to their own horse and runs, which
 // row security already limits to what they may write themselves.
 const Body = z.object({
-  decisions: z.record(z.string().max(80), z.string().max(40)),
+  decisions: z.record(z.string().max(FIELD.name), z.string().max(FIELD.id)),
   proposal: z.custom<Proposal>((v) => typeof v === "object" && v !== null && Array.isArray((v as Proposal).steps) && typeof (v as Proposal).draft === "object"),
-  extractions: z.array(z.custom<Extraction>((v) => typeof v === "object" && v !== null && "read" in (v as object) && "file" in (v as object))).max(6),
+  extractions: z.array(z.custom<Extraction>((v) => typeof v === "object" && v !== null && "read" in (v as object) && "file" in (v as object))).max(LIST.extractionsPerPost),
 });
 
 

@@ -9,6 +9,8 @@ import { importLogs } from "../services/import-logs";
 import { checkHealth, checkHorses, checkRides, type HealthRow, type HorseRow, type ImportKind, type RideRow, type RowCheck } from "@/lib/travel/imports";
 import { getTz } from "@core/config/tz";
 import { str } from "../domain/connect-actions-shared";
+import { FIELD, FILE } from "../config/limits";
+import { YEAR_CHARS } from "@core/config/units";
 
 // ---- CSV imports: check first (preview), then save ----
 export type ImportState = {
@@ -31,32 +33,32 @@ async function horseRefs() {
 
 async function check(kind: ImportKind, csv: string) {
   const today = todayIn(await getTz());
-  if (kind === "horses") return checkHorses(csv, (await listHorses()).rows.flatMap((h) => [callName(h)]), Number(today.slice(0, 4)));
+  if (kind === "horses") return checkHorses(csv, (await listHorses()).rows.flatMap((h) => [callName(h)]), Number(today.slice(0, YEAR_CHARS)));
   if (kind === "health") return checkHealth(csv, await horseRefs(), await careKinds(), today);
   return checkRides(csv, await horseRefs(), today);
 }
 
 
 export async function importCsvAction(prev: ImportState, f: FormData): Promise<ImportState> {
-  const kind = (["horses", "health", "rides"] as const).find((k) => k === str(f, "kind", 10)) ?? prev.kind;
+  const kind = (["horses", "health", "rides"] as const).find((k) => k === str(f, "kind", FIELD.tiny)) ?? prev.kind;
   const base: ImportState = { kind, step: "start", message: null, ok: false };
-  if (str(f, "step", 10) === "reset") return base;
+  if (str(f, "step", FIELD.tiny) === "reset") return base;
   let csv = String(f.get("csv") ?? "");
-  let fileName = str(f, "fileName", 120);
+  let fileName = str(f, "fileName", FIELD.line);
   const file = f.get("file");
   if (file && typeof file === "object" && "text" in file && (file as File).size > 0) {
     const fl = file as File;
-    if (fl.size > 900_000) return { ...base, message: "That file is too big (over 900 KB). Split it into smaller files." };
+    if (fl.size > FILE.csvMaxBytes) return { ...base, message: "That file is too big (over 900 KB). Split it into smaller files." };
     csv = await fl.text();
-    fileName = fl.name.slice(0, 120);
+    fileName = fl.name.slice(0, FIELD.line);
   }
   if (!csv.trim()) return { ...base, message: "Pick a CSV file first." };
-  if (csv.length > 900_000) return { ...base, message: "That file is too big (over 900 KB). Split it into smaller files." };
+  if (csv.length > FILE.csvMaxBytes) return { ...base, message: "That file is too big (over 900 KB). Split it into smaller files." };
   const res = await check(kind, csv);
   if (res.problem) return { ...base, message: res.problem };
   const good = res.rows.filter((r) => r.ok);
   const view = res.rows.map((r) => ({ line: r.line, ok: r.ok, errors: r.errors, show: r.show }));
-  if (str(f, "step", 10) !== "save") {
+  if (str(f, "step", FIELD.tiny) !== "save") {
     return {
       kind, step: "preview", ok: good.length > 0, csv, fileName, headers: HEAD[kind], rows: view, good: good.length,
       message: good.length === res.rows.length ? `All ${good.length} rows look right. Check them, then tap Save.`

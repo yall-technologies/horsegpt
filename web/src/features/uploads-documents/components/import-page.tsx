@@ -9,12 +9,13 @@ import { callName, listHorses } from "@/lib/data/care";
 import { recentImports } from "../services/recent-imports";
 import { METERS_PER_MILE } from "@/lib/travel/gpx";
 import { getTz } from "@core/config/tz";
+import { LIST } from "../config/limits";
 
 export const importMetadata: Metadata = { title: "Import" };
 
 export async function ImportPage() {
   const tz = await getTz();
-  const [horses, recent] = await Promise.all([listHorses(), recentImports(10)]);
+  const [horses, recent] = await Promise.all([listHorses(), recentImports(LIST.recentImports)]);
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
   return (
     <div className="mx-auto grid max-w-[960px] gap-6">

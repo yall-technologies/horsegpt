@@ -1,6 +1,9 @@
 import "server-only";
 import { inflateSync } from "node:zlib";
 
+/** A text move this far left in the PDF means a space between words. */
+const WORD_GAP = 200;
+
 // Text out of a PDF without extra packages: inflates each content stream and reads the text-showing
 // operators (Tj, TJ, ', "). Good for printed reports such as Equistat; scanned PDFs have no text layer,
 // so a short result means "send the PDF itself to the model" instead.
@@ -52,7 +55,7 @@ function showText(content: string): string {
       const arr = stack.at(-1) ?? "";
       for (const part of arr.match(/\((?:\\.|[^\\)])*\)|-?\d*\.?\d+/g) ?? []) {
         if (part.startsWith("(")) line += unescape(part.slice(1, -1));
-        else if (Number(part) < -200) line += " ";
+        else if (Number(part) < -WORD_GAP) line += " ";
       }
       stack.length = 0;
     } else if (t === "Td" || t === "TD") {

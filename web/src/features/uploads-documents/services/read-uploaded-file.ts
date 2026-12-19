@@ -7,6 +7,7 @@ import { pdfWords } from "./pdf-words";
 import type { UploadFile } from "../domain/uploads-data-shared";
 import { IMAGE_TYPES, mediaOnly } from "../domain/uploads-ai-shared";
 import { emptyPdfRead } from "./empty-pdf-read";
+import { FILE } from "../config/limits";
 
 // iPhone photos (HEIC) are turned into JPEG here when a browser sent them as they are (laptops can't convert HEIC):
 // the reading models don't take HEIC. The stored file stays the original.
@@ -47,13 +48,13 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
     const chunks = textChunks(text);
     if (chunks.length > 1) return readInPieces(file, chunks, n, t0);
     // No words and a tiny file: a blank page, not a scan (a scanned page is a picture of tens of KB or more).
-    if (!text.trim() && bytes.length < 25_000) return { read: emptyPdfRead(file.name), model: null, error: null, ms: Date.now() - t0, pages };
+    if (!text.trim() && bytes.length < FILE.emptyPdfMaxBytes) return { read: emptyPdfRead(file.name), model: null, error: null, ms: Date.now() - t0, pages };
     if (text.trim()) pdfTextOnly = [intro, { type: "text", text: `Text of the PDF (${n || "?"} pages):\n${text}` }];
-    content = text.replace(/\s+/g, "").length > 300 && pdfTextOnly
+    content = text.replace(/\s+/g, "").length > FILE.pdfTextMinChars && pdfTextOnly
       ? pdfTextOnly
       : [intro, { type: "file", data: bytes, mediaType: "application/pdf" }];
   } else {
-    content = [intro, { type: "text", text: new TextDecoder().decode(bytes.slice(0, 200_000)) }];
+    content = [intro, { type: "text", text: new TextDecoder().decode(bytes.slice(0, FILE.plainTextMaxBytes)) }];
   }
   const attempt = async (c: typeof content) => {
     const { output, model } = await readStructured({ system: await livePrompt("uploads.extract"), messages: [{ role: "user", content: c }], schema: FileReadSchema, repair: repairFileRead });
@@ -85,7 +86,7 @@ async function readInPieces(file: UploadFile, chunks: string[], n: number, t0: n
       } catch (e) { error = (e as Error).message; }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(4, chunks.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(FILE.readWorkers, chunks.length) }, worker));
   const got = reads.filter((r): r is FileRead => !!r);
   if (got.length < chunks.length) console.error(`[uploads] ${file.name}: read ${got.length} of ${chunks.length} parts${error ? ` (${error})` : ""}`);
   const read = got.length ? mergeReads(got) : null;

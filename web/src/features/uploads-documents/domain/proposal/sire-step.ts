@@ -3,6 +3,7 @@ import { normName } from "../norm-name.ts";
 import { plural, listNames, uniqueFoals } from "./words.ts";
 import type { Scene } from "./scene.ts";
 import type { Tally } from "./tally.ts";
+import { LIST } from "../../config/limits.ts";
 
 // Step 3: the sire, created as a stallion page or linked.
 export function addSireStep(s: Scene, t: Tally): void {
@@ -16,7 +17,7 @@ export function addSireStep(s: Scene, t: Tally): void {
     if (m.status === "new") {
       steps.push({
         id: "sire", kind: "sire", title: "Sire has no page yet", sources: [src],
-        text: `**${sire.name}**${sire.reg_no ? ` ${sire.reg_no}` : ""} ${others.length ? `shows up in ${plural(others.length, "other horse's pedigree", "other horses' pedigrees")} (${listNames(others.slice(0, 4))}) but has no page. Create his stallion page and link all ${foals.length + 1} foals?` : "has no page yet. Create his stallion page?"}`,
+        text: `**${sire.name}**${sire.reg_no ? ` ${sire.reg_no}` : ""} ${others.length ? `shows up in ${plural(others.length, "other horse's pedigree", "other horses' pedigrees")} (${listNames(others.slice(0, LIST.otherHorses))}) but has no page. Create his stallion page and link all ${foals.length + 1} foals?` : "has no page yet. Create his stallion page?"}`,
         confidence: sire.confidence,
         answers: [{ id: "create", label: "Create", primary: true }, { id: "skip", label: "Skip" }],
       });

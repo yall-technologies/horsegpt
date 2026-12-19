@@ -9,8 +9,12 @@ import { Note, Submit } from "@/components/travel/ui";
 import { METERS_PER_MILE, parseGpx, type ParsedRide } from "@/lib/travel/gpx";
 import { TEMPLATES, templateCsv, type ImportKind } from "@/lib/travel/imports";
 import { RouteSketch } from "./route-sketch";
+import { FILE, LIST } from "../../config/limits";
 
-const miles = (m: number) => (m / METERS_PER_MILE).toFixed(m < 16_000 ? 2 : 1);
+/** Short rides (about 10 miles or less) show two decimals. */
+const TWO_DECIMALS_UNDER_M = 16_000;
+
+const miles = (m: number) => (m / METERS_PER_MILE).toFixed(m < TWO_DECIMALS_UNDER_M ? 2 : 1);
 
 export function TemplateLink({ kind }: { kind: ImportKind }) {
   return (
@@ -90,8 +94,8 @@ export function GpxImport({ horses, today }: { horses: { id: string; name: strin
   const id = useId();
   const read = async (files: FileList | null) => {
     const out: Picked[] = [];
-    for (const f of Array.from(files ?? []).slice(0, 20)) {
-      if (f.size > 25_000_000) { out.push({ file: f.name, ride: null, error: "That file is over 25 MB.", date: today, result: null }); continue; }
+    for (const f of Array.from(files ?? []).slice(0, LIST.gpxFilesAtOnce)) {
+      if (f.size > FILE.rideFileMaxBytes) { out.push({ file: f.name, ride: null, error: "That file is over 25 MB.", date: today, result: null }); continue; }
       try {
         const ride = parseGpx(await f.text());
         out.push({ file: f.name, ride, error: null, date: ride.date && ride.date <= today ? ride.date : today, result: null });

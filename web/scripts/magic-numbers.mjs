@@ -1,4 +1,4 @@
-// No-magic-numbers ratchet (Kinnon, Dec 19: approved with ceiling 579; it can only go down).
+// No-magic-numbers ratchet (Kinnon, Dec 19: approved with ceiling 579, lowered to 499 on Dec 19; it can only go down).
 // Counts bare numbers in the rebuilt code (web/src: core + mini-apps) with @typescript-eslint/no-magic-numbers.
 // Allowed without a name: 0, 1, -1, 2, 100, HTTP status codes, array indexes, default values, enums, numeric
 // literal types and readonly class fields. Everything else should be a named constant, or a setting on the admin
@@ -8,7 +8,7 @@ import { ESLint } from "eslint";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-const CEILING = 579;
+const CEILING = 499;
 const WEB = join(dirname(fileURLToPath(import.meta.url)), "..");
 const HTTP = [200, 201, 204, 301, 302, 303, 307, 308, 400, 401, 403, 404, 405, 409, 410, 413, 422, 429, 500, 502, 503, 504];
 

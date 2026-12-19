@@ -4,6 +4,11 @@ import { TrustChip } from "./trust-chip";
 import { type TrustLevel } from "@/lib/community-core";
 import { SectionCard } from "./section-card";
 
+const PUBLISHED_SOURCE: TrustLevel = 3;
+const COMMUNITY_WITH_PROOF: TrustLevel = 4;
+/** Each parent spans four grid rows (its two parents and four grandparents). */
+const ROWS_PER_PARENT = 4;
+
 // Pedigree: sire and dam big, then the grandparents and great-grandparents, each with its match status.
 const STATUS: Record<PedNode["status"], string> = { new: "New page", linked: "Linked · registry match", skipped: "Not saved", unknown: "UNKNOWN" };
 function nodeStatus(n: PedNode) {
@@ -14,7 +19,7 @@ function nodeStatus(n: PedNode) {
 // member sent, it's community with proof (T4) until an association record or DNA backs it.
 function parentTrust(n: PedNode): TrustLevel | null {
   if (n.path !== "S" && n.path !== "D") return null;
-  return n.status === "linked" ? 3 : n.status === "new" ? 4 : null;
+  return n.status === "linked" ? PUBLISHED_SOURCE : n.status === "new" ? COMMUNITY_WITH_PROOF : null;
 }
 function PedCard({ n, big }: { n: PedNode | undefined; big?: boolean }) {
   if (!n) return <div className="rounded-[12px] border border-dashed border-line px-3 py-2 text-[15px] text-muted">UNKNOWN</div>;
@@ -41,7 +46,7 @@ export function PedigreeCard({ record }: { record: HorseRecordData }) {
           <span>Parents</span><span>Grandparents</span><span>Great-grandparents</span>
         </div>
         <div className="grid grid-cols-3 grid-rows-8 gap-x-4 gap-y-2">
-          {["S", "D"].map((p, i) => <div key={p} className="col-start-1 row-span-4 self-center" style={{ gridRowStart: i * 4 + 1 }}><PedCard n={at(p)} big /></div>)}
+          {["S", "D"].map((p, i) => <div key={p} className="col-start-1 row-span-4 self-center" style={{ gridRowStart: i * ROWS_PER_PARENT + 1 }}><PedCard n={at(p)} big /></div>)}
           {["SS", "SD", "DS", "DD"].map((p, i) => <div key={p} className="col-start-2 row-span-2 self-center" style={{ gridRowStart: i * 2 + 1 }}><PedCard n={at(p)} /></div>)}
           {gg.map((p, i) => <div key={p} className="col-start-3" style={{ gridRowStart: i + 1 }}><PedCard n={at(p)} /></div>)}
         </div>

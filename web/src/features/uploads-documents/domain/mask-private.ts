@@ -1,4 +1,6 @@
 
+const MIN_CARD_DIGITS = 13;
+
 
 // ---------- Privacy ----------
 
@@ -17,7 +19,7 @@ const CARD = /\b(?:\d[ -]?){13,19}\b/g;
 export function maskPrivate(text: string): string {
   return text
     .replace(EMAIL, "[email hidden]")
-    .replace(CARD, (m) => (m.replace(/\D/g, "").length >= 13 ? "[number hidden]" : m))
+    .replace(CARD, (m) => (m.replace(/\D/g, "").length >= MIN_CARD_DIGITS ? "[number hidden]" : m))
     .replace(PHONE, "[phone hidden]")
     .replace(POBOX, "[address hidden]")
     .replace(STREET, "[address hidden]");

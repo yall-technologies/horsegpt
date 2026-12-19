@@ -1,6 +1,7 @@
 // Event flyer import: what the model returns when it reads a show flyer, prize list or show bill (photo or PDF).
 // The answer only fills a DRAFT event that the member checks and fixes before saving. No server imports here.
 import { z } from "zod";
+import { FIELD, LIST } from "../config/limits.ts";
 
 const FlyerClass = z.object({
   name: z.string().describe("Class name exactly as printed, e.g. 'Open 4D' or 'Youth Barrels'."),
@@ -45,7 +46,7 @@ export function draftFromFlyer(r: FlyerRead, fallbackDate: string): DraftFromFly
   const start = ymd(r.starts_on);
   const end = ymd(r.ends_on);
   const state = r.state && /^[A-Za-z]{2}$/.test(r.state.trim()) ? r.state.trim().toUpperCase() : null;
-  const link = r.payment_link && /^https:\/\/\S+$/.test(r.payment_link.trim()) ? r.payment_link.trim().slice(0, 300) : null;
+  const link = r.payment_link && /^https:\/\/\S+$/.test(r.payment_link.trim()) ? r.payment_link.trim().slice(0, FIELD.link) : null;
   const close = ymd(r.entries_close);
   const extras: DraftFromFlyer["extras"] = [];
   const sp = cents(r.stall_price);
@@ -53,14 +54,14 @@ export function draftFromFlyer(r: FlyerRead, fallbackDate: string): DraftFromFly
   const rv = cents(r.rv_price);
   if (rv != null) extras.push({ kind: "rv", label: "RV hookup (per night)", priceCents: rv });
   return {
-    name: clip(r.name, 160) ?? "Event from flyer",
+    name: clip(r.name, FIELD.place) ?? "Event from flyer",
     kind: r.kind ?? "show",
     startsOn: start ?? fallbackDate,
     endsOn: start && end && end >= start ? end : null,
-    venue: clip(r.venue, 160), city: clip(r.city, 80), state,
+    venue: clip(r.venue, FIELD.place), city: clip(r.city, FIELD.name), state,
     entriesCloseAt: close ? `${close}T23:59:00Z` : null,
-    paymentLink: link, contact: clip(r.contact, 300), about: clip(r.about, 4000),
-    classes: r.classes.slice(0, 60).map((c) => ({ name: clip(c.name, 120) ?? "Class", feeCents: cents(c.entry_fee) ?? 0, addedCents: cents(c.added_money) ?? 0 }))
+    paymentLink: link, contact: clip(r.contact, FIELD.para), about: clip(r.about, FIELD.longText),
+    classes: r.classes.slice(0, LIST.flyerClasses).map((c) => ({ name: clip(c.name, FIELD.line) ?? "Class", feeCents: cents(c.entry_fee) ?? 0, addedCents: cents(c.added_money) ?? 0 }))
       .filter((c) => c.name.length > 0),
     extras,
   };

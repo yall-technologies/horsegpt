@@ -1,6 +1,9 @@
 import "server-only";
 import type { Decisions, Extraction, FileInfo, Proposal } from "./extract-core.ts";
 import { kindOf } from "../services/kind-of.ts";
+import { MS_PER_MINUTE } from "../../../core/config/units.ts";
+
+const STALE_MINUTES = 30;
 
 // Every read and write for smart uploads and the records they make. Each function returns a plain
 // result: { ok: true, data } or { ok: false, error, missing } so screens can show an empty or error state
@@ -43,7 +46,7 @@ export type UploadRow = {
 
 // A batch still "queued" with no review after 30 minutes was never read (the app reads files while you wait):
 // show "Couldn't read" instead of "Reading" forever.
-const STALE_MS = 30 * 60_000;
+const STALE_MS = STALE_MINUTES * MS_PER_MINUTE;
 
 const stale = (rows: { created_at: string }[]) => rows.every((r) => Date.now() - Date.parse(r.created_at) > STALE_MS);
 

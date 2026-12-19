@@ -3,6 +3,7 @@ import { personName, type MatchContext, type RegistryFoal, type RegistryHit, nor
 import { getFoals, getPedigree, searchHorses } from "@/lib/registry";
 import { findExistingResults } from "@/lib/data/results";
 import { myRecordsForMatching } from "./my-records-for-matching";
+import { LIST } from "../config/limits";
 
 // Looks up everything the matcher needs: registry rows for every name read, foals of the sire and dam,
 // the member's own records and results we already hold. Any lookup that fails just matches nothing.
@@ -14,7 +15,7 @@ export async function matchContext(extractions: Extraction[]): Promise<MatchCont
     for (const a of e.read.ancestors) names.add(a.name);
     for (const p of e.read.placings) if (p.rider) riders.add(personName(p.rider));
   }
-  const list = [...names].slice(0, 20);
+  const list = [...names].slice(0, LIST.matchNames);
   let registryDown = false;
   const hits: Record<string, RegistryHit[]> = {};
   await Promise.all(list.map(async (n) => {

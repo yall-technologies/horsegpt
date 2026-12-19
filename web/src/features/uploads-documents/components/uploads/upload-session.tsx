@@ -7,8 +7,10 @@ import { ErrorState } from "@core/ui/error-state";
 import { LoadingRows } from "@core/ui/skeleton";
 import { FileCard } from "./file-card";
 import { UploadReview, type ReviewState } from "./upload-review";
+import { FIELD, FILE } from "../../config/limits";
+import { BYTES_PER_MIB, HEX_RADIX } from "@core/config/units";
 
-const DIRECT_OVER = 4 * 1024 * 1024; // bigger files go straight to the member's private folder from the phone
+const DIRECT_OVER = FILE.directUploadMiB * BYTES_PER_MIB; // bigger files go straight to the member's private folder from the phone
 
 function kindOf(f: File) {
   if (f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name)) return "photo" as const;
@@ -52,11 +54,11 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
         const { data } = await sb.auth.getUser();
         if (!data.user) throw new Error("Sign in again to send big files.");
         for (const [i, f] of big.entries()) {
-          const path = `${data.user.id}/${uploadId.current}/big-${i}-${f.name.replace(/[^\w.-]+/g, "_").slice(-80)}`;
+          const path = `${data.user.id}/${uploadId.current}/big-${i}-${f.name.replace(/[^\w.-]+/g, "_").slice(-FIELD.name)}`;
           const { error: e } = await sb.storage.from("records").upload(path, f, { contentType: f.type || ({ heic: "image/heic", heif: "image/heif", mov: "video/quicktime", mp4: "video/mp4", m4v: "video/mp4", pdf: "application/pdf" } as Record<string, string>)[f.name.split(".").pop()?.toLowerCase() ?? ""] || "application/octet-stream" });
           if (e) throw new Error(/not found/i.test(e.message) ? "File storage isn't switched on yet, so nothing was uploaded." : "A big file didn't upload. Check your signal and try again.");
           // The file's fingerprint, so the same file added twice is caught without reading it back on the server.
-          const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer())), (b) => b.toString(16).padStart(2, "0")).join("");
+          const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer())), (b) => b.toString(HEX_RADIX).padStart(2, "0")).join("");
           stored.push({ path, name: f.name, size: f.size, type: f.type, sha256: hash });
         }
       }

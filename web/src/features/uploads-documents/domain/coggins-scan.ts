@@ -3,6 +3,12 @@
 // saved from the AI alone.
 import { z } from "zod";
 import { cogginsExpiry } from "../../../../lib/vaccines.ts";
+import { FIELD } from "../config/limits.ts";
+import { MS_PER_DAY } from "../../../core/config/units.ts";
+
+const TWO_DIGIT_YEAR_BASE = 2000;
+/** A Coggins test older than this is not a real date read from the paper. */
+const EARLIEST_TEST_YEAR = 1990;
 
 /** The marker line the test stand-in model looks for (scripts/mock-services.mjs). */
 export const COGGINS_TASK = "[HorseGPT vision task: coggins]";
@@ -11,14 +17,14 @@ export const COGGINS_TASK = "[HorseGPT vision task: coggins]";
 const s = (max: number) => z.string().max(max).catch("");
 export const CogginsReading = z.object({
   is_coggins: z.boolean().catch(true),
-  horse_name: s(120),
-  test_date: s(20),
-  expires_on: s(20),
-  result: s(20),
-  lab: s(160),
-  accession_no: s(60),
-  vet_name: s(120),
-  notes: s(300),
+  horse_name: s(FIELD.line),
+  test_date: s(FIELD.short),
+  expires_on: s(FIELD.short),
+  result: s(FIELD.short),
+  lab: s(FIELD.place),
+  accession_no: s(FIELD.label),
+  vet_name: s(FIELD.line),
+  notes: s(FIELD.para),
 });
 export type CogginsReading = z.infer<typeof CogginsReading>;
 
@@ -30,10 +36,10 @@ export function cleanDate(v: string | null | undefined): string | null {
   const iso = YMD.exec(t);
   const us = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/.exec(t);
   if (iso) { const [, yy = "", mm = "", dd = ""] = iso; y = +yy; m = +mm; d = +dd; }
-  else if (us) { const [, mm = "", dd = "", yy = ""] = us; m = +mm; d = +dd; y = yy.length === 2 ? 2000 + +yy : +yy; }
+  else if (us) { const [, mm = "", dd = "", yy = ""] = us; m = +mm; d = +dd; y = yy.length === 2 ? TWO_DIGIT_YEAR_BASE + +yy : +yy; }
   else return null;
   const dt = new Date(Date.UTC(y, m - 1, d));
-  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d || y < 1990) return null;
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d || y < EARLIEST_TEST_YEAR) return null;
   return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
@@ -73,7 +79,7 @@ export type GateCoggins = { state: "ok" | "soon" | "expired" | "none"; words: st
 export function gateCoggins(c: { testedOn: string | null; expiresOn: string | null } | null | undefined, onDay: string, soonDays = 30): GateCoggins {
   if (!c?.testedOn) return { state: "none", words: "No Coggins on file" };
   const exp = c.expiresOn ?? cogginsExpiry(c.testedOn);
-  const days = Math.round((Date.parse(`${exp}T00:00:00Z`) - Date.parse(`${onDay}T00:00:00Z`)) / 86_400_000);
+  const days = Math.round((Date.parse(`${exp}T00:00:00Z`) - Date.parse(`${onDay}T00:00:00Z`)) / MS_PER_DAY);
   if (days < 0) return { state: "expired", words: `Coggins expired ${exp}` };
   if (days <= soonDays) return { state: "soon", words: `Coggins good until ${exp} (${days} day${days === 1 ? "" : "s"} left)` };
   return { state: "ok", words: `Coggins good until ${exp}` };

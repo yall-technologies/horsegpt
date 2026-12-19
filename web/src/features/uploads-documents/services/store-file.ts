@@ -4,8 +4,9 @@ import { BUCKET, Result, UploadFile, ok } from "../domain/uploads-data-shared";
 import { kindOf } from "./kind-of";
 import { mimeOf } from "./mime-of";
 import { sha256Of } from "./sha256-of";
+import { FIELD } from "../config/limits";
 
-const safeName = (n: string) => n.replace(/[^\w.-]+/g, "_").slice(-80) || "file";
+const safeName = (n: string) => n.replace(/[^\w.-]+/g, "_").slice(-FIELD.name) || "file";
 
 
 // Stores one file in the member's private folder. Fails plainly when the bucket isn't there yet.

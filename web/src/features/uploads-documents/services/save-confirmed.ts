@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import type { Decisions, HorseRecordData, WritePlan } from "../domain/extract-core";
 import { Result, fail, ok } from "../domain/uploads-data-shared";
+import { FIELD, LIST } from "../config/limits";
 
 const SEXES = new Set(["mare", "stallion", "gelding", "filly", "colt"]);
 
@@ -16,9 +17,9 @@ export async function saveConfirmed(batchId: string, _decisions: Decisions, reco
   const { data: auth } = await sb.auth.getUser();
   if (!auth.user) return { ok: false, error: "Sign in again to save." };
   const reg = plan.horse.registry_ids[0] ?? null;
-  const name = plan.horse.name.trim().slice(0, 120) || record.name.slice(0, 120);
+  const name = plan.horse.name.trim().slice(0, FIELD.line) || record.name.slice(0, FIELD.line);
   // The same horse already on the member's list (same registry record, or same name): use it.
-  const mine = await sb.from("animals").select("id,name,registry_ref").eq("owner_id", auth.user.id).is("hidden_at", null).limit(1000);
+  const mine = await sb.from("animals").select("id,name,registry_ref").eq("owner_id", auth.user.id).is("hidden_at", null).limit(LIST.myHorses);
   if (mine.error) return fail(mine.error, "Saving the horse");
   const same = ((mine.data ?? []) as { id: string; name: string; registry_ref: string | null }[])
     .find((h) => (reg && h.registry_ref === reg) || h.name.trim().toUpperCase() === name.toUpperCase());
@@ -28,7 +29,7 @@ export async function saveConfirmed(batchId: string, _decisions: Decisions, reco
     const sex = record.sex?.toLowerCase().trim() ?? "";
     const { data, error } = await sb.from("animals").insert({
       name, registry_ref: reg, sex: SEXES.has(sex) ? sex : null, foal_year: foaled ? Number(foaled) : null,
-      sire: record.pedigree.find((p) => p.path === "S")?.name.slice(0, 120) ?? null, dam: record.pedigree.find((p) => p.path === "D")?.name.slice(0, 120) ?? null,
+      sire: record.pedigree.find((p) => p.path === "S")?.name.slice(0, FIELD.line) ?? null, dam: record.pedigree.find((p) => p.path === "D")?.name.slice(0, FIELD.line) ?? null,
     }).select("id").single();
     if (error || !data) return fail(error, "Saving the horse");
     recordId = (data as { id: string }).id;
@@ -41,7 +42,7 @@ export async function saveConfirmed(batchId: string, _decisions: Decisions, reco
       if ((n.status !== "new" && n.status !== "linked") || !/^[SD]{1,5}$/.test(n.path) || !n.name.trim()) continue;
       const path = [...n.path].map((c) => (c === "S" ? "sire" : "dam")).join(".");
       const { error } = await sb.rpc("animal_ancestor_set", {
-        p_animal: recordId, p_path: path, p_registry_id: n.regNo?.slice(0, 80) ?? null, p_name: n.name.slice(0, 120), p_parent_animal: null, p_source: "upload", p_source_ref: `upload:${batchId}`,
+        p_animal: recordId, p_path: path, p_registry_id: n.regNo?.slice(0, FIELD.name) ?? null, p_name: n.name.slice(0, FIELD.line), p_parent_animal: null, p_source: "upload", p_source_ref: `upload:${batchId}`,
       });
       if (error) console.error("[uploads] animal_ancestor_set:", error.message);
     }

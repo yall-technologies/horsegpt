@@ -9,6 +9,7 @@ import { FactGrid } from "../records/fact-grid";
 import { QuoteBox } from "../records/quote-box";
 import { Rich } from "../records/rich";
 import { Confidence, SourceTags } from "../records/source-tag";
+import { LIST } from "../../config/limits";
 
 export type ReviewState = { answered: number; total: number; done: boolean; saving: boolean; saved: boolean };
 
@@ -128,7 +129,7 @@ function StepCard({ step, n, onAnswer, chosen, headingRef }: {
   const [showRows, setShowRows] = useState(false);
   const [all, setAll] = useState(false);
   const rows = step.rows ?? [];
-  const shown = all ? rows : rows.slice(0, 10);
+  const shown = all ? rows : rows.slice(0, LIST.reviewRows);
   return (
     <section aria-labelledby={`step-${step.id}`} className="grid grid-cols-1 gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -167,7 +168,7 @@ function StepCard({ step, n, onAnswer, chosen, headingRef }: {
               ))}
             </tbody>
           </table>
-          {rows.length > 10 && (
+          {rows.length > LIST.reviewRows && (
             <button type="button" onClick={() => setAll((v) => !v)} className="min-h-12 w-full border-t border-line font-semibold text-teal-dark hover:bg-soft">
               {all ? "Show fewer" : `Show all ${rows.length}`}
             </button>

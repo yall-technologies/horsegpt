@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useState, useTransition } from "react";
 import { loadLinkOptionsAction } from "../../actions/load-link-options-action";
 import { saveLinksAction } from "../../actions/save-links-action";
 import { KIND_WORD, type LinkRef } from "../../domain/links";
+import { LIST } from "../../config/limits";
 
 // "Link to": type to find your horses, farms or barns, businesses and other animals, tap to add as a chip, link several.
 // Put it inside any form: it posts a hidden field (default name "links") holding the chosen items as JSON.
@@ -19,7 +20,7 @@ export function LinkPicker({ name = "links", initial = [], label = "Link to", hi
   const matches = useMemo(() => {
     const t = q.trim().toLowerCase();
     const taken = new Set(picked.map(key));
-    return (options ?? []).filter((o) => !taken.has(key(o)) && (!t || `${o.label} ${o.sub ?? ""} ${KIND_WORD[o.kind]}`.toLowerCase().includes(t))).slice(0, 12);
+    return (options ?? []).filter((o) => !taken.has(key(o)) && (!t || `${o.label} ${o.sub ?? ""} ${KIND_WORD[o.kind]}`.toLowerCase().includes(t))).slice(0, LIST.pickerMatches);
   }, [options, q, picked]);
   return (
     <div className="field">
