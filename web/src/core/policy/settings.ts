@@ -76,6 +76,8 @@ export const SETTINGS = {
   messages_home_countries: { table: S, kind: "json", owner: "messages" },
   messages_time_heartbeat_max_seconds: { table: S, kind: "integer", owner: "messages", min: 10, max: 600 },
   messages_parent_insight_days: { table: S, kind: "integer", owner: "messages", min: 1, max: 365 },
+  messages_suggestions_daily_limit: { table: S, kind: "integer", owner: "messages", min: 1, max: 1000 },
+  messages_page_directory_size: { table: S, kind: "integer", owner: "messages", min: 5, max: 200 },
   messages_call_ice_servers: { table: S, kind: "text", owner: "messages", maxLength: 1000 },
   messages_call_relay_urls: { table: S, kind: "text", owner: "messages", maxLength: 1000 },
   horse_add_daily_limit: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 1000 },
