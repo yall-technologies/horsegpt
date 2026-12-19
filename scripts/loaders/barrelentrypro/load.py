@@ -4,6 +4,10 @@ Usage: python load.py pull.json > inserts.sql. Rows already loaded are skipped (
 """
 import json
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 CLASS_COLS = ["event_id", "class_id", "class_name", "class_type", "entry_fee", "added_money",
               "producer_retain_pct", "num_divisions", "places_paid", "place_splits",
@@ -15,15 +19,8 @@ RUN_COLS = ["entry_id", "event_id", "event_name", "venue", "city", "state", "eve
 
 
 def lit(value):
-    if value is None or value == "":
-        return "null"
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, (int, float)):
-        return repr(value)
-    if isinstance(value, (dict, list)):
-        value = json.dumps(value)
-    return "'" + str(value).replace("'", "''") + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(value)
 
 
 def class_rows(event, pulled_at):

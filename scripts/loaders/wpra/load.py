@@ -5,6 +5,10 @@ Usage: python load.py pull.json > load.sql. Rows already loaded are skipped by r
 import hashlib
 import json
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 COLS = ["row_key", "results_kind", "standing_year", "month", "rodeo_id", "rodeo", "rodeo_type", "go_name",
         "place", "rider_name", "time_or_score", "money", "line", "source_url", "pulled_at"]
@@ -15,11 +19,8 @@ CREATE = """create table if not exists raw.wpra_results_pull (
 
 
 def lit(v):
-    if v is None:
-        return "null"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    return "'" + str(v).replace("'", "''") + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(v, keep_empty=True)
 
 
 def main(path):

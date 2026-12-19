@@ -5,6 +5,10 @@ registration number and owner). Usage: python load.py pull.jsonl > load.sql. Re-
 """
 import json
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 CREATE = """create table if not exists raw.sgp_events_pull (
   event_id text primary key, year int, list_date text, event_name text, dates_text text, venue text,
@@ -20,11 +24,8 @@ BASE = "https://www.sgpevents.net/?page=mainres&evt="
 
 
 def lit(v):
-    if v is None or v == "":
-        return "null"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    return "'" + str(v).replace("'", "''") + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(v)
 
 
 def batches(table, cols, rows, key):

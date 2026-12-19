@@ -5,6 +5,10 @@ raw.prca_runs_pull (one row per result line). Usage: python load.py pull.jsonl >
 """
 import json
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 CREATE = """create table if not exists raw.prca_rodeos_pull (
   rodeo_id int primary key, rodeo_number text, season_year int, name text, city text, state text, venue text,
@@ -21,13 +25,8 @@ RODEO_URL = "https://d1kfpvgfupbmyo.cloudfront.net/services/pro_rodeo.ashx/rodeo
 
 
 def lit(v):
-    if v is None or v == "":
-        return "null"
-    if isinstance(v, bool):
-        return "true" if v else "false"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    return "'" + str(v).replace("'", "''") + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(v)
 
 
 def batches(table, cols, rows, key):

@@ -6,6 +6,10 @@ Usage: python load.py pull.jsonl > load.sql. Re-runs skip loaded rows.
 """
 import json
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 CREATE = """create table if not exists raw.pbr_events (
   ems_id int primary key, season text, tour text, tour_name text, label text, heads jsonb, table_count int,
@@ -19,13 +23,8 @@ create table if not exists raw.pbr_result_rows (
 
 
 def lit(v):
-    if v is None or v == "":
-        return "null"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    if isinstance(v, (dict, list)):
-        v = json.dumps(v)
-    return "'" + str(v).replace("'", "''") + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(v)
 
 
 def batches(table, rows):

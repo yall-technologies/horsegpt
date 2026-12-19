@@ -11,6 +11,10 @@ import subprocess
 import sys
 
 import client
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 LINE = re.compile(r"^\s*(?P<back>\d+)-(?P<who>.+?)\s{2,}(?P<marks>.*?)\s+(?P<agg>[\d.]+ on \d+ \(\w+\))?\s*"
                   r"\$(?P<season>[\d,.]+)\s+\$(?P<round>[\d,.]+)\s+\$(?P<aggm>[\d,.]+)\s+\$(?P<total>[\d,.]+)\s*$")
@@ -21,12 +25,13 @@ CREATE = """create table if not exists raw.cpra_cfr_summary (
   row_uuid uuid not null default gen_random_uuid(), primary key (pdf, row_no));"""
 
 
+TABLE_COLS = ("raw.cpra_cfr_summary (post_id, pdf, row_no, event, back_no, contestant, hometown, marks, aggregate,"
+              " season_money, round_money, agg_money, total_money, source_url, pulled_at)")
+
+
 def lit(v):
-    if v is None or v == "":
-        return "null"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    return "'" + str(v).replace("'", "''") + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(v)
 
 
 def money(v):
@@ -55,7 +60,7 @@ def main(folder, *post_ids):
             print(f"-- {url}: {len(rows)} rows", file=sys.stderr)
             if rows:
                 values = ",\n".join("(" + ", ".join(lit(v) for v in r) + ")" for r in rows)
-                print(f"insert into raw.cpra_cfr_summary values\n{values}\non conflict do nothing;")
+                print(f"insert into {TABLE_COLS} values\n{values}\non conflict do nothing;")
 
 
 if __name__ == "__main__":

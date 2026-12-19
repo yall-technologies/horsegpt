@@ -10,6 +10,10 @@ import re
 import sys
 
 import client
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 HEADS = {"Bareback riding": "BB", "Steer wrestling": "SW", "Team roping": "TR", "Saddle bronc riding": "SB",
          "Tie-down roping": "TD", "Barrel racing": "GB", "Bull riding": "BR", "Breakaway roping": "LB",
@@ -24,11 +28,8 @@ CREATE = """create table if not exists raw.prca_nfr_average_pull (
 
 
 def lit(v):
-    if v is None or v == "":
-        return "null"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    return "'" + str(v).replace("'", "''") + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(v)
 
 
 def sections(text):

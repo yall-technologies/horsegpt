@@ -6,6 +6,10 @@ Usage: python load.py pull.jsonl > load.sql. Re-runs skip loaded rows.
 """
 import json
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 CREATE = """create table if not exists raw.ewu_results_files (
   source_url text primary key, year text, file text, page_text text, row_count int, pulled_at timestamptz not null,
@@ -20,11 +24,8 @@ FIELDS = ["show", "class", "judge", "place", "start_no", "rider", "rider_no", "l
 
 
 def lit(v):
-    if v is None or v == "":
-        return "null"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    return "'" + str(v).replace("'", "''").replace("\x00", "") + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(v)
 
 
 def batches(table, cols, rows):

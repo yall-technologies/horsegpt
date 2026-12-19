@@ -5,6 +5,10 @@ raw.saddlebook_full_runs (one row per scoreboard line). Usage: python load.py sa
 """
 import json
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 CREATE = """create table if not exists raw.saddlebook_full_events (
   event_id text primary key, name text, title text, page_text text, links jsonb, course_count int,
@@ -16,13 +20,8 @@ create table if not exists raw.saddlebook_full_runs (
 
 
 def lit(v):
-    if v is None or v == "":
-        return "null"
-    if isinstance(v, (list, dict)):
-        return "'" + json.dumps(v).replace("'", "''") + "'::jsonb"
-    if isinstance(v, int):
-        return str(v)
-    return "'" + str(v).replace("'", "''") + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(v, jsonb=True)
 
 
 def batches(table, cols, rows, key):

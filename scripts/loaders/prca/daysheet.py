@@ -8,6 +8,10 @@ import re
 import sys
 
 import client
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 CREATE = """create table if not exists raw.prca_daysheet_pull (
   entry_id bigint primary key, rodeo_id int not null, event_code text, event_name text, go_round int,
@@ -22,13 +26,8 @@ LINE = re.compile(r"(\d+)\. (?:\(tie\) )?(.+?), ([\d.]+)(?: (?:points|seconds))?
 
 
 def lit(v):
-    if v is None or v == "":
-        return "null"
-    if isinstance(v, bool):
-        return "true" if v else "false"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    return "'" + str(v).replace("'", "''").strip() + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(v, strip=True)
 
 
 def entries(data):

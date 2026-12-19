@@ -5,16 +5,17 @@ Usage: python load.py pull.json > load.sql. Shows already loaded are skipped by 
 
 import json
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 COLS = ["show_name", "show_year", "dates", "place", "total_payout", "results_url", "source_url", "pulled_at"]
 
 
 def lit(value):
-    if value is None:
-        return "null"
-    if isinstance(value, (int, float)):
-        return str(value)
-    return "'" + str(value).replace("'", "''") + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(value, keep_empty=True)
 
 
 def main(path):

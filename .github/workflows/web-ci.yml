@@ -66,6 +66,10 @@ jobs:
       - run: python3 ../scripts/db_guard_test.py
       # Quality rule row filters: only allow-listed JSON reaches psql, never SQL from the rules table.
       - run: python3 ../scripts/loaders/pipeline/row_filter_test.py
+      # Loader SQL literals: NUL, newline and backslash-command payloads load as plain text and run nothing.
+      - run: python3 ../scripts/loaders/pipeline/sqllit_test.py
+        env:
+          SQLLIT_TEST_DB: postgresql://postgres:postgres@localhost:5432/postgres
 
   e2e:
     name: click-through + accessibility (${{ matrix.project }})

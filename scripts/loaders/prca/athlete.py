@@ -8,8 +8,13 @@ import datetime
 import json
 import os
 import sys
+import zlib
 
 import client
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 EVENTS = ["BB", "SW", "TR", "TRHL", "SB", "TD", "GB", "BR", "SR", "LB"]
 CREATE = """create table if not exists raw.prca_athlete_results (
@@ -53,11 +58,24 @@ def pull(out_path, year):
 
 
 def lit(v):
-    if v is None or v == "":
-        return "null"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    return "'" + str(v).replace("'", "''") + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(v)
+
+
+RESULTS_COLS = ("raw.prca_athlete_results (contestant_id, rodeo_result_id, kind, rodeo_id, rodeo_name, city, state,"
+                " start_date, event_code, round, place, score, time, payoff, stock, season_year, source_url,"
+                " pulled_at)")
+EARNINGS_COLS = ("raw.prca_athlete_earnings (contestant_id, season_year, event_code, earnings, name, source_url,"
+                 " pulled_at)")
+
+
+def result_id(r):
+    """The feed's result id (RodeoResultId, or AggregateId for averages). A row with neither gets a stable negative
+    id from its own content, so distinct rows never collide on the key and none is dropped."""
+    for key in ("RodeoResultId", "AggregateId"):
+        if r.get(key) is not None:
+            return r[key]
+    return -zlib.crc32(json.dumps(r, sort_keys=True).encode())
 
 
 def load(path):
@@ -70,7 +88,7 @@ def load(path):
                 res.append(
                     [
                         cid,
-                        r.get("RodeoResultId") or r.get("AggregateId") or 0,
+                        result_id(r),
                         kind.lower(),
                         r.get("RodeoId"),
                         r.get("RodeoName"),
@@ -103,7 +121,7 @@ def load(path):
                     ]
                 )
     print(CREATE)
-    for table, rows in (("raw.prca_athlete_results", res), ("raw.prca_athlete_earnings", earn)):
+    for table, rows in ((RESULTS_COLS, res), (EARNINGS_COLS, earn)):
         for i in range(0, len(rows), 1000):
             values = ",\n".join("(" + ", ".join(lit(v) for v in r) + ")" for r in rows[i : i + 1000])
             print(f"insert into {table} values\n{values}\non conflict do nothing;")

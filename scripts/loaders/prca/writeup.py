@@ -10,6 +10,10 @@ import re
 import sys
 
 import client
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 CREATE = """create table if not exists raw.prca_writeup_results (
   rodeo_id int not null, event text not null, round text not null, row_no int not null, place int, name text not null,
@@ -24,14 +28,13 @@ ITEM = re.compile(r"^(?P<tie>\(tie\)\s*)?(?P<names>.+?),\s*(?P<mark>[\d.]+[^,$]*
                   r"(?:\$(?P<money>[\d,]+(?:\.\d+)?)(?P<each>\s+each)?)?\.?\s*$")
 
 
+TABLE_COLS = ("raw.prca_writeup_results (rodeo_id, event, round, row_no, place, name, tie, mark, money, money_each,"
+              " line_text, source_url, pulled_at)")
+
+
 def lit(v):
-    if v is None or v == "":
-        return "null"
-    if isinstance(v, bool):
-        return "true" if v else "false"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    return "'" + str(v).replace("'", "''") + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(v)
 
 
 def rows(text):
@@ -75,7 +78,7 @@ def main(ids):
         print(f"-- {rid}: {len(got)} rows", file=sys.stderr)
         if got:
             values = ",\n".join("(" + ", ".join(lit(v) for v in r) + ")" for r in got)
-            print(f"insert into raw.prca_writeup_results values\n{values}\non conflict do nothing;")
+            print(f"insert into {TABLE_COLS} values\n{values}\non conflict do nothing;")
 
 
 if __name__ == "__main__":

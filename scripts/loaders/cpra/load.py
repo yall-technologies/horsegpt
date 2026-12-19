@@ -7,6 +7,10 @@ import html
 import json
 import re
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 CREATE = """create table if not exists raw.cpra_results_posts (
   post_id int primary key, posted_at timestamptz, title text, page_text text, row_count int,
@@ -17,11 +21,8 @@ create table if not exists raw.cpra_results_rows (
 
 
 def lit(v):
-    if v is None or v == "":
-        return "null"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    return "'" + str(v).replace("'", "''") + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(v)
 
 
 def text(fragment):

@@ -9,6 +9,10 @@ import glob
 import os
 import re
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import sqllit
 
 SHEET = "https://docs.google.com/spreadsheets/d/1nXlV83FHsVd2HiR4bRDsk09nuXoqYIy8s-TDnENhhY8/edit#gid="
 TABS = {  # tab title -> (table, gid)
@@ -29,7 +33,8 @@ def column(name):
 
 
 def lit(value):
-    return "null" if value == "" else "'" + value.replace("'", "''") + "'"
+    """Shared safe SQL literal (pipeline/sqllit.py)."""
+    return sqllit.lit(value)
 
 
 def tab_sql(path, pulled_at):
