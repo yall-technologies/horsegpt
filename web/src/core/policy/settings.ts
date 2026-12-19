@@ -60,6 +60,8 @@ export const SETTINGS = {
   social_link_wait_seconds: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 15 },
   social_link_cards_per_post: { table: S, kind: "integer", owner: "social-feed", min: 0, max: 10 },
   social_search_results: { table: S, kind: "integer", owner: "social-feed", min: 5, max: 50 },
+  social_rank_new_poster_posts: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 50 },
+  social_rank_interaction_days: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 365 },
   social_comments_page_size: { table: S, kind: "integer", owner: "social-feed", min: 5, max: 500 },
   social_comments_max: { table: S, kind: "integer", owner: "social-feed", min: 5, max: 500 },
   social_follower_list_max: { table: S, kind: "integer", owner: "social-feed", min: 50, max: 100_000 },

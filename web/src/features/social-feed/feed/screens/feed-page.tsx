@@ -1,21 +1,22 @@
 import Link from "next/link";
 import { PendingPosts } from "../../posts/pending-posts";
 import type { Metadata } from "next";
-import { listFeed } from "../social-data";
+import { listFeed, type FeedScope } from "../social-data";
 import { socialLimits } from "../../config/limits";
 import { ButtonLink, EmptyState, PageHeader, Tabs } from "@core/ui";
 import { PostCard } from "../../posts/post-card";
 import { LoadFailed } from "../../posts/states";
 
 export const feedMetadata: Metadata = { title: "Feed" };
+const SCOPES: Record<string, FeedScope> = { everyone: "everyone", for_you: "for_you", nearby: "nearby" };
 
 export async function FeedScreen({ searchParams }: { searchParams: Promise<{ show?: string; before?: string }> }) {
   const sp = await searchParams;
-  const scope = sp.show === "everyone" ? "everyone" : "following";
+  const scope: FeedScope = SCOPES[sp.show ?? ""] ?? "following";
   const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? sp.before : null;
   const [feed, L] = await Promise.all([listFeed(scope, before), socialLimits()]);
   const now = new Date();
-  const base = scope === "everyone" ? "/feed?show=everyone" : "/feed";
+  const base = scope === "following" ? "/feed" : `/feed?show=${scope}`;
   const last = feed.rows.at(-1);
   return (
     <div className="mx-auto grid max-w-[680px] gap-1">
@@ -25,6 +26,8 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
       <Link href="/people" className="mb-2 inline-flex min-h-12 items-center gap-1 justify-self-start font-semibold underline">Find people to follow</Link>
       <Tabs label="Which posts" current={scope} items={[
         { key: "following", label: "Following", href: "/feed" },
+        { key: "for_you", label: "For you", href: "/feed?show=for_you" },
+        { key: "nearby", label: "Nearby", href: "/feed?show=nearby" },
         { key: "everyone", label: "Everyone", href: "/feed?show=everyone" },
       ]} />
       <div className="mb-3 empty:hidden"><PendingPosts /></div>
@@ -44,7 +47,9 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
             <Link href="/feed/new" className="inline-flex min-h-12 items-center font-semibold">Write your first post</Link>
           </EmptyState>
         ) : (
-          <EmptyState icon="newsfeed" title="No posts yet" body="When members share a post with everyone on HorseGPT, it shows here." action={{ label: "Write a post", href: "/feed/new" }} />
+          <EmptyState icon="newsfeed" title="No posts yet"
+            body={scope === "nearby" ? "When members in your state share a post, it shows here. Add your state on your member page to see them." : "When members share a post with everyone on HorseGPT, it shows here."}
+            action={{ label: "Write a post", href: "/feed/new" }} />
         )
       ) : (
         <>

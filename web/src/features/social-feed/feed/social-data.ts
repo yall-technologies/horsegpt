@@ -99,7 +99,8 @@ async function posts(args: { p_scope: string; p_before?: string | null; p_limit?
   const r = await loadRows<PostRow>(sb.rpc("social_posts", { p_scope: args.p_scope, p_before: args.p_before ?? null, p_limit: args.p_limit ?? (await socialLimits()).social_feed_page_size, p_post: args.p_post, p_author: args.p_author }));
   return { ...r, rows: await withCards(await withLinks(await withHandles(r.rows.map(toPost)))) };
 }
-export const listFeed = (scope: "following" | "everyone", before?: string | null) => posts({ p_scope: scope, p_before: before ?? null });
+export type FeedScope = "following" | "for_you" | "nearby" | "everyone";
+export const listFeed = (scope: FeedScope, before?: string | null) => posts({ p_scope: scope, p_before: before ?? null });
 export const getPost = (id: string) => posts({ p_scope: "post", p_post: id, p_limit: 1 });
 export const listMemberPosts = (userId: string, before?: string | null) => posts({ p_scope: "author", p_author: userId, p_before: before ?? null });
 // SO-13: posts tagged with one horse, minus the ones its owner hid from the horse page (social_posts scope "animal").
