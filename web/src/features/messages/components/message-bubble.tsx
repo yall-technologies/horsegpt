@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { timeAgo } from "@/lib/social-core";
+import { timeAgo } from "@features/social-feed";
 import { Icon, cx } from "@core/ui";
 import type { Message } from "../services/list-messages";
 import type { ActionSwitches } from "../services/action-switches";

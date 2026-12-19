@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { REASON_MAX } from "@/lib/community-core";
 import { castVote, decideClaim } from "@/lib/data/community";
-import type { ActionResult } from "@/components/community/action-form";
+import type { ActionResult } from "@features/social-feed";
 
 const uuid = (s: unknown) => (typeof s === "string" && /^[0-9a-f-]{36}$/i.test(s) ? s : null);
 const VOTE_WORDS = { agree: "agree", disagree: "disagree", cant_tell: "can't tell" } as const;

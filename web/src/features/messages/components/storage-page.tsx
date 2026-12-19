@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { EmptyState, Icon, buttonClass } from "@core/ui";
 import { ConfirmButton } from "@core/ui/confirm-button";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { everywhereAction } from "../actions/everywhere-action";
 import { BYTES_PER_GB, KIND_LABEL, STORAGE_KINDS, sizeLabel } from "../domain/storage-kinds";
 import { everywhereReads } from "../services/everywhere-reads";

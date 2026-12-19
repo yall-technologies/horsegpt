@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { getLines } from "@/lib/data/page-people";
+import { getLines } from "@features/social-feed/server";
 import { animalIdOf, getPartnership } from "@/lib/data/rules";
 import { findResults } from "@/lib/data/results-read";
-import { SubPage } from "@/components/people/sub-page";
+import { SubPage } from "@features/social-feed";
 import { Badge, EmptyState, ErrorState, Icon } from "@core/ui";
 import { horseCtx } from "../services/horse-ctx";
 import { PartnershipForm } from "./partnership-form";

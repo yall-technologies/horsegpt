@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { EmptyState, Icon, cx } from "@core/ui";
 import { TabLink } from "@core/ui/tab-link";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { isUuid } from "../domain/is-uuid";
 import { MEDIA_TABS, isMediaTab } from "../domain/media";
 import type { Attachment } from "../domain/attachment";

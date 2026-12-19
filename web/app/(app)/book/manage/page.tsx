@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { myOffers } from "@/lib/data/bookings";
 import { KIND_LABEL, STATUS_LABEL, hoursText, offerToFields, lengthText, priceText, whenText } from "@/lib/booking-core";
 import { Badge, Card, Icon, PageHeader } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { OfferForm } from "@/components/booking/offer-form";
 import { OfferEdit } from "@/components/booking/offer-edit";
 import { setBookingStatus, setOfferOpen } from "../actions";

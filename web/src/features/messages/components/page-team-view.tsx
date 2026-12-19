@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { timeAgo } from "@/lib/social-core";
+import { timeAgo } from "@features/social-feed";
 import { Badge, ButtonLink, EmptyState, Tabs } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { listMessages } from "../services/list-messages";
 import { openPageChat } from "../services/open-page-chat";
 import { pageInbox } from "../services/page-inbox";

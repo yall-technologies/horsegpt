@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { EmptyState, Icon } from "@core/ui";
 import { Photo } from "@core/ui/photo";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { isUuid } from "../domain/is-uuid";
 import { albumItems } from "../services/album-items";
 import { listAlbums } from "../services/list-albums";

@@ -7,7 +7,7 @@ import { pickSponsor, sponsorCards } from "@/lib/data/services";
 import { getMe } from "@core/supabase/server";
 import { afterCapCursor, capPerSource, isTopic, LATEST_PER_SOURCE, NEWS_TOPICS, TOPIC_LABEL } from "@/lib/news-core";
 import { ButtonLink, EmptyState, PageHeader, Tabs, cx } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { NewsCard } from "@/components/news/news-card";
 import { SponsoredCard } from "@/components/sponsors/sponsored-card";
 

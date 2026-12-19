@@ -11,7 +11,7 @@ import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { TrustChip } from "@features/uploads-documents";
-import { ActionForm } from "@/components/community/action-form";
+import { ActionForm } from "@features/social-feed";
 import { EvidenceList } from "@/components/community/evidence-list";
 import { applyAction, claimEventAction, publishAction, respondAction } from "./actions";
 import { myOrgEvents, myProducerApp, seasonReport } from "@/lib/data/producer";

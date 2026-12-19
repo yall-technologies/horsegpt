@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ButtonLink, Card, Icon, PageHeader } from "@core/ui";
+import { BackLink } from "../view";
+import { money } from "../../domain/community";
+import { confirmDonation, getFundraiser, myDonation } from "../community-board";
+import { getGiftCheckout } from "@features/plans-billing/server";
+
+export const communityFundraisersIdThanksMetadata: Metadata = { title: "Thank you" };
+
+// Stripe sends the donor back here. The gift counts only after the server checks with Stripe that it was paid
+// (same session, same amount). Opening this page twice is safe.
+export async function CommunityFundraisersIdThanksScreen({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ gift?: string; session_id?: string }> }) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const gift = await myDonation(sp.gift ?? "");
+  const session = sp.session_id ?? "";
+  let state: "paid" | "waiting" | "unknown" = "unknown";
+  if (gift && gift.fundraiser_id === id && gift.stripe_session === session) {
+    if (gift.status === "paid") state = "paid";
+    else {
+      const s = await getGiftCheckout(session);
+      const good = s && s.payment_status === "paid" && s.metadata?.donation_id === gift.id && s.amount_total === gift.amount_cents;
+      state = good && (await confirmDonation(gift.id, session)).ok ? "paid" : "waiting";
+    }
+  }
+  const f = (await getFundraiser(id)).rows[0];
+  return (
+    <div className="mx-auto max-w-xl">
+      <BackLink href={`/community/fundraisers/${id}`}>Back to the fundraiser</BackLink>
+      {state === "paid" ? (
+        <>
+          <PageHeader title="Thank you!" sub={`Your gift of ${money(gift!.amount_cents)}${f ? ` to ${f.title}` : ""} went through.`} />
+          <Card className="grid gap-3">
+            <p className="flex items-center gap-2 font-semibold"><Icon name="heart" className="text-teal" />{f?.profile?.name ?? "The page"} says:</p>
+            <p className="long-text whitespace-pre-line">{f?.thank_you || "Thank you so much. Every bit helps our horses."}</p>
+          </Card>
+          <div className="mt-5"><ButtonLink href={`/community/fundraisers/${id}`} variant="primary">See the fundraiser</ButtonLink></div>
+        </>
+      ) : state === "waiting" ? (
+        <>
+          <PageHeader title="Almost there" sub="Stripe hasn't confirmed the payment yet." />
+          <p className="notice">This can take a minute. <Link href={`/community/fundraisers/${id}/thanks?gift=${sp.gift}&session_id=${encodeURIComponent(session)}`}>Check again</Link>. If you were charged and it doesn&rsquo;t show, write to support@horsegpt.com.</p>
+        </>
+      ) : (
+        <>
+          <PageHeader title="We couldn't find that gift" />
+          <p className="error-box" role="alert">Nothing on this link matches a gift from you. <Link href={`/community/fundraisers/${id}`}>Go to the fundraiser</Link></p>
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,6 +1,3 @@
-import { redirect } from "next/navigation";
+import { PostsScreen } from "@features/social-feed/server";
 
-// No list at /posts: posts live in the feed.
-export default function Page() {
-  redirect("/feed");
-}
+export default PostsScreen;

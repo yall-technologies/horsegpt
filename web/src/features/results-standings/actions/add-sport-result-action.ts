@@ -4,7 +4,7 @@ import { getMe } from "@core/supabase/server";
 import { submitSportResult } from "../data/sport-results";
 import { isHttpUrl, isUploadSport, uploadSports } from "../domain/sport-results-core";
 import { resultsRules } from "../data/rules";
-import type { ActionResult } from "@/components/community/action-form";
+import type { ActionResult } from "@features/social-feed";
 import { txt } from "../domain/form-read";
 import { FIELD, NUM } from "../config/limits";
 

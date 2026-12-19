@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {
   fantasyPoints, friendlyError, isHttpsUrl, isSlug, kindLabel, lookingForLabel, milesFromMeters, minutesText, monthName,
   parseScore, pickKey, rideLine, scoreVsJudges, slugFromName, statsLine,
-} from "../../lib/groups-core.ts";
+} from "../../src/features/social-feed/domain/groups-core.ts";
 
 test("donation links: https only, no scripts, no spaces", () => {
   assert.equal(isHttpsUrl("https://example.org/give"), true);

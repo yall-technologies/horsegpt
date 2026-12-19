@@ -57,11 +57,16 @@ test("post with a photo to followers: a follower sees it, a non-follower doesn't
   await checkA11y(page, "compose");
   await page.getByLabel("Your post").fill("Followers only: new saddle pad test ride");
   await page.locator('input[type="file"]').setInputFiles({ name: "ride.png", mimeType: "image/png", buffer: PNG });
+  // The audience is set once (Social settings); a chip changes it for one post.
+  await page.getByRole("button", { name: /Change$/ }).click();
   await page.getByLabel(/My followers/).check();
   await page.getByRole("button", { name: "Post", exact: true }).click();
-  await expect(page).toHaveURL(/\/feed\/[0-9a-f-]{36}$/);
-  const postId = page.url().split("/").pop()!;
+  // Posting never holds the member: back on the feed at once, the post shows as it lands.
+  await expect(page).toHaveURL(/\/feed$/);
   await expect(page.getByText("Followers only: new saddle pad test ride")).toBeVisible();
+  const [made] = await sql<{ id: string }>(`select id from horsegpt.posts where author = $1 and body = $2`, [a.id, "Followers only: new saddle pad test ride"]);
+  const postId = made.id;
+  await page.goto(`/feed/${postId}`);
   await expect(page.getByText("Seen by: Followers")).toBeVisible();
   const [row] = await sql<{ n: number }>(`select cardinality(media) n from horsegpt.posts where id = $1`, [postId]);
   expect(Number(row.n)).toBe(1);

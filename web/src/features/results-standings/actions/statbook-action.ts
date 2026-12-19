@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import type { ActionResult } from "@/components/community/action-form";
+import type { ActionResult } from "@features/social-feed";
 import { ACTIONS, plainError } from "../domain/action-map";
 
 // Runs one StatBook write from a form: the form names it in "do" (see domain/action-map.ts) and the page to refresh

@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { REASON_MAX } from "@/lib/community-core";
 import { appealClaim } from "@/lib/data/community";
-import type { ActionResult } from "@/components/community/action-form";
+import type { ActionResult } from "@features/social-feed";
 import { uuid } from "../domain/claims-actions-shared";
 import { APPEAL_MIN_CHARS } from "../domain/text-limits";
 

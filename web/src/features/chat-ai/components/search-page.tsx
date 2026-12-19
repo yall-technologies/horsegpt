@@ -6,7 +6,7 @@ import { findAppHorses } from "@features/uploads-documents/server";
 import { horsePath } from "@features/uploads-documents/server";
 import { searchEntities, type EntityHit } from "@/lib/data/entities";
 import { entityHref } from "@/lib/entity-core";
-import { findPeople, type FoundMember, type FoundPage } from "@/lib/data/profiles";
+import { findPeople, type FoundMember, type FoundPage } from "@features/social-feed/server";
 import { searchEvents, type EventHit } from "@/lib/data/events";
 import { NAV } from "@features/app-shell";
 import { EmptyState, Icon, PageHeader } from "@core/ui";

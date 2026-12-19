@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { getLines, getOpenChange, getPageState } from "@/lib/data/page-people";
+import { getLines, getOpenChange, getPageState } from "@features/social-feed/server";
 import { SellForm } from "@/components/people/sell-form";
 import { ChangeStatus } from "@/components/people/change-status";
-import { Flash } from "@/components/people/flash";
-import { FrozenBanner } from "@/components/people/people-lists";
-import { SubPage } from "@/components/people/sub-page";
+import { Flash } from "@features/social-feed";
+import { FrozenBanner } from "@features/social-feed";
+import { SubPage } from "@features/social-feed";
 import { ButtonLink, EmptyState } from "@core/ui";
 import { horseCtx } from "../services/horse-ctx";
 import { ISO_DATE_CHARS } from "../domain/text-limits";

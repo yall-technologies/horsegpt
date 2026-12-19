@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { timeAgo } from "@/lib/social-core";
+import { timeAgo } from "@features/social-feed";
 import { EmptyState, Icon } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { listSaved } from "../services/list-saved";
 import { messageToolAction } from "../actions/message-tool-action";
 

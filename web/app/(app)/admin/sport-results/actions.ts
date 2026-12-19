@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { isAdminNow } from "@/lib/data/admin";
 import { decideSportResult } from "@/lib/data/sport-results";
-import type { ActionResult } from "@/components/community/action-form";
+import type { ActionResult } from "@features/social-feed";
 
 const uuid = (s: unknown) => (typeof s === "string" && /^[0-9a-f-]{36}$/i.test(s) ? s : null);
 

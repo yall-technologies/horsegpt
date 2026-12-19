@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useId } from "react";
 import { pickAction, scoreAction } from "@/app/(app)/fan/actions";
-import type { FormState } from "@/app/(app)/groups/actions";
+import type { FormState } from "@features/social-feed";
 import { Button } from "@core/ui";
 
 // Pick or take off one horse-and-rider pair (fantasy). Errors show right under the button.

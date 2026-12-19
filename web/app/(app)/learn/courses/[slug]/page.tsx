@@ -5,7 +5,7 @@ import { editorQuestions, getCourse, listLessons, paywall } from "@/lib/data/lea
 import { courseHref, lessonHref, levelLabel, nextLesson, topicLabel } from "@/lib/learn-core";
 import { Badge, ButtonLink, Card, EmptyState, Icon, PageHeader, buttonClass } from "@core/ui";
 import { ConfirmButton } from "@core/ui/confirm-button";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { AdminBar, BackLink, NotOnYet, OwnerBar, ProgressBar, SectionTitle } from "@/components/learn/parts";
 import { LearnIcon } from "@/components/learn/icons";
 import { LessonForm } from "@/components/learn/lesson-form";

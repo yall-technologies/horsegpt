@@ -1,0 +1,25 @@
+-- Undo 20261219112600 (Corral W42). Removes challenges, badges, streaks, club totals and the season recap.
+begin;
+drop view if exists horsegpt.club_totals;
+drop function if exists horsegpt.club_member_count(uuid, text);
+drop function if exists horsegpt.my_season_recap(integer);
+drop function if exists horsegpt.my_streaks();
+drop trigger if exists post_reactions_streak on horsegpt.post_reactions;
+drop trigger if exists post_comments_streak on horsegpt.post_comments;
+drop function if exists horsegpt.streak_touch();
+drop function if exists horsegpt.challenge_board(uuid, text, uuid, integer);
+drop function if exists horsegpt.my_challenges();
+drop function if exists horsegpt.challenge_check(uuid);
+drop table if exists horsegpt.streaks;
+drop table if exists horsegpt.member_badges;
+drop table if exists horsegpt.challenge_logs;
+drop table if exists horsegpt.challenge_entries;
+drop function if exists horsegpt.challenge_entry_rule();
+drop function if exists horsegpt.challenge_count(uuid, uuid);
+drop function if exists horsegpt.streaks_on_for(uuid);
+drop table if exists horsegpt.challenges;
+drop table if exists horsegpt.badges;
+alter table horsegpt.social_member_prefs drop column if exists streaks_on;
+delete from horsegpt.feature_flags where key in ('social_challenges', 'social_streaks', 'social_leaderboards', 'social_recap');
+delete from horsegpt.system_settings where key = 'social_streak_hours';
+commit;

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { EmptyState, Icon } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { getTz } from "@core/config/tz";
 import { REPEATS } from "../domain/repeat";
 import { listScheduled } from "../services/list-scheduled";

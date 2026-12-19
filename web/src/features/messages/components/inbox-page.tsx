@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { listInbox } from "../services/list-inbox";
 import { INBOX_TABS, parseInboxTab, type InboxTab } from "../domain/inbox-tabs";
 import { ButtonLink, EmptyState, PageHeader, Tabs } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { ThreadRow } from "./thread-row";
 import { InboxFilters } from "./inbox-filters";
 import { IdentitySwitch } from "./identity-switch";

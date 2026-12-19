@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { getHistory } from "@/lib/data/page-people";
-import { HistoryList } from "@/components/people/history-list";
-import { SubPage } from "@/components/people/sub-page";
+import { getHistory } from "@features/social-feed/server";
+import { HistoryList } from "@features/social-feed/server";
+import { SubPage } from "@features/social-feed";
 import { horseCtx } from "../services/horse-ctx";
 
 export const peopleHistoryMetadata: Metadata = { title: "People history" };

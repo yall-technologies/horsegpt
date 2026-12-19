@@ -1,12 +1,12 @@
 import { type HorseRecord } from "@/lib/data/horses";
-import { getLines, getPageState } from "@/lib/data/page-people";
+import { getLines, getPageState } from "@features/social-feed/server";
 import { fmtDay, todayIn } from "@/lib/care-dates";
 import { listCareRecords } from "@/lib/data/care";
 import { getTz } from "@core/config/tz";
 import { JournalForm } from "./journal-form";
-import { peopleBase } from "@/lib/people";
-import { PeopleLists } from "@/components/people/people-lists";
-import { Flash } from "@/components/people/flash";
+import { peopleBase } from "@features/social-feed";
+import { PeopleLists } from "@features/social-feed";
+import { Flash } from "@features/social-feed";
 import { EmptyState } from "@core/ui";
 export async function PeopleTab({ horse, msg, nameParam }: { horse: HorseRecord; msg?: string; nameParam?: string }) {
   const page = { kind: "animal" as const, ref: horse.ref };

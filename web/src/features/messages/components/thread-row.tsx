@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { initials, timeAgo } from "@/lib/social-core";
+import { initials, timeAgo } from "@features/social-feed";
 import { Avatar, Badge, Icon, cx } from "@core/ui";
 import type { InboxRow } from "../services/list-inbox";
 import { KIND_LABEL } from "../domain/thread-kind";

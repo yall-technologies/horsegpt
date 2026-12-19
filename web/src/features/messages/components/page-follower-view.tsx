@@ -1,5 +1,5 @@
 import { ButtonLink, EmptyState, buttonClass } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { textOptinAction } from "../actions/text-optin-action";
 import { listMessages } from "../services/list-messages";
 import { openPageChat } from "../services/open-page-chat";

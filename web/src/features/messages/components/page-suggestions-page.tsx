@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { timeAgo } from "@/lib/social-core";
+import { timeAgo } from "@features/social-feed";
 import { EmptyState, Icon, buttonClass } from "@core/ui";
 import { pagePlusAction } from "../actions/page-plus-action";
 import { isUuid } from "../domain/is-uuid";

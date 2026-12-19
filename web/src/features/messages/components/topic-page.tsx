@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { EmptyState, Icon } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { isUuid } from "../domain/is-uuid";
 import { listMessages } from "../services/list-messages";
 import { threadLinks } from "../services/thread-links";

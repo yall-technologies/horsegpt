@@ -5,7 +5,7 @@ import { Tabs } from "@core/ui/tabs";
 import { Card } from "@core/ui/card";
 import { TrustChip } from "@features/uploads-documents";
 import { CsvImport } from "@/components/community/csv-import";
-import { FileAdd } from "@/components/community/file-add";
+import { FileAdd } from "@features/social-feed";
 import { TypedResult } from "@/components/community/typed-result";
 import { Act } from "../components/act";
 import { SayRunFields } from "../components/say-run-fields";

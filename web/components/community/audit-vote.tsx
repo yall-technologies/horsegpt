@@ -4,7 +4,7 @@ import { REASON_MAX } from "@/lib/community-core";
 import { Button } from "@core/ui/button";
 import { Icon } from "@core/ui/icons";
 import { Field, TextArea } from "@/components/care/fields";
-import type { ActionResult } from "./action-form";
+import type { ActionResult } from "@features/social-feed";
 
 // Agree / Disagree / Can't tell on one claim. A note is needed to disagree (plan section 7).
 export function AuditVote({ claimId, action, label }: { claimId: string; action: (p: ActionResult, f: FormData) => Promise<ActionResult>; label: string }) {

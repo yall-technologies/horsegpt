@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { myBlocks, myReports } from "@/lib/data/support";
-import { listMutes } from "@/lib/data/social";
+import { listMutes } from "@features/social-feed/server";
 import { REASON_LABEL } from "../config/report-reasons";
 import { Card, ErrorState, PageHeader } from "@core/ui";
 import { BlockButton } from "./block-button";
-import { MuteButton } from "@/components/social/toggle-forms";
+import { MuteButton } from "@features/social-feed";
 
 const KIND: Record<string, string> = { profile: "A page", animal: "A horse", member: "A member", post: "A post", comment: "A comment", message: "A message" };
 const OPEN = { word: "Waiting for review", tone: "bg-gold-soft text-gold-ink border-gold-line" };

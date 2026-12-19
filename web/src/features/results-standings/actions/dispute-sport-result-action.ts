@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { disputeSportResult } from "../data/sport-results";
 import { isHttpUrl } from "../domain/sport-results-core";
-import type { ActionResult } from "@/components/community/action-form";
+import type { ActionResult } from "@features/social-feed";
 import { txt, uuid } from "../domain/form-read";
 import { FIELD } from "../config/limits";
 

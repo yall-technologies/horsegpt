@@ -1,4 +1,4 @@
-import { FeedSkeleton } from "@/components/social/states";
+import { FeedSkeleton } from "@features/social-feed";
 export default function Loading() {
   return <FeedSkeleton label="Loading the feed…" />;
 }

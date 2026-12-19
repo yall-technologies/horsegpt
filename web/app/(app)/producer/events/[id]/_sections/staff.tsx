@@ -3,7 +3,7 @@ import { SANCTION_STATUS, STAFF_ROLES, label, localInput, whenIn } from "@/lib/p
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
-import { PersonPicker } from "@/components/people/person-picker";
+import { PersonPicker } from "@features/social-feed";
 import { OfficeForm } from "@/components/producer/office-form";
 import { RemoveButton } from "./remove";
 import { addSanctionAction, addShiftAction, addStaffAction, removeStaffAction, shiftStatusAction } from "../../../office-actions-event";

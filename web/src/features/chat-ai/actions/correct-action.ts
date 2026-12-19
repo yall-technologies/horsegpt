@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { wikiChallenge } from "../services/wiki-challenge";
-import type { ActionResult } from "@/components/community/action-form";
+import type { ActionResult } from "@features/social-feed";
 import { back, uuid } from "../domain/wiki-actions-shared";
 
 // "This is wrong": a suggested value, why, and a proof link. Goes to the review queue; the fact stays until decided.

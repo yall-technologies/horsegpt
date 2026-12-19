@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { ActionForm, type ActionResult } from "@/components/community/action-form";
+import { ActionForm, type ActionResult } from "@features/social-feed";
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 

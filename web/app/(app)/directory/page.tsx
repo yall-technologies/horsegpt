@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { searchDirectory } from "@/lib/data/directory";
 import { US_STATES, isState } from "@core/config/states";
 import { Button, ButtonLink, EmptyState, PageHeader } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { DirCard } from "@/components/directory/dir-card";
 import { NearMeButton } from "@/components/directory/near-me";
 import { TrackOnView } from "@/components/track";

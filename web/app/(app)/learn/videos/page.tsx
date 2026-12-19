@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { listVideos, priceTags } from "@/lib/data/learn";
 import { TOPICS, isTopic, providerLabel, topicLabel } from "@/lib/learn-core";
 import { ButtonLink, EmptyState, PageHeader, cx } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { LearnTabs, NotOnYet, StatusBadge } from "@/components/learn/parts";
 import { PriceChip } from "@/components/learn/pay";
 import { LearnIcon } from "@/components/learn/icons";

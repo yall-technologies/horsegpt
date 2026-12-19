@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
-import { proposeChange, type ChangeState } from "@/lib/data/people";
-import { pct } from "@/lib/people";
+import { proposeChange, type ChangeState } from "@features/social-feed";
+import { pct } from "@features/social-feed";
 import { Button, ButtonLink, Card } from "@core/ui";
 
 export type OwnerNow = { id: string; name: string; share: number };

@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   daysLeft, endsLabel, isState, isStripeTestKey, lookingLabel, money, parseDollars, parseHands, percent, place, splitList,
-} from "../../lib/community.ts";
+} from "../../src/features/social-feed/domain/community.ts";
 
 test("money and typed dollars", () => {
   assert.equal(money(125000), "$1,250");

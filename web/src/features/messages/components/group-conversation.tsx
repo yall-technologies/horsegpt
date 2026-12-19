@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ChatBackground } from "./chat-background";
 import { lastMineId } from "../domain/last-mine";
-import { initials } from "@/lib/social-core";
+import { initials } from "@features/social-feed";
 import Link from "next/link";
 import { Avatar, Icon } from "@core/ui";
 import type { Message } from "../services/list-messages";
@@ -10,7 +10,7 @@ import { KIND_LABEL } from "../domain/thread-kind";
 import { MessageList } from "./message-list";
 import { threadLinks } from "../services/thread-links";
 import { MessageComposer } from "./message-composer";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import type { ActionSwitches } from "../services/action-switches";
 import { PinnedBar } from "./pinned-bar";
 import { ConversationLive } from "./conversation-live";

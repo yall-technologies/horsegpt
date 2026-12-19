@@ -1,6 +1,3 @@
-import { redirect } from "next/navigation";
+import { CommunityMeetScreen } from "@features/social-feed/server";
 
-// Job E's /meet replaces this page.
-export default function Page() {
-  redirect("/meet");
-}
+export default CommunityMeetScreen;

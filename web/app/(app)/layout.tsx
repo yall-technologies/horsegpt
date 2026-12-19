@@ -5,7 +5,7 @@ import type { ChatSummary } from "@features/chat-ai";
 import { gateConfig, isTester } from "@features/accounts-signin";
 import { appVersion } from "@/lib/feedback-core";
 import { isVetPro } from "@/lib/data/vet";
-import { unreadCount } from "@/lib/data/unread";
+import { unreadCount } from "@features/social-feed/server";
 import { OfflineMember } from "@features/app-shell";
 import { myClosedAccount } from "@features/accounts-signin/server";
 import { getMyPlanRow } from "@features/plans-billing/server";

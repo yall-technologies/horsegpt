@@ -1,4 +1,4 @@
-import { timeAgo } from "@/lib/social-core";
+import { timeAgo } from "@features/social-feed";
 import type { Message } from "../services/list-messages";
 import type { PageReach } from "../services/page-reach";
 import type { PageQuestion } from "../services/page-plus-reads";

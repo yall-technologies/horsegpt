@@ -4,7 +4,7 @@ import { listSources, myNewsFollows } from "@/lib/data/news";
 import { getMe } from "@core/supabase/server";
 import { ago, hostOf, NEWS_TOPICS, TOPIC_LABEL } from "@/lib/news-core";
 import { Badge, Button, EmptyState, Icon, PageHeader } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { AddSourceForm } from "@/components/news/add-source-form";
 import { adminSourceAction, toggleNewsFollow } from "../actions";
 

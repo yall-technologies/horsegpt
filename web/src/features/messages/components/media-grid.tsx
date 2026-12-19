@@ -1,4 +1,4 @@
-import { timeAgo } from "@/lib/social-core";
+import { timeAgo } from "@features/social-feed";
 import { Icon } from "@core/ui";
 import { Photo } from "@core/ui/photo";
 import type { MediaTab } from "../domain/media";

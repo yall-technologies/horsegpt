@@ -1,8 +1,8 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { getHorse } from "@/lib/data/horses";
-import { peopleBase } from "@/lib/people";
-import type { PageRef } from "@/lib/data/page-people";
+import { peopleBase } from "@features/social-feed";
+import type { PageRef } from "@features/social-feed/server";
 import { REF_TEXT } from "../domain/text-limits";
 
 // What every horse People screen needs: the horse, its short name, and the addresses of the People screens.

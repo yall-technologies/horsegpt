@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isHandle, isOldMemberNumber, memberHref } from "../../lib/member-handle.ts";
+import { isHandle, isOldMemberNumber, memberHref } from "../../src/features/social-feed/domain/member-handle.ts";
 
 test("a handle is 12 lower-case letters or digits", () => {
   assert.equal(isHandle("a1b2c3d4e5f6"), true);

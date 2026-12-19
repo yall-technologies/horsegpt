@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge } from "@core/ui/badge";
-import { ActionForm } from "@/components/community/action-form";
+import { ActionForm } from "@features/social-feed";
 import { removeNominationAction } from "@/app/(app)/programs/actions";
 import { day } from "./format";
 

@@ -1,10 +1,10 @@
-import { cancelChange } from "@/lib/data/people";
-import { pct, shortDate } from "@/lib/people";
-import type { ChangeLine } from "@/lib/data/page-people";
+import { cancelChange } from "@features/social-feed";
+import { pct, shortDate } from "@features/social-feed";
+import type { ChangeLine } from "@features/social-feed/server";
 import { Badge, Card } from "@core/ui";
 import { ConfirmButton } from "@core/ui/confirm-button";
-import { PartyMark } from "./party-mark";
-import { SectionLabel } from "./sub-page";
+import { PartyMark } from "@features/social-feed";
+import { SectionLabel } from "@features/social-feed";
 
 // A sale or share change that is waiting for people to sign (R6, R10, R32). Nothing changes before everyone says yes.
 export function ChangeStatus({ lines, what, back, canCancel }: { lines: ChangeLine[]; what: string; back: string; canCancel: boolean }) {

@@ -10,7 +10,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Field, Select, TextInput } from "@/components/care/fields";
-import { ActionForm } from "@/components/community/action-form";
+import { ActionForm } from "@features/social-feed";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { DeadlineList, NominationList } from "@/components/results/nominations";
 import { day, param } from "@/components/results/format";

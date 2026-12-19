@@ -1,9 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { call } from "@/lib/data/groups";
-import { isUuid } from "@/lib/social-core";
-import { parseScore } from "@/lib/groups-core";
-import type { FormState } from "../groups/actions";
+import { call } from "@features/social-feed/server";
+import { isUuid } from "@features/social-feed";
+import { parseScore } from "@features/social-feed";
+import type { FormState } from "@features/social-feed";
 
 // Fan games: points only. No money, no prizes.
 export async function pickAction(_: FormState, form: FormData): Promise<FormState> {

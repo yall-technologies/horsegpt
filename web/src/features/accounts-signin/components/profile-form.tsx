@@ -1,8 +1,8 @@
 "use client";
 import { useActionState, useState } from "react";
-import { KINDS, KIND_LABEL, type Kind, type Profile } from "@/lib/profiles";
+import { KINDS, KIND_LABEL, type Kind, type Profile } from "@features/social-feed";
 import { US_STATES } from "@core/config/states";
-import type { PState } from "@/app/(app)/profiles/actions";
+import type { PState } from "@features/social-feed";
 
 type Props = { action: (s: PState, f: FormData) => Promise<PState>; profile?: Profile; defaultKind?: Kind; submitLabel: string };
 

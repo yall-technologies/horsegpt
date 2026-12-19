@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { withdrawClaim } from "@/lib/data/community";
-import type { ActionResult } from "@/components/community/action-form";
+import type { ActionResult } from "@features/social-feed";
 import { uuid } from "../domain/claims-actions-shared";
 
 export async function withdrawAction(_: ActionResult, f: FormData): Promise<ActionResult> {

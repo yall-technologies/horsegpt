@@ -2,13 +2,13 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { findRecipient } from "../services/find-recipient";
 import { searchMembers } from "../services/search-members";
-import { initials } from "@/lib/social-core";
+import { initials } from "@features/social-feed";
 import { isUuid } from "../domain/is-uuid";
 import { messageBlockedReason } from "../domain/blocked-reason";
 import { URL_INPUT_MAX_CHARS } from "../domain/url-input";
 import { Avatar, Button, EmptyState, Icon, PageHeader } from "@core/ui";
 import { StartMessage } from "./start-message";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 
 export const newMessageMetadata: Metadata = { title: "New message" };
 

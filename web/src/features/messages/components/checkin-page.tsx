@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Icon } from "@core/ui";
 import { getTz } from "@core/config/tz";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { checkins } from "../services/checkins";
 import { listThreads } from "../services/list-threads";
 import { CheckinStartForm } from "./checkin-start-form";
