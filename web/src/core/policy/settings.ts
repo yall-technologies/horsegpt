@@ -53,6 +53,7 @@ export const SETTINGS = {
   messages_file_max_mb: { table: S, kind: "integer", owner: "messages", min: 1, max: 50 },
   messages_edit_minutes: { table: S, kind: "integer", owner: "messages", min: 1, max: 100_000 },
   messages_pins_per_chat: { table: S, kind: "integer", owner: "messages", min: 1, max: 10_000 },
+  messages_scheduled_max_days: { table: S, kind: "integer", owner: "messages", min: 1, max: 3650 },
   horse_add_daily_limit: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 1000 },
   horse_files_per_upload: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 100 },
   horse_file_max_mb: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 500 },
