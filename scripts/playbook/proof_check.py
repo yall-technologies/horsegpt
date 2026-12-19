@@ -12,29 +12,59 @@ Steps marked after_merge or runtime are proven later in horsegpt.proof_runs (pro
 Usage: python3 scripts/playbook/proof_check.py [--base origin/main] [--branch NAME] [--report]"""
 
 import argparse
-import fnmatch
+import re
 import subprocess
 import sys
 
-from common import PRE_RUN, PROOF, ROOT, load_yaml, lock, playbooks, slug, template
+from common import PRE_RUN, PROOF, ROOT, load_yaml, lock, path_match, playbooks, slug, template
 from order import order_problem
 
 
 def changed(base: str) -> list[str]:
-    out = subprocess.run(["git", "diff", "--name-only", f"{base}...HEAD"], cwd=ROOT, capture_output=True, text=True)
-    return [line for line in out.stdout.splitlines() if line]
+    return [line for line in git("diff", "--name-only", f"{base}...HEAD").stdout.splitlines() if line]
 
 
 def triggered(files: list[str]) -> list[str]:
     hit = []
     for pid, book in playbooks().items():
         pats = (book.get("triggers") or {}).get("paths") or []
-        if any(fnmatch.fnmatch(f, p) for f in files for p in pats):
+        if any(path_match(f, p) for f in files for p in pats):
             hit.append(pid)
     return hit
 
 
-def step_problems(pid: str, record: dict, kinds: dict) -> list[str]:
+PROOF_ONLY = (".blueprint/proof/", ".blueprint/lessons/")
+NA_FACTS = {  # skip reasons the machine can check against the PR's files
+    "the PR has no database change file":
+        lambda files: not any(f.startswith("web/supabase/migrations/") for f in files),
+}
+
+
+def git(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+
+
+def verdict_problem(text: str) -> str | None:
+    """The verdict must read 'VERIFIED for commit <sha>' for HEAD, or for an ancestor followed only by proof files."""
+    m = re.match(r"^VERIFIED for commit ([0-9a-f]{7,40})\b", text.strip())
+    if not m:
+        return "inspector verdict must start with 'VERIFIED for commit <sha>'"
+    sha = m[1]
+    if git("merge-base", "--is-ancestor", sha, "HEAD").returncode != 0:
+        return f"inspector verdict names commit {sha}, which is not in this branch"
+    later = [f for f in git("diff", "--name-only", sha, "HEAD").stdout.splitlines() if f]
+    if any(not f.startswith(PROOF_ONLY) for f in later):
+        return f"code changed after the inspected commit {sha}; run the inspector again"
+    return None
+
+
+def uncovered(files: list[str]) -> list[str]:
+    """Every changed file must fall under some playbook (proof and lessons files excepted)."""
+    pats = [p for b in playbooks().values() for p in (b.get("triggers") or {}).get("paths") or []]
+    return [f for f in files if not f.startswith(PROOF_ONLY) and not any(path_match(f, p) for p in pats)]
+
+
+def step_problems(pid: str, record: dict, kinds: dict, files: list[str]) -> list[str]:
     out, book = [], playbooks()[pid]
     if record.get("playbook_hash") != lock().get("hashes", {}).get(pid):
         out.append(f"{pid}: playbook_hash is not the locked version")
@@ -47,6 +77,8 @@ def step_problems(pid: str, record: dict, kinds: dict) -> list[str]:
         if status == "na":
             if st["may_skip"] is False or got.get("why") != st["may_skip"]:
                 out.append(f"{pid} {st['id']}: may not be skipped (allowed reason: {st['may_skip']})")
+            elif st["may_skip"] in NA_FACTS and not NA_FACTS[st["may_skip"]](files):
+                out.append(f"{pid} {st['id']}: skipped as '{st['may_skip']}', but the PR's files say otherwise")
             continue
         if status != "done":
             out.append(f"{pid} {st['id']} {st['name'][:70]}: {status}")
@@ -59,22 +91,23 @@ def step_problems(pid: str, record: dict, kinds: dict) -> list[str]:
         for e in ev:
             if e.get("kind") not in kinds:
                 out.append(f"{pid} {st['id']}: unknown evidence kind {e.get('kind')}")
-            if e.get("kind") == "inspector_verdict" and "VERIFIED" not in str(e.get("verdict", "")):
-                out.append(f"{pid} {st['id']}: inspector verdict must say VERIFIED")
+            if e.get("kind") == "inspector_verdict" and (why := verdict_problem(str(e.get("verdict", "")))):
+                out.append(f"{pid} {st['id']}: {why}")
     return out
 
 
 def check_branch(branch: str, files: list[str]) -> list[str]:
     kinds = template()["evidence_kinds"]
-    probs = []
+    gap = "no playbook covers this file (add its path to one through roadmap-change)"
+    probs = [f"{f}: {gap}" for f in uncovered(files)]
     for pid in triggered(files):
         path = PROOF / pid / f"{slug(branch)}.yaml"
         if not path.exists():
             probs.append(f"{pid}: no proof record at {path.relative_to(ROOT)}")
             continue
         record = load_yaml(path)
-        probs += step_problems(pid, record, kinds)
-        why = order_problem(record.get("roadmap_item"))
+        probs += step_problems(pid, record, kinds, files)
+        why = order_problem(record.get("roadmap_item"), record.get("lane"))
         if why:
             probs.append(f"{pid}: {why}")
     return probs

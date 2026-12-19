@@ -5,7 +5,7 @@ version: 1
 purpose: Every database change is a file with an undo, add-only, applied only by the pipeline after a backup, and recorded.
 owner: kinnon
 triggers:
-  paths: ["web/supabase/migrations/**", "web/supabase/undo/**", "web/supabase/bundles/**"]
+  paths: ["web/supabase/**", "scripts/db_*.py", "scripts/three_way_match.py"]
   runtime: []
 subject: pr
 checked_by: [ci, inspector]

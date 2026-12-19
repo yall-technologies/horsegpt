@@ -1,4 +1,4 @@
-locked_at: 2026-12-19 18:08 UTC
+locked_at: 2026-12-19 18:27 UTC
 approval: Kinnon's request cmsg_01WW137n9H7GCZqBpA7dWu7D8bxN6XJNUfNCMeCyy5hwC9 and
   cmsg_01WW137n9H7GCZqBpA7dWu7DSwKakEpHuVKykiLV8sDehq (Dec 19 17:56-18:06 UTC); first
   version, his review of the steps pending
@@ -7,9 +7,9 @@ hashes:
   _template: ff22719a7558a13a626246f48905b80ae02aac655ecbde3280783b476d16b2b2
   ai-rule-change: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
   app-event: 642d7b1e0c4ea55071a3cb66fd78fa222b1a1438175910d60ab470b7e7bc9a65
-  db-change: 7cbdcfbc4848a73f64785fdd1810867b4a8ebc4c28af9e61abc85e3edfc04865
-  mini-app: f26dc0f38de928c8557cd53e8de3fe039f1341ac8341aeeb864045fb79dab235
-  new-playbook: 941cbbb65dee7c18c7afd96a3a0ef3e3a34217cbd8409f5d6f8572709ea42c18
+  db-change: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+  mini-app: c62e9342da4525ecefcab195757d6cdb4d4fb61ec5bc2159998ce5c6771948f1
+  new-playbook: cfe0406ebd0a92a64960b73599ccdf16c1f8c7b1ab1316fd73ce60087f79f075
   record-merge: c1e8e12d91250c1f8211d9fb01e98f45b16994f98d9e8f1aa0eb97ecbe382200
   roadmap-change: 4132ba8b9d5b1d1cc80fd2acc955dcce109f4d1c67a463a75398335390333151
   setting-change: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f

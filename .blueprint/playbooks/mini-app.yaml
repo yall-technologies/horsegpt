@@ -9,7 +9,9 @@ version: 1
 purpose: Every mini-app is built the same way, wired end to end, proven, inspected and merged with a proof record.
 owner: kinnon
 triggers:
-  paths: ["web/src/features/*/**", "web/app/**"]
+  paths: ["web/src/features/**", "web/app/**", "web/src/core/**", "web/components/**", "web/lib/**", "web/tests/**",
+          "web/scripts/**", "web/public/**", "web/types/**", "web/*", "scripts/blueprint/**", "scripts/refactor/**",
+          ".blueprint/refactor-map.yaml"]
   runtime: []
 subject: pr
 checked_by: [ci, inspector]

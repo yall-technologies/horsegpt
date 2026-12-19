@@ -1,6 +1,7 @@
 """Shared reading of the playbooks: load each yaml, its canonical hash, the template, the lock and the proof records."""
 
 import hashlib
+import re
 import json
 from pathlib import Path
 
@@ -44,3 +45,20 @@ def lock() -> dict:
 
 def slug(text: str) -> str:
     return "".join(c if c.isalnum() else "-" for c in text.lower()).strip("-")
+
+
+def path_match(path: str, pattern: str) -> bool:
+    """Glob match where * stays inside one folder and ** crosses folders (fnmatch lets * cross folders)."""
+    rx, i = "", 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            rx, i = rx + "(?:.*/)?", i + 3
+        elif pattern.startswith("**", i):
+            rx, i = rx + ".*", i + 2
+        elif pattern[i] == "*":
+            rx, i = rx + "[^/]*", i + 1
+        elif pattern[i] == "?":
+            rx, i = rx + "[^/]", i + 1
+        else:
+            rx, i = rx + re.escape(pattern[i]), i + 1
+    return re.fullmatch(rx, path) is not None

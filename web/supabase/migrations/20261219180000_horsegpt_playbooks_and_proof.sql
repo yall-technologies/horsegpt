@@ -166,8 +166,12 @@ create or replace function horsegpt.proof_record(p jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare rid uuid; s record;
 begin
-  if not exists (select 1 from horsegpt.playbooks where id = p ->> 'playbook') then
-    raise exception 'No locked playbook %', p ->> 'playbook';
+  if not exists (select 1 from horsegpt.playbooks where id = p ->> 'playbook' and hash = p ->> 'playbook_hash') then
+    raise exception 'Proof refused: playbook % at hash % is not the locked version', p ->> 'playbook', p ->> 'playbook_hash';
+  end if;
+  if exists (select 1 from jsonb_object_keys(coalesce(p -> 'steps', '{}'::jsonb)) k(step_id)
+             where not exists (select 1 from horsegpt.playbook_steps s where s.playbook_id = p ->> 'playbook' and s.step_id = k.step_id)) then
+    raise exception 'Proof refused: a step id is not in playbook %', p ->> 'playbook';
   end if;
   insert into horsegpt.proof_runs (playbook_id, playbook_hash, subject_kind, subject_ref, roadmap_item, status, finished_at)
   values (p ->> 'playbook', p ->> 'playbook_hash', p -> 'subject' ->> 'kind', p -> 'subject' ->> 'ref', p ->> 'roadmap_item',
@@ -181,6 +185,9 @@ begin
     on conflict (run_id, step_id) do update set status = excluded.status, why = excluded.why,
       evidence = excluded.evidence, at = now();
   end loop;
+  -- A run is complete only when no step is still owed; otherwise it stays open whatever the record says.
+  update horsegpt.proof_runs set status = 'open', finished_at = null
+   where id = rid and status = 'complete' and exists (select 1 from horsegpt.proof_gaps g where g.run_id = rid);
   return rid;
 end $$;
 

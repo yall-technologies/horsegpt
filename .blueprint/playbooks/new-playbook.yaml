@@ -5,7 +5,9 @@ version: 1
 purpose: A new process is written to the template, checked, approved by Kinnon, hashed, synced to the database and used.
 owner: kinnon
 triggers:
-  paths: [".blueprint/playbooks/**"]
+  # The process machinery itself is guarded too: a check that guards a process must sit on a guarded path.
+  paths: [".blueprint/playbooks/**", ".blueprint/dead-ends.yaml", "scripts/playbook/**", "scripts/deadends/**",
+          "scripts/*.py", "scripts/*.sh", ".github/**", "*"]
   runtime: ["horsegpt.playbooks insert"]
 subject: pr
 checked_by: [ci, database]

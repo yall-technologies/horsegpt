@@ -7,8 +7,18 @@ import json
 import os
 import subprocess
 import sys
+from urllib.parse import parse_qs, unquote, urlparse
 
 from common import PROOF, ROOT, load_yaml
+
+
+def pg_env(url: str) -> dict[str, str]:
+    """The connection goes in PG* variables, never in psql's arguments (other processes can read those)."""
+    u = urlparse(url)
+    return {**os.environ, "PGHOST": u.hostname or "", "PGPORT": str(u.port or 5432),
+            "PGUSER": unquote(u.username or ""),
+            "PGPASSWORD": unquote(u.password or ""), "PGDATABASE": (u.path or "/postgres").lstrip("/"),
+            "PGSSLMODE": parse_qs(u.query).get("sslmode", ["prefer"])[0]}
 
 
 def records() -> list[dict]:
@@ -29,7 +39,7 @@ def main() -> int:
     failed = 0
     for r in recs:
         body = json.dumps({k: v for k, v in r.items() if k != "_file"}, default=str)
-        run = subprocess.run(["psql", url, "-At", "-v", "ON_ERROR_STOP=1", "-v", f"p={body}", "-f", "-"],
+        run = subprocess.run(["psql", "-At", "-v", "ON_ERROR_STOP=1", "-v", f"p={body}", "-f", "-"], env=pg_env(url),
                              input="select horsegpt.proof_record(:'p'::jsonb);\n", capture_output=True, text=True)
         print(r["_file"], "->", (run.stdout or run.stderr).strip())
         failed += run.returncode != 0

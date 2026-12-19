@@ -39,6 +39,7 @@ export async function ProofPage() {
         )}
       </Section>
       <Section id="playbooks" title={`Locked playbooks (${view.playbooks.length})`}>
+        {view.playbooks.length === 0 && <p className="text-[15px] text-muted">No playbooks loaded yet.</p>}
         <ul className="grid gap-2 text-[15px]">
           {view.playbooks.map((p) => (
             <li key={p.id}><span className="font-semibold">{p.id}</span> version {p.version} · {p.hash.slice(0, HASH_SHOWN)} · approved: {p.approval_ref}</li>

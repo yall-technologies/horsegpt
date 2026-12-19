@@ -1,16 +1,17 @@
 """Rule PB-1: the steps are locked. lock.yaml holds each playbook's hash and Kinnon's approval link; the database gets
 the same playbooks through a sync change file. Usage:
-  python3 scripts/playbook/lock_tool.py check                    lock = files = newest sync change file
+  python3 scripts/playbook/lock_tool.py check [--base REF]       lock = files = newest sync; versions bumped
   python3 scripts/playbook/lock_tool.py relock <approval-link>   after Kinnon's yes: new hashes + sync change file"""
 
 import json
 import re
+import subprocess
 import sys
 from datetime import datetime, UTC
 
 import yaml
 
-from common import LOCK, MIG, SYNC_MARK, TEMPLATE, digest, load_yaml, lock, playbooks
+from common import BOOKS, LOCK, MIG, ROOT, SYNC_MARK, TEMPLATE, digest, load_yaml, lock, playbooks
 
 UNDO = MIG.parent / "undo"
 HASH_IN_SQL = re.compile(r"select horsegpt\.playbook_load\('(.*?)'::jsonb, '([0-9a-f]{64})', ", re.S)
@@ -32,9 +33,26 @@ def newest_sync() -> dict[str, str]:
     return out
 
 
-def check() -> int:
+def base_versions(base: str) -> dict[str, tuple[str, int]]:
+    """Hash and version of each playbook on the base branch (PB-1: a changed playbook must bump its version)."""
+    out = {}
+    for f in BOOKS.glob("*.yaml"):
+        run = subprocess.run(["git", "show", f"{base}:{f.relative_to(ROOT)}"], cwd=ROOT, capture_output=True, text=True)
+        if run.returncode == 0 and f.name != "lock.yaml":
+            body = yaml.safe_load(run.stdout) or {}
+            out[f.stem] = (digest(body), int(body.get("version") or body.get("template_version") or 0))
+    return out
+
+
+def check(base: str) -> int:
     now, locked, synced = current(), lock().get("hashes", {}), newest_sync()
     probs = []
+    books = {**playbooks(), "_template": load_yaml(TEMPLATE)}
+    for name, (old_hash, old_version) in base_versions(base).items():
+        body = books.get(name, {})
+        version = int(body.get("version") or body.get("template_version") or 0)
+        if name in now and now[name] != old_hash and version <= old_version:
+            probs.append(f"{name}: steps changed but version stayed {version} (PB-1: +1 on every change)")
     for name, h in sorted(now.items()):
         if locked.get(name) != h:
             probs.append(f"{name}: changed since it was locked (PB-1). "
@@ -81,4 +99,4 @@ def relock(approval: str) -> int:
 if __name__ == "__main__":
     if sys.argv[1:2] == ["relock"] and len(sys.argv) == 3:
         sys.exit(relock(sys.argv[2]))
-    sys.exit(check())
+    sys.exit(check(sys.argv[sys.argv.index("--base") + 1] if "--base" in sys.argv else "origin/main"))

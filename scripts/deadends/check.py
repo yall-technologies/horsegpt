@@ -10,6 +10,7 @@ Usage: python3 scripts/deadends/check.py            check
                                                     that grows the list is refused by the playbook)"""
 
 import re
+import subprocess
 import sys
 from datetime import datetime, UTC
 
@@ -28,11 +29,13 @@ HEADER = """# No-dead-ends ratchet. Read by scripts/deadends/check.py (run by sc
 """
 
 
-def load() -> tuple[int, dict[str, set[str]], dict[str, str]]:
+def load(text: str | None = None) -> tuple[int, dict[str, set[str]], dict[str, str]]:
     known: dict[str, set[str]] = {}
     external: dict[str, str] = {}
     ceiling, section, kind = 0, "", ""
-    for line in LEDGER.read_text().splitlines() if LEDGER.exists() else []:
+    if text is None:
+        text = LEDGER.read_text() if LEDGER.exists() else ""
+    for line in text.splitlines():
         if line.startswith("ceiling:"):
             ceiling = int(line.split(":")[1])
         elif line in ("known:", "external:"):
@@ -65,8 +68,30 @@ def write(found: dict[str, list[str]], external: dict[str, str]) -> None:
     print(f"wrote {LEDGER.relative_to(ROOT)}: {total} dead ends")
 
 
+def growth(base: str, ceiling: int, known: dict[str, set[str]], external: dict[str, str]) -> list[str]:
+    """DE-2: compared with the base branch, the ledger may only shrink (no new known or external line, no higher
+    ceiling). A growth needs Kinnon's yes: the line growth_approval: <link> in the same PR."""
+    run = subprocess.run(["git", "show", f"{base}:.blueprint/dead-ends.yaml"], cwd=ROOT, capture_output=True, text=True)
+    if run.returncode != 0:
+        return []
+    old_ceiling, old_known, old_external = load(run.stdout)
+    approved = re.search(r"^growth_approval: (\S.{10,})$", LEDGER.read_text(), re.M)
+    if approved and approved[0] not in run.stdout:
+        return []
+    out = [f"{k}: {i} was added to the ledger"
+           for k, items in known.items() for i in sorted(items - old_known.get(k, set()))]
+    out += [f"external {e} was added to the ledger" for e in sorted(set(external) - set(old_external))]
+    if ceiling > old_ceiling:
+        out.append(f"ceiling went up from {old_ceiling} to {ceiling}")
+    return out
+
+
 def main() -> int:
     ceiling, known, external = load()
+    base = sys.argv[sys.argv.index("--base") + 1] if "--base" in sys.argv else "origin/main"
+    grew = [] if "--write" in sys.argv else growth(base, ceiling, known, external)
+    for g in grew:
+        print(f"LEDGER GREW (DE-2, needs Kinnon's yes as growth_approval: <link>): {g}")
     found = scan(external)
     if "--write" in sys.argv:
         write(found, external)
@@ -88,7 +113,7 @@ def main() -> int:
     for f in fixed:
         print(f"WIRED, remove its line from .blueprint/dead-ends.yaml: {f}")
     print(f"dead ends: {total} (ceiling {ceiling}, can only go down)")
-    if new or fixed or total > ceiling:
+    if new or fixed or grew or total > ceiling:
         return 1
     if total < ceiling:
         print(f"Lower ceiling in .blueprint/dead-ends.yaml to {total}.")
