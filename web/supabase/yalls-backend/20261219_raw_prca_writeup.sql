@@ -1,0 +1,3 @@
+-- Add-only (Dec 19 2026): raw.prca_writeup_results - placings read round by round from the PRCA feed's written
+-- results for rodeos with no results grid (first: 5 Canadian co-approved rodeos missing from our data), built by
+-- scripts/loaders/prca/writeup.py. Undo: UNDO_20261219_raw_prca_writeup.sql.
