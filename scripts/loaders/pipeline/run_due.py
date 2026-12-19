@@ -20,11 +20,11 @@ import db
 import health
 import quality
 import runbook
+import summaries
 
 LOADERS = runbook.LOADERS
 STATE = os.environ.get("PULL_STATE_DIR", os.path.expanduser("~/.horsegpt-pulls"))
 LOAD_RESERVE_S = 300  # default for run_load_reserve_s: kept back from each pull for its load and checks
-JOB_SLACK_S = 600  # default for run_job_slack_s: the job's timeout-minutes minus the pulling budget
 TARGET = re.compile(r"insert\s+into\s+([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)", re.IGNORECASE)
 
 DUE = """select concat_ws('|', slug, client_module, round(extract(epoch from now() - next_pull_at) / 3600)::int)
@@ -40,15 +40,6 @@ values (:'slug', :'table', :'before'::bigint, :'pulled'::bigint, :'skipped'::int
 FINISH = """update pipeline.load_runs set finished_at = now(), rows_after = :'after'::bigint,
   rows_added = :'after'::bigint - rows_before, status = :'status', note = nullif(:'note', '')
 where id = :'run_id'::bigint;"""
-REFRESH = (  # the records layer (PR 28) links new rows to places and asks; each call only picks up new rows
-    "select records.refresh_places() where to_regprocedure('records.refresh_places()') is not null;",
-    "select records.refresh_asks() where to_regprocedure('records.refresh_asks()') is not null;",
-)
-SUMMARIES = (  # the app's event summary and boards; rebuilt only when a load touched the results tables.
-    # The _live version deletes and refills in one transaction, so readers keep the old rows until it commits.
-    # Its time limit is what is left before the job is stopped; if it runs out, it rolls back and stays pending.
-    "set local statement_timeout = :'ms'; select horsegpt_read.refresh_summaries_live();"
-)
 BOOK = """update pipeline.sources set last_pulled_at = now(), next_pull_at = now() + repull_every,
   updated_at = now() where slug = :'slug';"""
 
@@ -226,26 +217,6 @@ def left_due(slug, overdue_h, limits):
     return found
 
 
-def finish(loaded, deadline, slack_s=JOB_SLACK_S):
-    """Rebuild summaries after a results load and run the records refreshes, unless the run is out of time.
-    A skipped summary rebuild is remembered in the state folder and done by the next run."""
-    pending = os.path.join(STATE, "summaries.pending")
-    if any(t.startswith("barrel_db.") for t in loaded):
-        open(pending, "w", encoding="utf-8").close()
-    if time.monotonic() > deadline:  # the job has 10 minutes past the budget; a rebuild takes 3-4
-        print("summaries and refreshes skipped: the run is out of time; the next run does them", file=sys.stderr)
-        return
-    if os.path.exists(pending):
-        ms = int(1000 * (deadline + slack_s - 60 - time.monotonic()))  # a minute kept for the job to close
-        try:
-            db.run(SUMMARIES, ms=str(max(ms, 1000)))
-            os.remove(pending)
-        except RuntimeError as err:
-            print(f"summary rebuild stopped ({str(err)[:200]}); the next run does it", file=sys.stderr)
-    for sql in REFRESH:  # separate statements: each stays under the 2 minute statement limit
-        db.run(sql)
-
-
 def main():
     limits = health.settings()
     deadline = time.monotonic() + budget_s()
@@ -275,8 +246,8 @@ def main():
         for kind, detail in found:
             print(f"ALERT {slug} {kind}: {alerts.clean(detail)[:300]}", file=sys.stderr)
         raised += bool(found)
-    finish(loaded, deadline, limits.get("run_job_slack_s", JOB_SLACK_S))
-    return 1 if raised else 0
+    finished = summaries.finish(loaded, deadline, STATE, limits.get("run_job_slack_s", summaries.JOB_SLACK_S))
+    return 1 if raised or not finished else 0
 
 
 if __name__ == "__main__":

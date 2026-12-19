@@ -21,7 +21,7 @@ BLOCKED = (
     "access denied",
     "too many requests",
 )
-SETTINGS = "select key || '|' || value from pipeline.settings where key like 'alert_%' or key like 'run_%';"
+SETTINGS = r"select key || '|' || value from pipeline.settings where key like 'alert\_%' or key like 'run\_%';"
 LAST_GOOD = """select coalesce(percentile_cont(0.5) within group (order by rows_pulled), -1)::bigint from (
   select distinct on (date_trunc('minute', started_at)) rows_pulled from pipeline.load_runs
   where source_slug = :'slug' and status = 'ok' and rows_pulled is not null and not partial

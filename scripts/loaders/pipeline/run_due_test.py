@@ -51,5 +51,18 @@ class BudgetTest(unittest.TestCase):
         self.assertEqual(run_due.budget_s(), 2700)
 
 
+class SummariesPendingTest(unittest.TestCase):
+    def test_out_of_time_rebuild_stays_pending_then_fails_the_run(self):
+        import summaries
+
+        with tempfile.TemporaryDirectory() as tmp:
+            past = time.monotonic() - 1  # the run is out of time: nothing touches the database
+            self.assertTrue(summaries.finish(set(), past, tmp))  # nothing pending
+            results = [summaries.finish({"barrel_db.results"}, past, tmp) for _ in range(summaries.PENDING_RUNS_MAX)]
+            self.assertEqual(results[:-1], [True] * (summaries.PENDING_RUNS_MAX - 1))
+            self.assertFalse(results[-1])
+            self.assertTrue(os.path.exists(os.path.join(tmp, "summaries.pending")))
+
+
 if __name__ == "__main__":
     unittest.main()
