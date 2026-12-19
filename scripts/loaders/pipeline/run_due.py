@@ -37,6 +37,10 @@ values (:'slug', :'table', :'before'::bigint, :'pulled'::bigint, :'skipped'::int
 FINISH = """update pipeline.load_runs set finished_at = now(), rows_after = :'after'::bigint,
   rows_added = :'after'::bigint - rows_before, status = :'status', note = nullif(:'note', '')
 where id = :'run_id'::bigint;"""
+REFRESH = (  # the records layer (PR 28) links new rows to places and asks; each call only picks up new rows
+    "select records.refresh_places() where to_regprocedure('records.refresh_places()') is not null;",
+    "select records.refresh_asks() where to_regprocedure('records.refresh_asks()') is not null;",
+)
 BOOK = """update pipeline.sources set last_pulled_at = now(), next_pull_at = now() + repull_every,
   updated_at = now() where slug = :'slug';"""
 
@@ -154,6 +158,8 @@ def main():
         for kind, detail in found:
             print(f"ALERT {slug} {kind}: {alerts.clean(detail)[:300]}", file=sys.stderr)
         raised += bool(found)
+    for sql in REFRESH:  # separate statements: each stays under the 2 minute statement limit
+        db.run(sql)
     return 1 if raised else 0
 
 
