@@ -1851,6 +1851,19 @@
    "created_by",
    "created_at"
   ],
+  "horse_media": [
+   "id",
+   "animal_id",
+   "kind",
+   "bucket",
+   "path",
+   "seconds",
+   "caption",
+   "state",
+   "added_by",
+   "created_at",
+   "hidden_at"
+  ],
   "horse_revisions": [
    "id",
    "animal_id",
@@ -14118,6 +14131,41 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "horse_media_add": [
+   {
+    "args": [
+     "p_animal",
+     "p_kind",
+     "p_path",
+     "p_seconds",
+     "p_caption"
+    ],
+    "required": [
+     "p_animal",
+     "p_kind",
+     "p_path",
+     "p_seconds",
+     "p_caption"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "horse_media_set": [
+   {
+    "args": [
+     "p_media",
+     "p_do",
+     "p_cover_path"
+    ],
+    "required": [
+     "p_media",
+     "p_do"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "horse_my_level": [

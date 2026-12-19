@@ -11,6 +11,7 @@ import { getTz } from "@core/config/tz";
 import type { Loaded } from "@core/data/safe";
 import { pedigreeLine } from "./pedigree";
 import { PedigreeTab } from "./pedigree-tab";
+import { PhotosTab } from "./photos-tab";
 import { HorseFacts } from "./horse-facts";
 import { ParentName, parentHrefs } from "./parent-link";
 import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
@@ -30,7 +31,7 @@ import { uploadLimits } from "../services/upload-limits";
 
 export const horseMetadata: Metadata = { title: "Horse" };
 
-const TABS = [["info", "Info"], ["pedigree", "Pedigree"], ["health", "Health"], ["results", "Results"], ["files", "Files"], ["journal", "Journal"], ["people", "People"]] as const;
+const TABS = [["info", "Info"], ["pedigree", "Pedigree"], ["health", "Health"], ["results", "Results"], ["files", "Files"], ["photos", "Photos"], ["journal", "Journal"], ["people", "People"]] as const;
 type Tab = (typeof TABS)[number][0];
 
 export async function HorsePage({ params, searchParams }: {
@@ -161,6 +162,8 @@ export async function HorsePage({ params, searchParams }: {
           <RecordsTab what="files" horse={horse} isMine={canEdit} load={getHorseFiles(ref)} />
         </div>
       )}
+      {tab === "photos" && access.animalId && <PhotosTab animalId={access.animalId} name={horse.callName || horse.name} me={me.userId} coverPath={horse.photoPath ?? null} canEdit={canEdit}
+        canAdd={canEdit || Boolean((await sb.rpc("can_add_animal_records", { p_animal: access.animalId })).data)} />}
       {tab === "journal" && <JournalTab animalId={access.animalId} canEdit={canEdit} name={horse.callName || horse.name} />}
       {tab === "people" && <PeopleTab horse={horse} msg={msg} nameParam={name} />}
 
