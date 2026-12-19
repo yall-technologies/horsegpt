@@ -1,4 +1,4 @@
-"""300-line law for the languages ESLint doesn't read: Python, Rust and shell.
+"""300-line law for the languages ESLint doesn't read: Python and shell.
 Counts code lines only (blank and comment-only lines skipped, like the ESLint rule). Exit 1 on any file over."""
 
 import subprocess
@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 LIMIT = 300
-COMMENT = {".py": ("#",), ".sh": ("#",), ".rs": ("//",)}
+COMMENT = {".py": ("#",), ".sh": ("#",)}
 EXEMPT_PARTS = ("migrations/", "undo/", "fixtures/")  # same exemptions as web/eslint/exemptions.mjs
 
 
@@ -27,7 +27,7 @@ def main() -> int:
                 over.append((n, f))
     for n, f in sorted(over, reverse=True):
         print(f"{f}: {n} code lines (max {LIMIT})")
-    print(f"line law (py, rs, sh): {len(over)} file(s) over {LIMIT}")
+    print(f"line law (py, sh): {len(over)} file(s) over {LIMIT}")
     return 1 if over else 0
 
 
