@@ -93,3 +93,5 @@ export const SEARCH_OUTER = 50; // database ceiling for one search; the live cou
 export const TYPE_PAUSE_MS = 250; // search-as-you-type waits this long after the last key
 export const PREVIEW_CHARS = 140; // text shown on a "Posting…" card
 export const CIRCLE_PREVIEW = 12; // people shown per circle on Find people
+// Random tail on a community slug so two with the same name never clash.
+export const SLUG_TAIL = 4;

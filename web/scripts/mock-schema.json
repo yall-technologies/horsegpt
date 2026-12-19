@@ -992,6 +992,23 @@
    "created_at",
    "updated_at"
   ],
+  "communities": [
+   "id",
+   "owner_id",
+   "slug",
+   "name",
+   "about",
+   "price_ref",
+   "audience",
+   "created_at"
+  ],
+  "community_members": [
+   "community_id",
+   "user_id",
+   "role",
+   "share_contact",
+   "joined_at"
+  ],
   "contact_optouts": [
    "user_id",
    "all_businesses",
@@ -2604,6 +2621,17 @@
    "priority",
    "storage_gb"
   ],
+  "podcast_episodes": [
+   "id",
+   "owner_id",
+   "show_title",
+   "title",
+   "about",
+   "audio_url",
+   "duration_seconds",
+   "audience",
+   "published_at"
+  ],
   "post_comments": [
    "id",
    "post_id",
@@ -3219,6 +3247,16 @@
    "note",
    "created_at"
   ],
+  "scheduled_posts": [
+   "id",
+   "author",
+   "body",
+   "audience",
+   "post_at",
+   "status",
+   "post_id",
+   "created_at"
+  ],
   "seller_reviews": [
    "id",
    "seller_id",
@@ -3494,6 +3532,18 @@
    "runs",
    "what",
    "notes",
+   "created_at"
+  ],
+  "streams": [
+   "id",
+   "owner_id",
+   "title",
+   "about",
+   "status",
+   "starts_at",
+   "ended_at",
+   "playback_url",
+   "audience",
    "created_at"
   ],
   "subscriptions": [
@@ -8259,6 +8309,38 @@
     "type": "uuid"
    }
   ],
+  "community_join": [
+   {
+    "args": [
+     "p_community"
+    ],
+    "required": [
+     "p_community"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "community_list": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "slug",
+     "name",
+     "about",
+     "paid",
+     "members",
+     "joined",
+     "mine"
+    ]
+   }
+  ],
   "community_name": [
    {
     "args": [
@@ -8269,6 +8351,14 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "community_owner_member": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "competition_record": [
@@ -17010,6 +17100,28 @@
     "type": "boolean"
    }
   ],
+  "social_item_audience_default": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "social_item_visible": [
+   {
+    "args": [
+     "p_owner",
+     "p_audience"
+    ],
+    "required": [
+     "p_owner",
+     "p_audience"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "social_join_rule_default": [
    {
     "args": [],
@@ -17105,6 +17217,16 @@
      "hidden",
      "hidden_reason"
     ]
+   }
+  ],
+  "social_publish_due": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "social_relation": [
