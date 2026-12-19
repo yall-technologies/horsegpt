@@ -1,7 +1,7 @@
 // The six plans as the Plans page shows them (every app feature free; plans differ only in AI use), and the checkout gate (renewal consent, seats).
-// Pure (no network), unit-tested in tests/unit/plans.test.mjs. Prices come from horsegpt.plans; the
-// defaults below are the same rows the migrations seed (20261216150000 + 20261216180000), used only
-// when the table can't be read.
+// Pure (no network), unit-tested in tests/unit/plans.test.mjs. Every number (prices, daily questions, AI limits,
+// storage) comes from horsegpt.plans, which the Owner edits on the admin panel. No copy of them lives in code:
+// when the table can't be read, the Plans page says so instead of showing old numbers.
 
 export type PlanSlug = "free" | "starter" | "plus" | "pro" | "max" | "business";
 export type PaidSlug = Exclude<PlanSlug, "free">;
@@ -12,7 +12,28 @@ export type PlanRow = {
   price_cents: number | null; yearly_price_cents: number | null;
   per_seat: boolean; price_note: string | null; daily_cap: number; fair_use: boolean;
   recommended: boolean; active: boolean; sort: number;
+} & AiLimitRow;
+
+/** The plan's AI limits and storage, columns of horsegpt.plans (change file 20261219030000). */
+export type AiLimitRow = {
+  /** Of the daily questions, how many may be about a photo or a PDF. */
+  photo_pdf_per_day: number;
+  /** HorseGPT Deep answers a day; null = every question may use Deep. */
+  deep_per_day: number | null;
+  /** Uploaded papers the AI reads into your records each day (not counted as questions). */
+  paper_reads_per_day: number;
+  /** Deep research reports a month (not built yet; shown as "coming"). */
+  research_per_month: number;
+  model_choice: boolean;
+  priority: "none" | "busy" | "first";
+  /** Photo and video storage in GB (per seat on Business). */
+  storage_gb: number;
 };
+
+/** The columns the app reads from horsegpt.plans, in one place. */
+export const PLAN_COLUMNS =
+  "slug,name,tagline,price_cents,yearly_price_cents,per_seat,price_note,daily_cap,fair_use,recommended,active,sort," +
+  "photo_pdf_per_day,deep_per_day,paper_reads_per_day,research_per_month,model_choice,priority,storage_gb";
 
 export type CatalogPlan = {
   slug: PlanSlug; name: string; tagline: string;
@@ -20,44 +41,10 @@ export type CatalogPlan = {
   dailyCap: number; fairUse: boolean; recommended: boolean; features: string[];
 };
 
-export const DEFAULT_PLAN_ROWS: PlanRow[] = [
-  { slug: "free", name: "Free", tagline: "Try HorseGPT with a few questions a day.", price_cents: 0, yearly_price_cents: 0, per_seat: false, price_note: null, daily_cap: 3, fair_use: false, recommended: false, active: true, sort: 10 },
-  { slug: "starter", name: "Starter", tagline: "For riders who ask a question most days.", price_cents: 800, yearly_price_cents: 8000, per_seat: false, price_note: null, daily_cap: 30, fair_use: false, recommended: false, active: true, sort: 20 },
-  { slug: "plus", name: "Plus", tagline: "For riders, owners and breeders who use HorseGPT every day.", price_cents: 2000, yearly_price_cents: 20000, per_seat: false, price_note: null, daily_cap: 100, fair_use: false, recommended: true, active: true, sort: 30 },
-  { slug: "pro", name: "Pro", tagline: "For trainers and busy barns.", price_cents: 10000, yearly_price_cents: 100000, per_seat: false, price_note: null, daily_cap: 300, fair_use: false, recommended: false, active: true, sort: 40 },
-  { slug: "max", name: "Max", tagline: "For the heaviest users (fair use).", price_cents: 20000, yearly_price_cents: 200000, per_seat: false, price_note: null, daily_cap: 600, fair_use: true, recommended: false, active: true, sort: 50 },
-  { slug: "business", name: "Business", tagline: "For farms and businesses with a team.", price_cents: 2500, yearly_price_cents: 25000, per_seat: true, price_note: "Per seat", daily_cap: 100, fair_use: false, recommended: false, active: true, sort: 60 },
-];
-
 const SLUGS: readonly PlanSlug[] = ["free", "starter", "plus", "pro", "max", "business"];
 
 // Kinnon's pricing model (Dec 16, 2026 03:19 UTC): every app feature is free on every plan. Paid plans only
-// raise how much AI a member can use. Limits marked PICK in the sources sheet tab "AI limits per plan (Dec 16)"
-// (1WPafDcfvDx1RKgA9hn-kk_5guUj03ey_NwNuFrax7_8) are Claude's picks; change them there first, then here.
-export type AiLimits = {
-  /** Of the daily questions, how many may be about a photo or a PDF. */
-  photoPdfPerDay: number;
-  /** HorseGPT Deep answers a day; "all" = every question may use Deep. */
-  deepPerDay: number | "all";
-  /** Uploaded papers the AI reads into your records each day (not counted as questions). */
-  paperReadsPerDay: number;
-  /** Deep research reports a month (not built yet; shown as "coming"). */
-  researchPerMonth: number;
-  modelChoice: boolean;
-  priority: "none" | "busy" | "first";
-};
-
-export const AI_LIMITS: Record<PlanSlug, AiLimits> = {
-  free: { photoPdfPerDay: 1, deepPerDay: 0, paperReadsPerDay: 10, researchPerMonth: 0, modelChoice: false, priority: "none" },
-  starter: { photoPdfPerDay: 5, deepPerDay: 10, paperReadsPerDay: 25, researchPerMonth: 2, modelChoice: false, priority: "none" },
-  plus: { photoPdfPerDay: 25, deepPerDay: "all", paperReadsPerDay: 100, researchPerMonth: 10, modelChoice: true, priority: "none" },
-  pro: { photoPdfPerDay: 100, deepPerDay: "all", paperReadsPerDay: 300, researchPerMonth: 50, modelChoice: true, priority: "busy" },
-  max: { photoPdfPerDay: 200, deepPerDay: "all", paperReadsPerDay: 600, researchPerMonth: 150, modelChoice: true, priority: "first" },
-  business: { photoPdfPerDay: 25, deepPerDay: "all", paperReadsPerDay: 100, researchPerMonth: 10, modelChoice: true, priority: "none" },
-};
-
-/** Photo and video storage per plan, in GB (Kinnon, Dec 16, 2026). Business is per seat. */
-export const STORAGE_GB: Record<PlanSlug, number> = { free: 5, starter: 25, plus: 100, pro: 500, max: 1000, business: 100 };
+// raise how much AI a member can use, and those limits are rows in horsegpt.plans.
 
 /** What every member gets on every plan, Free included. Nothing here is ever behind a paid plan. */
 export const FREE_FOR_EVERYONE: readonly { area: string; items: string }[] = [
@@ -74,32 +61,30 @@ export const FREE_FOR_EVERYONE: readonly { area: string; items: string }[] = [
 const n = (v: number) => v.toLocaleString("en-US");
 
 /** The plan's AI limits in plain words, for the Plans page and Stripe product descriptions. */
-export function featuresFor(slug: PlanSlug, cap: number, fairUse: boolean): string[] {
-  const a = AI_LIMITS[slug];
-  const each = slug === "business" ? " for each seat" : "";
-  const out = [`${n(cap)} AI questions a day${fairUse ? " (fair use)" : ""}${each}, with sources`];
-  out.push(`${n(a.photoPdfPerDay)} of them about a photo or PDF`);
-  out.push(a.deepPerDay === "all" ? "HorseGPT Deep on every question" : a.deepPerDay > 0 ? `${n(a.deepPerDay)} HorseGPT Deep answers a day` : "HorseGPT Fast answers");
-  out.push(`AI reads ${n(a.paperReadsPerDay)} uploaded papers a day into your records`);
-  if (a.researchPerMonth > 0) out.push(`${n(a.researchPerMonth)} deep research reports a month (coming soon)`);
-  if (a.modelChoice) out.push("Choose the AI model");
-  if (a.priority === "busy") out.push("Ahead of the line when HorseGPT is busy");
-  if (a.priority === "first") out.push("First in line when HorseGPT is busy");
-  out.push(`${n(STORAGE_GB[slug])} GB for photos and videos${each}`);
-  if (slug === "business") out.push("Seats you manage, one bill");
+export function featuresFor(r: Pick<PlanRow, "per_seat" | "daily_cap" | "fair_use"> & AiLimitRow): string[] {
+  const each = r.per_seat ? " for each seat" : "";
+  const out = [`${n(r.daily_cap)} AI questions a day${r.fair_use ? " (fair use)" : ""}${each}, with sources`];
+  out.push(`${n(r.photo_pdf_per_day)} of them about a photo or PDF`);
+  out.push(r.deep_per_day === null ? "HorseGPT Deep on every question" : r.deep_per_day > 0 ? `${n(r.deep_per_day)} HorseGPT Deep answers a day` : "HorseGPT Fast answers");
+  out.push(`AI reads ${n(r.paper_reads_per_day)} uploaded papers a day into your records`);
+  if (r.research_per_month > 0) out.push(`${n(r.research_per_month)} deep research reports a month (coming soon)`);
+  if (r.model_choice) out.push("Choose the AI model");
+  if (r.priority === "busy") out.push("Ahead of the line when HorseGPT is busy");
+  if (r.priority === "first") out.push("First in line when HorseGPT is busy");
+  out.push(`${n(r.storage_gb)} GB for photos and videos${each}`);
+  if (r.per_seat) out.push("Seats you manage, one bill");
   return out;
 }
 
 export function toCatalog(rows: PlanRow[] | null | undefined): CatalogPlan[] {
-  const use = rows && rows.length ? rows : DEFAULT_PLAN_ROWS;
-  return use
+  return (rows ?? [])
     .filter((r) => r.active && (SLUGS as readonly string[]).includes(r.slug))
     .sort((a, b) => a.sort - b.sort)
     .map((r) => ({
       slug: r.slug as PlanSlug, name: r.name, tagline: r.tagline ?? "",
       monthlyCents: r.price_cents, yearlyCents: r.yearly_price_cents, perSeat: r.per_seat,
       dailyCap: r.daily_cap, fairUse: r.fair_use, recommended: r.recommended,
-      features: featuresFor(r.slug as PlanSlug, r.daily_cap, r.fair_use),
+      features: featuresFor(r),
     }));
 }
 
@@ -146,5 +131,5 @@ export function orderTotalCents(price: number, seats: number): number {
  *  (horsegpt.billing_plan_of: Stripe subscription, team seat, plan grant, else Free). */
 export function accountPlanName(slug: string | null | undefined, name: string | null | undefined): string | null {
   if (!slug || slug === "free") return null;
-  return name ?? DEFAULT_PLAN_ROWS.find((r) => r.slug === slug)?.name ?? null;
+  return name ?? slug.charAt(0).toUpperCase() + slug.slice(1);
 }

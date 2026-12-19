@@ -31,7 +31,7 @@ type PickerProps = {
 
 export function PlanPicker(props: PickerProps) {
   const [first, ...rest] = props.plans;
-  if (!first) return null; // toCatalog always returns the six plans; nothing to pick without them
+  if (!first) return <p role="alert" data-testid="plans-unavailable" className="rounded-[12px] border border-line px-3 py-2 text-[15px]">Plans can&rsquo;t load right now. Nothing has changed on your account; try again in a minute.</p>;
   return <Picker {...props} plans={[first, ...rest]} />;
 }
 
