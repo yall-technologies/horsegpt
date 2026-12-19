@@ -14,10 +14,12 @@ import client
 HEADS = {"Bareback riding": "BB", "Steer wrestling": "SW", "Team roping": "TR", "Saddle bronc riding": "SB",
          "Tie-down roping": "TD", "Barrel racing": "GB", "Bull riding": "BR", "Breakaway roping": "LB",
          "Steer roping": "SR"}
-ENTRY = re.compile(r"(\d+)\. (?:\(tie\) )?(.+?), ([\d.]+)(?: (?:points|seconds))?(?: on (\w+) head)?(?:, \$([\d,]+)(?: each)?)?$")
+ENTRY = re.compile(r"(\d+)\. (?:\(tie\) )?(.+?), ([\d.]+)(?: (?:points|seconds))?(?: on (\w+) head)?"
+                   r"(?:, \$([\d,]+)(?: each)?)?$")
 CREATE = """create table if not exists raw.prca_nfr_average_pull (
   rodeo_id int not null, event_code text not null, place int not null, name_text text not null, contestant_id int,
-  mark numeric, head_count text, money numeric, source_id text, source_url text not null, pulled_at timestamptz not null,
+  mark numeric, head_count text, money numeric, source_id text, source_url text not null,
+  pulled_at timestamptz not null,
   primary key (rodeo_id, event_code, name_text));"""
 
 
