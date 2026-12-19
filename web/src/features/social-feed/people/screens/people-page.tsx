@@ -1,4 +1,5 @@
 import { CAP_REF } from "../../config/caps";
+import { PeopleSearchBox } from "../people-search-box";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { findPeople, type FoundMember, type FoundPage } from "../../pages/profiles-data";
@@ -37,12 +38,7 @@ export async function PeopleScreen({ searchParams }: { searchParams: Promise<{ q
   return (
     <div className="mx-auto grid max-w-[680px] gap-1">
       <PageHeader title="Find people" sub="Search members, farms and businesses by name, then follow them." />
-      <form role="search" action="/people" className="mb-3 flex gap-2">
-        <label htmlFor="people-q" className="sr-only">Name to search</label>
-        <input id="people-q" name="q" defaultValue={q} placeholder="Name, farm or business" autoComplete="off"
-          className="min-h-12 min-w-0 flex-1 rounded-[12px] border border-line bg-card px-4 text-[16px]" />
-        <button className="min-h-12 rounded-[12px] bg-ink px-5 font-semibold text-white">Search</button>
-      </form>
+      <PeopleSearchBox q={q} />
       {!res ? (
         <EmptyState icon="user" title="Type at least 2 letters" body="Young riders show up only to people they're already connected with." />
       ) : failed ? (

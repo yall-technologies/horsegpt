@@ -89,3 +89,5 @@ export const CAP_CARD_SITE = 120;
 export const CAP_LINK_HTML_BYTES = 262_144;
 export const CAP_LINK_HOPS = 3;
 export const HTTP_REDIRECT_FIRST = 300; // 3xx answers are redirects
+export const SEARCH_OUTER = 50; // database ceiling for one search; the live count is the social_search_results setting
+export const TYPE_PAUSE_MS = 250; // search-as-you-type waits this long after the last key

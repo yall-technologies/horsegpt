@@ -1,4 +1,5 @@
 import "server-only";
+import { SEARCH_OUTER } from "../config/caps";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { memberHandles } from "../people/handles";
 import { loadRows, type Loaded } from "@core/data/safe";
@@ -46,7 +47,7 @@ export async function findPeople(term: string): Promise<{ members: Loaded<FoundM
   const sb = await supabaseServer();
   const [members, pages] = await Promise.all([
     findMembers(term, sb),
-    loadRows<FoundPage>(sb.rpc("page_search", { p_q: term, p_kinds: null, p_state: null, p_limit: 20 })),
+    loadRows<FoundPage>(sb.rpc("page_search", { p_q: term, p_kinds: null, p_state: null, p_limit: SEARCH_OUTER })),
   ]);
   return { members, pages };
 }
@@ -56,8 +57,8 @@ export async function findMembers(term: string, client?: Awaited<ReturnType<type
   const sb = client ?? (await supabaseServer());
   return (
     // member_search_handles also matches @handles (and names test accounts in full); member_search (names only) is the fallback.
-    loadRows<FoundMember & { member_no?: unknown }>(sb.rpc("member_search_handles", { p_q: term, p_limit: 20 }))
-      .then((m) => (m.state === "missing" ? loadRows<FoundMember & { member_no?: unknown }>(sb.rpc("member_search", { p_q: term, p_limit: 20 })) : m))
+    loadRows<FoundMember & { member_no?: unknown }>(sb.rpc("member_search_handles", { p_q: term, p_limit: SEARCH_OUTER }))
+      .then((m) => (m.state === "missing" ? loadRows<FoundMember & { member_no?: unknown }>(sb.rpc("member_search", { p_q: term, p_limit: SEARCH_OUTER })) : m))
       .then(async (m) => {
       const h = await memberHandles(m.rows.map((x) => x.user_id));
       return { ...m, rows: m.rows.map(({ member_no: _n, ...x }) => {
