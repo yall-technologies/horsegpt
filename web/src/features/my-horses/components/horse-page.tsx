@@ -9,7 +9,8 @@ import { getHorse, getHorseAccess, getHorseFiles, getHorseHealth, getHorsePedigr
 import { fmtDay, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import type { Loaded } from "@core/data/safe";
-import { PedigreeTree, pedigreeLine } from "./pedigree";
+import { pedigreeLine } from "./pedigree";
+import { PedigreeTab } from "./pedigree-tab";
 import { HorseFacts } from "./horse-facts";
 import { ParentName, parentHrefs } from "./parent-link";
 import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
@@ -29,7 +30,7 @@ import { uploadLimits } from "../services/upload-limits";
 
 export const horseMetadata: Metadata = { title: "Horse" };
 
-const TABS = [["info", "Info"], ["health", "Health"], ["results", "Results"], ["files", "Files"], ["journal", "Journal"], ["people", "People"]] as const;
+const TABS = [["info", "Info"], ["pedigree", "Pedigree"], ["health", "Health"], ["results", "Results"], ["files", "Files"], ["journal", "Journal"], ["people", "People"]] as const;
 type Tab = (typeof TABS)[number][0];
 
 export async function HorsePage({ params, searchParams }: {
@@ -138,7 +139,8 @@ export async function HorsePage({ params, searchParams }: {
       <Tabs label="Horse sections" current={tab} items={TABS.map(([k, l]) => ({ key: k, label: l, href: tabHref(k) }))} />
 
       {tab === "info" && access.animalId && <HorseFacts animalId={access.animalId} canEdit={canEdit} back={`/horses/${encodeURIComponent(ref)}`} note={{ done: facts, error: factsError }} />}
-      {tab === "info" && <InfoTab horse={horse} ped={ped} programs={{ animal: programAnimal, rows: programRows, names: programNames, canAdd: isMine }} />}
+      {tab === "pedigree" && <PedigreeTab horse={horse} ped={ped} canEdit={canEdit && Boolean(access.animalId)} editHref={`/horses/${encodeURIComponent(ref)}/edit`} filesHref={tabHref("files")} />}
+      {tab === "info" && <InfoTab horse={horse} programs={{ animal: programAnimal, rows: programRows, names: programNames, canAdd: isMine }} />}
       {tab === "health" && (
         <>
           {canEdit && access.animalId && (
@@ -194,25 +196,9 @@ function Fact({ label, value, num, empty }: { label: string; value: string | nul
   );
 }
 
-async function InfoTab({ horse, ped, programs }: { horse: HorseRecord; ped: Awaited<ReturnType<typeof getHorsePedigree>>; programs: { animal: string | null; rows: HorseProgram[]; names: string[]; canAdd: boolean } }) {
-  const kids = await getOffspring(horse.name);
+function InfoTab({ horse, programs }: { horse: HorseRecord; programs: { animal: string | null; rows: HorseProgram[]; names: string[]; canAdd: boolean } }) {
   return (
     <div className="grid gap-8">
-      <section aria-labelledby="ped" className="grid gap-3">
-        <h2 id="ped">Pedigree</h2>
-        {ped.problem ? (
-          <p role="alert" className="error-box">The pedigree didn&rsquo;t load: {ped.problem} Check your signal and reload in a minute.</p>
-        ) : ped.byPath.size === 0 ? (
-          <EmptyState icon="horse" title="No pedigree on file"
-            body={horse.source === "registry" ? "The registry copy has no ancestors listed for this horse." : "Sire and dam appear here once they are filled in. Owners and editors tap Edit horse to add them."} />
-        ) : (
-          <>
-            <PedigreeTree byPath={ped.byPath} />
-            <p className="text-[14px] text-muted">Source: {horse.source === "registry" ? `${REGISTRY_SOURCE}, record ${horse.ref}` : "the member who added this horse"}. Tap a name to look it up.</p>
-          </>
-        )}
-      </section>
-
       {programs.animal && (
         <section aria-labelledby="programs" className="grid gap-3">
           <h2 id="programs">Incentive programs</h2>
@@ -230,24 +216,6 @@ async function InfoTab({ horse, ped, programs }: { horse: HorseRecord; ped: Awai
         </ul>
       </section>
 
-      <section aria-labelledby="kids" className="grid gap-3">
-        <h2 id="kids">Offspring</h2>
-        {kids.problem ? (
-          <p role="alert" className="error-box">Offspring didn&rsquo;t load: {kids.problem}</p>
-        ) : kids.rows.length === 0 ? (
-          <p className="text-muted">No foals on record under this name.</p>
-        ) : (
-          <>
-            <ul className="grid gap-2 md:grid-cols-2">
-              {kids.rows.slice(0, FOALS_SHOWN).map((f) => (
-                <HorseCard key={f.horse_id} href={`/horses/${encodeURIComponent(f.horse_id)}?name=${encodeURIComponent(f.name)}`} name={f.name}
-                  details={horseLine(f.breed, f.foaled)} />
-              ))}
-            </ul>
-            {kids.rows.length > FOALS_SHOWN && <Link href={`/horses?foals=${encodeURIComponent(horse.name)}`} className="inline-flex min-h-12 items-center">See all {kids.rows.length} foals</Link>}
-          </>
-        )}
-      </section>
     </div>
   );
 }
