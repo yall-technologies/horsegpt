@@ -3095,6 +3095,25 @@
    "created_at",
    "updated_at"
   ],
+  "roadmap_items": [
+   "id",
+   "kind",
+   "parent_id",
+   "phase",
+   "ord",
+   "parallel_group",
+   "lane",
+   "app",
+   "title",
+   "status",
+   "state",
+   "owner",
+   "playbook",
+   "steps",
+   "evidence",
+   "template_key",
+   "loaded_at"
+  ],
   "sale_events": [
    "id",
    "kind",
