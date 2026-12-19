@@ -74,7 +74,10 @@ apply_in_order:
   - file: migrations/20261219132000_horsegpt_messages_come_back.sql
     does: "Messages W33: streaks for 1:1 and group chats with a restore window set in Admin (each member can hide them), a Notes row atop the inbox (public by default, member's choice), private notes on a person, birthday nudges for friends who share and for my horses, and a year recap that holds counts only"
     undo: undo/UNDO_20261219132000_horsegpt_messages_come_back.sql
-undo_in_order: [132000, 131000, 130000, 129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219133000_horsegpt_messages_safety_signals.sql
+    does: "Messages W34: new-chat safety card (joined, people in common, who follows whom; information only), Block and report in one step, a yes/no location notice flag (never the country or place), and parent insights (time by kind and new contacts) for a linked parent"
+    undo: undo/UNDO_20261219133000_horsegpt_messages_safety_signals.sql
+undo_in_order: [133000, 132000, 131000, 130000, 129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

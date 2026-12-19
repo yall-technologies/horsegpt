@@ -11,6 +11,8 @@ import { scheduleMessage } from "../services/schedule-message";
 import { REPEATS } from "../domain/repeat";
 import { hasMarks } from "../domain/rich-text";
 import { switchOn } from "../services/switch-on";
+import { headers } from "next/headers";
+import { safetyTool } from "../services/safety-tool";
 
 // Send box in a conversation. With a send_at time it schedules instead; a quoted reply carries reply_to and goes back
 // to the plain conversation; a side-thread answer carries thread_root. Every rule is checked by the database. The
@@ -49,6 +51,8 @@ export async function sendMessageAction(_: FormState, form: FormData): Promise<F
   }
   const r = await sendMessage(thread, body, isUuid(clientId) ? clientId : null, inThread ? root : isUuid(replyTo) ? replyTo : null, inThread, rich);
   if (!r.ok) return { error: r.error, text: body };
+  const country = (await headers()).get("x-vercel-ip-country");
+  if (country) await safetyTool("country", { country });
   revalidatePath(`/messages/${thread}`);
   if (inThread) revalidatePath(`/messages/${thread}/t/${root}`);
   else if (isUuid(replyTo)) redirect(`/messages/${thread}`);

@@ -9167,6 +9167,21 @@
     "type": "void"
    }
   ],
+  "dm_block_and_report": [
+   {
+    "args": [
+     "p_user",
+     "p_reason",
+     "p_note"
+    ],
+    "required": [
+     "p_user",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "dm_buttons_for": [
    {
     "args": [
@@ -9348,6 +9363,18 @@
     ],
     "returns": "value",
     "type": "text[]"
+   }
+  ],
+  "dm_country_hint": [
+   {
+    "args": [
+     "p_country"
+    ],
+    "required": [
+     "p_country"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "dm_delete_message": [
@@ -9684,6 +9711,26 @@
      "p_link",
      "p_label",
      "p_nickname"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_location_notice_on": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_location_notice_set": [
+   {
+    "args": [
+     "p_on"
+    ],
+    "required": [
+     "p_on"
     ],
     "returns": "void",
     "type": "void"
@@ -10073,6 +10120,27 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "dm_new_chat_card": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "other_user",
+     "joined_month",
+     "mutual_follows",
+     "groups_in_common",
+     "follows_me",
+     "i_follow",
+     "maybe_abroad"
+    ]
    }
   ],
   "dm_no_ai_set": [
@@ -11040,6 +11108,28 @@
     "type": "boolean"
    }
   ],
+  "dm_time_add": [
+   {
+    "args": [
+     "p_kind",
+     "p_seconds"
+    ],
+    "required": [
+     "p_kind",
+     "p_seconds"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_time_wanted": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "dm_today": [
    {
     "args": [],
@@ -11163,6 +11253,27 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "dm_trust_signals": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "joined_month",
+     "mutual_follows",
+     "groups_in_common",
+     "b_follows_a",
+     "a_follows_b"
+    ]
    }
   ],
   "dm_unread_for_summary": [
@@ -13105,6 +13216,18 @@
      "last_message_at",
      "messages"
     ]
+   }
+  ],
+  "guardian_teen_insights": [
+   {
+    "args": [
+     "p_teen"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "guardian_teen_link": [

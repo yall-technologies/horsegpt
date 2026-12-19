@@ -33,6 +33,7 @@ export { CommunitiesPage, communitiesMetadata } from "./components/communities-p
 export { CommunityPage, communityMetadata } from "./components/community-page";
 export { FoldersPage, foldersMetadata } from "./components/folders-page";
 export { YearRecapPage, yearRecapMetadata } from "./components/year-recap-page";
+export { ParentInsightsPage, parentInsightsMetadata } from "./components/parent-insights-page";
 export { PageToolsPage, pageToolsMetadata } from "./components/page-tools-page";
 export { StickerMakePage, stickerMakeMetadata } from "./components/sticker-make-page";
 export { messageJobsRoute } from "./components/message-jobs-route";

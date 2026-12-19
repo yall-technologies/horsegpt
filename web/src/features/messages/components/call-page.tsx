@@ -10,6 +10,8 @@ import { switchOn } from "../services/switch-on";
 import { RecapControl } from "./recap-control";
 import { callToolAction } from "../actions/call-tool-action";
 import { CallScreen } from "./call-screen";
+import { TimeTracker } from "./time-tracker";
+import { safetyReads } from "../services/safety-reads";
 
 export const callMetadata: Metadata = { title: "Call" };
 
@@ -49,6 +51,7 @@ export async function CallPage({ params }: { params: Promise<{ id: string }> }) 
   return (
     <div className="mx-auto grid max-w-[1000px] gap-3">{back}
       <h1 className="text-[22px]">{title}{others && <span className="text-muted"> · {others}</span>}</h1>
+      {(await safetyReads({ time: true })).timeWanted && <TimeTracker kind="calls" />}
       <CallScreen callId={s.id} threadId={s.threadId} me={s.me} kind={s.kind} people={s.people} iceJson={JSON.stringify(ice)} screenShare={on.screenShare} />
       {recapOn && recap && <RecapControl callId={s.id} status={recap} />}
     </div>
