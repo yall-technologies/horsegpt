@@ -27,7 +27,10 @@ create function horsegpt.app_runs_sync_audience() returns trigger
   language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'INSERT' then
-    if new.visibility is distinct from horsegpt.audience_to_visibility(new.audience) then
+    -- An audience picked on purpose (not the Admin default) wins; otherwise a visibility old code picked sets it.
+    if new.audience is distinct from horsegpt.result_audience_default('run') then
+      null;
+    elsif new.visibility is distinct from horsegpt.audience_to_visibility(new.audience) then
       new.audience := case new.visibility when 'team' then 'team' when 'private' then 'owner' else 'public' end;
     end if;
   elsif new.audience is distinct from old.audience then
@@ -44,13 +47,15 @@ revoke all on function horsegpt.app_runs_sync_audience() from public, anon, auth
 create trigger app_runs_audience_sync before insert or update of audience, visibility on horsegpt.app_runs
   for each row execute function horsegpt.app_runs_sync_audience();
 
--- Entry fees are the member's own money data (Only me, Section 3.2): members read every run column but the fee and
--- the proof file path; the owner reads their own fees through my_run_fees().
+-- Entry fees are the member's own money data (Only me, Section 3.2): members read every run column but the fee; the
+-- owner reads their own fees through my_run_fees(). (The proof file itself stays behind the owner-folder storage rule.)
 revoke select on horsegpt.app_runs from authenticated;
 grant select (id, owner_id, animal_id, horse_name, rider_profile_id, rider_name, event_id, event_name, class_name, discipline,
   division, run_on, time_seconds, time_text, score, place, money_cents, points, source, report_date, upload_id, source_url,
-  matched_result_id, verification, verified_by, verified_at, visibility, notes, created_at, updated_at, audience)
+  matched_result_id, verification, verified_by, verified_at, visibility, notes, created_at, updated_at, audience, proof_path)
   on horsegpt.app_runs to authenticated;
+-- The owner picks the run's audience (Public, Members, Team, Only me); row rules still decide which runs they can write.
+grant insert (audience), update (audience) on horsegpt.app_runs to authenticated;
 create function horsegpt.my_run_fees() returns table (run_id uuid, entry_fee_cents bigint, proof_path text)
   language sql stable security definer set search_path = '' as $$
   select r.id, r.entry_fee_cents, r.proof_path from horsegpt.app_runs r where r.owner_id = (select auth.uid());
@@ -58,6 +63,43 @@ $$;
 alter function horsegpt.my_run_fees() owner to postgres;
 revoke all on function horsegpt.my_run_fees() from public, anon;
 grant execute on function horsegpt.my_run_fees() to authenticated, service_role;
+
+-- Money lines (an existing reader) took the fee straight from app_runs; it now takes the run fee through my_run_fees(),
+-- so a fee shows only to the member who paid it. Same columns, same order; undo puts the old body back.
+create or replace function "horsegpt"."money_lines"("p_animal" "uuid" DEFAULT NULL::"uuid", "p_rider_profile" "uuid" DEFAULT NULL::"uuid", "p_year" integer DEFAULT NULL::integer) RETURNS TABLE("kind" "text", "on_date" "date", "label" "text", "amount_cents" bigint, "source" "text")
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  with en as (
+    select en.*, ev.starts_on, ev.name ev_name, c.name class_name from horsegpt.entries en
+    join horsegpt.events ev on ev.id = en.event_id join horsegpt.classes c on c.id = en.class_id
+    where en.status in ('entered', 'paid', 'checked_in')
+      and ((p_animal is not null and en.animal_id = p_animal) or (p_rider_profile is not null and en.rider_profile_id = p_rider_profile))
+      and (p_year is null or extract(year from ev.starts_on) = p_year))
+  select 'fee', en.starts_on, en.ev_name || ' - ' || en.class_name, -en.fee_cents, 'entry' from en where en.fee_cents > 0
+  union all
+  select 'fee', en.starts_on, en.ev_name || ' - extra', -(x.qty * x.price_cents), 'entry_extra'
+  from en join horsegpt.entry_extras x on x.entry_id = en.id
+  union all
+  select 'fee', ar.run_on, coalesce(ar.event_name, 'Run') || coalesce(' - ' || ar.class_name, ''), -f.entry_fee_cents, 'added_by_rider'
+  from horsegpt.app_runs ar join horsegpt.my_run_fees() f on f.run_id = ar.id
+  where f.entry_fee_cents > 0 and (p_year is null or extract(year from ar.run_on) = p_year)
+    and ((p_animal is not null and ar.animal_id = p_animal) or (p_rider_profile is not null and ar.rider_profile_id = p_rider_profile))
+  union all
+  select 'winning', e.starts_on, e.name || ' - ' || c.name, r.money_cents, coalesce(d.name, 'HorseGPT data')
+  from horsegpt.results r join horsegpt.events e on e.id = r.event_id join horsegpt.classes c on c.id = r.class_id
+  left join horsegpt.data_sources d on d.id = r.data_source_id
+  where r.status in ('official', 'corrected') and r.money_cents > 0 and (p_year is null or extract(year from e.starts_on) = p_year)
+    and ((p_animal is not null and r.animal_id = p_animal) or (p_rider_profile is not null and r.rider_profile_id = p_rider_profile))
+  union all
+  select 'winning', ar.run_on, coalesce(ar.event_name, 'Run') || coalesce(' - ' || ar.class_name, ''), ar.money_cents, 'added_by_rider'
+  from horsegpt.app_runs ar
+  where ar.money_cents > 0 and ar.matched_result_id is null and (p_year is null or extract(year from ar.run_on) = p_year)
+    and ((p_animal is not null and ar.animal_id = p_animal) or (p_rider_profile is not null and ar.rider_profile_id = p_rider_profile))
+  order by 2, 1;
+$$;
+
+
 
 -- Members-only runs: the old policy already lets members read visibility 'members' rows; an Only me or Team run is
 -- narrowed by the old column too. This restrictive rule stops a Members run from reaching anyone but members, and

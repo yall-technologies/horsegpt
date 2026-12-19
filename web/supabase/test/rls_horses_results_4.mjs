@@ -41,7 +41,7 @@ await check("results privacy: youth rider page privacy, entry terms with rider o
   await as("authenticated", m);
   expect(await n(`select count(*) n from horsegpt.results where class_id = $1`, [ev.cls]) === 0, "suppressed rider still shows");
 });
-await check("app runs: private by default, shared to the barn team or members, verified by the show office, never self-verified", async () => {
+await check("app runs: Only me when picked, shared to the barn team or members, verified by the show office, never self-verified", async () => {
   const p = await producer(), a = await member(), t = await member(), m = await member();
   const ev = await event(p);
   const h = await horse(a);
@@ -49,8 +49,9 @@ await check("app runs: private by default, shared to the barn team or members, v
   const tie = (await one(`select horsegpt.tie_add($1, 'trainer', $2) id`, [h, t])).id;
   await mustFail(`insert into horsegpt.app_runs (run_on, verification) values (current_date, 'verified')`, [], /permission denied/);
   await mustFail(`insert into horsegpt.app_runs (run_on, proof_path) values (current_date, $1)`, [`${m}/sheet.jpg`], /app_runs_proof_own_folder/);
-  const r1 = (await one(`insert into horsegpt.app_runs (animal_id, event_id, event_name, run_on, time_seconds, time_text, place, money_cents, entry_fee_cents, proof_path)
-     values ($1, $2, 'Winter Jackpot', '2026-11-01', 15.333, '15.333', 1, 25000, 5000, $3) returning id`, [h, ev.event, `${a}/sheet.jpg`])).id;
+  // Runs start Public now (StatBook, Kinnon Dec 19; rls_results_1 proves the default); this one is picked Only me.
+  const r1 = (await one(`insert into horsegpt.app_runs (animal_id, event_id, event_name, run_on, time_seconds, time_text, place, money_cents, entry_fee_cents, proof_path, visibility)
+     values ($1, $2, 'Winter Jackpot', '2026-11-01', 15.333, '15.333', 1, 25000, 5000, $3, 'private') returning id`, [h, ev.event, `${a}/sheet.jpg`])).id;
   const r2 = (await one(`insert into horsegpt.app_runs (animal_id, event_name, run_on, time_seconds, money_cents, visibility, source, report_date)
      values ($1, 'Equi-Stat report', '2025-06-01', 14.9, 100000, 'team', 'report_equistat', '2026-10-01') returning id`, [h])).id;
   await as("authenticated", t);
@@ -113,9 +114,10 @@ await check("records, earnings, money lines, personal bests, leaderboards, regis
   await db.query(`select horsegpt.office_save_run($1, 15.2)`, [other]);
   await db.query(`select horsegpt.class_finalize($1)`, [ev.cls]);
   await as("authenticated", a);
-  await db.query(`insert into horsegpt.app_runs (animal_id, event_name, run_on, time_seconds, money_cents, source, report_date, matched_result_id)
-                  values ($1, 'Same run from report', '2026-06-01', 15.0, 60000, 'report_equistat', '2026-10-01', $2),
-                         ($1, 'Older report row', '2024-05-01', 14.8, 20000, 'report_equistat', '2026-10-01', null)`, [h, rid]);
+  // Report rows picked Only me (runs start Public since StatBook; rls_results_1 covers the default).
+  await db.query(`insert into horsegpt.app_runs (animal_id, event_name, run_on, time_seconds, money_cents, source, report_date, matched_result_id, visibility)
+                  values ($1, 'Same run from report', '2026-06-01', 15.0, 60000, 'report_equistat', '2026-10-01', $2, 'private'),
+                         ($1, 'Older report row', '2024-05-01', 14.8, 20000, 'report_equistat', '2026-10-01', null, 'private')`, [h, rid]);
   const earn = await q(`select * from horsegpt.earnings_summary($1)`, [h]);
   const ours = earn.find((r) => r.kind === "results"), rep = earn.find((r) => r.kind === "added_by_rider");
   expect(ours.money_cents === "60000" && ours.since === null || ours.money_cents === "60000", "our earnings wrong: " + JSON.stringify(earn));
@@ -139,7 +141,7 @@ await check("records, earnings, money lines, personal bests, leaderboards, regis
   await db.query(`update horsegpt.classes set let_ai_use = false where id = $1`, [ev.cls]);
   await as("authenticated", m);
   expect((await q(`select * from horsegpt.ai_results_search('morning')`)).length === 0, "AI switch ignored");
-  expect((await q(`select * from horsegpt.app_runs`)).length === 0, "member sees private report rows");
+  expect((await q(`select id from horsegpt.app_runs`)).length === 0, "member sees private report rows"); // fees are not member-readable
   const season = await q(`select * from horsegpt.producer_season_report(2026)`);
   expect(season.length === 0, "member gets someone's season report");
 });
