@@ -73,10 +73,11 @@ export async function enter(uid, ev, extra = {}) {
   await asOwner();
   return r.id;
 }
+// app_runs left this list in StatBook (Dec 19): visitors read Public runs only (rls_results_1.mjs proves which rows).
 export const NEW_TABLES = ["horse_links", "animal_ties", "animal_transfers", "animal_photos", "animal_parentage", "pedigree_notes",
   "horse_revisions", "data_fixes", "stallion_details", "breedings", "planned_crosses", "bloodline_watches", "programs",
   "program_deadlines", "program_enrollments", "data_sources", "suppressions", "sale_results", "sale_notes",
   "producer_applications", "events", "event_staff", "classes", "class_divisions", "event_extras", "entries", "entry_extras",
   "stall_bookings", "event_schedule", "event_updates", "event_sponsors", "volunteer_shifts", "event_rsvps", "event_sanctions",
   "office_ledger", "result_column_maps", "result_uploads", "result_upload_rows", "results", "result_payouts", "standings",
-  "app_runs", "rider_claims", "watches", "show_day_plans", "share_links"];
+  "rider_claims", "watches", "show_day_plans", "share_links"];

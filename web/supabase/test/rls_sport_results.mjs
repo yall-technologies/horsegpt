@@ -104,10 +104,10 @@ await check("a written citation only = trust 5; no source at all is refused", as
   await mustFail(SUBMIT, ["vaulting", "E", "2025-07-12", "C", "NoSource", null, "pgm"], /HG_NEED_SOURCE/);
 });
 
-await check("only the 5 empty sports; bad link and future date are refused", async () => {
+await check("only sports in the Admin list (upload_sports); bad link and future date are refused", async () => {
   const m = await member();
   await as("authenticated", m);
-  await mustFail(SUBMIT, ["barrel_racing", "E", "2025-07-12", "C", "H", "https://x.test/a", null], /check constraint/);
+  await mustFail(SUBMIT, ["barrel_racing", "E", "2025-07-12", "C", "H", "https://x.test/a", null], /not taking results/);
   await mustFail(SUBMIT, ["vaulting", "E", "2025-07-12", "C", "H", "ftp://x.test/a", null], /check constraint/);
   await mustFail(SUBMIT, ["vaulting", "E", "2099-01-01", "C", "H", "https://x.test/a", null], /check constraint/);
 });

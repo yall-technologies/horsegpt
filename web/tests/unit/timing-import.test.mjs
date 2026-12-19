@@ -3,7 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fieldFor, matchRow, parseTiming, placeRows, readTime, secondsText } from "../../lib/timing-import.ts";
+import { fieldFor, parseTiming, placeRows, readTime, secondsText } from "../../src/features/results-standings/domain/timing-parse.ts";
+import { matchRow } from "../../src/features/results-standings/domain/timing-match.ts";
 
 const fx = (n) => readFileSync(new URL(`../fixtures/timing/${n}`, import.meta.url), "utf8");
 

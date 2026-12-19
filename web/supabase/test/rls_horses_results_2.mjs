@@ -109,7 +109,7 @@ await check("data sources, suppressions, sale results, standings: admins write; 
   expect(s.length === 1 && s[0].rider_name === "Pat Rider", "standings leak: " + JSON.stringify(s));
   expect(await n(`select count(*) n from horsegpt.sale_results`) === 1, "held sale results leak");
   expect(await n(`select count(*) n from horsegpt.suppressions`) === 0, "members read the suppression list");
-  expect(await n(`select count(*) n from horsegpt.data_sources`) === 2, "members cannot read source labels");
+  expect(await n(`select count(*) n from horsegpt.data_sources where results_key is null`) === 2, "members cannot read source labels"); // StatBook source rows (results_key) are checked in rls_results_2
 });
 // ---------------------------------------------------------------------------
 // Events, entries
