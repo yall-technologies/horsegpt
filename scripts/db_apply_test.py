@@ -162,6 +162,10 @@ class DbApply(unittest.TestCase):
             "mail_trigger": "do $$ begin execute 'create trigger t before insert on ' || 'ma'||'il.msgs for each row execute function public.noop()'; end $$;\n",
             "mail_rule": "do $$ begin execute 'create rule r as on insert to ' || 'ma'||'il.msgs do instead nothing'; end $$;\n",
             "mail_rls_off": "do $$ begin execute 'alter table ' || 'ma'||'il.msgs disable row level security'; end $$;\n",
+            "deferred_kick": "create table public.kick (id int);\ncreate function public.kickf() returns trigger language plpgsql as "
+                             "$f$ begin execute format('delete from %I.%I', 'ma' || 'il', 'msgs'); return null; end $f$;\n"
+                             "create constraint trigger kick_t after insert on public.kick deferrable initially deferred for each row "
+                             "execute function public.kickf();\ninsert into public.kick values (1);\n",
             "drop_constraint": "do $$ begin execute 'alter table public.horses dr'||'op constraint horses_id_pos'; end $$;\n",
         }
         for i, (label, body) in enumerate(attacks.items()):

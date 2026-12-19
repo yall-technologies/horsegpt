@@ -68,7 +68,8 @@ SNAP_Q = f"""select k || ' ' || id || ' ' || d as line from (
 # fleet_ops or yalls_id may change, rows included. The snapshot is held in a psql variable (the file can't touch it:
 # backslash lines are refused) and the check pins search_path to pg_catalog, so temp objects can't stand in for it.
 SNAPSHOT = f"set local search_path = pg_catalog, pg_temp;\nselect pg_catalog.string_agg(line, E'\\n') as dbapply_snap from ({SNAP_Q}) s \\gset\nreset search_path;\n"
-CHECK = f"""set local search_path = pg_catalog, pg_temp;
+CHECK = f"""set constraints all immediate;  -- deferred triggers run now, before the check, not at commit
+set local search_path = pg_catalog, pg_temp;
 select pg_catalog.set_config('dbapply.snap', :'dbapply_snap', true);
 do $chk$
 declare v text;
@@ -116,6 +117,7 @@ RULES = [
     (re.compile(r"\balter\s+(?:system|database)\b|\b(?:create|alter)\s+extension\b|\blo_unlink\b", re.IGNORECASE),
      "a database-wide setting, extension or large-object change"),
     (re.compile(r"_dbapply|dbapply\.snap", re.IGNORECASE), "the pipeline's own check"),
+    (re.compile(r"\bconstraint\s+trigger\b|\bset\s+constraints\b", re.IGNORECASE), "a deferred trigger or SET CONSTRAINTS"),
     (re.compile(r"track_counts|session_replication_role|\bdblink|_fdw\b|foreign\s+(?:data\s+wrapper|server|table)", re.IGNORECASE),
      "a setting or link that could hide a change from the check"),
     (re.compile(r"\bset_config\s*\(\s*(?!'horsegpt\.)", re.IGNORECASE), "set_config of anything but a horsegpt.* note"),
