@@ -15,6 +15,7 @@ read_order:
   - methods.yaml         # cleaning and comparing names, numbers, places, dates
   - survivorship.yaml    # which value shows when sources disagree (nothing is deleted)
   - gaps.yaml            # column parity across sources and asking people to fill gaps
+  - ops.yaml             # how pull steps are recorded in git, logged, checked and alerted; who fixes what
   - review.yaml          # review list, appeal, edit, undo, not-a-match memory
   - ai-explain.yaml      # how the AI talks about given vs linked vs guessed data
   - scenarios/*.yaml     # every if/then case, by area
@@ -23,7 +24,8 @@ read_order:
   - prompt.yaml          # the improved, reusable prompt that produced this pack
 scenario_fields:         # every scenario in scenarios/*.yaml has these keys (scripts/matching_pack_check.py)
   id: area letter + number, never reused (H horse, P person, E event, V venue/place, R result/entry,
-      O ownership/pedigree, B business/product, A agriculture/livestock, Q data quality, G graph checks)
+      O ownership/pedigree, B business/product, A agriculture/livestock, Q data quality, G graph checks,
+      D data pull operations)
   case: the situation in plain words
   signal: how the system detects it (what it sees in the data)
   method: how it matches or fills (methods.yaml names)

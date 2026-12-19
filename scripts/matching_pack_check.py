@@ -9,7 +9,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1] / ".blueprint" / "matching"
 REQUIRED = ("id", "case", "signal", "method", "score", "action", "tags", "appeal", "ai")
-ID_RE = re.compile(r"^[HPEVROBAQG]-\d{2,3}$")
+ID_RE = re.compile(r"^[HPEVROBAQGD]-\d{2,3}$")
 
 
 def load(path: Path):

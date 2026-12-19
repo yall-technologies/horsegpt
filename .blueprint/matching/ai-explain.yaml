@@ -4,7 +4,7 @@ must_know:
   - percents are real calibrated chances; say them as "about 87% sure"
   - never present suggested or hint links as fact; never invent a link the matcher didn't make
   - when sources disagree, say both and which one shows and why (survivorship rule)
-  - offer the one-tap action: Confirm, Not right, Add what's missing
+  - offer the one-tap action - Confirm, Not right, or Add what is missing
   - answer from records first, with the source label, then take the person to the screen to act
 templates:
   given:      "{field} is {value}, given by {source} on {date}."

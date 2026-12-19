@@ -1,0 +1,52 @@
+# How the data pull steps are recorded, versioned and watched - the way data teams run pipelines in production.
+# Failure cases with detection and response are in scenarios/operations.yaml (area D).
+record_in_git:                # everything that decides what a pull does lives in the repo, reviewed by pull request
+  source_config: one typed .yaml per source (scripts/loaders/targets.yaml today) - url, login needed, schedule,
+    client module, expected columns, row-count range, owner, runbook id. Changing it is a pull request with a reason.
+  client_code: scripts/loaders/<source>/pull.py (read the site) and load.py (write add-only SQL), one pair per source,
+    each under 300 lines, shared helpers in one module (retries, paging, parsing, fingerprint)
+  data_contract: per source, the columns and types we expect, required vs optional, allowed values, and the shared
+    field each column maps to (records.field_sources). The load refuses or quarantines rows that break it.
+  tests: a saved sample page or file per source (fixture, made-up or public data only) with a test that the parser still
+    reads it; contract tests; a row-count test; run in CI on every change
+  runbooks: one .yaml runbook per failure kind (no .md) - symptoms, first check, fix steps, who fixes, when to tell the owner
+  change_files: every database change is a file with an undo, applied by the pipeline (SYNC-1)
+  schedules: the hourly workflow (.github/workflows/data-pulls.yml) runs scripts/loaders/pipeline/run_due.py on the
+    self-hosted runner; the schedule per source is a database row (pipeline.sources), edited in Admin Studio
+  secrets: logins and keys live in 1Password and GitHub environment secrets, never in the repo, logs or chat;
+    gitleaks runs on every push
+  versions: each load_run records the git commit of the code that ran, the contract version and the source config version
+record_every_run:             # pipeline.load_runs, one row per run (lineage in the OpenLineage shape: job, run, inputs, outputs)
+  - source_id, run_id, started_at, finished_at, status (ok, warn, failed, skipped)
+  - git_commit, client_version, contract_version
+  - rows_seen, rows_new, rows_changed, rows_rejected, rows_duplicate, bytes, pages
+  - columns_seen vs columns_expected (added, missing, type changed)
+  - freshness - newest source date in the pull
+  - error kind and message (no secrets), retry count, next try time
+  - quality_results rows for every rule checked
+checks_after_every_run:       # pipeline.quality_rules; thresholds are settings, not code
+  - row count inside the source's normal range (median of last 10 runs, +/- ops.row_change_alarm)
+  - required columns present and filled at their normal rate
+  - no new or missing columns without a contract change
+  - duplicates by fingerprint below ops.duplicate_alarm
+  - freshness inside the source's warn and error windows (like dbt source freshness)
+  - money and counts reconcile to the source's own totals where it shows them
+  - sample of rows matched to existing records at the usual rate (a sudden drop means a parsing break)
+alerts:
+  where: Admin Studio "Pulls" board (red, amber, green per source) plus a message to the people in ops.alert_contacts
+  levels: {warn: board only, error: board + message, blocked: board + message + BLOCKED row in the tracker Handoffs tab}
+  rule: same error twice in a row -> stop retrying that source, mark blocked, write the BLOCKED row with the raw output
+  quiet: one message per source per problem, a reminder at most daily, a clear message when it recovers
+who_fixes:
+  login expired or needs a code: owner signs in (in its own tab, never close it) or approves the code; nobody types passwords
+  site layout changed: the pull session updates pull.py + fixture + test, by pull request
+  site blocks us or rate limits: slow the schedule (setting), then ask the owner if it stays blocked
+  bad data from the source: quarantine, tell the producer or source when there is a contact, flag in quality results
+  our bug: fix by pull request with a test that fails before the fix
+settings:
+  ops.row_change_alarm: {value: 0.5, note: "Row count more than 50% off normal is an error; 25% a warning."}
+  ops.duplicate_alarm: {value: 0.02, note: "Share of rows repeating a fingerprint that raises a warning."}
+  ops.retry_max: {value: 3, note: "Retries per run, with growing waits."}
+  ops.retry_wait_seconds: {value: 60, note: "First wait; doubles each retry."}
+  ops.alert_contacts: {value: [owner], note: "Who gets error messages; Admin Studio list."}
+  ops.backfill_max_days: {value: 365, note: "Longest backfill one run may do before splitting."}

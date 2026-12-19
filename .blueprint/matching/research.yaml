@@ -45,3 +45,7 @@ sources_used:
   - {topic: USDA EID rule for cattle and bison (May 9 2024), url: "https://www.govinfo.gov/content/pkg/FR-2024-05-09/html/2024-09717.htm"}
   - {topic: Brand inspections as ownership proof (Utah), url: "https://extension.usu.edu/equine/research/utah-brand-inspections-for-horses.php"}
   - {topic: State brand registry (California), url: "https://www.cdfa.ca.gov/ahfss/livestock_id/brand_registration_info.html"}
+  - {topic: Source freshness checks (dbt), url: "https://docs.getdbt.com/reference/resource-properties/freshness"}
+  - {topic: Pipeline lineage standard (OpenLineage), url: "https://github.com/OpenLineage/OpenLineage"}
+  - {topic: Schema drift detection, url: "https://www.datadoghq.com/knowledge-center/schema-drift/"}
+  - {topic: Treating scrapers like production services, url: "https://dzone.com/articles/treating-webscrapers-like-production-services"}

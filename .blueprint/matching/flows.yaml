@@ -175,3 +175,24 @@ flows:
         S --> BAND{"95% or more?"}
         BAND -- yes --> L
         BAND -- no --> ASK["Ask owner"]
+  - id: F9
+    title: One pull run - checks, alerts and who fixes
+    mermaid: |
+      flowchart TD
+        A["Scheduler: source is due (pipeline.sources)"] --> B["Run pull.py from the git commit on main"]
+        B --> C{"Got data?"}
+        C -- "login page or 401" --> L["Pause source; ask owner to sign in (own tab)"]
+        C -- "block or 429" --> W["Back off, retry with growing waits"]
+        C -- yes --> D["Check data contract: columns, types, required fields"]
+        W --> R{"Same error twice?"}
+        R -- yes --> BL["Blocked: tracker Handoffs BLOCKED row with raw output + message"]
+        R -- no --> B
+        D -- broken --> Q["Quarantine run; keep old data; fix pull.py with new fixture and test"]
+        D -- ok --> E["Add-only load by fingerprint (safe to re-run)"]
+        E --> F{"Quality rules: row count, duplicates, freshness, totals, match rate"}
+        F -- red --> AL["Board red + message to alert contacts"]
+        F -- amber --> AM["Board amber"]
+        F -- green --> G["Board green; load_runs row with commit, counts, columns"]
+        G --> M["Matching and gap filling run on the new rows"]
+        Q --> AL
+        L --> AL
