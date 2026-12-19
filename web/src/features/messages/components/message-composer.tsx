@@ -8,13 +8,16 @@ import { AttachBar } from "./attach-bar";
 import { SendBox } from "./send-box";
 import { MentionPicker } from "./mention-picker";
 import { ScheduleFields } from "./schedule-fields";
+import { PlusSheet } from "./plus-sheet";
+import type { ActionSwitches } from "../services/action-switches";
 import { mentionChoices } from "../services/mention-choices";
 
 // The send box in a conversation: text, plus photo, file and voice (limits from the admin panel). With a reply it
 // shows the message being answered; with root it answers in that message's side thread; with an edit it becomes the
 // edit box for that message. @ Mention puts a member's handle in the text.
-export async function MessageComposer({ threadId, replyTo, editing, root, mentionAll, canSchedule }: {
+export async function MessageComposer({ threadId, replyTo, editing, root, mentionAll, canSchedule, on }: {
   threadId: string; replyTo?: Message | null; editing?: Message | null; root?: string; mentionAll?: boolean; canSchedule?: boolean;
+  on?: ActionSwitches;
 }) {
   const cancel = <Link href={`/messages/${threadId}`} className="inline-flex min-h-11 items-center gap-1 font-semibold"><Icon name="close" size={18} />Cancel</Link>;
   if (editing) {
@@ -38,6 +41,6 @@ export async function MessageComposer({ threadId, replyTo, editing, root, mentio
   return (
     <SendBox action={sendMessageAction} hidden={hidden}
       label="Write a message" placeholder={root ? "Answer in this thread" : replyTo ? "Write your reply" : "Write a message"} sticky
-      extra={<>{!root && quote}<MentionPicker choices={choices.rows} allowAll={Boolean(mentionAll)} />{canSchedule && !root && !replyTo && <ScheduleFields />}<AttachBar threadId={threadId} voiceSeconds={limits.voiceSeconds} fileMb={limits.fileMb} /></>} />
+      extra={<>{!root && quote}<MentionPicker choices={choices.rows} allowAll={Boolean(mentionAll)} />{canSchedule && !root && !replyTo && <ScheduleFields />}{on && !root && <PlusSheet threadId={threadId} on={on} />}<AttachBar threadId={threadId} voiceSeconds={limits.voiceSeconds} fileMb={limits.fileMb} /></>} />
   );
 }

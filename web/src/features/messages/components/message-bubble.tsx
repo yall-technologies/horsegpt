@@ -7,11 +7,13 @@ import { MessageAttachments } from "./message-attachments";
 import { MessageActions } from "./message-actions";
 import { ReactionChips } from "./reaction-chips";
 import { RichText } from "./rich-text";
+import { ChatObjectView } from "./chat-object-view";
+import type { ChatObject } from "../domain/chat-object";
 
 // One message: sender (group chats), the message it answers, text, files, reactions, time, Read/Sent and the actions sheet.
-export function MessageBubble({ threadId, m, who, showName, status, links, on, now, translated }: {
+export function MessageBubble({ threadId, m, who, showName, status, links, on, now, translated, object }: {
   threadId: string; m: Message; who: string; showName: boolean; status: string | null; links: Map<string, string>;
-  on: ActionSwitches; now: Date; translated?: string;
+  on: ActionSwitches; now: Date; translated?: string; object?: ChatObject;
 }) {
   return (
     <li id={`m-${m.id}`} className={cx("flex", m.from_me ? "justify-end" : "justify-start")}>
@@ -30,6 +32,7 @@ export function MessageBubble({ threadId, m, who, showName, status, links, on, n
           {translated && translated !== m.body && (
             <p className="border-t border-line pt-2 text-[15.5px]"><span className="text-[13px] font-semibold text-muted">Translated · </span>{translated}</p>
           )}
+          {object && !m.hidden && <ChatObjectView threadId={threadId} messageId={m.id} o={object} />}
           <MessageAttachments files={m.attachments} links={links} transcript={m.transcript} />
         </div>
         <ReactionChips threadId={threadId} m={m} canReact={on.reactions} />

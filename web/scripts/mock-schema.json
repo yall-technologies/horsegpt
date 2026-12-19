@@ -8533,6 +8533,63 @@
     "type": "uuid"
    }
   ],
+  "dm_checklist_add": [
+   {
+    "args": [
+     "p_message",
+     "p_label"
+    ],
+    "required": [
+     "p_message",
+     "p_label"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_checklist_create": [
+   {
+    "args": [
+     "p_thread",
+     "p_title",
+     "p_items",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_title",
+     "p_items"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_checklist_tick": [
+   {
+    "args": [
+     "p_item",
+     "p_done"
+    ],
+    "required": [
+     "p_item",
+     "p_done"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_clean_labels": [
+   {
+    "args": [
+     "p_labels"
+    ],
+    "required": [
+     "p_labels"
+    ],
+    "returns": "value",
+    "type": "text[]"
+   }
+  ],
   "dm_delete_message": [
    {
     "args": [
@@ -8557,6 +8614,22 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "dm_event_share": [
+   {
+    "args": [
+     "p_thread",
+     "p_event",
+     "p_note",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_event"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "dm_fill_mentions": [
@@ -8877,6 +8950,22 @@
     "type": "void"
    }
   ],
+  "dm_objects_for": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "object"
+    ]
+   }
+  ],
   "dm_open": [
    {
     "args": [
@@ -8976,6 +9065,50 @@
      "body",
      "pinned_at"
     ]
+   }
+  ],
+  "dm_poll_close": [
+   {
+    "args": [
+     "p_message"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_poll_create": [
+   {
+    "args": [
+     "p_thread",
+     "p_question",
+     "p_options",
+     "p_multi",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_question",
+     "p_options"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_poll_vote": [
+   {
+    "args": [
+     "p_message",
+     "p_options"
+    ],
+    "required": [
+     "p_message",
+     "p_options"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "dm_react": [

@@ -39,7 +39,7 @@ export async function GroupConversation({ info, msgs, page, before, back, on, re
         )}
       </section>
       <ConversationLive threadId={info.thread_id} />
-      <MessageComposer threadId={info.thread_id} replyTo={replyTo} editing={editing} canSchedule={on.scheduled} mentionAll={on.mentionAll && (info.kind === "group" || info.kind === "team")} />
+      <MessageComposer threadId={info.thread_id} replyTo={replyTo} editing={editing} canSchedule={on.scheduled} on={on} mentionAll={on.mentionAll && (info.kind === "group" || info.kind === "team")} />
     </div>
   );
 }

@@ -16,6 +16,7 @@ export { HistoryPage, historyMetadata } from "./components/history-page";
 export { SideThreadPage, sideThreadMetadata } from "./components/side-thread-page";
 export { ChatSettingsPage, chatSettingsMetadata } from "./components/chat-settings-page";
 export { ScheduledPage, scheduledMetadata } from "./components/scheduled-page";
+export { NewObjectPage, newObjectMetadata } from "./components/new-object-page";
 export { messageJobsRoute } from "./components/message-jobs-route";
 export { openChat } from "./services/open-chat";
 export { listThreads } from "./services/list-threads";
