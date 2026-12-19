@@ -18,8 +18,11 @@
 
 -- 1. Status.
 alter table horsegpt_lockbox.dm_scheduled add column if not exists status text not null default 'waiting';
-alter table horsegpt_lockbox.dm_scheduled
-  add constraint dm_scheduled_status_check check (status in ('waiting', 'sent', 'paused', 'cancelled'));
+do $$ begin -- kept if an undo left it in place, so the file can be applied again
+  if not exists (select 1 from pg_constraint where conname = 'dm_scheduled_status_check' and conrelid = 'horsegpt_lockbox.dm_scheduled'::regclass) then
+    alter table horsegpt_lockbox.dm_scheduled add constraint dm_scheduled_status_check check (status in ('waiting', 'sent', 'paused', 'cancelled'));
+  end if;
+end $$;
 create index if not exists dm_scheduled_waiting on horsegpt_lockbox.dm_scheduled (send_at) where status = 'waiting';
 
 insert into horsegpt.system_settings

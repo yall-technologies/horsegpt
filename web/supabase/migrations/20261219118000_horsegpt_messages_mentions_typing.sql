@@ -16,8 +16,11 @@
 
 -- 1. Alert level per conversation.
 alter table horsegpt_lockbox.dm_members add column if not exists notify_level text not null default 'all';
-alter table horsegpt_lockbox.dm_members
-  add constraint dm_members_notify_level_check check (notify_level in ('all', 'mentions', 'none'));
+do $$ begin -- kept if an undo left it in place, so the file can be applied again
+  if not exists (select 1 from pg_constraint where conname = 'dm_members_notify_level_check' and conrelid = 'horsegpt_lockbox.dm_members'::regclass) then
+    alter table horsegpt_lockbox.dm_members add constraint dm_members_notify_level_check check (notify_level in ('all', 'mentions', 'none'));
+  end if;
+end $$;
 
 -- Does this member want a plain (not a mention) alert from this conversation now?
 create function horsegpt.dm_wants_alert(p_thread uuid, p_link uuid) returns boolean

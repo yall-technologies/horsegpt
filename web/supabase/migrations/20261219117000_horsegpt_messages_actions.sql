@@ -25,8 +25,11 @@ alter table horsegpt_lockbox.dm_messages
   add column if not exists expires_at timestamptz,
   add column if not exists view_once boolean not null default false,
   add column if not exists viewed_at timestamptz;
-alter table horsegpt_lockbox.dm_messages
-  add constraint dm_messages_format_check check (format in ('plain', 'rich'));
+do $$ begin -- kept if an undo left it in place, so the file can be applied again
+  if not exists (select 1 from pg_constraint where conname = 'dm_messages_format_check' and conrelid = 'horsegpt_lockbox.dm_messages'::regclass) then
+    alter table horsegpt_lockbox.dm_messages add constraint dm_messages_format_check check (format in ('plain', 'rich'));
+  end if;
+end $$;
 create index if not exists dm_messages_pinned on horsegpt_lockbox.dm_messages (thread_id, pinned_at) where pinned_at is not null;
 create index if not exists dm_messages_thread_root on horsegpt_lockbox.dm_messages (thread_root_id) where thread_root_id is not null;
 

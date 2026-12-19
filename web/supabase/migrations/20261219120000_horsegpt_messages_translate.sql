@@ -10,8 +10,11 @@
 -- Touches horsegpt and horsegpt_lockbox only. Nothing in mail, fleet_ops or yalls_id.
 
 alter table horsegpt_lockbox.dm_members add column if not exists auto_translate text;
-alter table horsegpt_lockbox.dm_members
-  add constraint dm_members_auto_translate_check check (auto_translate is null or auto_translate ~ '^[a-z]{2,3}(-[A-Z]{2})?$');
+do $$ begin -- kept if an undo left it in place, so the file can be applied again
+  if not exists (select 1 from pg_constraint where conname = 'dm_members_auto_translate_check' and conrelid = 'horsegpt_lockbox.dm_members'::regclass) then
+    alter table horsegpt_lockbox.dm_members add constraint dm_members_auto_translate_check check (auto_translate is null or auto_translate ~ '^[a-z]{2,3}(-[A-Z]{2})?$');
+  end if;
+end $$;
 
 insert into horsegpt.system_settings
   (key, value, is_public, owner_only, description, value_kind, nullable, label, category) values
