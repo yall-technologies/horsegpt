@@ -9,11 +9,12 @@ import sys
 
 CREATE = """create table if not exists raw.france_galop_races (
   race_url text primary key, race_date text, venue text, race_name text, row_count int, page_text text,
-  meeting_url text, pulled_at timestamptz not null, row_uuid uuid not null default gen_random_uuid());
+  meeting_url text, source_url text not null, pulled_at timestamptz not null,
+  row_uuid uuid not null default gen_random_uuid());
 create table if not exists raw.france_galop_results (
   race_url text not null, row_no int not null, place text, horse text, number text, sire_dam text, margin text,
   owner text, trainer text, jockey text, weight text, prize text, breeders text, row_data jsonb,
-  pulled_at timestamptz not null, row_uuid uuid not null default gen_random_uuid(),
+  source_url text not null, pulled_at timestamptz not null, row_uuid uuid not null default gen_random_uuid(),
   primary key (race_url, row_no));"""
 KEYS = ["Place", "Cheval", "N°", "Père/Mère", "Écart au précédent", "Propriétaire", "Entraîneur", "Jockey", "Poids",
         "Gain", "Éleveurs"]
@@ -40,13 +41,14 @@ def main(path):
     for line in open(path, encoding="utf-8"):
         r = json.loads(line)
         races.append([r["race_url"], r["race_date"], r["venue"], r["race_name"], len(r["rows"]), r["page_text"],
-                      r["meeting_url"], r["pulled_at"]])
-        rows += [[r["race_url"], n, *(x.get(k) for k in KEYS), x, r["pulled_at"]] for n, x in enumerate(r["rows"], 1)]
+                      r["meeting_url"], r["race_url"], r["pulled_at"]])
+        for n, x in enumerate(r["rows"], 1):
+            rows.append([r["race_url"], n, *(x.get(k) for k in KEYS), x, r["race_url"], r["pulled_at"]])
     print(CREATE)
     batches("raw.france_galop_races", "race_url, race_date, venue, race_name, row_count, page_text, meeting_url, "
-            "pulled_at", races)
+            "source_url, pulled_at", races)
     batches("raw.france_galop_results", "race_url, row_no, place, horse, number, sire_dam, margin, owner, trainer, "
-            "jockey, weight, prize, breeders, row_data, pulled_at", rows)
+            "jockey, weight, prize, breeders, row_data, source_url, pulled_at", rows)
 
 
 if __name__ == "__main__":
