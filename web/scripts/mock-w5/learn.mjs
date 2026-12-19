@@ -1,6 +1,6 @@
 // Dev-only sample data for Wave 5 (learn screens), used by scripts/mock-supabase.mjs through mock-w5/index.mjs.
 // Return true when this handler answered the request. Made-up people ("... Sample") only.
-// The courses, lessons, quiz questions and glossary words are read from the Learn migration itself, so the
+// The courses, lessons, quiz questions and glossary words are read from the starting files (parts 3 and 6), so the
 // screenshots show the real starter content.
 //   GET /__w5learn?mode=normal|empty|missing|fail  switches every Learn function at once (for the state screenshots).
 import { readFileSync } from "node:fs";
@@ -8,7 +8,9 @@ import { randomUUID } from "node:crypto";
 
 const ME = "00000000-0000-4000-8000-000000000001";
 const ago = (h) => new Date(Date.now() - h * 3600_000).toISOString();
-const sql = readFileSync(new URL("../../supabase/migrations_archive_20261217/20261217030000_horsegpt_wave5_learn.sql", import.meta.url), "utf8");
+const fromStartingFile = (name) => readFileSync(new URL(`../../supabase/migrations/${name}`, import.meta.url), "utf8");
+const sql = fromStartingFile("20261218000006_horsegpt_baseline_learn_starter.sql");
+const lists = fromStartingFile("20261218000003_horsegpt_baseline_setup_lists.sql");
 
 // ---- starter content parsed from the migration ----
 const COURSES = [...sql.matchAll(/\('(a1e40000-0000-4000-8000-00000000000\d)', '([a-z0-9-]+)', '([^']+)',\s*\n\s*'((?:[^']|'')*)', '(\w+)', '(\w+)', 'published'/g)]
@@ -22,8 +24,11 @@ const QUESTIONS = [...sql.matchAll(/\('(a1e40000-0000-4000-8100-00000000000\d)',
     id: randomUUID(), quiz_id, position: Number(position), prompt, answer: Number(answer), explanation,
     choices: [...choices.matchAll(/'((?:[^']|'')*)'/g)].map((m) => m[1].replace(/''/g, "'")),
   }));
-const GLOSSARY = [...sql.matchAll(/\(\$g\$([\s\S]*?)\$g\$, \$g\$([\s\S]*?)\$g\$, '(\w+)', (?:\$g\$([^$]*)\$g\$|null)\)/g)]
-  .map(([, term, meaning, topic, source_url], i) => ({ id: `g${i}`, term, meaning, topic, source_url: source_url ?? null }));
+// Rows are SQL strings, plain ('...') or with backslash escapes (E'...').
+const sqlText = (e, body) => (e ? body.replace(/\\(.)/g, "$1") : body).replace(/''/g, "'");
+const GLOSSARY = [...lists.matchAll(/json_populate_record\(null::horsegpt\.glossary_terms, (E?)'((?:[^'\\]|''|\\.)*)'\)/g)]
+  .map(([, e, body]) => JSON.parse(sqlText(e, body)))
+  .map(({ term, meaning, topic, source_url }, i) => ({ id: `g${i}`, term, meaning, topic, source_url: source_url ?? null }));
 const PATTERNS = [
   { id: "a1e40000-0000-4000-8300-000000000001", title: "Cloverleaf barrel pattern (right barrel first)", discipline: "barrel", organization: "NBHA", official_url: "https://www.nbha.com/",
     steps: ["Walk in and line up straight for the first barrel, the one on your right.", "Cross the timer line and ride toward a spot a little to the left of the right barrel, leaving room for the pocket.",
