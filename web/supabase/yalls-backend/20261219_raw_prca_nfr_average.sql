@@ -1,0 +1,3 @@
+-- Add-only (Dec 19 2026): raw.prca_nfr_average_pull, built and applied by scripts/loaders/prca/nfr_average.py
+-- (the NFR average lines from the feed summary when the grid has no GoRound 555 yet).
+-- Undo: UNDO_20261219_raw_prca_nfr_average.sql.
