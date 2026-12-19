@@ -6,15 +6,19 @@ import { CopyField } from "@/components/barn/copy-field";
 import { Field, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
 import { Badge, Button, cx } from "@core/ui";
-import { healthWords, rolePreset, SHARE_ROLES, SHARE_ROLE_WORDS, type ShareRole } from "@/lib/barn-team";
+import { healthWords, SHARE_ROLES, SHARE_ROLE_WORDS, type ShareRole } from "@/lib/barn-team";
+
+export type LinkPreset = { health: boolean; hoof: boolean; edit: boolean };
+const NONE: LinkPreset = { health: false, hoof: false, edit: false };
 
 // Pick a role (vet, farrier, trainer, family): each role starts with its own default access, which the owner can
-// still change before making the link. One link per person, works once.
-export function ShareForm({ animalId, page, horseName }: { animalId: string; page: string; horseName: string }) {
+// still change before making the link. One link per person, works once. Starting choices come from the helper
+// presets an admin edits (Admin Studio).
+export function ShareForm({ animalId, page, horseName, presets }: { animalId: string; page: string; horseName: string; presets: Partial<Record<ShareRole, LinkPreset>> }) {
   const id = useId();
   const [role, setRole] = useState<ShareRole>("vet");
   const [r, action, pending] = useActionState(shareAction, null);
-  const p = rolePreset(role);
+  const p = presets[role] ?? NONE;
   return (
     <form action={action} className="grid gap-4" data-testid="share-form">
       <input type="hidden" name="animal" value={animalId} />
@@ -35,7 +39,7 @@ export function ShareForm({ animalId, page, horseName }: { animalId: string; pag
       <fieldset key={role} className="grid gap-1">
         <legend className="mb-1 font-semibold">What they can see about {horseName}</legend>
         <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="health" defaultChecked={p.health} className="h-5 w-5" />See vet and health records</label>
-        <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="hoof" defaultChecked={p.health || p.healthAreas.includes("farrier")} className="h-5 w-5" />See farrier and hoof care records</label>
+        <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="hoof" defaultChecked={p.health || p.hoof} className="h-5 w-5" />See farrier and hoof care records</label>
         <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="edit" defaultChecked={p.edit} className="h-5 w-5" />Add their own records (visit notes, shoeing, treatments)</label>
         <p className="text-[15px] text-muted">Money is never shared from here.</p>
       </fieldset>

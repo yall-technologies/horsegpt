@@ -89,7 +89,10 @@ apply_in_order:
   - file: migrations/20261219141000_horsegpt_my_horses_shares.sql
     does: "My Horses W6 (E2): one home for ownership (members, pages, groups, named people; LLC chains with worked-out real shares; totals of exactly 100% at the end of each save; loops and chains over the Admin limit refused); every horse's owner tie becomes a 100% row; the racing horse's 2 partners wait as a change for the owner's yes; owner ties copied across while the switch is off"
     undo: undo/UNDO_20261219141000_horsegpt_my_horses_shares.sql
-undo_in_order: [141000, 140000, 135000, 134000, 133000, 132000, 131000, 130000, 129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219142000_horsegpt_my_horses_levels.sql
+    does: "My Horses W7 (E3): one home for access: tie levels in plain words (view, add records, edit, owner) kept in step with the old columns; horse_level gives the widest level from ties, owning pages, the care team, a linked parent and lent cards; the four can_ access functions call it (edit and manage give exactly what they gave before, checked person by person); helper presets in Admin Studio; lent horse cards with an end date, chosen parts and an open log"
+    undo: undo/UNDO_20261219142000_horsegpt_my_horses_levels.sql
+undo_in_order: [142000, 141000, 140000, 135000, 134000, 133000, 132000, 131000, 130000, 129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

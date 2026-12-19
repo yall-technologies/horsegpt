@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ShareForm, ShareRow } from "./share-forms";
+import { ShareForm, ShareRow, type LinkPreset } from "./share-forms";
+import { AccessPanel } from "./access-panel";
+import { LentCardPanel } from "./lent-card-panel";
+import { accessReads } from "../services/access-reads";
+import { siteUrl } from "@core/email/send";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { ButtonLink, Card, EmptyState, ErrorState } from "@core/ui";
 import { getHorseAccess } from "@/lib/data/horses";
@@ -11,9 +15,9 @@ import { REF_TEXT } from "../domain/text-limits";
 export const shareHorseMetadata: Metadata = { title: "Share with your vet or farrier" };
 
 // /horses/[id]/share: the horse owner makes a link per role (vet, farrier, trainer, family) and sees who can see the horse.
-export async function ShareHorsePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; done?: string }> }) {
+export async function ShareHorsePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; done?: string; error?: string; card?: string }> }) {
   const { id } = await params;
-  const { name, done } = await searchParams;
+  const { name, done, error, card } = await searchParams;
   const ref = decodeURIComponent(id).slice(0, REF_TEXT);
   const back = `/horses/${encodeURIComponent(ref)}${name ? `?name=${encodeURIComponent(name)}` : ""}`;
   const page = `/horses/${encodeURIComponent(ref)}/share`;
@@ -31,17 +35,22 @@ export async function ShareHorsePage({ params, searchParams }: { params: Promise
       </EmptyState>
     );
   }
-  const shares = await horseShares(access.animalId);
+  const [shares, ax, origin] = await Promise.all([horseShares(access.animalId), accessReads(access.animalId), siteUrl()]);
+  const linkPresets: Record<string, LinkPreset> = Object.fromEntries(ax.presets.map((p) => [p.key, { health: p.health_all, hoof: p.health_areas.includes("farrier"), edit: p.level !== "view" }]));
+  const newLink = done === "lent" && card && /^[0-9a-f]{36}$/.test(card) ? `${origin}/horse/card/${card}` : null;
   return (
     <div className="mx-auto grid max-w-[720px] gap-5">
       {done === "stopped" && <p role="status" className="notice" data-testid="share-done">Stopped sharing. They can&rsquo;t see {horseName} any more.</p>}
+      {done === "given" && <p role="status" className="notice">Access given. They see {horseName} now.</p>}
+      {done === "ended" && <p role="status" className="notice">Card ended. The link doesn&rsquo;t open any more.</p>}
+      {error && <p role="alert" className="error-box">{error.slice(0, 200)}</p>}
       {done === "link_off" && <p role="status" className="notice" data-testid="share-done">Link turned off. Nobody can use it now.</p>}
       <div className="grid gap-1">
         <h1 className="text-[26px] leading-tight">Share {horseName}</h1>
         <p className="text-muted">Make a link for your vet, farrier, trainer or family. Each one sees only what their role needs, and you can change it before you send it.</p>
       </div>
       <Card className="grid gap-3">
-        <ShareForm animalId={access.animalId} page={page} horseName={horseName} />
+        <ShareForm animalId={access.animalId} page={page} horseName={horseName} presets={linkPresets} />
       </Card>
       <section aria-labelledby="who" className="grid gap-3">
         <h2 id="who">Who can see {horseName}</h2>
@@ -57,6 +66,8 @@ export async function ShareHorsePage({ params, searchParams }: { params: Promise
             </ul>
           )}
       </section>
+      <AccessPanel horse={access.animalId} back={page} horseName={horseName} presets={ax.presets} rows={ax.access} />
+      {ax.lentOn && <LentCardPanel horse={access.animalId} back={page} cards={ax.cards} days={ax.defaultDays} most={ax.mostDays} newLink={newLink} now={new Date()} />}
       <ButtonLink href={back} variant="secondary" className="justify-self-start">Back to the horse</ButtonLink>
     </div>
   );

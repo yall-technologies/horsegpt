@@ -22,3 +22,4 @@ export { ShareHorsePage, shareHorseMetadata } from "./components/share-horse-pag
 export { HorsesPage, horsesMetadata } from "./components/horses-page";
 export { RegistryPage, registryMetadata } from "./components/registry-page";
 export { claimsPost } from "./services/claims-route";
+export { LentCardPage, lentCardMetadata } from "./components/lent-card-page";

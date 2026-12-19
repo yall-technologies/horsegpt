@@ -259,7 +259,9 @@
    "joint_no_split",
    "is_primary",
    "can_add_records",
-   "request_note"
+   "request_note",
+   "level",
+   "preset"
   ],
   "animal_transfers": [
    "id",
@@ -1719,6 +1721,21 @@
    "updated_at",
    "updated_by"
   ],
+  "helper_presets": [
+   "key",
+   "label",
+   "tie_role",
+   "level",
+   "health_all",
+   "health_areas",
+   "money",
+   "days",
+   "sees",
+   "sort",
+   "active",
+   "updated_at",
+   "updated_by"
+  ],
   "helper_questions": [
    "id",
    "area_code",
@@ -1749,6 +1766,26 @@
    "audience",
    "set_by",
    "set_at"
+  ],
+  "horse_lent_cards": [
+   "id",
+   "animal_id",
+   "token",
+   "to_user",
+   "to_label",
+   "shows",
+   "contact_phone",
+   "notes",
+   "ends_at",
+   "ended_at",
+   "made_by",
+   "made_at"
+  ],
+  "horse_lent_opens": [
+   "id",
+   "card_id",
+   "opened_by",
+   "opened_at"
   ],
   "horse_limits": [
    "animal_id",
@@ -4274,6 +4311,36 @@
     "type": "trigger"
    }
   ],
+  "access_give": [
+   {
+    "args": [
+     "p_animal",
+     "p_user",
+     "p_preset",
+     "p_level",
+     "p_end"
+    ],
+    "required": [
+     "p_animal",
+     "p_user",
+     "p_preset"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "access_list": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "account_active": [
    {
     "args": [
@@ -5941,6 +6008,14 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "animal_ties_level_sync": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "animal_transfer_cancel": [
@@ -13526,6 +13601,38 @@
     "type": "horsegpt.care_helper_asks"
    }
   ],
+  "helper_preset_save": [
+   {
+    "args": [
+     "p_key",
+     "p_label",
+     "p_tie_role",
+     "p_level",
+     "p_health_all",
+     "p_health_areas",
+     "p_money",
+     "p_days",
+     "p_sees",
+     "p_sort",
+     "p_active"
+    ],
+    "required": [
+     "p_key",
+     "p_label",
+     "p_tie_role",
+     "p_level",
+     "p_health_all",
+     "p_health_areas",
+     "p_money",
+     "p_days",
+     "p_sees",
+     "p_sort",
+     "p_active"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "helper_skip": [
    {
     "args": [
@@ -13606,12 +13713,38 @@
     ]
    }
   ],
+  "horse_level": [
+   {
+    "args": [
+     "p_animal",
+     "p_user"
+    ],
+    "required": [
+     "p_animal",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "horse_links_sync": [
    {
     "args": [],
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "horse_my_level": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "horse_owner_or_parent": [
@@ -15383,6 +15516,64 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "lent_card_end": [
+   {
+    "args": [
+     "p_card"
+    ],
+    "required": [
+     "p_card"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "lent_card_make": [
+   {
+    "args": [
+     "p_animal",
+     "p_to_user",
+     "p_to_label",
+     "p_days",
+     "p_shows",
+     "p_contact_phone",
+     "p_notes"
+    ],
+    "required": [
+     "p_animal",
+     "p_to_user",
+     "p_to_label",
+     "p_days",
+     "p_shows"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "lent_card_open": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "lent_cards_for": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "link_target_ok": [
@@ -21626,6 +21817,32 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "tie_level_rank": [
+   {
+    "args": [
+     "p_level"
+    ],
+    "required": [
+     "p_level"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "tie_level_word": [
+   {
+    "args": [
+     "p_permission",
+     "p_add"
+    ],
+    "required": [
+     "p_permission",
+     "p_add"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "tie_respond": [
