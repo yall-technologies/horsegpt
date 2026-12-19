@@ -32,7 +32,7 @@ export const manifest = {
   routes: [
     "/add-results", "/add-results/sports", "/r/[slug]", "/results", "/results/arenas", "/results/challenges", "/results/compare",
     "/results/disciplines", "/results/event/[src]/[ref]", "/results/find", "/results/following", "/results/games", "/results/leaders", "/results/live/[event]", "/results/live/[event]/arenas",
-    "/results/horse/[src]/[ref]", "/results/me", "/results/review", "/results/rider/[src]/[ref]", "/results/studio", "/results/today",
+    "/results/horse/[src]/[ref]", "/results/judge/[ref]", "/results/me", "/results/review", "/results/rider/[src]/[ref]", "/results/run/[id]/scorecard", "/results/studio", "/results/today",
     "/standings"
   ],
   aiTools: [],

@@ -14,6 +14,8 @@ import { ResultsTabs } from "./results-tabs";
 import { MoneyCell } from "./money-cell";
 import { SRC_LABEL, count, day, eventHref, historyHref, isRepeat, timeOrScore, usd } from "./format";
 import { FIELD, LIST, NUM } from "../config/limits";
+import { sortLines } from "../domain/record-depth";
+import { RecordDepth, SortRow } from "./record-depth";
 
 const LIMIT = 500;
 const SHOW = 100;
@@ -65,7 +67,7 @@ async function boardsFor(kind: Kind, src: Src, ref: string, lines: ResultLine[])
   return got.filter((x) => x != null).sort((a, b) => b.season - a.season || a.rank - b.rank);
 }
 
-export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHint }: { kind: Kind; src: Src; refId: string; showAll: boolean; nameHint?: string }) {
+export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHint, sort }: { kind: Kind; src: Src; refId: string; showAll: boolean; nameHint?: string; sort?: string }) {
   const r = await resultsFor(kind, src, ref, LIMIT);
   const back = <p><Link href="/results/find" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Find results</Link></p>;
   if (!r.ok) {
@@ -97,7 +99,8 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
   ]);
   const prcaSeasons = prca?.ok ? prca.data.filter((s) => s.official != null) : [];
   const seasons = wpra?.ok ? wpra.data.filter((s) => s.money != null) : [];
-  const shown = showAll ? lines : lines.slice(0, SHOW);
+  const sorted = sortLines(lines, sort);
+  const shown = showAll ? sorted : sorted.slice(0, SHOW);
   const base = historyHref(kind, src, ref);
   return (
     <div className="mx-auto grid max-w-[1000px] gap-5">
@@ -195,12 +198,15 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
 
       {payouts && payouts.ok && payouts.data.length > 0 && <Payouts rows={payouts.data} />}
 
+      <RecordDepth lines={lines} />
+
       <section aria-labelledby="all-h" className="grid gap-2">
         <h2 id="all-h">Every result{lines.length > SHOW && !showAll ? ` (latest ${SHOW} of ${count(lines.length)})` : ""}</h2>
+        <SortRow base={base} current={sort ?? "date"} />
         <ol className="divide-y divide-line rounded-[16px] border border-line bg-card">
           {shown.map((l, i) => <Line key={i} l={l} kind={kind} />)}
         </ol>
-        {lines.length > SHOW && !showAll && <p><Link href={`${base}?all=1`} className="inline-flex min-h-12 items-center font-semibold underline">Show all {count(lines.length)} results</Link></p>}
+        {lines.length > SHOW && !showAll && <p><Link href={`${base}?all=1${sort ? `&sort=${encodeURIComponent(sort)}` : ""}`} className="inline-flex min-h-12 items-center font-semibold underline">Show all {count(lines.length)} results</Link></p>}
       </section>
     </div>
   );

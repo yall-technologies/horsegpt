@@ -52,7 +52,9 @@ export async function LiveBoardPage({ params }: { params: Promise<{ event: strin
               <span className="w-12 font-semibold num">{l.place ?? "–"}</span>
               <span className="min-w-0 flex-1"><span className="font-semibold">{l.rider ?? "Rider not listed"}</span>
                 {l.horse ? <span className="text-muted"> on {l.horse}</span> : null}{l.back ? <span className="text-muted"> · #{l.back}</span> : null}</span>
-              <span className="num">{l.timeText ?? (l.score != null ? `${l.score} pts` : l.noTime ?? "")}</span>
+              {l.score != null && rules.on("results_scorecards")
+                ? <a className="num underline" href={`/results/run/${encodeURIComponent(`result:${l.id}`)}/scorecard`}>{l.score} pts</a>
+                : <span className="num">{l.timeText ?? (l.score != null ? `${l.score} pts` : l.noTime ?? "")}</span>}
               {l.moneyCents > 0 ? <span className="num">{usd(l.moneyCents / 100)}</span> : null}
               {l.status !== "official" ? <Badge tone={l.status === "unofficial" ? "warn" : "neutral"}>{statusWord(l.status)}</Badge> : null}
             </Line>

@@ -37,3 +37,5 @@ export { ComparePage, compareMetadata } from "./screens/compare-page";
 export { LiveBoardPage, liveBoardMetadata } from "./screens/live-board-page";
 export { EventDayPage, eventDayMetadata } from "./screens/event-day-page";
 export { ArenaStatusPage, arenaStatusMetadata } from "./screens/arena-status-page";
+export { ScorecardPage, scorecardMetadata } from "./screens/scorecard-page";
+export { JudgePage, judgeMetadata } from "./screens/judge-page";
