@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { PageHeader } from "@core/ui";
 import { Section } from "@/components/admin/bits";
@@ -21,7 +22,7 @@ export async function SettingsPage() {
           </ul>
         </Section>
       ))}
-      <p className="text-[15px] text-muted">Each plan&apos;s questions a day are set on the plan itself, in the plans table.</p>
+      <p className="text-[15px] text-muted">Each plan&apos;s questions a day, AI limits and storage are on the <Link href="/admin/plans">Plans</Link> tab.</p>
     </>
   );
 }

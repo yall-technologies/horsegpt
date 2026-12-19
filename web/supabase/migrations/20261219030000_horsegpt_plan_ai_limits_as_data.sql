@@ -32,7 +32,7 @@ from (values
 ) as v(slug, photo, deep, papers, research, choice, prio, gb)
 where p.slug = v.slug;
 
--- The Owner changes these from the admin panel. Only these keys; the table's own checks guard the values.
+-- The Owner changes these from the admin Plans tab (questions a day included). Only these keys; the table's own checks guard the values.
 create or replace function horsegpt.admin_set_plan_limits(p_slug text, p_patch jsonb, p_reason text)
 returns void language plpgsql volatile security definer set search_path = '' as $$
 declare v_before horsegpt.plans%rowtype; v_after horsegpt.plans%rowtype; k text;
@@ -40,7 +40,7 @@ begin
   if not horsegpt.is_owner() then raise exception 'Only the Owner can change plans' using errcode = '42501'; end if;
   if coalesce(char_length(btrim(p_reason)), 0) < 3 then raise exception 'HG_REASON: say why' using errcode = '22023'; end if;
   for k in select jsonb_object_keys(coalesce(p_patch, '{}'::jsonb)) loop
-    if k not in ('photo_pdf_per_day', 'deep_per_day', 'paper_reads_per_day', 'research_per_month',
+    if k not in ('daily_cap', 'photo_pdf_per_day', 'deep_per_day', 'paper_reads_per_day', 'research_per_month',
                  'model_choice', 'priority', 'storage_gb') then
       raise exception 'HG_BAD_FIELD: % cannot be changed here', k using errcode = '22023';
     end if;
@@ -49,7 +49,7 @@ begin
   if not found then raise exception 'HG_NOT_FOUND: no such plan' using errcode = '22023'; end if;
   v_after := jsonb_populate_record(v_before, p_patch);
   update horsegpt.plans set
-    photo_pdf_per_day = v_after.photo_pdf_per_day, deep_per_day = v_after.deep_per_day,
+    daily_cap = v_after.daily_cap, photo_pdf_per_day = v_after.photo_pdf_per_day, deep_per_day = v_after.deep_per_day,
     paper_reads_per_day = v_after.paper_reads_per_day, research_per_month = v_after.research_per_month,
     model_choice = v_after.model_choice, priority = v_after.priority, storage_gb = v_after.storage_gb,
     updated_by = (select auth.uid())

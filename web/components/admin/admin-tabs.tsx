@@ -18,6 +18,7 @@ export const ADMIN_SECTIONS = [
   { href: "/admin/wiki", label: "Wiki corrections" },
   { href: "/admin/sport-results", label: "Member results" },
   { href: "/admin/ai", label: "AI and cost" },
+  { href: "/admin/plans", label: "Plans" },
   { href: "/admin/settings", label: "Settings" },
   { href: "/admin/audit", label: "Audit log" },
   { href: "/admin/business", label: "Business" },
