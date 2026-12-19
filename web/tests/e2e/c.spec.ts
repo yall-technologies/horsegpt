@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
 import { checkA11y, signUpMember, sql } from "./helpers";
+// Days in the test barn's time zone (Chicago), not UTC: evening runs were a day ahead.
+const chicagoYmd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 
 // Group c flows: spectator visit (tickets + venue map), event video, timing file import, online auction.
 // Needs the local Supabase stack (CI) with the 20261216330000_horsegpt_events_extra migration.
@@ -21,7 +23,7 @@ async function producerWithEvent(page: Page, name: string): Promise<string> {
   await approveProducer(email);
   await page.goto("/event/new");
   await page.getByLabel("Event name").fill(name);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = chicagoYmd(new Date());
   await page.getByLabel("First day").fill(today);
   await page.getByLabel("Venue").fill("Sample Fairgrounds");
   await page.getByLabel("Town").fill("Sample City");

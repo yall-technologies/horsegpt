@@ -16,7 +16,7 @@ defaults:
 jobs:
   checks:
     name: lint, typecheck, build
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, horsegpt]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,7 +31,7 @@ jobs:
 
   rls:
     name: row security tests (signed-in user)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, horsegpt]
     services:
       postgres:
         image: public.ecr.aws/docker/library/postgres:17  # Docker Hub pulls failed with 'authentication required' (Dec 16)
@@ -58,7 +58,7 @@ jobs:
 
   e2e:
     name: click-through + accessibility (${{ matrix.project }})
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, horsegpt]
     timeout-minutes: 45
     # phone and laptop run side by side: one job for both went past the time limit
     strategy:
@@ -72,6 +72,8 @@ jobs:
       - uses: supabase/setup-cli@v1
         with: { version: 3.6.0 }
       - run: npm ci
+      - name: Clear any local Supabase left by an earlier test on this machine
+        run: docker ps -aq --filter label=com.supabase.cli.project | xargs -r docker rm -f; docker volume ls -q --filter label=com.supabase.cli.project | xargs -r docker volume rm
       - name: Start a local Supabase (applies web/supabase/migrations)
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,supavisor,mailpit
       - name: Read local Supabase settings
@@ -108,3 +110,6 @@ jobs:
           name: playwright-report-${{ matrix.project }}
           path: web/playwright-report
           retention-days: 14
+      - name: Stop the local Supabase so the next test starts clean
+        if: always()
+        run: docker ps -aq --filter label=com.supabase.cli.project | xargs -r docker rm -f; docker volume ls -q --filter label=com.supabase.cli.project | xargs -r docker volume rm
