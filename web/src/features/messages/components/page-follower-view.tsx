@@ -45,7 +45,7 @@ export async function PageFollowerView({ page, name, suggested }: { page: string
       )}
       {translateOn && <TranslateForm threadId={t.data} current={extras.lang} languages={languages} />}
       {suggested === "1" && <p role="status" className="text-[15px] text-teal">Sent. The page team will see your suggestion.</p>}
-      {suggested === "0" && <p role="alert" className="text-[15px] text-danger">That suggestion didn&rsquo;t send. Try again tomorrow.</p>}
+      {suggested === "0" && <p role="alert" className="text-[15px] text-error">That suggestion didn&rsquo;t send. Try again tomorrow.</p>}
       {msgs.state === "error" ? <LoadFailed what="the updates" href={`/messages/p/${page}`} />
         : <UpdateList rows={rows} empty={`No updates from ${name} yet.`} page={page} questions={extras.questions} translations={extras.translations} links={extras.links} />}
       {suggestOn && <SuggestForm page={page} name={name} />}
