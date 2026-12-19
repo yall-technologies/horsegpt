@@ -12,6 +12,7 @@ import type { ActionSwitches } from "../services/action-switches";
 import { PinnedBar } from "./pinned-bar";
 import { ConversationLive } from "./conversation-live";
 import { ConversationTools } from "./conversation-tools";
+import { WelcomeBanner } from "./welcome-banner";
 import { CallBar } from "./call-bar";
 
 // A group or team chat (BarnLine M05 to M07): group name and size on top, bubbles with each sender's name, send box.
@@ -31,6 +32,7 @@ export async function GroupConversation({ info, msgs, page, before, back, on, re
           <p className="text-[14.5px] text-muted">{KIND_LABEL[info.kind]} · <span className="num">{info.member_count}</span> {info.member_count === 1 ? "member" : "members"}</p>
         </div>
       </header>
+      <WelcomeBanner threadId={info.thread_id} />
       <ConversationTools threadId={info.thread_id} auto={tr.auto} showTranslate={on.autoTranslate} />
       <CallBar threadId={info.thread_id} threadKind={info.kind} />
       <PinnedBar threadId={info.thread_id} />

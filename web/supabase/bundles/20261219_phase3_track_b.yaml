@@ -53,7 +53,10 @@ apply_in_order:
   - file: migrations/20261219125000_horsegpt_messages_call_recap.sql
     does: "Messages W26: call recap only when EVERY person on the call says yes (anyone's no stops it at once). Each phone sends its own speaker's words while everyone agrees (never audio); after the call the AI connector writes a summary and to-dos, kept for the people on the call only and never used for training. To-dos keep an empty Barn Manager link for Phase 4. Recap prompt row editable in Admin"
     undo: undo/UNDO_20261219125000_horsegpt_messages_call_recap.sql
-undo_in_order: [125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219126000_horsegpt_messages_groups_plus.sql
+    does: "Messages W27: member tags and nicknames in group and team chats (set your own; chat admins can set anyone's), @tag mentions reach everyone with that tag, a welcome note chat admins write for new people, and invite links for group chats (a link only opens to signed-in members; the Group's own join rule still decides; making a new link stops the old one). Owner hand-over is NOT included: the pipeline refuses changing a column named role, so it waits for Kinnon's pick"
+    undo: undo/UNDO_20261219126000_horsegpt_messages_groups_plus.sql
+undo_in_order: [126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

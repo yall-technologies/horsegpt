@@ -8977,6 +8977,27 @@
     "type": "text"
    }
   ],
+  "dm_chat_members": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "link",
+     "name",
+     "handle",
+     "role",
+     "label",
+     "nickname",
+     "me"
+    ]
+   }
+  ],
   "dm_chat_prefs": [
    {
     "args": [],
@@ -9198,6 +9219,63 @@
     ]
    }
   ],
+  "dm_invite_join": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_invite_link": [
+   {
+    "args": [
+     "p_thread",
+     "p_reset"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_invite_open": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "group_id",
+     "name",
+     "members",
+     "join_rule",
+     "in_it"
+    ]
+   }
+  ],
+  "dm_is_chat_admin": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "dm_is_linked_parent": [
    {
     "args": [
@@ -9222,6 +9300,24 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "dm_label_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_link",
+     "p_label",
+     "p_nickname"
+    ],
+    "required": [
+     "p_thread",
+     "p_link",
+     "p_label",
+     "p_nickname"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "dm_location_share": [
@@ -10250,6 +10346,32 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "dm_welcome": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_welcome_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_text"
+    ],
+    "required": [
+     "p_thread",
+     "p_text"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "doc_delete": [

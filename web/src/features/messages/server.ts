@@ -25,6 +25,8 @@ export { DescribePage, describeMetadata } from "./components/describe-page";
 export { StickerManagePage, stickersMetadata } from "./components/sticker-manage-page";
 export { CallPage, callMetadata } from "./components/call-page";
 export { RecapPage, recapMetadata } from "./components/recap-page";
+export { ChatInfoPage, chatInfoMetadata } from "./components/chat-info-page";
+export { InvitePage, inviteMetadata } from "./components/invite-page";
 export { messageJobsRoute } from "./components/message-jobs-route";
 export { openChat } from "./services/open-chat";
 export { listThreads } from "./services/list-threads";

@@ -14,6 +14,7 @@ export async function ConversationTools({ threadId, auto, showTranslate }: { thr
       <div className="grid gap-3 pb-3">
         <AlertLevelForm threadId={threadId} level={level} />
         <TranslateForm threadId={threadId} current={auto} languages={languages} />
+        <Link href={`/messages/${threadId}/info`} className="inline-flex min-h-12 items-center font-semibold">People, tags and welcome note</Link>
         {media.mediaTab && <Link href={`/messages/${threadId}/media`} className="inline-flex min-h-12 items-center font-semibold">Photos, files and links</Link>}
       </div>
     </details>
