@@ -1,0 +1,2 @@
+-- Add-only (Dec 19 2026): raw.ewu_results_files and raw.ewu_results_rows, built and applied by
+-- scripts/loaders/ewu/load.py. Undo: UNDO_20261219_raw_ewu.sql.

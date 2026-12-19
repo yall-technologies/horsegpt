@@ -1,0 +1,23 @@
+# Runbook: how EWU (Germany western riding) results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: ewu
+name: EWU Erste Westernreiter Union (Germany)
+url: https://ewu-bund.com
+login: none
+steps:
+  - Read /turnierergebnisse-YYYY/ for this year and the two before; keep the Gesamtergebnisliste PDFs it links.
+  - Download each into the pdf folder, read it with pdftotext -layout, and parse the result rows page by page.
+  - One request at a time with a 1.5 second pause. Resumable; re-runs skip files already in the pull.
+  - load.py adds new rows to raw.ewu_results_files and raw.ewu_results_rows.
+pull:
+  script: pull.py
+  args: []
+  resumable: true
+  max_minutes: 240
+records: rows
+expected_fields: []
+normal:
+  min_rows: 1
+markers:
+  sign_in: []
+  blocked: ["BLOCKED:"]
+fix_login: ""
