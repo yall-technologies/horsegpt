@@ -1,7 +1,7 @@
 -- Corral W32 (Phase 3 Track A), S17: friends, Inner Circle and lists.
 --   friendships (a request, then accepted; either side can end it), member_lists (one Inner Circle, one
 --   Favorites, any number of custom lists) and list_members. A post can be friends only (posts.friends_only)
---   or for one of my lists (posts.share_list); both columns were added in 20261219111000 so the public door
+--   or for one of my lists (posts.share_list); both columns were added in 20261219111030 so the public door
 --   leaves those posts out. New feed views: friends, favorites and one list (social_posts scopes).
 --   social_feed_ok and social_scope_ok are small hooks the feed calls, so later steps change only them.
 --   Friend requests have an Admin switch (social_friends); lists always work.

@@ -4,7 +4,7 @@
 --   the Admin's pin setting), drafts and archive (posts.status), delete with restore (posts.deleted_at, restore
 --   window from setting), edit history (post_edits), alt text and a Marketplace listing link (listing_ref, kept as
 --   an id; Marketplace owns listings). Polls, collabs and reposts each have an Admin switch.
---   status and deleted_at were added in 20261219111000 so the public door honors them; the feed honors them here.
+--   status and deleted_at were added in 20261219111030 so the public door honors them; the feed honors them here.
 -- Additive only. Undo: supabase/undo/UNDO_20261219111400_*.sql.
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, label, category, unit) values

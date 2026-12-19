@@ -136,8 +136,8 @@ begin
     union all select 'follows_per_member', '', count(*), count(distinct member_id) from horsegpt.result_follows where created_at::date <= p_day
     union all select 'alerts_by_kind', kind || ':sent', count(*), count(*) from horsegpt.result_alert_log where sent_at::date = p_day and target_kind <> 'health' group by kind
     union all select 'alerts_by_kind', kind || ':opened', count(*), count(*) from horsegpt.result_alert_log where opened_at::date = p_day and target_kind <> 'health' group by kind
-    union all select 'challenges', 'started', count(*), count(*) from horsegpt.challenges where created_at::date = p_day
-    union all select 'challenges', 'finished', count(*), count(*) from horsegpt.challenges where scored_at::date = p_day
+    union all select 'challenges', 'started', count(*), count(*) from horsegpt.result_challenges where created_at::date = p_day
+    union all select 'challenges', 'finished', count(*), count(*) from horsegpt.result_challenges where scored_at::date = p_day
     union all select 'picks', 'made', count(*), count(*) from horsegpt.fan_pick_entries where created_at::date = p_day
     union all select 'picks', 'returning', count(distinct e.member_id), count(distinct e.member_id) from horsegpt.fan_pick_entries e
       where e.created_at::date = p_day and exists (select 1 from horsegpt.fan_pick_entries o where o.member_id = e.member_id and o.created_at::date < p_day)

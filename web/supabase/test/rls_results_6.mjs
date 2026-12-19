@@ -68,7 +68,7 @@ await check("long https links save on a replay and on a correction's evidence; o
 
 await check("visitors can read every StatBook table that has Public rows (follows, goals, badges, picks, run media)", async () => {
   await as("anon", null);
-  for (const t of ["result_follows", "season_goals", "member_badges", "fan_pick_entries", "run_media"]) await q(`select 1 from horsegpt.${t} limit 1`);
+  for (const t of ["result_follows", "season_goals", "result_badges", "fan_pick_entries", "run_media"]) await q(`select 1 from horsegpt.${t} limit 1`);
 });
 
 await finish();

@@ -1,7 +1,7 @@
 import "server-only";
 import { liveNumbers } from "@core/policy/live";
 
-// Corral's business limits, read live from the admin panel's settings rows (change file 20261219110000). Code keeps no
+// Corral's business limits, read live from the admin panel's settings rows (change file 20261219110030). Code keeps no
 // copy of the values: a missing row stops the caller with SettingMissing, never a silent default.
 const KEYS = [
   "social_post_max_chars", "social_post_max_files", "social_comment_max_chars", "social_note_max_chars",

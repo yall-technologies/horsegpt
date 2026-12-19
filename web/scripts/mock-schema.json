@@ -29,6 +29,18 @@
    "is_test",
    "public_handle"
   ],
+  "activity_log": [
+   "kind",
+   "ref_id",
+   "post_id",
+   "at"
+  ],
+  "activity_time": [
+   "member",
+   "day",
+   "minutes",
+   "last_at"
+  ],
   "add_later": [
    "user_id",
    "question_id",
@@ -120,6 +132,11 @@
    "updated_at",
    "updated_by"
   ],
+  "ai_labels": [
+   "post_id",
+   "label",
+   "set_at"
+  ],
   "ai_models": [
    "id",
    "account_id",
@@ -176,6 +193,11 @@
    "outcome",
    "ms",
    "created_at"
+  ],
+  "alert_reads": [
+   "user_id",
+   "alert_id",
+   "read_at"
   ],
   "animal_disputes": [
    "id",
@@ -421,7 +443,25 @@
    "visibility",
    "notes",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "audience"
+  ],
+  "area_alerts": [
+   "id",
+   "state",
+   "lat",
+   "lng",
+   "radius_miles",
+   "kind",
+   "level",
+   "title",
+   "body",
+   "source",
+   "source_url",
+   "starts_at",
+   "expires_at",
+   "created_by",
+   "created_at"
   ],
   "area_helpers": [
    "area_code",
@@ -458,6 +498,10 @@
    "created_at",
    "updated_at"
   ],
+  "arena_events": [
+   "arena_id",
+   "event_id"
+  ],
   "arena_layouts": [
    "id",
    "user_id",
@@ -468,6 +512,36 @@
    "length",
    "stride",
    "elements",
+   "created_at",
+   "updated_at"
+  ],
+  "arena_records": [
+   "arena_id",
+   "discipline",
+   "season",
+   "runs",
+   "best_time",
+   "best_run_id",
+   "best_horse",
+   "best_rider"
+  ],
+  "arena_regulars": [
+   "arena_id",
+   "member_id",
+   "rider_name",
+   "runs",
+   "last_run"
+  ],
+  "arenas": [
+   "id",
+   "name",
+   "city",
+   "state",
+   "pen_size",
+   "ground",
+   "pattern_notes",
+   "profile_id",
+   "updated_by",
    "created_at",
    "updated_at"
   ],
@@ -508,6 +582,32 @@
    "created_at",
    "updated_at"
   ],
+  "audio_room_people": [
+   "room_id",
+   "member",
+   "role",
+   "hand_up",
+   "joined_at"
+  ],
+  "audio_rooms": [
+   "id",
+   "host",
+   "title",
+   "about",
+   "audience",
+   "status",
+   "starts_at",
+   "ended_at",
+   "created_at"
+  ],
+  "audio_tracks": [
+   "id",
+   "title",
+   "artist",
+   "audio_url",
+   "added_by",
+   "created_at"
+  ],
   "audit_log": [
    "id",
    "actor",
@@ -518,6 +618,14 @@
    "after",
    "reason",
    "at"
+  ],
+  "badges": [
+   "id",
+   "slug",
+   "name",
+   "about",
+   "icon",
+   "created_at"
   ],
   "barn_announcements": [
    "id",
@@ -671,6 +779,12 @@
    "calendar_event_id",
    "created_at"
   ],
+  "break_prefs": [
+   "member",
+   "break_after_minutes",
+   "daily_minutes",
+   "updated_at"
+  ],
   "breedings": [
    "id",
    "season_year",
@@ -698,6 +812,16 @@
    "contract_id",
    "fee_cents",
    "fee_paid_cents"
+  ],
+  "bulletin_posts": [
+   "id",
+   "profile_id",
+   "author",
+   "title",
+   "body",
+   "pinned",
+   "expires_at",
+   "created_at"
   ],
   "business_enquiries": [
    "id",
@@ -880,9 +1004,63 @@
    "updated_at",
    "barn_id"
   ],
+  "challenge_entries": [
+   "challenge_id",
+   "member",
+   "joined_at",
+   "completed_at"
+  ],
+  "challenge_logs": [
+   "challenge_id",
+   "member",
+   "day",
+   "note"
+  ],
+  "challenge_members": [
+   "challenge_id",
+   "member_id",
+   "points",
+   "joined_at"
+  ],
+  "challenges": [
+   "id",
+   "slug",
+   "title",
+   "about",
+   "kind",
+   "goal",
+   "starts_on",
+   "ends_on",
+   "sponsor_name",
+   "badge_id",
+   "created_by",
+   "created_at"
+  ],
+  "chat_communities": [
+   "id",
+   "name",
+   "about",
+   "page_id",
+   "owner_id",
+   "created_at",
+   "hidden_at"
+  ],
   "chat_stops": [
    "conversation_id",
    "requested_at"
+  ],
+  "checkins": [
+   "id",
+   "user_id",
+   "place_kind",
+   "place_id",
+   "place_name",
+   "lat",
+   "lng",
+   "state",
+   "note",
+   "audience",
+   "created_at"
   ],
   "checklist_ticks": [
    "id",
@@ -929,6 +1107,11 @@
    "animal_id",
    "owner_told_at",
    "at"
+  ],
+  "circle_hides": [
+   "user_id",
+   "hidden_user_id",
+   "created_at"
   ],
   "class_divisions": [
    "id",
@@ -998,14 +1181,53 @@
    "created_at",
    "updated_at"
   ],
+  "club_totals": [
+   "group_id",
+   "slug",
+   "name",
+   "posts",
+   "checkins",
+   "challenge_days"
+  ],
+  "collection_items": [
+   "collection_id",
+   "post_id",
+   "added_by",
+   "added_at"
+  ],
+  "collection_members": [
+   "collection_id",
+   "member",
+   "added_at"
+  ],
+  "collections": [
+   "id",
+   "owner",
+   "name",
+   "created_at"
+  ],
+  "comment_filters": [
+   "owner",
+   "word",
+   "added_at"
+  ],
+  "comment_reactions": [
+   "comment_id",
+   "user_id",
+   "kind",
+   "reacted_at"
+  ],
   "communities": [
    "id",
+   "owner_id",
+   "slug",
    "name",
    "about",
-   "page_id",
-   "owner_id",
+   "price_ref",
+   "audience",
    "created_at",
-   "hidden_at"
+   "turned_off_at",
+   "turned_off_reason"
   ],
   "community_groups": [
    "community_id",
@@ -1013,10 +1235,27 @@
    "added_by",
    "added_at"
   ],
+  "community_members": [
+   "community_id",
+   "user_id",
+   "role",
+   "share_contact",
+   "joined_at"
+  ],
   "contact_optouts": [
    "user_id",
    "all_businesses",
    "opted_out_at"
+  ],
+  "context_notes": [
+   "id",
+   "post_id",
+   "author",
+   "body",
+   "source_url",
+   "removed_at",
+   "removed_by",
+   "created_at"
   ],
   "creator_earnings": [
    "id",
@@ -1040,6 +1279,22 @@
    "payout_id",
    "paid_out_at",
    "created_at"
+  ],
+  "creator_gifts": [
+   "id",
+   "giver",
+   "creator",
+   "post_id",
+   "stream_id",
+   "billing_ref",
+   "note",
+   "created_at"
+  ],
+  "creator_settings": [
+   "owner",
+   "gifts_on",
+   "fan_club_on",
+   "updated_at"
   ],
   "data_fix_events": [
    "id",
@@ -1100,7 +1355,11 @@
    "killed",
    "note",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "results_key",
+   "results_latest_on",
+   "results_rows",
+   "results_changed_at"
   ],
   "delegates": [
    "owner_id",
@@ -1185,6 +1444,18 @@
    "price_cents",
    "created_at"
   ],
+  "entry_fees": [
+   "id",
+   "member_id",
+   "event_id",
+   "event_name",
+   "paid_on",
+   "amount_cents",
+   "what",
+   "audience",
+   "client_uuid",
+   "created_at"
+  ],
   "equipment": [
    "id",
    "created_by",
@@ -1221,6 +1492,12 @@
    "per_night",
    "qty_available",
    "sort"
+  ],
+  "event_invites": [
+   "event_id",
+   "inviter",
+   "invitee",
+   "created_at"
   ],
   "event_reminders": [
    "id",
@@ -1500,6 +1777,45 @@
    "visibility",
    "created_at"
   ],
+  "fan_club_tiers": [
+   "id",
+   "owner",
+   "name",
+   "perks",
+   "price_ref",
+   "active",
+   "created_at"
+  ],
+  "fan_members": [
+   "tier_id",
+   "member",
+   "billing_ref",
+   "started_at",
+   "ends_at"
+  ],
+  "fan_pick_entries": [
+   "pick_id",
+   "member_id",
+   "choice_win",
+   "choice_top5",
+   "points",
+   "audience",
+   "created_at"
+  ],
+  "fan_picks": [
+   "id",
+   "title",
+   "event_ref",
+   "class_name",
+   "choices",
+   "opens_at",
+   "locks_at",
+   "status",
+   "winner",
+   "top5",
+   "created_by",
+   "created_at"
+  ],
   "fan_scores": [
    "user_id",
    "result_id",
@@ -1507,6 +1823,12 @@
    "score",
    "created_at",
    "updated_at"
+  ],
+  "fan_votes": [
+   "event_ref",
+   "member_id",
+   "run_ref",
+   "created_at"
   ],
   "fantasy_picks": [
    "id",
@@ -1609,7 +1931,19 @@
    "favorite",
    "pinned",
    "alerts",
-   "created_at"
+   "created_at",
+   "share_contact",
+   "text_opt_in"
+  ],
+  "footsteps": [
+   "place_kind",
+   "place_id",
+   "place_name",
+   "state",
+   "visits",
+   "last_at",
+   "lat",
+   "lng"
   ],
   "format_profiles": [
    "id",
@@ -1623,6 +1957,14 @@
    "updated_by",
    "created_at",
    "updated_at"
+  ],
+  "friendships": [
+   "id",
+   "requester",
+   "addressee",
+   "status",
+   "created_at",
+   "accepted_at"
   ],
   "fundraiser_donations": [
    "id",
@@ -1688,6 +2030,32 @@
    "copied_from",
    "copied_from_name"
   ],
+  "group_answers": [
+   "question_id",
+   "user_id",
+   "answer",
+   "answered_at"
+  ],
+  "group_auto_rules": [
+   "id",
+   "group_id",
+   "kind",
+   "words",
+   "enabled"
+  ],
+  "group_badges": [
+   "group_id",
+   "user_id",
+   "badge",
+   "given_at"
+  ],
+  "group_channels": [
+   "id",
+   "group_id",
+   "name",
+   "about",
+   "position"
+  ],
   "group_members": [
    "group_id",
    "user_id",
@@ -1708,7 +2076,23 @@
    "share_snapshot",
    "created_at",
    "hidden_at",
-   "hidden_by"
+   "hidden_by",
+   "anonymous",
+   "channel_id"
+  ],
+  "group_questions": [
+   "id",
+   "group_id",
+   "position",
+   "question",
+   "required"
+  ],
+  "group_rules": [
+   "id",
+   "group_id",
+   "position",
+   "title",
+   "body"
   ],
   "groups": [
    "id",
@@ -1726,13 +2110,21 @@
    "created_at",
    "updated_at",
    "hidden_at",
-   "hidden_by"
+   "hidden_by",
+   "audience",
+   "parent_id",
+   "allow_anonymous"
   ],
   "handles": [
    "handle",
    "target_kind",
    "target_id",
    "owner_id",
+   "created_at"
+  ],
+  "hashtags": [
+   "id",
+   "tag",
    "created_at"
   ],
   "haul_posts": [
@@ -1800,6 +2192,18 @@
    "version",
    "active",
    "updated_at"
+  ],
+  "highlight_items": [
+   "highlight_id",
+   "story_id",
+   "added_at"
+  ],
+  "highlights": [
+   "id",
+   "owner_id",
+   "title",
+   "audience",
+   "created_at"
   ],
   "horse_facts": [
    "id",
@@ -1918,6 +2322,25 @@
    "rider",
    "note",
    "created_at"
+  ],
+  "hub_follows": [
+   "owner",
+   "hub_id",
+   "followed_at"
+  ],
+  "hubs": [
+   "id",
+   "slug",
+   "name",
+   "about",
+   "tags",
+   "sort",
+   "active"
+  ],
+  "hype_events": [
+   "post_id",
+   "member",
+   "at"
   ],
   "impersonation_sessions": [
    "id",
@@ -2312,6 +2735,21 @@
    "handled_at",
    "admin_note"
   ],
+  "link_cards": [
+   "url_hash",
+   "url",
+   "title",
+   "description",
+   "image_url",
+   "site",
+   "ok",
+   "fetched_at"
+  ],
+  "list_members": [
+   "list_id",
+   "member",
+   "added_at"
+  ],
   "listing_alerts": [
    "id",
    "owner_id",
@@ -2380,6 +2818,57 @@
    "created_at",
    "updated_at"
   ],
+  "live_clips": [
+   "id",
+   "stream_id",
+   "made_by",
+   "title",
+   "start_s",
+   "end_s",
+   "created_at"
+  ],
+  "live_cohosts": [
+   "stream_id",
+   "member",
+   "role",
+   "status",
+   "invited_at"
+  ],
+  "live_moderators": [
+   "stream_id",
+   "member",
+   "added_at"
+  ],
+  "live_questions": [
+   "id",
+   "stream_id",
+   "asker",
+   "body",
+   "answered_at",
+   "pinned_at",
+   "hidden_at",
+   "created_at"
+  ],
+  "live_reminders": [
+   "stream_id",
+   "member",
+   "asked_at",
+   "sent_at"
+  ],
+  "live_schedule": [
+   "id",
+   "owner_id",
+   "title",
+   "about",
+   "starts_at",
+   "reminders",
+   "reminded"
+  ],
+  "live_stats": [
+   "stream_id",
+   "day",
+   "minutes"
+  ],
   "locked_fields": [
    "field",
    "locks_when",
@@ -2434,6 +2923,20 @@
    "hidden_at",
    "hidden_by"
   ],
+  "member_badges": [
+   "member",
+   "badge_id",
+   "challenge_id",
+   "shown",
+   "awarded_at"
+  ],
+  "member_lists": [
+   "id",
+   "owner",
+   "kind",
+   "name",
+   "created_at"
+  ],
   "member_notes": [
    "user_id",
    "body",
@@ -2466,6 +2969,12 @@
    "upload_id",
    "created_at",
    "updated_at"
+  ],
+  "memories": [
+   "id",
+   "body",
+   "created_at",
+   "years_ago"
   ],
   "mutes": [
    "muter",
@@ -2528,6 +3037,18 @@
    "created_at",
    "updated_at"
   ],
+  "not_interested": [
+   "owner",
+   "post_id",
+   "set_at"
+  ],
+  "note_ratings": [
+   "note_id",
+   "rater",
+   "helpful",
+   "side",
+   "rated_at"
+  ],
   "notification_prefs": [
    "user_id",
    "category",
@@ -2550,6 +3071,11 @@
    "email_state",
    "created_at",
    "read_at"
+  ],
+  "notify_bells": [
+   "member",
+   "target",
+   "created_at"
   ],
   "offer_bookings": [
    "id",
@@ -2634,6 +3160,7 @@
    "decided_at"
   ],
   "ownership_real": [
+   "id",
    "owned_kind",
    "owned_id",
    "holder_kind",
@@ -2676,6 +3203,14 @@
    "source",
    "created_at"
   ],
+  "page_buttons": [
+   "id",
+   "profile_id",
+   "position",
+   "kind",
+   "label",
+   "target"
+  ],
   "page_claims": [
    "id",
    "page_id",
@@ -2689,6 +3224,14 @@
    "decision_note",
    "created_at"
   ],
+  "page_daily_stats": [
+   "profile_id",
+   "day",
+   "views",
+   "new_followers",
+   "followers",
+   "posts"
+  ],
   "page_revisions": [
    "id",
    "page_id",
@@ -2697,6 +3240,17 @@
    "after",
    "reason",
    "at"
+  ],
+  "page_views": [
+   "profile_id",
+   "viewer",
+   "day"
+  ],
+  "partnership_labels": [
+   "post_id",
+   "sponsor_name",
+   "sponsor_page",
+   "created_at"
   ],
   "pedigree_notes": [
    "id",
@@ -2728,6 +3282,11 @@
    "sort_order",
    "updated_by",
    "updated_at"
+  ],
+  "pinned_feeds": [
+   "owner",
+   "feed_key",
+   "position"
   ],
   "place_assignments": [
    "id",
@@ -2799,6 +3358,43 @@
    "priority",
    "storage_gb"
   ],
+  "podcast_episodes": [
+   "id",
+   "owner_id",
+   "show_title",
+   "title",
+   "about",
+   "audio_url",
+   "duration_seconds",
+   "audience",
+   "published_at"
+  ],
+  "poll_votes": [
+   "post_id",
+   "user_id",
+   "option_index",
+   "voted_at"
+  ],
+  "polls": [
+   "post_id",
+   "question",
+   "options",
+   "multi",
+   "closes_at"
+  ],
+  "post_affiliate_links": [
+   "id",
+   "post_id",
+   "listing_ref",
+   "label",
+   "created_at"
+  ],
+  "post_authors": [
+   "post_id",
+   "user_id",
+   "status",
+   "invited_at"
+  ],
   "post_comments": [
    "id",
    "post_id",
@@ -2806,7 +3402,31 @@
    "body",
    "created_at",
    "hidden_at",
-   "hidden_by"
+   "hidden_by",
+   "parent_id",
+   "pinned_at",
+   "media_ref",
+   "edited_at",
+   "filtered_at",
+   "actor_page_id"
+  ],
+  "post_daily_stats": [
+   "post_id",
+   "day",
+   "views",
+   "reactions",
+   "comments",
+   "reposts"
+  ],
+  "post_edits": [
+   "id",
+   "post_id",
+   "body_before",
+   "edited_at"
+  ],
+  "post_hashtags": [
+   "post_id",
+   "hashtag_id"
   ],
   "post_reactions": [
    "post_id",
@@ -2814,10 +3434,34 @@
    "kind",
    "created_at"
   ],
+  "post_searches": [
+   "id",
+   "owner",
+   "q",
+   "searched_at"
+  ],
+  "post_slides": [
+   "post_id",
+   "position",
+   "media_path",
+   "caption",
+   "alt_text"
+  ],
+  "post_tag_hides": [
+   "post_id",
+   "animal_id",
+   "hidden_by",
+   "created_at"
+  ],
   "post_tags": [
    "post_id",
    "tag_kind",
    "tag_id"
+  ],
+  "post_views": [
+   "post_id",
+   "viewer",
+   "day"
   ],
   "posts": [
    "id",
@@ -2832,7 +3476,20 @@
    "created_at",
    "updated_at",
    "hidden_at",
-   "hidden_by"
+   "hidden_by",
+   "members_only",
+   "status",
+   "deleted_at",
+   "friends_only",
+   "share_list",
+   "pinned_at",
+   "alt_text",
+   "listing_ref",
+   "quote_of",
+   "comments_off",
+   "search_text",
+   "actor_page_id",
+   "fans_only"
   ],
   "price_changes": [
    "id",
@@ -2888,6 +3545,14 @@
    "lat",
    "lng",
    "audience"
+  ],
+  "program_circles": [
+   "circle_kind",
+   "circle_id",
+   "user_id",
+   "animal_id",
+   "why",
+   "joined_at"
   ],
   "program_deadlines": [
    "id",
@@ -2959,6 +3624,54 @@
    "updated_at",
    "source_profile_id"
   ],
+  "public_groups_v": [
+   "id",
+   "slug",
+   "name",
+   "kind",
+   "about",
+   "city",
+   "state",
+   "created_at"
+  ],
+  "public_pages_v": [
+   "id",
+   "slug",
+   "name",
+   "kind",
+   "about",
+   "city",
+   "state",
+   "photo_path",
+   "website",
+   "disciplines",
+   "verified_at"
+  ],
+  "public_people_v": [
+   "handle",
+   "display_name",
+   "competes_as",
+   "roles",
+   "city",
+   "residence_state",
+   "photo_path",
+   "member_since"
+  ],
+  "public_posts_v": [
+   "id",
+   "author_handle",
+   "author_name",
+   "body",
+   "media",
+   "created_at"
+  ],
+  "quiet_hours": [
+   "member",
+   "starts",
+   "ends",
+   "time_zone",
+   "updated_at"
+  ],
   "race_cards": [
    "id",
    "created_by",
@@ -3013,6 +3726,15 @@
    "expense_note",
    "updated_by",
    "updated_at"
+  ],
+  "recommendations": [
+   "id",
+   "profile_id",
+   "author",
+   "recommends",
+   "body",
+   "hidden_at",
+   "created_at"
   ],
   "record_files": [
    "id",
@@ -3179,6 +3901,65 @@
    "subject_ref",
    "created_at"
   ],
+  "restricts": [
+   "owner",
+   "target",
+   "set_at"
+  ],
+  "result_alert_log": [
+   "id",
+   "member_id",
+   "target_kind",
+   "target_ref",
+   "kind",
+   "about_ref",
+   "sent_at",
+   "opened_at"
+  ],
+  "result_alerts_sent": [
+   "event_id",
+   "member_id",
+   "kind",
+   "sent_at"
+  ],
+  "result_audience_defaults": [
+   "key",
+   "label",
+   "default_audience",
+   "updated_by",
+   "updated_at"
+  ],
+  "result_badges": [
+   "id",
+   "member_id",
+   "kind",
+   "ref",
+   "label",
+   "earned_at",
+   "hidden",
+   "audience"
+  ],
+  "result_briefs": [
+   "id",
+   "member_id",
+   "kind",
+   "for_date",
+   "body",
+   "sources",
+   "created_at"
+  ],
+  "result_challenges": [
+   "id",
+   "creator_id",
+   "title",
+   "kind",
+   "starts_on",
+   "ends_on",
+   "barn_profile_id",
+   "audience",
+   "scored_at",
+   "created_at"
+  ],
   "result_column_maps": [
    "id",
    "owner_id",
@@ -3187,6 +3968,60 @@
    "column_map",
    "created_at"
   ],
+  "result_consents": [
+   "result_id",
+   "member_id",
+   "created_at"
+  ],
+  "result_corrections": [
+   "id",
+   "member_id",
+   "source",
+   "ref",
+   "association",
+   "what",
+   "evidence_url",
+   "status",
+   "deadline",
+   "client_uuid",
+   "created_at",
+   "updated_at"
+  ],
+  "result_event_pages": [
+   "event_id",
+   "slug",
+   "audience",
+   "paused",
+   "created_by",
+   "created_at",
+   "updated_at"
+  ],
+  "result_follows": [
+   "id",
+   "member_id",
+   "target_kind",
+   "target_ref",
+   "target_label",
+   "alert_kinds",
+   "hold_until_watched",
+   "audience",
+   "created_at",
+   "pin_order",
+   "lead_minutes"
+  ],
+  "result_horse_links": [
+   "id",
+   "source",
+   "ref",
+   "animal_id",
+   "barn_name",
+   "linked_by",
+   "created_at"
+  ],
+  "result_open_days": [
+   "member_id",
+   "day"
+  ],
   "result_payouts": [
    "id",
    "result_id",
@@ -3194,6 +4029,23 @@
    "payee_name",
    "payee_profile_id",
    "amount_cents"
+  ],
+  "result_reviews": [
+   "id",
+   "run_id",
+   "kind",
+   "member_id",
+   "note",
+   "evidence_upload_id",
+   "decision",
+   "client_uuid",
+   "created_at"
+  ],
+  "result_rider_prefs": [
+   "rider_profile_id",
+   "show_initials",
+   "updated_by",
+   "updated_at"
   ],
   "result_upload_rows": [
    "id",
@@ -3282,6 +4134,25 @@
    "created_at",
    "updated_at"
   ],
+  "results_lists": [
+   "list_key",
+   "item_key",
+   "label",
+   "extra",
+   "sort",
+   "enabled",
+   "updated_by",
+   "updated_at"
+  ],
+  "review_post_requests": [
+   "review_id",
+   "seller_id",
+   "reviewer_id",
+   "status",
+   "post_id",
+   "asked_at",
+   "answered_at"
+  ],
   "rider_claims": [
    "id",
    "claimer",
@@ -3307,6 +4178,47 @@
    "done_at",
    "created_at",
    "updated_at"
+  ],
+  "rider_record_claims": [
+   "id",
+   "member_id",
+   "source",
+   "ref",
+   "rider_name",
+   "member_no",
+   "status",
+   "reason",
+   "decided_by",
+   "decided_at",
+   "client_uuid",
+   "created_at"
+  ],
+  "run_media": [
+   "id",
+   "run_kind",
+   "run_ref",
+   "kind",
+   "upload_id",
+   "url",
+   "splits",
+   "member_id",
+   "audience",
+   "created_at"
+  ],
+  "run_scores": [
+   "id",
+   "run_kind",
+   "run_ref",
+   "judge_no",
+   "judge_ref",
+   "judge_name",
+   "total",
+   "parts",
+   "penalties",
+   "phase",
+   "source_url",
+   "created_by",
+   "created_at"
   ],
   "sale_events": [
    "id",
@@ -3389,6 +4301,34 @@
    "file_path",
    "file_name",
    "note",
+   "created_at"
+  ],
+  "saves": [
+   "member",
+   "post_id",
+   "saved_at"
+  ],
+  "scheduled_posts": [
+   "id",
+   "author",
+   "body",
+   "audience",
+   "post_at",
+   "status",
+   "post_id",
+   "created_at"
+  ],
+  "season_goals": [
+   "id",
+   "member_id",
+   "season",
+   "kind",
+   "label",
+   "target",
+   "animal_id",
+   "board_id",
+   "audience",
+   "client_uuid",
    "created_at"
   ],
   "seller_reviews": [
@@ -3500,6 +4440,38 @@
    "avg_money_cents_per_offspring",
    "top_offspring_money_cents"
   ],
+  "snoozes": [
+   "owner",
+   "target",
+   "until"
+  ],
+  "social_audience_defaults": [
+   "key",
+   "label",
+   "default_audience",
+   "updated_by",
+   "updated_at"
+  ],
+  "social_field_settings": [
+   "user_id",
+   "field_key",
+   "level",
+   "set_at"
+  ],
+  "social_member_prefs": [
+   "user_id",
+   "post_audience",
+   "share_on_follow",
+   "updated_at",
+   "local_lat",
+   "local_lng",
+   "streaks_on"
+  ],
+  "social_official_pages": [
+   "profile_id",
+   "added_by",
+   "added_at"
+  ],
   "sponsors": [
    "id",
    "name",
@@ -3607,6 +4579,32 @@
    "money_cents",
    "created_at"
   ],
+  "standings_boards": [
+   "id",
+   "association",
+   "kind",
+   "title",
+   "board_group",
+   "season_rule",
+   "qualify_count",
+   "cut_label",
+   "official_url",
+   "sort",
+   "enabled",
+   "updated_by",
+   "updated_at"
+  ],
+  "standings_snapshots": [
+   "board_id",
+   "season",
+   "taken_at",
+   "rank",
+   "name",
+   "ref",
+   "total",
+   "results",
+   "official"
+  ],
   "stock_animals": [
    "id",
    "owner_id",
@@ -3643,6 +4641,57 @@
    "what",
    "notes",
    "created_at"
+  ],
+  "stories": [
+   "id",
+   "owner_id",
+   "media_path",
+   "media_kind",
+   "caption",
+   "audience",
+   "created_at",
+   "expires_at",
+   "hidden_at"
+  ],
+  "story_answers": [
+   "sticker_id",
+   "user_id",
+   "answer",
+   "answered_at"
+  ],
+  "story_stickers": [
+   "id",
+   "story_id",
+   "kind",
+   "payload"
+  ],
+  "story_views": [
+   "story_id",
+   "viewer",
+   "viewed_at"
+  ],
+  "streaks": [
+   "member_a",
+   "member_b",
+   "a_at",
+   "b_at",
+   "days",
+   "counted_at"
+  ],
+  "streams": [
+   "id",
+   "owner_id",
+   "title",
+   "about",
+   "status",
+   "starts_at",
+   "ended_at",
+   "playback_url",
+   "audience",
+   "created_at",
+   "turned_off_at",
+   "turned_off_reason",
+   "replay_url"
   ],
   "subscriptions": [
    "id",
@@ -3743,6 +4792,11 @@
    "category",
    "unit"
   ],
+  "tag_follows": [
+   "owner",
+   "hashtag_id",
+   "followed_at"
+  ],
   "team_join_requests": [
    "id",
    "profile_id",
@@ -3793,6 +4847,13 @@
    "note",
    "client_ref",
    "created_at"
+  ],
+  "topic_prefs": [
+   "owner",
+   "topic",
+   "pref",
+   "expires_at",
+   "set_at"
   ],
   "training_logs": [
    "id",
@@ -3887,6 +4948,23 @@
    "notes",
    "created_at",
    "updated_at"
+  ],
+  "trivia_answers": [
+   "question_id",
+   "member_id",
+   "choice",
+   "correct",
+   "points",
+   "created_at"
+  ],
+  "trivia_questions": [
+   "id",
+   "asked_on",
+   "question",
+   "choices",
+   "answer_index",
+   "source_ref",
+   "created_at"
   ],
   "trust_levels": [
    "level",
@@ -4022,6 +5100,11 @@
    "y",
    "created_at"
   ],
+  "video_chapters": [
+   "video_id",
+   "at_seconds",
+   "title"
+  ],
   "video_comments": [
    "id",
    "training_log_id",
@@ -4029,6 +5112,12 @@
    "at_ms",
    "body",
    "drawing",
+   "created_at"
+  ],
+  "video_series": [
+   "id",
+   "owner_id",
+   "title",
    "created_at"
   ],
   "video_shares": [
@@ -4039,6 +5128,26 @@
    "note",
    "created_at",
    "revoked_at"
+  ],
+  "videos": [
+   "id",
+   "owner_id",
+   "media_path",
+   "title",
+   "duration_seconds",
+   "orientation",
+   "trim_start",
+   "trim_end",
+   "speed",
+   "overlay_text",
+   "captions_vtt",
+   "audio_track_id",
+   "remix_of",
+   "series_id",
+   "series_position",
+   "audience",
+   "created_at",
+   "hidden_at"
   ],
   "visibility_defaults": [
    "key",
@@ -4082,6 +5191,32 @@
    "body_signed",
    "body_sha256",
    "signed_at"
+  ],
+  "watch_events": [
+   "id",
+   "video_id",
+   "viewer",
+   "watched_seconds",
+   "finished",
+   "at"
+  ],
+  "watch_parties": [
+   "id",
+   "host",
+   "title",
+   "stream_id",
+   "video_id",
+   "audience",
+   "starts_at",
+   "ended_at",
+   "created_at"
+  ],
+  "watch_party_comments": [
+   "id",
+   "party_id",
+   "author",
+   "body",
+   "created_at"
   ],
   "watches": [
    "id",
@@ -4502,6 +5637,22 @@
     "type": "trigger"
    }
   ],
+  "activity_tick": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "actor_page_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "add_business_days": [
    {
     "args": [
@@ -4540,6 +5691,28 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "admin_add_trivia": [
+   {
+    "args": [
+     "p_asked_on",
+     "p_question",
+     "p_choices",
+     "p_answer",
+     "p_source",
+     "p_reason"
+    ],
+    "required": [
+     "p_asked_on",
+     "p_question",
+     "p_choices",
+     "p_answer",
+     "p_source",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "admin_ai_usage": [
@@ -4813,6 +5986,22 @@
     "type": "void"
    }
   ],
+  "admin_decide_record_claim": [
+   {
+    "args": [
+     "p_claim",
+     "p_status",
+     "p_reason"
+    ],
+    "required": [
+     "p_claim",
+     "p_status",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_decide_rider_claim": [
    {
     "args": [
@@ -4826,6 +6015,22 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "admin_decide_run": [
+   {
+    "args": [
+     "p_run",
+     "p_decision",
+     "p_reason"
+    ],
+    "required": [
+     "p_run",
+     "p_decision",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "admin_directory_invite": [
@@ -5055,6 +6260,26 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "admin_open_fan_pick": [
+   {
+    "args": [
+     "p_title",
+     "p_event_ref",
+     "p_class",
+     "p_choices",
+     "p_locks"
+    ],
+    "required": [
+     "p_title",
+     "p_event_ref",
+     "p_class",
+     "p_choices",
+     "p_locks"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "admin_plan_counts": [
@@ -5374,6 +6599,36 @@
     "type": "void"
    }
   ],
+  "admin_save_standings_board": [
+   {
+    "args": [
+     "p_board",
+     "p_reason"
+    ],
+    "required": [
+     "p_board",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_score_fan_pick": [
+   {
+    "args": [
+     "p_pick",
+     "p_winner",
+     "p_top5"
+    ],
+    "required": [
+     "p_pick",
+     "p_winner",
+     "p_top5"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "admin_set_ai_account_key": [
    {
     "args": [
@@ -5384,6 +6639,22 @@
     "required": [
      "p_id",
      "p_key",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_set_correction": [
+   {
+    "args": [
+     "p_id",
+     "p_status",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_status",
      "p_reason"
     ],
     "returns": "void",
@@ -5435,6 +6706,21 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "admin_set_official_page": [
+   {
+    "args": [
+     "p_profile",
+     "p_on",
+     "p_reason"
+    ],
+    "required": [
+     "p_profile",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "admin_set_phone_country": [
@@ -5516,6 +6802,64 @@
     "type": "void"
    }
   ],
+  "admin_set_result_audience_default": [
+   {
+    "args": [
+     "p_key",
+     "p_audience",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_audience",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_set_results_list_item": [
+   {
+    "args": [
+     "p_list",
+     "p_item",
+     "p_label",
+     "p_extra",
+     "p_sort",
+     "p_enabled",
+     "p_reason"
+    ],
+    "required": [
+     "p_list",
+     "p_item",
+     "p_label",
+     "p_extra",
+     "p_sort",
+     "p_enabled",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_set_results_source": [
+   {
+    "args": [
+     "p_key",
+     "p_released",
+     "p_killed",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_released",
+     "p_killed",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_set_setting": [
    {
     "args": [
@@ -5526,6 +6870,21 @@
     "required": [
      "p_key",
      "p_value"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_set_social_audience_default": [
+   {
+    "args": [
+     "p_key",
+     "p_audience",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_audience"
     ],
     "returns": "void",
     "type": "void"
@@ -5602,6 +6961,38 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "admin_social_item_off": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_off",
+     "p_reason"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_off",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_social_telemetry": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "measure",
+     "value",
+     "alert",
+     "note"
+    ]
    }
   ],
   "admin_sport_result_decide": [
@@ -5899,6 +7290,14 @@
     ]
    }
   ],
+  "ai_label_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "ai_pool": [
    {
     "args": [
@@ -6023,6 +7422,27 @@
     ],
     "returns": "value",
     "type": "bigint"
+   }
+  ],
+  "alert_targets": [
+   {
+    "args": [
+     "p_kind",
+     "p_ref",
+     "p_alert"
+    ],
+    "required": [
+     "p_kind",
+     "p_ref",
+     "p_alert"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "member_id",
+     "for_member",
+     "hold_until_watched"
+    ]
    }
   ],
   "animal_ancestor_set": [
@@ -6409,6 +7829,25 @@
     "type": "uuid"
    }
   ],
+  "answer_trivia": [
+   {
+    "args": [
+     "p_question",
+     "p_choice"
+    ],
+    "required": [
+     "p_question",
+     "p_choice"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "correct",
+     "answer_index",
+     "source_ref"
+    ]
+   }
+  ],
   "app_run_request_verify": [
    {
     "args": [
@@ -6435,6 +7874,36 @@
     "type": "void"
    }
   ],
+  "app_runs_auto_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "app_runs_sync_audience": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "appeal_run": [
+   {
+    "args": [
+     "p_run",
+     "p_reason"
+    ],
+    "required": [
+     "p_run",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "apply_day_one_follows": [
    {
     "args": [],
@@ -6459,6 +7928,20 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "are_friends": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "area_helper_context": [
@@ -6576,6 +8059,38 @@
     "type": "text"
    }
   ],
+  "audio_room_host": [
+   {
+    "args": [
+     "p_room"
+    ],
+    "required": [
+     "p_room"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "audio_room_people_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "audio_room_visible": [
+   {
+    "args": [
+     "p_room"
+    ],
+    "required": [
+     "p_room"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "audit_from_admins": [
    {
     "args": [],
@@ -6620,6 +8135,24 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "award_badge": [
+   {
+    "args": [
+     "p_member",
+     "p_kind",
+     "p_ref",
+     "p_label"
+    ],
+    "required": [
+     "p_member",
+     "p_kind",
+     "p_ref",
+     "p_label"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "barn_announce": [
@@ -8202,6 +9735,75 @@
     ]
    }
   ],
+  "challenge_board": [
+   {
+    "args": [
+     "p_challenge",
+     "p_scope",
+     "p_group",
+     "p_limit"
+    ],
+    "required": [
+     "p_challenge",
+     "p_scope",
+     "p_group",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "member",
+     "progress",
+     "completed"
+    ]
+   }
+  ],
+  "challenge_check": [
+   {
+    "args": [
+     "p_challenge"
+    ],
+    "required": [
+     "p_challenge"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "challenge_count": [
+   {
+    "args": [
+     "p_challenge",
+     "p_member"
+    ],
+    "required": [
+     "p_challenge",
+     "p_member"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "challenge_entry_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "challenge_visible": [
+   {
+    "args": [
+     "p_challenge"
+    ],
+    "required": [
+     "p_challenge"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "chat_add_message": [
    {
     "args": [
@@ -8644,6 +10246,20 @@
     ]
    }
   ],
+  "checkin_visible": [
+   {
+    "args": [
+     "p_user",
+     "p_audience"
+    ],
+    "required": [
+     "p_user",
+     "p_audience"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "checkins_mine": [
    {
     "args": [],
@@ -8736,6 +10352,46 @@
     "type": "void"
    }
   ],
+  "circle_hidden_from": [
+   {
+    "args": [
+     "p_author"
+    ],
+    "required": [
+     "p_author"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "circle_join_for_enrollment": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "circle_people": [
+   {
+    "args": [
+     "p_kind",
+     "p_circle",
+     "p_limit"
+    ],
+    "required": [
+     "p_kind",
+     "p_circle"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "why"
+    ]
+   }
+  ],
   "claim_page": [
    {
     "args": [
@@ -8753,6 +10409,26 @@
      "claim_id",
      "website_code"
     ]
+   }
+  ],
+  "claim_rider_record": [
+   {
+    "args": [
+     "p_source",
+     "p_ref",
+     "p_name",
+     "p_member_no",
+     "p_client"
+    ],
+    "required": [
+     "p_source",
+     "p_ref",
+     "p_name",
+     "p_member_no",
+     "p_client"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "class_finalize": [
@@ -8820,6 +10496,14 @@
     ]
    }
   ],
+  "clear_watch_history": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "clock_in": [
    {
     "args": [
@@ -8855,6 +10539,20 @@
     "required": [],
     "returns": "value",
     "type": "timestamp with time zone"
+   }
+  ],
+  "club_member_count": [
+   {
+    "args": [
+     "p_group",
+     "p_kind"
+    ],
+    "required": [
+     "p_group",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "coach_can": [
@@ -8977,6 +10675,71 @@
     "type": "uuid"
    }
   ],
+  "collection_in": [
+   {
+    "args": [
+     "p_collection"
+    ],
+    "required": [
+     "p_collection"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "collection_owner_is_me": [
+   {
+    "args": [
+     "p_collection"
+    ],
+    "required": [
+     "p_collection"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "comment_actors": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "comment_id",
+     "page_id",
+     "page_name",
+     "page_slug"
+    ]
+   }
+  ],
+  "comment_extras": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "parent_id",
+     "pinned",
+     "media_ref",
+     "edited",
+     "filtered",
+     "reactions",
+     "my_reaction",
+     "can_pin"
+    ]
+   }
+  ],
   "communities_mine": [
    {
     "args": [],
@@ -9033,6 +10796,38 @@
     "type": "jsonb"
    }
   ],
+  "community_join": [
+   {
+    "args": [
+     "p_community"
+    ],
+    "required": [
+     "p_community"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "community_list": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "slug",
+     "name",
+     "about",
+     "paid",
+     "members",
+     "joined",
+     "mine"
+    ]
+   }
+  ],
   "community_name": [
    {
     "args": [
@@ -9043,6 +10838,14 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "community_owner_member": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "competition_record": [
@@ -9114,6 +10917,14 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "context_note_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "contract_sign": [
@@ -9188,6 +10999,14 @@
      "code",
      "expires_at"
     ]
+   }
+  ],
+  "creator_gift_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "d_cutoffs": [
@@ -9265,6 +11084,18 @@
     "required": [],
     "returns": "value",
     "type": "bigint"
+   }
+  ],
+  "day_one_follows_for": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "directory_holder": [
@@ -10555,6 +12386,19 @@
     "required": [
      "p_thread",
      "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_note_set": [
+   {
+    "args": [
+     "p_body",
+     "p_audience"
+    ],
+    "required": [
+     "p_body"
     ],
     "returns": "void",
     "type": "void"
@@ -12193,6 +14037,24 @@
     "type": "trigger"
    }
   ],
+  "event_attendees": [
+   {
+    "args": [
+     "p_event",
+     "p_limit"
+    ],
+    "required": [
+     "p_event",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "member",
+     "status"
+    ]
+   }
+  ],
   "event_can": [
    {
     "args": [
@@ -12250,6 +14112,32 @@
      "rider_name",
      "horse_name",
      "entry_status"
+    ]
+   }
+  ],
+  "event_invite_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "event_rsvp_summary": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "going",
+     "interested",
+     "friends_going",
+     "mine"
     ]
    }
   ],
@@ -12667,6 +14555,30 @@
     ]
    }
   ],
+  "fan_leaderboard": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "member_id",
+     "points"
+    ]
+   }
+  ],
+  "fan_members_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "fan_score_set": [
    {
     "args": [
@@ -12679,6 +14591,22 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "fan_vote_tally": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "run_ref",
+     "votes"
+    ]
    }
   ],
   "fantasy_field": [
@@ -12899,6 +14827,84 @@
     ]
    }
   ],
+  "follow_contact_set": [
+   {
+    "args": [
+     "p_profile",
+     "p_share",
+     "p_text"
+    ],
+    "required": [
+     "p_profile",
+     "p_share",
+     "p_text"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "follow_target": [
+   {
+    "args": [
+     "p_kind",
+     "p_ref",
+     "p_label",
+     "p_alerts",
+     "p_hold",
+     "p_audience"
+    ],
+    "required": [
+     "p_kind",
+     "p_ref",
+     "p_label",
+     "p_alerts",
+     "p_hold",
+     "p_audience"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "follower_contacts": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "phone",
+     "email",
+     "text_ok",
+     "followed_at"
+    ]
+   }
+  ],
+  "follower_export": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "phone",
+     "email",
+     "text_ok",
+     "followed_at"
+    ]
+   }
+  ],
   "follows_member": [
    {
     "args": [
@@ -12913,7 +14919,23 @@
     "type": "boolean"
    }
   ],
+  "follows_member_share": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "forbid_change": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "friendship_rules": [
    {
     "args": [],
     "required": [],
@@ -12974,6 +14996,30 @@
      "expires_on",
      "result"
     ]
+   }
+  ],
+  "gifts_open": [
+   {
+    "args": [
+     "p_creator"
+    ],
+    "required": [
+     "p_creator"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "give_result_consent": [
+   {
+    "args": [
+     "p_result"
+    ],
+    "required": [
+     "p_result"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "glossary_search": [
@@ -13049,6 +15095,22 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "group_answers_auto_approve": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "group_audience_default": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "group_chat_delete": [
@@ -13211,6 +15273,18 @@
     ]
    }
   ],
+  "group_of_question": [
+   {
+    "args": [
+     "p_question"
+    ],
+    "required": [
+     "p_question"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "group_page": [
    {
     "args": [
@@ -13260,6 +15334,22 @@
     "type": "uuid"
    }
   ],
+  "group_post_add_plus": [
+   {
+    "args": [
+     "p_group",
+     "p_body",
+     "p_anonymous",
+     "p_channel"
+    ],
+    "required": [
+     "p_group",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "group_post_delete": [
    {
     "args": [
@@ -13295,6 +15385,42 @@
      "mine",
      "can_delete"
     ]
+   }
+  ],
+  "group_post_list_plus": [
+   {
+    "args": [
+     "p_group",
+     "p_channel",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "author",
+     "author_name",
+     "body",
+     "share_kind",
+     "share_snapshot",
+     "created_at",
+     "mine",
+     "can_delete",
+     "anonymous",
+     "channel_id"
+    ]
+   }
+  ],
+  "group_posts_hold_words": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "group_role": [
@@ -13345,6 +15471,22 @@
      "p_group",
      "p_user",
      "p_action"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "group_settings_plus": [
+   {
+    "args": [
+     "p_group",
+     "p_parent",
+     "p_allow_anonymous"
+    ],
+    "required": [
+     "p_group",
+     "p_parent",
+     "p_allow_anonymous"
     ],
     "returns": "void",
     "type": "void"
@@ -13958,6 +16100,14 @@
     "type": "boolean"
    }
   ],
+  "hashtags_on": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "help_search": [
    {
     "args": [
@@ -14396,6 +16546,14 @@
     ]
    }
   ],
+  "hype_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "in_group": [
    {
     "args": [
@@ -14751,6 +16909,18 @@
     "type": "boolean"
    }
   ],
+  "is_fan": [
+   {
+    "args": [
+     "p_creator"
+    ],
+    "required": [
+     "p_creator"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "is_member": [
    {
     "args": [],
@@ -14943,6 +17113,18 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "join_challenge": [
+   {
+    "args": [
+     "p_challenge"
+    ],
+    "required": [
+     "p_challenge"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "keep_created_by": [
@@ -16093,6 +18275,24 @@
     "type": "jsonb"
    }
   ],
+  "link_result_to_horse": [
+   {
+    "args": [
+     "p_source",
+     "p_ref",
+     "p_animal",
+     "p_barn_name"
+    ],
+    "required": [
+     "p_source",
+     "p_ref",
+     "p_animal",
+     "p_barn_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "link_target_ok": [
    {
     "args": [
@@ -16167,6 +18367,18 @@
     ]
    }
   ],
+  "live_can_moderate": [
+   {
+    "args": [
+     "p_stream"
+    ],
+    "required": [
+     "p_stream"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "live_class_board": [
    {
     "args": [
@@ -16191,6 +18403,56 @@
      "gap_seconds",
      "time_to_beat",
      "updated_at"
+    ]
+   }
+  ],
+  "live_cohost_answer": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "live_plus_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "live_reminder_count": [
+   {
+    "args": [
+     "p_stream"
+    ],
+    "required": [
+     "p_stream"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "local_checkins": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "user_id",
+     "place_kind",
+     "place_id",
+     "place_name",
+     "lat",
+     "lng",
+     "note",
+     "created_at",
+     "miles"
     ]
    }
   ],
@@ -16220,6 +18482,22 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "make_fan_pick": [
+   {
+    "args": [
+     "p_pick",
+     "p_win",
+     "p_top5"
+    ],
+    "required": [
+     "p_pick",
+     "p_win",
+     "p_top5"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "make_unclaimed_page": [
@@ -16542,6 +18820,20 @@
     ]
    }
   ],
+  "member_field_visible": [
+   {
+    "args": [
+     "p_owner",
+     "p_field"
+    ],
+    "required": [
+     "p_owner",
+     "p_field"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "member_handle_of": [
    {
     "args": [
@@ -16820,6 +19112,24 @@
     "type": "void"
    }
   ],
+  "miles_between": [
+   {
+    "args": [
+     "p_lat1",
+     "p_lng1",
+     "p_lat2",
+     "p_lng2"
+    ],
+    "required": [
+     "p_lat1",
+     "p_lng1",
+     "p_lat2",
+     "p_lng2"
+    ],
+    "returns": "value",
+    "type": "double precision"
+   }
+  ],
   "money_lines": [
    {
     "args": [
@@ -16870,6 +19180,26 @@
      "slug",
      "clients",
      "staff"
+    ]
+   }
+  ],
+  "my_area_alerts": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "level",
+     "title",
+     "body",
+     "source",
+     "source_url",
+     "starts_at",
+     "expires_at",
+     "read"
     ]
    }
   ],
@@ -16975,6 +19305,29 @@
     ]
    }
   ],
+  "my_challenges": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "slug",
+     "title",
+     "about",
+     "kind",
+     "goal",
+     "starts_on",
+     "ends_on",
+     "sponsor_name",
+     "joined",
+     "progress",
+     "completed_at",
+     "entrants"
+    ]
+   }
+  ],
   "my_children": [
    {
     "args": [],
@@ -17003,6 +19356,34 @@
     "type": "uuid",
     "columns": [
      "child_id"
+    ]
+   }
+  ],
+  "my_circle_hides": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "hidden_at"
+    ]
+   }
+  ],
+  "my_circles": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "circle_kind",
+     "circle_id",
+     "name",
+     "why",
+     "members"
     ]
    }
   ],
@@ -17121,6 +19502,18 @@
     ]
    }
   ],
+  "my_fan_counts": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "tier_id",
+     "fans"
+    ]
+   }
+  ],
   "my_feed": [
    {
     "args": [
@@ -17149,6 +19542,18 @@
     ]
    }
   ],
+  "my_friend_anniversaries": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "friend",
+     "years"
+    ]
+   }
+  ],
   "my_groups": [
    {
     "args": [],
@@ -17165,6 +19570,25 @@
      "my_status",
      "last_activity",
      "unread"
+    ]
+   }
+  ],
+  "my_held_runs": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "run_id",
+     "event_name",
+     "run_on",
+     "time_text",
+     "reasons"
     ]
    }
   ],
@@ -17297,6 +19721,14 @@
     "type": "boolean"
    }
   ],
+  "my_hypes_left": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "my_invite_counts": [
    {
     "args": [],
@@ -17375,6 +19807,32 @@
     ]
    }
   ],
+  "my_local_spot": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "lat",
+     "lng",
+     "state"
+    ]
+   }
+  ],
+  "my_managed_pages": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "slug"
+    ]
+   }
+  ],
   "my_notification_prefs": [
    {
     "args": [],
@@ -17411,6 +19869,33 @@
      "grace_until",
      "seats",
      "subscription_id"
+    ]
+   }
+  ],
+  "my_post_audience": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "my_post_insights": [
+   {
+    "args": [
+     "p_days"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "post_id",
+     "body",
+     "created_at",
+     "views",
+     "reactions",
+     "comments",
+     "reposts"
     ]
    }
   ],
@@ -17457,6 +19942,20 @@
      "distance_m",
      "what",
      "horse_name"
+    ]
+   }
+  ],
+  "my_recent_tags": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "tag_kind",
+     "tag_id",
+     "name",
+     "last_used"
     ]
    }
   ],
@@ -17516,6 +20015,55 @@
     ]
    }
   ],
+  "my_review_requests": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "review_id",
+     "seller_id",
+     "seller_name",
+     "rating",
+     "body",
+     "asked_at"
+    ]
+   }
+  ],
+  "my_run_fees": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "run_id",
+     "entry_fee_cents",
+     "proof_path"
+    ]
+   }
+  ],
+  "my_season_recap": [
+   {
+    "args": [
+     "p_year"
+    ],
+    "required": [
+     "p_year"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "posts",
+     "checkins",
+     "reactions",
+     "challenges_done",
+     "badges",
+     "top_friends"
+    ]
+   }
+  ],
   "my_service_requests": [
    {
     "args": [],
@@ -17540,6 +20088,20 @@
     "required": [],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "my_streaks": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "friend",
+     "days",
+     "counted_at",
+     "at_risk"
+    ]
    }
   ],
   "my_team_invites": [
@@ -17590,6 +20152,22 @@
      "fields_pending",
      "created_at",
      "batch_id"
+    ]
+   }
+  ],
+  "my_watch_history": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "video_id",
+     "last_at",
+     "seconds",
+     "finished"
     ]
    }
   ],
@@ -17681,28 +20259,29 @@
   "note_set": [
    {
     "args": [
-     "p_body",
-     "p_audience"
+     "p_kind",
+     "p_id",
+     "p_note"
     ],
     "required": [
-     "p_body"
+     "p_kind",
+     "p_id",
+     "p_note"
     ],
     "returns": "void",
     "type": "void"
-   },
+   }
+  ],
+  "note_shown": [
    {
     "args": [
-     "p_kind",
-     "p_id",
      "p_note"
     ],
     "required": [
-     "p_kind",
-     "p_id",
      "p_note"
     ],
-    "returns": "void",
-    "type": "void"
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "note_visible": [
@@ -18179,6 +20758,18 @@
     ]
    }
   ],
+  "page_manager": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "page_qr_open": [
    {
     "args": [
@@ -18259,6 +20850,22 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "page_recommend_score": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "yes",
+     "total"
+    ]
    }
   ],
   "page_search": [
@@ -18693,6 +21300,22 @@
     "type": "text"
    }
   ],
+  "pin_result_follow": [
+   {
+    "args": [
+     "p_kind",
+     "p_ref",
+     "p_order"
+    ],
+    "required": [
+     "p_kind",
+     "p_ref",
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "place_bid": [
    {
     "args": [
@@ -18777,6 +21400,50 @@
     "type": "trigger"
    }
   ],
+  "poll_results": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "option_index",
+     "votes",
+     "mine"
+    ]
+   }
+  ],
+  "poll_vote_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "post_actors": [
+   {
+    "args": [
+     "p_posts"
+    ],
+    "required": [
+     "p_posts"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "post_id",
+     "page_id",
+     "page_name",
+     "page_slug",
+     "verified"
+    ]
+   }
+  ],
   "post_author": [
    {
     "args": [
@@ -18789,6 +21456,77 @@
     "type": "uuid"
    }
   ],
+  "post_comments_plus_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "post_context_notes": [
+   {
+    "args": [
+     "p_posts"
+    ],
+    "required": [
+     "p_posts"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "post_id",
+     "note_id",
+     "body",
+     "source_url"
+    ]
+   }
+  ],
+  "post_creator_bits": [
+   {
+    "args": [
+     "p_posts"
+    ],
+    "required": [
+     "p_posts"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "post_id",
+     "sponsor_name",
+     "sponsor_page",
+     "hypes",
+     "i_hyped",
+     "hype_on",
+     "gifts_open",
+     "fans_only",
+     "links"
+    ]
+   }
+  ],
+  "post_extra_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "post_fans_row_ok": [
+   {
+    "args": [
+     "p_author",
+     "p_fans"
+    ],
+    "required": [
+     "p_author",
+     "p_fans"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "post_media_ok": [
    {
     "args": [
@@ -18799,6 +21537,42 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "post_share_ok": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "post_share_row_ok": [
+   {
+    "args": [
+     "p_author",
+     "p_friends",
+     "p_list"
+    ],
+    "required": [
+     "p_author",
+     "p_friends",
+     "p_list"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "post_slides_limit": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "post_visible": [
@@ -18817,6 +21591,46 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "posts_fans_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "posts_hashtags": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "posts_rich_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "posts_ring_bells": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "posts_share_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "producer_draw_class": [
@@ -19459,6 +22273,14 @@
     "type": "boolean"
    }
   ],
+  "recommendations_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "record_share_resolve": [
    {
     "args": [
@@ -19926,6 +22748,30 @@
     "type": "text"
    }
   ],
+  "request_correction": [
+   {
+    "args": [
+     "p_source",
+     "p_ref",
+     "p_association",
+     "p_what",
+     "p_evidence",
+     "p_event_date",
+     "p_client"
+    ],
+    "required": [
+     "p_source",
+     "p_ref",
+     "p_association",
+     "p_what",
+     "p_evidence",
+     "p_event_date",
+     "p_client"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "research_cost_per_search": [
    {
     "args": [],
@@ -20050,6 +22896,38 @@
     "type": "text"
    }
   ],
+  "restrict_comment_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "result_alert_opened": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "result_audience_default": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "result_correct": [
    {
     "args": [
@@ -20062,6 +22940,20 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "result_follows_count": [
+   {
+    "args": [
+     "p_kind",
+     "p_ref"
+    ],
+    "required": [
+     "p_kind",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "result_opt_in": [
@@ -20132,6 +23024,14 @@
     "type": "boolean"
    }
   ],
+  "results_alert_on_post": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "results_alert_targets": [
    {
     "args": [
@@ -20146,6 +23046,314 @@
      "user_id",
      "reason"
     ]
+   }
+  ],
+  "results_class_alerts": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "results_digest": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "results_health_alerts": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "results_health_card": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "measure",
+     "label",
+     "unit",
+     "how",
+     "sort",
+     "dim",
+     "today",
+     "today_n",
+     "now_total",
+     "now_n",
+     "before_total",
+     "before_n"
+    ]
+   }
+  ],
+  "results_live_now": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "event_id",
+     "event_name",
+     "city",
+     "starts_on",
+     "slug",
+     "lines",
+     "unofficial",
+     "last_posted",
+     "watchers"
+    ]
+   }
+  ],
+  "results_opened": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "results_owner_active": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "results_parent_of": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "results_public_view": [
+   {
+    "args": [
+     "p_slug"
+    ],
+    "required": [
+     "p_slug"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "event_id",
+     "event_name",
+     "starts_on",
+     "city",
+     "producer",
+     "paused",
+     "class_name",
+     "division",
+     "go_round",
+     "place",
+     "tie_count",
+     "time_text",
+     "score",
+     "money_cents",
+     "no_time_code",
+     "horse_name",
+     "animal_id",
+     "rider_name",
+     "rider_profile_id",
+     "status",
+     "as_of"
+    ]
+   }
+  ],
+  "results_send_alert": [
+   {
+    "args": [
+     "p_target_kind",
+     "p_target_ref",
+     "p_alert",
+     "p_about",
+     "p_title",
+     "p_body",
+     "p_link"
+    ],
+    "required": [
+     "p_target_kind",
+     "p_target_ref",
+     "p_alert",
+     "p_about",
+     "p_title",
+     "p_body",
+     "p_link"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "results_setting_int": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "results_settings": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "key",
+     "value"
+    ]
+   }
+  ],
+  "results_source_seen": [
+   {
+    "args": [
+     "p_key",
+     "p_latest",
+     "p_rows"
+    ],
+    "required": [
+     "p_key",
+     "p_latest",
+     "p_rows"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "results_sources": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "results_key",
+     "name",
+     "released",
+     "killed",
+     "ai_allowed",
+     "updated_at",
+     "changed_at",
+     "latest_on",
+     "stale",
+     "age_minutes"
+    ]
+   }
+  ],
+  "results_sources_local_seen": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "results_switch_on": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "results_switches": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "key",
+     "enabled"
+    ]
+   }
+  ],
+  "results_telemetry_roll": [
+   {
+    "args": [
+     "p_day"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "review_run": [
+   {
+    "args": [
+     "p_run",
+     "p_kind",
+     "p_note",
+     "p_evidence",
+     "p_client"
+    ],
+    "required": [
+     "p_run",
+     "p_kind",
+     "p_note",
+     "p_evidence",
+     "p_client"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "review_share_answer": [
+   {
+    "args": [
+     "p_review",
+     "p_yes"
+    ],
+    "required": [
+     "p_review",
+     "p_yes"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "review_share_request": [
+   {
+    "args": [
+     "p_review"
+    ],
+    "required": [
+     "p_review"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "revoke_invite": [
@@ -20264,6 +23472,22 @@
     "type": "text[]"
    }
   ],
+  "run_auto_reasons": [
+   {
+    "args": [
+     "p_run"
+    ],
+    "required": [
+     "p_run"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "rule",
+     "reason"
+    ]
+   }
+  ],
   "run_booking_reminders": [
    {
     "args": [],
@@ -20278,6 +23502,95 @@
     "required": [],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "run_media_own_video": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "run_media_remove": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "run_public_ok": [
+   {
+    "args": [
+     "p_owner",
+     "p_animal",
+     "p_rider"
+    ],
+    "required": [
+     "p_owner",
+     "p_animal",
+     "p_rider"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "run_review_apply": [
+   {
+    "args": [
+     "p_run"
+    ],
+    "required": [
+     "p_run"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "run_review_state": [
+   {
+    "args": [
+     "p_run"
+    ],
+    "required": [
+     "p_run"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "confirms",
+     "flags",
+     "appeals",
+     "needed",
+     "decided"
+    ]
+   }
+  ],
+  "run_time_seconds": [
+   {
+    "args": [
+     "p_seconds",
+     "p_text"
+    ],
+    "required": [
+     "p_seconds",
+     "p_text"
+    ],
+    "returns": "value",
+    "type": "numeric"
+   }
+  ],
+  "run_visibility_default": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "safe_name": [
@@ -20368,6 +23681,32 @@
     ]
    }
   ],
+  "save_arena": [
+   {
+    "args": [
+     "p_arena",
+     "p_event"
+    ],
+    "required": [
+     "p_arena",
+     "p_event"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "score_challenge": [
+   {
+    "args": [
+     "p_challenge"
+    ],
+    "required": [
+     "p_challenge"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "scrub_pii": [
    {
     "args": [
@@ -20416,6 +23755,14 @@
      "device_label",
      "created_at"
     ]
+   }
+  ],
+  "season_goals_money_default": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "service_affiliate_events_since": [
@@ -20723,6 +24070,22 @@
     "type": "void"
    }
   ],
+  "set_follow_lead": [
+   {
+    "args": [
+     "p_kind",
+     "p_ref",
+     "p_minutes"
+    ],
+    "required": [
+     "p_kind",
+     "p_ref",
+     "p_minutes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "set_handle": [
    {
     "args": [
@@ -20737,6 +24100,38 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "set_result_event_page": [
+   {
+    "args": [
+     "p_event",
+     "p_slug",
+     "p_audience",
+     "p_paused"
+    ],
+    "required": [
+     "p_event",
+     "p_slug",
+     "p_audience",
+     "p_paused"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "set_rider_name_choice": [
+   {
+    "args": [
+     "p_rider",
+     "p_initials"
+    ],
+    "required": [
+     "p_rider",
+     "p_initials"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "setting": [
@@ -21104,6 +24499,67 @@
     "type": "jsonb"
    }
   ],
+  "snapshot_standings": [
+   {
+    "args": [
+     "p_board",
+     "p_season",
+     "p_rows"
+    ],
+    "required": [
+     "p_board",
+     "p_season",
+     "p_rows"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "snooze_until": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "social_animal_posts": [
+   {
+    "args": [
+     "p_animal",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "author",
+     "author_name",
+     "author_member_no",
+     "mine",
+     "body",
+     "media",
+     "audience",
+     "team_profile_id",
+     "team_name",
+     "share_kind",
+     "share_ref",
+     "share_snapshot",
+     "created_at",
+     "comments",
+     "reactions",
+     "my_reaction",
+     "tags",
+     "reason",
+     "hidden",
+     "hidden_reason"
+    ]
+   }
+  ],
   "social_animal_visible": [
    {
     "args": [
@@ -21114,6 +24570,18 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "social_audience_default": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "social_comments": [
@@ -21139,6 +24607,68 @@
      "hidden",
      "hidden_reason"
     ]
+   }
+  ],
+  "social_day_one_on_setup": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "social_door_person": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_feed_ok": [
+   {
+    "args": [
+     "p_post",
+     "p_author",
+     "p_scope"
+    ],
+    "required": [
+     "p_post",
+     "p_author",
+     "p_scope"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_field_public": [
+   {
+    "args": [
+     "p_user",
+     "p_field"
+    ],
+    "required": [
+     "p_user",
+     "p_field"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_flag": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "social_follow_list": [
@@ -21176,6 +24706,48 @@
      "p_id",
      "p_author"
     ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "social_is_parent_of": [
+   {
+    "args": [
+     "p_child"
+    ],
+    "required": [
+     "p_child"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_item_audience_default": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "social_item_visible": [
+   {
+    "args": [
+     "p_owner",
+     "p_audience"
+    ],
+    "required": [
+     "p_owner",
+     "p_audience"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_join_rule_default": [
+   {
+    "args": [],
+    "required": [],
     "returns": "value",
     "type": "text"
    }
@@ -21230,6 +24802,65 @@
     "type": "boolean"
    }
   ],
+  "social_popular": [
+   {
+    "args": [
+     "p_days",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "score"
+    ]
+   }
+  ],
+  "social_post_author": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "social_post_listable": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_post_members_only_default": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_post_seen": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "social_posts": [
    {
     "args": [
@@ -21269,6 +24900,30 @@
     ]
    }
   ],
+  "social_publish_due": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "social_rank_extra": [
+   {
+    "args": [
+     "p_post",
+     "p_author"
+    ],
+    "required": [
+     "p_post",
+     "p_author"
+    ],
+    "returns": "value",
+    "type": "numeric"
+   }
+  ],
   "social_relation": [
    {
     "args": [
@@ -21286,6 +24941,115 @@
      "blocked",
      "can_message"
     ]
+   }
+  ],
+  "social_rollup_insights": [
+   {
+    "args": [
+     "p_day"
+    ],
+    "required": [
+     "p_day"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "social_rsvp": [
+   {
+    "args": [
+     "p_event",
+     "p_status"
+    ],
+    "required": [
+     "p_event",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "social_scope_ok": [
+   {
+    "args": [
+     "p_scope",
+     "p_post",
+     "p_author",
+     "p_ref"
+    ],
+    "required": [
+     "p_scope",
+     "p_post",
+     "p_author",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_search_posts": [
+   {
+    "args": [
+     "p_q",
+     "p_limit",
+     "p_before"
+    ],
+    "required": [
+     "p_q"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "author",
+     "author_name",
+     "snippet",
+     "created_at"
+    ]
+   }
+  ],
+  "social_setting_bool": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_setting_int": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "social_story_expiry": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "timestamp with time zone"
+   }
+  ],
+  "social_switch_on": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "social_unread_count": [
@@ -21390,6 +25154,14 @@
     "type": "uuid"
    }
   ],
+  "sport_upload_sport_on": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "stallion_booking_request": [
    {
     "args": [
@@ -21474,6 +25246,28 @@
     "type": "trigger"
    }
   ],
+  "start_challenge": [
+   {
+    "args": [
+     "p_title",
+     "p_kind",
+     "p_starts",
+     "p_ends",
+     "p_barn",
+     "p_audience"
+    ],
+    "required": [
+     "p_title",
+     "p_kind",
+     "p_starts",
+     "p_ends",
+     "p_barn",
+     "p_audience"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "sticker_item_add": [
    {
     "args": [
@@ -21530,6 +25324,123 @@
      "active",
      "items"
     ]
+   }
+  ],
+  "stories_tray": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "owner_id",
+     "name",
+     "latest",
+     "stories",
+     "unseen"
+    ]
+   }
+  ],
+  "story_owner": [
+   {
+    "args": [
+     "p_story"
+    ],
+    "required": [
+     "p_story"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "story_visible": [
+   {
+    "args": [
+     "p_story"
+    ],
+    "required": [
+     "p_story"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "streak_touch": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "streaks_on_for": [
+   {
+    "args": [
+     "p_member"
+    ],
+    "required": [
+     "p_member"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stream_can_host": [
+   {
+    "args": [
+     "p_stream"
+    ],
+    "required": [
+     "p_stream"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stream_owner": [
+   {
+    "args": [
+     "p_stream"
+    ],
+    "required": [
+     "p_stream"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "stream_owner_is_me": [
+   {
+    "args": [
+     "p_stream"
+    ],
+    "required": [
+     "p_stream"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stream_visible": [
+   {
+    "args": [
+     "p_stream"
+    ],
+    "required": [
+     "p_stream"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "streams_min_followers": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "stripe_apply_event": [
@@ -22166,6 +26077,14 @@
     "type": "trigger"
    }
   ],
+  "sync_group_audience": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "sync_op_begin": [
    {
     "args": [
@@ -22204,6 +26123,22 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "tag_trending": [
+   {
+    "args": [
+     "p_days",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "tag",
+     "posts"
+    ]
    }
   ],
   "team_accept": [
@@ -22455,6 +26390,22 @@
     "type": "void"
    }
   ],
+  "telemetry_track": [
+   {
+    "args": [
+     "p_app",
+     "p_measure",
+     "p_dim",
+     "p_value"
+    ],
+    "required": [
+     "p_app",
+     "p_measure"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "test_row_visible": [
    {
     "args": [
@@ -22656,6 +26607,20 @@
     "type": "text"
    }
   ],
+  "topic_on": [
+   {
+    "args": [
+     "p_post",
+     "p_pref"
+    ],
+    "required": [
+     "p_post",
+     "p_pref"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "touch_updated_at": [
    {
     "args": [],
@@ -22700,6 +26665,44 @@
      "last_on",
      "mine"
     ]
+   }
+  ],
+  "unfollow_target": [
+   {
+    "args": [
+     "p_kind",
+     "p_ref"
+    ],
+    "required": [
+     "p_kind",
+     "p_ref"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "unlink_result_horse": [
+   {
+    "args": [
+     "p_link"
+    ],
+    "required": [
+     "p_link"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "unreview_run": [
+   {
+    "args": [
+     "p_run"
+    ],
+    "required": [
+     "p_run"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "upload_create": [
@@ -22960,6 +26963,70 @@
     "type": "uuid"
    }
   ],
+  "video_length_ok": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "video_stats": [
+   {
+    "args": [
+     "p_video"
+    ],
+    "required": [
+     "p_video"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "views",
+     "viewers",
+     "avg_watch",
+     "finish_rate",
+     "remixes"
+    ]
+   }
+  ],
+  "video_visible": [
+   {
+    "args": [
+     "p_video"
+    ],
+    "required": [
+     "p_video"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "videos_feed": [
+   {
+    "args": [
+     "p_kind",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "owner_id",
+     "owner_name",
+     "title",
+     "media_path",
+     "duration_seconds",
+     "orientation",
+     "remixes",
+     "avg_watch",
+     "finish_rate",
+     "score",
+     "created_at"
+    ]
+   }
+  ],
   "visibility_default_audience": [
    {
     "args": [
@@ -23044,6 +27111,18 @@
     "type": "uuid"
    }
   ],
+  "watch_party_visible": [
+   {
+    "args": [
+     "p_party"
+    ],
+    "required": [
+     "p_party"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "watchers_for": [
    {
     "args": [
@@ -23086,6 +27165,22 @@
      "role",
      "since",
      "opted_out"
+    ]
+   }
+  ],
+  "who_has_me_follows": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "page_id",
+     "page_name",
+     "page_slug",
+     "share_contact",
+     "text_opt_in",
+     "since"
     ]
    }
   ],

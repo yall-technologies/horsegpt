@@ -11,7 +11,7 @@ drop function if exists horsegpt.contact_note_set(uuid, text);
 drop function if exists horsegpt.contact_note_get(uuid);
 drop function if exists horsegpt.notes_row();
 drop function if exists horsegpt.note_clear();
-drop function if exists horsegpt.note_set(text, text);
+drop function if exists horsegpt.dm_note_set(text, text);
 drop function if exists horsegpt.note_visible(uuid, text);
 drop function if exists horsegpt.dm_streaks_hidden();
 drop function if exists horsegpt.dm_streaks_hide_set(boolean);

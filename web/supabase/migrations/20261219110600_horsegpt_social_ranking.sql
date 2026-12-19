@@ -1,5 +1,5 @@
 -- Corral W17 (Phase 3 Track A), SO-10: feed tabs Following, For you, Nearby; the For you order comes from the
--- Admin's ranking weights (social_rank_* settings from 20261219110000) inside a window of social_rank_window_hours.
+-- Admin's ranking weights (social_rank_* settings from 20261219110030) inside a window of social_rank_window_hours.
 --   score = followed (I follow the author or a tagged page/horse) + interaction (I commented on or reacted to the
 --   author's posts) + recency (falls to 0 across the window) + media (has photos or video) + new poster (author has
 --   no more than social_rank_new_poster_posts posts) + nearby (author lives in my state). Ties: newest first.

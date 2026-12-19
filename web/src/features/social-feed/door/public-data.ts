@@ -3,7 +3,7 @@ import { supabaseServer } from "@core/supabase/server";
 import { loadRows, type Loaded } from "@core/data/safe";
 
 // S11 public door: what signed-out visitors may see, read only through the four public views (change file
-// 20261219111000). The views already hold back everything that isn't Public, minors and closed accounts.
+// 20261219111030). The views already hold back everything that isn't Public, minors and closed accounts.
 export type PublicPerson = { handle: string; display_name: string; competes_as: string | null; roles: string[]; city: string | null; residence_state: string | null; member_since: string };
 export type PublicPost = { id: string; author_handle: string; author_name: string; body: string | null; created_at: string };
 export type PublicPage = { id: string; slug: string; name: string; kind: string; about: string | null; city: string | null; state: string | null; website: string | null };

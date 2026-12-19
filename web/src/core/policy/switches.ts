@@ -81,7 +81,7 @@ export const SWITCHES = {
   results_alert_record_set: { table: F, kind: B, owner: "results-standings", whenOff: "not sent" },
   results_alert_offspring_placed: { table: F, kind: B, owner: "results-standings", whenOff: "not sent" },
   results_alert_live_now: { table: F, kind: B, owner: "results-standings", whenOff: "not sent" },
-  // Corral (social) switches (change file 20261219110000, Phase 3 Track A).
+  // Corral (social) switches (change file 20261219110030, Phase 3 Track A).
   social_app: { table: F, kind: B, owner: "social-feed", whenOff: "Corral hidden from menus and the store; links say Corral is off right now" },
   social_public_door: { table: F, kind: B, owner: "social-feed", whenOff: "Visitors see Members only for now; members unaffected" },
   social_link_reader: { table: F, kind: B, owner: "social-feed", whenOff: "Links in posts show as plain links" },

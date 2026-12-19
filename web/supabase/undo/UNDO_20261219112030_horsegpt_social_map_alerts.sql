@@ -1,4 +1,4 @@
--- Undo 20261219112000 (Corral W36). Removes check-ins, Footsteps, Local spot and area alerts.
+-- Undo 20261219112030 (Corral W36). Removes check-ins, Footsteps, Local spot and area alerts.
 begin;
 drop function if exists horsegpt.local_checkins(integer);
 drop function if exists horsegpt.my_area_alerts();

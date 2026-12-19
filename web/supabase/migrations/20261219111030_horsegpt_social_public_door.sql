@@ -2,7 +2,7 @@
 --   posts, like Facebook, through four read-only views. Only what is Public shows: a person's fields only at level
 --   Public, posts only at "everyone", pages and groups only at audience public. Never phone, email, Meet or lockbox
 --   data. Minors, closed accounts and test accounts never show. Admin switch social_public_door turns it all off.
--- Additive only. Undo: supabase/undo/UNDO_20261219111000_*.sql.
+-- Additive only. Undo: supabase/undo/UNDO_20261219111030_*.sql.
 
 -- Is this field of this person at level Public? (Same order as field_visible: own pick, old pick, Admin default.)
 create function horsegpt.social_field_public(p_user uuid, p_field text) returns boolean

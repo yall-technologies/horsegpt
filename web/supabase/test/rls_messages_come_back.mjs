@@ -36,14 +36,14 @@ await check("streaks: a day counts when both write; restore inside the window on
 await check("notes: public by default, followers-only kept to followers; contact notes are mine alone", async () => {
   const [a, b, c] = [await member(), await member(), await member()];
   await as("authenticated", a);
-  await db.query(`select horsegpt.note_set('At the show till Sunday')`);
+  await db.query(`select horsegpt.dm_note_set('At the show till Sunday')`);
   await follow(b, a);
   await as("authenticated", b);
   assert((await db.query(`select * from horsegpt.notes_row()`)).rows.some((r) => r.user_id === a), "follower misses public note");
   await as("authenticated", c);
   assert((await db.query(`select 1 from horsegpt.member_notes where user_id = $1`, [a])).rows.length === 1, "public note hidden from a member");
   await as("authenticated", a);
-  await db.query(`select horsegpt.note_set('Mare foaled', 'followers')`);
+  await db.query(`select horsegpt.dm_note_set('Mare foaled', 'followers')`);
   await as("authenticated", c);
   assert((await db.query(`select 1 from horsegpt.member_notes where user_id = $1`, [a])).rows.length === 0, "followers note leaked");
   await as("authenticated", b);

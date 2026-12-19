@@ -95,7 +95,7 @@ revoke all on horsegpt.arena_regulars from public, anon, authenticated;
 grant select on horsegpt.arena_regulars to authenticated, service_role;
 
 -- Badges earned (the server awards them); public by default with the member's own setting; a member can hide one.
-create table horsegpt.member_badges (
+create table horsegpt.result_badges (
   id uuid primary key default gen_random_uuid(),
   member_id uuid not null,
   kind text not null check (kind ~ '^[a-z_]{2,40}$'),
@@ -106,19 +106,19 @@ create table horsegpt.member_badges (
   audience text not null default horsegpt.result_audience_default('badges') check (audience in ('public', 'members', 'team', 'owner')),
   unique (member_id, kind, ref)
 );
-alter table horsegpt.member_badges owner to postgres;
-alter table horsegpt.member_badges enable row level security;
-alter table horsegpt.member_badges force row level security;
-revoke all on horsegpt.member_badges from public, anon, authenticated;
-grant select on horsegpt.member_badges to anon, authenticated;
-grant update (hidden, audience) on horsegpt.member_badges to authenticated;
-grant all on horsegpt.member_badges to service_role;
-create policy member_badges_own on horsegpt.member_badges for select to authenticated using (member_id = (select auth.uid()) or horsegpt.is_admin());
-create policy member_badges_own_edit on horsegpt.member_badges for update to authenticated
+alter table horsegpt.result_badges owner to postgres;
+alter table horsegpt.result_badges enable row level security;
+alter table horsegpt.result_badges force row level security;
+revoke all on horsegpt.result_badges from public, anon, authenticated;
+grant select on horsegpt.result_badges to anon, authenticated;
+grant update (hidden, audience) on horsegpt.result_badges to authenticated;
+grant all on horsegpt.result_badges to service_role;
+create policy member_badges_own on horsegpt.result_badges for select to authenticated using (member_id = (select auth.uid()) or horsegpt.is_admin());
+create policy member_badges_own_edit on horsegpt.result_badges for update to authenticated
   using (member_id = (select auth.uid())) with check (member_id = (select auth.uid()));
-create policy member_badges_read on horsegpt.member_badges for select to authenticated
+create policy member_badges_read on horsegpt.result_badges for select to authenticated
   using (not hidden and audience in ('public', 'members') and horsegpt.is_member() and not horsegpt.blocked_by_me(member_id));
-create policy member_badges_public on horsegpt.member_badges for select to anon
+create policy member_badges_public on horsegpt.result_badges for select to anon
   using (not hidden and audience = 'public' and horsegpt.results_switch_on('visitors_results') and horsegpt.results_owner_active(member_id));
 
 create function horsegpt.award_badge(p_member uuid, p_kind text, p_ref text, p_label text) returns boolean
@@ -128,7 +128,7 @@ begin
   if not exists (select 1 from horsegpt.results_lists l where l.list_key = 'badge_kinds' and l.item_key = p_kind and l.enabled) then
     raise exception 'HG_BAD_VALUE: unknown badge' using errcode = '22023';
   end if;
-  insert into horsegpt.member_badges (member_id, kind, ref, label) values (p_member, p_kind, p_ref, left(p_label, 120))
+  insert into horsegpt.result_badges (member_id, kind, ref, label) values (p_member, p_kind, p_ref, left(p_label, 120))
   on conflict (member_id, kind, ref) do nothing;
   return found;
 end $$;
@@ -137,7 +137,7 @@ revoke all on function horsegpt.award_badge(uuid, text, text, text) from public,
 grant execute on function horsegpt.award_badge(uuid, text, text, text) to service_role;
 
 -- 2. Challenges (RS-C17): friend or barn challenges, points only. Public by default with the creator's setting.
-create table horsegpt.challenges (
+create table horsegpt.result_challenges (
   id uuid primary key default gen_random_uuid(),
   creator_id uuid not null default auth.uid(),
   title text not null check (char_length(btrim(title)) between 2 and 120),
@@ -150,15 +150,15 @@ create table horsegpt.challenges (
   created_at timestamptz not null default now(),
   check (ends_on >= starts_on)
 );
-alter table horsegpt.challenges owner to postgres;
-alter table horsegpt.challenges enable row level security;
-alter table horsegpt.challenges force row level security;
-revoke all on horsegpt.challenges from public, anon, authenticated;
-grant select on horsegpt.challenges to anon, authenticated;
-grant all on horsegpt.challenges to service_role;
+alter table horsegpt.result_challenges owner to postgres;
+alter table horsegpt.result_challenges enable row level security;
+alter table horsegpt.result_challenges force row level security;
+revoke all on horsegpt.result_challenges from public, anon, authenticated;
+grant select on horsegpt.result_challenges to anon, authenticated;
+grant all on horsegpt.result_challenges to service_role;
 
 create table horsegpt.challenge_members (
-  challenge_id uuid not null references horsegpt.challenges (id) on delete cascade,
+  challenge_id uuid not null references horsegpt.result_challenges (id) on delete cascade,
   member_id uuid not null,
   points numeric(12, 2) not null default 0,
   joined_at timestamptz not null default now(),
@@ -173,7 +173,7 @@ grant all on horsegpt.challenge_members to service_role;
 
 create function horsegpt.challenge_visible(p_challenge uuid) returns boolean
   language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from horsegpt.challenges c where c.id = p_challenge and (
+  select exists (select 1 from horsegpt.result_challenges c where c.id = p_challenge and (
       c.creator_id = (select auth.uid()) or horsegpt.is_admin()
    or exists (select 1 from horsegpt.challenge_members m where m.challenge_id = c.id and m.member_id = (select auth.uid()))
    or (c.audience in ('public', 'members') and horsegpt.is_member() and not horsegpt.blocked_by_me(c.creator_id))
@@ -182,7 +182,7 @@ $$;
 alter function horsegpt.challenge_visible(uuid) owner to postgres;
 revoke all on function horsegpt.challenge_visible(uuid) from public;
 grant execute on function horsegpt.challenge_visible(uuid) to anon, authenticated, service_role;
-create policy challenges_read on horsegpt.challenges for select to anon, authenticated using (horsegpt.challenge_visible(id));
+create policy challenges_read on horsegpt.result_challenges for select to anon, authenticated using (horsegpt.challenge_visible(id));
 create policy challenge_members_read on horsegpt.challenge_members for select to anon, authenticated using (horsegpt.challenge_visible(challenge_id));
 
 create function horsegpt.start_challenge(p_title text, p_kind text, p_starts date, p_ends date, p_barn uuid, p_audience text) returns uuid
@@ -194,7 +194,7 @@ begin
   if not exists (select 1 from horsegpt.results_lists l where l.list_key = 'challenge_kinds' and l.item_key = p_kind and l.enabled) then
     raise exception 'HG_BAD_VALUE: pick a challenge kind' using errcode = '22023';
   end if;
-  insert into horsegpt.challenges (title, kind, starts_on, ends_on, barn_profile_id, audience)
+  insert into horsegpt.result_challenges (title, kind, starts_on, ends_on, barn_profile_id, audience)
   values (left(btrim(p_title), 120), p_kind, p_starts, p_ends, p_barn, coalesce(p_audience, horsegpt.result_audience_default('challenges')))
   returning id into v_id;
   insert into horsegpt.challenge_members (challenge_id, member_id) values (v_id, (select auth.uid()));
@@ -225,9 +225,9 @@ grant execute on function horsegpt.join_challenge(uuid) to authenticated, servic
 -- or fan points. Anyone who can see the challenge can ask for a fresh score.
 create function horsegpt.score_challenge(p_challenge uuid) returns int
   language plpgsql security definer set search_path = '' as $$
-declare c horsegpt.challenges%rowtype; v_n int;
+declare c horsegpt.result_challenges%rowtype; v_n int;
 begin
-  select * into c from horsegpt.challenges where id = p_challenge;
+  select * into c from horsegpt.result_challenges where id = p_challenge;
   if not found or not horsegpt.challenge_visible(p_challenge) then raise exception 'HG_NOT_FOUND: no such challenge' using errcode = '22023'; end if;
   update horsegpt.challenge_members m set points = coalesce((
     select case c.kind
@@ -243,7 +243,7 @@ begin
      where e.member_id = m.member_id and p.locks_at::date between c.starts_on and c.ends_on), 0)
    where m.challenge_id = p_challenge and c.kind = 'most_points';
   get diagnostics v_n = row_count;
-  update horsegpt.challenges set scored_at = now() where id = p_challenge;
+  update horsegpt.result_challenges set scored_at = now() where id = p_challenge;
   return v_n;
 end $$;
 
@@ -453,7 +453,7 @@ grant execute on function horsegpt.fan_leaderboard(int) to anon, authenticated, 
 do $$
 begin
   if exists (select 1 from information_schema.columns c where c.table_schema = 'horsegpt'
-              and c.table_name in ('fan_picks', 'fan_pick_entries', 'fan_votes', 'trivia_questions', 'trivia_answers', 'challenges', 'challenge_members')
+              and c.table_name in ('fan_picks', 'fan_pick_entries', 'fan_votes', 'trivia_questions', 'trivia_answers', 'result_challenges', 'challenge_members')
               and (c.column_name like '%money%' or c.column_name like '%cents%' or c.column_name like '%stake%' or c.column_name like '%wager%')) then
     raise exception 'BET-1: a game table has a money column';
   end if;

@@ -1,4 +1,4 @@
--- Undo 20261219110000 (Corral S1, S2, S12). Removes only what that file added; no member data lives in these rows.
+-- Undo 20261219110030 (Corral S1, S2, S12). Removes only what that file added; no member data lives in these rows.
 begin;
 delete from horsegpt.setup_lists where name in ('social_page_kinds', 'social_group_kinds', 'social_join_rules', 'social_meet_looking_for',
   'social_reactions', 'social_page_roles', 'social_post_types', 'social_tag_kinds');

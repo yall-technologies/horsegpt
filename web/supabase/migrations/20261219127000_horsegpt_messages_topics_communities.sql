@@ -32,7 +32,7 @@ alter table horsegpt_lockbox.dm_messages
   add column if not exists topic_id uuid references horsegpt_lockbox.dm_topics (id) on delete set null;
 create index if not exists dm_messages_topic on horsegpt_lockbox.dm_messages (topic_id, created_at desc) where topic_id is not null;
 
-create table if not exists horsegpt.communities (
+create table if not exists horsegpt.chat_communities (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(btrim(name)) between 2 and 80),
   about text check (about is null or char_length(about) <= 1000),
@@ -42,21 +42,21 @@ create table if not exists horsegpt.communities (
   hidden_at timestamptz
 );
 create table if not exists horsegpt.community_groups (
-  community_id uuid not null references horsegpt.communities (id) on delete cascade,
+  community_id uuid not null references horsegpt.chat_communities (id) on delete cascade,
   group_id uuid not null references horsegpt.groups (id) on delete cascade,
   added_by uuid references auth.users (id) on delete set null,
   added_at timestamptz not null default now(),
   primary key (community_id, group_id)
 );
 create index if not exists community_groups_group on horsegpt.community_groups (group_id);
-alter table horsegpt.communities enable row level security;
+alter table horsegpt.chat_communities enable row level security;
 alter table horsegpt.community_groups enable row level security;
-create policy communities_select on horsegpt.communities for select to authenticated
+create policy communities_select on horsegpt.chat_communities for select to authenticated
   using (horsegpt.is_member() and (hidden_at is null or owner_id = (select auth.uid()) or horsegpt.is_admin()));
 create policy community_groups_select on horsegpt.community_groups for select to authenticated
   using (horsegpt.group_visible(group_id));
-grant select on horsegpt.communities, horsegpt.community_groups to authenticated;
-grant all on horsegpt.communities, horsegpt.community_groups to service_role;
+grant select on horsegpt.chat_communities, horsegpt.community_groups to authenticated;
+grant all on horsegpt.chat_communities, horsegpt.community_groups to service_role;
 
 insert into horsegpt.system_settings
   (key, value, is_public, owner_only, description, value_kind, min_value, max_value, nullable, label, category, unit) values
@@ -236,7 +236,7 @@ begin
   if p_page is not null and not horsegpt.is_team_admin(p_page) then
     raise exception 'HG_NOT_ALLOWED: only the page''s team admins can make it the announcements' using errcode = '42501';
   end if;
-  insert into horsegpt.communities (name, about, page_id, owner_id)
+  insert into horsegpt.chat_communities (name, about, page_id, owner_id)
   values (btrim(p_name), nullif(btrim(coalesce(p_about, '')), ''), p_page, (select auth.uid())) returning id into v_id;
   return v_id;
 end $$;
@@ -249,7 +249,7 @@ create function horsegpt.community_group_set(p_community uuid, p_group uuid, p_i
   language plpgsql security definer set search_path = ''
 as $$
 begin
-  if not exists (select 1 from horsegpt.communities c where c.id = p_community and c.owner_id = (select auth.uid()) and c.hidden_at is null) then
+  if not exists (select 1 from horsegpt.chat_communities c where c.id = p_community and c.owner_id = (select auth.uid()) and c.hidden_at is null) then
     raise exception 'HG_NOT_ALLOWED: only the community''s starter adds groups' using errcode = '42501';
   end if;
   if p_in then
@@ -279,7 +279,7 @@ as $$
         order by g.name)
       from horsegpt.community_groups cg join horsegpt.groups g on g.id = cg.group_id
       where cg.community_id = c.id and horsegpt.group_visible(g.id)), '[]'::jsonb))
-  from horsegpt.communities c
+  from horsegpt.chat_communities c
   left join horsegpt.profiles p on p.id = c.page_id
   where c.id = p_community and horsegpt.is_member() and horsegpt.dm_switch_on('messages_communities_on')
     and (c.hidden_at is null or c.owner_id = (select auth.uid()));
@@ -295,7 +295,7 @@ create function horsegpt.communities_mine()
 as $$
   select c.id, c.name, (select count(*)::int from horsegpt.community_groups cg where cg.community_id = c.id),
          c.owner_id = (select auth.uid())
-    from horsegpt.communities c
+    from horsegpt.chat_communities c
    where horsegpt.dm_switch_on('messages_communities_on') and c.hidden_at is null
      and (c.owner_id = (select auth.uid())
           or exists (select 1 from horsegpt.community_groups cg where cg.community_id = c.id and horsegpt.in_group(cg.group_id)))

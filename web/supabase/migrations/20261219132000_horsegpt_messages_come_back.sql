@@ -206,7 +206,7 @@ create policy member_notes_read on horsegpt.member_notes for select to authentic
   using (expires_at > now() and horsegpt.note_visible(user_id, audience));
 grant select on horsegpt.member_notes to authenticated;
 
-create function horsegpt.note_set(p_body text, p_audience text default null) returns void
+create function horsegpt.dm_note_set(p_body text, p_audience text default null) returns void
   language plpgsql security definer set search_path = ''
 as $$
 declare v_aud text := coalesce(p_audience,
@@ -219,9 +219,9 @@ begin
   values (auth.uid(), btrim(p_body), v_aud, now() + make_interval(hours => horsegpt.setting_int('messages_note_hours')))
   on conflict (user_id) do update set body = excluded.body, audience = excluded.audience, created_at = now(), expires_at = excluded.expires_at;
 end $$;
-alter function horsegpt.note_set(text, text) owner to postgres;
-revoke all on function horsegpt.note_set(text, text) from public, anon;
-grant execute on function horsegpt.note_set(text, text) to authenticated, service_role;
+alter function horsegpt.dm_note_set(text, text) owner to postgres;
+revoke all on function horsegpt.dm_note_set(text, text) from public, anon;
+grant execute on function horsegpt.dm_note_set(text, text) to authenticated, service_role;
 
 create function horsegpt.note_clear() returns void
   language sql security definer set search_path = ''

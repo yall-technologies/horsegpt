@@ -58,6 +58,7 @@ create table if not exists horsegpt.ownership_requests (
 create index if not exists ownership_requests_waiting on horsegpt.ownership_requests (owned_kind, owned_id) where state = 'waiting';
 
 create table if not exists horsegpt.ownership_real (
+  id uuid primary key default gen_random_uuid(),
   owned_kind text not null,
   owned_id uuid not null,
   holder_kind text not null,

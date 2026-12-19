@@ -1,5 +1,5 @@
 -- Corral (social) change file S1 + S2 + S12 (Corral spec v2, Section 6.2 and 9; Phase 3 Track A, Dec 19).
--- Additive only. Nothing in mail, fleet_ops or yalls_id. Undo: undo/UNDO_20261219110000_horsegpt_social_settings_lists.sql
+-- Additive only. Nothing in mail, fleet_ops or yalls_id. Undo: undo/UNDO_20261219110030_horsegpt_social_settings_lists.sql
 --   S1  Corral's business limits as settings rows (each row carries its own range; the settings trigger refuses a
 --       value outside it; admin_set_setting logs every change to audit_log) and Corral's on/off switches.
 --   S2  Starting audiences for new social items (person page, page, post, group, follower list, group list), all

@@ -12,7 +12,7 @@
 -- Touches horsegpt and horsegpt_lockbox only. Nothing in mail, fleet_ops or yalls_id.
 
 create table if not exists horsegpt_lockbox.dm_message_buttons (
-  id bigint generated always as identity primary key,
+  id uuid primary key default gen_random_uuid(),
   message_id uuid not null references horsegpt_lockbox.dm_messages (id) on delete cascade,
   slot smallint not null check (slot between 1 and 6),
   kind text not null check (kind in ('offer', 'book', 'rsvp', 'pay', 'open')),

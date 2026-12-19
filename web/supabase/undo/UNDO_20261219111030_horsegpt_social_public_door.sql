@@ -1,4 +1,4 @@
--- Undo 20261219111000 (Corral W22). Removes the public door views; visitors see nothing from Corral again.
+-- Undo 20261219111030 (Corral W22). Removes the public door views; visitors see nothing from Corral again.
 begin;
 drop view if exists horsegpt.public_groups_v;
 drop view if exists horsegpt.public_pages_v;

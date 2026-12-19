@@ -50,4 +50,4 @@ drop function if exists horsegpt.dm_messages_view(uuid, timestamptz, integer, uu
 delete from horsegpt.feature_switches where key in ('messages_topics_on', 'messages_communities_on');
 delete from horsegpt.system_settings where key = 'messages_topic_older_days';
 drop policy if exists community_groups_select on horsegpt.community_groups;
-drop policy if exists communities_select on horsegpt.communities;
+drop policy if exists communities_select on horsegpt.chat_communities;

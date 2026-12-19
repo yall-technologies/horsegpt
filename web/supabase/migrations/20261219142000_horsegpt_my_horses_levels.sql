@@ -133,7 +133,7 @@ create index if not exists horse_lent_cards_to_user on horsegpt.horse_lent_cards
 alter table horsegpt.horse_lent_cards enable row level security;
 
 create table if not exists horsegpt.horse_lent_opens (
-  id bigint generated always as identity primary key,
+  id uuid primary key default gen_random_uuid(),
   card_id uuid not null references horsegpt.horse_lent_cards (id) on delete cascade,
   opened_by uuid,
   opened_at timestamptz not null default now()

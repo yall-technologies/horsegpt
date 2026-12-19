@@ -2,7 +2,7 @@
 --   link_cards holds one row per web address (by its sha-256), filled only by the server's link reader (service key)
 --   after an https-only, private-address-blocked fetch. Members read cards; nobody else writes them.
 --   Settings: how old a card can get before it is read again, how long the reader waits, and how many links in one
---   post get a card. The reader itself is switched by social_link_reader (20261219110000).
+--   post get a card. The reader itself is switched by social_link_reader (20261219110030).
 -- Additive only. Undo: supabase/undo/UNDO_20261219110400_*.sql.
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, label, category, unit) values

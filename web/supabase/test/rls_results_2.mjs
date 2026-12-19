@@ -106,7 +106,7 @@ await check("Admin settings refuse a value outside the bounds (confirmations 1 t
 await check("BET-1: no game table has a money, cents, stake or wager column", async () => {
   await asOwner();
   const bad = await n(`select count(*) n from information_schema.columns where table_schema = 'horsegpt'
-    and table_name in ('fan_picks', 'fan_pick_entries', 'fan_votes', 'trivia_questions', 'trivia_answers', 'challenges', 'challenge_members')
+    and table_name in ('fan_picks', 'fan_pick_entries', 'fan_votes', 'trivia_questions', 'trivia_answers', 'result_challenges', 'challenge_members')
     and (column_name like '%money%' or column_name like '%cents%' or column_name like '%stake%' or column_name like '%wager%' or column_name like '%odds%')`);
   expect(bad === 0, `${bad} money columns on game tables`);
 });

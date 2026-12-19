@@ -155,7 +155,7 @@ export const SETTINGS = {
   horse_media_page: { table: S, kind: "integer", owner: "my-horses", min: 12, max: 500 },
   horse_picker_most: { table: S, kind: "integer", owner: "my-horses", min: 100, max: 10000 },
   dna_kit_price_cents: { table: S, kind: "integer", owner: "my-horses", min: 0, max: 100000 },
-  // Corral (social) limits (change file 20261219110000, Phase 3 Track A). Each row's own range wins live.
+  // Corral (social) limits (change file 20261219110030, Phase 3 Track A). Each row's own range wins live.
   social_post_max_chars: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 5_000 },
   social_post_max_files: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 10 },
   social_comment_max_chars: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 5_000 },

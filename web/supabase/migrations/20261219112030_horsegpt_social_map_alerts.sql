@@ -5,7 +5,7 @@
 --   alert_reads. Distance is plain math (no map extension). Minors' check-ins follow the existing member-tag rule:
 --   only people connected to them see them. Admin switches: social_map, social_local, social_checkins,
 --   social_alerts, social_alerts_red_takeover. Local radius is an Admin setting.
--- Additive only. Undo: supabase/undo/UNDO_20261219112000_*.sql.
+-- Additive only. Undo: supabase/undo/UNDO_20261219112030_*.sql.
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, label, category, unit) values
   ('social_local_radius_miles', '50'::jsonb, false, false, 'How far Local and area alerts reach from my spot.', 'integer', 1, 500, 'Local: radius', 'Social', 'miles')

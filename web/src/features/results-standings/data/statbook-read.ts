@@ -81,7 +81,7 @@ export type Challenge = { id: string; title: string; kind: string; starts_on: st
 export type ChallengeMember = { challenge_id: string; member_id: string; points: number | null };
 export async function challenges(limit: number) {
   const sb = await supabaseServer();
-  const c = await rows<Challenge>(sb.from("challenges").select("id,title,kind,starts_on,ends_on,creator_id,scored_at").order("starts_on", { ascending: false }).limit(limit));
+  const c = await rows<Challenge>(sb.from("result_challenges").select("id,title,kind,starts_on,ends_on,creator_id,scored_at").order("starts_on", { ascending: false }).limit(limit));
   const m = await rows<ChallengeMember>(sb.from("challenge_members").select("challenge_id,member_id,points").in("challenge_id", c.rows.map((x) => x.id)));
   return { challenges: c, members: m, me: await me() };
 }

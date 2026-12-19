@@ -10,7 +10,7 @@ export function comeBackTool(tool: Tool, i: In) {
   switch (tool) {
     case "restore": return call<number>("dm_streak_restore", { p_thread: i.thread });
     case "hide_streaks": return call<null>("dm_streaks_hide_set", { p_hide: Boolean(i.on) });
-    case "note_set": return call<null>("note_set", { p_body: i.body, p_audience: i.audience ?? null });
+    case "note_set": return call<null>("dm_note_set", { p_body: i.body, p_audience: i.audience ?? null });
     case "note_clear": return call<null>("note_clear", {});
     case "contact_note": return call<null>("contact_note_set", { p_user: i.user, p_body: i.body ?? "" });
     case "birthday": return call<null>("birthday_set", { p_month: i.month ?? null, p_day: i.day ?? null, p_share: Boolean(i.on) });
