@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useEffect, useId, useRef } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { buttonClass } from "@core/ui";
 import { CAP_WORD } from "../config/caps";
 import { editCommentAction, replyAction, wordAction, type CommentState } from "./comment-actions";
@@ -40,16 +40,18 @@ export function ReplyForm({ postId, parent, max, label, pages = [] }: { postId: 
 export function EditForm({ postId, commentId, body, max }: { postId: string; commentId: string; body: string; max: number }) {
   const [s, run, pending] = useActionState<CommentState, FormData>(editCommentAction, {});
   const box = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
   useEffect(() => { if (s.done && box.current) box.current.open = false; }, [s]);
+  // The form mounts only while open, so the old text is not a second copy on the page.
   return (
-    <details ref={box} className="grid gap-2">
+    <details ref={box} className="grid gap-2" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary className="inline-flex min-h-12 cursor-pointer items-center rounded-[12px] px-3 font-semibold hover:bg-side">Edit</summary>
-      <form action={run} className="grid gap-2">
+      {open && <form action={run} className="grid gap-2">
         <input type="hidden" name="post" value={postId} /><input type="hidden" name="comment" value={commentId} />
         <Said s={s} />
         <textarea name="body" rows={2} maxLength={max} required defaultValue={s.text ?? body} aria-label="Edit your comment" className="input min-h-14 py-3 text-[16.5px]" />
         <button type="submit" disabled={pending} className={buttonClass("primary", "md", "justify-self-start")}>{pending ? "Saving…" : "Save"}</button>
-      </form>
+      </form>}
     </details>
   );
 }

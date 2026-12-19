@@ -73,7 +73,7 @@ export function HorseFilesUpload({ animalId, horseName, limits }: { animalId: st
         <label htmlFor="file-title">Name it <span className="font-normal text-muted">optional</span></label>
         <input id="file-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="AQHA papers" className="input min-h-14 md:min-h-12" />
       </div>
-      <input ref={input} id="horse-file-input" type="file" multiple accept="application/pdf,image/*,.pdf,.heic" className="sr-only"
+      <input ref={input} id="horse-file-input" type="file" multiple aria-label={`Pick files for ${horseName}`} accept="application/pdf,image/*,.pdf,.heic" className="sr-only"
         onChange={(e) => { setPicked(Array.from(e.target.files ?? []).slice(0, limits.files)); setErr(null); setDone(null); e.target.value = ""; }} data-testid="horse-file-input" />
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" icon="file" onClick={() => input.current?.click()} disabled={Boolean(busy)}>{picked.length ? "Pick different files" : "Pick PDF or photo"}</Button>
