@@ -1000,7 +1000,9 @@
    "about",
    "price_ref",
    "audience",
-   "created_at"
+   "created_at",
+   "turned_off_at",
+   "turned_off_reason"
   ],
   "community_members": [
    "community_id",
@@ -3585,7 +3587,9 @@
    "ended_at",
    "playback_url",
    "audience",
-   "created_at"
+   "created_at",
+   "turned_off_at",
+   "turned_off_reason"
   ],
   "subscriptions": [
    "id",
@@ -5442,6 +5446,38 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "admin_social_item_off": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_off",
+     "p_reason"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_off",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_social_telemetry": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "measure",
+     "value",
+     "alert",
+     "note"
+    ]
    }
   ],
   "admin_sport_result_decide": [
