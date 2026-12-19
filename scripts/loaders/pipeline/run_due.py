@@ -113,9 +113,12 @@ def apply(slug, sql, stats):
         raise SourceError("load_failed", f"Load into {', '.join(tables)} failed: {err}") from err
     passed = True
     for t, run_id in runs.items():
-        ok = quality.check(run_id, slug, t, since)
+        ok = False
+        try:
+            ok = quality.check(run_id, slug, t, since)
+        finally:  # the load_runs row is always closed, even if the checks themselves break
+            db.run(FINISH, run_id=run_id, after=count(t), status="ok" if ok else "checks_failed", note="")
         passed = passed and ok
-        db.run(FINISH, run_id=run_id, after=count(t), status="ok" if ok else "checks_failed", note="")
         print(f"{slug} {t}: before {before[t]} after {count(t)} quality {'ok' if ok else 'FAILED'}")
     return runs, passed
 

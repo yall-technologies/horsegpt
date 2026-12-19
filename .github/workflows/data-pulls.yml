@@ -19,6 +19,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pull:
+    # The owner database login only ever goes to main's code: a run started from any other branch stops here.
+    if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, linux, horsegpt]
     environment: data-pulls
     timeout-minutes: 55

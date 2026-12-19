@@ -25,7 +25,7 @@ def main(out_path, folder=None):
                 if not os.path.exists(path):
                     open(path, "wb").write(client.get(media["source_url"]).content)
                 text = client.pdf_text(path)
-            except Exception as err:  # noqa: BLE001 - one bad file must not stop the pull
+            except Exception as err:  # one bad file must not stop the pull
                 print(f"skip pdf {media['id']}: {err}")
                 if "BLOCKED" in str(err):
                     raise

@@ -37,7 +37,7 @@ def pull(out_path, year):
     for ev in EVENTS:
         try:
             rows = client.api("standings", {"year": year, "type": "world", "event": ev})[0].get("data") or []
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:
             print(f"skip standings {ev}: {err}")
             continue
         ids |= {r["ContestantId"] for r in rows if r.get("ContestantId")}
@@ -45,7 +45,7 @@ def pull(out_path, year):
         for cid in sorted(ids - done):
             try:
                 data, url = client.api("athlete", {"id": cid})
-            except Exception as err:  # noqa: BLE001
+            except Exception as err:
                 print(f"skip athlete {cid}: {err}")
                 if "BLOCKED" in str(err):
                     raise

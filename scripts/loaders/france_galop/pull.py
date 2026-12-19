@@ -17,7 +17,7 @@ def main(out_path, day_page="hier"):
         for mpath in client.meetings(day_page):
             try:
                 meet = client.races(mpath)
-            except Exception as err:  # noqa: BLE001
+            except Exception as err:
                 print(f"skip meeting {mpath}: {err}")
                 if "BLOCKED" in str(err):
                     raise
@@ -27,7 +27,7 @@ def main(out_path, day_page="hier"):
                     continue
                 try:
                     rec = client.race(rpath)
-                except Exception as err:  # noqa: BLE001
+                except Exception as err:
                     print(f"skip race {rpath}: {err}")
                     if "BLOCKED" in str(err):
                         raise

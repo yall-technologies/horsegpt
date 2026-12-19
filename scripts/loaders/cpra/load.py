@@ -49,8 +49,8 @@ def main(path):
             rows.append([p["id"], n, r["event"], r["round"], r["place"], r["contestant"], r["stock"], r["mark"],
                          money(r["money"]), p["link"], at])
     print(CREATE)
-    batches("raw.cpra_results_posts", posts)
-    batches("raw.cpra_results_rows", rows)
+    batches(sqllit.target("raw.cpra_results_posts", CREATE), posts)
+    batches(sqllit.target("raw.cpra_results_rows", CREATE), rows)
 
 
 if __name__ == "__main__":

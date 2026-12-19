@@ -33,6 +33,12 @@ class LitTest(unittest.TestCase):
             out = sqllit.lit(text)
             self.assertFalse(any(ord(c) < 0x20 or ord(c) == 0x7F for c in out), out)
 
+    def test_json_nul_and_surrogates(self):
+        out = sqllit.lit({"a": "x\x00\x00y", "b": "\\u0000", "c": "\ud800"}, jsonb=True)
+        self.assertNotIn("\\\\u0000\"", out.replace("\\\\\\\\u0000", ""))
+        self.assertIn("xy", out)
+        self.assertEqual(sqllit.lit("a\ud800b"), "E'a?b'")
+
     def test_non_finite_refused(self):
         for bad in (float("nan"), float("inf")):
             with self.assertRaises(ValueError):

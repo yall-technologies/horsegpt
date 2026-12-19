@@ -53,7 +53,7 @@ def tab_sql(path, pulled_at):
         for n, r in enumerate(data[start:start + 500], start=start + 1):
             r = r + [""] * (len(header) - len(r))
             values.append(f"({n}, " + ", ".join(lit(r[i]) for i in keep)
-                          + f", '{SHEET}{gid}', '{pulled_at}')")
+                          + f", {lit(f'{SHEET}{gid}')}, {lit(pulled_at)})")
         out.append(f"insert into {table} (row_number, {', '.join(cols)}, source_url, pulled_at) values\n"
                    + ",\n".join(values) + "\non conflict (row_number) do nothing;")
     return "\n".join(out)

@@ -1,0 +1,41 @@
+# Replay order for the yalls-backend change files from the site-pulls work (Dec 19 2026). File names sort
+# alphabetically, which is not the order they depend on, so this list is the order to apply them on a fresh
+# database (each with psql -1 -v ON_ERROR_STOP=1). Undo in reverse order. The live list of changes
+# (supabase_migrations.schema_migrations) records when each went live; this records what each needs first.
+# Files from other work (records_*, ident_*, statbook_*) keep their own order on their own branches.
+needs_before_first: [20261216_schema_snapshot_horsegpt_data, 20261218_schema_snapshot_raw_saddlebook]  # records of what predates git
+order:
+  - 20261219_load_saddlebook_nbha
+  - 20261219_raw_barrelentrypro
+  - 20261219_raw_barrelentrypro_events
+  - 20261219_raw_nbha_show_index
+  - 20261219_event_details_pedigree
+  - 20261219_pipeline_schema
+  - 20261219_raw_tdc_sheet
+  - 20261219_event_addresses_from_tdc
+  - 20261219_pipeline_alerts
+  - 20261219_raw_wpra_results_pull
+  - 20261219_event_address_parts
+  - 20261219_raw_sgp_pull
+  - 20261219_raw_prca_pull
+  - 20261219_raw_prca_nfr_average
+  - 20261219_raw_prca_daysheet
+  - 20261219_raw_cpra
+  - 20261219_pipeline_world_sources
+  - 20261219_raw_equipe
+  - 20261219_raw_pbr
+  - 20261219_raw_apra
+  - 20261219_raw_saddlebook_full  # written, not yet on the live list
+  - 20261219_pipeline_world_source_notes
+  - 20261219_raw_ewu
+  - 20261219_raw_cpra_prca_links
+  - 20261219_raw_france_galop
+  - 20261219_raw_france_galop_source_url
+  - 20261219_raw_cpra_cfr
+  - 20261219_raw_prca_athlete
+  - 20261219_raw_prca_writeup
+  - 20261219_raw_equipe_team_members
+  - 20261219_pipeline_ewu_apra_runner
+  - 20261219_pipeline_quality_row_filter
+  - 20261219_pipeline_quality_row_filter_json
+  - 20261219_role_three_way_reader

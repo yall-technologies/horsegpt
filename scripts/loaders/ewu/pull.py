@@ -20,7 +20,7 @@ def main(out_path, *years):
         for year in years:
             try:
                 urls = client.result_pdfs(year)
-            except Exception as err:  # noqa: BLE001
+            except Exception as err:
                 print(f"skip year {year}: {err}")
                 continue
             for url in urls:
@@ -31,7 +31,7 @@ def main(out_path, *years):
                     if not os.path.exists(path):
                         open(path, "wb").write(client.get(url).content)
                     text = client.pdf_text(path)
-                except Exception as err:  # noqa: BLE001 - one bad file must not stop the pull
+                except Exception as err:  # one bad file must not stop the pull
                     print(f"skip pdf {url}: {err}")
                     if "BLOCKED" in str(err):
                         raise

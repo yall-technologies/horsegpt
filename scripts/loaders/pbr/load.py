@@ -52,8 +52,8 @@ def main(path):
         events.append([e["ems_id"], e["season"], e["tour"], e["tour_name"], e["label"], e["heads"], len(e["tables"]),
                        n, e["source_url"], e["pulled_at"]])
     print(CREATE)
-    batches("raw.pbr_events", events)
-    batches("raw.pbr_result_rows", rows)
+    batches(sqllit.target("raw.pbr_events", CREATE), events)
+    batches(sqllit.target("raw.pbr_result_rows", CREATE), rows)
 
 
 if __name__ == "__main__":

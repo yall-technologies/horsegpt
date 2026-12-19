@@ -18,7 +18,7 @@ def main(out_path, *only):
             for tour, tour_name in client.tours(season):
                 try:
                     evs = client.events(season, tour)
-                except Exception as err:  # noqa: BLE001
+                except Exception as err:
                     print(f"skip events {season} {tour}: {err}")
                     continue
                 for ev in evs:
@@ -26,7 +26,7 @@ def main(out_path, *only):
                         continue
                     try:
                         rec = client.results(ev["ems_id"])
-                    except Exception as err:  # noqa: BLE001
+                    except Exception as err:
                         print(f"skip event {ev['ems_id']}: {err}")
                         if "BLOCKED" in str(err):
                             raise

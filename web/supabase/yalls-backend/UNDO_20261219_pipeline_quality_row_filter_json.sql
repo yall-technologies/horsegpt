@@ -6,3 +6,4 @@ update pipeline.quality_rules q set row_filter = b.row_filter
  where q.source_slug = b.source_slug and q.field = b.field;
 comment on column pipeline.quality_rules.row_filter is
   'SQL condition on the loaded table limiting which rows the rule measures; null = all rows. Admin-set only.';
+drop table if exists pipeline.bak_20261219_row_filter;

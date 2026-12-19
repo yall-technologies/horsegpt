@@ -60,13 +60,14 @@ def main(ids):
                  e.get("StockName"), url, at] for e in entries(page.get("data"))]
         if rows:
             values = ",\n".join("(" + ", ".join(lit(v) for v in r) + ")" for r in rows)
-            print(f"insert into raw.prca_daysheet_pull values\n{values}\non conflict do nothing;")
+            into = sqllit.target("raw.prca_daysheet_pull", CREATE)
+            print(f"insert into {into} values\n{values}\non conflict do nothing;")
         res, rurl = client.api("results", {"rodeoid": rid})
         text = ((res.get("data") or [{}])[0] or {}).get("ApResults") or ""
         lines = [[int(rid), ev, place, name, mark, money, rurl, at]
                  for ev, place, name, mark, money in summary_lines(text)]
         if lines:
-            print("insert into raw.prca_summary_results_pull values\n" + ",\n".join(
+            print(f"insert into {sqllit.target('raw.prca_summary_results_pull', CREATE)} values\n" + ",\n".join(
                 "(" + ", ".join(lit(v) for v in r) + ")" for r in lines) + "\non conflict do nothing;")
 
 

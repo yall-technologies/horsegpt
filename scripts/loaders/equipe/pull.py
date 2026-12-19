@@ -19,7 +19,7 @@ def main(out_path, limit="100000"):
         for m in todo:
             try:
                 rec = client.meeting(m["id"])
-            except Exception as err:  # noqa: BLE001 - one bad meeting must not stop the pull
+            except Exception as err:  # one bad meeting must not stop the pull
                 print(f"skip meeting {m['id']}: {err}")
                 if "BLOCKED" in str(err):
                     raise

@@ -21,6 +21,8 @@ def build(raw, cols):
     """Return (sql, params) for a row_filter; raise ValueError for anything not allow-listed."""
     if not raw:
         return "true", {}
+    if not isinstance(raw, str):
+        raise ValueError("row_filter must be JSON text")
     if any(mark in raw for mark in BANNED):
         raise ValueError("row_filter holds a banned character")
     conds = json.loads(raw)
@@ -29,7 +31,7 @@ def build(raw, cols):
     parts, params = [], {}
     for i, cond in enumerate(conds):
         column, op = cond.get("column"), cond.get("op")
-        if column not in cols:
+        if not isinstance(column, str) or not isinstance(op, str) or column not in cols:
             raise ValueError(f"row_filter column {column!r} is not on the table")
         params[f"rf_c{i}"] = column
         if op == "not_match" and isinstance(cond.get("value"), str):

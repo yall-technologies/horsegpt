@@ -74,7 +74,7 @@ def backend_check() -> None:
         for f in os.listdir(d)
         if f.endswith(".sql") and not f.startswith("UNDO_") and f[:8] >= BACKEND_SINCE
     )
-    url = env("BACKEND_DB_URL_READONLY")
+    url = env("BACKEND_DB_URL_READONLY")  # a missing secret is already a miss (env() records it), so the check fails
     if not url:
         return
     live = [v for v in subprocess.check_output(["psql", url, "-At", "-c", BACKEND_LIST], text=True).split() if v]
