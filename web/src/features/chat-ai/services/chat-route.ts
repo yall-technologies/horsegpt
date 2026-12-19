@@ -1,7 +1,7 @@
 import { quotaBlock } from "../domain/chat-limit";
 import { NextResponse, after } from "next/server";
 import { z } from "zod";
-import type { ModelMessage } from "ai";
+import type { ModelMessage } from "@core/ai/sdk-types";
 import { supabaseServer, getMe } from "@core/supabase/server";
 import { answer, streamAnswer, NoModelAvailable } from "@core/ai";
 import type { Citation } from "../domain/chat-types";

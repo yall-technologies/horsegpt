@@ -1,6 +1,6 @@
 import "server-only";
-import { generateText, type ModelMessage } from "ai";
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import type { ModelMessage } from "ai";
+import { makeProvider, type BillingSource, type ChatModel, type ProviderConfig } from "./port";
 import type { Route } from "./model-route";
 
 // Smart model routing on Ollama Cloud (Kinnon, 2026-12-16: "use Ollama, not Vercel AI"; "smart routing").
@@ -12,7 +12,9 @@ import type { Route } from "./model-route";
 // models, at most MAX_SLOTS tries per answer. With no Ollama key set there is no model: NoModelAvailable.
 // Change models with environment settings only; no code change needed. Model names: https://ollama.com/api/tags
 // The one place that opens a model connection; every app reaches models through @core/ai.
-export type Slot = { label: string; model: Parameters<typeof generateText>[0]["model"] };
+export type Slot = { label: string; model: ChatModel; billing: BillingSource };
+/** A member's own key (BYOK): used alone, never mixed with platform keys. */
+export type OwnModel = ProviderConfig & { model: string };
 
 const MODELS: Record<Route, () => string> = {
   fast: () => process.env.OLLAMA_MODEL_FAST || "deepseek-v4.1-flash",
@@ -52,15 +54,20 @@ export function describeRouting() {
   return { keys, routes, baseUrl: process.env.OLLAMA_BASE_URL || "https://ollama.com/v1", maxSlots: MAX_SLOTS, firstChunkMs: FIRST_CHUNK_MS };
 }
 
-/** The models to try for a route, best first. */
-export function slots(route: Route): Slot[] {
+/** The models to try for a route, best first. A member's own key (BYOK) replaces the platform chain. */
+export async function slots(route: Route, own?: OwnModel): Promise<Slot[]> {
+  if (own) {
+    const p = await makeProvider(own);
+    return [{ label: `byok/${p.kind}/${own.model}`, model: p.chatModel(own.model), billing: "byok" }];
+  }
   const keys = ollamaKeys();
   if (keys.length === 0) throw new NoModelAvailable("No Ollama key is set (OLLAMA_API_KEY). Add it in the app's environment settings.");
-  const base = process.env.OLLAMA_BASE_URL || "https://ollama.com/v1";
-  const providers = keys.map((apiKey, i) => createOpenAICompatible({ name: i === 0 ? "ollama" : "ollama-backup", baseURL: base, apiKey }));
+  const baseUrl = process.env.OLLAMA_BASE_URL || undefined;
+  const providers = await Promise.all(keys.map((apiKey, i) =>
+    makeProvider({ kind: "ollama", apiKey, baseUrl, label: i === 0 ? "ollama" : "ollama-backup", billing: "platform" })));
   const out: Slot[] = [];
   for (const name of slotNames(route)) {
-    providers.forEach((p, i) => out.push({ label: `ollama/${name}${i ? " (backup key)" : ""}`, model: p.chatModel(name) }));
+    providers.forEach((p, i) => out.push({ label: `ollama/${name}${i ? " (backup key)" : ""}`, model: p.chatModel(name), billing: "platform" }));
   }
   return out.slice(0, MAX_SLOTS);
 }

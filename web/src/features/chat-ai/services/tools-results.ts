@@ -3,7 +3,7 @@ import { fromPlacings, fromProgeny, fromSales, fromStandings } from "../domain/w
 import { z } from "zod";
 import { findResults, resultsFor, findEvents, eventPlacings, standingsBoards, standings, boardLabel, sireProgeny, findSales, incentivePayouts, placeLabel } from "@/lib/data/results-read";
 import { money } from "../domain/chat-tools-shared";
-import { tool, type ToolSet } from "ai";
+import { tool, type ToolSet } from "@core/ai/sdk-types";
 import type { ToolCtx } from "../domain/tool-ctx";
 
 export function toolsResults({ sb, cite, keep }: ToolCtx): ToolSet {

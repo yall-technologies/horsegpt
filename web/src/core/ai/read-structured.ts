@@ -13,11 +13,11 @@ export async function readStructured<T extends z.ZodType>(opts: { system: string
   const errors: string[] = [];
   const shape = JSON.stringify(z.toJSONSchema(opts.schema));
   const system = `${opts.system}\nReply with ONLY one JSON object, no other words, that matches this JSON schema:\n${shape}`;
-  for (const slot of slots("vision")) {
+  for (const slot of await slots("vision")) {
     const t0 = Date.now();
     try {
       const result = await generateText({ model: slot.model, system, messages: opts.messages, maxRetries: 0, timeout: 55_000 });
-      await recordUsage({ label: slot.label, route: "vision", job: "read", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, ms: Date.now() - t0 }, opts.usage);
+      await recordUsage({ label: slot.label, billing: slot.billing, route: "vision", job: "read", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, ms: Date.now() - t0 }, opts.usage);
       const raw = parseJsonObject(result.text);
       let checked = opts.schema.safeParse(raw);
       if (!checked.success && opts.repair && raw) checked = opts.schema.safeParse(opts.repair(raw));
@@ -25,7 +25,7 @@ export async function readStructured<T extends z.ZodType>(opts: { system: string
       errors.push(`${slot.label}: reply did not match the schema${raw ? ` (${checked.error.issues.slice(0, 2).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")})` : " (not JSON)"}`);
     } catch (e) {
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
-      await recordUsage({ label: slot.label, route: "vision", job: "read", ms: Date.now() - t0, outcome: "failed" }, opts.usage);
+      await recordUsage({ label: slot.label, billing: slot.billing, route: "vision", job: "read", ms: Date.now() - t0, outcome: "failed" }, opts.usage);
     }
   }
   throw new NoModelAvailable(errors.join(" | "));

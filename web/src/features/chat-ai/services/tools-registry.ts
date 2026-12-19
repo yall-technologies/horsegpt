@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { searchHorses, getPedigree, getFoals, pathLabel, REGISTRY_SOURCE } from "@/lib/registry";
-import { tool, type ToolSet } from "ai";
+import { tool, type ToolSet } from "@core/ai/sdk-types";
 import type { ToolCtx } from "../domain/tool-ctx";
 
 export function toolsRegistry({ cite, registryError }: ToolCtx): ToolSet {

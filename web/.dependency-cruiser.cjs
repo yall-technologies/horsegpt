@@ -28,6 +28,13 @@ module.exports = {
       to: { path: "^src/features/[^/]+/", pathNot: "^src/features/[^/]+/(index|server)\\.ts$" },
     },
     {
+      name: "no-ai-sdk-outside-core",
+      comment: "AI vendor SDKs live only in src/core/ai (LLMProviderPort). Apps import @core/ai or @core/ai/sdk-types.",
+      severity: "error",
+      from: { pathNot: "^src/core/ai/" },
+      to: { path: "node_modules/(ai|@ai-sdk/[^/]+|openai|@anthropic-ai/[^/]+|@google/genai|ollama)/" },
+    },
+    {
       name: "no-circular",
       comment: "Import loops make splitting files unsafe.",
       severity: "error",

@@ -6,7 +6,7 @@ import { findFacts } from "./find-facts";
 import { learnFacts } from "./learn-facts";
 import { z } from "zod";
 import { money } from "../domain/chat-tools-shared";
-import { tool, type ToolSet } from "ai";
+import { tool, type ToolSet } from "@core/ai/sdk-types";
 import type { ToolCtx } from "../domain/tool-ctx";
 
 export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {

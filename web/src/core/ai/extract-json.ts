@@ -10,17 +10,17 @@ import { NoModelAvailable, charsIn, slots } from "./models";
 export async function extractJson(opts: { system: string; prompt: string; route?: Route; parse: (text: string) => unknown | null; usage?: UsageCtx }) {
   const errors: string[] = [];
   const route = opts.route ?? "fast";
-  for (const slot of slots(route)) {
+  for (const slot of await slots(route)) {
     const t0 = Date.now();
     try {
       const result = await generateText({ model: slot.model, system: opts.system, prompt: opts.prompt, maxRetries: 0, timeout: 60_000 });
-      await recordUsage({ label: slot.label, route, job: "extract", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, inChars: charsIn(opts), outChars: result.text.length, ms: Date.now() - t0 }, opts.usage);
+      await recordUsage({ label: slot.label, billing: slot.billing, route, job: "extract", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, inChars: charsIn(opts), outChars: result.text.length, ms: Date.now() - t0 }, opts.usage);
       const out = opts.parse(result.text);
       if (out !== null) return { output: out, model: slot.label };
       errors.push(`${slot.label}: reply was not JSON`);
     } catch (e) {
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
-      await recordUsage({ label: slot.label, route, job: "extract", ms: Date.now() - t0, outcome: "failed" }, opts.usage);
+      await recordUsage({ label: slot.label, billing: slot.billing, route, job: "extract", ms: Date.now() - t0, outcome: "failed" }, opts.usage);
     }
   }
   throw new NoModelAvailable(errors.join(" | "));

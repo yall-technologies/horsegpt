@@ -1,5 +1,5 @@
 import "server-only";
-import { tool } from "ai";
+import { tool } from "@core/ai/sdk-types";
 import { AGENT_ACTIONS } from "../config/agent-actions";
 import { NEVER } from "./agent-policy";
 

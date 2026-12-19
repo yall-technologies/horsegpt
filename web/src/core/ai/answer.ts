@@ -8,7 +8,7 @@ import { routeOf, type AnswerOpts } from "./answer-opts";
 export async function answer(opts: AnswerOpts) {
   const errors: string[] = [];
   const route = routeOf(opts);
-  for (const slot of slots(route)) {
+  for (const slot of await slots(route, opts.own)) {
     const t0 = Date.now();
     try {
       const result = await generateText({
@@ -22,11 +22,11 @@ export async function answer(opts: AnswerOpts) {
         maxRetries: 0,
         timeout: 60_000,
       });
-      await recordUsage({ label: slot.label, route, job: "chat", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, inChars: charsIn(opts), outChars: result.text.length, ms: Date.now() - t0, outcome: errors.length ? "backup" : "ok" }, opts.usage);
+      await recordUsage({ label: slot.label, billing: slot.billing, route, job: "chat", inputTokens: result.totalUsage.inputTokens, outputTokens: result.totalUsage.outputTokens, inChars: charsIn(opts), outChars: result.text.length, ms: Date.now() - t0, outcome: errors.length ? "backup" : "ok" }, opts.usage);
       return { text: result.text, steps: result.steps, model: `${slot.label} · ${route}`, modelLabel: memberLabel(opts.choice) };
     } catch (e) {
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
-      await recordUsage({ label: slot.label, route, job: "chat", ms: Date.now() - t0, outcome: "failed" }, opts.usage);
+      await recordUsage({ label: slot.label, billing: slot.billing, route, job: "chat", ms: Date.now() - t0, outcome: "failed" }, opts.usage);
     }
   }
   throw new NoModelAvailable(errors.join(" | "));

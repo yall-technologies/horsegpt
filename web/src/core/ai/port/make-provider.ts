@@ -1,0 +1,27 @@
+// Builds an LLMProviderPort from a config. Every kind speaks the OpenAI-compatible protocol, so one lean SDK
+// covers all five; a kind can swap to its native SDK here without any caller changing.
+// byok-custom and openai-compat with a member-given address pass the SSRF check first.
+import "server-only";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { checkEndpoint } from "@core/net";
+import { OFFICIAL_URLS } from "./official-urls";
+import type { LLMProviderPort, ProviderConfig } from "./types";
+
+export class ProviderRefused extends Error {}
+
+async function baseUrlFor(cfg: ProviderConfig): Promise<string> {
+  const official = OFFICIAL_URLS[cfg.kind];
+  const wanted = cfg.baseUrl?.trim() || official;
+  if (!wanted) throw new ProviderRefused(`${cfg.kind} needs an address`);
+  if (cfg.billing === "platform" && wanted === official) return wanted;
+  const checked = await checkEndpoint(wanted);
+  if (!checked.ok) throw new ProviderRefused(checked.reason);
+  return checked.url.toString();
+}
+
+export async function makeProvider(cfg: ProviderConfig): Promise<LLMProviderPort> {
+  const baseURL = await baseUrlFor(cfg);
+  const label = cfg.label ?? cfg.kind;
+  const sdk = createOpenAICompatible({ name: label, baseURL, apiKey: cfg.apiKey });
+  return { kind: cfg.kind, label, billing: cfg.billing, chatModel: (name) => sdk.chatModel(name) };
+}

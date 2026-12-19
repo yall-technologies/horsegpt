@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { findAppHorses, findAppPages, horsesOfPage, horseFacts, horsePath } from "@/lib/app-records";
-import { tool, type ToolSet } from "ai";
+import { tool, type ToolSet } from "@core/ai/sdk-types";
 import type { ToolCtx } from "../domain/tool-ctx";
 
 export function toolsAppRecords({ sb, cite }: ToolCtx): ToolSet {

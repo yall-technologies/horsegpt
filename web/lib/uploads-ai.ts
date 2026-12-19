@@ -1,5 +1,5 @@
 import "server-only";
-import type { ModelMessage } from "ai";
+import type { ModelMessage } from "@core/ai/sdk-types";
 import { readStructured } from "@core/ai";
 import { EXTRACT_SYSTEM, FileReadSchema, mergeReads, parseFileRead, repairFileRead, textChunks, personName, type FileRead, type MatchContext, type RegistryFoal, type RegistryHit, normName, type Extraction } from "@/lib/extract/core";
 import { FLYER_SYSTEM, FlyerReadSchema, type FlyerRead } from "@/lib/extract/flyer";

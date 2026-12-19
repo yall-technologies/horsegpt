@@ -8,7 +8,7 @@ import { quickLogLink } from "@/lib/quick-log-link";
 import { FEATURES, money } from "../domain/chat-tools-shared";
 import { calcSchema } from "../domain/calc-schema";
 import { calculate } from "./calculate";
-import { tool, type ToolSet } from "ai";
+import { tool, type ToolSet } from "@core/ai/sdk-types";
 import type { Action, ToolCtx } from "../domain/tool-ctx";
 
 export function toolsHowto({ cite, actions }: ToolCtx): ToolSet {

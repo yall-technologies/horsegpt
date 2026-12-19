@@ -1,5 +1,5 @@
 import "server-only";
-import { tool, type ToolSet } from "ai";
+import { tool, type ToolSet } from "@core/ai/sdk-types";
 import { z } from "zod";
 import { listHorses, callName } from "@/lib/data/care";
 import { searchEvents, getEventPage } from "@/lib/data/events";

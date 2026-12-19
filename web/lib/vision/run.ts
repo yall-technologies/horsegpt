@@ -1,5 +1,5 @@
 import "server-only";
-import type { ModelMessage } from "ai";
+import type { ModelMessage } from "@core/ai/sdk-types";
 import type { z } from "zod";
 import { readStructured, type ModelChoice } from "@core/ai";
 import { VISION_MAX_IMAGES, type ReviewKind } from "./kinds";

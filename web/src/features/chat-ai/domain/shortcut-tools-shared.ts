@@ -1,5 +1,5 @@
 import "server-only";
-import { tool } from "ai";
+import { tool } from "@core/ai/sdk-types";
 import { when } from "@/lib/events-core";
 
 export const SHORTCUT_PROMPT = `Shortcuts: when the member wants to DO something at an event or program, call the matching tool, then say in one or two plain sentences what the button does. Never say you entered, signed up or nominated anyone: the member confirms by tapping the button and then the send button on the screen it opens.

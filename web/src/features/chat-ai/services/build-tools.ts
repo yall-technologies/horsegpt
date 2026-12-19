@@ -1,7 +1,7 @@
 import "server-only";
 import { saveDbFacts } from "./save-db-facts";
 import { type DbFact } from "../domain/wiki-db-core";
-import { type ToolSet } from "ai";
+import { type ToolSet } from "@core/ai/sdk-types";
 import { RegistryUnavailable } from "@/lib/registry";
 import type { Citation } from "../domain/chat-types";
 import type { Action, ToolCtx, WikiCtx } from "../domain/tool-ctx";

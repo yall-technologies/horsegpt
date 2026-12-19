@@ -1,5 +1,5 @@
 import "server-only";
-import { tool } from "ai";
+import { tool } from "@core/ai/sdk-types";
 import { standings } from "@/lib/data/results-read";
 import { SHORTCUT_PROMPT } from "../domain/shortcut-tools-shared";
 import { money } from "../domain/chat-tools-shared";

@@ -1,11 +1,12 @@
 import "server-only";
 import { supabaseService } from "@core/supabase/service";
 import { capUsd, estimateCostUsd, modelName } from "./cost";
+import type { BillingSource } from "./port";
 
 // Every model call writes one row to horsegpt.ai_usage (admin "AI and cost" reads it) and the monthly cap
 // (month-cost.ts) reads the sum. Never breaks an answer: errors are only logged.
 export type UsageCtx = { userId?: string | null; conversationId?: string | null };
-export type Usage = { label: string; route: string; job: string; inputTokens?: number; outputTokens?: number; ms: number; outcome?: "ok" | "backup" | "failed" | "stopped"; costUsd?: number; inChars?: number; outChars?: number };
+export type Usage = { label: string; route: string; job: string; inputTokens?: number; outputTokens?: number; ms: number; outcome?: "ok" | "backup" | "failed" | "stopped"; costUsd?: number; inChars?: number; outChars?: number; billing?: BillingSource };
 
 export async function recordUsage(u: Usage, ctx: UsageCtx = {}) {
   const sb = supabaseService();
@@ -16,8 +17,8 @@ export async function recordUsage(u: Usage, ctx: UsageCtx = {}) {
   const { error } = await sb.from("ai_usage").insert({
     user_id: ctx.userId ?? null, conversation_id: ctx.conversationId ?? null,
     job: `${u.job}:${u.route}`.slice(0, 30), provider: /^ollama/.test(u.label) ? "ollama" : "other", model: modelName(u.label).slice(0, 120),
-    input_tokens: input, output_tokens: output, cost_usd: u.costUsd ?? estimateCostUsd(u.label, input, output),
-    outcome: u.outcome ?? "ok", ms: Math.round(u.ms),
+    input_tokens: input, output_tokens: output, cost_usd: u.billing === "byok" ? 0 : u.costUsd ?? estimateCostUsd(u.label, input, output),
+    outcome: u.outcome ?? "ok", ms: Math.round(u.ms), billing_source: u.billing ?? "platform",
   });
   if (error) console.error("ai usage record", error.message);
 }

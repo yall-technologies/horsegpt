@@ -3,7 +3,8 @@
 import "server-only";
 
 export { pickRoute, memberLabel, type ModelChoice, type Route } from "./model-route";
-export { NoModelAvailable, deepAvailable, describeRouting } from "./models";
+export { NoModelAvailable, deepAvailable, describeRouting, type OwnModel } from "./models";
+export { makeProvider, ProviderRefused, capabilitiesSchema, fitsContext, type Capabilities, type LLMProviderPort, type ProviderConfig, type ProviderKind, type BillingSource } from "./port";
 export { monthlyCap, type CapState } from "./month-cost";
 export { recordUsage, type Usage, type UsageCtx } from "./usage";
 export { answer } from "./answer";
@@ -11,3 +12,4 @@ export { streamAnswer, type AnswerEvent } from "./stream-answer";
 export { readStructured } from "./read-structured";
 export { extractJson } from "./extract-json";
 export { webSearch, type WebHit, type Recency, type SearchReport } from "./web-search";
+export { tool, type ToolSet, type ModelMessage } from "./sdk-types";
