@@ -5,6 +5,7 @@ name: db-backup
 # Member data never leaves Kinnon's machines: nothing is uploaded as a GitHub artifact.
 on:
   workflow_dispatch:
+  workflow_call:   # db-apply.yml takes this backup right before any change to live
   pull_request:
     paths:
       - .github/workflows/db-backup.yml

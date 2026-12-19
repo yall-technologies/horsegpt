@@ -1,0 +1,124 @@
+name: db-apply
+# The database pipeline (SYNC-1). Started by hand only. Nothing is written to live until Kinnon approves the
+# "db-live" environment after reading the plan. Order: plan (read only) -> Kinnon's approval -> full backup with
+# restore check -> dry run (all files in one transaction, rolled back) -> apply each file in its own transaction
+# and record it on live's list -> three-way match (main = horsegpt.com = live's list).
+# Needs: environment "db-live" with Kinnon as required reviewer (the guard refuses to run without it),
+# secrets SUPABASE_DB_URL, SUPABASE_DB_URL_READONLY, VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_TEAM_ID.
+on:
+  workflow_dispatch:
+    inputs:
+      expected:
+        description: "Exact versions you approved, in order, comma separated (e.g. 20261219042000,20261219042100)"
+        required: true
+      source_ref:
+        description: "Branch the change files come from (main, or the branch whose bundle ships before its code)"
+        required: true
+        default: main
+      dry_run_only:
+        description: "Stop after the dry run (nothing is kept on live)"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: db-apply
+  cancel-in-progress: false
+jobs:
+  plan:
+    name: plan (read only)
+    runs-on: [self-hosted, linux, horsegpt]
+    steps:
+      - name: Refuse unless started from main and db-live needs a reviewer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF" = "refs/heads/main" || { echo "REFUSED: start this workflow from main"; exit 1; }
+          n=$(curl -sSf -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/environments/db-live" \
+            | python3 -c 'import json,sys; print(sum(1 for r in json.load(sys.stdin).get("protection_rules", []) if r.get("type") == "required_reviewers"))') \
+            || { echo "REFUSED: environment db-live does not exist"; exit 1; }
+          test "$n" -ge 1 || { echo "REFUSED: environment db-live has no required reviewer"; exit 1; }
+          echo "db-live requires approval: ok"
+      - uses: actions/checkout@v4          # the pipeline itself always comes from main
+      - uses: actions/checkout@v4          # the change files come from source_ref
+        with:
+          ref: ${{ inputs.source_ref }}
+          path: src
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Plan
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL_READONLY }}
+          EXPECTED: ${{ inputs.expected }}
+          MIG_DIR: src/web/supabase/migrations
+          UNDO_DIR: src/web/supabase/undo
+        run: python3 scripts/db_apply.py plan
+
+  approve:
+    name: Kinnon approves
+    needs: plan
+    runs-on: [self-hosted, linux, horsegpt]
+    environment: db-live
+    steps:
+      - env:
+          EXPECTED: ${{ inputs.expected }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+        run: echo "Approved by $GITHUB_ACTOR for $EXPECTED from $SOURCE_REF"
+
+  backup:
+    needs: approve
+    uses: ./.github/workflows/db-backup.yml
+    secrets: inherit
+
+  apply:
+    name: dry run, apply, record
+    needs: backup
+    runs-on: [self-hosted, linux, horsegpt]
+    steps:
+      - uses: actions/checkout@v4          # the pipeline itself always comes from main
+      - uses: actions/checkout@v4          # the change files come from source_ref
+        with:
+          ref: ${{ inputs.source_ref }}
+          path: src
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Dry run (rolled back)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          EXPECTED: ${{ inputs.expected }}
+          MIG_DIR: src/web/supabase/migrations
+          UNDO_DIR: src/web/supabase/undo
+        run: python3 scripts/db_apply.py dry-run
+      - name: Apply in order and record
+        if: ${{ !inputs.dry_run_only }}
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          EXPECTED: ${{ inputs.expected }}
+          MIG_DIR: src/web/supabase/migrations
+          UNDO_DIR: src/web/supabase/undo
+        run: python3 scripts/db_apply.py apply
+
+  match:
+    name: three-way match
+    needs: apply
+    if: ${{ !inputs.dry_run_only }}
+    runs-on: [self-hosted, linux, horsegpt]
+    steps:
+      - uses: actions/checkout@v4          # the pipeline itself always comes from main
+      - uses: actions/checkout@v4          # the change files come from source_ref
+        with:
+          ref: ${{ inputs.source_ref }}
+          path: src
+          fetch-depth: 0
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Three-way match
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
+          SUPABASE_DB_URL_READONLY: ${{ secrets.SUPABASE_DB_URL_READONLY }}
+        working-directory: src
+        run: python3 ../scripts/three_way_match.py

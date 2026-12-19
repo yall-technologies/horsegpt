@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Database pipeline (SYNC-1): apply change files to the live list, in order, each recorded.
+Used only by .github/workflows/db-apply.yml, which waits for Kinnon's approval before any write.
+
+  python3 scripts/db_apply.py plan      read only: list the files live doesn't have yet, refuse anything unsafe
+  python3 scripts/db_apply.py dry-run   run every pending file in one transaction, then roll it all back
+  python3 scripts/db_apply.py apply     run each pending file in its own transaction and record it on the list
+
+Needs DB_URL (the database to read or change) and EXPECTED (the exact versions approved, comma separated).
+A run stops at the first problem; nothing half-applied is left because every write is inside a transaction."""
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+MIG_DIR = Path(os.environ.get("MIG_DIR", "web/supabase/migrations"))
+UNDO_DIR = Path(os.environ.get("UNDO_DIR", "web/supabase/undo"))
+FILE_RE = re.compile(r"^(\d{14})_(.+)\.sql$")
+TXN_RE = re.compile(r"^\s*(begin|commit|rollback|start\s+transaction)\s*;", re.IGNORECASE | re.MULTILINE)
+LIST = "supabase_migrations.schema_migrations"
+# Safety timeouts are part of the pipeline's own safety, not business rules.
+GUARDS = "set local lock_timeout = '5s';\nset local statement_timeout = '15min';\n"
+
+
+class Refused(Exception):
+    pass
+
+
+def files() -> dict[str, Path]:
+    found = {m.group(1): p for p in MIG_DIR.iterdir() if (m := FILE_RE.match(p.name))}
+    return dict(sorted(found.items()))
+
+
+def psql(url: str, sql: str) -> str:
+    with tempfile.NamedTemporaryFile("w", suffix=".sql", delete=False) as f:
+        f.write("\\set ON_ERROR_STOP 1\n" + sql)
+    try:
+        run = subprocess.run(["psql", url, "-X", "-q", "-At", "-f", f.name], capture_output=True, text=True, check=False)
+    finally:
+        os.unlink(f.name)
+    if run.returncode:
+        raise Refused(f"database said:\n{run.stderr.strip()}")
+    return run.stdout
+
+
+def live_versions(url: str) -> list[str]:
+    return [v for v in psql(url, f"select version from {LIST} order by version;").split() if v]
+
+
+def pending(on_disk: dict[str, Path], live: list[str], expected: list[str]) -> list[str]:
+    """The versions to apply. Refuses drift, out-of-order files, missing undo, or a list that isn't the approved one."""
+    no_file = [v for v in live if v not in on_disk]
+    if no_file:
+        raise Refused(f"live has {len(no_file)} entries with no file ({', '.join(no_file)}): fix the history first")
+    todo = [v for v in on_disk if v not in live]
+    newest = max(live, default="")
+    early = [v for v in todo if v <= newest]
+    if early:
+        raise Refused(f"files {', '.join(early)} are older than live's newest entry {newest}: renumber them")
+    for v in todo:
+        p = on_disk[v]
+        if not (UNDO_DIR / f"UNDO_{p.name}").is_file():
+            raise Refused(f"{p.name} has no undo file (expected {UNDO_DIR}/UNDO_{p.name})")
+        unwrap(p)
+    if todo != expected:
+        raise Refused(f"pending is [{', '.join(todo) or 'nothing'}] but the approved list is [{', '.join(expected) or 'nothing'}]")
+    return todo
+
+
+def quote(s: str) -> str:
+    return "'" + s.replace("'", "''") + "'"
+
+
+def only_comments(text: str) -> bool:
+    return all(not ln.strip() or ln.strip().startswith("--") for ln in text.splitlines())
+
+
+def unwrap(p: Path) -> str:
+    """The file's statements. A file may wrap itself in one begin; ... commit; pair (the pipeline's own transaction
+    replaces it, same statements, same single transaction); any other transaction control is refused."""
+    text = p.read_text()
+    marks = list(TXN_RE.finditer(text))
+    if not marks:
+        return text
+    first, last = marks[0], marks[-1]
+    wrapped = (len(marks) == 2 and first.group(1).lower() == "begin" and last.group(1).lower() == "commit"
+               and only_comments(text[:first.start()]) and only_comments(text[last.end():]))
+    if not wrapped:
+        raise Refused(f"{p.name} controls transactions inside itself; only one outer begin; ... commit; is allowed")
+    return text[:first.start()] + "-- (outer begin; run by the pipeline)" + text[first.end():last.start()] + "-- (outer commit; run by the pipeline)" + text[last.end():]
+
+
+def body(p: Path) -> str:
+    v, name = FILE_RE.match(p.name).groups()
+    return (f"\\echo applying {p.name}\n{unwrap(p)}\n"
+            f"insert into {LIST} (version, name, statements) values ({quote(v)}, {quote(name)}, '{{}}');\n")
+
+
+def show(todo: list[str], on_disk: dict[str, Path]) -> None:
+    for v in todo:
+        p = on_disk[v]
+        print(f"  {p.name}  sha256 {hashlib.sha256(p.read_bytes()).hexdigest()[:16]}  undo UNDO_{p.name}")
+
+
+def main(mode: str) -> int:
+    url = os.environ.get("DB_URL", "")
+    if not url:
+        raise Refused("DB_URL is not set")
+    expected = [v.strip() for v in os.environ.get("EXPECTED", "").split(",") if v.strip()]
+    on_disk, live = files(), live_versions(url)
+    todo = pending(on_disk, live, expected)
+    print(f"live list: {len(live)} entries, newest {live[-1] if live else 'none'}; files: {len(on_disk)}; pending: {len(todo)}")
+    show(todo, on_disk)
+    if mode == "plan" or not todo:
+        return 0
+    if mode == "dry-run":
+        psql(url, "begin;\n" + GUARDS + "".join(body(on_disk[v]) for v in todo) + "rollback;\n")
+        print(f"DRY RUN OK: all {len(todo)} files ran in one transaction and were rolled back; live unchanged")
+        return 0
+    for v in todo:
+        psql(url, "begin;\n" + GUARDS + body(on_disk[v]) + "commit;\n")
+        print(f"APPLIED and recorded {on_disk[v].name}")
+    after = live_versions(url)
+    if after != list(on_disk):
+        raise Refused(f"after applying, live list ({len(after)}) still differs from files ({len(on_disk)})")
+    print(f"LIST MATCHES FILES: {len(after)} of {len(on_disk)}")
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or sys.argv[1] not in ("plan", "dry-run", "apply"):
+        sys.exit(__doc__)
+    try:
+        sys.exit(main(sys.argv[1]))
+    except Refused as e:
+        print(f"REFUSED: {e}", file=sys.stderr)
+        sys.exit(1)
