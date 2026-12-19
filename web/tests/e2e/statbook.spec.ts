@@ -20,7 +20,7 @@ test.describe("StatBook", () => {
     await page.goto("/results/me");
     await expect(page.getByRole("heading", { name: "My season" })).toBeVisible();
     await checkA11y(page, "my season");
-    await page.getByLabel("Event").fill("SAMPLE WINTER SERIES");
+    await page.getByRole("textbox", { name: "Event", exact: true }).fill("SAMPLE WINTER SERIES");
     await page.getByLabel("Paid on").fill("2026-12-01");
     await page.getByLabel("Amount (USD)").fill("60");
     await page.getByRole("button", { name: "Add a fee" }).click();
@@ -33,20 +33,24 @@ test.describe("StatBook", () => {
   test("review runs: a rider confirms a run someone else added", async ({ page }) => {
     const other = await signUpMember(page, "sb-owner");
     const owner = await userId(other);
-    await sql(`insert into horsegpt.app_runs (owner_id, event_name, rider_name, horse_name, run_on, time_text) values ($1, 'SAMPLE DRAG', 'SAMPLE RIDER', 'SAMPLE HORSE', current_date, '15.234')`, [owner]);
+    const rider = `SAMPLE RIDER ${Date.now()}`;
+    await sql(`insert into horsegpt.app_runs (owner_id, event_name, rider_name, horse_name, run_on, time_text) values ($1, 'SAMPLE DRAG', $2, 'SAMPLE HORSE', current_date, '15.234')`, [owner, rider]);
     await page.context().clearCookies();
     await signUpMember(page, "sb-reviewer");
     await page.goto("/results/review");
-    await expect(page.getByText("SAMPLE RIDER on SAMPLE HORSE")).toBeVisible();
+    const row = page.getByRole("listitem").filter({ hasText: `${rider} on SAMPLE HORSE` });
+    await expect(row).toBeVisible();
     await checkA11y(page, "review runs");
-    await page.getByRole("button", { name: "Yes, that's right" }).first().click();
-    await expect(page.getByText("Thanks. Your confirm counts.")).toBeVisible();
+    await row.getByRole("button", { name: "Yes, that's right" }).click();
+    // The row redraws with the member's vote on it, and offers to take it back.
+    await expect(row.getByText("you confirmed it")).toBeVisible();
+    await expect(row.getByRole("button", { name: "Take back my vote" })).toBeVisible();
   });
 
   test("following and fan games: follow a horse; picks are points only", async ({ page }) => {
     await signUpMember(page, "sb-fan");
     await page.goto("/results/following");
-    await page.getByLabel("Name").fill("SAMPLE FAST GIRL");
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill("SAMPLE FAST GIRL");
     await page.getByLabel("Link or id").fill("barrel:sample-fast-girl");
     await page.getByRole("button", { name: "Follow", exact: true }).click();
     await expect(page.getByText("Following. Alerts come when results post.")).toBeVisible();
@@ -55,10 +59,11 @@ test.describe("StatBook", () => {
     await expect(page.getByText(/Points only: there is never money/)).toBeVisible();
     await expect(page.getByText(/\bbet\b|\bodds\b|wager/i)).toHaveCount(0);
     await checkA11y(page, "fan games");
-    await page.getByRole("button", { name: "Pick", exact: true }).first().click();
+    const pick = page.getByRole("listitem").filter({ hasText: "SAMPLE OPEN 1D" }).first();
+    await pick.getByRole("button", { name: "Pick", exact: true }).click();
     await expect(page.getByText("Pick saved. Points only, never money.")).toBeVisible();
     await page.goto("/results/challenges");
-    await expect(page.getByRole("heading", { name: "Challenges" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Challenges", exact: true })).toBeVisible();
     await noHorizontalScroll(page);
   });
 
