@@ -1,4 +1,5 @@
 import type { AppManifest } from "@core/manifest";
+import { STORE } from "../catalog";
 
 // Plans and billing: what this app owns and touches. Checked by scripts/manifest_check.py in the gate (code must match it).
 // Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
@@ -13,4 +14,7 @@ export const manifest = {
   switches: [],
   emits: ["sale_paid", "refund", "chargeback"],
   consumes: [],
+  store: STORE["plans-billing"],
+  capabilities: [],
+  panels: [],
 } as const satisfies AppManifest;

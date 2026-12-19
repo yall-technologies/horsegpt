@@ -1,4 +1,6 @@
+import type { BackEndPanel, Capability } from "@core/access";
 import type { EventName } from "@core/events";
+import type { StoreIdentity } from "./store";
 
 // The shape every mini-app's manifest.ts follows. Facts about code only; live values stay in the database.
 export type AppStatus = "rebuilt" | "moving" | "legacy";
@@ -19,4 +21,10 @@ export type AppManifest = {
   /** Event names from core/events this app sends and listens to. */
   readonly emits: readonly EventName[];
   readonly consumes: readonly EventName[];
+  /** App Store name, pin and age rating; comes from features/catalog.ts (one home: scripts/blueprint/store.py). */
+  readonly store: StoreIdentity;
+  /** What staff can be allowed to do in this app. Which roles hold each one is database data, edited and logged. */
+  readonly capabilities: readonly Capability[];
+  /** Panels this app plugs into Admin Studio, a workspace back end or Partner Studio. */
+  readonly panels: readonly BackEndPanel[];
 };

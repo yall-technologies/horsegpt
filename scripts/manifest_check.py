@@ -1,6 +1,7 @@
 """Mini-app manifest law: every app under web/src/features has manifest.ts and index.ts, is listed in
 web/src/features/index.ts, and its manifest matches its code (every table/function it uses is declared in owns or
-reads, nothing is owned by two apps, every declared route exists). Prints each problem; exits 1 if any."""
+reads, nothing is owned by two apps, every declared route exists), it reads its own App Store row, its capability
+keys are well formed and unique, and its back-end panels point at real routes. Prints each problem; exits 1 if any."""
 
 import json
 import re
@@ -10,6 +11,10 @@ from pathlib import Path
 WEB = Path(__file__).resolve().parent.parent / "web"
 FEATS = WEB / "src" / "features"
 DB_CALL = re.compile(r'\.(?:from|rpc)\("([a-z_]+)"')
+STORE_REF = re.compile(r'^\s*store: STORE\["([a-z-]+)"\],', re.M)
+CAP_KEY = re.compile(r'key: "([^"]*)"')
+CAP_FORMAT = re.compile(r"^[a-z_]+:[a-z_]+$")
+PANEL_ROUTE = re.compile(r'layer: "[a-z]+", label: "[^"]*", route: "([^"]*)"')
 FIELD = re.compile(r"^\s*(owns|reads|routes):\s*(\[.*?\]),", re.M | re.S)
 
 
@@ -28,11 +33,29 @@ def route_exists(route: str) -> bool:
     return False
 
 
+def access_problems(app: str, text: str, caps: dict[str, str]) -> list[str]:
+    out = []
+    ref = STORE_REF.findall(text)
+    if ref != [app]:
+        out.append(f"{app}: manifest must read its own row: store: STORE[\"{app}\"]")
+    for key in CAP_KEY.findall(text):
+        if not CAP_FORMAT.match(key):
+            out.append(f"{app}: capability {key} must look like area:action (lowercase)")
+        if key in caps:
+            out.append(f"{key}: capability declared by both {caps[key]} and {app}")
+        caps[key] = app
+    for route in PANEL_ROUTE.findall(text):
+        if not route_exists(route):
+            out.append(f"{app}: back-end panel route {route} has no page in web/app")
+    return out
+
+
 def main() -> int:
     problems: list[str] = []
     apps = sorted(p.name for p in FEATS.iterdir() if p.is_dir())
     listing = (FEATS / "index.ts").read_text() if (FEATS / "index.ts").exists() else ""
     owner: dict[str, str] = {}
+    caps: dict[str, str] = {}
     for app in apps:
         folder = FEATS / app
         for need in ("manifest.ts", "index.ts"):
@@ -43,6 +66,7 @@ def main() -> int:
         if not (folder / "manifest.ts").exists():
             continue
         m = manifest_fields(folder / "manifest.ts")
+        problems += access_problems(app, (folder / "manifest.ts").read_text(), caps)
         declared = set(m.get("owns", [])) | set(m.get("reads", []))
         for name in m.get("owns", []):
             if name in owner:

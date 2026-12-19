@@ -1,4 +1,5 @@
 import type { AppManifest } from "@core/manifest";
+import { STORE } from "../catalog";
 
 // Invites and affiliates: what this app owns and touches. Checked by scripts/manifest_check.py in the gate (code must match it).
 // Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
@@ -13,4 +14,7 @@ export const manifest = {
   switches: [],
   emits: ["invite_sent", "invite_opened", "invite_accepted", "inviter_corrected"],
   consumes: [],
+  store: STORE["invites-affiliates"],
+  capabilities: [],
+  panels: [],
 } as const satisfies AppManifest;
