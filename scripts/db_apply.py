@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Database pipeline (SYNC-1): apply change files to the live list, in order, each recorded.
-Used only by .github/workflows/db-apply.yml, which waits for Kinnon's approval before any write.
+Used only by .github/workflows/db-apply.yml, after scripts/db_guard.py has checked who started it and the typed bundle.
 
   python3 scripts/db_apply.py plan      read only: list the files live doesn't have yet, refuse anything unsafe
   python3 scripts/db_apply.py dry-run   run every pending file in one transaction, then roll it all back
   python3 scripts/db_apply.py apply     run each pending file in its own transaction and record it on the list
 
-Needs DB_URL (the database to read or change) and EXPECTED (the exact versions approved, comma separated).
+Needs DB_URL (the database to read or change) and EXPECTED (the bundle's versions, in order, set by db_guard.py).
 A run stops at the first problem; nothing half-applied is left because every write is inside a transaction."""
 import hashlib
 import os

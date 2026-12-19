@@ -1,18 +1,23 @@
 name: db-apply
-# The database pipeline (SYNC-1). Started by hand only. Nothing is written to live until Kinnon approves the
-# "db-live" environment after reading the plan. Order: plan (read only) -> Kinnon's approval -> full backup with
-# restore check -> dry run (all files in one transaction, rolled back) -> apply each file in its own transaction
-# and record it on live's list -> three-way match (main = horsegpt.com = live's list).
-# Needs: environment "db-live" with Kinnon as required reviewer (the guard refuses to run without it),
-# secrets SUPABASE_DB_URL, SUPABASE_DB_URL_READONLY, VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_TEAM_ID.
+# The database pipeline (SYNC-1). Started by hand only, from main, by Kinnon's account only.
+# GitHub's "required reviewers" needs a paid plan on private repos, so the go is given in the run itself:
+# scripts/db_guard.py refuses any other account (also on re-runs), any branch but main, and any run whose
+# confirmation is not typed exactly "APPLY <bundle name>". The bundle file decides which change files may run.
+# Order: guard + plan (read only) -> full backup with restore check -> dry run (all files in one transaction,
+# rolled back) -> apply each file in its own transaction and record it on live's list -> three-way match.
+# Secrets live in environment "db-live" (secrets only, no approval rule): SUPABASE_DB_URL,
+# SUPABASE_DB_URL_READONLY, VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_TEAM_ID.
 on:
   workflow_dispatch:
     inputs:
-      expected:
-        description: "Exact versions you approved, in order, comma separated (e.g. 20261219042000,20261219042100)"
+      bundle:
+        description: "Bundle name, as in web/supabase/bundles/<name>.yaml (e.g. 20261219_phase2_held)"
+        required: true
+      confirm:
+        description: "Type exactly: APPLY <bundle name>"
         required: true
       source_ref:
-        description: "Branch the change files come from (main, or the branch whose bundle ships before its code)"
+        description: "Branch the bundle and change files come from (main, or the branch whose bundle ships before its code)"
         required: true
         default: main
       dry_run_only:
@@ -21,54 +26,38 @@ on:
         default: true
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: db-apply
   cancel-in-progress: false
+env:
+  DB_OWNER: yall-technologies       # the only account allowed to start or re-run this pipeline
+  BUNDLE: ${{ inputs.bundle }}
+  CONFIRM: ${{ inputs.confirm }}
+  BUNDLE_DIR: src/web/supabase/bundles
+  MIG_DIR: src/web/supabase/migrations
+  UNDO_DIR: src/web/supabase/undo
 jobs:
   plan:
-    name: plan (read only)
+    name: guard and plan (read only)
     runs-on: [self-hosted, linux, horsegpt]
+    environment: db-live
     steps:
-      - name: Refuse unless started from main and db-live needs a reviewer
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          test "$GITHUB_REF" = "refs/heads/main" || { echo "REFUSED: start this workflow from main"; exit 1; }
-          n=$(curl -sSf -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/environments/db-live" \
-            | python3 -c 'import json,sys; print(sum(1 for r in json.load(sys.stdin).get("protection_rules", []) if r.get("type") == "required_reviewers"))') \
-            || { echo "REFUSED: environment db-live does not exist"; exit 1; }
-          test "$n" -ge 1 || { echo "REFUSED: environment db-live has no required reviewer"; exit 1; }
-          echo "db-live requires approval: ok"
       - uses: actions/checkout@v4          # the pipeline itself always comes from main
-      - uses: actions/checkout@v4          # the change files come from source_ref
+      - uses: actions/checkout@v4          # the bundle and change files come from source_ref
         with:
           ref: ${{ inputs.source_ref }}
           path: src
+      - name: Guard (owner, main, typed bundle)
+        run: python3 scripts/db_guard.py
       - name: Install psql
         run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
       - name: Plan
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL_READONLY }}
-          EXPECTED: ${{ inputs.expected }}
-          MIG_DIR: src/web/supabase/migrations
-          UNDO_DIR: src/web/supabase/undo
         run: python3 scripts/db_apply.py plan
 
-  approve:
-    name: Kinnon approves
-    needs: plan
-    runs-on: [self-hosted, linux, horsegpt]
-    environment: db-live
-    steps:
-      - env:
-          EXPECTED: ${{ inputs.expected }}
-          SOURCE_REF: ${{ inputs.source_ref }}
-        run: echo "Approved by $GITHUB_ACTOR for $EXPECTED from $SOURCE_REF"
-
   backup:
-    needs: approve
+    needs: plan
     uses: ./.github/workflows/db-backup.yml
     secrets: inherit
 
@@ -76,28 +65,25 @@ jobs:
     name: dry run, apply, record
     needs: backup
     runs-on: [self-hosted, linux, horsegpt]
+    environment: db-live
     steps:
       - uses: actions/checkout@v4          # the pipeline itself always comes from main
-      - uses: actions/checkout@v4          # the change files come from source_ref
+      - uses: actions/checkout@v4          # the bundle and change files come from source_ref
         with:
           ref: ${{ inputs.source_ref }}
           path: src
+      - name: Guard (owner, main, typed bundle)
+        run: python3 scripts/db_guard.py
       - name: Install psql
         run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
       - name: Dry run (rolled back)
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          EXPECTED: ${{ inputs.expected }}
-          MIG_DIR: src/web/supabase/migrations
-          UNDO_DIR: src/web/supabase/undo
         run: python3 scripts/db_apply.py dry-run
       - name: Apply in order and record
         if: ${{ !inputs.dry_run_only }}
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          EXPECTED: ${{ inputs.expected }}
-          MIG_DIR: src/web/supabase/migrations
-          UNDO_DIR: src/web/supabase/undo
         run: python3 scripts/db_apply.py apply
 
   match:
@@ -105,13 +91,16 @@ jobs:
     needs: apply
     if: ${{ !inputs.dry_run_only }}
     runs-on: [self-hosted, linux, horsegpt]
+    environment: db-live
     steps:
       - uses: actions/checkout@v4          # the pipeline itself always comes from main
-      - uses: actions/checkout@v4          # the change files come from source_ref
+      - uses: actions/checkout@v4          # the bundle and change files come from source_ref
         with:
           ref: ${{ inputs.source_ref }}
           path: src
           fetch-depth: 0
+      - name: Guard (owner, main, typed bundle)
+        run: python3 scripts/db_guard.py
       - name: Install psql
         run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
       - name: Three-way match
