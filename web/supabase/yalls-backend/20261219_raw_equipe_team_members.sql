@@ -1,0 +1,3 @@
+-- Add-only (Dec 19 2026): raw.equipe_team_members - links each rider start inside an Equipe team start to its team
+-- (team classes list one start per team with the riders nested). Riders are also added to raw.equipe_starts.
+-- Built by scripts/loaders/equipe/load.py. Undo: UNDO_20261219_raw_equipe_team_members.sql.

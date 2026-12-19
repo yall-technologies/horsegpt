@@ -22,7 +22,11 @@ create table if not exists raw.equipe_horses (
   meeting_id int not null, horse_id bigint not null, name text, breed text, sire text, dam text, dam_sire text,
   color text, sex text, born_year int, owner text, category text, raw jsonb, source_url text not null,
   pulled_at timestamptz not null, row_uuid uuid not null default gen_random_uuid(),
-  primary key (meeting_id, horse_id));"""
+  primary key (meeting_id, horse_id));
+create table if not exists raw.equipe_team_members (
+  team_start_id bigint not null, start_id bigint not null, meeting_id int not null, team_name text,
+  team_no int, source_url text not null, pulled_at timestamptz not null,
+  row_uuid uuid not null default gen_random_uuid(), primary key (team_start_id, start_id));"""
 BASE = "https://online.equipe.com/api/v1/"
 
 
@@ -45,7 +49,7 @@ def batches(table, cols, rows):
 
 
 def main(path):
-    meetings, starts, horses = [], [], []
+    meetings, starts, horses, members = [], [], [], []
     for line in open(path, encoding="utf-8"):
         rec = json.loads(line)
         m, at, mid = rec["meeting"], rec["pulled_at"], rec["id"]
@@ -55,8 +59,21 @@ def main(path):
         n = 0
         for sec in rec["sections"]:
             cls = classes.get(sec["id"], {})
-            for s in sec.get("starts") or []:
+            for s in [x for t in sec.get("starts") or [] for x in [t, *(t.get("starts") or [])]]:
                 n += 1
+                if s.get("parent_id"):  # a rider inside a team start
+                    team = next(t for t in sec["starts"] if t["id"] == s["parent_id"])
+                    members.append(
+                        [
+                            team["id"],
+                            s["id"],
+                            mid,
+                            team.get("club_name") or team.get("rider_name"),
+                            team.get("team_no"),
+                            f"{BASE}class_sections/{sec['id']}",
+                            at,
+                        ]
+                    )
                 starts.append(
                     [
                         s["id"],
@@ -135,6 +152,11 @@ def main(path):
         "class_date, class_section_id, rider_id, rider_name, rider_first_name, rider_last_name, horse_id, "
         "horse_name, nation, start_no, rank, placed, result_preview, results, source_url, pulled_at",
         starts,
+    )
+    batches(
+        "raw.equipe_team_members",
+        "team_start_id, start_id, meeting_id, team_name, team_no, source_url, pulled_at",
+        members,
     )
     batches(
         "raw.equipe_horses",
