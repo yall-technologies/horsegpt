@@ -1,0 +1,49 @@
+# Backfill proof record (rule PB-5). Append-only. Steps not 'done' are owed.
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: data/site-pulls-20261219
+  pr: 26
+  commit: fff9831
+roadmap_item: S-D-01-13
+status: backfill
+backfill:
+  audited_by: Audit thread 'Audit today's work against the locked processes', Dec 19 21:15-22:00 UTC, read only
+  note: 'Self-reported 22:03. From now on the Mac holds new tables/columns/functions until VERIFIED (first: HKJC).'
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Kinnon 21:04 worldwide pulls; targets.yaml world ranks
+  DB-2:
+    status: missing
+    why: 10 files (raw_ewu, raw_cpra_prca_links, raw_france_galop, raw_france_galop_source_url, raw_cpra_cfr, raw_prca_athlete,
+      raw_prca_writeup, raw_equipe_team_members, pipeline_ewu_apra_runner, pipeline_quality_row_filter); 4 raw tables
+      (cpra_cfr_summary, prca_athlete_*, prca_writeup_results, equipe_team_members) were created by loader SQL on
+      first load, so their change files only point at the loader
+  DB-3:
+    status: missing
+    why: no fresh undo/redo round trip
+  DB-4:
+    status: missing
+    why: no bundle yaml for yalls-backend
+  DB-5:
+    status: missing
+    why: no screen reads these raw tables yet
+  DB-6:
+    status: missing
+    why: applied before any inspector pass
+  DB-7:
+    status: done
+    evidence:
+    - kind: approval
+      ref: 'approval: Kinnon Dec 19 16:45 UTC, load every horse site and entry app (site-pulls thread); 21:04 worldwide'
+  DB-8:
+    status: missing
+    why: applied live by the Mac; not on the yalls-backend list (history-row insert blocked by auto mode, approval
+      being sought by the data-pull thread)
+  DB-9:
+    status: missing
+    why: after-merge step
