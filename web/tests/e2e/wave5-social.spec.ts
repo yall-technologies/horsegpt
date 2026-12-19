@@ -130,11 +130,11 @@ test("message another member; a third member can't read the conversation", async
   await third.close();
 });
 
-test("under-18 rule: an adult can't start a message with a young rider who doesn't follow them", async ({ page }) => {
+test("under-18 rule: an adult can't start a private message with a young rider (only a linked parent can)", async ({ page }) => {
   const teen = await seedMember("Youth", birth(15));
   await signUpMember(page, "adult");
   await page.goto(`/messages/new?member=${teen.no}`);
-  await expect(page.getByText(/Members under 18 only get messages from people they follow/)).toBeVisible();
+  await expect(page.getByText(/Private messages between adults and members under 18 are off/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Send", exact: true })).toHaveCount(0);
   await page.goto(`/members/${teen.handle}`);
   await expect(page.getByRole("link", { name: "Message", exact: true })).toHaveCount(0);
