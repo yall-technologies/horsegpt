@@ -31,23 +31,24 @@ GUARDS = "set local lock_timeout = '5s';\nset local statement_timeout = '15min';
 _P = "('mail', 'fleet_ops', 'yalls_id')"
 _ROWS = "('mail', 'fleet_ops', 'yalls_id', 'cron', 'net')"  # + scheduled jobs and outgoing calls: they run outside this check
 SNAP_Q = f"""select k || ' ' || id || ' ' || d as line from (
-  select 'schema' k, nspname::text id, '' d from pg_catalog.pg_namespace
+  select 'schema' k, nspname::text id, case when nspname in {_P} then nspowner::text || coalesce(nspacl::text, '') else '' end d
+    from pg_catalog.pg_namespace
   union all select 'role', rolname::text, rolcanlogin::text || rolsuper::text || rolcreaterole::text || rolbypassrls::text
     from pg_catalog.pg_roles
   union all select 'rel', n.nspname || '.' || c.relname,
     c.relkind::text || case when c.relkind = 'r' then ':' || c.relfilenode else '' end
+    || case when n.nspname in {_P} then ':' || c.relowner || coalesce(c.relacl::text, '') else '' end
     from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace where c.relpersistence <> 't'
   union all select 'col', n.nspname || '.' || c.relname || '.' || a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
     from pg_catalog.pg_attribute a join pg_catalog.pg_class c on c.oid = a.attrelid
     join pg_catalog.pg_namespace n on n.oid = c.relnamespace
     where a.attnum > 0 and not a.attisdropped and c.relpersistence <> 't'
   union all select 'fn', n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')',
-    case when n.nspname in {_P} then pg_catalog.md5(pg_catalog.pg_get_functiondef(p.oid)) else '' end
+    case when n.nspname in {_P} then pg_catalog.md5(pg_catalog.pg_get_functiondef(p.oid) || p.proowner || coalesce(p.proacl::text, '')) else '' end
     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace where p.prokind in ('f', 'p')
   union all select 'policy', n.nspname || '.' || c.relname || '.' || po.polname,
-    case when n.nspname in {_P} then pg_catalog.md5(po.polcmd::text || po.polroles::text
+    pg_catalog.md5(po.polcmd::text || po.polpermissive::text || po.polroles::text  -- an existing policy may not change
       || coalesce(pg_catalog.pg_get_expr(po.polqual, po.polrelid), '') || coalesce(pg_catalog.pg_get_expr(po.polwithcheck, po.polrelid), ''))
-      else '' end
     from pg_catalog.pg_policy po join pg_catalog.pg_class c on c.oid = po.polrelid join pg_catalog.pg_namespace n on n.oid = c.relnamespace
   union all select 'trigger', n.nspname || '.' || c.relname || '.' || t.tgname, t.tgenabled::text
     from pg_catalog.pg_trigger t join pg_catalog.pg_class c on c.oid = t.tgrelid join pg_catalog.pg_namespace n on n.oid = c.relnamespace
@@ -74,7 +75,7 @@ SNAP_Q = f"""select k || ' ' || id || ' ' || d as line from (
 # Every app function's body (and its SET options), to spot functions a file adds or changes. A new or changed body may not
 # build SQL at run time (EXECUTE of anything but one fixed string) or reach a protected schema (runs later, unchecked).
 BODY_Q = """select n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ') '
-    || pg_catalog.md5(p.prosrc || coalesce(pg_catalog.pg_get_function_sqlbody(p.oid), '') || coalesce(p.proconfig::text, '')) as line
+    || pg_catalog.md5(p.prosrc || coalesce(pg_catalog.pg_get_function_sqlbody(p.oid), '') || coalesce(p.proconfig::text, '') || p.prosecdef::text || p.proowner) as line
   from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
   where n.nspname not in ('pg_catalog', 'information_schema') and n.nspname !~ '^pg_(toast|temp)'"""
 BODY_BAD = (r"\mexecute\M(?!\s*'([^']|'')*'\s*(into|using|;))|xml|ts_stat|ts_rewrite|graphql|\mset_config\s*\(\s*(?!'(horsegpt|request)\.)"
@@ -136,7 +137,7 @@ RULES = [
     (re.compile(r"\brename\b", re.IGNORECASE), "RENAME"),
     (re.compile(r"\balter\s+(?:column\s+)?(?:\"(?:[^\"]|\"\")*\"|\w+)\s+(?:set\s+data\s+)?type\b", re.IGNORECASE), "ALTER COLUMN ... TYPE"),
     (re.compile(rf"(?<![\w$])\"?{PROTECTED}\"?\s*\.\s*[\"\w]", re.IGNORECASE), "a protected schema (mail, fleet_ops, yalls_id)"),
-    (re.compile(rf"\bschema\s+\"?{PROTECTED}\b", re.IGNORECASE), "a protected schema (mail, fleet_ops, yalls_id)"),
+    (re.compile(rf"\bschema\b[^;]*?\b{PROTECTED}\b", re.IGNORECASE), "a protected schema (mail, fleet_ops, yalls_id)"),
     (re.compile(r"\bstandard_conforming_strings\b", re.IGNORECASE), "standard_conforming_strings (changes how strings are read)"),
     (re.compile(r"\b(?:create|alter)\s+role\b|\bset\s+role\b|session_authorization|default\s+privileges", re.IGNORECASE),
      "a role or privilege-default change"),
@@ -239,8 +240,7 @@ def only_comments(text: str) -> bool:
 
 
 def unwrap(p: Path) -> str:
-    """The file's statements. A file may wrap itself in one begin; ... commit; pair (the pipeline's own transaction
-    replaces it, same statements, same single transaction); any other transaction control is refused."""
+    """The file's statements; one outer begin; ... commit; pair is replaced by the pipeline's own transaction."""
     text = p.read_text()
     marks = list(TXN_RE.finditer(text))
     if not marks:

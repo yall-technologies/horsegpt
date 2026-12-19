@@ -156,6 +156,7 @@ class DbApply(unittest.TestCase):
     def test_sixth_inspector_attacks_are_refused(self) -> None:
         sql(TEST_URL, "create schema mail; create table mail.msgs (id int check (id > 0)); alter table mail.msgs enable row level security;"
                       "create table public.horses (id int, constraint horses_id_pos check (id > 0));"
+                      "create policy horses_own on public.horses using (id > 0);"
                       "create function public.noop() returns trigger language plpgsql as $f$ begin return new; end $f$;")
         attacks = {
             "early_end": "do $$ begin execute 'dr'||'op table public.horses'; end $$;\nend;\n",
@@ -179,6 +180,9 @@ class DbApply(unittest.TestCase):
                             "perform 1 from \"u&\"; return new; end $f$;\n",
             "var_named_function": "create function public.f() returns trigger language plpgsql as $$\ndeclare function text := "
                                   "'delete from public.horses';\nbegin execute function; return null; end $$;\n",
+            "mail_owner": "do $$ begin execute format('alter table %I.msgs owner to ' || current_user, 'ma'||'il'); end $$;\n",
+            "mail_grant_list": "grant usage on schema public, mail to public;\n",
+            "policy_open": "do $$ begin execute 'alter policy horses_own on public.horses using (true)'; end $$;\n",
             "drop_constraint": "do $$ begin execute 'alter table public.horses dr'||'op constraint horses_id_pos'; end $$;\n",
         }
         for i, (label, body) in enumerate(attacks.items()):

@@ -13,6 +13,7 @@ permissions:
 jobs:
   backup:
     runs-on: [self-hosted, linux, horsegpt]
+    environment: db-live   # the write secret lives here (main only), not as a repo secret
     timeout-minutes: 90
     env:
       PGIMG: public.ecr.aws/docker/library/postgres:17
