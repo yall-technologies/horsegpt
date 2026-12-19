@@ -23,3 +23,7 @@ never:
   - never average two numbers from two sources (times, money); pick one by the rules and keep both
   - never let an AI suggestion win over any given value
   - never let a later scrape overwrite a member's confirmed answer; it becomes a disagreement instead
+live_names:                   # how these map to the live records layer (yalls-backend schema records, PR 28)
+  records.pick_rules.then_by: {most_trusted: trust_rank, most_sources: most_frequent, most_recent: most_recent, longest: most_complete}
+  records.settings: {place_auto_link_min: match.auto_link_min, place_review_min: match.hint_min}
+  to_add: [owner_lock, official_wins, public_record_shows]
