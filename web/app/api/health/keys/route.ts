@@ -1,4 +1,4 @@
-import { stripe } from "@/lib/billing/stripe";
+import { stripe } from "@features/plans-billing/server";
 import { supabaseService } from "@/lib/supabase/service";
 import { keysResponse } from "@/lib/health-keys";
 

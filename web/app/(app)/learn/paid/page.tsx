@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { getMe } from "@/lib/supabase/server";
 import { supabaseService } from "@/lib/supabase/service";
-import { stripe, stripeReady } from "@/lib/billing/stripe";
-import { applyLearnSession } from "@/lib/billing/learn-apply";
-import { outcomeWords, safeLearnPath, type LearnSession } from "@/lib/learn-pay";
+import { applyLearnSession, stripe, stripeReady } from "@features/plans-billing/server";
+import { outcomeWords, safeLearnPath, type LearnSession } from "@features/plans-billing";
 import { courseHref } from "@/lib/learn-core";
 import { ButtonLink, Card, Icon } from "@/components/ui";
 

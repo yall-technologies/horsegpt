@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { safeOrigin } from "@/lib/billing/core";
-import { stripe, stripeReady } from "@/lib/billing/stripe";
-import { isId, learnUrls, membershipCheckoutParams, problemCode, safeLearnPath, withParam } from "@/lib/learn-pay";
+import { stripe, stripeReady } from "@features/plans-billing/server";
+import { safeOrigin, isId, learnUrls, membershipCheckoutParams, problemCode, safeLearnPath, withParam } from "@features/plans-billing";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
 import { supabaseService } from "@/lib/supabase/service";
 

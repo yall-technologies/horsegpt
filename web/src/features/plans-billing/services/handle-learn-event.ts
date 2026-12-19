@@ -1,10 +1,10 @@
 import "server-only";
 import type { supabaseService } from "@/lib/supabase/service";
-import { stripe } from "@/lib/billing/stripe";
-import { applyLearnSession } from "@/lib/billing/learn-apply";
+import { stripe } from "./stripe-request";
+import { applyLearnSession } from "./apply-learn-session";
 import {
   invoiceSubscriptionId, invoiceSubscriptionMeta, learnRoute, periodEndIso, refundRows, type LearnSession,
-} from "@/lib/learn-pay";
+} from "../domain/learn-pay";
 
 // Stripe webhook, Learn part. handleLearnEvent answers a short result when the event belongs to paid Learn content (the route then stops:
 // it must never reach stripe_apply_event, which would change the member's AI plan), or null when it is not Learn's.

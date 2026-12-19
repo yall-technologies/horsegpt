@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getMe } from "@/lib/supabase/server";
 import { affiliateSummary, earningsSummary, myCreatorPlan, myEarnings, myPrices } from "@/lib/data/learn";
-import { money, monthlyWords, priceChip } from "@/lib/learn-pay";
+import { money, monthlyWords, priceChip } from "@features/plans-billing";
 import { setCreatorPlan } from "../actions";
 import { Badge, Card, PageHeader, buttonClass } from "@/components/ui";
 import { LoadFailed } from "@/components/social/states";

@@ -6,7 +6,7 @@ import {
   invoiceSubscriptionId, invoiceSubscriptionMeta, isLearnSession, judgeLearnSession, learnKind, learnProblemText, learnRoute, learnUrls,
   membershipCheckoutParams, outcomeWords, periodEndIso, priceChip, priceProblemText, problemCode, purchaseCheckoutParams, refundRows,
   safeLearnPath, sessionInvoiceId, withParam,
-} from "../../lib/learn-pay.ts";
+} from "../../src/features/plans-billing/domain/learn-pay.ts";
 
 const P = "11111111-1111-4111-8111-000000000001", U = "22222222-2222-4222-8222-000000000002", M = "33333333-3333-4333-8333-000000000003", C = "44444444-4444-4444-8444-000000000004";
 const urls = learnUrls("https://x.test", "/learn/courses/a");

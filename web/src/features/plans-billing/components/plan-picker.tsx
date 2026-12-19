@@ -2,12 +2,13 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Badge, Button, Icon, cx } from "@/components/ui";
-import { startCheckout, openBillingPortal } from "@/lib/billing/client";
+import { startCheckout } from "../services/start-checkout";
+import { openBillingPortal } from "../services/open-billing-portal";
 import {
   checkoutGate, consentText, orderTotalCents, parseSeats, priceFor, MAX_SEATS,
   type CatalogPlan, type Interval, type PlanSlug,
-} from "@/lib/plans/catalog";
-import { usd } from "@/lib/plans/replaces";
+} from "../domain/plan-catalog";
+import { usd } from "@core/plans/replaces";
 
 export type PaidInfo = {
   name: string;
@@ -22,11 +23,19 @@ const per = (i: Interval) => (i === "year" ? "a year" : "a month");
 
 // One picker for phone and laptop: pick monthly or yearly, pick a plan, tick the renewal box, then go to
 // Stripe's own checkout page (TEST MODE). Members who already pay get "Manage billing" (Stripe's portal).
-export function PlanPicker({ plans, current, paid, checkout, paused = false }: {
+type PickerProps = {
   plans: CatalogPlan[]; current: PlanSlug; paid: PaidInfo | null; checkout: "done" | "cancelled" | null;
   // Admin flag pause_paid_signups: no "Continue to payment" button (the database refuses checkout too).
   paused?: boolean;
-}) {
+};
+
+export function PlanPicker(props: PickerProps) {
+  const [first, ...rest] = props.plans;
+  if (!first) return null; // toCatalog always returns the six plans; nothing to pick without them
+  return <Picker {...props} plans={[first, ...rest]} />;
+}
+
+function Picker({ plans, current, paid, checkout, paused = false }: Omit<PickerProps, "plans"> & { plans: [CatalogPlan, ...CatalogPlan[]] }) {
   const [interval, setPayInterval] = useState<Interval>(paid?.interval ?? "month");
   const firstPaid = plans.find((p) => p.recommended && p.slug !== current) ?? plans.find((p) => p.slug !== "free" && p.slug !== current) ?? plans[0];
   const [pick, setPick] = useState<PlanSlug>(paid ? current : firstPaid.slug);

@@ -1,7 +1,7 @@
 // Paid Learn content: the Stripe Checkout requests (TEST MODE), the checks before a payment is recorded, which webhook events
 // belong to Learn, and the plain words for refusals. Pure functions with no server-only imports, so the unit tests can run them.
 // Backend: migration 20261217110000_horsegpt_learn_paid.sql. Learn payments must never reach stripe_apply_event (it changes the AI plan).
-import { money } from "./invoices.ts";
+import { money } from "../../../../lib/invoices.ts";
 
 export { money };
 
@@ -141,11 +141,14 @@ export function judgeLearnSession(s: LearnSession, signedInUser: string | null):
   const kind = learnKind(s.metadata);
   if (!kind) return { ok: false, reason: "not_learn" };
   if (s.livemode) return { ok: false, reason: "live_mode" };
-  const who = kind === "purchase" ? s.metadata!.buyer_id : s.metadata!.member_id;
+  const meta = s.metadata ?? {};
+  const who = kind === "purchase" ? meta.buyer_id : meta.member_id;
+  const saleId = kind === "purchase" ? meta.purchase_id : meta.membership_id;
+  if (!who || !saleId) return { ok: false, reason: "not_learn" };
   if (signedInUser && who !== signedInUser) return { ok: false, reason: "not_yours" };
   if (s.payment_status !== "paid" || (s.status && s.status !== "complete")) return { ok: false, reason: "not_paid" };
-  if (kind === "purchase") return { ok: true, kind, purchaseId: s.metadata!.purchase_id, buyerId: who };
-  return { ok: true, kind, membershipId: s.metadata!.membership_id, memberId: who, creatorId: s.metadata!.creator_id ?? "" };
+  if (kind === "purchase") return { ok: true, kind, purchaseId: saleId, buyerId: who };
+  return { ok: true, kind, membershipId: saleId, memberId: who, creatorId: meta.creator_id ?? "" };
 }
 
 const idOf = (v: string | { id?: string } | null | undefined): string | null => (typeof v === "string" ? v : v?.id ?? null) || null;

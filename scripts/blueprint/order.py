@@ -60,6 +60,14 @@ NOT_REFACTORED: dict[str, str] = {
 }
 
 DONE: dict[str, str] = {
+    "plans-billing": (
+        "refactored Dec 19, 2026: web/src/features/plans-billing (plans page, checkout, portal, Stripe "
+        "webhook, learn and ticket payments, gift checkout); eslint + boundaries + client doors pass, 0 type "
+        "errors in its files, unit tests 762/762, next build passes, local row-security tests pass. 'What "
+        "HorseGPT replaces' moved to src/core/plans (invites reads it too). Drift: two Stripe clients (plans "
+        "vs gifts) and two webhooks (Next route vs server function stripe-webhook) are duplicates to merge; "
+        "rls_billing_admin.mjs (803 lines) still over 300."
+    ),
     "trust-safety": (
         "refactored Dec 19, 2026: web/src/features/trust-safety (legal pages, help, reports, blocks, who has me);"
         " eslint + boundaries + client doors pass, 0 type errors in its files, unit tests 762/762, next build passes."

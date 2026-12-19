@@ -8,8 +8,8 @@ import { isVetPro } from "@/lib/data/vet";
 import { unreadCount } from "@/lib/data/unread";
 import { OfflineMember } from "@/components/sw-register";
 import { myClosedAccount } from "@/lib/data/parent";
-import { getMyPlanRow } from "@/lib/data/plans";
-import { accountPlanName } from "@/lib/plans/catalog";
+import { getMyPlanRow } from "@features/plans-billing/server";
+import { accountPlanName } from "@features/plans-billing";
 import { shortCached } from "@/lib/user-cache";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {

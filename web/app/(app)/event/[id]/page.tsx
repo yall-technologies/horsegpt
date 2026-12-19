@@ -17,7 +17,7 @@ import { dollars } from "@/lib/auction";
 import { SALE_LABEL, stripeTestReady, streamStatus } from "@/lib/event-media";
 import { eventClasses, eventStreams, getEvent, publishedResults, visitBundle, type TicketType } from "@/lib/data/events-extra";
 import { getTz } from "@/lib/tz";
-import { recordTicketOrder } from "@/lib/billing/ticket-webhook";
+import { recordTicketOrder } from "@features/plans-billing/server";
 import { ticketOrderFromSession, type TicketSession } from "@/lib/event-tickets";
 import { supabaseService } from "@/lib/supabase/service";
 import { buyTicketAction } from "../actions";

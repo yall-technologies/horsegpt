@@ -10,7 +10,7 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Icon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
-import { stripeReady } from "@/lib/billing/stripe";
+import { stripeReady } from "@features/plans-billing/server";
 import { listMyBills, pageNames, type Invoice } from "@/lib/data/invoices";
 import { dueWords, isOpen, money, shownStatus, STATUS_WORDS } from "@/lib/invoices";
 import { getTz } from "@/lib/tz";

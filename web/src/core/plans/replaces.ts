@@ -1,3 +1,4 @@
+// Shared by Plans and Billing (the plans page) and Invites (the invite message): what HorseGPT replaces and what that costs.
 // "What each plan replaces": the cheapest paid plan in each category of app that horse people pay for
 // today, next to HorseGPT. Pure data and arithmetic (no network), unit-tested in tests/unit/plans.test.mjs.
 //

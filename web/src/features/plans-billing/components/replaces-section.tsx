@@ -2,7 +2,7 @@ import { Icon } from "@/components/ui";
 import {
   REPLACES, SOURCES_SHEET_URL, PRICES_CHECKED, coverage, totalMonthlyCents, totalYearlyCents, usd,
   type Coverage,
-} from "@/lib/plans/replaces";
+} from "@core/plans/replaces";
 
 function Cover({ c }: { c: Coverage }) {
   if (c === "limited") return <span className="font-semibold">Free, 3 AI questions a day</span>;

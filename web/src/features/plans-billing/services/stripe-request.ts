@@ -1,20 +1,11 @@
 import "server-only";
-import { formEncode, keyAllowed } from "./core";
+import { formEncode, keyAllowed } from "../domain/billing-rules";
+import { StripeError } from "../domain/stripe-error";
 
 // Minimal Stripe REST client (no SDK). The secret key comes only from Vercel's STRIPE_SECRET_KEY.
 // Refuses to run unless STRIPE_MODE is "test" and the key is a test key: live mode needs Kinnon's yes.
 // STRIPE_API_BASE (optional, tests only) points the calls at a local stand-in; it still needs a test key and STRIPE_MODE=test.
 const API = `${(process.env.STRIPE_API_BASE || "https://api.stripe.com").replace(/\/$/, "")}/v1`;
-
-export class StripeError extends Error {
-  constructor(message: string, readonly status: number, readonly code?: string) {
-    super(message);
-  }
-}
-
-export function stripeReady(): boolean {
-  return keyAllowed(process.env.STRIPE_SECRET_KEY, process.env.STRIPE_MODE);
-}
 
 export async function stripe<T = Record<string, unknown>>(
   method: "GET" | "POST" | "DELETE",

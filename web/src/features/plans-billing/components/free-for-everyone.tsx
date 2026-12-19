@@ -1,5 +1,5 @@
 import { Icon } from "@/components/ui";
-import { FREE_FOR_EVERYONE } from "@/lib/plans/catalog";
+import { FREE_FOR_EVERYONE } from "../domain/plan-catalog";
 
 // Everything in the app is free on every plan. Paid plans only raise AI use (Kinnon, Dec 16, 2026).
 export function FreeForEveryone() {

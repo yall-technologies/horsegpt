@@ -1,9 +1,9 @@
 import "server-only";
 import type { supabaseService } from "@/lib/supabase/service";
-import { stripe } from "@/lib/billing/stripe";
+import { stripe } from "./stripe-request";
 import {
   judgeLearnSession, periodEndIso, sessionInvoiceId, sessionPaymentIntent, sessionSubscriptionId, type LearnSession, type SessionVerdict,
-} from "@/lib/learn-pay";
+} from "../domain/learn-pay";
 
 // Records a finished Learn Checkout (TEST MODE). Used by the return page /learn/paid (so a preview build works on its own) and by
 // app/api/stripe/webhook (the backup). The database calls are idempotent, so running both is safe. A refusal is an answer, not a throw;

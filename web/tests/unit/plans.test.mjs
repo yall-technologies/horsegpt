@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import {
   REPLACES, SOURCES_SHEET_URL, PRICES_CHECKED, totalMonthlyCents, totalYearlyCents, coverage, coveredItems,
   monthlyDifferenceCents, replacesOneLiner, usd, INVITE_EARN_TEXT,
-} from "../../lib/plans/replaces.ts";
-import { checkoutGate, consentText, parseSeats, toCatalog, priceFor, orderTotalCents, DEFAULT_PLAN_ROWS, AI_LIMITS, FREE_FOR_EVERYONE, STORAGE_GB, accountPlanName } from "../../lib/plans/catalog.ts";
+} from "../../src/core/plans/replaces.ts";
+import { checkoutGate, consentText, parseSeats, toCatalog, priceFor, orderTotalCents, DEFAULT_PLAN_ROWS, AI_LIMITS, FREE_FOR_EVERYONE, STORAGE_GB, accountPlanName } from "../../src/features/plans-billing/domain/plan-catalog.ts";
 
 test("replaces: the seven sourced prices add up to $44.28 a month and $531.40 a year", () => {
   assert.equal(REPLACES.length, 7);

@@ -6,7 +6,7 @@ import {
   LIMITS, answersFromForm, courseHref, isDiscipline, isLevel, isTopic, isUuid, lessonHref, ownsPath, parseSteps, parseVideoUrl,
 } from "@/lib/learn-core";
 import { parseCents } from "@/lib/invoices";
-import { withParam } from "@/lib/learn-pay";
+import { withParam } from "@features/plans-billing";
 
 export type FormState = { error?: string; ok?: string };
 

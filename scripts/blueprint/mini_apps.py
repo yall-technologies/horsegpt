@@ -116,7 +116,15 @@ def feature_key(path: str) -> str:
     return parts[0]
 
 
+# Files whose folder name points at the wrong app (checked by hand when the app was rebuilt).
+PATH_OWNER = {
+    "components/billing/owner-forms.tsx": "barn-manager",  # barn billing forms, not member plans
+}
+
+
 def mini_app_of(path: str) -> str:
+    if path in PATH_OWNER:
+        return PATH_OWNER[path]
     parts = path.split("/")
     if parts[0] == "src" and len(parts) > 2:
         return parts[2] if parts[1] == "features" else "core"  # already moved: the folder is the app
