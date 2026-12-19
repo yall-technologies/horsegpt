@@ -57,7 +57,9 @@ def verdict_problem(text: str, base: str = "origin/main") -> str | None:
     """The verdict must read 'VERIFIED for commit <sha>' for HEAD, or for an ancestor followed only by proof files.
     Files that changed after <sha> only because the base branch was merged in don't count. A file counts when it is
     one of the PR's own changes now (base...HEAD) or was one at the inspected commit (base...sha), so a merge of main
-    (or CI's merge commit) keeps the verdict, while an edit, add, delete or revert of the PR's own files voids it."""
+    (or CI's merge commit) keeps the verdict, while an edit, add, delete or revert of the PR's own files voids it,
+    and so does a merge that keeps old copies of files main changed. Not caught: a conflict in one of the PR's own
+    files resolved to the PR's side; the inspector reads such merges."""
     m = re.match(r"^VERIFIED for commit ([0-9a-f]{7,40})\b", text.strip())
     if not m:
         return "inspector verdict must start with 'VERIFIED for commit <sha>'"
@@ -69,6 +71,8 @@ def verdict_problem(text: str, base: str = "origin/main") -> str | None:
         return f"could not compare the inspected commit {sha} with {base}; check the base branch"
     if any(not f.startswith(PROOF_ONLY) for f in later & (now | then)):
         return f"code changed after the inspected commit {sha}; run the inspector again"
+    if any(not f.startswith(PROOF_ONLY) for f in now - then):  # a merge that kept old copies of main's files
+        return f"the branch now differs from {base} in files it didn't change at {sha}; merge {base} again cleanly"
     return None
 
 
@@ -114,8 +118,9 @@ def proof_file_problems(base: str, branch: str) -> list[str]:
     """Evidence is append-only: a proof file on the base branch never changes, and a PR adds only its own record
     (<playbook>/<branch>.yaml) or backfill records (<playbook>/backfill-*.yaml)."""
     out = []
-    for line in git("diff", "--name-status", f"{base}...HEAD", "--", ".blueprint/proof").stdout.splitlines():
-        status, path = line.split("\t")[0], line.split("\t")[-1]
+    parts = git("diff", "--name-status", "-z", "--no-renames", f"{base}...HEAD", "--", ".blueprint/proof").stdout
+    fields = parts.split("\0")
+    for status, path in zip(fields[0::2], fields[1::2], strict=False):  # -z ends with a NUL
         name = path.rsplit("/", 1)[-1]
         if status[0] != "A":
             out.append(f"{path}: proof records are append-only; this PR changes or removes one ({status})")
