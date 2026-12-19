@@ -11,7 +11,7 @@ export type Group = { id: string; name: string; placeId: string | null; days: nu
 export type HorseLite = { id: string; name: string; sex: string | null };
 
 const SIZE: Record<string, [number, number]> = { stall: [800, 900], paddock: [1600, 1400], pasture: [2600, 2000], arena: [3000, 1800], round_pen: [1200, 1200], wash_rack: [900, 900], other: [1000, 1000] };
-export const sizeFor = (kind: string): { w: number; h: number } => { const [w, h] = SIZE[kind] ?? SIZE.other; return { w, h }; };
+export const sizeFor = (kind: string): { w: number; h: number } => { const [w, h] = SIZE[kind] ?? need(SIZE.other, "other size"); return { w, h }; };
 export const clampRect = (r: Rect): Rect => {
   const w = Math.max(300, Math.min(MAP_MAX, Math.round(r.w))), h = Math.max(300, Math.min(MAP_MAX, Math.round(r.h)));
   return { w, h, x: Math.max(0, Math.min(MAP_MAX - w, Math.round(r.x))), y: Math.max(0, Math.min(MAP_MAX - h, Math.round(r.y))) };

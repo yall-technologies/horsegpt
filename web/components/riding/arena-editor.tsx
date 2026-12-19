@@ -149,7 +149,7 @@ export function ArenaEditor({ id, initial }: Props) {
                 <ElShape e={e} unit={u} selected={sel === e.id} vis={markScale(l)} />
               </g>
             ))}
-            {l.elements.map((e, i) => <ElLabel key={e.id} e={e} text={no[i]} layout={l} />)}
+            {l.elements.map((e, i) => <ElLabel key={e.id} e={e} text={no[i] ?? ""} layout={l} />)}
           </svg>
         </div>
         <p className="sr-only" aria-live="polite">{live}</p>

@@ -135,7 +135,7 @@ export function sortFees<F extends FeeRow>(fees: F[], today: string): Deadline<F
 export function nextDeadline<F extends FeeRow>(fees: F[], today: string, prefer?: RegExp): Deadline<F> | null {
   const up = sortFees(fees, today).filter((f) => f.due && !f.past);
   if (!up.length) return null;
-  return (prefer && up.find((f) => prefer.test(`${f.item ?? ""} ${f.detail ?? ""}`))) || up[0];
+  return (prefer && up.find((f) => prefer.test(`${f.item ?? ""} ${f.detail ?? ""}`))) || (up[0] ?? null);
 }
 
 export const FOAL_NOMINATION = /foal|nominat/i;

@@ -22,7 +22,7 @@ export function timeIn(d: Date | string, tz: string): string {
 
 /** A wall-clock date and time in a time zone, as a UTC ISO string. */
 export function zonedToUtc(ymd: string, hm: string | null, tz: string): string {
-  const [y, m = 0, d] = ymd.split("-").map(Number);
+  const [y = 0, m = 0, d = 0] = ymd.split("-").map(Number);
   const [hh, mm] = (hm || "12:00").split(":").map(Number);
   const guess = Date.UTC(y, m - 1, d, hh, mm);
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
@@ -32,7 +32,7 @@ export function zonedToUtc(ymd: string, hm: string | null, tz: string): string {
   return new Date(guess - (asIfUtc - guess)).toISOString();
 }
 
-const parse = (ymd: string) => { const [y, m = 0, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const parse = (ymd: string) => { const [y = 0, m = 0, d = 0] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
 
 export function addDays(ymd: string, n: number) { const d = parse(ymd); d.setUTCDate(d.getUTCDate() + n); return fmt(d); }

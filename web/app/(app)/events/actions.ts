@@ -90,7 +90,7 @@ export async function removeExtraAction(_: FormResult, f: FormData): Promise<For
 export async function stallAction(_: FormResult, f: FormData): Promise<FormResult> {
   const eventId = uuid(f.get("event"));
   const slug = slugOf(f);
-  const [extraId, kind] = str(f, "extra", 60).split(":");
+  const [extraId = "", kind = ""] = str(f, "extra", 60).split(":");
   if (!eventId || !slug) return { ok: false, message: "That event wasn't found." };
   if (!uuid(extraId) || (kind !== "stall" && kind !== "rv")) return { ok: false, message: "Pick a stall or RV spot." };
   const arrive = str(f, "arrive", 10);

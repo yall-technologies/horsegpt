@@ -16,7 +16,7 @@ export async function savePartnership(_: PartnershipResult, f: FormData): Promis
   const pcts = f.getAll("pct").map((v) => Number(String(v).replace(",", ".")));
   const managing = Number(f.get("managing"));
   if (name.length < 2) return { ok: false, message: "Give the partnership a name." };
-  const partners = names.map((n, i) => ({ name: n, share_pct: pcts[i], is_managing: i === managing })).filter((p) => p.name || p.share_pct);
+  const partners = names.map((n, i) => ({ name: n, share_pct: pcts[i] ?? Number.NaN, is_managing: i === managing })).filter((p) => p.name || p.share_pct);
   if (partners.length === 0) return { ok: false, message: "Add at least one partner." };
   if (partners.some((p) => !p.name)) return { ok: false, message: "Every partner needs a name." };
   if (partners.some((p) => !Number.isFinite(p.share_pct) || p.share_pct <= 0 || p.share_pct > 100)) return { ok: false, message: "Each share must be more than 0 and at most 100%." };

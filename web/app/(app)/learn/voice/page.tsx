@@ -45,7 +45,7 @@ export default async function VoicePage() {
                         {!n.played_at && <Badge tone="teal">New</Badge>}
                       </p>
                       {links[n.file_path]
-                        ? <VoiceNotePlayer id={n.id} src={links[n.file_path]} title={n.title} mine={false} />
+                        ? <VoiceNotePlayer id={n.id} src={links[n.file_path] ?? ""} title={n.title} mine={false} />
                         : <p className="notice">&ldquo;{n.title}&rdquo; can&rsquo;t be played right now.</p>}
                       <form action={deleteVoiceNote} className="justify-self-start">
                         <input type="hidden" name="id" value={n.id} />
@@ -69,7 +69,7 @@ export default async function VoicePage() {
                   {sent.map((n) => (
                     <li key={n.id} className="grid gap-2">
                       <p className="text-[14.5px] text-muted">To {n.other_name}{n.other_member_no ? ` (#${n.other_member_no})` : ""} · {when(n.created_at)} · {n.played_at ? "Played" : "Not played yet"}</p>
-                      {sentLinks[n.file_path] ? <VoiceNotePlayer id={n.id} src={sentLinks[n.file_path]} title={n.title} mine /> : <p className="font-semibold long-text">{n.title}</p>}
+                      {sentLinks[n.file_path] ? <VoiceNotePlayer id={n.id} src={sentLinks[n.file_path] ?? ""} title={n.title} mine /> : <p className="font-semibold long-text">{n.title}</p>}
                       <form action={deleteVoiceNote} className="justify-self-start">
                         <input type="hidden" name="id" value={n.id} />
                         <ConfirmButton label="Delete for both of you" confirmLabel="Tap again to delete" className={buttonClass("ghost", "sm", "text-error")} />

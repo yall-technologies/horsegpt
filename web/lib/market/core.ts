@@ -54,7 +54,7 @@ export type Filters = {
 export const EMPTY_FILTERS: Filters = { kind: null, q: "", breed: "", sex: "", discipline: "", state: "", minPrice: null, maxPrice: null, minAge: null, maxAge: null, sort: "featured", page: 1 };
 
 type Params = Record<string, string | string[] | undefined>;
-const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v ?? "").trim();
+const one = (v: string | string[] | undefined) => ((Array.isArray(v) ? v[0] : v) ?? "").trim();
 const clip = (s: string, n: number) => s.replace(/[\u0000-\u001f]/g, "").slice(0, n);
 function wholeNumber(v: string, max: number): number | null {
   const n = Number(v.replace(/[$,\s]/g, ""));

@@ -8,6 +8,7 @@ import { LoadFailed } from "@/components/social/states";
 import { AddSourceForm } from "@/components/news/add-source-form";
 import { adminSourceAction, toggleNewsFollow } from "../actions";
 
+import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "News topics and sources" };
 
 const STATUS: Record<string, { label: string; tone: "ok" | "warn" | "danger" | "neutral" }> = {
@@ -89,7 +90,7 @@ export default async function NewsSourcesPage() {
           <p className="text-[15px] text-muted">Each feed is read at most every 30 minutes, with a 5 second limit. A new feed stays hidden from members until a read works.</p>
           <ul className="grid gap-2">
             {sources.rows.map((s) => {
-              const st = STATUS[s.status] ?? STATUS.off;
+              const st = STATUS[s.status] ?? need(STATUS.off, "off status");
               return (
                 <li key={s.id} className="grid gap-2 rounded-[14px] border border-line bg-card px-4 py-3">
                   <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{s.name}</span><Badge tone={st.tone}>{st.label}</Badge></p>

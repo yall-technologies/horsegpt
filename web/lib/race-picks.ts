@@ -14,7 +14,7 @@ export const POINTS = { win: 5, place: 3, show: 2, exacta: 10 } as const;
 
 export type Score = { points: number; hits: { win: boolean; place: boolean; show: boolean; exacta: boolean } };
 
-const posOf = (f: Finish, id?: string | null) => (id && Number.isInteger(f[id]) ? f[id] : null);
+const posOf = (f: Finish, id?: string | null) => (id && Number.isInteger(f[id]) ? (f[id] ?? null) : null);
 
 export function scorePick(p: Pick, finish: Finish): Score {
   const w = posOf(finish, p.win), pl = posOf(finish, p.place), sh = posOf(finish, p.show);

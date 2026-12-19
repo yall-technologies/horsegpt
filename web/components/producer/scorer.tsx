@@ -42,7 +42,7 @@ export function Scorer({ eventId, classId, runs }: { eventId: string; classId: s
     if (!q.length) return;
     setLocal((s) => ({ ...s, ...Object.fromEntries(q.map((r) => [r.entry, { time: r.time, code: r.code, score: r.score, state: "sending" as const }])) }));
     if (typeof navigator !== "undefined" && !navigator.onLine) {
-      setLocal((s) => ({ ...s, ...Object.fromEntries(q.map((r) => [r.entry, { ...s[r.entry], state: "queued" as const }])) }));
+      setLocal((s) => ({ ...s, ...Object.fromEntries(q.map((r) => [r.entry, { ...s[r.entry], time: r.time, code: r.code, score: r.score, state: "queued" as const }])) }));
       setAnnounce(`No signal. ${q.length} run${q.length > 1 ? "s" : ""} kept on this phone; they send when signal is back.`);
       return;
     }
@@ -62,7 +62,7 @@ export function Scorer({ eventId, classId, runs }: { eventId: string; classId: s
       setAnnounce(bad ? `${bad} run${bad > 1 ? "s" : ""} not saved. See the message on the run.` : `${res.length} run${res.length > 1 ? "s" : ""} saved.`);
       router.refresh();
     } catch {
-      setLocal((s) => ({ ...s, ...Object.fromEntries(q.map((r) => [r.entry, { ...s[r.entry], state: "queued" as const }])) }));
+      setLocal((s) => ({ ...s, ...Object.fromEntries(q.map((r) => [r.entry, { ...s[r.entry], time: r.time, code: r.code, score: r.score, state: "queued" as const }])) }));
       setAnnounce("No signal. Runs are kept on this phone and send when signal is back.");
     }
   }, [eventId, readQueue, writeQueue, router]);

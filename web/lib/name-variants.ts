@@ -29,7 +29,7 @@ export function parseName(raw: string): Parsed {
   // A trailing town ("Jamie Garrett Byrdstown, TN") sits after the surname: drop it when a state came with it.
   if (hadState && toks.length >= 3) toks = toks.slice(0, -1);
   if (!toks.length) return { last: "", firsts: [] };
-  const last = toks[toks.length - 1];
+  const last = toks[toks.length - 1] ?? "";
   return { last, firsts: toks.slice(0, -1) };
 }
 
@@ -52,6 +52,6 @@ export function groupNameVariants<T extends NamedRow>(rows: T[]): NameGroup<T>[]
   return [...by.values()].map((g) => {
     const sorted = [...g].sort((x, y) => (y.n ?? 0) - (x.n ?? 0) || x.name.length - y.name.length);
     const known = g.filter((x) => x.n != null);
-    return { primary: sorted[0], variants: sorted.slice(1), n: known.length ? known.reduce((t, x) => t + (x.n ?? 0), 0) : null };
+    return { primary: need(sorted[0], "name group"), variants: sorted.slice(1), n: known.length ? known.reduce((t, x) => t + (x.n ?? 0), 0) : null };
   });
 }

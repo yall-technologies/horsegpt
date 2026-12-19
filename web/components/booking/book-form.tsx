@@ -4,6 +4,7 @@ import Link from "next/link";
 import { requestBooking, type BookState } from "@/app/(app)/book/actions";
 import { Button, Card, Icon } from "@core/ui";
 
+import { need } from "@core/data/need";
 type Day = { day: string; label: string; slots: { starts_at: string; label: string; spots_left: number }[] };
 
 // Pick a day, pick a time, optional horse + note, one tap to ask. The owner confirms.
@@ -21,7 +22,7 @@ export function BookForm({ offerId, days }: { offerId: string; days: Day[] }) {
     );
   }
   if (days.length === 0) return <Card tone="cream"><p>No open times in the next 3 weeks. Check back soon.</p></Card>;
-  const current = days.find((d) => d.day === day) ?? days[0];
+  const current = days.find((d) => d.day === day) ?? need(days[0], "booking day");
   return (
     <form action={run} className="grid gap-4 rounded-[16px] border border-line bg-card p-4 md:p-5">
       <input type="hidden" name="offer" value={offerId} />

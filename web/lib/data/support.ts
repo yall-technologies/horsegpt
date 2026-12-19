@@ -170,7 +170,7 @@ export async function myReports() {
     ids("profile").length ? loadRows<{ id: string; name: string }>(sb.from("profiles").select("id,name").in("id", ids("profile"))) : null,
     Promise.all(ids("member").map(async (id) => [id, (await loadRows<{ display_name: string }>(sb.rpc("member_card", { p_user: id }))).rows[0]?.display_name ?? null] as const)),
   ]);
-  const names = new Map<string, string | null>([...(animals?.rows ?? []), ...(profiles?.rows ?? [])].map((x) => [x.id, x.name] as const).concat(members));
+  const names = new Map<string, string | null>([...[...(animals?.rows ?? []), ...(profiles?.rows ?? [])].map((x) => [x.id, x.name] as const), ...members]);
   return { ...raw, rows: raw.rows.map((r): MyReport => ({ id: r.id, target_kind: r.target_kind, target_label: names.get(r.target_id) ?? null, reason: r.reason, status: r.status,
     created_at: r.created_at, resolved_at: r.resolved_at })) };
 }

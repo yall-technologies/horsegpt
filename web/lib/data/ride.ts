@@ -256,7 +256,7 @@ export type MyCheckin = { id: string; backAt: string; late: boolean };
 export async function myCheckin(): Promise<MyCheckin | null> {
   const raw = (await cookies()).get(CHECKIN_COOKIE)?.value ?? "";
   const [id, backAt] = decodeURIComponent(raw).split("|");
-  if (!/^[0-9a-f-]{36}$/i.test(id ?? "") || !backAt || Number.isNaN(Date.parse(backAt))) return null;
+  if (!id || !/^[0-9a-f-]{36}$/i.test(id) || !backAt || Number.isNaN(Date.parse(backAt))) return null;
   return { id, backAt, late: Date.parse(backAt) < Date.now() };
 }
 

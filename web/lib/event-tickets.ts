@@ -32,7 +32,7 @@ export function ticketOrderFromSession(s: TicketSession | null | undefined, expe
   return {
     ok: true,
     order: {
-      session: s.id!, ticketId: (m.ticket_id ?? ""), eventId: (m.event_id ?? ""), buyerId: UUID.test(m.buyer_id ?? "") ? m.buyer_id : null,
+      session: s.id!, ticketId: (m.ticket_id ?? ""), eventId: (m.event_id ?? ""), buyerId: UUID.test(m.buyer_id ?? "") ? m.buyer_id ?? null : null,
       qty, amountCents: amount, currency: (s.currency || "usd").toLowerCase(), paymentIntent: pi, name: (m.ticket_name ?? "").slice(0, 120), test: true,
     },
   };

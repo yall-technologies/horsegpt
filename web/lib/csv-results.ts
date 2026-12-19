@@ -46,7 +46,7 @@ export function parseCsv(text: string): CsvTable {
   const width = headers.length;
   const body = keep.slice(1, CSV_MAX_ROWS + 1);
   const rows = body.map(({ r }) => Array.from({ length: Math.max(width, r.length) }, (_, i) => r[i] ?? ""));
-  return { headers, rows, delimiter, lines: body.map((x) => x.at) };
+  return { headers, rows, delimiter, lines: body.map((x) => x.at ?? 0) };
 }
 
 function countOutsideQuotes(line: string, d: string) {

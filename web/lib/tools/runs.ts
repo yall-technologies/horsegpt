@@ -94,7 +94,7 @@ export function runStats(runs: Run[]): RunStats | null {
     for (const r of withSplits) counts.set(r.splits!.length, (counts.get(r.splits!.length) ?? 0) + 1);
     const len = need([...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0], "[...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]")[0];
     const same = withSplits.filter((r) => r.splits!.length === len);
-    bestSplits = Array.from({ length: len }, (_, i) => Math.min(...same.map((r) => r.splits![i])));
+    bestSplits = Array.from({ length: len }, (_, i) => Math.min(...same.map((r) => r.splits?.[i] ?? Infinity)));
     if (same.length >= 2) {
       const loss = bestSplits.map((b, i) => same.reduce((a, r) => a + ((r.splits![i] ?? 0) - b), 0) / same.length);
       const idx = loss.indexOf(Math.max(...loss));
@@ -131,4 +131,4 @@ export function divisionFor(timeMs: number, fastestMs: number, divisions = 4, st
 }
 
 /** Cumulative tap times (ms since start) -> each split's own length. */
-export const segmentsFromMarks = (marks: number[]) => marks.map((m, i) => m - (i ? marks[i - 1] : 0));
+export const segmentsFromMarks = (marks: number[]) => marks.map((m, i) => m - (i ? (marks[i - 1] ?? 0) : 0));

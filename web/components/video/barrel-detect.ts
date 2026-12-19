@@ -103,9 +103,9 @@ export async function barrelGates(
           ctx.drawImage(v, x0, y0, side, side, 0, 0, SIZE, SIZE);
           const px = ctx.getImageData(0, 0, SIZE, SIZE).data;
           for (let k = 0, n = SIZE * SIZE; k < n; k++) { // BGR, 0-255, channels first
-            input[k] = px[k * 4 + 2]; input[n + k] = px[k * 4 + 1]; input[2 * n + k] = px[k * 4];
+            input[k] = px[k * 4 + 2] ?? 0; input[n + k] = px[k * 4 + 1] ?? 0; input[2 * n + k] = px[k * 4] ?? 0;
           }
-          const res = await s.run({ [s.inputNames[0]]: new ort.Tensor("float32", input, [1, 3, SIZE, SIZE]) });
+          const res = await s.run({ [need(s.inputNames[0], "model input name")]: new ort.Tensor("float32", input, [1, 3, SIZE, SIZE]) });
           const k = side / SIZE;
           return decodeYolox(need(res[(s.outputNames[0] ?? "")], "res[(s.outputNames[0] ?? \"\")]").data as Float32Array, SIZE).map((b) => ({ ...b, x0: b.x0 * k + x0, x1: b.x1 * k + x0, y0: b.y0 * k + y0, y1: b.y1 * k + y0 }));
         };

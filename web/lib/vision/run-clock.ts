@@ -119,7 +119,7 @@ function fitSimilarity(src: Pt[], dst: Pt[]): Motion {
 function bestFit(src: Pt[], dst: Pt[]): Motion {
   if (src.length < 6) return { s: 1, tx: 0, ty: 0, ok: false };
   const dx = src.map((p, i) => need(dst[i], "dst[i]").x - p.x), dy = src.map((p, i) => need(dst[i], "dst[i]").y - p.y);
-  const med = (v: number[]) => { const q = [...v].sort((a, b) => a - b); return q[q.length >> 1]; };
+  const med = (v: number[]) => { const q = [...v].sort((a, b) => a - b); return q[q.length >> 1] ?? 0; };
   const shift: Motion = { s: 1, tx: med(dx), ty: med(dy), ok: true };
   const err = (m: Motion) => med(src.map((p, i) => Math.hypot(m.s * p.x + m.tx - need(dst[i], "dst[i]").x, m.s * p.y + m.ty - need(dst[i], "dst[i]").y)));
   const zoom = fitSimilarity(src, dst);
@@ -327,7 +327,7 @@ export function travelDirection(tr: Track, lo: number, hi: number): Pt | null {
     vx.push(b1.cx - moved.x); vy.push(b1.cy - moved.y);
   }
   if (vx.length < 3) return null;
-  const med = (v: number[]) => [...v].sort((p, q) => p - q)[Math.floor(v.length / 2)];
+  const med = (v: number[]) => [...v].sort((p, q) => p - q)[Math.floor(v.length / 2)] ?? 0;
   const x = med(vx), y = med(vy), len = Math.hypot(x, y);
   return len > 0.2 ? { x: x / len, y: y / len } : null;
 }

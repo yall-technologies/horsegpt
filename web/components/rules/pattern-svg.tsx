@@ -105,8 +105,8 @@ function Poles() {
       {ys.map((y) => <Pole key={y} x={xs} y={y} />)}
       <Label x={25} y={(ys[0] ?? 0) + 2} size={6} anchor="end">Pole 1</Label>
       <Label x={25} y={(ys[5] ?? 0) + 2} size={6} anchor="end">Pole 6</Label>
-      <Dim x1={88} y1={base} x2={88} y2={ys[0]} text="21 ft" dy={-1} />
-      <Dim x1={88} y1={ys[0]} x2={88} y2={ys[1]} text="21 ft" dy={-1} />
+      <Dim x1={88} y1={base} x2={88} y2={ys[0] ?? 0} text="21 ft" dy={-1} />
+      <Dim x1={88} y1={ys[0] ?? 0} x2={88} y2={ys[1] ?? 0} text="21 ft" dy={-1} />
     </Frame>
   );
 }

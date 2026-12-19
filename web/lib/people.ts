@@ -42,7 +42,7 @@ export function accessFor(role: Role): Access[] {
 export function defaultAccess(role: Role): Access {
   if (role === "owner") return "Full owner";
   const list = accessFor(role);
-  return list.includes("Can add records") ? "Can add records" : ((list[list.length - 1] ?? "") ?? "");
+  return list.includes("Can add records") ? "Can add records" : (list[list.length - 1] ?? "Can view");
 }
 export const isAccess = (v: string): v is Access => (ACCESS_LEVELS as string[]).includes(v);
 export const isRole = (v: string): v is Role => v in ROLE_LABEL;

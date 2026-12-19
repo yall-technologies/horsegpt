@@ -31,7 +31,7 @@ export async function upcomingForNominations(noms: Nomination[]): Promise<{ rows
     if (hit) slugs.set(nm.toLowerCase(), hit.slug);
   });
   const items = await Promise.all([...slugs.values()].map((s) => programItems(s)));
-  const bySlug = new Map([...slugs.values()].map((s, i) => [s, need(items[i], "items[i]").ok ? need(items[i], "items[i]").data : []]));
+  const bySlug = new Map([...slugs.values()].map((s, i) => [s, ((it) => (it?.ok ? it.data : []))(items[i])]));
   const rows: Upcoming[] = app.ok ? app.data.map(fromAppDeadline) : [];
   for (const n of noms) {
     const slug = slugs.get(n.program.toLowerCase());

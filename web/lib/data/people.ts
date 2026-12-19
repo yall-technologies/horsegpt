@@ -146,7 +146,7 @@ export async function invitePerson(_: InviteState, f: FormData): Promise<InviteS
     const isEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(who);
     let data: unknown;
     ({ code, data } = await call("tie_add_by_name", {
-      p_animal: animal, p_role: tieRole, p_name: (isEmail ? who.split("@")[0] : who).slice(0, 120), p_email: isEmail ? who : null, p_share_pct: null, p_visibility: "members",
+      p_animal: animal, p_role: tieRole, p_name: ((isEmail ? who.split("@")[0] : who) ?? "").slice(0, 120), p_email: isEmail ? who : null, p_share_pct: null, p_visibility: "members",
     }));
     if (code === "not_allowed") return { error: "Only the owner or a manager can add people here." };
     if (code === "failed") return { error: "That didn't send. Check your signal and try again." };

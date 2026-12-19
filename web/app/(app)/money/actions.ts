@@ -13,6 +13,7 @@ import { EXPENSE_KINDS, equalSplit, importExpensesCsv, isKind, KIND_LABEL } from
 import { parseMoney } from "@/lib/csv-results";
 import { getTz } from "@core/config/tz";
 
+import { need } from "@core/data/need";
 // Writes for the money screens. Each returns plain words the screen shows (and reads out).
 export type MoneyResult = { ok: boolean; message: string } | null;
 
@@ -107,7 +108,7 @@ export async function addMileageAction(_: MoneyResult, f: FormData): Promise<Mon
     const cents = mileageCents(miles, rate);
     const have = new Map((await listHorses()).rows.map((h) => [h.id, h]));
     const ids = [...new Set(f.getAll("horse").map(String))].filter((id) => have.has(id));
-    const horses = ids.length === 1 ? [{ id: ids[0], cents }] : ids.length > 1 ? equalSplit(cents, ids).map((s) => ({ id: s.id, cents: s.cents })) : [];
+    const horses = ids.length === 1 ? [{ id: need(ids[0], "horse id"), cents }] : ids.length > 1 ? equalSplit(cents, ids).map((s) => ({ id: s.id, cents: s.cents })) : [];
     const r = await addExpense({ date, kind: "hauling", cents, vendor: "Mileage", notes: mileageNotes({ miles, rateCents: rate, route: str(f, "route", 200) }), horses });
     if (!r.ok) return { ok: false, message: r.error };
     revalidatePath("/money/mileage"); refresh();

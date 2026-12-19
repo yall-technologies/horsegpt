@@ -88,7 +88,8 @@ function parseDrawing(raw: string): Drawing | null {
       const pts = (s.pts as unknown[]).slice(0, 300)
         .filter((p): p is [number, number] => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === "number" && n >= 0 && n <= 1))
         .map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000] as [number, number]);
-      if (pts.length >= 2) strokes.push({ t: s.t, pts: s.t === "arrow" ? [pts[0], pts[pts.length - 1]] : pts });
+      const first = pts[0], last = pts[pts.length - 1];
+      if (pts.length >= 2 && first && last) strokes.push({ t: s.t, pts: s.t === "arrow" ? [first, last] : pts });
     }
     return strokes.length ? { strokes } : null;
   } catch {

@@ -1,8 +1,9 @@
+import { need } from "../../src/core/data/need.ts";
 // Breeding and foaling dates: gestation, due-date countdown, foal watch, pregnancy-check plan, heat cycles,
 // foal milestones and growth. Pure helpers (no server imports): screens, data functions and unit tests share them.
 // Figures are common guidance for horses, not a vet's plan. Screens say so and point to the member's vet.
 
-const parse = (ymd: string) => { const [y, m = 0, d] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const parse = (ymd: string) => { const [y = 0, m = 0, d = 0] = ymd.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
 export function plusDays(ymd: string, n: number) { const d = parse(ymd); d.setUTCDate(d.getUTCDate() + n); return fmt(d); }
 export function dayDiff(a: string, b: string) { return Math.round((parse(b).getTime() - parse(a).getTime()) / 86_400_000); }
@@ -138,8 +139,8 @@ const WEIGHT_SHARE: [number, number][] = [[0, 0.1], [1, 0.17], [2, 0.24], [3, 0.
 export function typicalWeight(ageMonths: number, matureLb: number): number {
   const m = Math.max(0, Math.min(48, ageMonths));
   for (let i = 1; i < WEIGHT_SHARE.length; i++) {
-    const [m1, s1] = WEIGHT_SHARE[i];
-    const [m0, s0] = WEIGHT_SHARE[i - 1];
+    const [m1, s1] = need(WEIGHT_SHARE[i], "weight share row");
+    const [m0, s0] = need(WEIGHT_SHARE[i - 1], "weight share row");
     if (m <= m1) return Math.round(matureLb * (s0 + ((s1 - s0) * (m - m0)) / (m1 - m0)));
   }
   return matureLb;

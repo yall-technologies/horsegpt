@@ -172,7 +172,7 @@ export function foalOdds(sire: Parent, dam: Parent): FoalResult {
       if (has(cur.G, "G")) gray += p;
       return;
     }
-    for (const d of need(per[i], "per[i]")) { cur[(ids[i] ?? "")] = d.g; walk(i + 1, p * d.p); }
+    for (const d of need(per[i], "per[i]")) { cur[need(ids[i], "locus id")] = d.g; walk(i + 1, p * d.p); }
   };
   walk(0, 1);
   const pct = (p: number) => Math.round(p * 1000) / 10;

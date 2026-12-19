@@ -22,6 +22,6 @@ export async function makeShareLink(horseId: string, preset: "vet" | "sale" | "a
   }, rep.tables);
   const r = await createShare(csv, days);
   if (!r.ok) return r;
-  const body = JSON.parse(Buffer.from(r.token.split(".")[0], "base64url").toString("utf8")) as { p: string };
+  const body = JSON.parse(Buffer.from(r.token.split(".")[0] ?? "", "base64url").toString("utf8")) as { p: string };
   return { ok: true, token: r.token, path: body.p };
 }

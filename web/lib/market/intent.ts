@@ -92,7 +92,7 @@ function money(num: string, k: string | undefined): number | null {
 // A dollar amount typed with a $, a k, or a thousands comma (so "12" in "lot 12" never counts).
 const AMT = String.raw`\$\s?(\d[\d,]*(?:\.\d+)?)\s*(k\b)?|\b(\d[\d,]*(?:\.\d+)?)\s*(k)\b|\b(\d{1,3}(?:,\d{3})+)\b|\b(\d{4,7})\b`;
 function amountFrom(m: RegExpMatchArray | RegExpExecArray, at = 1): number | null {
-  const g = (i: number) => m[at + i];
+  const g = (i: number) => m[at + i] ?? "";
   if (g(0)) return money(g(0), g(1));
   if (g(2)) return money(g(2), g(3));
   if (g(4)) return money(g(4), undefined);

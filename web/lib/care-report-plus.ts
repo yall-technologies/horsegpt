@@ -65,7 +65,7 @@ export function buildTables(input: ReportInput, keys: SectionKey[]): Table[] {
     } else if (s.key === "meds") {
       const t = recordTable("meds", mine);
       const plans = input.meds.map((m) => [m.starts, m.drug, [m.dose, m.route, every(m.everyHours)].filter(Boolean).join(", "), "", m.ends ? `Until ${m.ends}` : ""]);
-      out.push({ ...t, rows: [...plans, ...t.rows].sort((a, b) => (b[0] ?? "").localeCompare(a[0])) });
+      out.push({ ...t, rows: [...plans, ...t.rows].sort((a, b) => (b[0] ?? "").localeCompare(a[0] ?? "")) });
     } else if (s.key === "feed") {
       out.push({ key: s.key, label: s.label, columns: ["Feeding", "What", "Notes"], rows: [...input.feed.map((f) => [f.time, f.items, f.notes ?? ""]), ...mine.map((r) => [r.date, r.title || r.kind, detailWords(r.details)])] });
     } else if (s.key === "expenses") {

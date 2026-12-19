@@ -15,7 +15,7 @@ export function AddSomeoneForm({ pageKind, page, back, what, roles, hits, search
   const [s, action, pending] = useActionState<InviteState, FormData>(invitePerson, {});
   const isEmail = /@/.test(searched);
   const [party, setParty] = useState<string>(hits.length === 1 && !isEmail ? need(hits[0], "hits[0]").party_id : "");
-  const [role, setRole] = useState<Role>(startRole && roles.includes(startRole) ? startRole : roles.includes("trainer") ? "trainer" : roles[0]);
+  const [role, setRole] = useState<Role>(startRole && roles.includes(startRole) ? startRole : roles.includes("trainer") ? "trainer" : need(roles[0], "role"));
   const [access, setAccess] = useState<Access>(defaultAccess(role));
   const pickRole = (r: Role) => { setRole(r); setAccess(defaultAccess(r)); };
   const levels = accessFor(role);

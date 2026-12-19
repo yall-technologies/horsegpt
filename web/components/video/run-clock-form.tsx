@@ -151,7 +151,7 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
   const totalPm = ok ? Math.hypot(result!.start.plusMinus, result!.finish.plusMinus) : null;
   const bTimes = result?.barrels ?? [];
   const allBarrels = ok && bTimes.length === 3 && bTimes.every((b) => b?.found) && bTimes.every((b, k) => b!.t > (k ? bTimes[k - 1]!.t : result!.start.t)) && bTimes[2]!.t < result!.finish.t;
-  const splitsS = allBarrels ? [result!.start.t, ...bTimes.map((b) => b!.t), result!.finish.t].slice(1).map((v, k, arr) => v - (k ? arr[k - 1] : result!.start.t)) : null;
+  const splitsS = allBarrels ? [result!.start.t, ...bTimes.map((b) => b!.t), result!.finish.t].slice(1).map((v, k, arr) => v - (k ? (arr[k - 1] ?? 0) : result!.start.t)) : null;
 
   // What to draw on the frame being shown: the line marks (or, once timed, the line carried to this frame) and the nose.
   function overlay() {
@@ -251,7 +251,7 @@ export function RunClockForm({ horses, today }: { horses: { id: string; name: st
             <div className="flex flex-wrap gap-2">
               {step === "finish" && <Button type="button" variant="ghost" onClick={() => setStep("start")}>Back</Button>}
               {(step === "start" || (SPLITS_ON && (step === "finish" || step === "b1" || step === "b2"))) && (
-                <Button type="button" variant="primary" disabled={!canNext} onClick={() => { setStep((nextStep[step] ?? "") ?? ""); if (step === "start") setI(Math.min(frameCount - 1, Math.round(frameCount * 0.9))); }}>
+                <Button type="button" variant="primary" disabled={!canNext} onClick={() => { setStep(nextStep[step] ?? step); if (step === "start") setI(Math.min(frameCount - 1, Math.round(frameCount * 0.9))); }}>
                   {step === "start" ? "Next: the finish" : step === "finish" ? "Next: barrels (optional)" : "Next barrel"}
                 </Button>
               )}
