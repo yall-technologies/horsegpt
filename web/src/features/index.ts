@@ -4,9 +4,10 @@ import type { AppManifest } from "@core/manifest";
 import { manifest as accounts_signin } from "./accounts-signin";
 import { manifest as admin_support } from "./admin-support";
 import { manifest as app_shell } from "./app-shell";
+import { manifest as byok_keys } from "./byok-keys";
 import { manifest as chat_ai } from "./chat-ai";
 import { manifest as invites_affiliates } from "./invites-affiliates";
 import { manifest as plans_billing } from "./plans-billing";
 import { manifest as trust_safety } from "./trust-safety";
 
-export const APPS: readonly AppManifest[] = [accounts_signin, admin_support, app_shell, chat_ai, invites_affiliates, plans_billing, trust_safety];
+export const APPS: readonly AppManifest[] = [accounts_signin, admin_support, app_shell, byok_keys, chat_ai, invites_affiliates, plans_billing, trust_safety];

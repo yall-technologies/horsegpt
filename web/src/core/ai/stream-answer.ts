@@ -3,6 +3,7 @@ import { streamText, isStepCount } from "ai";
 import { memberLabel } from "./model-route";
 import { recordUsage } from "./usage";
 import { NoModelAvailable, charsIn, slots, FIRST_CHUNK_MS } from "./models";
+import { fitsContext } from "./port/fits-context";
 import { routeOf, type AnswerOpts } from "./answer-opts";
 
 export type AnswerEvent =
@@ -17,6 +18,9 @@ export type AnswerEvent =
 export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }): AsyncGenerator<AnswerEvent> {
   const errors: string[] = [];
   const route = routeOf(opts);
+  if (opts.own?.maxContext && !fitsContext(charsIn(opts), { max_context: opts.own.maxContext })) {
+    throw new NoModelAvailable("This conversation is longer than your own model can take.");
+  }
   for (const slot of await slots(route, opts.own)) {
     let wrote = false, outLen = 0;
     const trace: string[] = [];

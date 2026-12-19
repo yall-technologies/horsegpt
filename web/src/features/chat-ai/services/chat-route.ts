@@ -3,6 +3,7 @@ import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import type { ModelMessage } from "@core/ai/sdk-types";
 import { supabaseServer, getMe } from "@core/supabase/server";
+import { loadOwnModel } from "@features/byok-keys/server";
 import { answer, streamAnswer, NoModelAvailable } from "@core/ai";
 import type { Citation } from "../domain/chat-types";
 import { buildTools, type Action } from "./build-tools";
@@ -112,6 +113,8 @@ export async function chatRoute(req: Request) {
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
   const system = systemPrompt(isLang(savedLang) ? savedLang : deviceLang) + AGENT_PROMPT + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "");
   const usage = { userId: me.userId, conversationId };
+  // A member's own AI key (BYOK) answers instead of HorseGPT's models; the same rate and safety limits apply.
+  const own = (await loadOwnModel(me.userId).catch(() => null)) ?? undefined;
   const tools = {
     ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
@@ -139,7 +142,7 @@ export async function chatRoute(req: Request) {
 
   if (!parsed.data.stream) {
     try {
-      const result = await answer({ system, messages, tools, choice, usage });
+      const result = await answer({ system, messages, tools, choice, usage, own });
       console.info("chat answer", `${Date.now() - t0}ms`, result.model);
       const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
       after(learned);
@@ -173,7 +176,7 @@ export async function chatRoute(req: Request) {
       }, 1000);
       try {
         let model = "";
-        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage })) {
+        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, own })) {
           if (ev.type === "step") { text = ""; send({ type: "step" }); }
           else if (ev.type === "text") { text += ev.text; send({ type: "text", text: ev.text }); }
           else if (ev.type === "tool") send({ type: "tool", name: ev.name });

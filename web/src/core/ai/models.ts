@@ -14,7 +14,7 @@ import type { Route } from "./model-route";
 // The one place that opens a model connection; every app reaches models through @core/ai.
 export type Slot = { label: string; model: ChatModel; billing: BillingSource };
 /** A member's own key (BYOK): used alone, never mixed with platform keys. */
-export type OwnModel = ProviderConfig & { model: string };
+export type OwnModel = ProviderConfig & { model: string; maxContext?: number };
 
 const MODELS: Record<Route, () => string> = {
   fast: () => process.env.OLLAMA_MODEL_FAST || "deepseek-v4.1-flash",

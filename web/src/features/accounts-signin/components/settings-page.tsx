@@ -2,6 +2,8 @@ import { NotSwitchedOn } from "@/components/riding/dialog";
 import { BarnForm, UnitsForm } from "@/components/riding/settings-forms";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
+import { OwnKeyCard } from "@features/byok-keys";
+import { getOwnKeyStatus } from "@features/byok-keys/server";
 import { CalendarLinkCard } from "@/components/barn/calendar-link";
 import { listFeeds, myBarns } from "@/lib/data/barn-team";
 import { getSettings } from "@/lib/data/riding";
@@ -32,6 +34,7 @@ export async function SettingsPage() {
             : <CalendarLinkCard barns={barns.rows.map((b) => ({ id: b.barn_id, name: b.name }))}
                 feeds={feeds.rows.map((f) => ({ id: f.id, label: f.label, barnName: f.barn_id ? barnName.get(f.barn_id) ?? "a barn" : null, created: day(f.created_at) ?? "", lastUsed: day(f.last_used_at) }))} />}
         </section>
+        <OwnKeyCard status={await getOwnKeyStatus()} />
       </div>
     </>
   );
