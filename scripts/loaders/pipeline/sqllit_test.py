@@ -2,6 +2,7 @@
 """Proves pipeline/sqllit.py writes safe literals, and with psql on PATH and SQLLIT_TEST_DB set, that a NUL plus
 a backslash-command payload loads as plain text and runs nothing.
 Usage: python3 scripts/loaders/pipeline/sqllit_test.py"""
+
 import os
 import subprocess
 import sys
@@ -35,7 +36,7 @@ class LitTest(unittest.TestCase):
 
     def test_json_nul_and_surrogates(self):
         out = sqllit.lit({"a": "x\x00\x00y", "b": "\\u0000", "c": "\ud800"}, jsonb=True)
-        self.assertNotIn("\\\\u0000\"", out.replace("\\\\\\\\u0000", ""))
+        self.assertNotIn('\\\\u0000"', out.replace("\\\\\\\\u0000", ""))
         self.assertIn("xy", out)
         self.assertEqual(sqllit.lit("a\ud800b"), "E'a?b'")
 

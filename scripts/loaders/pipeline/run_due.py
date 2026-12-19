@@ -23,11 +23,11 @@ import runbook
 
 LOADERS = runbook.LOADERS
 STATE = os.environ.get("PULL_STATE_DIR", os.path.expanduser("~/.horsegpt-pulls"))
-BUDGET_S = 60 * int(os.environ.get("DATA_PULL_BUDGET_MINUTES", "45"))  # stays under the job's timeout-minutes
 LOAD_RESERVE_S = 300  # kept back from each pull for its load, checks and the closing refreshes
 TARGET = re.compile(r"insert\s+into\s+([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)", re.IGNORECASE)
 
-DUE = """select slug || '|' || client_module from pipeline.sources
+DUE = """select concat_ws('|', slug, client_module, round(extract(epoch from now() - next_pull_at) / 3600)::int)
+from pipeline.sources
 where enabled and client_module is not null and next_pull_at <= now() order by rank;"""
 COUNT = """select case when to_regclass(:'schema' || '.' || :'name') is null then 0
   else (xpath('/row/n/text()', query_to_xml(format('select count(*) n from %I.%I', :'schema', :'name'),
@@ -74,7 +74,7 @@ def pull(rb, out_path, limit_s):
     """Run the pull script for at most limit_s seconds; returns (stdout, stderr, seconds, cut_short)."""
     script = os.path.join(LOADERS, rb.module_dir, rb.pull_script)
     if not rb.pull_script.endswith(".py"):
-        raise SourceError("manual_only", f"{rb.pull_script} is run by hand (see the runbook steps), not by the runner.")
+        raise SourceError("runbook_missing", f"No runnable pull: {rb.pull_script} is run by hand (runbook steps).")
     began = time.monotonic()
     try:
         done = subprocess.run(
@@ -152,17 +152,21 @@ NONZERO = re.compile(r"[1-9]")
 MAX_REPEATS = 50
 
 
-def after_load(rb):
-    """Run the runbook's after_load steps; a repeat step runs until its output holds no non-zero number."""
+def after_load(rb, deadline=None):
+    """Run the runbook's after_load steps; a repeat step runs until its output holds no non-zero number.
+    Past the run's deadline a repeat step stops (each pass only picks up rows still waiting; the next load goes on)."""
     for sql, repeat in rb.after_load:
-        for _ in range(MAX_REPEATS if repeat else 1):
+        for i in range(MAX_REPEATS if repeat else 1):
+            if i and deadline is not None and time.monotonic() > deadline:
+                print(f"{rb.slug} after_load: stopped at the time limit; the next load continues", file=sys.stderr)
+                break
             out = " ".join(db.run(sql))
             print(f"{rb.slug} after_load: {out[:200]}")
             if not NONZERO.search(out):
                 break
 
 
-def run_source(slug, module_dir, limits, limit_s):
+def run_source(slug, module_dir, limits, limit_s, deadline=None):
     """Pull, check, load and alert for one source; returns (alerts raised, tables loaded)."""
     rb = runbook.load(module_dir)
     os.makedirs(STATE, exist_ok=True)
@@ -180,9 +184,11 @@ def run_source(slug, module_dir, limits, limit_s):
         if not passed:
             found.append(("quality_failed", "New rows failed a quality rule; see pipeline.quality_results."))
         if runs:
-            after_load(rb)
+            after_load(rb, deadline)
         alerts.record(slug, found, next(iter(runs.values()), None))
-        if not cut_short:
+        if cut_short:
+            print(f"{slug}: resumable pull used its {limit_s // 60} minutes; continues next run", file=sys.stderr)
+        else:
             db.run(BOOK, slug=slug)
             for done_file in (pull_path, pull_path + ".since") if rb.resumable else ():
                 if os.path.exists(done_file):
@@ -198,20 +204,55 @@ def time_left(deadline, rb_or_none):
     return max(left, 0) if left >= 60 else 0
 
 
+def budget_s():
+    """The run's pulling time from DATA_PULL_BUDGET_MINUTES (default 45, under the job's timeout-minutes)."""
+    minutes = int(os.environ.get("DATA_PULL_BUDGET_MINUTES", "45"))
+    if minutes <= 0:
+        raise SystemExit(f"DATA_PULL_BUDGET_MINUTES must be above 0, got {minutes}")
+    return 60 * minutes
+
+
+def left_due(slug, overdue_h, limits):
+    """A source skipped for time: a note each run, and an alert once it has waited past alert_overdue_hours."""
+    print(f"{slug}: left due for the next run (this run's time is used up)", file=sys.stderr)
+    if overdue_h < limits.get("alert_overdue_hours", 6):
+        return []
+    found = [("timeout", f"Due {overdue_h} hours and skipped for time each run; other pulls use the whole budget.")]
+    alerts.record(slug, found, pull_ran=False)
+    return found
+
+
+def finish(loaded, deadline):
+    """Rebuild summaries after a results load and run the records refreshes, unless the run is out of time.
+    A skipped summary rebuild is remembered in the state folder and done by the next run."""
+    pending = os.path.join(STATE, "summaries.pending")
+    if any(t.startswith("barrel_db.") for t in loaded):
+        open(pending, "w", encoding="utf-8").close()
+    if time.monotonic() > deadline:  # the job has 10 minutes past the budget; a rebuild takes 3-4
+        print("summaries and refreshes skipped: the run is out of time; the next run does them", file=sys.stderr)
+        return
+    if os.path.exists(pending):
+        db.run(SUMMARIES)
+        os.remove(pending)
+    for sql in REFRESH:  # separate statements: each stays under the 2 minute statement limit
+        db.run(sql)
+
+
 def main():
     limits = health.settings()
-    deadline = time.monotonic() + BUDGET_S
+    deadline = time.monotonic() + budget_s()
+    os.makedirs(STATE, exist_ok=True)
     raised, loaded = 0, set()
-    for slug, module_dir in (line.split("|", 1) for line in db.run(DUE)):
+    for slug, module_dir, overdue_h in (line.split("|", 2) for line in db.run(DUE)):
         try:
             limit_s = time_left(deadline, runbook.load(module_dir))
         except ValueError:
             limit_s = time_left(deadline, None)
         if not limit_s:
-            print(f"{slug}: left due for the next run (this run's time is used up)", file=sys.stderr)
+            raised += bool(left_due(slug, int(overdue_h), limits))
             continue
         try:
-            found, tables = run_source(slug, module_dir, limits, limit_s)
+            found, tables = run_source(slug, module_dir, limits, limit_s, deadline)
             loaded |= tables
         except ValueError as err:
             found = [("runbook_missing", str(err))]
@@ -225,10 +266,7 @@ def main():
         for kind, detail in found:
             print(f"ALERT {slug} {kind}: {alerts.clean(detail)[:300]}", file=sys.stderr)
         raised += bool(found)
-    if any(t.startswith("barrel_db.") for t in loaded):
-        db.run(SUMMARIES)
-    for sql in REFRESH:  # separate statements: each stays under the 2 minute statement limit
-        db.run(sql)
+    finish(loaded, deadline)
     return 1 if raised else 0
 
 

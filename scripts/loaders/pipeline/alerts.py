@@ -13,7 +13,7 @@ do update set last_seen = now(), times_seen = pipeline.alerts.times_seen + 1, de
   load_run_id = coalesce(excluded.load_run_id, pipeline.alerts.load_run_id);"""
 CLOSE = """update pipeline.alerts set resolved_at = now()
 where source_slug = :'slug' and resolved_at is null
-  and not (kind = any (string_to_array(nullif(:'keep', ''), ',')));"""
+  and kind <> all (string_to_array(:'keep', ','));"""  # '' gives {}: a clean run closes every open alert
 
 
 def clean(text):

@@ -67,6 +67,9 @@ def target(table, create_sql):
         else:
             part += ch
     parts.append(part)
-    cols = [p.split()[0] for p in (x.strip() for x in parts)
-            if p and not p.lower().startswith(("primary key", "unique", "constraint")) and " default " not in p.lower()]
+    cols = [
+        p.split()[0]
+        for p in (x.strip() for x in parts)
+        if p and not p.lower().startswith(("primary key", "unique", "constraint")) and " default " not in p.lower()
+    ]
     return f"{table} ({', '.join(cols)})"

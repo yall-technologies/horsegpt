@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Proves row_filter.build only lets allow-listed JSON through (no database needed).
 Usage: python3 scripts/loaders/pipeline/row_filter_test.py"""
+
 import sys
 import unittest
 from pathlib import Path
@@ -9,8 +10,10 @@ sys.path.insert(0, str(Path(__file__).parent))
 import row_filter
 
 COLS = {"start_id", "class_name", "rider_name", "pulled_at"}
-GOOD = ('[{"op": "not_match", "column": "class_name", "value": "standings"},'
-        ' {"op": "not_in_set", "column": "start_id", "set": "equipe_team_starts"}]')
+GOOD = (
+    '[{"op": "not_match", "column": "class_name", "value": "standings"},'
+    ' {"op": "not_in_set", "column": "start_id", "set": "equipe_team_starts"}]'
+)
 
 
 class BuildTest(unittest.TestCase):

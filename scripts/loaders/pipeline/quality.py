@@ -53,7 +53,8 @@ def check(run_id, slug, table, since):
 def _score(run_id, schema, name, cols, rule, since, timeout_s):
     """Count one rule's rows read-only, record the result, return whether it passed. A rule that can't be measured
     (refused filter, bad pattern, timeout) is recorded as failed with 0 rows checked; the other rules still run.
-    A rule whose filter leaves no new rows in scope measured nothing wrong: it is skipped, not failed."""
+    The table grew before this runs, so 0 new rows means the pull did not stamp pulled_at: failed. With a row_filter,
+    0 rows in scope is allowed (the filter left none of the new rows) and is recorded as passed with 0 rows checked."""
     field, min_pct = rule["field"], float(rule["min_pct"])
     try:
         where, params = row_filter.build(rule["row_filter"], cols)
@@ -63,10 +64,26 @@ def _score(run_id, schema, name, cols, rule, since, timeout_s):
         n = filled = bad = 0
         print(f"quality {schema}.{name} {field}: not measured: {str(err)[:300]}", file=sys.stderr)
     else:
+        if n == 0 and rule["row_filter"]:
+            print(f"quality {schema}.{name} {field}: the row filter left no new rows in scope (recorded, 0 checked)")
+            return _record(run_id, schema, name, field, (0, 0, 0), min_pct, True)
         if n == 0:
-            print(f"quality {schema}.{name} {field}: no new rows in scope, skipped")
-            return True
+            print(f"quality {schema}.{name} {field}: rows added, none with pulled_at >= {since}", file=sys.stderr)
     passed = n > 0 and 100.0 * filled / n >= min_pct and bad == 0
-    db.run(RECORD, run_id=run_id, table=f"{schema}.{name}", field=field, n=n, filled=filled, bad=bad,
-           min_pct=min_pct, passed="true" if passed else "false")
+    return _record(run_id, schema, name, field, (n, filled, bad), min_pct, passed)
+
+
+def _record(run_id, schema, name, field, counts, min_pct, passed):
+    n, filled, bad = counts
+    db.run(
+        RECORD,
+        run_id=run_id,
+        table=f"{schema}.{name}",
+        field=field,
+        n=n,
+        filled=filled,
+        bad=bad,
+        min_pct=min_pct,
+        passed="true" if passed else "false",
+    )
     return passed

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """End to end: a fixture site pulled and loaded by run_due.run_source against a scratch yalls-backend made by
 scripts/yalls_backend_replay.sh. New rows are measured and pass; a repeat pull of the same rows raises no alert;
-new rows with a blank field raise quality_failed. Needs psql and BACKEND_DB_URL pointing at that scratch database.
+new rows with a blank field raise quality_failed;
+a clean load after that closes the alert. Needs psql and BACKEND_DB_URL pointing at that scratch database.
 Usage: BACKEND_DB_URL=postgresql://.../replay_scratch PSQL_BIN=psql python3 run_due_e2e_test.py"""
+
 import json
 import os
 import sys
@@ -45,6 +47,7 @@ values ('e2e_fixture', 'E2E', 'https://example.invalid', 'test', 'none', 999, '1
 on conflict do nothing;
 insert into pipeline.quality_rules (source_slug, field, min_fill_pct, note) values ('e2e_fixture', 'name', 90, 't')
 on conflict do nothing;"""
+OPEN = "select count(*) from pipeline.alerts where source_slug = 'e2e_fixture' and resolved_at is null"
 RUN_STATUS = "select status || '|' || coalesce(note, '') from pipeline.load_runs where source_slug = 'e2e_fixture'"
 
 
@@ -77,6 +80,10 @@ class RunSourceTest(unittest.TestCase):
         kinds, status = self.run_once(rows + [{"id": i, "name": ""} for i in range(11, 16)])
         self.assertIn("quality_failed", kinds)
         self.assertEqual(status, "checks_failed|")
+        self.assertEqual(db.run(OPEN), ["1"])
+        good = [{"id": i, "name": f"horse {i}"} for i in range(16, 21)]
+        self.assertEqual(self.run_once(good), ([], "ok|"))
+        self.assertEqual(db.run(OPEN), ["0"])  # the clean run closed quality_failed
 
 
 if __name__ == "__main__":
