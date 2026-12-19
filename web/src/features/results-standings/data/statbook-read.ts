@@ -100,3 +100,18 @@ export async function publicEventView(slug: string) {
   const sb = await supabaseServer();
   return rows<PublicLine>(sb.rpc("results_public_view" as never, { p_slug: slug } as never));
 }
+
+export type BoardRow = { id: string; title: string; association: string; board_group: string; qualify_count: number | null; cut_label: string | null; official_url: string | null };
+export type Snap = { board_id: string; season: number; taken_at: string; rank: number; name: string; ref: string | null };
+export async function boardsWithLastSnapshot(limit: number) {
+  const sb = await supabaseServer();
+  const b = await rows<BoardRow>(sb.from("standings_boards").select("id,title,association,board_group,qualify_count,cut_label,official_url").eq("enabled", true).order("sort"));
+  const s = await rows<Snap>(sb.from("standings_snapshots").select("board_id,season,taken_at,rank,name,ref").in("board_id", b.rows.map((x) => x.id)).order("taken_at", { ascending: false }).limit(limit));
+  const last = new Map<string, Snap[]>();
+  for (const r of s.rows) {
+    const have = last.get(r.board_id);
+    if (!have) last.set(r.board_id, [r]);
+    else if (have[0]?.taken_at === r.taken_at) have.push(r);
+  }
+  return { boards: b, last };
+}

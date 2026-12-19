@@ -21,3 +21,4 @@ export { nameKey, matchRow, type EntryForMatch, type RowMatch } from "./domain/t
 export { manifest } from "./manifest";
 export { chanceOfPlacing, chanceWords, type Chance } from "./domain/chances";
 export { oneLinePerRun } from "./domain/one-line-per-run";
+export { movement, moveWords, type Moved } from "./domain/movement";

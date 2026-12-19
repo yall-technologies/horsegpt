@@ -32,3 +32,4 @@ export { StudioPage, studioMetadata } from "./screens/studio-page";
 export { PublicEventPage, publicEventMetadata } from "./screens/public-event-page";
 export { resultsRules, type Rules } from "./data/rules";
 export { aiResults } from "./data/ai-reads";
+export { LeadersPage, leadersMetadata } from "./screens/leaders-page";

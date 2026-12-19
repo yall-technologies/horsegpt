@@ -31,7 +31,7 @@ export const manifest = {
   reads: ["admin_set_flag", "admin_set_setting", "data_sources", "events", "feature_flags", "profiles", "system_settings", "upload_link_record"],
   routes: [
     "/add-results", "/add-results/sports", "/r/[slug]", "/results", "/results/arenas", "/results/challenges",
-    "/results/disciplines", "/results/event/[src]/[ref]", "/results/find", "/results/following", "/results/games",
+    "/results/disciplines", "/results/event/[src]/[ref]", "/results/find", "/results/following", "/results/games", "/results/leaders",
     "/results/horse/[src]/[ref]", "/results/me", "/results/review", "/results/rider/[src]/[ref]", "/results/studio",
     "/standings"
   ],

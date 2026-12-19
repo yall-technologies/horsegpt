@@ -8,6 +8,7 @@ const ITEMS = [
   { key: "programs", href: "/programs", label: "Incentives" },
   { key: "disciplines", href: "/results/disciplines", label: "Coverage" },
   { key: "money", href: "/results/me", label: "My season" },
+  { key: "leaders", href: "/results/leaders", label: "Leaders" },
   { key: "review", href: "/results/review", label: "Review runs" },
   { key: "following", href: "/results/following", label: "Following" },
   { key: "games", href: "/results/games", label: "Fan games" },
