@@ -25,6 +25,52 @@ LIST = "supabase_migrations.schema_migrations"
 GUARDS = "set local lock_timeout = '5s';\nset local statement_timeout = '15min';\n"
 
 
+# Catalog check, run inside the same transaction as the change: whatever the text scan missed, nothing that existed before
+# may disappear or change type, no table may be emptied or rewritten (TRUNCATE), and nothing in mail, fleet_ops or yalls_id
+# may change at all, rows included. A miss raises, so the transaction rolls back.
+SNAPSHOT = """create temp table _dbapply_before on commit drop as select * from (
+  select 'schema' k, nspname::text id, '' d from pg_namespace
+  union all select 'rel', n.nspname || '.' || c.relname, c.relkind::text || case when c.relkind = 'r' then ':' || c.relfilenode else '' end
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relpersistence <> 't'
+  union all select 'col', n.nspname || '.' || c.relname || '.' || a.attname, format_type(a.atttypid, a.atttypmod)
+    from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+    where a.attnum > 0 and not a.attisdropped and c.relpersistence <> 't'
+  union all select 'fn', n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')',
+    case when n.nspname in ('mail', 'fleet_ops', 'yalls_id') then md5(pg_get_functiondef(p.oid)) else '' end
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prokind in ('f', 'p')
+  union all select 'policy', schemaname || '.' || tablename || '.' || policyname, '' from pg_policies
+  union all select 'trigger', c.relname || '.' || t.tgname, '' from pg_trigger t join pg_class c on c.oid = t.tgrelid where not t.tgisinternal
+) s where id !~ '^(pg_temp|pg_toast_temp)';
+"""
+CHECK = """do $chk$
+declare v text;
+begin
+  select string_agg(b.k || ' ' || b.id, ', ') into v from (select * from _dbapply_before except select * from (
+    select 'schema' k, nspname::text id, '' d from pg_namespace
+    union all select 'rel', n.nspname || '.' || c.relname, c.relkind::text || case when c.relkind = 'r' then ':' || c.relfilenode else '' end
+      from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relpersistence <> 't'
+    union all select 'col', n.nspname || '.' || c.relname || '.' || a.attname, format_type(a.atttypid, a.atttypmod)
+      from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace
+      where a.attnum > 0 and not a.attisdropped and c.relpersistence <> 't'
+    union all select 'fn', n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')',
+      case when n.nspname in ('mail', 'fleet_ops', 'yalls_id') then md5(pg_get_functiondef(p.oid)) else '' end
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prokind in ('f', 'p')
+    union all select 'policy', schemaname || '.' || tablename || '.' || policyname, '' from pg_policies
+    union all select 'trigger', c.relname || '.' || t.tgname, '' from pg_trigger t join pg_class c on c.oid = t.tgrelid where not t.tgisinternal
+  ) a) b;
+  if v is not null then raise exception 'DB_APPLY_REFUSED: removed, renamed, emptied or retyped: %', left(v, 900); end if;
+  select string_agg(schemaname || '.' || relname, ', ') into v from pg_stat_xact_user_tables
+   where schemaname in ('mail', 'fleet_ops', 'yalls_id') and n_tup_ins + n_tup_upd + n_tup_del > 0;
+  if v is not null then raise exception 'DB_APPLY_REFUSED: rows changed in a protected schema: %', v; end if;
+  if exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+             where n.nspname in ('mail', 'fleet_ops', 'yalls_id') and c.relpersistence <> 't'
+               and (n.nspname || '.' || c.relname) not in (select id from _dbapply_before where k = 'rel')) then
+    raise exception 'DB_APPLY_REFUSED: something was added to a protected schema';
+  end if;
+end $chk$;
+"""
+
+
 # Refusal rules: every change file is scanned (comments removed, string and function bodies kept) before anything runs.
 # Order matters: quoted things first, so a "--" or "/*" inside a string, a quoted name or a dollar body is not a comment.
 TOKENS = re.compile(
@@ -173,11 +219,11 @@ def main(mode: str) -> int:
     if mode == "plan" or not todo:
         return 0
     if mode == "dry-run":
-        psql(url, "begin;\n" + GUARDS + "".join(body(on_disk[v]) for v in todo) + "rollback;\n")
+        psql(url, "begin;\n" + GUARDS + SNAPSHOT + "".join(body(on_disk[v]) for v in todo) + CHECK + "rollback;\n")
         print(f"DRY RUN OK: all {len(todo)} files ran in one transaction and were rolled back; live unchanged")
         return 0
     for v in todo:
-        psql(url, "begin;\n" + GUARDS + body(on_disk[v]) + "commit;\n")
+        psql(url, "begin;\n" + GUARDS + SNAPSHOT + body(on_disk[v]) + CHECK + "commit;\n")
         print(f"APPLIED and recorded {on_disk[v].name}")
     after = live_versions(url)
     if after != list(on_disk):

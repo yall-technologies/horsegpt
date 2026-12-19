@@ -128,6 +128,17 @@ class DbApply(unittest.TestCase):
         self.assertEqual(self.listed(), [])
         self.assertEqual(sql(TEST_URL, "select to_regclass('public.t1') is null"), "t")
 
+    def test_catalog_check_catches_a_drop_the_text_scan_cannot_see(self) -> None:
+        self.add("20260101000000", "one", "create table public.t1 (id int);\n")
+        self.assertEqual(self.run_mode("apply", "20260101000000").returncode, 0)
+        self.add("20260101000001", "sneaky", "do $x$ begin execute 'dr' || 'op table public.t1'; end $x$;\n")
+        for mode in ("dry-run", "apply"):
+            r = self.run_mode(mode, "20260101000001")
+            self.assertEqual(r.returncode, 1, mode)
+            self.assertIn("DB_APPLY_REFUSED", r.stderr)
+        self.assertEqual(self.listed(), ["20260101000000"])
+        self.assertEqual(sql(TEST_URL, "select to_regclass('public.t1') is not null"), "t")
+
     def test_a_destructive_file_is_refused_in_every_mode_before_any_change(self) -> None:
         self.two_files()
         self.add("20260101000002", "bad", "drop table public.t1;\n")
