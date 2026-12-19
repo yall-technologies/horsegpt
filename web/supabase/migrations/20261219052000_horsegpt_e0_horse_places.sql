@@ -1,20 +1,19 @@
--- Step E0 of the My Horses switch-over (StableBook spec, Part B, 6.5 and 6.8; Kinnon's pick D10, Dec 19 05:18 UTC).
--- Closes a gap: any signed-in member could read where a members-only horse lives. NOT applied to live: waits for
--- Kinnon's go by name. Undo: undo/UNDO_20261219052000_horsegpt_e0_horse_places.sql
+-- Step E0 of the My Horses switch-over (StableBook spec, Part B, 6.5 and 6.8; Kinnon's pick D10, Dec 19 05:18 UTC),
+-- reworked Dec 19 05:35 UTC on Kinnon's no-hard-coding rule: who sees a horse detail is a per-horse owner setting.
+-- NOT applied to live: waits for Kinnon's go by name. Undo: undo/UNDO_20261219052000_horsegpt_e0_horse_places.sql
 --
 -- What it does, in order:
---   1. New lockbox table horsegpt_lockbox.horse_places (one row per horse) with no rights for members or visitors.
---      Copies the two place columns from horsegpt.animals (lives_at_profile_id, lives_at_text) into it.
---   2. Keeps the copy current: a trigger on horsegpt.animals writes every place change into the lockbox, so the app's
---      existing save paths keep working until the old columns are removed in step C2.
---   3. Takes away members' right to READ those two columns of horsegpt.animals (they can still set them on their own
---      horse). Every other column stays readable exactly as before.
---   4. horsegpt.horse_place(horse) gives the place only to: the owner, anyone with an active tie to the horse (any
---      level), the barn team (my_care_animal_ids: barn owner, barn members, horse shares), the owner of the place page,
---      and a linked parent or guardian of a minor who owns or is tied to the horse.
---   5. my_horses() and profile_horses() read the place through that check instead of the columns.
---   6. Place ties ("lives at", role lives_at) and place history rows in horse_revisions are hidden from everyone
---      who fails the same check.
+--   1. New lockbox table horsegpt_lockbox.horse_places (one row per horse), no rights for members or visitors.
+--      Copies the two place columns of horsegpt.animals (lives_at_profile_id, lives_at_text) into it.
+--   2. A trigger keeps that copy current, so the app's save paths keep working until the columns go in step C2.
+--   3. Members can no longer read those two columns straight from the table; every other column reads as before.
+--      The place is read through horse_place(horse), which applies the horse's setting.
+--   4. horse_field_groups (one row per kind of detail; first row "place", default Public) and horse_field_settings
+--      (the owner's pick per horse). Owner picks Public, Members, Team or Only me on Edit horse; an admin changes the
+--      default on Admin > Horse privacy, logged in the audit log. With the default left at Public, members see the
+--      place exactly as today; an owner who narrows it is protected by the database.
+--   5. my_horses() and profile_horses() read the place through the setting.
+--   6. "Lives at" and "stands at" ties and place history in horse_revisions follow the same setting.
 -- Built-in checks: horse, tie and history counts are the same before and after; lockbox rows = horses with a place.
 -- Touches only horsegpt and horsegpt_lockbox. Nothing in mail, fleet_ops or yalls_id.
 
@@ -76,12 +75,68 @@ begin
   execute format('grant select (%s) on horsegpt.animals to authenticated', v_cols);
 end $$;
 
--- 4. Who may see where a horse lives.
-create function horsegpt.horse_place_allowed(p_animal uuid) returns boolean
+-- 4. Who may see each kind of horse detail: one setting per horse, picked by its owner. A horse with no pick uses the
+--    default for that kind of detail, which an admin changes on Admin > Horse privacy (logged). Starts at Public.
+--    Audiences: public (anyone who can see the horse), members (same, for signed-in members), team (owner, tied
+--    helpers, barn team, place page owner, linked parent) and owner (owner and a linked parent only).
+create table horsegpt.horse_field_groups (
+  key text primary key check (key ~ '^[a-z_]{2,40}$'),
+  label text not null check (char_length(label) between 2 and 80),
+  default_audience text not null check (default_audience in ('public', 'members', 'team', 'owner')),
+  updated_by uuid,
+  updated_at timestamptz not null default now()
+);
+alter table horsegpt.horse_field_groups owner to postgres;
+alter table horsegpt.horse_field_groups enable row level security;
+alter table horsegpt.horse_field_groups force row level security;
+revoke all on horsegpt.horse_field_groups from public, anon, authenticated;
+grant select on horsegpt.horse_field_groups to authenticated;
+grant all on horsegpt.horse_field_groups to service_role;
+create policy horse_field_groups_read on horsegpt.horse_field_groups for select to authenticated using (true);
+insert into horsegpt.horse_field_groups (key, label, default_audience)
+values ('place', 'Where the horse lives or stands', 'public');
+
+create table horsegpt.horse_field_settings (
+  animal_id uuid not null references horsegpt.animals (id) on delete cascade,
+  group_key text not null references horsegpt.horse_field_groups (key) on delete cascade,
+  audience text not null check (audience in ('public', 'members', 'team', 'owner')),
+  set_by uuid,
+  set_at timestamptz not null default now(),
+  primary key (animal_id, group_key)
+);
+alter table horsegpt.horse_field_settings owner to postgres;
+alter table horsegpt.horse_field_settings enable row level security;
+alter table horsegpt.horse_field_settings force row level security;
+revoke all on horsegpt.horse_field_settings from public, anon, authenticated;
+grant all on horsegpt.horse_field_settings to service_role;
+
+create function horsegpt.horse_field_audience(p_animal uuid, p_group text) returns text
+  language sql stable security definer set search_path = '' as $$
+  select coalesce((select s.audience from horsegpt.horse_field_settings s where s.animal_id = p_animal and s.group_key = p_group),
+                  (select g.default_audience from horsegpt.horse_field_groups g where g.key = p_group));
+$$;
+alter function horsegpt.horse_field_audience(uuid, text) owner to postgres;
+
+-- Owner, or a linked parent or guardian of a minor who owns the horse ("owner" level).
+create function horsegpt.horse_owner_or_parent(p_animal uuid) returns boolean
+  language sql stable security definer set search_path = '' as $$
+  select (select auth.uid()) is not null and (
+       exists (select 1 from horsegpt.animals a where a.id = p_animal and a.owner_id = (select auth.uid()))
+    or exists (select 1 from horsegpt_lockbox.guardian_links g
+               join horsegpt_lockbox.links l on l.link_id = g.minor_link
+               join horsegpt.accounts ac on ac.user_id = l.user_id
+               where g.guardian_link = horsegpt_lockbox.my_link() and g.approved_at is not null and g.ended_at is null
+                 and (ac.age_group = '13_17' or ac.is_18_plus is false)
+                 and l.user_id = (select a.owner_id from horsegpt.animals a where a.id = p_animal)));
+$$;
+alter function horsegpt.horse_owner_or_parent(uuid) owner to postgres;
+
+-- The horse's team ("team" level).
+create function horsegpt.horse_team(p_animal uuid) returns boolean
   language sql stable security definer set search_path = '' as $$
   with me as (select (select auth.uid()) uid)
   select me.uid is not null and (
-       exists (select 1 from horsegpt.animals a where a.id = p_animal and a.owner_id = me.uid)
+       horsegpt.horse_owner_or_parent(p_animal)
     or horsegpt.has_animal_tie(p_animal)
     or p_animal = any (horsegpt.my_care_animal_ids())
     or exists (select 1 from horsegpt_lockbox.horse_places hp join horsegpt.profiles p on p.id = hp.place_page_id
@@ -89,36 +144,99 @@ create function horsegpt.horse_place_allowed(p_animal uuid) returns boolean
     or exists (select 1 from horsegpt_lockbox.guardian_links g
                join horsegpt_lockbox.links l on l.link_id = g.minor_link
                join horsegpt.accounts ac on ac.user_id = l.user_id
+               join horsegpt.animal_ties t on t.party_user_id = l.user_id
                where g.guardian_link = horsegpt_lockbox.my_link() and g.approved_at is not null and g.ended_at is null
                  and (ac.age_group = '13_17' or ac.is_18_plus is false)
-                 and (l.user_id = (select a.owner_id from horsegpt.animals a where a.id = p_animal)
-                      or exists (select 1 from horsegpt.animal_ties t
-                                 where t.animal_id = p_animal and t.party_user_id = l.user_id and t.status = 'active'
-                                   and (t.end_date is null or t.end_date >= current_date)))))
+                 and t.animal_id = p_animal and t.status = 'active' and (t.end_date is null or t.end_date >= current_date)))
   from me;
 $$;
-alter function horsegpt.horse_place_allowed(uuid) owner to postgres;
+alter function horsegpt.horse_team(uuid) owner to postgres;
+
+create function horsegpt.horse_field_allowed(p_animal uuid, p_group text) returns boolean
+  language sql stable security definer set search_path = '' as $$
+  select case horsegpt.horse_field_audience(p_animal, p_group)
+    when 'owner' then horsegpt.horse_owner_or_parent(p_animal)
+    when 'team' then horsegpt.horse_team(p_animal)
+    when 'members' then horsegpt.horse_team(p_animal) or horsegpt.can_view_animal(p_animal)
+    when 'public' then horsegpt.horse_team(p_animal) or horsegpt.can_view_animal(p_animal)
+    else false end;
+$$;
+alter function horsegpt.horse_field_allowed(uuid, text) owner to postgres;
+
+-- The owner picks, per horse. p_audience null = back to the default.
+create function horsegpt.horse_set_field_audience(p_animal uuid, p_group text, p_audience text) returns void
+  language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from horsegpt.animals a where a.id = p_animal and a.owner_id = (select auth.uid())) then
+    raise exception 'HG_NOT_ALLOWED: only the horse''s owner can change who sees this' using errcode = '42501';
+  end if;
+  if not exists (select 1 from horsegpt.horse_field_groups g where g.key = p_group) then
+    raise exception 'HG_NOT_FOUND: no such detail' using errcode = '22023';
+  end if;
+  if p_audience is null then
+    delete from horsegpt.horse_field_settings where animal_id = p_animal and group_key = p_group;
+  else
+    insert into horsegpt.horse_field_settings (animal_id, group_key, audience, set_by)
+    values (p_animal, p_group, p_audience, (select auth.uid()))
+    on conflict (animal_id, group_key) do update set audience = excluded.audience, set_by = excluded.set_by, set_at = now();
+  end if;
+end $$;
+alter function horsegpt.horse_set_field_audience(uuid, text, text) owner to postgres;
+
+-- What the owner sees on Edit horse: each detail, its current audience, and whether that is the default.
+create function horsegpt.horse_field_audiences(p_animal uuid)
+  returns table (group_key text, label text, audience text, is_default boolean, default_audience text)
+  language sql stable security definer set search_path = '' as $$
+  select g.key, g.label, coalesce(s.audience, g.default_audience), s.audience is null, g.default_audience
+  from horsegpt.horse_field_groups g
+  left join horsegpt.horse_field_settings s on s.animal_id = p_animal and s.group_key = g.key
+  where horsegpt.horse_owner_or_parent(p_animal)
+  order by g.label;
+$$;
+alter function horsegpt.horse_field_audiences(uuid) owner to postgres;
+
+-- Admin changes the default for horses whose owner hasn't picked. Logged in the audit log with the reason.
+create function horsegpt.admin_set_horse_field_default(p_group text, p_audience text, p_reason text) returns void
+  language plpgsql security definer set search_path = '' as $$
+declare v_before text;
+begin
+  if not horsegpt.is_admin() then raise exception 'Only an admin can change this' using errcode = '42501'; end if;
+  if char_length(coalesce(btrim(p_reason), '')) < 5 then
+    raise exception 'HG_REASON: write a reason of at least 5 letters' using errcode = '22023';
+  end if;
+  select default_audience into v_before from horsegpt.horse_field_groups where key = p_group for update;
+  if not found then raise exception 'HG_NOT_FOUND: no such detail' using errcode = '22023'; end if;
+  update horsegpt.horse_field_groups set default_audience = p_audience, updated_by = (select auth.uid()), updated_at = now()
+   where key = p_group;
+  perform horsegpt.audit_write('horse_field.default', 'horse_field_group', p_group, jsonb_build_object('audience', v_before),
+                               jsonb_build_object('audience', p_audience), p_reason);
+end $$;
+alter function horsegpt.admin_set_horse_field_default(text, text, text) owner to postgres;
 
 create function horsegpt.horse_place(p_animal uuid) returns table (place_page_id uuid, place_text text)
   language sql stable security definer set search_path = '' as $$
   select hp.place_page_id, hp.place_text from horsegpt_lockbox.horse_places hp
-  where hp.animal_id = p_animal and horsegpt.horse_place_allowed(p_animal);
+  where hp.animal_id = p_animal and horsegpt.horse_field_allowed(p_animal, 'place');
 $$;
 alter function horsegpt.horse_place(uuid) owner to postgres;
 
 create function horsegpt.horses_placed_at(p_profile uuid) returns setof uuid
   language sql stable security definer set search_path = '' as $$
   select hp.animal_id from horsegpt_lockbox.horse_places hp
-  where hp.place_page_id = p_profile and horsegpt.horse_place_allowed(hp.animal_id);
+  where hp.place_page_id = p_profile and horsegpt.horse_field_allowed(hp.animal_id, 'place');
 $$;
 alter function horsegpt.horses_placed_at(uuid) owner to postgres;
 
-revoke all on function horsegpt.horse_place_allowed(uuid) from public, anon;
-revoke all on function horsegpt.horse_place(uuid) from public, anon;
-revoke all on function horsegpt.horses_placed_at(uuid) from public, anon;
-grant execute on function horsegpt.horse_place_allowed(uuid) to authenticated, service_role;
-grant execute on function horsegpt.horse_place(uuid) to authenticated, service_role;
-grant execute on function horsegpt.horses_placed_at(uuid) to authenticated, service_role;
+do $$
+declare f text;
+begin
+  foreach f in array array['horse_field_audience(uuid, text)', 'horse_owner_or_parent(uuid)', 'horse_team(uuid)',
+    'horse_field_allowed(uuid, text)', 'horse_set_field_audience(uuid, text, text)', 'horse_field_audiences(uuid)',
+    'admin_set_horse_field_default(text, text, text)', 'horse_place(uuid)', 'horses_placed_at(uuid)'] loop
+    execute format('revoke all on function horsegpt.%s from public, anon', f);
+    execute format('grant execute on function horsegpt.%s to authenticated, service_role', f);
+  end loop;
+end $$;
 
 -- 5. The two readers that used the columns. Same names, inputs and outputs as before.
 create or replace function horsegpt.my_horses() returns table (id uuid, name text, barn_name text, unnamed boolean,
@@ -151,17 +269,17 @@ create or replace function horsegpt.profile_horses(p_profile uuid, p_roles text[
   order by 2;
 $$;
 
--- 6. Place ties and place history only for people who pass the same check.
+-- 6. Place ties (lives at, stands at) and place history follow the same setting.
 create policy animal_ties_place_private on horsegpt.animal_ties as restrictive for select to authenticated using (
-  role <> 'lives_at'
+  role not in ('lives_at', 'standing_location')
   or party_user_id = (select auth.uid())
   or created_by = (select auth.uid())
   or (party_profile_id is not null and party_profile_id = any ((select horsegpt.my_profile_ids())::uuid[]))
-  or horsegpt.horse_place_allowed(animal_id));
+  or horsegpt.horse_field_allowed(animal_id, 'place'));
 
 create policy horse_revisions_place_private on horsegpt.horse_revisions as restrictive for select to authenticated using (
   field not in ('lives_at_text', 'lives_at_profile_id')
-  or horsegpt.horse_place_allowed(animal_id)
+  or horsegpt.horse_field_allowed(animal_id, 'place')
   or horsegpt.is_admin());
 
 -- Built-in checks.

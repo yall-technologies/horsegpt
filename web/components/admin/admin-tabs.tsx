@@ -21,6 +21,7 @@ export const ADMIN_SECTIONS = [
   { href: "/admin/audit", label: "Audit log" },
   { href: "/admin/business", label: "Business" },
   { href: "/admin/directory", label: "Directory" },
+  { href: "/admin/horse-privacy", label: "Horse privacy" },
 ];
 
 export function AdminTabs() {

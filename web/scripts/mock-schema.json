@@ -1681,6 +1681,20 @@
    "active",
    "updated_at"
   ],
+  "horse_field_groups": [
+   "key",
+   "label",
+   "default_audience",
+   "updated_by",
+   "updated_at"
+  ],
+  "horse_field_settings": [
+   "animal_id",
+   "group_key",
+   "audience",
+   "set_by",
+   "set_at"
+  ],
   "horse_limits": [
    "animal_id",
    "user_id",
@@ -4912,6 +4926,22 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "admin_set_horse_field_default": [
+   {
+    "args": [
+     "p_group",
+     "p_audience",
+     "p_reason"
+    ],
+    "required": [
+     "p_group",
+     "p_audience",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "admin_set_member_status": [
@@ -10231,12 +10261,71 @@
     "type": "uuid"
    }
   ],
+  "horse_field_allowed": [
+   {
+    "args": [
+     "p_animal",
+     "p_group"
+    ],
+    "required": [
+     "p_animal",
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "horse_field_audience": [
+   {
+    "args": [
+     "p_animal",
+     "p_group"
+    ],
+    "required": [
+     "p_animal",
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "horse_field_audiences": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "group_key",
+     "label",
+     "audience",
+     "is_default",
+     "default_audience"
+    ]
+   }
+  ],
   "horse_links_sync": [
    {
     "args": [],
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "horse_owner_or_parent": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "horse_place": [
@@ -10255,16 +10344,20 @@
     ]
    }
   ],
-  "horse_place_allowed": [
+  "horse_set_field_audience": [
    {
     "args": [
-     "p_animal"
+     "p_animal",
+     "p_group",
+     "p_audience"
     ],
     "required": [
-     "p_animal"
+     "p_animal",
+     "p_group",
+     "p_audience"
     ],
-    "returns": "value",
-    "type": "boolean"
+    "returns": "void",
+    "type": "void"
    }
   ],
   "horse_share_list": [
@@ -10307,6 +10400,18 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "horse_team": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "horses_placed_at": [

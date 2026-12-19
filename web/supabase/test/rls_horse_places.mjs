@@ -77,63 +77,72 @@ async function world() {
   return { O, X, barn, h };
 }
 const placeOf = (h) => one(`select count(*)::int n, max(place_text) txt from horsegpt.horse_place($1)`, [h]);
+async function setAud(owner, h, aud) {
+  await as("authenticated", owner);
+  await db.query(`select horsegpt.horse_set_field_audience($1, 'place', $2)`, [h, aud]);
+}
 
-await check("a stranger member still sees the horse but can no longer read where it lives", async () => {
+await check("default Public: a member sees the place through horse_place, but never by reading the table", async () => {
   const w = await world();
   await as("authenticated", w.X);
-  expect((await n(`select count(*) n from horsegpt.animals where id = $1`, [w.h])) === 1, "horse not visible");
   expect((await one(`select name from horsegpt.animals where id = $1`, [w.h])).name === "SAMPLE QUIET RIVER", "name");
-  await mustFail(`select lives_at_text from horsegpt.animals where id = $1`, [w.h], /permission denied/);
-  await mustFail(`select lives_at_profile_id from horsegpt.animals where id = $1`, [w.h], /permission denied/);
-  await mustFail(`select * from horsegpt.animals where id = $1`, [w.h], /permission denied/);
-  expect((await placeOf(w.h)).n === 0, "stranger got the place from horse_place");
-  await mustFail(`select * from horsegpt_lockbox.horse_places`, [], /permission denied/);
-});
-
-await check("the owner's place save lands in the lockbox and the owner reads it back", async () => {
-  const w = await world();
-  await asOwner();
-  const row = await one(`select place_page_id, place_text, set_by from horsegpt_lockbox.horse_places where animal_id = $1`, [w.h]);
-  expect(row && row.place_page_id === w.barn && row.place_text === "North pasture" && row.set_by === w.O, JSON.stringify(row));
-  await as("authenticated", w.O);
   const p = await placeOf(w.h);
-  expect(p.n === 1 && p.txt === "North pasture", JSON.stringify(p));
-  const mine = await one(`select lives_at_text, lives_at_profile_id from horsegpt.my_horses() where id = $1`, [w.h]);
-  expect(mine.lives_at_text === "North pasture" && mine.lives_at_profile_id === w.barn, JSON.stringify(mine));
-  await db.query(`update horsegpt.animals set breed = 'Quarter Horse' where id = $1`, [w.h]);
-  await db.query(`update horsegpt.animals set lives_at_profile_id = null, lives_at_text = null where id = $1`, [w.h]);
-  await asOwner();
-  expect((await n(`select count(*) n from horsegpt_lockbox.horse_places where animal_id = $1`, [w.h])) === 0, "clear kept the row");
+  expect(p.n === 1 && p.txt === "North pasture", "member should see a Public place: " + JSON.stringify(p));
+  await mustFail(`select lives_at_text from horsegpt.animals where id = $1`, [w.h], /permission denied/);
+  await mustFail(`select * from horsegpt.animals where id = $1`, [w.h], /permission denied/);
+  await mustFail(`select * from horsegpt_lockbox.horse_places`, [], /permission denied/);
+  await mustFail(`select * from horsegpt.horse_field_settings`, [], /permission denied/);
 });
 
-await check("a tied helper (active trainer tie) sees the place; a pending tie does not", async () => {
+await check("owner sets Team: a stranger member loses the place, the tie and the place history", async () => {
   const w = await world();
-  const T = await member(), P = await member();
+  const H = await member();
+  const host = await farm(H);
+  await as("authenticated", w.O);
+  const t = (await one(`select horsegpt.tie_add($1, 'standing_location', null, $2) id`, [w.h, host])).id;
+  await asOwner();
+  await db.query(`update horsegpt.animal_ties set status = 'active', visibility = 'members' where id = $1`, [t]);
+  await as("authenticated", w.X);
+  expect((await n(`select count(*) n from horsegpt.animal_ties where id = $1`, [t])) === 1, "Public: stands-at tie should show");
+  await setAud(w.O, w.h, "team");
+  await as("authenticated", w.X);
+  expect((await placeOf(w.h)).n === 0, "stranger still gets the place");
+  expect((await n(`select count(*) n from horsegpt.animal_ties where id = $1`, [t])) === 0, "stranger sees the stands-at tie");
+  expect((await n(`select count(*) n from horsegpt.horse_revisions where animal_id = $1 and field like 'lives_at%'`, [w.h])) === 0, "stranger sees place history");
+  expect((await n(`select count(*) n from horsegpt.profile_horses($1) where animal_id = $2`, [w.barn, w.h])) === 0, "stranger sees it in profile_horses");
+  await as("authenticated", w.O);
+  expect((await placeOf(w.h)).txt === "North pasture", "owner lost the place");
+  expect((await one(`select lives_at_text from horsegpt.my_horses() where id = $1`, [w.h])).lives_at_text === "North pasture", "my_horses");
+  await as("authenticated", H);
+  expect((await n(`select count(*) n from horsegpt.animal_ties where id = $1`, [t])) === 1, "page owner lost the tie");
+});
+
+await check("Team: an active tied trainer, the barn team, the place page owner and a linked parent see it; a pending tie does not", async () => {
+  const w = await world();
+  const T = await member(), P = await member(), B = await member(), S = await member(), H = await member();
+  const barn = await farm(B), host = await farm(H);
   await as("authenticated", w.O);
   const t = (await one(`select horsegpt.tie_add($1, 'trainer', $2) id`, [w.h, T])).id;
   await db.query(`select horsegpt.tie_add($1, 'trainer', $2)`, [w.h, P]);
-  await as("authenticated", T);
-  await db.query(`select horsegpt.tie_respond($1, true)`, [t]);
-  expect((await placeOf(w.h)).n === 1, "tied trainer cannot see place");
-  await as("authenticated", P);
-  expect((await placeOf(w.h)).n === 0, "pending tie sees place");
-});
-
-await check("the barn team (barn owner and an accepted staff member) sees the place", async () => {
-  const B = await member(), S = await member();
-  const barn = await farm(B);
-  const w = await world();
+  await db.query(`update horsegpt.animals set lives_at_profile_id = $2 where id = $1`, [w.h, host]);
   await asOwner();
   await db.query(`update horsegpt.animals set farm_id = $2 where id = $1`, [w.h, barn]);
   await db.query(`insert into horsegpt.barn_members (barn_id, user_id, role, accepted_at, all_horses) values ($1, $2, 'staff', now(), true)`, [barn, S]);
-  await as("authenticated", B);
-  expect((await placeOf(w.h)).n === 1, "barn owner cannot see place");
-  await as("authenticated", S);
-  expect((await placeOf(w.h)).n === 1, "barn staff cannot see place");
+  await as("authenticated", T);
+  await db.query(`select horsegpt.tie_respond($1, true)`, [t]);
+  await setAud(w.O, w.h, "team");
+  for (const [who, label] of [[T, "tied trainer"], [B, "barn owner"], [S, "barn staff"], [H, "place page owner"]]) {
+    await as("authenticated", who);
+    expect((await placeOf(w.h)).n === 1, `${label} cannot see place`);
+  }
+  await as("authenticated", P);
+  expect((await placeOf(w.h)).n === 0, "pending tie sees place");
+  await as("authenticated", H);
+  expect((await n(`select count(*) n from horsegpt.profile_horses($1) where animal_id = $2`, [host, w.h])) === 1, "host list");
 });
 
-await check("a linked parent of a teen owner sees the place; an unlinked adult does not", async () => {
-  const P = await member(), teen = await member({ is_18_plus: false, age_group: "13_17" });
+await check("Only me: tied trainer loses it; a teen owner's linked parent keeps it; an unlinked adult never sees it", async () => {
+  const P = await member(), teen = await member({ is_18_plus: false, age_group: "13_17" }), T = await member(), X = await member();
   await asOwner();
   await db.query(`insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, approved_at)
                   select gp.link_id, gt.link_id, now() from horsegpt_lockbox.links gp, horsegpt_lockbox.links gt
@@ -141,70 +150,76 @@ await check("a linked parent of a teen owner sees the place; an unlinked adult d
   await as("authenticated", teen);
   const h = (await one(`insert into horsegpt.animals (name, visibility) values ('SAMPLE SMALL STAR', 'members') returning id`)).id;
   await db.query(`update horsegpt.animals set lives_at_text = 'Back lot' where id = $1`, [h]);
+  const t = (await one(`select horsegpt.tie_add($1, 'trainer', $2) id`, [h, T])).id;
+  await as("authenticated", T);
+  await db.query(`select horsegpt.tie_respond($1, true)`, [t]);
+  await setAud(teen, h, "owner");
+  await as("authenticated", T);
+  expect((await placeOf(h)).n === 0, "trainer sees an Only me place");
   await as("authenticated", P);
   expect((await placeOf(h)).n === 1, "linked parent cannot see place");
-  const X = await member();
   await as("authenticated", X);
   expect((await placeOf(h)).n === 0, "unlinked adult sees place");
 });
 
-await check("the owner of the place page sees the place and the horse in profile_horses; a stranger does not", async () => {
+await check("only the owner can change the setting; the owner sees it, back to default with none", async () => {
   const w = await world();
-  const H = await member();
-  const host = await farm(H);
+  const T = await member();
   await as("authenticated", w.O);
-  await db.query(`update horsegpt.animals set lives_at_profile_id = $2 where id = $1`, [w.h, host]);
-  await as("authenticated", H);
-  expect((await placeOf(w.h)).n === 1, "host page owner cannot see place");
-  expect((await n(`select count(*) n from horsegpt.profile_horses($1) where animal_id = $2`, [host, w.h])) === 1, "host list");
+  const t = (await one(`select horsegpt.tie_add($1, 'trainer', $2, null, 'edit') id`, [w.h, T])).id;
+  await as("authenticated", T);
+  await db.query(`select horsegpt.tie_respond($1, true)`, [t]);
+  await mustFail(`select horsegpt.horse_set_field_audience($1, 'place', 'members')`, [w.h], /only the horse's owner/);
   await as("authenticated", w.X);
-  expect((await n(`select count(*) n from horsegpt.profile_horses($1) where animal_id = $2`, [host, w.h])) === 0, "stranger list");
+  await mustFail(`select horsegpt.horse_set_field_audience($1, 'place', 'public')`, [w.h], /only the horse's owner/);
+  expect((await n(`select count(*) n from horsegpt.horse_field_audiences($1)`, [w.h])) === 0, "stranger reads the owner's settings");
+  await setAud(w.O, w.h, "team");
+  let r = await one(`select audience, is_default from horsegpt.horse_field_audiences($1) where group_key = 'place'`, [w.h]);
+  expect(r.audience === "team" && r.is_default === false, JSON.stringify(r));
+  await mustFail(`select horsegpt.horse_set_field_audience($1, 'place', 'everyone')`, [w.h], /check constraint/);
+  await db.query(`select horsegpt.horse_set_field_audience($1, 'place', null)`, [w.h]);
+  r = await one(`select audience, is_default from horsegpt.horse_field_audiences($1) where group_key = 'place'`, [w.h]);
+  expect(r.audience === "public" && r.is_default === true, JSON.stringify(r));
 });
 
-await check("a lives-at tie is hidden from strangers but seen by the owner and the place page owner", async () => {
+await check("admin changes the default (logged with the reason); horses without a pick follow it; members can't change it", async () => {
   const w = await world();
-  const H = await member(), R = await member();
-  const host = await farm(H);
-  await as("authenticated", w.O);
-  const t = (await one(`select horsegpt.tie_add($1, 'lives_at', null, $2) id`, [w.h, host])).id;
-  const r = (await one(`select horsegpt.tie_add($1, 'rider', $2) id`, [w.h, R])).id;
+  const AD = await member();
   await asOwner();
-  await db.query(`update horsegpt.animal_ties set status = 'active', visibility = 'members' where id in ($1, $2)`, [t, r]);
-  await as("authenticated", w.O);
-  expect((await n(`select count(*) n from horsegpt.animal_ties where id = $1`, [t])) === 1, "owner lost the tie");
-  await as("authenticated", H);
-  expect((await n(`select count(*) n from horsegpt.animal_ties where id = $1`, [t])) === 1, "page owner lost the tie");
+  await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [AD]);
   await as("authenticated", w.X);
-  expect((await n(`select count(*) n from horsegpt.animal_ties where id = $1`, [t])) === 0, "stranger sees the lives-at tie");
-  expect((await n(`select count(*) n from horsegpt.animal_ties where id = $1`, [r])) === 1, "other ties should stay visible");
+  await mustFail(`select horsegpt.admin_set_horse_field_default('place', 'team', 'trying it')`, [], /Only an admin/);
+  await mustFail(`update horsegpt.horse_field_groups set default_audience = 'team'`, [], /permission denied/);
+  await as("authenticated", AD);
+  await mustFail(`select horsegpt.admin_set_horse_field_default('place', 'team', 'no')`, [], /HG_REASON/);
+  await db.query(`select horsegpt.admin_set_horse_field_default('place', 'team', 'Safer default for now')`);
+  await as("authenticated", w.X);
+  expect((await placeOf(w.h)).n === 0, "horse without a pick ignores the new default");
+  await asOwner();
+  const log = await one(`select actor, before, after, reason from horsegpt.audit_log where action = 'horse_field.default' order by id desc limit 1`);
+  expect(log && log.actor === AD && log.before.audience === "public" && log.after.audience === "team" && log.reason === "Safer default for now", JSON.stringify(log));
 });
 
-await check("place history is hidden from strangers; other history stays visible", async () => {
-  const w = await world();
-  await as("authenticated", w.O);
-  await db.query(`update horsegpt.animals set color = 'Bay' where id = $1`, [w.h]);
-  expect((await n(`select count(*) n from horsegpt.horse_revisions where animal_id = $1 and field like 'lives_at%'`, [w.h])) === 2, "owner history");
-  await as("authenticated", w.X);
-  expect((await n(`select count(*) n from horsegpt.horse_revisions where animal_id = $1 and field like 'lives_at%'`, [w.h])) === 0, "stranger sees place history");
-  expect((await n(`select count(*) n from horsegpt.horse_revisions where animal_id = $1 and field = 'color'`, [w.h])) === 1, "other history hidden");
-});
-
-await check("visitors (anon) cannot call the place functions or read the lockbox", async () => {
+await check("visitors (anon) cannot call the privacy functions or read the tables", async () => {
   const w = await world();
   await as("anon", null);
-  await mustFail(`select * from horsegpt.horse_place($1)`, [w.h], /permission denied/);
-  await mustFail(`select horsegpt.horse_place_allowed($1)`, [w.h], /permission denied/);
+  for (const sql of [`select * from horsegpt.horse_place($1)`, `select horsegpt.horse_field_allowed($1, 'place')`,
+    `select * from horsegpt.horse_field_audiences($1)`]) await mustFail(sql, [w.h], /permission denied/);
   await mustFail(`select * from horsegpt.horses_placed_at($1)`, [w.barn], /permission denied/);
   await mustFail(`select * from horsegpt_lockbox.horse_places`, [], /permission denied/);
+  await mustFail(`select * from horsegpt.horse_field_groups`, [], /permission denied/);
 });
 
-await check("members can still add a horse and edit their own horse (insert returning id, update other fields)", async () => {
+await check("members can still add a horse and edit their own horse; clearing the place clears the lockbox", async () => {
   const O = await member();
   await as("authenticated", O);
   const h = (await one(`insert into horsegpt.animals (name, lives_at_text) values ('SAMPLE BRIGHT HILL', 'Arena barn') returning id`)).id;
   await db.query(`update horsegpt.animals set barn_name = 'Hill' where id = $1`, [h]);
   expect((await one(`select barn_name from horsegpt.animals where id = $1`, [h])).barn_name === "Hill", "edit");
   expect((await placeOf(h)).txt === "Arena barn", "insert place not in lockbox");
+  await db.query(`update horsegpt.animals set lives_at_text = null where id = $1`, [h]);
+  await asOwner();
+  expect((await n(`select count(*) n from horsegpt_lockbox.horse_places where animal_id = $1`, [h])) === 0, "clear kept the row");
 });
 
 await asOwner();

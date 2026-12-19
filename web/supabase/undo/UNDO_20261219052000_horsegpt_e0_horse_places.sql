@@ -1,7 +1,8 @@
 -- Undo for migrations/20261219052000_horsegpt_e0_horse_places.sql (step E0, horse place privacy).
 -- Puts everything back as it was on main 0849f9f: members can read the two place columns of horsegpt.animals again,
 -- my_horses() and profile_horses() read the columns again, the place-tie and place-history hiding rules are removed,
--- and the lockbox table is dropped after any place it holds is written back onto the horse row.
+-- the per-horse privacy settings and their admin default are removed (admin changes stay in the audit log), and
+-- the lockbox table is dropped after any place it holds is written back onto the horse row.
 -- Built-in checks: horse, tie and history counts unchanged; no place is lost.
 
 create temp table _e0_undo_before as
@@ -55,7 +56,15 @@ $$;
 
 drop function if exists horsegpt.horses_placed_at(uuid);
 drop function if exists horsegpt.horse_place(uuid);
-drop function if exists horsegpt.horse_place_allowed(uuid);
+drop function if exists horsegpt.admin_set_horse_field_default(text, text, text);
+drop function if exists horsegpt.horse_field_audiences(uuid);
+drop function if exists horsegpt.horse_set_field_audience(uuid, text, text);
+drop function if exists horsegpt.horse_field_allowed(uuid, text);
+drop function if exists horsegpt.horse_team(uuid);
+drop function if exists horsegpt.horse_owner_or_parent(uuid);
+drop function if exists horsegpt.horse_field_audience(uuid, text);
+drop table if exists horsegpt.horse_field_settings;
+drop table if exists horsegpt.horse_field_groups;
 
 -- Read right back on the whole table (the column grants are removed first, then the table grant is restored).
 do $$
