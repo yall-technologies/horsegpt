@@ -15,7 +15,7 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v6.txt (all pass except python-lint: 136 old E501 lines in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
+      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v6.txt (all pass except python-lint: 135 old E501 errors in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
         step playbook-template'
   NP-3:
     status: done
@@ -23,7 +23,7 @@ steps:
     - kind: commit
       ref: f62ab255fe8278c2380c7557407b6448b1b75d9b
     - kind: gate_log
-      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v6.txt (all pass except python-lint: 136 old E501 lines in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
+      ref: 'gate-logs/2026-12-19-playbooks-gate-full-v6.txt (all pass except python-lint: 135 old E501 errors in scripts/db_apply*/db_guard* untouched by this PR, and three-way-match: needs GitHub secrets)
         steps playbook-lock, playbook-lessons'
   NP-4:
     status: done
