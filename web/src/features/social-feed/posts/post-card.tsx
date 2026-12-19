@@ -11,6 +11,7 @@ import { AUDIENCE_LABEL, REACTIONS, initials, ordinal, splitHandles, timeAgo } f
 import { Avatar, Icon, buttonClass, cx } from "@core/ui";
 import { PostMedia } from "./media";
 import { ReportSheet } from "./report-sheet";
+import { PostControls } from "../controls/post-controls";
 import { AppealForm } from "./appeal-form";
 import { ShareOut } from "./share-out";
 
@@ -121,6 +122,7 @@ export function PostCard({ post, now, full, reportOpen, rich }: { post: FeedPost
         {!post.mine && (
           <div className={cx(full ? "basis-full" : "ml-auto has-[details[open]]:ml-0 has-[details[open]]:basis-full")}>
             <ReportSheet kind="post" id={post.id} what="this post" open={reportOpen} compact />
+            <PostControls postId={post.id} authorId={post.author_id} name={post.author_name} />
           </div>
         )}
       </footer>}

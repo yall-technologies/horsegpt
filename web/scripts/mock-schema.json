@@ -2446,6 +2446,11 @@
    "created_at",
    "updated_at"
   ],
+  "not_interested": [
+   "owner",
+   "post_id",
+   "set_at"
+  ],
   "notification_prefs": [
    "user_id",
    "category",
@@ -2603,6 +2608,11 @@
    "sort_order",
    "updated_by",
    "updated_at"
+  ],
+  "pinned_feeds": [
+   "owner",
+   "feed_key",
+   "position"
   ],
   "place_assignments": [
    "id",
@@ -3167,6 +3177,11 @@
    "subject_ref",
    "created_at"
   ],
+  "restricts": [
+   "owner",
+   "target",
+   "set_at"
+  ],
   "result_column_maps": [
    "id",
    "owner_id",
@@ -3507,6 +3522,11 @@
    "avg_money_cents_per_offspring",
    "top_offspring_money_cents"
   ],
+  "snoozes": [
+   "owner",
+   "target",
+   "until"
+  ],
   "social_audience_defaults": [
    "key",
    "label",
@@ -3838,6 +3858,13 @@
    "note",
    "client_ref",
    "created_at"
+  ],
+  "topic_prefs": [
+   "owner",
+   "topic",
+   "pref",
+   "expires_at",
+   "set_at"
   ],
   "training_logs": [
    "id",
@@ -8406,6 +8433,14 @@
      "source_name",
      "upload_id"
     ]
+   }
+  ],
+  "clear_watch_history": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "clock_in": [
@@ -14421,6 +14456,22 @@
     ]
    }
   ],
+  "my_watch_history": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "video_id",
+     "last_at",
+     "seconds",
+     "finished"
+    ]
+   }
+  ],
   "new_public_handle": [
    {
     "args": [],
@@ -16347,6 +16398,14 @@
     "type": "text"
    }
   ],
+  "restrict_comment_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "result_correct": [
    {
     "args": [
@@ -17327,6 +17386,14 @@
     "type": "jsonb"
    }
   ],
+  "snooze_until": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "social_animal_posts": [
    {
     "args": [
@@ -17673,6 +17740,20 @@
     "required": [],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "social_rank_extra": [
+   {
+    "args": [
+     "p_post",
+     "p_author"
+    ],
+    "required": [
+     "p_post",
+     "p_author"
+    ],
+    "returns": "value",
+    "type": "numeric"
    }
   ],
   "social_relation": [
@@ -19009,6 +19090,20 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "topic_on": [
+   {
+    "args": [
+     "p_post",
+     "p_pref"
+    ],
+    "required": [
+     "p_post",
+     "p_pref"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "touch_updated_at": [

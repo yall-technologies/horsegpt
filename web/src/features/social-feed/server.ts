@@ -72,3 +72,4 @@ export { CommentWordsScreen, commentWordsMetadata } from "./comments/screens/com
 export { FriendsScreen, friendsMetadata } from "./friends/screens/friends-page";
 export { ListsScreen, listsMetadata } from "./friends/screens/lists-page";
 export { ListIdScreen, listIdMetadata } from "./friends/screens/list-id-page";
+export { SettingsFeedScreen, settingsFeedMetadata } from "./controls/screens/settings-feed-page";

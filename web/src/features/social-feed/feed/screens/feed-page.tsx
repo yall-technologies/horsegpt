@@ -5,6 +5,8 @@ import { PendingPosts } from "../../posts/pending-posts";
 import type { Metadata } from "next";
 import { listFeed, type FeedScope } from "../social-data";
 import { isUuid } from "../../domain/social-core";
+import { orderedTabs } from "../../controls/feed-tabs";
+import { myPinnedFeeds } from "../../controls/control-data";
 import { socialLimits } from "../../config/limits";
 import { ButtonLink, EmptyState, PageHeader, Tabs } from "@core/ui";
 import { PostCard } from "../../posts/post-card";
@@ -24,7 +26,7 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
   const list = sp.list && isUuid(sp.list) ? sp.list : null;
   const scope: FeedScope = SCOPES[sp.show ?? ""] === "list" && !list ? "following" : SCOPES[sp.show ?? ""] ?? "following";
   const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? sp.before : null;
-  const [feed, L] = await Promise.all([listFeed(scope, before, list), socialLimits()]);
+  const [feed, L, pinned] = await Promise.all([listFeed(scope, before, list), socialLimits(), myPinnedFeeds()]);
   const now = new Date();
   const base = scope === "following" ? "/feed" : scope === "list" ? `/feed?show=list&list=${list}` : `/feed?show=${scope}`;
   const last = feed.rows.at(-1);
@@ -34,15 +36,8 @@ export async function FeedScreen({ searchParams }: { searchParams: Promise<{ sho
       <PageHeader title="Feed" sub="Rides, results, horses and barn news from who you follow."
         action={<ButtonLink href="/feed/new" variant="primary" icon="plus" className="max-md:hidden">New post</ButtonLink>} />
       <ButtonLink href="/feed/new" variant="primary" icon="plus" className="mb-2 w-full md:hidden">New post</ButtonLink>
-      <Link href="/people" className="mb-2 inline-flex min-h-12 items-center gap-1 justify-self-start font-semibold underline">Find people to follow</Link>
-      <Tabs label="Which posts" current={scope} items={[
-        { key: "following", label: "Following", href: "/feed" },
-        { key: "for_you", label: "For you", href: "/feed?show=for_you" },
-        { key: "nearby", label: "Nearby", href: "/feed?show=nearby" },
-        { key: "friends", label: "Friends", href: "/feed?show=friends" },
-        { key: "favorites", label: "Favorites", href: "/feed?show=favorites" },
-        { key: "everyone", label: "Everyone", href: "/feed?show=everyone" },
-      ]} />
+      <div className="mb-2 flex flex-wrap gap-4"><Link href="/people" className="inline-flex min-h-12 items-center font-semibold underline">Find people to follow</Link><Link href="/settings/feed" className="inline-flex min-h-12 items-center font-semibold underline">Feed settings</Link></div>
+      <Tabs label="Which posts" current={scope} items={orderedTabs(pinned)} />
       <StoriesTray limit={L.social_feed_page_size} />
       <div className="mb-3 empty:hidden"><PendingPosts /></div>
       {feed.state === "missing" ? (
