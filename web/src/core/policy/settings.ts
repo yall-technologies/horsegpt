@@ -100,4 +100,6 @@ export const SETTINGS = {
   horse_photo_max_mb: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 50 },
   horse_video_max_mb: { table: S, kind: "integer", owner: "my-horses", min: 10, max: 500 },
   horse_media_page: { table: S, kind: "integer", owner: "my-horses", min: 12, max: 500 },
+  horse_picker_most: { table: S, kind: "integer", owner: "my-horses", min: 100, max: 10000 },
+  dna_kit_price_cents: { table: S, kind: "integer", owner: "my-horses", min: 0, max: 100000 },
 } as const satisfies Record<string, PolicySpec>;
