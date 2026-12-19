@@ -6,6 +6,8 @@ import { isUuid } from "../domain/is-uuid";
 import { sendMessage } from "../services/send-message";
 import { scheduleMessage } from "../services/schedule-message";
 import { REPEATS } from "../domain/repeat";
+import { hasMarks } from "../domain/rich-text";
+import { switchOn } from "../services/switch-on";
 
 // Send box in a conversation. With a send_at time it schedules instead; a quoted reply carries reply_to and goes back
 // to the plain conversation; a side-thread answer carries thread_root. Every rule is checked by the database. The
@@ -28,7 +30,8 @@ export async function sendMessageAction(_: FormState, form: FormData): Promise<F
     return { done: true, note: "Scheduled. See it in Messages, Scheduled." };
   }
   const inThread = isUuid(root);
-  const r = await sendMessage(thread, body, isUuid(clientId) ? clientId : null, inThread ? root : isUuid(replyTo) ? replyTo : null, inThread);
+  const rich = hasMarks(body) && (await switchOn("messages_rich_text_on"));
+  const r = await sendMessage(thread, body, isUuid(clientId) ? clientId : null, inThread ? root : isUuid(replyTo) ? replyTo : null, inThread, rich);
   if (!r.ok) return { error: r.error, text: body };
   revalidatePath(`/messages/${thread}`);
   if (inThread) revalidatePath(`/messages/${thread}/t/${root}`);

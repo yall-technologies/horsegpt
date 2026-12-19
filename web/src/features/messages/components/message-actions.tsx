@@ -13,7 +13,7 @@ import { REMIND_HOURS } from "../domain/repeat";
 
 const row = "flex min-h-12 w-full items-center gap-3 rounded-[12px] px-3 text-left font-semibold hover:bg-soft";
 
-// The message actions sheet (BarnLine M16): react, reply, reply in thread, copy, edit, pin, remind me, save, delete or
+// The message actions sheet (BarnLine M16): react, reply, reply in thread, translate, copy, edit, pin, remind me, save, delete or
 // report. A fold-out, so it works with one thumb and without scripts; each action is hidden when Admin Studio turns it
 // off.
 export function MessageActions({ threadId, m, on }: { threadId: string; m: Message; on: ActionSwitches }) {
@@ -44,6 +44,7 @@ export function MessageActions({ threadId, m, on }: { threadId: string; m: Messa
         )}
         {!m.hidden && <Link href={`/messages/${threadId}?reply=${m.id}`} className={row}><Icon name="arrowRight" size={18} />Reply</Link>}
         {on.threads && !m.hidden && <Link href={`/messages/${threadId}/t/${m.id}`} className={row}><Icon name="chat" size={18} />Reply in thread</Link>}
+        {on.translate && !m.from_me && m.body && <Link href={`/messages/${threadId}?tr=${m.id}#m-${m.id}`} className={row}><Icon name="globe" size={18} />Translate</Link>}
         {m.body && <CopyButton text={m.body} label="Copy text" />}
         {on.edit && m.from_me && !m.hidden && m.body && <Link href={`/messages/${threadId}?edit=${m.id}`} className={row}><Icon name="pencil" size={18} />Edit</Link>}
         {m.from_me && m.edited && <Link href={`/messages/m/${m.id}/history`} className={row}><Icon name="clock" size={18} />Earlier versions</Link>}

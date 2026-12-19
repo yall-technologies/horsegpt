@@ -6,7 +6,7 @@ import { supabaseServer } from "@core/supabase/server";
 // A missing row or a failed read counts as on: a switch only ever pauses, it never hides data.
 export type MessagesSwitch = "messages_app_on" | "messages_ai_tool_on" | "messages_edit_on" | "messages_reactions_on"
   | "messages_pins_on" | "messages_saved_on" | "messages_rich_text_on" | "messages_threads_on" | "messages_mentions_all_on"
-  | "messages_reminders_on" | "messages_scheduled_on";
+  | "messages_reminders_on" | "messages_scheduled_on" | "messages_translate_on" | "messages_auto_translate_on";
 
 export async function switchOn(key: MessagesSwitch): Promise<boolean> {
   try {

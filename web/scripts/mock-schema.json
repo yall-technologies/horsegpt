@@ -8441,6 +8441,32 @@
     "type": "boolean"
    }
   ],
+  "dm_auto_translate": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_auto_translate_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_lang"
+    ],
+    "required": [
+     "p_thread",
+     "p_lang"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "dm_can_message": [
    {
     "args": [
@@ -8721,6 +8747,22 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "dm_message_texts": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "body"
+    ]
    }
   ],
   "dm_messages": [

@@ -11,16 +11,15 @@ import { LoadFailed } from "@/components/social/states";
 import type { ActionSwitches } from "../services/action-switches";
 import { PinnedBar } from "./pinned-bar";
 import { ConversationLive } from "./conversation-live";
-import { AlertLevelForm } from "./alert-level-form";
-import { notifyLevel } from "../services/notify-level";
+import { ConversationTools } from "./conversation-tools";
 
 // A group or team chat (BarnLine M05 to M07): group name and size on top, bubbles with each sender's name, send box.
-export async function GroupConversation({ info, msgs, page, before, back, on, replyTo, editing }: {
+export async function GroupConversation({ info, msgs, page, before, back, on, replyTo, editing, tr }: {
   info: ThreadInfo; msgs: { state: string; rows: Message[] }; page: number; before: string | null; back: ReactNode;
-  on: ActionSwitches; replyTo: Message | null; editing: Message | null;
+  on: ActionSwitches; replyTo: Message | null; editing: Message | null; tr: { auto: string | null; translations: Map<string, string> };
 }) {
   const title = info.title ?? KIND_LABEL[info.kind];
-  const [links, level] = await Promise.all([threadLinks(msgs.rows), notifyLevel(info.thread_id)]);
+  const links = await threadLinks(msgs.rows);
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
       <div>{back}</div>
@@ -31,11 +30,11 @@ export async function GroupConversation({ info, msgs, page, before, back, on, re
           <p className="text-[14.5px] text-muted">{KIND_LABEL[info.kind]} · <span className="num">{info.member_count}</span> {info.member_count === 1 ? "member" : "members"}</p>
         </div>
       </header>
-      <AlertLevelForm threadId={info.thread_id} level={level} />
+      <ConversationTools threadId={info.thread_id} auto={tr.auto} showTranslate={on.autoTranslate} />
       <PinnedBar threadId={info.thread_id} />
       <section aria-label="Messages" className="grid gap-2">
         {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${info.thread_id}`} /> : (
-          <MessageList threadId={info.thread_id} rows={msgs.rows} page={page} before={before} otherName={null} otherReadAt={null} links={links} on={on}
+          <MessageList threadId={info.thread_id} rows={msgs.rows} page={page} before={before} otherName={null} otherReadAt={null} links={links} on={on} translations={tr.translations}
             empty="No messages yet. Say hello to the group." />
         )}
       </section>

@@ -6,11 +6,12 @@ import type { ActionSwitches } from "../services/action-switches";
 import { MessageAttachments } from "./message-attachments";
 import { MessageActions } from "./message-actions";
 import { ReactionChips } from "./reaction-chips";
+import { RichText } from "./rich-text";
 
 // One message: sender (group chats), the message it answers, text, files, reactions, time, Read/Sent and the actions sheet.
-export function MessageBubble({ threadId, m, who, showName, status, links, on, now }: {
+export function MessageBubble({ threadId, m, who, showName, status, links, on, now, translated }: {
   threadId: string; m: Message; who: string; showName: boolean; status: string | null; links: Map<string, string>;
-  on: ActionSwitches; now: Date;
+  on: ActionSwitches; now: Date; translated?: string;
 }) {
   return (
     <li id={`m-${m.id}`} className={cx("flex", m.from_me ? "justify-end" : "justify-start")}>
@@ -25,7 +26,10 @@ export function MessageBubble({ threadId, m, who, showName, status, links, on, n
               <span className="line-clamp-2 text-muted">{m.reply.body || "Message no longer available"}</span>
             </Link>
           )}
-          {m.body && <p className="whitespace-pre-line long-text">{m.body}</p>}
+          {m.body && <RichText text={m.body} rich={m.rich} />}
+          {translated && translated !== m.body && (
+            <p className="border-t border-line pt-2 text-[15.5px]"><span className="text-[13px] font-semibold text-muted">Translated · </span>{translated}</p>
+          )}
           <MessageAttachments files={m.attachments} links={links} transcript={m.transcript} />
         </div>
         <ReactionChips threadId={threadId} m={m} canReact={on.reactions} />

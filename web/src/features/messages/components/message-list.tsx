@@ -5,9 +5,9 @@ import { MessageBubble } from "./message-bubble";
 
 // The bubbles of one conversation, oldest first, with older/newest paging. In a 1:1 chat `otherName` names the other
 // member and "Read" shows under your last message; in a group or team chat (otherName null) each bubble shows its sender.
-export function MessageList({ threadId, rows, page, before, otherName, otherReadAt, empty, links, on }: {
+export function MessageList({ threadId, rows, page, before, otherName, otherReadAt, empty, links, on, translations }: {
   threadId: string; rows: Message[]; page: number; before: string | null; otherName: string | null;
-  otherReadAt: string | null; empty: string; links: Map<string, string>; on: ActionSwitches;
+  otherReadAt: string | null; empty: string; links: Map<string, string>; on: ActionSwitches; translations?: Map<string, string>;
 }) {
   const now = new Date();
   const first = rows[0];
@@ -25,7 +25,7 @@ export function MessageList({ threadId, rows, page, before, otherName, otherRead
             const read = lastMine && otherReadAt && otherReadAt >= m.sent_at;
             return (
               <MessageBubble key={m.id} threadId={threadId} m={m} who={m.from_me ? "You" : otherName ?? m.sender_name}
-                showName={!otherName && !m.from_me} status={lastMine ? (read ? "Read" : "Sent") : null} links={links} on={on} now={now} />
+                showName={!otherName && !m.from_me} status={lastMine ? (read ? "Read" : "Sent") : null} links={links} on={on} now={now} translated={translations?.get(m.id)} />
             );
           })}
         </ol>
