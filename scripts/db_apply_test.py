@@ -228,6 +228,7 @@ class Refusals(unittest.TestCase):
 
     def test_refuses_protected_schemas_quoted_or_not(self) -> None:
         self.refused("set local search_path to 'ma'\n'il', public;", "string pieces")
+        self.refused("select query_to_xml_and_xmlschema('select 1', true, true, '');", "query-running")
         self.refused('create function public.tidy() returns void language sql as $f$ delete from U&"\\006dail".messages $f$;', "U&")
         self.refused("select cron.schedule('j', '*/5 * * * *', 'tr'||'uncate t');", "scheduled job")
         for ref in ("mail.messages", '"mail"."x"', "fleet_ops.t", "yalls_id.ids", "MAIL.x"):

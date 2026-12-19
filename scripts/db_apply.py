@@ -72,13 +72,12 @@ SNAP_Q = f"""select k || ' ' || id || ' ' || d as line from (
              join pg_catalog.pg_namespace n on n.oid = p.pronamespace where n.nspname in {_ROWS}))
 ) s where id !~ '^(pg_temp|pg_toast_temp)'"""
 # Every app function's body (and its SET options), to spot functions a file adds or changes. A new or changed body may not
-# build SQL at run time (EXECUTE of anything but one fixed string) or reach a protected schema: it would run later,
-# outside this check.
+# build SQL at run time (EXECUTE of anything but one fixed string) or reach a protected schema (runs later, unchecked).
 BODY_Q = """select n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ') '
-    || pg_catalog.md5(p.prosrc || coalesce(p.proconfig::text, '')) as line
+    || pg_catalog.md5(p.prosrc || coalesce(pg_catalog.pg_get_function_sqlbody(p.oid), '') || coalesce(p.proconfig::text, '')) as line
   from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
   where n.nspname not in ('pg_catalog', 'information_schema') and n.nspname !~ '^pg_(toast|temp)'"""
-BODY_BAD = (r"\mexecute\M(?!\s+(function|procedure)\M)(?!\s*'([^']|'')*'\s*(into|using|;))|_to_xml\M|\mset_config\s*\(\s*(?!'(horsegpt|request)\.)"
+BODY_BAD = (r"\mexecute\M(?!\s+(function|procedure)\M)(?!\s*'([^']|'')*'\s*(into|using|;))|xml|ts_stat|ts_rewrite|graphql|\mset_config\s*\(\s*(?!'(horsegpt|request)\.)"
             r"|\m(mail|fleet_ops|yalls_id|cron|dblink|net)\M|\mu&").replace("'", "''")
 # Catalog check, run in the same transaction as the change: whatever the text scan missed, nothing that existed before may
 # disappear or change type, no table may be emptied or rewritten (TRUNCATE), no role may change, and nothing in mail,
@@ -104,7 +103,8 @@ begin
     select line from ({BODY_Q}) s
     except select pg_catalog.unnest(pg_catalog.string_to_array(pg_catalog.current_setting('dbapply.bodies'), E'\\n'))) changed
    join pg_catalog.pg_proc p on changed.line operator(pg_catalog.^@) (p.pronamespace::pg_catalog.regnamespace::text || '.' || p.proname || '(')
-   where (p.prosrc || coalesce(p.proconfig::text, '')) operator(pg_catalog.~*) '{BODY_BAD}';
+   where (p.prosrc || coalesce(pg_catalog.pg_get_function_sqlbody(p.oid), '') || coalesce(p.proconfig::text, ''))
+         operator(pg_catalog.~*) '{BODY_BAD}';
   if v is not null then raise exception 'DB_APPLY_REFUSED: a new or changed function builds SQL at run time or reaches a protected schema: %', v; end if;
   if exists (select line from ({SNAP_Q}) s where (pg_catalog.split_part(line, ' ', 2) ~ '^(mail|fleet_ops|yalls_id)[.]'
                                                   or line operator(pg_catalog.^@) 'dep ')
@@ -145,7 +145,7 @@ RULES = [
     (re.compile(r"_dbapply|dbapply\.snap", re.IGNORECASE), "the pipeline's own check"),
     (re.compile(r"\bconstraint\s+trigger\b|\bset\s+constraints\b", re.IGNORECASE), "a deferred trigger or SET CONSTRAINTS"),
     (re.compile(r"\bcron\b|\bnet\s*\.|pg_background", re.IGNORECASE), "a scheduled job or background/outgoing call (runs outside the check)"),
-    (re.compile(r"\bevent\s+trigger\b", re.IGNORECASE), "an event trigger"),
+    (re.compile(r"\bevent\s+trigger\b|xml|\bts_stat\b|\bts_rewrite\b|graphql", re.IGNORECASE), "an event trigger or a query-running helper"),
     (re.compile(r"'[ \t]*\n\s*'"), "two string pieces joined across a line (hides words from this scan)"),
     (re.compile(r"track_counts|session_replication_role|\bdblink|_fdw\b|foreign\s+(?:data\s+wrapper|server|table)", re.IGNORECASE),
      "a setting or link that could hide a change from the check"),
