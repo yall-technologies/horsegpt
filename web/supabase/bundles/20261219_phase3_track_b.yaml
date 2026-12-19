@@ -1,0 +1,18 @@
+# Phase 3 Track B database bundle: Messages (BarnLine) and My Horses (StableBook) change files, all additive.
+# Applied by the db-apply workflow after the Phase 3 join-up merges, under Kinnon's FULL-AUTO standing yes for additive
+# changes (Dec 19 06:13 UTC), once every GitHub check is green and the inspector says VERIFIED.
+bundle: 20261219_phase3_track_b
+branch: phase3/track-b-my-horses-messages
+after_live_entry: "20261219052000"   # last file of 20261219_e0_horse_places
+apply_in_order:
+  - file: migrations/20261219110000_horsegpt_messages_minor_rule.sql
+    does: "Messages M2: no adult-to-minor private messages either way (following or a shared team no longer opens it); the minor's own approved linked parent may message them; the parent's messages-off switch, logged"
+    undo: undo/UNDO_20261219110000_horsegpt_messages_minor_rule.sql
+undo_in_order: [110000]
+before:
+  - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
+after:
+  - three-way match: main, horsegpt.com and live's list agree (SYNC-1)
+ships_with_code: true
+proof:
+  fresh_database: "all change files apply on a fresh postgres 17; every row-security test file passes, incl. rls_messages_minors (10)"

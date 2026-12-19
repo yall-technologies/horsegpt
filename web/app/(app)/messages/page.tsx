@@ -21,7 +21,7 @@ export default async function MessagesPage() {
       ) : list.state === "error" ? (
         <LoadFailed what="your messages" href="/messages" />
       ) : list.rows.length === 0 ? (
-        <EmptyState icon="envelope" title="No messages yet" body="Message a rider, trainer or farm. Riders under 18 only get messages from people they follow or share a farm team with." action={{ label: "Message someone", href: "/messages/new" }} />
+        <EmptyState icon="envelope" title="No messages yet" body="Message a rider, trainer or farm." action={{ label: "Message someone", href: "/messages/new" }} />
       ) : (
         <ul className="grid divide-y divide-line overflow-hidden rounded-[16px] border border-line bg-card" aria-label="Conversations">
           {list.rows.map((t) => (

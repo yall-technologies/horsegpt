@@ -10,8 +10,8 @@ import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 //                               other_read_at   (wave 5)
 //   dm_messages(p_thread, p_before, p_limit) -> id, mine, body, attachments, card, created_at, hidden (newest first)
 //   dm_open(p_user) -> thread id (reuses the existing one), dm_send(p_thread, p_body, ...), dm_mark_read(p_thread)
-//   dm_can_message(p_user): 'ok' | 'youth_rule' | 'unavailable' | 'self'. Youth rule: a member under 18 only messages,
-//   and is messaged by, people they follow or share a farm or team with. Blocks either way stop messages.
+//   dm_can_message(p_user): 'ok' | 'youth_rule' | 'messages_off' | 'unavailable' | 'self'. Minor rule (Messages M2):
+//   no adult-to-minor private messages either way; only the minor's own linked parent. Blocks either way stop messages.
 // Also: member_search(p_q, p_limit), member_lookup(p_member_no), member_card(p_user), social_relation(p_user).
 
 export type Thread = { thread_id: string; other_id: string; other_name: string; last_body: string | null; last_at: string | null; unread: number };
@@ -106,7 +106,8 @@ export function sendError(error: { code?: string; message?: string }): { ok: fal
   const m = error.message ?? "";
   if (isMissing(error)) return { ok: false, missing: true, error: "Messages aren't switched on yet. Nothing was sent." };
   if (m.includes("HG_RATE_LIMIT")) return { ok: false, error: "You've sent a lot of messages today. You can send more tomorrow." };
-  if (m.includes("youth_rule")) return { ok: false, error: "Members under 18 only get messages from people they follow or share a farm or team with." };
+  if (m.includes("youth_rule")) return { ok: false, error: "Members under 18 can only message adults who are their linked parent." };
+  if (m.includes("messages_off")) return { ok: false, error: "Messages are off for this member. A parent turned them off." };
   if (m.includes("HG_DM_NOT_ALLOWED")) return { ok: false, error: "You can't message this member." };
   return { ok: false, error: "Not sent. Check your signal and tap Send again." };
 }

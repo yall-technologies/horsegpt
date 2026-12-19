@@ -149,7 +149,7 @@ await check("messages: two members talk; a third can't read; block stops new mes
   await as("anon", null);
   await mustFail(`select horsegpt.dm_open($1)`, [b], /permission denied/);
 });
-await check("messages youth rule: an adult can't message a teen who doesn't follow them; teen-follows-adult or same team allows it", async () => {
+await check("messages youth rule: an adult can't message a teen who doesn't follow them; following does not open it either (Messages M2)", async () => {
   await asOwner();
   const adult = await member();
   const teen = await member({ is_18_plus: false, birth_date: birthDate(16) });
@@ -158,10 +158,9 @@ await check("messages youth rule: an adult can't message a teen who doesn't foll
   await mustFail(`select horsegpt.dm_open($1)`, [teen], /youth_rule/);
   await as("authenticated", teen);
   await mustFail(`select horsegpt.dm_open($1)`, [adult], /youth_rule/);
+  // Messages M2 (Dec 19): following no longer opens adult-minor messages; rls_messages_minors.mjs covers the parent.
   await db.query(`insert into horsegpt.follows (target_kind, target_id) values ('member', $1)`, [adult]);
-  const t = (await one(`select horsegpt.dm_open($1) t`, [adult])).t;
-  await as("authenticated", adult);
-  await db.query(`select horsegpt.dm_send($1, 'see you at the jackpot', '[]', null)`, [t]);
+  await mustFail(`select horsegpt.dm_open($1)`, [adult], /youth_rule/);
 });
 await check("report a message, post and comment; urgent reasons go first and alert admins; admin hides and reads only the reported message", async () => {
   await asOwner();

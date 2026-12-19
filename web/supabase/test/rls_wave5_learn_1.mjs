@@ -242,11 +242,18 @@ await check("voice notes: coach to rider; youth rule; blocks; files only for the
   await db.query(`select horsegpt.learn_voice_played($1)`, [id]);
   await asOwner();
   assert(!(await one(`select played_at from horsegpt.learn_voice_notes where id = $1`, [id])).played_at, "outsider marked played");
-  // teen follows the coach: now allowed
+  // Messages M2 (Dec 19): following the coach no longer opens notes to a teen; the teen's linked parent may send them.
   await as("authenticated", teen);
   await db.query(`insert into horsegpt.follows (target_kind, target_id) values ('member', $1)`, [coach]);
   const f2 = `${coach}/voice/n2-note.webm`;
   await putFile(coach, f2);
+  await as("authenticated", coach);
+  await mustFail(`select horsegpt.learn_voice_send($1, 'Nice ride', $2, 8)`, [teenNo, f2], /HG_YOUTH_RULE/);
+  await asOwner();
+  await db.query(
+    `insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, approved_at)
+     select p.link_id, c.link_id, now() from horsegpt_lockbox.links p, horsegpt_lockbox.links c where p.user_id = $1 and c.user_id = $2`,
+    [coach, teen]);
   await as("authenticated", coach);
   await db.query(`select horsegpt.learn_voice_send($1, 'Nice ride', $2, 8)`, [teenNo, f2]);
   // rider blocks coach: note and file disappear
