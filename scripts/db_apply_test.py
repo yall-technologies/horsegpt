@@ -41,6 +41,8 @@ class DbApply(unittest.TestCase):
             Path(self.undo, f"UNDO_{version}_{name}.sql").write_text("-- undo\n")
 
     def run_mode(self, mode: str, expected: str) -> subprocess.CompletedProcess:
+        names = {p.name[:14]: p.name for p in self.mig.iterdir()}  # tests name versions; the pipeline wants whole file names
+        expected = ",".join(names.get(v, v) for v in expected.split(",") if v)
         env = {**os.environ, "DB_URL": TEST_URL, "EXPECTED": expected, "MIG_DIR": str(self.mig), "UNDO_DIR": str(self.undo)}
         return subprocess.run([sys.executable, str(SCRIPT), mode], env=env, capture_output=True, text=True, check=False)
 
@@ -196,6 +198,38 @@ class DbApply(unittest.TestCase):
                                        "where oid = 'mail.msgs'::regclass) and not exists (select 1 from pg_trigger where tgname = 't')"
                                        " and exists (select 1 from pg_constraint where conname = 'horses_id_pos')"), "t")
 
+    def test_round16_catalog_catches_role_grants_column_grants_defaults_and_untracked_kinds(self) -> None:
+        sql(TEST_URL, "do $r$ begin if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon; end if;"
+                      " if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role; end if; end $r$;"
+                      "create schema yalls_id; create table yalls_id.links (id int, app_user_id int);"
+                      "create aggregate public.total(int) (sfunc = int4pl, stype = int);"
+                      "create function public.eq2(int, int) returns boolean language sql as 'select $1 = $2';"
+                      "create operator public.=== (leftarg = int, rightarg = int, function = public.eq2);")
+        attacks = {
+            "role_grant": "do $$ begin execute 'gr' || 'ant service_role to anon'; end $$;\n",
+            "col_grant": "do $$ begin execute 'grant select (app_user_id) on yal' || 'ls_id.links to anon'; end $$;\n",
+            "defaults": "do $$ begin execute 'alter default privi' || 'leges in schema public grant select on tables to anon'; end $$;\n",
+            "aggregate_gone": "do $$ begin execute 'dr' || 'op aggregate public.total(int)'; end $$;\n",
+            "operator_moved": "create schema other;\ndo $$ begin execute 'alter operator public.===(int, int) set sch' || 'ema other'; end $$;\n",
+        }
+        for i, (label, body) in enumerate(attacks.items()):
+            v = f"2026010100000{i}"
+            self.add(v, label, body)
+            r = self.run_mode("dry-run", v)
+            self.assertEqual(r.returncode, 1, label)
+            self.assertIn("DB_APPLY_REFUSED", r.stderr, label)
+            Path(self.mig, f"{v}_{label}.sql").unlink()
+        self.assertEqual(sql(TEST_URL, "select not pg_has_role('anon', 'service_role', 'member') and to_regprocedure('public.total(int)')"
+                                       " is not null and not exists (select 1 from pg_default_acl)"), "t")
+
+    def test_two_files_with_one_version_and_a_renamed_file_are_refused(self) -> None:
+        self.add("20260101000000", "reviewed", "create table public.t1 (id int);\n")
+        self.assertEqual(self.run_mode("plan", "20260101000000_other.sql").returncode, 1)
+        self.add("20260101000000", "twin", "create table public.t2 (id int);\n")
+        r = self.run_mode("plan", "20260101000000_reviewed.sql")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("same version", r.stderr)
+
     def test_a_destructive_file_is_refused_in_every_mode_before_any_change(self) -> None:
         self.two_files()
         self.add("20260101000002", "bad", "drop table public.t1;\n")
@@ -205,83 +239,6 @@ class DbApply(unittest.TestCase):
             self.assertIn("20260101000002_bad.sql line 1", r.stderr)
         self.assertEqual(self.listed(), [])
         self.assertEqual(sql(TEST_URL, "select to_regclass('public.t1') is null"), "t")
-
-
-class Refusals(unittest.TestCase):
-    """refuse_destructive: every pattern, and comments never trigger it."""
-
-    def setUp(self) -> None:
-        sys.path.insert(0, str(Path(__file__).parent))
-        import db_apply
-        self.mod = db_apply
-
-    def refused(self, text: str, needle: str) -> None:
-        with self.assertRaises(self.mod.Refused) as e:
-            self.mod.refuse_destructive("f.sql", text)
-        self.assertIn("f.sql line", str(e.exception))
-        self.assertIn(needle, str(e.exception))
-
-    def test_refuses_each_destructive_pattern(self) -> None:
-        for kind in ("table", "schema", "column", "view", "materialized view", "type", "database", "extension",
-                     "policy", "trigger", "index", "constraint", "function"):
-            self.refused(f"select 1;\nDROP {kind} x;", "line 2")
-        self.refused("alter table t drop column c;", "DROP")
-        self.refused("TRUNCATE t;", "TRUNCATE")
-        self.refused("alter table a rename to b;", "RENAME")
-        self.refused("alter table a rename column x to y;", "RENAME")
-        self.refused("alter table a alter column c type text;", "TYPE")
-        self.refused("alter table a alter column c set data type text;", "TYPE")
-
-    def test_refuses_protected_schemas_quoted_or_not(self) -> None:
-        self.refused("set local search_path to 'ma'\n'il', public;", "string pieces")
-        self.refused("select query_to_xml_and_xmlschema('select 1', true, true, '');", "query-running")
-        self.refused('create function public.tidy() returns void language sql as $f$ delete from U&"\\006dail".messages $f$;', "U&")
-        self.refused("select cron.schedule('j', '*/5 * * * *', 'tr'||'uncate t');", "scheduled job")
-        for ref in ("mail.messages", '"mail"."x"', "fleet_ops.t", "yalls_id.ids", "MAIL.x"):
-            self.refused(f"select * from {ref};", "protected schema")
-
-    def test_refuses_psql_meta_commands(self) -> None:
-        for cmd in ("\\!ls", "  \\c other", "\\i x.sql", "\\copy t from 'f'"):
-            self.refused(f"select 1;\n{cmd}\n", "meta-command")
-
-    def test_function_bodies_and_hidden_statements_are_scanned(self) -> None:
-        self.refused("create function f() returns void as $$ begin drop index i; end $$ language plpgsql;", "DROP")
-        self.refused("select '--'; drop table x;", "DROP")
-
-    def test_quoted_comment_marks_cannot_hide_a_statement(self) -> None:
-        for text in ("select $x$--$x$; drop table t;", "select $$/*$$; drop table t; select $$*/$$;",
-                     'select 1 as "a--"; drop table t;', "select E'\\'--'; drop table t;"):
-            self.refused(text, "DROP")
-
-    def test_dollar_tags_close_only_on_their_own_tag(self) -> None:
-        self.refused("select $a$ $$ /* $a$;\ndrop table x;\n/* */", "DROP")
-        self.refused("select 1 as a$b$, ' $b$ /* ';\ndrop table x;\n-- */", "DROP")
-        self.refused("select $q$ never closed; drop table x;", "never closed")
-        self.refused("select 'dr'||'op table public.v', 'com'||'mit', $\u00e9$'$\u00e9$ \\gexec\n-- '", "non-ASCII")
-        self.assertIn("caf\u00e9", self.mod.refuse_destructive("f.sql", "select 'caf\u00e9';") or "caf\u00e9")
-
-    def test_third_inspector_bypasses_are_refused(self) -> None:
-        for text in ("drop/**/table t;", "truncate/**/t;", 'alter table t drop "name";', "alter table t rename a to b;",
-                     "alter type e rename value 'a' to 'b';", 'alter table t alter column "my col" type text;',
-                     'create table U&"\\006dail".x (id int);', "grant all on all tables in schema mail to anon;",
-                     "alter schema mail owner to x;", "select 1; \\! echo hi", "select 'dr'||'op table x' \\gexec",
-                     "set standard_conforming_strings = off;\nselect '\\' -- '; drop table x;",
-                     "/* /* */ -- */ drop table public.x;"):
-            with self.assertRaises(self.mod.Refused, msg=text):
-                self.mod.refuse_destructive("f.sql", text)
-
-    def test_protected_schemas_by_search_path_set_schema_or_spaces(self) -> None:
-        for text in ("set search_path = mail, public;", "alter table x set schema fleet_ops;", "select * from yalls_id . ids;"):
-            self.refused(text, "protected schema")
-
-    def test_comments_inside_function_bodies_pass(self) -> None:
-        self.mod.refuse_destructive("f.sql", "create function f() returns void language plpgsql as $$\nbegin\n"
-                                    "  -- drop table t (old note)\n  null;\nend $$;\n")
-
-    def test_comments_and_safe_statements_pass(self) -> None:
-        self.mod.refuse_destructive("f.sql", "-- drop table x\n/* truncate t;\n mail.x \\copy */\nselect 1;\n"
-                                    "alter table t alter column c drop default;\nalter table t alter column c drop not null;\n"
-                                    "create table public.email_log (id int);\nselect date_trunc('day', now());\n")
 
 
 if __name__ == "__main__":

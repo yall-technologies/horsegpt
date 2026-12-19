@@ -7,7 +7,7 @@ Stands in for GitHub's "required reviewers" (a paid feature on private repos). I
   - CONFIRM is typed exactly as "APPLY <bundle name>",
   - SOURCE_REF is main or exactly the `branch:` the bundle file names,
   - the bundle file web/supabase/bundles/<bundle>.yaml exists on the source branch, names itself, and lists files.
-On success it prints the bundle's versions in order and, on GitHub, writes EXPECTED=<versions> to $GITHUB_ENV,
+On success it prints the bundle's versions in order and, on GitHub, writes EXPECTED=<file names> to $GITHUB_ENV,
 so db_apply.py only accepts exactly the files in the bundle that was typed.
 
   python3 scripts/db_guard.py      (reads GITHUB_* plus DB_OWNER, BUNDLE, CONFIRM, BUNDLE_DIR, SOURCE_REF)"""
@@ -19,7 +19,7 @@ from pathlib import Path
 NAME_RE = re.compile(r"^\d{8}_[a-z0-9_]+$")
 SELF_RE = re.compile(r"^bundle:\s*(\S+)\s*$", re.MULTILINE)
 BRANCH_RE = re.compile(r"^branch:\s*(\S+)\s*$", re.MULTILINE)
-FILE_RE = re.compile(r"^\s*-\s*file:\s*migrations/(\d{14})_[^/\s]+\.sql\s*$", re.MULTILINE)
+FILE_RE = re.compile(r"^\s*-\s*file:\s*migrations/((\d{14})_[^/\s]+\.sql)\s*$", re.MULTILINE)
 
 
 class Refused(Exception):
@@ -66,12 +66,13 @@ def bundle_versions(bundle_dir: Path, bundle: str, source_ref: str) -> list[str]
     named = SELF_RE.search(text)
     if not named or named.group(1) != bundle:
         raise Refused(f"{path.name} does not name itself 'bundle: {bundle}'")
-    versions = FILE_RE.findall(text)
-    if not versions:
+    found = FILE_RE.findall(text)
+    if not found:
         raise Refused(f"{path.name} lists no change files under apply_in_order")
+    versions = [v for _, v in found]
     if versions != sorted(set(versions)):
         raise Refused(f"{path.name} lists files out of order or twice")
-    return versions
+    return [name for name, _ in found]  # whole file names, so db_apply refuses a different file under a reviewed version
 
 
 def main(env: dict[str, str]) -> int:

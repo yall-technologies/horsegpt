@@ -16,8 +16,20 @@ jobs:
     environment: db-live   # the write secret lives here (main only), not as a repo secret
     timeout-minutes: 90
     env:
-      PGIMG: public.ecr.aws/docker/library/postgres:17
+      PGIMG: public.ecr.aws/docker/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101  # pinned: it is handed the secret
     steps:
+      - name: Count every table on live (before the backup)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          cat > /tmp/counts.sql <<'SQL'
+          select n.nspname||'.'||c.relname||'='||(xpath('/row/n/text()', query_to_xml(format('select count(*) n from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text
+          from pg_class c join pg_namespace n on n.oid=c.relnamespace
+          where c.relkind in ('r','p') and n.nspname in ('horsegpt','horsegpt_lockbox','yalls_id','mail','fleet_ops','auth','storage','supabase_migrations','public')
+          order by 1;
+          SQL
+          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" sh -c 'psql "$PGURL" -X -A -t -v ON_ERROR_STOP=1 -f /q/counts.sql' > /tmp/live_before.txt
+          wc -l < /tmp/live_before.txt
       - name: Take the backup (read only)
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
@@ -31,18 +43,10 @@ jobs:
             sh -c 'pg_dump "$PGURL" -Fc -Z 6 -f /out/horsegpt_app_'"$stamp"'.dump'
           ls -la "$dir"/horsegpt_app_"$stamp".dump
           (cd "$dir" && sha256sum horsegpt_app_"$stamp".dump > horsegpt_app_"$stamp".dump.sha256 && cat horsegpt_app_"$stamp".dump.sha256)
-      - name: Count every table on live
+      - name: Count every table on live again (after the backup)
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: |
-          cat > /tmp/counts.sql <<'SQL'
-          select n.nspname||'.'||c.relname||'='||(xpath('/row/n/text()', query_to_xml(format('select count(*) n from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text
-          from pg_class c join pg_namespace n on n.oid=c.relnamespace
-          where c.relkind in ('r','p') and n.nspname in ('horsegpt','horsegpt_lockbox','yalls_id','mail','fleet_ops','supabase_migrations','public')
-          order by 1;
-          SQL
-          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" sh -c 'psql "$PGURL" -X -A -t -v ON_ERROR_STOP=1 -f /q/counts.sql' > /tmp/live_counts.txt
-          wc -l < /tmp/live_counts.txt
+        run: docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" sh -c 'psql "$PGURL" -X -A -t -v ON_ERROR_STOP=1 -f /q/counts.sql' > /tmp/live_after.txt
       - name: Restore into a throwaway database and compare
         run: |
           docker rm -f hg-restore-check >/dev/null 2>&1 || true
@@ -55,10 +59,16 @@ jobs:
           echo "restore messages: $(grep -c 'error' /tmp/restore.log)"; grep -i 'error' /tmp/restore.log | sort | uniq -c | sort -rn | head -20 || true
           docker exec hg-restore-check psql -U postgres -X -A -t -f /tmp/counts.sql > /tmp/restored_counts.txt
           docker rm -f hg-restore-check >/dev/null
-          echo "tables on live: $(wc -l < /tmp/live_counts.txt)  tables restored: $(wc -l < /tmp/restored_counts.txt)"
-          diff /tmp/live_counts.txt /tmp/restored_counts.txt > /tmp/count_diff.txt && echo "ROW COUNTS MATCH ON EVERY TABLE" || { echo "differences (live < > restored):"; head -60 /tmp/count_diff.txt; }
-          tr '=' ' ' < /tmp/live_counts.txt | awk '$1 ~ /^horsegpt/ {s+=$2} END {print "horsegpt rows on live: " s}'
-          cp /tmp/count_diff.txt "$BACKUP_DIR/horsegpt_app_$STAMP.count_diff.txt"; cp /tmp/live_counts.txt "$BACKUP_DIR/horsegpt_app_$STAMP.live_counts.txt"
+          echo "tables on live: $(wc -l < /tmp/live_before.txt)  tables restored: $(wc -l < /tmp/restored_counts.txt)"
+          # Members keep using the app during the backup, so a table's restored count must sit between its count just before
+          # and just after the dump; a table nobody touched must match exactly. Any table missing on either side fails.
+          awk -F= 'FILENAME ~ /before/ {b[$1]=$2; next} FILENAME ~ /after/ {a[$1]=$2; next} {r[$1]=$2}
+            END { for (t in b) { lo = b[t] < a[t] ? b[t] : a[t]; hi = b[t] < a[t] ? a[t] : b[t]
+                    if (!(t in a) || !(t in r) || r[t] + 0 < lo + 0 || r[t] + 0 > hi + 0) print t " live " b[t] ".." a[t] " restored " (t in r ? r[t] : "missing") }
+                  for (t in r) if (!(t in b)) print t " restored only" }' /tmp/live_before.txt /tmp/live_after.txt /tmp/restored_counts.txt | sort > /tmp/count_diff.txt
+          [ -s /tmp/count_diff.txt ] && { echo "differences:"; head -60 /tmp/count_diff.txt; } || echo "ROW COUNTS MATCH ON EVERY TABLE"
+          tr '=' ' ' < /tmp/live_before.txt | awk '$1 ~ /^horsegpt/ {s+=$2} END {print "horsegpt rows on live: " s}'
+          cp /tmp/count_diff.txt "$BACKUP_DIR/horsegpt_app_$STAMP.count_diff.txt"; cp /tmp/live_before.txt "$BACKUP_DIR/horsegpt_app_$STAMP.live_counts.txt"
           ls -la "$BACKUP_DIR"
-          test -s /tmp/live_counts.txt || { echo "no live counts: restore check cannot pass"; exit 1; }
+          test -s /tmp/live_before.txt || { echo "no live counts: restore check cannot pass"; exit 1; }
           if [ -s /tmp/count_diff.txt ]; then echo "RESTORE CHECK FAILED: row counts differ"; exit 1; fi

@@ -6,7 +6,7 @@ Used only by .github/workflows/db-apply.yml, after scripts/db_guard.py has check
   python3 scripts/db_apply.py dry-run   run every pending file in one transaction, then roll it all back
   python3 scripts/db_apply.py apply     run each pending file in its own transaction and record it on the list
 
-Needs DB_URL (the database to read or change) and EXPECTED (the bundle's versions, in order, set by db_guard.py).
+Needs DB_URL (the database to read or change) and EXPECTED (the bundle's file names, in order, set by db_guard.py).
 A run stops at the first problem; nothing half-applied is left because every write is inside a transaction."""
 import hashlib
 import os
@@ -15,6 +15,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+from db_apply_catalog import BODY_BAD, BODY_Q, PROTECTED_ROWS, SNAP_Q
 
 MIG_DIR = Path(os.environ.get("MIG_DIR", "web/supabase/migrations"))
 UNDO_DIR = Path(os.environ.get("UNDO_DIR", "web/supabase/undo"))
@@ -25,61 +27,6 @@ LIST = "supabase_migrations.schema_migrations"
 GUARDS = "set local lock_timeout = '5s';\nset local statement_timeout = '15min';\n"
 
 
-# Catalog check, run inside the same transaction as the change: whatever the text scan missed, nothing that existed before
-# may disappear or change type, no table may be emptied or rewritten (TRUNCATE), and nothing in mail, fleet_ops or yalls_id
-# may change at all, rows included. A miss raises, so the transaction rolls back.
-_P = "('mail', 'fleet_ops', 'yalls_id')"
-_ROWS = "('mail', 'fleet_ops', 'yalls_id', 'cron', 'net')"  # + scheduled jobs and outgoing calls: they run outside this check
-SNAP_Q = f"""select k || ' ' || id || ' ' || d as line from (
-  select 'schema' k, nspname::text id, case when nspname in {_P} then nspowner::text || coalesce(nspacl::text, '') else '' end d
-    from pg_catalog.pg_namespace
-  union all select 'role', rolname::text, rolcanlogin::text || rolsuper::text || rolcreaterole::text || rolbypassrls::text
-    from pg_catalog.pg_roles
-  union all select 'rel', n.nspname || '.' || c.relname,
-    c.relkind::text || case when c.relkind = 'r' then ':' || c.relfilenode else '' end
-    || case when n.nspname in {_P} then ':' || c.relowner || coalesce(c.relacl::text, '') else '' end
-    from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace where c.relpersistence <> 't'
-  union all select 'col', n.nspname || '.' || c.relname || '.' || a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
-    from pg_catalog.pg_attribute a join pg_catalog.pg_class c on c.oid = a.attrelid
-    join pg_catalog.pg_namespace n on n.oid = c.relnamespace
-    where a.attnum > 0 and not a.attisdropped and c.relpersistence <> 't'
-  union all select 'fn', n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')',
-    case when n.nspname in {_P} then pg_catalog.md5(pg_catalog.pg_get_functiondef(p.oid) || p.proowner || coalesce(p.proacl::text, '')) else '' end
-    from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace where p.prokind in ('f', 'p')
-  union all select 'policy', n.nspname || '.' || c.relname || '.' || po.polname,
-    pg_catalog.md5(po.polcmd::text || po.polpermissive::text || po.polroles::text  -- an existing policy may not change
-      || coalesce(pg_catalog.pg_get_expr(po.polqual, po.polrelid), '') || coalesce(pg_catalog.pg_get_expr(po.polwithcheck, po.polrelid), ''))
-    from pg_catalog.pg_policy po join pg_catalog.pg_class c on c.oid = po.polrelid join pg_catalog.pg_namespace n on n.oid = c.relnamespace
-  union all select 'trigger', n.nspname || '.' || c.relname || '.' || t.tgname, t.tgenabled::text
-    from pg_catalog.pg_trigger t join pg_catalog.pg_class c on c.oid = t.tgrelid join pg_catalog.pg_namespace n on n.oid = c.relnamespace
-    where not t.tgisinternal
-  union all select 'rule', n.nspname || '.' || c.relname || '.' || r.rulename, pg_catalog.md5(pg_catalog.pg_get_ruledef(r.oid))
-    from pg_catalog.pg_rewrite r join pg_catalog.pg_class c on c.oid = r.ev_class join pg_catalog.pg_namespace n on n.oid = c.relnamespace
-    where r.rulename <> '_RETURN'
-  union all select 'rls', n.nspname || '.' || c.relname, c.relrowsecurity::text || c.relforcerowsecurity::text
-    from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace where c.relkind in ('r', 'p')
-  union all select 'con', n.nspname || '.' || c.conname || '@' || c.conrelid::text, pg_catalog.md5(pg_catalog.pg_get_constraintdef(c.oid))
-    from pg_catalog.pg_constraint c join pg_catalog.pg_namespace n on n.oid = c.connamespace
-  union all select 'enum', t.typname || '.' || e.enumlabel, ''
-    from pg_catalog.pg_enum e join pg_catalog.pg_type t on t.oid = e.enumtypid
-  union all select 'type', n.nspname || '.' || t.typname, t.typtype::text
-    from pg_catalog.pg_type t join pg_catalog.pg_namespace n on n.oid = t.typnamespace where t.typelem = 0 and t.typrelid = 0
-  union all select 'dep', pg_catalog.pg_describe_object(d.classid, d.objid, d.objsubid) || ' -> '
-    || pg_catalog.pg_describe_object(d.refclassid, d.refobjid, 0), ''
-    from pg_catalog.pg_depend d
-    where (d.refclassid = 'pg_catalog.pg_class'::pg_catalog.regclass and d.refobjid in (select c.oid from pg_catalog.pg_class c
-             join pg_catalog.pg_namespace n on n.oid = c.relnamespace where n.nspname in {_ROWS}))
-       or (d.refclassid = 'pg_catalog.pg_proc'::pg_catalog.regclass and d.refobjid in (select p.oid from pg_catalog.pg_proc p
-             join pg_catalog.pg_namespace n on n.oid = p.pronamespace where n.nspname in {_ROWS}))
-) s where id !~ '^(pg_temp|pg_toast_temp)'"""
-# Every app function's body (and its SET options), to spot functions a file adds or changes. A new or changed body may not
-# build SQL at run time (EXECUTE of anything but one fixed string) or reach a protected schema (runs later, unchecked).
-BODY_Q = """select n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ') '
-    || pg_catalog.md5(p.prosrc || coalesce(pg_catalog.pg_get_function_sqlbody(p.oid), '') || coalesce(p.proconfig::text, '') || p.prosecdef::text || p.proowner) as line
-  from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-  where n.nspname not in ('pg_catalog', 'information_schema') and n.nspname !~ '^pg_(toast|temp)'"""
-BODY_BAD = (r"\mexecute\M(?!\s*'([^']|'')*'\s*(into|using|;))|xml|ts_stat|ts_rewrite|graphql|\mset_config\s*\(\s*(?!'(horsegpt|request)\.)"
-            r"|\m(mail|fleet_ops|yalls_id|cron|dblink|net)\M|\mu&").replace("'", "''")
 # Catalog check, run in the same transaction as the change: whatever the text scan missed, nothing that existed before may
 # disappear or change type, no table may be emptied or rewritten (TRUNCATE), no role may change, and nothing in mail,
 # fleet_ops or yalls_id may change, rows included. The snapshot is held in a psql variable (the file can't touch it:
@@ -98,7 +45,7 @@ begin
     except select line from ({SNAP_Q}) s) gone;
   if v is not null then raise exception 'DB_APPLY_REFUSED: removed, renamed, emptied or retyped: %', pg_catalog.left(v, 900); end if;
   select pg_catalog.string_agg(schemaname || '.' || relname, ', ') into v from pg_catalog.pg_stat_xact_user_tables
-   where schemaname in {_ROWS} and n_tup_ins + n_tup_upd + n_tup_del > 0;
+   where schemaname in {PROTECTED_ROWS} and n_tup_ins + n_tup_upd + n_tup_del > 0;
   if v is not null then raise exception 'DB_APPLY_REFUSED: rows changed in a protected schema: %', v; end if;
   select pg_catalog.string_agg(pg_catalog.split_part(changed.line, ' ', 1), ', ') into v from (
     select line from ({BODY_Q}) s
@@ -108,9 +55,9 @@ begin
          operator(pg_catalog.~*) '{BODY_BAD}';
   if v is not null then raise exception 'DB_APPLY_REFUSED: a new or changed function builds SQL at run time or reaches a protected schema: %', v; end if;
   if exists (select line from ({SNAP_Q}) s where (pg_catalog.split_part(line, ' ', 2) ~ '^(mail|fleet_ops|yalls_id)[.]'
-                                                  or line operator(pg_catalog.^@) 'dep ')
+                                                  or pg_catalog.split_part(line, ' ', 1) in ('dep', 'member', 'defacl', 'role'))
              except select pg_catalog.unnest(pg_catalog.string_to_array(pg_catalog.current_setting('dbapply.snap'), E'\\n'))) then
-    raise exception 'DB_APPLY_REFUSED: something was added to, or now points at, a protected schema';
+    raise exception 'DB_APPLY_REFUSED: a new role, role membership or default privilege, or something added to or pointing at a protected schema';
   end if;
 end $chk$;
 """
@@ -134,6 +81,8 @@ UNICODE_NAME = re.compile(r"(?<![\w$])u&\s*[\s\"']", re.IGNORECASE)  # U&"..." /
 RULES = [
     (re.compile(r"\bdrop\b(?!\s+(?:default|not\s+null)\b)", re.IGNORECASE), "DROP (only DROP DEFAULT / DROP NOT NULL are allowed)"),
     (re.compile(r"\btruncate\b", re.IGNORECASE), "TRUNCATE"),
+    (re.compile(r"\b(?:grant|revoke)\b(?:(?!\bon\b)[^;])*?\b(?:to|from)\b", re.IGNORECASE), "GRANT/REVOKE of a role (only grants ON objects)"),
+    (re.compile(r"\bset\s+schema\b|\balter\s+attribute\b", re.IGNORECASE), "SET SCHEMA (a move) or ALTER ATTRIBUTE"),
     (re.compile(r"\brename\b", re.IGNORECASE), "RENAME"),
     (re.compile(r"\balter\s+(?:column\s+)?(?:\"(?:[^\"]|\"\")*\"|\w+)\s+(?:set\s+data\s+)?type\b", re.IGNORECASE), "ALTER COLUMN ... TYPE"),
     (re.compile(rf"(?<![\w$])\"?{PROTECTED}\"?\s*\.\s*[\"\w]", re.IGNORECASE), "a protected schema (mail, fleet_ops, yalls_id)"),
@@ -190,7 +139,10 @@ def refuse_destructive(name: str, text: str) -> None:
 
 
 def files() -> dict[str, Path]:
-    found = {m.group(1): p for p in MIG_DIR.iterdir() if (m := FILE_RE.match(p.name))}
+    found: dict[str, Path] = {}
+    for p in sorted(MIG_DIR.iterdir()):
+        if (m := FILE_RE.match(p.name)) and found.setdefault(m.group(1), p) != p:
+            raise Refused(f"{found[m.group(1)].name} and {p.name} have the same version: renumber one")
     return dict(sorted(found.items()))
 
 
@@ -226,8 +178,9 @@ def pending(on_disk: dict[str, Path], live: list[str], expected: list[str]) -> l
             raise Refused(f"{p.name} has no undo file (expected {UNDO_DIR}/UNDO_{p.name})")
         unwrap(p)
         refuse_destructive(p.name, unwrap(p))
-    if todo != expected:
-        raise Refused(f"pending is [{', '.join(todo) or 'nothing'}] but the approved list is [{', '.join(expected) or 'nothing'}]")
+    names = [on_disk[v].name for v in todo]  # whole file names: a file swapped under a reviewed version is refused
+    if names != expected:
+        raise Refused(f"pending is [{', '.join(names) or 'nothing'}] but the approved list is [{', '.join(expected) or 'nothing'}]")
     return todo
 
 

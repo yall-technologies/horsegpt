@@ -51,7 +51,7 @@ class Guard(unittest.TestCase):
     def test_owner_on_main_with_the_typed_bundle_passes_and_sets_expected(self) -> None:
         out = self.dir / "github_env"
         self.assertEqual(db_guard.main({**self.env, "GITHUB_ENV": str(out)}), 0)
-        self.assertEqual(out.read_text(), "EXPECTED=20261219042000,20261219042100\n")
+        self.assertEqual(out.read_text(), "EXPECTED=20261219042000_one.sql,20261219042100_two.sql\n")
 
     def test_refuses_any_other_account(self) -> None:
         self.refused("only yall-technologies", GITHUB_ACTOR="someone-else", GITHUB_TRIGGERING_ACTOR="someone-else")
