@@ -1,46 +1,10 @@
-import { test, expect, type Page, type TestInfo } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import AxeBuilder from "@axe-core/playwright";
 import { signUpMember, sql } from "./helpers";
-// Days in the test barn's time zone (Chicago), not UTC: evening runs were a day ahead.
-const chicagoYmd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-
-// Same rules as helpers.checkA11y, but leaves out the app shell's chat-history list: its scroll box has a
-// known shell issue (scrollable-region-focusable, on every signed-in page including /care), reported to job F.
-async function checkA11y(page: Page, label: string) {
-  await expect(page).toHaveTitle(/\S/);
-  // Let hover and color transitions settle so contrast is measured on the resting colors.
-  await page.mouse.move(0, 0);
-  await page.waitForTimeout(250);
-  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .exclude(".overflow-y-auto:has(> nav[aria-label='Your chats'])").analyze();
-  const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(bad.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.help} ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
-}
-
+import { addHorse, checkA11y, inDays, noSideScroll, shot, userId } from "./wave6-travel-helpers";
 // Wave 6 travel and connections: trips and checklists, hauling board, overnight stops, roadside help,
 // GPX / CSV imports, barn cameras and the calendar link. Real rows in the local database.
 
-const PROOF = process.env.PROOF_DIR ?? "test-results/proof/wave6/travel"; // CI runners have no /home/claude
-async function shot(page: Page, info: TestInfo, name: string) {
-  // The app shell scrolls inside <main>; let it grow for the full-page picture, then put it back.
-  await page.addStyleTag({ content: ".h-dvh{height:auto!important;overflow:visible!important} #main{overflow:visible!important}", });
-  await page.screenshot({ path: `${PROOF}/${name}-${info.project.name}.png`, fullPage: true });
-  await page.evaluate(() => document.head.lastElementChild?.remove());
-}
-async function userId(email: string) {
-  const [u] = await sql<{ id: string }>("select id from auth.users where email = $1", [email]);
-  return u.id;
-}
-async function addHorse(email: string, name: string, barnName: string | null = null) {
-  const uid = await userId(email);
-  const [h] = await sql<{ id: string }>("insert into horsegpt.animals (owner_id, name, barn_name, breed, sex) values ($1, $2, $3, 'Quarter Horse', 'gelding') returning id", [uid, name, barnName]);
-  return h.id;
-}
-const inDays = (n: number) => chicagoYmd(new Date(Date.now() + n * 86_400_000));
-async function noSideScroll(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
-}
 
 test("plan a trip with a horse, check papers, tick the checklist, put it on the calendar", async ({ page }, info) => {
   const email = await signUpMember(page, "trip");

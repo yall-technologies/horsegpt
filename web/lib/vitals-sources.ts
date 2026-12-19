@@ -1,0 +1,35 @@
+export const VITAL_SOURCES: { label: string; href: string }[] = [
+  { label: "Penn State Extension: how to take your horse's vital signs", href: "https://extension.psu.edu/how-to-take-your-horses-vital-signs" },
+  { label: "University of Minnesota Extension: know your horse's normal", href: "https://extension.umn.edu/horse-health/basic-first-aid-your-horse-and-preparing-emergencies" },
+  { label: "eXtension Horses: temperature, pulse and respiration in a horse", href: "https://horses.extension.org/temperature-pulse-and-respiration-in-a-horse/" },
+];
+
+/** Every number in this file and where it came from. status says what we actually opened and read. */
+export const VITAL_NUMBER_SOURCES: { supports: string; label: string; href: string; status: string }[] = [
+  { supports: "Adult temperature 99 to 101.5 F, pulse 28 to 44, capillary refill 1 to 2 s, gums pink and wet, skin pinch about 1.5 s and over 4 s means dehydrated",
+    label: "Penn State Extension: how to take your horse's vital signs", href: "https://extension.psu.edu/how-to-take-your-horses-vital-signs", status: "checked 2026-12-16" },
+  { supports: "Adult breathing 8 to 16 a minute; newborn foal pulse 80 to 120; older foal 60 to 80; yearling 40 to 60",
+    label: "Texas A&M AgriLife: understanding vital life signs in horses", href: "https://texashelp.tamu.edu/wp-content/uploads/2016/02/understanding-vital-life-signs-in-horses.pdf", status: "checked 2026-12-16" },
+  { supports: "Foal under 1 month temperature 100 to 102 F, below 98 F call the vet; newborn breathing 60 to 80, older foals 20 to 40; capillary refill about 2 s",
+    label: "eXtension Horses: equine vital signs", href: "https://horses.extension.org/temperature-pulse-and-respiration-in-a-horse/", status: "checked 2026-12-16" },
+  { supports: "Foal pulse 60 to 120 under 1 week and 40 to 60 from 1 week to 6 months; call the vet for adult pulse over 50, breathing over 30, capillary refill over 3 s; gums pale or white mean blood loss, gray, purple or dark blue mean shock",
+    label: "University of Minnesota Extension: know your horse's normal", href: "https://extension.umn.edu/horse-health/basic-first-aid-your-horse-and-preparing-emergencies", status: "checked 2026-12-16" },
+  { supports: "Newborn temperature 99.5 to 102.1 F; skin pinch snaps back in 1 to 2 s; prolonged silence of gut sounds is abnormal",
+    label: "The Horse: normal vital signs", href: "https://thehorse.com/tools/normal-vital-signs/", status: "checked 2026-12-16 (trade magazine; adult numbers match the extension pages)" },
+  { supports: "Persistent heart rate above 60 is a colic warning sign; silent gut sounds are bad; dark, bright red or purple gums are a concern; capillary refill over 2 s suggests dehydration",
+    label: "Penn Vet New Bolton Center: colic, what you can do", href: "https://www.vet.upenn.edu/new-bolton-center/clinical-services/emergency-critical-care/colic-what-you-can-do/", status: "checked 2026-12-16" },
+  { supports: "Rectal temperature 103 to 106 F suggests heat exhaustion, 106 to 110 F heat stroke",
+    label: "University of Florida IFAS: first aid for horse owners (VM275)", href: "https://ask.ifas.ufl.edu/publication/VM275", status: "checked 2026-12-16" },
+  { supports: "Fever is a temperature above 101.5 F when watching for EHV-1; temperature twice a day for exposed horses",
+    label: "AAEP: EHV-1 and EHV-4 guidelines", href: "https://aaep.org/wp-content/uploads/2021/02/Equine-Herpesvirus-EHV-1-and-EHV-4-Guidelines-final.pdf", status: "checked 2026-12-16" },
+  { supports: "Body score 4 to 6 ideal, 7 to 9 overweight to obese, 3 or lower thin; a drop from 5 or 6 to 4 may need weight added",
+    label: "University of Minnesota Extension: caring for the overweight and underweight horse", href: "https://extension.umn.edu/horse-health/caring-underweight-horse", status: "checked 2026-12-16" },
+  { supports: "A planned diet causes up to about 1% of body weight loss a week, so a change bigger than about 4% in 30 days is more than a diet explains (our arithmetic: 1% x 4 weeks)",
+    label: "Utah State University Extension: improving health in overweight equines", href: "https://extension.usu.edu/equine/research/improving-health-in-overweight-equines.pdf", status: "checked 2026-12-16; the 4% alert line is DERIVED, no source states a 30-day line" },
+  { supports: "Personal usual band = mean plus or minus 2 standard deviations (the usual 95% reference interval for a normal spread). Our rule; the 5-reading minimum and the minimum spreads are ours.",
+    label: "ASVCP guidelines for reference intervals in veterinary species (Friedrichs 2012)", href: "https://doi.org/10.1111/vcp.12006", status: "could not open: not fetched this session; UNKNOWN until checked" },
+  { supports: "Yearling temperature and breathing: no separate range found, so the adult range is used and marked",
+    label: "(none found)", href: "https://extension.psu.edu/how-to-take-your-horses-vital-signs", status: "UNKNOWN: unverified for yearlings" },
+  { supports: "Low-side urgent lines for adults (temp 97 F, pulse 20, breathing 4) and the temperature-rising trend rule are our own, kept from the earlier version",
+    label: "(none found)", href: "https://aaep.org/horse-owners/", status: "UNKNOWN: unverified" },
+];

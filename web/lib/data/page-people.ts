@@ -2,6 +2,12 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { EMPTY_STATE, type Access, type Line, type PageKind, type PageState, type Role } from "@/lib/people";
 import { loadRows, isMissing, type Loaded } from "@core/data/safe";
+import { TEAM_ACCESS, TEAM_ROLE_IN, TIE_COLS, TIE_STATUS, UUID, animalIdOf, confidence, horseTies, me, memberCards, pageNames, teamOf, tieAccess, tieRoleToRole, type PageRef, type TieRow } from "./page-people-shared";
+
+export { memberCards, animalIdOf, tieRoleToRole } from "./page-people-shared";
+export type { PageRef } from "./page-people-shared";
+export { getOpenChange, getLeases, getLiens, searchParties, getBusinessHorses, getMyJoinRequest, getProfileBySlug } from "./page-people-more";
+export type { ChangeLine, PartyHit, BusinessHorse, LeaseRow, LienRow, PageProfile } from "./page-people-more";
 
 // Reads for the People screens: shared ownership and roles on horse, farm and business pages.
 // Each read returns { rows, state }: state "missing" when the backend piece isn't built yet (screens show their
@@ -34,7 +40,6 @@ import { loadRows, isMissing, type Loaded } from "@core/data/safe";
 //   written by triggers). Still not in the backend: requests to join a business page (pages are joined by invite only).
 //   "Can add records" = permission view with can_add_records on.
 
-export type PageRef = { kind: PageKind; ref: string };
 
 type HistRow = { id: number; actor: string | null; action: string; ref_id: string | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null; at: string };
 export type HistoryRow = {
@@ -48,97 +53,6 @@ export type NeedsItem = {
   role: Role | null; access: Access | null; share_pct: number | null; message: string | null; answer_by: string | null;
 };
 
-export type ChangeLine = {
-  change_id: string; kind: string; date_of_sale: string | null; status: string; sold_pct: number | null;
-  party_kind: "person" | "business"; name: string; side: "seller" | "buyer" | "owner";
-  share_before: number | null; share_after: number | null; must_sign: boolean; decision: "yes" | "no" | null;
-};
-
-export type PartyHit = { party_id: string; name: string; kind: "person" | "business"; slug: string | null; detail: string | null };
-export type BusinessHorse = { horse_ref: string; name: string; call_name: string | null; role: Role; status: string; ends_on: string | null; added_by_name: string | null };
-
-// ---------------------------------------------------------------- word maps
-const TIE_ROLE_IN: Record<string, Role> = {
-  owner: "owner", co_owner: "owner", lessor: "owner", standing_location: "stands_at", barn_manager: "manager", media_manager: "staff", vet: "care_provider", care: "care_provider",
-};
-export const tieRoleToRole = (r: string) => (TIE_ROLE_IN[r] ?? r) as Role;
-const TEAM_ROLE_IN: Record<string, Role> = { owner: "owner", admin: "manager", staff: "staff", client: "client", vet: "care_provider", viewer: "client" };
-const TEAM_ACCESS: Record<string, Access> = { owner: "Full owner", admin: "Can edit", staff: "Can add records", vet: "Can add records", client: "Can view", viewer: "Can view" };
-function tieAccess(role: string, permission: string, canAdd = false): Access {
-  if (permission === "manage") return role === "owner" || role === "co_owner" ? "Full owner" : "Can edit";
-  if (permission === "edit") return "Can edit";
-  return canAdd ? "Can add records" : "Can view";
-}
-const TIE_STATUS: Record<string, Line["status"]> = { pending: "invited", active: "active", declined: "declined", ended: "ended" };
-function confidence(source: string, status: string): Line["confidence"] {
-  if (source === "admin") return "verified";
-  if (source === "registry" || source === "upload") return "papers_on_file";
-  return status === "pending" ? "claimed" : "confirmed";
-}
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-// ---------------------------------------------------------------- shared helpers
-async function me(): Promise<string | null> {
-  const sb = await supabaseServer();
-  const { data } = await sb.auth.getUser();
-  return data.user?.id ?? null;
-}
-
-// Member names (as each member chose to show them) and member numbers.
-export async function memberCards(ids: (string | null | undefined)[]): Promise<Map<string, { name: string; member_no: number | null }>> {
-  const sb = await supabaseServer();
-  const out = new Map<string, { name: string; member_no: number | null }>();
-  const list = [...new Set(ids.filter((x): x is string => Boolean(x)))].slice(0, 100);
-  await Promise.all(list.map(async (id) => {
-    const r = await loadRows<{ display_name: string; member_no: number }>(sb.rpc("member_card", { p_user: id }));
-    if (r.rows[0]) out.set(id, { name: r.rows[0].display_name, member_no: r.rows[0].member_no });
-  }));
-  return out;
-}
-
-// A horse page address ("a-<uuid>" or a registry id) -> the HorseGPT horse id, when the horse has a page.
-export async function animalIdOf(ref: string): Promise<{ id: string | null; state: Loaded<unknown>["state"] }> {
-  const m = /^a-([0-9a-f-]{36})$/i.exec(ref);
-  if (m && UUID.test((m[1] ?? ""))) return { id: (m[1] ?? ""), state: "ok" };
-  if (UUID.test(ref)) return { id: ref, state: "ok" };
-  const sb = await supabaseServer();
-  const r = await loadRows<{ animal_id: string }>(sb.from("horse_links").select("animal_id").eq("registry_horse_id", ref.slice(0, 80)).limit(1));
-  return { id: r.rows[0]?.animal_id ?? null, state: r.state };
-}
-
-type TieRow = { id: string; animal_id: string; party_user_id: string | null; party_profile_id: string | null; party_name: string | null; role: string; permission: string;
-  status: string; start_date: string | null; end_date: string | null; source: string; created_by: string | null; created_at: string; responded_at: string | null;
-  share_pct: number | string | null; joint_no_split: boolean; is_primary: boolean; can_add_records: boolean; request_note: string | null };
-const TIE_COLS = "id,animal_id,party_user_id,party_profile_id,party_name,role,permission,status,start_date,end_date,source,created_by,created_at,responded_at,share_pct,joint_no_split,is_primary,can_add_records,request_note";
-
-async function horseTies(animalId: string, statuses: string[]): Promise<Loaded<TieRow>> {
-  const sb = await supabaseServer();
-  return loadRows<TieRow>(sb.from("animal_ties").select(TIE_COLS).eq("animal_id", animalId).in("status", statuses).order("created_at").limit(300));
-}
-
-async function pageNames(ids: (string | null)[]) {
-  const list = [...new Set(ids.filter((x): x is string => Boolean(x)))];
-  if (!list.length) return new Map<string, { name: string; slug: string }>();
-  const sb = await supabaseServer();
-  const r = await loadRows<{ id: string; name: string; slug: string }>(sb.from("profiles").select("id,name,slug").in("id", list));
-  return new Map(r.rows.map((p) => [p.id, { name: p.name, slug: p.slug }]));
-}
-
-type TeamRow = { user_id: string; member_no: number | null; display_name: string; role: string; status: string; created_at: string };
-// team_list answers only to the page's team and admins; anyone else just sees no team.
-async function teamOf(profileId: string): Promise<Loaded<TeamRow>> {
-  const sb = await supabaseServer();
-  try {
-    const { data, error } = await sb.rpc("team_list", { p_profile: profileId });
-    if (error) {
-      if (error.code === "42501") return { rows: [], state: "ok" };
-      return { rows: [], state: isMissing(error) ? "missing" : "error" };
-    }
-    return { rows: (data ?? []) as TeamRow[], state: "ok" };
-  } catch {
-    return { rows: [], state: "error" };
-  }
-}
 
 // ---------------------------------------------------------------- reads
 export async function getLines(page: PageRef): Promise<Loaded<Line>> {
@@ -360,115 +274,3 @@ export async function getNeedsMe(): Promise<Loaded<NeedsItem>> {
   return { state, rows: out };
 }
 
-// The open change of a horse: an owner share change (everyone on the list says yes) or the sale of the whole horse.
-export async function getOpenChange(page: PageRef): Promise<Loaded<ChangeLine>> {
-  if (page.kind !== "animal") return { rows: [], state: "ok" };
-  const a = await animalIdOf(page.ref);
-  if (!a.id) return { rows: [], state: a.state };
-  const sb = await supabaseServer();
-  const [r, oc] = await Promise.all([
-    loadRows<{ id: string; kind: string; from_user: string | null; to_user: string | null; sale_date: string | null; status: string }>(
-      sb.from("animal_transfers").select("id,kind,from_user,to_user,sale_date,status").eq("animal_id", a.id).eq("kind", "offer").eq("status", "pending").limit(5)),
-    loadRows<{ id: string; kind: string; date_of_sale: string | null; status: string }>(
-      sb.from("ownership_changes").select("id,kind,date_of_sale,status").eq("animal_id", a.id).eq("status", "waiting").limit(1)),
-  ]);
-  const lines = oc.rows[0]
-    ? await loadRows<{ change_id: string; party_user_id: string; share_pct: number | string | null; joint_no_split: boolean; must_sign: boolean; decision: string | null }>(
-        sb.from("ownership_change_lines").select("change_id,party_user_id,share_pct,joint_no_split,must_sign,decision").eq("change_id", oc.rows[0].id))
-    : { rows: [], state: "ok" as const };
-  const now = oc.rows[0] ? await horseTies(a.id, ["active"]) : { rows: [] as TieRow[], state: "ok" as const };
-  const people = await memberCards([...r.rows.flatMap((x) => [x.from_user, x.to_user]), ...lines.rows.map((l) => l.party_user_id)]);
-  const rows: ChangeLine[] = r.rows.flatMap((x) => {
-    const common = { change_id: x.id, kind: "sale", date_of_sale: x.sale_date, status: x.status, sold_pct: 100, party_kind: "person" as const, share_before: null, share_after: null };
-    return [
-      { ...common, name: (x.from_user && people.get(x.from_user)?.name) || "Owner", side: "seller" as const, must_sign: true, decision: "yes" as const },
-      { ...common, name: (x.to_user && people.get(x.to_user)?.name) || "Anyone with the code", side: "buyer" as const, must_sign: true, decision: null },
-    ];
-  });
-  if (oc.rows[0]) {
-    const c = oc.rows[0];
-    for (const l of lines.rows) {
-      const before = now.rows.find((t) => t.party_user_id === l.party_user_id && (t.role === "owner" || t.role === "co_owner"));
-      rows.push({ change_id: c.id, kind: c.kind, date_of_sale: c.date_of_sale, status: c.status, sold_pct: null, party_kind: "person", name: people.get(l.party_user_id)?.name ?? "Member",
-        side: "owner", share_before: before?.share_pct == null ? null : Number(before.share_pct), share_after: l.share_pct == null ? null : Number(l.share_pct),
-        must_sign: l.must_sign, decision: (l.decision as "yes" | "no" | null) ?? null });
-    }
-  }
-  return { state: r.state === "ok" ? oc.state : r.state, rows };
-}
-
-// Leases and liens on a horse (owner and managers only; row security shows nobody else any).
-export type LeaseRow = { id: string; lessee: string; kind: string; association: string | null; starts_on: string; ends_on: string | null; status: string };
-export type LienRow = { id: string; holder_name: string; amount_cents: number | null; filed_on: string | null; released_on: string | null; note: string | null };
-export async function getLeases(page: PageRef): Promise<Loaded<LeaseRow>> {
-  if (page.kind !== "animal") return { rows: [], state: "ok" };
-  const a = await animalIdOf(page.ref);
-  if (!a.id) return { rows: [], state: a.state };
-  const sb = await supabaseServer();
-  const r = await loadRows<{ id: string; lessee_user_id: string | null; lessee_name: string | null; kind: string; association: string | null; starts_on: string; ends_on: string | null; status: string }>(
-    sb.from("animal_leases").select("id,lessee_user_id,lessee_name,kind,association,starts_on,ends_on,status").eq("animal_id", a.id).order("starts_on", { ascending: false }).limit(50));
-  const people = await memberCards(r.rows.map((l) => l.lessee_user_id));
-  return { state: r.state, rows: r.rows.map((l) => ({ id: l.id, lessee: l.lessee_name ?? (l.lessee_user_id ? people.get(l.lessee_user_id)?.name : null) ?? "Member", kind: l.kind,
-    association: l.association, starts_on: l.starts_on, ends_on: l.ends_on, status: l.status })) };
-}
-export async function getLiens(page: PageRef): Promise<Loaded<LienRow>> {
-  if (page.kind !== "animal") return { rows: [], state: "ok" };
-  const a = await animalIdOf(page.ref);
-  if (!a.id) return { rows: [], state: a.state };
-  const sb = await supabaseServer();
-  const r = await loadRows<LienRow>(sb.from("animal_liens").select("id,holder_name,amount_cents,filed_on,released_on,note").eq("animal_id", a.id).order("created_at", { ascending: false }).limit(50));
-  return r;
-}
-
-export async function searchParties(q: string): Promise<Loaded<PartyHit>> {
-  const term = q.trim().slice(0, 80);
-  if (term.length < 2) return { rows: [], state: "ok" };
-  const sb = await supabaseServer();
-  const [people, pages] = await Promise.all([
-    loadRows<{ user_id: string; member_no: number; display_name: string; city: string | null; residence_state: string | null }>(sb.rpc("member_search", { p_q: term, p_limit: 10 })),
-    loadRows<{ id: string; kind: string; slug: string; name: string; city: string | null; state: string | null }>(sb.rpc("page_search", { p_q: term, p_kinds: null, p_state: null, p_limit: 10 })),
-  ]);
-  const where = (a: string | null, b: string | null) => [a, b].filter(Boolean).join(", ") || null;
-  return {
-    state: people.state === "ok" || pages.state === "ok" ? "ok" : people.state,
-    rows: [
-      ...people.rows.map((p): PartyHit => ({ party_id: `u:${p.user_id}:${p.member_no}`, name: p.display_name, kind: "person", slug: null,
-        detail: [where(p.city, p.residence_state) ?? "Member"].join(" · ") })),
-      ...pages.rows.map((p): PartyHit => ({ party_id: `p:${p.id}`, name: p.name, kind: "business", slug: p.slug, detail: where(p.city, p.state) })),
-    ],
-  };
-}
-
-export async function getBusinessHorses(profileId: string): Promise<Loaded<BusinessHorse>> {
-  if (!UUID.test(profileId)) return { rows: [], state: "ok" };
-  const sb = await supabaseServer();
-  const r = await loadRows<{ animal_id: string; name: string; role: string; start_date: string | null; end_date: string | null }>(
-    sb.rpc("profile_horses", { p_profile: profileId, p_roles: null }));
-  return {
-    state: r.state,
-    rows: r.rows.map((h) => ({ horse_ref: `a-${h.animal_id}`, name: h.name, call_name: null,
-      role: (h.role === "farm" ? "owner" : tieRoleToRole(h.role)), status: h.end_date && h.end_date < new Date().toISOString().slice(0, 10) ? "ended" : "active",
-      ends_on: h.end_date, added_by_name: null })),
-  };
-}
-
-// The profile row behind /profiles/[slug] (existing table horsegpt.profiles).
-export type PageProfile = { id: string; slug: string; name: string; kind: string; owner_id: string | null };
-/** My own open request to join a farm or business page, if any. */
-export async function getMyJoinRequest(profileId: string): Promise<{ id: string; asked_as: string | null; created_at: string } | null> {
-  if (!UUID.test(profileId)) return null;
-  const sb = await supabaseServer();
-  const r = await loadRows<{ id: string; asked_as: string | null; created_at: string }>(sb.rpc("team_my_request", { p_profile: profileId }));
-  return r.rows[0] ?? null;
-}
-
-export async function getProfileBySlug(slug: string): Promise<{ profile: PageProfile | null; failed: boolean }> {
-  const sb = await supabaseServer();
-  try {
-    const { data, error } = await sb.from("profiles").select("id,slug,name,kind,owner_id").eq("slug", slug.slice(0, 80)).maybeSingle();
-    if (error) return { profile: null, failed: true };
-    return { profile: (data as PageProfile | null) ?? null, failed: false };
-  } catch {
-    return { profile: null, failed: true };
-  }
-}

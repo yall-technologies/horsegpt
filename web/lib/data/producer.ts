@@ -1,37 +1,17 @@
 import "server-only";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { loadRows, isMissing, type Loaded } from "@core/data/safe";
+import { fail, ok, why, type Klass, type Res } from "./producer-shared";
+
+export { why } from "./producer-shared";
+export type { Res, Klass } from "./producer-shared";
+export * from "./producer-writes";
 
 // Organizer side of events (HorseGPT APP, schema horsegpt): the event, its classes, extras, schedule,
 // sponsors, staff, volunteers, sanctions, entries, stalls, draw, scoring, office money and reports.
 // Every call acts as the signed-in member; row security and the event functions decide who may do what
 // (owner = events.owner_id; staff = event_staff; publishing needs an approved producer application).
 
-export type Res<T> = { ok: true; data: T } | { ok: false; error: string };
-type PgError = { code?: string; message?: string; details?: string } | null;
-
-const ok = <T>(data: T): Res<T> => ({ ok: true, data });
-
-/** Turns database refusals into plain words. */
-export function why(e: PgError, what = "That"): string {
-  const m = `${e?.message ?? ""} ${e?.details ?? ""}`;
-  if (isMissing(e)) return `${what} isn't switched on yet. Nothing was lost.`;
-  if (/HG_NOT_PRODUCER/.test(m)) return "Your producer application has to be approved before you can publish events.";
-  if (/HG_RATE_LIMIT/.test(m)) return "That's the limit for today. Try again tomorrow.";
-  if (/HG_NOT_ALLOWED|42501|row-level security|permission denied/i.test(m) || e?.code === "42501") return "Only this event's owner or office staff can do that.";
-  if (/HG_SCORER_WINS/.test(m)) return "The official scorer already saved this run. Ask them to change it.";
-  if (/HG_BAD_CLASS/.test(m)) return "That class isn't part of this event.";
-  if (/HG_MAX_HORSES/.test(m)) return m.replace(/.*HG_MAX_HORSES:\s*/, "Limit reached: ").trim();
-  if (/events_dates/.test(m)) return "The last day can't be before the first day.";
-  if (/events_entry_window/.test(m)) return "Entries can't close before they open.";
-  if (/payment_link|website/.test(m) && /check/.test(m)) return "Links must start with https://";
-  if (/state/.test(m) && /check/.test(m)) return "Use the two-letter state, like TX.";
-  if (/duplicate key|23505/.test(m) || e?.code === "23505") return "That's already there.";
-  if (e?.code === "23514" || /violates check/.test(m)) return "One of the values isn't allowed. Check the numbers and lengths.";
-  return `${what} didn't save. Check your signal and try again.`;
-}
-
-const fail = <T>(e: PgError, what?: string): Res<T> => ({ ok: false, error: why(e, what) });
 
 // ---------- Producer approval ----------
 
@@ -134,11 +114,6 @@ export async function deleteDraftEvent(id: string): Promise<Res<null>> {
 
 // ---------- Event parts ----------
 
-export type Klass = {
-  id: string; event_id: string; name: string; discipline: string | null; kind: string; division_count: number; d_split: number;
-  entry_fee_cents: number; office_fee_cents: number; added_money_cents: number; payback_pct: number | null; places_paid: number | null;
-  sort: number; starts_at: string | null; status: string; show_on_horsegpt: boolean; max_horses_per_rider: number | null;
-};
 export type Division = { id: string; class_id: string; division: string; sort: number; cutoff_seconds: number | null; entries_count: number | null; purse_cents: number | null; payout_pcts: number[] };
 export type Extra = { id: string; kind: string; label: string; price_cents: number; per_night: boolean; qty_available: number | null; sort: number };
 export type ScheduleItem = { id: string; class_id: string | null; starts_at: string; label: string; arena: string | null };
@@ -159,7 +134,6 @@ export type ResultRow = {
   time_text: string | null; score: number | null; no_time_code: string | null; money_cents: number; back_number: string | null; run_order: number | null;
   rider_name: string | null; horse_name: string | null; status: string; client_uuid: string | null; recorded_by_scorer: boolean;
 };
-export type Purse = { entries: number; gross_cents: number; office_cents: number; added_cents: number; purse_cents: number; nbha_rule_ok: boolean | null };
 export type ReportRow = { class_id: string; class_name: string; entries: number; scratched: number; riders: number; fees_cents: number; purse_cents: number; paid_out_cents: number };
 
 const CLASS_COLS = "id,event_id,name,discipline,kind,division_count,d_split,entry_fee_cents,office_fee_cents,added_money_cents,payback_pct,places_paid,sort,starts_at,status,show_on_horsegpt,max_horses_per_rider";
@@ -242,11 +216,6 @@ export async function classResults(classId: string) {
   const sb = await supabaseServer();
   return loadRows<ResultRow>(sb.from("results").select(RESULT_COLS).eq("class_id", classId).in("status", ["unofficial", "official", "corrected"]).order("division", { nullsFirst: false }).order("place", { nullsFirst: false }).order("run_order"));
 }
-export async function classPurse(classId: string): Promise<Purse | null> {
-  const sb = await supabaseServer();
-  const { data } = await sb.rpc("class_purse", { p_class: classId });
-  return ((data ?? []) as Purse[])[0] ?? null;
-}
 export async function eventReport(eventId: string) {
   const sb = await supabaseServer();
   return loadRows<ReportRow>(sb.rpc("producer_event_report", { p_event: eventId }));
@@ -260,135 +229,4 @@ export type DrawRow = { draw_position: number; ride_at: string | null; drag_befo
 export async function drawList(classId: string) {
   const sb = await supabaseServer();
   return loadRows<DrawRow>(sb.rpc("event_draw_list", { p_class: classId }));
-}
-
-// ---------- Writes on event parts (row security checks the runner) ----------
-
-type Table = "classes" | "class_divisions" | "event_extras" | "event_schedule" | "event_sponsors" | "volunteer_shifts" | "event_sanctions" | "entries" | "stall_bookings";
-
-export async function insertRow(table: Table, row: Record<string, unknown>, what: string): Promise<Res<string>> {
-  const sb = await supabaseServer();
-  const { data, error } = await sb.from(table).insert(row).select("id").single();
-  return error ? fail(error, what) : ok((data as { id: string }).id);
-}
-export async function updateRow(table: Table, id: string, patch: Record<string, unknown>, what: string, eventId?: string): Promise<Res<null>> {
-  const sb = await supabaseServer();
-  let q = sb.from(table).update(patch).eq("id", id);
-  if (eventId && table !== "class_divisions") q = q.eq("event_id", eventId);
-  const { data, error } = await q.select("id");
-  if (error) return fail(error, what);
-  return data?.length ? ok(null) : { ok: false, error: "Only this event's office can change that." };
-}
-export async function deleteRow(table: Table, id: string, eventId: string, what: string): Promise<Res<null>> {
-  const sb = await supabaseServer();
-  const { data, error } = await sb.from(table).delete().eq("id", id).eq("event_id", eventId).select("id");
-  if (error) return fail(error, what);
-  return data?.length ? ok(null) : { ok: false, error: "Only this event's office can remove that." };
-}
-
-export async function addStaff(eventId: string, handle: string, role: string): Promise<Res<string>> {
-  const sb = await supabaseServer();
-  const { data: uid } = await sb.rpc("member_by_handle", { p_handle: handle });
-  if (!uid) return { ok: false, error: "We couldn't find that person. Search for them by name again." };
-  const { error } = await sb.from("event_staff").insert({ event_id: eventId, user_id: uid as string, role });
-  return error ? fail(error, "The staff member") : ok(uid as string);
-}
-export async function removeStaff(eventId: string, userId: string, role: string): Promise<Res<null>> {
-  const sb = await supabaseServer();
-  const { data, error } = await sb.from("event_staff").delete().eq("event_id", eventId).eq("user_id", userId).eq("role", role).select("user_id");
-  if (error) return fail(error, "The staff member");
-  return data?.length ? ok(null) : { ok: false, error: "Only the event's owner can remove staff." };
-}
-
-export async function addLedger(row: { event_id: string; kind: string; amount_cents: number; payer_name: string | null; note: string | null; client_uuid: string; entry_id?: string | null }): Promise<Res<null>> {
-  const sb = await supabaseServer();
-  const { error } = await sb.from("office_ledger").insert({ ...row, device_id: "web" });
-  if (error?.code === "23505") return ok(null); // the same line sent twice (offline resend): already saved
-  return error ? fail(error, "The money line") : ok(null);
-}
-
-export async function postArenaStatus(eventId: string, status: string, note: string | null, classId: string | null): Promise<Res<null>> {
-  const sb = await supabaseServer();
-  const { error } = await sb.rpc("event_set_arena_status", { p_event: eventId, p_status: status, p_note: note, p_class: classId });
-  return error ? fail(error, "The arena status") : ok(null);
-}
-export async function postUpdate(eventId: string, kind: "up_next" | "message" | "results_posted", message: string, classId: string | null): Promise<Res<null>> {
-  const sb = await supabaseServer();
-  const { error } = await sb.from("event_updates").insert({ event_id: eventId, kind, message, class_id: classId });
-  return error ? fail(error, "The update") : ok(null);
-}
-
-export async function drawClass(classId: string, opts: { gap: number; secondsPerRun: number | null; dragEvery: number | null; dragMinutes: number }): Promise<Res<number>> {
-  const sb = await supabaseServer();
-  const { data, error } = await sb.rpc("producer_draw_class", {
-    p_class: classId, p_min_gap: opts.gap, p_seconds_per_run: opts.secondsPerRun, p_drag_every: opts.dragEvery, p_drag_minutes: opts.dragMinutes,
-  });
-  return error ? fail(error, "The draw") : ok(Number(data ?? 0));
-}
-
-export async function saveRun(entryId: string, run: { time: number | null; timeText: string | null; code: string | null; score: number | null; clientUuid: string }): Promise<Res<string>> {
-  const sb = await supabaseServer();
-  const { data, error } = await sb.rpc("office_save_run", {
-    p_entry: entryId, p_time_seconds: run.time, p_time_text: run.timeText, p_no_time_code: run.code, p_score: run.score,
-    p_points: null, p_client_uuid: run.clientUuid, p_device: "web-scorer",
-  });
-  return error ? fail(error, "The run") : ok(String(data));
-}
-
-/** Sets each division's purse and place percentages, then works out divisions, places and money. */
-export async function finalizeClass(k: Klass, divisionPcts: number[], placePcts: number[], official: boolean): Promise<Res<number>> {
-  const sb = await supabaseServer();
-  const purse = await classPurse(k.id);
-  if (!purse) return { ok: false, error: "The purse couldn't be worked out. Try again." };
-  const shares = divisionPcts.map((p) => Math.floor((purse.purse_cents * p) / 100));
-  shares[0] = (shares[0] ?? 0) + (purse.purse_cents - shares.reduce((a, b) => a + b, 0));
-  const rows = divisionPcts.map((_, i) => ({ class_id: k.id, division: `${i + 1}D`, sort: i + 1, purse_cents: shares[i], payout_pcts: placePcts }));
-  const up = await sb.from("class_divisions").upsert(rows, { onConflict: "class_id,division" });
-  if (up.error) return fail(up.error, "The payout plan");
-  const { data, error } = await sb.rpc("class_finalize", { p_class: k.id, p_official: official });
-  return error ? fail(error, "Placings") : ok(Number(data ?? 0));
-}
-
-export async function payoutCalc(entries: number, fee: number, office: number, added: number, payback: number) {
-  const sb = await supabaseServer();
-  const [calc, rule] = await Promise.all([
-    sb.rpc("payout_calc", { p_entries: entries, p_fee_cents: fee, p_office_fee_cents: office, p_added_cents: added, p_payback_pct: payback }),
-    fee > 0 ? sb.rpc("payout_rule_ok_nbha", { p_jackpot_pct: (100 * (fee - Math.min(office, fee))) / fee, p_office_pct: (100 * Math.min(office, fee)) / fee, p_added_cents: added }) : Promise.resolve({ data: null, error: null }),
-  ]);
-  if (calc.error) return { ok: false as const, error: why(calc.error, "The calculator") };
-  const row = ((calc.data ?? []) as { gross_cents: number; office_cents: number; purse_cents: number }[])[0];
-  return { ok: true as const, data: { ...row, nbha: rule.data as boolean | null } };
-}
-
-export async function divisionCutoffs(fastest: number, divisions: number, split: number) {
-  const sb = await supabaseServer();
-  const { data } = await sb.rpc("d_cutoffs", { p_fastest: fastest, p_divisions: divisions, p_split: split });
-  return (data ?? []) as { division: string; starts_at_seconds: number }[];
-}
-
-/** Uploads an image (flyer, venue map) to the member's own folder in the private "photos" bucket. */
-export async function storeEventImage(userId: string, eventId: string, kind: "flyer" | "map", file: File): Promise<Res<string>> {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return { ok: false, error: "Use a JPG, PNG or WebP picture." };
-  if (file.size > 5 * 1024 * 1024) return { ok: false, error: "Pictures can be up to 5 MB." };
-  const sb = await supabaseServer();
-  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-  const path = `${userId}/events/${eventId}/${kind}-${Date.now()}.${ext}`;
-  const { error } = await sb.storage.from("photos").upload(path, new Uint8Array(await file.arrayBuffer()), { contentType: file.type, upsert: false });
-  return error ? { ok: false, error: "The picture didn't upload. Try again." } : ok(path);
-}
-
-export async function signedImage(path: string | null): Promise<string | null> {
-  if (!path) return null;
-  const sb = await supabaseServer();
-  const { data } = await sb.storage.from("photos").createSignedUrl(path, 3600);
-  return data?.signedUrl ?? null;
-}
-
-/** Gate Coggins check: latest Coggins per live entry of this event (horsegpt.gate_coggins, event staff only). */
-export type GateCogginsRow = { entry_id: string; tested_on: string; expires_on: string; result: string | null };
-export async function gateCogginsFor(eventId: string): Promise<{ byEntry: Map<string, GateCogginsRow>; failed: boolean }> {
-  const sb = await supabaseServer();
-  const { data, error } = await sb.rpc("gate_coggins", { p_event: eventId });
-  if (error) console.error("[producer] gate_coggins:", error.message);
-  return { byEntry: new Map(((data ?? []) as GateCogginsRow[]).map((r) => [r.entry_id, r])), failed: Boolean(error) };
 }

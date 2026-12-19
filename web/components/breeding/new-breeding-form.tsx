@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useActionState, useId, useState, useTransition } from "react";
-import { createBreedingAction, findAnyHorseAction, findStallionsAction, type BreedingResult, type StallionHit } from "@/app/(app)/breeding/actions";
+import { createBreedingAction, type BreedingResult } from "@/app/(app)/breeding/actions";
+import { findAnyHorseAction, findStallionsAction, type StallionHit } from "@/app/(app)/breeding/actions-lookup";
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";

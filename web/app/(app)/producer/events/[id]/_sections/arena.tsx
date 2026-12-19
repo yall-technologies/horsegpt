@@ -3,7 +3,7 @@ import { ARENA_STATUS, label, whenIn } from "@/lib/producer-core";
 import { Card } from "@core/ui/card";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
-import { arenaStatusAction } from "../../../office-actions";
+import { arenaStatusAction } from "../../../office-actions-event";
 
 const KIND_WORDS: Record<string, string> = { up_next: "Up next", message: "Message", results_posted: "Results posted", ...Object.fromEntries(ARENA_STATUS) };
 

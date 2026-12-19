@@ -94,7 +94,7 @@ DONE: dict[str, str] = {
         "errors in its files, unit tests 762/762, next build passes, local row-security tests pass. 'What "
         "HorseGPT replaces' moved to src/core/plans (invites reads it too). Drift: two Stripe clients (plans "
         "vs gifts) and two webhooks (Next route vs server function stripe-webhook) are duplicates to merge; "
-        "rls_billing_admin.mjs (803 lines) still over 300."
+        "rls_billing_admin split into 4 parts under 300 (Dec 19)."
     ),
     "trust-safety": (
         "refactored Dec 19, 2026: web/src/features/trust-safety (legal pages, help, reports, blocks, who has me);"

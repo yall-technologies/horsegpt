@@ -13,7 +13,7 @@ import { Field, TextInput } from "@/components/care/fields";
 import { ActionForm } from "@/components/breeding/action-form";
 import { GuidanceNote, Section } from "@/components/breeding/bits";
 import { HorsePicker, type MyPick } from "@/components/breeding/horse-picker";
-import { deletePlanAction, savePlanAction } from "../actions";
+import { deletePlanAction, savePlanAction } from "../actions-ops";
 
 export const metadata: Metadata = { title: "Plan a cross" };
 

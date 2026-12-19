@@ -8,7 +8,8 @@ import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
 import { ClassFields } from "./class-fields";
 import { RemoveButton } from "./remove";
-import { addClassAction, addExtraAction, classStatusAction, updateClassAction } from "../../../office-actions";
+import { addClassAction, classStatusAction, updateClassAction } from "../../../office-actions";
+import { addExtraAction } from "../../../office-actions-event";
 
 export async function ClassesSection({ eventId, tz }: { eventId: string; tz: string }) {
   const [classes, extras, entries] = await Promise.all([eventClasses(eventId), eventExtras(eventId), eventEntries(eventId)]);
