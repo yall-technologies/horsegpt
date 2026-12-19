@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Three-way match (Company Standard Part 8): main = what runs live = the database's list of changes.
 Read-only. Exits 1 on any miss so the job turns red and alerts.
-Needs (GitHub secrets): VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_TEAM_ID, SUPABASE_DB_URL_READONLY.
+Needs (GitHub secrets): VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_TEAM_ID, SUPABASE_DB_URL_READONLY,
+BACKEND_DB_URL_READONLY (yalls-backend: its change files must match its list of changes by name).
 Check 3 (a fresh database built from the files equals live) is added once the clean baseline exists."""
 import json
 import os
@@ -12,6 +13,9 @@ import urllib.request
 from datetime import datetime, UTC
 
 MIG_DIR = "web/supabase/migrations"
+BACKEND_DIRS = ("web/supabase/yalls-backend", "web/supabase/registry")
+BACKEND_SINCE = "20261219"  # yalls-backend change files are kept in git from this day on
+BACKEND_LIST = "select name from supabase_migrations.schema_migrations where version >= '20261219' order by name"
 misses: list[str] = []
 
 
@@ -61,6 +65,28 @@ def live_versions() -> list[str] | None:
     return [v for v in out.split() if v]
 
 
+def backend_check() -> None:
+    """yalls-backend: every change file in git (not UNDO_) is on the live list by name, and back."""
+    files = sorted(
+        f[:-4]
+        for d in BACKEND_DIRS
+        if os.path.isdir(d)
+        for f in os.listdir(d)
+        if f.endswith(".sql") and not f.startswith("UNDO_") and f[:8] >= BACKEND_SINCE
+    )
+    url = env("BACKEND_DB_URL_READONLY")
+    if not url:
+        return
+    live = [v for v in subprocess.check_output(["psql", url, "-At", "-c", BACKEND_LIST], text=True).split() if v]
+    not_applied = [f for f in files if f not in live]
+    no_file = [v for v in live if v not in files]
+    if not_applied or no_file:
+        misses.append(
+            f"yalls-backend: {len(not_applied)} change files not on its live list {not_applied[:5]},"
+            f" {len(no_file)} live entries with no file on this branch {no_file[:5]}"
+        )
+
+
 def main() -> int:
     m = main_sha()
     live_commit = live_sha()
@@ -79,6 +105,7 @@ def main() -> int:
                 f"files vs live list differ: {len(missing_live)} files not applied,"
                 f" {len(missing_file)} live entries with no file"
             )
+    backend_check()
     print(json.dumps({"main": m[:7], "live": (live_commit or "UNKNOWN")[:7], "files": len(files),
                       "live_list": None if live is None else len(live), "misses": misses}, indent=1))
     return 1 if misses else 0

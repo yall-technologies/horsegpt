@@ -25,4 +25,5 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
           SUPABASE_DB_URL_READONLY: ${{ secrets.SUPABASE_DB_URL_READONLY }}
+          BACKEND_DB_URL_READONLY: ${{ secrets.BACKEND_DB_URL_READONLY }}
         run: python3 scripts/three_way_match.py
