@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { getMe } from "@core/supabase/server";
 import { isUuid } from "../domain/social-core";
-import { recordWatch, saveVideo } from "./video-data";
+import { recordWatch, saveVideo, visibleVideoIds } from "./video-data";
 
 export type VideoState = { error?: string };
 const num = (f: FormData, k: string) => { const v = Number(f.get(k)); return Number.isFinite(v) ? v : null; };
@@ -30,4 +30,11 @@ export async function saveVideoAction(_: VideoState, f: FormData): Promise<Video
 export async function watchAction(id: string, seconds: number, finished: boolean): Promise<void> {
   if (!isUuid(id) || !(await getMe())) return;
   await recordWatch(id, Math.max(0, Math.round(seconds)), finished);
+}
+
+// The offline list asks which saved videos are still visible; null means "couldn't check" (keep them all).
+export async function stillVisibleAction(ids: string[]): Promise<string[] | null> {
+  const clean = ids.filter(isUuid);
+  if (!clean.length || !(await getMe())) return null;
+  return visibleVideoIds(clean);
 }

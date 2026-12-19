@@ -61,3 +61,9 @@ export async function recordWatch(id: string, seconds: number, finished: boolean
   const sb = await supabaseServer();
   await sb.from("watch_events").insert({ video_id: id, watched_seconds: seconds, finished });
 }
+/** Of these saved videos, the ones this member can still see (row security decides). */
+export async function visibleVideoIds(ids: string[]): Promise<string[] | null> {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from("videos").select("id").in("id", ids);
+  return error ? null : ((data ?? []) as { id: string }[]).map((r) => r.id);
+}

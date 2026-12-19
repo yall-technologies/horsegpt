@@ -21,6 +21,7 @@ export const SWITCHES = {
   social_follower_export: { table: F, kind: B, owner: "social-feed", whenOff: "Page owners see their follower list but cannot export it" },
   social_meet: { table: F, kind: B, owner: "social-feed", whenOff: "Meet closed for everyone" },
   social_live: { table: F, kind: B, owner: "social-feed", whenOff: "Go live hidden; podcasts still play" },
+  social_offline_videos: { table: F, kind: B, owner: "social-feed", whenOff: "save button hidden; saved copies still play until removed" },
   social_memories: { table: F, kind: B, owner: "social-feed", whenOff: "Memories hidden" },
   social_context_notes: { table: F, kind: B, owner: "social-feed", whenOff: "Context notes hidden and new notes refused" },
   social_ai_captions: { table: F, kind: B, owner: "social-feed", whenOff: "AI caption ideas hidden" },

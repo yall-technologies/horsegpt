@@ -66,6 +66,7 @@ export { DoorPageScreen, doorPageMetadata, DoorGroupScreen, doorGroupMetadata } 
 export { AdminSocialScreen, adminSocialMetadata } from "./admin/screens/admin-social-page";
 export { StoriesNewScreen, storiesNewMetadata, StoriesOwnerScreen, storiesOwnerMetadata } from "./stories/screens/stories-page";
 export { VideosScreen, videosMetadata, VideoIdScreen, videoIdMetadata, VideosNewScreen, videosNewMetadata } from "./videos/screens/videos-page";
+export { VideosOfflineScreen, videosOfflineMetadata } from "./videos/screens/offline-page";
 export { videoCompareGet } from "./videos/compare-route";
 export { FeedManageScreen, feedManageMetadata } from "./posts/screens/feed-manage-page";
 export { CommentWordsScreen, commentWordsMetadata } from "./comments/screens/comment-words-page";
