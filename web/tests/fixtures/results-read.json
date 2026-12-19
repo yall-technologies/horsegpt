@@ -1,19 +1,19 @@
 {
-  "_note": "Test stand-in answers for the results lookups (shapes match web/supabase/registry/20261216_horsegpt_results_read.sql). Rows are copied from published results in the results database (Dec 16 2026), trimmed.",
+  "_note": "Test stand-in answers for the results lookups (shapes match web/supabase/registry/20261216_horsegpt_results_read.sql). Shapes copied from published results (Dec 16 2026), trimmed; horse and people names are made up (project rule: no real names in tests).",
   "find": [
-    { "kind": "horse", "src": "barrel", "ref": "famous effort bug", "name": "FAMOUS EFFORT BUG", "detail": "Barrel racing", "results": 217, "money": 10237 },
-    { "kind": "horse", "src": "barrel", "ref": "famous dr john", "name": "Famous Dr John", "detail": "Barrel racing · QUARTER HORSE · 2007", "results": 325, "money": 13730.1 },
-    { "kind": "horse", "src": "equine", "ref": "154365", "name": "CSG Ciri Electric", "detail": "QUARTER HORSE · 2019", "results": 6, "money": 0 },
-    { "kind": "rider", "src": "barrel", "ref": "rhonda beecher", "name": "RHONDA BEECHER", "detail": "Barrel racing", "results": 334, "money": 12880 },
-    { "kind": "rider", "src": "prca", "ref": "20679", "name": "J.J. Alley", "detail": "PRCA · Tabor, SD", "results": null, "money": null }
+    { "kind": "horse", "src": "barrel", "ref": "sample quick dash", "name": "SAMPLE QUICK DASH", "detail": "Barrel racing", "results": 217, "money": 10237 },
+    { "kind": "horse", "src": "barrel", "ref": "sample doc rio", "name": "Sample Doc Rio", "detail": "Barrel racing · QUARTER HORSE · 2007", "results": 325, "money": 13730.1 },
+    { "kind": "horse", "src": "equine", "ref": "154365", "name": "Sample Electric Star", "detail": "QUARTER HORSE · 2019", "results": 6, "money": 0 },
+    { "kind": "rider", "src": "barrel", "ref": "tessa quillan", "name": "TESSA QUILLAN", "detail": "Barrel racing", "results": 334, "money": 12880 },
+    { "kind": "rider", "src": "prca", "ref": "20679", "name": "R.J. Testa", "detail": "PRCA · Tabor, SD", "results": null, "money": null }
   ],
   "horse_barrel": [
-    { "event_date": "2024-05-04", "event_name": "Barrel Race - Open 4D", "event_src": "barrel", "event_ref": "962", "city": null, "state": null, "class_name": "Barrel Race - Open 4D", "discipline": "Barrel racing", "go_round": null, "place": "1", "time_sec": 14.873, "score": null, "money": 562, "horse": "FAMOUS EFFORT BUG", "horse_ref": "famous effort bug", "rider": "RHONDA BEECHER", "rider_ref": "rhonda beecher", "sire": null, "source_label": "SGP", "source_url": "https://www.sgpevents.net/?page=mainres&evt=2326&categ=14811" },
-    { "event_date": "2024-04-20", "event_name": "Barrel Race - Senior 3D", "event_src": "barrel", "event_ref": "962", "city": null, "state": null, "class_name": "Barrel Race - Senior 3D", "discipline": "Barrel racing", "go_round": null, "place": "1", "time_sec": 14.873, "score": null, "money": 203, "horse": "FAMOUS EFFORT BUG", "horse_ref": "famous effort bug", "rider": "RHONDA BEECHER", "rider_ref": "rhonda beecher", "sire": null, "source_label": "SGP", "source_url": "https://www.sgpevents.net/?page=mainres&evt=2326&categ=14818" },
-    { "event_date": "2023-09-16", "event_name": "Barrel Race - Open Results", "event_src": "barrel", "event_ref": "816", "city": null, "state": null, "class_name": "Barrel Race - Open Results", "discipline": "Barrel racing", "go_round": null, "place": "9", "time_sec": 13.922, "score": null, "money": 217, "horse": "FAMOUS EFFORT BUG", "horse_ref": "famous effort bug", "rider": "RHONDA BEECHER", "rider_ref": "rhonda beecher", "sire": null, "source_label": "SGP", "source_url": "https://www.sgpevents.net/?page=mainres&evt=2304&categ=13400" }
+    { "event_date": "2024-05-04", "event_name": "Barrel Race - Open 4D", "event_src": "barrel", "event_ref": "962", "city": null, "state": null, "class_name": "Barrel Race - Open 4D", "discipline": "Barrel racing", "go_round": null, "place": "1", "time_sec": 14.873, "score": null, "money": 562, "horse": "SAMPLE QUICK DASH", "horse_ref": "sample quick dash", "rider": "TESSA QUILLAN", "rider_ref": "tessa quillan", "sire": null, "source_label": "SGP", "source_url": "https://www.sgpevents.net/?page=mainres&evt=2326&categ=14811" },
+    { "event_date": "2024-04-20", "event_name": "Barrel Race - Senior 3D", "event_src": "barrel", "event_ref": "962", "city": null, "state": null, "class_name": "Barrel Race - Senior 3D", "discipline": "Barrel racing", "go_round": null, "place": "1", "time_sec": 14.873, "score": null, "money": 203, "horse": "SAMPLE QUICK DASH", "horse_ref": "sample quick dash", "rider": "TESSA QUILLAN", "rider_ref": "tessa quillan", "sire": null, "source_label": "SGP", "source_url": "https://www.sgpevents.net/?page=mainres&evt=2326&categ=14818" },
+    { "event_date": "2023-09-16", "event_name": "Barrel Race - Open Results", "event_src": "barrel", "event_ref": "816", "city": null, "state": null, "class_name": "Barrel Race - Open Results", "discipline": "Barrel racing", "go_round": null, "place": "9", "time_sec": 13.922, "score": null, "money": 217, "horse": "SAMPLE QUICK DASH", "horse_ref": "sample quick dash", "rider": "TESSA QUILLAN", "rider_ref": "tessa quillan", "sire": null, "source_label": "SGP", "source_url": "https://www.sgpevents.net/?page=mainres&evt=2304&categ=13400" }
   ],
   "rider_prca": [
-    { "event_date": "2024-07-20", "event_name": "PRCA rodeo 13855", "event_src": "prca", "event_ref": "13855", "city": null, "state": null, "class_name": "Bareback Riding", "discipline": "Bareback Riding", "go_round": "1", "place": "2", "time_sec": null, "score": 85.5, "money": 1200, "horse": null, "horse_ref": null, "rider": "J.J. Alley", "rider_ref": "20679", "sire": null, "source_label": "PRCA results", "source_url": null }
+    { "event_date": "2024-07-20", "event_name": "PRCA rodeo 13855", "event_src": "prca", "event_ref": "13855", "city": null, "state": null, "class_name": "Bareback Riding", "discipline": "Bareback Riding", "go_round": "1", "place": "2", "time_sec": null, "score": 85.5, "money": 1200, "horse": null, "horse_ref": null, "rider": "R.J. Testa", "rider_ref": "20679", "sire": null, "source_label": "PRCA results", "source_url": null }
   ],
   "events": [
     { "src": "equine", "ref": "95587", "name": "NRHA Futurity", "start_date": "2025-11-20", "end_date": "2025-12-06", "city": "Oklahoma City", "state": "OK", "discipline": "Reining", "results": null, "money": null, "source_url": "https://nrha.com/" },
@@ -21,8 +21,8 @@
     { "src": "prca", "ref": "13855", "name": "PRCA rodeo 13855", "start_date": "2024-07-20", "end_date": null, "city": null, "state": null, "discipline": "Rodeo (PRCA)", "results": null, "money": null, "source_url": null }
   ],
   "placings_barrel": [
-    { "class_name": "Barrel Race - Open 4D", "go_round": null, "place": "1", "place_n": 1, "horse": "FAMOUS EFFORT BUG", "horse_ref": "famous effort bug", "rider": "RHONDA BEECHER", "rider_ref": "rhonda beecher", "time_sec": 14.873, "score": null, "money": 562, "source_url": "https://www.sgpevents.net/?page=mainres&evt=2326&categ=14811" },
-    { "class_name": "Barrel Race - Senior 3D", "go_round": null, "place": "1", "place_n": 1, "horse": "FAMOUS EFFORT BUG", "horse_ref": "famous effort bug", "rider": "RHONDA BEECHER", "rider_ref": "rhonda beecher", "time_sec": 14.873, "score": null, "money": 203, "source_url": "https://www.sgpevents.net/?page=mainres&evt=2326&categ=14818" }
+    { "class_name": "Barrel Race - Open 4D", "go_round": null, "place": "1", "place_n": 1, "horse": "SAMPLE QUICK DASH", "horse_ref": "sample quick dash", "rider": "TESSA QUILLAN", "rider_ref": "tessa quillan", "time_sec": 14.873, "score": null, "money": 562, "source_url": "https://www.sgpevents.net/?page=mainres&evt=2326&categ=14811" },
+    { "class_name": "Barrel Race - Senior 3D", "go_round": null, "place": "1", "place_n": 1, "horse": "SAMPLE QUICK DASH", "horse_ref": "sample quick dash", "rider": "TESSA QUILLAN", "rider_ref": "tessa quillan", "time_sec": 14.873, "score": null, "money": 203, "source_url": "https://www.sgpevents.net/?page=mainres&evt=2326&categ=14818" }
   ],
   "boards": [
     { "board": "barrel_horses", "seasons": [2025, 2024, 2023], "rows": 300 },
@@ -31,8 +31,8 @@
     { "board": "wpra_barrels", "seasons": [2026, 2025, 2024], "rows": 300 }
   ],
   "standings": [
-    { "rank": 1, "kind": "horse", "src": "barrel", "ref": "famous effort bug", "name": "FAMOUS EFFORT BUG", "detail": null, "money": 10237, "results": 40 },
-    { "rank": 2, "kind": "horse", "src": "barrel", "ref": "famous dr john", "name": "Famous Dr John", "detail": null, "money": 9800, "results": 35 }
+    { "rank": 1, "kind": "horse", "src": "barrel", "ref": "sample quick dash", "name": "SAMPLE QUICK DASH", "detail": null, "money": 10237, "results": 40 },
+    { "rank": 2, "kind": "horse", "src": "barrel", "ref": "sample doc rio", "name": "Sample Doc Rio", "detail": null, "money": 9800, "results": 35 }
   ],
   "disciplines": [
     { "id": "barrel_racing", "name": "Barrel racing", "family": "rodeo_timed", "results": 3200000, "events": 0, "first_year": null, "last_year": null },
@@ -49,12 +49,12 @@
     { "kind": "event", "year": "2026", "label": "BFA World Championships", "amount": null, "due": "2026-02-10", "detail": "Oklahoma City", "source_url": "https://www.barrelfuturitiesofamerica.com/" }
   ],
   "sales": [
-    { "horse": "HIP 12 COLT", "sire": "INTO MISCHIEF", "dam": "SAMPLE DAM", "sex": "C", "price": "$50,000", "currency": "USD", "status": "sold", "sale_name": "September Yearling Sale", "sale_date": "2024-09-10", "hip": "12", "consignor": null, "buyer": null, "source_label": "Keeneland", "source_url": "https://www.keeneland.com/" }
+    { "horse": "HIP 12 COLT", "sire": "SAMPLE SIRE BOLD", "dam": "SAMPLE DAM", "sex": "C", "price": "$50,000", "currency": "USD", "status": "sold", "sale_name": "September Yearling Sale", "sale_date": "2024-09-10", "hip": "12", "consignor": null, "buyer": null, "source_label": "Keeneland", "source_url": "https://www.keeneland.com/" }
   ],
   "progeny": [
-    { "horse": "FAMOUS EFFORT BUG", "src": "barrel", "ref": "famous effort bug", "discipline": "Barrel racing", "dam": null, "results": 217, "money": 10237, "best_place": 1, "last_date": "2024-05-04" }
+    { "horse": "SAMPLE QUICK DASH", "src": "barrel", "ref": "sample quick dash", "discipline": "Barrel racing", "dam": null, "results": 217, "money": 10237, "best_place": 1, "last_date": "2024-05-04" }
   ],
   "payouts": [
-    { "program": "BFA", "year": "2025", "event": "World Championships", "class_name": "Open", "place": "1", "horse": "FAMOUS EFFORT BUG", "rider": "RHONDA BEECHER", "sire": null, "dam": null, "owner": null, "time_or_score": "15.1", "payout": "$5,000", "source_url": "https://www.barrelfuturitiesofamerica.com/" }
+    { "program": "BFA", "year": "2025", "event": "World Championships", "class_name": "Open", "place": "1", "horse": "SAMPLE QUICK DASH", "rider": "TESSA QUILLAN", "sire": null, "dam": null, "owner": null, "time_or_score": "15.1", "payout": "$5,000", "source_url": "https://www.barrelfuturitiesofamerica.com/" }
   ]
 }

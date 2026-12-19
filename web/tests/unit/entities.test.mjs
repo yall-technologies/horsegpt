@@ -21,9 +21,9 @@ test("links and slugs", () => {
 });
 
 test("exact name matching ignores case and punctuation", () => {
-  const hits = [{ name: "Famous Effort Bug" }, { name: "FAMOUS EFFORT BUG 2" }, { name: "Famous-Effort Bug" }];
+  const hits = [{ name: "Sample Quick Dash" }, { name: "SAMPLE QUICK DASH 2" }, { name: "Sample-Quick Dash" }];
   assert.equal(normName("  Dash   Ta Fame. "), "DASH TA FAME");
-  assert.equal(exactMatches(hits, "FAMOUS EFFORT BUG").length, 2);
+  assert.equal(exactMatches(hits, "SAMPLE QUICK DASH").length, 2);
   assert.equal(exactMatches(hits, "").length, 0);
 });
 

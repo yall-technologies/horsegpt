@@ -1,6 +1,7 @@
 // Test-only stand-ins for the two outside services (the AI model and the horse registry), so the
 // click-through tests are repeatable and cost nothing. Never used in production.
 import http from "node:http";
+import https from "node:https";
 import { readFileSync } from "node:fs";
 import { normName } from "../src/features/uploads-documents/domain/extract-core.ts";
 import { exampleContext, exampleExtractions } from "../src/features/uploads-documents/domain/extract-example.ts";
@@ -89,7 +90,7 @@ function resultsRead(fn, b) {
     case "horsegpt_program_items": return b.p_slug === "bfa" ? RR.program_items : [];
     case "horsegpt_sales_find": return has(b.p_q, /mischief|hip 12/i) ? RR.sales : [];
     case "horsegpt_sire_progeny": return has(b.p_sire, /frenchmans guy/i) ? RR.progeny : [];
-    case "horsegpt_incentive_payouts": return has(b.p_horse, /famous effort bug/i) || has(b.p_sire, /frenchmans guy/i) ? RR.payouts : [];
+    case "horsegpt_incentive_payouts": return has(b.p_horse, /sample quick dash/i) || has(b.p_sire, /frenchmans guy/i) ? RR.payouts : [];
     default: return null;
   }
 }
@@ -178,7 +179,7 @@ function streamReply(res, body) {
   }, 15);
 }
 
-http.createServer((req, res) => {
+const handler = (req, res) => {
   let raw = "";
   req.on("data", (c) => (raw += c));
   req.on("end", () => {
@@ -284,4 +285,13 @@ http.createServer((req, res) => {
     }
     json(res, 404, { error: "unknown mock route" });
   });
-}).listen(Number(process.env.MOCK_SERVICES_PORT ?? 4010), () => console.log(`mock services on :${process.env.MOCK_SERVICES_PORT ?? 4010}`));
+};
+http.createServer(handler).listen(Number(process.env.MOCK_SERVICES_PORT ?? 4010), () => console.log(`mock services on :${process.env.MOCK_SERVICES_PORT ?? 4010}`));
+
+// GitHub click-through checks: the test-only fake AI account needs an https address (the database refuses plain http),
+// so the same answers are also served over https with a throwaway certificate made in CI (Kinnon, Dec 19: yes).
+if (process.env.MOCK_TLS_CERT && process.env.MOCK_TLS_KEY) {
+  const tls = { cert: readFileSync(process.env.MOCK_TLS_CERT), key: readFileSync(process.env.MOCK_TLS_KEY) };
+  const port = Number(process.env.MOCK_TLS_PORT ?? 4443);
+  https.createServer(tls, handler).listen(port, () => console.log(`mock services (https) on :${port}`));
+}

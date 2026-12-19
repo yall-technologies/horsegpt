@@ -38,7 +38,7 @@ export default async function RacingPage({ searchParams }: { searchParams: Promi
         <form method="get" role="search" aria-label="Horse or sale search" className="flex flex-wrap items-end gap-2">
           {sire && <input type="hidden" name="sire" value={sire} />}
           <Field label="Horse name, or a sire or dam for sale results" htmlFor="rc-q" className="min-w-0 flex-1">
-            <TextInput id="rc-q" name="q" type="search" defaultValue={q} placeholder="For example: Into Mischief" autoComplete="off" />
+            <TextInput id="rc-q" name="q" type="search" defaultValue={q} placeholder="For example: Sample Sire Bold" autoComplete="off" />
           </Field>
           <button type="submit" className={buttonClass("primary", "md", "w-full md:w-auto")}><Icon name="search" size={20} />Search</button>
         </form>

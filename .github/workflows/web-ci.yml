@@ -82,14 +82,23 @@ jobs:
           # server-only doors (business directory pages and claims); masked so it never shows in the log
           SECRET="$(grep '^SERVICE_ROLE_KEY=' /tmp/sb.env | cut -d= -f2- | tr -d '"')"; echo "::add-mask::$SECRET"
           echo "SUPABASE_SECRET_KEY=$SECRET" >> "$GITHUB_ENV"
+      - name: Test-only fake AI account (throwaway certificate + one pool row; never a real database)
+        run: |
+          mkdir -p /tmp/mock-tls
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=127.0.0.1" -addext "subjectAltName=IP:127.0.0.1" \
+            -keyout /tmp/mock-tls/key.pem -out /tmp/mock-tls/cert.pem
+          psql "$(grep '^DB_URL=' /tmp/sb.env | cut -d= -f2- | tr -d '"')" -v ON_ERROR_STOP=1 -f scripts/ci-seed-ai-pool.sql
       - name: Build and start the app with the test stand-ins
         env:
           REGISTRY_SUPABASE_URL: http://127.0.0.1:4010
           REGISTRY_PUBLISHABLE_KEY: test
           HORSE_LOOKUP_KEY: test-lookup-key
-          OLLAMA_BASE_URL: http://127.0.0.1:4010/v1
-          OLLAMA_API_KEY: test
           OLLAMA_MODEL: mock
+          # Test-only fake AI account (Kinnon, Dec 19): the app lets only this exact address through, and only in CI.
+          MOCK_AI_BASE_URL: https://127.0.0.1:4443/v1
+          MOCK_TLS_CERT: /tmp/mock-tls/cert.pem
+          MOCK_TLS_KEY: /tmp/mock-tls/key.pem
+          NODE_EXTRA_CA_CERTS: /tmp/mock-tls/cert.pem
           WEATHER_API_BASE: http://127.0.0.1:4010/weather
           GEOCODE_API_BASE: http://127.0.0.1:4010/geo
           LEARN_FEEDS_ALLOW_LOCAL: "1"

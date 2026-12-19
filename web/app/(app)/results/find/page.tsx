@@ -21,7 +21,7 @@ export default async function FindResultsPage({ searchParams }: { searchParams: 
     <div className="mx-auto grid max-w-[1000px] gap-4">
       <PageHeader title="Results" sub="Published results from barrel racing, PRCA rodeo, reining, cow horse, cutting, racing and more. Each with its source." />
       <ResultsTabs current="find" />
-      <LiveSearch value={q} label="Horse or rider name" placeholder="For example: Famous Effort Bug" />
+      <LiveSearch value={q} label="Horse or rider name" placeholder="For example: Sample Quick Dash" />
       {q.length >= 2 && <EntityHits q={q} heading="Horse and people pages" limit={8} />}
       {!r ? (
         <p className="text-[15.5px] text-muted">Type at least two letters of a horse or rider name. Any word of the name works, like a last name.</p>
