@@ -88,7 +88,7 @@ function resultsRead(fn, b) {
     case "horsegpt_disciplines": return RR.disciplines;
     case "horsegpt_programs_find": return RR.programs;
     case "horsegpt_program_items": return b.p_slug === "bfa" ? RR.program_items : [];
-    case "horsegpt_sales_find": return has(b.p_q, /mischief|hip 12/i) ? RR.sales : [];
+    case "horsegpt_sales_find": return has(b.p_q, /sample sire bold|hip 12/i) ? RR.sales : [];
     case "horsegpt_sire_progeny": return has(b.p_sire, /sample rusty drifter/i) ? RR.progeny : [];
     case "horsegpt_incentive_payouts": return has(b.p_horse, /sample quick dash/i) || has(b.p_sire, /sample rusty drifter/i) ? RR.payouts : [];
     default: return null;
