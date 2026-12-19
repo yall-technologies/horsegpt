@@ -33,6 +33,7 @@ jobs:
       - name: Run due sources
         env:
           BACKEND_DB_URL: ${{ secrets.BACKEND_DB_URL }}
+          DATA_PULL_BUDGET_MINUTES: "45"  # under timeout-minutes (55); long pulls resume next hour
         run: |
           test -n "$BACKEND_DB_URL" || { echo "Secret BACKEND_DB_URL is not set in environment data-pulls"; exit 1; }
           python3 scripts/loaders/pipeline/run_due.py

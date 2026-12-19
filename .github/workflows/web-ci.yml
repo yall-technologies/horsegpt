@@ -67,6 +67,15 @@ jobs:
       # Quality rule row filters: only allow-listed JSON reaches psql, never SQL from the rules table.
       - run: python3 ../scripts/loaders/pipeline/row_filter_test.py
       - run: python3 ../scripts/loaders/pipeline/run_due_test.py
+      # The hourly runner end to end on a scratch yalls-backend rebuilt from the change files.
+      - run: |
+          psql postgresql://postgres:postgres@localhost:5432/postgres -qc "drop database if exists replay_scratch"
+          psql postgresql://postgres:postgres@localhost:5432/postgres -qc "create database replay_scratch"
+          ../scripts/yalls_backend_replay.sh postgresql://postgres:postgres@localhost:5432/replay_scratch
+          python3 ../scripts/loaders/pipeline/run_due_e2e_test.py
+        env:
+          BACKEND_DB_URL: postgresql://postgres:postgres@localhost:5432/replay_scratch
+          PSQL_BIN: psql
       # Loader SQL literals: NUL, newline and backslash-command payloads load as plain text and run nothing.
       - run: python3 ../scripts/loaders/pipeline/sqllit_test.py
         env:

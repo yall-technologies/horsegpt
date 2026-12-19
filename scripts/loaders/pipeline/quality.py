@@ -52,7 +52,8 @@ def check(run_id, slug, table, since):
 
 def _score(run_id, schema, name, cols, rule, since, timeout_s):
     """Count one rule's rows read-only, record the result, return whether it passed. A rule that can't be measured
-    (refused filter, bad pattern, timeout) is recorded as failed with 0 rows checked; the other rules still run."""
+    (refused filter, bad pattern, timeout) is recorded as failed with 0 rows checked; the other rules still run.
+    A rule whose filter leaves no new rows in scope measured nothing wrong: it is skipped, not failed."""
     field, min_pct = rule["field"], float(rule["min_pct"])
     try:
         where, params = row_filter.build(rule["row_filter"], cols)
@@ -61,6 +62,10 @@ def _score(run_id, schema, name, cols, rule, since, timeout_s):
     except (ValueError, TypeError, RuntimeError) as err:
         n = filled = bad = 0
         print(f"quality {schema}.{name} {field}: not measured: {str(err)[:300]}", file=sys.stderr)
+    else:
+        if n == 0:
+            print(f"quality {schema}.{name} {field}: no new rows in scope, skipped")
+            return True
     passed = n > 0 and 100.0 * filled / n >= min_pct and bad == 0
     db.run(RECORD, run_id=run_id, table=f"{schema}.{name}", field=field, n=n, filled=filled, bad=bad,
            min_pct=min_pct, passed="true" if passed else "false")

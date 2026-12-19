@@ -30,5 +30,15 @@ class PullSinceTest(unittest.TestCase):
             self.assertGreater(run_due.pull_since(rb, path), first)
 
 
+class TimeLeftTest(unittest.TestCase):
+    def test_budget(self):
+        now = time.monotonic()
+        resumable = SimpleNamespace(resumable=True, max_minutes=600)
+        whole = SimpleNamespace(resumable=False, max_minutes=30)
+        self.assertGreater(run_due.time_left(now + 3600, resumable), 0)  # a resumable pull takes what is left
+        self.assertEqual(run_due.time_left(now + 1200, whole), 0)  # 30 minutes doesn't fit in 20: left for next run
+        self.assertEqual(run_due.time_left(now + run_due.LOAD_RESERVE_S + 30, resumable), 0)  # under a minute
+
+
 if __name__ == "__main__":
     unittest.main()

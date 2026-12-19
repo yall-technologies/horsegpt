@@ -23,6 +23,8 @@ import runbook
 
 LOADERS = runbook.LOADERS
 STATE = os.environ.get("PULL_STATE_DIR", os.path.expanduser("~/.horsegpt-pulls"))
+BUDGET_S = 60 * int(os.environ.get("DATA_PULL_BUDGET_MINUTES", "45"))  # stays under the job's timeout-minutes
+LOAD_RESERVE_S = 300  # kept back from each pull for its load, checks and the closing refreshes
 TARGET = re.compile(r"insert\s+into\s+([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)", re.IGNORECASE)
 
 DUE = """select slug || '|' || client_module from pipeline.sources
@@ -68,21 +70,23 @@ def _text(output):
     return output or ""
 
 
-def pull(rb, out_path):
-    """Run the pull script; returns (stdout, stderr, seconds, cut_short)."""
+def pull(rb, out_path, limit_s):
+    """Run the pull script for at most limit_s seconds; returns (stdout, stderr, seconds, cut_short)."""
     script = os.path.join(LOADERS, rb.module_dir, rb.pull_script)
+    if not rb.pull_script.endswith(".py"):
+        raise SourceError("manual_only", f"{rb.pull_script} is run by hand (see the runbook steps), not by the runner.")
     began = time.monotonic()
     try:
         done = subprocess.run(
             [sys.executable, script, out_path, *rb.args()],
             capture_output=True,
             text=True,
-            timeout=rb.max_minutes * 60,
+            timeout=limit_s,
             check=False,
         )
     except subprocess.TimeoutExpired as err:
         if not rb.resumable:
-            raise SourceError("timeout", f"Pull ran past {rb.max_minutes} minutes and is not resumable.") from err
+            raise SourceError("timeout", f"Pull ran past {limit_s // 60} minutes and is not resumable.") from err
         return _text(err.stdout), _text(err.stderr), int(time.monotonic() - began), True
     if done.returncode != 0:
         found = health.from_errors(done.stderr, rb)
@@ -109,8 +113,11 @@ def pull_since(rb, pull_path):
     if not os.path.exists(mark):
         with open(mark, "w", encoding="utf-8") as f:
             f.write(now)
-    with open(mark, encoding="utf-8") as f:
-        return f.read().strip() or now
+    try:
+        with open(mark, encoding="utf-8") as f:
+            return f.read(64).strip() or now
+    except (OSError, UnicodeDecodeError):
+        return now
 
 
 def apply(slug, sql, stats, since):
@@ -127,6 +134,10 @@ def apply(slug, sql, stats, since):
         raise SourceError("load_failed", f"Load into {', '.join(tables)} failed: {err}") from err
     passed = True
     for t, run_id in runs.items():
+        if count(t) == before[t]:  # a repeat pull of rows already loaded: nothing new to check
+            db.run(FINISH, run_id=run_id, after=before[t], status="ok", note="no new rows")
+            print(f"{slug} {t}: no new rows")
+            continue
         ok = False
         try:
             ok = quality.check(run_id, slug, t, since)
@@ -151,14 +162,14 @@ def after_load(rb):
                 break
 
 
-def run_source(slug, module_dir, limits):
+def run_source(slug, module_dir, limits, limit_s):
     """Pull, check, load and alert for one source; returns (alerts raised, tables loaded)."""
     rb = runbook.load(module_dir)
     os.makedirs(STATE, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         pull_path = os.path.join(STATE, f"{slug}.pull") if rb.resumable else os.path.join(tmp, "pull.json")
         since = pull_since(rb, pull_path)
-        stdout, stderr, seconds, cut_short = pull(rb, pull_path)
+        stdout, stderr, seconds, cut_short = pull(rb, pull_path, min(rb.max_minutes * 60, limit_s))
         found, rows, skipped = health.from_pull(rb, pull_path, stdout, stderr, limits)
         if not cut_short:
             found += health.row_drop(slug, rows, limits)
@@ -179,12 +190,28 @@ def run_source(slug, module_dir, limits):
     return found, set(runs)
 
 
+def time_left(deadline, rb_or_none):
+    """Seconds this source may pull for, or 0 to leave it due for the next run (it would not fit)."""
+    left = int(deadline - time.monotonic()) - LOAD_RESERVE_S
+    if rb_or_none is not None and not rb_or_none.resumable and left < rb_or_none.max_minutes * 60:
+        return 0  # a pull that can't stop part-way only starts when its whole time fits
+    return max(left, 0) if left >= 60 else 0
+
+
 def main():
     limits = health.settings()
+    deadline = time.monotonic() + BUDGET_S
     raised, loaded = 0, set()
     for slug, module_dir in (line.split("|", 1) for line in db.run(DUE)):
         try:
-            found, tables = run_source(slug, module_dir, limits)
+            limit_s = time_left(deadline, runbook.load(module_dir))
+        except ValueError:
+            limit_s = time_left(deadline, None)
+        if not limit_s:
+            print(f"{slug}: left due for the next run (this run's time is used up)", file=sys.stderr)
+            continue
+        try:
+            found, tables = run_source(slug, module_dir, limits, limit_s)
             loaded |= tables
         except ValueError as err:
             found = [("runbook_missing", str(err))]
