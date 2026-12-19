@@ -42,11 +42,9 @@ end $$;
 -- Same name and same town: the sheet merges these (smallest id wins). Under the Dec 19 matching rules they go to the
 -- review list as near-certain suggestions until the checked-pairs line is proven. Same name, other town: flagged only.
 insert into records.settings (key, value, note) values
-  ('person_same_name_town_score', 0.97, 'score for two person records with the same name and the same town (PRCA sheet rule)'),
+  ('person_same_name_town_score', 0.94, 'same name and same town (PRCA sheet rule). Kept under the 95% line on purpose: name + town is not an exact key, so a person or Admin confirms it'),
   ('person_same_name_other_town_score', 0.30, 'score for same name in another town: a flag to look at, never a merge')
 on conflict (key) do nothing;
-
-create index if not exists match_candidates_pair on pipeline.match_candidates (kind, left_ref, right_ref);
 
 create or replace function ident.suggest_person_pairs(p_limit int default 5000) returns integer language plpgsql as $$
 declare n int;
