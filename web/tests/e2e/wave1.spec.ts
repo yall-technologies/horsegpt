@@ -77,7 +77,7 @@ test("horse lookup and pedigree", async ({ page }) => {
   await signUpMember(page, "looker");
   await openPlace(page, "Horses");
   await checkA11y(page, "horses-empty");
-  await page.getByLabel("Registered name").fill("guns r");
+  await page.getByLabel("Registered name").fill("dusty echo");
   await page.getByRole("button", { name: "Search horses" }).click();
   await checkA11y(page, "horses-results");
   await page.getByRole("link", { name: "SAMPLE DUSTY ECHO" }).click();

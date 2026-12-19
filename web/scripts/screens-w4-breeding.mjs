@@ -50,7 +50,7 @@ const SCREENS = [
       await scrollTo(page.getByLabel("Find a stallion"));
     } },
   { name: "new-filled", path: "/breeding/new?mare=11111111-1111-4111-8111-000000000003", run: async (page) => {
-      await page.getByLabel("Find a stallion").fill("guns");
+      await page.getByLabel("Find a stallion").fill("dusty echo");
       await page.getByRole("button", { name: "Find", exact: true }).click();
       await page.getByRole("button", { name: /SAMPLE DUSTY ECHO/ }).click();
       await page.getByText("Fresh cooled").click();
