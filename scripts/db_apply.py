@@ -29,6 +29,7 @@ GUARDS = "set local lock_timeout = '5s';\nset local statement_timeout = '15min';
 # may disappear or change type, no table may be emptied or rewritten (TRUNCATE), and nothing in mail, fleet_ops or yalls_id
 # may change at all, rows included. A miss raises, so the transaction rolls back.
 _P = "('mail', 'fleet_ops', 'yalls_id')"
+_ROWS = "('mail', 'fleet_ops', 'yalls_id', 'cron', 'net')"  # + scheduled jobs and outgoing calls: they run outside this check
 SNAP_Q = f"""select k || ' ' || id || ' ' || d as line from (
   select 'schema' k, nspname::text id, '' d from pg_catalog.pg_namespace
   union all select 'role', rolname::text, rolcanlogin::text || rolsuper::text || rolcreaterole::text || rolbypassrls::text
@@ -79,7 +80,7 @@ begin
     except select line from ({SNAP_Q}) s) gone;
   if v is not null then raise exception 'DB_APPLY_REFUSED: removed, renamed, emptied or retyped: %', pg_catalog.left(v, 900); end if;
   select pg_catalog.string_agg(schemaname || '.' || relname, ', ') into v from pg_catalog.pg_stat_xact_user_tables
-   where schemaname in {_P} and n_tup_ins + n_tup_upd + n_tup_del > 0;
+   where schemaname in {_ROWS} and n_tup_ins + n_tup_upd + n_tup_del > 0;
   if v is not null then raise exception 'DB_APPLY_REFUSED: rows changed in a protected schema: %', v; end if;
   if exists (select line from ({SNAP_Q}) s where pg_catalog.split_part(line, ' ', 2) ~ '^(mail|fleet_ops|yalls_id)[.]'
              except select pg_catalog.unnest(pg_catalog.string_to_array(pg_catalog.current_setting('dbapply.snap'), E'\\n'))) then
@@ -118,6 +119,7 @@ RULES = [
      "a database-wide setting, extension or large-object change"),
     (re.compile(r"_dbapply|dbapply\.snap", re.IGNORECASE), "the pipeline's own check"),
     (re.compile(r"\bconstraint\s+trigger\b|\bset\s+constraints\b", re.IGNORECASE), "a deferred trigger or SET CONSTRAINTS"),
+    (re.compile(r"\bcron\b|\bnet\s*\.|pg_background", re.IGNORECASE), "a scheduled job or background/outgoing call (runs outside the check)"),
     (re.compile(r"track_counts|session_replication_role|\bdblink|_fdw\b|foreign\s+(?:data\s+wrapper|server|table)", re.IGNORECASE),
      "a setting or link that could hide a change from the check"),
     (re.compile(r"\bset_config\s*\(\s*(?!'horsegpt\.)", re.IGNORECASE), "set_config of anything but a horsegpt.* note"),
