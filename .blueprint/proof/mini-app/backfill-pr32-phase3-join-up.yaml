@@ -1,0 +1,77 @@
+# Backfill proof record (rule PB-5). Append-only. Steps not 'done' are owed.
+playbook: mini-app
+playbook_hash: c62e9342da4525ecefcab195757d6cdb4d4fb61ec5bc2159998ce5c6771948f1
+subject:
+  kind: pr
+  ref: phase3/join-up
+  pr: 32
+  lands:
+  - 22
+  - 23
+  - 24
+roadmap_item: S-3-01-13
+status: backfill
+backfill:
+  audited_by: Audit thread 'Audit today's work against the locked processes', Dec 19 21:15-22:00 UTC, read only
+  note: CRON_SECRET not set in Vercel, so scheduled jobs refuse until Kinnon adds it.
+steps:
+  MA-1:
+    status: unknown
+    why: start-of-session check output not saved as a log
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: mini-app index signed off by Kinnon 05:18 UTC
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: StatBook 1ctco-wpD2NaBZKCiiYLV5C6Y27zlPXJUlYcjyog5n7g, Corral 19kOMOGZ0aNLr7rbWOn9mpJFYkzQe1mIbpMzKCk43YaE,
+        BarnLine 1HbGJ68fmSG3OAUgnPnQ1fo46-a7uBIJyORNCwui7yY0; audits 09:27
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: phase3/track-a/b/c branches merged into phase3/join-up
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: /mnt/project-files/gate-logs/2026-12-19-phase3-joinup-gate-full-pass2.txt
+  MA-6:
+    status: unknown
+    why: not checked separately; inspector pass 2 raised no hard-coding High
+  MA-7:
+    status: missing
+    why: 'open: arena_records/group_post_add_plus anon grant errors; no dead-end scan log for the join-up'
+  MA-8:
+    status: missing
+    why: ~180 touch targets under 48px open in messages/my-horses/social; no phone/laptop screenshots
+  MA-9:
+    status: missing
+    why: local unit 913 + test:db 818/0 logged, but CI build, RLS and Playwright phone/laptop still queued on c32496f;
+      'match' red
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/bundles/20261219_phase3.yaml (81 files)
+  MA-11:
+    status: done
+    evidence:
+    - kind: commit
+      ref: c4cbdc4 join-up
+  MA-12:
+    status: missing
+    why: 'VERIFIED for c4cbdc4, but 3ed681e and c32496f changed code after it: the verdict is void by rule; re-inspect
+      the 3-file diff'
+  MA-13:
+    status: missing
+    why: after-merge step; owed when the PR merges
+  MA-14:
+    status: missing
+    why: after-merge step; owed when the PR merges
+  MA-15:
+    status: missing
+    why: after-merge step; owed when the PR merges

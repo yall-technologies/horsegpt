@@ -1,0 +1,44 @@
+# Backfill proof record (rule PB-5). Append-only. Steps not 'done' are owed.
+playbook: site-load
+playbook_hash: a3ef25442a55aff60080fe0745e85ecdc0fb0f8d4d042a2e55ca3bce27a85ab8
+subject:
+  kind: load_run
+  ref: saddlebook-nbha
+roadmap_item: S-D-01-05
+status: backfill
+backfill:
+  audited_by: Audit thread 'Audit today's work against the locked processes', Dec 19 21:15-22:00 UTC, read only
+  note: Runtime load; proof belongs in horsegpt.proof_runs once PR 29 merges.
+steps:
+  SL-1:
+    status: missing
+    why: loaded before pipeline.sources existed
+  SL-2:
+    status: missing
+    why: loader code is in scripts/loaders/** (no playbook trigger covers it); undo exists only as yalls-backend
+      change files on unmerged PR 26
+  SL-3:
+    status: missing
+    why: no load_runs row (ran 17:09, before pipeline.load_runs existed)
+  SL-4:
+    status: missing
+    why: pipeline.quality_results is empty
+  SL-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: /mnt/project-files/gate-logs/2026-12-19-saddlebook-nbha-load.txt
+  SL-6:
+    status: missing
+    why: no screen reads these rows yet
+  SL-7:
+    status: missing
+    why: no inspector sample-run check
+  SL-8:
+    status: done
+    evidence:
+    - kind: approval
+      ref: Kinnon decision card tap 17:07 UTC
+  SL-9:
+    status: missing
+    why: no .blueprint/lessons/site-load.yaml line

@@ -1,0 +1,48 @@
+# Backfill proof record (rule PB-5). Append-only. Steps not 'done' are owed.
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: data/complete-records-20261219
+  pr: 28
+roadmap_item: S-D-03-01
+status: backfill
+backfill:
+  audited_by: Audit thread 'Audit today's work against the locked processes', Dec 19 21:15-22:00 UTC, read only
+  note: 'Live wrong link found by inspector: ''Expo Center'' answer linked a Lubbock event to Abilene''s Expo Center.'
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Drive doc 100igKwDuxhLjOXzi2KdxMB8_GLt-_UauF5DMVVX99cs
+  DB-2:
+    status: missing
+    why: UNDO files present; no gate log; inspector found records_4 can't replay on a fresh DB and records_3 was
+      edited after it was applied
+  DB-3:
+    status: missing
+    why: fresh replay fails (relation records.bak_20261219_old_event_links does not exist), per inspector 21:05
+  DB-4:
+    status: missing
+    why: no bundle yaml for yalls-backend
+  DB-5:
+    status: missing
+    why: member_answer_trust/owner_answer_trust settings never read (inspector M2); records screens are roadmap
+      S-5-01-07, todo
+  DB-6:
+    status: missing
+    why: inspector REJECTED de5ce11 (2 High) at ~21:05; re-run on e888d58 pending. Log /mnt/project-files/gate-logs/2026-12-19-inspector-pr28-pr31.txt
+  DB-7:
+    status: done
+    evidence:
+    - kind: approval
+      ref: 'approval: standing full-auto message cmsg_01WW137n9H7GCZqBpA7dWu7DGwbQN5fHUMYEuf1iRRWz2k (add-only only)'
+    - kind: approval
+      ref: Kinnon's yes 18:43 UTC for the old venue link rebuild (records_4)
+  DB-8:
+    status: missing
+    why: applied live ~17:50 by hand before inspection; backup table only for records_4; not on the migration list
+  DB-9:
+    status: missing
+    why: after-merge step; owed when the PR merges

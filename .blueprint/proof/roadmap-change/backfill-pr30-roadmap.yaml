@@ -1,0 +1,34 @@
+# Backfill proof record (rule PB-5). Append-only. Steps not 'done' are owed.
+playbook: roadmap-change
+playbook_hash: 4132ba8b9d5b1d1cc80fd2acc955dcce109f4d1c67a463a75398335390333151
+subject:
+  kind: pr
+  ref: blueprint/roadmap-20261219
+  pr: 30
+roadmap_item: S-0-04-02
+status: backfill
+backfill:
+  audited_by: Audit thread 'Audit today's work against the locked processes', Dec 19 21:15-22:00 UTC, read only
+  note: Roadmap marks 87 items 'doing'; order.py allows at most 3, so every PR will fail the order check once PRs
+    29 and 30 merge.
+steps:
+  RC-1:
+    status: missing
+    why: horsegpt.change_requests doesn't exist live yet (PR 29 unmerged)
+  RC-2:
+    status: missing
+    why: CI 'match' red on e40fa0b (held roadmap_items file); 3 scripts/roadmap/** files outside every trigger path
+  RC-3:
+    status: missing
+    why: no inspector verdict
+  RC-4:
+    status: done
+    evidence:
+    - kind: approval
+      ref: Kinnon 18:30 UTC ask for one ordered list (roadmap thread)
+  RC-5:
+    status: missing
+    why: after-merge step; owed when the PR merges
+  RC-6:
+    status: missing
+    why: after-merge step; owed when the PR merges

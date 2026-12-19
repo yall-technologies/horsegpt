@@ -1,0 +1,50 @@
+# Backfill proof record (rule PB-5). Append-only. Steps not 'done' are owed.
+playbook: site-load
+playbook_hash: a3ef25442a55aff60080fe0745e85ecdc0fb0f8d4d042a2e55ca3bce27a85ab8
+subject:
+  kind: pr
+  ref: data/site-pulls-20261219
+  pr: 26
+roadmap_item: S-D-01-11
+status: backfill
+backfill:
+  audited_by: Audit thread 'Audit today's work against the locked processes', Dec 19 21:15-22:00 UTC, read only
+  note: Loads ran live before the PR was inspected or merged.
+steps:
+  SL-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: scripts/loaders/targets.yaml + TDC sheet 1nXlV83FHsVd2HiR4bRDsk09nuXoqYIy8s-TDnENhhY8
+    - kind: audit_row
+      ref: pipeline.sources 52 rows (7 with client_module)
+  SL-2:
+    status: missing
+    why: 22 undo files present for 22 change files, but no gate log for PR 26 in gate-logs; 49 scripts/loaders/**
+      files are outside every playbook's trigger paths
+  SL-3:
+    status: missing
+    why: 21 pipeline.load_runs rows today, all with git_commit empty; the 17:09 SaddleBook/NBHA load (148,956 rows)
+      and the records/ident fills have no load_runs row
+  SL-4:
+    status: missing
+    why: 'pipeline.quality_rules has 11 rules, pipeline.quality_results has 0 rows: quality checks never ran'
+  SL-5:
+    status: missing
+    why: only SaddleBook/NBHA has a reconciliation log; PRCA/NFR money, CPRA, PBR, Equipe, APRA, SGP not compared
+      with official totals
+  SL-6:
+    status: missing
+    why: loaded raw.* and barrel_db extras have no screen reader yet (sent to StatBook; Admin Studio pipeline screens
+      are roadmap S-5-01-06, todo)
+  SL-7:
+    status: missing
+    why: no inspector verdict on PR 26
+  SL-8:
+    status: done
+    evidence:
+    - kind: approval
+      ref: 'approval: Kinnon Dec 19 16:45 UTC, load every horse site and entry app (site-pulls thread); 21:04 worldwide'
+  SL-9:
+    status: missing
+    why: after-merge step; owed when the PR merges

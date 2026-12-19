@@ -1,0 +1,52 @@
+# Backfill proof record (rule PB-5). Append-only. Steps not 'done' are owed.
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: phase3/join-up
+  pr: 32
+roadmap_item: S-3-01-13
+status: backfill
+backfill:
+  audited_by: Audit thread 'Audit today's work against the locked processes', Dec 19 21:15-22:00 UTC, read only
+  note: 'Held correctly: live list still 21 = main.'
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Phase 3 delta specs, briefs 1P0i4n4S27YQZrkci_mHOhf89ie0oL4oktoatjXk8fVM
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: bundle 20261219_phase3 undo_in_order
+    - kind: gate_log
+      ref: /mnt/project-files/gate-logs/2026-12-19-phase3-joinup-gate-full-pass2.txt
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: /mnt/project-files/gate-logs/2026-12-19-phase3-joinup-test-db-after-undo-redo-pass2.txt
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: web/supabase/bundles/20261219_phase3.yaml
+  DB-5:
+    status: missing
+    why: registry/2026121919{,b,c} files sit outside the bundle; anon grant errors open
+  DB-6:
+    status: missing
+    why: verdict at c4cbdc4 is stale (code changed after)
+  DB-7:
+    status: done
+    evidence:
+    - kind: approval
+      ref: 'approval: standing full-auto message cmsg_01WW137n9H7GCZqBpA7dWu7DGwbQN5fHUMYEuf1iRRWz2k (add-only only)'
+  DB-8:
+    status: missing
+    why: after-merge step; owed when the PR merges
+  DB-9:
+    status: missing
+    why: after-merge step; owed when the PR merges

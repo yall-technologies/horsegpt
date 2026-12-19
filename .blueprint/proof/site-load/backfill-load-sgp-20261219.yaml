@@ -1,0 +1,46 @@
+# Backfill proof record (rule PB-5). Append-only. Steps not 'done' are owed.
+playbook: site-load
+playbook_hash: a3ef25442a55aff60080fe0745e85ecdc0fb0f8d4d042a2e55ca3bce27a85ab8
+subject:
+  kind: load_run
+  ref: sgp
+roadmap_item: S-D-01-06
+status: backfill
+backfill:
+  audited_by: Audit thread 'Audit today's work against the locked processes', Dec 19 21:15-22:00 UTC, read only
+  note: Runtime load; proof belongs in horsegpt.proof_runs once PR 29 merges.
+steps:
+  SL-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: scripts/loaders/targets.yaml
+    - kind: audit_row
+      ref: pipeline.sources row
+  SL-2:
+    status: missing
+    why: loader code is in scripts/loaders/** (no playbook trigger covers it); undo exists only as yalls-backend
+      change files on unmerged PR 26
+  SL-3:
+    status: missing
+    why: load_runs 1 row ok, 127,718 added, no git_commit
+  SL-4:
+    status: missing
+    why: pipeline.quality_results is empty
+  SL-5:
+    status: missing
+    why: no reconciliation with the official report logged
+  SL-6:
+    status: missing
+    why: no screen reads these rows yet
+  SL-7:
+    status: missing
+    why: no inspector sample-run check
+  SL-8:
+    status: done
+    evidence:
+    - kind: approval
+      ref: 'approval: Kinnon Dec 19 16:45 UTC, load every horse site and entry app (site-pulls thread); 21:04 worldwide'
+  SL-9:
+    status: missing
+    why: no .blueprint/lessons/site-load.yaml line

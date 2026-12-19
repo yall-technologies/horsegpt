@@ -1,0 +1,39 @@
+# Backfill proof record (rule PB-5). Append-only. Steps not 'done' are owed.
+playbook: record-merge
+playbook_hash: c1e8e12d91250c1f8211d9fb01e98f45b16994f98d9e8f1aa0eb97ecbe382200
+subject:
+  kind: record_merge
+  ref: records.place_links / records_4
+roadmap_item: S-D-03-02
+status: backfill
+backfill:
+  audited_by: Audit thread 'Audit today's work against the locked processes', Dec 19 21:15-22:00 UTC, read only
+  note: Roadmap S-D-03-02 still says blocked/waiting_kinnon though the rebuild ran at 18:43.
+steps:
+  RM-1:
+    status: missing
+    why: links made by name+date and answer_ask name lookup, not by a named rule-pack case id and score
+  RM-2:
+    status: missing
+    why: no person reviewed sub-95% venue links; the 0.95 line is hard-coded in records_3 (inspector M1)
+  RM-3:
+    status: done
+    evidence:
+    - kind: audit_row
+      ref: records.field_values keeps every source value with source/date/method
+  RM-4:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: UNDO_20261219_records*.sql + backup records.bak_20261219_old_event_links
+  RM-5:
+    status: missing
+    why: inspector rejected answer_ask (wrong-town link)
+  RM-6:
+    status: done
+    evidence:
+    - kind: approval
+      ref: Kinnon's yes 18:43 UTC
+  RM-7:
+    status: missing
+    why: no lessons line
