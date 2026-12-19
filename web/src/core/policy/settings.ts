@@ -91,6 +91,7 @@ export const SETTINGS = {
   chip_lookup_per_hour: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 500 },
   public_search_most_shown: { table: S, kind: "integer", owner: "my-horses", min: 5, max: 100 },
   sync_ops_keep_days: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 365 },
+  my_horses_admin_rows: { table: S, kind: "integer", owner: "my-horses", min: 10, max: 1000 },
   horse_files_per_upload: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 100 },
   horse_file_max_mb: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 500 },
   horse_photo_max_mb: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 50 },
