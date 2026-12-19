@@ -1,30 +1,13 @@
 // Marketplace rules with no server or database: kinds, filters in the address, prices, ages, the ad
 // checks members see before saving, and the "Write my ad" fallback draft. Unit-tested in
 // tests/unit/market.test.mjs (plain TypeScript, no path aliases, so node --test can load it).
+import { HORSE_KINDS, KINDS, KIND_LABEL, isHorseKind, isKind, type Kind } from "./kinds.ts";
+import { DETAIL_FIELDS, detailPairs, type Details } from "./details.ts";
 
-export const KINDS = ["horse_sale", "horse_lease", "horse_share", "rehome", "stallion_service", "tack", "trailer", "property", "equipment"] as const;
-export type Kind = (typeof KINDS)[number];
-export const isKind = (v: unknown): v is Kind => typeof v === "string" && (KINDS as readonly string[]).includes(v);
+export * from "./kinds.ts";
+export * from "./details.ts";
+export * from "./seller.ts";
 
-export const KIND_LABEL: Record<Kind, string> = {
-  horse_sale: "Horse for sale", horse_lease: "Horse for lease", horse_share: "Share board", rehome: "Rehome or adopt",
-  stallion_service: "Stallion service", tack: "Tack", trailer: "Trailer", property: "Horse property", equipment: "Equipment",
-};
-// What the member picks on "Post an ad", in this order, with one plain line each.
-export const KIND_PICK: { kind: Kind; hint: string }[] = [
-  { kind: "horse_sale", hint: "Sell a horse. You can start from one of your horses." },
-  { kind: "horse_lease", hint: "Lease a horse out by the month." },
-  { kind: "horse_share", hint: "Share a horse's board and riding days." },
-  { kind: "rehome", hint: "Find a good home. Adoption fee or free, no auction." },
-  { kind: "stallion_service", hint: "Offer breedings to your stallion." },
-  { kind: "tack", hint: "Saddles, bridles, pads, blankets." },
-  { kind: "equipment", hint: "Panels, feeders, arena and barn equipment." },
-  { kind: "trailer", hint: "Stock, slant or living quarters trailers." },
-  { kind: "property", hint: "Barns, acreage and ranches." },
-];
-
-export const HORSE_KINDS: Kind[] = ["horse_sale", "horse_lease", "horse_share", "rehome", "stallion_service"];
-export const isHorseKind = (k: Kind) => HORSE_KINDS.includes(k);
 
 // Browse tabs. A tab with two kinds shows a small switch inside it (Lease | Share board, Tack | Equipment).
 export const TABS = [
@@ -223,72 +206,6 @@ export function sinceWords(iso: string, now = new Date()) {
 
 export const isFeatured = (featuredUntil: string | null | undefined, now = new Date()) => Boolean(featuredUntil && Date.parse(featuredUntil) > now.getTime());
 
-// ---------- Details per kind (listings.details jsonb) ----------
-
-export type DetailField = { key: string; label: string; type: "text" | "number" | "select" | "yesno"; options?: string[]; hint?: string; max?: number };
-export const DETAIL_FIELDS: Partial<Record<Kind, DetailField[]>> = {
-  tack: [
-    { key: "category", label: "Category", type: "select", options: ["Saddle", "Bridle or headstall", "Bit", "Saddle pad", "Blanket or sheet", "Boots and wraps", "Halter and lead", "Other"] },
-    { key: "condition", label: "Condition", type: "select", options: ["New", "Like new", "Good", "Fair", "Needs work"] },
-    { key: "size", label: "Size", type: "text", hint: "Seat size, horse size, or measurements", max: 40 },
-    { key: "brand", label: "Brand or maker", type: "text", max: 60 },
-  ],
-  equipment: [
-    { key: "category", label: "Category", type: "select", options: ["Panels and gates", "Feeders and waterers", "Arena equipment", "Barn and stall", "Tractor or implement", "Other"] },
-    { key: "condition", label: "Condition", type: "select", options: ["New", "Like new", "Good", "Fair", "Needs work"] },
-    { key: "size", label: "Size or count", type: "text", max: 40 },
-  ],
-  trailer: [
-    { key: "make", label: "Make", type: "text", max: 40, hint: "For example Featherlite or Sundowner" },
-    { key: "year", label: "Year", type: "number" },
-    { key: "horse_count", label: "Horses it carries", type: "number" },
-    { key: "living_quarters", label: "Living quarters", type: "yesno" },
-    { key: "hitch", label: "Hitch", type: "select", options: ["Gooseneck", "Bumper pull"] },
-  ],
-  property: [
-    { key: "acres", label: "Acres", type: "number" },
-    { key: "stalls", label: "Stalls", type: "number" },
-    { key: "arena", label: "Arena", type: "select", options: ["None", "Outdoor", "Covered", "Indoor", "Indoor and outdoor"] },
-    { key: "house", label: "House", type: "text", max: 60, hint: "For example 3 bed, 2 bath" },
-  ],
-  horse_lease: [
-    { key: "terms", label: "Lease terms", type: "text", max: 200, hint: "Length, where the horse stays, who pays shoeing and vet" },
-    { key: "days_per_week", label: "Riding days a week", type: "number" },
-  ],
-  horse_share: [
-    { key: "terms", label: "Share terms", type: "text", max: 200, hint: "Which days, what's included" },
-    { key: "days_per_week", label: "Riding days a week", type: "number" },
-  ],
-  rehome: [
-    { key: "rescue_org", label: "Listed by a rescue", type: "yesno" },
-    { key: "requirements", label: "What the new home needs", type: "text", max: 300, hint: "For example a companion horse, no stalls, an experienced rider" },
-  ],
-  stallion_service: [
-    { key: "methods", label: "Breeding methods", type: "select", options: ["Live cover", "Cooled shipped", "Frozen", "Cooled or frozen", "All methods"] },
-    { key: "season", label: "Breeding season", type: "number" },
-  ],
-};
-
-export type Details = Record<string, string | number | boolean>;
-export function readDetails(kind: Kind, get: (k: string) => string): Details {
-  const out: Details = {};
-  for (const d of DETAIL_FIELDS[kind] ?? []) {
-    const raw = get(`d_${d.key}`).trim();
-    if (!raw) continue;
-    if (d.type === "number") { const n = Number(raw); if (Number.isFinite(n) && n >= 0) out[d.key] = Math.min(n, 100_000); }
-    else if (d.type === "yesno") out[d.key] = raw === "yes";
-    else if (d.type === "select") { if (d.options?.includes(raw)) out[d.key] = raw; }
-    else out[d.key] = raw.slice(0, d.max ?? 120);
-  }
-  return out;
-}
-// Facts list for the listing page: [label, value] pairs in the kind's order.
-export function detailPairs(kind: string, details: unknown): [string, string][] {
-  const d = (details && typeof details === "object" ? details : {}) as Record<string, unknown>;
-  return (DETAIL_FIELDS[kind as Kind] ?? []).filter((f) => d[f.key] !== undefined && d[f.key] !== "" && d[f.key] !== null)
-    .map((f) => [f.label, f.type === "yesno" ? (d[f.key] ? "Yes" : "No") : f.key === "acres" ? `${d[f.key]} acres` : String(d[f.key])]);
-}
-
 // ---------- The ad form: plain-word checks (also run on the server) ----------
 
 export type AdInput = {
@@ -401,47 +318,3 @@ export function draftInquiry(f: InquiryFacts): string {
     "If it all looks right, I'd like to set up a trial ride. These days work for me: "].join("\n");
 }
 
-// ---------- Seller side ----------
-
-export const LEAD_STATUSES = [["new", "New"], ["contacted", "Contacted"], ["visit", "Visit set"], ["offer", "Offer made"], ["sold", "Sold to them"], ["lost", "Didn't buy"]] as const;
-export type LeadStatus = (typeof LEAD_STATUSES)[number][0];
-export const isLeadStatus = (v: unknown): v is LeadStatus => LEAD_STATUSES.some(([k]) => k === v);
-
-export const LISTING_STATUSES = ["draft", "active", "pending", "sold", "withdrawn", "expired"] as const;
-export type ListingStatus = (typeof LISTING_STATUSES)[number];
-export const STATUS_LABEL: Record<ListingStatus, string> = { draft: "Draft", active: "Live", pending: "Sale pending", sold: "Sold", withdrawn: "Taken down", expired: "Expired" };
-// What a seller may switch an ad to from where it is now.
-export function nextStatuses(s: ListingStatus): ListingStatus[] {
-  switch (s) {
-    case "draft": return ["active"];
-    case "active": return ["pending", "sold", "withdrawn"];
-    case "pending": return ["active", "sold", "withdrawn"];
-    case "sold": return ["active"];
-    case "withdrawn": case "expired": return ["active"];
-  }
-}
-export const STATUS_ACTION: Record<ListingStatus, string> = { active: "Put it live", pending: "Mark sale pending", sold: "Mark sold", withdrawn: "Take it down", draft: "Move to drafts", expired: "Expire" };
-
-export const INQUIRY_KINDS = [["question", "Ask a question"], ["trial", "Request a trial ride"], ["offer", "Make an offer"], ["visit", "Set up a visit"]] as const;
-export type InquiryKind = (typeof INQUIRY_KINDS)[number][0];
-export const isInquiryKind = (v: unknown): v is InquiryKind => INQUIRY_KINDS.some(([k]) => k === v);
-export const INQUIRY_LABEL: Record<InquiryKind, string> = { question: "Question", trial: "Trial ride request", offer: "Offer", visit: "Visit request" };
-
-export const FEATURE_DAYS = [7, 30] as const;
-
-// New matches for a saved search: ads newer than the last time the member looked.
-export function newSince<T extends { created_at: string }>(rows: T[], since: string | null): T[] {
-  const t = since ? Date.parse(since) : 0;
-  return rows.filter((r) => Date.parse(r.created_at) > t);
-}
-
-export function ratingLabel(rating: number | null | undefined, count: number | null | undefined) {
-  if (!count) return "No reviews yet";
-  return `${Number(rating ?? 0).toFixed(1)} out of 5 · ${count} review${count === 1 ? "" : "s"}`;
-}
-
-export const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
-export const safeFileName = (n: string) => n.replace(/[^\w.-]+/g, "_").slice(-60) || "photo";
-export const PHOTO_MAX = 12;
-export const PHOTO_BYTES = 12 * 1024 * 1024;
-export const NO_PAYMENT_NOTE = "HorseGPT doesn't take payment; you pay the seller directly.";

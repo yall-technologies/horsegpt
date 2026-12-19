@@ -7,7 +7,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
 import { ResultsTable } from "./results-table";
-import { finalizeAction } from "../../../office-actions";
+import { finalizeAction } from "../../../office-actions-run";
 
 import { need } from "@core/data/need";
 export async function ScoringSection({ eventId }: { eventId: string; pick?: string }) {

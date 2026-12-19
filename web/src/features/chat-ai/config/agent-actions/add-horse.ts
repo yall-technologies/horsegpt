@@ -26,7 +26,7 @@ export const addHorseAction = define({
     const year = a.foal_year && a.foal_year <= new Date().getUTCFullYear() ? a.foal_year : null;
     const { data, error } = await sb.from("animals").insert({
       name: a.name, barn_name: barn, breed: normalizeBreed(a.breed), sex: a.sex ?? null, color: a.color || null,
-      foal_year: year, sire: a.sire || null, dam: a.dam || null, visibility: "private",
+      foal_year: year, sire: a.sire || null, dam: a.dam || null,
     }).select("id").single();
     if (error?.message?.includes("HG_RATE_LIMIT")) return { ok: false, error: "You've added 50 horses today. You can add more tomorrow." };
     if (error || !data) return { ok: false, error: "The horse didn't save. Try again." };

@@ -5,7 +5,7 @@ import { Card } from "@core/ui/card";
 import { ErrorState } from "@core/ui/error-state";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
-import { addLedgerAction } from "../../../office-actions";
+import { addLedgerAction } from "../../../office-actions-event";
 
 export async function MoneySection({ eventId, tz }: { eventId: string; tz: string }) {
   const [ledger, classes] = await Promise.all([eventLedger(eventId), eventClasses(eventId)]);

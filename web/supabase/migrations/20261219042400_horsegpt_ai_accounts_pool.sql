@@ -104,11 +104,13 @@ begin
 end $$;
 revoke all on function horsegpt.ai_admin_guard(text) from public, anon, authenticated;
 
--- Add (p_id null) or change an account. Saving also clears its cool-down.
+-- Add (p_id null) or change an account. Saving also clears its cool-down. A new address never inherits the old
+-- address's key: when base_url changes, the stored key is forgotten (has_key false, Vault secret removed) and the
+-- admin must set a key again (the key setter runs after the save, so a new key in the same flow still lands).
 create or replace function horsegpt.admin_save_ai_account(
   p_id uuid, p_label text, p_base_url text, p_share int, p_enabled boolean, p_reason text)
 returns uuid language plpgsql volatile security definer set search_path = '' as $$
-declare before jsonb; v_id uuid;
+declare before jsonb; v_id uuid; v_old_url text;
 begin
   perform horsegpt.ai_admin_guard(p_reason);
   if p_id is null then
@@ -117,7 +119,12 @@ begin
   else
     select to_jsonb(a) into before from horsegpt.ai_accounts a where a.id = p_id for update;
     if before is null then raise exception 'HG_NOT_FOUND' using errcode = 'P0002'; end if;
-    update horsegpt.ai_accounts set label = trim(p_label), base_url = trim(p_base_url), share_of_traffic = p_share,
+    v_old_url := before ->> 'base_url';
+    if v_old_url is distinct from trim(p_base_url) and to_regclass('vault.secrets') is not null then
+      execute 'delete from vault.secrets where name = $1' using 'horsegpt_ai_account_' || p_id::text;
+    end if;
+    update horsegpt.ai_accounts set has_key = case when v_old_url is distinct from trim(p_base_url) then false else has_key end,
+      label = trim(p_label), base_url = trim(p_base_url), share_of_traffic = p_share,
       enabled = p_enabled, failures = 0, cooldown_until = null, updated_by = (select auth.uid()), updated_at = now()
      where id = p_id returning id into v_id;
   end if;

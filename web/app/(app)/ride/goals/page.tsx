@@ -12,7 +12,7 @@ import { callName, listHorses } from "@/lib/data/care";
 import { getUnits, listGoals, listLogs } from "@/lib/data/ride";
 import { badges, bestDayStreak, dayStreak, goalProgress, weekStreak } from "@/lib/ride-core";
 import { getTz } from "@core/config/tz";
-import { deleteGoalAction, goalDoneAction } from "../actions";
+import { deleteGoalAction, goalDoneAction } from "../actions-plans";
 
 export const metadata: Metadata = { title: "Goals and badges" };
 

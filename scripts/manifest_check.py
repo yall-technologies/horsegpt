@@ -1,7 +1,8 @@
-"""Mini-app manifest law: every app under web/src/features has manifest.ts and index.ts, is listed in
-web/src/features/index.ts, and its manifest matches its code (every table/function it uses is declared in owns or
-reads, nothing is owned by two apps, every declared route exists), it reads its own App Store row, its capability
-keys are well formed and unique, and its back-end panels point at real routes. Prints each problem; exits 1 if any."""
+"""Mini-app manifest law: every app under web/src/features has manifest.ts, index.ts and server.ts (the two doors),
+is listed in web/src/features/index.ts, and its manifest matches its code (every table/function it uses is declared
+in owns or reads, nothing is owned by two apps, every declared route exists), it reads its own App Store row, its
+capability keys are well formed and unique, and its back-end panels point at real routes. Prints each problem;
+exits 1 if any."""
 
 import json
 import re
@@ -58,7 +59,7 @@ def main() -> int:
     caps: dict[str, str] = {}
     for app in apps:
         folder = FEATS / app
-        for need in ("manifest.ts", "index.ts"):
+        for need in ("manifest.ts", "index.ts", "server.ts"):
             if not (folder / need).exists():
                 problems.append(f"{app}: no {need}")
         if f'from "./{app}"' not in listing:

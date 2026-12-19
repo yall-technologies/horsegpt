@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { NO_TIME, NO_TIME_CODES, fmtTime, parseTime, parseTimerExport } from "@/lib/producer-core";
-import { saveRunsAction, type RunInput } from "@/app/(app)/producer/office-actions";
+import { saveRunsAction, type RunInput } from "@/app/(app)/producer/office-actions-run";
 
 type Saved = { time: number | null; code: string | null; score: number | null };
 export type ScoreRun = { entryId: string; draw: number; back: string | null; rider: string; horse: string; dragBefore: boolean; saved: Saved | null };

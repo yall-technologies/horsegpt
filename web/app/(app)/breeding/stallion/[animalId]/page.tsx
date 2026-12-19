@@ -14,7 +14,7 @@ import { ActionForm } from "@/components/breeding/action-form";
 import { Disclosure, Fact, GuidanceNote, Section, StatusBadge } from "@/components/breeding/bits";
 import { listSemenLog } from "@/lib/data/semen-log";
 import { SemenLog } from "@/components/breeding/semen-log";
-import { stallionDetailsAction, stallionRecordAction } from "../../actions";
+import { stallionDetailsAction, stallionRecordAction } from "../../actions-ops";
 
 export const metadata: Metadata = { title: "My stallion" };
 

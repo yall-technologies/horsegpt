@@ -6,7 +6,8 @@ import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
 import { EventFields } from "@/components/producer/event-fields";
 import { RemoveButton } from "./remove";
-import { addScheduleAction, addSponsorAction, deleteEventAction, saveEventAction, setEventStatusAction } from "../../../office-actions";
+import { deleteEventAction, saveEventAction, setEventStatusAction } from "../../../office-actions";
+import { addScheduleAction, addSponsorAction } from "../../../office-actions-event";
 import { Photo } from "@core/ui";
 
 export async function DetailsSection({ a, tz }: { a: EventAccess; tz: string }) {

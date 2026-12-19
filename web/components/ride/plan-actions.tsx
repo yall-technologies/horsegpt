@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
-import { logPlanItemAction, planCalendarAction, type FormResult } from "@/app/(app)/ride/actions";
+import type { FormResult } from "@/app/(app)/ride/actions";
+import { logPlanItemAction, planCalendarAction } from "@/app/(app)/ride/actions-plans";
 import { FormNote } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 

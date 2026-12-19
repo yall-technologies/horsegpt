@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useId, useState } from "react";
-import { addGoalAction, type FormResult } from "@/app/(app)/ride/actions";
+import type { FormResult } from "@/app/(app)/ride/actions";
+import { addGoalAction } from "@/app/(app)/ride/actions-plans";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 import { GOAL_KINDS, type Units } from "@/lib/ride-core";

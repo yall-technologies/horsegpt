@@ -3,7 +3,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
-import { checkInAction } from "@/app/(app)/producer/office-actions";
+import { checkInAction } from "@/app/(app)/producer/office-actions-run";
 import { useBrowserValue } from "@core/ui/use-browser-value";
 
 type Detector = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> };

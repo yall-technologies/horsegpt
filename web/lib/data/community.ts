@@ -9,6 +9,13 @@ import { kindOf } from "@features/uploads-documents/server";
 import { storeFile } from "@features/uploads-documents/server";
 
 import { need } from "../../src/core/data/need.ts";
+import { fail, ok } from "./community-shared";
+import { producerEvents } from "./community-producer";
+
+export { searchSires, getSire } from "./community-sires";
+export type { SireSummary } from "./community-sires";
+export { producerAccount, producerEvents, findEventsToClaim, applyAsProducer, claimEvent, publishEvent, respondToDispute } from "./community-producer";
+export type { ProducerAccount, ProducerEvent, EventPick } from "./community-producer";
 // Community records: "This is wrong" claims, the audit queue, producer events, member-added results,
 // sire pages and the member's own claims. Every read returns { rows, state }: state "missing" when the
 // table/function isn't built yet (screens show their empty state), "error" when it failed. Every write
@@ -36,15 +43,6 @@ import { need } from "../../src/core/data/need.ts";
 // Storage: private bucket `records`: evidence at <user id>/evidence/<claim id>/<n>-<name>,
 //          results sheets at <user id>/sheets/<sheet id>/<n>-<name>.
 
-type PgError = { code?: string; message?: string } | null;
-const ok = <T>(data: T): Result<T> => ({ ok: true, data });
-function fail<T>(e: PgError, what: string): Result<T> {
-  const missing = isMissing(e);
-  // Messages raised by the backend's own checks (limits, deadlines) are written for members: show them.
-  const hg = /^HG_[A-Z_]+: (.+)$/.exec(e?.message ?? "")?.[1];
-  const own = hg ?? (e?.code === "P0001" && e?.message ? e.message : null);
-  return { ok: false, missing, error: missing ? `${what} isn't switched on yet. Nothing was lost.` : own ?? `${what} didn't go through. Check your signal and try again.` };
-}
 
 // ---------- Claims (data_fixes) ----------
 
@@ -324,7 +322,7 @@ export async function addCommunityResults(userId: string, method: "csv" | "typed
     horse_name: r.horse.slice(0, 120), rider_name: r.rider?.slice(0, 120) ?? null, event_id: evId,
     event_name: (r.event || event.name || "").slice(0, 160) || null, class_name: r.className?.slice(0, 120) ?? null, division: r.division?.slice(0, 20) ?? null,
     run_on: r.date ?? event.date, time_text: r.time?.slice(0, 20) ?? null, place: r.place, money_cents: r.money == null ? 0 : Math.round(r.money * 100),
-    source: "typed", proof_path: stored?.path ?? null, visibility: "private",
+    source: "typed", proof_path: stored?.path ?? null,
     notes: [r.owner && `Owner: ${r.owner}`, r.sire && `Sire: ${r.sire}`, r.dam && `Dam: ${r.dam}`, r.regNo && `Reg: ${r.regNo}`, r.tie && "Tie", `Line ${r.line} (${method})`]
       .filter(Boolean).join("; ").slice(0, 1000),
   }));
@@ -334,54 +332,7 @@ export async function addCommunityResults(userId: string, method: "csv" | "typed
   return ok({ submission_id: ids[0] ?? "", added: ids.length, pending: ids.length, duplicates: 0 });
 }
 
-// ---------- Producers and event organizers ----------
-
-export type ProducerAccount = { name: string; status: "pending" | "verified" | "rejected"; created_at: string; verified_at: string | null };
-export type ProducerEvent = {
-  event_id: string; name: string; starts_on: string | null; ends_on: string | null; city: string | null; claim_status: "pending" | "verified";
-  results_count: number; official_count: number; pending_count: number; disputed_count: number; member_added_count: number; published_at: string | null;
-};
 export type ProducerDispute = Claim & { event_id: string; event_name: string; horse_name: string | null };
-export type EventPick = { id: string; name: string; starts_on: string | null; city: string | null; producer: string | null; my_claim: "pending" | "verified" | "rejected" | null };
-
-export async function producerAccount(): Promise<{ account: ProducerAccount | null; state: Loaded<ProducerAccount>["state"] }> {
-  const sb = await supabaseServer();
-  const { data: u } = await sb.auth.getUser();
-  if (!u.user) return { account: null, state: "ok" };
-  const r = await loadRows<{ org_name: string; status: string; created_at: string; reviewed_at: string | null }>(
-    sb.from("producer_applications").select("org_name,status,created_at,reviewed_at").eq("user_id", u.user.id).order("created_at", { ascending: false }).limit(1));
-  const x = r.rows[0];
-  return { state: r.state, account: x ? { name: x.org_name, status: x.status === "approved" ? "verified" : (x.status as "pending" | "rejected"), created_at: x.created_at,
-    verified_at: x.status === "approved" ? x.reviewed_at : null } : null };
-}
-
-// The producer's own events (events.owner_id) with result counts and the last publish.
-export async function producerEvents(): Promise<Loaded<ProducerEvent>> {
-  const sb = await supabaseServer();
-  const { data: u } = await sb.auth.getUser();
-  if (!u.user) return { rows: [], state: "ok" };
-  const ev = await loadRows<{ id: string; name: string; starts_on: string | null; ends_on: string | null; city: string | null }>(
-    sb.from("events").select("id,name,starts_on,ends_on,city").eq("owner_id", u.user.id).order("starts_on", { ascending: false }).limit(100));
-  const ids = ev.rows.map((e) => e.id);
-  if (!ids.length) return { rows: [], state: ev.state };
-  const [res, ups, fixes] = await Promise.all([
-    loadRows<{ event_id: string; status: string }>(sb.from("results").select("event_id,status").in("event_id", ids).limit(20000)),
-    loadRows<{ event_id: string; published_at: string | null }>(sb.from("result_uploads").select("event_id,published_at").in("event_id", ids).not("published_at", "is", null)),
-    loadRows<{ target_id: string }>(sb.from("data_fixes").select("target_id").eq("target_kind", "event").eq("status", "open").in("target_id", ids)),
-  ]);
-  return {
-    state: ev.state,
-    rows: ev.rows.map((e) => {
-      const r = res.rows.filter((x) => x.event_id === e.id);
-      const pub = ups.rows.filter((x) => x.event_id === e.id).map((x) => x.published_at as string).sort().pop() ?? null;
-      return { event_id: e.id, name: e.name, starts_on: e.starts_on, ends_on: e.ends_on, city: e.city, claim_status: "verified",
-        results_count: r.length, official_count: r.filter((x) => x.status === "official" || x.status === "corrected").length,
-        pending_count: r.filter((x) => x.status === "unofficial").length, disputed_count: fixes.rows.filter((x) => x.target_id === e.id).length,
-        member_added_count: 0, published_at: pub };
-    }),
-  };
-}
-
 // "This is wrong" claims about the producer's own events (row security shows event fixes to whoever runs the event).
 export async function producerDisputes(): Promise<Loaded<ProducerDispute>> {
   const sb = await supabaseServer();
@@ -392,94 +343,3 @@ export async function producerDisputes(): Promise<Loaded<ProducerDispute>> {
   return { state: r.state, rows: r.rows.map((f) => ({ ...toClaim(f), event_id: f.target_id, event_name: ev.rows.find((e) => e.event_id === f.target_id)?.name ?? "", horse_name: null })) };
 }
 
-export async function findEventsToClaim(q: string): Promise<Loaded<EventPick>> {
-  const sb = await supabaseServer();
-  const term = q.replace(/[%_,()]/g, " ").trim().slice(0, 80);
-  if (term.length < 2) return { rows: [], state: "ok" };
-  const { data: u } = await sb.auth.getUser();
-  const [ev, mine] = await Promise.all([
-    loadRows<{ id: string; name: string; starts_on: string | null; city: string | null }>(sb.from("events").select("id,name,starts_on,city").ilike("name", `%${term}%`).order("starts_on", { ascending: false }).limit(20)),
-    loadRows<{ event_id: string; status: string }>(sb.from("event_claims").select("event_id,status").eq("claimer", u.user?.id ?? "00000000-0000-0000-0000-000000000000").in("status", ["pending", "approved", "rejected"]).limit(200)),
-  ]);
-  const by = new Map(mine.rows.map((m) => [m.event_id, m.status === "approved" ? "verified" as const : m.status as "pending" | "rejected"]));
-  return { rows: ev.rows.map((e) => ({ ...e, producer: null, my_claim: by.get(e.id) ?? null })), state: ev.state };
-}
-
-export async function applyAsProducer(name: string, website: string | null, note: string | null): Promise<Result<null>> {
-  const sb = await supabaseServer();
-  const https = website && /^https:\/\/\S+$/.test(website) ? website : null;
-  const about = [note, website && !https ? `Website: ${website}` : null].filter(Boolean).join("\n").slice(0, 2000) || null;
-  const { error } = await sb.from("producer_applications").insert({ org_name: name, website: https, about });
-  if (error?.code === "23505") return { ok: false, error: "You already asked. We'll let you know when you're checked." };
-  return error ? fail(error, "Producer accounts") : ok(null);
-}
-
-export async function claimEvent(eventId: string, note: string | null): Promise<Result<null>> {
-  const sb = await supabaseServer();
-  const { error } = await sb.rpc("event_claim_submit", { p_event: eventId, p_role: "producer", p_proof_link: null, p_note: note });
-  if (error?.code === "23505") return { ok: false, error: "You already claimed this event." };
-  return error ? fail(error, "Claiming events") : ok(null);
-}
-
-// Publishes every results upload of the event that isn't published yet (publish_upload checks the producer runs it).
-export async function publishEvent(eventId: string): Promise<Result<number>> {
-  const sb = await supabaseServer();
-  const ups = await loadRows<{ id: string }>(sb.from("result_uploads").select("id").eq("event_id", eventId).is("published_at", null).is("revoked_at", null).limit(50));
-  if (ups.state !== "ok") return { ok: false, error: "Publishing results didn't go through. Check your signal and try again." };
-  let n = 0;
-  for (const u of ups.rows) {
-    const { data, error } = await sb.rpc("publish_upload", { p_upload: u.id, p_force: false });
-    if (error) return fail(error, "Publishing results");
-    n += Number(data ?? 0);
-  }
-  return ok(n);
-}
-
-const PRODUCER_ANSWER = { confirm: "agree", correct: "disagree", comment: "note" } as const;
-export async function respondToDispute(claimId: string, answer: "confirm" | "correct" | "comment", value: string | null, note: string | null): Promise<Result<null>> {
-  const sb = await supabaseServer();
-  // The backend keeps the answer and one note; a corrected value goes at the start of the note.
-  const text = [value ? `Correct value: ${value}` : null, note].filter(Boolean).join(". ").slice(0, 1000) || null;
-  const { error } = await sb.rpc("records_producer_respond", { p_fix: claimId, p_answer: PRODUCER_ANSWER[answer], p_note: text });
-  return error ? fail(error, "Replying") : ok(null);
-}
-
-// ---------- Sires ----------
-
-export type SireSummary = {
-  sire_key: string; sire_name: string; reg_no: string | null; foal_year: number | null; offspring_count: number; earners: number;
-  total_money: number; last_pulled_at: string | null; coverage_note: string | null;
-};
-type SireRow = { sire_key: string; sire_name: string | null; sire_registry_id: string | null; offspring: number | null; earners: number | null; total_money_cents: number | null };
-const SIRE_COLS = "sire_key,sire_name,sire_registry_id,offspring,earners,total_money_cents";
-const fixSire = (s: SireRow): SireSummary => ({ sire_key: s.sire_key, sire_name: s.sire_name ?? "Sire not named", reg_no: s.sire_registry_id, foal_year: null,
-  offspring_count: Number(s.offspring ?? 0), earners: Number(s.earners ?? 0), total_money: Number(s.total_money_cents ?? 0) / 100, last_pulled_at: null,
-  coverage_note: "Counts official and corrected results on horses whose sire is confirmed (levels T1 to T4)." });
-
-export async function searchSires(q: string): Promise<Loaded<SireSummary>> {
-  const sb = await supabaseServer();
-  const term = q.replace(/[%_,()]/g, " ").trim().slice(0, 80);
-  let query = sb.from("sire_stats_v").select(SIRE_COLS);
-  if (term) query = query.ilike("sire_name", `%${term}%`);
-  const r = await loadRows<SireRow>(query.order("total_money_cents", { ascending: false }).limit(30));
-  return { ...r, rows: r.rows.map(fixSire) };
-}
-
-export async function getSire(key: string): Promise<{ sire: SireSummary | null; results: SireResult[]; state: Loaded<SireSummary>["state"] }> {
-  const sb = await supabaseServer();
-  const [s, rs] = await Promise.all([
-    loadRows<SireRow>(sb.from("sire_stats_v").select(SIRE_COLS).eq("sire_key", key).limit(1)),
-    loadRows<Record<string, unknown>>(sb.from("sire_offspring_results_v")
-      .select("offspring_name,offspring_id,offspring_foal_year,parentage_trust,event_name,event_date,discipline,division,place,money_cents,result_status")
-      .eq("sire_key", key).limit(5000)),
-  ]);
-  // The view lists official and corrected results only, so each counts at level T3 (a published source) or better.
-  const results: SireResult[] = rs.rows.map((r) => ({
-    horse: String(r.offspring_name ?? "Horse not named"), recordId: (r.offspring_id as string) ?? null, foalYear: r.offspring_foal_year == null ? null : Number(r.offspring_foal_year),
-    dam: null, parentageTrust: asTrust(r.parentage_trust) ?? 5, event: String(r.event_name ?? ""), date: (r.event_date as string) ?? null,
-    discipline: (r.discipline as string) ?? null, division: (r.division as string) ?? null, place: r.place == null ? null : Number(r.place),
-    money: r.money_cents == null ? null : Number(r.money_cents) / 100, trust: 3, status: (r.result_status === "corrected" ? "corrected" : "official") as RecordStatus,
-    source: "Official results", fromMember: false,
-  }));
-  return { sire: s.rows[0] ? fixSire(s.rows[0]) : null, results, state: s.state === "ok" ? rs.state : s.state };
-}

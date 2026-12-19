@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useId, useState, useSyncExternalStore } from "react";
-import { addPlanAction, type FormResult } from "@/app/(app)/ride/actions";
+import type { FormResult } from "@/app/(app)/ride/actions";
+import { addPlanAction } from "@/app/(app)/ride/actions-plans";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 import { Icon } from "@core/ui/icons";

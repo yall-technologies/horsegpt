@@ -1,0 +1,72 @@
+// Sample sale results and registered-horse data for the Wave 4 sales stand-in (scripts/mock-wave4/sales.mjs).
+// ---------------- Sale results (registry side) ----------------
+export const SALES = {
+  hpFall26: { sale_name: "Heritage Place Fall Sale 2026", sale_date: "2026-10-16", sale_location: "Oklahoma City, OK", source_platform: "heritageplace", currency: "USD", slug: "fall-sale-2026" },
+  hpWinter26: { sale_name: "Heritage Place Winter Sale 2026", sale_date: "2026-01-09", sale_location: "Oklahoma City, OK", source_platform: "heritageplace", currency: "USD", slug: "winter-sale-2026" },
+  hpFall25: { sale_name: "Heritage Place Fall Sale 2025", sale_date: "2025-10-17", sale_location: "Oklahoma City, OK", source_platform: "heritageplace", currency: "USD", slug: "fall-sale-2025" },
+  hpFall17: { sale_name: "Heritage Place Fall Sale 2017", sale_date: "2017-10-20", sale_location: "Oklahoma City, OK", source_platform: "heritageplace", currency: "USD", slug: "fall-sale-2017" },
+  pink26: { sale_name: "Pink Buckle Elite Sale 2026", sale_date: "2026-05-15", sale_location: "Guthrie, OK", source_platform: "pinkbuckle", currency: "USD", slug: "elite-sale-2026" },
+  wb26: { sale_name: "Western Bloodstock Online Select Sale 2026", sale_date: "2026-09-12", sale_location: "Online", source_platform: "westernbloodstock", currency: "USD", slug: "online-select-2026" },
+  arq26: { sale_name: "Arqana August Yearling Sale 2026", sale_date: "2026-08-15", sale_location: "Deauville, France", source_platform: "arqana", currency: "EUR", slug: "august-yearling-2026" },
+  kee26: { sale_name: "Keeneland September Yearling Sale 2026", sale_date: "2026-09-14", sale_location: "Lexington, KY", source_platform: "keeneland", currency: "USD", slug: "september-2026" },
+  fasig26: { sale_name: "Fasig-Tipton Saratoga Select Yearling Sale 2026", sale_date: "2026-08-10", sale_location: "Saratoga Springs, NY", source_platform: "fasigtipton", currency: "USD", slug: "saratoga-2026" },
+};
+export const SITE = { heritageplace: "https://www.heritageplace.com", pinkbuckle: "https://www.pinkbuckle.com", westernbloodstock: "https://www.westernbloodstock.com",
+  arqana: "https://www.arqana.com", keeneland: "https://www.keeneland.com", fasigtipton: "https://www.fasigtipton.com" };
+// [sale, hip, horse, sire, dam, sex, foal year, price, status, in foal to]
+export const RAW = [
+  ["hpFall26", "112", "SAMPLE SILVER CREEK", "SAMPLE DUSTY DRIFTER", "SAMPLE SILVER GROVE", "F", 2025, 34000, "Sold"],
+  ["hpFall26", "118", "SAMPLE PRAIRIE ECHO", "SAMPLE DUSTY DRIFTER", "SAMPLE PRAIRIE BLAZE", "C", 2025, 27500, "Sold"],
+  ["hpFall26", "131", "SAMPLE EMBER FALCON", "SAMPLE DUSTY DRIFTER", "SAMPLE QUIET DRIFTER", "F", 2025, 18000, "RNA"],
+  ["hpFall26", "144", "SAMPLE SILVER DRIFTER", "SAMPLE RUSTY DRIFTER", "SAMPLE BRISK HOLLOW", "G", 2025, 22500, "Sold"],
+  ["hpFall26", "152", "SAMPLE EMBER ECHO", "SAMPLE RUSTY DRIFTER", "SAMPLE PRAIRIE CREEK", "F", 2025, 41000, "Sold"],
+  ["hpFall26", "167", "SAMPLE JADE GROVE", "SAMPLE HIGH GROVE", "SAMPLE PRAIRIE HOLLOW", "C", 2025, 12500, "Sold"],
+  ["hpFall26", "171", "SAMPLE HIGH ARROW", "SAMPLE HIGH GROVE", "SAMPLE NOBLE ECHO", "F", 2025, 9500, "Sold"],
+  ["hpFall26", "188", "SAMPLE NOBLE HOLLOW", "SAMPLE RUSTY GROVE", "SAMPLE LONE HOLLOW", "F", 2025, 16000, "Sold"],
+  ["hpFall26", "203", "SAMPLE KEEN BLAZE", "SAMPLE LONE BLAZE", "SAMPLE OPAL ARROW", "C", 2025, null, "Out"],
+  ["hpFall26", "215", "SAMPLE PRAIRIE GROVE", "SAMPLE NOBLE GROVE", "SAMPLE JADE CREEK", "F", 2025, 52000, "Sold"],
+  ["hpFall26", "226", "SAMPLE FROSTY CREEK", "SAMPLE GOLDEN CREEK", "SAMPLE JADE DRIFTER", "C", 2025, 14500, "Sold"],
+  ["hpFall26", "239", "SAMPLE IRON HOLLOW", "SAMPLE GOLDEN HOLLOW", "SAMPLE SILVER GROVE", "F", 2025, 19500, "Sold"],
+  ["hpFall26", "244", "SAMPLE NOBLE DRIFTER", "SAMPLE GOLDEN DRIFTER", "SAMPLE BRISK DRIFTER", "F", 2025, 8000, "RNA"],
+  ["hpFall26", "251", "SAMPLE OPAL CREEK", "SAMPLE LONE CREEK", "SAMPLE EMBER GROVE", "F", 2025, 11000, "Sold"],
+  ["hpFall26", "263", "SAMPLE SILVER ECHO", "SAMPLE QUIET ECHO", "SAMPLE BRISK HOLLOW", "G", 2025, 13500, "Sold"],
+  ["hpFall26", "270", "SAMPLE QUIET ARROW", "SAMPLE LONE CREEK", "SAMPLE RUSTY ARROW", "C", 2025, 7500, "Sold"],
+  ["hpWinter26", "18", "SAMPLE DUSTY HOLLOW", "SAMPLE RUSTY GROVE", "SAMPLE RUSTY CREEK", "M", 2019, 28500, "Sold", "SAMPLE DUSTY DRIFTER"],
+  ["hpWinter26", "24", "SAMPLE OPAL BLAZE", "SAMPLE RUSTY DRIFTER", "SAMPLE MISTY BLAZE", "M", 2017, 21000, "Sold", "SAMPLE NOBLE GROVE"],
+  ["hpWinter26", "37", "SAMPLE MISTY ECHO", "SAMPLE HIGH GROVE", "SAMPLE KEEN ECHO", "M", 2016, 6500, "RNA", "SAMPLE HIGH GROVE"],
+  ["hpWinter26", "45", "SAMPLE QUIET CREEK", "SAMPLE DUSTY DRIFTER", "SAMPLE EMBER GROVE", "F", 2025, 15500, "Sold"],
+  ["hpWinter26", "52", "SAMPLE EMBER ARROW", "SAMPLE HIGH GROVE", "SAMPLE SILVER ARROW", "G", 2024, 10500, "Sold"],
+  ["hpFall25", "104", "SAMPLE EMBER DRIFTER", "SAMPLE DUSTY DRIFTER", "SAMPLE EMBER GROVE", "F", 2024, 31000, "Sold"],
+  ["hpFall25", "119", "SAMPLE OPAL ECHO", "SAMPLE DUSTY DRIFTER", "SAMPLE OPAL DRIFTER", "C", 2024, 23500, "Sold"],
+  ["hpFall25", "126", "SAMPLE FROSTY FALCON", "SAMPLE DUSTY DRIFTER", "SAMPLE LONE HOLLOW", "G", 2024, 19000, "Sold"],
+  ["hpFall25", "138", "SAMPLE FROSTY ECHO", "SAMPLE RUSTY DRIFTER", "SAMPLE BRISK HOLLOW", "F", 2024, 36500, "Sold"],
+  ["hpFall25", "149", "SAMPLE LONE GROVE", "SAMPLE HIGH GROVE", "SAMPLE PRAIRIE HOLLOW", "F", 2024, 14000, "Sold"],
+  ["hpFall25", "157", "SAMPLE IRON DRIFTER", "SAMPLE HIGH GROVE", "SAMPLE JADE DRIFTER", "C", 2024, 8500, "Sold"],
+  ["hpFall25", "164", "SAMPLE FROSTY ARROW", "SAMPLE HIGH GROVE", "SAMPLE PRAIRIE BLAZE", "G", 2024, 6000, "RNA"],
+  ["hpFall25", "172", "SAMPLE NOBLE CREEK", "SAMPLE LONE CREEK", "SAMPLE PRAIRIE CREEK", "F", 2024, 12000, "Sold"],
+  ["hpFall25", "181", "SAMPLE MISTY CREEK", "SAMPLE LONE CREEK", "SAMPLE OPAL ARROW", "C", 2024, 9000, "Sold"],
+  ["hpFall25", "195", "SAMPLE OPAL GROVE", "SAMPLE NOBLE GROVE", "SAMPLE MISTY BLAZE", "C", 2024, 47500, "Sold"],
+  ["hpFall25", "208", "SAMPLE AMBER HOLLOW", "SAMPLE RUSTY GROVE", "SAMPLE JADE CREEK", "F", 2024, 17500, "Sold"],
+  ["hpFall25", "214", "SAMPLE JADE BLAZE", "SAMPLE LONE BLAZE", "SAMPLE BRISK GROVE", "F", 2024, 25000, "Sold"],
+  ["hpFall17", "141", "SAMPLE DUSTY ECHO", "SAMPLE HIGH GROVE", "SAMPLE PRAIRIE HOLLOW", "C", 2016, 18500, "Sold"],
+  ["pink26", "7", "SAMPLE QUIET FALCON", "SAMPLE DUSTY DRIFTER", "SAMPLE RUSTY FALCON", "F", 2025, 38000, "Sold"],
+  ["pink26", "12", "SAMPLE PRAIRIE DRIFTER", "SAMPLE RUSTY DRIFTER", "SAMPLE PRAIRIE FALCON", "G", 2025, 29500, "Sold"],
+  ["pink26", "21", "SAMPLE GOLDEN ARROW", "SAMPLE HIGH GROVE", "SAMPLE SILVER FALCON", "F", 2025, 11500, "Sold"],
+  ["pink26", "30", "SAMPLE HIGH HOLLOW", "SAMPLE GOLDEN HOLLOW", "SAMPLE PRAIRIE FALCON", "F", 2025, 9000, "RNA"],
+  ["wb26", "3", "SAMPLE BRISK JUBILEE", "SAMPLE DUSTY DRIFTER", "SAMPLE DUSTY JUBILEE", "F", 2025, 26000, "Sold"],
+  ["wb26", "9", "SAMPLE KEEN HOLLOW", "SAMPLE HIGH GROVE", "SAMPLE LONE HOLLOW", "G", 2023, 13000, "Sold"],
+  ["wb26", "15", "SAMPLE HIGH CREEK", "SAMPLE GOLDEN CREEK", "SAMPLE BRISK HOLLOW", "C", 2025, null, "Out"],
+  ["arq26", "64", "SAMPLE FILLE DE SAMPLE AMBER FALCON", "SAMPLE AMBER FALCON", "SAMPLE BRISK FALCON", "F", 2025, 85000, "Sold"],
+  ["arq26", "77", "SAMPLE FILS DE SAMPLE FROSTY HOLLOW", "SAMPLE FROSTY HOLLOW", "SAMPLE KEEN ARROW", "C", 2025, 140000, "Sold"],
+  ["arq26", "91", "SAMPLE WOOTTON COLT", "SAMPLE EMBER JUBILEE", "SAMPLE AMBER GROVE", "C", 2025, 62000, "RNA"],
+  ["kee26", "412", "SAMPLE SAMPLE SIRE BOLD COLT", "SAMPLE SIRE BOLD", "SAMPLE BRISK BLAZE", "C", 2025, 450000, "Sold"],
+  ["kee26", "588", "SAMPLE SAMPLE GOLDEN BLAZE FILLY", "SAMPLE GOLDEN BLAZE", "SAMPLE NOBLE ARROW", "F", 2025, 210000, "Sold"],
+  ["fasig26", "103", "SAMPLE SAMPLE BRISK ECHO COLT", "SAMPLE BRISK ECHO", "SAMPLE GOLDEN GROVE", "C", 2025, 600000, "Sold"],
+];
+export const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const RESULTS = RAW.map(([sale, hip, horse, sire, dam, sex, foal, price, status, inFoal], i) => {
+  const s = SALES[sale];
+  return { id: `sr-${String(i + 1).padStart(4, "0")}`, hip, horse, sire, dam, sex, foal_date: String(foal), price, currency: s.currency, sale_name: s.sale_name,
+    sale_date: s.sale_date, sale_location: s.sale_location, result_status: status, in_foal_to: inFoal ?? null, source_platform: s.source_platform,
+    source_url: `${SITE[s.source_platform]}/sales/${s.slug}/hip-${hip}-${slug(horse)}` };
+});

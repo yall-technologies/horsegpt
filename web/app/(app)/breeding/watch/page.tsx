@@ -17,7 +17,7 @@ import { SourceChip } from "@core/ui/source";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { ActionForm, QuickSigns } from "@/components/breeding/action-form";
 import { Disclosure, GuidanceNote } from "@/components/breeding/bits";
-import { logSignsAction, nightSettingsAction } from "../actions";
+import { logSignsAction, nightSettingsAction } from "../actions-foal";
 
 import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Foal watch" };

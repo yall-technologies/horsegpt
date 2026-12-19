@@ -128,6 +128,25 @@ await check("key is write-only: admins never read it, the log never holds it", a
   expect((await n(`select count(*)::int n from horsegpt.audit_log where strpos(after::text, $1) > 0`, [FAKE_KEY])) === 0, "key in audit log");
 });
 
+await check("changing the address forgets the stored key; keeping it keeps the key", async () => {
+  const a = await admin(); await vaultStub(); const id = await account(a, "Pool U", 50, "https://one.example.test/v1");
+  const secrets = `select count(*)::int n from vault.secrets where name = 'horsegpt_ai_account_' || $1::text`;
+  await as("authenticated", a);
+  await db.query(SAVE, [id, "Pool U", "https://one.example.test/v1", 70, true, R]);
+  expect((await one(`select has_key from horsegpt.ai_accounts where id = $1`, [id])).has_key === true, "same address lost its key");
+  await asOwner();
+  expect((await n(secrets, [id])) === 1, "same address lost its vault secret");
+  await as("authenticated", a);
+  await db.query(SAVE, [id, "Pool U", "https://two.example.test/v1", 70, true, R]);
+  expect((await one(`select has_key from horsegpt.ai_accounts where id = $1`, [id])).has_key === false, "new address kept has_key");
+  await asOwner();
+  expect((await n(secrets, [id])) === 0, "new address kept the old vault secret");
+  expect((await n(`select count(*)::int n from horsegpt.ai_pool('fast') where account_id = $1`, [id])) === 0, "account without a key still served traffic");
+  await as("authenticated", a);
+  await db.query(`select horsegpt.admin_set_ai_account_key($1, $2, $3)`, [id, FAKE_KEY, R]);
+  expect((await one(`select has_key from horsegpt.ai_accounts where id = $1`, [id])).has_key === true, "a new key was not accepted after the change");
+});
+
 await check("pool lists healthy accounts; breaker trips after the set failures and skips the account", async () => {
   const a = await admin(); await vaultStub();
   const x = await account(a, "Pool X", 60); await account(a, "Pool Y", 40);

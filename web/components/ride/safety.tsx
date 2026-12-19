@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useId, useState } from "react";
-import { safetyAlertAction, safetyDoneAction, safetyStartAction, type FormResult } from "@/app/(app)/ride/actions";
+import type { FormResult } from "@/app/(app)/ride/actions";
+import { safetyAlertAction, safetyDoneAction, safetyStartAction } from "@/app/(app)/ride/actions-safety";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { SentNote } from "./note";
 import { Button, ButtonLink } from "@core/ui/button";

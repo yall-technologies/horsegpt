@@ -8,37 +8,12 @@ import { supabaseBrowser } from "@core/supabase/client";
 import { Photo, Badge, Button, Icon, buttonClass, cx } from "@core/ui";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { US_STATES } from "@core/config/states";
-import {
-  AD_MAX, BREEDS, DETAIL_FIELDS, DISCIPLINES, KIND_LABEL, PHOTO_BYTES, PHOTO_MAX, PRICE_MODE_LABEL, SEXES, factsLine, isHorseKind, perMonth,
-  placeLine, priceLabel, priceModesFor, priceToCents, readDetails, safeFileName, type AdFacts, type Kind,
-} from "@/lib/market/core";
+import { AD_MAX, KIND_LABEL, PHOTO_BYTES, PHOTO_MAX, PRICE_MODE_LABEL, factsLine, isHorseKind, perMonth, placeLine, priceLabel, priceModesFor, priceToCents, readDetails, safeFileName, type AdFacts, type Kind } from "@/lib/market/core";
+import { BLANK, shrink, type AdValues, type ExistingPhoto, type NewPhoto } from "./ad-form-core";
+import { DetailFields, HorseFields } from "./ad-form-fields";
 
-export type AdValues = {
-  title: string; description: string; price: string; price_mode: string; breed: string; sex: string; color: string; foal_year: string; height: string;
-  disciplines: string[]; sire: string; dam: string; city: string; state: string; video_url: string; share_records: boolean; animal_id: string;
-  registry_horse_id: string; profile_id: string; details: Record<string, unknown>;
-};
-export type ExistingPhoto = { path: string; url: string | null };
-type NewPhoto = { key: string; file: File; url: string };
+export type { AdValues, ExistingPhoto } from "./ad-form-core";
 
-const BLANK: AdValues = { title: "", description: "", price: "", price_mode: "", breed: "", sex: "", color: "", foal_year: "", height: "", disciplines: [],
-  sire: "", dam: "", city: "", state: "", video_url: "", share_records: false, animal_id: "", registry_horse_id: "", profile_id: "", details: {} };
-
-// Phone photos are big: shrink to 2000 px JPEG in the browser before sending, so posting stays quick on a weak signal.
-async function shrink(f: File): Promise<File> {
-  if (!/^image\/(jpeg|png|webp)$/.test(f.type) || f.size < 1_200_000) return f;
-  try {
-    const bmp = await createImageBitmap(f);
-    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.85));
-    return blob ? new File([blob], f.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : f;
-  } catch {
-    return f;
-  }
-}
 
 export function AdForm({ kind, userId, listingId, newId, values, photos, horses, profiles, fromHorse, autoWrite, priceNote }: {
   kind: Kind; userId: string; listingId: string | null; newId: string; values?: Partial<AdValues>; photos?: ExistingPhoto[];
@@ -213,62 +188,8 @@ export function AdForm({ kind, userId, listingId, newId, values, photos, horses,
           <TextInput id="ad-title" name="title" defaultValue={v.title} maxLength={120} required aria-invalid={Boolean(err.title)} aria-describedby={err.title ? "ad-title-err" : undefined} />
           {err.title && <p id="ad-title-err" className="font-semibold text-error">{err.title}</p>}
         </Field>
-        {horse && (
-          <div className="grid gap-4 md:grid-cols-2">
-            <Field label="Breed" htmlFor="ad-breed">
-              <TextInput id="ad-breed" name="breed" list="breeds" defaultValue={v.breed} maxLength={40} />
-              <datalist id="breeds">{BREEDS.map((b) => <option key={b} value={b} />)}</datalist>
-            </Field>
-            <Field label="Sex" htmlFor="ad-sex">
-              <Select id="ad-sex" name="sex" defaultValue={v.sex.toLowerCase()}>
-                <option value="">Pick one</option>{SEXES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-              </Select>
-            </Field>
-            <Field label="Color" htmlFor="ad-color"><TextInput id="ad-color" name="color" defaultValue={v.color} maxLength={30} /></Field>
-            <Field label="Year foaled" htmlFor="ad-foal_year">
-              <TextInput id="ad-foal_year" name="foal_year" inputMode="numeric" defaultValue={v.foal_year} placeholder={String(yearNow - 8)} aria-invalid={Boolean(err.foal_year)} aria-describedby={err.foal_year ? "ad-fy-err" : undefined} />
-              {err.foal_year && <p id="ad-fy-err" className="font-semibold text-error">{err.foal_year}</p>}
-            </Field>
-            <Field label="Height in hands (optional)" htmlFor="ad-height">
-              <TextInput id="ad-height" name="height" inputMode="decimal" defaultValue={v.height} placeholder="14.3" aria-invalid={Boolean(err.height)} aria-describedby={err.height ? "ad-h-err" : undefined} />
-              {err.height && <p id="ad-h-err" className="font-semibold text-error">{err.height}</p>}
-            </Field>
-            <div className="hidden md:block" />
-            <Field label="Sire" htmlFor="ad-sire"><TextInput id="ad-sire" name="sire" defaultValue={v.sire} maxLength={80} /></Field>
-            <Field label="Dam" htmlFor="ad-dam"><TextInput id="ad-dam" name="dam" defaultValue={v.dam} maxLength={80} /></Field>
-          </div>
-        )}
-        {horse && (
-          <fieldset className="grid gap-2">
-            <legend className="mb-1 font-semibold">Disciplines</legend>
-            <div className="flex flex-wrap gap-2">
-              {DISCIPLINES.map((d) => (
-                <label key={d} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-line bg-card px-4 text-[15px] font-medium has-[:checked]:border-teal has-[:checked]:bg-teal-soft has-[:focus-visible]:outline has-[:focus-visible]:outline-2">
-                  <input type="checkbox" name="disciplines" value={d} defaultChecked={v.disciplines.includes(d)} className="h-4 w-4 accent-[var(--color-teal)]" />{d}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        )}
-        {(DETAIL_FIELDS[kind] ?? []).length > 0 && (
-          <div className="grid gap-4 md:grid-cols-2">
-            {(DETAIL_FIELDS[kind] ?? []).map((d) => {
-              const fid = `ad-d-${d.key}`;
-              const cur = v.details[d.key];
-              return (
-                <Field key={d.key} label={d.label} htmlFor={fid} hint={d.hint}>
-                  {d.type === "select" ? (
-                    <Select id={fid} name={`d_${d.key}`} defaultValue={String(cur ?? "")}><option value="">Pick one</option>{d.options!.map((o) => <option key={o} value={o}>{o}</option>)}</Select>
-                  ) : d.type === "yesno" ? (
-                    <Select id={fid} name={`d_${d.key}`} defaultValue={cur === true ? "yes" : cur === false ? "no" : ""}><option value="">Pick one</option><option value="yes">Yes</option><option value="no">No</option></Select>
-                  ) : (
-                    <TextInput id={fid} name={`d_${d.key}`} defaultValue={cur == null ? "" : String(cur)} inputMode={d.type === "number" ? "decimal" : undefined} maxLength={d.max ?? 120} aria-describedby={d.hint ? `${fid}-hint` : undefined} />
-                  )}
-                </Field>
-              );
-            })}
-          </div>
-        )}
+        {horse && <HorseFields v={v} err={err} yearNow={yearNow} />}
+        <DetailFields kind={kind} v={v} />
       </section>
 
       <section aria-labelledby="price-h" className="grid gap-3">

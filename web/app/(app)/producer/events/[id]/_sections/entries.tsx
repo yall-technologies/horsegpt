@@ -7,7 +7,7 @@ import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
-import { addEntryAction, stallAction, updateEntryAction } from "../../../office-actions";
+import { addEntryAction, stallAction, updateEntryAction } from "../../../office-actions-run";
 
 export async function EntriesSection({ a }: { a: EventAccess; tz: string }) {
   const id = a.event.id;

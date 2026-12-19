@@ -5,6 +5,15 @@ import { forgetCached, shortCached } from "@core/data/user-cache";
 import { slugify, type PaperRecord, type PlanStep } from "@/lib/events-core";
 import type { DraftFromFlyer } from "@features/uploads-documents";
 import { myHorsesRpc } from "./horses";
+import { err, eventFileUrl } from "./events-shared";
+import { EVENT_COLS, type BoardRow, type ClassRow, type DrawRow, type Division, type Entry, type EntryExtra, type EventFull, type EventPage, type Extra, type Live, type Plan, type Rsvp, type ScheduleRow, type Shift, type Sponsor, type StallBooking, type Total, type UpdateRow } from "./events-types";
+
+export * from "./events-types";
+export { eventFileUrl } from "./events-shared";
+export { gatePasses } from "./events-gate";
+export type { GatePass } from "./events-gate";
+export { createDraftFromFlyer, getDraft, saveDraft, deleteDraft } from "./events-drafts";
+export type { DraftDetail, DraftPatch } from "./events-drafts";
 
 // Member side of events, on the HorseGPT APP tables (schema horsegpt; see migration 20261216120000):
 // events, classes, class_divisions, event_extras, entries, entry_extras, stall_bookings, event_schedule, event_updates,
@@ -69,51 +78,6 @@ export async function myDrafts(): Promise<Loaded<DraftEvent>> {
 }
 
 // ---------- One event ----------
-
-export type EventFull = {
-  id: string; owner_id: string; slug: string; name: string; kind: string; disciplines: string[]; starts_on: string; ends_on: string | null;
-  venue: string | null; city: string | null; state: string | null; lat: number | null; lng: number | null; timezone: string | null;
-  entries_open_at: string | null; entries_close_at: string | null; status: string; about: string | null; flyer_path: string | null;
-  venue_map_path: string | null; payment_link: string | null; contact: string | null; added_money_cents: number;
-  arena_status: string | null; arena_note: string | null; arena_status_at: string | null;
-};
-const EVENT_COLS = "id,owner_id,slug,name,kind,disciplines,starts_on,ends_on,venue,city,state,lat,lng,timezone,entries_open_at,entries_close_at,status,about,flyer_path,venue_map_path,payment_link,contact,added_money_cents,arena_status,arena_note,arena_status_at";
-
-export type ClassRow = {
-  id: string; name: string; discipline: string | null; kind: string; division_count: number; entry_fee_cents: number; office_fee_cents: number;
-  added_money_cents: number; payback_pct: number | null; places_paid: number | null; go_rounds: number; sort: number; starts_at: string | null;
-  status: string; show_on_horsegpt: boolean; max_horses_per_rider: number | null;
-};
-export type Division = { id: string; class_id: string; division: string; sort: number; purse_cents: number | null; payout_pcts: number[] };
-export type Extra = { id: string; kind: string; label: string; price_cents: number; per_night: boolean; qty_available: number | null };
-export type ScheduleRow = { id: string; class_id: string | null; starts_at: string; label: string; arena: string | null };
-export type UpdateRow = { id: string; class_id: string | null; kind: string; message: string | null; created_at: string };
-export type Sponsor = { id: string; name: string; website: string | null; level: string | null; thanks_text: string | null };
-export type Shift = { id: string; role: string; starts_at: string; ends_at: string; volunteer_id: string | null; status: string; note: string | null };
-export type Entry = {
-  id: string; class_id: string; animal_id: string | null; horse_name: string | null; rider_name: string | null; status: string; fee_cents: number;
-  back_number: string | null; draw_position: number | null; ride_at: string | null; start_pref: string; notes: string | null; created_at: string;
-};
-export type EntryExtra = { id: string; event_extra_id: string; entry_id: string | null; qty: number; price_cents: number };
-export type StallBooking = {
-  id: string; event_extra_id: string | null; kind: string; arrive_on: string; depart_on: string; qty: number; animal_id: string | null;
-  status: string; stall_label: string | null; note: string | null;
-};
-export type Total = { entries_cents: number; extras_cents: number; stalls_cents: number; total_cents: number };
-export type Rsvp = { status: string; guests: number };
-export type Plan = { id: string; entry_id: string | null; animal_id: string | null; run_at: string; steps: PlanStep[]; notes: string | null };
-export type DrawRow = { draw_position: number; ride_at: string | null; drag_before: boolean; back_number: string | null; rider_name: string; horse_name: string; entry_status: string };
-export type BoardRow = {
-  slot: string; draw_position: number | null; rider_name: string; horse_name: string; division: string | null; place: number | null; place_label: string | null;
-  time_seconds: number | null; time_text: string | null; no_time_code: string | null; gap_seconds: number | null; time_to_beat: number | null;
-};
-export type Live = { classId: string; draw: DrawRow[]; board: BoardRow[] | null };
-
-export type EventPage = {
-  event: EventFull; mine: boolean; classes: ClassRow[]; divisions: Division[]; extras: Extra[]; schedule: ScheduleRow[]; updates: UpdateRow[];
-  sponsors: Sponsor[]; shifts: Shift[]; entries: Entry[]; entryExtras: EntryExtra[]; stalls: StallBooking[]; total: Total | null; rsvp: Rsvp | null;
-  watching: boolean; plans: Plan[]; live: Live[]; failed: boolean; userId: string;
-};
 
 export async function getEventPage(slug: string): Promise<{ page: EventPage | null; failed: boolean }> {
   if (!/^[a-z0-9-]{3,90}$/.test(slug)) return { page: null, failed: false };
@@ -183,17 +147,6 @@ export async function getEventPage(slug: string): Promise<{ page: EventPage | nu
   };
 }
 
-/** A file on the event (flyer or venue map): a short-lived link when the member may read it. */
-export async function eventFileUrl(path: string | null): Promise<string | null> {
-  if (!path) return null;
-  if (/^https:\/\//.test(path)) return path;
-  const { sb } = await db();
-  for (const bucket of ["photos", "records"]) {
-    const { data } = await sb.storage.from(bucket).createSignedUrl(path, 60 * 30);
-    if (data?.signedUrl) return data.signedUrl;
-  }
-  return null;
-}
 
 // ---------- Horses and papers ----------
 
@@ -217,11 +170,6 @@ export async function papersFor(horseIds: string[]): Promise<Loaded<PaperRecord 
 
 // ---------- Writes ----------
 
-const err = (e: { code?: string; message?: string } | null, where: string, map: [RegExp, string][] = []): { ok: false; error: string } => {
-  const msg = e?.message ?? "";
-  for (const [re, text] of map) if (re.test(msg)) return { ok: false, error: text };
-  return savedError(e, where);
-};
 const ENTRY_ERRORS: [RegExp, string][] = [
   [/HG_ENTRIES_CLOSED/, "Entries aren't open for that class right now."],
   [/HG_MAX_HORSES: (\d+)/, "That rider already has the most horses allowed in this class."],
@@ -347,87 +295,3 @@ export async function getPlan(id: string): Promise<(Plan & { event_name: string 
   return { ...(data as unknown as Plan), event_name: e?.name ?? null, venue: e ? [e.venue, e.city, e.state].filter(Boolean).join(", ") || null : null };
 }
 
-// ---------- Gate pass ----------
-
-export type GatePass = { entry: Entry & { class_name: string }; event: { name: string; slug: string; starts_on: string; ends_on: string | null; venue: string | null; timezone: string | null } };
-export async function gatePasses(slug: string): Promise<{ rows: GatePass[]; failed: boolean; found: boolean }> {
-  const { sb, userId } = await db();
-  if (!userId) return { rows: [], failed: false, found: false };
-  const ev = await sb.from("events").select("id,name,slug,starts_on,ends_on,venue,timezone").eq("slug", slug).maybeSingle();
-  if (ev.error) return { rows: [], failed: true, found: false };
-  if (!ev.data) return { rows: [], failed: false, found: false };
-  const { data, error } = await sb.from("entries")
-    .select("id,class_id,animal_id,horse_name,rider_name,status,fee_cents,back_number,draw_position,ride_at,start_pref,notes,created_at,classes(name,sort),animals(name)")
-    .eq("event_id", ev.data.id).eq("entrant_id", userId).not("status", "in", "(scratched,cancelled)").order("created_at").limit(50);
-  if (error) return { rows: [], failed: true, found: true };
-  type Row = Entry & { classes: { name: string } | null; animals: { name: string } | null };
-  return {
-    found: true, failed: false,
-    rows: ((data ?? []) as unknown as Row[]).map(({ classes, animals, ...e }) => ({ entry: { ...e, horse_name: e.horse_name ?? animals?.name ?? null, fee_cents: Number(e.fee_cents), class_name: classes?.name ?? "Class" }, event: ev.data as GatePass["event"] })),
-  };
-}
-
-// ---------- Flyer import: a draft event only the member sees ----------
-
-export async function createDraftFromFlyer(d: DraftFromFlyer, flyerPath: string | null): Promise<Saved<{ id: string; slug: string }>> {
-  const { sb, userId } = await db();
-  if (!userId) return { ok: false, error: "Sign in again to save." };
-  const slug = slugify(d.name, randomUUID());
-  const { data, error } = await sb.from("events").insert({
-    name: d.name.length >= 2 ? d.name : "Event from flyer", slug, kind: d.kind, starts_on: d.startsOn, ends_on: d.endsOn, venue: d.venue, city: d.city,
-    state: d.state, entries_close_at: d.entriesCloseAt, payment_link: d.paymentLink, contact: d.contact, about: d.about, flyer_path: flyerPath, status: "draft",
-  }).select("id,slug").single();
-  if (error || !data) return err(error, "createDraftFromFlyer", [[/HG_RATE_LIMIT/, "You've added 20 events today. Try again tomorrow."]]);
-  const ev = data as { id: string; slug: string };
-  if (d.classes.length) {
-    const { error: ce } = await sb.from("classes").insert(d.classes.map((c, n) => ({ event_id: ev.id, name: c.name, entry_fee_cents: c.feeCents, added_money_cents: c.addedCents, sort: (n + 1) * 10 })));
-    if (ce) console.error("[events] flyer classes:", ce.message);
-  }
-  if (d.extras.length) {
-    const { error: xe } = await sb.from("event_extras").insert(d.extras.map((x, n) => ({ event_id: ev.id, kind: x.kind, label: x.label, price_cents: x.priceCents, per_night: true, sort: (n + 1) * 10 })));
-    if (xe) console.error("[events] flyer extras:", xe.message);
-  }
-  return { ok: true, id: ev };
-}
-
-export type DraftDetail = { event: EventFull; classes: { id: string; name: string; entry_fee_cents: number; added_money_cents: number }[]; flyerUrl: string | null };
-export async function getDraft(id: string): Promise<DraftDetail | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const { sb, userId } = await db();
-  if (!userId) return null;
-  const { data } = await sb.from("events").select(EVENT_COLS).eq("id", id).eq("owner_id", userId).maybeSingle();
-  if (!data) return null;
-  const cl = await sb.from("classes").select("id,name,entry_fee_cents,added_money_cents").eq("event_id", id).order("sort").limit(100);
-  const event = data as EventFull;
-  return {
-    event, flyerUrl: await eventFileUrl(event.flyer_path),
-    classes: ((cl.data ?? []) as DraftDetail["classes"]).map((c) => ({ ...c, entry_fee_cents: Number(c.entry_fee_cents), added_money_cents: Number(c.added_money_cents) })),
-  };
-}
-
-export type DraftPatch = {
-  name: string; kind: string; starts_on: string; ends_on: string | null; venue: string | null; city: string | null; state: string | null;
-  entries_close_at: string | null; payment_link: string | null; contact: string | null; about: string | null;
-};
-export async function saveDraft(id: string, patch: DraftPatch, classes: { id: string | null; name: string; feeCents: number; addedCents: number; remove: boolean }[]): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return { ok: false, error: "Sign in again to save." };
-  const { data, error } = await sb.from("events").update(patch).eq("id", id).eq("owner_id", userId).select("id");
-  if (error) return err(error, "saveDraft", [[/events_dates/, "The last day must be on or after the first day."]]);
-  if (!data?.length) return { ok: false, error: "That draft wasn't found." };
-  for (const [n, c] of classes.entries()) {
-    const r = c.id
-      ? c.remove ? await sb.from("classes").delete().eq("id", c.id).eq("event_id", id)
-        : await sb.from("classes").update({ name: c.name, entry_fee_cents: c.feeCents, added_money_cents: c.addedCents }).eq("id", c.id).eq("event_id", id)
-      : c.remove || !c.name ? { error: null }
-        : await sb.from("classes").insert({ event_id: id, name: c.name, entry_fee_cents: c.feeCents, added_money_cents: c.addedCents, sort: (n + 1) * 10 });
-    if (r.error) return err(r.error, "saveDraft classes");
-  }
-  return { ok: true, id };
-}
-export async function deleteDraft(id: string): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return { ok: false, error: "Sign in again to save." };
-  const { error } = await sb.from("events").delete().eq("id", id).eq("owner_id", userId).eq("status", "draft");
-  return error ? err(error, "deleteDraft") : { ok: true, id };
-}

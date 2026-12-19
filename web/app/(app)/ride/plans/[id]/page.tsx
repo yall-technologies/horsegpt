@@ -12,7 +12,7 @@ import { getPlan, listLogs, planCalendarCount } from "@/lib/data/ride";
 import { minutesWords, mondayOf, ymdAdd } from "@/lib/ride-core";
 import { EXERCISE_BY_KEY, WEEKDAYS } from "@/lib/ride-exercises";
 import { getTz } from "@core/config/tz";
-import { deletePlanAction, planActiveAction } from "../../actions";
+import { deletePlanAction, planActiveAction } from "../../actions-plans";
 
 export const metadata: Metadata = { title: "Training plan" };
 

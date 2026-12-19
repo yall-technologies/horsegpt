@@ -7,7 +7,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Field, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
 import { DrawTable } from "./draw-table";
-import { drawAction } from "../../../office-actions";
+import { drawAction } from "../../../office-actions-run";
 
 const DRAWN = ["drawn", "running", "results_in", "final"];
 
