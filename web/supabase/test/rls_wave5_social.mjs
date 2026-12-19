@@ -172,7 +172,7 @@ await check("messages: two members talk; a third member reads nothing and can't 
   await mustFail(`select horsegpt.dm_send($1, 'sneaky')`, [t], /Thread not found/);
 });
 
-await check("under-18 rule: an adult the teen doesn't follow can't message them; after the teen follows, they can", async () => {
+await check("under-18 rule: an adult the teen doesn't follow can't message them; following does not open it (Messages M2)", async () => {
   await asOwner();
   const teen = await member({ is_18_plus: false, birth_date: birthDate(15) });
   const adult = await member();
@@ -182,7 +182,8 @@ await check("under-18 rule: an adult the teen doesn't follow can't message them;
   await follow(teen, "member", adult);
   await as("authenticated", adult);
   const rel = await one(`select * from horsegpt.social_relation($1)`, [teen]);
-  assert(rel.can_message === "ok" && rel.follows_me && !rel.i_follow, JSON.stringify(rel));
+  // Messages M2 (Dec 19): no adult-to-minor private messages, even after the teen follows.
+  assert(rel.can_message === "youth_rule" && rel.follows_me && !rel.i_follow, JSON.stringify(rel));
 });
 
 await check("report a post: admin queue has it; admin hides; author sees Hidden with the rule; others don't see it", async () => {

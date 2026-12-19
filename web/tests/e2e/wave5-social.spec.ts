@@ -1,23 +1,12 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { checkA11y, signUpMember, sql } from "./helpers";
+import { seedMember } from "./seed-member";
 
 // Wave 5 social flows on the real database (feed, posts, comments, reactions, messages, reports, blocks, mutes,
 // notification settings, who has me, hidden-post appeal, under-18 messaging rule). Each test signs up its own
 // member through the app; other members it needs are made straight in the test database with made-up names.
 
-type Seeded = { id: string; no: number; handle: string; email: string; name: string };
-
-// A member made in the database (never signs in). Adult unless a birth date is given.
-async function seedMember(first: string, birthDate?: string): Promise<Seeded> {
-  const email = `${first.toLowerCase()}-${randomUUID().slice(0, 8)}@example.test`;
-  const [inv] = await sql<{ code: string }>(`insert into horsegpt.invite_links (invitee_email_hash) values (horsegpt.email_hash($1)) returning code`, [email]);
-  const id = randomUUID();
-  const meta = { invite_code: inv.code, first_name: first, last_name: "Sample", residence_state: "TX", ...(birthDate ? { is_18_plus: false, birth_date: birthDate } : { is_18_plus: true }) };
-  await sql(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [id, email, meta]);
-  const [a] = await sql<{ member_no: string; public_handle: string }>(`select member_no, public_handle from horsegpt.accounts where user_id = $1`, [id]);
-  return { id, no: Number(a.member_no), handle: a.public_handle, email, name: `${first} S.` };
-}
 async function me(email: string) {
   // Member pages live at /members/<public handle>; the old numeric address is a 404 for other members.
   const [r] = await sql<{ id: string; member_no: string; public_handle: string }>(`select u.id, a.member_no, a.public_handle from auth.users u join horsegpt.accounts a on a.user_id = u.id where u.email = $1`, [email]);
@@ -130,11 +119,11 @@ test("message another member; a third member can't read the conversation", async
   await third.close();
 });
 
-test("under-18 rule: an adult can't start a message with a young rider who doesn't follow them", async ({ page }) => {
+test("under-18 rule: an adult can't start a private message with a young rider (only a linked parent can)", async ({ page }) => {
   const teen = await seedMember("Youth", birth(15));
   await signUpMember(page, "adult");
   await page.goto(`/messages/new?member=${teen.no}`);
-  await expect(page.getByText(/Members under 18 only get messages from people they follow/)).toBeVisible();
+  await expect(page.getByText(/Private messages between adults and members under 18 are off/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Send", exact: true })).toHaveCount(0);
   await page.goto(`/members/${teen.handle}`);
   await expect(page.getByRole("link", { name: "Message", exact: true })).toHaveCount(0);

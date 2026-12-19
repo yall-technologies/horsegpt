@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groupNameVariants, parseName } from "../../lib/name-variants.ts";
+import { groupNameVariants, parseName } from "../../src/features/my-horses/domain/name-variants.ts";
 
 const r = (name, n, slug = name) => ({ name, n, slug });
 test("parses last-first, ampersand and town forms", () => {

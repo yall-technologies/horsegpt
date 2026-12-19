@@ -259,7 +259,9 @@
    "joint_no_split",
    "is_primary",
    "can_add_records",
-   "request_note"
+   "request_note",
+   "level",
+   "preset"
   ],
   "animal_transfers": [
    "id",
@@ -305,7 +307,8 @@
    "sale_status",
    "unnamed",
    "foaled_on",
-   "audience"
+   "audience",
+   "unclaimed_since"
   ],
   "answer_cache": [
    "id",
@@ -418,8 +421,7 @@
    "visibility",
    "notes",
    "created_at",
-   "updated_at",
-   "audience"
+   "updated_at"
   ],
   "area_helpers": [
    "area_code",
@@ -456,10 +458,6 @@
    "created_at",
    "updated_at"
   ],
-  "arena_events": [
-   "arena_id",
-   "event_id"
-  ],
   "arena_layouts": [
    "id",
    "user_id",
@@ -470,36 +468,6 @@
    "length",
    "stride",
    "elements",
-   "created_at",
-   "updated_at"
-  ],
-  "arena_records": [
-   "arena_id",
-   "discipline",
-   "season",
-   "runs",
-   "best_time",
-   "best_run_id",
-   "best_horse",
-   "best_rider"
-  ],
-  "arena_regulars": [
-   "arena_id",
-   "member_id",
-   "rider_name",
-   "runs",
-   "last_run"
-  ],
-  "arenas": [
-   "id",
-   "name",
-   "city",
-   "state",
-   "pen_size",
-   "ground",
-   "pattern_notes",
-   "profile_id",
-   "updated_by",
    "created_at",
    "updated_at"
   ],
@@ -912,24 +880,6 @@
    "updated_at",
    "barn_id"
   ],
-  "challenge_members": [
-   "challenge_id",
-   "member_id",
-   "points",
-   "joined_at"
-  ],
-  "challenges": [
-   "id",
-   "creator_id",
-   "title",
-   "kind",
-   "starts_on",
-   "ends_on",
-   "barn_profile_id",
-   "audience",
-   "scored_at",
-   "created_at"
-  ],
   "chat_stops": [
    "conversation_id",
    "requested_at"
@@ -971,6 +921,14 @@
    "stripe_session_id",
    "status",
    "created_at"
+  ],
+  "chip_lookups": [
+   "id",
+   "user_id",
+   "found",
+   "animal_id",
+   "owner_told_at",
+   "at"
   ],
   "class_divisions": [
    "id",
@@ -1039,6 +997,21 @@
    "created_by",
    "created_at",
    "updated_at"
+  ],
+  "communities": [
+   "id",
+   "name",
+   "about",
+   "page_id",
+   "owner_id",
+   "created_at",
+   "hidden_at"
+  ],
+  "community_groups": [
+   "community_id",
+   "group_id",
+   "added_by",
+   "added_at"
   ],
   "contact_optouts": [
    "user_id",
@@ -1127,11 +1100,7 @@
    "killed",
    "note",
    "created_at",
-   "updated_at",
-   "results_key",
-   "results_latest_on",
-   "results_rows",
-   "results_changed_at"
+   "updated_at"
   ],
   "delegates": [
    "owner_id",
@@ -1149,6 +1118,36 @@
    "expires_at",
    "used_at",
    "used_by"
+  ],
+  "dm_themes": [
+   "key",
+   "label",
+   "color",
+   "ink",
+   "image_path",
+   "sort",
+   "active",
+   "created_at"
+  ],
+  "dna_order_events": [
+   "id",
+   "order_id",
+   "status",
+   "note",
+   "at"
+  ],
+  "dna_orders": [
+   "id",
+   "animal_id",
+   "lab",
+   "status",
+   "price_cents",
+   "sire_ok",
+   "dam_ok",
+   "papers_path",
+   "ordered_by",
+   "created_at",
+   "updated_at"
   ],
   "entries": [
    "id",
@@ -1184,18 +1183,6 @@
    "entry_id",
    "qty",
    "price_cents",
-   "created_at"
-  ],
-  "entry_fees": [
-   "id",
-   "member_id",
-   "event_id",
-   "event_name",
-   "paid_on",
-   "amount_cents",
-   "what",
-   "audience",
-   "client_uuid",
    "created_at"
   ],
   "equipment": [
@@ -1455,6 +1442,11 @@
    "created_at",
    "proposed_value"
   ],
+  "fact_fields": [
+   "field",
+   "grp",
+   "label"
+  ],
   "fact_proposals": [
    "id",
    "job_id",
@@ -1471,6 +1463,13 @@
    "reviewed_by",
    "reviewed_at",
    "created_at"
+  ],
+  "fact_source_rank": [
+   "grp",
+   "source",
+   "rank",
+   "updated_at",
+   "updated_by"
   ],
   "fact_votes": [
    "fact_id",
@@ -1501,29 +1500,6 @@
    "visibility",
    "created_at"
   ],
-  "fan_pick_entries": [
-   "pick_id",
-   "member_id",
-   "choice_win",
-   "choice_top5",
-   "points",
-   "audience",
-   "created_at"
-  ],
-  "fan_picks": [
-   "id",
-   "title",
-   "event_ref",
-   "class_name",
-   "choices",
-   "opens_at",
-   "locks_at",
-   "status",
-   "winner",
-   "top5",
-   "created_by",
-   "created_at"
-  ],
   "fan_scores": [
    "user_id",
    "result_id",
@@ -1531,12 +1507,6 @@
    "score",
    "created_at",
    "updated_at"
-  ],
-  "fan_votes": [
-   "event_ref",
-   "member_id",
-   "run_ref",
-   "created_at"
   ],
   "fantasy_picks": [
    "id",
@@ -1792,6 +1762,21 @@
    "updated_at",
    "updated_by"
   ],
+  "helper_presets": [
+   "key",
+   "label",
+   "tie_role",
+   "level",
+   "health_all",
+   "health_areas",
+   "money",
+   "days",
+   "sees",
+   "sort",
+   "active",
+   "updated_at",
+   "updated_by"
+  ],
   "helper_questions": [
    "id",
    "area_code",
@@ -1816,12 +1801,53 @@
    "active",
    "updated_at"
   ],
+  "horse_facts": [
+   "id",
+   "animal_id",
+   "field",
+   "value",
+   "source",
+   "source_ref",
+   "confirmed",
+   "state",
+   "offered_by",
+   "offered_at",
+   "decided_by",
+   "decided_at"
+  ],
+  "horse_field_locks": [
+   "animal_id",
+   "field",
+   "source",
+   "fact_id",
+   "locked_at"
+  ],
   "horse_field_settings": [
    "animal_id",
    "group_key",
    "audience",
    "set_by",
    "set_at"
+  ],
+  "horse_lent_cards": [
+   "id",
+   "animal_id",
+   "token",
+   "to_user",
+   "to_label",
+   "shows",
+   "contact_phone",
+   "notes",
+   "ends_at",
+   "ended_at",
+   "made_by",
+   "made_at"
+  ],
+  "horse_lent_opens": [
+   "id",
+   "card_id",
+   "opened_by",
+   "opened_at"
   ],
   "horse_limits": [
    "animal_id",
@@ -1844,6 +1870,19 @@
    "confirmed_at",
    "created_by",
    "created_at"
+  ],
+  "horse_media": [
+   "id",
+   "animal_id",
+   "kind",
+   "bucket",
+   "path",
+   "seconds",
+   "caption",
+   "state",
+   "added_by",
+   "created_at",
+   "hidden_at"
   ],
   "horse_revisions": [
    "id",
@@ -2341,6 +2380,13 @@
    "created_at",
    "updated_at"
   ],
+  "locked_fields": [
+   "field",
+   "locks_when",
+   "active",
+   "updated_at",
+   "updated_by"
+  ],
   "management_areas": [
    "code",
    "name",
@@ -2388,15 +2434,12 @@
    "hidden_at",
    "hidden_by"
   ],
-  "member_badges": [
-   "id",
-   "member_id",
-   "kind",
-   "ref",
-   "label",
-   "earned_at",
-   "hidden",
-   "audience"
+  "member_notes": [
+   "user_id",
+   "body",
+   "audience",
+   "created_at",
+   "expires_at"
   ],
   "member_settings": [
    "user_id",
@@ -2428,6 +2471,25 @@
    "muter",
    "target_kind",
    "target_id",
+   "created_at"
+  ],
+  "my_horses_alert_rules": [
+   "measure",
+   "app",
+   "target",
+   "alert_over",
+   "per",
+   "stop_ship",
+   "screen",
+   "active",
+   "updated_at"
+  ],
+  "my_horses_events": [
+   "id",
+   "kind",
+   "ref_kind",
+   "ref_id",
+   "payload",
    "created_at"
   ],
   "news_follows": [
@@ -2570,6 +2632,49 @@
    "created_by",
    "created_at",
    "decided_at"
+  ],
+  "ownership_real": [
+   "owned_kind",
+   "owned_id",
+   "holder_kind",
+   "holder_user",
+   "holder_group",
+   "holder_name",
+   "percent",
+   "joint",
+   "via"
+  ],
+  "ownership_requests": [
+   "id",
+   "owned_kind",
+   "owned_id",
+   "lines",
+   "requested_by",
+   "signers",
+   "signed",
+   "state",
+   "source",
+   "note",
+   "created_at",
+   "done_at"
+  ],
+  "ownership_shares": [
+   "id",
+   "owned_kind",
+   "owned_id",
+   "holder_kind",
+   "holder_user",
+   "holder_page",
+   "holder_group",
+   "holder_name",
+   "percent",
+   "joint_no_split",
+   "managing",
+   "starts_on",
+   "ended_on",
+   "change_id",
+   "source",
+   "created_at"
   ],
   "page_claims": [
    "id",
@@ -3074,38 +3179,6 @@
    "subject_ref",
    "created_at"
   ],
-  "result_alert_log": [
-   "id",
-   "member_id",
-   "target_kind",
-   "target_ref",
-   "kind",
-   "about_ref",
-   "sent_at",
-   "opened_at"
-  ],
-  "result_alerts_sent": [
-   "event_id",
-   "member_id",
-   "kind",
-   "sent_at"
-  ],
-  "result_audience_defaults": [
-   "key",
-   "label",
-   "default_audience",
-   "updated_by",
-   "updated_at"
-  ],
-  "result_briefs": [
-   "id",
-   "member_id",
-   "kind",
-   "for_date",
-   "body",
-   "sources",
-   "created_at"
-  ],
   "result_column_maps": [
    "id",
    "owner_id",
@@ -3114,60 +3187,6 @@
    "column_map",
    "created_at"
   ],
-  "result_consents": [
-   "result_id",
-   "member_id",
-   "created_at"
-  ],
-  "result_corrections": [
-   "id",
-   "member_id",
-   "source",
-   "ref",
-   "association",
-   "what",
-   "evidence_url",
-   "status",
-   "deadline",
-   "client_uuid",
-   "created_at",
-   "updated_at"
-  ],
-  "result_event_pages": [
-   "event_id",
-   "slug",
-   "audience",
-   "paused",
-   "created_by",
-   "created_at",
-   "updated_at"
-  ],
-  "result_follows": [
-   "id",
-   "member_id",
-   "target_kind",
-   "target_ref",
-   "target_label",
-   "alert_kinds",
-   "hold_until_watched",
-   "audience",
-   "created_at",
-   "pin_order",
-   "lead_minutes"
-  ],
-  "result_horse_links": [
-   "id",
-   "source",
-   "ref",
-   "animal_id",
-   "barn_name",
-   "linked_by",
-   "created_at"
-  ],
-  "result_open_days": [
-   "member_id",
-   "day"
-  ],
   "result_payouts": [
    "id",
    "result_id",
@@ -3175,23 +3194,6 @@
    "payee_name",
    "payee_profile_id",
    "amount_cents"
-  ],
-  "result_reviews": [
-   "id",
-   "run_id",
-   "kind",
-   "member_id",
-   "note",
-   "evidence_upload_id",
-   "decision",
-   "client_uuid",
-   "created_at"
-  ],
-  "result_rider_prefs": [
-   "rider_profile_id",
-   "show_initials",
-   "updated_by",
-   "updated_at"
   ],
   "result_upload_rows": [
    "id",
@@ -3280,16 +3282,6 @@
    "created_at",
    "updated_at"
   ],
-  "results_lists": [
-   "list_key",
-   "item_key",
-   "label",
-   "extra",
-   "sort",
-   "enabled",
-   "updated_by",
-   "updated_at"
-  ],
   "rider_claims": [
    "id",
    "claimer",
@@ -3315,47 +3307,6 @@
    "done_at",
    "created_at",
    "updated_at"
-  ],
-  "rider_record_claims": [
-   "id",
-   "member_id",
-   "source",
-   "ref",
-   "rider_name",
-   "member_no",
-   "status",
-   "reason",
-   "decided_by",
-   "decided_at",
-   "client_uuid",
-   "created_at"
-  ],
-  "run_media": [
-   "id",
-   "run_kind",
-   "run_ref",
-   "kind",
-   "upload_id",
-   "url",
-   "splits",
-   "member_id",
-   "audience",
-   "created_at"
-  ],
-  "run_scores": [
-   "id",
-   "run_kind",
-   "run_ref",
-   "judge_no",
-   "judge_ref",
-   "judge_name",
-   "total",
-   "parts",
-   "penalties",
-   "phase",
-   "source_url",
-   "created_by",
-   "created_at"
   ],
   "sale_events": [
    "id",
@@ -3438,19 +3389,6 @@
    "file_path",
    "file_name",
    "note",
-   "created_at"
-  ],
-  "season_goals": [
-   "id",
-   "member_id",
-   "season",
-   "kind",
-   "label",
-   "target",
-   "animal_id",
-   "board_id",
-   "audience",
-   "client_uuid",
    "created_at"
   ],
   "seller_reviews": [
@@ -3669,32 +3607,6 @@
    "money_cents",
    "created_at"
   ],
-  "standings_boards": [
-   "id",
-   "association",
-   "kind",
-   "title",
-   "board_group",
-   "season_rule",
-   "qualify_count",
-   "cut_label",
-   "official_url",
-   "sort",
-   "enabled",
-   "updated_by",
-   "updated_at"
-  ],
-  "standings_snapshots": [
-   "board_id",
-   "season",
-   "taken_at",
-   "rank",
-   "name",
-   "ref",
-   "total",
-   "results",
-   "official"
-  ],
   "stock_animals": [
    "id",
    "owner_id",
@@ -3803,6 +3715,16 @@
    "reason",
    "created_by",
    "created_at"
+  ],
+  "sync_ops": [
+   "op_id",
+   "user_id",
+   "animal_id",
+   "kind",
+   "made_at",
+   "received_at",
+   "result",
+   "kept_until"
   ],
   "system_settings": [
    "key",
@@ -3965,23 +3887,6 @@
    "notes",
    "created_at",
    "updated_at"
-  ],
-  "trivia_answers": [
-   "question_id",
-   "member_id",
-   "choice",
-   "correct",
-   "points",
-   "created_at"
-  ],
-  "trivia_questions": [
-   "id",
-   "asked_on",
-   "question",
-   "choices",
-   "answer_index",
-   "source_ref",
-   "created_at"
   ],
   "trust_levels": [
    "level",
@@ -4254,6 +4159,21 @@
    "nd",
    "lc",
    "sf"
+  ],
+  "word_labels": [
+   "list",
+   "key",
+   "language",
+   "label",
+   "aliases",
+   "updated_at"
+  ],
+  "word_list": [
+   "list",
+   "key",
+   "sort",
+   "active",
+   "created_at"
   ]
  },
  "functions": {
@@ -4441,6 +4361,26 @@
     "type": "boolean"
    }
   ],
+  "_my_horses_set": [
+   {
+    "args": [
+     "p_day",
+     "p_measure",
+     "p_dim",
+     "p_total",
+     "p_n"
+    ],
+    "required": [
+     "p_day",
+     "p_measure",
+     "p_dim",
+     "p_total",
+     "p_n"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "_occurrences": [
    {
     "args": [
@@ -4512,6 +4452,36 @@
     "type": "trigger"
    }
   ],
+  "access_give": [
+   {
+    "args": [
+     "p_animal",
+     "p_user",
+     "p_preset",
+     "p_level",
+     "p_end"
+    ],
+    "required": [
+     "p_animal",
+     "p_user",
+     "p_preset"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "access_list": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "account_active": [
    {
     "args": [
@@ -4570,28 +4540,6 @@
     ],
     "returns": "void",
     "type": "void"
-   }
-  ],
-  "admin_add_trivia": [
-   {
-    "args": [
-     "p_asked_on",
-     "p_question",
-     "p_choices",
-     "p_answer",
-     "p_source",
-     "p_reason"
-    ],
-    "required": [
-     "p_asked_on",
-     "p_question",
-     "p_choices",
-     "p_answer",
-     "p_source",
-     "p_reason"
-    ],
-    "returns": "value",
-    "type": "uuid"
    }
   ],
   "admin_ai_usage": [
@@ -4693,6 +4641,24 @@
      "before",
      "after",
      "reason"
+    ]
+   }
+  ],
+  "admin_chip_lookups": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "member",
+     "found",
+     "horse",
+     "told",
+     "at",
+     "in_hour",
+     "hour_limit"
     ]
    }
   ],
@@ -4847,22 +4813,6 @@
     "type": "void"
    }
   ],
-  "admin_decide_record_claim": [
-   {
-    "args": [
-     "p_claim",
-     "p_status",
-     "p_reason"
-    ],
-    "required": [
-     "p_claim",
-     "p_status",
-     "p_reason"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
   "admin_decide_rider_claim": [
    {
     "args": [
@@ -4876,22 +4826,6 @@
     ],
     "returns": "value",
     "type": "integer"
-   }
-  ],
-  "admin_decide_run": [
-   {
-    "args": [
-     "p_run",
-     "p_decision",
-     "p_reason"
-    ],
-    "required": [
-     "p_run",
-     "p_decision",
-     "p_reason"
-    ],
-    "returns": "value",
-    "type": "text"
    }
   ],
   "admin_directory_invite": [
@@ -5042,6 +4976,28 @@
     "type": "jsonb"
    }
   ],
+  "admin_horse_fixes": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "animal_id",
+     "horse",
+     "field",
+     "label",
+     "suggested",
+     "current_value",
+     "note",
+     "link",
+     "locked_by",
+     "reporter",
+     "created_at"
+    ]
+   }
+  ],
   "admin_impersonation_end": [
    {
     "args": [
@@ -5099,26 +5055,6 @@
     ],
     "returns": "value",
     "type": "jsonb"
-   }
-  ],
-  "admin_open_fan_pick": [
-   {
-    "args": [
-     "p_title",
-     "p_event_ref",
-     "p_class",
-     "p_choices",
-     "p_locks"
-    ],
-    "required": [
-     "p_title",
-     "p_event_ref",
-     "p_class",
-     "p_choices",
-     "p_locks"
-    ],
-    "returns": "value",
-    "type": "uuid"
    }
   ],
   "admin_plan_counts": [
@@ -5438,36 +5374,6 @@
     "type": "void"
    }
   ],
-  "admin_save_standings_board": [
-   {
-    "args": [
-     "p_board",
-     "p_reason"
-    ],
-    "required": [
-     "p_board",
-     "p_reason"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "admin_score_fan_pick": [
-   {
-    "args": [
-     "p_pick",
-     "p_winner",
-     "p_top5"
-    ],
-    "required": [
-     "p_pick",
-     "p_winner",
-     "p_top5"
-    ],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
   "admin_set_ai_account_key": [
    {
     "args": [
@@ -5478,22 +5384,6 @@
     "required": [
      "p_id",
      "p_key",
-     "p_reason"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "admin_set_correction": [
-   {
-    "args": [
-     "p_id",
-     "p_status",
-     "p_reason"
-    ],
-    "required": [
-     "p_id",
-     "p_status",
      "p_reason"
     ],
     "returns": "void",
@@ -5620,64 +5510,6 @@
      "p_preset",
      "p_model",
      "p_priority",
-     "p_reason"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "admin_set_result_audience_default": [
-   {
-    "args": [
-     "p_key",
-     "p_audience",
-     "p_reason"
-    ],
-    "required": [
-     "p_key",
-     "p_audience",
-     "p_reason"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "admin_set_results_list_item": [
-   {
-    "args": [
-     "p_list",
-     "p_item",
-     "p_label",
-     "p_extra",
-     "p_sort",
-     "p_enabled",
-     "p_reason"
-    ],
-    "required": [
-     "p_list",
-     "p_item",
-     "p_label",
-     "p_extra",
-     "p_sort",
-     "p_enabled",
-     "p_reason"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "admin_set_results_source": [
-   {
-    "args": [
-     "p_key",
-     "p_released",
-     "p_killed",
-     "p_reason"
-    ],
-    "required": [
-     "p_key",
-     "p_released",
-     "p_killed",
      "p_reason"
     ],
     "returns": "void",
@@ -5889,6 +5721,31 @@
      "invites_sent",
      "invites_accepted",
      "paid_signups"
+    ]
+   }
+  ],
+  "admin_view_as_horses": [
+   {
+    "args": [
+     "p_member",
+     "p_reason"
+    ],
+    "required": [
+     "p_member",
+     "p_reason"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "name",
+     "barn_name",
+     "breed",
+     "sex",
+     "foal_year",
+     "level",
+     "people",
+     "changes"
     ]
    }
   ],
@@ -6168,27 +6025,6 @@
     "type": "bigint"
    }
   ],
-  "alert_targets": [
-   {
-    "args": [
-     "p_kind",
-     "p_ref",
-     "p_alert"
-    ],
-    "required": [
-     "p_kind",
-     "p_ref",
-     "p_alert"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "member_id",
-     "for_member",
-     "hold_until_watched"
-    ]
-   }
-  ],
   "animal_ancestor_set": [
    {
     "args": [
@@ -6380,6 +6216,14 @@
     "type": "integer"
    }
   ],
+  "animal_ties_level_sync": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "animal_transfer_cancel": [
    {
     "args": [
@@ -6426,6 +6270,14 @@
     "type": "text"
    }
   ],
+  "animal_words_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "animals_add_owner_tie": [
    {
     "args": [],
@@ -6434,7 +6286,31 @@
     "type": "trigger"
    }
   ],
+  "animals_claimed_clear": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "animals_locked_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "animals_log_history": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "animals_parent_typed": [
    {
     "args": [],
     "required": [],
@@ -6533,25 +6409,6 @@
     "type": "uuid"
    }
   ],
-  "answer_trivia": [
-   {
-    "args": [
-     "p_question",
-     "p_choice"
-    ],
-    "required": [
-     "p_question",
-     "p_choice"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "correct",
-     "answer_index",
-     "source_ref"
-    ]
-   }
-  ],
   "app_run_request_verify": [
    {
     "args": [
@@ -6576,36 +6433,6 @@
     ],
     "returns": "void",
     "type": "void"
-   }
-  ],
-  "app_runs_auto_check": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "app_runs_sync_audience": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "appeal_run": [
-   {
-    "args": [
-     "p_run",
-     "p_reason"
-    ],
-    "required": [
-     "p_run",
-     "p_reason"
-    ],
-    "returns": "value",
-    "type": "text"
    }
   ],
   "apply_day_one_follows": [
@@ -6793,24 +6620,6 @@
     ],
     "returns": "void",
     "type": "void"
-   }
-  ],
-  "award_badge": [
-   {
-    "args": [
-     "p_member",
-     "p_kind",
-     "p_ref",
-     "p_label"
-    ],
-    "required": [
-     "p_member",
-     "p_kind",
-     "p_ref",
-     "p_label"
-    ],
-    "returns": "value",
-    "type": "boolean"
    }
   ],
   "barn_announce": [
@@ -7059,6 +6868,49 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "birthday_mine": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "month",
+     "day",
+     "share"
+    ]
+   }
+  ],
+  "birthday_nudges": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "name",
+     "member_no",
+     "years"
+    ]
+   }
+  ],
+  "birthday_set": [
+   {
+    "args": [
+     "p_month",
+     "p_day",
+     "p_share"
+    ],
+    "required": [
+     "p_month",
+     "p_day"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "blocked_by_me": [
@@ -7585,6 +7437,294 @@
     "type": "bigint"
    }
   ],
+  "call_active": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "people",
+     "started_at"
+    ]
+   }
+  ],
+  "call_allowed": [
+   {
+    "args": [
+     "p_thread_kind",
+     "p_kind"
+    ],
+    "required": [
+     "p_thread_kind",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "call_decline": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_finish": [
+   {
+    "args": [
+     "p_call",
+     "p_reason"
+    ],
+    "required": [
+     "p_call",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_hand": [
+   {
+    "args": [
+     "p_call",
+     "p_up"
+    ],
+    "required": [
+     "p_call",
+     "p_up"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_join": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "call_leave": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_may": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "call_note": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_recap_add": [
+   {
+    "args": [
+     "p_call",
+     "p_text"
+    ],
+    "required": [
+     "p_call",
+     "p_text"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_recap_consent": [
+   {
+    "args": [
+     "p_call",
+     "p_yes"
+    ],
+    "required": [
+     "p_call",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_recap_get": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "summary",
+     "todos",
+     "transcript",
+     "created_at"
+    ]
+   }
+  ],
+  "call_recap_ready": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "call_recap_save": [
+   {
+    "args": [
+     "p_call",
+     "p_summary",
+     "p_todos"
+    ],
+    "required": [
+     "p_call",
+     "p_summary",
+     "p_todos"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_recap_status": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "agreed",
+     "people",
+     "mine",
+     "ready",
+     "made"
+    ]
+   }
+  ],
+  "call_recap_text": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "name",
+     "text"
+    ]
+   }
+  ],
+  "call_start": [
+   {
+    "args": [
+     "p_thread",
+     "p_kind"
+    ],
+    "required": [
+     "p_thread",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "call_state": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "thread_id",
+     "thread_kind",
+     "kind",
+     "started_by_me",
+     "started_at",
+     "answered_at",
+     "ended_at",
+     "end_reason",
+     "me",
+     "people"
+    ]
+   }
+  ],
+  "call_was_on": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "calls_ring_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "can_act_for": [
    {
     "args": [
@@ -8062,18 +8202,6 @@
     ]
    }
   ],
-  "challenge_visible": [
-   {
-    "args": [
-     "p_challenge"
-    ],
-    "required": [
-     "p_challenge"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
   "chat_add_message": [
    {
     "args": [
@@ -8445,6 +8573,103 @@
     "type": "trigger"
    }
   ],
+  "checkin_close": [
+   {
+    "args": [
+     "p_id",
+     "p_ok"
+    ],
+    "required": [
+     "p_id",
+     "p_ok"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "checkin_ping": [
+   {
+    "args": [
+     "p_id",
+     "p_lat",
+     "p_lng"
+    ],
+    "required": [
+     "p_id",
+     "p_lat",
+     "p_lng"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "checkin_start": [
+   {
+    "args": [
+     "p_contact",
+     "p_due_at",
+     "p_mode",
+     "p_destination"
+    ],
+    "required": [
+     "p_contact",
+     "p_due_at"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "checkin_view": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "mine",
+     "member_name",
+     "contact_name",
+     "mode",
+     "destination",
+     "due_at",
+     "status",
+     "last_lat",
+     "last_lng",
+     "last_at"
+    ]
+   }
+  ],
+  "checkins_mine": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "contact_name",
+     "mode",
+     "destination",
+     "due_at",
+     "status"
+    ]
+   }
+  ],
+  "checkins_run": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "checklist_all_done": [
    {
     "args": [
@@ -8497,6 +8722,20 @@
     "type": "boolean"
    }
   ],
+  "chip_tell_owner": [
+   {
+    "args": [
+     "p_lookup",
+     "p_note"
+    ],
+    "required": [
+     "p_lookup",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "claim_page": [
    {
     "args": [
@@ -8514,26 +8753,6 @@
      "claim_id",
      "website_code"
     ]
-   }
-  ],
-  "claim_rider_record": [
-   {
-    "args": [
-     "p_source",
-     "p_ref",
-     "p_name",
-     "p_member_no",
-     "p_client"
-    ],
-    "required": [
-     "p_source",
-     "p_ref",
-     "p_name",
-     "p_member_no",
-     "p_client"
-    ],
-    "returns": "value",
-    "type": "uuid"
    }
   ],
   "class_finalize": [
@@ -8758,6 +8977,62 @@
     "type": "uuid"
    }
   ],
+  "communities_mine": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "groups",
+     "mine"
+    ]
+   }
+  ],
+  "community_create": [
+   {
+    "args": [
+     "p_name",
+     "p_about",
+     "p_page"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "community_group_set": [
+   {
+    "args": [
+     "p_community",
+     "p_group",
+     "p_in"
+    ],
+    "required": [
+     "p_community",
+     "p_group",
+     "p_in"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "community_home": [
+   {
+    "args": [
+     "p_community"
+    ],
+    "required": [
+     "p_community"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "community_name": [
    {
     "args": [
@@ -8801,6 +9076,32 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "contact_note_get": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "contact_note_set": [
+   {
+    "args": [
+     "p_user",
+     "p_body"
+    ],
+    "required": [
+     "p_user",
+     "p_body"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "contact_optout_set": [
@@ -9045,6 +9346,125 @@
     "type": "text"
    }
   ],
+  "dm_ai_ok": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_ai_prefs": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "summaries_on",
+     "chosen"
+    ]
+   }
+  ],
+  "dm_ai_prefs_set": [
+   {
+    "args": [
+     "p_summaries_on"
+    ],
+    "required": [
+     "p_summaries_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_album_add": [
+   {
+    "args": [
+     "p_album",
+     "p_message",
+     "p_path"
+    ],
+    "required": [
+     "p_album",
+     "p_message",
+     "p_path"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_album_create": [
+   {
+    "args": [
+     "p_thread",
+     "p_name"
+    ],
+    "required": [
+     "p_thread",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_album_items_list": [
+   {
+    "args": [
+     "p_album"
+    ],
+    "required": [
+     "p_album"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "path",
+     "piece",
+     "mine",
+     "added_at"
+    ]
+   }
+  ],
+  "dm_album_remove": [
+   {
+    "args": [
+     "p_album",
+     "p_path"
+    ],
+    "required": [
+     "p_album",
+     "p_path"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_albums_for": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "items",
+     "cover",
+     "mine",
+     "created_at"
+    ]
+   }
+  ],
   "dm_answer_request": [
    {
     "args": [
@@ -9059,6 +9479,132 @@
     "type": "text"
    }
   ],
+  "dm_assistant_pending": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "page_id",
+     "page_name",
+     "page_kind",
+     "page_about",
+     "page_place",
+     "page_website",
+     "replies",
+     "recent"
+    ]
+   }
+  ],
+  "dm_assistant_post": [
+   {
+    "args": [
+     "p_thread",
+     "p_body"
+    ],
+    "required": [
+     "p_thread",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_attachment_ok": [
+   {
+    "args": [
+     "p_thread",
+     "p_uid",
+     "p_a"
+    ],
+    "required": [
+     "p_thread",
+     "p_uid",
+     "p_a"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_attachments_ok": [
+   {
+    "args": [
+     "p_thread",
+     "p_uid",
+     "p_attachments"
+    ],
+    "required": [
+     "p_thread",
+     "p_uid",
+     "p_attachments"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_auto_translate": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_auto_translate_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_lang"
+    ],
+    "required": [
+     "p_thread",
+     "p_lang"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_block_and_report": [
+   {
+    "args": [
+     "p_user",
+     "p_reason",
+     "p_note"
+    ],
+    "required": [
+     "p_user",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_buttons_for": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "slot",
+     "kind",
+     "label",
+     "target_app",
+     "target_path"
+    ]
+   }
+  ],
   "dm_can_message": [
    {
     "args": [
@@ -9069,6 +9615,169 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "dm_can_message_between": [
+   {
+    "args": [
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_catch_up_state": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "ai_ok",
+     "summaries_on",
+     "unread",
+     "offer",
+     "since"
+    ]
+   }
+  ],
+  "dm_chat_members": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "link",
+     "name",
+     "handle",
+     "role",
+     "label",
+     "nickname",
+     "me"
+    ]
+   }
+  ],
+  "dm_chat_prefs": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "show_typing",
+     "show_online"
+    ]
+   }
+  ],
+  "dm_chat_prefs_set": [
+   {
+    "args": [
+     "p_show_typing",
+     "p_show_online"
+    ],
+    "required": [
+     "p_show_typing",
+     "p_show_online"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_chat_thread": [
+   {
+    "args": [
+     "p_kind",
+     "p_target"
+    ],
+    "required": [
+     "p_kind",
+     "p_target"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_checklist_add": [
+   {
+    "args": [
+     "p_message",
+     "p_label"
+    ],
+    "required": [
+     "p_message",
+     "p_label"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_checklist_create": [
+   {
+    "args": [
+     "p_thread",
+     "p_title",
+     "p_items",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_title",
+     "p_items"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_checklist_tick": [
+   {
+    "args": [
+     "p_item",
+     "p_done"
+    ],
+    "required": [
+     "p_item",
+     "p_done"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_clean_labels": [
+   {
+    "args": [
+     "p_labels"
+    ],
+    "required": [
+     "p_labels"
+    ],
+    "returns": "value",
+    "type": "text[]"
+   }
+  ],
+  "dm_country_hint": [
+   {
+    "args": [
+     "p_country"
+    ],
+    "required": [
+     "p_country"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "dm_delete_message": [
@@ -9083,6 +9792,66 @@
     "type": "void"
    }
   ],
+  "dm_disappear_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "dm_disappear_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_hours"
+    ],
+    "required": [
+     "p_thread",
+     "p_hours"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_edit": [
+   {
+    "args": [
+     "p_message",
+     "p_body"
+    ],
+    "required": [
+     "p_message",
+     "p_body"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_event_share": [
+   {
+    "args": [
+     "p_thread",
+     "p_event",
+     "p_note",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_event"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_fill_mentions": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "dm_folder_ok": [
    {
     "args": [
@@ -9093,6 +9862,75 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "dm_folder_put": [
+   {
+    "args": [
+     "p_folder",
+     "p_thread",
+     "p_in"
+    ],
+    "required": [
+     "p_folder",
+     "p_thread",
+     "p_in"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_folder_remove": [
+   {
+    "args": [
+     "p_folder"
+    ],
+    "required": [
+     "p_folder"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_folder_save": [
+   {
+    "args": [
+     "p_folder",
+     "p_name",
+     "p_keyword"
+    ],
+    "required": [
+     "p_folder",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_folders_list": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "keyword",
+     "chats"
+    ]
+   }
+  ],
+  "dm_group_open": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "dm_inbox": [
@@ -9116,6 +9954,269 @@
     ]
    }
   ],
+  "dm_inbox_ex": [
+   {
+    "args": [
+     "p_box"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "kind",
+     "title",
+     "other_user",
+     "other_name",
+     "group_id",
+     "team_id",
+     "page_id",
+     "last_message_at",
+     "preview",
+     "unread",
+     "last_from_me",
+     "other_read_at",
+     "state",
+     "muted",
+     "pinned",
+     "archived"
+    ]
+   }
+  ],
+  "dm_inbox_view": [
+   {
+    "args": [
+     "p_box",
+     "p_filter",
+     "p_folder"
+    ],
+    "required": [
+     "p_box",
+     "p_filter",
+     "p_folder"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "kind",
+     "title",
+     "other_user",
+     "other_name",
+     "group_id",
+     "team_id",
+     "page_id",
+     "last_message_at",
+     "preview",
+     "unread",
+     "last_from_me",
+     "other_read_at",
+     "state",
+     "muted",
+     "pinned",
+     "archived"
+    ]
+   }
+  ],
+  "dm_invite_join": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_invite_link": [
+   {
+    "args": [
+     "p_thread",
+     "p_reset"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_invite_open": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "group_id",
+     "name",
+     "members",
+     "join_rule",
+     "in_it"
+    ]
+   }
+  ],
+  "dm_is_chat_admin": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_is_linked_parent": [
+   {
+    "args": [
+     "p_parent",
+     "p_minor"
+    ],
+    "required": [
+     "p_parent",
+     "p_minor"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_is_minor": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_label_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_link",
+     "p_label",
+     "p_nickname"
+    ],
+    "required": [
+     "p_thread",
+     "p_link",
+     "p_label",
+     "p_nickname"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_location_notice_on": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_location_notice_set": [
+   {
+    "args": [
+     "p_on"
+    ],
+    "required": [
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_location_share": [
+   {
+    "args": [
+     "p_thread",
+     "p_lat",
+     "p_lng",
+     "p_label",
+     "p_minutes",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_lat",
+     "p_lng"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_location_stop": [
+   {
+    "args": [
+     "p_message"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_location_update": [
+   {
+    "args": [
+     "p_message",
+     "p_lat",
+     "p_lng"
+    ],
+    "required": [
+     "p_message",
+     "p_lat",
+     "p_lng"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_locations_for": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "kind",
+     "lat",
+     "lng",
+     "label",
+     "expires_at",
+     "live",
+     "mine",
+     "updated_at"
+    ]
+   }
+  ],
+  "dm_locations_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "dm_mark_read": [
    {
     "args": [
@@ -9128,12 +10229,172 @@
     "type": "void"
    }
   ],
+  "dm_media": [
+   {
+    "args": [
+     "p_thread",
+     "p_kind",
+     "p_q",
+     "p_before"
+    ],
+    "required": [
+     "p_thread",
+     "p_kind"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "created_at",
+     "mine",
+     "sender_name",
+     "piece"
+    ]
+   }
+  ],
+  "dm_media_prefs": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "low_data",
+     "hd_default"
+    ]
+   }
+  ],
+  "dm_media_prefs_set": [
+   {
+    "args": [
+     "p_low_data",
+     "p_hd_default"
+    ],
+    "required": [
+     "p_low_data",
+     "p_hd_default"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_member_prefs_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_muted_until",
+     "p_pinned",
+     "p_archived"
+    ],
+    "required": [
+     "p_thread",
+     "p_muted_until",
+     "p_pinned",
+     "p_archived"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_member_protect": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "dm_member_request_state": [
    {
     "args": [],
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "dm_mention_choices": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "handle",
+     "name"
+    ]
+   }
+  ],
+  "dm_message_history": [
+   {
+    "args": [
+     "p_message"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "old_body",
+     "edited_at"
+    ]
+   }
+  ],
+  "dm_message_ok": [
+   {
+    "args": [
+     "p_message"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_message_pieces": [
+   {
+    "args": [
+     "p_message"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "mine",
+     "pieces"
+    ]
+   }
+  ],
+  "dm_message_protect": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "dm_message_texts": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "body"
+    ]
    }
   ],
   "dm_messages": [
@@ -9156,6 +10417,188 @@
      "card",
      "created_at",
      "hidden"
+    ]
+   }
+  ],
+  "dm_messages_ex": [
+   {
+    "args": [
+     "p_thread",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender",
+     "sender_name",
+     "mine",
+     "body",
+     "attachments",
+     "card",
+     "created_at",
+     "hidden",
+     "client_id",
+     "transcript"
+    ]
+   }
+  ],
+  "dm_messages_off": [
+   {
+    "args": [
+     "p_minor"
+    ],
+    "required": [
+     "p_minor"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_messages_view": [
+   {
+    "args": [
+     "p_thread",
+     "p_before",
+     "p_limit",
+     "p_root",
+     "p_topic"
+    ],
+    "required": [
+     "p_thread",
+     "p_before",
+     "p_limit",
+     "p_root",
+     "p_topic"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender",
+     "sender_name",
+     "mine",
+     "body",
+     "attachments",
+     "card",
+     "created_at",
+     "hidden",
+     "client_id",
+     "transcript",
+     "edited",
+     "format",
+     "reply_to",
+     "reply_name",
+     "reply_body",
+     "reactions",
+     "pinned",
+     "saved",
+     "thread_replies"
+    ]
+   }
+  ],
+  "dm_mirror_barn_row": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_mirror_group_row": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_new_chat_card": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "other_user",
+     "joined_month",
+     "mutual_follows",
+     "groups_in_common",
+     "follows_me",
+     "i_follow",
+     "maybe_abroad"
+    ]
+   }
+  ],
+  "dm_no_ai_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_on"
+    ],
+    "required": [
+     "p_thread",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_notify_level": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_notify_level_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_level"
+    ],
+    "required": [
+     "p_thread",
+     "p_level"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_objects_for": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "object"
     ]
    }
   ],
@@ -9183,6 +10626,291 @@
     "type": "uuid"
    }
   ],
+  "dm_owner_handover": [
+   {
+    "args": [
+     "p_thread",
+     "p_link"
+    ],
+    "required": [
+     "p_thread",
+     "p_link"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_page_auto_reply": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "dm_page_inbox_notify": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "dm_page_inbox_open": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_page_inbox_rule": [
+   {
+    "args": [
+     "p_page",
+     "p_customer"
+    ],
+    "required": [
+     "p_page",
+     "p_customer"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_page_open": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_pin": [
+   {
+    "args": [
+     "p_message",
+     "p_on"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_pins": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender_name",
+     "body",
+     "pinned_at"
+    ]
+   }
+  ],
+  "dm_poll_close": [
+   {
+    "args": [
+     "p_message"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_poll_create": [
+   {
+    "args": [
+     "p_thread",
+     "p_question",
+     "p_options",
+     "p_multi",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_question",
+     "p_options"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_poll_vote": [
+   {
+    "args": [
+     "p_message",
+     "p_options"
+    ],
+    "required": [
+     "p_message",
+     "p_options"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_protect_state": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "disappear_hours",
+     "sealed",
+     "has_minor",
+     "can_set_timer",
+     "choices",
+     "view_once_ok"
+    ]
+   }
+  ],
+  "dm_protection_get": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_protection_set": [
+   {
+    "args": [
+     "p_on"
+    ],
+    "required": [
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_react": [
+   {
+    "args": [
+     "p_message",
+     "p_emoji",
+     "p_on"
+    ],
+    "required": [
+     "p_message",
+     "p_emoji"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_realtime_ok": [
+   {
+    "args": [
+     "p_topic"
+    ],
+    "required": [
+     "p_topic"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_recap_build": [
+   {
+    "args": [
+     "p_year"
+    ],
+    "required": [
+     "p_year"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_recap_get": [
+   {
+    "args": [
+     "p_year"
+    ],
+    "required": [
+     "p_year"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "dm_remind": [
+   {
+    "args": [
+     "p_message",
+     "p_hours"
+    ],
+    "required": [
+     "p_message",
+     "p_hours"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_reminder_done": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_reminders_mine": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "message_id",
+     "thread_id",
+     "body",
+     "remind_at"
+    ]
+   }
+  ],
+  "dm_reminders_run": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "dm_requests": [
    {
     "args": [],
@@ -9202,6 +10930,183 @@
     ]
    }
   ],
+  "dm_save": [
+   {
+    "args": [
+     "p_message",
+     "p_on"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_saved_list": [
+   {
+    "args": [
+     "p_before"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "thread_id",
+     "sender_name",
+     "body",
+     "attachments",
+     "created_at",
+     "saved_at"
+    ]
+   }
+  ],
+  "dm_schedule": [
+   {
+    "args": [
+     "p_thread",
+     "p_body",
+     "p_send_at",
+     "p_repeat"
+    ],
+    "required": [
+     "p_thread",
+     "p_body",
+     "p_send_at"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_schedule_cancel": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_scheduled_mine": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "thread_id",
+     "body",
+     "send_at",
+     "repeat_rule",
+     "status",
+     "paused_reason",
+     "last_sent_at"
+    ]
+   }
+  ],
+  "dm_scheduled_run": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "sent",
+     "paused"
+    ]
+   }
+  ],
+  "dm_sealed_boxes": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "box"
+    ]
+   }
+  ],
+  "dm_sealed_keys": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "key_id",
+     "user_id",
+     "mine",
+     "public_jwk"
+    ]
+   }
+  ],
+  "dm_sealed_open": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_sealed_send": [
+   {
+    "args": [
+     "p_thread",
+     "p_box",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_box"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_search": [
+   {
+    "args": [
+     "p_q"
+    ],
+    "required": [
+     "p_q"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "message_id",
+     "kind",
+     "title",
+     "snippet",
+     "mine",
+     "created_at"
+    ]
+   }
+  ],
   "dm_send": [
    {
     "args": [
@@ -9216,6 +11121,371 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "dm_send_as": [
+   {
+    "args": [
+     "p_user",
+     "p_thread",
+     "p_body",
+     "p_attachments"
+    ],
+    "required": [
+     "p_user",
+     "p_thread",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_send_buttons": [
+   {
+    "args": [
+     "p_thread",
+     "p_body",
+     "p_buttons",
+     "p_card",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_body",
+     "p_buttons"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_send_ex": [
+   {
+    "args": [
+     "p_thread",
+     "p_body",
+     "p_attachments",
+     "p_card",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_send_v2": [
+   {
+    "args": [
+     "p_thread",
+     "p_body",
+     "p_attachments",
+     "p_card",
+     "p_client_id",
+     "p_reply_to",
+     "p_format",
+     "p_in_thread"
+    ],
+    "required": [
+     "p_thread",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_send_view_once": [
+   {
+    "args": [
+     "p_thread",
+     "p_pieces",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_pieces"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_set_alt": [
+   {
+    "args": [
+     "p_message",
+     "p_path",
+     "p_alt"
+    ],
+    "required": [
+     "p_message",
+     "p_path",
+     "p_alt"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_set_transcript": [
+   {
+    "args": [
+     "p_message",
+     "p_text"
+    ],
+    "required": [
+     "p_message",
+     "p_text"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_spam_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_on"
+    ],
+    "required": [
+     "p_thread",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_storage_paths": [
+   {
+    "args": [
+     "p_thread",
+     "p_kind"
+    ],
+    "required": [
+     "p_thread",
+     "p_kind"
+    ],
+    "returns": "rows",
+    "type": "text"
+   }
+  ],
+  "dm_streak_restore": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "dm_streak_track": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "dm_streaks_for": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "count",
+     "best",
+     "alive",
+     "restorable"
+    ]
+   }
+  ],
+  "dm_streaks_hidden": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_streaks_hide_set": [
+   {
+    "args": [
+     "p_hide"
+    ],
+    "required": [
+     "p_hide"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_switch_on": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_sync_from_barn": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "dm_sync_from_group": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "dm_sync_to_group": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "dm_team_open": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_text_fallback": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_theme_get": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "key",
+     "color",
+     "ink",
+     "image_path",
+     "photo"
+    ]
+   }
+  ],
+  "dm_theme_save": [
+   {
+    "args": [
+     "p_key",
+     "p_label",
+     "p_color",
+     "p_ink",
+     "p_image",
+     "p_sort",
+     "p_active"
+    ],
+    "required": [
+     "p_key",
+     "p_label",
+     "p_color",
+     "p_ink",
+     "p_image",
+     "p_sort",
+     "p_active"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_theme_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_key",
+     "p_photo"
+    ],
+    "required": [
+     "p_thread",
+     "p_key",
+     "p_photo"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_themes_list": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "key",
+     "label",
+     "color",
+     "ink",
+     "image_path",
+     "active"
+    ]
+   }
+  ],
+  "dm_thread_access": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_thread_access_for": [
+   {
+    "args": [
+     "p_user",
+     "p_thread"
+    ],
+    "required": [
+     "p_user",
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "dm_thread_card": [
@@ -9238,6 +11508,79 @@
      "blocked",
      "can_message",
      "other_read_at"
+    ]
+   }
+  ],
+  "dm_thread_has_minor": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_thread_info": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "kind",
+     "title",
+     "group_id",
+     "team_id",
+     "page_id",
+     "member_count",
+     "muted",
+     "pinned",
+     "archived"
+    ]
+   }
+  ],
+  "dm_thread_messages": [
+   {
+    "args": [
+     "p_thread",
+     "p_before",
+     "p_limit",
+     "p_root"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender",
+     "sender_name",
+     "mine",
+     "body",
+     "attachments",
+     "card",
+     "created_at",
+     "hidden",
+     "client_id",
+     "transcript",
+     "edited",
+     "format",
+     "reply_to",
+     "reply_name",
+     "reply_body",
+     "reactions",
+     "pinned",
+     "saved",
+     "thread_replies"
     ]
    }
   ],
@@ -9267,6 +11610,313 @@
      "preview",
      "unread"
     ]
+   }
+  ],
+  "dm_tight_refuses": [
+   {
+    "args": [
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_time_add": [
+   {
+    "args": [
+     "p_kind",
+     "p_seconds"
+    ],
+    "required": [
+     "p_kind",
+     "p_seconds"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_time_wanted": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_today": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
+  "dm_topic_close": [
+   {
+    "args": [
+     "p_topic",
+     "p_closed"
+    ],
+    "required": [
+     "p_topic",
+     "p_closed"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_topic_create": [
+   {
+    "args": [
+     "p_thread",
+     "p_title",
+     "p_tags"
+    ],
+    "required": [
+     "p_thread",
+     "p_title"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_topic_messages": [
+   {
+    "args": [
+     "p_topic",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_topic"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender",
+     "sender_name",
+     "mine",
+     "body",
+     "attachments",
+     "card",
+     "created_at",
+     "hidden",
+     "client_id",
+     "transcript",
+     "edited",
+     "format",
+     "reply_to",
+     "reply_name",
+     "reply_body",
+     "reactions",
+     "pinned",
+     "saved",
+     "thread_replies"
+    ]
+   }
+  ],
+  "dm_topic_post": [
+   {
+    "args": [
+     "p_topic",
+     "p_body",
+     "p_client_id",
+     "p_format"
+    ],
+    "required": [
+     "p_topic",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_topics_list": [
+   {
+    "args": [
+     "p_thread",
+     "p_tag"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "tags",
+     "closed",
+     "mine",
+     "last_at",
+     "posts",
+     "unread",
+     "older"
+    ]
+   }
+  ],
+  "dm_topics_ok": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_trust_signals": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "joined_month",
+     "mutual_follows",
+     "groups_in_common",
+     "b_follows_a",
+     "a_follows_b"
+    ]
+   }
+  ],
+  "dm_unread_for_summary": [
+   {
+    "args": [
+     "p_thread",
+     "p_since"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender_name",
+     "body",
+     "created_at"
+    ]
+   }
+  ],
+  "dm_view_once_open": [
+   {
+    "args": [
+     "p_message"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "dm_view_once_state": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "video",
+     "mine",
+     "opened",
+     "opened_count"
+    ]
+   }
+  ],
+  "dm_wants_alert": [
+   {
+    "args": [
+     "p_thread",
+     "p_link"
+    ],
+    "required": [
+     "p_thread",
+     "p_link"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_welcome": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_welcome_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_text"
+    ],
+    "required": [
+     "p_thread",
+     "p_text"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dna_order_start": [
+   {
+    "args": [
+     "p_animal",
+     "p_lab"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dna_order_step": [
+   {
+    "args": [
+     "p_order",
+     "p_status",
+     "p_note",
+     "p_sire_ok",
+     "p_dam_ok",
+     "p_papers_path"
+    ],
+    "required": [
+     "p_order",
+     "p_status",
+     "p_note",
+     "p_sire_ok",
+     "p_dam_ok",
+     "p_papers_path"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "doc_delete": [
@@ -9734,6 +12384,20 @@
     "type": "uuid"
    }
   ],
+  "fact_current": [
+   {
+    "args": [
+     "p_animal",
+     "p_field"
+    ],
+    "required": [
+     "p_animal",
+     "p_field"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "fact_dispute": [
    {
     "args": [
@@ -9749,6 +12413,26 @@
     "type": "uuid"
    }
   ],
+  "fact_offer": [
+   {
+    "args": [
+     "p_animal",
+     "p_field",
+     "p_value",
+     "p_source",
+     "p_source_ref",
+     "p_confirmed"
+    ],
+    "required": [
+     "p_animal",
+     "p_field",
+     "p_value",
+     "p_source"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "fact_pick": [
    {
     "args": [
@@ -9759,6 +12443,18 @@
     ],
     "returns": "void",
     "type": "void"
+   },
+   {
+    "args": [
+     "p_fact",
+     "p_use"
+    ],
+    "required": [
+     "p_fact",
+     "p_use"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "fact_proposals_to_known_facts": [
@@ -9802,6 +12498,20 @@
     ]
    }
   ],
+  "fact_rank": [
+   {
+    "args": [
+     "p_field",
+     "p_source"
+    ],
+    "required": [
+     "p_field",
+     "p_source"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "fact_review": [
    {
     "args": [
@@ -9811,6 +12521,28 @@
     "required": [
      "p_id",
      "p_decision"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "fact_rules_save": [
+   {
+    "args": [
+     "p_kind",
+     "p_key",
+     "p_source",
+     "p_rank",
+     "p_locks",
+     "p_active"
+    ],
+    "required": [
+     "p_kind",
+     "p_key",
+     "p_source",
+     "p_rank",
+     "p_locks",
+     "p_active"
     ],
     "returns": "void",
     "type": "void"
@@ -9846,6 +12578,26 @@
      "confirmed_by_me",
      "confirmed_at"
     ]
+   }
+  ],
+  "fact_write": [
+   {
+    "args": [
+     "p_animal",
+     "p_field",
+     "p_value",
+     "p_source",
+     "p_ref"
+    ],
+    "required": [
+     "p_animal",
+     "p_field",
+     "p_value",
+     "p_source",
+     "p_ref"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "fan_class_board": [
@@ -9915,22 +12667,6 @@
     ]
    }
   ],
-  "fan_leaderboard": [
-   {
-    "args": [
-     "p_limit"
-    ],
-    "required": [
-     "p_limit"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "member_id",
-     "points"
-    ]
-   }
-  ],
   "fan_score_set": [
    {
     "args": [
@@ -9943,22 +12679,6 @@
     ],
     "returns": "void",
     "type": "void"
-   }
-  ],
-  "fan_vote_tally": [
-   {
-    "args": [
-     "p_event"
-    ],
-    "required": [
-     "p_event"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "run_ref",
-     "votes"
-    ]
    }
   ],
   "fantasy_field": [
@@ -10135,6 +12855,18 @@
     "type": "boolean"
    }
   ],
+  "find_by_chip": [
+   {
+    "args": [
+     "p_number"
+    ],
+    "required": [
+     "p_number"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "flag_on": [
    {
     "args": [
@@ -10165,28 +12897,6 @@
      "key",
      "enabled"
     ]
-   }
-  ],
-  "follow_target": [
-   {
-    "args": [
-     "p_kind",
-     "p_ref",
-     "p_label",
-     "p_alerts",
-     "p_hold",
-     "p_audience"
-    ],
-    "required": [
-     "p_kind",
-     "p_ref",
-     "p_label",
-     "p_alerts",
-     "p_hold",
-     "p_audience"
-    ],
-    "returns": "value",
-    "type": "uuid"
    }
   ],
   "follows_member": [
@@ -10264,18 +12974,6 @@
      "expires_on",
      "result"
     ]
-   }
-  ],
-  "give_result_consent": [
-   {
-    "args": [
-     "p_result"
-    ],
-    "required": [
-     "p_result"
-    ],
-    "returns": "void",
-    "type": "void"
    }
   ],
   "glossary_search": [
@@ -10790,6 +13488,14 @@
     "type": "trigger"
    }
   ],
+  "guard_dm_page_threads": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_entries": [
    {
     "args": [],
@@ -10982,6 +13688,39 @@
     ]
    }
   ],
+  "guardian_message_controls": [
+   {
+    "args": [
+     "p_teen"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "messages_on",
+     "child_can_read",
+     "set_at"
+    ]
+   }
+  ],
+  "guardian_message_controls_set": [
+   {
+    "args": [
+     "p_teen",
+     "p_messages_on",
+     "p_child_can_read"
+    ],
+    "required": [
+     "p_teen",
+     "p_messages_on",
+     "p_child_can_read"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "guardian_my_teens": [
    {
     "args": [],
@@ -11060,6 +13799,24 @@
     ]
    }
   ],
+  "guardian_teen_dm_message_history": [
+   {
+    "args": [
+     "p_teen",
+     "p_message"
+    ],
+    "required": [
+     "p_teen",
+     "p_message"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "old_body",
+     "edited_at"
+    ]
+   }
+  ],
   "guardian_teen_dm_messages": [
    {
     "args": [
@@ -11084,6 +13841,31 @@
     ]
    }
   ],
+  "guardian_teen_dm_messages_ex": [
+   {
+    "args": [
+     "p_teen",
+     "p_thread",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_teen",
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "from_teen",
+     "sender_name",
+     "body",
+     "attachments",
+     "created_at",
+     "hidden"
+    ]
+   }
+  ],
   "guardian_teen_dm_threads": [
    {
     "args": [
@@ -11101,6 +13883,18 @@
      "last_message_at",
      "messages"
     ]
+   }
+  ],
+  "guardian_teen_insights": [
+   {
+    "args": [
+     "p_teen"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "guardian_teen_link": [
@@ -11214,6 +14008,38 @@
     "type": "horsegpt.care_helper_asks"
    }
   ],
+  "helper_preset_save": [
+   {
+    "args": [
+     "p_key",
+     "p_label",
+     "p_tie_role",
+     "p_level",
+     "p_health_all",
+     "p_health_areas",
+     "p_money",
+     "p_days",
+     "p_sees",
+     "p_sort",
+     "p_active"
+    ],
+    "required": [
+     "p_key",
+     "p_label",
+     "p_tie_role",
+     "p_level",
+     "p_health_all",
+     "p_health_areas",
+     "p_money",
+     "p_days",
+     "p_sees",
+     "p_sort",
+     "p_active"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "helper_skip": [
    {
     "args": [
@@ -11294,12 +14120,133 @@
     ]
    }
   ],
+  "horse_fields": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "horse_fix_request": [
+   {
+    "args": [
+     "p_animal",
+     "p_field",
+     "p_value",
+     "p_note",
+     "p_link"
+    ],
+    "required": [
+     "p_animal",
+     "p_field",
+     "p_value",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "horse_fix_settle": [
+   {
+    "args": [
+     "p_fix",
+     "p_accept",
+     "p_note"
+    ],
+    "required": [
+     "p_fix",
+     "p_accept"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "horse_group_ok": [
+   {
+    "args": [
+     "p_animal",
+     "p_group"
+    ],
+    "required": [
+     "p_animal",
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "horse_level": [
+   {
+    "args": [
+     "p_animal",
+     "p_user"
+    ],
+    "required": [
+     "p_animal",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "horse_links_sync": [
    {
     "args": [],
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "horse_media_add": [
+   {
+    "args": [
+     "p_animal",
+     "p_kind",
+     "p_path",
+     "p_seconds",
+     "p_caption"
+    ],
+    "required": [
+     "p_animal",
+     "p_kind",
+     "p_path",
+     "p_seconds",
+     "p_caption"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "horse_media_set": [
+   {
+    "args": [
+     "p_media",
+     "p_do",
+     "p_cover_path"
+    ],
+    "required": [
+     "p_media",
+     "p_do"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "horse_my_level": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "horse_owner_or_parent": [
@@ -11398,6 +14345,21 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "horse_unclaimed_claim": [
+   {
+    "args": [
+     "p_animal",
+     "p_proof_path",
+     "p_proof_upload_id",
+     "p_note"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "horses_placed_at": [
@@ -11981,18 +14943,6 @@
     ],
     "returns": "value",
     "type": "text"
-   }
-  ],
-  "join_challenge": [
-   {
-    "args": [
-     "p_challenge"
-    ],
-    "required": [
-     "p_challenge"
-    ],
-    "returns": "void",
-    "type": "void"
    }
   ],
   "keep_created_by": [
@@ -13085,22 +16035,62 @@
     "type": "text"
    }
   ],
-  "link_result_to_horse": [
+  "lent_card_end": [
    {
     "args": [
-     "p_source",
-     "p_ref",
-     "p_animal",
-     "p_barn_name"
+     "p_card"
     ],
     "required": [
-     "p_source",
-     "p_ref",
+     "p_card"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "lent_card_make": [
+   {
+    "args": [
      "p_animal",
-     "p_barn_name"
+     "p_to_user",
+     "p_to_label",
+     "p_days",
+     "p_shows",
+     "p_contact_phone",
+     "p_notes"
+    ],
+    "required": [
+     "p_animal",
+     "p_to_user",
+     "p_to_label",
+     "p_days",
+     "p_shows"
     ],
     "returns": "value",
-    "type": "uuid"
+    "type": "jsonb"
+   }
+  ],
+  "lent_card_open": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "lent_cards_for": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "link_target_ok": [
@@ -13230,22 +16220,6 @@
     ],
     "returns": "value",
     "type": "boolean"
-   }
-  ],
-  "make_fan_pick": [
-   {
-    "args": [
-     "p_pick",
-     "p_win",
-     "p_top5"
-    ],
-    "required": [
-     "p_pick",
-     "p_win",
-     "p_top5"
-    ],
-    "returns": "void",
-    "type": "void"
    }
   ],
   "make_unclaimed_page": [
@@ -13746,6 +16720,33 @@
     ]
    }
   ],
+  "member_storage_by_chat": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "title",
+     "kind",
+     "bytes",
+     "files"
+    ]
+   }
+  ],
+  "members_horse_card": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "memory_add": [
    {
     "args": [
@@ -14167,25 +17168,6 @@
     ]
    }
   ],
-  "my_held_runs": [
-   {
-    "args": [
-     "p_limit"
-    ],
-    "required": [
-     "p_limit"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "run_id",
-     "event_name",
-     "run_on",
-     "time_text",
-     "reasons"
-    ]
-   }
-  ],
   "my_horse_groups": [
    {
     "args": [],
@@ -14226,6 +17208,95 @@
     ]
    }
   ],
+  "my_horses_alert_rule_save": [
+   {
+    "args": [
+     "p_measure",
+     "p_target",
+     "p_alert_over",
+     "p_per",
+     "p_active"
+    ],
+    "required": [
+     "p_measure",
+     "p_target",
+     "p_alert_over",
+     "p_per",
+     "p_active"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "my_horses_alerts_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "my_horses_health": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "measure",
+     "label",
+     "unit",
+     "how",
+     "today",
+     "target",
+     "alert_over",
+     "per",
+     "stop_ship",
+     "active",
+     "state",
+     "line",
+     "sort"
+    ]
+   }
+  ],
+  "my_horses_measure_value": [
+   {
+    "args": [
+     "p_measure",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_measure",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "numeric"
+   }
+  ],
+  "my_horses_telemetry_roll": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "my_horses_track": [
+   {
+    "args": [
+     "p_measure",
+     "p_dim",
+     "p_value"
+    ],
+    "required": [
+     "p_measure"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "my_invite_counts": [
    {
     "args": [],
@@ -14259,6 +17330,18 @@
      "revoked_at",
      "expires_at",
      "status"
+    ]
+   }
+  ],
+  "my_listed_animals": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "my_role"
     ]
    }
   ],
@@ -14433,19 +17516,6 @@
     ]
    }
   ],
-  "my_run_fees": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "run_id",
-     "entry_fee_cents",
-     "proof_path"
-    ]
-   }
-  ],
   "my_service_requests": [
    {
     "args": [],
@@ -14583,6 +17653,14 @@
     "type": "boolean"
    }
   ],
+  "note_clear": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "note_list": [
    {
     "args": [
@@ -14603,6 +17681,17 @@
   "note_set": [
    {
     "args": [
+     "p_body",
+     "p_audience"
+    ],
+    "required": [
+     "p_body"
+    ],
+    "returns": "void",
+    "type": "void"
+   },
+   {
+    "args": [
      "p_kind",
      "p_id",
      "p_note"
@@ -14614,6 +17703,37 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "note_visible": [
+   {
+    "args": [
+     "p_owner",
+     "p_audience"
+    ],
+    "required": [
+     "p_owner",
+     "p_audience"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "notes_row": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "member_no",
+     "name",
+     "body",
+     "audience",
+     "created_at",
+     "mine"
+    ]
    }
   ],
   "notification_pref": [
@@ -14764,6 +17884,45 @@
     ]
    }
   ],
+  "ownership_apply": [
+   {
+    "args": [
+     "p_change"
+    ],
+    "required": [
+     "p_change"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "ownership_below": [
+   {
+    "args": [
+     "p_page",
+     "p_cap"
+    ],
+    "required": [
+     "p_page",
+     "p_cap"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "owned_kind",
+     "owned_id",
+     "depth"
+    ]
+   }
+  ],
+  "ownership_chain_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "ownership_change_answer": [
    {
     "args": [
@@ -14807,6 +17966,111 @@
     "type": "boolean"
    }
   ],
+  "ownership_pages_above": [
+   {
+    "args": [
+     "p_page",
+     "p_cap"
+    ],
+    "required": [
+     "p_page",
+     "p_cap"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "ownership_real_build": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "ownership_real_refresh": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "ownership_signer": [
+   {
+    "args": [
+     "p_kind",
+     "p_user",
+     "p_page",
+     "p_group"
+    ],
+    "required": [
+     "p_kind",
+     "p_user",
+     "p_page",
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "ownership_signers": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_lines"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_lines"
+    ],
+    "returns": "value",
+    "type": "uuid[]"
+   }
+  ],
+  "ownership_sync_from_ties": [
+   {
+    "args": [
+     "p_animal",
+     "p_source"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "ownership_tie_copy": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "ownership_total_assert": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "owns_animal": [
    {
     "args": [
@@ -14846,6 +18110,157 @@
     "type": "uuid"
    }
   ],
+  "page_answer": [
+   {
+    "args": [
+     "p_question",
+     "p_choice",
+     "p_answer"
+    ],
+    "required": [
+     "p_question"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "page_channel_counts": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "followers",
+     "text_optins"
+    ]
+   }
+  ],
+  "page_directory": [
+   {
+    "args": [
+     "p_kind",
+     "p_q"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "page_id",
+     "name",
+     "kind",
+     "slug",
+     "followers",
+     "following"
+    ]
+   }
+  ],
+  "page_inbox": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "customer_id",
+     "customer_name",
+     "last_message_at",
+     "preview",
+     "unread"
+    ]
+   }
+  ],
+  "page_qr_open": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "page_id",
+     "name",
+     "slug",
+     "following"
+    ]
+   }
+  ],
+  "page_qr_token": [
+   {
+    "args": [
+     "p_page",
+     "p_new"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "page_question_ask": [
+   {
+    "args": [
+     "p_page",
+     "p_question",
+     "p_choices"
+    ],
+    "required": [
+     "p_page",
+     "p_question"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "page_question_close": [
+   {
+    "args": [
+     "p_question"
+    ],
+    "required": [
+     "p_question"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "page_question_ok": [
+   {
+    "args": [
+     "p_question"
+    ],
+    "required": [
+     "p_question"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "page_questions_for": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "page_search": [
    {
     "args": [
@@ -14871,6 +18286,244 @@
      "verified",
      "disambiguation"
     ]
+   }
+  ],
+  "page_suggest": [
+   {
+    "args": [
+     "p_page",
+     "p_body",
+     "p_pieces"
+    ],
+    "required": [
+     "p_page",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "page_suggestion_decide": [
+   {
+    "args": [
+     "p_id",
+     "p_post",
+     "p_body"
+    ],
+    "required": [
+     "p_id",
+     "p_post"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "page_suggestions_list": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "from_name",
+     "body",
+     "pieces",
+     "status",
+     "created_at"
+    ]
+   }
+  ],
+  "page_text_recipients": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "phone"
+    ]
+   }
+  ],
+  "page_tool_set": [
+   {
+    "args": [
+     "p_page",
+     "p_tool",
+     "p_args"
+    ],
+    "required": [
+     "p_page",
+     "p_tool",
+     "p_args"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "page_tools_get": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "page_translation_put": [
+   {
+    "args": [
+     "p_message",
+     "p_lang",
+     "p_body"
+    ],
+    "required": [
+     "p_message",
+     "p_lang",
+     "p_body"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "page_translations_get": [
+   {
+    "args": [
+     "p_ids",
+     "p_lang"
+    ],
+    "required": [
+     "p_ids",
+     "p_lang"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "body"
+    ]
+   }
+  ],
+  "page_update_media": [
+   {
+    "args": [
+     "p_page",
+     "p_body",
+     "p_pieces",
+     "p_client_id"
+    ],
+    "required": [
+     "p_page",
+     "p_body",
+     "p_pieces"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "page_update_reach": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "in_app_count",
+     "text_count",
+     "sent_at"
+    ]
+   }
+  ],
+  "page_update_send": [
+   {
+    "args": [
+     "p_page",
+     "p_body",
+     "p_text",
+     "p_client_id"
+    ],
+    "required": [
+     "p_page",
+     "p_body"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "update_id",
+     "message_id",
+     "in_app_count",
+     "text_count"
+    ]
+   }
+  ],
+  "parent_candidates": [
+   {
+    "args": [
+     "p_animal",
+     "p_side"
+    ],
+    "required": [
+     "p_animal",
+     "p_side"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "foal_year",
+     "sex",
+     "unclaimed",
+     "score"
+    ]
+   }
+  ],
+  "parent_link": [
+   {
+    "args": [
+     "p_animal",
+     "p_side",
+     "p_parent"
+    ],
+    "required": [
+     "p_animal",
+     "p_side",
+     "p_parent"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "parent_unclaimed_make": [
+   {
+    "args": [
+     "p_animal",
+     "p_side"
+    ],
+    "required": [
+     "p_animal",
+     "p_side"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "parentage_trust": [
@@ -15038,22 +18691,6 @@
     ],
     "returns": "value",
     "type": "text"
-   }
-  ],
-  "pin_result_follow": [
-   {
-    "args": [
-     "p_kind",
-     "p_ref",
-     "p_order"
-    ],
-    "required": [
-     "p_kind",
-     "p_ref",
-     "p_order"
-    ],
-    "returns": "void",
-    "type": "void"
    }
   ],
   "place_bid": [
@@ -15542,6 +19179,18 @@
     ]
    }
   ],
+  "public_horse_card": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "public_horse_results": [
    {
     "args": [
@@ -15552,6 +19201,27 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "public_horse_search": [
+   {
+    "args": [
+     "p_words"
+    ],
+    "required": [
+     "p_words"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "barn_name",
+     "breed",
+     "sex",
+     "foal_year",
+     "unclaimed"
+    ]
    }
   ],
   "public_owner_ok": [
@@ -16256,30 +19926,6 @@
     "type": "text"
    }
   ],
-  "request_correction": [
-   {
-    "args": [
-     "p_source",
-     "p_ref",
-     "p_association",
-     "p_what",
-     "p_evidence",
-     "p_event_date",
-     "p_client"
-    ],
-    "required": [
-     "p_source",
-     "p_ref",
-     "p_association",
-     "p_what",
-     "p_evidence",
-     "p_event_date",
-     "p_client"
-    ],
-    "returns": "value",
-    "type": "uuid"
-   }
-  ],
   "research_cost_per_search": [
    {
     "args": [],
@@ -16404,30 +20050,6 @@
     "type": "text"
    }
   ],
-  "result_alert_opened": [
-   {
-    "args": [
-     "p_id"
-    ],
-    "required": [
-     "p_id"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "result_audience_default": [
-   {
-    "args": [
-     "p_key"
-    ],
-    "required": [
-     "p_key"
-    ],
-    "returns": "value",
-    "type": "text"
-   }
-  ],
   "result_correct": [
    {
     "args": [
@@ -16440,20 +20062,6 @@
     ],
     "returns": "value",
     "type": "uuid"
-   }
-  ],
-  "result_follows_count": [
-   {
-    "args": [
-     "p_kind",
-     "p_ref"
-    ],
-    "required": [
-     "p_kind",
-     "p_ref"
-    ],
-    "returns": "value",
-    "type": "integer"
    }
   ],
   "result_opt_in": [
@@ -16524,14 +20132,6 @@
     "type": "boolean"
    }
   ],
-  "results_alert_on_post": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
   "results_alert_targets": [
    {
     "args": [
@@ -16546,288 +20146,6 @@
      "user_id",
      "reason"
     ]
-   }
-  ],
-  "results_class_alerts": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
-  "results_digest": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
-  "results_health_alerts": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
-  "results_health_card": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "measure",
-     "label",
-     "unit",
-     "how",
-     "sort",
-     "dim",
-     "today",
-     "today_n",
-     "now_total",
-     "now_n",
-     "before_total",
-     "before_n"
-    ]
-   }
-  ],
-  "results_live_now": [
-   {
-    "args": [
-     "p_limit"
-    ],
-    "required": [
-     "p_limit"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "event_id",
-     "event_name",
-     "city",
-     "starts_on",
-     "slug",
-     "lines",
-     "unofficial",
-     "last_posted",
-     "watchers"
-    ]
-   }
-  ],
-  "results_opened": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "results_owner_active": [
-   {
-    "args": [
-     "p_user"
-    ],
-    "required": [
-     "p_user"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "results_parent_of": [
-   {
-    "args": [
-     "p_user"
-    ],
-    "required": [
-     "p_user"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "results_public_view": [
-   {
-    "args": [
-     "p_slug"
-    ],
-    "required": [
-     "p_slug"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "event_id",
-     "event_name",
-     "starts_on",
-     "city",
-     "producer",
-     "paused",
-     "class_name",
-     "division",
-     "go_round",
-     "place",
-     "tie_count",
-     "time_text",
-     "score",
-     "money_cents",
-     "no_time_code",
-     "horse_name",
-     "animal_id",
-     "rider_name",
-     "rider_profile_id",
-     "status",
-     "as_of"
-    ]
-   }
-  ],
-  "results_send_alert": [
-   {
-    "args": [
-     "p_target_kind",
-     "p_target_ref",
-     "p_alert",
-     "p_about",
-     "p_title",
-     "p_body",
-     "p_link"
-    ],
-    "required": [
-     "p_target_kind",
-     "p_target_ref",
-     "p_alert",
-     "p_about",
-     "p_title",
-     "p_body",
-     "p_link"
-    ],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
-  "results_setting_int": [
-   {
-    "args": [
-     "p_key"
-    ],
-    "required": [
-     "p_key"
-    ],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
-  "results_settings": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "key",
-     "value"
-    ]
-   }
-  ],
-  "results_source_seen": [
-   {
-    "args": [
-     "p_key",
-     "p_latest",
-     "p_rows"
-    ],
-    "required": [
-     "p_key",
-     "p_latest",
-     "p_rows"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "results_sources": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "results_key",
-     "name",
-     "released",
-     "killed",
-     "ai_allowed",
-     "updated_at",
-     "changed_at",
-     "latest_on",
-     "stale",
-     "age_minutes"
-    ]
-   }
-  ],
-  "results_sources_local_seen": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
-  "results_switch_on": [
-   {
-    "args": [
-     "p_key"
-    ],
-    "required": [
-     "p_key"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "results_switches": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "key",
-     "enabled"
-    ]
-   }
-  ],
-  "results_telemetry_roll": [
-   {
-    "args": [
-     "p_day"
-    ],
-    "required": [],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
-  "review_run": [
-   {
-    "args": [
-     "p_run",
-     "p_kind",
-     "p_note",
-     "p_evidence",
-     "p_client"
-    ],
-    "required": [
-     "p_run",
-     "p_kind",
-     "p_note",
-     "p_evidence",
-     "p_client"
-    ],
-    "returns": "value",
-    "type": "text"
    }
   ],
   "revoke_invite": [
@@ -16946,22 +20264,6 @@
     "type": "text[]"
    }
   ],
-  "run_auto_reasons": [
-   {
-    "args": [
-     "p_run"
-    ],
-    "required": [
-     "p_run"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "rule",
-     "reason"
-    ]
-   }
-  ],
   "run_booking_reminders": [
    {
     "args": [],
@@ -16976,95 +20278,6 @@
     "required": [],
     "returns": "value",
     "type": "integer"
-   }
-  ],
-  "run_media_own_video": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "run_media_remove": [
-   {
-    "args": [
-     "p_id"
-    ],
-    "required": [
-     "p_id"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "run_public_ok": [
-   {
-    "args": [
-     "p_owner",
-     "p_animal",
-     "p_rider"
-    ],
-    "required": [
-     "p_owner",
-     "p_animal",
-     "p_rider"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "run_review_apply": [
-   {
-    "args": [
-     "p_run"
-    ],
-    "required": [
-     "p_run"
-    ],
-    "returns": "value",
-    "type": "text"
-   }
-  ],
-  "run_review_state": [
-   {
-    "args": [
-     "p_run"
-    ],
-    "required": [
-     "p_run"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "confirms",
-     "flags",
-     "appeals",
-     "needed",
-     "decided"
-    ]
-   }
-  ],
-  "run_time_seconds": [
-   {
-    "args": [
-     "p_seconds",
-     "p_text"
-    ],
-    "required": [
-     "p_seconds",
-     "p_text"
-    ],
-    "returns": "value",
-    "type": "numeric"
-   }
-  ],
-  "run_visibility_default": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "text"
    }
   ],
   "safe_name": [
@@ -17155,32 +20368,6 @@
     ]
    }
   ],
-  "save_arena": [
-   {
-    "args": [
-     "p_arena",
-     "p_event"
-    ],
-    "required": [
-     "p_arena",
-     "p_event"
-    ],
-    "returns": "value",
-    "type": "uuid"
-   }
-  ],
-  "score_challenge": [
-   {
-    "args": [
-     "p_challenge"
-    ],
-    "required": [
-     "p_challenge"
-    ],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
   "scrub_pii": [
    {
     "args": [
@@ -17193,12 +20380,42 @@
     "type": "text"
    }
   ],
-  "season_goals_money_default": [
+  "sealed_key_add": [
+   {
+    "args": [
+     "p_jwk",
+     "p_label"
+    ],
+    "required": [
+     "p_jwk"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "sealed_key_revoke": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "sealed_keys_mine": [
    {
     "args": [],
     "required": [],
-    "returns": "value",
-    "type": "trigger"
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "device_label",
+     "created_at"
+    ]
    }
   ],
   "service_affiliate_events_since": [
@@ -17506,22 +20723,6 @@
     "type": "void"
    }
   ],
-  "set_follow_lead": [
-   {
-    "args": [
-     "p_kind",
-     "p_ref",
-     "p_minutes"
-    ],
-    "required": [
-     "p_kind",
-     "p_ref",
-     "p_minutes"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
   "set_handle": [
    {
     "args": [
@@ -17536,38 +20737,6 @@
     ],
     "returns": "value",
     "type": "text"
-   }
-  ],
-  "set_result_event_page": [
-   {
-    "args": [
-     "p_event",
-     "p_slug",
-     "p_audience",
-     "p_paused"
-    ],
-    "required": [
-     "p_event",
-     "p_slug",
-     "p_audience",
-     "p_paused"
-    ],
-    "returns": "value",
-    "type": "text"
-   }
-  ],
-  "set_rider_name_choice": [
-   {
-    "args": [
-     "p_rider",
-     "p_initials"
-    ],
-    "required": [
-     "p_rider",
-     "p_initials"
-    ],
-    "returns": "void",
-    "type": "void"
    }
   ],
   "setting": [
@@ -17857,6 +21026,68 @@
     ]
    }
   ],
+  "shares_for": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "shares_holder_find": [
+   {
+    "args": [
+     "p_words"
+    ],
+    "required": [
+     "p_words"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "name"
+    ]
+   }
+  ],
+  "shares_request": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_lines",
+     "p_note"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_lines"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "shares_sign": [
+   {
+    "args": [
+     "p_change",
+     "p_yes"
+    ],
+    "required": [
+     "p_change",
+     "p_yes"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "show_day_steps": [
    {
     "args": [
@@ -17871,22 +21102,6 @@
     ],
     "returns": "value",
     "type": "jsonb"
-   }
-  ],
-  "snapshot_standings": [
-   {
-    "args": [
-     "p_board",
-     "p_season",
-     "p_rows"
-    ],
-    "required": [
-     "p_board",
-     "p_season",
-     "p_rows"
-    ],
-    "returns": "value",
-    "type": "integer"
    }
   ],
   "social_animal_visible": [
@@ -18175,14 +21390,6 @@
     "type": "uuid"
    }
   ],
-  "sport_upload_sport_on": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
   "stallion_booking_request": [
    {
     "args": [
@@ -18267,26 +21474,62 @@
     "type": "trigger"
    }
   ],
-  "start_challenge": [
+  "sticker_item_add": [
    {
     "args": [
-     "p_title",
-     "p_kind",
-     "p_starts",
-     "p_ends",
-     "p_barn",
-     "p_audience"
+     "p_pack",
+     "p_path",
+     "p_label"
     ],
     "required": [
-     "p_title",
-     "p_kind",
-     "p_starts",
-     "p_ends",
-     "p_barn",
-     "p_audience"
+     "p_pack",
+     "p_path",
+     "p_label"
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "sticker_item_remove": [
+   {
+    "args": [
+     "p_item"
+    ],
+    "required": [
+     "p_item"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "sticker_pack_save": [
+   {
+    "args": [
+     "p_id",
+     "p_name",
+     "p_active"
+    ],
+    "required": [
+     "p_id",
+     "p_name",
+     "p_active"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "sticker_packs_list": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "active",
+     "items"
+    ]
    }
   ],
   "stripe_apply_event": [
@@ -18923,6 +22166,38 @@
     "type": "trigger"
    }
   ],
+  "sync_op_begin": [
+   {
+    "args": [
+     "p_op",
+     "p_animal",
+     "p_kind",
+     "p_made_at"
+    ],
+    "required": [
+     "p_op",
+     "p_animal",
+     "p_kind",
+     "p_made_at"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "sync_op_finish": [
+   {
+    "args": [
+     "p_op",
+     "p_result"
+    ],
+    "required": [
+     "p_op",
+     "p_result"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "system_settings_check": [
    {
     "args": [],
@@ -19180,22 +22455,6 @@
     "type": "void"
    }
   ],
-  "telemetry_track": [
-   {
-    "args": [
-     "p_app",
-     "p_measure",
-     "p_dim",
-     "p_value"
-    ],
-    "required": [
-     "p_app",
-     "p_measure"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
   "test_row_visible": [
    {
     "args": [
@@ -19206,6 +22465,52 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "text_list": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "name",
+     "phone"
+    ]
+   }
+  ],
+  "text_optin_set": [
+   {
+    "args": [
+     "p_page",
+     "p_on"
+    ],
+    "required": [
+     "p_page",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "text_optin_state": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "texts_on",
+     "consent_text"
+    ]
    }
   ],
   "tie_add": [
@@ -19259,6 +22564,32 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "tie_level_rank": [
+   {
+    "args": [
+     "p_level"
+    ],
+    "required": [
+     "p_level"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "tie_level_word": [
+   {
+    "args": [
+     "p_permission",
+     "p_add"
+    ],
+    "required": [
+     "p_permission",
+     "p_add"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "tie_respond": [
@@ -19369,44 +22700,6 @@
      "last_on",
      "mine"
     ]
-   }
-  ],
-  "unfollow_target": [
-   {
-    "args": [
-     "p_kind",
-     "p_ref"
-    ],
-    "required": [
-     "p_kind",
-     "p_ref"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "unlink_result_horse": [
-   {
-    "args": [
-     "p_link"
-    ],
-    "required": [
-     "p_link"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "unreview_run": [
-   {
-    "args": [
-     "p_run"
-    ],
-    "required": [
-     "p_run"
-    ],
-    "returns": "value",
-    "type": "text"
    }
   ],
   "upload_create": [
@@ -19923,6 +23216,76 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "word_fold": [
+   {
+    "args": [
+     "p_text"
+    ],
+    "required": [
+     "p_text"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "word_lists": [
+   {
+    "args": [
+     "p_language"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "word_match": [
+   {
+    "args": [
+     "p_list",
+     "p_words",
+     "p_language"
+    ],
+    "required": [
+     "p_list",
+     "p_words"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "word_save": [
+   {
+    "args": [
+     "p_list",
+     "p_key",
+     "p_language",
+     "p_label",
+     "p_aliases",
+     "p_active"
+    ],
+    "required": [
+     "p_list",
+     "p_key",
+     "p_language",
+     "p_label",
+     "p_aliases"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "youth_contact_check": [
+   {
+    "args": [
+     "p_other"
+    ],
+    "required": [
+     "p_other"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ]
  }

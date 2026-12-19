@@ -103,8 +103,12 @@ await check("Public by default: a NEW horse with a place and a NEW member page a
   expect((await n(`select count(*) n from horsegpt.animals where id = $1`, [h.id])) === 1, "new horse not readable");
   expect((await placeOf(h.id)).txt === "South barn", "new horse place not readable");
   expect((await n(`select count(*) n from horsegpt.profiles where id = $1`, [pg.id])) === 1, "new page not readable");
-  const d = await one(`select string_agg(key || '=' || default_audience, ',' order by key) s from horsegpt.visibility_defaults`);
-  expect(d.s === "new_horse=public,new_page=public,place=public", "defaults are not all Public: " + d.s);
+  // Every default starts Public; the one written exception is chip, brand, tattoo, passport and UELN numbers (lockbox
+  // ids start at Team, Kinnon's rule; My Horses W9 adds that row).
+  const d = await one(`select string_agg(key || '=' || default_audience, ',' order by key) s from horsegpt.visibility_defaults where key <> 'ids'`);
+  expect(!/=(members|team|owner)/.test(d.s) && /new_horse=public/.test(d.s) && /place=public/.test(d.s), "defaults are not all Public: " + d.s);
+  const ids = await one(`select coalesce(max(default_audience), 'team') a from horsegpt.visibility_defaults where key = 'ids'`);
+  expect(ids.a === "team", "lockbox ids should start at Team: " + ids.a);
 });
 
 await check("the starting visibility of new horses and pages comes from the admin default (logged)", async () => {

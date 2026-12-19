@@ -1,5 +1,59 @@
-// Messages: server-only door (pages, layouts, server components, route handlers).
-// Scaffold: empty until its rebuild phase moves pages and loaders here.
+// Messages (BarnLine): server-only door (pages, data loaders, and the calls other apps use to open and send).
+// Travel, Marketplace and Accounts switch to this door in the Phase 3 join-up batch.
 import "server-only";
 
-export {};
+export { MessagesGate } from "./components/messages-gate";
+export { InboxPage, inboxMetadata } from "./components/inbox-page";
+export { ConversationPage, conversationMetadata } from "./components/conversation-page";
+export { NewMessagePage, newMessageMetadata } from "./components/new-message-page";
+export { GroupChatPage, PageReplyPage, TeamChatPage, openChatMetadata } from "./components/open-chat-page";
+export { PageMessagesPage, pageMessagesMetadata } from "./components/page-messages-page";
+export { PageUpdateNewPage, pageUpdateNewMetadata } from "./components/page-update-new-page";
+export { PageTextPage, pageTextMetadata } from "./components/page-text-page";
+export { SearchPage, searchMetadata } from "./components/search-page";
+export { SavedPage, savedMetadata } from "./components/saved-page";
+export { HistoryPage, historyMetadata } from "./components/history-page";
+export { SideThreadPage, sideThreadMetadata } from "./components/side-thread-page";
+export { ChatSettingsPage, chatSettingsMetadata } from "./components/chat-settings-page";
+export { ScheduledPage, scheduledMetadata } from "./components/scheduled-page";
+export { NewObjectPage, newObjectMetadata } from "./components/new-object-page";
+export { CheckinPage, checkinMetadata } from "./components/checkin-page";
+export { CheckinViewPage, checkinViewMetadata } from "./components/checkin-view-page";
+export { MediaPage, mediaMetadata } from "./components/media-page";
+export { AlbumPage, albumMetadata } from "./components/album-page";
+export { DescribePage, describeMetadata } from "./components/describe-page";
+export { StickerManagePage, stickersMetadata } from "./components/sticker-manage-page";
+export { CallPage, callMetadata } from "./components/call-page";
+export { RecapPage, recapMetadata } from "./components/recap-page";
+export { ChatInfoPage, chatInfoMetadata } from "./components/chat-info-page";
+export { InvitePage, inviteMetadata } from "./components/invite-page";
+export { TopicsPage, topicsMetadata } from "./components/topics-page";
+export { TopicPage, topicMetadata } from "./components/topic-page";
+export { CommunitiesPage, communitiesMetadata } from "./components/communities-page";
+export { CommunityPage, communityMetadata } from "./components/community-page";
+export { FoldersPage, foldersMetadata } from "./components/folders-page";
+export { YearRecapPage, yearRecapMetadata } from "./components/year-recap-page";
+export { ParentInsightsPage, parentInsightsMetadata } from "./components/parent-insights-page";
+export { PageToolsPage, pageToolsMetadata } from "./components/page-tools-page";
+export { PageSuggestionsPage, pageSuggestionsMetadata } from "./components/page-suggestions-page";
+export { PageQrPage, pageQrMetadata } from "./components/page-qr-page";
+export { PageQrOpenPage, pageQrOpenMetadata } from "./components/page-qr-open-page";
+export { PageDirectoryPage, pageDirectoryMetadata } from "./components/page-directory-page";
+export { SharePage, shareMetadata } from "./components/share-page";
+export { StoragePage, storageMetadata } from "./components/storage-page";
+export { ThemesAdminPage, themesAdminMetadata } from "./components/themes-admin-page";
+export { ConversationLayout } from "./components/conversation-layout";
+export { quickReplyRoute } from "./components/quick-reply-route";
+export { StickerMakePage, stickerMakeMetadata } from "./components/sticker-make-page";
+export { messageJobsRoute } from "./components/message-jobs-route";
+export { openChat } from "./services/open-chat";
+export { listThreads } from "./services/list-threads";
+export { sendMessage } from "./services/send-message";
+export { startThread } from "./services/start-thread";
+export { deleteMessage } from "./services/delete-message";
+export { openThread } from "./services/open-thread";
+export { sendCard } from "./services/send-card";
+export { sendWithButtons } from "./services/send-with-buttons";
+export type { ChatButton } from "./domain/button";
+export type { Sent } from "./domain/messages-data-shared";
+export { aiSendMessageAction } from "./services/ai-send-message";
