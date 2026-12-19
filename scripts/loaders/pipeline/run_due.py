@@ -41,8 +41,9 @@ REFRESH = (  # the records layer (PR 28) links new rows to places and asks; each
     "select records.refresh_places() where to_regprocedure('records.refresh_places()') is not null;",
     "select records.refresh_asks() where to_regprocedure('records.refresh_asks()') is not null;",
 )
-SUMMARIES = (  # the app's event summary and boards; rebuilt only when a load touched the results tables
-    "set local statement_timeout = '15min'; select horsegpt_read.refresh_summaries();"
+SUMMARIES = (  # the app's event summary and boards; rebuilt only when a load touched the results tables.
+    # The _live version deletes and refills in one transaction, so readers keep the old rows until it commits.
+    "set local statement_timeout = '15min'; select horsegpt_read.refresh_summaries_live();"
 )
 BOOK = """update pipeline.sources set last_pulled_at = now(), next_pull_at = now() + repull_every,
   updated_at = now() where slug = :'slug';"""
