@@ -1,30 +1,34 @@
 """Check a load's new rows against pipeline.quality_rules and record the results.
 
 A rule applies when its field is a column of the loaded table. Site rules win over the general ones.
-A rule's row_filter (admin-set SQL condition, from pipeline.quality_rules) limits which rows it measures.
+A rule's row_filter (JSON, see row_filter.py) limits which rows it measures. The counting runs read-only
+under a time limit; only the result row is written.
 """
 
+import json
+
 import db
+import row_filter
 
 COLUMNS = """select column_name from information_schema.columns
 where table_schema = :'schema' and table_name = :'name';"""
 
-SEP = "\x1f"
-RULES = """select distinct on (field) concat_ws(chr(31), field, min_fill_pct, coalesce(row_filter, 'true'),
-  coalesce(valid_pattern, ''))
-from pipeline.quality_rules where source_slug = :'slug' or source_slug is null
-order by field, source_slug nulls last;"""
+RULES = """select json_build_object('field', field, 'min_pct', min_fill_pct, 'row_filter', row_filter,
+  'pattern', coalesce(valid_pattern, ''))
+from (select distinct on (field) * from pipeline.quality_rules
+      where source_slug = :'slug' or source_slug is null order by field, source_slug nulls last) r;"""
 
-CHECK = """with s as (
-  select count(*) n, count(:"field") filled,
-         count(*) filter (where :'pattern' <> '' and :"field"::text !~ :'pattern') bad
-  from :"schema".:"name" where pulled_at >= :'since'::timestamptz and (:row_filter))
-insert into pipeline.quality_results (load_run_id, target_table, field, rows_checked, rows_missing,
+COUNT = """set transaction read only;
+set local statement_timeout = '120s';
+select concat_ws(' ', count(*), count(t.:"field"),
+       count(*) filter (where :'pattern' <> '' and t.:"field"::text !~ :'pattern'))
+from :"schema".:"name" t where t.pulled_at >= :'since'::timestamptz and ({where});"""
+
+RECORD = """insert into pipeline.quality_results (load_run_id, target_table, field, rows_checked, rows_missing,
   rows_bad, pct_filled, min_fill_pct, passed)
-select :'run_id'::bigint, :'schema' || '.' || :'name', :'field', n, n - filled, bad,
-       case when n = 0 then 0 else round(100.0 * filled / n, 1) end, :'min_pct'::numeric,
-       n > 0 and 100.0 * filled / n >= :'min_pct'::numeric and bad = 0
-from s returning passed;"""
+select :'run_id'::bigint, :'table', :'field', :'n'::bigint, :'n'::bigint - :'filled'::bigint, :'bad'::bigint,
+       case when :'n'::bigint = 0 then 0 else round(100.0 * :'filled'::bigint / :'n'::bigint, 1) end,
+       :'min_pct'::numeric, :'passed'::boolean;"""
 
 
 def check(run_id, slug, table, since):
@@ -34,10 +38,24 @@ def check(run_id, slug, table, since):
     if "pulled_at" not in cols:
         return False
     passed_all = True
-    for field, min_pct, row_filter, pattern in (line.split(SEP, 3) for line in db.run(RULES, slug=slug)):
-        if field not in cols:
+    for rule in (json.loads(line) for line in db.run(RULES, slug=slug)):
+        if rule["field"] not in cols:
             continue
-        params = {"run_id": run_id, "schema": schema, "name": name, "field": field}
-        params.update(min_pct=min_pct, pattern=pattern, since=since, row_filter=row_filter)
-        passed_all = db.run(CHECK, **params) == ["t"] and passed_all
+        passed_all = _score(run_id, schema, name, cols, rule, since) and passed_all
     return passed_all
+
+
+def _score(run_id, schema, name, cols, rule, since):
+    """Count one rule's rows read-only, record the result, return whether it passed."""
+    field, min_pct = rule["field"], float(rule["min_pct"])
+    try:
+        where, params = row_filter.build(rule["row_filter"], cols)
+    except ValueError:
+        n = filled = bad = 0
+    else:
+        params.update(schema=schema, name=name, field=field, pattern=rule["pattern"], since=since)
+        n, filled, bad = (int(x) for x in db.run(COUNT.format(where=where), **params)[0].split())
+    passed = n > 0 and 100.0 * filled / n >= min_pct and bad == 0
+    db.run(RECORD, run_id=run_id, table=f"{schema}.{name}", field=field, n=n, filled=filled, bad=bad,
+           min_pct=min_pct, passed="true" if passed else "false")
+    return passed
