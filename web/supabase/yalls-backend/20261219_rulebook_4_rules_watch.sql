@@ -14,7 +14,9 @@ create or replace function rulebook.season_year(p text) returns int language sql
 create or replace function rulebook.refresh_rules() returns jsonb language plpgsql as $$
 declare had int := (select count(*) from rulebook.rules); n_new int; n_gone int; n_season int;
 begin
-  create temp table if not exists _r on commit drop as
+  delete from rulebook.rule_work;
+  insert into rulebook.rule_work (program_uuid, row_uuid, rule_kind, season_year, season_label, title, amount,
+    amount_text, currency, due_text, due_date, detail, source_url, content_hash)
   select p.thing_uuid as program_uuid, r.row_uuid,
          rulebook.rule_kind(coalesce(r.item, '') || ' ' || coalesce(r.detail, '')) as rule_kind,
          coalesce(rulebook.season_year(r.year), rulebook.season_year(r.item), rulebook.season_year(r.source_url)) as season_year,
@@ -36,7 +38,7 @@ begin
            r.due_text, r.due_date, r.detail, r.source_url, 'barrel_db.incentive_rules_fees', r.row_uuid, r.content_hash,
            1 + coalesce((select max(x.version) from rulebook.rules x where x.program_uuid = r.program_uuid
                          and x.title = r.title and x.season_year is not distinct from r.season_year), 0)
-    from (select distinct on (program_uuid, content_hash) * from _r order by program_uuid, content_hash) r
+    from (select distinct on (program_uuid, content_hash) * from rulebook.rule_work order by program_uuid, content_hash) r
     on conflict (program_uuid, org_uuid, content_hash) do update set last_seen = now(), valid_to = null
     returning rule_uuid, program_uuid, title, (xmax = 0) as is_new)
   insert into rulebook.changes (kind, thing_uuid, rule_uuid, detail)
@@ -46,7 +48,7 @@ begin
   with gone as (
     update rulebook.rules x set valid_to = now()
     where x.origin_table = 'barrel_db.incentive_rules_fees' and x.valid_to is null
-      and not exists (select 1 from _r where _r.program_uuid = x.program_uuid and _r.content_hash = x.content_hash)
+      and not exists (select 1 from rulebook.rule_work w where w.program_uuid = x.program_uuid and w.content_hash = x.content_hash)
     returning rule_uuid, program_uuid, title)
   insert into rulebook.changes (kind, thing_uuid, rule_uuid, detail)
   select 'rule no longer listed', program_uuid, rule_uuid, title from gone;
@@ -69,7 +71,7 @@ begin
                 and al.alias_norm = rulebook.norm(e.assoc) order by al.score desc limit 1) a on true
   on conflict (program_uuid, org_uuid, content_hash) do update set last_seen = now(), valid_to = null;
   get diagnostics n_season = row_count;
-  return jsonb_build_object('rule_lines_read', (select count(*) from _r), 'new_rules_logged', n_new,
+  return jsonb_build_object('rule_lines_read', (select count(*) from rulebook.rule_work), 'new_rules_logged', n_new,
                             'rules_gone', n_gone, 'season_event_rules', n_season,
                             'rules_current', (select count(*) from rulebook.rules where valid_to is null));
 end $$;
@@ -94,7 +96,8 @@ select url from rulebook.watch_pages where active and next_check <= now()
 order by last_checked nulls first, url limit (select rulebook.num('watch.pages_per_run'))::int;
 
 -- Reads what the watcher loaded into page_checks: a changed page logs a change and raises one open
--- rule_changed alert (GitHub issue through pipeline notify.py); a page that is gone raises rule_page_gone.
+-- schema_drift alert under rulebook_changes (a GitHub issue through pipeline notify.py: "the page changed");
+-- a page that is gone (404/410) raises one pull_failed alert. Both use the alert kinds that already exist.
 create or replace function rulebook.process_page_checks() returns jsonb language plpgsql as $$
 declare c record; w rulebook.watch_pages; changed int := 0; gone int := 0; seen int := 0;
 begin
@@ -104,11 +107,11 @@ begin
     if c.http_status in (404, 410) then
       gone := gone + 1;
       insert into rulebook.changes (kind, thing_uuid, url, detail) values ('rule page gone', w.thing_uuid, c.url, 'HTTP ' || c.http_status);
-      perform rulebook.raise_alert('rule_page_gone', c.url);
+      perform rulebook.raise_alert('pull_failed', c.url);
     elsif c.content_hash is not null and w.last_hash is not null and c.content_hash <> w.last_hash then
       changed := changed + 1;
-      insert into rulebook.changes (kind, thing_uuid, url, detail) values ('rule page changed', w.thing_uuid, c.url, left(c.excerpt, 500));
-      perform rulebook.raise_alert('rule_changed', c.url);
+      insert into rulebook.changes (kind, thing_uuid, url, detail) values ('rule page changed', w.thing_uuid, c.url, coalesce(left(c.excerpt, 500), 'page changed'));
+      perform rulebook.raise_alert('schema_drift', c.url);
     end if;
     update rulebook.watch_pages set last_status = c.http_status, last_checked = c.checked_at,
       last_hash = coalesce(c.content_hash, last_hash),
@@ -118,24 +121,30 @@ begin
     where url = c.url;
     update rulebook.page_checks set processed_at = now() where id = c.id;
   end loop;
+  perform rulebook.close_reviewed_alerts();
   return jsonb_build_object('checked', seen, 'changed', changed, 'gone', gone);
 end $$;
 
--- One open alert per kind for the watcher; repeats add the page to it instead of opening another.
+-- One open alert per kind; repeats add the page to it. The alert sits on its own source row (rulebook_changes)
+-- so the watcher's own run, which closes its alerts that did not happen again, never closes it. It closes when
+-- every page change has been reviewed (rulebook.mark_change_reviewed).
 create or replace function rulebook.raise_alert(p_kind text, p_url text) returns void language plpgsql as $$
 begin
   update pipeline.alerts set last_seen = now(), times_seen = times_seen + 1,
-    detail = left(detail || E'\n' || p_url, 4000)
-  where source_slug = 'rulebook_watch' and kind = p_kind and resolved_at is null;
+    detail = left(detail || chr(10) || p_url, 4000)
+  where source_slug = 'rulebook_changes' and kind = p_kind and resolved_at is null;
   if not found then
     insert into pipeline.alerts (source_slug, kind, detail)
-    values ('rulebook_watch', p_kind, case p_kind when 'rule_changed' then 'Rule pages changed; review in rulebook.changes:'
-                                              else 'Rule pages no longer found:' end || E'\n' || p_url);
+    values ('rulebook_changes', p_kind, case p_kind when 'schema_drift' then 'Rule pages changed; review in rulebook.changes:'
+                                                else 'Rule pages no longer found:' end || chr(10) || p_url);
   end if;
 end $$;
 
 insert into pipeline.sources (slug, name, url, kind, login, rank, repull_every, enabled, fields_wanted, client_module, note)
 values ('rulebook_watch', 'Rulebook page watcher', 'https://horsegpt.com', 'association and incentive rule pages',
         'none', 90, '1 day', true, 'page text hash, status, excerpt', 'rulebook_watch',
-        'Re-reads every rule page in rulebook.watch_pages on its own schedule (settings watch.every_days) and alerts on change.')
+        'Re-reads every rule page in rulebook.watch_pages on its own schedule (settings watch.every_days) and alerts on change.'),
+       ('rulebook_changes', 'Rulebook changes waiting for review', 'https://horsegpt.com', 'alerts only, never pulled',
+        'none', 91, '365 days', false, 'none', null,
+        'Holds the open alert for rule pages that changed or went missing until each change is reviewed.')
 on conflict (slug) do nothing;

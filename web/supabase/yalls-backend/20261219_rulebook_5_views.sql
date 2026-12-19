@@ -70,3 +70,45 @@ select * from (values
   (4, 'select rulebook.refresh_next_mention()  -- repeat until it returns 0'),
   (5, 'select rulebook.refresh_system_events()'), (6, 'select rulebook.refresh_horses()'),
   (7, 'select rulebook.refresh_rules()'), (8, 'select rulebook.refresh_watch_list()')) s(step, sql);
+
+-- Editors (Admin Studio calls these; each writes who decided and when).
+create or replace function rulebook.close_reviewed_alerts() returns integer language sql as $$
+  with c as (
+    update pipeline.alerts a set resolved_at = now()
+    where a.source_slug = 'rulebook_changes' and a.resolved_at is null
+      and not exists (select 1 from rulebook.changes ch where ch.reviewed_at is null and ch.url is not null
+                      and ch.kind = case a.kind when 'schema_drift' then 'rule page changed' else 'rule page gone' end)
+    returning 1)
+  select count(*)::int from c $$;
+
+create or replace function rulebook.mark_change_reviewed(p_id bigint, p_by text) returns integer language plpgsql as $$
+begin
+  update rulebook.changes set reviewed_by = p_by, reviewed_at = now() where id = p_id and reviewed_at is null;
+  return rulebook.close_reviewed_alerts();
+end $$;
+
+create or replace function rulebook.decide_org(p_org uuid, p_status text, p_kind text, p_by text) returns void
+language sql as $$
+  update rulebook.orgs set status = p_status, kind = coalesce(p_kind, kind), kind_score = 1, updated_by = p_by,
+    updated_at = now() where thing_uuid = p_org $$;
+
+-- Two orgs that are the same: the second points at the first and its aliases and links move over.
+create or replace function rulebook.merge_org(p_keep uuid, p_into_keep uuid, p_by text) returns void
+language plpgsql as $$
+begin
+  insert into rulebook.aliases (alias_norm, target_kind, thing_uuid, alias_raw, method, score)
+  select alias_norm, target_kind, p_keep, alias_raw, 'merged by ' || p_by, score from rulebook.aliases
+  where thing_uuid = p_into_keep on conflict do nothing;
+  insert into rulebook.links (subject_uuid, subject_table, rel, object_uuid, score, method, evidence, season, status,
+                              decided_by, decided_at)
+  select subject_uuid, subject_table, rel, p_keep, score, method, evidence, season, status, p_by, now()
+  from rulebook.links where object_uuid = p_into_keep on conflict do nothing;
+  update rulebook.links set status = 'rejected', decided_by = p_by, decided_at = now() where object_uuid = p_into_keep;
+  update rulebook.orgs set merged_into = p_keep, updated_by = p_by, updated_at = now() where thing_uuid = p_into_keep;
+end $$;
+
+create or replace function rulebook.decide_link(p_id bigint, p_status text, p_by text) returns void language sql as $$
+  update rulebook.links set status = p_status, decided_by = p_by, decided_at = now() where id = p_id $$;
+
+create or replace function rulebook.set_setting(p_key text, p_value jsonb, p_by text) returns void language sql as $$
+  update rulebook.settings set value = p_value, updated_by = p_by, updated_at = now() where key = p_key $$;

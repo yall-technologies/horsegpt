@@ -2,19 +2,11 @@
 -- between them and every event and horse, and their rules as typed lines with source, season and version.
 -- Kinnon, Dec 19 2026 21:07 UTC: "are all the associations and producers and incentives rules in the database
 -- and tagged ... and the full complex criss cross of how they all work and tie together ... and staying current".
--- Add-only: new schema rulebook; the two kind lists below only gain values. Undo: UNDO_20261219_rulebook.sql.
+-- Add-only: one new schema (rulebook), one new pipeline source row; nothing existing changes. Undo: UNDO_20261219_rulebook.sql.
 
 create schema if not exists rulebook;
 
--- ident.things and pipeline.alerts gain kinds (no row changes; old values stay valid).
-alter table ident.things drop constraint things_kind_check, add constraint things_kind_check check (kind in
-  ('horse', 'person', 'business', 'event', 'place', 'product', 'producer', 'registry',
-   'association', 'program', 'organization'));
-alter table pipeline.alerts drop constraint alerts_kind_check, add constraint alerts_kind_check check (kind in
-  ('login_expired', 'blocked', 'zero_rows', 'row_drop', 'schema_drift', 'quality_failed', 'pages_skipped',
-   'pull_failed', 'load_failed', 'timeout', 'runbook_missing', 'rule_changed', 'rule_page_gone'));
-
--- Every number, word list and pattern the rulebook uses. Admin Studio edits these; changes are logged.
+-- Every number, word list and pattern the rulebook uses. Admin Studio edits these (rulebook.set_setting keeps who and when).
 create table rulebook.settings (
   key text primary key, value jsonb not null, note text not null,
   updated_by text not null default 'seed', updated_at timestamptz not null default now());
@@ -118,24 +110,28 @@ create table rulebook.changes (
   id bigint generated always as identity primary key, kind text not null, thing_uuid uuid, rule_uuid uuid,
   url text, detail text not null, seen_at timestamptz not null default now(), reviewed_by text, reviewed_at timestamptz);
 
--- Where organizer, association and producer names appear on events. A new source is a new row, not new code.
--- Column entries are SQL expressions on the source row (so extra->>'association' works); only admins edit them.
--- Sources run in rank order, so a source with producer ids teaches aliases before the name-only sources run.
+-- Where organizer, association and producer names appear on events, read by rulebook.collect_mentions (one
+-- written-out statement per source; a new source is a new branch there plus a row here). Rank sets the order,
+-- so a source with producer ids teaches aliases before the name-only sources run.
 create table rulebook.mention_sources (
-  source_table text primary key, row_key text not null default 'row_uuid', event_thing_home text,
-  event_thing_key text, organizer_column text, association_column text, producer_column text,
-  producer_id_column text, prefix_column text, rank int not null default 100, active boolean not null default true,
+  source_table text primary key, rank int not null, what text not null, active boolean not null default true,
   last_refreshed_at timestamptz, last_result jsonb,
   updated_by text not null default 'seed', updated_at timestamptz not null default now());
+insert into rulebook.mention_sources (source_table, rank, what) values
+  ('raw.events', 10, 'organizer names (several per field) and the producer id'),
+  ('raw.tdc_events', 20, 'organizer names (several per field) and the producer name'),
+  ('raw.saddlebook_events', 30, 'producer name'),
+  ('barrel_db.event_details', 40, 'producer name'),
+  ('roping_db.jackpot_events', 50, 'association and producer names'),
+  ('equine_db.events', 60, 'association name and the source id prefix (nrha:, ipra: ...)');
 
-insert into rulebook.mention_sources (source_table, event_thing_home, event_thing_key, organizer_column,
-  association_column, producer_column, producer_id_column, prefix_column, rank) values
-  ('raw.events', null, null, 'association', null, null, 'producer_id', null, 10),
-  ('raw.tdc_events', null, null, 'association', null, 'producer', null, null, 20),
-  ('raw.saddlebook_events', null, null, null, null, 'producer', null, null, 30),
-  ('barrel_db.event_details', null, null, null, null, 'producer', null, null, 40),
-  ('roping_db.jackpot_events', null, null, null, 'association', 'producer', null, null, 50),
-  ('equine_db.events', 'equine_db.events', 'id', null, 'extra->>''association''', null, null, 'source_key', 60);
+-- Working space for one refresh at a time (cleared at the start of each step, never read by people).
+create unlogged table rulebook.mention_work (subject uuid, subject_table text, raw text, role text, pid text,
+                                             k text, org uuid, score numeric);
+create unlogged table rulebook.horse_key_work (k text primary key, thing uuid, n int);
+create unlogged table rulebook.rule_work (program_uuid uuid, row_uuid uuid, rule_kind text, season_year int,
+  season_label text, title text, amount numeric, amount_text text, currency text, due_text text, due_date date,
+  detail text, source_url text, content_hash text);
 
 -- Events that come from an association's own system belong to that association (an event with a PRCA rodeo
 -- id is a PRCA rodeo). Matched through ident.source_ids.
@@ -166,8 +162,3 @@ insert into rulebook.seed_orgs values
   ('USTRC', 'United States Team Roping Championships', 'association', null),
   ('WSTR', 'World Series of Team Roping', 'association', null);
 
--- The rulebook's two home tables, so ident.thing_of and the UUID lookups find them.
-insert into ident.home_tables (home_table, kind, key_column, label_column, system) values
-  ('rulebook.orgs', 'organization', 'thing_uuid', 'name', 'rulebook'),
-  ('rulebook.programs', 'program', 'thing_uuid', 'name', 'rulebook')
-on conflict do nothing;

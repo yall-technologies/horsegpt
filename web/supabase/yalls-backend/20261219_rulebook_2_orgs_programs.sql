@@ -36,18 +36,15 @@ begin
 exception when others then return null;
 end $$;
 
--- Puts an org or program into ident.things under its own UUID.
+-- Puts producers into ident.things under their own UUID (kind 'producer'). ident.things has no kind yet for
+-- associations, programs or other organizations; adding one means changing its kind list, which needs Kinnon's go
+-- by name (roadmap S-D-07-09). Until then their rulebook UUIDs are their ids.
 create or replace function rulebook.register_things() returns integer language sql as $$
   with o as (
     insert into ident.things (thing_uuid, kind, label, home_table, home_key)
-    select thing_uuid, case kind when 'association' then 'association' when 'producer' then 'producer'
-                             else 'organization' end, name, 'rulebook.orgs', thing_uuid::text
-    from rulebook.orgs on conflict do nothing returning 1),
-  p as (
-    insert into ident.things (thing_uuid, kind, label, home_table, home_key)
-    select thing_uuid, 'program', name, 'rulebook.programs', thing_uuid::text
-    from rulebook.programs on conflict do nothing returning 1)
-  select (select count(*) from o)::int + (select count(*) from p)::int $$;
+    select thing_uuid, 'producer', name, 'rulebook.orgs', thing_uuid::text
+    from rulebook.orgs where kind = 'producer' and merged_into is null on conflict do nothing returning 1)
+  select count(*)::int from o $$;
 
 -- Orgs: every association on the old list, plus the seed list, with their names and abbreviations as aliases.
 create or replace function rulebook.seed_orgs() returns jsonb language plpgsql as $$

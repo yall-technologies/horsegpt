@@ -1,0 +1,43 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: data/rulebook-20261219
+roadmap_item: S-D-07-01
+lane: data
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: https://claude.ai/code/project/chan_01WW137n9H7GCZqBpA7dWu7D?thread=cmsg_01WW137n9H7GCZqBpA7dWu7DPqx1WaqH1U6FoyssgsU3in (read-only finding, Dec 19 21:10 UTC) and PR 34 description
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/yalls-backend/UNDO_20261219_rulebook.sql
+    - kind: gate_log
+      ref: gate-logs/2026-12-19-rulebook-local-test.txt (house safety scan refuse_destructive OK on all 5 files)
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: gate-logs/2026-12-19-rulebook-local-test.txt (fresh local Postgres; apply, rerun adds nothing, undo then redo). yalls-backend has no RLS on these schemas; no member reads them directly.
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: web/supabase/yalls-backend/bundle_20261219_rulebook.yaml
+  DB-5:
+    status: doing
+    evidence:
+    - kind: gate_log
+      ref: 'every table is read by a view (coverage, org_card, program_card, link_names, review) or a refresh step, and edited by a function (set_setting, decide_org, merge_org, decide_link, mark_change_reviewed); Admin Studio screens are roadmap S-D-07-07'
+  DB-6:
+    status: todo
+  DB-7:
+    status: todo
+  DB-8:
+    status: todo
+  DB-9:
+    status: todo

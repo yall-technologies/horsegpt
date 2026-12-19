@@ -2,57 +2,74 @@
 -- incentive programs it was nominated to, enrolled in or paid by. Safe to rerun; only adds.
 -- Undo: UNDO_20261219_rulebook.sql.
 
--- One mention source (rulebook.mention_sources): read its names, match them to orgs by alias, add suggested
--- orgs for names never seen before, learn producer ids as aliases, and write the links.
-create or replace function rulebook.refresh_mentions(p_source text) returns jsonb language plpgsql as $$
-declare
-  m rulebook.mention_sources; sch text := split_part(p_source, '.', 1); tbl text := split_part(p_source, '.', 2);
-  splitter text := rulebook.setting('split_pattern') #>> '{}'; src text; subj text; parts text[] := '{}';
-  pid text; n_new int; n_alias int; n_links int;
+-- The split pattern for organizer fields that hold several names (settings split_pattern).
+create or replace function rulebook.split_pattern() returns text language sql stable as $$
+  select rulebook.setting('split_pattern') #>> '{}' $$;
+
+-- Reads one mention source's names into rulebook.mention_work: one written-out statement per source.
+create or replace function rulebook.collect_mentions(p_source text) returns integer language plpgsql as $$
 begin
-  select * into m from rulebook.mention_sources where source_table = p_source and active;
-  if not found then raise exception 'not a mention source: %', p_source; end if;
-  src := format('%I.%I s', sch, tbl);
-  subj := format('s.%I', m.row_key);
-  if m.event_thing_home is not null then
-    src := src || format(' left join ident.things t on t.home_table = %L and t.home_key = s.%I::text',
-                         m.event_thing_home, m.event_thing_key);
-    subj := format('coalesce(t.thing_uuid, s.%I)', m.row_key);
+  delete from rulebook.mention_work;
+  if p_source = 'raw.events' then
+    insert into rulebook.mention_work (subject, subject_table, raw, role, pid)
+    select s.row_uuid, p_source, btrim(x), 'organizer', nullif(s.producer_id, '')
+    from raw.events s cross join lateral regexp_split_to_table(s.association, rulebook.split_pattern()) x
+    where coalesce(s.association, '') <> '';
+  elsif p_source = 'raw.tdc_events' then
+    insert into rulebook.mention_work (subject, subject_table, raw, role)
+    select s.row_uuid, p_source, btrim(x), 'organizer'
+    from raw.tdc_events s cross join lateral regexp_split_to_table(s.association, rulebook.split_pattern()) x
+    where coalesce(s.association, '') <> ''
+    union all
+    select s.row_uuid, p_source, btrim(s.producer), 'producer' from raw.tdc_events s where coalesce(s.producer, '') <> '';
+  elsif p_source = 'raw.saddlebook_events' then
+    insert into rulebook.mention_work (subject, subject_table, raw, role)
+    select s.row_uuid, p_source, btrim(s.producer::text), 'producer'
+    from raw.saddlebook_events s where coalesce(s.producer::text, '') <> '';
+  elsif p_source = 'barrel_db.event_details' then
+    insert into rulebook.mention_work (subject, subject_table, raw, role)
+    select s.row_uuid, p_source, btrim(s.producer), 'producer'
+    from barrel_db.event_details s where coalesce(s.producer, '') <> '';
+  elsif p_source = 'roping_db.jackpot_events' then
+    insert into rulebook.mention_work (subject, subject_table, raw, role)
+    select s.row_uuid, p_source, btrim(x), 'association'
+    from roping_db.jackpot_events s cross join lateral regexp_split_to_table(s.association, rulebook.split_pattern()) x
+    where coalesce(s.association, '') <> ''
+    union all
+    select s.row_uuid, p_source, btrim(s.producer), 'producer'
+    from roping_db.jackpot_events s where coalesce(s.producer, '') <> '';
+  elsif p_source = 'equine_db.events' then
+    -- The event's own UUID when it has one in ident.things; its row UUID otherwise.
+    insert into rulebook.mention_work (subject, subject_table, raw, role)
+    with e as (
+      select coalesce(t.thing_uuid, s.row_uuid) as subject,
+             case when t.thing_uuid is null then p_source else 'ident.things' end as subject_table,
+             s.extra ->> 'association' as assoc, split_part(s.source_key, ':', 1) as prefix
+      from equine_db.events s
+      left join ident.things t on t.home_table = 'equine_db.events' and t.home_key = s.id::text)
+    select subject, subject_table, btrim(x), 'association'
+    from e cross join lateral regexp_split_to_table(e.assoc, rulebook.split_pattern()) x where coalesce(e.assoc, '') <> ''
+    union all
+    select subject, subject_table, prefix, 'prefix' from e where coalesce(prefix, '') <> '';
+  else
+    raise exception 'no reader written for mention source %', p_source;
   end if;
-  pid := case when m.producer_id_column is null then 'null::text'
-              else format('nullif(s.%I::text, '''')', m.producer_id_column) end;
-  if m.organizer_column is not null then
-    parts := parts || format('select %s, %s, btrim(x), ''organizer'', %s from %s cross join lateral
-      regexp_split_to_table(%s, %L) x where coalesce(%s, '''') <> ''''', subj, '%T', pid, src,
-      'cast(s.' || quote_ident(m.organizer_column) || ' as text)', splitter, 's.' || quote_ident(m.organizer_column));
-  end if;
-  if m.association_column is not null then
-    parts := parts || format('select %s, %s, btrim(x), ''association'', null::text from %s cross join lateral
-      regexp_split_to_table(%s, %L) x where coalesce(%s, '''') <> ''''', subj, '%T', src,
-      's.' || m.association_column, splitter, 's.' || m.association_column);
-  end if;
-  if m.producer_column is not null then
-    parts := parts || format('select %s, %s, btrim(s.%I::text), ''producer'', null::text from %s
-      where coalesce(s.%I::text, '''') <> ''''', subj, '%T', m.producer_column, src, m.producer_column);
-  end if;
-  if m.prefix_column is not null then
-    parts := parts || format('select %s, %s, split_part(s.%I::text, '':'', 1), ''prefix'', null::text from %s',
-                             subj, '%T', m.prefix_column, src);
-  end if;
-  create temp table if not exists _mention (subject uuid, subject_table text, raw text, role text, pid text,
-                                            k text, org uuid, score numeric) on commit drop;
-  truncate _mention;
-  execute 'insert into _mention (subject, subject_table, raw, role, pid) '
-    || replace(array_to_string(parts, ' union all '), '%T',
-               case when m.event_thing_home is null then quote_literal(p_source)
-                    else format('case when t.thing_uuid is null then %L else ''ident.things'' end', p_source) end);
-  update _mention set k = rulebook.norm(raw);
-  delete from _mention where k is null or length(k) < 2;
+  update rulebook.mention_work set k = rulebook.norm(raw);
+  delete from rulebook.mention_work where k is null or length(k) < 2;
+  return (select count(*) from rulebook.mention_work)::int;
+end $$;
+
+-- One mention source: read its names, match them to orgs by alias, add suggested orgs for names never seen
+-- before, learn producer ids as aliases, and write the links.
+create or replace function rulebook.refresh_mentions(p_source text) returns jsonb language plpgsql as $$
+declare n_names int; n_new int; n_alias int; n_links int;
+begin
+  n_names := rulebook.collect_mentions(p_source);
 
   -- Names never seen: suggested orgs (prefixes like "wiki" are ids, not names, so they never make orgs).
   with fresh as (
     select k, min(raw) as raw, bool_or(role = 'producer') as as_producer, bool_or(role = 'association') as as_assoc
-    from _mention mm where role <> 'prefix'
+    from rulebook.mention_work mm where role <> 'prefix'
       and not exists (select 1 from rulebook.aliases a where a.target_kind = 'org' and a.alias_norm = mm.k)
     group by k),
   made as (
@@ -64,7 +81,7 @@ begin
   from made on conflict do nothing;
   get diagnostics n_new = row_count;
 
-  update _mention mm set org = a.thing_uuid, score = a.score
+  update rulebook.mention_work mm set org = a.thing_uuid, score = a.score
   from (select distinct on (alias_norm) alias_norm, thing_uuid, score from rulebook.aliases
         where target_kind = 'org' order by alias_norm, score desc, created_at) a
   where a.alias_norm = mm.k;
@@ -73,8 +90,8 @@ begin
   insert into rulebook.aliases (alias_norm, target_kind, thing_uuid, alias_raw, method, score)
   select distinct rulebook.norm(replace(mm.pid, '-', ' ')), 'org', mm.org, mm.pid, 'producer id on ' || p_source,
          rulebook.num('score.name_token')
-  from _mention mm where mm.pid is not null and mm.org is not null and mm.role = 'organizer'
-    and (select count(*) from _mention o where o.subject = mm.subject and o.role = 'organizer') = 1
+  from rulebook.mention_work mm where mm.pid is not null and mm.org is not null and mm.role = 'organizer'
+    and (select count(*) from rulebook.mention_work o where o.subject = mm.subject and o.role = 'organizer') = 1
     and rulebook.norm(replace(mm.pid, '-', ' ')) is not null
   on conflict do nothing;
   get diagnostics n_alias = row_count;
@@ -82,7 +99,7 @@ begin
   insert into rulebook.links (subject_uuid, subject_table, rel, object_uuid, score, method, evidence)
   select distinct on (mm.subject, r.rel, mm.org) mm.subject, mm.subject_table, r.rel, mm.org,
          least(mm.score, case when o.status = 'confirmed' then 1 else o.kind_score end), 'named on ' || p_source, mm.raw
-  from _mention mm join rulebook.orgs o on o.thing_uuid = mm.org
+  from rulebook.mention_work mm join rulebook.orgs o on o.thing_uuid = mm.org
   cross join lateral (select case when mm.role = 'producer' or o.kind = 'producer' then 'produced_by'
                                   when o.kind = 'association' then 'sanctioned_by' else 'organized_by' end as rel) r
   where o.status <> 'rejected'
@@ -90,9 +107,9 @@ begin
   on conflict do nothing;
   get diagnostics n_links = row_count;
   perform rulebook.register_things();
-  return jsonb_build_object('source', p_source, 'names', (select count(*) from _mention), 'new_orgs', n_new,
-                            'id_aliases', n_alias, 'links_added', n_links,
-                            'unmatched', (select count(*) from _mention where org is null and role <> 'prefix'));
+  return jsonb_build_object('source', p_source, 'names', n_names, 'new_orgs', n_new, 'id_aliases', n_alias,
+                            'links_added', n_links,
+                            'unmatched', (select count(*) from rulebook.mention_work where org is null and role <> 'prefix'));
 end $$;
 
 -- Reads the next mention source that is due and returns how many are still due, so a caller can repeat it
@@ -131,21 +148,19 @@ end $$;
 create or replace function rulebook.refresh_horses() returns jsonb language plpgsql as $$
 declare n_links int; n_enrolled int;
 begin
-  create temp table if not exists _hk on commit drop as
-    select regexp_replace(lower(source_key), '[^a-z0-9]', '', 'g') as k, min(thing_uuid::text)::uuid as thing,
-           count(distinct thing_uuid) as n
-    from ident.source_ids where kind = 'horse' and system = 'barrel' group by 1;
-  create temp table if not exists _pk on commit drop as
-    select distinct on (alias_norm) alias_norm, thing_uuid from rulebook.aliases
-    where target_kind = 'program' order by alias_norm, score desc;
+  delete from rulebook.horse_key_work;
+  insert into rulebook.horse_key_work (k, thing, n)
+  select regexp_replace(lower(source_key), '[^a-z0-9]', '', 'g'), min(thing_uuid::text)::uuid, count(distinct thing_uuid)
+  from ident.source_ids where kind = 'horse' and system = 'barrel' group by 1;
   insert into rulebook.links (subject_uuid, subject_table, rel, object_uuid, score, method, evidence, season)
   select hk.thing, 'ident.things',
          case h.kind when 'nominated_foal' then 'nominated_to' when 'enrolled_stallion' then 'enrolled_in' else 'paid_in' end,
          pk.thing_uuid, rulebook.num('score.horse_name_key'), 'barrel horse name key', h.horse_key || ' x' || h.n,
          case when h.y0 is null then '' when h.y1 is null or h.y1 = h.y0 then h.y0 else h.y0 || '-' || h.y1 end
   from barrel_db.horse_incentive_links h
-  join _hk hk on hk.k = regexp_replace(lower(h.horse_key), '[^a-z0-9]', '', 'g') and hk.n = 1
-  join _pk pk on pk.alias_norm = rulebook.norm(h.program)
+  join rulebook.horse_key_work hk on hk.k = regexp_replace(lower(h.horse_key), '[^a-z0-9]', '', 'g') and hk.n = 1
+  join (select distinct on (alias_norm) alias_norm, thing_uuid from rulebook.aliases
+        where target_kind = 'program' order by alias_norm, score desc) pk on pk.alias_norm = rulebook.norm(h.program)
   on conflict do nothing;
   get diagnostics n_links = row_count;
   insert into rulebook.links (subject_uuid, subject_table, rel, object_uuid, score, method, evidence, season)
@@ -153,10 +168,11 @@ begin
          'stallion enrollment name', e.stallion || ' ' || coalesce(e.status, ''), coalesce(e.year, '')
   from barrel_db.incentive_stallion_enrollments e
   join rulebook.programs p on p.barrel_slug = e.program_slug
-  join _hk hk on hk.k = regexp_replace(lower(e.stallion), '[^a-z0-9]', '', 'g') and hk.n = 1
+  join rulebook.horse_key_work hk on hk.k = regexp_replace(lower(e.stallion), '[^a-z0-9]', '', 'g') and hk.n = 1
   on conflict do nothing;
   get diagnostics n_enrolled = row_count;
   return jsonb_build_object('horse_program_links', n_links, 'stallion_enrollment_links', n_enrolled,
     'horse_rows_without_one_match', (select count(*) from barrel_db.horse_incentive_links h
-      where not exists (select 1 from _hk where k = regexp_replace(lower(h.horse_key), '[^a-z0-9]', '', 'g') and n = 1)));
+      where not exists (select 1 from rulebook.horse_key_work w
+                        where w.k = regexp_replace(lower(h.horse_key), '[^a-z0-9]', '', 'g') and w.n = 1)));
 end $$;

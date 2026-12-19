@@ -1,0 +1,38 @@
+playbook: site-load
+playbook_hash: a3ef25442a55aff60080fe0745e85ecdc0fb0f8d4d042a2e55ca3bce27a85ab8
+subject:
+  kind: pr
+  ref: data/rulebook-20261219
+roadmap_item: S-D-07-06
+lane: data
+steps:
+  SL-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'pipeline.sources rows rulebook_watch (daily run, each page every watch.every_days days) and rulebook_changes (alerts only), in 20261219_rulebook_4_rules_watch.sql; the watcher reads public rule pages only (no login)'
+  SL-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/yalls-backend/UNDO_20261219_rulebook.sql
+    - kind: gate_log
+      ref: gate-logs/2026-12-19-rulebook-local-test.txt (page_checks keeps every raw check; rules never deleted, only given valid_to)
+  SL-3:
+    status: todo
+    why: proven at the first pipeline run (pipeline.load_runs row for rulebook_watch)
+  SL-4:
+    status: todo
+    why: proven at the first pipeline run (pipeline.quality_results)
+  SL-5:
+    status: todo
+    why: rule lines are checked against each program's own page by the watcher; unsure org and link matches go to rulebook.review
+  SL-6:
+    status: todo
+    why: screens are roadmap S-D-07-07 (Admin Studio rulebook) and the event, program and horse pages
+  SL-7:
+    status: todo
+  SL-8:
+    status: todo
+  SL-9:
+    status: todo
