@@ -5,7 +5,7 @@ import { isAdminNow } from "@/lib/data/admin";
 import type { FormState } from "@/components/admin/reason-form";
 import { parsePlanLimits } from "../domain/parse-plan-limits";
 import type { PlanLimitRow } from "../domain/plan-limit-row";
-import { PLAN_LIMIT_COLS } from "./list-plan-limits";
+import { PLAN_LIMIT_COLS } from "../domain/plan-limit-cols";
 
 const SLUG = /^[a-z][a-z0-9_]{1,30}$/;
 
