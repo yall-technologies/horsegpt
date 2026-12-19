@@ -23,11 +23,11 @@
    "age_group",
    "ai_training_opt_out",
    "ai_training_opt_out_at",
-   "is_test",
-   "public_handle",
    "invited_by_deleted",
    "closed_at",
-   "reactivate_until"
+   "reactivate_until",
+   "is_test",
+   "public_handle"
   ],
   "add_later": [
    "user_id",
@@ -13448,36 +13448,6 @@
     ],
     "returns": "value",
     "type": "uuid"
-   }
-  ],
-  "oauth_invite_claim": [
-   {
-    "args": [
-     "p_code",
-     "p_email",
-     "p_first",
-     "p_last",
-     "p_state",
-     "p_age"
-    ],
-    "required": [
-     "p_code",
-     "p_email",
-     "p_first",
-     "p_last",
-     "p_state",
-     "p_age"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "oauth_invite_fill": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
    }
   ],
   "office_save_run": [

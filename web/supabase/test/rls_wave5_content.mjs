@@ -127,7 +127,8 @@ await check("news: members see only checked feeds; only admins add feeds; only t
   const m = await member();
   const ad = await admin();
   await as("authenticated", m);
-  assert((await count(`select count(*) n from horsegpt.news_sources`)) === 0, "member sees unchecked seeds");
+  // Members see only feeds an admin has checked (status 'ok'); live has checked feeds, so count the others.
+  assert((await count(`select count(*) n from horsegpt.news_sources where status <> 'ok'`)) === 0, "member sees unchecked feeds");
   await mustFail(`insert into horsegpt.news_sources (name, feed_url) values ('X', 'https://x.example/feed')`, [], /row-level security/);
   await mustFail(`select * from horsegpt.svc_news_claim(1)`, [], /permission denied/);
   await mustFail(`select horsegpt.svc_news_ingest(gen_random_uuid(), true, null, '[]')`, [], /permission denied/);

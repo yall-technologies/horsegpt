@@ -1,3 +1,4 @@
+// HELD with held/20261216350000_horsegpt_oauth_invites.sql: tests a change that is not on live yet. Moves back to test/ when that change is applied.
 // Google/Apple sign-in through an invite: function and row security tests, run as anon / signed-in roles.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_oauth.mjs
 import pg from "pg";

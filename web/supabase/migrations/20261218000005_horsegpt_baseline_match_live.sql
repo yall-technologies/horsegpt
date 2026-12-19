@@ -1,4 +1,4 @@
--- Starting file, part 5: three small corrections so a fresh copy matches live exactly.
+-- Starting file, part 5: small corrections so a fresh copy matches live exactly.
 -- Found Dec 19 by comparing a fresh copy built from parts 0-4 against live, object by object
 -- (tables, columns, functions, access rules, triggers, indexes, constraints, grants, jobs, buckets).
 -- On live these are already true, so this part changes nothing there; it only fixes fresh copies.
@@ -21,3 +21,16 @@ begin
     execute format('revoke execute on function %s from anon, authenticated', f);
   end loop;
 end $$;
+--
+-- 3. AI jobs list (horsegpt.ai_jobs): a setup list that part 3 missed (it has an updated_by column, so the
+--    Dec 17 reader skipped it). Live has these 6 rows, all switched off; part 3's two AI helpers point at
+--    'quick'. Copied from live on Dec 19 (updated_by left empty: no member data).
+insert into horsegpt.ai_jobs (job, label, description, provider, model, fallback_provider, fallback_model,
+  enabled, no_training_confirmed, plan_required, in_picker, sort, max_cost_usd, updated_at) values
+  ('quick',    'Quick answer',     'Fast answers for everyday questions',        'ollama', null, 'gemini', 'google/gemini-2.5-flash-lite', false, false, null, true,  10, null, '2026-12-16T00:55:56.471154+00:00'),
+  ('deep',     'Deep answer',      'Longer search that reads more sources',      'ollama', null, 'gemini', 'google/gemini-2.5-flash-lite', false, false, null, true,  20, null, '2026-12-16T00:55:56.471154+00:00'),
+  ('vet',      'Vet and health',   'Health questions; your vet decides',         'ollama', null, 'gemini', 'google/gemini-2.5-flash-lite', false, false, null, true,  30, null, '2026-12-16T00:55:56.471154+00:00'),
+  ('pedigree', 'Pedigree',         'Registry and pedigree questions',            'ollama', null, 'gemini', 'google/gemini-2.5-flash-lite', false, false, null, true,  40, null, '2026-12-16T00:55:56.471154+00:00'),
+  ('vision',   'Photos and video', 'Reads photos and video frames',              'ollama', null, 'gemini', 'google/gemini-2.5-flash-lite', false, false, null, false, 50, null, '2026-12-16T00:55:56.471154+00:00'),
+  ('upload',   'Read files',       'Reads attached files for the upload review', 'ollama', null, 'gemini', 'google/gemini-2.5-flash-lite', false, false, null, false, 60, null, '2026-12-16T00:55:56.471154+00:00')
+on conflict (job) do nothing;
