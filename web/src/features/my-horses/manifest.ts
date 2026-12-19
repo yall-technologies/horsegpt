@@ -1,16 +1,16 @@
 import type { AppManifest } from "@core/manifest";
 import { STORE } from "../catalog";
 
-// My horses: scaffold only (status legacy). Its code still lives in the old folders until its rebuild phase moves it
-// here; owns, reads and routes fill in then. Checked by scripts/manifest_check.py in the gate.
+// My Horses (StableBook): moved into this folder by Phase 3 Track B. Status stays "legacy" until the Phase 3 join-up
+// regenerates catalog.ts (a shared file) and flips it to rebuilt. Checked by scripts/manifest_check.py in the gate.
 // Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
 export const manifest = {
   id: "my-horses",
   name: "My horses",
   status: "legacy",
-  owns: [],
-  reads: [],
-  routes: [],
+  owns: ["animals", "can_edit_animal", "racing_partnership_save"],
+  reads: ["photos", "program_enrollments", "programs", "records", "upload_create", "uploads"],
+  routes: ["/api/claims", "/claims", "/claims/[id]", "/horse", "/horse/[slug]", "/horses", "/horses/[id]", "/horses/[id]/edit", "/horses/[id]/people", "/horses/[id]/people/[line]", "/horses/[id]/people/history", "/horses/[id]/people/new", "/horses/[id]/people/sell", "/horses/[id]/people/shares", "/horses/[id]/people/shares/racing", "/horses/[id]/share", "/horses/registry"],
   aiTools: [],
   switches: [],
   emits: [],
