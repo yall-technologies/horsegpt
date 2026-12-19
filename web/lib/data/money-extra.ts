@@ -3,7 +3,7 @@ import { getMyBarn } from "./care";
 import { db } from "@core/data/db";
 import { myResultsByHorse } from "./results";
 import { supabaseServer } from "@core/supabase/server";
-import { BUCKET } from "./uploads";
+import { BUCKET } from "@features/uploads-documents/server";
 import { moneyReport } from "./money";
 
 // Money extras that read other areas. No new tables.

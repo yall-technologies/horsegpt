@@ -10,7 +10,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
-import { TrustChip } from "@/components/records/trust-chip";
+import { TrustChip } from "@features/uploads-documents";
 import { ActionForm } from "@/components/community/action-form";
 import { EvidenceList } from "@/components/community/evidence-list";
 import { applyAction, claimEventAction, publishAction, respondAction } from "./actions";

@@ -8,7 +8,7 @@ import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
 import { Icon } from "@core/ui/icons";
-import { EventCardView } from "@/components/records";
+import { EventCardView } from "@features/uploads-documents";
 
 export const metadata: Metadata = { title: "Event visits and live" };
 

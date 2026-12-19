@@ -9,7 +9,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Field, Select } from "@/components/care/fields";
-import { TrustChip, TrustLegendLink } from "@/components/records/trust-chip";
+import { TrustChip, TrustLegendLink } from "@features/uploads-documents";
 import { WrongButton } from "@/components/community/wrong-sheet";
 import { sireProgeny } from "@/lib/data/results-read";
 import { ProgenyList } from "@/components/results/progeny-list";

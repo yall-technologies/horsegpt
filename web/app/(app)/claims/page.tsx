@@ -9,7 +9,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon, type IconName } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Tabs } from "@core/ui/tabs";
-import { TrustChip } from "@/components/records/trust-chip";
+import { TrustChip } from "@features/uploads-documents";
 import { ClaimTracker } from "@/components/community/claim-tracker";
 import { RepCard } from "@/components/community/rep-card";
 

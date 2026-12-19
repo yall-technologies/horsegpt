@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import { storeFile, newUploadId } from "@/lib/data/uploads";
+import { newUploadId } from "@features/uploads-documents/server";
+import { storeFile } from "@features/uploads-documents/server";
 
 const MAX_BYTES = 20 * 1024 * 1024;
 const OK_TYPES = /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/;

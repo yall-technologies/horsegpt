@@ -3,7 +3,7 @@ import Link from "next/link";
 import { TRUST, PENDING_DAYS, APPEAL_DAYS, type RecordStatus, type TrustLevel } from "@/lib/community-core";
 import { Card } from "@core/ui/card";
 import { PageHeader } from "@core/ui/page-header";
-import { RecordStatusTag, TrustChip } from "@/components/records/trust-chip";
+import { RecordStatusTag, TrustChip } from "@features/uploads-documents";
 
 
 const STATUSES: { s: RecordStatus; what: string; extra?: { officialOn?: string; was?: string; now?: string } }[] = [

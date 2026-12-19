@@ -2,7 +2,7 @@
 import { useActionState, useRef, useState } from "react";
 import { supabaseBrowser } from "@core/supabase/client";
 import { readCogginsAction, saveCogginsAction } from "@/app/(app)/health/coggins/actions";
-import type { CogginsForm } from "@/lib/coggins-scan";
+import type { CogginsForm } from "@features/uploads-documents";
 import { Button } from "@core/ui";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";

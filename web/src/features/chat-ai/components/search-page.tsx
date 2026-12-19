@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { supabaseServer } from "@core/supabase/server";
-import { findAppHorses, horsePath, type AppHorse } from "@/lib/app-records";
+import type { AppHorse } from "@features/uploads-documents/server";
+import { findAppHorses } from "@features/uploads-documents/server";
+import { horsePath } from "@features/uploads-documents/server";
 import { searchEntities, type EntityHit } from "@/lib/data/entities";
 import { entityHref } from "@/lib/entity-core";
 import { findPeople, type FoundMember, type FoundPage } from "@/lib/data/profiles";

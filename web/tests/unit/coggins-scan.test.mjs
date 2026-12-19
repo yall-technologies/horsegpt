@@ -1,7 +1,7 @@
 // Unit tests for the Coggins scan and gate check (lib/coggins-scan.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkCoggins, cleanDate, cleanResult, CogginsReading, formFromReading, gateCoggins } from "../../lib/coggins-scan.ts";
+import { checkCoggins, cleanDate, cleanResult, CogginsReading, formFromReading, gateCoggins } from "../../src/features/uploads-documents/domain/coggins-scan.ts";
 
 test("dates: ISO and US style become YYYY-MM-DD; junk and impossible days are refused", () => {
   assert.equal(cleanDate("2026-03-14"), "2026-03-14");

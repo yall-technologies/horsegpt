@@ -2,8 +2,8 @@
 // click-through tests are repeatable and cost nothing. Never used in production.
 import http from "node:http";
 import { readFileSync } from "node:fs";
-import { normName } from "../lib/extract/core.ts";
-import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
+import { normName } from "../src/features/uploads-documents/domain/extract-core.ts";
+import { exampleContext, exampleExtractions } from "../src/features/uploads-documents/domain/extract-example.ts";
 import { weatherRoute } from "./mock-riding.mjs";
 import { wave4Registry } from "./mock-wave4/index.mjs";
 

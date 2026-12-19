@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { signToken, SHARE_DAYS } from "@/lib/care-share";
 import { supabaseServer } from "@core/supabase/server";
 import { db } from "@core/data/db";
-import { BUCKET } from "./uploads";
+import { BUCKET } from "@features/uploads-documents/server";
 
 // Expiring care-report links (design in lib/care-share.ts). The frozen report is a CSV file in the member's own folder.
 const secret = () => process.env.SUPABASE_SECRET_KEY ?? null;

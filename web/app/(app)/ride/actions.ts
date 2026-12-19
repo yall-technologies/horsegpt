@@ -12,8 +12,8 @@ import {
   KIND_LABEL, cleanRoute, distWords, isGoalKind, isLogKind, mondayOf, rideStats, toMetres, ymdAdd, type Gaits,
 } from "@/lib/ride-core";
 import { EXERCISE_BY_KEY, FITNESS_BY_KEY, fitnessWhat } from "@/lib/ride-exercises";
-import { saveLinks } from "@/lib/data/links";
-import { parseLinks } from "@/lib/links";
+import { saveLinks } from "@features/uploads-documents/server";
+import { parseLinks } from "@features/uploads-documents";
 import { parseMoney } from "@/lib/csv-results";
 import { getTz } from "@core/config/tz";
 

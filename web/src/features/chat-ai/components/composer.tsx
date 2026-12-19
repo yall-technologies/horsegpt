@@ -5,7 +5,7 @@ import { cx } from "@core/ui/cx";
 import { useDismiss } from "@core/ui/use-dismiss";
 import { useT } from "@core/i18n/client";
 import { isVideoFile } from "@/lib/switches-core";
-import { heicToJpeg } from "@/lib/heic-client";
+import { heicToJpeg } from "@features/uploads-documents";
 
 export type ModelChoice = "fast" | "deep";
 export const MODEL_LABEL: Record<ModelChoice, string> = { fast: "HorseGPT Fast", deep: "HorseGPT Deep" };

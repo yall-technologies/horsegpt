@@ -3,7 +3,10 @@ import { supabaseServer } from "@core/supabase/server";
 import { asTrust, type ClaimField, type ClaimStatus, type RecordStatus, type Reputation, type Rights, type SireResult, type TrustLevel } from "@/lib/community-core";
 import type { ResultDraft } from "@/lib/csv-results";
 import { loadRows, isMissing, type Loaded } from "@core/data/safe";
-import { BUCKET, createUpload, kindOf, storeFile, type Result, type UploadFile } from "./uploads";
+import { BUCKET, type Result, type UploadFile } from "@features/uploads-documents/server";
+import { createUpload } from "@features/uploads-documents/server";
+import { kindOf } from "@features/uploads-documents/server";
+import { storeFile } from "@features/uploads-documents/server";
 
 // Community records: "This is wrong" claims, the audit queue, producer events, member-added results,
 // sire pages and the member's own claims. Every read returns { rows, state }: state "missing" when the

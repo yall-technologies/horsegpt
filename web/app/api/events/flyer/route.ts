@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import { readFlyer } from "@/lib/uploads-ai";
-import { draftFromFlyer } from "@/lib/extract/flyer";
+import { readFlyer } from "@features/uploads-documents/server";
+import { draftFromFlyer } from "@features/uploads-documents";
 import { createDraftFromFlyer } from "@/lib/data/events";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";

@@ -7,7 +7,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Field, TextInput } from "@/components/care/fields";
-import { TrustLegendLink } from "@/components/records/trust-chip";
+import { TrustLegendLink } from "@features/uploads-documents";
 
 export const metadata: Metadata = { title: "Find a sire" };
 

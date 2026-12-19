@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe } from "@core/supabase/server";
 import { getTz } from "@core/config/tz";
-import { gateCoggins } from "@/lib/coggins-scan";
+import { gateCoggins } from "@features/uploads-documents";
 import { safeTz, zonedToUtc } from "@/lib/care-dates";
 import {
   addLedger, addStaff, applyProducer, classById, createEvent, deleteDraftEvent, deleteRow, drawClass, eventEntries, eventForOffice, gateCogginsFor,

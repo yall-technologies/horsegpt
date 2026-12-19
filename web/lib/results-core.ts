@@ -1,5 +1,5 @@
 // Pure helpers for results and events (no server imports, so unit tests can load them).
-import type { ResultRow } from "./extract/core.ts";
+import type { ResultRow } from "@features/uploads-documents";
 import { eventPhase } from "./event-status.ts";
 
 export type EventCard = {

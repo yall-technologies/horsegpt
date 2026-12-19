@@ -1,6 +1,10 @@
 import "server-only";
 import { z } from "zod";
-import { findAppHorses, findAppPages, horsesOfPage, horseFacts, horsePath } from "@/lib/app-records";
+import { findAppHorses } from "@features/uploads-documents/server";
+import { findAppPages } from "@features/uploads-documents/server";
+import { horseFacts } from "@features/uploads-documents/server";
+import { horsePath } from "@features/uploads-documents/server";
+import { horsesOfPage } from "@features/uploads-documents/server";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
 import type { ToolCtx } from "../domain/tool-ctx";
 

@@ -2,8 +2,8 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { rows, setRows } from "./mock-real.mjs";
-import { buildProposal } from "../lib/extract/core.ts";
-import { exampleContext, exampleExtractions } from "../lib/extract/example.ts";
+import { buildProposal } from "../src/features/uploads-documents/domain/extract-core.ts";
+import { exampleContext, exampleExtractions } from "../src/features/uploads-documents/domain/extract-example.ts";
 
 export const ago = (h) => new Date(Date.now() - h * 3600_000).toISOString();
 export const day = (d) => new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);

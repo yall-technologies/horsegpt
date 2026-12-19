@@ -1,5 +1,5 @@
 import { Badge } from "@core/ui/badge";
-import { TrustChip } from "@/components/records/trust-chip";
+import { TrustChip } from "@features/uploads-documents";
 import { STATUS_WORDS, sportLabel, UPLOAD_SPORTS } from "@/lib/sport-results-core";
 import type { SportResult } from "@/lib/data/sport-results";
 

@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   applyDecisions, buildProposal, checkEarnings, earningsByYear, maskPrivate, matchHorse, parseFileRead, normName, personName, isoDate,
-} from "../../lib/extract/core.ts";
-import { exampleContext, exampleExtractions } from "../../lib/extract/example.ts";
+} from "../../src/features/uploads-documents/domain/extract-core.ts";
+import { exampleContext, exampleExtractions } from "../../src/features/uploads-documents/domain/extract-example.ts";
 
 const ex = JSON.parse(readFileSync(new URL("../fixtures/extracted-example.json", import.meta.url), "utf8"));
 const extractions = exampleExtractions(ex);
@@ -177,7 +177,7 @@ test("an empty PDF is called empty, not unreadable", () => {
 });
 
 // Long Equi-Stat PDFs (Dec 16 walkthrough 1.3): read in pieces, then joined into one read.
-import { mergeReads, textChunks } from "../../lib/extract/core.ts";
+import { mergeReads, textChunks } from "../../src/features/uploads-documents/domain/extract-core.ts";
 test("textChunks cuts long text at line breaks and keeps every character's line", () => {
   const lines = Array.from({ length: 3000 }, (_, i) => `12/0${i % 9}/15 Show ${i} BROP4D ${i % 5} $${i}`);
   const parts = textChunks(lines.join("\n"), 24_000);
@@ -215,7 +215,7 @@ test("near-miss model reply (missing lists, 95 confidence, odd kind, one bad row
 });
 
 test("a year-only foal date shows the year, not a made-up January 1", async () => {
-  const { foaledText } = await import("../../lib/extract/core.ts");
+  const { foaledText } = await import("../../src/features/uploads-documents/domain/extract-core.ts");
   assert.equal(foaledText("2019", "2019-01-01"), "2019");
   assert.equal(foaledText("April 07, 2019", "2019-04-07"), "April 7, 2019");
 });

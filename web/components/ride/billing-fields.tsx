@@ -1,8 +1,8 @@
 "use client";
 import { useId, useState } from "react";
 import { Field, TextInput } from "@/components/care/fields";
-import { LinkPicker } from "@/components/links/link-picker";
-import type { LinkRef } from "@/lib/links";
+import { LinkPicker } from "@features/uploads-documents";
+import type { LinkRef } from "@features/uploads-documents";
 
 type Init = { riding_for?: string | null; rate_cents?: number | null; rate_per?: string | null; billable?: boolean };
 
