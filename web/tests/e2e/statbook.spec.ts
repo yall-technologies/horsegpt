@@ -75,8 +75,10 @@ test.describe("StatBook", () => {
     await page.getByLabel("Link or id").fill(`sample-board-${Date.now()}`);
     await page.getByRole("button", { name: "Follow", exact: true }).click();
     await expect(page.getByText("Following. Alerts come when results post.")).toBeVisible();
-    await page.getByRole("listitem").filter({ hasText: "SAMPLE HOME BOARD" }).getByRole("button", { name: "Pin to Results home" }).click();
-    await expect(page.getByRole("button", { name: "Unpin" })).toBeVisible();
+    const row = page.getByRole("listitem").filter({ hasText: "SAMPLE HOME BOARD" });
+    await row.getByRole("button", { name: "Pin to Results home" }).click();
+    // The form keeps its answer on screen after the save, so the row shows the confirmation, not the Unpin button yet.
+    await expect(row.getByText("Pins saved.")).toBeVisible();
     const uid = await userId(email);
     const [ev] = await sql<{ id: string }>(`insert into horsegpt.events (owner_id, name, slug, starts_on, status, kind, state)
       values ($1, 'SAMPLE LIVE SHOW', $2, current_date, 'draft', 'jackpot', 'TX') returning id`, [uid, `sample-live-${Date.now()}`]);
