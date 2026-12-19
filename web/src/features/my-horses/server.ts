@@ -23,3 +23,7 @@ export { HorsesPage, horsesMetadata } from "./components/horses-page";
 export { RegistryPage, registryMetadata } from "./components/registry-page";
 export { claimsPost } from "./services/claims-route";
 export { LentCardPage, lentCardMetadata } from "./components/lent-card-page";
+export { PublicCardPage, publicCardMetadata } from "./components/public-card-page";
+export { PublicSearchPage, publicSearchMetadata } from "./components/public-search-page";
+export { ChipPage, chipMetadata } from "./components/chip-page";
+export { syncRoute } from "./services/sync-route";

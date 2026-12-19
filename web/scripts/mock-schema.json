@@ -922,6 +922,14 @@
    "status",
    "created_at"
   ],
+  "chip_lookups": [
+   "id",
+   "user_id",
+   "found",
+   "animal_id",
+   "owner_told_at",
+   "at"
+  ],
   "class_divisions": [
    "id",
    "class_id",
@@ -3663,6 +3671,16 @@
    "reason",
    "created_by",
    "created_at"
+  ],
+  "sync_ops": [
+   "op_id",
+   "user_id",
+   "animal_id",
+   "kind",
+   "made_at",
+   "received_at",
+   "result",
+   "kept_until"
   ],
   "system_settings": [
    "key",
@@ -8557,6 +8575,20 @@
     "type": "boolean"
    }
   ],
+  "chip_tell_owner": [
+   {
+    "args": [
+     "p_lookup",
+     "p_note"
+    ],
+    "required": [
+     "p_lookup",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "claim_page": [
    {
     "args": [
@@ -12627,6 +12659,18 @@
     "type": "boolean"
    }
   ],
+  "find_by_chip": [
+   {
+    "args": [
+     "p_number"
+    ],
+    "required": [
+     "p_number"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "flag_on": [
    {
     "args": [
@@ -13880,6 +13924,18 @@
     ]
    }
   ],
+  "horse_fields": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "horse_fix_request": [
    {
     "args": [
@@ -13912,6 +13968,20 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "horse_group_ok": [
+   {
+    "args": [
+     "p_animal",
+     "p_group"
+    ],
+    "required": [
+     "p_animal",
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "horse_level": [
@@ -16434,6 +16504,18 @@
     ]
    }
   ],
+  "members_horse_card": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "memory_add": [
    {
     "args": [
@@ -18765,6 +18847,18 @@
     ]
    }
   ],
+  "public_horse_card": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "public_horse_results": [
    {
     "args": [
@@ -18775,6 +18869,27 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "public_horse_search": [
+   {
+    "args": [
+     "p_words"
+    ],
+    "required": [
+     "p_words"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "barn_name",
+     "breed",
+     "sex",
+     "foal_year",
+     "unclaimed"
+    ]
    }
   ],
   "public_owner_ok": [
@@ -21717,6 +21832,38 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "sync_op_begin": [
+   {
+    "args": [
+     "p_op",
+     "p_animal",
+     "p_kind",
+     "p_made_at"
+    ],
+    "required": [
+     "p_op",
+     "p_animal",
+     "p_kind",
+     "p_made_at"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "sync_op_finish": [
+   {
+    "args": [
+     "p_op",
+     "p_result"
+    ],
+    "required": [
+     "p_op",
+     "p_result"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "system_settings_check": [

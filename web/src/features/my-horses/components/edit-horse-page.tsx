@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getHorseAccess } from "@/lib/data/horses";
 import { supabaseServer } from "@core/supabase/server";
 import { HorseEditForm } from "./horse-edit-form";
+import { OfflineOutbox } from "./offline-outbox";
 import { HorsePrivacyForm } from "./horse-privacy-form";
 import { horseAudiences } from "@/lib/data/horse-privacy";
 import { ButtonLink, EmptyState } from "@core/ui";
@@ -42,7 +43,7 @@ export async function EditHorsePage({ params, searchParams }: { params: Promise<
         <h1 className="text-[26px] leading-tight">Edit {data.barn_name || data.name}</h1>
         <p className="text-muted">Changes show on the horse&rsquo;s page right away. Every change is kept in the horse&rsquo;s history.</p>
       </div>
-      <HorseEditForm back={back} values={data as Parameters<typeof HorseEditForm>[0]["values"]} words={words} />
+      <OfflineOutbox kind="horse_update"><HorseEditForm back={back} values={data as Parameters<typeof HorseEditForm>[0]["values"]} words={words} /></OfflineOutbox>
       <HorsePrivacyForm animalId={access.animalId} rows={privacy.rows} />
     </div>
   );

@@ -95,7 +95,10 @@ apply_in_order:
   - file: migrations/20261219143000_horsegpt_my_horses_facts.sql
     does: "My Horses W8 (E4): every offered value lands in horse_facts with its source; the AI and unconfirmed paper reads only propose; ranked sources (Admin Studio) fill empty fields and never replace what a person typed; locked fields refuse direct changes and take fix requests staff settle; typed sire and dam become pedigree rows, matched or given an unclaimed horse page (D6: no owner only while unclaimed) that can be claimed with proof"
     undo: undo/UNDO_20261219143000_horsegpt_my_horses_facts.sql
-undo_in_order: [143000, 142000, 141000, 140000, 135000, 134000, 133000, 132000, 131000, 130000, 129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219144000_horsegpt_my_horses_public.sql
+    does: "My Horses W9 (E5): one read for every horse field (horse_fields) by the owner's per-field setting with Admin Studio defaults, all Public except chip and other id numbers (Team); public card, member card and public search; chip lookup for members, limited per hour and logged without the number, that opens the horse only when its numbers are Public and otherwise tells the owner; offline sends that never save twice (sync_ops)"
+    undo: undo/UNDO_20261219144000_horsegpt_my_horses_public.sql
+undo_in_order: [144000, 143000, 142000, 141000, 140000, 135000, 134000, 133000, 132000, 131000, 130000, 129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:
