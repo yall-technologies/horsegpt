@@ -37,6 +37,7 @@ class Runbook:
     sign_in_markers: tuple
     block_markers: tuple
     fix_login: str
+    after_load: tuple = ()
 
     def args(self, today=None):
         """Pull arguments with {year}, {last_year} and {next_year} filled in."""
@@ -71,6 +72,9 @@ def problems(module_dir):
         found.append(f"{module_dir}: pull script {script} not found")
     if not isinstance(data.get("steps"), list) or not data.get("steps"):
         found.append(f"{module_dir}: steps must be a non-empty list")
+    for step in data.get("after_load") or ():
+        if not isinstance(step, dict) or not str(step.get("sql", "")).strip().lower().startswith("select "):
+            found.append(f"{module_dir}: each after_load step needs sql that starts with select")
     if data.get("login") == "own" and not data.get("fix_login"):
         found.append(f"{module_dir}: a login site needs fix_login (what the owner does when the login expires)")
     return found
@@ -101,6 +105,7 @@ def load(module_dir):
         sign_in_markers=tuple(m.lower() for m in markers.get("sign_in", ())),
         block_markers=tuple(m.lower() for m in markers.get("blocked", ())),
         fix_login=data.get("fix_login", ""),
+        after_load=tuple((step["sql"], bool(step.get("repeat", False))) for step in data.get("after_load") or ()),
     )
 
 

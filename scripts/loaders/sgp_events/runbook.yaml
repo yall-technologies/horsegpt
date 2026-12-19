@@ -22,3 +22,7 @@ markers:
   sign_in: []
   blocked: [cf-chl, just a moment]
 fix_login: ""
+after_load:                     # tie new horses to permanent IDs: exact registration number first, then scores
+  - sql: "select ident.link_sgp_by_reg();"
+  - sql: "select ident.link_sgp_horses(2000);"
+    repeat: true

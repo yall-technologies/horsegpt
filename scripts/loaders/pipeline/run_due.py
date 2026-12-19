@@ -120,6 +120,20 @@ def apply(slug, sql, stats):
     return runs, passed
 
 
+NONZERO = re.compile(r"[1-9]")
+MAX_REPEATS = 50
+
+
+def after_load(rb):
+    """Run the runbook's after_load steps; a repeat step runs until its output holds no non-zero number."""
+    for sql, repeat in rb.after_load:
+        for _ in range(MAX_REPEATS if repeat else 1):
+            out = " ".join(db.run(sql))
+            print(f"{rb.slug} after_load: {out[:200]}")
+            if not NONZERO.search(out):
+                break
+
+
 def run_source(slug, module_dir, limits):
     """Pull, check, load and alert for one source; returns (alerts raised, tables loaded)."""
     rb = runbook.load(module_dir)
@@ -136,6 +150,8 @@ def run_source(slug, module_dir, limits):
         runs, passed = apply(slug, sql, stats) if sql.strip() else ({}, True)
         if not passed:
             found.append(("quality_failed", "New rows failed a quality rule; see pipeline.quality_results."))
+        if runs:
+            after_load(rb)
         alerts.record(slug, found, next(iter(runs.values()), None))
         if not cut_short:
             db.run(BOOK, slug=slug)
