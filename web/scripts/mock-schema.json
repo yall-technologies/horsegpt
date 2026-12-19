@@ -2700,6 +2700,14 @@
    "lng",
    "audience"
   ],
+  "program_circles": [
+   "circle_kind",
+   "circle_id",
+   "user_id",
+   "animal_id",
+   "why",
+   "joined_at"
+  ],
   "program_deadlines": [
    "id",
    "program_id",
@@ -3329,6 +3337,11 @@
    "post_audience",
    "share_on_follow",
    "updated_at"
+  ],
+  "social_official_pages": [
+   "profile_id",
+   "added_by",
+   "added_at"
   ],
   "sponsors": [
    "id",
@@ -5132,6 +5145,21 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "admin_set_official_page": [
+   {
+    "args": [
+     "p_profile",
+     "p_on",
+     "p_reason"
+    ],
+    "required": [
+     "p_profile",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "admin_set_phone_country": [
@@ -7953,6 +7981,34 @@
     "type": "boolean"
    }
   ],
+  "circle_join_for_enrollment": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "circle_people": [
+   {
+    "args": [
+     "p_kind",
+     "p_circle",
+     "p_limit"
+    ],
+    "required": [
+     "p_kind",
+     "p_circle"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "why"
+    ]
+   }
+  ],
   "claim_page": [
    {
     "args": [
@@ -8400,6 +8456,18 @@
     "required": [],
     "returns": "value",
     "type": "bigint"
+   }
+  ],
+  "day_one_follows_for": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "directory_holder": [
@@ -13428,6 +13496,21 @@
     ]
    }
   ],
+  "my_circles": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "circle_kind",
+     "circle_id",
+     "name",
+     "why",
+     "members"
+    ]
+   }
+  ],
   "my_client_horses": [
    {
     "args": [],
@@ -16817,6 +16900,14 @@
     ]
    }
   ],
+  "social_day_one_on_setup": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "social_follow_list": [
    {
     "args": [
@@ -17006,6 +17097,18 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "social_switch_on": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "social_unread_count": [

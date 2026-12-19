@@ -1,4 +1,5 @@
 import { CAP_REF } from "../../config/caps";
+import { MyCircles } from "../my-circles";
 import { PeopleSearchBox } from "../people-search-box";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -40,7 +41,10 @@ export async function PeopleScreen({ searchParams }: { searchParams: Promise<{ q
       <PageHeader title="Find people" sub="Search members, farms and businesses by name, then follow them." />
       <PeopleSearchBox q={q} />
       {!res ? (
-        <EmptyState icon="user" title="Type at least 2 letters" body="Young riders show up only to people they're already connected with." />
+        <>
+          <EmptyState icon="user" title="Type at least 2 letters" body="Young riders show up only to people they're already connected with." />
+          <MyCircles />
+        </>
       ) : failed ? (
         <LoadFailed what="search" href={`/people?q=${encodeURIComponent(q)}`} />
       ) : off ? (
