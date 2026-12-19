@@ -1,0 +1,43 @@
+"""Turn a WPRA pull file into add-only SQL for yalls-backend (raw.wpra_results_pull).
+
+Usage: python load.py pull.json > load.sql. Rows already loaded are skipped by row_key.
+"""
+import hashlib
+import json
+import sys
+
+COLS = ["row_key", "results_kind", "standing_year", "month", "rodeo_id", "rodeo", "rodeo_type", "go_name",
+        "place", "rider_name", "time_or_score", "money", "line", "source_url", "pulled_at"]
+CREATE = """create table if not exists raw.wpra_results_pull (
+  row_key text primary key, results_kind text not null, standing_year int not null, month int not null,
+  rodeo_id text, rodeo text, rodeo_type text, go_name text, place int, rider_name text, time_or_score text,
+  money numeric, line text not null, source_url text not null, pulled_at timestamptz not null);"""
+
+
+def lit(v):
+    if v is None:
+        return "null"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    return "'" + str(v).replace("'", "''") + "'"
+
+
+def main(path):
+    data = json.load(open(path, encoding="utf-8"))
+    seen, rows = set(), []
+    for r in data["rows"]:
+        if r["results_kind"] != "pro_rodeo":
+            continue
+        key = hashlib.md5("|".join([str(r["rodeo_id"]), r["go_name"], r["line"]]).encode()).hexdigest()
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append([key] + [r[c] for c in COLS[1:-1]] + [data["pulled_at"]])
+    print(CREATE)
+    for i in range(0, len(rows), 1000):
+        values = ",\n".join("(" + ", ".join(lit(v) for v in row) + ")" for row in rows[i:i + 1000])
+        print(f"insert into raw.wpra_results_pull ({', '.join(COLS)}) values\n{values}\non conflict (row_key) do nothing;")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

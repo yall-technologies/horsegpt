@@ -1,0 +1,2 @@
+-- Add-only (Dec 19 2026): raw.wpra_results_pull, built and applied by scripts/loaders/wpra/load.py
+-- (create table if not exists + inserts skipped by row_key). Undo: UNDO_20261219_raw_wpra_results_pull.sql.
