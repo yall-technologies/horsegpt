@@ -11,12 +11,12 @@ export const FIELD = {
 /** How many rows a read takes or a list shows. */
 export const LIST = {
   horseNames: 60, foundEvents: 40, riders: 20, myRuns: 1000, myHorses: 300, sharedResults: 1000, upcomingEvents: 300, sportResults: 300,
-  standingsPairs: 16, sampleLines: 8, upcomingShown: 3, chartMonths: 24, briefSentences: 6, briefChars: 8000, headerSearchLines: 6,
+  standingsPairs: 16, sampleLines: 8, upcomingShown: 3, chartMonths: 24, briefSentences: 6, briefChars: 8000, headerSearchLines: 6, splitsMax: 20, runMedia: 50, myVideos: 20,
 } as const;
 
 /** Time math and waits. */
 export const TIME = {
-  searchWaitMs: 300, secondsPerMinute: 60, longestRunSeconds: 3600, longestPenaltySeconds: 600, millis: 1000, closesSoonDays: 14,
+  searchWaitMs: 300, secondsPerMinute: 60, videoLinkSeconds: 600, longestRunSeconds: 3600, longestPenaltySeconds: 600, millis: 1000, closesSoonDays: 14,
 } as const;
 
 /** Number display and sanity bounds. */

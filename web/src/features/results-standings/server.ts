@@ -38,6 +38,7 @@ export { LiveBoardPage, liveBoardMetadata } from "./screens/live-board-page";
 export { EventDayPage, eventDayMetadata } from "./screens/event-day-page";
 export { ArenaStatusPage, arenaStatusMetadata } from "./screens/arena-status-page";
 export { ScorecardPage, scorecardMetadata } from "./screens/scorecard-page";
+export { RunMediaPage, runMediaMetadata } from "./screens/run-media-page";
 export { JudgePage, judgeMetadata } from "./screens/judge-page";
 export { resultsCronGet } from "./services/results-cron-route";
 export { shareCardGet } from "./services/share-card-route";

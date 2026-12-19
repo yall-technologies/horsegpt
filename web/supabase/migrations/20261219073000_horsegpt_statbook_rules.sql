@@ -359,3 +359,13 @@ begin
     raise exception 'StatBook sources: expected 6 rows';
   end if;
 end $$;
+
+-- Visitor row rules need to know a poster's account is active; account_active() is not open to visitors, so StatBook's
+-- visitor policies use this yes/no wrapper (it says nothing else about the account).
+create function horsegpt.results_owner_active(p_user uuid) returns boolean
+  language sql stable security definer set search_path = '' as $$
+  select horsegpt.account_active(p_user);
+$$;
+alter function horsegpt.results_owner_active(uuid) owner to postgres;
+revoke all on function horsegpt.results_owner_active(uuid) from public;
+grant execute on function horsegpt.results_owner_active(uuid) to anon, authenticated, service_role;

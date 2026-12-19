@@ -4,6 +4,7 @@
 
 drop function if exists horsegpt.admin_set_results_source(text, boolean, boolean, text);
 drop function if exists horsegpt.results_sources();
+drop function if exists horsegpt.results_owner_active(uuid);
 delete from horsegpt.data_sources where results_key in ('barrel', 'wpra', 'prca', 'equine', 'rider_added', 'producer_upload');
 drop index if exists horsegpt.data_sources_results_key_uq;
 alter table horsegpt.data_sources drop column if exists results_key;

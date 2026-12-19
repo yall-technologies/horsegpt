@@ -30,7 +30,7 @@ create policy result_follows_read on horsegpt.result_follows for select to authe
   member_id = (select auth.uid()) or horsegpt.is_admin() or horsegpt.results_parent_of(member_id)
   or (audience in ('public', 'members') and horsegpt.is_member() and not horsegpt.blocked_by_me(member_id)));
 create policy result_follows_public on horsegpt.result_follows for select to anon
-  using (audience = 'public' and horsegpt.results_switch_on('visitors_results') and horsegpt.account_active(member_id));
+  using (audience = 'public' and horsegpt.results_switch_on('visitors_results') and horsegpt.results_owner_active(member_id));
 
 create function horsegpt.follow_target(p_kind text, p_ref text, p_label text, p_alerts text[], p_hold boolean, p_audience text)
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -276,7 +276,7 @@ create table horsegpt.run_media (
   run_ref text not null check (char_length(run_ref) between 1 and 200),
   kind text not null check (kind in ('video', 'replay_link', 'splits')),
   upload_id uuid,
-  url text check (url is null or url ~ '^https://[^ ]{4,600}$'),
+  url text check (url is null or (char_length(url) between 12 and 608 and url ~ '^https://[^ ]+$')),
   splits jsonb check (splits is null or jsonb_typeof(splits) = 'array'),
   member_id uuid not null default auth.uid(),
   audience text not null default horsegpt.result_audience_default('run_media') check (audience in ('public', 'members', 'team', 'owner')),
@@ -299,7 +299,7 @@ create policy run_media_own on horsegpt.run_media for all to authenticated
 create policy run_media_read on horsegpt.run_media for select to authenticated
   using (horsegpt.is_admin() or (audience in ('public', 'members') and horsegpt.is_member() and not horsegpt.blocked_by_me(member_id)));
 create policy run_media_public on horsegpt.run_media for select to anon
-  using (audience = 'public' and horsegpt.results_switch_on('visitors_results') and horsegpt.account_active(member_id));
+  using (audience = 'public' and horsegpt.results_switch_on('visitors_results') and horsegpt.results_owner_active(member_id));
 
 -- 5. Season goals (RS-C19): money goals start Only me (like fees); other goals start Public.
 create table horsegpt.season_goals (
@@ -327,7 +327,7 @@ create policy season_goals_own on horsegpt.season_goals for all to authenticated
 create policy season_goals_read on horsegpt.season_goals for select to authenticated
   using (horsegpt.results_parent_of(member_id) or (audience in ('public', 'members') and horsegpt.is_member() and not horsegpt.blocked_by_me(member_id)));
 create policy season_goals_public on horsegpt.season_goals for select to anon
-  using (audience = 'public' and horsegpt.results_switch_on('visitors_results') and horsegpt.account_active(member_id));
+  using (audience = 'public' and horsegpt.results_switch_on('visitors_results') and horsegpt.results_owner_active(member_id));
 
 create function horsegpt.season_goals_money_default() returns trigger
   language plpgsql security definer set search_path = '' as $$

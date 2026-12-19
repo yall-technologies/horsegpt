@@ -16573,6 +16573,18 @@
     "type": "void"
    }
   ],
+  "results_owner_active": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "results_parent_of": [
    {
     "args": [
@@ -16868,6 +16880,26 @@
     "required": [],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "run_media_own_video": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "run_media_remove": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "run_public_ok": [

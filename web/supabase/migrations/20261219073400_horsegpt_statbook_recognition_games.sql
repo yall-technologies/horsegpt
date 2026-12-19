@@ -119,7 +119,7 @@ create policy member_badges_own_edit on horsegpt.member_badges for update to aut
 create policy member_badges_read on horsegpt.member_badges for select to authenticated
   using (not hidden and audience in ('public', 'members') and horsegpt.is_member() and not horsegpt.blocked_by_me(member_id));
 create policy member_badges_public on horsegpt.member_badges for select to anon
-  using (not hidden and audience = 'public' and horsegpt.results_switch_on('visitors_results') and horsegpt.account_active(member_id));
+  using (not hidden and audience = 'public' and horsegpt.results_switch_on('visitors_results') and horsegpt.results_owner_active(member_id));
 
 create function horsegpt.award_badge(p_member uuid, p_kind text, p_ref text, p_label text) returns boolean
   language plpgsql security definer set search_path = '' as $$
@@ -291,7 +291,7 @@ create policy fan_pick_entries_own on horsegpt.fan_pick_entries for select to au
 create policy fan_pick_entries_read on horsegpt.fan_pick_entries for select to authenticated
   using (audience in ('public', 'members') and horsegpt.is_member() and not horsegpt.blocked_by_me(member_id));
 create policy fan_pick_entries_public on horsegpt.fan_pick_entries for select to anon
-  using (audience = 'public' and horsegpt.results_switch_on('visitors_results') and horsegpt.account_active(member_id));
+  using (audience = 'public' and horsegpt.results_switch_on('visitors_results') and horsegpt.results_owner_active(member_id));
 
 -- A pick saves only while open and before the lock (Admin results_picks_lock_minutes before locks_at); a late one is refused.
 create function horsegpt.make_fan_pick(p_pick uuid, p_win text, p_top5 text[]) returns void

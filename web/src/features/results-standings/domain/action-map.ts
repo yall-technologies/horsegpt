@@ -2,6 +2,7 @@
 // each form field becomes an argument. Rules (who may, limits, switches) live in the database functions; this map
 // only reads fields with their format caps. One server action (actions/statbook-action.ts) runs any entry.
 import { FIELD } from "../config/limits.ts";
+import { parseSplits } from "./splits.ts";
 
 type Read = (f: FormData) => unknown;
 // fn: a database function; table: a plain insert into a table the member owns (row rules check it).
@@ -18,11 +19,16 @@ const client = (): Read => () => crypto.randomUUID();
 const reason = s("reason", FIELD.note);
 const cents = (k: string): Read => (f) => { const v = Number(String(f.get(k) ?? "").replace(/[$,\s]/g, "")); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) : null; };
 const pos = (k: string): Read => (f) => { const v = Number(String(f.get(k) ?? "").replace(/\D/g, "")); return Number.isInteger(v) && v >= 1 ? v : null; };
+const splitsOf = (k: string): Read => (f) => parseSplits(String(f.get(k) ?? "").slice(0, FIELD.note));
 const num = (k: string): Read => (f) => { const v = String(f.get(k) ?? "").trim(); return v === "" || !Number.isFinite(Number(v)) ? null : Number(v); };
 
 export const ACTIONS: Record<string, ActionSpec> = {
   run_add: { table: "app_runs", args: { horse_name: s("horse"), event_name: s("event", FIELD.place), run_on: s("date", FIELD.date), time_text: s("time", FIELD.time),
     place: pos("place"), division: s("division", FIELD.division), money_cents: cents("money"), audience: s("audience"), source: fixed("typed") }, done: "Run saved. It shows as Added by rider until others confirm it." },
+  media_link: { table: "run_media", args: { run_kind: s("run_kind", FIELD.division), run_ref: s("run_ref", FIELD.place), kind: fixed("replay_link"), url: s("url", FIELD.link), audience: s("audience") }, done: "Replay linked." },
+  media_video: { table: "run_media", args: { run_kind: s("run_kind", FIELD.division), run_ref: s("run_ref", FIELD.place), kind: fixed("video"), upload_id: id("upload"), audience: s("audience") }, done: "Video added to this run." },
+  media_splits: { table: "run_media", args: { run_kind: s("run_kind", FIELD.division), run_ref: s("run_ref", FIELD.place), kind: fixed("splits"), splits: splitsOf("splits"), audience: s("audience") }, done: "Splits saved." },
+  media_remove: { fn: "run_media_remove", args: { p_id: id("id") }, done: "Taken off this run." },
   fee_add: { table: "entry_fees", args: { event_name: s("event_name", FIELD.place), paid_on: s("paid_on", FIELD.date), amount_cents: cents("amount"), client_uuid: client() }, done: "Fee saved. Only you see it." },
   goal_add: { table: "season_goals", args: { season: int("season"), kind: s("kind"), label: s("label"), target: num("target"), client_uuid: client() }, done: "Goal saved." },
   review_confirm: { fn: "review_run", args: { p_run: id("run"), p_kind: fixed("confirm"), p_note: fixed(null), p_evidence: fixed(null), p_client: client() }, done: "Thanks. Your confirm counts." },

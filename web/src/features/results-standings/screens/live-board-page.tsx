@@ -57,6 +57,7 @@ export async function LiveBoardPage({ params }: { params: Promise<{ event: strin
                 ? <a className="num underline" href={`/results/run/${encodeURIComponent(`result:${l.id}`)}/scorecard`}>{l.score} pts</a>
                 : <span className="num">{l.timeText ?? (l.score != null ? `${l.score} pts` : l.noTime ?? "")}</span>}
               {l.moneyCents > 0 ? <span className="num">{usd(l.moneyCents / 100)}</span> : null}
+              {rules.on("results_run_media") ? <a className="underline" href={`/results/run/${encodeURIComponent(`result:${l.id}`)}/media`} aria-label={`Video and splits for ${l.rider ?? "this run"}`}>Video</a> : null}
               {rules.on("results_share_cards") && l.place != null ? <ShareRun resultId={l.id} link={back} title={`${l.rider ?? "A run"} at ${name}`} /> : null}
               {l.status !== "official" ? <Badge tone={l.status === "unofficial" ? "warn" : "neutral"}>{statusWord(l.status)}</Badge> : null}
             </Line>

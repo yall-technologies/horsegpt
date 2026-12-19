@@ -351,7 +351,7 @@ create table horsegpt.result_corrections (
   ref text not null check (char_length(ref) between 1 and 200),
   association text not null check (association ~ '^[a-z0-9_]{2,40}$'),
   what text not null check (char_length(btrim(what)) between 5 and 1000),
-  evidence_url text check (evidence_url is null or evidence_url ~ '^https://[^ ]{4,600}$'),
+  evidence_url text check (evidence_url is null or (char_length(evidence_url) between 12 and 608 and evidence_url ~ '^https://[^ ]+$')),
   status text not null default 'open' check (status in ('open', 'sent', 'fixed', 'declined')),
   deadline date,
   client_uuid uuid unique,

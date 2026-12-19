@@ -159,6 +159,24 @@ test.describe("StatBook", () => {
     expect(r).toMatchObject({ audience: "public", place: 3, time_text: "15.2" });
   });
 
+  test("video and splits on a run: paste splits, link a replay", async ({ page }) => {
+    await signUpMember(page, "sb-media");
+    await page.goto(`/results/run/${encodeURIComponent(`published:SAMPLE-RUN-${Date.now()}`)}/media`);
+    await expect(page.getByRole("heading", { level: 1, name: "Video and splits" })).toBeVisible();
+    await expect(page.getByText("Nothing on this run yet")).toBeVisible();
+    await expect(page.getByText(/Upload the video first in/)).toBeVisible();
+    await page.getByLabel("Splits").fill("1st barrel 4.10, 2nd barrel 8.32, 3rd barrel 12.05, finish 15.21");
+    await page.getByRole("button", { name: "Save splits" }).click();
+    await expect(page.getByText("Splits saved.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("rowheader", { name: "finish" })).toBeVisible();
+    await page.getByLabel("Replay link").fill("https://example.com/sample-replay");
+    await page.getByRole("button", { name: "Link replay" }).click();
+    await expect(page.getByText("Replay linked.")).toBeVisible();
+    await checkA11y(page, "video and splits");
+    await noHorizontalScroll(page);
+  });
+
   test("public event page opens for a visitor (no sign-in) and says plainly when there is nothing", async ({ page }) => {
     await page.goto("/r/sample-no-such-page");
     await expect(page).toHaveURL(/\/r\/sample-no-such-page$/);
