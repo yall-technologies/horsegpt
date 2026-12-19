@@ -23,7 +23,7 @@ export async function SharePage({ searchParams }: { searchParams: Promise<{ titl
       <h1 className="text-[24px]">Share to a chat</h1>
       {sp.error && <p role="alert" className="error-box">Pick a chat and write something, then send again.</p>}
       <input type="hidden" name="client_id" value={randomUUID()} />
-      <label className="grid gap-1 font-semibold">Message<textarea name="body" rows={4} required defaultValue={body} className="input font-normal" /></label>
+      <div className="grid gap-1"><label htmlFor="share-body" className="font-semibold">Message</label><textarea id="share-body" name="body" rows={4} required defaultValue={body} className="input" /></div>
       {chats.length === 0 ? <EmptyState icon="envelope" title="No chats yet" body="Start a chat first, then share to it." action={{ label: "New message", href: "/messages/new" }} /> : (
         <fieldset className="grid gap-1">
           <legend className="mb-1 font-semibold">Send to</legend>

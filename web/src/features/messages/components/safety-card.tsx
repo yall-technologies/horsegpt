@@ -28,7 +28,7 @@ export async function SafetyCard({ threadId, otherId, name }: { threadId: string
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Block and report</summary>
           <form action={safetyAction} className="grid gap-2 pb-2">
             <input type="hidden" name="tool" value="block_report" /><input type="hidden" name="user" value={otherId} />
-            <label className="grid gap-1 font-semibold">What&rsquo;s wrong
+            <label className="grid gap-1 font-semibold">{"What's wrong"}
               <select name="reason" required className="input min-h-11 font-normal">{REPORT_REASONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             <label className="grid gap-1 font-semibold">More detail (optional)<textarea name="note" rows={2} className="input font-normal" /></label>
             <button type="submit" className="btn btn-primary min-h-12 justify-self-start">Block and report</button>
