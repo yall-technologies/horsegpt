@@ -39,9 +39,9 @@ steps:
       ref: 'approval: standing full-auto message cmsg_01WW137n9H7GCZqBpA7dWu7DGwbQN5fHUMYEuf1iRRWz2k (add-only only)'
   DB-8:
     status: missing
-    why: applied by hand before merge, not by the pipeline after a backup; 21:3x the 36 applied files were added
-      to the yalls-backend list as history rows (see process-audit-backfill-site-loads log) and three_way_match.py
-      now checks yalls-backend (needs secret BACKEND_DB_URL_READONLY)
+    why: ledger rows exist (36 history rows 21:3x; 20261219215100-215130 after Kinnon's 21:52 card), but applied
+      by hand before merge, not by the pipeline after a backup; three_way_match.py checks yalls-backend once secret
+      BACKEND_DB_URL_READONLY exists and will show 15 live ledger entries with no file on main
   DB-9:
     status: missing
     why: after-merge step; owed when the PR merges

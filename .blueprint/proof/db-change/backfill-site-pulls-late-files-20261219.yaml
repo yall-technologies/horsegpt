@@ -20,9 +20,10 @@ steps:
   DB-2:
     status: missing
     why: 10 files (raw_ewu, raw_cpra_prca_links, raw_france_galop, raw_france_galop_source_url, raw_cpra_cfr, raw_prca_athlete,
-      raw_prca_writeup, raw_equipe_team_members, pipeline_ewu_apra_runner, pipeline_quality_row_filter); 4 raw tables
-      (cpra_cfr_summary, prca_athlete_*, prca_writeup_results, equipe_team_members) were created by loader SQL on
-      first load, so their change files only point at the loader
+      raw_prca_writeup, raw_equipe_team_members, pipeline_ewu_apra_runner, pipeline_quality_row_filter); 6 change
+      files only point at a loader that created the tables on first load (ewu, cpra_cfr, prca_athlete, prca_writeup,
+      equipe_team_members, france_galop), so they can't replay on a fresh DB (inspector High 2); raw_france_galop_source_url
+      fails on a fresh DB; UNDO for equipe_team_members leaves 319 rider rows in raw.equipe_starts (Medium)
   DB-3:
     status: missing
     why: no fresh undo/redo round trip
@@ -34,7 +35,9 @@ steps:
     why: no screen reads these raw tables yet
   DB-6:
     status: missing
-    why: applied before any inspector pass
+    why: applied before any inspector pass; inspector 22:1x found High 1 (NUL byte in scraped text breaks SQL quoting
+      and can run shell on the runner, 18 copied lit() helpers) and High 2 (no replay); fixes at aae5674 waiting
+      for re-inspection. Log /mnt/project-files/gate-logs/2026-12-19-inspector-pr26-late-files-role.txt
   DB-7:
     status: done
     evidence:
@@ -42,8 +45,9 @@ steps:
       ref: 'approval: Kinnon Dec 19 16:45 UTC, load every horse site and entry app (site-pulls thread); 21:04 worldwide'
   DB-8:
     status: missing
-    why: applied live by the Mac before inspection, not by the pipeline; history rows 20261219220000-220090 recorded
-      22:06 after Kinnon's card yes 22:05
+    why: ledger rows exist (20261219215100-215130 after Kinnon's 21:52 card, 220000-220090 after his 22:05 card),
+      but applied by hand before inspection, not by the pipeline after a backup, and the ledger rows hold only a
+      pointer comment, not the SQL (inspector High 2)
   DB-9:
     status: missing
     why: after-merge step
