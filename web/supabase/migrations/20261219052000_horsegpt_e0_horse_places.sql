@@ -37,15 +37,10 @@ update horsegpt.profiles set audience = case visibility when 'team' then 'team' 
 -- 1. The two place columns are read through the owner's switch (horse_place), not straight from the table.
 --    Every other column keeps its read right. The data stays on the horse row.
 revoke select on horsegpt.animals from authenticated;
-do $$
-declare v_cols text;
-begin
-  select string_agg(quote_ident(column_name), ', ' order by ordinal_position) into v_cols
-  from information_schema.columns
-  where table_schema = 'horsegpt' and table_name = 'animals'
-    and column_name not in ('lives_at_profile_id', 'lives_at_text');
-  execute format('grant select (%s) on horsegpt.animals to authenticated', v_cols);
-end $$;
+-- Written out (no SQL built at run time: the database pipeline refuses that). Every column but the two place columns.
+grant select (id, owner_id, farm_id, name, barn_name, species, breed, sex, color, foal_year, sire, dam, registry_ref, visibility,
+  created_at, updated_at, photo_path, hidden_at, hidden_by, markings, jobs, sale_status, unnamed, foaled_on, audience)
+  on horsegpt.animals to authenticated;
 
 -- 2. Defaults live in visibility_defaults; an admin changes them on Admin > Visibility (logged). All start Public.
 --    "place" is a per-horse switch the owner can narrow; "new_horse" and "new_page" are the starting visibility of a
@@ -256,16 +251,31 @@ create function horsegpt.horses_placed_at(p_profile uuid) returns setof uuid
 $$;
 alter function horsegpt.horses_placed_at(uuid) owner to postgres;
 
-do $$
-declare f text;
-begin
-  foreach f in array array['visibility_default_row(text)', 'visibility_default_audience(text)', 'audience_to_visibility(text)', 'horse_field_audience(uuid, text)', 'horse_owner_or_parent(uuid)', 'horse_team(uuid)',
-    'horse_field_allowed(uuid, text)', 'horse_set_field_audience(uuid, text, text)', 'horse_field_audiences(uuid)',
-    'admin_set_visibility_default(text, text, text)', 'horse_place(uuid)', 'horses_placed_at(uuid)'] loop
-    execute format('revoke all on function horsegpt.%s from public, anon', f);
-    execute format('grant execute on function horsegpt.%s to authenticated, service_role', f);
-  end loop;
-end $$;
+-- Written out (no SQL built at run time).
+revoke all on function horsegpt.visibility_default_row(text) from public, anon;
+grant execute on function horsegpt.visibility_default_row(text) to authenticated, service_role;
+revoke all on function horsegpt.visibility_default_audience(text) from public, anon;
+grant execute on function horsegpt.visibility_default_audience(text) to authenticated, service_role;
+revoke all on function horsegpt.audience_to_visibility(text) from public, anon;
+grant execute on function horsegpt.audience_to_visibility(text) to authenticated, service_role;
+revoke all on function horsegpt.horse_field_audience(uuid, text) from public, anon;
+grant execute on function horsegpt.horse_field_audience(uuid, text) to authenticated, service_role;
+revoke all on function horsegpt.horse_owner_or_parent(uuid) from public, anon;
+grant execute on function horsegpt.horse_owner_or_parent(uuid) to authenticated, service_role;
+revoke all on function horsegpt.horse_team(uuid) from public, anon;
+grant execute on function horsegpt.horse_team(uuid) to authenticated, service_role;
+revoke all on function horsegpt.horse_field_allowed(uuid, text) from public, anon;
+grant execute on function horsegpt.horse_field_allowed(uuid, text) to authenticated, service_role;
+revoke all on function horsegpt.horse_set_field_audience(uuid, text, text) from public, anon;
+grant execute on function horsegpt.horse_set_field_audience(uuid, text, text) to authenticated, service_role;
+revoke all on function horsegpt.horse_field_audiences(uuid) from public, anon;
+grant execute on function horsegpt.horse_field_audiences(uuid) to authenticated, service_role;
+revoke all on function horsegpt.admin_set_visibility_default(text, text, text) from public, anon;
+grant execute on function horsegpt.admin_set_visibility_default(text, text, text) to authenticated, service_role;
+revoke all on function horsegpt.horse_place(uuid) from public, anon;
+grant execute on function horsegpt.horse_place(uuid) to authenticated, service_role;
+revoke all on function horsegpt.horses_placed_at(uuid) from public, anon;
+grant execute on function horsegpt.horses_placed_at(uuid) to authenticated, service_role;
 
 -- 3. The two readers that used the columns. Same names, inputs and outputs as before.
 create or replace function horsegpt.my_horses() returns table (id uuid, name text, barn_name text, unnamed boolean,
@@ -323,18 +333,14 @@ $$;
 alter function horsegpt.public_owner_ok(uuid) owner to postgres;
 revoke all on function horsegpt.public_owner_ok(uuid) from public;
 grant execute on function horsegpt.public_owner_ok(uuid) to anon, authenticated, service_role;
-do $$
-declare v_cols text;
-begin
-  select string_agg(quote_ident(column_name), ', ' order by ordinal_position) into v_cols from information_schema.columns
-  where table_schema = 'horsegpt' and table_name = 'animals'
-    and column_name not in ('lives_at_profile_id', 'lives_at_text', 'hidden_by');
-  execute format('grant select (%s) on horsegpt.animals to anon', v_cols);
-  select string_agg(quote_ident(column_name), ', ' order by ordinal_position) into v_cols from information_schema.columns
-  where table_schema = 'horsegpt' and table_name = 'profiles'
-    and column_name not in ('hidden_by', 'verified_by', 'made_from_upload_id', 'lat', 'lng');
-  execute format('grant select (%s) on horsegpt.profiles to anon', v_cols);
-end $$;
+-- Written out (no SQL built at run time). Visitors read every column but the place columns and the moderation notes.
+grant select (id, owner_id, farm_id, name, barn_name, species, breed, sex, color, foal_year, sire, dam, registry_ref, visibility,
+  created_at, updated_at, photo_path, hidden_at, markings, jobs, sale_status, unnamed, foaled_on, audience)
+  on horsegpt.animals to anon;
+grant select (id, kind, slug, name, is_minor, owner_id, about, city, state, website, disciplines, event_start, event_end, venue,
+  visibility, created_at, updated_at, photo_path, hidden_at, claim_status, verified_at, disambiguation, related_links, directory_ref,
+  service_kind, audience)
+  on horsegpt.profiles to anon;
 create policy animals_public_read on horsegpt.animals for select to anon
   using (audience = 'public' and hidden_at is null and horsegpt.public_owner_ok(owner_id));
 create policy profiles_public_read on horsegpt.profiles for select to anon
