@@ -4,6 +4,8 @@ import { gateConfig, testerGate } from "@features/accounts-signin";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
 const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
+  // StatBook public event results pages (share links); the database decides which are public.
+  /^\/r\/[a-z0-9-]{4,80}$/,
   // Key health check: open for tests everywhere except production (the route itself also 404s there).
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 

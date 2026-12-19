@@ -9,13 +9,31 @@ export const manifest = {
   name: "Results and standings",
   status: "rebuilt",
   owns: [
-    "admin_sport_result_decide", "app_runs", "results", "sport_result_appeal", "sport_result_counts", "sport_result_dispute",
-    "sport_result_submit", "sport_result_upload_log", "sport_result_uploads"
+    "admin_decide_record_claim", "admin_decide_run", "admin_open_fan_pick", "admin_save_standings_board",
+    "admin_score_fan_pick", "admin_set_correction", "admin_set_result_audience_default",
+    "admin_set_results_list_item", "admin_set_results_source", "admin_sport_result_decide", "alert_targets",
+    "answer_trivia", "app_runs", "app_runs_sync_audience", "appeal_run", "arena_events", "arena_records",
+    "arena_regulars", "arenas", "award_badge", "challenge_members", "challenge_visible", "challenges",
+    "claim_rider_record", "entry_fees", "fan_leaderboard", "fan_pick_entries", "fan_picks", "fan_vote_tally",
+    "fan_votes", "follow_target", "give_result_consent", "join_challenge", "link_result_to_horse", "make_fan_pick",
+    "member_badges", "my_run_fees", "request_correction", "result_alert_log", "result_alert_opened",
+    "result_alerts_sent", "result_audience_default", "result_audience_defaults", "result_briefs", "result_consents",
+    "result_corrections", "result_event_pages", "result_follows", "result_horse_links", "result_reviews",
+    "result_rider_prefs", "results", "results_lists", "results_parent_of", "results_public_view",
+    "results_setting_int", "results_settings", "results_sources", "results_switch_on", "results_switches",
+    "review_run", "rider_record_claims", "run_media", "run_public_ok", "run_review_apply", "run_review_state",
+    "run_scores", "run_visibility_default", "save_arena", "score_challenge", "season_goals",
+    "season_goals_money_default", "set_result_event_page", "set_rider_name_choice", "snapshot_standings",
+    "sport_result_appeal", "sport_result_counts", "sport_result_dispute", "sport_result_submit",
+    "sport_result_upload_log", "sport_result_uploads", "standings_boards", "standings_snapshots", "start_challenge",
+    "trivia_answers", "trivia_questions", "unfollow_target", "unlink_result_horse", "unreview_run"
   ],
-  reads: ["events", "upload_link_record"],
+  reads: ["admin_set_flag", "admin_set_setting", "data_sources", "events", "feature_flags", "profiles", "system_settings", "upload_link_record"],
   routes: [
-    "/add-results", "/add-results/sports", "/results", "/results/disciplines", "/results/event/[src]/[ref]", "/results/find",
-    "/results/horse/[src]/[ref]", "/results/rider/[src]/[ref]", "/standings"
+    "/add-results", "/add-results/sports", "/r/[slug]", "/results", "/results/arenas", "/results/challenges",
+    "/results/disciplines", "/results/event/[src]/[ref]", "/results/find", "/results/following", "/results/games",
+    "/results/horse/[src]/[ref]", "/results/me", "/results/review", "/results/rider/[src]/[ref]", "/results/studio",
+    "/standings"
   ],
   aiTools: [],
   switches: [],
