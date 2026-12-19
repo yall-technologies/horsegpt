@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { gateConfig, testerGate } from "@/lib/auth/tester-gate";
+import { gateConfig, testerGate } from "@features/accounts-signin";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
 const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
@@ -12,7 +12,7 @@ const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$
 const PROD_HOSTS = new Set(["horsegpt.com", "www.horsegpt.com", "horsegpt-web.vercel.app"]);
 
 export async function proxy(request: NextRequest) {
-  const host = (request.headers.get("host") ?? "").split(":")[0].toLowerCase();
+  const host = (request.headers.get("host") ?? "").split(":")[0]?.toLowerCase() ?? "";
   if (process.env.VERCEL_ENV === "production" && !PROD_HOSTS.has(host)) return new NextResponse("Not found", { status: 404 });
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

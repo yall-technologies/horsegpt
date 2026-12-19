@@ -5,7 +5,7 @@ import { markSent } from "../actions/mark-sent";
 import { inviteMessage } from "../domain/invite-message";
 import type { InviteState } from "../domain/types";
 import { Button, Icon, buttonClass } from "@/components/ui";
-import { formatPhone, normalizePhone } from "@/lib/auth/phone";
+import { formatPhone, normalizePhone } from "@features/accounts-signin";
 
 // "Send them their invite" on a person who isn't on HorseGPT yet. Adding them by name sends nothing; this does.
 // The link is made for their email (cell numbers too once text sign-in is on). Each button says what it really does,

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ProfileForm } from "@/components/profile-form";
+import { ProfileForm } from "@features/accounts-signin";
 import { createProfile } from "../actions";
 import { KINDS, type Kind } from "@/lib/profiles";
 

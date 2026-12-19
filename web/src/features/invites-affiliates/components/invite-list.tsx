@@ -1,5 +1,5 @@
 import { Badge, EmptyState } from "@/components/ui";
-import { formatPhone, isE164 } from "@/lib/auth/phone";
+import { formatPhone, isE164 } from "@features/accounts-signin";
 import { revokeInvite } from "../actions/revoke-invite";
 import { inviteStatus, shortDate } from "../domain/invite-status";
 import type { InviteRow } from "../domain/types";

@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { createFeedAction, revokeFeedAction } from "@/app/(app)/settings/feed-actions";
+import { createFeedAction, revokeFeedAction } from "@features/accounts-signin";
 import { Field, Select } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
 import { Button } from "@/components/ui";

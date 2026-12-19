@@ -2,8 +2,8 @@
 //   node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizePhone, formatPhone, isE164, lastFour, samePhone, cleanCode, COUNTRIES } from "../../lib/auth/phone.ts";
-import { gateConfig, isTester, testerGate } from "../../lib/auth/tester-gate.ts";
+import { normalizePhone, formatPhone, isE164, lastFour, samePhone, cleanCode, COUNTRIES } from "../../src/features/accounts-signin/domain/phone.ts";
+import { gateConfig, isTester, testerGate } from "../../src/features/accounts-signin/domain/tester-gate.ts";
 import { appVersion, describeDevice, feedbackBody, feedbackSubject, FEEDBACK_PREFIX, isFeedbackSubject, okShotPath } from "../../lib/feedback-core.ts";
 
 const ok = (input, country) => { const r = normalizePhone(input, country); assert.equal(r.ok, true, `${input}: ${r.error}`); return r.e164; };

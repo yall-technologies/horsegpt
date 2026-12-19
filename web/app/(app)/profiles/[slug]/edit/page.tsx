@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getMe, supabaseServer } from "@/lib/supabase/server";
-import { ProfileForm } from "@/components/profile-form";
+import { ProfileForm } from "@features/accounts-signin";
 import { updateProfile } from "../../actions";
 import type { Profile } from "@/lib/profiles";
 

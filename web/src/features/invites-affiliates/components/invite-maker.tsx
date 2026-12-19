@@ -5,7 +5,7 @@ import { markSent } from "../actions/mark-sent";
 import type { InviteState } from "../domain/types";
 import { Button, Icon, buttonClass } from "@/components/ui";
 import { inviteMessage } from "../domain/invite-message";
-import { formatPhone } from "@/lib/auth/phone";
+import { formatPhone } from "@features/accounts-signin";
 
 // Make a one-time invite link for one email, then copy it, share it, or send it from your own phone.
 export function InviteMaker({ phoneOn = false }: { phoneOn?: boolean }) {

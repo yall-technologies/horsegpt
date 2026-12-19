@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
-import { signOut } from "@/app/sign-in/actions";
+import { signOut } from "@features/accounts-signin";
 import { Avatar, initialsOf } from "@/components/ui/avatar";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { useDismiss } from "./use-dismiss";

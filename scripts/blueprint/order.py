@@ -60,6 +60,14 @@ NOT_REFACTORED: dict[str, str] = {
 }
 
 DONE: dict[str, str] = {
+    "accounts-signin": (
+        "refactored Dec 19, 2026: web/src/features/accounts-signin (sign in by email or phone, invite join, setup "
+        "form and chat, backup email, password reset, close and reactivate, profile, cell number, AI training "
+        "switch, parent and child screens, units and calendar-link settings); one action per file; setup-chat and "
+        "setup-questions split under 300; eslint + boundaries + client doors pass, 0 type errors in its files, unit "
+        "tests 762/762, next build passes, local row-security tests pass. Drift: the page and callback route files "
+        "stay in web/app as thin wrappers; settings page reads riding and barn parts not yet moved."
+    ),
     "plans-billing": (
         "refactored Dec 19, 2026: web/src/features/plans-billing (plans page, checkout, portal, Stripe "
         "webhook, learn and ticket payments, gift checkout); eslint + boundaries + client doors pass, 0 type "

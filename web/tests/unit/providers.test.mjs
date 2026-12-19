@@ -1,7 +1,7 @@
 // Google/Apple sign-in switch and the callback's error reading.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { enabledProviders, oauthFailure } from "../../lib/auth/providers.ts";
+import { enabledProviders, oauthFailure } from "../../src/features/accounts-signin/domain/providers.ts";
 
 test("providers are off unless listed", () => {
   assert.deepEqual(enabledProviders(undefined), []);
