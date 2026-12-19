@@ -1,4 +1,4 @@
--- Undo for 20261219080300_horsegpt_upload_reader_prompts.sql. Removes only the prompt versions it seeded (rows with
+-- Undo for 20261219042300_horsegpt_upload_reader_prompts.sql. Removes only the prompt versions it seeded (rows with
 -- its exact notes and no later edits). Prompts an admin published afterwards stay.
 begin;
 delete from horsegpt.prompts p

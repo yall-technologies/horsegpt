@@ -1,4 +1,4 @@
-// horsegpt.system_settings keys. Bounds match each row's min/max (change file 20261219080000); the row wins live.
+// horsegpt.system_settings keys. Bounds match each row's min/max (change file 20261219042000); the row wins live.
 import type { PolicySpec } from "./types";
 
 const S = "system_settings" as const;
@@ -21,7 +21,7 @@ export const SETTINGS = {
   learn_platform_fee_bps: { table: S, kind: "integer", owner: "legacy:learn", min: 0, max: 10_000 },
   chat_per_minute_limit: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 1000 },
   chat_daily_safety_limit: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
-  // Chat and web-search dials (change file 20261219080200; Kinnon confirmed Dec 19).
+  // Chat and web-search dials (change file 20261219042200; Kinnon confirmed Dec 19).
   chat_max_steps: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 30 },
   chat_history_messages: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 100 },
   chat_deep_over_chars: { table: S, kind: "integer", owner: "chat-ai", min: 50, max: 4000 },
@@ -37,7 +37,7 @@ export const SETTINGS = {
   web_fresh_rulebook_days: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 365 },
   web_fresh_reference_days: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 365 },
   web_fresh_other_days: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 365 },
-  // Admin AI accounts pool (change file 20261219080400; Kinnon, Dec 19): circuit breaker and tries.
+  // Admin AI accounts pool (change file 20261219042400; Kinnon, Dec 19): circuit breaker and tries.
   ai_account_cooldown_seconds: { table: S, kind: "integer", owner: "admin-support", min: 5, max: 3600 },
   ai_account_failures_to_trip: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 10 },
   ai_max_tries: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 10 },

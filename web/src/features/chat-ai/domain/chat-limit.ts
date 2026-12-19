@@ -1,5 +1,5 @@
 // The question limit rule, in one pure place. The database applies the same rule in horsegpt.chat_quota()
-// (migration 20261219080000). No numbers live here: the plan's daily limit comes from horsegpt.plans.daily_cap and the
+// (migration 20261219042000). No numbers live here: the plan's daily limit comes from horsegpt.plans.daily_cap and the
 // two safety limits from the settings chat_per_minute_limit and chat_daily_safety_limit, all changed on the admin panel.
 // A member whose plan isn't known is stopped (never unlimited). Admins skip the plan limit; safety limits apply to all.
 export type ChatLimits = { perMinute: number; dailySafety: number };

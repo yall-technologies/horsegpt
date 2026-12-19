@@ -1,11 +1,11 @@
 -- Upload reader prompts as data (Phase 2, Dec 19). NOT APPLIED: waits for Kinnon's go by name, shown with its
--- undo first, after the database history cleanup. Needs 20261219080200 (which wires prompts for chat) before it only
+-- undo first, after the database history cleanup. Needs 20261219042200 (which wires prompts for chat) before it only
 -- for ordering; it touches nothing that file adds.
 -- The three instructions the upload readers send to the AI move out of code into horsegpt.prompts (stop-ship
 -- "prompts in code"): uploads.extract (papers and reports), uploads.flyer (event flyers), uploads.coggins (Coggins
 -- tests). Seeded as version 1 only where a key has no active version yet, so nothing an admin published is replaced.
 -- The app code on this branch reads them with livePrompt(), so the code and this file ship together.
--- Undo: supabase/undo/UNDO_20261219080300_horsegpt_upload_reader_prompts.sql
+-- Undo: supabase/undo/UNDO_20261219042300_horsegpt_upload_reader_prompts.sql
 begin;
 
 insert into horsegpt.prompts (key, version, body, active, notes)

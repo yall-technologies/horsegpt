@@ -1,4 +1,4 @@
--- Undo 20261219080000 (settings rules as data). Puts back every body exactly as the earlier files left it.
+-- Undo 20261219042000 (settings rules as data). Puts back every body exactly as the earlier files left it.
 begin;
 drop trigger if exists system_settings_check on horsegpt.system_settings;
 drop trigger if exists plans_mirror_daily_cap on horsegpt.plans;

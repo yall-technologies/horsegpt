@@ -12,6 +12,8 @@ FEATS = WEB / "src" / "features"
 MIGS = WEB / "supabase" / "migrations"
 ENTRY = re.compile(r'^\s*([a-z_]+): \{ schema: \w+, emitter: "([a-z-]+)"', re.M)
 CHECK = re.compile(r"outbound_events_kind_check check \(kind in \((.*?)\)\)", re.S)
+# The starting files (20261218000000-06) are a pg_dump of live, which writes the same rule as kind = ANY (ARRAY[...]).
+DUMPED = re.compile(r'"outbound_events_kind_check" CHECK \(\("kind" = ANY \(ARRAY\[(.*?)\]\)\)\)', re.S)
 LIST = re.compile(r"^\s*(emits|consumes):\s*\[(.*?)\],", re.M | re.S)
 
 
@@ -24,8 +26,10 @@ def main() -> int:
     reg = dict(ENTRY.findall(REG.read_text()))
     db: set[str] = set()
     for mig in sorted(MIGS.glob("*.sql")):
-        for found in CHECK.findall(mig.read_text()):
-            db = names(found)
+        text = mig.read_text()
+        hits = sorted([*CHECK.finditer(text), *DUMPED.finditer(text)], key=lambda m: m.start())
+        for found in hits:
+            db = names(found.group(1).replace('::"text"', ""))
     for n in sorted(db ^ set(reg)):
         where = "database only" if n in db else "registry only"
         problems.append(f"event {n}: {where} (newest outbound_events_kind_check vs core/events/registry.ts)")

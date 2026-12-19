@@ -1,4 +1,4 @@
--- Undo for 20261219080200_horsegpt_chat_settings_countries_prompts.sql. Removes only what that file added:
+-- Undo for 20261219042200_horsegpt_chat_settings_countries_prompts.sql. Removes only what that file added:
 -- the 14 chat and web-search settings, the phone country table and its admin function, and the prompt versions it
 -- seeded (rows with its exact notes and no later edits). Prompts an admin published afterwards stay.
 begin;

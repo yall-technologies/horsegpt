@@ -109,7 +109,7 @@ DONE: dict[str, str] = {
     "uploads-documents": (
         "refactored Dec 19, 2026 (Phase 2, side branch wip/phase2-chat-ai): web/src/features/uploads-documents with"
         " two doors, 0 type errors, scoped eslint clean, unit tests 771/771; review builder split into"
-        " domain/proposal; reader prompts in held change file 20261219080300; extract-upload server function retired."
+        " domain/proposal; reader prompts in held change file 20261219042300; extract-upload server function retired."
     ),
     "invites-affiliates": (
         "refactored Dec 19, 2026: web/src/features/invites-affiliates;"

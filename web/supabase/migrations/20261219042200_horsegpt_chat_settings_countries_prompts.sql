@@ -1,5 +1,5 @@
 -- Chat dials, phone countries and prompts as data (Phase 2, Dec 19). NOT APPLIED: waits for Kinnon's go by name,
--- shown with its undo first. Needs 20261219080000 (settings carry their own rules) applied before it.
+-- shown with its undo first. Needs 20261219042000 (settings carry their own rules) applied before it.
 -- Kinnon confirmed (Dec 19, 02:22 UTC): these move out of code onto the admin panel, each with its bounds.
 --  1. Chat dials (system_settings): AI steps per answer 10 (1-30); chat memory 20 messages (2-100); questions
 --     longer than 280 letters go to Deep (50-4,000); longest question 2,000 letters (200-20,000); web search up
@@ -12,7 +12,7 @@
 --  3. horsegpt.prompts: the chat's instructions move out of code (stop-ship "prompts in code"). Seeded as
 --     version 1 only where a key has no active version yet, so nothing an admin already published is replaced.
 -- The app code on this branch reads all three from here, so the code and this file ship together.
--- Undo: supabase/undo/UNDO_20261219080200_horsegpt_chat_settings_countries_prompts.sql
+-- Undo: supabase/undo/UNDO_20261219042200_horsegpt_chat_settings_countries_prompts.sql
 begin;
 
 -- 1. Chat dials.

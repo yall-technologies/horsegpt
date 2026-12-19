@@ -1,5 +1,5 @@
 -- Admin pool of Ollama accounts, their models and the branded presets members pick (Phase 2, Dec 19).
--- NOT APPLIED: waits for Kinnon's go by name, shown with its undo first. Needs 20261219080000 (settings carry their
+-- NOT APPLIED: waits for Kinnon's go by name, shown with its undo first. Needs 20261219042000 (settings carry their
 -- own rules) applied before it. Kinnon's go (Dec 19, 02:44 and 02:46 UTC), all settled:
 --  1. Members never see a model id. They pick a branded preset (HorseGPT Fast, Deep, Vision, Research, ...).
 --     Admins edit each preset's name and which models stand behind it; swapping a model needs no code change.
@@ -16,7 +16,7 @@
 --     At most ai_max_tries tries per answer.
 -- Keys: kept in Supabase Vault (secret name horsegpt_ai_account_<id>), never in a table column. Admins can write a
 -- key but never read one back; only the server (service role) reads it, through ai_pool().
--- Undo: supabase/undo/UNDO_20261219080400_horsegpt_ai_accounts_pool.sql
+-- Undo: supabase/undo/UNDO_20261219042400_horsegpt_ai_accounts_pool.sql
 begin;
 
 insert into horsegpt.system_settings
