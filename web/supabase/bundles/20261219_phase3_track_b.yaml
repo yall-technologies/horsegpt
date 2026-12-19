@@ -26,7 +26,10 @@ apply_in_order:
   - file: migrations/20261219116000_horsegpt_messages_voice_search.sql
     does: "Messages M7: voice recordings allowed in the message bucket; group, team and page chat members can add and open files there; one attachment rule (photo, video, file, voice) for every send; the sender adds a voice message's transcript; search over my own conversations (messages and transcripts)"
     undo: undo/UNDO_20261219116000_horsegpt_messages_voice_search.sql
-undo_in_order: [116000, 115000, 114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219117000_horsegpt_messages_actions.sql
+    does: "Messages M8: edit a message (old text kept; the sender, admins reviewing a report and the teen's linked parent can read every version), reply to a message, react with any emoji, pin for the conversation (page update channels: team only), save messages for myself; empty tables for reminders, scheduled messages and mentions (used by the next files). Edit window and pins per chat are admin settings, empty = no cap"
+    undo: undo/UNDO_20261219117000_horsegpt_messages_actions.sql
+undo_in_order: [117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

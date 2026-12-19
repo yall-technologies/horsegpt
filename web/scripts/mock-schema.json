@@ -8479,6 +8479,20 @@
     "type": "void"
    }
   ],
+  "dm_edit": [
+   {
+    "args": [
+     "p_message",
+     "p_body"
+    ],
+    "required": [
+     "p_message",
+     "p_body"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "dm_folder_ok": [
    {
     "args": [
@@ -8615,6 +8629,34 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "dm_message_history": [
+   {
+    "args": [
+     "p_message"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "old_body",
+     "edited_at"
+    ]
+   }
+  ],
+  "dm_message_ok": [
+   {
+    "args": [
+     "p_message"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "dm_messages": [
@@ -8773,6 +8815,52 @@
     "type": "uuid"
    }
   ],
+  "dm_pin": [
+   {
+    "args": [
+     "p_message",
+     "p_on"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_pins": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender_name",
+     "body",
+     "pinned_at"
+    ]
+   }
+  ],
+  "dm_react": [
+   {
+    "args": [
+     "p_message",
+     "p_emoji",
+     "p_on"
+    ],
+    "required": [
+     "p_message",
+     "p_emoji"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "dm_requests": [
    {
     "args": [],
@@ -8789,6 +8877,38 @@
      "last_from_me",
      "other_read_at",
      "state"
+    ]
+   }
+  ],
+  "dm_save": [
+   {
+    "args": [
+     "p_message",
+     "p_on"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_saved_list": [
+   {
+    "args": [
+     "p_before"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "thread_id",
+     "sender_name",
+     "body",
+     "attachments",
+     "created_at",
+     "saved_at"
     ]
    }
   ],
@@ -8837,6 +8957,25 @@
      "p_attachments",
      "p_card",
      "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_send_v2": [
+   {
+    "args": [
+     "p_thread",
+     "p_body",
+     "p_attachments",
+     "p_card",
+     "p_client_id",
+     "p_reply_to",
+     "p_format"
     ],
     "required": [
      "p_thread",
@@ -8966,6 +9105,41 @@
      "muted",
      "pinned",
      "archived"
+    ]
+   }
+  ],
+  "dm_thread_messages": [
+   {
+    "args": [
+     "p_thread",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender",
+     "sender_name",
+     "mine",
+     "body",
+     "attachments",
+     "card",
+     "created_at",
+     "hidden",
+     "client_id",
+     "transcript",
+     "edited",
+     "format",
+     "reply_to",
+     "reply_name",
+     "reply_body",
+     "reactions",
+     "pinned",
+     "saved"
     ]
    }
   ],
@@ -10760,6 +10934,24 @@
      "at",
      "ref",
      "detail"
+    ]
+   }
+  ],
+  "guardian_teen_dm_message_history": [
+   {
+    "args": [
+     "p_teen",
+     "p_message"
+    ],
+    "required": [
+     "p_teen",
+     "p_message"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "old_body",
+     "edited_at"
     ]
    }
   ],
