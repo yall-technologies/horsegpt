@@ -16,9 +16,9 @@ export async function meetSetAction(_: FormState, form: FormData): Promise<FormS
   const looking = form.getAll("looking_for").map(String).filter((v) => LOOKING_FOR.some((l) => l.value === v)).slice(0, CAP_LOOKING_FOR);
   if (on && looking.length === 0) return { error: "Pick at least one thing you're looking for." };
   if (state && !isState(state)) return { error: "Use the two-letter state, like UT." };
-  const r = await call("meet_set", on
-    ? { p_on: true, p_about: about, p_looking_for: looking, p_disciplines: String(form.get("disciplines") ?? "").trim().slice(0, CAP_NAME), p_state: state }
-    : { p_on: false }, "That didn't save. Try again.");
+  // Switching off sends nulls, which keep what the member wrote for next time.
+  const disciplines = String(form.get("disciplines") ?? "").trim().slice(0, CAP_NAME);
+  const r = await call("meet_set", { p_on: on, p_about: on ? about : null, p_looking_for: on ? looking : null, p_disciplines: on ? disciplines : null, p_state: on ? state : null }, "That didn't save. Try again.");
   if (!r.ok) return { error: r.error };
   revalidatePath("/meet");
   redirect("/meet");

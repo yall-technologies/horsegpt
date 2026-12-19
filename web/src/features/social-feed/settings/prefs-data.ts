@@ -23,7 +23,7 @@ export async function myPrefs(): Promise<Loaded<MemberPrefs>> {
 
 export async function savePrefs(p: MemberPrefs): Promise<Saved> {
   const sb = await supabaseServer();
-  const { error } = await sb.from("social_member_prefs").upsert({ ...p, updated_at: new Date().toISOString() });
+  const { error } = await sb.from("social_member_prefs").upsert({ post_audience: p.post_audience, share_on_follow: p.share_on_follow, updated_at: new Date().toISOString() });
   return done(error);
 }
 

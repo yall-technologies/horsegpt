@@ -106,7 +106,7 @@ export type FundraiserInput = { title: string; story: string; goal_cents: number
 export async function createFundraiser(profileId: string, f: FundraiserInput): Promise<Done> {
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
-  const { data, error } = await sb.from("fundraisers").insert({ profile_id: profileId, ...f }).select("id").single();
+  const { data, error } = await sb.from("fundraisers").insert({ profile_id: profileId, title: f.title, story: f.story, goal_cents: f.goal_cents, ends_on: f.ends_on, photo_path: f.photo_path ?? null, thank_you: f.thank_you }).select("id").single();
   return error || !data ? fail(error) : { ok: true, id: (data as { id: string }).id };
 }
 export async function updateFundraiser(id: string, patch: Partial<FundraiserInput> & { status?: "open" | "closed"; closed_at?: string | null }): Promise<Done> {

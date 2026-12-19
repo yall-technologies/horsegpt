@@ -39,19 +39,19 @@ async function fetchHead(url: string, waitMs: number): Promise<{ html: string; f
 // Off when Admin switches social_link_reader off. A site that can't be read gets an ok=false row (plain link).
 export async function readLinkCards(urls: string[]): Promise<void> {
   if (!urls.length || !(await socialSwitch("social_link_reader"))) return;
-  const sb = supabaseService();
-  if (!sb) return;
+  const svc = supabaseService();
+  if (!svc) return;
   const L = await socialLimits();
   const fresh = new Date(Date.now() - L.social_link_card_days * DAY_MS).toISOString();
   const hashes = urls.map(urlHash);
-  const { data } = await sb.from("link_cards").select("url_hash").in("url_hash", hashes).gte("fetched_at", fresh);
+  const { data } = await svc.from("link_cards").select("url_hash").in("url_hash", hashes).gte("fetched_at", fresh);
   const have = new Set(((data ?? []) as { url_hash: string }[]).map((r) => r.url_hash));
   for (const url of urls) {
     const hash = urlHash(url);
     if (have.has(hash)) continue;
     const page = await fetchHead(url, L.social_link_wait_seconds * MS_PER_S);
     const meta = page ? parseMeta(page.html, page.finalUrl) : null;
-    await sb.from("link_cards").upsert({
+    await svc.from("link_cards").upsert({
       url_hash: hash, url, title: meta?.title ?? null, description: meta?.description ?? null, image_url: meta?.image ?? null,
       site: meta?.site ?? null, ok: Boolean(meta?.title), fetched_at: new Date().toISOString(),
     });

@@ -50,7 +50,7 @@ export async function createProfile(_: PState, form: FormData): Promise<PState> 
   const base = slugify(v.is_minor ? `rider-${randomBytes(RANDOM_SLUG_BYTES).toString("hex")}` : v.name) || "page";
   let slug = base.length >= MIN_SLUG ? base : `${base}-page`;
   for (let i = 0; i < SLUG_TRIES; i++) {
-    const { error } = await sb.from("profiles").insert({ ...v, slug });
+    const { error } = await sb.from("profiles").insert({ kind: v.kind, name: v.name, is_minor: v.is_minor, about: v.about, city: v.city, state: v.state, website: v.website, disciplines: v.disciplines, event_start: v.event_start, event_end: v.event_end, venue: v.venue, visibility: v.visibility, slug });
     if (!error) { revalidatePath("/profiles"); redirect(`/profiles/${slug}`); }
     if (error.message.includes("HG_RATE_LIMIT")) return { error: "You've made 20 pages today. You can make more tomorrow." };
     if (error.code !== "23505") return { error: "The page didn't save. Check the details and try again." };
@@ -67,7 +67,7 @@ export async function updateProfile(_: PState, form: FormData): Promise<PState> 
   const sb = await supabaseServer();
   // A youth rider's page address must never carry a name, so it gets a random one.
   const newSlug = v.is_minor && !/^rider-[0-9a-f]+(-[0-9a-f]+)*$/.test(slug) ? `rider-${randomBytes(RANDOM_SLUG_BYTES).toString("hex")}` : slug;
-  const { error, count } = await sb.from("profiles").update({ ...v, slug: newSlug }, { count: "exact" }).eq("slug", slug);
+  const { error, count } = await sb.from("profiles").update({ kind: v.kind, name: v.name, is_minor: v.is_minor, about: v.about, city: v.city, state: v.state, website: v.website, disciplines: v.disciplines, event_start: v.event_start, event_end: v.event_end, venue: v.venue, visibility: v.visibility, slug: newSlug }, { count: "exact" }).eq("slug", slug);
   if (error || count === 0) return { error: "The changes didn't save. You can only edit pages you made." };
   revalidatePath(`/profiles/${slug}`);
   revalidatePath(`/profiles/${newSlug}`);
