@@ -2806,6 +2806,47 @@
    "updated_at",
    "source_profile_id"
   ],
+  "public_groups_v": [
+   "id",
+   "slug",
+   "name",
+   "kind",
+   "about",
+   "city",
+   "state",
+   "created_at"
+  ],
+  "public_pages_v": [
+   "id",
+   "slug",
+   "name",
+   "kind",
+   "about",
+   "city",
+   "state",
+   "photo_path",
+   "website",
+   "disciplines",
+   "verified_at"
+  ],
+  "public_people_v": [
+   "handle",
+   "display_name",
+   "competes_as",
+   "roles",
+   "city",
+   "residence_state",
+   "photo_path",
+   "member_since"
+  ],
+  "public_posts_v": [
+   "id",
+   "author_handle",
+   "author_name",
+   "body",
+   "media",
+   "created_at"
+  ],
   "race_cards": [
    "id",
    "created_by",
@@ -17047,6 +17088,32 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "social_door_person": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_field_public": [
+   {
+    "args": [
+     "p_user",
+     "p_field"
+    ],
+    "required": [
+     "p_user",
+     "p_field"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "social_follow_list": [

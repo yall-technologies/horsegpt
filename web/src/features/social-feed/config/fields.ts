@@ -22,7 +22,7 @@ export const isMemberField = (v: unknown): v is MemberField => MEMBER_FIELDS.som
 
 // Default post audience choices (posts.audience values a member can start from).
 export const POST_DEFAULTS = [
-  { value: "everyone", label: "Everyone on HorseGPT" },
+  { value: "everyone", label: "Everyone" },
   { value: "followers", label: "My followers" },
   { value: "only_me", label: "Only me (drafts)" },
 ] as const;

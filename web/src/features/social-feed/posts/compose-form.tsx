@@ -188,7 +188,7 @@ export function ComposeForm({ tags, result, initial, maxChars, maxFiles, default
         <p className="flex flex-wrap items-center gap-2">
           <span className="text-muted">Who can see this:</span>
           <button type="button" onClick={() => setPickOpen(true)} aria-expanded={false} className="min-h-11 rounded-full border-[1.5px] border-line bg-card px-4 font-semibold">
-            {AUDIENCES.find((a) => a.value === audience)?.label ?? "Everyone on HorseGPT"} · Change
+            {AUDIENCES.find((a) => a.value === audience)?.label ?? "Everyone"} · Change
           </button>
         </p>
       ) : (

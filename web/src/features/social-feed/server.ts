@@ -61,3 +61,5 @@ export { LiveIdScreen, liveIdMetadata } from "./live/screens/live-id-page";
 export { LiveNewScreen, liveNewMetadata } from "./live/screens/live-new-page";
 export { FeedConsoleScreen, feedConsoleMetadata } from "./console/screens/feed-console-page";
 export { socialPublishGet } from "./console/publish-route";
+export { DoorPersonScreen, doorPersonMetadata } from "./door/screens/door-person-page";
+export { DoorPageScreen, doorPageMetadata, DoorGroupScreen, doorGroupMetadata } from "./door/screens/door-page-page";

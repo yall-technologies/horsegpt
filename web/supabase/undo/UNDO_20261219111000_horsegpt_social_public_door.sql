@@ -1,0 +1,9 @@
+-- Undo 20261219111000 (Corral W22). Removes the public door views; visitors see nothing from Corral again.
+begin;
+drop view if exists horsegpt.public_groups_v;
+drop view if exists horsegpt.public_pages_v;
+drop view if exists horsegpt.public_posts_v;
+drop view if exists horsegpt.public_people_v;
+drop function if exists horsegpt.social_door_person(uuid);
+drop function if exists horsegpt.social_field_public(uuid, text);
+commit;

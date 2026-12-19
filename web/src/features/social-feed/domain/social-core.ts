@@ -6,7 +6,7 @@ import type { IconName } from "@core/ui/icons";
 // Who can see a post (posts.audience in the database: everyone | followers | team | only_me).
 // A farm-team post is sent as "team:<page id>" from the post form.
 export const AUDIENCES = [
-  { value: "everyone", label: "Everyone on HorseGPT", hint: "Any signed-in member can see it. HorseGPT is invite-only, so it never shows on the open web." },
+  { value: "everyone", label: "Everyone", hint: "Anyone can see it, members and visitors to your public page." },
   { value: "followers", label: "My followers", hint: "Only people who follow you." },
   { value: "team", label: "My farm team", hint: "Only the people on one farm or barn team you belong to." },
   { value: "only_me", label: "Only me", hint: "A draft only you can see. Change it later to share it." },
