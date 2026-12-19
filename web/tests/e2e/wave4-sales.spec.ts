@@ -36,7 +36,7 @@ test("flow 233: research a sale horse and sire, price a prospect, keep catalog n
   await page.getByText("More filters").click();
   await page.getByLabel("Sort by").selectOption("price");
   await page.getByRole("button", { name: "Search sales" }).click();
-  await expect(page).toHaveURL(/sire=FAMOUS/);
+  await expect(page).toHaveURL(/sire=SAMPLE\+DUSTY\+DRIFTER/);
   await expect(page.getByRole("heading", { name: /Price history: offspring of SAMPLE DUSTY DRIFTER/ })).toBeVisible();
   await expect(page.getByText("RNA").filter({ visible: true }).first()).toBeVisible();
   await checkA11y(page, "sales-sire");
