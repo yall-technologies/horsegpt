@@ -2,6 +2,7 @@ import "server-only";
 import { rpc, RegistryUnavailable } from "@/lib/registry";
 import type { Src, Kind, Loaded, FindHit, ResultLine, EventHit, EventHead, Placing, Board, Standing, WpraSeason, PrcaSeason, PrcaSum, Discipline, Program, ProgramItem, Sale, Progeny, Payout, EventExtra } from "../domain/published-types";
 import { FIELD, LIST } from "../config/limits";
+import { oneLinePerRun } from "../domain/one-line-per-run";
 
 // Published results from every source we hold (barrel, PRCA, roping, reining, cow horse, cutting, racing, English
 // sport...), read through key-gated lookups in the results database (web/supabase/registry/20261216_horsegpt_results_read.sql).
@@ -25,8 +26,10 @@ const fixPlacing = (r: Placing): Placing => ({ ...r, money: num(r.money), time_s
 
 
 export const findResults = (q: string) => call<FindHit>("horsegpt_results_find", { p_q: q.slice(0, FIELD.query) }, fixMoney);
-export const resultsFor = (kind: Kind, src: Src, ref: string, limit = 300) =>
-  call<ResultLine>("horsegpt_results_for", { p_kind: kind, p_src: src, p_ref: ref.slice(0, FIELD.name), p_limit: limit }, fixLine);
+export const resultsFor = async (kind: Kind, src: Src, ref: string, limit = 300): Promise<Loaded<ResultLine[]>> => {
+  const r = await call<ResultLine>("horsegpt_results_for", { p_kind: kind, p_src: src, p_ref: ref.slice(0, FIELD.name), p_limit: limit }, fixLine);
+  return r.ok ? { ok: true, data: oneLinePerRun(r.data) } : r;
+};
 export const findEvents = (o: { q?: string; discipline?: string | null; year?: number | null; state?: string | null; limit?: number }) =>
   call<EventHit>("horsegpt_events_find", {
     p_q: (o.q ?? "").slice(0, FIELD.query), p_discipline: o.discipline || null, p_year: o.year ?? null, p_state: o.state || null, p_limit: o.limit ?? LIST.foundEvents,
