@@ -25,7 +25,7 @@ export async function replyAction(_: CommentState, f: FormData): Promise<Comment
   const photo = f.get("photo");
   if (!post) return { error: "Reload the page and try again." };
   if (!body) return { error: "Write something first." };
-  return run(post, (me) => addCommentPlus(me, { post, body, parent: id(f, "parent"), photo: photo instanceof File ? photo : null }), body);
+  return run(post, (me) => addCommentPlus(me, { post, body, parent: id(f, "parent"), photo: photo instanceof File ? photo : null, actor: id(f, "actor_page_id") }), body);
 }
 export async function editCommentAction(_: CommentState, f: FormData): Promise<CommentState> {
   const post = id(f, "post"), c = id(f, "comment");

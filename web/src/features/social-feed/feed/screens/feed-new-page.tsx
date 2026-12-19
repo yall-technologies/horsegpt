@@ -1,4 +1,5 @@
 import { myLists } from "../../friends/friend-data";
+import { managedPages } from "../../pageplus/page-plus-data";
 import { socialLimits } from "../../config/limits";
 import { socialSwitch } from "../../config/switches";
 import Link from "next/link";
@@ -18,20 +19,21 @@ export async function FeedNewScreen({ searchParams }: { searchParams: Promise<Re
   const L = await socialLimits();
   const sp = await searchParams;
   const me = await getMe();
-  const [tags, result, defaultAudience, recent, polls, lists] = await Promise.all([
+  const [tags, result, defaultAudience, recent, polls, lists, pages] = await Promise.all([
     tagOptions(me?.userId ?? ""),
     isUuid(sp.result) ? getResultCard(sp.result) : Promise.resolve(null),
     myPostAudience(),
     recentTags(),
     socialSwitch("social_polls"),
     myLists(),
+    managedPages(),
   ]);
   const pick = (v: string | undefined, list: { id: string }[]) => (isUuid(v) && list.some((x) => x.id === v) ? v : "");
   return (
     <div className="mx-auto max-w-[680px]">
       <Link href="/feed" className="mb-1 inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Feed</Link>
       <PageHeader title="New post" sub="Share a ride, a result, a new horse or barn news." />
-      <ComposeForm tags={tags} result={result} maxChars={L.social_post_max_chars} maxFiles={L.social_post_max_files} defaultAudience={defaultAudience} recent={recent} quote={isUuid(sp.quote) ? sp.quote : null} polls={polls} lists={lists.rows.filter((l) => l.kind !== "favorites").map((l) => ({ id: l.id, name: l.name }))}
+      <ComposeForm tags={tags} result={result} maxChars={L.social_post_max_chars} maxFiles={L.social_post_max_files} defaultAudience={defaultAudience} recent={recent} quote={isUuid(sp.quote) ? sp.quote : null} polls={polls} lists={lists.rows.filter((l) => l.kind !== "favorites").map((l) => ({ id: l.id, name: l.name }))} pages={pages}
         initial={{ horse: pick(sp.horse, tags.horses), profile: pick(sp.profile, tags.profiles), event: pick(sp.event, tags.events), body: (sp.text ?? "").slice(0, 500) }} />
     </div>
   );

@@ -12,6 +12,7 @@ import { CommentList } from "../../comments/comment-list";
 import { ReplyForm } from "../../comments/comment-bits";
 import { CommentsSwitch } from "../../comments/comments-switch";
 import { commentsOff, extrasFor } from "../../comments/comment-data";
+import { commentActors, managedPages } from "../../pageplus/page-plus-data";
 
 export const feedIdMetadata: Metadata = { title: "Post" };
 
@@ -27,7 +28,7 @@ export async function FeedIdScreen({ params, searchParams }: { params: Promise<{
   if (post.state === "error") return <div className="mx-auto max-w-[680px]">{back}<LoadFailed what="this post" href={`/feed/${id}`} /></div>;
   if (!p) return <div className="mx-auto max-w-[680px]">{back}<Gone notOn={post.state === "missing"} /></div>;
   const now = new Date();
-  const [rich, extras, off] = await Promise.all([richFor([p.id]), extrasFor(p.id), commentsOff(p.id)]);
+  const [rich, extras, off, actors, pages] = await Promise.all([richFor([p.id]), extrasFor(p.id), commentsOff(p.id), commentActors(p.id), managedPages()]);
   const r = rich.get(p.id);
   return (
     <div className="mx-auto grid max-w-[680px] gap-4">
@@ -41,14 +42,14 @@ export async function FeedIdScreen({ params, searchParams }: { params: Promise<{
         ) : comments.rows.length === 0 ? (
           <p className="rounded-[14px] border border-line bg-side px-4 py-3 text-muted">No comments yet. Be the first to say something.</p>
         ) : (
-          <CommentList postId={p.id} rows={comments.rows} extras={extras} now={now} max={L.social_comment_max_chars} open={!off || p.mine} />
+          <CommentList postId={p.id} rows={comments.rows} extras={extras} now={now} max={L.social_comment_max_chars} open={!off || p.mine} actors={actors} />
         )}
         {comments.rows.length >= limit && (
           <Link href={`/feed/${id}?c=${limit + L.social_comments_page_size}#comments`} className="inline-flex min-h-12 items-center font-semibold">Show more comments</Link>
         )}
         {p.mine && <CommentsSwitch postId={p.id} off={off} />}
         {off && !p.mine && <p className="text-muted">The poster turned comments off.</p>}
-        {comments.state !== "missing" && !p.hidden && (!off || p.mine) && <ReplyForm postId={p.id} max={L.social_comment_max_chars} label="Write a comment" />}
+        {comments.state !== "missing" && !p.hidden && (!off || p.mine) && <ReplyForm postId={p.id} max={L.social_comment_max_chars} label="Write a comment" pages={pages} />}
       </section>
     </div>
   );

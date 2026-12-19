@@ -218,7 +218,7 @@ export async function storePostMedia(userId: string, postId: string, n: number, 
 
 // New post. audience is "everyone" | "followers" | "team:<page id>". A result (or else an event) is shared as a card;
 // a horse and a page are tagged. Returns the new post's id.
-export type PostNarrow = { friends_only: boolean; share_list: string | null; draft: boolean };
+export type PostNarrow = { friends_only: boolean; share_list: string | null; draft: boolean; actor_page_id?: string | null };
 export async function createPost(p: { id: string; body: string; media: MediaItem[]; audience: string; horses: string[]; profiles: string[]; event: string | null; result: string | null; narrow?: PostNarrow }): Promise<Done<string>> {
   const aud = parseAudience(p.audience);
   if (!aud) return { ok: false, error: "Pick who can see this post." };
@@ -230,7 +230,7 @@ export async function createPost(p: { id: string; body: string; media: MediaItem
   const made = await run<{ id: string }>((sb) => sb.from("posts").insert({
     body: p.body || null, media: p.media.map((m) => m.path), audience: aud.audience, team_profile_id: aud.team,
     share_kind: share.kind, share_ref: share.ref, share_snapshot: share.snap,
-    friends_only: p.narrow?.friends_only ?? false, share_list: p.narrow?.share_list ?? null, status: p.narrow?.draft ? "draft" : "live",
+    friends_only: p.narrow?.friends_only ?? false, share_list: p.narrow?.share_list ?? null, status: p.narrow?.draft ? "draft" : "live", actor_page_id: p.narrow?.actor_page_id ?? null,
   }).select("id").single(), "You've posted a lot today. You can post again tomorrow.");
   if (!made.ok) return made;
   const id = made.data.id;

@@ -41,6 +41,7 @@ export function RichBlock({ postId, rich }: { postId: string; rich: Rich }) {
   return (
     <div className="grid gap-2">
       {rich.pinned && <p className="text-[14px] font-semibold text-muted">Pinned</p>}
+      {rich.actor && <p className="text-[14.5px]">Posted as <Link href={`/profiles/${rich.actor.page_slug ?? ""}`} className="font-semibold">{rich.actor.page_name}</Link>{rich.actor.verified ? " · Verified page" : ""}</p>}
       {rich.coauthors.length > 0 && <p className="text-[14.5px] text-muted">With {rich.coauthors.join(", ")}</p>}
       {rich.poll && <PollBlock postId={postId} poll={rich.poll} />}
       {rich.quote && (

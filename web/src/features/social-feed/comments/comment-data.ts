@@ -44,14 +44,14 @@ export async function extrasFor(postId: string): Promise<Map<string, CommentExtr
   return new Map(r.rows.map((x) => [x.id, { ...x, photo: x.media_ref ? urls.get(x.media_ref) ?? null : null }]));
 }
 
-export async function addCommentPlus(me: string, p: { post: string; body: string; parent: string | null; photo: File | null }): Promise<Done> {
+export async function addCommentPlus(me: string, p: { post: string; body: string; parent: string | null; photo: File | null; actor: string | null }): Promise<Done> {
   let media_ref: string | null = null;
   if (p.photo && p.photo.size > 0) {
     const up = await storePostMedia(me, p.post, Date.now(), p.photo);
     if (!up.ok) return up;
     media_ref = up.data.path;
   }
-  return run((sb) => sb.from("post_comments").insert({ post_id: p.post, body: p.body, parent_id: p.parent, media_ref }));
+  return run((sb) => sb.from("post_comments").insert({ post_id: p.post, body: p.body, parent_id: p.parent, media_ref, actor_page_id: p.actor }));
 }
 export const editComment = (id: string, body: string) => run((sb) => sb.from("post_comments").update({ body }).eq("id", id));
 export const pinComment = (id: string, on: boolean) =>

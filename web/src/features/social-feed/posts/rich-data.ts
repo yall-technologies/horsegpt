@@ -5,7 +5,8 @@ import { isUuid } from "../domain/social-core";
 
 // S15 rich posts (change file 20261219111400): polls, quote reposts, collabs, pins, drafts, archive, delete/restore.
 export type Poll = { question: string; options: string[]; multi: boolean; closes_at: string | null; results: { option_index: number; votes: number; mine: boolean }[] };
-export type Rich = { poll?: Poll; quote?: { id: string; body: string | null }; coauthors: string[]; pinned: boolean; status?: string };
+export type Actor = { page_id: string; page_name: string; page_slug: string | null; verified: boolean };
+export type Rich = { poll?: Poll; quote?: { id: string; body: string | null }; coauthors: string[]; pinned: boolean; status?: string; actor?: Actor };
 export type Mine = { id: string; body: string | null; status: string; deleted_at: string | null; created_at: string };
 export type Invite = { post_id: string; body: string | null };
 export type RichDone = { ok: true } | { ok: false; error: string };
@@ -15,10 +16,11 @@ export async function richFor(ids: string[]): Promise<Map<string, Rich>> {
   const out = new Map<string, Rich>();
   if (!ids.length) return out;
   const sb = await supabaseServer();
-  const [polls, posts, authors] = await Promise.all([
+  const [polls, posts, authors, actors] = await Promise.all([
     loadRows<Omit<Poll, "results"> & { post_id: string }>(sb.from("polls").select("post_id,question,options,multi,closes_at").in("post_id", ids)),
     loadRows<{ id: string; pinned_at: string | null; quote_of: string | null; status: string }>(sb.from("posts").select("id,pinned_at,quote_of,status").in("id", ids)),
     loadRows<{ post_id: string; user_id: string }>(sb.from("post_authors").select("post_id,user_id").in("post_id", ids).eq("status", "accepted")),
+    loadRows<Actor & { post_id: string }>(sb.rpc("post_actors", { p_posts: ids })),
   ]);
   const quoteIds = posts.rows.map((p) => p.quote_of).filter((q): q is string => !!q);
   const quotes = quoteIds.length ? await loadRows<{ id: string; body: string | null }>(sb.from("posts").select("id,body").in("id", quoteIds)) : { rows: [] };
@@ -28,7 +30,7 @@ export async function richFor(ids: string[]): Promise<Map<string, Rich>> {
   for (const p of posts.rows) {
     const q = p.quote_of ? quotes.rows.find((x) => x.id === p.quote_of) : undefined;
     out.set(p.id, {
-      pinned: !!p.pinned_at, status: p.status, quote: q ?? (p.quote_of ? { id: p.quote_of, body: null } : undefined),
+      pinned: !!p.pinned_at, status: p.status, actor: actors.rows.find((a) => a.post_id === p.id), quote: q ?? (p.quote_of ? { id: p.quote_of, body: null } : undefined),
       coauthors: authors.rows.filter((a) => a.post_id === p.id).map((a) => names.rows.find((n) => n.user_id === a.user_id)?.display_name ?? "A member"),
     });
   }

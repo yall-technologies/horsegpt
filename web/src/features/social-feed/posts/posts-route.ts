@@ -58,7 +58,7 @@ export async function postsPost(req: Request) {
     id: postId, body, media, audience,
     horses: ids(["horse", "animal"], opt(form.get("horse"))), profiles: ids(["farm", "business"], opt(form.get("profile"))),
     event: opt(form.get("event")), result: opt(form.get("result")),
-    narrow: { friends_only: form.get("share_with") === "friends", share_list: isUuid(String(form.get("share_with") ?? "")) ? String(form.get("share_with")) : null, draft: form.get("draft") === "1" },
+    narrow: { friends_only: form.get("share_with") === "friends", share_list: isUuid(String(form.get("share_with") ?? "")) ? String(form.get("share_with")) : null, draft: form.get("draft") === "1", actor_page_id: isUuid(String(form.get("actor_page_id") ?? "")) ? String(form.get("actor_page_id")) : null },
   });
   if (!r.ok) return NextResponse.json({ error: r.error, missing: r.missing }, { status: r.missing ? 503 : 400 });
   if (tagged.length) await saveLinks("feed_post", r.data || postId, tagged);

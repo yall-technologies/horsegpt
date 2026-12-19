@@ -14,20 +14,21 @@ import type { CommentExtra } from "./comment-data";
 
 // The comment list on a post: pinned first, replies under their comment, photo, edited mark, reactions,
 // and the poster's pin and the writer's edit. Server-rendered; forms post to server actions.
-type Props = { postId: string; rows: Comment[]; extras: Map<string, CommentExtra>; now: Date; max: number; open: boolean };
+type Actors = Map<string, { name: string; slug: string | null }>;
+type Props = { postId: string; rows: Comment[]; extras: Map<string, CommentExtra>; now: Date; max: number; open: boolean; actors?: Actors };
 const tool = "inline-flex min-h-12 items-center rounded-[12px] px-3 font-semibold hover:bg-side";
 
-export function CommentList({ postId, rows, extras, now, max, open }: Props) {
+export function CommentList({ postId, rows, extras, now, max, open, actors = new Map() }: Props) {
   const top = rows.filter((c) => !extras.get(c.id)?.parent_id || !rows.some((r) => r.id === extras.get(c.id)?.parent_id));
   const kids = (id: string) => rows.filter((c) => extras.get(c.id)?.parent_id === id);
   return (
     <ul className="grid gap-2">
       {top.map((c) => (
         <li key={c.id} className="grid gap-2">
-          <One c={c} x={extras.get(c.id)} {...{ postId, now, max, open }} />
+          <One c={c} x={extras.get(c.id)} as={actors.get(c.id)} {...{ postId, now, max, open }} />
           {kids(c.id).length > 0 && (
             <ul className="ml-8 grid gap-2 border-l-2 border-line pl-3">
-              {kids(c.id).map((k) => <li key={k.id}><One c={k} x={extras.get(k.id)} reply {...{ postId, now, max, open }} /></li>)}
+              {kids(c.id).map((k) => <li key={k.id}><One c={k} x={extras.get(k.id)} as={actors.get(k.id)} reply {...{ postId, now, max, open }} /></li>)}
             </ul>
           )}
         </li>
@@ -36,13 +37,14 @@ export function CommentList({ postId, rows, extras, now, max, open }: Props) {
   );
 }
 
-function One({ c, x, postId, now, max, open, reply }: { c: Comment; x?: CommentExtra; postId: string; now: Date; max: number; open: boolean; reply?: boolean }) {
+function One({ c, x, as, postId, now, max, open, reply }: { c: Comment; x?: CommentExtra; as?: { name: string; slug: string | null } | undefined; postId: string; now: Date; max: number; open: boolean; reply?: boolean }) {
   return (
     <div id={`c-${c.id}`} className="flex gap-3 rounded-[14px] border border-line bg-card p-3.5">
       <Avatar initials={initials(c.author_name)} size={36} />
       <div className="grid min-w-0 flex-1 gap-1">
         <p className="text-[15px]">
           {c.author_handle ? <Link href={`/members/${c.author_handle}`} className="font-semibold text-ink">{c.author_name}</Link> : <strong>{c.author_name}</strong>}
+          {as && <> as <Link href={`/profiles/${as.slug ?? ""}`} className="font-semibold">{as.name}</Link></>}
           <span className="text-muted"> · <time dateTime={c.created_at}>{timeAgo(c.created_at, now)}</time>{x?.edited ? " · Edited" : ""}{x?.pinned ? " · Pinned by the poster" : ""}</span>
         </p>
         <RichText text={c.body} />

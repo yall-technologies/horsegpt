@@ -11,6 +11,7 @@ import { ConfirmButton } from "@core/ui/confirm-button";
 import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
 import { FollowButton } from "../../follow/follow-button";
+import { PagePlusPanel } from "../../pageplus/page-plus-panel";
 import { ContactSwitches } from "../../follow/contact-switches";
 import { myFollowContact } from "../../follow/contact-data";
 import { HorseCard, horseLine } from "@/components/horses/horse-card";
@@ -35,7 +36,7 @@ export async function ProfilesSlugScreen({ params }: { params: Promise<{ slug: s
   const sb = await supabaseServer();
   const { data } = await sb.from("profiles").select("*").eq("slug", slug).maybeSingle();
   if (!data) notFound();
-  const p = data as Profile & { services?: string[] | null };
+  const p = data as Profile & { services?: string[] | null; verified_at?: string | null };
   const mine = me?.userId === p.owner_id;
   const hasHorses = p.kind === "farm" || p.kind === "business" || p.kind === "trainer" || p.kind === "producer";
   const { data: animals, error: animalsError } = hasHorses
@@ -100,6 +101,8 @@ export async function ProfilesSlugScreen({ params }: { params: Promise<{ slug: s
         </div>
       </header>
       {!mine && follow.following && contact && <div className="mt-3"><ContactSwitches profileId={p.id} pageName={p.name} share={contact.share} text={contact.text} /></div>}
+
+      <PagePlusPanel page={p.id} slug={p.slug} verified={!!p.verified_at} me={me?.userId ?? null} />
 
       {p.hidden_at && mine && (
         <p className="notice">An admin hid this page after a report, so other members can&rsquo;t see it. Questions? Email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.</p>

@@ -726,6 +726,16 @@
    "fee_cents",
    "fee_paid_cents"
   ],
+  "bulletin_posts": [
+   "id",
+   "profile_id",
+   "author",
+   "title",
+   "body",
+   "pinned",
+   "expires_at",
+   "created_at"
+  ],
   "business_enquiries": [
    "id",
    "user_id",
@@ -2664,6 +2674,14 @@
    "created_at",
    "decided_at"
   ],
+  "page_buttons": [
+   "id",
+   "profile_id",
+   "position",
+   "kind",
+   "label",
+   "target"
+  ],
   "page_claims": [
    "id",
    "page_id",
@@ -2834,7 +2852,8 @@
    "pinned_at",
    "media_ref",
    "edited_at",
-   "filtered_at"
+   "filtered_at",
+   "actor_page_id"
   ],
   "post_edits": [
    "id",
@@ -2900,7 +2919,8 @@
    "comments_off",
    "friends_only",
    "share_list",
-   "search_text"
+   "search_text",
+   "actor_page_id"
   ],
   "price_changes": [
    "id",
@@ -3130,6 +3150,15 @@
    "expense_note",
    "updated_by",
    "updated_at"
+  ],
+  "recommendations": [
+   "id",
+   "profile_id",
+   "author",
+   "recommends",
+   "body",
+   "hidden_at",
+   "created_at"
   ],
   "record_files": [
    "id",
@@ -4667,6 +4696,14 @@
    }
   ],
   "accounts_ai_training_stamp": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "actor_page_rule": [
    {
     "args": [],
     "required": [],
@@ -8738,6 +8775,24 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "comment_actors": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "comment_id",
+     "page_id",
+     "page_name",
+     "page_slug"
+    ]
    }
   ],
   "comment_extras": [
@@ -14509,6 +14564,19 @@
     ]
    }
   ],
+  "my_managed_pages": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "slug"
+    ]
+   }
+  ],
   "my_notification_prefs": [
    {
     "args": [],
@@ -15104,6 +15172,34 @@
     "type": "uuid"
    }
   ],
+  "page_manager": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "page_recommend_score": [
+   {
+    "args": [
+     "p_profile"
+    ],
+    "required": [
+     "p_profile"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "yes",
+     "total"
+    ]
+   }
+  ],
   "page_search": [
    {
     "args": [
@@ -15405,6 +15501,25 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "post_actors": [
+   {
+    "args": [
+     "p_posts"
+    ],
+    "required": [
+     "p_posts"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "post_id",
+     "page_id",
+     "page_name",
+     "page_slug",
+     "verified"
+    ]
    }
   ],
   "post_author": [
@@ -16122,6 +16237,14 @@
     "required": [],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "recommendations_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "record_share_resolve": [

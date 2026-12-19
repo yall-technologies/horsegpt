@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-const EXTRA = ["poll_question", "poll_options", "poll_multi", "quote_of", "draft", "alt_text", "share_with"] as const;
+const EXTRA = ["poll_question", "poll_options", "poll_multi", "quote_of", "draft", "alt_text", "share_with", "actor_page_id"] as const;
 // The composer copies these named fields into the post it sends (see compose-form submit).
 export const copyExtras = (from: HTMLFormElement, to: FormData) => {
   const f = new FormData(from);
@@ -10,7 +10,7 @@ export const copyExtras = (from: HTMLFormElement, to: FormData) => {
 
 // Under the post box: a poll, a description for people who can't see the photos, save as a draft, and the quoted post.
 export type ShareList = { id: string; name: string };
-export function ComposeExtras({ quote, polls, lists }: { quote: string | null; polls: boolean; lists: ShareList[] }) {
+export function ComposeExtras({ quote, polls, lists, pages = [] }: { quote: string | null; polls: boolean; lists: ShareList[]; pages?: ShareList[] }) {
   const [poll, setPoll] = useState(false);
   return (
     <div className="grid gap-3">
@@ -23,6 +23,13 @@ export function ComposeExtras({ quote, polls, lists }: { quote: string | null; p
           <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="poll_multi" value="1" className="size-5 accent-teal" />People can pick more than one</label>
         </fieldset>
       ) : <button type="button" onClick={() => setPoll(true)} className="justify-self-start font-semibold underline">Add a poll</button>)}
+      {pages.length > 0 && (
+        <label className="grid gap-1 text-[14.5px]"><span className="font-semibold">Post as</span>
+          <select name="actor_page_id" defaultValue="" className="input min-h-12">
+            <option value="">Me</option>
+            {pages.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select></label>
+      )}
       <label className="grid gap-1 text-[14.5px]"><span className="font-semibold">Narrow it to</span>
         <select name="share_with" defaultValue="" className="input min-h-12">
           <option value="">No one extra: who you picked above</option>

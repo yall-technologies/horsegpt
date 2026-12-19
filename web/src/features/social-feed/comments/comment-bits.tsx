@@ -9,7 +9,7 @@ function Said({ s }: { s: CommentState }) {
   return s.error ? <p role="alert" className="error-box">{s.error}</p> : null;
 }
 
-export function ReplyForm({ postId, parent, max, label }: { postId: string; parent?: string; max: number; label: string }) {
+export function ReplyForm({ postId, parent, max, label, pages = [] }: { postId: string; parent?: string; max: number; label: string; pages?: { id: string; name: string }[] }) {
   const [s, run, pending] = useActionState<CommentState, FormData>(replyAction, {});
   const form = useRef<HTMLFormElement>(null);
   const id = useId();
@@ -23,6 +23,11 @@ export function ReplyForm({ postId, parent, max, label }: { postId: string; pare
       <textarea id={id} name="body" rows={2} maxLength={max} required placeholder={label} defaultValue={s.text ?? ""} key={s.text ?? "fresh"}
         className="input min-h-14 resize-y py-3 text-[16.5px]" />
       <div className="flex flex-wrap items-center gap-2">
+        {pages.length > 0 && (
+          <select name="actor_page_id" defaultValue="" aria-label="Comment as" className="input min-h-12">
+            <option value="">As me</option>{pages.map((pg) => <option key={pg.id} value={pg.id}>As {pg.name}</option>)}
+          </select>
+        )}
         <label className="inline-flex min-h-12 cursor-pointer items-center rounded-[12px] px-3 font-semibold hover:bg-side">
           Add photo<input type="file" name="photo" accept="image/*" className="sr-only" />
         </label>
