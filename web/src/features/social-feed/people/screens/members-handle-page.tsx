@@ -15,6 +15,8 @@ import { ButtonLink, EmptyState, Icon } from "@core/ui";
 import { PostCard } from "../../posts/post-card";
 import { NoteForm } from "../note-form";
 import { FollowMemberButton, MuteButton } from "../../settings/toggle-forms";
+import { CircleHideButton } from "../../settings/social-forms";
+import { isCircleHidden } from "../../settings/prefs-data";
 import { LoadFailed } from "../../posts/states";
 
 export const membersHandleMetadata: Metadata = { title: "Member" };
@@ -29,7 +31,7 @@ export async function MembersHandleScreen({ params }: { params: Promise<{ handle
   if (!userId) notFound();
   const me = await getMe();
   const self = me?.userId === userId;
-  const [prof, rel, note] = await Promise.all([getMemberProfile(userId), self ? null : getRelation(userId), self ? null : getNote("member", userId)]);
+  const [prof, rel, note, hidden] = await Promise.all([getMemberProfile(userId), self ? null : getRelation(userId), self ? null : getNote("member", userId), self ? false : isCircleHidden(userId)]);
   let p: (Card & Partial<MemberProfile>) | undefined = prof.rows[0];
   if (!p) {
     // member_profile leaves out members you blocked; the plain card still shows so you can unblock.
@@ -111,6 +113,7 @@ export async function MembersHandleScreen({ params }: { params: Promise<{ handle
           <ReportForm kind="member" id={userId} what="this member" />
           <div className="flex flex-wrap gap-2">
             {rel && !blocked && <MuteButton kind="member" id={userId} muted={rel.muted} back={back} />}
+            {me && !blocked && <CircleHideButton userId={userId} hidden={hidden} name={p.display_name} />}
             <BlockButton userId={userId} back={back} blocked={blocked} />
           </div>
         </section>

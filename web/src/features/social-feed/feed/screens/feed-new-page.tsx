@@ -6,6 +6,7 @@ import { getResultCard, tagOptions } from "../social-data";
 import { isUuid } from "../../domain/social-core";
 import { Icon, PageHeader } from "@core/ui";
 import { ComposeForm } from "../../posts/compose-form";
+import { myPostAudience } from "../../settings/prefs-data";
 
 export const feedNewMetadata: Metadata = { title: "New post" };
 
@@ -14,16 +15,17 @@ export async function FeedNewScreen({ searchParams }: { searchParams: Promise<Re
   const L = await socialLimits();
   const sp = await searchParams;
   const me = await getMe();
-  const [tags, result] = await Promise.all([
+  const [tags, result, defaultAudience] = await Promise.all([
     tagOptions(me?.userId ?? ""),
     isUuid(sp.result) ? getResultCard(sp.result) : Promise.resolve(null),
+    myPostAudience(),
   ]);
   const pick = (v: string | undefined, list: { id: string }[]) => (isUuid(v) && list.some((x) => x.id === v) ? v : "");
   return (
     <div className="mx-auto max-w-[680px]">
       <Link href="/feed" className="mb-1 inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Feed</Link>
       <PageHeader title="New post" sub="Share a ride, a result, a new horse or barn news." />
-      <ComposeForm tags={tags} result={result} maxChars={L.social_post_max_chars} maxFiles={L.social_post_max_files}
+      <ComposeForm tags={tags} result={result} maxChars={L.social_post_max_chars} maxFiles={L.social_post_max_files} defaultAudience={defaultAudience}
         initial={{ horse: pick(sp.horse, tags.horses), profile: pick(sp.profile, tags.profiles), event: pick(sp.event, tags.events), body: (sp.text ?? "").slice(0, 500) }} />
     </div>
   );

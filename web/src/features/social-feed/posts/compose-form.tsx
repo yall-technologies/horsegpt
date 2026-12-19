@@ -15,8 +15,8 @@ import { Button, Icon, buttonClass, cx } from "@core/ui";
 const DIRECT_OVER = DIRECT_UPLOAD_MB * MB; // bigger files go straight to the member's folder from the phone, like uploads
 type Picked = { key: string; file: File; original: File; url: string; caption: string; shape: CropShape; state: "ready" | "sending" | "failed" };
 
-export function ComposeForm({ tags, result, initial, maxChars, maxFiles }: {
-  maxChars: number; maxFiles: number;
+export function ComposeForm({ tags, result, initial, maxChars, maxFiles, defaultAudience }: {
+  maxChars: number; maxFiles: number; defaultAudience: Audience;
   tags: { horses: TagOption[]; profiles: TagOption[]; events: TagOption[]; teams: TagOption[] };
   result: ResultCard | null;
   initial: { horse: string; profile: string; event: string; body: string };
@@ -27,7 +27,8 @@ export function ComposeForm({ tags, result, initial, maxChars, maxFiles }: {
   const fileInput = useRef<HTMLInputElement>(null);
   const [body, setBody] = useState(initial.body);
   const [files, setFiles] = useState<Picked[]>([]);
-  const [audience, setAudience] = useState<Audience>("followers");
+  const [audience, setAudience] = useState<Audience>(defaultAudience);
+  const [pickOpen, setPickOpen] = useState(false);
   const [team, setTeam] = useState(tags.teams[0]?.id ?? "");
   const [links, setLinks] = useState<LinkRef[]>([]);
   const [event, setEvent] = useState(initial.event);
@@ -202,6 +203,14 @@ export function ComposeForm({ tags, result, initial, maxChars, maxFiles }: {
         )}
       </section>
 
+      {!pickOpen ? (
+        <p className="flex flex-wrap items-center gap-2">
+          <span className="text-muted">Who can see this:</span>
+          <button type="button" onClick={() => setPickOpen(true)} aria-expanded={false} className="min-h-11 rounded-full border-[1.5px] border-line bg-card px-4 font-semibold">
+            {AUDIENCES.find((a) => a.value === audience)?.label ?? "Everyone on HorseGPT"} · Change
+          </button>
+        </p>
+      ) : (
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-[16.5px] font-bold">Who can see this?</legend>
         {AUDIENCES.map((a) => {
@@ -222,6 +231,7 @@ export function ComposeForm({ tags, result, initial, maxChars, maxFiles }: {
           </div>
         )}
       </fieldset>
+      )}
 
       {error && <p role="alert" className="error-box">{error}</p>}
       <div className="flex flex-wrap gap-3">

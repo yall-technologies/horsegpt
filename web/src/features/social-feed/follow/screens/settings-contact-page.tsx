@@ -5,19 +5,19 @@ import { myFollowedPages } from "../contact-data";
 import { ContactSwitches } from "../contact-switches";
 import { LoadFailed } from "../../posts/states";
 
-export const followingMetadata: Metadata = { title: "Pages you follow" };
+export const settingsContactMetadata: Metadata = { title: "Who has my contact" };
 
 // SO-08, SO-09: every page I follow, whether it has my contact, and a switch per page.
 // The one switch to opt out of everything lives on Safety > Who has me (Trust and Safety).
-export async function FollowingScreen() {
+export async function SettingsContactScreen() {
   const list = await myFollowedPages();
   return (
     <div className="mx-auto grid max-w-[680px] gap-4">
-      <PageHeader title="Pages you follow" sub="Who has your name, phone and email because you follow them. Change any page here." />
+      <PageHeader title="Who has my contact" sub="Who has your name, phone and email because you follow them. Change any page here." />
       {list.state === "missing" ? (
         <EmptyState icon="user" title="This isn't switched on yet" body="Soon you'll see every page you follow and what they get." />
       ) : list.state === "error" ? (
-        <LoadFailed what="this list" href="/following" />
+        <LoadFailed what="this list" href="/settings/contact" />
       ) : list.rows.length === 0 ? (
         <EmptyState icon="user" title="You don't follow any pages yet" body="Follow a farm, business or event page and it shows here." />
       ) : (

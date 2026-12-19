@@ -3308,6 +3308,12 @@
    "level",
    "set_at"
   ],
+  "social_member_prefs": [
+   "user_id",
+   "post_audience",
+   "share_on_follow",
+   "updated_at"
+  ],
   "sponsors": [
    "id",
    "name",
@@ -7919,6 +7925,18 @@
     "type": "boolean"
    }
   ],
+  "circle_hidden_from": [
+   {
+    "args": [
+     "p_author"
+    ],
+    "required": [
+     "p_author"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "claim_page": [
    {
     "args": [
@@ -9605,6 +9623,14 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "follows_member_share": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "forbid_change": [
@@ -13373,6 +13399,19 @@
     ]
    }
   ],
+  "my_circle_hides": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "hidden_at"
+    ]
+   }
+  ],
   "my_client_horses": [
    {
     "args": [],
@@ -13678,6 +13717,14 @@
      "seats",
      "subscription_id"
     ]
+   }
+  ],
+  "my_post_audience": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "my_profile_ids": [

@@ -16,6 +16,6 @@ export async function setContactAction(_: ContactState, form: FormData): Promise
   const r = await saveFollowContact(id, { share, text });
   if (!r.ok) return { error: r.missing ? "This isn't switched on yet. Nothing was saved." : "That didn't go through. Check your signal and try again." };
   revalidatePath("/profiles", "layout");
-  revalidatePath("/following");
+  revalidatePath("/settings/contact");
   return { saved: true };
 }

@@ -8,8 +8,9 @@ import {
 
 const TEAM = "10000000-0000-4000-8000-000000000001";
 
-test("audience: the database's three values; a farm team carries its page id", () => {
-  assert.deepEqual(AUDIENCES.map((a) => a.value), ["everyone", "followers", "team"]);
+test("audience: the database's four values; a farm team carries its page id", () => {
+  assert.deepEqual(AUDIENCES.map((a) => a.value), ["everyone", "followers", "team", "only_me"]);
+  assert.deepEqual(parseAudience("only_me"), { audience: "only_me", team: null });
   assert.deepEqual(parseAudience("everyone"), { audience: "everyone", team: null });
   assert.deepEqual(parseAudience("followers"), { audience: "followers", team: null });
   assert.deepEqual(parseAudience(`team:${TEAM}`), { audience: "team", team: TEAM });

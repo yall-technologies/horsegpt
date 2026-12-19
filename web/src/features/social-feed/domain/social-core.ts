@@ -3,21 +3,22 @@ import { DAYS_PER_WEEK, DAY_S, HOUR_S, MINUTE_S, MS_PER_S, ORDINAL_BASE, ORDINAL
 // (safe in client and server code, and unit tested in tests/unit/social-core.test.mjs).
 import type { IconName } from "@core/ui/icons";
 
-// Who can see a post (posts.audience in the database: everyone | followers | team).
+// Who can see a post (posts.audience in the database: everyone | followers | team | only_me).
 // A farm-team post is sent as "team:<page id>" from the post form.
 export const AUDIENCES = [
   { value: "everyone", label: "Everyone on HorseGPT", hint: "Any signed-in member can see it. HorseGPT is invite-only, so it never shows on the open web." },
   { value: "followers", label: "My followers", hint: "Only people who follow you." },
   { value: "team", label: "My farm team", hint: "Only the people on one farm or barn team you belong to." },
+  { value: "only_me", label: "Only me", hint: "A draft only you can see. Change it later to share it." },
 ] as const;
 export type Audience = (typeof AUDIENCES)[number]["value"];
-export const AUDIENCE_LABEL: Record<string, string> = { everyone: "Everyone", followers: "Followers", team: "Farm team" };
+export const AUDIENCE_LABEL: Record<string, string> = { everyone: "Everyone", followers: "Followers", team: "Farm team", only_me: "Only me" };
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID_RE.test(v);
 
-// "everyone" | "followers" | "team:<uuid>" -> { audience, team }; anything else -> null.
+// "everyone" | "followers" | "only_me" | "team:<uuid>" -> { audience, team }; anything else -> null.
 export function parseAudience(v: unknown): { audience: Audience; team: string | null } | null {
-  if (v === "everyone" || v === "followers") return { audience: v, team: null };
+  if (v === "everyone" || v === "followers" || v === "only_me") return { audience: v, team: null };
   if (typeof v === "string" && v.startsWith("team:") && isUuid(v.slice(TEAM_PREFIX))) return { audience: "team", team: v.slice(TEAM_PREFIX).toLowerCase() };
   return null;
 }

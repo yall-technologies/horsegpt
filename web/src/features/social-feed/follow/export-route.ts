@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { followerExport } from "./contact-data";
 import { toCsv } from "../domain/csv";
+import { ISO_DAY } from "../config/caps";
 
 const HEADER = ["Name", "Phone", "Email", "Texts OK", "Followed on"] as const;
 
@@ -15,7 +16,7 @@ export async function followerExportGet(_req: Request, { params }: { params: Pro
   if (!page) return new Response("Not found", { status: 404 });
   const r = await followerExport(page.id);
   if (r.state !== "ok") return new Response("Export isn't available for this page.", { status: 403 });
-  const csv = toCsv(HEADER, r.rows.map((x) => [x.name, x.phone, x.email, x.text_ok ? "yes" : "no", x.followed_at.slice(0, 10)]));
+  const csv = toCsv(HEADER, r.rows.map((x) => [x.name, x.phone, x.email, x.text_ok ? "yes" : "no", x.followed_at.slice(0, ISO_DAY)]));
   return new Response(csv, {
     headers: {
       "content-type": "text/csv; charset=utf-8",
