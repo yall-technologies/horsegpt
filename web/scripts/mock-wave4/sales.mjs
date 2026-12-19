@@ -71,7 +71,7 @@ const REGISTERED = [
 });
 // Two registered horses share this name (one Quarter Horse, one Paint), so "taken: 2 horses" can be seen.
 REGISTERED.push({ name: "SAMPLE KEEN CREEK", horse_id: "5512001", breed: "QUARTER HORSE", foaled: "2012" }, { name: "SAMPLE KEEN CREEK", horse_id: "1033442", breed: "PAINT", foaled: "2009" },
-  { name: "SAMPLE GROVE", horse_id: "5520777", breed: "QUARTER HORSE", foaled: "2018" });
+  { name: "SAMPLE DUSTY GROVE", horse_id: "5520777", breed: "QUARTER HORSE", foaled: "2018" });
 const plain = (s) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 function lev(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);

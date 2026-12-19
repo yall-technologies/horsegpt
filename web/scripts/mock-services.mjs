@@ -50,7 +50,7 @@ const PEDIGREE = [
 const ACRES = { horse_id: "5447175", name: "SAMPLE BRISK ARROW", breed: "QUARTER HORSE", sex: "MARE", color: "SORREL", foaled: "2010", reg_no: "5447175", source_url: null };
 const ACRES_PED = [
   ["S", "SAMPLE DUSTY ARROW", "SORREL", "1991"], ["D", "SAMPLE AMBER CREEK", "SORREL", "1993"],
-  ["SS", "SAMPLE PRAIRIE ARROW", "CHESTNUT", "1981"], ["SD", "SAMPLE DUSTY CREEK", "SORREL", "1978"], ["DS", "ESPECIAL", "SORREL", "1976"], ["DD", "SAMPLE SILVER BLAZE", "SORREL", "1978"],
+  ["SS", "SAMPLE PRAIRIE ARROW", "CHESTNUT", "1981"], ["SD", "SAMPLE DUSTY CREEK", "SORREL", "1978"], ["DS", "SAMPLE QUIET ECHO", "SORREL", "1976"], ["DD", "SAMPLE SILVER BLAZE", "SORREL", "1978"],
   ["SSS", "SAMPLE JADE HOLLOW", "SORREL", "1975"], ["SSD", "SAMPLE FROSTY GROVE", "SORREL", "1964"], ["SDS", "SAMPLE RUSTY BLAZE", "SORREL", "1969"], ["SDD", "SAMPLE IRON FALCON", "PALOMINO", "1968"],
   ["DSS", "SAMPLE QUIET BLAZE", "CHESTNUT", "1956"], ["DSD", "SAMPLE AMBER JUBILEE", "SORREL", "1967"], ["DDS", "SAMPLE NOBLE FALCON", "SORREL", "1959"], ["DDD", "SAMPLE BRISK CREEK", "BAY", "1973"],
 ].map(([path, ancestor_name, ancestor_color, ancestor_foaled]) => ({ gen: String(path.length), path, ancestor_name, ancestor_breed: "QUARTER HORSE", ancestor_color, ancestor_foaled, ancestor_sex: null }));
@@ -195,8 +195,8 @@ const handler = (req, res) => {
       const w4 = wave4Registry(req.url.split("/").pop(), body); // wave 4 stand-ins answer first (sample pedigrees for mating plans)
       if (w4) return json(res, w4.code, w4.body);
       if (req.url.endsWith("horsegpt_horse_search")) {
-        if (/dusty echo/i.test(body.p_q)) return json(res, 200, [HORSE]);
-        if (/brisk arrow/i.test(body.p_q)) return json(res, 200, [ACRES]);
+        if (/thunder|guns|dusty echo/i.test(body.p_q)) return json(res, 200, [HORSE]);
+        if (/brisk arrow|acres/i.test(body.p_q)) return json(res, 200, [ACRES]);
         return json(res, 200, (CTX.hits[normName(body.p_q)] ?? []).map((h) => ({ source_url: null, breed: "QUARTER HORSE", sex: null, color: null, ...h })));
       }
       if (req.url.endsWith("horsegpt_horse_pedigree")) {
