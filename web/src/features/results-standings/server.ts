@@ -31,3 +31,4 @@ export { ArenasPage, arenasMetadata } from "./screens/arenas-page";
 export { StudioPage, studioMetadata } from "./screens/studio-page";
 export { PublicEventPage, publicEventMetadata } from "./screens/public-event-page";
 export { resultsRules, type Rules } from "./data/rules";
+export { aiResults } from "./data/ai-reads";
