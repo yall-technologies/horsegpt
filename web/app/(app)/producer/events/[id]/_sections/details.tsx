@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { eventClasses, eventSchedule, eventSponsors, myProducerApp, signedImage, type EventAccess } from "@/lib/data/producer";
 import { localInput, whenIn } from "@/lib/producer-core";
@@ -8,6 +7,7 @@ import { OfficeForm } from "@/components/producer/office-form";
 import { EventFields } from "@/components/producer/event-fields";
 import { RemoveButton } from "./remove";
 import { addScheduleAction, addSponsorAction, deleteEventAction, saveEventAction, setEventStatusAction } from "../../../office-actions";
+import { Photo } from "@core/ui";
 
 export async function DetailsSection({ a, tz }: { a: EventAccess; tz: string }) {
   const e = a.event;
@@ -20,8 +20,8 @@ export async function DetailsSection({ a, tz }: { a: EventAccess; tz: string }) 
 
       {(flyer || map) && (
         <div className="grid gap-3 md:grid-cols-2">
-          {flyer && <figure className="grid gap-1"><img src={flyer} alt={`Flyer for ${e.name}`} className="max-h-80 w-full rounded-[12px] border border-line object-contain bg-card" /><figcaption className="text-[14px] text-muted">Flyer</figcaption></figure>}
-          {map && <figure className="grid gap-1"><img src={map} alt={`Venue map for ${e.name}`} className="max-h-80 w-full rounded-[12px] border border-line object-contain bg-card" /><figcaption className="text-[14px] text-muted">Venue map</figcaption></figure>}
+          {flyer && <figure className="grid gap-1"><Photo src={flyer} alt={`Flyer for ${e.name}`} className="max-h-80 w-full rounded-[12px] border border-line object-contain bg-card" /><figcaption className="text-[14px] text-muted">Flyer</figcaption></figure>}
+          {map && <figure className="grid gap-1"><Photo src={map} alt={`Venue map for ${e.name}`} className="max-h-80 w-full rounded-[12px] border border-line object-contain bg-card" /><figcaption className="text-[14px] text-muted">Venue map</figcaption></figure>}
         </div>
       )}
 

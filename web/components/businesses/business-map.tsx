@@ -22,7 +22,12 @@ export function BusinessMap({ filters, center, zoom, single }: {
   const [failed, setFailed] = useState(false);
   const fkey = JSON.stringify(filters ?? {});
 
+  // Plain numbers for the effect, so the map only rebuilds when the view really changes (not on every new array).
+  const cLng = center?.[0], cLat = center?.[1];
+  const sLng = single?.lng, sLat = single?.lat, sExact = single?.exact;
   useEffect(() => {
+    const mid: [number, number] | null = cLng != null && cLat != null ? [cLng, cLat] : null;
+    const pin = sLng != null && sLat != null ? { lng: sLng, lat: sLat, exact: sExact === true } : null;
     let map: MlMap | null = null;
     let stop = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -32,16 +37,16 @@ export function BusinessMap({ filters, center, zoom, single }: {
       if (stop || !box.current) return;
       map = new ml.Map({
         container: box.current, style: STYLE,
-        center: single ? [single.lng, single.lat] : center ?? [-98.35, 39.5],
-        zoom: single ? (single.exact ? 13 : 10) : zoom ?? (center ? 8.5 : 3.3),
-        attributionControl: { compact: true }, cooperativeGestures: !single ? false : true,
+        center: pin ? [pin.lng, pin.lat] : mid ?? [-98.35, 39.5],
+        zoom: pin ? (pin.exact ? 13 : 10) : zoom ?? (mid ? 8.5 : 3.3),
+        attributionControl: { compact: true }, cooperativeGestures: !pin ? false : true,
       });
       map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
       map.on("error", (e) => { if (String(e.error?.message ?? "").includes("style")) setFailed(true); });
       const m = map;
       m.on("load", () => {
-        if (single) {
-          new ml.Marker({ color: "#14201F" }).setLngLat([single.lng, single.lat]).addTo(m);
+        if (pin) {
+          new ml.Marker({ color: "#14201F" }).setLngLat([pin.lng, pin.lat]).addTo(m);
           return;
         }
         m.addSource("biz", { type: "geojson", data: { type: "FeatureCollection", features: [] }, cluster: true, clusterRadius: 44, clusterMaxZoom: 12 });
@@ -103,7 +108,7 @@ export function BusinessMap({ filters, center, zoom, single }: {
       });
     })();
     return () => { stop = true; clearTimeout(timer); ctl?.abort(); map?.remove(); };
-  }, [fkey, center?.[0], center?.[1], zoom, single?.lat, single?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fkey, cLng, cLat, zoom, sLng, sLat, sExact]);
 
   return (
     <div className="grid gap-2">

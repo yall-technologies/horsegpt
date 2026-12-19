@@ -6,6 +6,7 @@ import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { PrintStyles } from "./print-styles";
 import { DownloadQr, QrSvg } from "./qr";
+import { useBrowserValue } from "@core/ui/use-browser-value";
 
 type Mode = "horse" | "text" | "stall";
 
@@ -15,8 +16,7 @@ export function QrMaker({ horses }: { horses: { id: string; name: string; path: 
   const [mode, setMode] = useState<Mode>(horses.length ? "horse" : "text");
   const [horse, setHorse] = useState(horses[0]?.id ?? "");
   const [text, setText] = useState("");
-  const [origin, setOrigin] = useState("");
-  useEffect(() => { setOrigin(window.location.origin); }, []); // eslint-disable-line react-hooks/set-state-in-effect
+  const origin = useBrowserValue(() => window.location.origin, "");
   const h = horses.find((x) => x.id === horse);
   const value = mode === "horse" ? (h && origin ? `${origin}${h.path}` : "") : mode === "text" ? text.trim() : "";
   const label = mode === "horse" ? `QR code linking to ${h?.name ?? "the horse"}'s page` : "QR code for your text";

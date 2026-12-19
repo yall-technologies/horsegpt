@@ -8,6 +8,7 @@ import { Badge } from "@core/ui/badge";
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
+import { Photo } from "@core/ui";
 
 const usd = (c: number | null) => (c == null ? "–" : (c / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
 const dollars = (c: number) => String(Math.round(c / 100));
@@ -76,8 +77,7 @@ function LotCard({ lot: l, now, canBid, whyNot, onBid }: { lot: Lot; now: number
     <li className={cx("grid content-start gap-3 rounded-[16px] border bg-card p-4", standing === "outbid" && open ? "border-error" : standing === "winning" ? "border-ok" : "border-line")}>
       <div className="flex gap-3">
         <div className="h-20 w-24 shrink-0 overflow-hidden rounded-[12px] border border-line bg-soft">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {l.photo_url ? <img src={l.photo_url} alt={`Photo of lot ${l.lot_no}`} className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center text-muted"><Icon name="horse" size={30} /></span>}
+          {l.photo_url ? <Photo src={l.photo_url} alt={`Photo of lot ${l.lot_no}`} className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center text-muted"><Icon name="horse" size={30} /></span>}
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-[14px] font-semibold text-muted">Lot {l.lot_no}</p>

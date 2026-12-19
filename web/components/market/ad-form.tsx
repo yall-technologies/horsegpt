@@ -2,10 +2,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { saveAdAction, writeAdAction, type AdState } from "@/app/(app)/market/actions";
 import { supabaseBrowser } from "@core/supabase/client";
-import { Badge, Button, Icon, buttonClass, cx } from "@core/ui";
+import { Photo, Badge, Button, Icon, buttonClass, cx } from "@core/ui";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { US_STATES } from "@core/config/states";
 import {
@@ -130,12 +130,12 @@ export function AdForm({ kind, userId, listingId, newId, values, photos, horses,
 
   // "Sell Dobe": the ad writes itself on arrival, from the horse's facts. The member reads it, adds photos and posts.
   const wrote = useRef(false);
-  useEffect(() => {
+  const writeOnArrival = useEffectEvent(() => {
     if (!autoWrite || wrote.current || !form.current) return;
     wrote.current = true;
     void write();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
+  useEffect(() => { writeOnArrival(); }, []);
 
   const cover = kept[0]?.url ?? added[0]?.url ?? null;
   const priceNeeded = mode !== "call" && mode !== "free";
@@ -192,8 +192,7 @@ export function AdForm({ kind, userId, listingId, newId, values, photos, horses,
             {added.map((p, i) => (
               <li key={p.key} className="relative">
                 <div className="relative aspect-square overflow-hidden rounded-[12px] bg-soft">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.url} alt={`New photo ${i + 1}: ${p.file.name}`} className="h-full w-full object-cover" />
+                  <Photo src={p.url} alt={`New photo ${i + 1}: ${p.file.name}`} className="h-full w-full object-cover" />
                 </div>
                 {kept.length === 0 && i === 0 && <span className="absolute left-1.5 top-1.5"><Badge>Cover</Badge></span>}
                 <button type="button" onClick={() => setAdded((a) => a.filter((x) => x.key !== p.key))} className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full bg-card/95 text-ink shadow-sm" aria-label={`Remove ${p.file.name}`}><Icon name="close" size={18} /></button>
@@ -340,8 +339,7 @@ export function AdForm({ kind, userId, listingId, newId, values, photos, horses,
           <h2 id="preview-h" className="text-[17px]">How buyers see it</h2>
           <div className="grid max-w-sm overflow-hidden rounded-[16px] border border-line bg-card">
             <div className="relative aspect-[4/3] bg-soft">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {cover ? <img src={cover} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center text-muted"><Icon name="photo" size={32} /></span>}
+              {cover ? <Photo src={cover} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center text-muted"><Icon name="photo" size={32} /></span>}
             </div>
             <div className="grid gap-1 p-4">
               <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">{KIND_LABEL[kind]}</p>

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useEffectEvent, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "@core/ui/icons";
 import { buttonClass } from "@core/ui/button";
@@ -12,15 +12,16 @@ export function LiveSearch({ name = "q", value, label, placeholder, min = 2, ext
   const path = usePathname();
   const [q, setQ] = useState(value);
   const [pending, start] = useTransition();
+  const go = useEffectEvent((text: string) => {
+    const sp = new URLSearchParams(extra);
+    if (text && text.length >= min) sp.set(name, text);
+    start(() => router.replace(`${path}${sp.size ? `?${sp}` : ""}`, { scroll: false }));
+  });
   useEffect(() => {
     if (q.trim() === value.trim()) return; // nothing new typed (also covers the first render)
-    const t = setTimeout(() => {
-      const sp = new URLSearchParams(extra);
-      if (q.trim() && q.trim().length >= min) sp.set(name, q.trim());
-      start(() => router.replace(`${path}${sp.size ? `?${sp}` : ""}`, { scroll: false }));
-    }, 300);
+    const t = setTimeout(() => go(q.trim()), 300);
     return () => clearTimeout(t);
-  }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [q, value]);
   const id = `ls-${name}`;
   return (
     <form method="get" role="search" className="grid gap-1.5" onSubmit={(e) => {

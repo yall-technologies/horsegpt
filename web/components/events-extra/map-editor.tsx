@@ -5,6 +5,7 @@ import { Button } from "@core/ui/button";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { PIN_KINDS, pinFromTap, pinLabel } from "@/lib/event-media";
 import type { Pin } from "@/lib/data/events-extra";
+import { Photo } from "@core/ui";
 
 // Drop labelled pins on the venue map: pick what it marks, type a label, tap the map. The pin shows at once and is
 // saved in the background; if saving fails it is taken off again with the reason. Keyboard: type the position instead.
@@ -59,8 +60,7 @@ export function MapEditor({ eventId, url, pins: start }: { eventId: string; url:
           const p = pinFromTap(e.clientX - r.left, e.clientY - r.top, r.width, r.height);
           if (p) drop(p.x, p.y);
         }}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- signed storage link */}
-        <img src={url} alt="Venue map. Tap to drop a pin." className="block h-auto w-full select-none" draggable={false} />
+        <Photo src={url} alt="Venue map. Tap to drop a pin." className="block h-auto w-full select-none" draggable={false} />
         {pins.map((p, i) => (
           <span key={p.id} aria-hidden="true" style={{ left: `${p.x}%`, top: `${p.y}%` }}
             className="pointer-events-none absolute grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-white bg-teal text-[14px] font-bold text-white shadow-[var(--shadow-pop)]">

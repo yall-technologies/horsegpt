@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@core/ui/button";
 import { Icon } from "@core/ui/icons";
@@ -7,6 +7,8 @@ import { Field, Select, TextArea } from "@/components/care/fields";
 import { KINDS, type ReviewKind } from "@/lib/vision/kinds";
 import { requestReview, shrinkPhoto } from "./media";
 import type { HorseOption } from "./video-review-form";
+import { Photo } from "@core/ui";
+import { useHydrated } from "@core/ui/use-hydrated";
 
 // Hoof, saddle, conformation, body condition, breed and markings: guided photo slots, the horse, a
 // question, then ONE AI call with the photos (made smaller on the phone first).
@@ -25,14 +27,14 @@ export function PhotoReviewForm({ kind, horses, defaultHorse, askHorse = true }:
   useEffect(() => () => { for (const u of Object.values(previews)) URL.revokeObjectURL(u); }, [previews]);
   // A photo picked before the page finished loading (slow phone) still counts.
   const formRef = useRef<HTMLFormElement>(null);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
+  const ready = useHydrated();
+  const pickEarly = useEffectEvent(() => {
     for (const s of slots) {
       const f = (formRef.current?.querySelector(`[data-slot="${s.key}"]`) as HTMLInputElement | null)?.files?.[0];
       if (f) pick(s.key, f);
     }
-    setReady(true); // eslint-disable-line react-hooks/set-state-in-effect -- runs once after the page loads
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => { pickEarly(); }, []);
 
   function pick(key: string, f: File | undefined) {
     setError(null);
@@ -76,8 +78,7 @@ export function PhotoReviewForm({ kind, horses, defaultHorse, askHorse = true }:
             <label htmlFor={`${id}-${s.key}`} className="font-semibold">{s.label}</label>
             <p id={`${id}-${s.key}-tip`} className="text-[14px] text-muted">{s.tip}</p>
             {previews[s.key] ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={previews[s.key]} alt={`Your ${s.label.toLowerCase()} photo`} className="aspect-[4/3] w-full rounded-[12px] object-cover" />
+              <Photo src={previews[s.key]} alt={`Your ${s.label.toLowerCase()} photo`} className="aspect-[4/3] w-full rounded-[12px] object-cover" />
             ) : (
               <span aria-hidden="true" className="grid aspect-[4/3] place-items-center rounded-[12px] border border-dashed border-line text-muted"><Icon name="camera" size={28} /></span>
             )}

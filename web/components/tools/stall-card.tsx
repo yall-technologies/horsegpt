@@ -6,6 +6,7 @@ import { Button } from "@core/ui/button";
 import { cardText, type CardContact, type CardData } from "@/lib/tools/stall-card";
 import { PrintStyles } from "./print-styles";
 import { DownloadQr, QrSvg } from "./qr";
+import { useOnHydrated } from "@core/ui/use-on-hydrated";
 
 type Vet = { id: string; name: string; business: string | null; phone: string | null; afterHours: string | null };
 
@@ -19,16 +20,16 @@ export function StallCard({ horseId, base, contacts, vets }: {
   const [picked, setPicked] = useState<string[]>(contacts.slice(0, 3).map((c) => c.id));
   const [vetId, setVetId] = useState(vets[0]?.id ?? "");
   const [notes, setNotes] = useState("");
-  useEffect(() => {
+  useOnHydrated(() => {
     try {
       const s = JSON.parse(localStorage.getItem(key) ?? "null") as { picked?: string[]; vetId?: string; notes?: string } | null;
-      if (s) { /* eslint-disable react-hooks/set-state-in-effect */
+      if (s) {
         if (Array.isArray(s.picked)) setPicked(s.picked.filter((p) => contacts.some((c) => c.id === p)));
         if (typeof s.vetId === "string" && (s.vetId === "" || vets.some((v) => v.id === s.vetId))) setVetId(s.vetId);
         if (typeof s.notes === "string") setNotes(s.notes);
-      } /* eslint-enable react-hooks/set-state-in-effect */
+      }
     } catch { /* nothing saved */ }
-  }, [key, contacts, vets]);
+  });
   useEffect(() => { try { localStorage.setItem(key, JSON.stringify({ picked, vetId, notes })); } catch { /* private mode */ } }, [key, picked, vetId, notes]);
 
   const chosen = contacts.filter((c) => picked.includes(c.id));

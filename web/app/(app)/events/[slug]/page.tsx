@@ -25,6 +25,7 @@ import {
 } from "../actions";
 
 import { need } from "@core/data/need";
+import { Photo } from "@core/ui";
 export const metadata: Metadata = { title: "Event" };
 
 const SECTIONS = [["live", "Live"], ["bill", "Show bill"], ["enter", "Enter"], ["owe", "What you owe"], ["stalls", "Stalls and RV"], ["papers", "Health papers"],
@@ -612,8 +613,7 @@ function SpectatorSection({ page, mapUrl }: { page: EventPage; mapUrl: string | 
       <div className="grid gap-2">
         <h3>Venue</h3>
         {mapUrl
-          // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={mapUrl} alt={`Venue map for ${e.name}`} className="max-h-[520px] w-full rounded-[14px] border border-line bg-card object-contain" />
+          ? <Photo src={mapUrl} alt={`Venue map for ${e.name}`} className="max-h-[520px] w-full rounded-[14px] border border-line bg-card object-contain" />
           : <p className="text-[15.5px] text-muted">No venue map posted.</p>}
         {e.lat != null && e.lng != null && (
           <a href={osmLink(e.lat, e.lng)} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "sm", "justify-self-start")}><Icon name="pin" />Directions on OpenStreetMap</a>

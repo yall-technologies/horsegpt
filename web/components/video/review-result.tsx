@@ -7,6 +7,7 @@ import type {
   BodyConditionResult, BreedResult, ConformationResult, GaitResult, HoofResult, MarkingsResult, RideResult, SaddleResult, Sure,
 } from "@/lib/vision/schemas";
 import { MomentPlayer, type Moment } from "./moment-player";
+import { Photo } from "@core/ui";
 
 // Shows one AI look in plain sections. Every list is optional: a model that left something out just
 // leaves that section out.
@@ -55,8 +56,7 @@ export function ReviewResult({ review, urls }: { review: Review; urls: Record<st
     <ul className="grid grid-cols-2 gap-2 md:grid-cols-3">
       {stills.map((f) => (
         <li key={f.path} className="grid gap-1">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={urls[f.path]} alt={f.label} className="aspect-[4/3] w-full rounded-[12px] object-cover" />
+          <Photo src={urls[f.path]} alt={f.label} className="aspect-[4/3] w-full rounded-[12px] object-cover" />
           <span className="text-[14px] text-muted">{f.label}</span>
         </li>
       ))}

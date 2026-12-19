@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 import { EVENT_KINDS } from "@/lib/producer-core";
+import { useOnHydrated } from "@core/ui/use-on-hydrated";
 
 export type EventDefaults = {
   name?: string; kind?: string; disciplines?: string; starts_on?: string; ends_on?: string; venue?: string; city?: string; state?: string;
@@ -16,10 +17,8 @@ export function EventFields({ d = {} }: { d?: EventDefaults }) {
   const [lng, setLng] = useState(d.lng ?? "");
   const [tz, setTz] = useState(d.timezone ?? "");
   const [geo, setGeo] = useState<string | null>(null);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the browser once after hydration
-    if (!d.timezone) setTz(Intl.DateTimeFormat().resolvedOptions().timeZone ?? "");
-  }, [d.timezone]);
+  // No saved zone yet: start from the phone's own clock zone once the page runs in the browser.
+  useOnHydrated(() => { if (!d.timezone) setTz(Intl.DateTimeFormat().resolvedOptions().timeZone ?? ""); });
   const locate = () => {
     if (!("geolocation" in navigator)) { setGeo("This browser can't share its location. Type the spot instead."); return; }
     setGeo("Finding you…");

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
@@ -67,13 +67,14 @@ export function Scorer({ eventId, classId, runs }: { eventId: string; classId: s
     }
   }, [eventId, readQueue, writeQueue, router]);
 
+  // Sends runs kept on this phone: once on arrival, then each time signal comes back.
+  const sendKept = useEffectEvent(() => { void flush(); });
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sends runs kept on this phone
-    void flush();
-    const on = () => void flush();
+    const first = setTimeout(() => sendKept()); // right after the page paints, so the screen shows first
+    const on = () => sendKept();
     window.addEventListener("online", on);
-    return () => window.removeEventListener("online", on);
-  }, [flush]);
+    return () => { clearTimeout(first); window.removeEventListener("online", on); };
+  }, []);
 
   const toInput = (entry: string, raw: string): RunInput | string => {
     const t = raw.trim().toUpperCase();

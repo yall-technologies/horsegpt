@@ -5,6 +5,7 @@ import { cx } from "@core/ui/cx";
 import { arenaLength, arenaLetters, callText, resolvePath, type PracticeTest } from "@/lib/tools/dressage";
 
 import { need } from "@core/data/need";
+import { useBrowserValue } from "@core/ui/use-browser-value";
 // One practice test in three ways: Learn (step by step), Read out (the phone calls it), Practise (each movement drawn).
 type Mode = "learn" | "read" | "practise";
 
@@ -52,13 +53,12 @@ export function DressagePlayer({ test }: { test: PracticeTest }) {
   const [i, setI] = useState(0);
   const [speaking, setSpeaking] = useState(false);
   const [pause, setPause] = useState(6);
-  const [canSpeak, setCanSpeak] = useState(true);
+  const canSpeak = useBrowserValue(() => "speechSynthesis" in window, true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const playing = useRef(false);
   const count = test.movements.length;
   const m = need(test.movements[i], "test.movements[i]");
 
-  useEffect(() => { setCanSpeak(typeof window !== "undefined" && "speechSynthesis" in window); }, []); // eslint-disable-line react-hooks/set-state-in-effect
 
   const stopSpeech = useCallback(() => {
     playing.current = false;

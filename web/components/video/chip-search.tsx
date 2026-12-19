@@ -8,6 +8,7 @@ import { chipSearchAction, saveChipAction, type ChipState, type FormResult } fro
 import type { HorseOption } from "./video-review-form";
 
 import { need } from "@core/data/need";
+import { useBrowserValue } from "@core/ui/use-browser-value";
 type Detector = { detect: (src: ImageBitmapSource) => Promise<{ rawValue: string }[]> };
 type DetectorCtor = (new (o: { formats: string[] }) => Detector) & { getSupportedFormats?: () => Promise<string[]> };
 
@@ -18,14 +19,10 @@ export function ChipSearch({ horses }: { horses: HorseOption[] }) {
   const [state, search, searching] = useActionState<ChipState, FormData>(chipSearchAction, null);
   const [saved, save, saving] = useActionState<FormResult, FormData>(saveChipAction, null);
   const [chip, setChip] = useState("");
-  const [canScan, setCanScan] = useState(false);
+  const canScan = useBrowserValue(() => Boolean((window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector), false);
   const [scanNote, setScanNote] = useState<string | null>(null);
   const photo = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const D = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
-    if (D) setCanScan(true); // eslint-disable-line react-hooks/set-state-in-effect -- feature check only after mount
-  }, []);
 
   async function scan(f: File | undefined) {
     setScanNote(null);
