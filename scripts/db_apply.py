@@ -52,7 +52,8 @@ begin
     except select pg_catalog.unnest(pg_catalog.string_to_array(pg_catalog.current_setting('dbapply.bodies'), E'\\n'))) changed
    join pg_catalog.pg_proc p on changed.line operator(pg_catalog.^@) (p.pronamespace::pg_catalog.regnamespace::text || '.' || p.proname || '(')
    where (p.prosrc || coalesce(pg_catalog.pg_get_function_sqlbody(p.oid), '') || coalesce(p.proconfig::text, ''))
-         operator(pg_catalog.~*) '{BODY_BAD}';
+         operator(pg_catalog.~*) '{BODY_BAD}'
+      or not (select l.lanpltrusted from pg_catalog.pg_language l where l.oid = p.prolang);  -- no new internal/C functions
   if v is not null then raise exception 'DB_APPLY_REFUSED: a new or changed function builds SQL at run time or reaches a protected schema: %', v; end if;
   if exists (select line from ({SNAP_Q}) s where (pg_catalog.split_part(line, ' ', 2) ~ '^(mail|fleet_ops|yalls_id)[.]'
                                                   or pg_catalog.split_part(line, ' ', 1) in ('dep', 'member', 'defacl', 'role', 'rolecfg', 'lo')
@@ -85,6 +86,7 @@ UNICODE_NAME = re.compile(r"(?<![\w$])u&\s*[\s\"']", re.IGNORECASE)  # U&"..." /
 RULES = [
     (re.compile(r"\bdrop\b(?!\s+(?:default|not\s+null)\b)", re.IGNORECASE), "DROP (only DROP DEFAULT / DROP NOT NULL are allowed)"),
     (re.compile(r"\btruncate\b", re.IGNORECASE), "TRUNCATE"),
+    (re.compile(r"\blanguage\s+[\'\"]?(?:internal|c)\b", re.IGNORECASE), "a function in an untrusted language (internal, C)"),
     (re.compile(NO_UNDO, re.IGNORECASE), "a call a rollback can't undo (id counters, other sessions, server files, slots, stats)"),
     (re.compile(r"\bcopy\s+(?:\(|[\w.\"]+\s*(?:\([^)]*\)\s*)?(?:to|from)\b)", re.IGNORECASE), "COPY (reads or writes outside the database)"),
     (re.compile(r"\bexecute\b(?!\s+on\b|\s+(?:function|procedure)\s+[\w.\"]+\s*\()(?!\s*'(?:[^']|'')*'\s*(?:into|using|;))", re.IGNORECASE),

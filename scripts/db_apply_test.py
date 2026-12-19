@@ -247,6 +247,7 @@ class DbApply(unittest.TestCase):
             "protected_default": "alter table yalls_id.links alter column at set default '2000-01-01';\n",
             "fk_trigger_off": "alter table app.child disable trigger all;\n",
             "publication": "create publication leak for all tables;\n",
+            "internal_fn": "create function public.sv(regclass, bigint) returns bigint language internal strict as 'int8inc';\n",
             "later_setval": "create table app.k (id int);\ncreate function app.kf() returns trigger language plpgsql as $f$ begin "
                             "perform setval('app.s', 1); return new; end $f$;\n",
         }

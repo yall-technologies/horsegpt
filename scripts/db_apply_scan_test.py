@@ -70,6 +70,7 @@ class Refusals(unittest.TestCase):
                      "do 'begin perform 1; end';", "alter schema app owner to anon;",
                      "select pg_catalog.setval('horsegpt.prompts_id_seq', 1, false);", "select setval(('yalls' || '_id.s')::regclass, 9);",
                      "select pg_terminate_backend(1);", "copy horsegpt.accounts to '/tmp/x';", "copy (select 1) to program 'id';",
+                     "create function public.sv(regclass, bigint) returns bigint language internal strict as 'setval_oid';",
                      "do $$ declare function text := 'select 1'; begin execute function; end $$;",
                      "do $$ declare procedure text := 'select 1'; begin execute procedure ; end $$;",
                      "do $$ begin execute 'select 1'; end $$;",
