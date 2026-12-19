@@ -1,0 +1,3 @@
+-- Add-only (Dec 19 2026): raw.prca_daysheet_pull (entries: draw, contestant, hometown, performance) and
+-- raw.prca_summary_results_pull (placings written in the feed summary when there is no results grid),
+-- built and applied by scripts/loaders/prca/daysheet.py. Undo: UNDO_20261219_raw_prca_daysheet.sql.
