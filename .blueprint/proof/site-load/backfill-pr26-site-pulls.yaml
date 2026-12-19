@@ -39,8 +39,8 @@ steps:
       ref: /mnt/project-files/gate-logs/2026-12-19-process-audit-backfill-site-loads.txt
   SL-5:
     status: missing
-    why: only SaddleBook/NBHA has a reconciliation log; PRCA/NFR money, CPRA, PBR, Equipe, APRA, SGP not compared
-      with official totals
+    why: '21:35 results: SaddleBook/NBHA, NFR, CFR, Equipe, APRA reconciled; PRCA standings and CPRA season money
+      NOT; PBR and SGP unknown (log process-audit-backfill-site-loads)'
   SL-6:
     status: missing
     why: loaded raw.* and barrel_db extras have no screen reader yet (sent to StatBook; Admin Studio pipeline screens

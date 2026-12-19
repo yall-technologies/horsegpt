@@ -36,8 +36,8 @@ steps:
     - kind: gate_log
       ref: /mnt/project-files/gate-logs/2026-12-19-process-audit-backfill-site-loads.txt
   SL-5:
-    status: missing
-    why: no reconciliation with the official report logged
+    status: unknown
+    why: '21:35: no readable official SGP totals. Log /mnt/project-files/gate-logs/2026-12-19-process-audit-backfill-site-loads.txt'
   SL-6:
     status: missing
     why: no screen reads these rows yet
