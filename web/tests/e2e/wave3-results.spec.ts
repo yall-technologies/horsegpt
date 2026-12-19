@@ -22,7 +22,7 @@ test.describe("Wave 3: published results", () => {
     await page.getByRole("link", { name: "Find results" }).click();
     await expect(page).toHaveURL(/\/results\/find$/);
     await checkA11y(page, "find (empty)");
-    await page.getByLabel("Horse or rider name").fill("famous e");
+    await page.getByLabel("Horse or rider name").fill("sample q");
     await expect(page.getByRole("link", { name: /SAMPLE QUICK DASH/ })).toBeVisible();
     await expect(page.getByText("217 results")).toBeVisible();
     await checkA11y(page, "find (hits)");
@@ -107,7 +107,7 @@ test.describe("Wave 3: published results", () => {
     await expect(page.getByText("HIP 12 COLT")).toBeVisible();
     await expect(page.getByText("$50,000")).toBeVisible();
     await expect(page.getByRole("link", { name: /Keeneland/ })).toHaveAttribute("href", /keeneland\.com/);
-    await page.getByLabel("Sire's registered name").fill("FRENCHMANS GUY");
+    await page.getByLabel("Sire's registered name").fill("SAMPLE RUSTY DRIFTER");
     await page.getByRole("button", { name: "Find offspring" }).click();
     await expect(page.getByText(/1 offspring of/)).toBeVisible();
     await expect(page.getByText("HIP 12 COLT")).toBeVisible(); // the horse search stays

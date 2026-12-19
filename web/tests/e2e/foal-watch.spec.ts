@@ -15,7 +15,7 @@ async function seedBredMare(email: string, name = "Sample Lacey") {
      select u.id, $2, 'mare', 'Quarter Horse', 'Sorrel', 2012 from auth.users u where u.email = $1 returning id, owner_id as owner`, [email, name]);
   const [b] = await sql<{ id: string }>(
     `insert into horsegpt.breedings (season_year, mare_animal_id, mare_name, stallion_name, method, bred_dates, status, created_by)
-     values ($1, $2, $3, 'FAMOUS BAY', 'live_cover', array[$4::date], 'in_foal', $5) returning id`,
+     values ($1, $2, $3, 'SAMPLE LONE CREEK', 'live_cover', array[$4::date], 'in_foal', $5) returning id`,
     [Number(daysAgo(330).slice(0, 4)), mare.id, name, daysAgo(330), mare.owner]);
   return { mareId: mare.id, breedingId: b.id };
 }
@@ -87,7 +87,7 @@ test("foal watch: see the mare, log signs, read how close she is, set night chec
   // Her timeline, and back.
   await page.getByRole("link", { name: "Open her timeline" }).click();
   await expect(page).toHaveURL(new RegExp(`/breeding/${breedingId}`));
-  await expect(page.getByRole("heading", { name: "Sample Lacey × FAMOUS BAY" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sample Lacey × SAMPLE LONE CREEK" })).toBeVisible();
   await expect(page.getByText(/Foal watch: udder full/i).first()).toBeVisible();
   await page.getByRole("link", { name: /Foal watch: log signs and night checks/ }).click();
   await expect(page).toHaveURL(/\/breeding\/watch/);

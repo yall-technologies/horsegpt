@@ -138,7 +138,7 @@ test("racing partnership on a seeded horse with shares", async ({ page }) => {
   await expect(table.getByRole("row", { name: /Casey Rider.*Managing partner.*50%/ })).toBeVisible();
   await expect(table.getByRole("row", { name: /Dale Ames.*30%/ })).toBeVisible();
   await expect(page.getByRole("paragraph").filter({ hasText: "Split by share; manager pays bills monthly." })).toBeVisible();
-  await expect(page.getByRole("link", { name: /race record/ })).toHaveAttribute("href", "/results/horse/barrel/famous%20effort%20bug");
+  await expect(page.getByRole("link", { name: /race record/ })).toHaveAttribute("href", "/results/horse/barrel/sample%20quick%20dash");
   await checkA11y(page, "racing partnership");
 
   // Change the shares: must total 100, then pick a new managing partner.

@@ -50,12 +50,12 @@ const SCREENS = [
   { name: "directory-none", path: "/stallions?q=ZZZNOBODY" },
   { name: "directory-error", path: "/stallions", mode: "fail" },
   { name: "directory-missing", path: "/stallions", mode: "missing" },
-  { name: "stallion", path: "/stallions/FAMOUS%20BAY" },
-  { name: "stallion-sales", path: "/stallions/FAMOUS%20BAY", run: (p) => scrollTo(p, "#sale-h") },
-  { name: "stallion-infoal", path: "/stallions/FAMOUS%20BAY", run: (p) => scrollTo(p, "#foal-h") },
-  { name: "stallion-member", path: "/stallions/SHAWNE%20BAY" },
+  { name: "stallion", path: "/stallions/SAMPLE%20LONE%20CREEK" },
+  { name: "stallion-sales", path: "/stallions/SAMPLE%20LONE%20CREEK", run: (p) => scrollTo(p, "#sale-h") },
+  { name: "stallion-infoal", path: "/stallions/SAMPLE%20LONE%20CREEK", run: (p) => scrollTo(p, "#foal-h") },
+  { name: "stallion-member", path: "/stallions/SAMPLE%20HIGH%20GROVE" },
   { name: "stallion-unknown", path: "/stallions/NOT%20A%20REAL%20STALLION" },
-  { name: "stallion-error", path: "/stallions/FAMOUS%20BAY", mode: "fail" },
+  { name: "stallion-error", path: "/stallions/SAMPLE%20LONE%20CREEK", mode: "fail" },
   { name: "incentives", path: "/incentives" },
   { name: "incentives-missing", path: "/incentives", mode: "missing" },
   { name: "incentives-error", path: "/incentives", mode: "fail" },
@@ -64,7 +64,7 @@ const SCREENS = [
   { name: "program-unknown", path: "/incentives/not-a-program" },
   { name: "check", path: "/incentives/check" },
   { name: "check-mine", path: `/incentives/check?horse=${PEPPER}` },
-  { name: "check-typed", path: "/incentives/check?name=Sample+Filly&sire=FIREWATER+FLIT&year=2025", run: (p) => scrollTo(p, "#res-h") },
+  { name: "check-typed", path: "/incentives/check?name=Sample+Filly&sire=SAMPLE+HIGH+DRIFTER&year=2025", run: (p) => scrollTo(p, "#res-h") },
   { name: "check-nominate", path: `/incentives/check?horse=${PEPPER}`, run: async (p) => {
       const card = p.locator("li", { has: p.getByRole("heading", { name: "Future Fortunes" }) });
       await card.getByText("Save a nomination record").click();
@@ -78,7 +78,7 @@ const SCREENS = [
       await card.getByRole("status").filter({ hasText: "saved" }).waitFor();
       await scrollTo(p, "#noms-h");
     } },
-  { name: "check-error", path: "/incentives/check?name=Pepper&sire=FAMOUS+BAY&year=2024", mode: "fail", side: "registry" },
+  { name: "check-error", path: "/incentives/check?name=Pepper&sire=SAMPLE+LONE+CREEK&year=2024", mode: "fail", side: "registry" },
 ];
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? "/usr/bin/google-chrome" });
@@ -133,7 +133,7 @@ await record("flow-find-stallion", async (p, snap) => {
   await p.goto("/stallions", { waitUntil: "networkidle" }); await snap();
   await p.getByLabel("Stallion name").fill("famous"); await snap();
   await p.getByRole("button", { name: "Find" }).click(); await p.waitForURL(/q=famous/); await snap();
-  await p.getByRole("link", { name: /^FAMOUS BAY/ }).click(); await p.getByRole("heading", { level: 1, name: "FAMOUS BAY" }).waitFor(); await snap();
+  await p.getByRole("link", { name: /^SAMPLE LONE CREEK/ }).click(); await p.getByRole("heading", { level: 1, name: "SAMPLE LONE CREEK" }).waitFor(); await snap();
   await scrollTo(p, "#prog-h"); await snap();
   await scrollTo(p, "#sale-h"); await snap();
   await scrollTo(p, "#foal-h"); await snap();

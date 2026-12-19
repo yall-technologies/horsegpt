@@ -8,7 +8,7 @@ import { exampleContext, exampleExtractions } from "../src/features/uploads-docu
 import { weatherRoute } from "./mock-riding.mjs";
 import { wave4Registry } from "./mock-wave4/index.mjs";
 
-// The worked example (SILVERADO SUNRISE's paper, MORNING MESA's Equistat PDF) for smart uploads:
+// The worked example (SAMPLE NOBLE GROVE's paper, MORNING MESA's Equistat PDF) for smart uploads:
 // what the model "reads" from each file and what the registry returns for each name.
 const EX = JSON.parse(readFileSync(new URL("../tests/fixtures/extracted-example.json", import.meta.url), "utf8"));
 const [PAPER, REPORT] = exampleExtractions(EX).map((e) => e.read);
@@ -39,20 +39,20 @@ const kmBetween = (a, b) => {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
 };
-const HORSE = { horse_id: "39616", name: "GUNS R FOR THUNDER", breed: "QUARTER HORSE", sex: null, color: "SORREL", foaled: "2016", reg_no: null, source_url: null };
+const HORSE = { horse_id: "39616", name: "SAMPLE DUSTY ECHO", breed: "QUARTER HORSE", sex: null, color: "SORREL", foaled: "2016", reg_no: null, source_url: null };
 const PEDIGREE = [
-  ["1", "S", "SHAWNE BAY", "QUARTER HORSE"], ["1", "D", "THUNDERS FIRST LADY", "QUARTER HORSE"],
-  ["2", "SS", "FAMOUS BAY", "QUARTER HORSE"], ["2", "SD", "SHAWNE DASH", "QUARTER HORSE"],
-  ["2", "DS", "FIRST DOWN DASH", "QUARTER HORSE"], ["2", "DD", "LADY THUNDER", "QUARTER HORSE"],
+  ["1", "S", "SAMPLE HIGH GROVE", "QUARTER HORSE"], ["1", "D", "SAMPLE PRAIRIE HOLLOW", "QUARTER HORSE"],
+  ["2", "SS", "SAMPLE LONE CREEK", "QUARTER HORSE"], ["2", "SD", "SAMPLE KEEN GROVE", "QUARTER HORSE"],
+  ["2", "DS", "SAMPLE KEEN DRIFTER", "QUARTER HORSE"], ["2", "DD", "SAMPLE DUSTY FALCON", "QUARTER HORSE"],
 ].map(([gen, path, ancestor_name, ancestor_breed]) => ({ gen, path, ancestor_name, ancestor_breed, ancestor_color: null, ancestor_foaled: null, ancestor_sex: null }));
 
 // Second sample horse with three generations (the pedigree from the approved horse-page mockup).
-const ACRES = { horse_id: "5447175", name: "ACRES OF DOCSANNA", breed: "QUARTER HORSE", sex: "MARE", color: "SORREL", foaled: "2010", reg_no: "5447175", source_url: null };
+const ACRES = { horse_id: "5447175", name: "SAMPLE BRISK ARROW", breed: "QUARTER HORSE", sex: "MARE", color: "SORREL", foaled: "2010", reg_no: "5447175", source_url: null };
 const ACRES_PED = [
-  ["S", "ACRES OF RED", "SORREL", "1991"], ["D", "DOCASANNA", "SORREL", "1993"],
-  ["SS", "BOB ACRE DOC", "CHESTNUT", "1981"], ["SD", "DOCS RED UN", "SORREL", "1978"], ["DS", "ESPECIAL", "SORREL", "1976"], ["DD", "DOCASAN", "SORREL", "1978"],
-  ["SSS", "SON OFA DOC", "SORREL", "1975"], ["SSD", "SAPP'S SANDY", "SORREL", "1964"], ["SDS", "DOC'S LYNX", "SORREL", "1969"], ["SDD", "MISS LADY BLONDY", "PALOMINO", "1968"],
-  ["DSS", "DOC BAR", "CHESTNUT", "1956"], ["DSD", "WAR LEOS LADY", "SORREL", "1967"], ["DDS", "PEPPY SAN", "SORREL", "1959"], ["DDD", "DOCS LOBLOLLY", "BAY", "1973"],
+  ["S", "SAMPLE DUSTY ARROW", "SORREL", "1991"], ["D", "SAMPLE AMBER CREEK", "SORREL", "1993"],
+  ["SS", "SAMPLE PRAIRIE ARROW", "CHESTNUT", "1981"], ["SD", "SAMPLE DUSTY CREEK", "SORREL", "1978"], ["DS", "ESPECIAL", "SORREL", "1976"], ["DD", "SAMPLE SILVER BLAZE", "SORREL", "1978"],
+  ["SSS", "SAMPLE JADE HOLLOW", "SORREL", "1975"], ["SSD", "SAMPLE FROSTY GROVE", "SORREL", "1964"], ["SDS", "SAMPLE RUSTY BLAZE", "SORREL", "1969"], ["SDD", "SAMPLE IRON FALCON", "PALOMINO", "1968"],
+  ["DSS", "SAMPLE QUIET BLAZE", "CHESTNUT", "1956"], ["DSD", "SAMPLE AMBER JUBILEE", "SORREL", "1967"], ["DDS", "SAMPLE NOBLE FALCON", "SORREL", "1959"], ["DDD", "SAMPLE BRISK CREEK", "BAY", "1973"],
 ].map(([path, ancestor_name, ancestor_color, ancestor_foaled]) => ({ gen: String(path.length), path, ancestor_name, ancestor_breed: "QUARTER HORSE", ancestor_color, ancestor_foaled, ancestor_sex: null }));
 const ACRES_FOALS = [
   { horse_id: "900001", name: "SAMPLE FOAL BY ACRES", breed: "QUARTER HORSE", foaled: "2016", parent: "D" },
@@ -89,15 +89,15 @@ function resultsRead(fn, b) {
     case "horsegpt_programs_find": return RR.programs;
     case "horsegpt_program_items": return b.p_slug === "bfa" ? RR.program_items : [];
     case "horsegpt_sales_find": return has(b.p_q, /mischief|hip 12/i) ? RR.sales : [];
-    case "horsegpt_sire_progeny": return has(b.p_sire, /frenchmans guy/i) ? RR.progeny : [];
-    case "horsegpt_incentive_payouts": return has(b.p_horse, /sample quick dash/i) || has(b.p_sire, /frenchmans guy/i) ? RR.payouts : [];
+    case "horsegpt_sire_progeny": return has(b.p_sire, /sample rusty drifter/i) ? RR.progeny : [];
+    case "horsegpt_incentive_payouts": return has(b.p_horse, /sample quick dash/i) || has(b.p_sire, /sample rusty drifter/i) ? RR.payouts : [];
     default: return null;
   }
 }
 
 // The chat asks for Spanish when the member picked Español: answer with a fixed Spanish reply.
 const wantsSpanish = (body) => JSON.stringify(body.messages ?? []).includes("Answer in Spanish");
-const spanish = (src) => `GUNS R FOR THUNDER es un **caballo Cuarto de Milla** nacido en 2016 [${src}]. Su padre es SHAWNE BAY y su madre es THUNDERS FIRST LADY [${src}].\n\n<<follow-ups>> ¿Quiénes son sus abuelos? | ¿Tiene potros registrados?`;
+const spanish = (src) => `SAMPLE DUSTY ECHO es un **caballo Cuarto de Milla** nacido en 2016 [${src}]. Su padre es SAMPLE HIGH GROVE y su madre es SAMPLE PRAIRIE HOLLOW [${src}].\n\n<<follow-ups>> ¿Quiénes son sus abuelos? | ¿Tiene potros registrados?`;
 
 // Video and photo AI (lib/vision): one fixed, valid answer per kind, picked by the marker line in the prompt.
 const VISION = {
@@ -161,7 +161,7 @@ function streamReply(res, body) {
     return;
   }
   if (toolMsgs.length === 0) {
-    const call = marked ?? { name: "search_horses", args: { name: "Guns R For Thunder" } };
+    const call = marked ?? { name: "search_horses", args: { name: "Sample Dusty Echo" } };
     chunk({ role: "assistant", tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: call.name, arguments: JSON.stringify(call.args) } }] });
     chunk({}, "tool_calls");
     res.end("data: [DONE]\n\n");
@@ -169,7 +169,7 @@ function streamReply(res, body) {
   }
   let src = 1;
   try { src = JSON.parse(toolMsgs[0].content)[0]?.source ?? 1; } catch { /* keep 1 */ }
-  const words = (wantsSpanish(body) ? spanish(src) : `GUNS R FOR THUNDER is a **Quarter Horse** foaled in 2016 [${src}]. Its sire is SHAWNE BAY and its dam is THUNDERS FIRST LADY [${src}].\n\n<<follow-ups>> Who are the grandparents? | Does it have foals on record?`).split(/(?<= )/);
+  const words = (wantsSpanish(body) ? spanish(src) : `SAMPLE DUSTY ECHO is a **Quarter Horse** foaled in 2016 [${src}]. Its sire is SAMPLE HIGH GROVE and its dam is SAMPLE PRAIRIE HOLLOW [${src}].\n\n<<follow-ups>> Who are the grandparents? | Does it have foals on record?`).split(/(?<= )/);
   let i = 0;
   const timer = setInterval(() => {
     if (i < words.length) { chunk({ content: words[i++] }); return; }
@@ -203,12 +203,12 @@ const handler = (req, res) => {
         if (body.p_horse_id === "39616") return json(res, 200, PEDIGREE);
         if (body.p_horse_id === "5447175") return json(res, 200, ACRES_PED);
         const parent = PED_FOR.get(body.p_horse_id);
-        const sire = parent && parent === normName("EL CEDAR ROAMER");
-        return json(res, 200, sire ? [{ gen: "1", path: "S", ancestor_name: "EL CEDAR ROAMER", ancestor_breed: "QUARTER HORSE", ancestor_color: "GRAY", ancestor_foaled: CTX.ancestorYears[parent], ancestor_sex: null }] : []);
+        const sire = parent && parent === normName("SAMPLE EMBER CREEK");
+        return json(res, 200, sire ? [{ gen: "1", path: "S", ancestor_name: "SAMPLE EMBER CREEK", ancestor_breed: "QUARTER HORSE", ancestor_color: "GRAY", ancestor_foaled: CTX.ancestorYears[parent], ancestor_sex: null }] : []);
       }
       if (req.url.endsWith("horsegpt_horse_offspring")) {
-        if (/acres of docsanna/i.test(body.p_parent_name)) return json(res, 200, ACRES_FOALS);
-        if (/shawne bay/i.test(body.p_parent_name)) return json(res, 200, [{ horse_id: "39616", name: HORSE.name, breed: HORSE.breed, foaled: "2016", parent: "S" }]);
+        if (/sample brisk arrow/i.test(body.p_parent_name)) return json(res, 200, ACRES_FOALS);
+        if (/sample high grove/i.test(body.p_parent_name)) return json(res, 200, [{ horse_id: "39616", name: HORSE.name, breed: HORSE.breed, foaled: "2016", parent: "S" }]);
         return json(res, 200, (CTX.foals[normName(body.p_parent_name)] ?? []).map((f) => ({ ...f, breed: "QUARTER HORSE", parent: "S" })));
       }
       if (req.url.endsWith("horsegpt_business_search")) {
@@ -270,7 +270,7 @@ const handler = (req, res) => {
       // "MOCKTOOL name {json}" works here too (the Ask AI panel asks for one JSON reply, not a stream).
       const marked = markedTool(body);
       if (toolMsgs.length === 0) {
-        const call = marked ?? { name: "search_horses", args: { name: "Guns R For Thunder" } };
+        const call = marked ?? { name: "search_horses", args: { name: "Sample Dusty Echo" } };
         return json(res, 200, { ...base, choices: [{ index: 0, finish_reason: "tool_calls", message: { role: "assistant", content: null,
           tool_calls: [{ id: "call_1", type: "function", function: { name: call.name, arguments: JSON.stringify(call.args) } }] } }] });
       }
@@ -281,7 +281,7 @@ const handler = (req, res) => {
       let src = 1;
       try { src = JSON.parse(toolMsgs[0].content)[0]?.source ?? 1; } catch { /* keep 1 */ }
       return json(res, 200, { ...base, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant",
-        content: wantsSpanish(body) ? spanish(src) : `GUNS R FOR THUNDER is a Quarter Horse foaled in 2016 [${src}].` } }] });
+        content: wantsSpanish(body) ? spanish(src) : `SAMPLE DUSTY ECHO is a Quarter Horse foaled in 2016 [${src}].` } }] });
     }
     json(res, 404, { error: "unknown mock route" });
   });

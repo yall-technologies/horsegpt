@@ -108,7 +108,7 @@ test("prospectScore: weighted mean of known factors; unknown ones rescaled out",
 });
 
 test("name rules: 20 characters counting spaces, letters numbers spaces only", () => {
-  assert.equal(checkNameRules("Famous Lil Jet").ok, true);
+  assert.equal(checkNameRules("Sample Dusty Drifter").ok, true);
   const long = checkNameRules("SIR REGINALD THUNDERBOLT");
   assert.equal(long.ok, false);
   assert.equal(long.length, 24);
@@ -118,20 +118,20 @@ test("name rules: 20 characters counting spaces, letters numbers spaces only", (
   assert.match(bad.problems.join(" "), /"'", "!"/);
   assert.equal(checkNameRules("").ok, false);
   assert.equal(checkNameRules("12345").ok, false);
-  assert.equal(normalizeName("  dash   ta  fame "), "DASH TA FAME");
+  assert.equal(normalizeName("  sample   iron   blaze "), "SAMPLE IRON BLAZE");
 });
 
 test("suggestNames: combos from sire and dam, rule-safe, unique, not the parents' names", () => {
-  const s = suggestNames("FAMOUS LIL JET", "SIX MOVES BABE");
+  const s = suggestNames("BRISK LIL JET", "SIX OAK BABE");
   assert.ok(s.length >= 5 && s.length <= 8);
-  assert.equal(s[0], "FAMOUS BABE");
+  assert.equal(s[0], "BRISK BABE");
   assert.ok(s.includes("JET SIX"));
   assert.ok(s.every((n) => checkNameRules(n).ok));
   assert.equal(new Set(s).size, s.length);
-  assert.ok(!s.includes("FAMOUS LIL JET"));
+  assert.ok(!s.includes("BRISK LIL JET"));
   assert.deepEqual(suggestNames(null, null), []);
-  assert.ok(suggestNames("DASH TA FAME", "").length >= 0);
-  assert.ok(suggestNames("THE GOLDEN STREAKIN BUCKAROO", "MISS LADY BLONDY").every((n) => n.length <= 20));
+  assert.ok(suggestNames("SAMPLE IRON BLAZE", "").length >= 0);
+  assert.ok(suggestNames("THE GOLDEN STREAKIN BUCKAROO", "SAMPLE IRON FALCON").every((n) => n.length <= 20));
 });
 
 test("auction: next minimum, standing, open, countdown", () => {

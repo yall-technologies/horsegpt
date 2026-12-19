@@ -91,7 +91,7 @@ async function world() {
   await as("authenticated", O.id);
   const barn = (await one(`insert into horsegpt.profiles (kind, slug, name, visibility) values ('farm', $1, 'Cedar Draw', 'private') returning id`,
     ["cedar-" + randomUUID().slice(0, 8)])).id;
-  const dash = (await one(`insert into horsegpt.animals (name, barn_name, farm_id, visibility, sex) values ('ACRES OF DOCSANNA', 'Dash', $1, 'private', 'gelding') returning id`, [barn])).id;
+  const dash = (await one(`insert into horsegpt.animals (name, barn_name, farm_id, visibility, sex) values ('SAMPLE BRISK ARROW', 'Dash', $1, 'private', 'gelding') returning id`, [barn])).id;
   await join(O, M, { role: "manager", barn, edit: true });
   await join(O, S, { role: "staff", barn, edit: true });
   await join(O, N, { role: "staff", barn, edit: true, health: false });
@@ -939,11 +939,11 @@ await check("reports: care report, breeding report, client owner view and pros l
   await as("authenticated", w.C.id);
   await db.query(`update horsegpt.animals set sex = 'mare' where id = $1`, [w.rio]);
   await db.query(`select horsegpt.care_record_add(p_animal => $1, p_area => 'breeding', p_kind => 'breeding', p_occurred_on => '2026-04-10',
-     p_details => '{"stallion_name":"FRENCHMANS GUY","method":"frozen","station":"Sample Station"}')`, [w.rio]);
+     p_details => '{"stallion_name":"SAMPLE RUSTY DRIFTER","method":"frozen","station":"Sample Station"}')`, [w.rio]);
   await as("authenticated", w.S.id);
   await db.query(`insert into horsegpt.care_records (animal_id, area_code, kind, title) values ($1, 'clients', 'owner_update', 'Friday photo')`, [w.rio]);
   const br = await rows(`select stallion_name, method from horsegpt.breeding_report($1, 2026)`, [w.rio]);
-  eq(br.map((r) => [r.stallion_name, r.method]), [["FRENCHMANS GUY", "frozen"]], "breeding report");
+  eq(br.map((r) => [r.stallion_name, r.method]), [["SAMPLE RUSTY DRIFTER", "frozen"]], "breeding report");
   eq((await rows(`select area_name from horsegpt.care_report($1) order by area_name`, [w.rio])).map((r) => r.area_name),
     ["Boarders and clients", "Breeding and foaling"], "care report");
   await as("authenticated", w.C.id);

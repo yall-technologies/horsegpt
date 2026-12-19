@@ -22,7 +22,7 @@ const ANIMALS = [
   { id: "20000000-0000-4000-8000-000000000002", owner_id: OTHER, farm_id: FARM_ID, name: "Sample horse two", barn_name: null, breed: "Quarter Horse", sex: "gelding", color: "Bay", foal_year: 2014, sire: null, dam: null, registry_ref: null, hidden_at: null },
   { id: "20000000-0000-4000-8000-000000000003", owner_id: OTHER, farm_id: FARM_ID, name: "Sample horse three with a very long registered name to test wrapping", barn_name: "Goldie", breed: "Quarter Horse", sex: "mare", color: "Palomino", foal_year: 2019, sire: null, dam: null, registry_ref: null, hidden_at: null },
   { id: "20000000-0000-4000-8000-000000000004", owner_id: OTHER, farm_id: FARM_ID, name: "Sample horse four", barn_name: null, breed: "Quarter Horse", sex: "gelding", color: "Chestnut", foal_year: 2012, sire: null, dam: null, registry_ref: null, hidden_at: null },
-  { id: "20000000-0000-4000-8000-000000000005", owner_id: ME, farm_id: null, name: "ACRES OF DOCSANNA", barn_name: "Rio", breed: "QUARTER HORSE", sex: "mare", color: "SORREL", foal_year: 2010, sire: null, dam: null, registry_ref: "5447175", hidden_at: null },
+  { id: "20000000-0000-4000-8000-000000000005", owner_id: ME, farm_id: null, name: "SAMPLE BRISK ARROW", barn_name: "Rio", breed: "QUARTER HORSE", sex: "mare", color: "SORREL", foal_year: 2010, sire: null, dam: null, registry_ref: "5447175", hidden_at: null },
   { id: "20000000-0000-4000-8000-000000000006", owner_id: ME, farm_id: null, name: "Sample gelding", barn_name: null, breed: "Paint", sex: "gelding", color: "Bay overo", foal_year: 2018, sire: "Sample Sire", dam: "Sample Dam", registry_ref: null, hidden_at: null },
 ];
 

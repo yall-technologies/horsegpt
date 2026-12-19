@@ -16,7 +16,7 @@ const ev = (path, name, kind, size) => ({ path: `${ME}/evidence/${path}/${name}`
 
 function seed() {
   const claims = [
-    { id: "c0000000-0000-4000-8000-000000000001", filed_by: ME, target_kind: "result", target_id: "r1", target_label: "SILVERADO SUNRISE · Sample: Winter Series barrel race · Open 4D",
+    { id: "c0000000-0000-4000-8000-000000000001", filed_by: ME, target_kind: "result", target_id: "r1", target_label: "SAMPLE NOBLE GROVE · Sample: Winter Series barrel race · Open 4D",
       field: "placing", current_value: "3rd", proposed_value: "T-2nd", reason: "The posted results show a tie for 2nd with the 15.301. The secretary's sheet is attached.",
       link: "https://example.test/sample-winter-series-results", evidence: [ev("c1", "winter-series-posted-results.jpg", "photo", 2_140_000)], status: "in_review", posted_at: ymd(-9),
       expected_by: ymd(5), decided_at: null, decision_reason: null, appealed: false, votes_agree: 2, votes_disagree: 0, votes_cant_tell: 1, created_at: day(-3) },
@@ -84,7 +84,7 @@ export function seedR6() {
     note: NOTE(d), status: "open", created_at: day(-2) });
   // Member-added results: one batch per submission (rows saved together share created_at).
   const runs = db.submissions.flatMap((sub) => Array.from({ length: Math.min(sub.rows_count, 5) }, (_, n) => ({ id: `${sub.id === "s1" ? "b1" : sub.id === "s2" ? "b2" : "b3"}000000-0000-4000-8000-00000000000${n}`,
-    owner_id: ME, horse_name: ["SAMPLE STAR MARE", "SAMPLE RED ROAN", "MORNING MESA", "SAMPLE DASHING DUN", "SILVERADO SUNRISE"][n], event_name: sub.event_name, run_on: sub.created_at.slice(0, 10),
+    owner_id: ME, horse_name: ["SAMPLE STAR MARE", "SAMPLE RED ROAN", "MORNING MESA", "SAMPLE DASHING DUN", "SAMPLE NOBLE GROVE"][n], event_name: sub.event_name, run_on: sub.created_at.slice(0, 10),
     time_text: `15.${300 + n * 17}`, place: n + 1, source: sub.method === "csv" ? "sheet" : sub.method === "photo" ? "photo" : "typed", proof_path: sub.file_name ? `${ME}/sheets/${sub.id}/1-${sub.file_name}` : null,
     verification: n < sub.pending_count ? "unverified" : "verified", visibility: "private", created_at: STAMP(sub.created_at) })));
   const producers = mode === "new" ? [] : db.producers.map((x) => ({ id: "5a000000-0000-4000-8000-000000000001", user_id: ME, org_name: x.name, status: x.status === "verified" ? "approved" : x.status,

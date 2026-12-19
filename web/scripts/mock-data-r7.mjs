@@ -78,7 +78,7 @@ function seed() {
   ];
   const messages = [
     { id: randomUUID(), ticket_id: tickets[0].id, author: "member", body: "My friend sent me an invite last month and now it says the link expired. Can I still join?", created_at: ago(6) },
-    { id: randomUUID(), ticket_id: tickets[1].id, author: "member", body: "ACRES OF DOCSANNA shows the wrong dam. Her papers list a different mare. I can send a photo of the papers.", created_at: ago(50) },
+    { id: randomUUID(), ticket_id: tickets[1].id, author: "member", body: "SAMPLE BRISK ARROW shows the wrong dam. Her papers list a different mare. I can send a photo of the papers.", created_at: ago(50) },
     { id: randomUUID(), ticket_id: tickets[1].id, author: "support", body: "Thanks for the heads-up. Please reply with a photo of the registration papers and we will check the records.\n\nHorseGPT support", created_at: ago(20) },
     { id: randomUUID(), ticket_id: tickets[2].id, author: "member", body: "Is there a date for paid plans?", created_at: ago(300) },
     { id: randomUUID(), ticket_id: tickets[2].id, author: "support", body: "Not yet. Nothing will be charged before you choose a plan.\n\nHorseGPT support", created_at: ago(280) },
@@ -89,7 +89,7 @@ function seed() {
     { id: randomUUID(), account_id: ME, kind: "export", note: null, hide_name_on_results: null, status: "done", due_at: ago(24 * 20), created_at: ago(24 * 50), done_at: ago(24 * 45) },
   ];
   const answer_test_questions = [
-    [1, "Who is the sire of Dash For Cash?", "pedigree", true], [2, "Who is the dam of Dash For Cash?", "pedigree", true], [3, "Who is the sire of Frenchmans Guy?", "pedigree", true],
+    [1, "Who is the sire of Sample High Blaze?", "pedigree", true], [2, "Who is the dam of Sample High Blaze?", "pedigree", true], [3, "Who is the sire of Sample Rusty Drifter?", "pedigree", true],
     [4, "How do NBHA divisions work?", "barrel_rules", true], [5, "What is the penalty for knocking over a barrel in NBHA?", "barrel_rules", true],
     [6, "How do I invite a friend to HorseGPT?", "app_help", false], [7, "How do I delete my data?", "app_help", false], [8, "What is a 5D barrel race?", "barrel_rules", true],
   ].map(([id, question, topic, expects_source]) => ({ id, question, topic, expects_source, active: id !== 8, created_at: ago(500) }));

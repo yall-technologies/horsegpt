@@ -28,15 +28,15 @@ function seed() {
   const x = (n, o) => ({ ...base, id: L(n), views: 40 + n * 17, created_at: day(n * 0.9), ...o, profile_id: SELLERS[o.seller_id]?.profile ?? null });
   return [
     x(1, { seller_id: S1, kind: "horse_sale", title: "Fast Lane Lucy, proven 1D barrel mare", price_cents: 4_500_000, price_mode: "obo", breed: "Quarter Horse", sex: "mare", color: "Bay",
-      foal_year: 2017, height_hands: 15.1, disciplines: ["Barrel racing"], sire: "FURYOFTHEWIND", dam: "LUCYS FAST LANE", city: "Stephenville", state: "TX", featured_until: ahead(5),
+      foal_year: 2017, height_hands: 15.1, disciplines: ["Barrel racing"], sire: "SAMPLE AMBER ECHO", dam: "SAMPLE GOLDEN FALCON", city: "Stephenville", state: "TX", featured_until: ahead(5),
       share_records: true, animal_id: "5a1e0000-0000-4000-8000-000000000001", photos: ph(4), video_url: "https://www.youtube.com/watch?v=sample",
       description: "Lucy has run 1D at weekend shows all season and clocks consistent on big and small patterns. She hauls, stalls and loads quietly, stands for the farrier and is current on vaccines and Coggins.\n\nShe is not a beginner horse. She wants a rider who can sit a hard first barrel. Videos and vet records on request, trials welcome at our place." }),
-    x(2, { seller_id: S2, kind: "horse_sale", title: "Futurity prospect by Frenchmans Guy", price_cents: 1_250_000, breed: "Quarter Horse", sex: "filly", color: "Sorrel", foal_year: 2024, sire: "FRENCHMANS GUY",
+    x(2, { seller_id: S2, kind: "horse_sale", title: "Futurity prospect by Sample Rusty Drifter", price_cents: 1_250_000, breed: "Quarter Horse", sex: "filly", color: "Sorrel", foal_year: 2024, sire: "SAMPLE RUSTY DRIFTER",
       dam: "SAMPLE DASH MARE", city: "Ardmore", state: "OK", photos: ph(2), disciplines: ["Barrel racing"], description: "Nice minded two-year-old started under saddle, walk trot lope both ways. Nominated to several incentives." }),
     x(3, { seller_id: S1, kind: "horse_sale", title: "Kid-safe ranch gelding", price_cents: null, price_mode: "call", breed: "Quarter Horse", sex: "gelding", color: "Sorrel", foal_year: 2012, height_hands: 14.3,
       disciplines: ["Ranch", "Trail", "Youth"], city: "Weatherford", state: "TX", photos: ph(3), featured_until: ahead(20) }),
     x(4, { seller_id: S2, kind: "horse_sale", title: "Breakaway and heel horse, ready to haul", price_cents: 2_200_000, breed: "Quarter Horse", sex: "gelding", color: "Dun", foal_year: 2015,
-      disciplines: ["Breakaway roping", "Team roping"], sire: "SLICK BY DESIGN", city: "Hermiston", state: "OR", photos: ph(2) }),
+      disciplines: ["Breakaway roping", "Team roping"], sire: "SAMPLE GOLDEN HOLLOW", city: "Hermiston", state: "OR", photos: ph(2) }),
     x(5, { seller_id: S1, kind: "horse_sale", title: "Paint mare, pole bending and youth", price_cents: 950_000, breed: "Paint", sex: "mare", color: "Palomino", foal_year: 2014,
       disciplines: ["Pole bending", "Youth"], city: "Abilene", state: "TX", photos: ph(2) }),
     x(6, { seller_id: S2, kind: "horse_lease", title: "Lease: 1D barrel gelding for the spring", price_cents: 65_000, breed: "Quarter Horse", sex: "gelding", color: "Gray", foal_year: 2013,
@@ -46,7 +46,7 @@ function seed() {
     x(8, { seller_id: S2, kind: "rehome", title: "Retired rope horse needs a pasture home", price_cents: 50_000, price_mode: "adoption_fee", breed: "Quarter Horse", sex: "gelding", color: "Sorrel",
       foal_year: 2004, city: "Amarillo", state: "TX", photos: ph(1), details: { rescue_org: false, requirements: "Pasture with a companion, light trail riding only" } }),
     x(9, { seller_id: S1, kind: "stallion_service", title: "2027 breedings: homebred sorrel stallion", price_cents: 150_000, breed: "Quarter Horse", sex: "stallion", color: "Sorrel", foal_year: 2016,
-      sire: "FAMOUS BAY", city: "Stephenville", state: "TX", photos: ph(2), details: { methods: "Cooled or frozen", season: 2027 } }),
+      sire: "SAMPLE LONE CREEK", city: "Stephenville", state: "TX", photos: ph(2), details: { methods: "Cooled or frozen", season: 2027 } }),
     x(10, { seller_id: S3, kind: "tack", title: "Martin barrel saddle, 14 in seat", price_cents: 285_000, price_mode: "obo", city: "Pueblo", state: "CO", photos: ph(2, "tack"),
       details: { category: "Saddle", condition: "Like new", size: "14 in seat, full QH bars", brand: "Martin Saddlery" } }),
     x(11, { seller_id: S3, kind: "tack", title: "Set of four sports medicine boots", price_cents: 12_000, city: "Pueblo", state: "CO", photos: ph(1, "tack"), details: { category: "Boots and wraps", condition: "Good", size: "Medium" } }),
@@ -173,9 +173,9 @@ function rpc(name, b) {
 }
 
 const MY_HORSES = [
-  ["11111111-1111-4111-8111-000000000002", "Rio", "Quarter Horse", "mare", "Bay", 2016, "DASH TA FAME", "SAMPLE RIO MARE"],
-  ["11111111-1111-4111-8111-000000000003", "Pepper", "Quarter Horse", "mare", "Palomino", 2019, "FIRE WATER FLIT", "SAMPLE PEPPER DAM"],
-  ["11111111-1111-4111-8111-000000000004", "Tuff", "Quarter Horse", "gelding", "Bay", 2014, "FRENCHMANS GUY", "SAMPLE TUFF DAM"],
+  ["11111111-1111-4111-8111-000000000002", "Rio", "Quarter Horse", "mare", "Bay", 2016, "SAMPLE IRON BLAZE", "SAMPLE RIO MARE"],
+  ["11111111-1111-4111-8111-000000000003", "Pepper", "Quarter Horse", "mare", "Palomino", 2019, "SAMPLE GOLDEN DRIFTER", "SAMPLE PEPPER DAM"],
+  ["11111111-1111-4111-8111-000000000004", "Tuff", "Quarter Horse", "gelding", "Bay", 2014, "SAMPLE RUSTY DRIFTER", "SAMPLE TUFF DAM"],
 ].map(([id, name, breed, sex, color, foal_year, sire, dam]) => ({ id, name, breed, sex, color, foal_year, sire, dam, registry_ref: null }));
 
 function table(req, url, name, body) {

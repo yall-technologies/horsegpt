@@ -1,4 +1,4 @@
-// One sentence in, one next step out. Turns "heel horses under $15,000 in Texas" or "bred Dobe to Frenchmans Guy on April 12"
+// One sentence in, one next step out. Turns "heel horses under $15,000 in Texas" or "bred Dobe to Sample Rusty Drifter on April 12"
 // into the screen that finishes the job, pre-filled, so the member needs one more tap. Pure TypeScript with no path aliases,
 // so node --test can load it (tests/unit/market-intent.test.mjs). No guessing about money: a bid or a price is only read
 // when the member typed one.

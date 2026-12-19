@@ -203,7 +203,7 @@ await check("animals: editors (edit permission) change facts but not owner, visi
 await check("horse_add_from_registry: links, syncs registry_ref, refuses a second owner, ties other roles; registry_link_lookup", async () => {
   const a = await member(), b = await member();
   await as("authenticated", a);
-  const id = (await one(`select horsegpt.horse_add_from_registry('REG-1001', 'ACRES OF DOCSANNA', 'owner', 'Quarter Horse', 'mare', 'sorrel', 2010) id`)).id;
+  const id = (await one(`select horsegpt.horse_add_from_registry('REG-1001', 'SAMPLE BRISK ARROW', 'owner', 'Quarter Horse', 'mare', 'sorrel', 2010) id`)).id;
   const row = await one(`select registry_ref, owner_id from horsegpt.animals where id = $1`, [id]);
   expect(row.registry_ref === "REG-1001" && row.owner_id === a, "registry link not saved");
   await db.query(`insert into horsegpt.horse_links (animal_id, registry_horse_id) values ($1, 'REG-1001-DUP')`, [id]);
@@ -373,7 +373,7 @@ await check("parentage and pedigree notes: editors add sire/dam; notes private o
   await as("authenticated", a);
   await db.query(`insert into horsegpt.animal_parentage (animal_id, side, parent_name, source, source_ref) values ($1, 'dam', 'Lacey Doc', 'web', 'https://example.test/lacey')`, [h]);
   await db.query(`insert into horsegpt.pedigree_notes (animal_id, body) values ($1, 'private thought')`, [h]);
-  await db.query(`insert into horsegpt.pedigree_notes (registry_horse_id, body, visibility) values ('REG-77', 'Doc Bar line crosses well', 'members')`);
+  await db.query(`insert into horsegpt.pedigree_notes (registry_horse_id, body, visibility) values ('REG-77', 'Sample Quiet Blaze line crosses well', 'members')`);
   await as("authenticated", b);
   await mustFail(`insert into horsegpt.animal_parentage (animal_id, side, parent_name) values ($1, 'sire', 'Fake')`, [h], /row-level security/);
   expect(await n(`select count(*) n from horsegpt.animal_parentage where animal_id = $1`, [h]) === 1, "member cannot read parentage");
@@ -403,7 +403,7 @@ await check("data_fixes: members suggest, see their own; the horse owner sees fi
 
 await check("stallion details: owner and stallion manager write, members read, directory search filters by fee and state", async () => {
   const a = await member(), mgr = await member(), x = await member();
-  const st = await horse(a, { name: "EL CEDAR ROAMER", sex: "stallion" });
+  const st = await horse(a, { name: "SAMPLE EMBER CREEK", sex: "stallion" });
   await as("authenticated", a);
   const farm = (await one(`insert into horsegpt.profiles (kind, slug, name, state) values ('farm', 'stud-farm', 'Stud Farm', 'OK') returning id`)).id;
   await db.query(`insert into horsegpt.stallion_details (animal_id, fee_cents, fee_year, standing_at_profile_id, methods) values ($1, 150000, 2027, $2, '{fresh_cooled,frozen}')`, [st, farm]);
@@ -411,7 +411,7 @@ await check("stallion details: owner and stallion manager write, members read, d
   await as("authenticated", x);
   const u = await db.query(`update horsegpt.stallion_details set fee_cents = 1 where animal_id = $1`, [st]);
   expect(u.rowCount === 0, "stranger changed stud fee");
-  expect((await q(`select * from horsegpt.stallion_search('cedar', 'ok', null, 200000)`)).length === 1, "directory search missed");
+  expect((await q(`select * from horsegpt.stallion_search('ember', 'ok', null, 200000)`)).length === 1, "directory search missed");
   expect((await q(`select * from horsegpt.stallion_search(null, null, null, 100000)`)).length === 0, "fee filter ignored");
   await as("authenticated", mgr);
   await db.query(`select horsegpt.tie_respond($1, true)`, [t]);
@@ -447,7 +447,7 @@ await check("owner-only tables: planned crosses, bloodline watches, sale notes, 
   const ev = await event(await producer());
   await as("authenticated", a);
   await db.query(`insert into horsegpt.planned_crosses (mare_animal_id, stallion_registry_id, label) values ($1, 'REG-STUD', '2027 plan')`, [h]);
-  await db.query(`insert into horsegpt.bloodline_watches (ancestor_name, alert_kinds) values ('Doc Bar', '{for_sale}')`);
+  await db.query(`insert into horsegpt.bloodline_watches (ancestor_name, alert_kinds) values ('Sample Quiet Blaze', '{for_sale}')`);
   await db.query(`insert into horsegpt.sale_notes (sale_name, lot, note, rating) values ('Fall Sale', '12', 'nice mover', 4)`);
   await db.query(`insert into horsegpt.result_column_maps (name, format, column_map) values ('NBHA file', 'nbha_excel', '{"Time":"time_text"}')`);
   await db.query(`insert into horsegpt.watches (target_kind, event_id, alert_kinds) values ('event', $1, '{results,up_next}')`, [ev.event]);
@@ -463,7 +463,7 @@ await check("owner-only tables: planned crosses, bloodline watches, sale notes, 
   await mustFail(`insert into horsegpt.bloodline_watches (owner_id, ancestor_name) values ($1, 'x')`, [a], /row-level security/);
   await mustFail(`insert into horsegpt.watches (target_kind, animal_id) values ('animal', $1)`, [hiddenHorse], /row-level security/);
   await as("service_role", null);
-  const w = await q(`select * from horsegpt.bloodline_watchers(null, array['DOC BAR'], 'for_sale')`);
+  const w = await q(`select * from horsegpt.bloodline_watchers(null, array['SAMPLE QUIET BLAZE'], 'for_sale')`);
   expect(w.length === 1 && w[0].owner_id === a, "bloodline watchers wrong");
   const steps = (await one(`select horsegpt.show_day_steps('2027-01-09 10:00+00', 60, 30, 20, 4) s`)).s;
   expect(steps.length === 5 && steps[0].step === "feed" && steps[4].step === "run", "show day steps wrong");

@@ -37,7 +37,7 @@ test("track a breeding: new breeding, pregnancy check, due countdown, foaling, f
   await expect(page).toHaveURL(/\/breeding\/new/);
   await expect(page.getByLabel("Mare", { exact: true })).toHaveValue(mareId);
   await checkA11y(page, "breeding-new");
-  await page.getByLabel("Or type his name").fill("FAMOUS BAY");
+  await page.getByLabel("Or type his name").fill("SAMPLE LONE CREEK");
   await page.getByText("Fresh cooled", { exact: true }).click();
   await page.getByLabel("Bred on").fill(daysAgo(16));
   await page.getByRole("button", { name: "Start tracking" }).click();
@@ -45,7 +45,7 @@ test("track a breeding: new breeding, pregnancy check, due countdown, foaling, f
   const breedingId = page.url().match(/breeding\/([0-9a-f-]{36})/)![1];
 
   // Timeline: countdown and the 14-day check, logged in one tap.
-  await expect(page.getByRole("heading", { name: "Sample Lacey × FAMOUS BAY" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sample Lacey × SAMPLE LONE CREEK" })).toBeVisible();
   await expect(page.getByText(/\d+ days to go/)).toBeVisible();
   await expect(page.getByText("14-day ultrasound").first()).toBeVisible();
   await checkA11y(page, "breeding-timeline-bred");
@@ -96,7 +96,7 @@ test("breeding tools: plan a cross and the foal color calculator", async ({ page
   await expect(page.getByRole("heading", { name: "Pick a mare and a stallion" })).toBeVisible();
   await checkA11y(page, "breeding-plan");
   // Registry stand-in: two horses with pedigrees.
-  await page.goto("/breeding/plan?m=r:5447175&mn=ACRES%20OF%20DOCSANNA&s=r:39616&sn=GUNS%20R%20FOR%20THUNDER");
+  await page.goto("/breeding/plan?m=r:5447175&mn=SAMPLE%20BRISK%20ARROW&s=r:39616&sn=SAMPLE%20DUSTY%20ECHO");
   await expect(page.getByText("Foal's inbreeding (Wright)")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Pedigrees side by side" })).toBeVisible();
   await checkA11y(page, "breeding-plan-cross");
@@ -118,11 +118,11 @@ test("breeding link: a prefilled link starts tracking, then 'Undo this record' t
   const mareId = await seedMare(email, "Sample Link Mare");
   const bredOn = daysAgo(10);
 
-  // "bred Sample Link Mare to FAMOUS BAY on <date>" in the Marketplace box lands here with everything filled in.
-  await page.goto(`/breeding/new?mare=${mareId}&stallion=${encodeURIComponent("FAMOUS BAY")}&date=${bredOn}`);
+  // "bred Sample Link Mare to SAMPLE LONE CREEK on <date>" in the Marketplace box lands here with everything filled in.
+  await page.goto(`/breeding/new?mare=${mareId}&stallion=${encodeURIComponent("SAMPLE LONE CREEK")}&date=${bredOn}`);
   await expect(page.getByRole("heading", { level: 1, name: "Track a breeding" })).toBeVisible();
   await expect(page.getByLabel("Mare", { exact: true })).toHaveValue(mareId);
-  await expect(page.getByLabel("Or type his name")).toHaveValue("FAMOUS BAY");
+  await expect(page.getByLabel("Or type his name")).toHaveValue("SAMPLE LONE CREEK");
   await expect(page.getByLabel("Bred on")).toHaveValue(bredOn);
   await checkA11y(page, "breeding-new-prefilled");
   await page.getByText("Fresh cooled", { exact: true }).click();
@@ -131,14 +131,14 @@ test("breeding link: a prefilled link starts tracking, then 'Undo this record' t
   // Timeline, with the one-tap way back.
   await expect(page).toHaveURL(/\/breeding\/[0-9a-f-]{36}\?new=1/);
   const breedingId = page.url().match(/breeding\/([0-9a-f-]{36})/)![1];
-  await expect(page.getByRole("heading", { name: "Sample Link Mare × FAMOUS BAY" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sample Link Mare × SAMPLE LONE CREEK" })).toBeVisible();
   await expect(page.getByText("Tracking started.")).toBeVisible();
   await expect(page.getByText(/\d+ days to go/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Undo this record" })).toBeVisible();
   await checkA11y(page, "breeding-link-timeline");
   const [saved] = await sql<{ status: string; mare_animal_id: string; stallion_name: string | null; bred_dates: string }>(
     `select status, mare_animal_id, stallion_name, bred_dates::text from horsegpt.breedings where id = $1`, [breedingId]);
-  expect(saved).toMatchObject({ status: "bred", mare_animal_id: mareId, stallion_name: "FAMOUS BAY" });
+  expect(saved).toMatchObject({ status: "bred", mare_animal_id: mareId, stallion_name: "SAMPLE LONE CREEK" });
   expect(saved.bred_dates).toContain(bredOn);
   const openChecks = () => sql<{ n: string }>(
     `select count(*) n from horsegpt.calendar_events where source_table = 'breedings' and source_id = $1 and status = 'open' and kind in ('due', 'foal_watch', 'check')`, [breedingId]);

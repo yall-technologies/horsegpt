@@ -62,15 +62,15 @@ test("invite → sign up → profile set-up → lands in the app; link then work
 test("chat answers with a source that opens the horse record", async ({ page }) => {
   await signUpMember(page, "chatter");
   await checkA11y(page, "chat-empty");
-  await page.getByLabel("Your question").fill("Tell me about Guns R For Thunder");
+  await page.getByLabel("Your question").fill("Tell me about Sample Dusty Echo");
   await page.getByRole("button", { name: "Send" }).click();
   // The answer can cite source 1 more than once; each mark links to the same record.
-  const source = page.getByRole("link", { name: /Source 1: GUNS R FOR THUNDER/ }).first();
+  const source = page.getByRole("link", { name: /Source 1: SAMPLE DUSTY ECHO/ }).first();
   await expect(source).toBeVisible({ timeout: 30_000 });
   await expect(page).toHaveURL(/\/chat\/[0-9a-f-]{36}/);
   await checkA11y(page, "chat-answer");
   await source.click();
-  await expect(page.getByRole("heading", { level: 1, name: "GUNS R FOR THUNDER" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "SAMPLE DUSTY ECHO" })).toBeVisible();
 });
 
 test("horse lookup and pedigree", async ({ page }) => {
@@ -80,9 +80,9 @@ test("horse lookup and pedigree", async ({ page }) => {
   await page.getByLabel("Registered name").fill("guns r");
   await page.getByRole("button", { name: "Search horses" }).click();
   await checkA11y(page, "horses-results");
-  await page.getByRole("link", { name: "GUNS R FOR THUNDER" }).click();
-  await expect(page.getByText("SHAWNE BAY").first()).toBeVisible();
-  await expect(page.getByText("THUNDERS FIRST LADY").first()).toBeVisible();
+  await page.getByRole("link", { name: "SAMPLE DUSTY ECHO" }).click();
+  await expect(page.getByText("SAMPLE HIGH GROVE").first()).toBeVisible();
+  await expect(page.getByText("SAMPLE PRAIRIE HOLLOW").first()).toBeVisible();
   await checkA11y(page, "pedigree");
   await page.goto("/horses?q=zzzz");
   await expect(page.getByText("No horses named like")).toBeVisible();

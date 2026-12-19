@@ -32,8 +32,8 @@ export const AREAS: Area[] = [
     features: [{"feature": "Horse profile", "products": 88, "apps": 75, "sites": 13}, {"feature": "Photo upload", "products": 152, "apps": 121, "sites": 31}, {"feature": "Video upload", "products": 155, "apps": 118, "sites": 37}, {"feature": "Microchip and ID scan", "products": 13, "apps": 12, "sites": 1}],
     goesOnCalendar: ["Birthdays (foaling dates)", "Photo and video reminders (for example, a new sale photo every spring)"],
     helperName: "Horse profile helper", askLabel: "Ask the profile helper",
-    exampleQuestions: ["What do you call ACRES OF DOCSANNA around the barn?", "Is Dash a mare, a gelding or a stallion?", "Where does Dash live right now: at Cedar Draw, with a trainer, or somewhere else?", "Who owns Dash? Just you, or a partner or client too?", "Want to add a photo of Dash? A side view works best.", "Does Dash have a microchip number you want to keep on file?", "What does Dash do: barrels, breakaway, ranch riding, retired, something else?"],
-    sampleQuestion: "What do you call ACRES OF DOCSANNA around the barn?",
+    exampleQuestions: ["What do you call SAMPLE BRISK ARROW around the barn?", "Is Dash a mare, a gelding or a stallion?", "Where does Dash live right now: at Cedar Draw, with a trainer, or somewhere else?", "Who owns Dash? Just you, or a partner or client too?", "Want to add a photo of Dash? A side view works best.", "Does Dash have a microchip number you want to keep on file?", "What does Dash do: barrels, breakaway, ranch riding, retired, something else?"],
+    sampleQuestion: "What do you call SAMPLE BRISK ARROW around the barn?",
   },
   {
     slug: "health", name: "Health and vet records", short: "Health", color: "#B4412F",
@@ -104,8 +104,8 @@ export const AREAS: Area[] = [
     features: [{"feature": "Pedigree", "products": 66, "apps": 45, "sites": 21}, {"feature": "Registry name check and naming", "products": 1, "apps": 1, "sites": 0}],
     goesOnCalendar: ["Nothing on its own (registration deadlines go under Documents)"],
     helperName: "Pedigree helper", askLabel: "Ask the pedigree helper",
-    exampleQuestions: ["Is this the right horse: ACRES OF DOCSANNA, sorrel, foaled 2010?", "Want to see Dash's pedigree back three generations?", "Which bloodlines are you breeding for?", "Should I keep an eye out for horses with Doc Bar or Peppy San lines for sale?", "Want a pedigree page you can share with a buyer?"],
-    sampleQuestion: "Is this the right horse: ACRES OF DOCSANNA, sorrel, foaled 2010?",
+    exampleQuestions: ["Is this the right horse: SAMPLE BRISK ARROW, sorrel, foaled 2010?", "Want to see Dash's pedigree back three generations?", "Which bloodlines are you breeding for?", "Should I keep an eye out for horses with Sample Quiet Blaze or Sample Noble Falcon lines for sale?", "Want a pedigree page you can share with a buyer?"],
+    sampleQuestion: "Is this the right horse: SAMPLE BRISK ARROW, sorrel, foaled 2010?",
   },
   {
     slug: "training", name: "Training and riding logs", short: "Training", color: "#1F5F8B",

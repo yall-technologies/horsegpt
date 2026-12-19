@@ -45,53 +45,53 @@ const SITE = { heritageplace: "https://www.heritageplace.com", pinkbuckle: "http
 
 // [sale, hip, horse, sire, dam, sex, foal year, price, status, in foal to]
 const RAW = [
-  ["hpFall26", "112", "FAMOUS JETS LADY", "FAMOUS LIL JET", "SIX MOVES BABE", "F", 2025, 34000, "Sold"],
-  ["hpFall26", "118", "JETTIN TO FAME", "FAMOUS LIL JET", "DASHING FIRST LADY", "C", 2025, 27500, "Sold"],
-  ["hpFall26", "131", "LIL JET SET GO", "FAMOUS LIL JET", "FRENCH STREAKIN", "F", 2025, 18000, "RNA"],
-  ["hpFall26", "144", "FRENCHMANS SIX", "FRENCHMANS GUY", "SIX MOVES LADY", "G", 2025, 22500, "Sold"],
-  ["hpFall26", "152", "GUYS FAMOUS DREAM", "FRENCHMANS GUY", "FAMOUS DREAM GIRL", "F", 2025, 41000, "Sold"],
-  ["hpFall26", "167", "SHAWNE BAY STREAK", "SHAWNE BAY", "THUNDERS FIRST LADY", "C", 2025, 12500, "Sold"],
-  ["hpFall26", "171", "BAY THUNDER JET", "SHAWNE BAY", "JETS LAST DANCE", "F", 2025, 9500, "Sold"],
-  ["hpFall26", "188", "STREAKIN SIXES", "SIX MOVES", "STREAKIN DIVA", "F", 2025, 16000, "Sold"],
-  ["hpFall26", "203", "DASH TA THE CASH", "DASH TO GLORY", "BLUES CASH GIRL", "C", 2025, null, "Out"],
-  ["hpFall26", "215", "SILVERADO SUNRISES GIRL", "SILVERADO SUNRISE", "FAMES FIRST LADY", "F", 2025, 52000, "Sold"],
-  ["hpFall26", "226", "EPIC FIRST DOWN", "EPIC LEADER", "FIRST DOWN DAISY", "C", 2025, 14500, "Sold"],
-  ["hpFall26", "239", "SLICK SIX DESIGN", "SLICK BY DESIGN", "SIX MOVES BABE", "F", 2025, 19500, "Sold"],
-  ["hpFall26", "244", "FLITTIN TO FAME", "FIRE WATER FLIT", "FAMOUS LADY JET", "F", 2025, 8000, "RNA"],
-  ["hpFall26", "251", "FAMOUS BAY ROSE", "FAMOUS BAY", "ROSE OF THE STREAK", "F", 2025, 11000, "Sold"],
-  ["hpFall26", "263", "JL STREAKIN SIX", "JL SIRIUSLY STREAKIN", "SIX MOVES LADY", "G", 2025, 13500, "Sold"],
-  ["hpFall26", "270", "BOLD BAY FAME", "FAMOUS BAY", "BOLD DASH BABE", "C", 2025, 7500, "Sold"],
-  ["hpWinter26", "18", "SIX MOVES N JETS", "SIX MOVES", "FAMOUS JET LADY", "M", 2019, 28500, "Sold", "FAMOUS LIL JET"],
-  ["hpWinter26", "24", "DASHIN FRENCH GIRL", "FRENCHMANS GUY", "DASHIN BLUE DIVA", "M", 2017, 21000, "Sold", "SILVERADO SUNRISE"],
-  ["hpWinter26", "37", "JETS BAY LADY", "SHAWNE BAY", "JET LADY DASH", "M", 2016, 6500, "RNA", "SHAWNE BAY"],
-  ["hpWinter26", "45", "FAMOUS FIRST ROSE", "FAMOUS LIL JET", "ROSE OF THE STREAK", "F", 2025, 15500, "Sold"],
-  ["hpWinter26", "52", "BAY BOLD THUNDER", "SHAWNE BAY", "BOLD THUNDER GIRL", "G", 2024, 10500, "Sold"],
-  ["hpFall25", "104", "FAMOUS LIL ROSE", "FAMOUS LIL JET", "ROSE OF THE STREAK", "F", 2024, 31000, "Sold"],
-  ["hpFall25", "119", "JETTA FRENCH FAME", "FAMOUS LIL JET", "FRENCH FAME DIVA", "C", 2024, 23500, "Sold"],
-  ["hpFall25", "126", "LIL JET STREAKER", "FAMOUS LIL JET", "STREAKIN DIVA", "G", 2024, 19000, "Sold"],
-  ["hpFall25", "138", "GUYS SIX LADY", "FRENCHMANS GUY", "SIX MOVES LADY", "F", 2024, 36500, "Sold"],
-  ["hpFall25", "149", "SHAWNE THUNDER BAY", "SHAWNE BAY", "THUNDERS FIRST LADY", "F", 2024, 14000, "Sold"],
-  ["hpFall25", "157", "FIRST BAY STREAK", "SHAWNE BAY", "FIRST DOWN DAISY", "C", 2024, 8500, "Sold"],
-  ["hpFall25", "164", "BAY DASH THUNDER", "SHAWNE BAY", "DASHING FIRST LADY", "G", 2024, 6000, "RNA"],
-  ["hpFall25", "172", "FAMOUS BAY DREAM", "FAMOUS BAY", "FAMOUS DREAM GIRL", "F", 2024, 12000, "Sold"],
-  ["hpFall25", "181", "FAMOUS BAY CASH", "FAMOUS BAY", "BLUES CASH GIRL", "C", 2024, 9000, "Sold"],
-  ["hpFall25", "195", "SILVERADO SUNRISE BLUE", "SILVERADO SUNRISE", "DASHIN BLUE DIVA", "C", 2024, 47500, "Sold"],
-  ["hpFall25", "208", "SIX MOVES FAME", "SIX MOVES", "FAMES FIRST LADY", "F", 2024, 17500, "Sold"],
-  ["hpFall25", "214", "DASH TA RICHES", "DASH TO GLORY", "RICH LADY JET", "F", 2024, 25000, "Sold"],
-  ["hpFall17", "141", "GUNS R FOR THUNDER", "SHAWNE BAY", "THUNDERS FIRST LADY", "C", 2016, 18500, "Sold"],
-  ["pink26", "7", "PINK JET SET", "FAMOUS LIL JET", "PINK STREAK LADY", "F", 2025, 38000, "Sold"],
-  ["pink26", "12", "FRENCH PINK GUY", "FRENCHMANS GUY", "PINK DASH DIVA", "G", 2025, 29500, "Sold"],
-  ["pink26", "21", "BAY PINK THUNDER", "SHAWNE BAY", "PINK THUNDER GIRL", "F", 2025, 11500, "Sold"],
-  ["pink26", "30", "SLICK PINK DESIGN", "SLICK BY DESIGN", "PINK DASH DIVA", "F", 2025, 9000, "RNA"],
-  ["wb26", "3", "WESTERN JET FAME", "FAMOUS LIL JET", "WESTERN STAR LADY", "F", 2025, 26000, "Sold"],
-  ["wb26", "9", "STREAKIN BAY WEST", "SHAWNE BAY", "STREAKIN DIVA", "G", 2023, 13000, "Sold"],
-  ["wb26", "15", "EPIC WESTERN SIX", "EPIC LEADER", "SIX MOVES LADY", "C", 2025, null, "Out"],
-  ["arq26", "64", "SAMPLE FILLE DE KINGMAN", "KINGMAN", "LADY OF DEAUVILLE", "F", 2025, 85000, "Sold"],
-  ["arq26", "77", "SAMPLE FILS DE SIYOUNI", "SIYOUNI", "BELLE NORMANDE", "C", 2025, 140000, "Sold"],
-  ["arq26", "91", "SAMPLE WOOTTON COLT", "WOOTTON BASSETT", "REINE DES PRES", "C", 2025, 62000, "RNA"],
-  ["kee26", "412", "SAMPLE SAMPLE SIRE BOLD COLT", "SAMPLE SIRE BOLD", "CAROLINA STAR", "C", 2025, 450000, "Sold"],
-  ["kee26", "588", "SAMPLE CURLIN FILLY", "CURLIN", "BLUEGRASS BELLE", "F", 2025, 210000, "Sold"],
-  ["fasig26", "103", "SAMPLE GUN RUNNER COLT", "GUN RUNNER", "SARATOGA SONG", "C", 2025, 600000, "Sold"],
+  ["hpFall26", "112", "SAMPLE SILVER CREEK", "SAMPLE DUSTY DRIFTER", "SAMPLE SILVER GROVE", "F", 2025, 34000, "Sold"],
+  ["hpFall26", "118", "SAMPLE PRAIRIE ECHO", "SAMPLE DUSTY DRIFTER", "SAMPLE PRAIRIE BLAZE", "C", 2025, 27500, "Sold"],
+  ["hpFall26", "131", "SAMPLE EMBER FALCON", "SAMPLE DUSTY DRIFTER", "SAMPLE QUIET DRIFTER", "F", 2025, 18000, "RNA"],
+  ["hpFall26", "144", "SAMPLE SILVER DRIFTER", "SAMPLE RUSTY DRIFTER", "SAMPLE BRISK HOLLOW", "G", 2025, 22500, "Sold"],
+  ["hpFall26", "152", "SAMPLE EMBER ECHO", "SAMPLE RUSTY DRIFTER", "SAMPLE PRAIRIE CREEK", "F", 2025, 41000, "Sold"],
+  ["hpFall26", "167", "SAMPLE JADE GROVE", "SAMPLE HIGH GROVE", "SAMPLE PRAIRIE HOLLOW", "C", 2025, 12500, "Sold"],
+  ["hpFall26", "171", "SAMPLE HIGH ARROW", "SAMPLE HIGH GROVE", "SAMPLE NOBLE ECHO", "F", 2025, 9500, "Sold"],
+  ["hpFall26", "188", "SAMPLE NOBLE HOLLOW", "SAMPLE RUSTY GROVE", "SAMPLE LONE HOLLOW", "F", 2025, 16000, "Sold"],
+  ["hpFall26", "203", "SAMPLE KEEN BLAZE", "SAMPLE LONE BLAZE", "SAMPLE OPAL ARROW", "C", 2025, null, "Out"],
+  ["hpFall26", "215", "SAMPLE PRAIRIE GROVE", "SAMPLE NOBLE GROVE", "SAMPLE JADE CREEK", "F", 2025, 52000, "Sold"],
+  ["hpFall26", "226", "SAMPLE FROSTY CREEK", "SAMPLE GOLDEN CREEK", "SAMPLE JADE DRIFTER", "C", 2025, 14500, "Sold"],
+  ["hpFall26", "239", "SAMPLE IRON HOLLOW", "SAMPLE GOLDEN HOLLOW", "SAMPLE SILVER GROVE", "F", 2025, 19500, "Sold"],
+  ["hpFall26", "244", "SAMPLE NOBLE DRIFTER", "SAMPLE GOLDEN DRIFTER", "SAMPLE BRISK DRIFTER", "F", 2025, 8000, "RNA"],
+  ["hpFall26", "251", "SAMPLE OPAL CREEK", "SAMPLE LONE CREEK", "SAMPLE EMBER GROVE", "F", 2025, 11000, "Sold"],
+  ["hpFall26", "263", "SAMPLE SILVER ECHO", "SAMPLE QUIET ECHO", "SAMPLE BRISK HOLLOW", "G", 2025, 13500, "Sold"],
+  ["hpFall26", "270", "SAMPLE QUIET ARROW", "SAMPLE LONE CREEK", "SAMPLE RUSTY ARROW", "C", 2025, 7500, "Sold"],
+  ["hpWinter26", "18", "SAMPLE DUSTY HOLLOW", "SAMPLE RUSTY GROVE", "SAMPLE RUSTY CREEK", "M", 2019, 28500, "Sold", "SAMPLE DUSTY DRIFTER"],
+  ["hpWinter26", "24", "SAMPLE OPAL BLAZE", "SAMPLE RUSTY DRIFTER", "SAMPLE MISTY BLAZE", "M", 2017, 21000, "Sold", "SAMPLE NOBLE GROVE"],
+  ["hpWinter26", "37", "SAMPLE MISTY ECHO", "SAMPLE HIGH GROVE", "SAMPLE KEEN ECHO", "M", 2016, 6500, "RNA", "SAMPLE HIGH GROVE"],
+  ["hpWinter26", "45", "SAMPLE QUIET CREEK", "SAMPLE DUSTY DRIFTER", "SAMPLE EMBER GROVE", "F", 2025, 15500, "Sold"],
+  ["hpWinter26", "52", "SAMPLE EMBER ARROW", "SAMPLE HIGH GROVE", "SAMPLE SILVER ARROW", "G", 2024, 10500, "Sold"],
+  ["hpFall25", "104", "SAMPLE EMBER DRIFTER", "SAMPLE DUSTY DRIFTER", "SAMPLE EMBER GROVE", "F", 2024, 31000, "Sold"],
+  ["hpFall25", "119", "SAMPLE OPAL ECHO", "SAMPLE DUSTY DRIFTER", "SAMPLE OPAL DRIFTER", "C", 2024, 23500, "Sold"],
+  ["hpFall25", "126", "SAMPLE FROSTY FALCON", "SAMPLE DUSTY DRIFTER", "SAMPLE LONE HOLLOW", "G", 2024, 19000, "Sold"],
+  ["hpFall25", "138", "SAMPLE FROSTY ECHO", "SAMPLE RUSTY DRIFTER", "SAMPLE BRISK HOLLOW", "F", 2024, 36500, "Sold"],
+  ["hpFall25", "149", "SAMPLE LONE GROVE", "SAMPLE HIGH GROVE", "SAMPLE PRAIRIE HOLLOW", "F", 2024, 14000, "Sold"],
+  ["hpFall25", "157", "SAMPLE IRON DRIFTER", "SAMPLE HIGH GROVE", "SAMPLE JADE DRIFTER", "C", 2024, 8500, "Sold"],
+  ["hpFall25", "164", "SAMPLE FROSTY ARROW", "SAMPLE HIGH GROVE", "SAMPLE PRAIRIE BLAZE", "G", 2024, 6000, "RNA"],
+  ["hpFall25", "172", "SAMPLE NOBLE CREEK", "SAMPLE LONE CREEK", "SAMPLE PRAIRIE CREEK", "F", 2024, 12000, "Sold"],
+  ["hpFall25", "181", "SAMPLE MISTY CREEK", "SAMPLE LONE CREEK", "SAMPLE OPAL ARROW", "C", 2024, 9000, "Sold"],
+  ["hpFall25", "195", "SAMPLE OPAL GROVE", "SAMPLE NOBLE GROVE", "SAMPLE MISTY BLAZE", "C", 2024, 47500, "Sold"],
+  ["hpFall25", "208", "SAMPLE AMBER HOLLOW", "SAMPLE RUSTY GROVE", "SAMPLE JADE CREEK", "F", 2024, 17500, "Sold"],
+  ["hpFall25", "214", "SAMPLE JADE BLAZE", "SAMPLE LONE BLAZE", "SAMPLE BRISK GROVE", "F", 2024, 25000, "Sold"],
+  ["hpFall17", "141", "SAMPLE DUSTY ECHO", "SAMPLE HIGH GROVE", "SAMPLE PRAIRIE HOLLOW", "C", 2016, 18500, "Sold"],
+  ["pink26", "7", "SAMPLE QUIET FALCON", "SAMPLE DUSTY DRIFTER", "SAMPLE RUSTY FALCON", "F", 2025, 38000, "Sold"],
+  ["pink26", "12", "SAMPLE PRAIRIE DRIFTER", "SAMPLE RUSTY DRIFTER", "SAMPLE PRAIRIE FALCON", "G", 2025, 29500, "Sold"],
+  ["pink26", "21", "SAMPLE GOLDEN ARROW", "SAMPLE HIGH GROVE", "SAMPLE SILVER FALCON", "F", 2025, 11500, "Sold"],
+  ["pink26", "30", "SAMPLE HIGH HOLLOW", "SAMPLE GOLDEN HOLLOW", "SAMPLE PRAIRIE FALCON", "F", 2025, 9000, "RNA"],
+  ["wb26", "3", "SAMPLE BRISK JUBILEE", "SAMPLE DUSTY DRIFTER", "SAMPLE DUSTY JUBILEE", "F", 2025, 26000, "Sold"],
+  ["wb26", "9", "SAMPLE KEEN HOLLOW", "SAMPLE HIGH GROVE", "SAMPLE LONE HOLLOW", "G", 2023, 13000, "Sold"],
+  ["wb26", "15", "SAMPLE HIGH CREEK", "SAMPLE GOLDEN CREEK", "SAMPLE BRISK HOLLOW", "C", 2025, null, "Out"],
+  ["arq26", "64", "SAMPLE FILLE DE SAMPLE AMBER FALCON", "SAMPLE AMBER FALCON", "SAMPLE BRISK FALCON", "F", 2025, 85000, "Sold"],
+  ["arq26", "77", "SAMPLE FILS DE SAMPLE FROSTY HOLLOW", "SAMPLE FROSTY HOLLOW", "SAMPLE KEEN ARROW", "C", 2025, 140000, "Sold"],
+  ["arq26", "91", "SAMPLE WOOTTON COLT", "SAMPLE EMBER JUBILEE", "SAMPLE AMBER GROVE", "C", 2025, 62000, "RNA"],
+  ["kee26", "412", "SAMPLE SAMPLE SIRE BOLD COLT", "SAMPLE SIRE BOLD", "SAMPLE BRISK BLAZE", "C", 2025, 450000, "Sold"],
+  ["kee26", "588", "SAMPLE SAMPLE GOLDEN BLAZE FILLY", "SAMPLE GOLDEN BLAZE", "SAMPLE NOBLE ARROW", "F", 2025, 210000, "Sold"],
+  ["fasig26", "103", "SAMPLE SAMPLE BRISK ECHO COLT", "SAMPLE BRISK ECHO", "SAMPLE GOLDEN GROVE", "C", 2025, 600000, "Sold"],
 ];
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const RESULTS = RAW.map(([sale, hip, horse, sire, dam, sex, foal, price, status, inFoal], i) => {
@@ -144,12 +144,12 @@ const REGISTERED = [
   ...new Set([...RESULTS.map((r) => r.horse), ...RESULTS.map((r) => r.sire), ...RESULTS.map((r) => r.dam)]),
 ].map((name, i) => {
   const own = RESULTS.find((r) => r.horse === name);
-  const breed = /SAMPLE|KINGMAN|SIYOUNI|WOOTTON|MISCHIEF|CURLIN|GUN RUNNER/.test(name) || RESULTS.some((r) => r.dam === name && r.currency === "EUR") ? "THOROUGHBRED" : "QUARTER HORSE";
+  const breed = /SAMPLE|SAMPLE AMBER FALCON|SAMPLE FROSTY HOLLOW|WOOTTON|MISCHIEF|SAMPLE GOLDEN BLAZE|SAMPLE BRISK ECHO/.test(name) || RESULTS.some((r) => r.dam === name && r.currency === "EUR") ? "THOROUGHBRED" : "QUARTER HORSE";
   return { name, horse_id: String(5400000 + i * 137), breed, foaled: own ? own.foal_date : String(1996 + (i % 14)) };
 });
 // Two registered horses share this name (one Quarter Horse, one Paint), so "taken: 2 horses" can be seen.
-REGISTERED.push({ name: "FAMOUS BABE", horse_id: "5512001", breed: "QUARTER HORSE", foaled: "2012" }, { name: "FAMOUS BABE", horse_id: "1033442", breed: "PAINT", foaled: "2009" },
-  { name: "JETS BABE", horse_id: "5520777", breed: "QUARTER HORSE", foaled: "2018" });
+REGISTERED.push({ name: "SAMPLE KEEN CREEK", horse_id: "5512001", breed: "QUARTER HORSE", foaled: "2012" }, { name: "SAMPLE KEEN CREEK", horse_id: "1033442", breed: "PAINT", foaled: "2009" },
+  { name: "SAMPLE LONE ECHO", horse_id: "5520777", breed: "QUARTER HORSE", foaled: "2018" });
 const plain = (s) => String(s ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 function lev(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
@@ -167,12 +167,12 @@ function nameCheck(b) {
 }
 
 const PROGRAMS = {
-  "FAMOUS LIL JET": ["Pink Buckle", "Ruby Buckle", "Future Fame Fall Sale Incentive", "Royal Crown", "Valley Classic"],
-  "FRENCHMANS GUY": ["Pink Buckle", "Ruby Buckle", "Future Fame Fall Sale Incentive", "Royal Crown"],
-  "SHAWNE BAY": ["Pink Buckle", "Future Fame Fall Sale Incentive"],
-  "FAMOUS BAY": ["Ruby Buckle"],
-  "SILVERADO SUNRISE": ["Pink Buckle", "Ruby Buckle", "Royal Crown"],
-  "SIX MOVES": ["Pink Buckle", "Ruby Buckle"],
+  "SAMPLE DUSTY DRIFTER": ["Pink Buckle", "Ruby Buckle", "Future Fame Fall Sale Incentive", "Royal Crown", "Valley Classic"],
+  "SAMPLE RUSTY DRIFTER": ["Pink Buckle", "Ruby Buckle", "Future Fame Fall Sale Incentive", "Royal Crown"],
+  "SAMPLE HIGH GROVE": ["Pink Buckle", "Future Fame Fall Sale Incentive"],
+  "SAMPLE LONE CREEK": ["Ruby Buckle"],
+  "SAMPLE NOBLE GROVE": ["Pink Buckle", "Ruby Buckle", "Royal Crown"],
+  "SAMPLE RUSTY GROVE": ["Pink Buckle", "Ruby Buckle"],
 };
 function stallionPrograms(b) {
   const list = PROGRAMS[String(b.p_stallion ?? "").toUpperCase().trim()];
@@ -208,8 +208,8 @@ function seed() {
       ends_at: iso(endsIn), status, photo_path: null, reserve_cents: null, leader: null, my_max: null, other_max: null, bids: [], ...extra });
   t = {
     sale_notes: [
-      { id: randomUUID(), owner_id: ME, sale_result_id: null, sale_name: "Heritage Place Fall Sale 2026", lot: "112", horse_name: "FAMOUS JETS LADY", rating: 5, note: "Big hip, good walk. Ask for the X-rays.", created_at: iso(-30 * 24 * H) },
-      { id: randomUUID(), owner_id: ME, sale_result_id: null, sale_name: "Heritage Place Fall Sale 2026", lot: "167", horse_name: "SHAWNE BAY STREAK", rating: 3, note: "Toes out a little on the left front.", created_at: iso(-30 * 24 * H) },
+      { id: randomUUID(), owner_id: ME, sale_result_id: null, sale_name: "Heritage Place Fall Sale 2026", lot: "112", horse_name: "SAMPLE SILVER CREEK", rating: 5, note: "Big hip, good walk. Ask for the X-rays.", created_at: iso(-30 * 24 * H) },
+      { id: randomUUID(), owner_id: ME, sale_result_id: null, sale_name: "Heritage Place Fall Sale 2026", lot: "167", horse_name: "SAMPLE JADE GROVE", rating: 3, note: "Toes out a little on the left front.", created_at: iso(-30 * 24 * H) },
     ],
     auctions: [
       { id: A1, host_id: OTHER, profile_id: null, title: "Cedar Draw Winter Prospect Sale", description: "Weanlings and yearlings by proven barrel sires. Videos on each listing.",
@@ -220,17 +220,17 @@ function seed() {
         starts_at: iso(-30 * 24 * H), ends_at: iso(-27 * 24 * H), status: "closed", terms: "Bids were binding offers.", buyer_premium_pct: 0, created_at: iso(-40 * 24 * H) },
     ],
     auction_lots: [
-      lot("b1000000-0000-4000-8000-000000000001", A1, 1, "2025 sorrel filly by FAMOUS LIL JET", 500000, 25000, 875000, 9, 1 * 60_000 + 50_000, "open", { leader: OTHER }),
-      lot("b1000000-0000-4000-8000-000000000002", A1, 2, "2025 bay colt by SHAWNE BAY", 250000, 25000, 400000, 5, 3 * H + 21 * 60_000, "open", { leader: OTHER, other_max: 600000, my_max: null, you_bid: true, reserve_cents: 450000 }),
-      lot("b1000000-0000-4000-8000-000000000003", A1, 3, "2024 gray filly by FRENCHMANS GUY", 750000, 50000, 1100000, 12, 3 * H + 22 * 60_000, "open", { leader: ME, my_max: 1300000, reserve_cents: 1000000 }),
-      lot("b1000000-0000-4000-8000-000000000004", A1, 4, "2025 palomino colt by SIX MOVES", 300000, 25000, null, 0, 3 * H + 23 * 60_000, "open", { reserve_cents: 500000 }),
-      lot("b1000000-0000-4000-8000-000000000005", A2, 1, "2024 sorrel gelding by SILVERADO SUNRISE", 1000000, 50000, null, 0, 7 * 24 * H),
-      lot("b1000000-0000-4000-8000-000000000006", A3, 1, "2015 bay mare by DASH TO GLORY, in foal to FAMOUS LIL JET", 1500000, 50000, 2350000, 14, -27 * 24 * H, "sold", { leader: OTHER }),
-      lot("b1000000-0000-4000-8000-000000000007", A3, 2, "2012 sorrel mare by FRENCHMANS GUY", 800000, 50000, 950000, 4, -27 * 24 * H + 60_000, "passed", { leader: OTHER, reserve_cents: 1200000 }),
+      lot("b1000000-0000-4000-8000-000000000001", A1, 1, "2025 sorrel filly by SAMPLE DUSTY DRIFTER", 500000, 25000, 875000, 9, 1 * 60_000 + 50_000, "open", { leader: OTHER }),
+      lot("b1000000-0000-4000-8000-000000000002", A1, 2, "2025 bay colt by SAMPLE HIGH GROVE", 250000, 25000, 400000, 5, 3 * H + 21 * 60_000, "open", { leader: OTHER, other_max: 600000, my_max: null, you_bid: true, reserve_cents: 450000 }),
+      lot("b1000000-0000-4000-8000-000000000003", A1, 3, "2024 gray filly by SAMPLE RUSTY DRIFTER", 750000, 50000, 1100000, 12, 3 * H + 22 * 60_000, "open", { leader: ME, my_max: 1300000, reserve_cents: 1000000 }),
+      lot("b1000000-0000-4000-8000-000000000004", A1, 4, "2025 palomino colt by SAMPLE RUSTY GROVE", 300000, 25000, null, 0, 3 * H + 23 * 60_000, "open", { reserve_cents: 500000 }),
+      lot("b1000000-0000-4000-8000-000000000005", A2, 1, "2024 sorrel gelding by SAMPLE NOBLE GROVE", 1000000, 50000, null, 0, 7 * 24 * H),
+      lot("b1000000-0000-4000-8000-000000000006", A3, 1, "2015 bay mare by SAMPLE LONE BLAZE, in foal to SAMPLE DUSTY DRIFTER", 1500000, 50000, 2350000, 14, -27 * 24 * H, "sold", { leader: OTHER }),
+      lot("b1000000-0000-4000-8000-000000000007", A3, 2, "2012 sorrel mare by SAMPLE RUSTY DRIFTER", 800000, 50000, 950000, 4, -27 * 24 * H + 60_000, "passed", { leader: OTHER, reserve_cents: 1200000 }),
     ],
     listings: [
-      { id: "c1000000-0000-4000-8000-000000000001", seller_id: ME, title: "2025 sorrel filly by FAMOUS LIL JET", kind: "horse_sale", price_cents: 1800000, status: "active", created_at: iso(-5 * 24 * H) },
-      { id: "c1000000-0000-4000-8000-000000000002", seller_id: ME, title: "2024 bay gelding by SHAWNE BAY, started", kind: "horse_sale", price_cents: 1250000, status: "active", created_at: iso(-9 * 24 * H) },
+      { id: "c1000000-0000-4000-8000-000000000001", seller_id: ME, title: "2025 sorrel filly by SAMPLE DUSTY DRIFTER", kind: "horse_sale", price_cents: 1800000, status: "active", created_at: iso(-5 * 24 * H) },
+      { id: "c1000000-0000-4000-8000-000000000002", seller_id: ME, title: "2024 bay gelding by SAMPLE HIGH GROVE, started", kind: "horse_sale", price_cents: 1250000, status: "active", created_at: iso(-9 * 24 * H) },
       { id: "c1000000-0000-4000-8000-000000000003", seller_id: ME, title: "2019 palomino mare, proven producer", kind: "horse_sale", price_cents: null, status: "active", created_at: iso(-12 * 24 * H) },
     ],
   };

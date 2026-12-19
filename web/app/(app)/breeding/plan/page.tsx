@@ -51,7 +51,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const [horses, plans] = await Promise.all([myHorses(), listPlannedCrosses()]);
   const mineRows = horses.rows;
-  // Links from a sentence carry names (?mn=Dobe&sn=Frenchmans Guy): find the horse by that name when no horse was picked.
+  // Links from a sentence carry names (?mn=Dobe&sn=Sample Rusty Drifter): find the horse by that name when no horse was picked.
   const byName = async (ref: string | undefined, name: string | undefined, sexOk: (sex: string | null) => boolean): Promise<string | undefined> => {
     if (ref || !name?.trim()) return ref;
     const n = normName(name);

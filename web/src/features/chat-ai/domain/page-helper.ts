@@ -66,7 +66,7 @@ export const PAGE_HELP: PageHelp[] = [
   { prefix: "/horses", label: "Horses", do: ["add_horse", "update_horse", ...CARE, "log_ride", "add_goal", "post_listing"],
     ask: ["Anything on a horse's record", "Pedigree, results and earnings we have on file", "What's due for each horse"],
     next: ["Share a horse with a co-owner or trainer (Confirm)", "Upload papers and photos"],
-    tries: ["Add my mare Lucy, 2016 AQHA sorrel", "What's due for my horses?", "Fix Lucy's sire to Frenchmans Guy"] },
+    tries: ["Add my mare Lucy, 2016 AQHA sorrel", "What's due for my horses?", "Fix Lucy's sire to Sample Rusty Drifter"] },
   { prefix: "/horse", label: "Horses and people", do: ["add_horse"],
     ask: ["Pedigree, offspring, results and owners on file", "Who rode or bred a horse"],
     next: ["Claim this page (Confirm)", "Follow a horse or person"],

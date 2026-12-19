@@ -78,7 +78,7 @@ async function memberNo(uid) {
   return (await one(`select member_no from horsegpt.accounts where user_id = $1`, [uid])).member_no;
 }
 // a chat with one question and one answer, owned by uid
-async function chatWithAnswer(uid, q = "Who sired Dash For Cash?", a = "Rocket Bar [1]") {
+async function chatWithAnswer(uid, q = "Who sired Sample High Blaze?", a = "Sample Dusty Grove [1]") {
   await as("authenticated", uid);
   const c = (await one(`select horsegpt.chat_new('Test chat') id`)).id;
   const u = (await one(`select horsegpt.chat_add_message($1,'user',$2) id`, [c, q])).id;
@@ -195,7 +195,7 @@ await check("citations: one row per source, check marks, readable only with chat
   const { c, r, u } = await chatWithAnswer(a);
   const k = (await one(`select horsegpt.chat_set_citations($1, $2) k`, [r, JSON.stringify([
     { n: 1, title: "AQHA record", url: "https://example.test/aqha", source_kind: "registry", data_as_of: "2026-12-01" },
-    { n: 2, title: "Wikipedia", url: "https://en.wikipedia.org/wiki/Dash_for_Cash", source_kind: "web", quote: "sired by" }])])).k;
+    { n: 2, title: "Wikipedia", url: "https://en.wikipedia.org/wiki/Sample_High_Blaze", source_kind: "web", quote: "sired by" }])])).k;
   expect(k === 2, "two rows expected");
   await db.query(`select horsegpt.chat_citation_check($1, 2, 'not_found')`, [r]);
   const rows = (await db.query(`select * from horsegpt.chat_citations($1)`, [r])).rows;
@@ -672,7 +672,7 @@ await check("share links: answer or whole chat; members open read-only copy; rev
   await as("authenticated", b);
   await mustFail(`select * from horsegpt.share_create($1)`, [c], /Chat not found/);
   const v = await one(`select * from horsegpt.share_view($1)`, [ans.token]);
-  expect(v.status === "ok" && v.kind === "answer" && v.snapshot.length === 2 && v.snapshot[1].content === "Rocket Bar [1]", "answer snapshot wrong " + JSON.stringify(v));
+  expect(v.status === "ok" && v.kind === "answer" && v.snapshot.length === 2 && v.snapshot[1].content === "Sample Dusty Grove [1]", "answer snapshot wrong " + JSON.stringify(v));
   const w = await one(`select * from horsegpt.share_view($1)`, [whole.token]);
   expect(w.snapshot.length === 3, "chat snapshot wrong");
   const mine = (await one(`select horsegpt.share_continue($1) id`, [ans.token])).id;
@@ -720,7 +720,7 @@ await check("wrong-answer report: needs a yes; copies Q and A; reporter sees sta
   const a = await member();
   const b = await member();
   const boss = await admin();
-  const { r } = await chatWithAnswer(a, "Who is the dam of Dash For Cash?", "Some mare [1]");
+  const { r } = await chatWithAnswer(a, "Who is the dam of Sample High Blaze?", "Some mare [1]");
   await mustFail(`select horsegpt.answer_report_create($1, 'wrong dam', false)`, [r], /HG_CONSENT/);
   await as("authenticated", boss);
   expect((await db.query(`select * from horsegpt.admin_answer_reports('open')`)).rowCount === 0, "copied without a yes");
@@ -735,7 +735,7 @@ await check("wrong-answer report: needs a yes; copies Q and A; reporter sees sta
   expect((await db.query(`select * from horsegpt.answer_reports`)).rowCount === 0, "B sees A's report");
   await as("authenticated", boss);
   const q = await one(`select * from horsegpt.admin_answer_reports('open')`);
-  expect(q.question === "Who is the dam of Dash For Cash?" && q.answer === "Some mare [1]" && q.note === "still wrong", "copy wrong");
+  expect(q.question === "Who is the dam of Sample High Blaze?" && q.answer === "Some mare [1]" && q.note === "still wrong", "copy wrong");
   await db.query(`select horsegpt.admin_answer_report_resolve($1, 'added_to_test', 'checked', 'pedigree')`, [id]);
   await mustFail(`select horsegpt.admin_answer_report_resolve($1, 'fixed')`, [id], /HG_NOT_OPEN/);
   const tq = await one(`select r.test_question_id, q.topic, q.active from horsegpt.answer_reports r

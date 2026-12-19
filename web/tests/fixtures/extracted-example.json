@@ -15,13 +15,13 @@
    "provenance": "printed title 'American Quarter Horse Association Certificate of Registration'"
   },
   "horse.registered_name": {
-   "value": "SILVERADO SUNRISE",
+   "value": "SAMPLE NOBLE GROVE",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "subject block, left center",
    "confidence": 0.99,
    "matched_record": "new",
    "provenance": "printed; no row in raw.allbreed_identity or raw.allbreed_pedigree by name or reg no",
-   "note": "The paper is for SILVERADO SUNRISE. MORNING MESA (the Equistat horse) is his DAM, not the same horse."
+   "note": "The paper is for SAMPLE NOBLE GROVE. MORNING MESA (the Equistat horse) is his DAM, not the same horse."
   },
   "horse.reg_no": {
    "value": "6013271",
@@ -88,7 +88,7 @@
    "provenance": "seal visible"
   },
   "sire": {
-   "value": "EL CEDAR ROAMER",
+   "value": "SAMPLE EMBER CREEK",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree, sire line",
    "confidence": 0.98,
@@ -231,7 +231,7 @@
    "foal_year": 2000
   },
   "dam.sire.sire": {
-   "value": "DASH TO GLORY",
+   "value": "SAMPLE LONE BLAZE",
    "source_file": "335c7163-IMG_9074.HEIC",
    "region": "pedigree gen 3",
    "confidence": 0.99,
@@ -1551,7 +1551,7 @@
   ],
   "possible_matches_need_a_yes": [
    {
-    "what": "SILVERADO SUNRISE result",
+    "what": "SAMPLE NOBLE GROVE result",
     "table": "raw.barrel_results",
     "id": "2362-2-r00031",
     "event": "The SUMMIT 2026, Fort Worth TX, 2026-07-15 (Sample Arena Promotions)",
@@ -1574,15 +1574,15 @@
   "create": [
    {
     "kind": "horse",
-    "name": "SILVERADO SUNRISE",
+    "name": "SAMPLE NOBLE GROVE",
     "reg_no": "6013271",
     "why": "not in registry"
    },
    {
     "kind": "horse page (stallion)",
-    "name": "EL CEDAR ROAMER",
+    "name": "SAMPLE EMBER CREEK",
     "reg_no": "3775591",
-    "why": "exists only as a pedigree ancestor row; no identity row. Page links 4 offspring incl. SILVERADO SUNRISE"
+    "why": "exists only as a pedigree ancestor row; no identity row. Page links 4 offspring incl. SAMPLE NOBLE GROVE"
    },
    {
     "kind": "horse",
@@ -1643,7 +1643,7 @@
    {
     "kind": "ancestors",
     "names": [
-     "DASH TO GLORY 2874147",
+     "SAMPLE LONE BLAZE 2874147",
      "TINAS PLAIN SPARKLE 3528837",
      "QUIET BAR 2957125",
      "RUNNING FLARE (paper: RUNING FLARE)",
@@ -1688,7 +1688,7 @@
    "SAM ALDER as owner and rider -> one person"
   ],
   "conflicts_to_ask": [
-   "EL CEDAR ROAMER foal year: paper 1991, registry 1990",
+   "SAMPLE EMBER CREEK foal year: paper 1991, registry 1990",
    "Dam's dam spelling: paper RUNING FLARE, registry RUNNING FLARE",
    "CEDAR LEO, EL HATTIE BELL, TWO HATTIE BELL show '(1901)' on the paper, a placeholder year for imported 'IBR' horses; registry has 1978 and 1985"
   ],

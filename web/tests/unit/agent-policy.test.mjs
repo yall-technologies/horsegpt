@@ -39,7 +39,7 @@ test("status moves match the database guard", () => {
   assert.ok(!canMove("done", "pending") && !canMove("undone", "done") && !canMove("cancelled", "done"));
 });
 test("horse names resolve like a person says them", () => {
-  const hs = [{ id: "a", name: "Smart Little Dobe", barnName: "Dobe" }, { id: "b", name: "Frenchmans Guy Jr", barnName: "Guy" }, { id: "c", name: "Guys Lady", barnName: null }];
+  const hs = [{ id: "a", name: "Smart Little Dobe", barnName: "Dobe" }, { id: "b", name: "Sample Rusty Drifter Jr", barnName: "Guy" }, { id: "c", name: "Guys Lady", barnName: null }];
   assert.equal(matchHorse(hs, "dobe").id, "a");
   assert.equal(matchHorse(hs, "Smart Little Dobe").id, "a");
   assert.equal(matchHorse(hs, "guy").id, "b");

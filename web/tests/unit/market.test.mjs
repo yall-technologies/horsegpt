@@ -109,9 +109,9 @@ test("details per kind are read, cleaned and shown in order", () => {
 test("Write my ad: cleaned model text and a plain fallback draft from facts only", () => {
   assert.equal(cleanAd("**Lucy** is fast [1].\n\n\n\n- Hauls well"), "Lucy is fast.\n\nHauls well");
   const t = draftAd({ kind: "horse_sale", title: "Fast Lane Lucy", breed: "Quarter Horse", sex: "mare", color: "Bay", foal_year: 2017, height: "15.1",
-    sire: "FURYOFTHEWIND", dam: "LUCYS FAST LANE", disciplines: ["Barrel racing"], city: "Stephenville", state: "TX" }, NOW);
+    sire: "SAMPLE AMBER ECHO", dam: "SAMPLE GOLDEN FALCON", disciplines: ["Barrel racing"], city: "Stephenville", state: "TX" }, NOW);
   assert.match(t, /^Fast Lane Lucy is a Bay Quarter Horse mare, 9 years old, standing 15.1 hands\./);
-  assert.match(t, /By FURYOFTHEWIND out of LUCYS FAST LANE\./);
+  assert.match(t, /By SAMPLE AMBER ECHO out of SAMPLE GOLDEN FALCON\./);
   assert.match(t, /Located in Stephenville, TX\./);
   assert.doesNotMatch(t, /\$|winner|sound/i, "never invents price, earnings or soundness");
   const tack = draftAd({ kind: "tack", title: "Martin barrel saddle", details: { category: "Saddle", condition: "Like new" } }, NOW);

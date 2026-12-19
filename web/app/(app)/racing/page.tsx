@@ -51,7 +51,7 @@ export default async function RacingPage({ searchParams }: { searchParams: Promi
         <form method="get" role="search" aria-label="Sire search" className="flex flex-wrap items-end gap-2">
           {q && <input type="hidden" name="q" value={q} />}
           <Field label="Sire's registered name" htmlFor="rc-sire" className="min-w-0 flex-1">
-            <TextInput id="rc-sire" name="sire" type="search" defaultValue={sire} placeholder="For example: Frenchmans Guy" autoComplete="off" />
+            <TextInput id="rc-sire" name="sire" type="search" defaultValue={sire} placeholder="For example: Sample Rusty Drifter" autoComplete="off" />
           </Field>
           <button type="submit" className={buttonClass("secondary", "md", "w-full md:w-auto")}><Icon name="search" size={20} />Find offspring</button>
         </form>

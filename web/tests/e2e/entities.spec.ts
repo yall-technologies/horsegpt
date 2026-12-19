@@ -12,7 +12,7 @@ test("search every horse and person, open a horse and follow pedigree, people an
   await page.goto("/horse");
   await expect(page.getByRole("heading", { level: 1, name: "Horses and people" })).toBeVisible();
   await expect(page.getByText(/1,284,331 horses/)).toBeVisible();
-  await page.getByLabel("Horse or person name").fill("famous e");
+  await page.getByLabel("Horse or person name").fill("sample q");
   await expect(page.getByRole("link", { name: /SAMPLE QUICK DASH/ })).toBeVisible();
   await page.getByRole("link", { name: "People", exact: true }).click();
   await expect(page).toHaveURL(/kind=person/);
@@ -20,7 +20,7 @@ test("search every horse and person, open a horse and follow pedigree, people an
   await page.getByRole("link", { name: /SAMPLE QUICK DASH/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "SAMPLE QUICK DASH" })).toBeVisible();
   await expect(page.getByText("Unclaimed").first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "FRENCHMANS GUY" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "SAMPLE RUSTY DRIFTER" })).toBeVisible();
   await expect(page.getByRole("link", { name: "TESSA QUILLAN" }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Published results" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Claim this horse/ })).toBeVisible();
@@ -28,8 +28,8 @@ test("search every horse and person, open a horse and follow pedigree, people an
   const w = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(w).toBeLessThanOrEqual(1);
   await checkA11y(page, "horse page");
-  await page.getByRole("link", { name: "FRENCHMANS GUY" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "FRENCHMANS GUY" })).toBeVisible();
+  await page.getByRole("link", { name: "SAMPLE RUSTY DRIFTER" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "SAMPLE RUSTY DRIFTER" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Stallion page/ })).toBeVisible();
   await page.goBack();
   await page.getByRole("link", { name: "TESSA QUILLAN" }).first().click();
@@ -40,12 +40,12 @@ test("search every horse and person, open a horse and follow pedigree, people an
 
 test("Find results also shows horse and people pages; empty state when not installed", async ({ page }) => {
   await signUpMember(page, "ent-missing");
-  await page.goto("/results/find?q=famous e");
+  await page.goto("/results/find?q=sample q");
   await expect(page.getByRole("heading", { name: "Horse and people pages" })).toBeVisible();
   await mode("missing");
-  await page.goto("/horse?q=famous");
+  await page.goto("/horse?q=sample");
   await expect(page.getByText("Horse and people pages aren't switched on yet")).toBeVisible();
   await mode("fail");
-  await page.goto("/horse?q=famous");
+  await page.goto("/horse?q=sample");
   await expect(page.getByText("can't be searched right now")).toBeVisible();
 });

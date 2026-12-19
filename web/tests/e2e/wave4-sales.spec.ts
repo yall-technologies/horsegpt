@@ -25,19 +25,19 @@ test("flow 233: research a sale horse and sire, price a prospect, keep catalog n
   const email = await signUpMember(page, "sales");
 
   // A horse's sale record, reachable from horse pages as /sales?q=<name>.
-  await open(page, "/sales?q=GUNS%20R%20FOR%20THUNDER", "sales-horse");
-  await expect(page.getByRole("link", { name: "GUNS R FOR THUNDER" }).filter({ visible: true })).toBeVisible();
+  await open(page, "/sales?q=SAMPLE%20DUSTY%20ECHO", "sales-horse");
+  await expect(page.getByRole("link", { name: "SAMPLE DUSTY ECHO" }).filter({ visible: true })).toBeVisible();
   await expect(page.getByText("$18,500").filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /Heritage Place/ }).filter({ visible: true }).first()).toHaveAttribute("href", /^https:\/\//);
 
   // Search by sire: price history by year, then results with sold / RNA, sorted by price.
   await page.goto("/sales");
-  await page.getByLabel("Sire").fill("FAMOUS LIL JET");
+  await page.getByLabel("Sire").fill("SAMPLE DUSTY DRIFTER");
   await page.getByText("More filters").click();
   await page.getByLabel("Sort by").selectOption("price");
   await page.getByRole("button", { name: "Search sales" }).click();
   await expect(page).toHaveURL(/sire=FAMOUS/);
-  await expect(page.getByRole("heading", { name: /Price history: offspring of FAMOUS LIL JET/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Price history: offspring of SAMPLE DUSTY DRIFTER/ })).toBeVisible();
   await expect(page.getByText("RNA").filter({ visible: true }).first()).toBeVisible();
   await checkA11y(page, "sales-sire");
 
@@ -52,20 +52,20 @@ test("flow 233: research a sale horse and sire, price a prospect, keep catalog n
   await expect(page).toHaveURL(/\/sales$/);
 
   // Price a prospect from a result: range per currency, prospect score with weights, comparables.
-  await page.goto("/sales?sire=FAMOUS%20LIL%20JET");
-  await page.getByRole("link", { name: "FAMOUS JETS LADY" }).filter({ visible: true }).first().click();
+  await page.goto("/sales?sire=SAMPLE%20DUSTY%20DRIFTER");
+  await page.getByRole("link", { name: "SAMPLE SILVER CREEK" }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/sales\/price\?/);
   await expect(page.getByRole("heading", { name: "Likely price range" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Prospect score" })).toBeVisible();
   await expect(page.getByText(/\/ 100/)).toBeVisible();
   await expect(page.getByText(/not an appraisal/).first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Comparable sales: by FAMOUS LIL JET/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Comparable sales: by SAMPLE DUSTY DRIFTER/ })).toBeVisible();
   await checkA11y(page, "sales-price");
 
   // Pick from the registry instead: the sire comes from the pedigree.
-  await page.goto("/sales/price?find=acres");
-  await page.getByRole("link", { name: /ACRES OF DOCSANNA/ }).click();
-  await expect(page.getByText(/By ACRES OF RED out of DOCASANNA/)).toBeVisible();
+  await page.goto("/sales/price?find=brisk%20arrow");
+  await page.getByRole("link", { name: /SAMPLE BRISK ARROW/ }).click();
+  await expect(page.getByText(/By SAMPLE DUSTY ARROW out of SAMPLE AMBER CREEK/)).toBeVisible();
 
   // Catalog notes: rate a lot, save a private note, find it under My notes.
   await open(page, "/sales/catalogs", "sales-catalogs");
@@ -81,7 +81,7 @@ test("flow 233: research a sale horse and sire, price a prospect, keep catalog n
   const [n] = await sql<{ rating: number; note: string; horse_name: string }>(
     `select n.rating, n.note, n.horse_name from horsegpt.sale_notes n join auth.users u on u.id = n.owner_id
       where u.email = $1 and n.sale_name = 'Heritage Place Fall Sale 2026' and n.lot = '118'`, [email]);
-  expect(n).toMatchObject({ rating: 4, note: "Pretty mover. Ask about the hocks.", horse_name: "JETTIN TO FAME" });
+  expect(n).toMatchObject({ rating: 4, note: "Pretty mover. Ask about the hocks.", horse_name: "SAMPLE PRAIRIE ECHO" });
   await page.getByRole("link", { name: /^My notes/ }).click();
   await expect(page.locator("#hip-118")).toBeVisible();
   await expect(page.locator("#hip-112")).toHaveCount(0);
@@ -102,13 +102,13 @@ test("flow 233: sale records trouble shows an error state, never a crash", async
 test("registry name check: taken, close spellings, rules and checked name ideas", async ({ page }) => {
   await signUpMember(page, "names");
   await open(page, "/sales/name-check", "name-check");
-  await page.getByLabel("Name to check").fill("Famous Babe");
-  await page.getByLabel("Sire (for ideas)").fill("FAMOUS LIL JET");
-  await page.getByLabel("Dam (for ideas)").fill("SIX MOVES BABE");
+  await page.getByLabel("Name to check").fill("Sample Keen Creek");
+  await page.getByLabel("Sire (for ideas)").fill("SAMPLE DUSTY DRIFTER");
+  await page.getByLabel("Dam (for ideas)").fill("SAMPLE SILVER GROVE");
   await page.getByRole("button", { name: "Check name" }).click();
   await expect(page.getByText("Taken in the registry copy: 2 horses")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Name ideas from FAMOUS LIL JET and SIX MOVES BABE/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /JETS BABE/ })).toContainText("Taken");
+  await expect(page.getByRole("heading", { name: /Name ideas from SAMPLE DUSTY DRIFTER and SAMPLE SILVER GROVE/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /SAMPLE LONE ECHO/ })).toContainText("Taken");
   await expect(page.getByRole("link", { name: "Check with your breed association" })).toHaveAttribute("href", /aqha\.com/);
   await checkA11y(page, "name-taken");
 
@@ -136,11 +136,11 @@ test("flow 250: host an online sale, bid with a top bid, get outbid on the next 
   const saleName = `Sample Ranch Winter Prospect Sale ${Date.now().toString(36)}`; // the same database serves the phone and laptop runs
   const [listing] = await sql<{ id: string }>(
     `insert into horsegpt.listings (seller_id, kind, status, title, price_cents, price_mode, photos)
-     values ($1, 'horse_sale', 'active', '2025 sorrel filly by FAMOUS LIL JET', 1800000, 'auction', $2::jsonb) returning id`,
+     values ($1, 'horse_sale', 'active', '2025 sorrel filly by SAMPLE DUSTY DRIFTER', 1800000, 'auction', $2::jsonb) returning id`,
     [host.id, JSON.stringify([{ path: `${host.id}/filly.jpg`, alt: "Sorrel filly" }])]);
   await open(host.page, "/auctions/new", "auction-new");
   await host.page.getByLabel("Sale name").fill(saleName);
-  await host.page.getByRole("checkbox", { name: /FAMOUS LIL JET/ }).check();
+  await host.page.getByRole("checkbox", { name: /SAMPLE DUSTY DRIFTER/ }).check();
   await host.page.getByLabel("Opening bid ($)").fill("5000");
   await host.page.getByLabel("Bid step ($)").fill("250");
   await host.page.getByLabel("Reserve ($, optional)").fill("6000");

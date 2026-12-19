@@ -214,15 +214,15 @@ await check("service: pages due for re-check; never-re-check classes never due",
 await check("service: search reuse window; outside window nothing; logged", async () => {
   const s1 = await source("https://a.test/1"); const s2 = await source("https://b.test/2");
   await asService();
-  expect((await rows(`select * from horsegpt.svc_search_seen('Who sired Frenchmans Guy?', 'brave')`)).length === 0, "nothing yet");
-  await db.query(`select horsegpt.svc_search_record('Who sired Frenchmans Guy?', 'brave', $1, 2, '1 day', 0.004)`, [[s1, s2]]);
-  const hit = (await rows(`select source_id from horsegpt.svc_search_seen('  who SIRED frenchmans guy ', 'brave')`)).map((x) => x.source_id);
+  expect((await rows(`select * from horsegpt.svc_search_seen('Who sired Sample Rusty Drifter?', 'brave')`)).length === 0, "nothing yet");
+  await db.query(`select horsegpt.svc_search_record('Who sired Sample Rusty Drifter?', 'brave', $1, 2, '1 day', 0.004)`, [[s1, s2]]);
+  const hit = (await rows(`select source_id from horsegpt.svc_search_seen('  who SIRED sample rusty drifter ', 'brave')`)).map((x) => x.source_id);
   expect(hit.length === 2 && hit[0] === s1 && hit[1] === s2, "same normalized search reused");
-  expect((await rows(`select * from horsegpt.svc_search_seen('who sired frenchmans guy', 'google')`)).length === 0, "other provider");
+  expect((await rows(`select * from horsegpt.svc_search_seen('who sired sample rusty drifter', 'google')`)).length === 0, "other provider");
   await asOwner();
   await db.query(`update horsegpt.web_searches set reuse_until = now() - interval '1 second'`);
   await asService();
-  expect((await rows(`select * from horsegpt.svc_search_seen('who sired frenchmans guy', 'brave')`)).length === 0, "window over");
+  expect((await rows(`select * from horsegpt.svc_search_seen('who sired sample rusty drifter', 'brave')`)).length === 0, "window over");
   await asOwner();
   expect(await n(`select count(*) n from horsegpt.research_log where kind = 'source_reuse'`) >= 1, "reuse logged");
   expect(await n(`select count(*) n from horsegpt.research_log where kind = 'web_search' and cost_usd = 0.004`) === 1, "search logged");
@@ -237,17 +237,17 @@ await check("service: search reuse window; outside window nothing; logged", asyn
 await check("service: new fact, confirm from another site lifts trust to 3, same site again just confirms", async () => {
   const s1 = await source("https://aqha.test/h/1"); const s2 = await source("https://news.test/story");
   const s3 = await source("https://aqha.test/h/1/other");
-  const f1 = await fact("horse", "AQHA-5551", "sire", "Frenchmans Guy", s1, 2, "pedigree");
+  const f1 = await fact("horse", "AQHA-5551", "sire", "Sample Rusty Drifter", s1, 2, "pedigree");
   expect(f1.outcome === "new", "new");
   await asOwner();
   let r = await one(`select status, trust_level, refresh_after, sources_count from horsegpt.known_facts where id = $1`, [f1.fact_id]);
   expect(r.status === "official" && r.trust_level === 2 && r.refresh_after === null && r.sources_count === 1, "first row");
-  const f3 = await fact("horse", "AQHA-5551", "sire", "frenchmans  guy ", s3, 2);
+  const f3 = await fact("horse", "AQHA-5551", "sire", "sample  rusty  drifter ", s3, 2);
   expect(f3.outcome === "confirmed" && f3.fact_id === f1.fact_id, "same site other page confirms");
   await asOwner();
   r = await one(`select trust_level, sources_count from horsegpt.known_facts where id = $1`, [f1.fact_id]);
   expect(r.trust_level === 2 && r.sources_count === 2, "same domain does not lift trust");
-  const f2 = await fact("horse", "AQHA-5551", "sire", "FRENCHMANS GUY", s2, 2);
+  const f2 = await fact("horse", "AQHA-5551", "sire", "SAMPLE RUSTY DRIFTER", s2, 2);
   expect(f2.outcome === "confirmed", "confirmed");
   await asOwner();
   r = await one(`select trust_level, sources_count from horsegpt.known_facts where id = $1`, [f1.fact_id]);
@@ -417,7 +417,7 @@ await check("cache expiry: fact status change and source content change expire d
 
 await check("disputes: member opens, fact turns disputed, one open per member per fact, sees own only", async () => {
   const s = await source("https://d.test/1");
-  const f = await fact("horse", "AQHA-D", "sire", "Firewater Flit", s, 2);
+  const f = await fact("horse", "AQHA-D", "sire", "Sample High Drifter", s, 2);
   const a = await member(); const b = await member();
   await as("authenticated", a);
   const d = (await one(`select horsegpt.fact_dispute($1, 'Wrong sire, see papers', 'https://papers.test/1') id`, [f.fact_id])).id;
@@ -465,15 +465,15 @@ await check("admin resolves disputes: upheld, rejected (status restored), correc
   await db.query(`select horsegpt.admin_fact_resolve($1, 'rejected', null, 'spam')`, [d2]);
   expect((await one(`select status from horsegpt.known_facts where id = $1`, [f2.fact_id])).status === "official", "restored");
   await mustFail(`select horsegpt.admin_fact_resolve($1, 'corrected')`, [d3], /HG_NEW_VALUE/);
-  const nf = (await one(`select horsegpt.admin_fact_resolve($1, 'corrected', 'Corona Cartel', 'registry says so') id`, [d3])).id;
+  const nf = (await one(`select horsegpt.admin_fact_resolve($1, 'corrected', 'Sample Ember Blaze', 'registry says so') id`, [d3])).id;
   const r = await one(`select status, value, supersedes_id, created_via, trust_level from horsegpt.known_facts where id = $1`, [nf]);
-  expect(r.status === "corrected" && r.value === "Corona Cartel" && r.supersedes_id === f3.fact_id && r.created_via === "admin", "corrected fact");
+  expect(r.status === "corrected" && r.value === "Sample Ember Blaze" && r.supersedes_id === f3.fact_id && r.created_via === "admin", "corrected fact");
   expect((await one(`select status from horsegpt.known_facts where id = $1`, [f3.fact_id])).status === "retired", "old retired");
   const ds = await rows(`select status, corrected_fact_id from horsegpt.fact_disputes where id = any($1)`, [[d3, d3b]]);
   expect(ds.every((x) => x.status === "corrected" && x.corrected_fact_id === nf), "all open disputes on the fact closed");
   await as("authenticated", a);
   const lk = await one(`select * from horsegpt.research_lookup('horse', 'AQHA-R3')`);
-  expect(lk.value === "Corona Cartel" && lk.other_values === 0, "lookup shows the correction");
+  expect(lk.value === "Sample Ember Blaze" && lk.other_values === 0, "lookup shows the correction");
   await as("authenticated", ad);
   await mustFail(`select horsegpt.admin_fact_set_status($1, 'bogus', 'because')`, [nf], /HG_BAD_STATUS/);
   await mustFail(`select horsegpt.admin_fact_set_status($1, 'final', '')`, [nf], /HG_REASON/);

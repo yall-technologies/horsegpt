@@ -18,13 +18,13 @@ test("each file read fits the model schema", () => {
   assert.equal(parseFileRead({ document_kind: "nope" }), null);
 });
 
-test("the paper is for SILVERADO SUNRISE and the PDF is for his dam", () => {
-  assert.equal(paper.read.horse.name.value, "SILVERADO SUNRISE");
+test("the paper is for SAMPLE NOBLE GROVE and the PDF is for his dam", () => {
+  assert.equal(paper.read.horse.name.value, "SAMPLE NOBLE GROVE");
   assert.equal(paper.read.horse.reg_no.value, "6013271");
   assert.equal(report.read.horse.name.value, "MORNING MESA");
   assert.equal(paper.read.ancestors.find((a) => a.path === "D").name, "MORNING MESA");
   const p = buildProposal(extractions, ctx);
-  assert.match(p.intro, /registration paper for SILVERADO SUNRISE/);
+  assert.match(p.intro, /registration paper for SAMPLE NOBLE GROVE/);
   assert.match(p.intro, /MORNING MESA\*\*, his dam/);
 });
 
@@ -55,14 +55,14 @@ test("matcher: 3 registry rows for MORNING MESA become one horse", () => {
 });
 
 test("matcher: new horse, IBR placeholder years, spelling conflict", () => {
-  assert.equal(matchHorse({ name: "SILVERADO SUNRISE", reg_no: "6013271", year: "2019" }, ctx).status, "new");
+  assert.equal(matchHorse({ name: "SAMPLE NOBLE GROVE", reg_no: "6013271", year: "2019" }, ctx).status, "new");
   const leo = matchHorse({ name: "CEDAR LEO 01IBR", reg_no: "I0000151", year: "1901" }, ctx);
   assert.equal(leo.status, "linked");
   assert.equal(leo.conflict, undefined);
   const spark = matchHorse({ name: "RUNING FLARE", reg_no: "2919185", year: "1990" }, ctx);
   assert.equal(spark.status, "linked");
   assert.match(spark.conflict, /spelling: paper RUNING FLARE, registry RUNNING FLARE/);
-  assert.equal(matchHorse({ name: "EL CEDAR ROAMER", reg_no: "3775591", year: "1991" }, ctx).status, "new");
+  assert.equal(matchHorse({ name: "SAMPLE EMBER CREEK", reg_no: "3775591", year: "1991" }, ctx).status, "new");
 });
 
 test("matcher: a horse with the same year and number in the member's records links to it", () => {
@@ -94,7 +94,7 @@ test("review: conflicts are listed for the member", () => {
   const p = buildProposal(extractions, ctx);
   assert.ok(p.conflicts.some((c) => /RUNING FLARE spelling/.test(c)));
   assert.ok(p.conflicts.some((c) => /CEDAR LEO, EL HATTIE BELL and TWO HATTIE BELL/.test(c)));
-  assert.ok(p.conflicts.some((c) => /EL CEDAR ROAMER foal year: paper 1991, registry 1990/.test(c)));
+  assert.ok(p.conflicts.some((c) => /SAMPLE EMBER CREEK foal year: paper 1991, registry 1990/.test(c)));
   assert.match(p.steps.find((s) => s.id === "sire").note, /foaled in 1991\. Pedigree records say 1990/);
   assert.match(p.draft.conflictsNote, /The paper wins here/);
 });
@@ -102,8 +102,8 @@ test("review: conflicts are listed for the member", () => {
 test("what this adds: creates, links and duplicates avoided", () => {
   const p = buildProposal(extractions, ctx);
   const strong = (xs) => xs.map((x) => x.strong);
-  assert.ok(strong(p.adds.creates).includes("SILVERADO SUNRISE"));
-  assert.ok(strong(p.adds.creates).includes("EL CEDAR ROAMER"));
+  assert.ok(strong(p.adds.creates).includes("SAMPLE NOBLE GROVE"));
+  assert.ok(strong(p.adds.creates).includes("SAMPLE EMBER CREEK"));
   assert.ok(strong(p.adds.creates).includes("3 ancestors"));
   assert.ok(strong(p.adds.creates).includes("Sam Alder and Wade N Toller"));
   assert.ok(strong(p.adds.creates).includes("28 shows, 45 results"));

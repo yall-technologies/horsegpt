@@ -54,7 +54,7 @@ const FEED = [
     reactions: { helpful: 9 }, reason: "You follow the event Sample Winter Barrel Series",
   }),
   post(5, ME_PERSON, 50, {
-    mine: true, body: LONG, audience: "followers", horse_id: "20000000-0000-4000-8000-000000000005", horse_name: "ACRES OF DOCSANNA (Rio)",
+    mine: true, body: LONG, audience: "followers", horse_id: "20000000-0000-4000-8000-000000000005", horse_name: "SAMPLE BRISK ARROW (Rio)",
     media: [{ path: `${ME}/${id(5)}/0-rio.jpg`, kind: "photo", name: "rio.jpg" }, { path: `${ME}/${id(5)}/1-trailer.jpg`, kind: "photo", name: "trailer.jpg" }, { path: `${ME}/${id(5)}/2-arena.jpg`, kind: "photo", name: "arena.jpg" }],
     comment_count: 0, reactions: { like: 3 },
   }),
@@ -101,7 +101,7 @@ const MESSAGES = {
 };
 
 const NOTIFS = [
-  { id: id(901), kind: "role_claim", actor_name: "Jordan Sample", actor_member_no: 2103, body: "Jordan Sample says they are the trainer of ACRES OF DOCSANNA. Is that right?", link: "/horses/5447175?name=ACRES%20OF%20DOCSANNA&tab=people", created_at: ago(0.7), read_at: null },
+  { id: id(901), kind: "role_claim", actor_name: "Jordan Sample", actor_member_no: 2103, body: "Jordan Sample says they are the trainer of SAMPLE BRISK ARROW. Is that right?", link: "/horses/5447175?name=SAMPLE%20BRISK%20ARROW&tab=people", created_at: ago(0.7), read_at: null },
   { id: id(902), kind: "result_dispute", actor_name: "Casey Sample", actor_member_no: 2102, body: "Casey Sample says a result is wrong: Sample horse two placed 2nd at the Winter Series, not 3rd.", link: "/results", created_at: ago(4), read_at: null },
   { id: id(903), kind: "message_request", actor_name: "Taylor Sample", actor_member_no: 2106, body: "Taylor Sample wants to send you a message. You don't follow them.", link: "/messages?box=requests", created_at: ago(3), read_at: null },
   { id: id(904), kind: "comment", actor_name: "Jordan Sample", actor_member_no: 2103, body: "Jordan Sample commented on Cedar Draw's foal post: \"Great job on the foaling.\"", link: `/feed/${id(1)}#comments`, created_at: ago(0.5), read_at: null },

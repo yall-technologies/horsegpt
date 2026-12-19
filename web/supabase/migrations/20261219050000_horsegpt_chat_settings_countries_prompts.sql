@@ -136,7 +136,7 @@ kind: final_result for a finished event's result, standings for season leaders t
 Return at most 40 facts, the most useful first. If nothing fits, return {"facts": []}.
 Reply with ONLY one JSON object, no other words, in this shape:
 {"facts": [{"subject_kind": "{{subject_kinds}}",
-  "subject": "full name with the year for events, e.g. 2026 Kentucky Derby, Dash Ta Fame, Kassie Mowry",
+  "subject": "full name with the year for events, e.g. 2026 Kentucky Derby, Sample Iron Blaze, Tessa Quillan",
   "field": "snake_case, e.g. winner, world_champion, average_winner, earnings, time, sire, dam, trainer, jockey, foaled, location, dates, rule",
   "value": "the value as written", "unit": "unit or null", "as_of": "YYYY-MM-DD the fact was true or published, or null",
   "url": "the exact page link it came from, copied from the list", "quote": "up to 25 words copied from that page",

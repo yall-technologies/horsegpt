@@ -87,8 +87,8 @@ const SCREENS = [
       await page.getByRole("button", { name: "Add all" }).click();
       const possible = page.getByRole("button", { name: "Yes, that's him" });
       if (await possible.count()) await possible.click();
-      await page.getByRole("button", { name: /^Save to SILVERADO SUNRISE/ }).first().click();
-      await page.getByRole("link", { name: "Open SILVERADO SUNRISE" }).waitFor();
+      await page.getByRole("button", { name: /^Save to SAMPLE NOBLE GROVE/ }).first().click();
+      await page.getByRole("link", { name: "Open SAMPLE NOBLE GROVE" }).waitFor();
     } },
   { name: "upload-no-storage", path: "/chat", run: async (page) => {
       await toggle("nobucket", true);

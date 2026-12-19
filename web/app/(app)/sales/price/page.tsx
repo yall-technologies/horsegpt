@@ -119,7 +119,7 @@ function Picker({ mine, hits, find, typed }: { mine: Awaited<ReturnType<typeof m
       <Card className="grid content-start gap-3">
         <h2 className="text-[19px]">Or type the facts</h2>
         <form method="get" className="grid gap-3 sm:grid-cols-2">
-          <Field label="Sire (needed)" htmlFor="p-sire" className="sm:col-span-2"><TextInput id="p-sire" name="sire" required defaultValue={typed.sire} autoComplete="off" placeholder="e.g. FAMOUS LIL JET" /></Field>
+          <Field label="Sire (needed)" htmlFor="p-sire" className="sm:col-span-2"><TextInput id="p-sire" name="sire" required defaultValue={typed.sire} autoComplete="off" placeholder="e.g. SAMPLE DUSTY DRIFTER" /></Field>
           <Field label="Sex" htmlFor="p-sex">
             <Select id="p-sex" name="sex" defaultValue={typed.sex}>{SEXES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select>
           </Field>

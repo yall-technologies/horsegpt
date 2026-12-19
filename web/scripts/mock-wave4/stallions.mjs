@@ -24,10 +24,10 @@ const PROGRAMS = [
   { program_slug: "riata-buckle", program: "Riata Buckle", discipline: "roping", stallion_count: 88, foal_count: 940, payout_total: 2_310_000, first_year: "2017", last_year: "2026" },
 ].map((p) => ({ ...p, website: SRC(p.program_slug) }));
 
-const NAMES = ["FAMOUS BAY", "FIREWATER FLIT", "SILVERADO SUNRISE", "SHAWNE BAY", "A FAMOUS FAMILY", "FRENCHMANS GUY", "DASH TO GLORY",
-  "JL SIRSEDALOT", "SLICK BY DESIGN", "STREAKIN SIX", "FURYOFTHEWIND", "EPIC LEADER", "BLAZIN JETOLENA", "TR DASHING EYSA", "ONE FAMOUS EAGLE",
-  "PC REDNECK", "JESS LOUISIANA BLUE", "IVORY JAMES", "CORONA CARTEL", "PERRY SAN", "HEZA FAST DASH", "SIXES PRIDE", "MR JESS PERRY",
-  "CHICKS BEDUINO", "SHAWNE BAY CAT", "VF RED HOT CHILI", "FAMOUS JOHNNY CAKE", "BLUE BEN"];
+const NAMES = ["SAMPLE LONE CREEK", "SAMPLE HIGH DRIFTER", "SAMPLE NOBLE GROVE", "SAMPLE HIGH GROVE", "SAMPLE AMBER ARROW", "SAMPLE RUSTY DRIFTER", "SAMPLE LONE BLAZE",
+  "SAMPLE RUSTY ECHO", "SAMPLE GOLDEN HOLLOW", "SAMPLE MISTY HOLLOW", "SAMPLE AMBER ECHO", "SAMPLE GOLDEN CREEK", "SAMPLE LONE ARROW", "SAMPLE RUSTY HOLLOW", "SAMPLE LONE FALCON",
+  "SAMPLE MISTY FALCON", "SAMPLE JADE ECHO", "SAMPLE HIGH ECHO", "SAMPLE EMBER BLAZE", "SAMPLE OPAL FALCON", "SAMPLE GOLDEN ECHO", "SAMPLE EMBER HOLLOW", "SAMPLE JADE FALCON",
+  "SAMPLE DUSTY BLAZE", "SAMPLE IRON GROVE", "SAMPLE SILVER HOLLOW", "SAMPLE AMBER DRIFTER", "SAMPLE MISTY ARROW"];
 const pick = (i) => {
   const p = PROGRAMS.filter((_, j) => (i + j) % 3 !== 2 || j === 0).map((x) => x.program);
   return i % 5 === 4 ? p.filter((x) => x === "Riata Buckle" || x === "Royal Crown") : p.filter((x) => x !== "Riata Buckle" || i % 4 === 0);
@@ -74,7 +74,7 @@ function programsFor(name) {
   return out;
 }
 
-const MARES = ["MS BAY BLUE MOON", "FLITS RED ROSE", "DASHIN DOLLY BAR", "FAME N FORTUNE GAL", "SHES A FIRE LADY", "CORONAS CHERRY", "JESS A SMOKIN QUEEN"];
+const MARES = ["SAMPLE KEEN FALCON", "SAMPLE MISTY DRIFTER", "SAMPLE NOBLE BLAZE", "SAMPLE IRON CREEK", "SAMPLE MISTY GROVE", "SAMPLE FROSTY BLAZE", "SAMPLE IRON ECHO"];
 const SALES = [["Fall Mixed Sale", "Oklahoma City, OK"], ["Winter Select Sale", "Fort Worth, TX"], ["Online Broodmare Sale", "Online"]];
 function inFoal(name) {
   const s = byName(name);
@@ -98,7 +98,7 @@ function priceStats(name) {
   });
 }
 
-const MY_HORSE_SIRE = { PEPPER: "FAMOUS BAY", RIO: "FIREWATER FLIT", LACEY: "DASH TO GLORY" };
+const MY_HORSE_SIRE = { PEPPER: "SAMPLE LONE CREEK", RIO: "SAMPLE HIGH DRIFTER", LACEY: "SAMPLE LONE BLAZE" };
 function eligibility(body) {
   const sireName = String(body.p_sire ?? "").trim().toUpperCase() || MY_HORSE_SIRE[String(body.p_horse ?? "").trim().toUpperCase()] || "";
   const s = byName(sireName);
@@ -153,11 +153,11 @@ export function registry(name, body) {
 
 // Members' own stallions standing at stud (sample farms, no people).
 const MEMBER_STALLIONS = [
-  { animal_id: "22222222-2222-4222-8222-000000000001", name: "SHAWNE BAY", breed: "Quarter Horse", color: "Bay", foal_year: 2005, fee_cents: 250000, fee_year: Y + 1,
+  { animal_id: "22222222-2222-4222-8222-000000000001", name: "SAMPLE HIGH GROVE", breed: "Quarter Horse", color: "Bay", foal_year: 2005, fee_cents: 250000, fee_year: Y + 1,
     methods: ["fresh_cooled", "frozen"], incentives: ["Royal Crown", "Future Fortunes"], station_name: "Sample Ranch", state: "TX", standing_profile_slug: "sample-ranch", registry_ref: "39616" },
   { animal_id: "22222222-2222-4222-8222-000000000002", name: "Sample Dun It Again", breed: "Quarter Horse", color: "Dun", foal_year: 2017, fee_cents: 120000, fee_year: Y + 1,
     methods: ["live_cover", "ai_on_farm", "fresh_cooled"], incentives: ["Pink Buckle"], station_name: "Sample Creek Stallion Station", state: "OK", standing_profile_slug: "sample-creek", registry_ref: null },
-  { animal_id: "22222222-2222-4222-8222-000000000003", name: "BLUE BEN", breed: "Quarter Horse", color: "Blue roan", foal_year: 2012, fee_cents: null, fee_year: null,
+  { animal_id: "22222222-2222-4222-8222-000000000003", name: "SAMPLE MISTY ARROW", breed: "Quarter Horse", color: "Blue roan", foal_year: 2012, fee_cents: null, fee_year: null,
     methods: ["frozen"], incentives: [], station_name: "Sample High Plains Equine", state: "CO", standing_profile_slug: null, registry_ref: null },
 ];
 

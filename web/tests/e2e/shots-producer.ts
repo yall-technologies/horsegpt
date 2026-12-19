@@ -30,7 +30,7 @@ async function main() {
     values ($1, 'Open 4D', 'Barrel racing', '4d', 4, 5000, 1000, 50000, 100, 4, '2027-01-16T15:00:00Z', true) returning id`, [ev.id]);
   await sql(`insert into horsegpt.event_extras (event_id, kind, label, price_cents, per_night) values ($1, 'stall', 'Stall, per night', 3500, true)`, [ev.id]);
   const riders = ["Kim Avery", "Jo Banks", "Lee Carter", "Sam Diaz", "Ty Evans", "Ana Ford", "Bo Grant", "Cy Hale"];
-  const horses = ["Fame Fly Dash", "Frenchmans Jet", "Firewater Moon", "Streakin Lady", "Dash Ta Bugs", "Ivory James Kid", "Guys Red Bullet", "Blazin Jetolena"];
+  const horses = ["Sample Fly Dash", "Sample Jet Moon", "Sample River Moon", "Sample Quick Lady", "Sample Dash Bugs", "Sample High Echo Kid", "Sample Red Bullet", "Sample Lone Arrow"];
   const rows = riders.map((r, i) => `('${ev.id}', '${cls.id}', '${u.id}', '${r}', '${horses[i]}', 'entered', '${201 + i}')`).join(",");
   await sql(`begin; select set_config('request.jwt.claims', '{"sub":"${u.id}","role":"authenticated"}', true);
     update horsegpt.events set status = 'published' where id = '${ev.id}';

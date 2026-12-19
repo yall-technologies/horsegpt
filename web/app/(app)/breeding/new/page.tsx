@@ -18,7 +18,7 @@ export default async function NewBreedingPage({ searchParams }: { searchParams: 
   const today = todayIn(tz);
   const [horses, stallions] = await Promise.all([myHorses(), myStallions()]);
   const mares = horses.rows.filter((h) => isMareLike(h)).map((h) => ({ id: h.id, label: horseLabel(h) }));
-  // ?mare= / ?stallion= may be names typed in a sentence ("bred Dobe to Frenchmans Guy on April 12"); ?date= is YYYY-MM-DD.
+  // ?mare= / ?stallion= may be names typed in a sentence ("bred Dobe to Sample Rusty Drifter on April 12"); ?date= is YYYY-MM-DD.
   const same = (a: string | null | undefined, b: string) => (a ?? "").trim().toLowerCase() === b.trim().toLowerCase();
   const mareParam = (sp.mare ?? "").trim().slice(0, 120);
   const ownMare = mareParam && !isUuid(mareParam) ? horses.rows.find((h) => isMareLike(h) && (same(h.name, mareParam) || same(h.barn_name, mareParam))) : null;

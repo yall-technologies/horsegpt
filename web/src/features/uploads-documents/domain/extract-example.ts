@@ -1,4 +1,4 @@
-// Turns the worked example (design-reset/uploads/extracted.json: SILVERADO SUNRISE's AQHA paper and his dam
+// Turns the worked example (design-reset/uploads/extracted.json: SAMPLE NOBLE GROVE's AQHA paper and his dam
 // MORNING MESA's Equistat PDF) into the same shapes the live pipeline uses: one FileRead per file plus the
 // registry and results lookups. Used by the unit tests and the dev-only mock model. Never used in production.
 import { need } from "../../../core/data/need.ts";
@@ -126,7 +126,7 @@ export function exampleContext(ex: Example): MatchContext {
   const foals: Record<string, RegistryFoal[]> = {};
   const foalList = (rows: Record<string, unknown>[]) => rows.flatMap((r) =>
     ((r.horse_ids as string[]) ?? []).map((id) => ({ horse_id: id, name: String(r.name), foaled: yearFrom(r.dob) })));
-  foals[norm("EL CEDAR ROAMER")] = foalList(at(bl, "sire_EL_SHADY_ZORRERO_offspring_in_registry"));
+  foals[norm("SAMPLE EMBER CREEK")] = foalList(at(bl, "sire_EL_SHADY_ZORRERO_offspring_in_registry"));
   foals[norm("MORNING MESA")] = foalList(at(bl, "dam_offspring_in_registry"));
   for (const r of [...at(bl, "sire_EL_SHADY_ZORRERO_offspring_in_registry"), ...at(bl, "dam_offspring_in_registry")])
     for (const id of (r.horse_ids as string[]) ?? []) add({ horse_id: id, name: String(r.name), foaled: yearFrom(r.dob), reg_no: null });
@@ -173,7 +173,7 @@ export function exampleContext(ex: Example): MatchContext {
   results.push({ id: "1142-5-r00008", horse_name: "HE CHASES THE WIND", rider: "Rosa Fenwick", event: "Run at the Rose Futurity 1st Go", place_name: null, date: "2025-06-06",
     place: 1, money: 1143, source: "Registry data", has_pedigree: true });
   const maybe = at(bl, "possible_matches_need_a_yes");
-  results.push({ id: String(nth(maybe, 0).id), horse_name: "SILVERADO SUNRISE", rider: "Toby Harlan", event: "The SUMMIT 2026", place_name: "Fort Worth, TX", date: "2026-07-15",
+  results.push({ id: String(nth(maybe, 0).id), horse_name: "SAMPLE NOBLE GROVE", rider: "Toby Harlan", event: "The SUMMIT 2026", place_name: "Fort Worth, TX", date: "2026-07-15",
     class_name: "The SUMMIT 3D", place: 31, money: null, producer: "Sample Arena Promotions", source: "Registry data", has_pedigree: false });
   results.push({ id: String(nth(maybe, 1).id), horse_name: null, rider: "June Marlow", event: "ProRodeo Tour (Barrels) 1st Go", place_name: "Heber City, UT", date: "2019-08-02",
     place: 8, money: 714.23, source: "WPRA results", has_pedigree: false });

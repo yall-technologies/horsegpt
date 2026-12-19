@@ -24,7 +24,7 @@ const SIZES = {
 };
 
 // Wave R2 screens: horses, profiles, invite sign-up, profile setup, invite page, plans.
-const ACRES = "/horses/5447175?name=ACRES%20OF%20DOCSANNA";
+const ACRES = "/horses/5447175?name=SAMPLE%20BRISK%20ARROW";
 async function chatStart(page) {
   await page.getByRole("button", { name: "I'm signing up for myself" }).click();
   await page.getByRole("button", { name: "It has its own name" }).click();
@@ -41,7 +41,7 @@ const SCREENS = [
   { name: "horse-people", path: `${ACRES}&tab=people` },
   { name: "horse-health", path: `${ACRES}&tab=health` },
   { name: "horse-member", path: "/horses/a-20000000-0000-4000-8000-000000000006" },
-  { name: "horse-add-person", path: "/horses/5447175/people/new?name=ACRES%20OF%20DOCSANNA" },
+  { name: "horse-add-person", path: "/horses/5447175/people/new?name=SAMPLE%20BRISK%20ARROW" },
   { name: "farm", path: "/profiles/cedar-draw-performance-horses" },
   { name: "farm-follow", path: "/profiles/cedar-draw-performance-horses", run: async (page) => {
       await page.getByRole("button", { name: "Follow farm" }).click();

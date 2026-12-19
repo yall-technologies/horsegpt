@@ -11,7 +11,7 @@ import { ClaimTracker } from "./claim-tracker";
 export type WrongTarget = {
   kind: "result" | "horse" | "parentage" | "event";
   id: string;
-  label: string; // "SILVERADO SUNRISE · The BROTY 2026, Open 1D"
+  label: string; // "SAMPLE NOBLE GROVE · The BROTY 2026, Open 1D"
   current?: Partial<Record<ClaimField, string | null>>;
   postedAt?: string | null;
   imported?: boolean;

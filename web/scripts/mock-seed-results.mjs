@@ -15,7 +15,7 @@ export function merge(table, list) {
   setRows(table, [...rows(table).filter((r) => !ids.has(r[key])), ...list]);
 }
 
-// Smart uploads, results and events, from the worked example (SILVERADO SUNRISE's paper and his dam's Equistat report).
+// Smart uploads, results and events, from the worked example (SAMPLE NOBLE GROVE's paper and his dam's Equistat report).
 const RECORD = "11111111-1111-4111-8111-111111111111";
 const WINTER = "44444444-4444-4444-8444-444444444444";
 const REGISTRY = "12121212-1212-4121-8121-121212121212";
@@ -24,7 +24,7 @@ export function seedResults(ME) {
   const extractions = exampleExtractions(ex);
   const ctx = exampleContext(ex);
   const p = buildProposal(extractions, ctx);
-  merge("animals", [{ id: RECORD, owner_id: ME, name: "SILVERADO SUNRISE", species: "horse", breed: "Quarter Horse", registry_ref: "6013271", visibility: "members", created_at: ago(1) }]);
+  merge("animals", [{ id: RECORD, owner_id: ME, name: "SAMPLE NOBLE GROVE", species: "horse", breed: "Quarter Horse", registry_ref: "6013271", visibility: "members", created_at: ago(1) }]);
   setRows("data_sources", [{ id: REGISTRY, name: "Registry data", kind: "registry", released: true, ai_allowed: true, killed: false, created_at: ago(900) }]);
   const batch = "22222222-2222-4222-8222-000000000000";
   setRows("uploads", [
@@ -52,11 +52,11 @@ export function seedResults(ME) {
   }
   merge("events", events);
   merge("results", ctx.results.map((r) => ({ id: /^[0-9a-f-]{36}$/.test(r.id) ? r.id : randomUUID(), event_id: byName.get(r.event) ?? null, data_source_id: REGISTRY, horse_name: r.horse_name,
-    animal_id: r.horse_name === "SILVERADO SUNRISE" ? RECORD : null, rider_name: r.rider ?? null, division: r.division ?? null, place: r.place ?? null,
+    animal_id: r.horse_name === "SAMPLE NOBLE GROVE" ? RECORD : null, rider_name: r.rider ?? null, division: r.division ?? null, place: r.place ?? null,
     money_cents: r.money == null ? null : Math.round(r.money * 100), time_text: r.time ?? null, status: "official", created_at: ago(900) })));
   // Runs from the Equistat report, saved as the member's own (they stay private until matched).
   merge("app_runs", p.reportResults.map((r) => ({ id: randomUUID(), owner_id: ME, animal_id: RECORD, horse_name: "MORNING MESA", rider_name: r.rider ?? null, event_name: r.event,
     class_name: r.className ?? null, division: r.division ?? null, run_on: r.date ?? null, place: r.place ?? null, money_cents: r.money == null ? null : Math.round(r.money * 100),
     source: "upload", upload_id: "22222222-2222-4222-8222-000000000001", verification: "unverified", visibility: "private", created_at: ago(1) })));
-  setRows("entries", [{ id: "45454545-4545-4545-8545-454545454545", event_id: WINTER, animal_id: RECORD, horse_name: "SILVERADO SUNRISE", rider_name: "Sample Rider", status: "entered", fee_cents: 12_500, created_at: ago(24) }]);
+  setRows("entries", [{ id: "45454545-4545-4545-8545-454545454545", event_id: WINTER, animal_id: RECORD, horse_name: "SAMPLE NOBLE GROVE", rider_name: "Sample Rider", status: "entered", fee_cents: 12_500, created_at: ago(24) }]);
 }

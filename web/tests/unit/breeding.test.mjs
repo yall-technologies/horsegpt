@@ -105,12 +105,12 @@ test("graph helpers: names are normalized and an outcross is 0%", () => {
   const g = buildGraph(new Map([["S", "A"], ["D", "B"], ["SS", "C"]]));
   assert.deepEqual(g.get("A"), { sire: "C", dam: null });
   assert.equal(coiOf("A", "B", g).f, 0);
-  const out = analyseCross("FAMOUS BAY", ped({ S: "X1", D: "X2" }), "LADY", ped({ S: "Y1", D: "Y2" }));
+  const out = analyseCross("SAMPLE LONE CREEK", ped({ S: "X1", D: "X2" }), "LADY", ped({ S: "Y1", D: "Y2" }));
   assert.equal(out.coi, 0);
-  assert.match(nickNote(out, "FAMOUS BAY", "LADY").headline, /outcross/i);
-  const line = analyseCross("S1", ped({ S: "A", D: "B", SSS: "DOC BAR" }), "D1", ped({ S: "C", D: "E", DDS: "DOC BAR" }));
+  assert.match(nickNote(out, "SAMPLE LONE CREEK", "LADY").headline, /outcross/i);
+  const line = analyseCross("S1", ped({ S: "A", D: "B", SSS: "SAMPLE QUIET BLAZE" }), "D1", ped({ S: "C", D: "E", DDS: "SAMPLE QUIET BLAZE" }));
   assert.equal(line.coi, Math.pow(0.5, 7));
-  assert.match(nickNote(line, "S1", "D1").headline, /Light line-breeding on DOC BAR/);
+  assert.match(nickNote(line, "S1", "D1").headline, /Light line-breeding on SAMPLE QUIET BLAZE/);
 });
 
 // ---------- Foal color ----------

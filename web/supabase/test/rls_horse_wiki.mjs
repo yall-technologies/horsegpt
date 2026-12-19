@@ -121,7 +121,7 @@ await check("members cannot call the server-only database-fact door; votes table
 
 await check("browse: subjects by kind and search; result facts count as events; retired hidden", async () => {
   const s = await source("https://news.test/derby");
-  await fact("horse", "Wiki Test Horse", "sire", "Dash Ta Fame", s);
+  await fact("horse", "Wiki Test Horse", "sire", "Sample Iron Blaze", s);
   await fact("event", "2099 Wiki Test Derby", "winner", "Wiki Test Horse", s);
   await fact("result", "2099 Wiki Test Derby barrels", "place_1", "Wiki Test Horse", s);
   const gone = await fact("person", "Wiki Test Rider", "hometown", "Nowhere", s);

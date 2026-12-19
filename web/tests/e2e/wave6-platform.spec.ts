@@ -119,7 +119,7 @@ test("Spanish: the menus, Today and sign-in change, and the chat answers in Span
   await page.goto("/chat");
   await expect(page.getByRole("heading", { name: "¿Qué quieres saber?" })).toBeVisible();
   await checkA11y(page, "chat es");
-  await page.getByLabel("Tu pregunta").fill("Háblame de Guns R For Thunder");
+  await page.getByLabel("Tu pregunta").fill("Háblame de Sample Dusty Echo");
   await page.getByRole("button", { name: "Enviar mensaje" }).click();
   await expect(page.getByText("es un caballo Cuarto de Milla", { exact: false })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "¿Quiénes son sus abuelos?" })).toBeVisible();

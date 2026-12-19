@@ -47,10 +47,10 @@ test("placings: top 3 per class with time and money; source page sets trust", ()
   assert.deepEqual(fromPlacings(undefined, "barrel", "x", [p(1, "A")]), []);
 });
 test("sire offspring: each foal's sire and dam, plus the top earner", () => {
-  const f = fromProgeny("Dash Ta Fame", [
+  const f = fromProgeny("Sample Iron Blaze", [
     { horse: "Foal One", src: "barrel", ref: "f1", discipline: null, dam: "Mare One", results: 4, money: 9000, best_place: 1, last_date: "2025-06-01" },
     { horse: "Foal Two", src: "barrel", ref: "f2", discipline: null, dam: null, results: 2, money: 20000, best_place: 2, last_date: null }]);
-  assert.ok(f.some((x) => x.subject === "Foal One" && x.field === "sire" && x.value === "Dash Ta Fame" && x.cls === "pedigree"));
+  assert.ok(f.some((x) => x.subject === "Foal One" && x.field === "sire" && x.value === "Sample Iron Blaze" && x.cls === "pedigree"));
   assert.ok(f.some((x) => x.subject === "Foal One" && x.field === "dam" && x.value === "Mare One"));
   assert.ok(!f.some((x) => x.subject === "Foal Two" && x.field === "dam"));
   assert.equal(f.find((x) => x.field === "top_earning_offspring_in_results").value, "Foal Two ($20,000)");

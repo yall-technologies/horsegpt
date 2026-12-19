@@ -28,9 +28,9 @@ const SCREENS = [
   { name: "chat-empty", path: "/chat" },
   { name: "chat-answer", path: `/chat/${answered}` },
   { name: "chat-streamed", path: "/chat", run: async (page) => {
-      await page.getByLabel("Your question").fill("Tell me about Guns R For Thunder");
+      await page.getByLabel("Your question").fill("Tell me about Sample Dusty Echo");
       await page.getByRole("button", { name: "Send message" }).click();
-      await page.getByRole("link", { name: /Source 1: GUNS R FOR THUNDER/ }).first().waitFor({ timeout: 30_000 });
+      await page.getByRole("link", { name: /Source 1: SAMPLE DUSTY ECHO/ }).first().waitFor({ timeout: 30_000 });
       await page.waitForURL(/\/chat\/[0-9a-f-]{36}/);
       await page.getByRole("button", { name: "Copy answer" }).last().waitFor();
     } },
