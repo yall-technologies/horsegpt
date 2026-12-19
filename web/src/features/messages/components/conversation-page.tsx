@@ -5,6 +5,8 @@ import { getThread } from "../services/get-thread";
 import { listMessages } from "../services/list-messages";
 import { threadPageSize } from "../services/thread-page-size";
 import { markRead } from "../services/mark-read";
+import { catchUpState } from "../services/catch-up-state";
+import { CatchUpCard } from "./catch-up-card";
 import { threadInfo } from "../services/thread-info";
 import { threadLinks } from "../services/thread-links";
 import { initials } from "@/lib/social-core";
@@ -33,7 +35,7 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
   if (!isUuid(id)) return <div className="mx-auto max-w-[760px]">{back}<NotHere /></div>;
   const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? sp.before : null;
   const page = await threadPageSize();
-  const [info, msgs, on] = await Promise.all([getThread(id), listMessages(id, before, page), actionSwitches()]);
+  const [info, msgs, on, ai] = await Promise.all([getThread(id), listMessages(id, before, page), actionSwitches(), catchUpState(id)]);
   const replyTo = msgs.rows.find((m) => m.id === sp.reply && !m.hidden) ?? null;
   const editing = on.edit ? msgs.rows.find((m) => m.id === sp.edit && m.from_me && !m.hidden) ?? null : null;
   const tr = await conversationTranslations(id, msgs.rows, sp.tr, { translate: on.translate, auto: on.autoTranslate });
@@ -44,7 +46,7 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
     if (g?.kind === "page_channel" && g.page_id) redirect(`/messages/p/${g.page_id}`);
     if (g && g.kind !== "direct") {
       if (!before) await markRead(id);
-      return <GroupConversation info={g} msgs={msgs} page={page} before={before} back={back} on={on} replyTo={replyTo} editing={editing} tr={tr} />;
+      return <GroupConversation info={g} ai={ai} msgs={msgs} page={page} before={before} back={back} on={on} replyTo={replyTo} editing={editing} tr={tr} />;
     }
   }
   if (!t) return <div className="mx-auto max-w-[760px]">{back}<NotHere notOn={info.state === "missing"} /></div>;
@@ -82,6 +84,7 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
 
       {!t.blocked && <ConversationTools threadId={id} auto={tr.auto} showTranslate={on.autoTranslate} />}
       {canWrite && <CallBar threadId={id} threadKind="direct" />}
+      {ai.offer && !before && <CatchUpCard threadId={id} unread={ai.unread} summariesOn={ai.summariesOn} since={ai.since} />}
       {!t.blocked && <PinnedBar threadId={id} />}
       <section aria-label="Messages" className="grid gap-2">
         {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${id}`} /> : (

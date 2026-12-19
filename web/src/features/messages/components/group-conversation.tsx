@@ -16,10 +16,12 @@ import { ConversationTools } from "./conversation-tools";
 import { WelcomeBanner } from "./welcome-banner";
 import { CallBar } from "./call-bar";
 import { switchOn } from "../services/switch-on";
+import type { AiChatState } from "../services/catch-up-state";
+import { CatchUpCard } from "./catch-up-card";
 
 // A group or team chat (BarnLine M05 to M07): group name and size on top, bubbles with each sender's name, send box.
-export async function GroupConversation({ info, msgs, page, before, back, on, replyTo, editing, tr }: {
-  info: ThreadInfo; msgs: { state: string; rows: Message[] }; page: number; before: string | null; back: ReactNode;
+export async function GroupConversation({ info, ai, msgs, page, before, back, on, replyTo, editing, tr }: {
+  info: ThreadInfo; ai: AiChatState; msgs: { state: string; rows: Message[] }; page: number; before: string | null; back: ReactNode;
   on: ActionSwitches; replyTo: Message | null; editing: Message | null; tr: { auto: string | null; translations: Map<string, string> };
 }) {
   const title = info.title ?? KIND_LABEL[info.kind];
@@ -40,6 +42,7 @@ export async function GroupConversation({ info, msgs, page, before, back, on, re
       )}
       <ConversationTools threadId={info.thread_id} auto={tr.auto} showTranslate={on.autoTranslate} />
       <CallBar threadId={info.thread_id} threadKind={info.kind} />
+      {ai.offer && !before && <CatchUpCard threadId={info.thread_id} unread={ai.unread} summariesOn={ai.summariesOn} since={ai.since} />}
       <PinnedBar threadId={info.thread_id} />
       <section aria-label="Messages" className="grid gap-2">
         {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${info.thread_id}`} /> : (

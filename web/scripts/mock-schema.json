@@ -8867,6 +8867,42 @@
     "type": "text"
    }
   ],
+  "dm_ai_ok": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_ai_prefs": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "summaries_on",
+     "chosen"
+    ]
+   }
+  ],
+  "dm_ai_prefs_set": [
+   {
+    "args": [
+     "p_summaries_on"
+    ],
+    "required": [
+     "p_summaries_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "dm_album_add": [
    {
     "args": [
@@ -9046,6 +9082,25 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "dm_catch_up_state": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "ai_ok",
+     "summaries_on",
+     "unread",
+     "offer",
+     "since"
+    ]
    }
   ],
   "dm_chat_members": [
@@ -9756,6 +9811,20 @@
     ],
     "required": [
      "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_no_ai_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_on"
+    ],
+    "required": [
+     "p_thread",
+     "p_on"
     ],
     "returns": "void",
     "type": "void"
@@ -10562,6 +10631,25 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "dm_unread_for_summary": [
+   {
+    "args": [
+     "p_thread",
+     "p_since"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender_name",
+     "body",
+     "created_at"
+    ]
    }
   ],
   "dm_wants_alert": [

@@ -14,6 +14,9 @@ import { mentionChoices } from "../services/mention-choices";
 import { mediaSwitches } from "../services/media-switches";
 import { mediaPrefs } from "../services/media-prefs";
 import { stickerPacks } from "../services/sticker-packs";
+import { catchUpState } from "../services/catch-up-state";
+import { translateLanguages } from "../services/translate-languages";
+import { HelpWrite } from "./help-write";
 
 // The send box in a conversation: text, plus photos, files, voice, video notes, scans and stickers (limits from the admin panel). With a reply it
 // shows the message being answered; with root it answers in that message's side thread; with an edit it becomes the
@@ -30,11 +33,12 @@ export async function MessageComposer({ threadId, replyTo, editing, root, topic,
         extra={<div className="flex items-center justify-between gap-2 text-[14.5px]"><span className="font-semibold">Editing your message. Everyone sees &ldquo;Edited&rdquo;.</span>{cancel}</div>} />
     );
   }
-  const [limits, choices, media, prefs] = await Promise.all([sendLimits(), mentionChoices(threadId), mediaSwitches(), mediaPrefs()]);
+  const [limits, choices, media, prefs, ai] = await Promise.all([sendLimits(), mentionChoices(threadId), mediaSwitches(), mediaPrefs(), catchUpState(threadId)]);
+  const help = ai.helpWrite ? <HelpWrite threadId={threadId} languages={await translateLanguages()} /> : null;
   const stickers = media.stickers ? await stickerPacks() : [];
   const hidden: Record<string, string> = { thread: threadId };
   if (topic) return <SendBox action={sendMessageAction} hidden={{ thread: threadId, topic }} label="Write in this topic" placeholder="Write in this topic" sticky
-    extra={<MentionPicker choices={choices.rows} allowAll={Boolean(mentionAll)} />} />;
+    extra={<><MentionPicker choices={choices.rows} allowAll={Boolean(mentionAll)} />{help}</>} />;
   if (root) hidden.thread_root = root;
   else if (replyTo) hidden.reply_to = replyTo.id;
   const quote = replyTo && (
@@ -47,6 +51,7 @@ export async function MessageComposer({ threadId, replyTo, editing, root, topic,
   return (
     <SendBox action={sendMessageAction} hidden={hidden}
       label="Write a message" placeholder={root ? "Answer in this thread" : replyTo ? "Write your reply" : "Write a message"} sticky
-      extra={<>{!root && quote}<MentionPicker choices={choices.rows} allowAll={Boolean(mentionAll)} />{canSchedule && !root && !replyTo && <ScheduleFields />}{on && !root && <PlusSheet threadId={threadId} on={on} />}<AttachBar threadId={threadId} limits={limits} media={media} hdDefault={prefs.hdDefault} stickers={stickers} /></>} />
+      extra={<>{!root && quote}<MentionPicker choices={choices.rows} allowAll={Boolean(mentionAll)} />{canSchedule && !root && !replyTo && <ScheduleFields />}{on && !root && <PlusSheet threadId={threadId} on={on} />}<AttachBar threadId={threadId} limits={limits} media={media} hdDefault={prefs.hdDefault} stickers={stickers} />{help}
+        {ai.stickers && !root && <Link href={`/messages/${threadId}/sticker`} className="inline-flex min-h-11 items-center text-[14.5px] font-semibold">Make a sticker from a photo</Link>}</>} />
   );
 }
