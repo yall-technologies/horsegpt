@@ -15,11 +15,16 @@ import { CallLineView } from "./call-line-view";
 import { MessageButtons } from "./message-buttons";
 import type { ChatButton } from "../domain/button";
 import { AUTO_LABEL } from "../domain/auto-reply";
+import type { ViewOnce } from "../services/protect-extras";
+import type { PublicJwk } from "../domain/sealed-crypto";
+import { ViewOncePiece } from "./view-once-piece";
+import { SealedText } from "./sealed-text";
 
 // One message: sender (group chats), the message it answers, text, files, reactions, time, Read/Sent and the actions sheet.
-export function MessageBubble({ threadId, m, who, showName, status, links, on, now, translated, object, spot, buttons, view }: {
+export function MessageBubble({ threadId, m, who, showName, status, links, on, now, translated, object, spot, buttons, view, once, box }: {
   threadId: string; m: Message; who: string; showName: boolean; status: string | null; links: Map<string, string>;
   on: ActionSwitches; now: Date; translated?: string; object?: ChatObject; spot?: SharedLocation; buttons?: ChatButton[]; view: PieceView & { describe: boolean; calls: boolean };
+  once?: ViewOnce; box?: { me: string; box: string; keys: { id: string; jwk: PublicJwk }[] };
 }) {
   return (
     <li id={`m-${m.id}`} className={cx("flex", m.from_me ? "justify-end" : "justify-start")}>
@@ -36,7 +41,7 @@ export function MessageBubble({ threadId, m, who, showName, status, links, on, n
           )}
           {m.auto && <span className="text-[13px] font-semibold text-muted">{AUTO_LABEL[m.auto]}</span>}
           {m.call && <CallLineView threadId={threadId} l={m.call} canCall={view.calls} />}
-          {m.body && <RichText text={m.body} rich={m.rich} />}
+          {box ? <SealedText me={box.me} box={box.box} keys={box.keys} /> : once ? <ViewOncePiece messageId={m.id} v={once} /> : m.body && <RichText text={m.body} rich={m.rich} />}
           {translated && translated !== m.body && (
             <p className="border-t border-line pt-2 text-[15.5px]"><span className="text-[13px] font-semibold text-muted">Translated · </span>{translated}</p>
           )}

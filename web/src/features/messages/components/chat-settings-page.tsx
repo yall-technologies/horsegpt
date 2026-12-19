@@ -8,10 +8,12 @@ import { mediaSwitches } from "../services/media-switches";
 import { mediaPrefsAction } from "../actions/media-prefs-action";
 import { aiPrefs } from "../services/ai-prefs";
 import { aiChatAction } from "../actions/ai-chat-action";
+import { ProtectionSettings } from "./protection-settings";
 
 export const chatSettingsMetadata: Metadata = { title: "Message settings" };
 
-// /messages/settings: what the people I chat with see about me, my photo and data choices, and Catch me up.
+// /messages/settings: what the people I chat with see about me, my photo and data choices, Catch me up, tighter
+// protection and my sealed-chat devices.
 export async function ChatSettingsPage() {
   const [p, media, on, ai] = await Promise.all([chatPrefs(), mediaPrefs(), mediaSwitches(), aiPrefs()]);
   const box = "flex min-h-14 cursor-pointer items-center gap-3 rounded-[12px] border border-line bg-card px-4";
@@ -39,6 +41,7 @@ export async function ChatSettingsPage() {
         <input type="hidden" name="tool" value="summaries" /><input type="hidden" name="on" value={ai.summariesOn ? "0" : "1"} />
         <button type="submit" className="btn btn-secondary min-h-12 justify-self-start">{ai.summariesOn ? "Turn off Catch me up" : "Turn on Catch me up"}</button>
       </form>
+      <ProtectionSettings />
       {on.stickers && <Link href="/messages/stickers" className="inline-flex min-h-12 items-center gap-1 font-semibold">Sticker packs<Icon name="chevronRight" size={18} /></Link>}
     </div>
   );

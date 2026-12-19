@@ -19,6 +19,10 @@ import { translateLanguages } from "../services/translate-languages";
 import { HelpWrite } from "./help-write";
 import { SavedReplyPicker } from "./saved-reply-picker";
 import type { SavedReply } from "../services/page-tools";
+import { protectState } from "../services/protect-state";
+import { protectExtras } from "../services/protect-extras";
+import { myIdentity } from "../services/my-identity";
+import { SealedComposer } from "./sealed-composer";
 
 // The send box in a conversation: text, plus photos, files, voice, video notes, scans and stickers (limits from the admin panel). With a reply it
 // shows the message being answered; with root it answers in that message's side thread; with an edit it becomes the
@@ -34,6 +38,11 @@ export async function MessageComposer({ threadId, replyTo, editing, root, topic,
         sticky initial={editing.body} submitLabel="Save"
         extra={<div className="flex items-center justify-between gap-2 text-[14.5px]"><span className="font-semibold">Editing your message. Everyone sees &ldquo;Edited&rdquo;.</span>{cancel}</div>} />
     );
+  }
+  const protect = await protectState(threadId);
+  if (protect?.sealed) {
+    const [me, extras] = await Promise.all([myIdentity(), protectExtras(threadId, [], true)]);
+    return me ? <SealedComposer threadId={threadId} me={me.id} keys={extras.keys} /> : null;
   }
   const [limits, choices, media, prefs, ai] = await Promise.all([sendLimits(), mentionChoices(threadId), mediaSwitches(), mediaPrefs(), catchUpState(threadId)]);
   const help = ai.helpWrite ? <HelpWrite threadId={threadId} languages={await translateLanguages()} /> : null;
@@ -53,7 +62,7 @@ export async function MessageComposer({ threadId, replyTo, editing, root, topic,
   return (
     <SendBox action={sendMessageAction} hidden={hidden}
       label="Write a message" placeholder={root ? "Answer in this thread" : replyTo ? "Write your reply" : "Write a message"} sticky
-      extra={<>{!root && quote}<MentionPicker choices={choices.rows} allowAll={Boolean(mentionAll)} />{savedReplies && <SavedReplyPicker replies={savedReplies} />}{canSchedule && !root && !replyTo && <ScheduleFields />}{on && !root && <PlusSheet threadId={threadId} on={on} />}<AttachBar threadId={threadId} limits={limits} media={media} hdDefault={prefs.hdDefault} stickers={stickers} />{help}
+      extra={<>{!root && quote}<MentionPicker choices={choices.rows} allowAll={Boolean(mentionAll)} />{savedReplies && <SavedReplyPicker replies={savedReplies} />}{canSchedule && !root && !replyTo && <ScheduleFields />}{on && !root && <PlusSheet threadId={threadId} on={on} />}<AttachBar threadId={threadId} limits={limits} media={media} hdDefault={prefs.hdDefault} stickers={stickers} viewOnce={Boolean(protect?.viewOnceOk) && !root} />{help}
         {ai.stickers && !root && <Link href={`/messages/${threadId}/sticker`} className="inline-flex min-h-11 items-center text-[14.5px] font-semibold">Make a sticker from a photo</Link>}</>} />
   );
 }

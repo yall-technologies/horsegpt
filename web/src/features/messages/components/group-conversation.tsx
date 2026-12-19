@@ -19,6 +19,7 @@ import { switchOn } from "../services/switch-on";
 import { pageTools } from "../services/page-tools";
 import type { AiChatState } from "../services/catch-up-state";
 import { CatchUpCard } from "./catch-up-card";
+import { ProtectBanner } from "./protect-banner";
 
 // A group or team chat (BarnLine M05 to M07): group name and size on top, bubbles with each sender's name, send box.
 export async function GroupConversation({ info, ai, msgs, page, before, back, on, replyTo, editing, tr }: {
@@ -39,6 +40,7 @@ export async function GroupConversation({ info, ai, msgs, page, before, back, on
         </div>
       </header>
       <WelcomeBanner threadId={info.thread_id} />
+      <ProtectBanner threadId={info.thread_id} />
       {topics && (info.kind === "group" || info.kind === "team") && (
         <Link href={`/messages/${info.thread_id}/topics`} className="inline-flex min-h-12 items-center justify-between rounded-[14px] border border-line bg-card px-4 font-semibold">Topics<Icon name="chevronRight" size={18} /></Link>
       )}

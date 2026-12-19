@@ -68,7 +68,10 @@ apply_in_order:
   - file: migrations/20261219130000_horsegpt_messages_inbox_plus.sql
     does: "Messages W31: my folders and inbox filters (Unread, Unanswered, Followers, Verified), a Spam folder that silences alerts, page saved replies, keyword and away replies (marked automatic), the page AI assistant after a wait set in Admin, and switching between me and my pages"
     undo: undo/UNDO_20261219130000_horsegpt_messages_inbox_plus.sql
-undo_in_order: [130000, 129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219131000_horsegpt_messages_protection.sql
+    does: "Messages W32: disappearing messages (timer per chat, choices from Admin; saved and reported messages stay), View once photos and videos, Tighter protection (off by default), and sealed chats for two adults (keys stay on their devices). None is offered in a chat with a member under 18"
+    undo: undo/UNDO_20261219131000_horsegpt_messages_protection.sql
+undo_in_order: [131000, 130000, 129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

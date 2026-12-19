@@ -11,6 +11,8 @@ import { parseInboxFilter } from "../domain/inbox-filter";
 import { isUuid } from "../domain/is-uuid";
 import { foldersList } from "../services/folders-list";
 import { switchOn } from "../services/switch-on";
+import { myIdentity } from "../services/my-identity";
+import { SealedKeySetup } from "./sealed-key-setup";
 
 export const inboxMetadata: Metadata = { title: "Messages" };
 
@@ -26,11 +28,12 @@ export async function InboxPage({ searchParams }: { searchParams: Promise<{ tab?
   const tab = parseInboxTab(sp.tab);
   const filter = parseInboxFilter(sp.filter);
   const folder = sp.folder && isUuid(sp.folder) ? sp.folder : null;
-  const [list, foldersOn] = await Promise.all([listInbox(tab, filter, folder), switchOn("messages_folders_on")]);
+  const [list, foldersOn, sealedOn, me] = await Promise.all([listInbox(tab, filter, folder), switchOn("messages_folders_on"), switchOn("messages_sealed_chats_on"), myIdentity()]);
   const folders = foldersOn ? await foldersList() : [];
   const now = new Date();
   return (
     <div className="mx-auto grid max-w-[760px] gap-1">
+      {sealedOn && me && <SealedKeySetup me={me.id} />}
       <PageHeader title="Messages" sub="Private messages with other members. Separate from your chats with HorseGPT."
         action={<span className="flex flex-wrap gap-2"><ButtonLink href="/messages/search" variant="secondary" icon="search">Search</ButtonLink>
           <ButtonLink href="/messages/saved" variant="secondary" icon="bookmark">Saved</ButtonLink>

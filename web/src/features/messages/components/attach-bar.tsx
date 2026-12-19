@@ -19,13 +19,14 @@ import { StickerPicker } from "./sticker-picker";
 // panel; each piece hides when Admin turns it off.
 const EXT: Record<string, string> = { "audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg" };
 
-export function AttachBar({ threadId, limits, media, hdDefault, stickers }: {
-  threadId: string; limits: SendLimits; media: MediaSwitches; hdDefault: boolean; stickers: StickerPack[];
+export function AttachBar({ threadId, limits, media, hdDefault, stickers, viewOnce = false }: {
+  threadId: string; limits: SendLimits; media: MediaSwitches; hdDefault: boolean; stickers: StickerPack[]; viewOnce?: boolean;
 }) {
   const id = useId();
   const up = useUploader(threadId, limits.fileMb);
   const voice = useRecorder(limits.voiceSeconds);
   const [hd, setHd] = useState(hdDefault);
+  const [once, setOnce] = useState(false);
   const [trim, setTrim] = useState<Trim | null>(null);
 
   async function photo(f: File, motion?: File): Promise<Attachment> {
@@ -48,7 +49,8 @@ export function AttachBar({ threadId, limits, media, hdDefault, stickers }: {
         out.push(kind === "photo" ? await photo(g.still, g.motion) : { kind, path: await up.put(g.still, g.still.name), name: g.still.name });
       }
       return out;
-    });
+    }, null, viewOnce && once);
+    if (once) setOnce(false);
     input.value = "";
   }
 
@@ -67,11 +69,16 @@ export function AttachBar({ threadId, limits, media, hdDefault, stickers }: {
     <div className="grid gap-2">
       {error && <p role="alert" className="error-box">{error}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <input id={id} type="file" multiple accept="image/*,video/*,application/pdf" className="sr-only" onChange={(e) => void onFiles(e.currentTarget)} />
+        <input id={id} type="file" multiple accept={viewOnce && once ? "image/*,video/*" : "image/*,video/*,application/pdf"} className="sr-only" onChange={(e) => void onFiles(e.currentTarget)} />
         <label htmlFor={id} className={cx(small, up.busy && "pointer-events-none opacity-60")}><Icon name="image" size={18} />Photo or file</label>
         {media.hd && (
           <label className="inline-flex min-h-12 items-center gap-2 px-1 font-semibold">
             <input type="checkbox" checked={hd} onChange={(e) => setHd(e.target.checked)} className="h-6 w-6" />HD
+          </label>
+        )}
+        {viewOnce && (
+          <label className="inline-flex min-h-12 items-center gap-2 px-1 font-semibold">
+            <input type="checkbox" checked={once} onChange={(e) => setOnce(e.target.checked)} className="h-6 w-6" />View once
           </label>
         )}
         {media.scanning && <ScanButton up={up} photoPx={limits.photoPx} />}

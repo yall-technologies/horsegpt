@@ -25,17 +25,21 @@ import { ConversationTools } from "./conversation-tools";
 import { conversationTranslations } from "../services/conversation-translations";
 import { actionSwitches } from "../services/action-switches";
 import { LoadFailed } from "@/components/social/states";
+import { ProtectBanner } from "./protect-banner";
+import { protectState } from "../services/protect-state";
+import { myIdentity } from "../services/my-identity";
 
 export const conversationMetadata: Metadata = { title: "Conversation" };
 
-export async function ConversationPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ before?: string; reply?: string; edit?: string; tr?: string }> }) {
+export async function ConversationPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ before?: string; reply?: string; edit?: string; tr?: string; sealed?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const back = <Link href="/messages" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />All messages</Link>;
   if (!isUuid(id)) return <div className="mx-auto max-w-[760px]">{back}<NotHere /></div>;
   const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? sp.before : null;
   const page = await threadPageSize();
-  const [info, msgs, on, ai] = await Promise.all([getThread(id), listMessages(id, before, page), actionSwitches(), catchUpState(id)]);
+  const [info, msgs, switches, ai, protect, me] = await Promise.all([getThread(id), listMessages(id, before, page), actionSwitches(), catchUpState(id), protectState(id), myIdentity()]);
+  const on = protect?.sealed ? { ...switches, edit: false, translate: false, autoTranslate: false } : switches;
   const replyTo = msgs.rows.find((m) => m.id === sp.reply && !m.hidden) ?? null;
   const editing = on.edit ? msgs.rows.find((m) => m.id === sp.edit && m.from_me && !m.hidden) ?? null : null;
   const tr = await conversationTranslations(id, msgs.rows, sp.tr, { translate: on.translate, auto: on.autoTranslate });
@@ -82,13 +86,14 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
         </p>
       )}
 
-      {!t.blocked && <ConversationTools threadId={id} auto={tr.auto} showTranslate={on.autoTranslate} />}
+      <ProtectBanner threadId={id} note={sp.sealed?.slice(0, 200)} />
+      {!t.blocked && <ConversationTools threadId={id} auto={tr.auto} showTranslate={on.autoTranslate} otherId={t.other_id} />}
       {canWrite && <CallBar threadId={id} threadKind="direct" />}
       {ai.offer && !before && <CatchUpCard threadId={id} unread={ai.unread} summariesOn={ai.summariesOn} since={ai.since} />}
       {!t.blocked && <PinnedBar threadId={id} />}
       <section aria-label="Messages" className="grid gap-2">
         {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${id}`} /> : (
-          <MessageList threadId={id} rows={msgs.rows} page={page} before={before} otherName={t.other_name} otherReadAt={t.other_read_at} links={links} on={on} translations={tr.translations}
+          <MessageList threadId={id} rows={msgs.rows} page={page} before={before} otherName={t.other_name} otherReadAt={t.other_read_at} links={links} on={on} translations={tr.translations} sealed={protect?.sealed && me ? { me: me.id } : null}
             empty={t.blocked ? "Messages are hidden while this member is blocked." : canWrite ? `Say hello to ${t.other_name}.` : "No messages here."} />
         )}
       </section>

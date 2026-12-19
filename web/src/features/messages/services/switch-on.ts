@@ -15,7 +15,8 @@ export type MessagesSwitch = "messages_app_on" | "messages_ai_tool_on" | "messag
   | "messages_labels_on" | "messages_role_mentions_on" | "messages_invite_links_on" | "messages_welcome_on"
   | "messages_topics_on" | "messages_communities_on"
   | "messages_help_write_on" | "messages_ask_horsegpt_on" | "messages_ai_stickers_on" | "messages_no_ai_on"
-  | "messages_folders_on" | "messages_spam_on" | "messages_page_tools_on" | "messages_page_assistant_on";
+  | "messages_folders_on" | "messages_spam_on" | "messages_page_tools_on" | "messages_page_assistant_on"
+  | "messages_disappearing_on" | "messages_view_once_on" | "messages_sealed_chats_on" | "messages_tight_protection_on";
 
 export async function switchOn(key: MessagesSwitch): Promise<boolean> {
   try {

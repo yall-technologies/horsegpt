@@ -9286,6 +9286,28 @@
     "type": "void"
    }
   ],
+  "dm_disappear_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "dm_disappear_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_hours"
+    ],
+    "required": [
+     "p_thread",
+     "p_hours"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "dm_edit": [
    {
     "args": [
@@ -9748,6 +9770,14 @@
     "type": "void"
    }
   ],
+  "dm_member_protect": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "dm_member_request_state": [
    {
     "args": [],
@@ -9815,6 +9845,14 @@
      "mine",
      "pieces"
     ]
+   }
+  ],
+  "dm_message_protect": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "dm_message_texts": [
@@ -10170,6 +10208,46 @@
     "type": "void"
    }
   ],
+  "dm_protect_state": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "disappear_hours",
+     "sealed",
+     "has_minor",
+     "can_set_timer",
+     "choices",
+     "view_once_ok"
+    ]
+   }
+  ],
+  "dm_protection_get": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_protection_set": [
+   {
+    "args": [
+     "p_on"
+    ],
+    "required": [
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "dm_react": [
    {
     "args": [
@@ -10362,6 +10440,67 @@
     ]
    }
   ],
+  "dm_sealed_boxes": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "box"
+    ]
+   }
+  ],
+  "dm_sealed_keys": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "key_id",
+     "user_id",
+     "mine",
+     "public_jwk"
+    ]
+   }
+  ],
+  "dm_sealed_open": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_sealed_send": [
+   {
+    "args": [
+     "p_thread",
+     "p_box",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_box"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "dm_search": [
    {
     "args": [
@@ -10466,6 +10605,21 @@
     "required": [
      "p_thread",
      "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_send_view_once": [
+   {
+    "args": [
+     "p_thread",
+     "p_pieces",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_pieces"
     ],
     "returns": "value",
     "type": "uuid"
@@ -10612,6 +10766,18 @@
     ]
    }
   ],
+  "dm_thread_has_minor": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "dm_thread_info": [
    {
     "args": [
@@ -10699,6 +10865,20 @@
      "preview",
      "unread"
     ]
+   }
+  ],
+  "dm_tight_refuses": [
+   {
+    "args": [
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "dm_topic_close": [
@@ -10834,6 +11014,37 @@
      "sender_name",
      "body",
      "created_at"
+    ]
+   }
+  ],
+  "dm_view_once_open": [
+   {
+    "args": [
+     "p_message"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "dm_view_once_state": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "video",
+     "mine",
+     "opened",
+     "opened_count"
     ]
    }
   ],
@@ -18361,6 +18572,44 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "sealed_key_add": [
+   {
+    "args": [
+     "p_jwk",
+     "p_label"
+    ],
+    "required": [
+     "p_jwk"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "sealed_key_revoke": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "sealed_keys_mine": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "device_label",
+     "created_at"
+    ]
    }
   ],
   "service_affiliate_events_since": [

@@ -24,9 +24,9 @@ export function useUploader(threadId: string, fileMb: number) {
     return path;
   }
 
-  async function send(files: Attachment[], transcript: string | null = null): Promise<boolean> {
+  async function send(files: Attachment[], transcript: string | null = null, viewOnce = false): Promise<boolean> {
     clientId.current ??= crypto.randomUUID();
-    const r = await sendAttachmentsAction({ thread: threadId, body: "", files, transcript, clientId: clientId.current });
+    const r = await sendAttachmentsAction({ thread: threadId, body: "", files, transcript, clientId: clientId.current, viewOnce });
     if (r.error) { setError(r.error); return false; }
     clientId.current = null;
     router.refresh();
@@ -34,12 +34,12 @@ export function useUploader(threadId: string, fileMb: number) {
   }
 
   // Runs one upload-and-send job with the busy flag and a plain error line.
-  async function run(job: () => Promise<Attachment[] | null>, transcript: string | null = null): Promise<boolean> {
+  async function run(job: () => Promise<Attachment[] | null>, transcript: string | null = null, viewOnce = false): Promise<boolean> {
     if (busy) return false;
     setBusy(true); setError(null);
     try {
       const files = await job();
-      return files ? await send(files, transcript) : false;
+      return files ? await send(files, transcript, viewOnce) : false;
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
       return false;
