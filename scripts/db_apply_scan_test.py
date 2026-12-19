@@ -72,6 +72,9 @@ class Refusals(unittest.TestCase):
                      "select pg_terminate_backend(1);", "copy horsegpt.accounts to '/tmp/x';", "copy (select 1) to program 'id';",
                      "do $$ declare function text := 'select 1'; begin execute function; end $$;",
                      "do $$ declare procedure text := 'select 1'; begin execute procedure ; end $$;",
+                     "do $$ begin execute 'select 1'; end $$;",
+                     ("create function public.f() returns int language sql as 'select 1';\nselect public.f();\n"
+                      "create or replace function public.f() returns int language sql as 'select 2';"),
                      "create function public.f() returns bigint language sql as E'select nex\\164val(''public.s''::regclass)';"):
             with self.assertRaises(self.mod.Refused, msg=text):
                 self.mod.refuse_destructive("f.sql", text)

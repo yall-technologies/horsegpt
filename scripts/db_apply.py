@@ -78,6 +78,9 @@ PROTECTED = r"(mail|fleet_ops|yalls_id)"
 DOLLAR_OPEN = re.compile(r"(?<![\w$])\$(?:[A-Za-z_]\w*)?\$")
 TXN_ANY = re.compile(r"(?:\A|;)\s*(commit|end|abort|rollback|begin|start|savepoint|release|prepare)\b", re.IGNORECASE)
 OUTSIDE_META = re.compile(r"[\\]|[^\x00-\x7f]")  # backslash = psql command (\!, \gexec); non-ASCII = a $é$ tag the scanner can't read
+DO_BODY = re.compile(r"\bdo\s+(?:language\s+\w+\s+)?(\$(?:[A-Za-z_]\w*)?\$)(.*?)\1", re.IGNORECASE | re.DOTALL)
+DO_EXECUTE = re.compile(r"\bexecute\b(?!\s+(?:function|procedure)\s+[\w.\"]+\s*\()", re.IGNORECASE)
+FN_MADE = re.compile(r"\bcreate\s+(?:or\s+replace\s+)?(?:function|procedure)\s+([\w.\"]+)", re.IGNORECASE)
 UNICODE_NAME = re.compile(r"(?<![\w$])u&\s*[\s\"']", re.IGNORECASE)  # U&"..." / U&'...' anywhere, function bodies too
 RULES = [
     (re.compile(r"\bdrop\b(?!\s+(?:default|not\s+null)\b)", re.IGNORECASE), "DROP (only DROP DEFAULT / DROP NOT NULL are allowed)"),
@@ -145,6 +148,13 @@ def refuse_destructive(name: str, text: str) -> None:
         if hit:
             line = clean.count("\n", 0, hit.start()) + 1
             raise Refused(f"{name} line {line}: refused, contains {what}: {clean.splitlines()[line - 1].strip()[:80]}")
+    for m in DO_BODY.finditer(clean):  # a DO block runs right away: no EXECUTE at all inside one (a trigger's call aside)
+        if DO_EXECUTE.search(m.group(2)):
+            raise Refused(f"{name} line {clean.count(chr(10), 0, m.start()) + 1}: refused, EXECUTE inside a DO block")
+    made = [n.lower().replace('"', "") for n in FN_MADE.findall(clean)]
+    twice = sorted({n for n in made if made.count(n) > 1})
+    if twice:  # define once: a body swapped later in the same file could run first and hide what it did
+        raise Refused(f"{name}: refused, function created more than once in one file: {', '.join(twice)}")
 
 
 def files() -> dict[str, Path]:
