@@ -38,8 +38,9 @@ steps:
   SL-5:
     status: missing
     why: '21:35: NFR 2026 reconciled ($13,070,729 vs official $13,070,732) and CFR money matches, but PRCA 2026
-      top-15 standings NOT reconciled (0 of 120 within $1, max diff $71.6K) and CPRA season money NOT reconciled;
-      Mac chasing rodeo by rodeo. Log /mnt/project-files/gate-logs/2026-12-19-process-audit-backfill-site-loads.txt'
+      top-15 standings NOT reconciled: after runs 47-48 (official athlete records, 5 missing Canadian co-approved
+      rodeos) only 3 of 120 within $1, max diff SB $52.6K, TD $14.3K, TR $10.3K; likely cause NFR $10K per contestant,
+      bonus money and steer roping finals $3K (UNKNOWN, no source yet). CPRA season money NOT reconciled. Log /mnt/project-files/gate-logs/2026-12-19-process-audit-backfill-site-loads.txt'
   SL-6:
     status: missing
     why: no screen reads these rows yet
