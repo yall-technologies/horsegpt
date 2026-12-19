@@ -19,11 +19,11 @@ import { StickerPicker } from "./sticker-picker";
 // panel; each piece hides when Admin turns it off.
 const EXT: Record<string, string> = { "audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg" };
 
-export function AttachBar({ threadId, limits, media, hdDefault, stickers, viewOnce = false }: {
-  threadId: string; limits: SendLimits; media: MediaSwitches; hdDefault: boolean; stickers: StickerPack[]; viewOnce?: boolean;
+export function AttachBar({ threadId, limits, media, hdDefault, stickers, viewOnce = false, page }: {
+  threadId: string; limits: SendLimits; media: MediaSwitches; hdDefault: boolean; stickers: StickerPack[]; viewOnce?: boolean; page?: string;
 }) {
   const id = useId();
-  const up = useUploader(threadId, limits.fileMb);
+  const up = useUploader(threadId, limits.fileMb, page);
   const voice = useRecorder(limits.voiceSeconds);
   const [hd, setHd] = useState(hdDefault);
   const [once, setOnce] = useState(false);

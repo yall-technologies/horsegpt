@@ -5,6 +5,12 @@ import { sendPageUpdateAction } from "../actions/send-page-update-action";
 import { isUuid } from "../domain/is-uuid";
 import { pageCounts } from "../services/page-counts";
 import { pageName } from "../services/page-name";
+import { openPageChat } from "../services/open-page-chat";
+import { sendLimits } from "../services/send-limits";
+import { mediaSwitches } from "../services/media-switches";
+import { switchOn } from "../services/switch-on";
+import { AttachBar } from "./attach-bar";
+import { AskForm } from "./page-plus-forms";
 import { SendBox } from "./send-box";
 
 export const pageUpdateNewMetadata: Metadata = { title: "Message followers" };
@@ -22,12 +28,15 @@ export async function PageUpdateNewPage({ params }: { params: Promise<{ page: st
       Also text the <span className="num">{counts.text_optins}</span> who asked for texts
     </label>
   ) : <p className="text-[14.5px] text-muted">No followers have asked for texts yet.</p>;
+  const [t, limits, media, ask] = await Promise.all([openPageChat("channel", page), sendLimits(), mediaSwitches(), switchOn("messages_page_questions_on")]);
+  const attach = t.ok ? <AttachBar threadId={t.data} limits={limits} media={media} hdDefault={false} stickers={[]} page={page} /> : null;
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
       <div>{back}</div>
       <h1 className="text-[24px]">Message {p.name}&rsquo;s followers</h1>
       <p className="text-[15px] text-muted">Goes to all <span className="num">{counts.followers}</span> followers in the app.</p>
-      <SendBox action={sendPageUpdateAction} hidden={{ page }} label="Your update" placeholder="Write your update" rows={4} extra={textBox} />
+      <SendBox action={sendPageUpdateAction} hidden={{ page }} label="Your update" placeholder="Write your update" rows={4} extra={<>{textBox}{attach}</>} />
+      {ask && <AskForm page={page} />}
       {counts.text_optins > 0 && (
         <p className="text-[14.5px] text-muted">Texts go from your own phone: after sending, tap <Link href={`/messages/p/${page}/text`} className="underline">Text from my phone</Link>.</p>
       )}

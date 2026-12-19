@@ -6,8 +6,9 @@ import { sendAttachmentsAction } from "../actions/send-attachments-action";
 import { BYTES_PER_MB, type Attachment } from "../domain/attachment";
 
 // Uploads pieces to the conversation's folder (dm-media/<conversation>/<me>/...) and sends them in one message with a
-// phone-made id, so Retry never doubles. Limits come from the admin panel.
-export function useUploader(threadId: string, fileMb: number) {
+// phone-made id, so Retry never doubles. With a page it goes out as a page update (followers told). Limits come from
+// the admin panel.
+export function useUploader(threadId: string, fileMb: number, page?: string) {
   const router = useRouter();
   const clientId = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,7 +27,7 @@ export function useUploader(threadId: string, fileMb: number) {
 
   async function send(files: Attachment[], transcript: string | null = null, viewOnce = false): Promise<boolean> {
     clientId.current ??= crypto.randomUUID();
-    const r = await sendAttachmentsAction({ thread: threadId, body: "", files, transcript, clientId: clientId.current, viewOnce });
+    const r = await sendAttachmentsAction({ thread: threadId, body: "", files, transcript, clientId: clientId.current, viewOnce, page });
     if (r.error) { setError(r.error); return false; }
     clientId.current = null;
     router.refresh();

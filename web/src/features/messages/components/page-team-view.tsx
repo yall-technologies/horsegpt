@@ -8,6 +8,7 @@ import { pageInbox } from "../services/page-inbox";
 import { pageReach } from "../services/page-reach";
 import type { PageCounts } from "../services/page-counts";
 import { threadPageSize } from "../services/thread-page-size";
+import { pageUpdateExtras } from "../services/page-update-extras";
 import { UpdateList } from "./update-list";
 
 // M08 for the page team: Channel (updates with reach) and Inbox (customer conversations shared by the team).
@@ -21,6 +22,8 @@ export async function PageTeamView({ page, name, counts, tab }: { page: string; 
           <p className="text-[14.5px] text-muted"><span className="num">{counts.followers}</span> followers · <span className="num">{counts.text_optins}</span> get texts</p>
         </div>
         <ButtonLink href={`${base}/tools`} variant="secondary" icon="settings">Inbox tools</ButtonLink>
+        <ButtonLink href={`${base}/suggestions`} variant="secondary" icon="envelope">Suggestions</ButtonLink>
+        <ButtonLink href={`${base}/qr`} variant="secondary" icon="qr">Follow QR</ButtonLink>
         <ButtonLink href={`${base}/new`} variant="primary" icon="send">Message followers</ButtonLink>
       </header>
       <Tabs label={`${name} messages`} current={tab}
@@ -35,7 +38,9 @@ async function Channel({ page, followers }: { page: string; followers: number })
   if (!t.ok) return <LoadFailed what="the page's updates" href={`/messages/p/${page}`} />;
   const [msgs, reach] = await Promise.all([listMessages(t.data, null, await threadPageSize()), pageReach(page)]);
   if (msgs.state === "error") return <LoadFailed what="the page's updates" href={`/messages/p/${page}`} />;
-  return <UpdateList rows={msgs.rows} reach={reach.rows} empty={`Send your first update to ${followers} followers.`} />;
+  const extras = await pageUpdateExtras(t.data, msgs.rows, false);
+  return <UpdateList rows={msgs.rows} reach={reach.rows} empty={`Send your first update to ${followers} followers.`}
+    page={page} questions={extras.questions} links={extras.links} />;
 }
 
 async function Inbox({ page }: { page: string }) {

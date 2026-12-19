@@ -77,7 +77,10 @@ apply_in_order:
   - file: migrations/20261219133000_horsegpt_messages_safety_signals.sql
     does: "Messages W34: new-chat safety card (joined, people in common, who follows whom; information only), Block and report in one step, a yes/no location notice flag (never the country or place), and parent insights (time by kind and new contacts) for a linked parent"
     undo: undo/UNDO_20261219133000_horsegpt_messages_safety_signals.sql
-undo_in_order: [133000, 132000, 131000, 130000, 129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219134000_horsegpt_messages_page_channels_plus.sql
+    does: "Messages W35: page updates with photos, video notes and voice (transcript kept), questions with choices or open answers under an update, a follow QR code the team can renew, followers suggest posts the team posts or declines, kept translations of public updates, and a directory of pages with updates (size set in Admin)"
+    undo: undo/UNDO_20261219134000_horsegpt_messages_page_channels_plus.sql
+undo_in_order: [134000, 133000, 132000, 131000, 130000, 129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

@@ -16945,6 +16945,20 @@
     "type": "uuid"
    }
   ],
+  "page_answer": [
+   {
+    "args": [
+     "p_question",
+     "p_choice",
+     "p_answer"
+    ],
+    "required": [
+     "p_question"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "page_channel_counts": [
    {
     "args": [
@@ -16958,6 +16972,25 @@
     "columns": [
      "followers",
      "text_optins"
+    ]
+   }
+  ],
+  "page_directory": [
+   {
+    "args": [
+     "p_kind",
+     "p_q"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "page_id",
+     "name",
+     "kind",
+     "slug",
+     "followers",
+     "following"
     ]
    }
   ],
@@ -16979,6 +17012,88 @@
      "preview",
      "unread"
     ]
+   }
+  ],
+  "page_qr_open": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "page_id",
+     "name",
+     "slug",
+     "following"
+    ]
+   }
+  ],
+  "page_qr_token": [
+   {
+    "args": [
+     "p_page",
+     "p_new"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "page_question_ask": [
+   {
+    "args": [
+     "p_page",
+     "p_question",
+     "p_choices"
+    ],
+    "required": [
+     "p_page",
+     "p_question"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "page_question_close": [
+   {
+    "args": [
+     "p_question"
+    ],
+    "required": [
+     "p_question"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "page_question_ok": [
+   {
+    "args": [
+     "p_question"
+    ],
+    "required": [
+     "p_question"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "page_questions_for": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "page_search": [
@@ -17005,6 +17120,56 @@
      "claim_status",
      "verified",
      "disambiguation"
+    ]
+   }
+  ],
+  "page_suggest": [
+   {
+    "args": [
+     "p_page",
+     "p_body",
+     "p_pieces"
+    ],
+    "required": [
+     "p_page",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "page_suggestion_decide": [
+   {
+    "args": [
+     "p_id",
+     "p_post",
+     "p_body"
+    ],
+    "required": [
+     "p_id",
+     "p_post"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "page_suggestions_list": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "from_name",
+     "body",
+     "pieces",
+     "status",
+     "created_at"
     ]
    }
   ],
@@ -17051,6 +17216,57 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "page_translation_put": [
+   {
+    "args": [
+     "p_message",
+     "p_lang",
+     "p_body"
+    ],
+    "required": [
+     "p_message",
+     "p_lang",
+     "p_body"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "page_translations_get": [
+   {
+    "args": [
+     "p_ids",
+     "p_lang"
+    ],
+    "required": [
+     "p_ids",
+     "p_lang"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "body"
+    ]
+   }
+  ],
+  "page_update_media": [
+   {
+    "args": [
+     "p_page",
+     "p_body",
+     "p_pieces",
+     "p_client_id"
+    ],
+    "required": [
+     "p_page",
+     "p_body",
+     "p_pieces"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "page_update_reach": [
