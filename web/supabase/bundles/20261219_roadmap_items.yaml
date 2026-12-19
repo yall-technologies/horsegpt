@@ -1,0 +1,17 @@
+# Roadmap mirror bundle (Kinnon, Dec 19 18:06: phases and process must live in Supabase and git, in list order).
+# Additive: one new table, read only for admins, written only by change files. Applied by db-apply after a backup.
+bundle: 20261219_roadmap_items
+branch: blueprint/roadmap-20261219
+after_live_entry: "20261219052000"   # last applied file (E0)
+apply_in_order:
+  - file: migrations/20261219183000_horsegpt_roadmap_items.sql
+    does: creates horsegpt.roadmap_items (admin read only) and loads every roadmap item from .blueprint/roadmap
+    undo: undo/UNDO_20261219183000_horsegpt_roadmap_items.sql
+undo_in_order: [183000]
+before:
+  - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
+after:
+  - three-way match: main, horsegpt.com and live's list agree (SYNC-1)
+ships_with_code: false
+proof:
+  fresh_database: "applies on a fresh postgres 17 after every earlier file; undo then redo works; row count = roadmap item count"
