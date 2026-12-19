@@ -1,4 +1,8 @@
 import { z } from "zod";
+export { SOURCE, type SourceKind, type SourceTag } from "../../../core/records/source.ts";
+export type { ExistingResult, ResultRow } from "../../../core/records/result-row.ts";
+import type { SourceTag } from "../../../core/records/source.ts";
+import type { ExistingResult, ResultRow } from "../../../core/records/result-row.ts";
 
 // ---------- What the model returns for one file ----------
 
@@ -89,11 +93,6 @@ export type RegistryFoal = { horse_id: string; name: string; foaled: string | nu
 
 export type ExistingRecord = { id: string; kind: "horse" | "person"; name: string; reg_no?: string | null };
 
-export type ExistingResult = {
-  id: string; horse_name: string | null; rider: string | null; owner?: string | null; event: string; place_name?: string | null;
-  date: string | null; place: number | null; money: number | null; producer?: string | null; source: string; class_name?: string | null;
-  time?: string | null; division?: string | null; has_pedigree: boolean;
-};
 
 export type MatchContext = {
   hits: Record<string, RegistryHit[]>; // registry search results keyed by normName(name)
@@ -121,18 +120,6 @@ export type Match = {
 
 // ---------- Review questions ----------
 
-export type SourceKind = "paper" | "report" | "registry" | "upload" | "confirmed" | "web";
-
-export type SourceTag = { kind: SourceKind; label: string };
-
-export const SOURCE: Record<SourceKind, SourceTag> = {
-  paper: { kind: "paper", label: "From registration paper" },
-  report: { kind: "report", label: "From Equistat PDF" },
-  registry: { kind: "registry", label: "Registry data" },
-  upload: { kind: "upload", label: "From your upload" },
-  confirmed: { kind: "confirmed", label: "You confirmed" },
-  web: { kind: "web", label: "From the web" },
-};
 
 export type StepFact = { label: string; value: string; confidence: number | null };
 
@@ -180,11 +167,6 @@ export type PedNode = { path: string; name: string; detail: string; status: "new
 
 export type PersonLine = { name: string; role: string; linked: boolean; source: SourceTag };
 
-export type ResultRow = {
-  id: string; date: string | null; event: string; city?: string | null; producer?: string | null; className?: string | null;
-  place: number | null; tie?: boolean; money: number | null; rider: string | null; time?: string | null; division?: string | null;
-  source: SourceTag; status: "official" | "unofficial" | "from-upload" | "added-by-rider" | "confirmed"; note?: string | null;
-};
 
 export type MediaTag = { kind: "horse" | "event" | "rider" | "breeder"; label: string };
 

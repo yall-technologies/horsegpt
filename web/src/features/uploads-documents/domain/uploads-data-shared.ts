@@ -22,7 +22,8 @@ const STALE_MINUTES = 30;
 //   review.note are copied to the columns). upload_link_record now also works while a file is queued or being read.
 //   Ancestors from a paper go to animal_ancestor_set(p_animal, p_path 'sire' | 'dam.sire' ..., p_registry_id, p_name, p_parent_animal,
 //   p_source, p_source_ref): up to 5 generations, each with a trust level (a member's own typing is T5; with an upload as source, T4).
-export type Result<T> = { ok: true; data: T } | { ok: false; error: string; missing?: boolean };
+export type { Result } from "../../../core/data/result.ts";
+import type { Result } from "../../../core/data/result.ts";
 
 
 export const BUCKET = "records";

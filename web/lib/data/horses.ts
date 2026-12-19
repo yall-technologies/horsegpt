@@ -3,7 +3,7 @@ import { supabaseServer } from "@core/supabase/server";
 import { getFoals, getPedigree, searchHorses, RegistryUnavailable, type Ancestor, type Foal, type HorseHit } from "@/lib/registry";
 import { loadRows, type Loaded } from "@core/data/safe";
 import { stampCached } from "@core/data/stamp";
-import { fileKindLabel } from "@features/uploads-documents";
+import { fileKindLabel } from "@core/records/horse-file-kinds";
 
 // Everything the horse screens read. Registry horses have the registry id ("39616");
 // horses a member added themselves have "a-<uuid>" (horsegpt.animals).

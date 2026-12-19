@@ -1,7 +1,7 @@
 // Community records: trust levels, record status, claim rules and sire roll-ups.
 // Pure helpers (no server imports), so screens, data functions and unit tests share one copy.
 // Rules follow the community records plan (2026-12-16), sections 5 to 8.
-import type { ResultRow } from "@features/uploads-documents";
+import type { ResultRow } from "@core/records/result-row";
 
 // ---------- Trust levels (plan section 5) ----------
 

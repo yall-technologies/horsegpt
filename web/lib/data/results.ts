@@ -2,9 +2,10 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { db } from "@core/data/db";
 import { myEntries } from "./events";
-import { SOURCE, type ExistingResult, type ResultRow, type SourceTag } from "@features/uploads-documents";
+import { SOURCE, type SourceTag } from "@core/records/source";
+import type { ExistingResult, ResultRow } from "@core/records/result-row";
 import { groupByHorse, type EventCard, type HorseResults } from "@/lib/results-core";
-import type { Result } from "@features/uploads-documents/server";
+import type { Result } from "@core/data/result";
 import { myHorsesRpc } from "./horses";
 
 // Results and events reads/writes. Plain results: { ok, data } or { ok: false, error, missing }.
