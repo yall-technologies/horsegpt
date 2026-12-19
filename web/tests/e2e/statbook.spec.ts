@@ -96,6 +96,10 @@ test.describe("StatBook", () => {
     await expect(page.getByText(/1 unofficial, can still change/)).toBeVisible();
     await expect(page.getByText("Any 1D time cashes so far (2 paid).")).toBeVisible();
     await expect(page.getByText("Projected until official")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Share" })).toBeVisible();
+    const card = await page.request.get(`/api/results/card?id=${(await sql<{ id: string }>(`select id from horsegpt.results where event_id = $1`, [ev!.id]))[0]!.id}`);
+    expect(card.status()).toBe(200);
+    expect(card.headers()["content-type"]).toContain("image/png");
     await checkA11y(page, "live board");
     await noHorizontalScroll(page);
     await page.getByRole("link", { name: "Arenas and program" }).click();

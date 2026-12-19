@@ -40,3 +40,4 @@ export { ArenaStatusPage, arenaStatusMetadata } from "./screens/arena-status-pag
 export { ScorecardPage, scorecardMetadata } from "./screens/scorecard-page";
 export { JudgePage, judgeMetadata } from "./screens/judge-page";
 export { resultsCronGet } from "./services/results-cron-route";
+export { shareCardGet } from "./services/share-card-route";
