@@ -13,8 +13,6 @@ import type { Route } from "./model-route";
 // Change models with environment settings only; no code change needed. Model names: https://ollama.com/api/tags
 // The one place that opens a model connection; every app reaches models through @core/ai.
 export type Slot = { label: string; model: ChatModel; billing: BillingSource };
-/** A member's own key (BYOK): used alone, never mixed with platform keys. */
-export type OwnModel = ProviderConfig & { model: string; maxContext?: number };
 
 const MODELS: Record<Route, () => string> = {
   fast: () => process.env.OLLAMA_MODEL_FAST || "deepseek-v4.1-flash",
@@ -54,12 +52,8 @@ export function describeRouting() {
   return { keys, routes, baseUrl: process.env.OLLAMA_BASE_URL || "https://ollama.com/v1", maxSlots: MAX_SLOTS, firstChunkMs: FIRST_CHUNK_MS };
 }
 
-/** The models to try for a route, best first. A member's own key (BYOK) replaces the platform chain. */
-export async function slots(route: Route, own?: OwnModel): Promise<Slot[]> {
-  if (own) {
-    const p = await makeProvider(own);
-    return [{ label: `byok/${p.kind}/${own.model}`, model: p.chatModel(own.model), billing: "byok" }];
-  }
+/** The models to try for a route, best first. */
+export async function slots(route: Route): Promise<Slot[]> {
   const keys = ollamaKeys();
   if (keys.length === 0) throw new NoModelAvailable("No Ollama key is set (OLLAMA_API_KEY). Add it in the app's environment settings.");
   const baseUrl = process.env.OLLAMA_BASE_URL || undefined;

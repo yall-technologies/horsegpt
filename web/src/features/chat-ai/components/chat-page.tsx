@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ChatView } from "./chat-view";
 import { deepAvailable } from "@core/ai";
 import { getSwitches } from "@/lib/switches";
+import { liveNumbers } from "@core/policy/live";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@core/supabase/server";
 
@@ -29,6 +30,6 @@ export async function NewChatPage({ searchParams }: { searchParams: Promise<{ q?
     const recent = await recentChatId();
     if (recent) redirect(`/chat/${recent}?${new URLSearchParams({ q: q.slice(0, 600) })}`);
   }
-  return <ChatView conversationId={null} initial={[]} deepAvailable={deepAvailable()} draft={q?.slice(0, 600)}
+  return <ChatView conversationId={null} initial={[]} deepAvailable={deepAvailable()} maxChars={(await liveNumbers(["chat_question_max_chars"] as const)).chat_question_max_chars} draft={q?.slice(0, 600)}
     switches={{ voice: sw.voice, camera: sw.camera, video: sw.video }} paused={sw.stopAi} />;
 }

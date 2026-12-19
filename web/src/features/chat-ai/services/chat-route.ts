@@ -3,7 +3,6 @@ import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import type { ModelMessage } from "@core/ai/sdk-types";
 import { supabaseServer, getMe } from "@core/supabase/server";
-import { loadOwnModel } from "@features/byok-keys/server";
 import { answer, streamAnswer, NoModelAvailable } from "@core/ai";
 import type { Citation } from "../domain/chat-types";
 import { buildTools, type Action } from "./build-tools";
@@ -14,18 +13,19 @@ import { tidyCitations } from "../domain/citations";
 import { memberLabel } from "@core/ai/model-route";
 import { monthlyCap } from "@core/ai";
 import { appRecordsFor, askedAbout, memberRecordsFor } from "@/lib/app-records";
-import { AGENT_PROMPT } from "../domain/agent-tools-shared";
 import { agentTools } from "./agent-tools";
 import { pageNote } from "../domain/page-helper";
 import { getLang } from "@core/i18n/server";
 import { isLang } from "@core/i18n";
 import { getSwitches } from "@/lib/switches";
+import { liveNumbers } from "@core/policy/live";
 
 // Several searches plus a long answer can take over a minute.
 
-const Body = z.object({
+// The longest question is the admin setting chat_question_max_chars.
+const bodyFor = (maxChars: number) => z.object({
   conversationId: z.string().uuid().nullable().optional(),
-  message: z.string().trim().min(1).max(2000),
+  message: z.string().trim().min(1).max(maxChars),
   model: z.enum(["fast", "deep"]).optional(),
   // true: answer as a stream of JSON lines (the chat screen). Otherwise one JSON reply (scripts, tests).
   stream: z.boolean().optional(),
@@ -58,8 +58,9 @@ const PAUSED = "HorseGPT's AI is paused for this month. It starts again on the 1
 export async function chatRoute(req: Request) {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: "Sign in to chat." }, { status: 401 });
-  const parsed = Body.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Type a question first (up to 2,000 characters)." }, { status: 400 });
+  const dials = await liveNumbers(["chat_question_max_chars", "chat_history_messages"] as const);
+  const parsed = bodyFor(dials.chat_question_max_chars).safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: `Type a question first (up to ${dials.chat_question_max_chars.toLocaleString("en-US")} characters).` }, { status: 400 });
   const { message } = parsed.data;
   const choice = parsed.data.model ?? "fast";
   const sb = await supabaseServer();
@@ -88,7 +89,7 @@ export async function chatRoute(req: Request) {
   if (saveErr) return NextResponse.json({ error: "Could not save your message. Try again." }, { status: 500 });
 
   const messages: ModelMessage[] = [
-    ...((history ?? []) as { role: "user" | "assistant"; content: string }[]).slice(-20).map((m) => ({ role: m.role, content: m.content })),
+    ...((history ?? []) as { role: "user" | "assistant"; content: string }[]).slice(-dials.chat_history_messages).map((m) => ({ role: m.role, content: m.content })),
     { role: "user", content: message },
   ];
   const citations: Citation[] = [];
@@ -111,10 +112,8 @@ export async function chatRoute(req: Request) {
     getLang(),
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
-  const system = systemPrompt(isLang(savedLang) ? savedLang : deviceLang) + AGENT_PROMPT + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "");
+  const system = (await systemPrompt(isLang(savedLang) ? savedLang : deviceLang)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "");
   const usage = { userId: me.userId, conversationId };
-  // A member's own AI key (BYOK) answers instead of HorseGPT's models; the same rate and safety limits apply.
-  const own = (await loadOwnModel(me.userId).catch(() => null)) ?? undefined;
   const tools = {
     ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
@@ -142,7 +141,7 @@ export async function chatRoute(req: Request) {
 
   if (!parsed.data.stream) {
     try {
-      const result = await answer({ system, messages, tools, choice, usage, own });
+      const result = await answer({ system, messages, tools, choice, usage });
       console.info("chat answer", `${Date.now() - t0}ms`, result.model);
       const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
       after(learned);
@@ -176,7 +175,7 @@ export async function chatRoute(req: Request) {
       }, 1000);
       try {
         let model = "";
-        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, own })) {
+        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage })) {
           if (ev.type === "step") { text = ""; send({ type: "step" }); }
           else if (ev.type === "text") { text += ev.text; send({ type: "text", text: ev.text }); }
           else if (ev.type === "tool") send({ type: "tool", name: ev.name });

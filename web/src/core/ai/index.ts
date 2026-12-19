@@ -3,7 +3,7 @@
 import "server-only";
 
 export { pickRoute, memberLabel, type ModelChoice, type Route } from "./model-route";
-export { NoModelAvailable, deepAvailable, describeRouting, type OwnModel } from "./models";
+export { NoModelAvailable, deepAvailable, describeRouting } from "./models";
 export { makeProvider, ProviderRefused, capabilitiesSchema, fitsContext, type Capabilities, type LLMProviderPort, type ProviderConfig, type ProviderKind, type BillingSource } from "./port";
 export { monthlyCap, type CapState } from "./month-cost";
 export { recordUsage, type Usage, type UsageCtx } from "./usage";

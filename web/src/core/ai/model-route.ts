@@ -7,11 +7,12 @@ const DEEP_WORDS = /\b(compare|versus|vs\.?|pros and cons|plan|strategy|step[- ]
 
 // No extra model call, so routing adds no wait. Small talk -> fast; research, comparisons and plans -> deep;
 // everything else (facts, results, lookups, news) -> tools.
-export function pickRoute(question: string, choice: ModelChoice = "fast"): Route {
+// deepOverChars is the admin setting chat_deep_over_chars.
+export function pickRoute(question: string, choice: ModelChoice, deepOverChars: number): Route {
   if (choice === "deep") return "deep";
   const q = question.trim();
   if (SMALL_TALK.test(q)) return "fast";
-  if (q.length > 280 || DEEP_WORDS.test(q)) return "deep";
+  if (q.length > deepOverChars || DEEP_WORDS.test(q)) return "deep";
   return "tools";
 }
 

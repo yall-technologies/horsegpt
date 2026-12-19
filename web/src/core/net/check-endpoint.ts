@@ -1,4 +1,4 @@
-// Validates a member-supplied endpoint before any server fetch (BYOK custom AI endpoints).
+// Validates an AI account address an admin adds in the back end before any server fetch (custom endpoints).
 // https only, no user:pass@, no blocked host names, and EVERY address the name resolves to must be public.
 // Callers must fetch the returned URL right away (a later re-resolve could change: keep calls short-lived).
 import "server-only";

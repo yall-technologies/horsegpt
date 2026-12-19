@@ -1,6 +1,6 @@
 // Builds an LLMProviderPort from a config. Every kind speaks the OpenAI-compatible protocol, so one lean SDK
 // covers all five; a kind can swap to its native SDK here without any caller changing.
-// byok-custom and openai-compat with a member-given address pass the SSRF check first.
+// custom and openai-compat with an admin-given address pass the SSRF check first.
 import "server-only";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { checkEndpoint } from "@core/net";

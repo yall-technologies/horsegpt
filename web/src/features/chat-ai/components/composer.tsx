@@ -34,10 +34,12 @@ export type ComposerSwitches = { voice: boolean; camera: boolean; video: boolean
 const ALL_ON: ComposerSwitches = { voice: true, camera: true, video: true };
 const MAX_FILES = 6;
 
-export function Composer({ value, onChange, onSend, onStop, busy, model, onModel, deepAvailable, autoFocus, big, files = [], onFiles, placeholder, openAttach, switches = ALL_ON, disabledNote }: {
+export function Composer({ value, onChange, onSend, onStop, busy, model, onModel, deepAvailable, autoFocus, big, files = [], onFiles, placeholder, openAttach, switches = ALL_ON, disabledNote, maxChars }: {
   value: string; onChange: (v: string) => void; onSend: () => void; onStop: () => void; busy: boolean;
   model: ModelChoice; onModel: (m: ModelChoice) => void; deepAvailable: boolean; autoFocus?: boolean; big?: boolean;
   files?: File[]; onFiles?: (files: File[]) => void; placeholder?: string; openAttach?: boolean;
+  /** Longest question: admin setting chat_question_max_chars (the server checks it again). */
+  maxChars: number;
   switches?: ComposerSwitches; disabledNote?: string | null;
 }) {
   const area = useRef<HTMLTextAreaElement>(null);
@@ -116,7 +118,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
         )}
         <label htmlFor="question" className="sr-only">{t("chat.yourQuestion")}</label>
         <textarea
-          id="question" ref={area} value={value} rows={big ? 2 : 1} maxLength={2000}
+          id="question" ref={area} value={value} rows={big ? 2 : 1} maxLength={maxChars}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             // Enter sends on a keyboard; on phones Enter makes a new line and the send button sends.

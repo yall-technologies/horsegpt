@@ -1,15 +1,22 @@
 import "server-only";
 import { supabaseService } from "@core/supabase/service";
+import { liveNumbers } from "@core/policy/live";
 import type { WebHit } from "@core/ai";
 import { RefreshClass } from "../domain/research-memory-shared";
 import { refreshClassFor } from "./refresh-class-for";
 
-const DAY = 24 * 60 * 60;
+const DAY_SECONDS = 86_400;
 
-const REUSE_SECONDS: Record<RefreshClass, number> = {
-  news: 1 * DAY, standings: 7 * DAY, final_result: 30 * DAY, rulebook: 30 * DAY, reference: 30 * DAY, other: 7 * DAY,
-};
-
+// How long a saved search is reused, per kind: admin settings web_fresh_*_days.
+async function reuseSeconds(cls: RefreshClass): Promise<number> {
+  const d = await liveNumbers(["web_fresh_news_days", "web_fresh_standings_days", "web_fresh_results_days",
+    "web_fresh_rulebook_days", "web_fresh_reference_days", "web_fresh_other_days"] as const);
+  const days: Record<RefreshClass, number> = {
+    news: d.web_fresh_news_days, standings: d.web_fresh_standings_days, final_result: d.web_fresh_results_days,
+    rulebook: d.web_fresh_rulebook_days, reference: d.web_fresh_reference_days, other: d.web_fresh_other_days,
+  };
+  return days[cls] * DAY_SECONDS;
+}
 
 // Save what a web search found. Never blocks or breaks the answer: errors are only logged.
 // Returns the saved page id for each link, so facts pulled from a page can point at it.
@@ -30,9 +37,10 @@ export async function saveSearch(queries: string[], hits: WebHit[], provider: st
       if (id) { ids.push(id); const hit = hits[i]; if (hit) byUrl.set(hit.url, id); }
     });
     if (ids.length === 0) return byUrl;
+    const reuse = await reuseSeconds(cls);
     const rec = await Promise.all(queries.map((q) => sb.rpc("svc_search_record", {
       p_query: q, p_provider: provider, p_source_ids: ids, p_result_count: ids.length,
-      p_reuse: `${REUSE_SECONDS[cls]} seconds`, p_conversation: conversationId ?? null,
+      p_reuse: `${reuse} seconds`, p_conversation: conversationId ?? null,
     })));
     for (const { error } of rec) if (error) console.error("research memory save search", error.message);
   } catch (e) {

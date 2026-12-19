@@ -31,9 +31,9 @@ const TOOL_STATUS: Record<string, string> = {
 };
 
 
-export function ChatView({ conversationId, title, initial, deepAvailable, draft, switches, paused }: {
+export function ChatView({ conversationId, title, initial, deepAvailable, draft, switches, paused, maxChars }: {
   conversationId: string | null; title?: string; initial: Msg[]; deepAvailable: boolean;
-  switches?: ComposerSwitches; paused?: boolean;
+  switches?: ComposerSwitches; paused?: boolean; maxChars: number;
   /** Text to start the box with, for example an area helper's context ("/chat?q=..."). */
   draft?: string;
 }) {
@@ -157,7 +157,7 @@ export function ChatView({ conversationId, title, initial, deepAvailable, draft,
   const composer = (
     <Composer value={text} onChange={setText} onSend={() => (files.length ? sendFiles() : send(text))} onStop={stop} busy={busy}
       model={model} onModel={setModel} deepAvailable={deepAvailable} autoFocus big={empty}
-      files={files} onFiles={setFiles} openAttach={openAttach} switches={switches} disabledNote={paused ? t("chat.aiStopped") : null} placeholder={reviewing && !files.length ? "Or tell me what's wrong" : undefined} />
+      files={files} onFiles={setFiles} openAttach={openAttach} switches={switches} maxChars={maxChars} disabledNote={paused ? t("chat.aiStopped") : null} placeholder={reviewing && !files.length ? "Or tell me what's wrong" : undefined} />
   );
 
   return (

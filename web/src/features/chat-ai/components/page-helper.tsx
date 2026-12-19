@@ -207,7 +207,7 @@ export function PageHelper() {
 
           <form onSubmit={(e) => { e.preventDefault(); send(typed); }} className={cx("m-3 mt-0 flex items-center gap-2 rounded-[28px] border border-line bg-card py-1 pl-4 pr-1", busy && "opacity-70")}>
             <label htmlFor={`${ids}-q`} className="sr-only">Ask or tell the AI what to do on this page</label>
-            <input id={`${ids}-q`} ref={box} value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={2000}
+            <input id={`${ids}-q`} ref={box} value={typed} onChange={(e) => setTyped(e.target.value)}
               placeholder="Ask, or tell me what to do" className="min-h-11 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted" />
             <button type="submit" disabled={busy || !typed.trim()} aria-label="Send" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teal text-white hover:bg-teal-dark disabled:opacity-50">
               <Icon name="send" size={20} />

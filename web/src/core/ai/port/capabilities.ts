@@ -1,4 +1,4 @@
-// What a model can do, declared per model and checked with Zod at the boundary (admin rows, BYOK forms).
+// What a model can do, declared per model and checked with Zod at the boundary (admin rows).
 import { z } from "zod";
 
 const MAX_CONTEXT_CEILING = 10_000_000; // tokens; outer bound only, real value is per model

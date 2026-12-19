@@ -3,16 +3,14 @@ import { generateText, isStepCount } from "ai";
 import { memberLabel } from "./model-route";
 import { recordUsage } from "./usage";
 import { NoModelAvailable, charsIn, slots } from "./models";
-import { fitsContext } from "./port/fits-context";
-import { routeOf, type AnswerOpts } from "./answer-opts";
+import { routeOf, toolsStopAt, type AnswerOpts } from "./answer-opts";
+import { liveDials } from "./live-dials";
 
 export async function answer(opts: AnswerOpts) {
   const errors: string[] = [];
-  const route = routeOf(opts);
-  if (opts.own?.maxContext && !fitsContext(charsIn(opts), { max_context: opts.own.maxContext })) {
-    throw new NoModelAvailable("This conversation is longer than your own model can take.");
-  }
-  for (const slot of await slots(route, opts.own)) {
+  const dials = await liveDials();
+  const route = routeOf(opts, dials);
+  for (const slot of await slots(route)) {
     const t0 = Date.now();
     try {
       const result = await generateText({
@@ -20,9 +18,8 @@ export async function answer(opts: AnswerOpts) {
         system: opts.system,
         messages: opts.messages,
         tools: opts.tools,
-        stopWhen: isStepCount(10),
-        // The last two steps may not call tools, so a long lookup always ends in a written answer.
-        prepareStep: ({ stepNumber }) => (stepNumber >= 8 ? { toolChoice: "none" as const } : undefined),
+        stopWhen: isStepCount(dials.maxSteps),
+        prepareStep: ({ stepNumber }) => (stepNumber >= toolsStopAt(dials) ? { toolChoice: "none" as const } : undefined),
         maxRetries: 0,
         timeout: 60_000,
       });

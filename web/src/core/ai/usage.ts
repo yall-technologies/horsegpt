@@ -17,8 +17,8 @@ export async function recordUsage(u: Usage, ctx: UsageCtx = {}) {
   const { error } = await sb.from("ai_usage").insert({
     user_id: ctx.userId ?? null, conversation_id: ctx.conversationId ?? null,
     job: `${u.job}:${u.route}`.slice(0, 30), provider: /^ollama/.test(u.label) ? "ollama" : "other", model: modelName(u.label).slice(0, 120),
-    input_tokens: input, output_tokens: output, cost_usd: u.billing === "byok" ? 0 : u.costUsd ?? estimateCostUsd(u.label, input, output),
-    outcome: u.outcome ?? "ok", ms: Math.round(u.ms), billing_source: u.billing ?? "platform",
+    input_tokens: input, output_tokens: output, cost_usd: u.costUsd ?? estimateCostUsd(u.label, input, output),
+    outcome: u.outcome ?? "ok", ms: Math.round(u.ms),
   });
   if (error) console.error("ai usage record", error.message);
 }

@@ -2,6 +2,7 @@ import "server-only";
 import { gateway, generateText, isStepCount } from "ai";
 import { relevantHits } from "./search-filter";
 import { recordUsage, type UsageCtx } from "./usage";
+import { liveNumbers } from "@core/policy/live";
 
 // Web lookups for the chat, like Perplexity: several search phrasings at once, fresh results, many sites.
 //   1. Ollama web search (OLLAMA_API_KEY, then OLLAMA_API_KEY_BACKUP): every phrasing searched at once.
@@ -29,7 +30,7 @@ function trimAround(text: string, query: string) {
 type PplxResult = { title: string; url: string; snippet: string; date?: string; lastUpdated?: string };
 
 export async function perplexity(queries: string[], recency?: Recency, limit = 10): Promise<WebHit[]> {
-  const q = queries.map((s) => s.trim()).filter(Boolean).slice(0, 5);
+  const q = queries.map((s) => s.trim()).filter(Boolean);
   if (q.length === 0) return [];
   const result = await generateText({
     model: gateway(DRIVER()),
@@ -56,16 +57,16 @@ export async function perplexity(queries: string[], recency?: Recency, limit = 1
   return out;
 }
 
-async function wikipedia(query: string, limit: number): Promise<WebHit[]> {
+async function wikipedia(query: string, limit: number, pageMs: number): Promise<WebHit[]> {
   const s = new URL("https://en.wikipedia.org/w/api.php");
   s.search = new URLSearchParams({ action: "query", list: "search", srsearch: query, srlimit: String(limit), format: "json", origin: "*" }).toString();
-  const res = await fetch(s, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(8000) });
+  const res = await fetch(s, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(pageMs) });
   if (!res.ok) return [];
   const titles = ((await res.json())?.query?.search ?? []).map((r: { title: string }) => r.title) as string[];
   if (titles.length === 0) return [];
   const e = new URL("https://en.wikipedia.org/w/api.php");
   e.search = new URLSearchParams({ action: "query", prop: "extracts", explaintext: "1", titles: titles.join("|"), format: "json", origin: "*" }).toString();
-  const r2 = await fetch(e, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(8000) });
+  const r2 = await fetch(e, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(pageMs) });
   if (!r2.ok) return [];
   const pages = Object.values((await r2.json())?.query?.pages ?? {}) as { title: string; extract?: string }[];
   return titles
@@ -74,7 +75,7 @@ async function wikipedia(query: string, limit: number): Promise<WebHit[]> {
     .map((p) => ({ title: `${p.title} (Wikipedia)`, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, "_"))}`, text: trimAround(p.extract!, query) }));
 }
 
-async function ollamaOne(query: string, limit: number): Promise<WebHit[]> {
+async function ollamaOne(query: string, limit: number, searchMs: number): Promise<WebHit[]> {
   const keys = [process.env.OLLAMA_API_KEY, process.env.OLLAMA_API_KEY_BACKUP].filter(Boolean) as string[];
   let lastErr = "no Ollama key";
   for (const key of keys) {
@@ -82,7 +83,7 @@ async function ollamaOne(query: string, limit: number): Promise<WebHit[]> {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ query, max_results: limit }),
-      signal: AbortSignal.timeout(12000),
+      signal: AbortSignal.timeout(searchMs),
     }).catch((e) => { lastErr = String(e); return null; });
     if (!res) continue;
     if (!res.ok) { lastErr = `HTTP ${res.status}`; continue; }
@@ -94,8 +95,8 @@ async function ollamaOne(query: string, limit: number): Promise<WebHit[]> {
 }
 
 // Every phrasing at once; results interleaved so each phrasing's best page comes first.
-async function ollamaSearch(queries: string[], limit: number): Promise<WebHit[]> {
-  const lists = await Promise.allSettled(queries.map((q) => ollamaOne(q, limit)));
+async function ollamaSearch(queries: string[], limit: number, searchMs: number): Promise<WebHit[]> {
+  const lists = await Promise.allSettled(queries.map((q) => ollamaOne(q, limit, searchMs)));
   const ok = lists.filter((l): l is PromiseFulfilledResult<WebHit[]> => l.status === "fulfilled").map((l) => l.value);
   if (ok.length === 0 && lists.length) throw (lists[0] as PromiseRejectedResult).reason;
   const out: WebHit[] = [];
@@ -122,20 +123,24 @@ function spread(hits: WebHit[], max: number) {
 
 export type SearchReport = { hits: WebHit[]; providers: string[]; failed: string[] };
 
-// Perplexity Search costs $5 per 1,000 requests; override with AI_PRICE_PERPLEXITY_SEARCH_USD (per request).
-const PPLX_USD = () => (Number.isFinite(Number(process.env.AI_PRICE_PERPLEXITY_SEARCH_USD)) && process.env.AI_PRICE_PERPLEXITY_SEARCH_USD ? Number(process.env.AI_PRICE_PERPLEXITY_SEARCH_USD) : 0.005);
+const MS = 1000;
+// Admin dials (settings web_search_*; Perplexity's price per search is research_cost_per_search_usd).
+const dials = () => liveNumbers(["web_search_max_queries", "web_search_max_results", "web_search_page_wait_seconds",
+  "web_search_wait_seconds", "research_cost_per_search_usd"] as const);
 
 export async function webSearch(queries: string | string[], opts: { recency?: Recency; max?: number; usage?: UsageCtx } = {}): Promise<SearchReport> {
-  const list = (Array.isArray(queries) ? queries : [queries]).map((s) => s.trim()).filter(Boolean).slice(0, 5);
+  const d = await dials();
+  const list = (Array.isArray(queries) ? queries : [queries]).map((s) => s.trim()).filter(Boolean).slice(0, d.web_search_max_queries);
+  const pageMs = d.web_search_page_wait_seconds * MS, searchMs = d.web_search_wait_seconds * MS;
   // Perplexity Search runs only when SEARCH_PERPLEXITY=1 (it bills the AI Gateway, which Kinnon does not use).
   const [pplx, web, wiki] = await Promise.allSettled([
     process.env.SEARCH_PERPLEXITY === "1" ? perplexity(list, opts.recency) : Promise.resolve([]),
-    ollamaSearch(list, 6),
-    list[0] ? wikipedia(list[0], 2) : Promise.resolve([]),
+    ollamaSearch(list, 6, searchMs),
+    list[0] ? wikipedia(list[0], 2, pageMs) : Promise.resolve([]),
   ]);
   const t0 = Date.now();
   if (process.env.SEARCH_PERPLEXITY === "1")
-    await recordUsage({ label: "perplexity-search", route: "search", job: "search", ms: Date.now() - t0, costUsd: PPLX_USD() * list.length, outcome: pplx.status === "fulfilled" ? "ok" : "failed" }, opts.usage);
+    await recordUsage({ label: "perplexity-search", route: "search", job: "search", ms: Date.now() - t0, costUsd: d.research_cost_per_search_usd * list.length, outcome: pplx.status === "fulfilled" ? "ok" : "failed" }, opts.usage);
   const failed: string[] = [];
   const providers: string[] = [];
   const take = (name: string, r: PromiseSettledResult<WebHit[]>) => {
@@ -145,5 +150,5 @@ export async function webSearch(queries: string | string[], opts: { recency?: Re
   };
   const all = [...take("perplexity", pplx), ...take("ollama", web), ...take("wikipedia", wiki)];
   // Pages that share no word with the question are dropped.
-  return { hits: spread(relevantHits(all, list), opts.max ?? 12), providers, failed };
+  return { hits: spread(relevantHits(all, list), Math.min(opts.max ?? d.web_search_max_results, d.web_search_max_results)), providers, failed };
 }
