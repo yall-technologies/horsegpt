@@ -1,0 +1,3 @@
+-- Add-only (Dec 19 2026): raw.cpra_results_posts and raw.cpra_results_rows, built and applied by
+-- scripts/loaders/cpra/load.py from rodeocanada.com results posts (public WordPress feed).
+-- Also one new pipeline.sources row (cpra). Undo: UNDO_20261219_raw_cpra.sql.

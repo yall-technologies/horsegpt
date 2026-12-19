@@ -1,0 +1,24 @@
+# Runbook: how CPRA (Pro Rodeo Canada) results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: cpra
+name: CPRA Pro Rodeo Canada
+url: https://rodeocanada.com
+login: none
+steps:
+  - Read the site's public posts feed (wp-json/wp/v2/posts) for the yearly results categories
+    (85 = 2026 results, 76 = 2025 results; the category list is at wp-json/wp/v2/categories).
+  - Parse each post's results tables - event and round headers, then place, contestant (and stock), mark, money.
+  - One request at a time with a 1.5 second pause. robots.txt allows all.
+  - load.py adds new rows to raw.cpra_results_posts and raw.cpra_results_rows.
+pull:
+  script: pull.py
+  args: ["85", "76"]
+  resumable: false
+  max_minutes: 10
+records: posts.*.rows.*
+expected_fields: [event, place, contestant, mark]
+normal:
+  min_rows: 1
+markers:
+  sign_in: []
+  blocked: ["BLOCKED:"]
+fix_login: ""
