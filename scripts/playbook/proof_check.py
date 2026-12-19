@@ -53,13 +53,18 @@ def names(*diff: str) -> set[str] | None:
     return None if r.returncode else {f for f in r.stdout.split("\0") if f}
 
 
+def merge_base(a: str, b: str) -> str | None:
+    r = git("merge-base", a, b)
+    return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else None
+
+
 def verdict_problem(text: str, base: str = "origin/main") -> str | None:
     """The verdict must read 'VERIFIED for commit <sha>' for HEAD, or for an ancestor followed only by proof files.
     Files that changed after <sha> only because the base branch was merged in don't count. A file counts when it is
     one of the PR's own changes now (base...HEAD) or was one at the inspected commit (base...sha), so a merge of main
     (or CI's merge commit) keeps the verdict, while an edit, add, delete or revert of the PR's own files voids it,
-    and so does a merge that keeps old copies of files main changed. Not caught: a conflict in one of the PR's own
-    files resolved to the PR's side; the inspector reads such merges."""
+    and so does a merge that keeps old copies of files main changed, including the PR's own files (main changed one
+    of them, yet HEAD still holds the inspected copy: main's change was dropped, by -s ours or a one-sided conflict)."""
     m = re.match(r"^VERIFIED for commit ([0-9a-f]{7,40})\b", text.strip())
     if not m:
         return "inspector verdict must start with 'VERIFIED for commit <sha>'"
@@ -73,6 +78,12 @@ def verdict_problem(text: str, base: str = "origin/main") -> str | None:
         return f"code changed after the inspected commit {sha}; run the inspector again"
     if any(not f.startswith(PROOF_ONLY) for f in now - then):  # a merge that kept old copies of main's files
         return f"the branch now differs from {base} in files it didn't change at {sha}; merge {base} again cleanly"
+    mb_then, mb_now = merge_base(base, sha), merge_base(base, "HEAD")
+    main_moved = names(mb_then, mb_now) if mb_then and mb_now else None
+    if main_moved is None:
+        return f"could not find where {sha} and HEAD branch off {base}; check the base branch"
+    if any(not f.startswith(PROOF_ONLY) for f in (main_moved & then) - later):  # main's edit to a PR file dropped
+        return f"a merge dropped {base}'s changes to this PR's files; merge {base} again cleanly"
     return None
 
 
@@ -118,8 +129,10 @@ def proof_file_problems(base: str, branch: str) -> list[str]:
     """Evidence is append-only: a proof file on the base branch never changes, and a PR adds only its own record
     (<playbook>/<branch>.yaml) or backfill records (<playbook>/backfill-*.yaml)."""
     out = []
-    parts = git("diff", "--name-status", "-z", "--no-renames", f"{base}...HEAD", "--", ".blueprint/proof").stdout
-    fields = parts.split("\0")
+    r = git("diff", "--name-status", "-z", "--no-renames", f"{base}...HEAD", "--", ".blueprint/proof")
+    if r.returncode:
+        return [f"proof: git can't compare {base} with HEAD"]
+    fields = r.stdout.split("\0")
     for status, path in zip(fields[0::2], fields[1::2], strict=False):  # -z ends with a NUL
         name = path.rsplit("/", 1)[-1]
         if status[0] != "A":
