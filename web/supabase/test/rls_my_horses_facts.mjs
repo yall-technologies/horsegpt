@@ -40,6 +40,8 @@ await check("a registry date never replaces the member's; both shown (ST-038); i
   assert((await val(h, "foal_year")) === "2019", "member value changed");
   assert((await offer(h, "color", "Sorrel", "registry")).state === "shown", "empty field not filled");
   await as("authenticated", a);
+  const seen = await one(`select foal_year, unclaimed_since from horsegpt.animals where id = $1`, [h]);
+  assert(seen && seen.foal_year === 2019, "the owner can't read the facts panel's columns");
   await mustFail(`update horsegpt.animals set color = 'Bay' where id = $1`, [h], /HG_LOCKED/);
   await mustFail(`select horsegpt.fact_offer($1, 'color', 'Bay', 'member')`, [h], /HG_LOCKED/);
   await mustFail(`select horsegpt.fact_offer($1, 'color', 'Bay', 'registry')`, [h], /HG_STAFF_ONLY/);

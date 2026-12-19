@@ -21,6 +21,8 @@
 -- D6: a horse may have no owner only while it is unclaimed.
 alter table horsegpt.animals add column if not exists unclaimed_since timestamptz;
 alter table horsegpt.animals add constraint animals_owner_or_unclaimed check (owner_id is not null or unclaimed_since is not null);
+-- Members read animals by named columns; the facts panel needs to know a page is unclaimed.
+grant select (unclaimed_since) on horsegpt.animals to authenticated;
 alter table horsegpt.animals alter column owner_id drop not null;
 
 create or replace function horsegpt.animals_add_owner_tie() returns trigger

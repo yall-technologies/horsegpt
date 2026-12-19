@@ -27,3 +27,9 @@ export { PublicCardPage, publicCardMetadata } from "./components/public-card-pag
 export { PublicSearchPage, publicSearchMetadata } from "./components/public-search-page";
 export { ChipPage, chipMetadata } from "./components/chip-page";
 export { syncRoute } from "./services/sync-route";
+export { MyHorsesAdminPage, myHorsesAdminMetadata } from "./components/admin/overview-page";
+export { PresetsAdminPage, presetsAdminMetadata } from "./components/admin/lists-page";
+export { WordsAdminPage, wordsAdminMetadata } from "./components/admin/words-page";
+export { FixesAdminPage, fixesAdminMetadata } from "./components/admin/fixes-page";
+export { ChipsAdminPage, chipsAdminMetadata } from "./components/admin/chips-page";
+export { ViewAsAdminPage, viewAsAdminMetadata } from "./components/admin/view-as-page";

@@ -15,7 +15,7 @@ export async function factsFor(animalId: string, canEdit: boolean) {
     sb.from("horse_field_locks").select("field,source").eq("animal_id", animalId),
     sb.from("fact_fields").select("field,label"),
     sb.from("animal_parentage").select("side,parent_name,parent_animal_id,parent_registry_id").eq("animal_id", animalId).in("side", [...SIDES]),
-    sb.from("animals").select("owner_id,unclaimed_since,name,barn_name,breed,sex,color,foal_year,foaled_on,sire,dam,markings,registry_ref,lives_at_text").eq("id", animalId).maybeSingle(),
+    sb.from("animals").select("owner_id,unclaimed_since,name,barn_name,breed,sex,color,foal_year,foaled_on,sire,dam,markings,registry_ref").eq("id", animalId).maybeSingle(),
     sb.from("feature_switches").select("enabled").eq("key", "my_horses_parent_pages_on").maybeSingle(),
   ]);
   const labels = Object.fromEntries(((fields.data ?? []) as { field: string; label: string }[]).map((f) => [f.field, f.label]));

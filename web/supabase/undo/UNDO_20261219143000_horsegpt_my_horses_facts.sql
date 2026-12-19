@@ -10,6 +10,7 @@ begin
   values (new.id, new.owner_id, 'owner', 'manage', 'active', current_date, 'user', new.owner_id, now());
   return new;
 end $$;
+revoke select (unclaimed_since) on horsegpt.animals from authenticated;
 drop policy if exists locked_fields_read on horsegpt.locked_fields;
 drop policy if exists fact_source_rank_read on horsegpt.fact_source_rank;
 drop policy if exists fact_fields_read on horsegpt.fact_fields;
