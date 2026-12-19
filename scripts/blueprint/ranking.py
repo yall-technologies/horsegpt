@@ -250,6 +250,15 @@ APPS: dict[str, dict] = {
         top=("(the frame every screen sits in)", 0),
         why="Side menu, top bar, tab bar, public page frame, offline and install; composes every other app.",
     ),
+    "app-store": dict(
+        kind="platform",
+        kinnon=3,
+        demand=2,
+        risk=2,
+        needed=2,
+        top=("(app directory inside HorseGPT)", 0),
+        why="Browse, install and pin mini-apps; review queue. Outside sellers come through the Marketplace.",
+    ),
     "trust-safety": dict(
         kind="platform",
         kinnon=5,

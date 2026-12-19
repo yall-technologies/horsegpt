@@ -8,6 +8,7 @@ from datetime import datetime, UTC
 from pathlib import Path
 
 from mini_apps import mini_app_of
+from notes import NOTES
 from order import DONE, ORDER, NOT_REFACTORED
 from ranking import APPS, ranked, score
 
@@ -89,6 +90,7 @@ def main() -> None:
                 if name in APPS
                 else []
             ),
+            *(["    notes:"] + [f"      - {q(n)}" for n in NOTES[name]] if name in NOTES else []),
             f"    files: {len(files)}",
             f"    code_files: {sum(1 for f, _ in files if f.endswith(CODE))}",
             f"    code_lines: {sum(s for _, s in files)}",

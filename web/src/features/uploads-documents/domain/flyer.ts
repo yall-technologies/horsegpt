@@ -28,11 +28,6 @@ export const FlyerReadSchema = z.object({
 });
 export type FlyerRead = z.infer<typeof FlyerReadSchema>;
 
-// Starts with the same words as the papers reader so the test stand-in knows it is a file read.
-export const FLYER_SYSTEM = `You read horse papers for HorseGPT. This file is an event flyer, prize list or show bill.
-Fill the schema from this one file only. Copy names, dates, fees and places exactly as printed; anything not printed is null (never guess).
-Dates as YYYY-MM-DD. Money in dollars as plain numbers. List every class with its fee and added money.
-Never copy street addresses of private people, card numbers or bank details.`;
 
 const ymd = (s: string | null | undefined) => (s && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) ? s : null);
 const clip = (s: string | null | undefined, n: number) => (s ? s.replace(/\s+/g, " ").trim().slice(0, n) || null : null);

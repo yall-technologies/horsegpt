@@ -20,6 +20,7 @@ import { r6Mode, r6Gate, rpcR6 } from "./mock-data-r6.mjs";
 import { handleR7 } from "./mock-data-r7.mjs";
 import { r8Route, seedR8 } from "./mock-data-r8.mjs";
 import { ago, day, merge, seedResults } from "./mock-seed-results.mjs";
+import { seedHeld } from "./mock-held-rows.mjs"; // settings, phone countries, prompts from the held change files
 
 import { w2a } from "./mock-w2a.mjs"; // wave 2 group a: barn team, chores, reminders, calendar link
 import { w2cMock } from "./mock-w2c.mjs"; // wave 2 group c: vitals, medicine plans, alerts, expenses
@@ -100,6 +101,7 @@ function seedAll() {
   seedE(ME);
   seedPlans();
   seedR8();
+  seedHeld();
   r6Mode("normal");
 }
 seedAll();

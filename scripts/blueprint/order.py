@@ -47,6 +47,12 @@ PHASES: list[tuple[str, str, list[str]]] = [
         "Ranked 25 to 27, plus shared test tooling.",
         ["tools", "travel-hauling", "cattle-stock", "test-tooling"],
     ),
+    (
+        "7 App Store",
+        "After Phase 6, once every app has its manifest.ts and features/catalog.ts lists them all"
+        " (Kinnon, Dec 19 03:03).",
+        ["app-store"],
+    ),
 ]
 
 ORDER: list[tuple[str, str]] = [(app, f"Phase {phase}: {why}") for phase, why, apps in PHASES for app in apps]
@@ -94,6 +100,16 @@ DONE: dict[str, str] = {
         "refactored Dec 19, 2026: web/src/features/trust-safety (legal pages, help, reports, blocks, who has me);"
         " eslint + boundaries + client doors pass, 0 type errors in its files, unit tests 762/762, next build passes."
         " privacy/terms redirects and loading screens stay as route files."
+    ),
+    "chat-ai": (
+        "refactored Dec 19, 2026 (Phase 2, side branch wip/phase2-chat-ai): web/src/features/chat-ai with two doors;"
+        " AI gateway in src/core/ai (LLMProviderPort, SSRF block, prompts and live settings read from the database)."
+        " Held change files wait for the database history cleanup."
+    ),
+    "uploads-documents": (
+        "refactored Dec 19, 2026 (Phase 2, side branch wip/phase2-chat-ai): web/src/features/uploads-documents with"
+        " two doors, 0 type errors, scoped eslint clean, unit tests 771/771; review builder split into"
+        " domain/proposal; reader prompts in held change file 20261219060000; extract-upload server function retired."
     ),
     "invites-affiliates": (
         "refactored Dec 19, 2026: web/src/features/invites-affiliates;"

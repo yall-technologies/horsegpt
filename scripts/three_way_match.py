@@ -3,8 +3,13 @@
 Read-only. Exits 1 on any miss so the job turns red and alerts.
 Needs (GitHub secrets): VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_TEAM_ID, SUPABASE_DB_URL_READONLY.
 Check 3 (a fresh database built from the files equals live) is added once the clean baseline exists."""
-import json, os, re, subprocess, sys, urllib.request
-from datetime import datetime, timezone
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.request
+from datetime import datetime, UTC
 
 MIG_DIR = "web/supabase/migrations"
 misses: list[str] = []
@@ -25,9 +30,16 @@ def live_sha() -> str | None:
     token, project, team = env("VERCEL_TOKEN"), env("VERCEL_PROJECT_ID"), env("VERCEL_TEAM_ID")
     if not (token and project and team):
         return None
-    url = f"https://api.vercel.com/v6/deployments?projectId={project}&teamId={team}&target=production&state=READY&limit=1"
+    url = (
+        f"https://api.vercel.com/v6/deployments?projectId={project}&teamId={team}"
+        "&target=production&state=READY&limit=1"
+    )
+    if not url.startswith("https://api.vercel.com/"):  # fixed https host only
+        raise ValueError("unexpected Vercel URL")
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
-    dep = json.load(urllib.request.urlopen(req, timeout=30))["deployments"][0]
+    https_only = urllib.request.build_opener(urllib.request.HTTPSHandler)  # no file: or other schemes
+    with https_only.open(req, timeout=30) as resp:
+        dep = json.load(resp)["deployments"][0]
     meta = dep.get("meta", {})
     if meta.get("githubCommitRef") != "main":
         misses.append(f"live build {dep['uid']} came from '{meta.get('githubCommitRef') or 'a hand deploy'}', not main")
@@ -43,17 +55,19 @@ def live_versions() -> list[str] | None:
     if not url:
         return None
     out = subprocess.check_output(
-        ["psql", url, "-At", "-c", "select version from supabase_migrations.schema_migrations order by version"], text=True)
+        ["psql", url, "-At", "-c", "select version from supabase_migrations.schema_migrations order by version"],
+        text=True,
+    )
     return [v for v in out.split() if v]
 
 
 def main() -> int:
     m = main_sha()
-    l = live_sha()
-    if l and l != m:
-        misses.append(f"live runs {l[:7]}, main is {m[:7]}")
+    live_commit = live_sha()
+    if live_commit and live_commit != m:
+        misses.append(f"live runs {live_commit[:7]}, main is {m[:7]}")
     files, live = file_versions(), live_versions()
-    now = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+    now = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
     for v in files:
         if v > now:
             misses.append(f"change file {v} is dated in the future")
@@ -61,8 +75,11 @@ def main() -> int:
         if files != live:
             missing_live = [v for v in files if v not in live]
             missing_file = [v for v in live if v not in files]
-            misses.append(f"files vs live list differ: {len(missing_live)} files not applied, {len(missing_file)} live entries with no file")
-    print(json.dumps({"main": m[:7], "live": (l or "UNKNOWN")[:7], "files": len(files),
+            misses.append(
+                f"files vs live list differ: {len(missing_live)} files not applied,"
+                f" {len(missing_file)} live entries with no file"
+            )
+    print(json.dumps({"main": m[:7], "live": (live_commit or "UNKNOWN")[:7], "files": len(files),
                       "live_list": None if live is None else len(live), "misses": misses}, indent=1))
     return 1 if misses else 0
 

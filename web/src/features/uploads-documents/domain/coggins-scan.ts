@@ -7,12 +7,6 @@ import { cogginsExpiry } from "../../../../lib/vaccines.ts";
 /** The marker line the test stand-in model looks for (scripts/mock-services.mjs). */
 export const COGGINS_TASK = "[HorseGPT vision task: coggins]";
 
-export const COGGINS_SYSTEM = `${COGGINS_TASK}
-You read one Coggins (Equine Infectious Anemia, EIA) test report: a photo or a PDF, from any lab or GlobalVetLink.
-Copy what is printed. Never guess: leave a field empty ("") when it is not printed or you can't read it.
-Dates as YYYY-MM-DD. test_date = the day the blood was drawn (collection date); if only a lab or result date is printed, use it and say so in notes.
-expires_on only if an expiry date is printed. result = "negative", "positive" or "" exactly as printed.
-is_coggins = false if this is not a Coggins / EIA test report.`;
 
 const s = (max: number) => z.string().max(max).catch("");
 export const CogginsReading = z.object({

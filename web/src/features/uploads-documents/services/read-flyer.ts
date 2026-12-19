@@ -1,7 +1,8 @@
 import "server-only";
 import type { ModelMessage } from "@core/ai/sdk-types";
 import { readStructured } from "@core/ai";
-import { FLYER_SYSTEM, FlyerReadSchema, type FlyerRead } from "../domain/flyer";
+import { livePrompt } from "@core/ai/prompts";
+import { FlyerReadSchema, type FlyerRead } from "../domain/flyer";
 import { pdfWords } from "./pdf-words";
 import { IMAGE_TYPES } from "../domain/uploads-ai-shared";
 
@@ -21,7 +22,7 @@ export async function readFlyer(file: { name: string; type: string }, bytes: Uin
     content = [intro, { type: "file", data: bytes, mediaType: file.type.startsWith("image/") ? file.type : IMAGE_TYPES[ext] ?? "image/jpeg" }];
   }
   try {
-    const { output } = await readStructured({ system: FLYER_SYSTEM, messages: [{ role: "user", content }], schema: FlyerReadSchema });
+    const { output } = await readStructured({ system: await livePrompt("uploads.flyer"), messages: [{ role: "user", content }], schema: FlyerReadSchema });
     const parsed = FlyerReadSchema.safeParse(output);
     return parsed.success ? { read: parsed.data, error: null } : { read: null, error: "The model's answer didn't fit the form" };
   } catch (e) {

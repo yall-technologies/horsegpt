@@ -64,15 +64,6 @@ export type FactRead = z.infer<typeof Fact>;
 export type PlacingRead = z.infer<typeof Placing>;
 
 
-export const EXTRACT_SYSTEM = `You read horse papers for HorseGPT. Fill the schema from this one file only.
-Rules: copy names, numbers and dates exactly as printed. Anything you cannot read is null (never guess).
-Give every value a confidence from 0 to 1 and the place on the page you read it.
-Pedigree paths: S sire, D dam, SS sire's sire, SD sire's dam, DS dam's sire, DD dam's dam, then 3 letters for great-grandparents.
-For earnings reports, list every placing row and the totals as printed.
-People: names only. Never copy street addresses, phone numbers, emails, card or bank numbers.
-Owner and breeder: only a name printed AS the owner or breeder (e.g. "Owner:", "Recorded owner", "Bred by", "Breeder").
-A contact, manager, agent, standing-at or "call ..." name on an ad, flyer or sale page is NOT the owner: leave it out.
-If the photo is blurry, cut off or dark, set readable false and give a short retake tip.`;
 
 
 export type FileInfo = { name: string; kind: "photo" | "pdf" | "video" | "sheet" | "other"; size: number; pages?: number | null; path?: string | null };

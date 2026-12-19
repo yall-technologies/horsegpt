@@ -1,7 +1,8 @@
 import "server-only";
 import type { ModelMessage } from "@core/ai/sdk-types";
 import { readStructured } from "@core/ai";
-import { EXTRACT_SYSTEM, FileReadSchema, mergeReads, parseFileRead, repairFileRead, textChunks, type FileRead } from "../domain/extract-core";
+import { livePrompt } from "@core/ai/prompts";
+import { FileReadSchema, mergeReads, parseFileRead, repairFileRead, textChunks, type FileRead } from "../domain/extract-core";
 import { pdfWords } from "./pdf-words";
 import type { UploadFile } from "../domain/uploads-data-shared";
 import { IMAGE_TYPES, mediaOnly } from "../domain/uploads-ai-shared";
@@ -55,7 +56,7 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
     content = [intro, { type: "text", text: new TextDecoder().decode(bytes.slice(0, 200_000)) }];
   }
   const attempt = async (c: typeof content) => {
-    const { output, model } = await readStructured({ system: EXTRACT_SYSTEM, messages: [{ role: "user", content: c }], schema: FileReadSchema, repair: repairFileRead });
+    const { output, model } = await readStructured({ system: await livePrompt("uploads.extract"), messages: [{ role: "user", content: c }], schema: FileReadSchema, repair: repairFileRead });
     return { read: parseFileRead(output), model };
   };
   try {
@@ -79,7 +80,7 @@ async function readInPieces(file: UploadFile, chunks: string[], n: number, t0: n
     for (let i = next++; i < chunks.length; i = next++) {
       const text = `File name: ${file.name}, part ${i + 1} of ${chunks.length} of a ${n || "?"}-page PDF. Read this part and fill the schema; list every placing row in this part.`;
       try {
-        const r = await readStructured({ system: EXTRACT_SYSTEM, messages: [{ role: "user", content: [{ type: "text", text }, { type: "text", text: chunks[i] ?? "" }] }], schema: FileReadSchema, repair: repairFileRead });
+        const r = await readStructured({ system: await livePrompt("uploads.extract"), messages: [{ role: "user", content: [{ type: "text", text }, { type: "text", text: chunks[i] ?? "" }] }], schema: FileReadSchema, repair: repairFileRead });
         reads[i] = parseFileRead(r.output); model = r.model;
       } catch (e) { error = (e as Error).message; }
     }

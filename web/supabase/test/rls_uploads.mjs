@@ -1,12 +1,11 @@
 // Uploads and records: row-level security, review flow and reading-queue tests, run AS the signed-in role
-// ("authenticated" with a JWT subject) or as service_role where the worker is meant to run. Also unit-tests
-// the pure parts of the extract-upload edge function, and drives the function end to end with a fake
-// network that routes its calls into this database.
+// ("authenticated" with a JWT subject) or as service_role where a worker is meant to run. The old extract-upload
+// edge function (direct Gemini calls, no usage ledger) was retired Dec 19, 2026 on Kinnon's yes: uploads are read only
+// through core/ai. The reading-queue functions stay in the database until the history cleanup decides them.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_uploads.mjs
 import pg from "pg";
 import { existsSync, readFileSync } from "node:fs";
 import { randomUUID, createHash } from "node:crypto";
-import * as ex from "../functions/extract-upload/index.ts";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required");
@@ -133,94 +132,6 @@ async function clearQueue() {
   await asOwner();
   await db.query(`update horsegpt.extraction_jobs set status = 'done' where status in ('queued', 'running')`);
 }
-
-// ===========================================================================
-// edge function: pure parts
-// ===========================================================================
-await unit("edge: card numbers are blanked, other numbers kept", () => {
-  assert(ex.luhnOk("4111111111111111") && !ex.luhnOk("4111111111111112"), "luhn");
-  const r = ex.redactCardNumbers("Visa 4111 1111 1111 1111 paid; reg 6013271; phone 801-555-0100");
-  assert(r === "Visa [number removed] paid; reg 6013271; phone 801-555-0100", r);
-  const row = ex.redactRow({ field: "money.card_number", grp: "money", label: null, value: "4111111111111111", value_json: null,
-    unknown: false, confidence: 1, page: 1, box: null, region: null, quote: "4111 1111 1111 1111" });
-  assert(row.value === null && row.quote === null, "sensitive field kept");
-  const chip = ex.redactRow({ field: "horse.microchip", grp: "horse", label: null, value: "985112003456789", value_json: null,
-    unknown: false, confidence: 1, page: 1, box: null, region: null, quote: null });
-  assert(chip.value === "985112003456789", "microchip removed");
-  const js = ex.redactRow({ field: "money.note", grp: "money", label: null, value: null, value_json: { paid: 4111111111111111 },
-    unknown: false, confidence: 1, page: 1, box: null, region: null, quote: null });
-  assert(js.value_json === null || !JSON.stringify(js.value_json).includes("4111"), "card in json kept");
-});
-
-await unit("edge: model JSON is parsed, cleaned, UNKNOWN kept as unknown, never guessed", () => {
-  const tpl = [{ id: "t1", record_type: "registration_certificate", name: "AQHA Certificate of Registration",
-    fields: [{ field: "horse.reg_no", grp: "horse" }] }];
-  const raw = ex.parseModelJson("```json\n" + JSON.stringify({
-    kind: "registration_certificate", kind_confidence: 1.4, template: "AQHA Certificate of Registration",
-    report_date: "2019-13-40", retake_tip: "  ",
-    fields: [
-      { field: "Horse.Reg No", value: "6013271", confidence: 0.98, page: 1, box: { x: 0.1, y: 0.2, w: 0.3, h: 0.05 } },
-      { field: "sire.sire", group: "pedigree", value: "UNKNOWN", quote: "(1901)" },
-      { field: "", value: "dropped" },
-      { field: "x", group: "nonsense", value: 5, page: 0 },
-    ],
-    tags: [{ kind: "date", date: "2019-04-07" }, { kind: "date", date: "April" }, { kind: "place", place: "Fort Worth" }],
-  }) + "\n```");
-  const n = ex.normalizeResult(raw, tpl);
-  assert(n.kind === "registration_certificate" && n.kind_confidence === 1 && n.template_id === "t1", JSON.stringify(n));
-  assert(n.report_date === null && n.retake_tip === null, "bad date or blank tip kept");
-  assert(n.fields.length === 3, `fields ${n.fields.length}`);
-  assert(n.fields[0].field === "horse.reg_no" && n.fields[0].grp === "horse" && n.fields[0].box.w === 0.3, JSON.stringify(n.fields[0]));
-  assert(n.fields[1].unknown === true && n.fields[1].value === null && n.fields[1].quote === "(1901)", "UNKNOWN not kept");
-  assert(n.fields[2].grp === "other" && n.fields[2].value === "5" && n.fields[2].page === null, JSON.stringify(n.fields[2]));
-  assert(n.tags.length === 2, JSON.stringify(n.tags));
-  assert(ex.normalizeResult({ kind: "selfie" }, []).kind === "unknown", "unknown kind accepted");
-  let threw = false;
-  try { ex.parseModelJson("sorry, I cannot"); } catch { threw = true; }
-  assert(threw, "non-JSON accepted");
-});
-
-const extractedPath = "/mnt/project-files/design-reset/uploads/extracted.json";
-await unit("edge: Equi-Stat math check: the 48 HEAVENS SAKES runs add up to $77,407.40 and each year", () => {
-  if (!existsSync(extractedPath)) { console.log("      (extracted.json not present; synthetic data only)"); }
-  const e = existsSync(extractedPath) ? JSON.parse(readFileSync(extractedPath, "utf8")).equistat_pdf : null;
-  const runs = e ? e.results.map((r) => r.value) : [{ money: 10, date: "01/02/19" }, { money: 5.5, date: "03/04/19" }];
-  const life = e ? e.earnings_lifetime.value : 15.5;
-  const years = e ? e.earnings_by_year : { 2019: 15.5 };
-  const fields = [
-    ...runs.map((v, i) => ({ field: `results[${i}]`, grp: "results", value: null, value_json: v, unknown: false })),
-    { field: "earnings_lifetime", grp: "results", value: String(life), value_json: null, unknown: false },
-    { field: "earnings_by_year", grp: "results", value: null, value_json: years, unknown: false },
-  ];
-  const c = ex.checkEarnings(fields);
-  assert(c.ok === true && c.lifetime_ok === true && c.by_year_ok === true, JSON.stringify(c));
-  if (e) assert(c.runs === 48 && c.runs_total === 77407.4, JSON.stringify(c));
-  fields[0] = { ...fields[0], value_json: { ...fields[0].value_json, money: Number(fields[0].value_json.money) + 1 } };
-  const bad = ex.checkEarnings(fields);
-  assert(bad.ok === false && bad.lifetime_ok === false, "mismatch hidden");
-});
-
-await unit("edge: read modes, model request, auth and prompt", () => {
-  assert(ex.readMode("image/heic", 3e6) === "inline" && ex.readMode("application/pdf", 2e7) === "file_api", "modes");
-  assert(ex.readMode("video/mp4", 1e6) === "skip" && ex.readMode("text/csv", 100) === "text", "modes 2");
-  assert(ex.readMode("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", 100) === "skip", "excel");
-  const req = ex.modelRequest(ex.DEFAULT_API_URL, "k", "gemini-2.5-flash-lite", "p", { text: "x" });
-  assert(req.url === "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent", req.url);
-  assert(req.init.headers["x-goog-api-key"] === "k" && !req.url.includes("key="), "key in url");
-  assert(JSON.parse(req.init.body).generationConfig.responseMimeType === "application/json", "json mode");
-  let threw = false;
-  try { ex.modelRequest(ex.DEFAULT_API_URL, "k", "../../evil", "p", { text: "x" }); } catch { threw = true; }
-  assert(threw, "bad model name accepted");
-  assert(ex.isAuthorized("Bearer a-very-long-shared-secret", "a-very-long-shared-secret", "svc"), "secret refused");
-  assert(ex.isAuthorized("Bearer svc", undefined, "svc"), "service key refused");
-  assert(!ex.isAuthorized("Bearer nope", "a-very-long-shared-secret", "svc") && !ex.isAuthorized(null, "x", "svc"), "bad token ok");
-  assert(!ex.isAuthorized("Bearer short", "short", undefined), "short secret accepted");
-  assert(ex.bytesToBase64(new TextEncoder().encode("horse")) === "aG9yc2U=", "base64");
-  assert(ex.encodeStoragePath("u/a b#.pdf") === "u/a%20b%23.pdf", "path");
-  const p = ex.buildPrompt([{ id: "1", record_type: "coggins", name: "Coggins", fields: [{ field: "care.expires_on" }] }], "coggins");
-  assert(p.includes("care.expires_on") && p.includes("Never guess") && p.includes("card numbers"), "prompt");
-  assert(ex.modelText({ candidates: [{ content: { parts: [{ text: "{}" }] } }] }) === "{}", "model text");
-});
 
 // ===========================================================================
 // database
@@ -768,85 +679,6 @@ await check("cron kick: idle with an empty queue; no network extension locally m
   assert((await db.query(`select horsegpt.extraction_kick() k`)).rows[0].k === "no_net", "kicked without pg_net");
 });
 
-// The real edge function code, with its network calls routed into this database (service_role) and a fake model.
-function fakeNetwork(modelJson, calls) {
-  return async (input, init = {}) => {
-    calls.push(input);
-    const u = new URL(input);
-    if (u.pathname.startsWith("/rest/v1/rpc/")) {
-      assert(init.headers.Authorization === "Bearer svc-key" && init.headers["Content-Profile"] === "horsegpt", "rpc headers");
-      const name = u.pathname.split("/").pop();
-      const args = JSON.parse(init.body);
-      const keys = Object.keys(args);
-      await as("service_role", null);
-      const r = await db.query(`select * from horsegpt.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join(", ")})`,
-        keys.map((k) => (typeof args[k] === "object" && args[k] !== null ? JSON.stringify(args[k]) : args[k])));
-      const rows = name === "extraction_claim_next" ? r.rows : r.rows[0][name];
-      return new Response(JSON.stringify(rows), { status: 200 });
-    }
-    if (u.pathname.startsWith("/storage/v1/object/records/")) {
-      return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), { status: 200 });
-    }
-    if (u.hostname === "model.test") {
-      assert(init.headers["x-goog-api-key"] === "model-key", "model key header");
-      const body = JSON.parse(init.body);
-      assert(body.contents[0].parts[1].inline_data.mime_type === "image/jpeg", "file not sent inline");
-      if (modelJson === null) return new Response("overloaded", { status: 503 });
-      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(modelJson) }] } }] }), { status: 200 });
-    }
-    throw new Error("unexpected call " + input);
-  };
-}
-const fakeEnv = { supabaseUrl: "https://db.test", serviceKey: "svc-key", secret: "a-very-long-shared-secret",
-  apiUrl: "https://model.test/v1beta", apiKey: "model-key", model: "gemini-2.5-flash-lite", batch: 3 };
-
-await check("edge function end to end: reads the queued paper into fields; refuses a caller without the secret", async () => {
-  await asOwner();
-  await clearQueue();
-  const a = await member();
-  const up = await addUpload(a);
-  const calls = [];
-  const model = existsSync(extractedPath)
-    ? (() => {
-      const rp = JSON.parse(readFileSync(extractedPath, "utf8")).registration_paper;
-      return { kind: "registration_certificate", kind_confidence: 0.99, template: "AQHA Certificate of Registration",
-        fields: Object.entries(rp).filter(([k]) => !["unreadable", "document_type"].includes(k)).map(([k, v]) => ({
-          field: k, value: typeof v.value === "object" ? null : String(v.value), confidence: v.confidence, region: v.region,
-          quote: typeof v.provenance === "string" ? v.provenance.slice(0, 200) : null, page: 1 })) };
-    })()
-    : paperResult();
-  const denied = await ex.handle(new Request("https://fn.test", { method: "POST", headers: { Authorization: "Bearer wrong" } }), fakeEnv, fakeNetwork(model, calls));
-  assert(denied.status === 401 && calls.length === 0, "unauthorized call ran");
-  const res = await ex.handle(new Request("https://fn.test", { method: "POST", headers: { Authorization: "Bearer a-very-long-shared-secret" } }),
-    fakeEnv, fakeNetwork(model, calls));
-  const out = await res.json();
-  assert(res.status === 200 && out.done === 1 && out.failed === 0, JSON.stringify(out));
-  await as("authenticated", a);
-  const u = await db.query(`select status, kind_detected from horsegpt.uploads where id = $1`, [up]);
-  assert(u.rows[0].status === "needs_review" && u.rows[0].kind_detected === "registration_certificate", JSON.stringify(u.rows[0]));
-  const f = await db.query(`select field, value from horsegpt.upload_fields where upload_id = $1`, [up]);
-  const name = f.rows.find((r) => r.field === "horse.registered_name");
-  assert(f.rowCount >= 4 && name && name.value === "BRAZILLIONAIRE", `${f.rowCount} fields`);
-  if (existsSync(extractedPath)) {
-    const reg = f.rows.find((r) => r.field === "horse.reg_no");
-    assert(reg.value === "6013271" && f.rowCount === 29, `${f.rowCount} fields, reg ${reg && reg.value}`);
-  }
-});
-
-await check("edge function end to end: a model outage is retried later, not lost", async () => {
-  await asOwner();
-  await clearQueue();
-  const a = await member();
-  const up = await addUpload(a);
-  const res = await ex.handle(new Request("https://fn.test", { method: "POST", headers: { Authorization: "Bearer svc-key" } }),
-    fakeEnv, fakeNetwork(null, []));
-  const out = await res.json();
-  assert(out.failed === 1, JSON.stringify(out));
-  await asOwner();
-  const j = await db.query(`select status, attempts, error from horsegpt.extraction_jobs where upload_id = $1`, [up]);
-  assert(j.rows[0].status === "queued" && j.rows[0].attempts === 1 && /503/.test(j.rows[0].error), JSON.stringify(j.rows[0]));
-  assert(!/model-key|svc-key/.test(j.rows[0].error), "secret in error");
-});
 
 await db.end();
 console.log(`\n${passed} passed, ${failures.length} failed`);
