@@ -2,6 +2,8 @@ import { test, expect, type Page, type Browser } from "@playwright/test";
 import pg from "pg";
 import { randomUUID } from "node:crypto";
 import { checkA11y, signUpMember, sql } from "./helpers";
+// Days in the test barn's time zone (Chicago), not UTC: evening runs were a day ahead.
+const chicagoYmd = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 
 // Chat-first shortcuts (Wave 3): one sentence in chat gives a button that opens an already-filled screen.
 // Each message carries a "MOCKTOOL name {json}" marker so the stand-in model asks for that tool, like a real model would;
@@ -17,7 +19,7 @@ async function seed(fn: (q: (text: string, params?: unknown[]) => Promise<Record
     await fn(async (text, params = []) => (await c.query(text, params)).rows);
   } finally { await c.end(); }
 }
-const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const day = (n: number) => chicagoYmd(new Date(Date.now() + n * 86_400_000));
 
 type World = { tag: string; show: string; horse1: string; horse2: string; memberId: string; open4d: string; horseId: string; timerShift: string; gateShift: string; eventId: string };
 
