@@ -1,0 +1,3 @@
+-- Add-only (Dec 19 2026): raw.sgp_events_pull and raw.sgp_runs_pull, built and applied by
+-- scripts/loaders/sgp_events/load.py (create table if not exists + inserts that skip loaded rows).
+-- Undo: UNDO_20261219_raw_sgp_pull.sql.
