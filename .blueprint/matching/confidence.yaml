@@ -49,4 +49,4 @@ calibration:
   method: weekly random sample (match.audit_sample_weekly) of auto-links and suggestions reviewed by people;
           compare predicted percent to share actually right in 5-point bins; refit weights; log precision and recall
   alarm: audited precision of auto-links below match.audit_alarm_precision -> raise the line 0.01 and alert Admin
-  cold_start: until 500 reviewed pairs exist per entity kind, auto-link only on hard keys; scores still shown as suggestions
+  cold_start: until match.cold_start_pairs reviewed pairs exist per entity kind, auto-link only on hard keys; scores still shown as suggestions

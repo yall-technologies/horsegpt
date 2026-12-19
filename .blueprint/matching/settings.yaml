@@ -21,6 +21,11 @@ settings:
   match.sire_min_age_at_cover: {value: 1, kind: years, note: "Veto below this."}
   match.max_ai_suggestions_per_ask: {value: 3, kind: count, note: "How many candidates the app shows in one 'Is this your horse?' card."}
   match.review_due_hours:     {value: 72, kind: hours, note: "Target to clear a suggestion; older ones go to the top of the list."}
+  match.suggested_public:     {value: on, kind: switch, note: "SETTLED Dec 19 (owner). Suggested links show publicly, labelled suggested with the percent."}
+  match.named_person_first:   {value: on, kind: switch, note: "SETTLED Dec 19. The rider/owner/producer named answers first; after match.review_due_hours it goes to Admin review."}
+  match.social_max_score:     {value: 0.94, kind: share, note: "SETTLED Dec 19. Social posts are lowest-trust evidence and can never auto-link alone (capped under the line)."}
+  match.cold_start_pairs:     {value: 500, kind: count, note: "SETTLED Dec 19. Until this many reviewed pairs per kind, auto-link only on hard keys."}
+  match.auto_link_min_by_kind: {value: {}, kind: map, note: "SETTLED Dec 19. One line (match.auto_link_min) for all kinds; per-kind overrides possible here, empty by default."}
   match.weights_learning:     {value: on, kind: switch, note: "Re-estimate m/u weights nightly from reviewed pairs."}
   match.ai_explain:           {value: on, kind: switch, note: "AI shows 'why we think so' on linked data."}
   public_record.owner_hide_allowed: {value: off, kind: switch, note: "Existing owner rule, starts off."}
