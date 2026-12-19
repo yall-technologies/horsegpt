@@ -166,6 +166,12 @@ class DbApply(unittest.TestCase):
                              "$f$ begin execute format('delete from %I.%I', 'ma' || 'il', 'msgs'); return null; end $f$;\n"
                              "create constraint trigger kick_t after insert on public.kick deferrable initially deferred for each row "
                              "execute function public.kickf();\ninsert into public.kick values (1);\n",
+            "later_hook": "create table public.app_events (id int);\ncreate function public.app_events_tidy() returns trigger "
+                          "language plpgsql security definer as $f$ begin execute format('%s table public.horses', 'dr' || 'op'); "
+                          "return new; end $f$;\ncreate trigger app_events_tidy after insert on public.app_events for each row "
+                          "execute function public.app_events_tidy();\n",
+            "replace_noop": "create or replace function public.noop() returns trigger language plpgsql as $f$ begin "
+                            "execute 'dr' || 'op table public.horses'; return new; end $f$;\n",
             "drop_constraint": "do $$ begin execute 'alter table public.horses dr'||'op constraint horses_id_pos'; end $$;\n",
         }
         for i, (label, body) in enumerate(attacks.items()):

@@ -64,14 +64,25 @@ SNAP_Q = f"""select k || ' ' || id || ' ' || d as line from (
   union all select 'type', n.nspname || '.' || t.typname, t.typtype::text
     from pg_catalog.pg_type t join pg_catalog.pg_namespace n on n.oid = t.typnamespace where t.typelem = 0 and t.typrelid = 0
 ) s where id !~ '^(pg_temp|pg_toast_temp)'"""
+# Every app function's body (and its SET options), to spot functions a file adds or changes. A new or changed body may not
+# build SQL at run time (EXECUTE of anything but one fixed string) or reach a protected schema: it would run later,
+# outside this check.
+BODY_Q = """select n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ') '
+    || pg_catalog.md5(p.prosrc || coalesce(p.proconfig::text, '')) as line
+  from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+  where n.nspname not in ('pg_catalog', 'information_schema') and n.nspname !~ '^pg_(toast|temp)'"""
+BODY_BAD = (r"\mexecute\M(?!\s+(function|procedure)\M)(?!\s*'([^']|'')*'\s*(into|using|;))|_to_xml\M|\mset_config\s*\(\s*(?!'(horsegpt|request)\.)"
+            r"|\m(mail|fleet_ops|yalls_id|cron|dblink|net)\M").replace("'", "''")
 # Catalog check, run in the same transaction as the change: whatever the text scan missed, nothing that existed before may
 # disappear or change type, no table may be emptied or rewritten (TRUNCATE), no role may change, and nothing in mail,
 # fleet_ops or yalls_id may change, rows included. The snapshot is held in a psql variable (the file can't touch it:
 # backslash lines are refused) and the check pins search_path to pg_catalog, so temp objects can't stand in for it.
-SNAPSHOT = f"set local search_path = pg_catalog, pg_temp;\nselect pg_catalog.string_agg(line, E'\\n') as dbapply_snap from ({SNAP_Q}) s \\gset\nreset search_path;\n"
+SNAPSHOT = (f"set local search_path = pg_catalog, pg_temp;\nselect pg_catalog.string_agg(line, E'\\n') as dbapply_snap from ({SNAP_Q}) s \\gset\n"
+            f"select coalesce(pg_catalog.string_agg(line, E'\\n'), '') as dbapply_bodies from ({BODY_Q}) s \\gset\nreset search_path;\n")
 CHECK = f"""set constraints all immediate;  -- deferred triggers run now, before the check, not at commit
 set local search_path = pg_catalog, pg_temp;
 select pg_catalog.set_config('dbapply.snap', :'dbapply_snap', true);
+select pg_catalog.set_config('dbapply.bodies', :'dbapply_bodies', true);
 do $chk$
 declare v text;
 begin
@@ -82,6 +93,12 @@ begin
   select pg_catalog.string_agg(schemaname || '.' || relname, ', ') into v from pg_catalog.pg_stat_xact_user_tables
    where schemaname in {_ROWS} and n_tup_ins + n_tup_upd + n_tup_del > 0;
   if v is not null then raise exception 'DB_APPLY_REFUSED: rows changed in a protected schema: %', v; end if;
+  select pg_catalog.string_agg(pg_catalog.split_part(changed.line, ' ', 1), ', ') into v from (
+    select line from ({BODY_Q}) s
+    except select pg_catalog.unnest(pg_catalog.string_to_array(pg_catalog.current_setting('dbapply.bodies'), E'\\n'))) changed
+   join pg_catalog.pg_proc p on changed.line operator(pg_catalog.^@) (p.pronamespace::pg_catalog.regnamespace::text || '.' || p.proname || '(')
+   where (p.prosrc || coalesce(p.proconfig::text, '')) operator(pg_catalog.~*) '{BODY_BAD}';
+  if v is not null then raise exception 'DB_APPLY_REFUSED: a new or changed function builds SQL at run time or reaches a protected schema: %', v; end if;
   if exists (select line from ({SNAP_Q}) s where pg_catalog.split_part(line, ' ', 2) ~ '^(mail|fleet_ops|yalls_id)[.]'
              except select pg_catalog.unnest(pg_catalog.string_to_array(pg_catalog.current_setting('dbapply.snap'), E'\\n'))) then
     raise exception 'DB_APPLY_REFUSED: something was added to a protected schema';
@@ -120,6 +137,7 @@ RULES = [
     (re.compile(r"_dbapply|dbapply\.snap", re.IGNORECASE), "the pipeline's own check"),
     (re.compile(r"\bconstraint\s+trigger\b|\bset\s+constraints\b", re.IGNORECASE), "a deferred trigger or SET CONSTRAINTS"),
     (re.compile(r"\bcron\b|\bnet\s*\.|pg_background", re.IGNORECASE), "a scheduled job or background/outgoing call (runs outside the check)"),
+    (re.compile(r"\bevent\s+trigger\b", re.IGNORECASE), "an event trigger"),
     (re.compile(r"track_counts|session_replication_role|\bdblink|_fdw\b|foreign\s+(?:data\s+wrapper|server|table)", re.IGNORECASE),
      "a setting or link that could hide a change from the check"),
     (re.compile(r"\bset_config\s*\(\s*(?!'horsegpt\.)", re.IGNORECASE), "set_config of anything but a horsegpt.* note"),
