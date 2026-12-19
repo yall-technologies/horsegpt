@@ -75,6 +75,7 @@ class Refusals(unittest.TestCase):
                      "do $$ begin execute 'select 1'; end $$;",
                      ("create function public.f() returns int language sql as 'select 1';\nselect public.f();\n"
                       "create or replace function public.f() returns int language sql as 'select 2';"),
+                     "create function public.g() returns int language sql as 'select 1';\ncreate or replace function g() returns int language sql as 'select 2';",
                      "create function public.f() returns bigint language sql as E'select nex\\164val(''public.s''::regclass)';"):
             with self.assertRaises(self.mod.Refused, msg=text):
                 self.mod.refuse_destructive("f.sql", text)

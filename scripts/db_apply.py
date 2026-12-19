@@ -151,7 +151,7 @@ def refuse_destructive(name: str, text: str) -> None:
     for m in DO_BODY.finditer(clean):  # a DO block runs right away: no EXECUTE at all inside one (a trigger's call aside)
         if DO_EXECUTE.search(m.group(2)):
             raise Refused(f"{name} line {clean.count(chr(10), 0, m.start()) + 1}: refused, EXECUTE inside a DO block")
-    made = [n.lower().replace('"', "") for n in FN_MADE.findall(clean)]
+    made = [n.lower().replace('"', "").rsplit(".", 1)[-1] for n in FN_MADE.findall(clean)]  # by bare name: any schema, any args
     twice = sorted({n for n in made if made.count(n) > 1})
     if twice:  # define once: a body swapped later in the same file could run first and hide what it did
         raise Refused(f"{name}: refused, function created more than once in one file: {', '.join(twice)}")
