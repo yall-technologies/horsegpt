@@ -2673,7 +2673,8 @@
    "created_at",
    "updated_at",
    "hidden_at",
-   "hidden_by"
+   "hidden_by",
+   "members_only"
   ],
   "price_changes": [
    "id",
@@ -17279,6 +17280,14 @@
     "required": [
      "p_profile"
     ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "social_post_members_only_default": [
+   {
+    "args": [],
+    "required": [],
     "returns": "value",
     "type": "boolean"
    }
