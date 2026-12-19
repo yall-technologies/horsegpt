@@ -12,6 +12,8 @@ const jobs = new Map<string, Job>();
 const listeners = new Set<() => void>();
 let snapshot: QueuedPost[] = [];
 let onLanded: (() => void) | null = null;
+// A post that lands before the feed is listening (fast signal) still gets its refresh once the feed mounts.
+let missedLanding = false;
 
 function emit() {
   snapshot = [...jobs.values()].map(({ id, preview, state, error }) => ({ id, preview, state, error }));
@@ -41,7 +43,7 @@ async function run(job: Job): Promise<void> {
     if (!res.ok) throw new Error(data.error ?? "The post didn't send. Check your signal and try again.");
     jobs.delete(job.id);
     emit();
-    onLanded?.();
+    if (onLanded) onLanded(); else missedLanding = true;
   } catch (err) {
     job.state = "failed";
     job.error = err instanceof Error ? err.message : "The post didn't send. Try again.";
@@ -56,7 +58,10 @@ export function queuePost(id: string, preview: string, form: FormData, big: File
 }
 export function retryPost(id: string) { const j = jobs.get(id); if (j && j.state === "failed") void run(j); }
 export function discardPost(id: string) { jobs.delete(id); emit(); }
-export function whenPostLands(fn: (() => void) | null) { onLanded = fn; }
+export function whenPostLands(fn: (() => void) | null) {
+  onLanded = fn;
+  if (fn && missedLanding) { missedLanding = false; fn(); }
+}
 
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 const EMPTY: QueuedPost[] = [];
