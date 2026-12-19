@@ -1,8 +1,8 @@
-locked_at: 2026-12-19 18:27 UTC
-approval: Kinnon's request cmsg_01WW137n9H7GCZqBpA7dWu7D8bxN6XJNUfNCMeCyy5hwC9 and
-  cmsg_01WW137n9H7GCZqBpA7dWu7DSwKakEpHuVKykiLV8sDehq (Dec 19 17:56-18:06 UTC); first
-  version, his review of the steps pending
-sync: 1
+locked_at: 2026-12-19 21:25 UTC
+approval: 'Kinnon''s yes on the decision card cmsg_01WW137n9H7GCZqBpA7dWu7DKqCqVE5mQF5NNGC2e254xb
+  (Dec 19 21:24 UTC, ''Yes, approve both fixes''): playbooks v2, loaders covered,
+  inspector VERIFIED before any live apply, roadmap scripts under roadmap-change'
+sync: 2
 hashes:
   _template: ff22719a7558a13a626246f48905b80ae02aac655ecbde3280783b476d16b2b2
   ai-rule-change: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
@@ -10,8 +10,8 @@ hashes:
   db-change: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
   mini-app: c62e9342da4525ecefcab195757d6cdb4d4fb61ec5bc2159998ce5c6771948f1
   new-playbook: cfe0406ebd0a92a64960b73599ccdf16c1f8c7b1ab1316fd73ce60087f79f075
-  record-merge: c1e8e12d91250c1f8211d9fb01e98f45b16994f98d9e8f1aa0eb97ecbe382200
-  roadmap-change: 4132ba8b9d5b1d1cc80fd2acc955dcce109f4d1c67a463a75398335390333151
+  record-merge: 74d137e1f7bfb5f9ecf072d8cc69913e830dc30961aa129234fe133f932ace97
+  roadmap-change: 8d37820d5cbd5882608805e307b6067e06d6b889178ecd1f96899b625d3c78a7
   setting-change: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
-  site-load: a3ef25442a55aff60080fe0745e85ecdc0fb0f8d4d042a2e55ca3bce27a85ab8
+  site-load: 126f764ea5da88253768d8c68909371d7c3f22598194336815f6c9dd0ed9512b
   sport-event: 1d0b7b99946427035fa63d4f6522313be001ae5ca6c387669ba541e3a26b3e4b

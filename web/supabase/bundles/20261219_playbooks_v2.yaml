@@ -1,0 +1,15 @@
+# Playbooks v2: 1 add-only change file that loads the new playbook versions into the locked tables (sync 2).
+# Kinnon approved the playbook changes on decision card cmsg_01WW137n9H7GCZqBpA7dWu7DKqCqVE5mQF5NNGC2e254xb (Dec 19 21:24 UTC).
+# Needs bundle 20261219_playbooks_proof first. Covered by the standing full-auto message for add-only changes,
+# after the inspector says VERIFIED and a backup is taken.
+bundle: 20261219_playbooks_v2
+branch: blueprint/playbooks-v2
+apply_in_order:
+  - file: migrations/20261219212544_horsegpt_playbooks_sync_2.sql
+    does: loads playbook versions 2 of site-load, record-merge and roadmap-change (sync 2); earlier versions stay in history
+    undo: undo/UNDO_20261219212544_horsegpt_playbooks_sync_2.sql
+undo_in_order: [212544]
+before:
+  - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts
+after:
+  - three-way match green (SYNC-1); Admin Studio > Process proof shows site-load, record-merge and roadmap-change at version 2

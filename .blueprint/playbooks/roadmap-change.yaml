@@ -2,11 +2,11 @@
 # Locked (rule PB-1). Like an ADR: proposed, then accepted or rejected, never silently edited.
 id: roadmap-change
 title: Change the roadmap or a process
-version: 1
+version: 2
 purpose: The roadmap order and the playbooks change only through a logged change request, a PR and Kinnon's yes.
 owner: kinnon
 triggers:
-  paths: [".blueprint/roadmap/**", ".blueprint/playbooks/**"]
+  paths: [".blueprint/roadmap/**", ".blueprint/playbooks/**", "scripts/roadmap/**"]
   runtime: ["horsegpt.change_requests insert"]
 subject: pr
 checked_by: [ci, database]

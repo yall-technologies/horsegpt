@@ -1,7 +1,7 @@
 # Playbook: merge two records (people, horses, places, events) into one. Locked (rule PB-1).
 id: record-merge
 title: Merge two records into one
-version: 1
+version: 2
 purpose: Merges follow the matching rule pack, keep every source, can be undone and are logged.
 owner: kinnon
 triggers:
@@ -10,6 +10,7 @@ triggers:
 subject: record_merge
 checked_by: [ci, database, inspector]
 steps:
+  - { id: RM-8, name: "Inspector VERIFIED before any live apply: a merge rule, matching change or bulk merge reaches the live database only after the inspector's verdict names the commit being applied", who: inspector, when: before_merge, must_leave: [inspector_verdict], may_skip: false }
   - { id: RM-1, name: "Rule from the matching rule pack named (case id and score)", who: database, when: runtime, must_leave: [spec_link, audit_row], may_skip: false }
   - { id: RM-2, name: "Below the auto-merge score: a person decides on the Admin Studio match review list", who: database, when: runtime, must_leave: [audit_row], may_skip: "score is above the auto-merge line set on the admin panel" }
   - { id: RM-3, name: "Every source value kept with provenance; public-record facts stay visible", who: database, when: runtime, must_leave: [audit_row], may_skip: false }

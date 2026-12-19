@@ -7,6 +7,7 @@ import re
 from files import ROOT, WEB, app_code, caller_text_files, edge_code, read
 
 MIG = WEB / "supabase" / "migrations"
+BACKEND = WEB / "supabase" / "yalls-backend"  # results and records database (schemas records, pipeline)
 OUR_SCHEMA = r"\"?(horsegpt\w*|records|pipeline)\"?"
 DEF_FN = re.compile(r"create\s+(?:or\s+replace\s+)?function\s+" + OUR_SCHEMA + r"\.\"?(\w+)\"?\s*\(", re.I)
 DEF_TABLE = re.compile(
@@ -49,9 +50,9 @@ def statements(sql: str) -> list[str]:
 
 def _defined() -> tuple[set[str], set[str], list[str]]:
     fns, tables, stmts = set(), set(), []
-    for f in sorted(MIG.glob("*.sql")):
-        if not re.search(r"horsegpt|records|pipeline", f.name):
-            continue
+    mine = [f for f in sorted(MIG.glob("*.sql")) if re.search(r"horsegpt|records|pipeline", f.name)]
+    backend = [f for f in sorted(BACKEND.glob("*.sql")) if not f.name.upper().startswith("UNDO")]
+    for f in mine + backend:
         for st in statements(read(f)):
             stmts.append(st)
             fns |= {m[1] for m in DEF_FN.findall(st)}
