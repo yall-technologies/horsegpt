@@ -191,7 +191,8 @@ class Refusals(unittest.TestCase):
                      "alter type e rename value 'a' to 'b';", 'alter table t alter column "my col" type text;',
                      'create table U&"\\006dail".x (id int);', "grant all on all tables in schema mail to anon;",
                      "alter schema mail owner to x;", "select 1; \\! echo hi", "select 'dr'||'op table x' \\gexec",
-                     "set standard_conforming_strings = off;\nselect '\\' -- '; drop table x;"):
+                     "set standard_conforming_strings = off;\nselect '\\' -- '; drop table x;",
+                     "/* /* */ -- */ drop table public.x;"):
             with self.assertRaises(self.mod.Refused, msg=text):
                 self.mod.refuse_destructive("f.sql", text)
 
