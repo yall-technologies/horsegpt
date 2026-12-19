@@ -3,6 +3,7 @@ import type { Message } from "../services/list-messages";
 import type { ActionSwitches } from "../services/action-switches";
 import { MessageBubble } from "./message-bubble";
 import { chatObjects } from "../services/chat-objects";
+import { locationsFor } from "../services/locations-for";
 
 // The bubbles of one conversation (with their polls, checklists and event cards), oldest first, with older/newest paging. In a 1:1 chat `otherName` names the other
 // member and "Read" shows under your last message; in a group or team chat (otherName null) each bubble shows its sender.
@@ -11,7 +12,8 @@ export async function MessageList({ threadId, rows, page, before, otherName, oth
   otherReadAt: string | null; empty: string; links: Map<string, string>; on: ActionSwitches; translations?: Map<string, string>;
 }) {
   const now = new Date();
-  const objects = await chatObjects(rows.map((m) => m.id));
+  const ids = rows.map((m) => m.id);
+  const [objects, spots] = await Promise.all([chatObjects(ids), locationsFor(ids)]);
   const first = rows[0];
   const lastMineAt = [...rows].reverse().find((m) => m.from_me)?.sent_at ?? null;
   return (
@@ -27,7 +29,7 @@ export async function MessageList({ threadId, rows, page, before, otherName, oth
             const read = lastMine && otherReadAt && otherReadAt >= m.sent_at;
             return (
               <MessageBubble key={m.id} threadId={threadId} m={m} who={m.from_me ? "You" : otherName ?? m.sender_name}
-                showName={!otherName && !m.from_me} status={lastMine ? (read ? "Read" : "Sent") : null} links={links} on={on} now={now} translated={translations?.get(m.id)} object={objects.get(m.id)} />
+                showName={!otherName && !m.from_me} status={lastMine ? (read ? "Read" : "Sent") : null} links={links} on={on} now={now} translated={translations?.get(m.id)} object={objects.get(m.id)} spot={spots.get(m.id)} />
             );
           })}
         </ol>

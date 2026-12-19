@@ -25,6 +25,7 @@ export async function InboxPage({ searchParams }: { searchParams: Promise<{ tab?
         action={<span className="flex flex-wrap gap-2"><ButtonLink href="/messages/search" variant="secondary" icon="search">Search</ButtonLink>
           <ButtonLink href="/messages/saved" variant="secondary" icon="bookmark">Saved</ButtonLink>
           <ButtonLink href="/messages/scheduled" variant="secondary" icon="clock">Scheduled</ButtonLink>
+          <ButtonLink href="/messages/checkin" variant="secondary" icon="shield">Check In</ButtonLink>
           <ButtonLink href="/messages/settings" variant="ghost" icon="settings">Settings</ButtonLink>
           <ButtonLink href="/messages/new" variant="primary" icon="plus" className="max-md:hidden">New message</ButtonLink></span>} />
       <ButtonLink href="/messages/new" variant="primary" icon="plus" className="mb-3 w-full md:hidden">New message</ButtonLink>

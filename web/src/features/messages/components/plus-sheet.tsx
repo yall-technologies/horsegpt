@@ -2,13 +2,14 @@ import Link from "next/link";
 import { Icon } from "@core/ui";
 import type { ActionSwitches } from "../services/action-switches";
 
-// The + sheet under the send box: poll, checklist, share an event (each hidden when Admin turns it off).
-export function PlusSheet({ threadId, on }: { threadId: string; on: Pick<ActionSwitches, "polls" | "checklists" | "eventsInChat"> }) {
+// The + sheet under the send box: poll, checklist, share an event, location (each hidden when Admin turns it off).
+export function PlusSheet({ threadId, on }: { threadId: string; on: Pick<ActionSwitches, "polls" | "checklists" | "eventsInChat" | "location"> }) {
   const items = [
     on.polls && { href: "poll", label: "Poll", icon: "filter" as const },
     on.checklists && { href: "checklist", label: "Checklist", icon: "check" as const },
     on.eventsInChat && { href: "event", label: "Share an event", icon: "calendar" as const },
-  ].filter((x): x is { href: string; label: string; icon: "filter" | "check" | "calendar" } => Boolean(x));
+    on.location && { href: "location", label: "Location", icon: "pin" as const },
+  ].filter((x): x is { href: string; label: string; icon: "filter" | "check" | "calendar" | "pin" } => Boolean(x));
   if (items.length === 0) return null;
   return (
     <details className="text-[14.5px]">

@@ -8,6 +8,9 @@ export type ChatObject = Poll | Checklist | EventCard;
 
 export const OBJECT_KINDS = ["poll", "checklist", "event"] as const;
 export type ObjectKind = (typeof OBJECT_KINDS)[number];
+// Everything the + sheet can open: the objects above, and a location.
+export const NEW_KINDS = [...OBJECT_KINDS, "location"] as const;
+export type NewKind = (typeof NEW_KINDS)[number];
 
 const KINDS = new Set<string>(OBJECT_KINDS);
 export const isChatObject = (x: unknown): x is ChatObject =>

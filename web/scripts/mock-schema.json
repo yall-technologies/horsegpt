@@ -7831,6 +7831,103 @@
     "type": "trigger"
    }
   ],
+  "checkin_close": [
+   {
+    "args": [
+     "p_id",
+     "p_ok"
+    ],
+    "required": [
+     "p_id",
+     "p_ok"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "checkin_ping": [
+   {
+    "args": [
+     "p_id",
+     "p_lat",
+     "p_lng"
+    ],
+    "required": [
+     "p_id",
+     "p_lat",
+     "p_lng"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "checkin_start": [
+   {
+    "args": [
+     "p_contact",
+     "p_due_at",
+     "p_mode",
+     "p_destination"
+    ],
+    "required": [
+     "p_contact",
+     "p_due_at"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "checkin_view": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "mine",
+     "member_name",
+     "contact_name",
+     "mode",
+     "destination",
+     "due_at",
+     "status",
+     "last_lat",
+     "last_lng",
+     "last_at"
+    ]
+   }
+  ],
+  "checkins_mine": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "contact_name",
+     "mode",
+     "destination",
+     "due_at",
+     "status"
+    ]
+   }
+  ],
+  "checkins_run": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "checklist_all_done": [
    {
     "args": [
@@ -8738,6 +8835,84 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "dm_location_share": [
+   {
+    "args": [
+     "p_thread",
+     "p_lat",
+     "p_lng",
+     "p_label",
+     "p_minutes",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_lat",
+     "p_lng"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_location_stop": [
+   {
+    "args": [
+     "p_message"
+    ],
+    "required": [
+     "p_message"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_location_update": [
+   {
+    "args": [
+     "p_message",
+     "p_lat",
+     "p_lng"
+    ],
+    "required": [
+     "p_message",
+     "p_lat",
+     "p_lng"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_locations_for": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "kind",
+     "lat",
+     "lng",
+     "label",
+     "expires_at",
+     "live",
+     "mine",
+     "updated_at"
+    ]
+   }
+  ],
+  "dm_locations_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "dm_mark_read": [

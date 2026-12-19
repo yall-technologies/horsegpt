@@ -2,21 +2,24 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { EmptyState, Icon } from "@core/ui";
 import { isUuid } from "../domain/is-uuid";
-import { OBJECT_KINDS, type ObjectKind } from "../domain/chat-object";
+import { NEW_KINDS, type NewKind } from "../domain/chat-object";
+import { liveLocationChoices } from "../services/live-location-choices";
+import { NewLocationForm } from "./new-location-form";
 import { findEvents } from "../services/find-events";
 import { NewObjectForm } from "./new-object-form";
 
 export const newObjectMetadata: Metadata = { title: "Send a poll, checklist or event" };
-const TITLE: Record<ObjectKind, string> = { poll: "New poll", checklist: "New checklist", event: "Share an event" };
+const TITLE: Record<NewKind, string> = { poll: "New poll", checklist: "New checklist", event: "Share an event", location: "Share location" };
 const MIN_CHARS = 2;
 
-// /messages/[id]/new/[kind]: make a poll or checklist, or find an event to share, then back to the conversation.
+// /messages/[id]/new/[kind]: make a poll or checklist, find an event to share, or share a location, then back to the
+// conversation.
 export async function NewObjectPage({ params, searchParams }: {
   params: Promise<{ id: string; kind: string }>; searchParams: Promise<{ q?: string; event?: string }>;
 }) {
   const { id, kind } = await params;
   const sp = await searchParams;
-  const k = OBJECT_KINDS.find((x) => x === kind);
+  const k = NEW_KINDS.find((x) => x === kind);
   const back = <Link href={`/messages/${isUuid(id) ? id : ""}`} className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Back to the conversation</Link>;
   if (!isUuid(id) || !k) return <div className="mx-auto max-w-[760px]">{back}</div>;
   const q = (sp.q ?? "").trim();
@@ -25,7 +28,8 @@ export async function NewObjectPage({ params, searchParams }: {
     <div className="mx-auto grid max-w-[760px] gap-3">
       <div>{back}</div>
       <h1 className="text-[24px]">{TITLE[k]}</h1>
-      {k !== "event" ? <NewObjectForm threadId={id} kind={k} />
+      {k === "location" ? <NewLocationForm threadId={id} choices={await liveLocationChoices()} />
+        : k !== "event" ? <NewObjectForm threadId={id} kind={k} />
         : isUuid(sp.event ?? "") ? <NewObjectForm threadId={id} kind="event" eventId={sp.event} />
         : (
           <>
