@@ -84,7 +84,7 @@ RULES = [
     (re.compile(r"\btruncate\b", re.IGNORECASE), "TRUNCATE"),
     (re.compile(NO_UNDO, re.IGNORECASE), "a call a rollback can't undo (id counters, other sessions, server files, slots, stats)"),
     (re.compile(r"\bcopy\s+(?:\(|[\w.\"]+\s*(?:\([^)]*\)\s*)?(?:to|from)\b)", re.IGNORECASE), "COPY (reads or writes outside the database)"),
-    (re.compile(r"\bexecute\b(?!\s+(?:on|function|procedure)\b)(?!\s*'(?:[^']|'')*'\s*(?:into|using|;))", re.IGNORECASE),
+    (re.compile(r"\bexecute\b(?!\s+on\b|\s+(?:function|procedure)\s+[\w.\"]+\s*\()(?!\s*'(?:[^']|'')*'\s*(?:into|using|;))", re.IGNORECASE),
      "SQL built at run time (EXECUTE of anything but one fixed string): write the statement out"),
     (re.compile(r"\bdo\s+(?:language\s+\w+\s+)?[eE]?'", re.IGNORECASE), "a DO block written as a string (use $$ ... $$)"),
     (re.compile(r"\bowner\s+to\b(?!\s+postgres\b)", re.IGNORECASE), "an ownership change to anyone but postgres"),

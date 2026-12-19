@@ -70,6 +70,8 @@ class Refusals(unittest.TestCase):
                      "do 'begin perform 1; end';", "alter schema app owner to anon;",
                      "select pg_catalog.setval('horsegpt.prompts_id_seq', 1, false);", "select setval(('yalls' || '_id.s')::regclass, 9);",
                      "select pg_terminate_backend(1);", "copy horsegpt.accounts to '/tmp/x';", "copy (select 1) to program 'id';",
+                     "do $$ declare function text := 'select 1'; begin execute function; end $$;",
+                     "do $$ declare procedure text := 'select 1'; begin execute procedure ; end $$;",
                      "create function public.f() returns bigint language sql as E'select nex\\164val(''public.s''::regclass)';"):
             with self.assertRaises(self.mod.Refused, msg=text):
                 self.mod.refuse_destructive("f.sql", text)
