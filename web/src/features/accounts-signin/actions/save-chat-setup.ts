@@ -3,7 +3,7 @@ import { splitBarnName } from "@/lib/horse-names";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import { slugify } from "@/lib/profiles";
+import { slugify } from "@features/social-feed";
 import { isState } from "@core/config/states";
 import { events as eventsOf, farmName } from "../domain/setup-helpers";
 import type { Answers, Ctx, RoleKey } from "../domain/setup-types";

@@ -4,7 +4,7 @@ import { getMe } from "@core/supabase/server";
 import { fileLinks, getVideo, paywall } from "@/lib/data/learn";
 import { courseHref, isUuid, providerLabel, topicLabel } from "@/lib/learn-core";
 import { EmptyState } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { AdminBar, BackLink, NotOnYet, OwnerBar } from "@/components/learn/parts";
 import { GateCard, MembershipBar, PriceChip, PriceForm } from "@/components/learn/pay";
 import { VideoEmbed } from "@/components/learn/video-embed";

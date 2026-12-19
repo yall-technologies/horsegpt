@@ -4,7 +4,7 @@ import { fileLinks, getCourse, getLesson, paywall } from "@/lib/data/learn";
 import { courseHref, lessonHref, plainText } from "@/lib/learn-core";
 import { Badge, EmptyState, Icon, buttonClass } from "@core/ui";
 import { ConfirmButton } from "@core/ui/confirm-button";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { BackLink, NotOnYet } from "@/components/learn/parts";
 import { ListenButton } from "@/components/learn/listen-button";
 import { BigPlayer } from "@/components/learn/big-player";

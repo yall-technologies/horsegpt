@@ -8,8 +8,8 @@ import { Tabs } from "@core/ui/tabs";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
-import { ActionForm } from "@/components/community/action-form";
-import { Select, TextInput } from "@/components/community/bits";
+import { ActionForm } from "@features/social-feed";
+import { Select, TextInput } from "@features/social-feed";
 import { SportResultSummary } from "@/components/community/sport-result-row";
 import { addSportResultAction, appealSportResultAction, disputeSportResultAction } from "./actions";
 

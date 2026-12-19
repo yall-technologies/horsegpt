@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { getPageState } from "@/lib/data/page-people";
-import { HORSE_ROLES, isRole } from "@/lib/people";
-import { AddSomeone } from "@/components/people/add-someone";
-import { SubPage } from "@/components/people/sub-page";
+import { getPageState } from "@features/social-feed/server";
+import { HORSE_ROLES, isRole } from "@features/social-feed";
+import { AddSomeone } from "@features/social-feed/server";
+import { SubPage } from "@features/social-feed";
 import { horseCtx } from "../ctx";
 
 export const metadata: Metadata = { title: "Add someone" };

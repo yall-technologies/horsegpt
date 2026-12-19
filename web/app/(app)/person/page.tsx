@@ -1,6 +1,3 @@
-import { redirect } from "next/navigation";
+import { PersonScreen } from "@features/social-feed/server";
 
-// No list at /person: people pages are found on Find people.
-export default function Page() {
-  redirect("/people");
-}
+export default PersonScreen;

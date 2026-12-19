@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getLines, getOpenChange, getPageState } from "@/lib/data/page-people";
+import { getLines, getOpenChange, getPageState } from "@features/social-feed/server";
 import { OwnerChangeForm } from "@/components/people/owner-change-form";
 import { ChangeStatus } from "@/components/people/change-status";
-import { FrozenBanner } from "@/components/people/people-lists";
-import { SubPage } from "@/components/people/sub-page";
+import { FrozenBanner } from "@features/social-feed";
+import { SubPage } from "@features/social-feed";
 import { ButtonLink, EmptyState } from "@core/ui";
 import { horseCtx } from "../ctx";
 

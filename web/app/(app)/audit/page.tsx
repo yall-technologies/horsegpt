@@ -9,7 +9,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Field, Select, TextArea } from "@/components/care/fields";
-import { ActionForm } from "@/components/community/action-form";
+import { ActionForm } from "@features/social-feed";
 import { AuditVote } from "@/components/community/audit-vote";
 import { EvidenceList } from "@/components/community/evidence-list";
 import { RepCard } from "@/components/community/rep-card";

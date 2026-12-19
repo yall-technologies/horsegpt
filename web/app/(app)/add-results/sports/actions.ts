@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { getMe } from "@core/supabase/server";
 import { appealSportResult, disputeSportResult, submitSportResult } from "@/lib/data/sport-results";
 import { isHttpUrl, isUploadSport } from "@/lib/sport-results-core";
-import type { ActionResult } from "@/components/community/action-form";
+import type { ActionResult } from "@features/social-feed";
 
 const txt = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max) || null;
 const uuid = (s: unknown) => (typeof s === "string" && /^[0-9a-f-]{36}$/i.test(s) ? s : null);

@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { wikiVote } from "../services/wiki-vote";
-import type { ActionResult } from "@/components/community/action-form";
+import type { ActionResult } from "@features/social-feed";
 import { back, uuid } from "../domain/wiki-actions-shared";
 
 // "Looks right" / "Looks wrong" / take it back. Votes are only counted; they never change a fact.

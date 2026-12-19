@@ -1,5 +1,5 @@
 "use client";
-import { PersonPicker } from "@/components/people/person-picker";
+import { PersonPicker } from "@features/social-feed";
 
 // Pick a coach by typing their name. The chosen member's public handle goes in the hidden "coach_handle" field.
 export function CoachPicker({ idPrefix, label = "Your coach" }: { idPrefix: string; label?: string }) {

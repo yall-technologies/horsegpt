@@ -2,10 +2,10 @@ import Link from "next/link";
 import { eventLabel } from "@/lib/event-status";
 import type { Metadata } from "next";
 import { classBoard, fanClasses, fanEvents, fantasyField, leaderboard, myPicks, type FanEvent } from "@/lib/data/fan";
-import { FANTASY_MAX_PICKS, scoreVsJudges } from "@/lib/groups-core";
-import { isUuid, ordinal } from "@/lib/social-core";
+import { FANTASY_MAX_PICKS, scoreVsJudges } from "@features/social-feed";
+import { isUuid, ordinal } from "@features/social-feed";
 import { Badge, Card, EmptyState, Icon, PageHeader, Tabs, cx } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { PickButton, ScoreForm } from "@/components/fan/forms";
 
 import { need } from "@core/data/need";

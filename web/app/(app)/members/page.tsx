@@ -1,6 +1,3 @@
-import { redirect } from "next/navigation";
+import { MembersScreen } from "@features/social-feed/server";
 
-// No list at /members: members are found on Find people.
-export default function Page() {
-  redirect("/people");
-}
+export default MembersScreen;

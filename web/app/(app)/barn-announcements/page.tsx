@@ -1,13 +1,13 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { announceBarns, announcements } from "@/lib/data/groups";
-import { audienceLabel } from "@/lib/groups-core";
-import { isUuid, timeAgo } from "@/lib/social-core";
+import { announceBarns, announcements } from "@features/social-feed/server";
+import { audienceLabel } from "@features/social-feed";
+import { isUuid, timeAgo } from "@features/social-feed";
 import { Badge, Card, EmptyState, PageHeader } from "@core/ui";
 import { BlockButton } from "@features/trust-safety";
-import { LoadFailed } from "@/components/social/states";
-import { AnnounceForm } from "@/components/groups/forms";
-import { ReportButton } from "@/components/groups/report-button";
+import { LoadFailed } from "@features/social-feed";
+import { AnnounceForm } from "./announce-form";
+import { ReportButton } from "@features/social-feed";
 
 import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Barn announcements" };

@@ -4,7 +4,7 @@ import { fileLinks, listVoiceNotes } from "@/lib/data/learn";
 import { formatSeconds } from "@/lib/learn-core";
 import { Badge, Card, EmptyState, PageHeader, buttonClass } from "@core/ui";
 import { ConfirmButton } from "@core/ui/confirm-button";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { LearnTabs, NotOnYet, SectionTitle } from "@/components/learn/parts";
 import { VoiceNotePlayer } from "@/components/learn/voice-note-player";
 import { VoiceRecorder } from "@/components/learn/voice-recorder";

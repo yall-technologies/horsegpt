@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { listPrefs } from "@/lib/data/social";
+import { listPrefs } from "@features/social-feed/server";
 import { EmptyState, Icon, PageHeader } from "@core/ui";
-import { PrefsForm } from "@/components/social/prefs-form";
-import { LoadFailed } from "@/components/social/states";
+import { PrefsForm } from "@features/social-feed";
+import { LoadFailed } from "@features/social-feed";
 
 export const metadata: Metadata = { title: "Notification settings" };
 

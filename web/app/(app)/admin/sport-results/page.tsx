@@ -4,8 +4,8 @@ import { sportResultQueue } from "@/lib/data/sport-results";
 import { PageHeader } from "@core/ui/page-header";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
-import { ActionForm } from "@/components/community/action-form";
-import { TextInput } from "@/components/community/bits";
+import { ActionForm } from "@features/social-feed";
+import { TextInput } from "@features/social-feed";
 import { SportResultSummary } from "@/components/community/sport-result-row";
 import { decideSportResultAction } from "./actions";
 

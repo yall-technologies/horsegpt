@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getLines, getPageState } from "@/lib/data/page-people";
-import { PeopleLists } from "@/components/people/people-lists";
-import { Flash } from "@/components/people/flash";
-import { SubPage } from "@/components/people/sub-page";
+import { getLines, getPageState } from "@features/social-feed/server";
+import { PeopleLists } from "@features/social-feed";
+import { Flash } from "@features/social-feed";
+import { SubPage } from "@features/social-feed";
 import { horseCtx } from "./ctx";
 
 export const metadata: Metadata = { title: "People and roles" };

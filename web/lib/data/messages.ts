@@ -1,5 +1,5 @@
 import "server-only";
-import { memberHandles } from "./handles";
+import { memberHandles } from "@features/social-feed/server";
 import { supabaseServer } from "@core/supabase/server";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 

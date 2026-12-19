@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { applyAsProducer, claimEvent, publishEvent, respondToDispute } from "@/lib/data/community";
-import type { ActionResult } from "@/components/community/action-form";
+import type { ActionResult } from "@features/social-feed";
 
 const uuid = (s: unknown) => (typeof s === "string" && /^[0-9a-f-]{36}$/i.test(s) ? s : null);
 const str = (f: FormData, k: string, max = 280) => String(f.get(k) ?? "").trim().slice(0, max);

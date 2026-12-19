@@ -1,9 +1,9 @@
 "use client";
 import { useActionState, useState } from "react";
-import { proposeChange, type ChangeState } from "@/lib/data/people";
-import { pct } from "@/lib/people";
+import { proposeChange, type ChangeState } from "@features/social-feed";
+import { pct } from "@features/social-feed";
 import { Badge, Button, ButtonLink, Card } from "@core/ui";
-import { PartyMark } from "./party-mark";
+import { PartyMark } from "@features/social-feed";
 
 // Sell or hand over (R10, R12, R27, R31, R32): every selling owner and the buyer say yes; nothing changes before.
 export function SellForm({ owners, what, page, back, today, leaseOpen, lien }: {

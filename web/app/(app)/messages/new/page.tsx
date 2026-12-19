@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { findRecipient, searchMembers } from "@/lib/data/messages";
-import { initials, isUuid, messageBlockedReason } from "@/lib/social-core";
+import { initials, isUuid, messageBlockedReason } from "@features/social-feed";
 import { Avatar, Button, EmptyState, Icon, PageHeader } from "@core/ui";
-import { StartMessage } from "@/components/social/composers";
-import { LoadFailed } from "@/components/social/states";
+import { StartMessage } from "@/components/social/message-composers";
+import { LoadFailed } from "@features/social-feed";
 
 export const metadata: Metadata = { title: "New message" };
 

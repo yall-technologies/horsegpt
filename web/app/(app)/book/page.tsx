@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { myBookings, openOffers } from "@/lib/data/bookings";
 import { KIND_LABEL, STATUS_LABEL, lengthText, priceText, whenText, type BookingKind } from "@/lib/booking-core";
 import { Badge, ButtonLink, Card, Icon, PageHeader, Tabs } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { setBookingStatus } from "./actions";
 
 export const metadata: Metadata = { title: "Book" };

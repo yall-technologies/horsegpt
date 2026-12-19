@@ -1,5 +1,52 @@
-// Social feed: server-only door (pages, layouts, server components, route handlers).
-// Scaffold: empty until its rebuild phase moves pages and loaders here.
+// Corral (social): server-only door (screens, loaders, the posts route).
 import "server-only";
 
-export {};
+export { CommunityFundraisersIdEditScreen, communityFundraisersIdEditMetadata } from "./community/screens/community-fundraisers-id-edit-page";
+export { CommunityFundraisersIdScreen, communityFundraisersIdMetadata } from "./community/screens/community-fundraisers-id-page";
+export { CommunityFundraisersIdThanksScreen, communityFundraisersIdThanksMetadata } from "./community/screens/community-fundraisers-id-thanks-page";
+export { CommunityFundraisersNewScreen, communityFundraisersNewMetadata } from "./community/screens/community-fundraisers-new-page";
+export { CommunityFundraisersScreen, communityFundraisersMetadata } from "./community/screens/community-fundraisers-page";
+export { CommunityMeetScreen } from "./community/screens/community-meet-page";
+export { CommunityScreen, communityMetadata } from "./community/screens/community-page";
+export { CommunityRescueIdEditScreen, communityRescueIdEditMetadata } from "./community/screens/community-rescue-id-edit-page";
+export { CommunityRescueIdScreen, communityRescueIdMetadata } from "./community/screens/community-rescue-id-page";
+export { CommunityRescueNewScreen, communityRescueNewMetadata } from "./community/screens/community-rescue-new-page";
+export { CommunityRescueScreen, communityRescueMetadata } from "./community/screens/community-rescue-page";
+export { FeedIdScreen, feedIdMetadata } from "./feed/screens/feed-id-page";
+export { FeedNewScreen, feedNewMetadata } from "./feed/screens/feed-new-page";
+export { FeedScreen, feedMetadata } from "./feed/screens/feed-page";
+export { GroupsSlugChatScreen, groupsSlugChatMetadata } from "./groups/screens/groups-slug-chat-page";
+export { GroupsSlugScreen, groupsSlugMetadata } from "./groups/screens/groups-slug-page";
+export { GroupsNewScreen, groupsNewMetadata } from "./groups/screens/groups-new-page";
+export { GroupsScreen, groupsMetadata } from "./groups/screens/groups-page";
+export { MeetScreen, meetMetadata } from "./meet/screens/meet-page";
+export { MembersHandleFollowersScreen, membersHandleFollowersMetadata } from "./people/screens/members-handle-followers-page";
+export { MembersHandleFollowingScreen, membersHandleFollowingMetadata } from "./people/screens/members-handle-following-page";
+export { MembersHandleScreen, membersHandleMetadata } from "./people/screens/members-handle-page";
+export { MembersScreen } from "./people/screens/members-page";
+export { PeopleScreen, peopleMetadata } from "./people/screens/people-page";
+export { PersonSlugScreen, personSlugMetadata } from "./people/screens/person-slug-page";
+export { PersonScreen } from "./people/screens/person-page";
+export { PostsIdScreen } from "./feed/screens/posts-id-page";
+export { PostsScreen } from "./feed/screens/posts-page";
+export { ProfilesSlugAnimalsNewScreen, profilesSlugAnimalsNewMetadata } from "./pages/screens/profiles-slug-animals-new-page";
+export { ProfilesSlugClaimScreen, profilesSlugClaimMetadata } from "./pages/screens/profiles-slug-claim-page";
+export { ProfilesSlugEditScreen, profilesSlugEditMetadata } from "./pages/screens/profiles-slug-edit-page";
+export { ProfilesSlugFollowersScreen, profilesSlugFollowersMetadata } from "./pages/screens/profiles-slug-followers-page";
+export { ProfilesSlugScreen, profilesSlugGenerateMetadata } from "./pages/screens/profiles-slug-page";
+export { ProfilesSlugPeopleLineScreen, profilesSlugPeopleLineMetadata } from "./pages/screens/profiles-slug-people-line-page";
+export { ProfilesSlugPeopleHistoryScreen, profilesSlugPeopleHistoryMetadata } from "./pages/screens/profiles-slug-people-history-page";
+export { ProfilesSlugPeopleNewScreen, profilesSlugPeopleNewMetadata } from "./pages/screens/profiles-slug-people-new-page";
+export { ProfilesSlugPeopleScreen, profilesSlugPeopleMetadata } from "./pages/screens/profiles-slug-people-page";
+export { ProfilesNewScreen, profilesNewMetadata } from "./pages/screens/profiles-new-page";
+export { ProfilesScreen, profilesMetadata } from "./pages/screens/profiles-page";
+export { postsPost } from "./posts/posts-route";
+export { memberHandles } from "./people/handles";
+export { getPageState, getNeedsMe, getLines, getHistory, getOpenChange, type NeedsItem, type PageRef, type ChangeLine, type HistoryRow } from "./pages/page-people";
+export { listNotifications, listPrefs, listMutes, whoHasMe, type Notification } from "./feed/social-data";
+export { call, announceBarns, announcements } from "./groups/groups-data";
+export { AddSomeone } from "./people/add-someone";
+export { findPeople, type FoundMember, type FoundPage } from "./pages/profiles-data";
+export { unreadCount } from "./settings/unread";
+export { LineManage } from "./pages/line-manage";
+export { HistoryList } from "./pages/history-list";

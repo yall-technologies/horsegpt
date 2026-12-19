@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getJob } from "@/lib/data/jobs";
 import { Badge, Button, Card, EmptyState, Icon, PageHeader } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { JobContactForm } from "@/components/jobs/contact-form";
 import { ReportJob } from "@/components/jobs/report-job";
 import { JOB_KIND_LABEL } from "@/components/jobs/kinds";

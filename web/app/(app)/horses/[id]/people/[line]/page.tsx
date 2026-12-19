@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { getLines, getPageState } from "@/lib/data/page-people";
-import { LineManage } from "@/components/people/line-manage";
-import { Flash } from "@/components/people/flash";
-import { SubPage } from "@/components/people/sub-page";
+import { getLines, getPageState } from "@features/social-feed/server";
+import { LineManage } from "@features/social-feed/server";
+import { Flash } from "@features/social-feed";
+import { SubPage } from "@features/social-feed";
 import { horseCtx } from "../ctx";
 
 export const metadata: Metadata = { title: "Manage person" };

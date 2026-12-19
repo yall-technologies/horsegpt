@@ -1,14 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getThread, listMessages, markRead, MESSAGES_PAGE } from "@/lib/data/messages";
-import { deleteMessageAction } from "@/lib/data/social-actions";
-import { initials, isUuid, messageBlockedReason, timeAgo } from "@/lib/social-core";
+import { deleteMessageAction } from "@/lib/data/message-actions";
+import { initials, isUuid, messageBlockedReason, timeAgo } from "@features/social-feed";
 import { Avatar, EmptyState, Icon, cx } from "@core/ui";
 import { BlockButton } from "@features/trust-safety";
 import { ConfirmButton } from "@core/ui/confirm-button";
-import { MessageComposer } from "@/components/social/composers";
-import { ReportSheet } from "@/components/social/report-sheet";
-import { LoadFailed } from "@/components/social/states";
+import { MessageComposer } from "@/components/social/message-composers";
+import { ReportSheet } from "@features/social-feed";
+import { LoadFailed } from "@features/social-feed";
 
 export const metadata: Metadata = { title: "Conversation" };
 

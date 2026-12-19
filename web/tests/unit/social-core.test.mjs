@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   appealText, initials, isAudience, isPostMediaType, isReaction, mediaKind, mediaName, messageBlockedReason, notificationHref,
   ordinal, parseAudience, splitHandles, timeAgo, AUDIENCES, NOTIF_CATEGORIES, REACTIONS,
-} from "../../lib/social-core.ts";
+} from "../../src/features/social-feed/domain/social-core.ts";
 
 const TEAM = "10000000-0000-4000-8000-000000000001";
 

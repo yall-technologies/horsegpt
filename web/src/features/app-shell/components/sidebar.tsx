@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { UNREAD_EVENT, latestUnread } from "@/components/social/unread-sync";
+import { UNREAD_EVENT, latestUnread } from "@features/social-feed";
 import { Icon } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
 import { AccountMenu, type ShellMe } from "./account-menu";

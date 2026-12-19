@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { getNeedsMe, type NeedsItem } from "@/lib/data/page-people";
-import { answerItem } from "@/lib/data/people";
-import { pct, roleName } from "@/lib/people";
+import { getNeedsMe, type NeedsItem } from "@features/social-feed/server";
+import { answerItem } from "@features/social-feed";
+import { pct, roleName } from "@features/social-feed";
 import { Button, Card, EmptyState, PageHeader } from "@core/ui";
-import { Flash } from "@/components/people/flash";
-import { PartyMark } from "@/components/people/party-mark";
+import { Flash } from "@features/social-feed";
+import { PartyMark } from "@features/social-feed";
 
 export const metadata: Metadata = { title: "Invites and requests" };
 

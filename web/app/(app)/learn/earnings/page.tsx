@@ -5,7 +5,7 @@ import { affiliateSummary, earningsSummary, myCreatorPlan, myEarnings, myPrices 
 import { money, monthlyWords, priceChip } from "@features/plans-billing";
 import { setCreatorPlan } from "../actions";
 import { Badge, Card, PageHeader, buttonClass } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { BackLink, NotOnYet, SectionTitle } from "@/components/learn/parts";
 
 export const metadata: Metadata = { title: "Your earnings" };

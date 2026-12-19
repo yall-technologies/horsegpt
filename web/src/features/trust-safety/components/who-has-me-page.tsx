@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { whoHasMe } from "@/lib/data/social";
+import { whoHasMe } from "@features/social-feed/server";
 import { Card, EmptyState, Icon, PageHeader } from "@core/ui";
-import { OptOutForm } from "@/components/social/opt-out-form";
-import { LoadFailed } from "@/components/social/states";
+import { OptOutForm } from "@features/social-feed";
+import { LoadFailed } from "@features/social-feed";
 
 const ROLE: Record<string, string> = { client: "Client", staff: "Staff", vet: "Vet", viewer: "Viewer", admin: "Team admin", manager: "Manager", farrier: "Farrier", trainer: "Trainer" };
 const day = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });

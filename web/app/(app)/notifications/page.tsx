@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { listNotifications, type Notification } from "@/lib/data/social";
-import { readAllAction } from "@/lib/data/social-actions";
-import { ACTION_CATEGORIES, NOTIF_CATEGORIES, notificationHref, timeAgo } from "@/lib/social-core";
+import { listNotifications, type Notification } from "@features/social-feed/server";
+import { readAllAction } from "@features/social-feed";
+import { ACTION_CATEGORIES, NOTIF_CATEGORIES, notificationHref, timeAgo } from "@features/social-feed";
 import { Badge, Button, EmptyState, Icon, PageHeader, Tabs, cx } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
-import { UnreadSync } from "@/components/social/unread-sync";
+import { LoadFailed } from "@features/social-feed";
+import { UnreadSync } from "@features/social-feed";
 
 export const metadata: Metadata = { title: "Notifications" };
 

@@ -4,7 +4,7 @@ import { getMe } from "@core/supabase/server";
 import { continueLearning, listCourses, priceTags, reviewQueue } from "@/lib/data/learn";
 import { GLOSSARY_QUIZ_ID, TOPICS, isTopic, lessonHref, topicLabel } from "@/lib/learn-core";
 import { ButtonLink, Card, EmptyState, PageHeader, cx } from "@core/ui";
-import { LoadFailed } from "@/components/social/states";
+import { LoadFailed } from "@features/social-feed";
 import { CourseCard, LearnTabs, NotOnYet, ProgressBar, SectionTitle } from "@/components/learn/parts";
 import { LearnIcon } from "@/components/learn/icons";
 

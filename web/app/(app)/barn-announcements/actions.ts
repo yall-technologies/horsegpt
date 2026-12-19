@@ -1,9 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { call } from "@/lib/data/groups";
-import { isUuid } from "@/lib/social-core";
-import { ANNOUNCE_BODY_MAX, ANNOUNCE_TITLE_MAX, isBarnAudience } from "@/lib/groups-core";
-import type { FormState } from "../groups/actions";
+import { call } from "@features/social-feed/server";
+import { isUuid } from "@features/social-feed";
+import { ANNOUNCE_BODY_MAX, ANNOUNCE_TITLE_MAX, isBarnAudience } from "@features/social-feed";
+import type { GroupFormState as FormState } from "@features/social-feed";
 
 // Barn owner or manager sends one announcement to everyone, clients or staff on the barn.
 export async function announceAction(_: FormState, form: FormData): Promise<FormState> {

@@ -1,6 +1,6 @@
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
-import { getPageState } from "@/lib/data/page-people";
+import { getPageState } from "@features/social-feed/server";
 import type { FileItem, HealthItem } from "@/lib/data/horses";
 import { filtersFromAlert, newSince, searchArgs, type Filters, type InquiryKind, type Kind, type LeadStatus, type ListingStatus } from "@/lib/market/core";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
