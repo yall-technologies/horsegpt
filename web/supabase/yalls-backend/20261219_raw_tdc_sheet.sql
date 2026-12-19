@@ -1,0 +1,3 @@
+-- Add-only (Dec 19 2026): six raw.tdc_* tables from the TDC rodeo events sheet in Drive.
+-- Built and applied by scripts/loaders/tdc/load.py (CSV export of each tab, all columns text).
+-- Undo: UNDO_20261219_raw_tdc_sheet.sql.
