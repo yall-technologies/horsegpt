@@ -41,6 +41,9 @@ REFRESH = (  # the records layer (PR 28) links new rows to places and asks; each
     "select records.refresh_places() where to_regprocedure('records.refresh_places()') is not null;",
     "select records.refresh_asks() where to_regprocedure('records.refresh_asks()') is not null;",
 )
+SUMMARIES = (  # the app's event summary and boards; rebuilt only when a load touched the results tables
+    "set local statement_timeout = '15min'; select horsegpt_read.refresh_summaries();"
+)
 BOOK = """update pipeline.sources set last_pulled_at = now(), next_pull_at = now() + repull_every,
   updated_at = now() where slug = :'slug';"""
 
@@ -117,7 +120,7 @@ def apply(slug, sql, stats):
 
 
 def run_source(slug, module_dir, limits):
-    """Pull, check, load and alert for one source; returns the alerts it raised."""
+    """Pull, check, load and alert for one source; returns (alerts raised, tables loaded)."""
     rb = runbook.load(module_dir)
     os.makedirs(STATE, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -137,15 +140,16 @@ def run_source(slug, module_dir, limits):
             db.run(BOOK, slug=slug)
             if rb.resumable and os.path.exists(pull_path):
                 os.remove(pull_path)  # finished: the next scheduled pull starts fresh
-    return found
+    return found, set(runs)
 
 
 def main():
     limits = health.settings()
-    raised = 0
+    raised, loaded = 0, set()
     for slug, module_dir in (line.split("|", 1) for line in db.run(DUE)):
         try:
-            found = run_source(slug, module_dir, limits)
+            found, tables = run_source(slug, module_dir, limits)
+            loaded |= tables
         except ValueError as err:
             found = [("runbook_missing", str(err))]
             alerts.record(slug, found, pull_ran=False)
@@ -158,6 +162,8 @@ def main():
         for kind, detail in found:
             print(f"ALERT {slug} {kind}: {alerts.clean(detail)[:300]}", file=sys.stderr)
         raised += bool(found)
+    if any(t.startswith("barrel_db.") for t in loaded):
+        db.run(SUMMARIES)
     for sql in REFRESH:  # separate statements: each stays under the 2 minute statement limit
         db.run(sql)
     return 1 if raised else 0
