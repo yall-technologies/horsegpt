@@ -75,7 +75,7 @@ def growth(base: str, ceiling: int, known: dict[str, set[str]], external: dict[s
     if run.returncode != 0:
         return []
     old_ceiling, old_known, old_external = load(run.stdout)
-    approved = re.search(r"^growth_approval: (\S.{10,})$", LEDGER.read_text(), re.M)
+    approved = re.search(r"^growth_approval: .*cmsg_[A-Za-z0-9]{20,}.*$", LEDGER.read_text(), re.M)
     if approved and approved[0] not in run.stdout:
         return []
     out = [f"{k}: {i} was added to the ledger"

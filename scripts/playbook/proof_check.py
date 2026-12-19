@@ -96,10 +96,24 @@ def step_problems(pid: str, record: dict, kinds: dict, files: list[str]) -> list
     return out
 
 
-def check_branch(branch: str, files: list[str]) -> list[str]:
+def proof_file_problems(base: str, branch: str) -> list[str]:
+    """Evidence is append-only: a proof file on the base branch never changes, and a PR adds only its own record
+    (<playbook>/<branch>.yaml) or backfill records (<playbook>/backfill-*.yaml)."""
+    out = []
+    for line in git("diff", "--name-status", f"{base}...HEAD", "--", ".blueprint/proof").stdout.splitlines():
+        status, path = line.split("\t")[0], line.split("\t")[-1]
+        name = path.rsplit("/", 1)[-1]
+        if status[0] != "A":
+            out.append(f"{path}: proof records are append-only; this PR changes or removes one ({status})")
+        elif name != f"{slug(branch)}.yaml" and not name.startswith("backfill-"):
+            out.append(f"{path}: a PR may add only its own record ({slug(branch)}.yaml) or backfill-* records")
+    return out
+
+
+def check_branch(branch: str, files: list[str], base: str = "origin/main") -> list[str]:
     kinds = template()["evidence_kinds"]
     gap = "no playbook covers this file (add its path to one through roadmap-change)"
-    probs = [f"{f}: {gap}" for f in uncovered(files)]
+    probs = proof_file_problems(base, branch) + [f"{f}: {gap}" for f in uncovered(files)]
     for pid in triggered(files):
         path = PROOF / pid / f"{slug(branch)}.yaml"
         if not path.exists():
@@ -120,7 +134,7 @@ def main() -> int:
                                                        capture_output=True, text=True).stdout.strip())
     a = ap.parse_args()
     files = changed(a.base)
-    probs = check_branch(a.branch, files)
+    probs = check_branch(a.branch, files, a.base)
     for p in probs:
         print(p)
     print(f"proof: branch {a.branch}, {len(files)} files, playbooks {triggered(files)}, {len(probs)} problems")

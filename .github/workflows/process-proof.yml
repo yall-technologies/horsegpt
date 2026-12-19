@@ -22,14 +22,23 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
-      - run: python3 scripts/playbook/template_check.py
-      - run: python3 scripts/playbook/lock_tool.py check --base "origin/$BASE"
+      # The checks run from the BASE branch's copy, aimed at this PR (PLAYBOOK_ROOT), so a PR can't weaken the
+      # checkers that judge it. Only when main has no copy yet (the first PR) does the PR's own copy run.
+      - name: Use the base branch's checkers
+        run: |
+          rm -rf "$RUNNER_TEMP/base" && git worktree add --detach "$RUNNER_TEMP/base" "origin/$BASE"
+          if [ -f "$RUNNER_TEMP/base/scripts/playbook/proof_check.py" ]; then echo "CHECKS=$RUNNER_TEMP/base" >> "$GITHUB_ENV"
+          else echo "CHECKS=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"; echo "base has no checkers yet: using this PR's copy"; fi
+          echo "PLAYBOOK_ROOT=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
         env: { BASE: "${{ github.base_ref }}" }
-      - run: python3 scripts/playbook/lessons_check.py --base "origin/$BASE"
+      - run: python3 "$CHECKS/scripts/playbook/template_check.py"
+      - run: python3 "$CHECKS/scripts/playbook/lock_tool.py" check --base "origin/$BASE"
         env: { BASE: "${{ github.base_ref }}" }
-      - run: python3 scripts/deadends/check.py --base "origin/$BASE"
+      - run: python3 "$CHECKS/scripts/playbook/lessons_check.py" --base "origin/$BASE"
         env: { BASE: "${{ github.base_ref }}" }
-      - run: python3 scripts/playbook/proof_check.py --base "origin/$BASE" --branch "$HEAD"
+      - run: python3 "$CHECKS/scripts/deadends/check.py" --base "origin/$BASE"
+        env: { BASE: "${{ github.base_ref }}" }
+      - run: python3 "$CHECKS/scripts/playbook/proof_check.py" --base "origin/$BASE" --branch "$HEAD"
         env: { BASE: "${{ github.base_ref }}", HEAD: "${{ github.head_ref }}" }
 
   sync:

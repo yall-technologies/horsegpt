@@ -170,7 +170,7 @@ begin
     raise exception 'Proof refused: playbook % at hash % is not the locked version', p ->> 'playbook', p ->> 'playbook_hash';
   end if;
   if exists (select 1 from jsonb_object_keys(coalesce(p -> 'steps', '{}'::jsonb)) k(step_id)
-             where not exists (select 1 from horsegpt.playbook_steps s where s.playbook_id = p ->> 'playbook' and s.step_id = k.step_id)) then
+             where not exists (select 1 from horsegpt.playbook_steps ps where ps.playbook_id = p ->> 'playbook' and ps.step_id = k.step_id)) then
     raise exception 'Proof refused: a step id is not in playbook %', p ->> 'playbook';
   end if;
   insert into horsegpt.proof_runs (playbook_id, playbook_hash, subject_kind, subject_ref, roadmap_item, status, finished_at)
@@ -183,7 +183,8 @@ begin
     insert into horsegpt.proof_steps (run_id, step_id, status, why, evidence)
     values (rid, s.key, s.value ->> 'status', s.value ->> 'why', coalesce(s.value -> 'evidence', '[]'::jsonb))
     on conflict (run_id, step_id) do update set status = excluded.status, why = excluded.why,
-      evidence = excluded.evidence, at = now();
+      evidence = excluded.evidence, at = now()
+      where horsegpt.proof_steps.status <> 'done';  -- evidence for a done step is never rewritten
   end loop;
   -- A run is complete only when no step is still owed; otherwise it stays open whatever the record says.
   update horsegpt.proof_runs set status = 'open', finished_at = null
@@ -197,7 +198,8 @@ select r.id run_id, r.playbook_id, r.subject_kind, r.subject_ref, r.roadmap_item
 from horsegpt.proof_runs r
 join horsegpt.playbook_steps st on st.playbook_id = r.playbook_id
 left join horsegpt.proof_steps ps on ps.run_id = r.id and ps.step_id = st.step_id
-where coalesce(ps.status, 'missing') in ('missing', 'unknown');
+where coalesce(ps.status, 'missing') in ('missing', 'unknown')
+   or (ps.status = 'na' and st.may_skip is null);  -- n/a only counts where the playbook allows a skip
 
 alter table horsegpt.playbooks enable row level security;
 alter table horsegpt.playbook_steps enable row level security;

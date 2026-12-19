@@ -11,7 +11,7 @@ from datetime import datetime, UTC
 
 import yaml
 
-from common import BOOKS, LOCK, MIG, ROOT, SYNC_MARK, TEMPLATE, digest, load_yaml, lock, playbooks
+from common import APPROVAL_ID, BOOKS, LOCK, MIG, ROOT, SYNC_MARK, TEMPLATE, digest, load_yaml, lock, playbooks
 
 UNDO = MIG.parent / "undo"
 HASH_IN_SQL = re.compile(r"select horsegpt\.playbook_load\('(.*?)'::jsonb, '([0-9a-f]{64})', ", re.S)
@@ -60,8 +60,8 @@ def check(base: str) -> int:
         if synced.get(name) != h:
             probs.append(f"{name}: the database sync change file does not hold this version")
     probs += [f"{name}: in lock.yaml but no playbook file" for name in sorted(set(locked) - set(now))]
-    if not lock().get("approval"):
-        probs.append("lock.yaml has no approval link")
+    if not APPROVAL_ID.search(str(lock().get("approval", ""))):
+        probs.append("lock.yaml approval must name Kinnon's message id (cmsg_...)")
     for p in probs:
         print(p)
     print(f"playbook lock: {len(now)} locked files, {len(probs)} problems")

@@ -1,0 +1,8 @@
+# The process machinery: changes need Kinnon's review once main's ruleset requires code-owner review
+# (rule PB-1). Until a separate builder identity exists, PRs are opened under his own account, so this file
+# documents the owner and the ruleset switch stays off (see the process research doc, gap G-1).
+/.github/ @yall-technologies
+/scripts/playbook/ @yall-technologies
+/scripts/deadends/ @yall-technologies
+/scripts/gate.sh @yall-technologies
+/.blueprint/ @yall-technologies

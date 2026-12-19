@@ -1,10 +1,12 @@
 """Which files count as real code, and which file each import points at. Tests, mocks and scripts are not callers:
 a function only a test calls is still a dead end for members."""
 
+import os
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+# In CI the base branch's copy of these checks runs against the PR checkout named by PLAYBOOK_ROOT.
+ROOT = Path(os.environ.get("PLAYBOOK_ROOT") or Path(__file__).resolve().parents[2]).resolve()
 WEB = ROOT / "web"
 CODE_EXT = (".ts", ".tsx", ".mjs", ".cjs", ".js")
 APP_DIRS = ("app", "src", "lib", "components")

@@ -1,13 +1,15 @@
 """Shared reading of the playbooks: load each yaml, its canonical hash, the template, the lock and the proof records."""
 
 import hashlib
+import os
 import re
 import json
 from pathlib import Path
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[2]
+# In CI the base branch's copy of these checks runs against the PR checkout named by PLAYBOOK_ROOT.
+ROOT = Path(os.environ.get("PLAYBOOK_ROOT") or Path(__file__).resolve().parents[2]).resolve()
 BOOKS = ROOT / ".blueprint" / "playbooks"
 TEMPLATE = BOOKS / "_template.yaml"
 LOCK = BOOKS / "lock.yaml"
@@ -15,6 +17,7 @@ PROOF = ROOT / ".blueprint" / "proof"
 LESSONS = ROOT / ".blueprint" / "lessons"
 MIG = ROOT / "web" / "supabase" / "migrations"
 SYNC_MARK = "_horsegpt_playbooks_sync_"
+APPROVAL_ID = re.compile(r"cmsg_[A-Za-z0-9]{20,}")  # Kinnon's message id (the registry will resolve it)
 PRE_RUN = ("before_pr", "in_pr", "before_merge")
 
 
