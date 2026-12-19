@@ -7,11 +7,15 @@ import { TrustChip } from "@features/uploads-documents";
 import { CsvImport } from "@/components/community/csv-import";
 import { FileAdd } from "@/components/community/file-add";
 import { TypedResult } from "@/components/community/typed-result";
+import { Act } from "../components/act";
+import { SayRunFields } from "../components/say-run-fields";
+import { runAudienceDefault } from "../data/statbook-read";
+import { FIELD } from "../config/limits";
 
 export const addResultsMetadata: Metadata = { title: "Add results" };
 
 const HOW = [
-  { key: "photo", label: "Photo" }, { key: "pdf", label: "PDF" }, { key: "csv", label: "Spreadsheet" }, { key: "typed", label: "Type one" },
+  { key: "photo", label: "Photo" }, { key: "pdf", label: "PDF" }, { key: "csv", label: "Spreadsheet" }, { key: "typed", label: "Type one" }, { key: "say", label: "Say it" },
 ] as const;
 
 // Add missing results: snap the posted results, add a PDF or the producer's spreadsheet, or type one in.
@@ -32,6 +36,11 @@ export async function AddResultsPage({ searchParams }: { searchParams: Promise<{
           {how === "pdf" && <FileAdd kind="pdf" />}
           {how === "csv" && <CsvImport eventId={eventId} eventName={eventName} />}
           {how === "typed" && <TypedResult eventName={eventName} />}
+          {how === "say" && (
+            <Act act="run_add" back="/results" submit="Save run" variant="primary">
+              <SayRunFields audience={await runAudienceDefault()} today={new Date().toISOString().slice(0, FIELD.date)} />
+            </Act>
+          )}
         </div>
         <Card tone="cream" className="grid gap-2 text-[15px]">
           <h2 className="text-[17px]">What happens next</h2>

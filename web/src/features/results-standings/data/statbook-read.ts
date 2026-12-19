@@ -123,3 +123,10 @@ export async function alertLeads(): Promise<number[]> {
   const v = ((data ?? []) as { key: string; value: unknown }[]).find((r) => r.key === "results_alert_lead_minutes")?.value;
   return Array.isArray(v) ? v.filter((x): x is number => Number.isInteger(x)) : [];
 }
+
+// Who sees a new run by default (the Admin default "run", which starts Public); the member can change it per run.
+export async function runAudienceDefault(): Promise<string> {
+  const sb = await supabaseServer();
+  const { data } = await sb.from("result_audience_defaults").select("default_audience").eq("key", "run").maybeSingle();
+  return (data as { default_audience?: string } | null)?.default_audience ?? "public";
+}

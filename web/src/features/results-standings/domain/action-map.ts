@@ -17,9 +17,12 @@ const fixed = (v: unknown): Read => () => v;
 const client = (): Read => () => crypto.randomUUID();
 const reason = s("reason", FIELD.note);
 const cents = (k: string): Read => (f) => { const v = Number(String(f.get(k) ?? "").replace(/[$,\s]/g, "")); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) : null; };
+const pos = (k: string): Read => (f) => { const v = Number(String(f.get(k) ?? "").replace(/\D/g, "")); return Number.isInteger(v) && v >= 1 ? v : null; };
 const num = (k: string): Read => (f) => { const v = String(f.get(k) ?? "").trim(); return v === "" || !Number.isFinite(Number(v)) ? null : Number(v); };
 
 export const ACTIONS: Record<string, ActionSpec> = {
+  run_add: { table: "app_runs", args: { horse_name: s("horse"), event_name: s("event", FIELD.place), run_on: s("date", FIELD.date), time_text: s("time", FIELD.time),
+    place: pos("place"), division: s("division", FIELD.division), money_cents: cents("money"), audience: s("audience"), source: fixed("typed") }, done: "Run saved. It shows as Added by rider until others confirm it." },
   fee_add: { table: "entry_fees", args: { event_name: s("event_name", FIELD.place), paid_on: s("paid_on", FIELD.date), amount_cents: cents("amount"), client_uuid: client() }, done: "Fee saved. Only you see it." },
   goal_add: { table: "season_goals", args: { season: int("season"), kind: s("kind"), label: s("label"), target: num("target"), client_uuid: client() }, done: "Goal saved." },
   review_confirm: { fn: "review_run", args: { p_run: id("run"), p_kind: fixed("confirm"), p_note: fixed(null), p_evidence: fixed(null), p_client: client() }, done: "Thanks. Your confirm counts." },

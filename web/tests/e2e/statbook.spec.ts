@@ -142,6 +142,23 @@ test.describe("StatBook", () => {
     await noHorizontalScroll(page);
   });
 
+  test("add a run in words: filled in, read back, saved Public by default", async ({ page }) => {
+    const email = await signUpMember(page, "sb-say");
+    await page.goto("/add-results?how=say");
+    await page.getByLabel("What happened").fill("Sample Dash, 15.2 at the Sample Friday Jackpot, 3rd in the 2D");
+    await page.getByRole("button", { name: "Fill in" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "I heard: Horse Sample Dash, time 15.2" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Horse", exact: true })).toHaveValue("Sample Dash");
+    await expect(page.getByLabel("Who sees it")).toHaveValue("public");
+    await checkA11y(page, "say a run");
+    await noHorizontalScroll(page);
+    await page.getByRole("button", { name: "Save run" }).click();
+    await expect(page.getByText(/^Run saved\./)).toBeVisible();
+    const [r] = await sql<{ audience: string; place: number; time_text: string }>(
+      `select audience, place, time_text from horsegpt.app_runs where owner_id = $1`, [await userId(email)]);
+    expect(r).toMatchObject({ audience: "public", place: 3, time_text: "15.2" });
+  });
+
   test("public event page opens for a visitor (no sign-in) and says plainly when there is nothing", async ({ page }) => {
     await page.goto("/r/sample-no-such-page");
     await expect(page).toHaveURL(/\/r\/sample-no-such-page$/);
