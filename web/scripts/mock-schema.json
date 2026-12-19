@@ -1108,6 +1108,16 @@
    "used_at",
    "used_by"
   ],
+  "dm_themes": [
+   "key",
+   "label",
+   "color",
+   "ink",
+   "image_path",
+   "sort",
+   "active",
+   "created_at"
+  ],
   "entries": [
    "id",
    "event_id",
@@ -10837,6 +10847,20 @@
     "type": "void"
    }
   ],
+  "dm_storage_paths": [
+   {
+    "args": [
+     "p_thread",
+     "p_kind"
+    ],
+    "required": [
+     "p_thread",
+     "p_kind"
+    ],
+    "returns": "rows",
+    "type": "text"
+   }
+  ],
   "dm_streak_restore": [
    {
     "args": [
@@ -10942,6 +10966,93 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "dm_text_fallback": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "dm_theme_get": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "key",
+     "color",
+     "ink",
+     "image_path",
+     "photo"
+    ]
+   }
+  ],
+  "dm_theme_save": [
+   {
+    "args": [
+     "p_key",
+     "p_label",
+     "p_color",
+     "p_ink",
+     "p_image",
+     "p_sort",
+     "p_active"
+    ],
+    "required": [
+     "p_key",
+     "p_label",
+     "p_color",
+     "p_ink",
+     "p_image",
+     "p_sort",
+     "p_active"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_theme_set": [
+   {
+    "args": [
+     "p_thread",
+     "p_key",
+     "p_photo"
+    ],
+    "required": [
+     "p_thread",
+     "p_key",
+     "p_photo"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_themes_list": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "key",
+     "label",
+     "color",
+     "ink",
+     "image_path",
+     "active"
+    ]
    }
   ],
   "dm_thread_access": [
@@ -15824,6 +15935,21 @@
      "public_handle",
      "full_name",
      "is_test"
+    ]
+   }
+  ],
+  "member_storage_by_chat": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "title",
+     "kind",
+     "bytes",
+     "files"
     ]
    }
   ],

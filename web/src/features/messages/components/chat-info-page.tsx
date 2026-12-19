@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemePicker } from "./theme-picker";
 import type { Metadata } from "next";
 import { EmptyState, Icon } from "@core/ui";
 import { CopyButton } from "@core/ui/copy-button";
@@ -24,6 +25,7 @@ export async function ChatInfoPage({ params, searchParams }: { params: Promise<{
   const people = isUuid(id) ? await chatMembers(id) : null;
   if (!people) return <div className="mx-auto grid max-w-[760px] gap-3">{back}<EmptyState icon="chat" title="This chat isn't here" body="You may not be in it." /></div>;
   const [admin, welcome, info, tags, links] = await Promise.all([chatIsAdmin(id), chatWelcome(id), threadInfo(id), switchOn("messages_labels_on"), switchOn("messages_invite_links_on")]);
+  const nicknames = info.rows[0]?.kind === "direct" && await switchOn("messages_nicknames_on");
   const isGroup = info.rows[0]?.kind === "group";
   const hidden = (tool: string) => <><input type="hidden" name="thread" value={id} /><input type="hidden" name="tool" value={tool} /></>;
   const invitePath = isInviteToken(sp.link) ? `/messages/join/${sp.link}` : null;
@@ -32,6 +34,7 @@ export async function ChatInfoPage({ params, searchParams }: { params: Promise<{
       {back}
       <h1 className="text-[24px]">Chat info</h1>
       <Link href={`/messages/${id}/media`} className="inline-flex min-h-12 items-center justify-between rounded-[14px] border border-line bg-card px-4 font-semibold">Photos, files and links<Icon name="chevronRight" size={18} /></Link>
+      <ThemePicker threadId={id} />
       <section className="grid gap-2" aria-label="People">
         <h2 className="text-[18px]">People</h2>
         <ul className="grid gap-2">
@@ -40,7 +43,7 @@ export async function ChatInfoPage({ params, searchParams }: { params: Promise<{
               <span className="font-semibold">{m.nickname ? `${m.nickname} (${m.name})` : m.name}{m.me && " · You"}
                 {m.role !== "member" && <span className="ml-2 text-[13px] text-muted">{m.role === "owner" ? "Owner" : "Admin"}</span>}
                 {tags && m.label && <span className="ml-2 rounded-full border border-line px-2 text-[13px]">{m.label}</span>}</span>
-              {tags && (m.me || admin) && <MemberTagForm threadId={id} m={m} />}
+              {tags && (m.me || admin) ? <MemberTagForm threadId={id} m={m} /> : nicknames && !m.me && <MemberTagForm threadId={id} m={m} nicknameOnly />}
             </li>
           ))}
         </ul>

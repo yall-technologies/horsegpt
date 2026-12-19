@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { ChatBackground } from "./chat-background";
+import { lastMineId } from "../domain/last-mine";
 import { initials } from "@/lib/social-core";
 import Link from "next/link";
 import { Avatar, Icon } from "@core/ui";
@@ -53,14 +55,16 @@ export async function GroupConversation({ info, ai, msgs, page, before, back, on
       <CallBar threadId={info.thread_id} threadKind={info.kind} />
       {ai.offer && !before && <CatchUpCard threadId={info.thread_id} unread={ai.unread} summariesOn={ai.summariesOn} since={ai.since} />}
       <PinnedBar threadId={info.thread_id} />
-      <section aria-label="Messages" className="grid gap-2">
-        {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${info.thread_id}`} /> : (
-          <MessageList threadId={info.thread_id} rows={msgs.rows} page={page} before={before} otherName={null} otherReadAt={null} links={links} on={on} translations={tr.translations}
-            empty="No messages yet. Say hello to the group." />
-        )}
-      </section>
+      <ChatBackground threadId={info.thread_id}>
+        <section aria-label="Messages" className="grid gap-2">
+          {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${info.thread_id}`} /> : (
+            <MessageList threadId={info.thread_id} rows={msgs.rows} page={page} before={before} otherName={null} otherReadAt={null} links={links} on={on} translations={tr.translations}
+              empty="No messages yet. Say hello to the group." />
+          )}
+        </section>
+      </ChatBackground>
       <ConversationLive threadId={info.thread_id} />
-      <MessageComposer threadId={info.thread_id} replyTo={replyTo} editing={editing} canSchedule={on.scheduled} on={on} mentionAll={on.mentionAll && (info.kind === "group" || info.kind === "team")} savedReplies={tools?.replies} />
+      <MessageComposer threadId={info.thread_id} replyTo={replyTo} editing={editing} canSchedule={on.scheduled} on={on} mentionAll={on.mentionAll && (info.kind === "group" || info.kind === "team")} savedReplies={tools?.replies} lastMine={on.edit ? lastMineId(msgs.rows) : null} />
     </div>
   );
 }

@@ -44,6 +44,7 @@ export async function ChatSettingsPage() {
       </form>
       <ProtectionSettings />
       <ComeBackSettings />
+      <Link href="/messages/settings/storage" className="inline-flex min-h-12 items-center gap-1 font-semibold">Storage<Icon name="chevronRight" size={18} /></Link>
       {on.stickers && <Link href="/messages/stickers" className="inline-flex min-h-12 items-center gap-1 font-semibold">Sticker packs<Icon name="chevronRight" size={18} /></Link>}
     </div>
   );

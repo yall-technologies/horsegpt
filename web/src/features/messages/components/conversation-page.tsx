@@ -32,6 +32,8 @@ import { TimeTracker } from "./time-tracker";
 import { safetyReads } from "../services/safety-reads";
 import { protectState } from "../services/protect-state";
 import { myIdentity } from "../services/my-identity";
+import { ChatBackground } from "./chat-background";
+import { lastMineId } from "../domain/last-mine";
 
 export const conversationMetadata: Metadata = { title: "Conversation" };
 
@@ -98,14 +100,16 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
       {canWrite && <CallBar threadId={id} threadKind="direct" />}
       {ai.offer && !before && <CatchUpCard threadId={id} unread={ai.unread} summariesOn={ai.summariesOn} since={ai.since} />}
       {!t.blocked && <PinnedBar threadId={id} />}
-      <section aria-label="Messages" className="grid gap-2">
-        {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${id}`} /> : (
-          <MessageList threadId={id} rows={msgs.rows} page={page} before={before} otherName={t.other_name} otherReadAt={t.other_read_at} links={links} on={on} translations={tr.translations} sealed={protect?.sealed && me ? { me: me.id } : null}
-            empty={t.blocked ? "Messages are hidden while this member is blocked." : canWrite ? `Say hello to ${t.other_name}.` : "No messages here."} />
-        )}
-      </section>
+      <ChatBackground threadId={id}>
+        <section aria-label="Messages" className="grid gap-2">
+          {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${id}`} /> : (
+            <MessageList threadId={id} rows={msgs.rows} page={page} before={before} otherName={t.other_name} otherReadAt={t.other_read_at} links={links} on={on} translations={tr.translations} sealed={protect?.sealed && me ? { me: me.id } : null}
+              empty={t.blocked ? "Messages are hidden while this member is blocked." : canWrite ? `Say hello to ${t.other_name}.` : "No messages here."} />
+          )}
+        </section>
+      </ChatBackground>
       {!t.blocked && <ConversationLive threadId={id} />}
-      {canWrite && <MessageComposer threadId={id} replyTo={replyTo} editing={editing} canSchedule={on.scheduled} on={on} />}
+      {canWrite && <MessageComposer threadId={id} replyTo={replyTo} editing={editing} canSchedule={on.scheduled} on={on} lastMine={on.edit ? lastMineId(msgs.rows) : null} />}
     </div>
   );
 }

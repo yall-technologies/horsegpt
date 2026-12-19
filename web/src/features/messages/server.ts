@@ -39,6 +39,11 @@ export { PageSuggestionsPage, pageSuggestionsMetadata } from "./components/page-
 export { PageQrPage, pageQrMetadata } from "./components/page-qr-page";
 export { PageQrOpenPage, pageQrOpenMetadata } from "./components/page-qr-open-page";
 export { PageDirectoryPage, pageDirectoryMetadata } from "./components/page-directory-page";
+export { SharePage, shareMetadata } from "./components/share-page";
+export { StoragePage, storageMetadata } from "./components/storage-page";
+export { ThemesAdminPage, themesAdminMetadata } from "./components/themes-admin-page";
+export { ConversationLayout } from "./components/conversation-layout";
+export { quickReplyRoute } from "./components/quick-reply-route";
 export { StickerMakePage, stickerMakeMetadata } from "./components/sticker-make-page";
 export { messageJobsRoute } from "./components/message-jobs-route";
 export { openChat } from "./services/open-chat";
