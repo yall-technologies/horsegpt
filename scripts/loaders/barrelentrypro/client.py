@@ -21,6 +21,7 @@ def _get(path):
     time.sleep(PAUSE_SECONDS)
     resp = requests.get(BASE + path, headers=HEADERS, timeout=30)
     resp.raise_for_status()
+    resp.encoding = "utf-8"  # the payload is UTF-8 but the header names no charset
     return resp.text
 
 
@@ -70,4 +71,29 @@ def get_event(event_id):
         "entries": entries,
         "runs": _json_after(payload, "initialRuns") or [],
         "source_url": f"{BASE}/live?id={event_id}",
+    }
+
+
+def get_event_details(event_id):
+    """Venue, street address, date, times, flyer and write-up from the public event page.
+
+    The page does not name a producer or a producer website; those appear only inside the write-up, if at all.
+    """
+    payload = _get(f"/events/{event_id}")
+    spans = re.findall(r'\["\$","span",null,\{"children":(\[[^\]]*?\]|"[^"]*")\}\]', payload)
+    texts = [s.strip('"') if s.startswith('"') else " ".join(re.findall(r'"([^"$][^"]*)"', s))
+             for s in spans]
+    place = re.search(r'"children":\["([^"]+)",\["\$","br",null,\{\}\],"([^"]*)"', payload)
+    about = re.search(r'About this event"\}\],\["\$","[a-z]+",null,\{[^{}]*"children":"((?:[^"\\]|\\.)*)"', payload)
+    flyer = re.search(r'"src":"([^"]*event-flyers[^"]*)"', payload)
+    return {
+        "event_id": event_id,
+        "venue": place.group(1) if place else None,
+        "street_address": place.group(2).strip(" ,") if place else None,
+        "date_text": next((t for t in texts if re.search(r"\b20\d\d\b", t)), None),
+        "gates_open": next((t for t in texts if t.startswith("Gates open")), None),
+        "start_time": next((t for t in texts if t.startswith("Start time")), None),
+        "about": json.loads(f'"{about.group(1)}"') if about else None,
+        "flyer_url": flyer.group(1) if flyer else None,
+        "source_url": f"{BASE}/events/{event_id}",
     }

@@ -16,6 +16,7 @@ def main(out_path):
             print(f"skip {event_id}: {err}", file=sys.stderr)
             continue
         if event:
+            event["details"] = client.get_event_details(event_id)
             events.append(event)
             print(event_id, len(event["classes"]), len(event["entries"]), len(event["runs"]))
     with open(out_path, "w", encoding="utf-8") as fh:
