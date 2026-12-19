@@ -26,6 +26,7 @@ import { conversationTranslations } from "../services/conversation-translations"
 import { actionSwitches } from "../services/action-switches";
 import { LoadFailed } from "@/components/social/states";
 import { ProtectBanner } from "./protect-banner";
+import { StreakBar } from "./streak-bar";
 import { protectState } from "../services/protect-state";
 import { myIdentity } from "../services/my-identity";
 
@@ -87,6 +88,7 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
       )}
 
       <ProtectBanner threadId={id} note={sp.sealed?.slice(0, 200)} />
+      <StreakBar threadId={id} />
       {!t.blocked && <ConversationTools threadId={id} auto={tr.auto} showTranslate={on.autoTranslate} otherId={t.other_id} />}
       {canWrite && <CallBar threadId={id} threadKind="direct" />}
       {ai.offer && !before && <CatchUpCard threadId={id} unread={ai.unread} summariesOn={ai.summariesOn} since={ai.since} />}

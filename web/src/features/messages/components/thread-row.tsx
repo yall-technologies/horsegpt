@@ -3,9 +3,12 @@ import { initials, timeAgo } from "@/lib/social-core";
 import { Avatar, Badge, Icon, cx } from "@core/ui";
 import type { InboxRow } from "../services/list-inbox";
 import { KIND_LABEL } from "../domain/thread-kind";
+import type { Streak } from "../services/come-back-reads";
+import { streakLabel } from "../domain/come-back";
 
-// One conversation in the inbox: name, last message, time, unread count, and markers for pinned, muted and group kinds.
-export function ThreadRow({ t, now }: { t: InboxRow; now: Date }) {
+// One conversation in the inbox: name, last message, time, unread count, streak, and markers for pinned, muted and
+// group kinds.
+export function ThreadRow({ t, now, streak }: { t: InboxRow; now: Date; streak?: Streak }) {
   const bold = t.unread > 0 && !t.muted;
   return (
     <Link href={`/messages/${t.thread_id}`} className="flex min-h-[72px] items-center gap-3 px-4 py-3 text-ink no-underline hover:bg-soft">
@@ -21,6 +24,7 @@ export function ThreadRow({ t, now }: { t: InboxRow; now: Date }) {
             {t.kind !== "direct" && <span className="font-semibold">{KIND_LABEL[t.kind]} · </span>}
             {t.last_body === "[attachment]" ? "Photo or file" : t.last_body ?? "No messages yet"}
           </span>
+          {streak?.alive && streak.count >= 2 && <span className="shrink-0 text-[13.5px] font-semibold text-teal">{streakLabel(streak.count)}</span>}
           {t.muted && <span className="shrink-0 text-[13.5px] text-muted">Muted</span>}
           {t.unread > 0 && <Badge tone={t.muted ? "neutral" : "teal"}><span className="num">{t.unread}</span> new</Badge>}
         </span>

@@ -13,6 +13,9 @@ import { foldersList } from "../services/folders-list";
 import { switchOn } from "../services/switch-on";
 import { myIdentity } from "../services/my-identity";
 import { SealedKeySetup } from "./sealed-key-setup";
+import { NotesRow } from "./notes-row";
+import { BirthdayNudges } from "./birthday-nudges";
+import { comeBackReads } from "../services/come-back-reads";
 
 export const inboxMetadata: Metadata = { title: "Messages" };
 
@@ -30,6 +33,7 @@ export async function InboxPage({ searchParams }: { searchParams: Promise<{ tab?
   const folder = sp.folder && isUuid(sp.folder) ? sp.folder : null;
   const [list, foldersOn, sealedOn, me] = await Promise.all([listInbox(tab, filter, folder), switchOn("messages_folders_on"), switchOn("messages_sealed_chats_on"), myIdentity()]);
   const folders = foldersOn ? await foldersList() : [];
+  const { streaks } = await comeBackReads({ streaks: list.rows.map((r) => r.thread_id) });
   const now = new Date();
   return (
     <div className="mx-auto grid max-w-[760px] gap-1">
@@ -44,6 +48,7 @@ export async function InboxPage({ searchParams }: { searchParams: Promise<{ tab?
           <ButtonLink href="/messages/new" variant="primary" icon="plus" className="max-md:hidden">New message</ButtonLink></span>} />
       <ButtonLink href="/messages/new" variant="primary" icon="plus" className="mb-3 w-full md:hidden">New message</ButtonLink>
       <IdentitySwitch />
+      {tab === "chats" && !filter && !folder && <><NotesRow /><BirthdayNudges /></>}
       <Tabs label="Message folders" current={tab}
         items={INBOX_TABS.map((t) => ({ key: t.key, label: t.label, href: t.key === "chats" ? "/messages" : `/messages?tab=${t.key}` }))} />
       {foldersOn && <InboxFilters filter={filter} folder={folder} folders={folders} />}
@@ -56,7 +61,7 @@ export async function InboxPage({ searchParams }: { searchParams: Promise<{ tab?
           action={tab === "chats" ? { label: "Message someone", href: "/messages/new" } : undefined} />
       ) : (
         <ul className="grid divide-y divide-line overflow-hidden rounded-[16px] border border-line bg-card" aria-label="Conversations">
-          {list.rows.map((t) => <li key={t.thread_id}><ThreadRow t={t} now={now} /></li>)}
+          {list.rows.map((t) => <li key={t.thread_id}><ThreadRow t={t} now={now} streak={streaks.get(t.thread_id)} /></li>)}
         </ul>
       )}
       {list.state === "ok" && (

@@ -2305,6 +2305,13 @@
    "hidden_at",
    "hidden_by"
   ],
+  "member_notes": [
+   "user_id",
+   "body",
+   "audience",
+   "created_at",
+   "expires_at"
+  ],
   "member_settings": [
    "user_id",
    "weight_unit",
@@ -6474,6 +6481,49 @@
     "type": "trigger"
    }
   ],
+  "birthday_mine": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "month",
+     "day",
+     "share"
+    ]
+   }
+  ],
+  "birthday_nudges": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "name",
+     "member_no",
+     "years"
+    ]
+   }
+  ],
+  "birthday_set": [
+   {
+    "args": [
+     "p_month",
+     "p_day",
+     "p_share"
+    ],
+    "required": [
+     "p_month",
+     "p_day"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "blocked_by_me": [
    {
     "args": [
@@ -8625,6 +8675,32 @@
     "type": "uuid"
    }
   ],
+  "contact_note_get": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "contact_note_set": [
+   {
+    "args": [
+     "p_user",
+     "p_body"
+    ],
+    "required": [
+     "p_user",
+     "p_body"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "contact_optout_set": [
    {
     "args": [
@@ -10275,6 +10351,30 @@
     "type": "boolean"
    }
   ],
+  "dm_recap_build": [
+   {
+    "args": [
+     "p_year"
+    ],
+    "required": [
+     "p_year"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "dm_recap_get": [
+   {
+    "args": [
+     "p_year"
+    ],
+    "required": [
+     "p_year"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "dm_remind": [
    {
     "args": [
@@ -10669,6 +10769,65 @@
     "type": "void"
    }
   ],
+  "dm_streak_restore": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "dm_streak_track": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "dm_streaks_for": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thread_id",
+     "count",
+     "best",
+     "alive",
+     "restorable"
+    ]
+   }
+  ],
+  "dm_streaks_hidden": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "dm_streaks_hide_set": [
+   {
+    "args": [
+     "p_hide"
+    ],
+    "required": [
+     "p_hide"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "dm_switch_on": [
    {
     "args": [
@@ -10879,6 +11038,14 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "dm_today": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "date"
    }
   ],
   "dm_topic_close": [
@@ -16342,6 +16509,14 @@
     "type": "boolean"
    }
   ],
+  "note_clear": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "note_list": [
    {
     "args": [
@@ -16362,6 +16537,17 @@
   "note_set": [
    {
     "args": [
+     "p_body",
+     "p_audience"
+    ],
+    "required": [
+     "p_body"
+    ],
+    "returns": "void",
+    "type": "void"
+   },
+   {
+    "args": [
      "p_kind",
      "p_id",
      "p_note"
@@ -16373,6 +16559,37 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "note_visible": [
+   {
+    "args": [
+     "p_owner",
+     "p_audience"
+    ],
+    "required": [
+     "p_owner",
+     "p_audience"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "notes_row": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "member_no",
+     "name",
+     "body",
+     "audience",
+     "created_at",
+     "mine"
+    ]
    }
   ],
   "notification_pref": [

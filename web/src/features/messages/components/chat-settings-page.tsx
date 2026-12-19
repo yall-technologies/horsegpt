@@ -9,6 +9,7 @@ import { mediaPrefsAction } from "../actions/media-prefs-action";
 import { aiPrefs } from "../services/ai-prefs";
 import { aiChatAction } from "../actions/ai-chat-action";
 import { ProtectionSettings } from "./protection-settings";
+import { ComeBackSettings } from "./come-back-settings";
 
 export const chatSettingsMetadata: Metadata = { title: "Message settings" };
 
@@ -42,6 +43,7 @@ export async function ChatSettingsPage() {
         <button type="submit" className="btn btn-secondary min-h-12 justify-self-start">{ai.summariesOn ? "Turn off Catch me up" : "Turn on Catch me up"}</button>
       </form>
       <ProtectionSettings />
+      <ComeBackSettings />
       {on.stickers && <Link href="/messages/stickers" className="inline-flex min-h-12 items-center gap-1 font-semibold">Sticker packs<Icon name="chevronRight" size={18} /></Link>}
     </div>
   );

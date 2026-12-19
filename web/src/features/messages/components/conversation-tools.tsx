@@ -10,6 +10,7 @@ import { foldersList } from "../services/folders-list";
 import { AlertLevelForm } from "./alert-level-form";
 import { TranslateForm } from "./translate-form";
 import { ProtectForms } from "./protect-forms";
+import { ContactNoteForm } from "./contact-note-form";
 
 // "Chat info" for one conversation: alerts, translate, No AI, disappearing timer, sealed chat, spam and folders, and the
 // media tab, folded under the header.
@@ -24,6 +25,7 @@ export async function ConversationTools({ threadId, auto, showTranslate, otherId
         {ai.aiOk && <TranslateForm threadId={threadId} current={auto} languages={languages} />}
         {ai.noAiChoice && <NoAiForm threadId={threadId} noAi={!ai.aiOk} />}
         <ProtectForms threadId={threadId} otherId={otherId} />
+        {otherId && <ContactNoteForm threadId={threadId} userId={otherId} />}
         <SpamFolderForm threadId={threadId} spam={spam} folders={folders} />
         <Link href={`/messages/${threadId}/info`} className="inline-flex min-h-12 items-center font-semibold">People, tags and welcome note</Link>
         {media.mediaTab && <Link href={`/messages/${threadId}/media`} className="inline-flex min-h-12 items-center font-semibold">Photos, files and links</Link>}
