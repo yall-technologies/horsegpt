@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/data/admin";
 import { fieldGroups } from "@/lib/data/horse-privacy";
 import { AUDIENCES, audienceLabel } from "@/lib/horse-privacy";
-import { Card, EmptyState, ErrorState, PageHeader } from "@/components/ui";
+import { Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { NotOnYet, day } from "@/components/admin/bits";
 import { ReasonForm } from "@/components/admin/reason-form";
 import { setFieldDefaultAction } from "./actions";

@@ -304,7 +304,8 @@
    "jobs",
    "sale_status",
    "unnamed",
-   "foaled_on"
+   "foaled_on",
+   "audience"
   ],
   "answer_cache": [
    "id",
@@ -2672,7 +2673,8 @@
    "directory_ref",
    "service_kind",
    "lat",
-   "lng"
+   "lng",
+   "audience"
   ],
   "program_deadlines": [
    "id",
@@ -6149,6 +6151,18 @@
      "your_max_cents",
      "has_reserve"
     ]
+   }
+  ],
+  "audience_to_visibility": [
+   {
+    "args": [
+     "p_audience"
+    ],
+    "required": [
+     "p_audience"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "audit_from_admins": [
@@ -17510,6 +17524,14 @@
     ]
    }
   ],
+  "sync_audience": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "system_settings_check": [
    {
     "args": [],
@@ -18198,6 +18220,18 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "visibility_default_audience": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "visibility_default_row": [

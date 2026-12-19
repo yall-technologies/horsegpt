@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { Button } from "@/components/ui";
+import { Button } from "@core/ui";
 import { AUDIENCES, audienceLabel } from "@/lib/horse-privacy";
 import { setHorsePrivacyAction, type PrivacyState } from "@/app/(app)/horses/privacy-actions";
 

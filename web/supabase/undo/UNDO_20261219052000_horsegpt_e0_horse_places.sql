@@ -10,6 +10,13 @@ select (select count(*) from horsegpt.animals) animals,
        (select count(*) from horsegpt.animal_ties) ties,
        (select count(*) from horsegpt.animals where lives_at_profile_id is not null or lives_at_text is not null) places;
 
+drop trigger if exists animals_audience_sync on horsegpt.animals;
+drop trigger if exists profiles_audience_sync on horsegpt.profiles;
+drop function if exists horsegpt.sync_audience();
+alter table horsegpt.animals drop column if exists audience;
+alter table horsegpt.profiles drop column if exists audience;
+drop function if exists horsegpt.visibility_default_audience(text);
+drop function if exists horsegpt.audience_to_visibility(text);
 drop policy if exists animal_ties_place_private on horsegpt.animal_ties;
 drop policy if exists horse_revisions_place_private on horsegpt.horse_revisions;
 

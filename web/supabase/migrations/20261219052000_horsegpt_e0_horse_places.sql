@@ -14,11 +14,25 @@
 -- Built-in checks: horse, tie, history and place counts are the same before and after.
 -- Touches only horsegpt (it reads horsegpt_lockbox guardian links for the parent rule). Nothing in mail, fleet_ops or yalls_id.
 
-create temp table _e0_before as
+create temp table _e0_before on commit drop as
 select (select count(*) from horsegpt.animals) animals,
        (select count(*) from horsegpt.animal_ties) ties,
        (select count(*) from horsegpt.horse_revisions) revisions,
        (select count(*) from horsegpt.animals where lives_at_profile_id is not null or lives_at_text is not null) places;
+
+-- 0. The real audience of a horse and of a page, with Public allowed (Kinnon, Dec 19: public by default, like Facebook).
+--    Additive: the old visibility column (members / team / private) stays and a trigger keeps the two in step, so old
+--    code keeps working. Existing members-wide rows are Public; team stays team; private becomes owner. No rewrite of
+--    rows that are already the widest choice.
+alter table horsegpt.animals add column audience text not null default 'public'
+  constraint animals_audience_check check (audience in ('public', 'members', 'team', 'owner'));
+alter table horsegpt.profiles add column audience text not null default 'public'
+  constraint profiles_audience_check check (audience in ('public', 'members', 'team', 'owner'));
+select set_config('horsegpt.change_reason', 'E0: audience column added, kept in step with visibility', true);
+update horsegpt.animals set audience = case visibility when 'team' then 'team' else 'owner' end
+ where visibility in ('team', 'private');
+update horsegpt.profiles set audience = case visibility when 'team' then 'team' else 'owner' end
+ where visibility in ('team', 'private');
 
 -- 1. The two place columns are read through the owner's switch (horse_place), not straight from the table.
 --    Every other column keeps its read right. The data stays on the horse row.
@@ -58,8 +72,8 @@ insert into horsegpt.visibility_defaults (key, label, applies_to, default_audien
   ('new_horse', 'A new horse', 'new_horse', 'public'),
   ('new_page', 'A new page (person, barn, business)', 'new_page', 'public');
 
--- Starting visibility of a new horse or page, from the admin default. A horse or page row has members, team and
--- private today (there is no visitor-facing horse page yet), so Public and Members both start as members.
+-- Old visibility column of a new horse or page, from the admin default. That column only has members, team and
+-- private, so Public and Members both map to members there; the new audience column (step 0) keeps Public as Public.
 create function horsegpt.visibility_default_row(p_key text) returns text
   language sql stable security definer set search_path = '' as $$
   select coalesce((select case d.default_audience when 'team' then 'team' when 'owner' then 'private' else 'members' end
@@ -68,6 +82,47 @@ $$;
 alter function horsegpt.visibility_default_row(text) owner to postgres;
 alter table horsegpt.animals alter column visibility set default horsegpt.visibility_default_row('new_horse');
 alter table horsegpt.profiles alter column visibility set default horsegpt.visibility_default_row('new_page');
+
+-- Starting audience of a new horse or page: the admin default itself, so Public saves as Public.
+create function horsegpt.visibility_default_audience(p_key text) returns text
+  language sql stable security definer set search_path = '' as $$
+  select coalesce((select d.default_audience from horsegpt.visibility_defaults d where d.key = p_key), 'public');
+$$;
+alter function horsegpt.visibility_default_audience(text) owner to postgres;
+create function horsegpt.audience_to_visibility(p_audience text) returns text
+  language sql immutable set search_path = '' as $$
+  select case p_audience when 'team' then 'team' when 'owner' then 'private' else 'members' end;
+$$;
+alter function horsegpt.audience_to_visibility(text) owner to postgres;
+alter table horsegpt.animals alter column audience set default horsegpt.visibility_default_audience('new_horse');
+alter table horsegpt.profiles alter column audience set default horsegpt.visibility_default_audience('new_page');
+
+-- Keeps audience and the old visibility column in step. Audience wins when it is written; a visibility written by old
+-- code on purpose (narrower than the default) sets the audience; a visibility of members keeps Public or Members.
+create function horsegpt.sync_audience() returns trigger
+  language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.audience is null then new.audience := horsegpt.visibility_default_audience(tg_argv[0]); end if;
+    if new.visibility is distinct from horsegpt.visibility_default_row(tg_argv[0])
+       and new.visibility is distinct from horsegpt.audience_to_visibility(new.audience) then
+      new.audience := case new.visibility when 'team' then 'team' when 'private' then 'owner' else 'public' end;
+    end if;
+  elsif new.audience is distinct from old.audience then
+    null;
+  elsif new.visibility is distinct from old.visibility then
+    new.audience := case new.visibility when 'team' then 'team' when 'private' then 'owner'
+                      else case when old.audience in ('public', 'members') then old.audience else 'public' end end;
+  end if;
+  new.visibility := horsegpt.audience_to_visibility(new.audience);
+  return new;
+end $$;
+alter function horsegpt.sync_audience() owner to postgres;
+revoke all on function horsegpt.sync_audience() from public, anon, authenticated;
+create trigger animals_audience_sync before insert or update of audience, visibility on horsegpt.animals
+  for each row execute function horsegpt.sync_audience('new_horse');
+create trigger profiles_audience_sync before insert or update of audience, visibility on horsegpt.profiles
+  for each row execute function horsegpt.sync_audience('new_page');
 
 create table horsegpt.horse_field_settings (
   animal_id uuid not null references horsegpt.animals (id) on delete cascade,
@@ -204,7 +259,7 @@ alter function horsegpt.horses_placed_at(uuid) owner to postgres;
 do $$
 declare f text;
 begin
-  foreach f in array array['visibility_default_row(text)', 'horse_field_audience(uuid, text)', 'horse_owner_or_parent(uuid)', 'horse_team(uuid)',
+  foreach f in array array['visibility_default_row(text)', 'visibility_default_audience(text)', 'audience_to_visibility(text)', 'horse_field_audience(uuid, text)', 'horse_owner_or_parent(uuid)', 'horse_team(uuid)',
     'horse_field_allowed(uuid, text)', 'horse_set_field_audience(uuid, text, text)', 'horse_field_audiences(uuid)',
     'admin_set_visibility_default(text, text, text)', 'horse_place(uuid)', 'horses_placed_at(uuid)'] loop
     execute format('revoke all on function horsegpt.%s from public, anon', f);
@@ -273,6 +328,9 @@ begin
   if not has_column_privilege('authenticated', 'horsegpt.animals', 'name', 'select') then
     raise exception 'E0 check: members lost read on other columns';
   end if;
+  if exists (select 1 from horsegpt.animals where visibility is distinct from horsegpt.audience_to_visibility(audience))
+     or exists (select 1 from horsegpt.profiles where visibility is distinct from horsegpt.audience_to_visibility(audience)) then
+    raise exception 'E0 check: audience and visibility out of step';
+  end if;
   raise notice 'E0 check ok: % horses, % ties, % history rows, % places kept on the horse rows', b.animals, b.ties, b.revisions, v_lock;
 end $$;
-drop table _e0_before;

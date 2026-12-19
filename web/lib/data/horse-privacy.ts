@@ -1,6 +1,6 @@
 import "server-only";
-import { supabaseServer } from "@/lib/supabase/server";
-import { loadRows } from "./safe";
+import { supabaseServer } from "@core/supabase/server";
+import { loadRows } from "@core/data/safe";
 import type { Audience } from "@/lib/horse-privacy";
 
 // Per-horse "who can see this" settings (change file 20261219052000_horsegpt_e0_horse_places.sql).
