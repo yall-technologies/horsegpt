@@ -62,7 +62,10 @@ apply_in_order:
   - file: migrations/20261219128000_horsegpt_messages_ai_chat.sql
     does: "Messages W29: AI in chats, never training. Catch me up starts OFF for each member (pick B2; Admin default switch can flip it) and reads only the asking member's unread words, only when they turned it on; nothing is stored. No AI in this chat (either person in a 1:1 chat, a chat admin in a group) stops Catch me up, translation, Help me write and @HorseGPT for everyone there; translation's reader now refuses those chats. Three prompts editable in Admin"
     undo: undo/UNDO_20261219128000_horsegpt_messages_ai_chat.sql
-undo_in_order: [128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219129000_horsegpt_messages_buttons.sql
+    does: "Messages W30: buttons on cards (Make offer, Book, RSVP, Pay, Open), up to six, each opening the owning app's own page inside HorseGPT (no outside addresses, no money held). A money reference table stays empty until Plans and Billing's wallet door exists (Money, Phase 5)"
+    undo: undo/UNDO_20261219129000_horsegpt_messages_buttons.sql
+undo_in_order: [129000, 128000, 127000, 126000, 125000, 124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

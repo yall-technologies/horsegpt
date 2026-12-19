@@ -12,11 +12,13 @@ import type { ChatObject } from "../domain/chat-object";
 import type { SharedLocation } from "../domain/location";
 import { LocationView } from "./location-view";
 import { CallLineView } from "./call-line-view";
+import { MessageButtons } from "./message-buttons";
+import type { ChatButton } from "../domain/button";
 
 // One message: sender (group chats), the message it answers, text, files, reactions, time, Read/Sent and the actions sheet.
-export function MessageBubble({ threadId, m, who, showName, status, links, on, now, translated, object, spot, view }: {
+export function MessageBubble({ threadId, m, who, showName, status, links, on, now, translated, object, spot, buttons, view }: {
   threadId: string; m: Message; who: string; showName: boolean; status: string | null; links: Map<string, string>;
-  on: ActionSwitches; now: Date; translated?: string; object?: ChatObject; spot?: SharedLocation; view: PieceView & { describe: boolean; calls: boolean };
+  on: ActionSwitches; now: Date; translated?: string; object?: ChatObject; spot?: SharedLocation; buttons?: ChatButton[]; view: PieceView & { describe: boolean; calls: boolean };
 }) {
   return (
     <li id={`m-${m.id}`} className={cx("flex", m.from_me ? "justify-end" : "justify-start")}>
@@ -38,6 +40,7 @@ export function MessageBubble({ threadId, m, who, showName, status, links, on, n
           )}
           {object && !m.hidden && <ChatObjectView threadId={threadId} messageId={m.id} o={object} />}
           {spot && !m.hidden && <LocationView threadId={threadId} l={spot} />}
+          {buttons && buttons.length > 0 && !m.hidden && <MessageButtons buttons={buttons} />}
           <MessageAttachments files={m.attachments} links={links} transcript={m.transcript} view={view} />
         </div>
         <ReactionChips threadId={threadId} m={m} canReact={on.reactions} />

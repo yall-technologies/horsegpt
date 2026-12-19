@@ -40,5 +40,7 @@ export { startThread } from "./services/start-thread";
 export { deleteMessage } from "./services/delete-message";
 export { openThread } from "./services/open-thread";
 export { sendCard } from "./services/send-card";
+export { sendWithButtons } from "./services/send-with-buttons";
+export type { ChatButton } from "./domain/button";
 export type { Sent } from "./domain/messages-data-shared";
 export { aiSendMessageAction } from "./services/ai-send-message";

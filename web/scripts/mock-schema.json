@@ -9058,6 +9058,26 @@
     "type": "void"
    }
   ],
+  "dm_buttons_for": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "slot",
+     "kind",
+     "label",
+     "target_app",
+     "target_path"
+    ]
+   }
+  ],
   "dm_can_message": [
    {
     "args": [
@@ -10258,6 +10278,24 @@
      "p_user",
      "p_thread",
      "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "dm_send_buttons": [
+   {
+    "args": [
+     "p_thread",
+     "p_body",
+     "p_buttons",
+     "p_card",
+     "p_client_id"
+    ],
+    "required": [
+     "p_thread",
+     "p_body",
+     "p_buttons"
     ],
     "returns": "value",
     "type": "uuid"

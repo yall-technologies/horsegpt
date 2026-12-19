@@ -71,7 +71,7 @@ export function AttachBar({ threadId, limits, media, hdDefault, stickers }: {
         <label htmlFor={id} className={cx(small, up.busy && "pointer-events-none opacity-60")}><Icon name="image" size={18} />Photo or file</label>
         {media.hd && (
           <label className="inline-flex min-h-12 items-center gap-2 px-1 font-semibold">
-            <input type="checkbox" checked={hd} onChange={(e) => setHd(e.target.checked)} className="h-5 w-5" />HD
+            <input type="checkbox" checked={hd} onChange={(e) => setHd(e.target.checked)} className="h-6 w-6" />HD
           </label>
         )}
         {media.scanning && <ScanButton up={up} photoPx={limits.photoPx} />}
