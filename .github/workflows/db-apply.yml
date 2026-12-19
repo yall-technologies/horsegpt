@@ -1,12 +1,15 @@
 name: db-apply
+# NOTE: the SUPABASE_DB_URL secret should live ONLY in environment db-live (restricted to main), not as a repo secret.
 # The database pipeline (SYNC-1). Started by hand only, from main, by Kinnon's account only.
 # GitHub's "required reviewers" needs a paid plan on private repos, so the go is given in the run itself:
 # scripts/db_guard.py refuses any other account (also on re-runs), any branch but main, and any run whose
 # confirmation is not typed exactly "APPLY <bundle name>". The bundle file decides which change files may run.
 # Order: guard + plan (read only) -> full backup with restore check -> dry run (all files in one transaction,
 # rolled back) -> apply each file in its own transaction and record it on live's list -> three-way match.
-# Secrets live in environment "db-live" (secrets only, no approval rule): SUPABASE_DB_URL,
+# Secrets this workflow reads (target: environment "db-live" only, no approval rule): SUPABASE_DB_URL,
 # SUPABASE_DB_URL_READONLY, VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_TEAM_ID.
+# source_ref must be main or the branch named inside the bundle yaml (branch:); it is resolved once, in the first job,
+# to a commit SHA that is printed and used by every later job.
 on:
   workflow_dispatch:
     inputs:
@@ -33,6 +36,7 @@ env:
   DB_OWNER: yall-technologies       # the only account allowed to start or re-run this pipeline
   BUNDLE: ${{ inputs.bundle }}
   CONFIRM: ${{ inputs.confirm }}
+  SOURCE_REF: ${{ inputs.source_ref }}
   BUNDLE_DIR: src/web/supabase/bundles
   MIG_DIR: src/web/supabase/migrations
   UNDO_DIR: src/web/supabase/undo
@@ -41,14 +45,23 @@ jobs:
     name: guard and plan (read only)
     runs-on: [self-hosted, linux, horsegpt]
     environment: db-live
+    outputs:
+      sha: ${{ steps.pin.outputs.sha }}
     steps:
       - uses: actions/checkout@v4          # the pipeline itself always comes from main
       - uses: actions/checkout@v4          # the bundle and change files come from source_ref
         with:
           ref: ${{ inputs.source_ref }}
           path: src
-      - name: Guard (owner, main, typed bundle)
+      - name: Guard (owner, main, typed bundle, source_ref)
         run: python3 scripts/db_guard.py
+      - name: Pin source_ref to one commit
+        id: pin
+        working-directory: src
+        run: |
+          sha=$(git rev-parse HEAD)
+          echo "source_ref $SOURCE_REF is commit $sha; every later job uses it"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - name: Install psql
         run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
       - name: Plan
@@ -70,9 +83,9 @@ jobs:
       - uses: actions/checkout@v4          # the pipeline itself always comes from main
       - uses: actions/checkout@v4          # the bundle and change files come from source_ref
         with:
-          ref: ${{ inputs.source_ref }}
+          ref: ${{ needs.plan.outputs.sha }}
           path: src
-      - name: Guard (owner, main, typed bundle)
+      - name: Guard (owner, main, typed bundle, source_ref)
         run: python3 scripts/db_guard.py
       - name: Install psql
         run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
@@ -96,10 +109,10 @@ jobs:
       - uses: actions/checkout@v4          # the pipeline itself always comes from main
       - uses: actions/checkout@v4          # the bundle and change files come from source_ref
         with:
-          ref: ${{ inputs.source_ref }}
+          ref: ${{ needs.plan.outputs.sha }}
           path: src
           fetch-depth: 0
-      - name: Guard (owner, main, typed bundle)
+      - name: Guard (owner, main, typed bundle, source_ref)
         run: python3 scripts/db_guard.py
       - name: Install psql
         run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)

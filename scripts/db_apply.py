@@ -25,8 +25,34 @@ LIST = "supabase_migrations.schema_migrations"
 GUARDS = "set local lock_timeout = '5s';\nset local statement_timeout = '15min';\n"
 
 
+# Refusal rules: every change file is scanned (comments removed, string and function bodies kept) before anything runs.
+TOKENS = re.compile(r"--[^\n]*|/\*.*?\*/|'(?:[^']|'')*'", re.DOTALL)
+RULES = [
+    (re.compile(r"\bdrop\s+(?!default\b|not\s+null\b)\w+", re.IGNORECASE), "DROP (only DROP DEFAULT / DROP NOT NULL are allowed)"),
+    (re.compile(r"\btruncate\b", re.IGNORECASE), "TRUNCATE"),
+    (re.compile(r"\brename\s+(to|column|constraint)\b", re.IGNORECASE), "RENAME"),
+    (re.compile(r"\balter\s+(?:column\s+)?\"?\w+\"?\s+(?:set\s+data\s+)?type\b", re.IGNORECASE), "ALTER COLUMN ... TYPE"),
+    (re.compile(r"(?<![\w$])\"?(mail|fleet_ops|yalls_id)\"?\.[\"\w]", re.IGNORECASE), "a protected schema (mail, fleet_ops, yalls_id)"),
+    (re.compile(r"^[ \t]*\\", re.MULTILINE), "a psql meta-command (backslash line)"),
+]
+
+
 class Refused(Exception):
     pass
+
+
+def refuse_destructive(name: str, text: str) -> None:
+    """Refuse destructive or protected-schema SQL, naming the file and line. Comments are ignored; strings and dollar-quoted
+    bodies are scanned too (a function body can drop things). Undo files are never passed here."""
+    def blank(m: re.Match) -> str:
+        t = m.group(0)
+        return t if t.startswith("'") else "\n" * t.count("\n")
+    clean = TOKENS.sub(blank, text)
+    for rule, what in RULES:
+        hit = rule.search(clean)
+        if hit:
+            line = clean.count("\n", 0, hit.start()) + 1
+            raise Refused(f"{name} line {line}: refused, contains {what}: {clean.splitlines()[line - 1].strip()[:80]}")
 
 
 def files() -> dict[str, Path]:
@@ -65,6 +91,7 @@ def pending(on_disk: dict[str, Path], live: list[str], expected: list[str]) -> l
         if not (UNDO_DIR / f"UNDO_{p.name}").is_file():
             raise Refused(f"{p.name} has no undo file (expected {UNDO_DIR}/UNDO_{p.name})")
         unwrap(p)
+        refuse_destructive(p.name, p.read_text())
     if todo != expected:
         raise Refused(f"pending is [{', '.join(todo) or 'nothing'}] but the approved list is [{', '.join(expected) or 'nothing'}]")
     return todo

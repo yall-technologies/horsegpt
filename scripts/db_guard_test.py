@@ -30,7 +30,7 @@ apply_in_order:
 def good_env(bundle_dir: str) -> dict[str, str]:
     return {"DB_OWNER": OWNER, "GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_REF": "refs/heads/main",
             "GITHUB_ACTOR": OWNER, "GITHUB_TRIGGERING_ACTOR": OWNER, "BUNDLE": NAME,
-            "CONFIRM": f"APPLY {NAME}", "BUNDLE_DIR": bundle_dir}
+            "CONFIRM": f"APPLY {NAME}", "BUNDLE_DIR": bundle_dir, "SOURCE_REF": "main"}
 
 
 class Guard(unittest.TestCase):
@@ -92,6 +92,15 @@ class Guard(unittest.TestCase):
         (self.dir / f"{NAME}.yaml").write_text(swapped)
         self.refused("out of order")
 
+    def test_source_ref_is_main_or_the_bundles_own_branch(self) -> None:
+        self.refused("must be main", SOURCE_REF="wip/phase2-chat-ai")  # bundle names no branch
+        self.refused("must be main", SOURCE_REF="")
+        (self.dir / f"{NAME}.yaml").write_text(BUNDLE.replace("apply_in_order", "branch: wip/phase2-chat-ai\napply_in_order"))
+        self.assertEqual(db_guard.main({**self.env, "SOURCE_REF": "wip/phase2-chat-ai"}), 0)
+        self.assertEqual(db_guard.main({**self.env, "SOURCE_REF": "main"}), 0)
+        self.refused("must be main", SOURCE_REF="some/other-branch")
+        self.refused("must be main", SOURCE_REF="wip/phase2-chat-ai-evil")
+
     def test_command_line_refusal_exits_1(self) -> None:
         env = {**self.env, "GITHUB_ACTOR": "someone-else", "PATH": "/usr/bin:/bin"}
         r = subprocess.run([sys.executable, str(HERE / "db_guard.py")], env=env, capture_output=True, text=True, check=False)
@@ -139,6 +148,22 @@ class Workflow(unittest.TestCase):
             self.assertTrue(guard, f"job {name} reads a secret with no guard")
             self.assertLess(guard[0], uses_secret[0], f"job {name} reads a secret before its guard")
             self.assertEqual(job.get("environment"), "db-live", f"job {name} must take its secrets from db-live")
+
+    def test_every_job_uses_the_one_pinned_commit(self) -> None:
+        jobs = self.flow["jobs"]
+        self.assertIn("sha", jobs["plan"]["outputs"])
+        for name in ("apply", "match"):
+            src = [s for s in jobs[name]["steps"] if s.get("with", {}).get("path") == "src"]
+            self.assertEqual(src[0]["with"]["ref"], "${{ needs.plan.outputs.sha }}", name)
+        self.assertEqual(self.flow["env"]["SOURCE_REF"], "${{ inputs.source_ref }}")
+
+    def test_secret_is_never_exposed_to_pull_requests(self) -> None:
+        backup = yaml.safe_load((WORKFLOW.parent / "db-backup.yml").read_text())
+        self.assertNotIn("pull_request", backup[True])
+        self.assertIn("SUPABASE_DB_URL", self.text.splitlines()[1])  # note at the top
+        restore = next(s for s in backup["jobs"]["backup"]["steps"] if "Restore" in s["name"])["run"]
+        self.assertNotIn("restore.log 2>&1 || true", restore)
+        self.assertIn("exit 1", restore)
 
     def test_inputs_never_pasted_into_a_shell_line(self) -> None:
         runs = re.findall(r"^\s*run:.*$", self.text, re.MULTILINE)

@@ -128,6 +128,59 @@ class DbApply(unittest.TestCase):
         self.assertEqual(self.listed(), [])
         self.assertEqual(sql(TEST_URL, "select to_regclass('public.t1') is null"), "t")
 
+    def test_a_destructive_file_is_refused_in_every_mode_before_any_change(self) -> None:
+        self.two_files()
+        self.add("20260101000002", "bad", "drop table public.t1;\n")
+        for mode in ("plan", "dry-run", "apply"):
+            r = self.run_mode(mode, "20260101000000,20260101000001,20260101000002")
+            self.assertEqual(r.returncode, 1, mode)
+            self.assertIn("20260101000002_bad.sql line 1", r.stderr)
+        self.assertEqual(self.listed(), [])
+        self.assertEqual(sql(TEST_URL, "select to_regclass('public.t1') is null"), "t")
+
+
+class Refusals(unittest.TestCase):
+    """refuse_destructive: every pattern, and comments never trigger it."""
+
+    def setUp(self) -> None:
+        sys.path.insert(0, str(Path(__file__).parent))
+        import db_apply
+        self.mod = db_apply
+
+    def refused(self, text: str, needle: str) -> None:
+        with self.assertRaises(self.mod.Refused) as e:
+            self.mod.refuse_destructive("f.sql", text)
+        self.assertIn("f.sql line", str(e.exception))
+        self.assertIn(needle, str(e.exception))
+
+    def test_refuses_each_destructive_pattern(self) -> None:
+        for kind in ("table", "schema", "column", "view", "materialized view", "type", "database", "extension",
+                     "policy", "trigger", "index", "constraint", "function"):
+            self.refused(f"select 1;\nDROP {kind} x;", "line 2")
+        self.refused("alter table t drop column c;", "DROP")
+        self.refused("TRUNCATE t;", "TRUNCATE")
+        self.refused("alter table a rename to b;", "RENAME")
+        self.refused("alter table a rename column x to y;", "RENAME")
+        self.refused("alter table a alter column c type text;", "TYPE")
+        self.refused("alter table a alter column c set data type text;", "TYPE")
+
+    def test_refuses_protected_schemas_quoted_or_not(self) -> None:
+        for ref in ("mail.messages", '"mail"."x"', "fleet_ops.t", "yalls_id.ids", "MAIL.x"):
+            self.refused(f"select * from {ref};", "protected schema")
+
+    def test_refuses_psql_meta_commands(self) -> None:
+        for cmd in ("\\!ls", "  \\c other", "\\i x.sql", "\\copy t from 'f'"):
+            self.refused(f"select 1;\n{cmd}\n", "meta-command")
+
+    def test_function_bodies_and_hidden_statements_are_scanned(self) -> None:
+        self.refused("create function f() returns void as $$ begin drop index i; end $$ language plpgsql;", "DROP")
+        self.refused("select '--'; drop table x;", "DROP")
+
+    def test_comments_and_safe_statements_pass(self) -> None:
+        self.mod.refuse_destructive("f.sql", "-- drop table x\n/* truncate t;\n mail.x \\copy */\nselect 1;\n"
+                                    "alter table t alter column c drop default;\nalter table t alter column c drop not null;\n"
+                                    "create table public.email_log (id int);\nselect date_trunc('day', now());\n")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
