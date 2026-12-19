@@ -55,3 +55,4 @@ export { SettingsContactScreen, settingsContactMetadata } from "./follow/screens
 export { SettingsSocialScreen, settingsSocialMetadata } from "./settings/screens/settings-social-page";
 export { followerExportGet } from "./follow/export-route";
 export { HorsePosts } from "./feed/horse-posts";
+export { ReviewRequestsScreen, reviewRequestsMetadata } from "./reviews/screens/review-requests-page";

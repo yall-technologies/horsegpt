@@ -3101,6 +3101,15 @@
    "created_at",
    "updated_at"
   ],
+  "review_post_requests": [
+   "review_id",
+   "seller_id",
+   "reviewer_id",
+   "status",
+   "post_id",
+   "asked_at",
+   "answered_at"
+  ],
   "rider_claims": [
    "id",
    "claimer",
@@ -13942,6 +13951,22 @@
     ]
    }
   ],
+  "my_review_requests": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "review_id",
+     "seller_id",
+     "seller_name",
+     "rating",
+     "body",
+     "asked_at"
+    ]
+   }
+  ],
   "my_service_requests": [
    {
     "args": [],
@@ -15956,6 +15981,32 @@
      "user_id",
      "reason"
     ]
+   }
+  ],
+  "review_share_answer": [
+   {
+    "args": [
+     "p_review",
+     "p_yes"
+    ],
+    "required": [
+     "p_review",
+     "p_yes"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "review_share_request": [
+   {
+    "args": [
+     "p_review"
+    ],
+    "required": [
+     "p_review"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "revoke_invite": [

@@ -27,3 +27,4 @@ export { isStripeTestKey } from "./domain/community";
 export { KINDS, KIND_LABEL, slugify, type Kind, type Profile } from "./domain/profiles";
 export { type PState } from "./pages/actions";
 export { manifest } from "./manifest";
+export { ShareReviewButton } from "./reviews/review-share-forms";
