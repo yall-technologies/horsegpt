@@ -105,8 +105,10 @@ test("comment and react on a post; the author is told", async ({ page }) => {
   await page.getByLabel("Write a comment").fill("Lovely mare, well ridden!");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Lovely mare, well ridden!")).toBeVisible();
-  await page.getByRole("button", { name: "Love it" }).click();
-  await expect(page.getByRole("button", { name: /Love it/ })).toHaveAttribute("aria-pressed", "true");
+  // The post's own reaction (comments carry their own "on this comment" buttons).
+  const postBox = page.getByRole("article").filter({ hasText: "First clean run on the new mare." });
+  await postBox.getByRole("button", { name: "Love it" }).click();
+  await expect(postBox.getByRole("button", { name: /Love it/ })).toHaveAttribute("aria-pressed", "true");
   await checkA11y(page, "post-commented");
   const notes = await sql<{ kind: string }>(`select kind from horsegpt.notifications where user_id = $1 order by created_at`, [author.id]);
   expect(notes.map((n) => n.kind)).toEqual(expect.arrayContaining(["new_comment", "new_reaction"]));

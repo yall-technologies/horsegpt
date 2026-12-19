@@ -65,7 +65,7 @@ function One({ c, x, as, postId, now, max, open, reply }: { c: Comment; x?: Comm
                 <input type="hidden" name="post" value={postId} /><input type="hidden" name="comment" value={c.id} />
                 <input type="hidden" name="do" value="react" /><input type="hidden" name="reaction" value={r.value} />
                 {on && <input type="hidden" name="off" value="1" />}
-                <button type="submit" aria-pressed={on} className={`${tool} ${on ? "text-teal" : ""}`}>{r.label}{n ? ` ${n}` : ""}</button>
+                <button type="submit" aria-pressed={on} aria-label={`${r.label} on this comment${n ? `, ${n}` : ""}`} className={`${tool} ${on ? "text-teal" : ""}`}>{r.label}{n ? ` ${n}` : ""}</button>
               </form>
             );
           })}
