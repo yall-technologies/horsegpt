@@ -93,6 +93,24 @@ function selectCols(list) {
   return out;
 }
 
+// String constants a file can use in .select(NAME): its own, plus ones it imports by name from a relative file (split files).
+// A constant may be one string or strings joined with +.
+const STR_CONST = /const\s+([A-Z_][A-Z0-9_]*)\s*=\s*((?:["'`][^"'`]*["'`]\s*\+?\s*)+)/g;
+function ownConsts(src) {
+  return Object.fromEntries([...src.matchAll(STR_CONST)].map((x) => [x[1], [...x[2].matchAll(/["'`]([^"'`]*)["'`]/g)].map((y) => y[1]).join("")]));
+}
+function constsOf(src, rel) {
+  const out = {};
+  for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from\s*["'](\.{1,2}\/[^"']+)["']/g)) {
+    const names = new Set(m[1].split(",").map((n) => n.replace(/^\s*type\s+/, "").trim()).filter(Boolean));
+    const base = path.join(path.dirname(rel), m[2]);
+    const file = [".ts", ".tsx", ".mjs", ""].map((e) => base + e).find((f) => fs.existsSync(path.join(ROOT, f)));
+    if (!file) continue;
+    for (const [k, v] of Object.entries(ownConsts(read(file)))) if (names.has(k)) out[k] = v;
+  }
+  return { ...out, ...ownConsts(src) };
+}
+
 const problemsEarly = [];
 function scan(rel) {
   const src = read(rel).replace(/^\s*\/\/.*$/gm, (m) => " ".repeat(m.length)); // ignore whole-line comments
@@ -118,7 +136,7 @@ function scan(rel) {
     const c = { kind: "table", name, role, line: line(m.index), rel, select: null, filters: [], write: null, writeKeys: [], spread: false };
     const sel = /\.select\(\s*["'`]([^"'`]*)["'`]/.exec(seg);
     const selConst = /\.select\(\s*([A-Z_][A-Z0-9_]*)\s*[,)]/.exec(seg);
-    const consts = Object.fromEntries([...src.matchAll(/const\s+([A-Z_][A-Z0-9_]*)\s*=\s*["'`]([^"'`]*)["'`]/g)].map((x) => [x[1], x[2]]));
+    const consts = constsOf(src, rel);
     if (sel) c.select = selectCols(sel[1]);
     else if (selConst && consts[selConst[1]] != null) c.select = selectCols(consts[selConst[1]]);
     else if (selConst) problemsEarly.push(`${rel}:${line(m.index)} table ${name}: select(${selConst[1]}) is not a string constant in this file`);
