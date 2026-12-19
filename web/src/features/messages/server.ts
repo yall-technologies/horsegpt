@@ -23,6 +23,7 @@ export { MediaPage, mediaMetadata } from "./components/media-page";
 export { AlbumPage, albumMetadata } from "./components/album-page";
 export { DescribePage, describeMetadata } from "./components/describe-page";
 export { StickerManagePage, stickersMetadata } from "./components/sticker-manage-page";
+export { CallPage, callMetadata } from "./components/call-page";
 export { messageJobsRoute } from "./components/message-jobs-route";
 export { openChat } from "./services/open-chat";
 export { listThreads } from "./services/list-threads";

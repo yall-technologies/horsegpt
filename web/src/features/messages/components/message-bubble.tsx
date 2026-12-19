@@ -11,11 +11,12 @@ import { ChatObjectView } from "./chat-object-view";
 import type { ChatObject } from "../domain/chat-object";
 import type { SharedLocation } from "../domain/location";
 import { LocationView } from "./location-view";
+import { CallLineView } from "./call-line-view";
 
 // One message: sender (group chats), the message it answers, text, files, reactions, time, Read/Sent and the actions sheet.
 export function MessageBubble({ threadId, m, who, showName, status, links, on, now, translated, object, spot, view }: {
   threadId: string; m: Message; who: string; showName: boolean; status: string | null; links: Map<string, string>;
-  on: ActionSwitches; now: Date; translated?: string; object?: ChatObject; spot?: SharedLocation; view: PieceView & { describe: boolean };
+  on: ActionSwitches; now: Date; translated?: string; object?: ChatObject; spot?: SharedLocation; view: PieceView & { describe: boolean; calls: boolean };
 }) {
   return (
     <li id={`m-${m.id}`} className={cx("flex", m.from_me ? "justify-end" : "justify-start")}>
@@ -30,6 +31,7 @@ export function MessageBubble({ threadId, m, who, showName, status, links, on, n
               <span className="line-clamp-2 text-muted">{m.reply.body || "Message no longer available"}</span>
             </Link>
           )}
+          {m.call && <CallLineView threadId={threadId} l={m.call} canCall={view.calls} />}
           {m.body && <RichText text={m.body} rich={m.rich} />}
           {translated && translated !== m.body && (
             <p className="border-t border-line pt-2 text-[15.5px]"><span className="text-[13px] font-semibold text-muted">Translated · </span>{translated}</p>

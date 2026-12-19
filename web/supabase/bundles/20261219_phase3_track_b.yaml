@@ -47,7 +47,10 @@ apply_in_order:
   - file: migrations/20261219123000_horsegpt_messages_media.sql
     does: "Messages M11 (W22-W23): HD or standard photos, low-data previews, live photos, round video notes, trimmed voice messages, photo descriptions (sender can add later), albums anyone in the chat builds, a media tab per chat (photos and videos, files, voice, links) with photo search, scanned pages, and stickers from Admin-run packs (new private stickers bucket, admins upload, members read). Every stored piece must sit in the chat's and sender's folder; Admin sizes and a description cap (empty = none)"
     undo: undo/UNDO_20261219123000_horsegpt_messages_media.sql
-undo_in_order: [123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
+  - file: migrations/20261219124000_horsegpt_messages_calls.sql
+    does: "Messages M12 (W24-W25): voice and video calls, group and team calls, open audio rooms with raised hands. A 1:1 call follows the private-message rule exactly (blocked, under-18 rule, parent's messages-off), checked at start and at join. Phones talk directly (public path helpers, no audio or video passes through us); the paid relay stays EMPTY until Kinnon's go (pick B5). Only kinds and times are kept, never audio, video or words. Each call leaves one line in the chat (length, or missed with Leave a voice note). Unanswered calls end as missed after Admin's ring time (messages job). Live call channel open only to members of that chat while the call is live"
+    undo: undo/UNDO_20261219124000_horsegpt_messages_calls.sql
+undo_in_order: [124000, 123000, 122000, 121000, 120000, 119000, 118000, 117000, 116000, 115000, 114000, 113000, 112000, 111000, 110000]
 before:
   - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
 after:

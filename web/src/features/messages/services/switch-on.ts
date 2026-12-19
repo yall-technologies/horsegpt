@@ -10,7 +10,8 @@ export type MessagesSwitch = "messages_app_on" | "messages_ai_tool_on" | "messag
   | "messages_polls_on" | "messages_checklists_on" | "messages_events_in_chat_on" | "messages_location_on" | "messages_checkin_on"
   | "messages_hd_media_on" | "messages_low_data_on" | "messages_live_photos_on" | "messages_video_notes_on" | "messages_voice_trim_on"
   | "messages_playback_speed_on" | "messages_alt_text_on" | "messages_albums_on" | "messages_media_tab_on" | "messages_photo_search_on"
-  | "messages_scanning_on" | "messages_stickers_on";
+  | "messages_scanning_on" | "messages_stickers_on"
+  | "messages_calls_on" | "messages_video_calls_on" | "messages_group_calls_on" | "messages_audio_rooms_on" | "messages_screen_share_on";
 
 export async function switchOn(key: MessagesSwitch): Promise<boolean> {
   try {

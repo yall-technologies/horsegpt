@@ -3,17 +3,18 @@ import { supabaseServer } from "@core/supabase/server";
 import { loadRows, type Loaded } from "@core/data/safe";
 import { isAttachment, type Attachment } from "../domain/attachment";
 import { toReactions, type Reaction } from "../domain/reaction";
+import { readCallLine, type CallLine } from "../domain/call";
 
 export type Message = {
   id: string; from_me: boolean; sender_name: string; body: string; sent_at: string; hidden: boolean;
   attachments: Attachment[]; transcript: string | null; edited: boolean; reactions: Reaction[]; pinned: boolean; saved: boolean;
-  reply: { id: string; name: string; body: string } | null; threadReplies: number; rich: boolean;
+  reply: { id: string; name: string; body: string } | null; threadReplies: number; rich: boolean; call: CallLine | null;
 };
 
 type Row = {
   id: string; mine: boolean; sender_name: string | null; body: string | null; created_at: string; hidden: boolean;
   attachments: unknown; transcript: string | null; edited: boolean; reactions: unknown; pinned: boolean; saved: boolean;
-  reply_to: string | null; reply_name: string | null; reply_body: string | null; thread_replies: number | null; format: string | null;
+  reply_to: string | null; reply_name: string | null; reply_body: string | null; thread_replies: number | null; format: string | null; card: unknown;
 };
 
 // Oldest first for showing; reads newest-first pages (horsegpt.dm_thread_messages: any kind, with names, edits,
@@ -26,7 +27,7 @@ export async function listMessages(threadId: string, before: string | null, page
     attachments: Array.isArray(m.attachments) ? m.attachments.filter(isAttachment) : [], transcript: m.transcript ?? null,
     edited: Boolean(m.edited), reactions: toReactions(m.reactions), pinned: Boolean(m.pinned), saved: Boolean(m.saved),
     reply: m.reply_to ? { id: m.reply_to, name: m.reply_name ?? "", body: m.reply_body ?? "" } : null,
-    threadReplies: m.thread_replies ?? 0, rich: m.format === "rich",
+    threadReplies: m.thread_replies ?? 0, rich: m.format === "rich", call: readCallLine(m.card),
   }));
   return { ...r, rows: rows.sort((a, b) => a.sent_at.localeCompare(b.sent_at)) };
 }

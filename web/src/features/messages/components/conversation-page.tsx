@@ -18,6 +18,7 @@ import { MessageList } from "./message-list";
 import { GroupConversation } from "./group-conversation";
 import { PinnedBar } from "./pinned-bar";
 import { ConversationLive } from "./conversation-live";
+import { CallBar } from "./call-bar";
 import { ConversationTools } from "./conversation-tools";
 import { conversationTranslations } from "../services/conversation-translations";
 import { actionSwitches } from "../services/action-switches";
@@ -80,6 +81,7 @@ export async function ConversationPage({ params, searchParams }: { params: Promi
       )}
 
       {!t.blocked && <ConversationTools threadId={id} auto={tr.auto} showTranslate={on.autoTranslate} />}
+      {canWrite && <CallBar threadId={id} threadKind="direct" />}
       {!t.blocked && <PinnedBar threadId={id} />}
       <section aria-label="Messages" className="grid gap-2">
         {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${id}`} /> : (

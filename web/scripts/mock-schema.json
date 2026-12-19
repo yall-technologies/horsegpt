@@ -6983,6 +6983,173 @@
     "type": "bigint"
    }
   ],
+  "call_active": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "people",
+     "started_at"
+    ]
+   }
+  ],
+  "call_allowed": [
+   {
+    "args": [
+     "p_thread_kind",
+     "p_kind"
+    ],
+    "required": [
+     "p_thread_kind",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "call_decline": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_finish": [
+   {
+    "args": [
+     "p_call",
+     "p_reason"
+    ],
+    "required": [
+     "p_call",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_hand": [
+   {
+    "args": [
+     "p_call",
+     "p_up"
+    ],
+    "required": [
+     "p_call",
+     "p_up"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_join": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "call_leave": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_may": [
+   {
+    "args": [
+     "p_thread"
+    ],
+    "required": [
+     "p_thread"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "call_note": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "call_start": [
+   {
+    "args": [
+     "p_thread",
+     "p_kind"
+    ],
+    "required": [
+     "p_thread",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "call_state": [
+   {
+    "args": [
+     "p_call"
+    ],
+    "required": [
+     "p_call"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "thread_id",
+     "thread_kind",
+     "kind",
+     "started_by_me",
+     "started_at",
+     "answered_at",
+     "ended_at",
+     "end_reason",
+     "me",
+     "people"
+    ]
+   }
+  ],
+  "calls_ring_run": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "can_act_for": [
    {
     "args": [
@@ -9762,6 +9929,18 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "dm_switch_on": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "dm_sync_from_barn": [

@@ -12,6 +12,7 @@ import type { ActionSwitches } from "../services/action-switches";
 import { PinnedBar } from "./pinned-bar";
 import { ConversationLive } from "./conversation-live";
 import { ConversationTools } from "./conversation-tools";
+import { CallBar } from "./call-bar";
 
 // A group or team chat (BarnLine M05 to M07): group name and size on top, bubbles with each sender's name, send box.
 export async function GroupConversation({ info, msgs, page, before, back, on, replyTo, editing, tr }: {
@@ -31,6 +32,7 @@ export async function GroupConversation({ info, msgs, page, before, back, on, re
         </div>
       </header>
       <ConversationTools threadId={info.thread_id} auto={tr.auto} showTranslate={on.autoTranslate} />
+      <CallBar threadId={info.thread_id} threadKind={info.kind} />
       <PinnedBar threadId={info.thread_id} />
       <section aria-label="Messages" className="grid gap-2">
         {msgs.state === "error" ? <LoadFailed what="the messages" href={`/messages/${info.thread_id}`} /> : (
