@@ -1,3 +1,4 @@
+import { FIELD, NUM } from "../config/limits";
 // Small formatting helpers for published-results screens (safe on server and client).
 export const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: n % 1 ? 2 : 0, minimumFractionDigits: n % 1 ? 2 : 0 });
 export const count = (n: number) => n.toLocaleString("en-US");
@@ -12,7 +13,7 @@ export function day(iso: string | null | undefined): string {
 // "/results/horse/barrel/famous%20effort%20bug"
 // name (optional) rides along as ?n= so the page can still show the name when we hold no result rows for it (e.g. standings-only horses).
 export const historyHref = (kind: "horse" | "rider", src: string, ref: string, name?: string | null) =>
-  `/results/${kind}/${src}/${encodeURIComponent(ref)}${name ? `?n=${encodeURIComponent(name.slice(0, 120))}` : ""}`;
+  `/results/${kind}/${src}/${encodeURIComponent(ref)}${name ? `?n=${encodeURIComponent(name.slice(0, FIELD.name))}` : ""}`;
 export const eventHref = (src: string, ref: string) => `/results/event/${src}/${encodeURIComponent(ref)}`;
 
 // Route params can arrive still encoded; decode once, safely.
@@ -26,7 +27,7 @@ export const SRC_LABEL: Record<string, string> = { barrel: "Barrel results", prc
 export const isRepeat = (money: number | null, source: string | null) => money == null && /^(wpra|wpra\.com_archive)$/i.test(source ?? "");
 
 export function timeOrScore(time: number | null, score: number | null): string | null {
-  if (time != null && time > 0) return `${time.toFixed(3).replace(/0+$/, "").replace(/\.$/, "")} s`;
+  if (time != null && time > 0) return `${time.toFixed(NUM.timeDecimals).replace(/0+$/, "").replace(/\.$/, "")} s`;
   if (score != null) return `${score} pts`;
   return null;
 }

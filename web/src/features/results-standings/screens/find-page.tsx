@@ -9,13 +9,14 @@ import { ResultsTabs } from "../components/results-tabs";
 import { LiveSearch } from "../components/live-search";
 import { EntityHits } from "@/components/entities/search";
 import { SRC_LABEL, count, historyHref, usd } from "../components/format";
+import { FIELD } from "../config/limits";
 
 export const findResultsMetadata: Metadata = { title: "Find results" };
 
 // Find any horse or rider across every published results source we hold.
 export async function FindResultsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q: raw = "" } = await searchParams;
-  const q = raw.trim().slice(0, 80);
+  const q = raw.trim().slice(0, FIELD.query);
   const r = q.length >= 2 ? await findResults(q) : null;
   return (
     <div className="mx-auto grid max-w-[1000px] gap-4">

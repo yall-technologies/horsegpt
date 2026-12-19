@@ -13,6 +13,7 @@ import { horseNameBySource } from "@/lib/data/entities";
 import { ResultsTabs } from "./results-tabs";
 import { MoneyCell } from "./money-cell";
 import { SRC_LABEL, count, day, eventHref, historyHref, isRepeat, timeOrScore, usd } from "./format";
+import { FIELD, LIST, NUM } from "../config/limits";
 
 const LIMIT = 500;
 const SHOW = 100;
@@ -28,7 +29,7 @@ export function totalsOf(lines: ResultLine[]): Totals {
     if (l.place === "1") wins++;
     if (l.time_sec != null && l.time_sec > 0 && (bestTime == null || l.time_sec < bestTime)) bestTime = l.time_sec;
     if (l.score != null && (bestScore == null || l.score > bestScore)) bestScore = l.score;
-    const y = l.event_date?.slice(0, 4) ?? "Year not listed";
+    const y = l.event_date?.slice(0, FIELD.yearChars) ?? "Year not listed";
     const t = years.get(y) ?? { money: 0, results: 0 };
     t.results++;
     t.money += l.money ?? 0;
@@ -41,7 +42,7 @@ export function totalsOf(lines: ResultLine[]): Totals {
 async function boardsFor(kind: Kind, src: Src, ref: string, lines: ResultLine[]) {
   const b = await standingsBoards();
   if (!b.ok) return [];
-  const years = new Set(lines.map((l) => Number(l.event_date?.slice(0, 4))).filter((y) => y > 1900));
+  const years = new Set(lines.map((l) => Number(l.event_date?.slice(0, FIELD.yearChars))).filter((y) => y > NUM.firstYear));
   let names: Record<string, string> = {};
   let eqIds = new Set<string>();
   if (kind === "horse" && src === "equine") {
@@ -53,9 +54,9 @@ async function boardsFor(kind: Kind, src: Src, ref: string, lines: ResultLine[])
     }
   }
   const fits = (board: string) =>
-    kind === "horse" ? (src === "barrel" ? board === "barrel_horses" : src === "equine" && board.startsWith("eq_") && eqIds.has(board.slice(3)))
+    kind === "horse" ? (src === "barrel" ? board === "barrel_horses" : src === "equine" && board.startsWith("eq_") && eqIds.has(board.slice("eq_".length)))
       : src === "prca" ? board.startsWith("prca_") : src === "barrel" && board === "wpra_barrels";
-  const pairs = b.data.filter((x) => fits(x.board)).flatMap((x) => x.seasons.filter((s) => years.has(s)).map((s) => ({ board: x.board, season: s }))).slice(0, 16);
+  const pairs = b.data.filter((x) => fits(x.board)).flatMap((x) => x.seasons.filter((s) => years.has(s)).map((s) => ({ board: x.board, season: s }))).slice(0, LIST.standingsPairs);
   const got = await Promise.all(pairs.map(async (p) => {
     const s = await standings(p.board, p.season);
     const row = s.ok ? s.data.find((r) => r.ref === ref && r.src === src) : undefined;
@@ -71,11 +72,11 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
     return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<ErrorState title={r.offline ? "Published results aren't connected yet" : "These results didn't load"} body={r.error} /></div>;
   }
   const lines = r.data;
-  let name = (kind === "horse" ? lines.find((l) => l.horse)?.horse : lines.find((l) => l.rider)?.rider) ?? (nameHint?.trim().slice(0, 120) || ref);
+  let name = (kind === "horse" ? lines.find((l) => l.horse)?.horse : lines.find((l) => l.rider)?.rider) ?? (nameHint?.trim().slice(0, FIELD.name) || ref);
   if (!lines.length) {
     // bare links (shared, typed, search engines) carry no ?n=: look the horse up in the entity index by its source key
     const known = nameHint?.trim() || (kind === "horse" ? await horseNameBySource(src, ref) : null);
-    if (known && name === ref) name = known.slice(0, 120);
+    if (known && name === ref) name = known.slice(0, FIELD.name);
     return (
       <div className="mx-auto grid max-w-[1000px] gap-4">
         {back}
@@ -112,7 +113,7 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
           <Figure label="Results" value={count(t.results)} note={lines.length >= LIMIT ? `Latest ${LIMIT} shown` : undefined} />
           <Figure label="Money counted" value={usd(t.money)} />
           <Figure label="Wins" value={count(t.wins)} />
-          <Figure label={t.bestTime != null ? "Best time" : "Best score"} value={t.bestTime != null ? `${t.bestTime.toFixed(3)} s` : t.bestScore != null ? String(t.bestScore) : "—"} />
+          <Figure label={t.bestTime != null ? "Best time" : "Best score"} value={t.bestTime != null ? `${t.bestTime.toFixed(NUM.timeDecimals)} s` : t.bestScore != null ? String(t.bestScore) : "—"} />
         </div>
         <p className="text-[15px] text-muted">Money only counts results we hold; it&apos;s never called lifetime earnings.{t.repeats ? ` ${t.repeats} ${t.repeats === 1 ? "run is" : "runs are"} listed by two WPRA sources and counted once.` : ""}</p>
       </section>

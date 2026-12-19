@@ -1,4 +1,5 @@
 import { need } from "../../../core/data/need.ts";
+import { LIST, NUM, TIME } from "../config/limits.ts";
 // Timing files from electric-eye timers and scoring software, turned into draft results for one class.
 // Two shapes are read:
 //   1. Delimited text (CSV, tab or semicolon), with or without a header row.
@@ -73,9 +74,9 @@ export function readTime(v: string): { seconds: number | null; code: NoTimeCode 
   if (CODES[s]) return { seconds: null, code: CODES[s], ok: true };
   const m = /^(?:(\d{1,2}):)?(\d{1,3})(?:[.,](\d{1,4}))?$/.exec(s);
   if (!m) return { seconds: null, code: null, ok: false };
-  const secs = (m[1] ? Number(m[1]) * 60 : 0) + Number(`${m[2]}.${m[3] ?? "0"}`);
-  if (!Number.isFinite(secs) || secs <= 0 || secs > 3600) return { seconds: null, code: null, ok: false };
-  return { seconds: Math.round(secs * 1000) / 1000, code: null, ok: true };
+  const secs = (m[1] ? Number(m[1]) * TIME.secondsPerMinute : 0) + Number(`${m[2]}.${m[3] ?? "0"}`);
+  if (!Number.isFinite(secs) || secs <= 0 || secs > TIME.longestRunSeconds) return { seconds: null, code: null, ok: false };
+  return { seconds: Math.round(secs * TIME.millis) / TIME.millis, code: null, ok: true };
 }
 
 function readNumber(v: string): number | null {
@@ -181,13 +182,13 @@ export function parseTiming(text: string): TimingParse {
   if (!lines.length) return { format: "csv", headers: [], mapping: {}, rows: [], warnings: ["The file is empty."] };
 
   // Pick the delimiter from the first lines; fixed width when none is steady.
-  const sample = lines.slice(0, 8).map((l) => l.text);
+  const sample = lines.slice(0, LIST.sampleLines).map((l) => l.text);
   const cands: [TimingFormat, string][] = [["tsv", "\t"], ["semicolon", ";"], ["csv", ","]];
   let format: TimingFormat = "fixed";
   let delim = "";
   for (const [f, d] of cands) {
     const counts = sample.map((l) => countOutside(l, d));
-    if ((counts[0] ?? 0) >= 2 && counts.filter((c) => c === counts[0]).length >= Math.ceil(sample.length * 0.6)) { format = f; delim = d; break; }
+    if ((counts[0] ?? 0) >= 2 && counts.filter((c) => c === counts[0]).length >= Math.ceil(sample.length * NUM.delimiterShare)) { format = f; delim = d; break; }
   }
 
   let headers: string[] = [];
@@ -196,7 +197,7 @@ export function parseTiming(text: string): TimingParse {
   // (title lines above are skipped).
   const isHeader = (cs: string[]) => cs.filter((c) => fieldFor(c) != null).length >= 2 && !cs.some((c) => /\d/.test(c) && readTime(c).ok);
   if (format === "fixed") {
-    const at = lines.slice(0, 6).findIndex((l) => isHeader(headerLabels(l.text).map((x) => x.label)));
+    const at = lines.slice(0, LIST.headerSearchLines).findIndex((l) => isHeader(headerLabels(l.text).map((x) => x.label)));
     if (at < 0) {
       // No header: split on runs of 2+ spaces, columns in the usual order.
       cells = lines.map((l) => ({ no: l.no, cells: l.text.trim().split(/\s{2,}/) }));
@@ -208,7 +209,7 @@ export function parseTiming(text: string): TimingParse {
     }
   } else {
     const split = lines.map((l) => ({ no: l.no, cells: splitDelimited(l.text, delim) }));
-    const at = split.slice(0, 6).findIndex((r) => isHeader(r.cells));
+    const at = split.slice(0, LIST.headerSearchLines).findIndex((r) => isHeader(r.cells));
     if (at < 0) {
       headers = DEFAULT_ORDER.map((f) => f);
       cells = split;
@@ -251,9 +252,9 @@ function toRow(no: number, c: string[], headers: string[], map: Partial<Record<T
   else if (!t.ok) issues.push(`Time "${timeText}" can't be read.`);
   const penS = get("penalties");
   const pen = penS ? readNumber(penS) : 0;
-  if (Number.isNaN(pen) || (pen ?? 0) < 0 || (pen ?? 0) > 600) issues.push(`Penalty "${penS}" can't be read.`);
-  const penalties = Number.isNaN(pen) || pen == null || pen < 0 || pen > 600 ? 0 : pen;
-  const total = t.seconds == null ? null : Math.round((t.seconds + penalties) * 1000) / 1000;
+  if (Number.isNaN(pen) || (pen ?? 0) < 0 || (pen ?? 0) > TIME.longestPenaltySeconds) issues.push(`Penalty "${penS}" can't be read.`);
+  const penalties = Number.isNaN(pen) || pen == null || pen < 0 || pen > TIME.longestPenaltySeconds ? 0 : pen;
+  const total = t.seconds == null ? null : Math.round((t.seconds + penalties) * TIME.millis) / TIME.millis;
   const placeS = get("place");
   const place = placeS && /^\d+$/.test(placeS) ? Number(placeS) : null;
   return {
@@ -272,4 +273,4 @@ export function placeRows(rows: TimingRow[], keepFilePlaces = false): TimingRow[
 }
 
 /** "15.234" for the results path (time_text). */
-export const secondsText = (s: number | null) => (s == null ? null : s.toFixed(3).replace(/0+$/, "").replace(/\.$/, ""));
+export const secondsText = (s: number | null) => (s == null ? null : s.toFixed(NUM.timeDecimals).replace(/0+$/, "").replace(/\.$/, ""));

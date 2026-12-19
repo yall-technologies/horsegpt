@@ -12,6 +12,7 @@ import { ResultsTabs } from "../components/results-tabs";
 import { count, historyHref, usd } from "../components/format";
 
 import { need } from "@core/data/need";
+import { NUM } from "../config/limits";
 export const standingsMetadata: Metadata = { title: "Standings" };
 
 const GROUPS = ["Rodeo", "Barrel racing", "By discipline", "Other"];
@@ -104,7 +105,7 @@ export async function StandingsPage({ searchParams }: { searchParams: Promise<{ 
 function PrcaBeside({ official, sum }: { official: number | null; sum: PrcaSum | undefined }) {
   if (!sum) return <span className="block text-[14px] text-muted" data-testid="prca-beside">Rodeo results we have: not added up yet</span>;
   // Team roping boards are split by side, but PRCA gives one combined team roping total per roper: compare with that.
-  const combined = official != null && Math.abs(sum.official - official) >= 0.005;
+  const combined = official != null && Math.abs(sum.official - official) >= NUM.centsTolerance;
   return (
     <span className="block text-[14px] text-muted" data-testid="prca-beside">
       Rodeo results we have: <span className="font-semibold text-ink num">{usd(sum.our_sum)}</span>

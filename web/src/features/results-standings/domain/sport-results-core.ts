@@ -1,3 +1,4 @@
+import { FIELD } from "../config/limits.ts";
 // Sports that have no published results we can hold (Dec 16 2026: their associations ban collection or publish
 // nothing readable), so members add them. Ids match equine_db.disciplines in the results database.
 export const UPLOAD_SPORTS = [
@@ -19,4 +20,4 @@ export const STATUS_WORDS: Record<SportResultStatus, string> = {
   disputed: "Disputed, back in review",
 };
 
-export const isHttpUrl = (s: string) => /^https?:\/\/[^ ]{4,}$/.test(s) && s.length <= 600;
+export const isHttpUrl = (s: string) => /^https?:\/\/[^ ]{4,}$/.test(s) && s.length <= FIELD.link;

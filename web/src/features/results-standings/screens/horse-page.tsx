@@ -4,11 +4,12 @@ import { horseNameBySource } from "@/lib/data/entities";
 import { EmptyState } from "@core/ui/empty-state";
 import { ResultHistoryPage } from "../components/history";
 import { param } from "../components/format";
+import { FIELD } from "../config/limits";
 
 export async function horseResultsMetadata({ params, searchParams }: { params: Promise<{ src: string; ref: string }>; searchParams: Promise<{ n?: string }> }): Promise<Metadata> {
   const { src, ref } = await params;
   const { n } = await searchParams;
-  const name = n?.trim().slice(0, 120) || (isSrc(src) ? await horseNameBySource(src, param(ref)) : null);
+  const name = n?.trim().slice(0, FIELD.name) || (isSrc(src) ? await horseNameBySource(src, param(ref)) : null);
   return { title: name ? `${name} · Horse results` : "Horse results" };
 }
 

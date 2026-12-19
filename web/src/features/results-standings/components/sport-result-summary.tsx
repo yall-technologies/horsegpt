@@ -2,6 +2,7 @@ import { Badge } from "@core/ui/badge";
 import { TrustChip } from "@features/uploads-documents";
 import { STATUS_WORDS, sportLabel, UPLOAD_SPORTS } from "../domain/sport-results-core";
 import type { SportResult } from "../domain/sport-types";
+import { ORDINAL } from "../config/limits";
 
 const TONE = { pending: "warn", approved: "ok", rejected: "danger", disputed: "warn" } as const;
 
@@ -14,8 +15,8 @@ function host(u: string) {
 }
 
 function ord(n: number) {
-  const teen = n % 100 >= 11 && n % 100 <= 13;
-  const end = teen ? "th" : n % 10 === 1 ? "st" : n % 10 === 2 ? "nd" : n % 10 === 3 ? "rd" : "th";
+  const teen = n % 100 >= ORDINAL.teenFirst && n % 100 <= ORDINAL.teenLast;
+  const end = teen ? "th" : n % ORDINAL.base === 1 ? "st" : n % ORDINAL.base === 2 ? "nd" : n % ORDINAL.base === ORDINAL.third ? "rd" : "th";
   return `${n}${end}`;
 }
 

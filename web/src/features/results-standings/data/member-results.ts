@@ -7,6 +7,7 @@ import type { ExistingResult, ResultRow } from "@core/records/result-row";
 import { groupByHorse, type EventCard, type HorseResults } from "../domain/results-core";
 import type { Result } from "@core/data/result";
 import { myHorsesRpc } from "@/lib/data/horses";
+import { FIELD, LIST } from "../config/limits";
 
 // Results and events reads/writes. Plain results: { ok, data } or { ok: false, error, missing }.
 // Backend: 20261216120000_horsegpt_horses_results.sql (schema horsegpt).
@@ -71,8 +72,8 @@ function merge(shared: SharedRow[], runs: RunRow[]) {
 // Results we already hold for these horses (and rider-only rows for their riders), for matching an upload.
 export async function findExistingResults(horseNames: string[], riders: string[]): Promise<Result<ExistingResult[]>> {
   const sb = await supabaseServer();
-  const names = [...new Set(horseNames.flatMap((n) => [n, n.toUpperCase()]))].slice(0, 60);
-  const ppl = [...new Set(riders)].slice(0, 20);
+  const names = [...new Set(horseNames.flatMap((n) => [n, n.toUpperCase()]))].slice(0, LIST.horseNames);
+  const ppl = [...new Set(riders)].slice(0, LIST.riders);
   const q1 = names.length ? await sb.from("results").select(SHARED).in("horse_name", names).limit(500) : { data: [], error: null };
   if (q1.error) return failed(q1.error, "Results");
   const q2 = ppl.length ? await sb.from("results").select(SHARED).is("horse_name", null).in("rider_name", ppl).limit(200) : { data: [], error: null };
@@ -95,12 +96,12 @@ export async function myResultsByHorse(): Promise<Result<HorseResults[]>> {
   if (!userId) return { ok: true, data: [] };
   const [mine, runs] = await Promise.all([
     myHorsesRpc(),
-    sb.from("app_runs").select(RUN).eq("owner_id", userId).order("run_on", { ascending: false }).limit(1000),
+    sb.from("app_runs").select(RUN).eq("owner_id", userId).order("run_on", { ascending: false }).limit(LIST.myRuns),
   ]);
   if (mine.error) return failed(mine.error, "Results");
   if (runs.error) return failed(runs.error, "Results");
-  const ids = ((mine.data ?? []) as { id: string }[]).map((h) => h.id).slice(0, 300);
-  const shared = ids.length ? await sb.from("results").select(SHARED).in("animal_id", ids).limit(1000) : { data: [], error: null };
+  const ids = ((mine.data ?? []) as { id: string }[]).map((h) => h.id).slice(0, LIST.myHorses);
+  const shared = ids.length ? await sb.from("results").select(SHARED).in("animal_id", ids).limit(LIST.sharedResults) : { data: [], error: null };
   if (shared.error) return failed(shared.error, "Results");
   return { ok: true, data: groupByHorse(merge((shared.data ?? []) as unknown as SharedRow[], (runs.data ?? []) as RunRow[])) };
 }
@@ -131,10 +132,10 @@ export async function addResults(recordId: string, uploadId: string | null, hors
   if (!dated.length) return { ok: true, data: 0 };
   const sb = await supabaseServer();
   const { error } = await sb.from("app_runs").insert(dated.map((r) => ({
-    animal_id: recordId, horse_name: clip(horse, 120), rider_name: clip(r.rider, 120), event_name: clip(r.event, 160), class_name: clip(r.className, 120),
-    division: clip(r.division, 20), run_on: r.date, time_text: clip(r.time, 20), place: r.place && r.place >= 1 ? Math.floor(r.place) : null,
+    animal_id: recordId, horse_name: clip(horse, FIELD.name), rider_name: clip(r.rider, FIELD.name), event_name: clip(r.event, FIELD.place), class_name: clip(r.className, FIELD.name),
+    division: clip(r.division, FIELD.division), run_on: r.date, time_text: clip(r.time, FIELD.time), place: r.place && r.place >= 1 ? Math.floor(r.place) : null,
     money_cents: Math.max(0, Math.round((r.money ?? 0) * 100)), source: runSource(r.source), upload_id: uploadId,
-    notes: clip([r.producer, r.city, r.note].filter(Boolean).join(" · "), 1000),
+    notes: clip([r.producer, r.city, r.note].filter(Boolean).join(" · "), FIELD.note),
   })));
   return error ? failed(error, "Results") : { ok: true, data: dated.length };
 }
@@ -155,8 +156,8 @@ export async function confirmResults(recordId: string, ids: string[], uploadId?:
   const rows = ((shared.data ?? []) as unknown as SharedRow[]).filter((r) => !done.has(r.id) && r.events?.starts_on);
   if (rows.length) {
     const { error } = await sb.from("app_runs").insert(rows.map((r) => ({
-      animal_id: recordId, horse_name: clip(r.horse_name, 120), rider_name: clip(r.rider_name, 120), event_name: clip(r.events?.name, 160),
-      class_name: clip(r.classes?.name, 120), division: clip(r.division, 20), run_on: r.events!.starts_on, time_text: clip(r.time_text ?? r.no_time_code, 20),
+      animal_id: recordId, horse_name: clip(r.horse_name, FIELD.name), rider_name: clip(r.rider_name, FIELD.name), event_name: clip(r.events?.name, FIELD.place),
+      class_name: clip(r.classes?.name, FIELD.name), division: clip(r.division, FIELD.division), run_on: r.events!.starts_on, time_text: clip(r.time_text ?? r.no_time_code, FIELD.time),
       place: r.place, money_cents: Math.max(0, Number(r.money_cents ?? 0)), source: "typed", matched_result_id: r.id, upload_id: uploadId ?? null,
     })));
     if (error) return failed(error, "Results");
@@ -180,7 +181,7 @@ export async function listEvents(): Promise<Result<EventCard[]>> {
   const sb = await supabaseServer();
   const [ev, mine] = await Promise.all([
     sb.from("events").select("id,name,starts_on,ends_on,city,state,entries_close_at,status,profiles(name),data_sources(name)")
-      .neq("status", "draft").neq("status", "cancelled").is("hidden_at", null).order("starts_on", { ascending: false }).limit(300),
+      .neq("status", "draft").neq("status", "cancelled").is("hidden_at", null).order("starts_on", { ascending: false }).limit(LIST.upcomingEvents),
     myEntries(),
   ]);
   if (ev.error) return failed(ev.error, "Events");

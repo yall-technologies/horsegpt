@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { isMissing } from "@core/data/safe";
 import type { SportLog, SportResult } from "../domain/sport-types";
+import { LIST } from "../config/limits";
 
 export type { SportLog, SportResult } from "../domain/sport-types";
 
@@ -45,7 +46,7 @@ export async function mySportResults(userId: string): Promise<Loaded<SportResult
 export async function reviewedSportResults(discipline: string): Promise<Loaded<SportResult[]>> {
   const sb = await supabaseServer();
   const { data, error } = await sb.from("sport_result_uploads").select(COLS).eq("discipline_id", discipline).in("status", ["approved", "disputed"])
-    .order("event_date", { ascending: false }).order("place", { ascending: true, nullsFirst: false }).limit(300);
+    .order("event_date", { ascending: false }).order("place", { ascending: true, nullsFirst: false }).limit(LIST.sportResults);
   return { state: st(error), data: (data ?? []) as SportResult[] };
 }
 

@@ -8,6 +8,7 @@ import { PageHeader } from "@core/ui/page-header";
 import { ResultsTabs } from "../components/results-tabs";
 import { MoneyCell } from "../components/money-cell";
 import { SRC_LABEL, count, day, historyHref, param, timeOrScore, usd } from "../components/format";
+import { NUM } from "../config/limits";
 
 export const eventResultsMetadata: Metadata = { title: "Event results" };
 
@@ -39,11 +40,11 @@ export async function EventResultsPage({ params }: { params: Promise<{ src: stri
     const k = [p.class_name ?? "Class not named", p.go_round ? `Go-round ${p.go_round}` : null].filter(Boolean).join(" · ");
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
-  for (const g of groups.values()) g.sort((a, b) => (a.place_n ?? 9999) - (b.place_n ?? 9999));
+  for (const g of groups.values()) g.sort((a, b) => (a.place_n ?? NUM.lastPlace) - (b.place_n ?? NUM.lastPlace));
   const det = extra?.details ?? null;
   const horseInfo = new Map((extra?.horses ?? []).map((h) => [h.horse_key, h]));
   const riderInfo = new Map((extra?.riders ?? []).map((r) => [r.rider_key, r]));
-  const ptsKey = (rider: string, t: number | null) => `${rider}|${t == null ? "" : Number(t).toFixed(3)}`;
+  const ptsKey = (rider: string, t: number | null) => `${rider}|${t == null ? "" : Number(t).toFixed(NUM.timeDecimals)}`;
   const pointsOf = new Map((extra?.points ?? []).map((r) => [ptsKey(r.rider_key, r.time_sec), Number(r.points)]));
   const riders = new Set(pl.data.map((p) => (p.rider ?? p.rider_ref)?.toLowerCase()).filter(Boolean)).size;
   const horses = new Set(pl.data.map((p) => (p.horse ?? p.horse_ref)?.toLowerCase()).filter(Boolean)).size;
@@ -55,7 +56,7 @@ export async function EventResultsPage({ params }: { params: Promise<{ src: stri
     ["Riders", count(riders)],
     ["Horses", horses ? count(horses) : "Not listed"],
     ["Paid out", usd(n(det?.total_paid_out) ?? head?.money ?? paid)],
-    ...(fastest != null ? [["Fastest time", `${fastest.toFixed(3)} s`] as [string, string]] : []),
+    ...(fastest != null ? [["Fastest time", `${fastest.toFixed(NUM.timeDecimals)} s`] as [string, string]] : []),
     ...(n(det?.added_money) ? [["Added money", usd(n(det?.added_money)!)] as [string, string]] : []),
     ...(det?.entry_fee ? [["Entry fee", det.entry_fee] as [string, string]] : []),
   ];
@@ -93,7 +94,7 @@ export async function EventResultsPage({ params }: { params: Promise<{ src: stri
               {[...groups].map(([g, rows]) => {
                 const win = rows.find((r) => r.place_n === 1);
                 const pot = rows.reduce((a, r) => a + (r.money ?? 0), 0);
-                return <li key={g} className="long-text"><span className="font-semibold">{g}</span>: {rows.length} runs{pot ? ` · ${usd(pot)} paid` : ""}{win ? ` · won by ${win.rider ?? win.horse}${win.horse && win.rider ? ` on ${win.horse}` : ""}${win.time_sec ? ` (${win.time_sec.toFixed(3)} s)` : ""}` : ""}</li>;
+                return <li key={g} className="long-text"><span className="font-semibold">{g}</span>: {rows.length} runs{pot ? ` · ${usd(pot)} paid` : ""}{win ? ` · won by ${win.rider ?? win.horse}${win.horse && win.rider ? ` on ${win.horse}` : ""}${win.time_sec ? ` (${win.time_sec.toFixed(NUM.timeDecimals)} s)` : ""}` : ""}</li>;
               })}
             </ul>
           )}

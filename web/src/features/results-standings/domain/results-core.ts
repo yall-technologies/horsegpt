@@ -1,6 +1,7 @@
 // Pure helpers for results and events (no server imports, so unit tests can load them).
 import type { ResultRow } from "@core/records/result-row";
 import { eventPhase } from "../../../../lib/event-status.ts";
+import { TIME } from "../config/limits.ts";
 
 export type EventCard = {
   id: string; name: string; startsOn: string | null; endsOn: string | null; city: string | null; producer: string | null;
@@ -23,7 +24,7 @@ export function eventStatus(e: EventCard, now = new Date()): EventStatus {
     const left = Date.parse(e.entriesCloseAt) - now.getTime();
     if (left > 0) {
       const days = Math.ceil(left / DAY);
-      if (days <= 14) return { key: "closes", label: days <= 1 ? "Closes today" : `Closes in ${days}d`, tone: "warn" };
+      if (days <= TIME.closesSoonDays) return { key: "closes", label: days <= 1 ? "Closes today" : `Closes in ${days}d`, tone: "warn" };
       return { key: "open", label: "Entries open", tone: "neutral" };
     }
   }
