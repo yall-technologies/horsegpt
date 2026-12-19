@@ -8,6 +8,7 @@ do $$ begin
 end $$;
 drop function if exists horsegpt.ai_account_report(uuid, boolean, text);
 drop function if exists horsegpt.ai_pool(text);
+drop function if exists horsegpt.ai_search_accounts();
 drop function if exists horsegpt.ai_account_secret(uuid);
 drop function if exists horsegpt.admin_set_preset_model(text, uuid, int, text);
 drop function if exists horsegpt.admin_save_ai_preset(text, text, text, boolean, int, text);

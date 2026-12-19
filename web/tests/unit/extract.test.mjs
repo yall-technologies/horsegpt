@@ -71,7 +71,7 @@ test("matcher: a horse with the same year and number in the member's records lin
   assert.equal(m.status, "linked");
 });
 
-test("review: five checks in order, plus the possible BROTY result, nothing decided", () => {
+test("review: five checks in order, plus the possible SUMMIT result, nothing decided", () => {
   const p = buildProposal(extractions, ctx);
   assert.deepEqual(p.steps.map((s) => s.kind), ["confirm-horse", "link-dam", "sire", "people", "results", "possible"]);
   const sire = p.steps.find((s) => s.id === "sire");
@@ -86,7 +86,7 @@ test("review: five checks in order, plus the possible BROTY result, nothing deci
   assert.equal(res.stats[1].n, "3");
   assert.equal(res.rows.filter((r) => r.dup).length, 3);
   const maybe = p.steps.find((s) => s.kind === "possible");
-  assert.match(maybe.text, /31st at The BROTY 2026 in Fort Worth, ridden by Toby Harlan/);
+  assert.match(maybe.text, /31st at The SUMMIT 2026 in Fort Worth, ridden by Toby Harlan/);
   assert.equal(maybe.confidence, 0.7);
 });
 
@@ -123,7 +123,7 @@ test("nothing is saved on No; skipped steps are left out", () => {
   assert.equal(all.plan.saveHorse, true);
   assert.equal(all.plan.results.length, 45);
   assert.equal(all.plan.confirmed.length, 1);
-  assert.equal(all.record.results[0].event, "The BROTY 2026");
+  assert.equal(all.record.results[0].event, "The SUMMIT 2026");
   const some = applyDecisions(p, { horse: "yes", sire: "skip", results: "skip" }, extractions);
   assert.equal(some.record.earnings, null);
   assert.equal(some.plan.results.length, 0);

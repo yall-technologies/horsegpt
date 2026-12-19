@@ -84,9 +84,9 @@ async function vaultStub() {
 }
 const SAVE = `select horsegpt.admin_save_ai_account($1, $2, $3, $4, $5, $6) id`;
 const R = "testing the pool";
-async function account(a, label, share = 50) {
+async function account(a, label, share = 50, url = "https://ai.example.test/v1") {
   await as("authenticated", a);
-  const id = (await one(SAVE, [null, label, "https://ai.example.test/v1", share, true, R])).id;
+  const id = (await one(SAVE, [null, label, url, share, true, R])).id;
   await db.query(`select horsegpt.admin_set_ai_account_key($1, $2, $3)`, [id, "test-key-123456", R]);
   const m = (await one(`select horsegpt.admin_save_ai_model($1, 'demo-model:7b', 'typed', false, true, $2) id`, [id, R])).id;
   await db.query(`select horsegpt.admin_set_preset_model('fast', $1, 1, $2)`, [m, R]);
@@ -103,6 +103,7 @@ await check("members read preset names only; accounts and models are hidden", as
   await mustFail(`select horsegpt.admin_save_ai_account(null, 'X1', 'https://x.example.test', 10, true, 'a reason')`, [], /admin/);
   await mustFail(`select * from horsegpt.ai_pool('fast')`, [], /permission/);
   await mustFail(`select horsegpt.ai_account_secret(gen_random_uuid())`, [], /permission/);
+  await mustFail(`select * from horsegpt.ai_search_accounts()`, [], /permission/);
   await as("anon", null);
   await mustFail(`select slug from horsegpt.ai_presets`, [], /permission/);
 });
@@ -154,6 +155,18 @@ await check("success resets the failure count; off accounts and presets drop out
   await db.query(`select horsegpt.admin_save_ai_preset('fast', 'HorseGPT Fast', '', false, 10, $1)`, [R]);
   await as("service_role", null);
   expect((await db.query(`select * from horsegpt.ai_pool('fast')`)).rows.length === 0, "off preset still served");
+});
+
+await check("web search reads healthy ollama.com accounts and their keys only", async () => {
+  const a = await admin(); await vaultStub();
+  const s = await account(a, "Search S", 50, "https://ollama.com"); await account(a, "Other O", 50);
+  await asOwner();
+  await db.query(`update horsegpt.system_settings set value = '1'::jsonb where key = 'ai_account_failures_to_trip'`);
+  await as("service_role", null);
+  const rows = (await db.query(`select account_label, api_key from horsegpt.ai_search_accounts()`)).rows;
+  expect(rows.length === 1 && rows[0].account_label === "Search S" && rows[0].api_key === "test-key-123456", "wrong search accounts");
+  await db.query(`select horsegpt.ai_account_report($1, false, 'timeout')`, [s]);
+  expect((await db.query(`select * from horsegpt.ai_search_accounts()`)).rows.length === 0, "cooling account still searched");
 });
 
 await check("cool-down and trip count are bounded admin settings", async () => {

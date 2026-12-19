@@ -207,6 +207,22 @@ begin
     using p_preset;
 end $$;
 
+-- Server only: the healthy accounts that can run Ollama web search (only ollama.com offers it), with keys from Vault.
+-- Web search reads its key here instead of the server environment; failures report through ai_account_report.
+create or replace function horsegpt.ai_search_accounts()
+returns table (account_id uuid, account_label text, share_of_traffic int, api_key text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if to_regclass('vault.decrypted_secrets') is null then return; end if;
+  return query execute
+    'select a.id, a.label, a.share_of_traffic, s.decrypted_secret::text
+       from horsegpt.ai_accounts a
+       join vault.decrypted_secrets s on s.name = ''horsegpt_ai_account_'' || a.id::text
+      where a.enabled and a.kind = ''ollama'' and a.base_url ~ ''^https://(www\.)?ollama\.com(/|$)''
+        and (a.cooldown_until is null or a.cooldown_until <= now())
+      order by a.label';
+end $$;
+
 -- Server only: one account's key, for the admin "Fetch models" button (the action checks the admin first).
 create or replace function horsegpt.ai_account_secret(p_account uuid)
 returns text language plpgsql stable security definer set search_path = '' as $$
@@ -240,6 +256,7 @@ revoke all on function horsegpt.admin_save_ai_model(uuid, text, text, boolean, b
 revoke all on function horsegpt.admin_save_ai_preset(text, text, text, boolean, int, text) from public, anon;
 revoke all on function horsegpt.admin_set_preset_model(text, uuid, int, text) from public, anon;
 revoke all on function horsegpt.ai_pool(text) from public, anon, authenticated;
+revoke all on function horsegpt.ai_search_accounts() from public, anon, authenticated;
 revoke all on function horsegpt.ai_account_secret(uuid) from public, anon, authenticated;
 revoke all on function horsegpt.ai_account_report(uuid, boolean, text) from public, anon, authenticated;
 grant execute on function horsegpt.admin_save_ai_account(uuid, text, text, int, boolean, text) to authenticated;
@@ -248,6 +265,7 @@ grant execute on function horsegpt.admin_save_ai_model(uuid, text, text, boolean
 grant execute on function horsegpt.admin_save_ai_preset(text, text, text, boolean, int, text) to authenticated;
 grant execute on function horsegpt.admin_set_preset_model(text, uuid, int, text) to authenticated;
 grant execute on function horsegpt.ai_pool(text) to service_role;
+grant execute on function horsegpt.ai_search_accounts() to service_role;
 grant execute on function horsegpt.ai_account_secret(uuid) to service_role;
 grant execute on function horsegpt.ai_account_report(uuid, boolean, text) to service_role;
 

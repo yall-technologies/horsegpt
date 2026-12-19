@@ -5545,6 +5545,20 @@
     ]
    }
   ],
+  "ai_search_accounts": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "account_id",
+     "account_label",
+     "share_of_traffic",
+     "api_key"
+    ]
+   }
+  ],
   "ai_training_allowed": [
    {
     "args": [

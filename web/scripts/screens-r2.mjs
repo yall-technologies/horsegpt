@@ -1,8 +1,8 @@
 // Dev-only, wave R2 screens (scripts/screens.mjs has the wave R1 screens): phone and laptop screenshots, plus an accessibility check (axe) on each.
 // Needs the app running against scripts/mock-supabase.mjs (and scripts/mock-services.mjs for chat answers):
 //   node scripts/mock-services.mjs & node scripts/mock-supabase.mjs &
-//   NEXT_PUBLIC_SUPABASE_URL=http://localhost:4011 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=mock OLLAMA_BASE_URL=http://127.0.0.1:4010/v1 \
-//     OLLAMA_API_KEY=test OLLAMA_MODEL=mock REGISTRY_SUPABASE_URL=http://127.0.0.1:4010 REGISTRY_PUBLISHABLE_KEY=test \
+//   NEXT_PUBLIC_SUPABASE_URL=http://localhost:4011 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=mock MOCK_AI_BASE_URL=http://127.0.0.1:4010/v1 \
+//     OLLAMA_MODEL=mock REGISTRY_SUPABASE_URL=http://127.0.0.1:4010 REGISTRY_PUBLISHABLE_KEY=test \
 //     HORSE_LOOKUP_KEY=test-lookup-key npm run build && npm run start
 //   OUT=/path/to/folder CHROME=/usr/bin/google-chrome node scripts/screens-r2.mjs
 import { chromium } from "@playwright/test";

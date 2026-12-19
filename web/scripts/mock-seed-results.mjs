@@ -36,10 +36,10 @@ export function seedResults(ME) {
   ]);
   const ev = (id, name, starts_on, ends_on, city, state, o = {}) => ({ id, owner_id: null, name, starts_on, ends_on, city, state, status: "published", show_public: true, data_source_id: REGISTRY, created_at: ago(900), ...o });
   const events = [
-    ev("e1000000-0000-4000-8000-000000000001", "The BROTY 2026", "2026-07-15", "2026-07-19", "Fort Worth", "TX"),
-    ev("e1000000-0000-4000-8000-000000000002", "Xtreme Mini Million Grand Prix", "2026-02-19", "2026-02-22", "Stephenville", "TX"),
-    ev("e1000000-0000-4000-8000-000000000003", "Valley Classic 2024", "2024-04-15", "2024-04-15", "Abilene", "TX"),
-    ev("e1000000-0000-4000-8000-000000000004", "Xtreme Las Vegas Fall Classic", "2023-10-31", "2023-10-31", "Las Vegas", "NV"),
+    ev("e1000000-0000-4000-8000-000000000001", "The SUMMIT 2026", "2026-07-15", "2026-07-19", "Fort Worth", "TX"),
+    ev("e1000000-0000-4000-8000-000000000002", "Ridgeline Mini Million Grand Prix", "2026-02-19", "2026-02-22", "Stephenville", "TX"),
+    ev("e1000000-0000-4000-8000-000000000003", "Meadow Classic 2024", "2024-04-15", "2024-04-15", "Abilene", "TX"),
+    ev("e1000000-0000-4000-8000-000000000004", "Ridgeline Las Vegas Fall Classic", "2023-10-31", "2023-10-31", "Las Vegas", "NV"),
     ev(WINTER, "Sample: Winter Series barrel race", day(9), day(10), "Sample town", "TX", { data_source_id: null, entries_close_at: `${day(3)}T23:00:00Z` }),
     ev("e1000000-0000-4000-8000-000000000006", "Sample: weekend jackpot", day(0), day(1), "Sample town", "TX", { data_source_id: null }),
     ev("e1000000-0000-4000-8000-000000000007", "Sample: spring futurity", day(60), day(63), "Sample town", "OK", { data_source_id: null, entries_close_at: `${day(40)}T23:00:00Z` }),

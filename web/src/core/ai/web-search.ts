@@ -3,9 +3,11 @@ import { gateway, generateText, isStepCount } from "ai";
 import { relevantHits } from "./search-filter";
 import { recordUsage, type UsageCtx } from "./usage";
 import { liveNumbers } from "@core/policy/live";
+import { reportAccount, searchAccounts, type SearchAccount } from "./pool";
 
 // Web lookups for the chat, like Perplexity: several search phrasings at once, fresh results, many sites.
-//   1. Ollama web search (OLLAMA_API_KEY, then OLLAMA_API_KEY_BACKUP): every phrasing searched at once.
+//   1. Ollama web search, with keys from the admin AI accounts pool (ollama.com accounts; Admin > AI accounts):
+//      every phrasing searched at once. A failing account reports to the circuit breaker and the next one is tried.
 //   2. Wikipedia (free, no key) for background.
 //   3. Perplexity Search through the AI Gateway, only when SEARCH_PERPLEXITY=1.
 // Results are trimmed so the model reads only what it needs.
@@ -75,28 +77,32 @@ async function wikipedia(query: string, limit: number, pageMs: number): Promise<
     .map((p) => ({ title: `${p.title} (Wikipedia)`, url: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, "_"))}`, text: trimAround(p.extract!, query) }));
 }
 
-async function ollamaOne(query: string, limit: number, searchMs: number): Promise<WebHit[]> {
-  const keys = [process.env.OLLAMA_API_KEY, process.env.OLLAMA_API_KEY_BACKUP].filter(Boolean) as string[];
-  let lastErr = "no Ollama key";
-  for (const key of keys) {
+async function ollamaOne(accounts: SearchAccount[], query: string, limit: number, searchMs: number): Promise<WebHit[]> {
+  let lastErr = "no Ollama account for web search (Admin > AI accounts)";
+  for (const { account, apiKey } of accounts) {
     const res = await fetch("https://ollama.com/api/web_search", {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({ query, max_results: limit }),
       signal: AbortSignal.timeout(searchMs),
     }).catch((e) => { lastErr = String(e); return null; });
-    if (!res) continue;
-    if (!res.ok) { lastErr = `HTTP ${res.status}`; continue; }
+    if (!res || !res.ok) {
+      if (res) lastErr = `HTTP ${res.status}`;
+      await reportAccount(account, false, `web search: ${lastErr}`);
+      continue;
+    }
+    await reportAccount(account, true);
     const rows = ((await res.json())?.results ?? []) as { title?: string; url: string; content?: string }[];
     return rows.map((r) => ({ title: r.title || r.url, url: r.url, text: trimAround(r.content ?? "", query) }));
   }
-  if (keys.length) throw new Error(`ollama web search: ${lastErr}`);
+  if (accounts.length) throw new Error(`ollama web search: ${lastErr}`);
   return [];
 }
 
 // Every phrasing at once; results interleaved so each phrasing's best page comes first.
 async function ollamaSearch(queries: string[], limit: number, searchMs: number): Promise<WebHit[]> {
-  const lists = await Promise.allSettled(queries.map((q) => ollamaOne(q, limit, searchMs)));
+  const accounts = await searchAccounts();
+  const lists = await Promise.allSettled(queries.map((q) => ollamaOne(accounts, q, limit, searchMs)));
   const ok = lists.filter((l): l is PromiseFulfilledResult<WebHit[]> => l.status === "fulfilled").map((l) => l.value);
   if (ok.length === 0 && lists.length) throw (lists[0] as PromiseRejectedResult).reason;
   const out: WebHit[] = [];
