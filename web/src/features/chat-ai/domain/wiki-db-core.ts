@@ -3,7 +3,7 @@
 // every answer, not only web answers. Pure helpers (no database, no model) so they are unit tested
 // (tests/unit/wiki-db-core.test.mjs). Saving: lib/wiki-db-facts.ts -> horsegpt.svc_fact_record_db.
 import type { Placing, Progeny, Sale, Payout, Standing } from "@/lib/data/results-read";
-import { trustFor } from "./fact-terms";
+import { trustFor } from "./fact-terms.ts";
 
 export type DbFact = {
   kind: "horse" | "person" | "event"; subject: string; field: string; value: string;

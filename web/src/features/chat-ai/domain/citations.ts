@@ -1,4 +1,4 @@
-import { MARKER } from "./answer-format";
+import { MARKER } from "./answer-format.ts";
 
 // Tidy an answer's sources: one entry per page, numbered 1..n in the order the answer cites them,
 // with the [n] markers in the text rewritten to match. Sources the answer never cites are dropped.
