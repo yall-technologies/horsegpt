@@ -216,9 +216,10 @@ insert into horsegpt.results_lists (list_key, item_key, label, extra, sort) valu
   ('challenge_kinds', 'most_checks', 'Most checks', '{}', 20),
   ('challenge_kinds', 'best_time', 'Best time', '{}', 30),
   ('challenge_kinds', 'most_points', 'Most fan points', '{}', 40),
-  ('auto_check_rules', 'impossible_time', 'Time faster than any run on record for the pattern', '{}', 10),
+  ('auto_check_rules', 'impossible_time', 'Time faster than any run on record for the pattern',
+    '{"floors": [{"match": "barrel", "seconds": 12.5}, {"match": "pole", "seconds": 17.5}], "record_margin_seconds": 0.5, "record_min_runs": 20}', 10),
   ('auto_check_rules', 'duplicate', 'Same run added twice', '{}', 20),
-  ('auto_check_rules', 'wrong_division', 'Time does not fit the division cut-offs', '{}', 30),
+  ('auto_check_rules', 'wrong_division', 'Time does not fit the division cut-offs', '{"split_seconds": 0.5}', 30),
   ('auto_check_rules', 'pay_mismatch', 'Money does not fit the pay table', '{}', 40),
   ('trivia_templates', 'who_won', 'Who won the {class} at {event}?', '{}', 10),
   ('trivia_templates', 'fastest_time', 'What was the fastest time at {event}?', '{}', 20),
@@ -237,7 +238,7 @@ begin
   insert into horsegpt.results_lists as l (list_key, item_key, label, extra, sort, enabled, updated_by, updated_at)
   values (p_list, p_item, p_label, coalesce(p_extra, '{}'::jsonb), coalesce(p_sort, 0), coalesce(p_enabled, true), (select auth.uid()), now())
   on conflict (list_key, item_key) do update
-    set label = excluded.label, extra = excluded.extra, sort = excluded.sort, enabled = excluded.enabled,
+    set label = excluded.label, extra = case when p_extra is null then l.extra else excluded.extra end, sort = excluded.sort, enabled = excluded.enabled,
         updated_by = excluded.updated_by, updated_at = now();
   perform horsegpt.audit_write('results.list_item', 'results_list', p_list || ':' || p_item, v_before,
     (select to_jsonb(l) from horsegpt.results_lists l where l.list_key = p_list and l.item_key = p_item), p_reason);
@@ -308,6 +309,10 @@ grant execute on function horsegpt.admin_set_result_audience_default(text, text,
 alter table horsegpt.data_sources add column results_key text
   constraint data_sources_results_key_check check (results_key is null or results_key ~ '^[a-z0-9_]{2,40}$');
 create unique index data_sources_results_key_uq on horsegpt.data_sources (results_key) where results_key is not null;
+-- Freshness (RS-45, W44): the latest event date and row count the timed job last saw for each source, and when either
+-- last changed. "Updated 2 hours ago" and the stale badge read results_changed_at against the results_stale_hours setting.
+alter table horsegpt.data_sources add column results_latest_on date, add column results_rows bigint,
+  add column results_changed_at timestamptz;
 insert into horsegpt.data_sources (name, kind, released, ai_allowed, killed, note, results_key) values
   ('Barrel results (jackpots, associations and platforms we hold)', 'platform', true, true, false, 'Published barrel results. A run listed by two sources counts once.', 'barrel'),
   ('WPRA world standings and results', 'wpra', true, true, false, 'WPRA rodeo results and official standings where WPRA publishes them.', 'wpra'),
@@ -317,9 +322,13 @@ insert into horsegpt.data_sources (name, kind, released, ai_allowed, killed, not
   ('Producer uploads', 'producer', true, true, false, 'Results producers and staff upload for their own events.', 'producer_upload');
 
 -- Source switch state StatBook reads (members and visitors; names and switches are not secret).
-create function horsegpt.results_sources() returns table (results_key text, name text, released boolean, killed boolean, ai_allowed boolean, updated_at timestamptz)
+create function horsegpt.results_sources() returns table (results_key text, name text, released boolean, killed boolean, ai_allowed boolean,
+                                                    updated_at timestamptz, changed_at timestamptz, latest_on date, stale boolean,
+                                                    age_minutes int)
   language sql stable security definer set search_path = '' as $$
-  select d.results_key, d.name, d.released, d.killed, d.ai_allowed, d.updated_at
+  select d.results_key, d.name, d.released, d.killed, d.ai_allowed, d.updated_at, d.results_changed_at, d.results_latest_on,
+         coalesce(d.results_changed_at, d.updated_at) < now() - make_interval(hours => (select (x.value #>> '{}')::int from horsegpt.system_settings x where x.key = 'results_stale_hours')),
+         (extract(epoch from now() - d.results_changed_at) / 60)::int
     from horsegpt.data_sources d where d.results_key is not null order by d.name;
 $$;
 alter function horsegpt.results_sources() owner to postgres;

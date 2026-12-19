@@ -7,6 +7,8 @@ import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
+import { FreshBadge } from "../components/fresh-badge";
+import { boardSource } from "../domain/freshness";
 import { Field, Select } from "@/components/care/fields";
 import { ResultsTabs } from "../components/results-tabs";
 import { count, historyHref, usd } from "../components/format";
@@ -45,6 +47,7 @@ export async function StandingsPage({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="mx-auto grid max-w-[1000px] gap-5">
       {header}
+      <FreshBadge source={rules.sources.find((x) => x.results_key === boardSource(board.board))} />
       <form method="get" aria-label="Pick a board and season" className="grid grid-cols-1 gap-3 rounded-[16px] border border-line bg-side p-3.5 md:grid-cols-[2fr_1fr_auto] md:items-end">
         <Field label="Board" htmlFor="st-board">
           <Select id="st-board" name="board" defaultValue={board.board}>

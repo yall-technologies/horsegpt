@@ -150,7 +150,7 @@ begin
     union all select 'corrections', 'asked', count(*), count(*) from horsegpt.result_corrections where created_at::date = p_day
     union all select 'corrections', 'fixed', count(*), count(*) from horsegpt.result_corrections where status = 'fixed' and updated_at::date = p_day
     union all select 'stale_sources', '', count(*), count(*) from horsegpt.results_sources() s
-      where not s.killed and s.updated_at < now() - make_interval(hours => horsegpt.results_setting_int('results_stale_hours'))
+      where not s.killed and s.stale
     union all select 'open_days_week', '', count(*), count(distinct member_id) from horsegpt.result_open_days where day between p_day - 6 and p_day
   )
   insert into horsegpt.telemetry_daily as d (day, app, measure, dim, total, n)
@@ -190,6 +190,9 @@ begin
                > horsegpt.results_setting_int('results_health_gap_max')
              and coalesce((select sum(total) from horsegpt.telemetry_daily where day = v_day and app = 'results-standings' and measure = 'standings_gap'), 0)
                > coalesce((select sum(total) from horsegpt.telemetry_daily where day = v_day - 1 and app = 'results-standings' and measure = 'standings_gap'), 0)
+      union all
+      select 'stale_sources', 'Results: a source has not updated within the stale setting',
+             exists (select 1 from horsegpt.results_sources() s where s.released and not s.killed and s.stale)
     ) x where x.bad
   loop
     for a in select ad.user_id from horsegpt.admins ad loop

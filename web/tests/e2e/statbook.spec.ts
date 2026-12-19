@@ -183,4 +183,37 @@ test.describe("StatBook", () => {
     await expect(page.getByText("No results here")).toBeVisible();
     await checkA11y(page, "public event page (empty)");
   });
+  test("held run: a 9.1 barrel time waits for a check and the rider sees why; coverage shows freshness and takes a correction", async ({ page }) => {
+    const email = await signUpMember(page, "sb-held");
+    await sql(`insert into horsegpt.app_runs (owner_id, event_name, horse_name, run_on, time_text) values ($1, 'SAMPLE BARREL JACKPOT', 'SAMPLE FAST', current_date, '9.1')`, [await userId(email)]);
+    await page.goto("/results/review");
+    const held = page.getByRole("region", { name: "Your runs held for a check" });
+    await expect(held.getByText(/faster than any barrel run on record/)).toBeVisible();
+    await checkA11y(page, "held runs");
+    await page.goto("/results/coverage");
+    await expect(page.getByRole("heading", { level: 1, name: "Coverage and corrections" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Sources and how fresh they are" }).getByText(/Updated|Not updated yet/).first()).toBeVisible();
+    await page.getByLabel("Which result (event name or link)").fill("SAMPLE REINING CLASSIC");
+    await page.getByLabel("Association").selectOption("nrha");
+    await page.getByLabel("Event date").fill("2026-11-01");
+    await page.getByLabel("What's wrong").fill("My score was typed wrong");
+    await page.getByRole("button", { name: "Send for a fix" }).click();
+    await expect(page.getByText("Saved. We send it on and track it.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(/association deadline/)).toBeVisible();
+    await checkA11y(page, "coverage");
+    await noHorizontalScroll(page);
+  });
+
+  test("results studio: boards, automatic checks and fan games panels", async ({ page }) => {
+    const email = await signUpMember(page, "sb-studio");
+    await sql(`insert into horsegpt.admins (user_id) select id from auth.users where email = lower($1) on conflict do nothing`, [email]);
+    await page.goto("/results/studio");
+    await expect(page.getByRole("region", { name: "Standings boards" }).getByText("WPRA barrel racing")).toBeVisible();
+    const checks = page.getByRole("region", { name: "Automatic checks" });
+    await expect(checks.getByText("Time faster than any run on record for the pattern")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Fan games" }).getByRole("button", { name: "Open a pick" })).toBeVisible();
+    await checkA11y(page, "results studio panels");
+    await noHorizontalScroll(page);
+  });
 });

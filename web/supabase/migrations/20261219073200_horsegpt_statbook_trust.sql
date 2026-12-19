@@ -22,7 +22,7 @@ grant execute on function horsegpt.results_setting_int(text) to authenticated, s
 create table horsegpt.result_reviews (
   id uuid primary key default gen_random_uuid(),
   run_id uuid not null references horsegpt.app_runs (id) on delete cascade,
-  kind text not null check (kind in ('confirm', 'flag', 'appeal', 'decision')),
+  kind text not null check (kind in ('confirm', 'flag', 'appeal', 'decision', 'auto')),  -- auto: an automatic check (20261219074100)
   member_id uuid not null default auth.uid(),
   note text check (note is null or char_length(note) <= 1000),
   evidence_upload_id uuid,
@@ -47,7 +47,7 @@ create policy result_reviews_parties on horsegpt.result_reviews for select to au
 create function horsegpt.run_review_state(p_run uuid)
 returns table (confirms int, flags int, appeals int, needed int, decided text)
   language sql stable security definer set search_path = '' as $$
-  select (count(*) filter (where kind = 'confirm'))::int, (count(*) filter (where kind = 'flag'))::int,
+  select (count(*) filter (where kind = 'confirm'))::int, (count(*) filter (where kind in ('flag', 'auto')))::int,
          (count(*) filter (where kind = 'appeal'))::int, horsegpt.results_setting_int('results_confirmations_to_approve'),
          (select d.decision from horsegpt.result_reviews d where d.run_id = p_run and d.kind = 'decision' order by d.created_at desc limit 1)
     from horsegpt.result_reviews where run_id = p_run;
@@ -125,7 +125,7 @@ begin
     raise exception 'Only the rider or the horse''s owner can appeal' using errcode = '42501';
   end if;
   if char_length(coalesce(btrim(p_reason), '')) < 5 then raise exception 'HG_REASON: say why it should stand' using errcode = '22023'; end if;
-  select max(created_at) into v_last from horsegpt.result_reviews where run_id = p_run and kind in ('flag', 'decision');
+  select max(created_at) into v_last from horsegpt.result_reviews where run_id = p_run and kind in ('flag', 'auto', 'decision');
   if v_last is null then raise exception 'HG_NOTHING: there is nothing to appeal' using errcode = '22023'; end if;
   if v_last < now() - make_interval(days => horsegpt.results_setting_int('results_appeal_days')) then
     raise exception 'HG_LATE: the appeal window has closed' using errcode = '22023';

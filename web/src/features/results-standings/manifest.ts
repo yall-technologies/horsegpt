@@ -18,7 +18,7 @@ export const manifest = {
     "fan_votes", "follow_target", "give_result_consent", "join_challenge", "link_result_to_horse", "make_fan_pick",
     "member_badges", "my_run_fees", "pin_result_follow", "request_correction", "result_alert_log", "result_alert_opened",
     "result_alerts_sent", "result_audience_default", "result_audience_defaults", "result_briefs", "result_consents",
-    "result_corrections", "result_event_pages", "result_follows", "result_follows_count", "result_horse_links", "result_reviews",
+    "result_corrections", "admin_add_trivia", "results_source_seen", "results_sources_local_seen", "my_held_runs", "run_auto_reasons", "run_time_seconds", "app_runs_auto_check", "result_event_pages", "result_follows", "result_follows_count", "result_horse_links", "result_reviews",
     "result_open_days", "result_rider_prefs", "results", "results_alert_on_post", "results_class_alerts", "results_digest", "results_health_alerts", "results_health_card", "results_lists", "results_live_now", "results_opened", "results_owner_active", "results_parent_of", "results_public_view", "results_send_alert",
     "results_setting_int", "results_settings", "results_sources", "results_switch_on", "results_switches", "results_telemetry_roll",
     "review_run", "rider_record_claims", "run_media", "run_media_own_video", "run_media_remove", "run_public_ok", "run_review_apply", "run_review_state",
@@ -30,7 +30,7 @@ export const manifest = {
   ],
   reads: ["admin_set_flag", "admin_set_setting", "class_divisions", "classes", "data_sources", "event_schedule", "event_streams", "event_updates", "events", "feature_flags", "my_entries", "profiles", "system_settings", "upload_link_record", "uploads"],
   routes: [
-    "/add-results", "/add-results/sports", "/r/[slug]", "/results", "/results/arenas", "/results/brief", "/results/challenges", "/results/compare",
+    "/add-results", "/add-results/sports", "/r/[slug]", "/results", "/results/arenas", "/results/brief", "/results/challenges", "/results/compare", "/results/coverage",
     "/results/disciplines", "/results/event/[src]/[ref]", "/results/find", "/results/following", "/results/games", "/results/leaders", "/results/live/[event]", "/results/live/[event]/arenas",
     "/results/horse/[src]/[ref]", "/results/judge/[ref]", "/results/me", "/results/plan", "/results/points", "/results/review", "/results/rider/[src]/[ref]", "/results/run/[id]/media", "/results/run/[id]/scorecard", "/results/studio", "/results/today",
     "/standings"

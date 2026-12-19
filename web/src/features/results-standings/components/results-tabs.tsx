@@ -7,7 +7,7 @@ const ITEMS = [
   { key: "standings", href: "/standings", label: "Standings" },
   { key: "racing", href: "/racing", label: "Race records and sales" },
   { key: "programs", href: "/programs", label: "Incentives" },
-  { key: "disciplines", href: "/results/disciplines", label: "Coverage" },
+  { key: "disciplines", href: "/results/coverage", label: "Coverage" },
   { key: "money", href: "/results/me", label: "My season" },
   { key: "leaders", href: "/results/leaders", label: "Leaders" },
   { key: "review", href: "/results/review", label: "Review runs" },

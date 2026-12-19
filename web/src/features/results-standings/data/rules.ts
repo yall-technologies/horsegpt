@@ -5,7 +5,8 @@ import { supabaseServer } from "@core/supabase/server";
 // StatBook's live rules (W8, W9): every number, switch, list and source switch comes from the database, edited in
 // Admin Studio and logged. Code keeps no copy of a value. Read once per request.
 export type ListItem = { item_key: string; label: string; extra: Record<string, unknown> | null; sort: number };
-export type SourceRow = { results_key: string; name: string; released: boolean; killed: boolean; ai_allowed: boolean };
+export type SourceRow = { results_key: string; name: string; released: boolean; killed: boolean; ai_allowed: boolean;
+  updated_at: string; changed_at: string | null; latest_on: string | null; stale: boolean | null; age_minutes: number | null };
 export type Rules = {
   setting: (key: string) => number | null;
   on: (key: string) => boolean;

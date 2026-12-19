@@ -1128,7 +1128,10 @@
    "note",
    "created_at",
    "updated_at",
-   "results_key"
+   "results_key",
+   "results_latest_on",
+   "results_rows",
+   "results_changed_at"
   ],
   "delegates": [
    "owner_id",
@@ -4569,6 +4572,28 @@
     "type": "void"
    }
   ],
+  "admin_add_trivia": [
+   {
+    "args": [
+     "p_asked_on",
+     "p_question",
+     "p_choices",
+     "p_answer",
+     "p_source",
+     "p_reason"
+    ],
+    "required": [
+     "p_asked_on",
+     "p_question",
+     "p_choices",
+     "p_answer",
+     "p_source",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "admin_ai_usage": [
    {
     "args": [
@@ -6551,6 +6576,14 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "app_runs_auto_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "app_runs_sync_audience": [
@@ -14134,6 +14167,25 @@
     ]
    }
   ],
+  "my_held_runs": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "run_id",
+     "event_name",
+     "run_on",
+     "time_text",
+     "reasons"
+    ]
+   }
+  ],
   "my_horse_groups": [
    {
     "args": [],
@@ -16680,6 +16732,22 @@
     ]
    }
   ],
+  "results_source_seen": [
+   {
+    "args": [
+     "p_key",
+     "p_latest",
+     "p_rows"
+    ],
+    "required": [
+     "p_key",
+     "p_latest",
+     "p_rows"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "results_sources": [
    {
     "args": [],
@@ -16692,8 +16760,20 @@
      "released",
      "killed",
      "ai_allowed",
-     "updated_at"
+     "updated_at",
+     "changed_at",
+     "latest_on",
+     "stale",
+     "age_minutes"
     ]
+   }
+  ],
+  "results_sources_local_seen": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "results_switch_on": [
@@ -16866,6 +16946,22 @@
     "type": "text[]"
    }
   ],
+  "run_auto_reasons": [
+   {
+    "args": [
+     "p_run"
+    ],
+    "required": [
+     "p_run"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "rule",
+     "reason"
+    ]
+   }
+  ],
   "run_booking_reminders": [
    {
     "args": [],
@@ -16947,6 +17043,20 @@
      "needed",
      "decided"
     ]
+   }
+  ],
+  "run_time_seconds": [
+   {
+    "args": [
+     "p_seconds",
+     "p_text"
+    ],
+    "required": [
+     "p_seconds",
+     "p_text"
+    ],
+    "returns": "value",
+    "type": "numeric"
    }
   ],
   "run_visibility_default": [

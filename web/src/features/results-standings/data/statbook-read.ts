@@ -21,6 +21,13 @@ export async function reviewQueue(limit: number): Promise<Rows<ReviewRun> & { mi
   return { ...r, mine: new Map(v.rows.map((x) => [x.run_id, x.kind])) };
 }
 
+// The rider's own runs an automatic check is holding, with the reasons (20261219074100).
+export type HeldRun = { run_id: string; event_name: string | null; run_on: string; time_text: string | null; reasons: string[] };
+export async function myHeldRuns(limit: number): Promise<Rows<HeldRun>> {
+  const sb = await supabaseServer();
+  return rows<HeldRun>(sb.rpc("my_held_runs" as never, { p_limit: limit } as never));
+}
+
 export type Fee = { id: string; event_name: string; paid_on: string; amount_cents: number; what: string | null; audience: string };
 export type RunFee = { run_id: string; entry_fee_cents: number | null };
 export type Goal = { id: string; season: number; kind: string; label: string; target: number | null; audience: string };

@@ -23,6 +23,7 @@ export {
 } from "./data/sport-results";
 // StatBook Phase 3 screens (W14-W51).
 export { ReviewPage, reviewMetadata } from "./screens/review-page";
+export { CoveragePage, coverageMetadata } from "./screens/coverage-page";
 export { MySeasonPage, mySeasonMetadata } from "./screens/my-season-page";
 export { FollowingPage, followingMetadata } from "./screens/following-page";
 export { GamesPage, gamesMetadata } from "./screens/games-page";

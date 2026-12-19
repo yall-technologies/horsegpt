@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { getMe } from "@core/supabase/server";
 import { ErrorState } from "@core/ui/error-state";
 import { resultsRules } from "../data/rules";
-import { studio } from "../data/studio-read";
+import { studio, studioPanels } from "../data/studio-read";
+import { BoardsPanel, ChecksPanel, GamesPanel } from "../components/studio-panels";
 import { Act } from "../components/act";
 import { Block, Frame, Line } from "../components/frame";
 import { day } from "../components/format";
 import { HealthCard } from "../components/health-card";
+import { FreshBadge } from "../components/fresh-badge";
 import { healthCard } from "../data/telemetry";
 
 export const studioMetadata: Metadata = { title: "Results studio" };
@@ -20,7 +22,8 @@ export async function StudioPage() {
   const me = await getMe();
   if (!me?.isAdmin) return <ErrorState title="Admins only" body="Results studio is for HorseGPT admins." />;
   const rules = await resultsRules();
-  const [s, health] = await Promise.all([studio(rules.setting("results_history_shown") ?? 0), healthCard()]);
+  const shown = rules.setting("results_history_shown") ?? 0;
+  const [s, health, panels] = await Promise.all([studio(shown), healthCard(), studioPanels(shown)]);
   return (
     <Frame title="Results studio" tab="studio" sub="Every results rule, switch and list. Each change needs a reason and is logged.">
       <div id="health"><Block title="Health">
@@ -60,7 +63,7 @@ export async function StudioPage() {
       </Block>
       <Block title="Sources" n={s.sources.rows.length}>
         <ul className="divide-y divide-line">{s.sources.rows.map((x) => (
-          <Line key={x.results_key}><span className="flex-1">{x.name}{x.killed ? " (off)" : ""}</span>
+          <Line key={x.results_key}><div className="min-w-0 flex-1"><p>{x.name}{x.killed ? " (off)" : ""}</p><FreshBadge source={x} /></div>
             <Act act="source_set" back={BACK} values={{ key: x.results_key }} submit="Save">
               <label className="flex items-center gap-2"><input type="checkbox" name="released" defaultChecked={x.released} />Shown</label>
               <label className="flex items-center gap-2"><input type="checkbox" name="killed" defaultChecked={x.killed} />Switched off</label><Reason />
@@ -81,6 +84,9 @@ export async function StudioPage() {
             </Act></Line>
         ))}</ul>
       </Block>
+      <BoardsPanel boards={panels.boards.rows} groups={rules.list("board_groups")} />
+      <ChecksPanel checks={panels.checks.rows} />
+      <GamesPanel picks={panels.picks.rows} />
       <Block title="Lists" n={s.lists.rows.length}>
         <ul className="divide-y divide-line">{s.lists.rows.map((l) => (
           <Line key={`${l.list_key}:${l.item_key}`}><span className="flex-1">{l.list_key} · {l.label}{l.enabled ? "" : " (hidden)"}</span>

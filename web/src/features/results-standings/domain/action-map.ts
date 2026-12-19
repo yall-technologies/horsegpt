@@ -3,6 +3,7 @@
 // only reads fields with their format caps. One server action (actions/statbook-action.ts) runs any entry.
 import { FIELD } from "../config/limits.ts";
 import { parseSplits } from "./splits.ts";
+import { checkExtra } from "./check-settings.ts";
 
 type Read = (f: FormData) => unknown;
 // fn: a database function; table: a plain insert into a table the member owns (row rules check it).
@@ -20,6 +21,9 @@ const reason = s("reason", FIELD.note);
 const cents = (k: string): Read => (f) => { const v = Number(String(f.get(k) ?? "").replace(/[$,\s]/g, "")); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) : null; };
 const pos = (k: string): Read => (f) => { const v = Number(String(f.get(k) ?? "").replace(/\D/g, "")); return Number.isInteger(v) && v >= 1 ? v : null; };
 const splitsOf = (k: string): Read => (f) => parseSplits(String(f.get(k) ?? "").slice(0, FIELD.note));
+const board = (): Read => (f) => ({ id: s("id", FIELD.board)(f), association: s("association")(f), kind: s("kind")(f), title: s("title")(f),
+  board_group: s("group")(f), season_rule: s("season_rule", FIELD.note)(f), qualify_count: num("qualify_count")(f), cut_label: s("cut_label")(f),
+  official_url: s("official_url", FIELD.link)(f), sort: int("sort")(f), enabled: bool("enabled")(f) });
 const num = (k: string): Read => (f) => { const v = String(f.get(k) ?? "").trim(); return v === "" || !Number.isFinite(Number(v)) ? null : Number(v); };
 
 export const ACTIONS: Record<string, ActionSpec> = {
@@ -60,6 +64,9 @@ export const ACTIONS: Record<string, ActionSpec> = {
   switch_set: { fn: "admin_set_flag", args: { p_key: s("key"), p_enabled: bool("enabled"), p_note: reason }, done: "Switch saved and logged." },
   setting_set: { fn: "admin_set_setting", args: { p_key: s("key"), p_value: num("value"), p_reason: reason }, done: "Setting saved and logged." },
   list_item_set: { fn: "admin_set_results_list_item", args: { p_list: s("list"), p_item: s("item"), p_label: s("label", FIELD.place), p_extra: fixed(null), p_sort: int("sort"), p_enabled: bool("enabled"), p_reason: reason }, done: "List saved and logged." },
+  check_set: { fn: "admin_set_results_list_item", args: { p_list: fixed("auto_check_rules"), p_item: s("item"), p_label: s("label", FIELD.place), p_extra: checkExtra, p_sort: int("sort"), p_enabled: bool("enabled"), p_reason: reason }, done: "Check saved and logged." },
+  board_save: { fn: "admin_save_standings_board", args: { p_board: board(), p_reason: reason }, done: "Board saved and logged." },
+  trivia_add: { fn: "admin_add_trivia", args: { p_asked_on: s("asked_on", FIELD.date), p_question: s("question", FIELD.place), p_choices: lines("choices"), p_answer: int("answer"), p_source: s("source", FIELD.place), p_reason: reason }, done: "Question added and logged." },
 };
 
 // Database refusals come back as "HG_CODE: words"; members see the words only.
