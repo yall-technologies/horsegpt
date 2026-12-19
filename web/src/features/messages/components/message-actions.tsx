@@ -8,6 +8,7 @@ import type { ActionSwitches } from "../services/action-switches";
 import { deleteMessageAction } from "../actions/delete-message-action";
 import { messageToolAction } from "../actions/message-tool-action";
 import { ReportButton } from "./report-button";
+import { ActionSheet } from "./action-sheet";
 import { laterAction } from "../actions/later-action";
 import { REMIND_HOURS } from "../domain/repeat";
 
@@ -22,10 +23,8 @@ export function MessageActions({ threadId, m, on }: { threadId: string; m: Messa
       <input type="hidden" name="tool" value={name} /><input type="hidden" name="on" value={flip ? "1" : "0"} /></>
   );
   return (
-    <details className="group relative">
-      <summary aria-label="Message actions" className={cx(buttonClass("ghost", "sm", "min-h-11 list-none px-2 [&::-webkit-details-marker]:hidden"))}>
-        <Icon name="more" size={18} />
-      </summary>
+    <ActionSheet label="Message actions" summary={<Icon name="more" size={18} />}
+      className={cx(buttonClass("ghost", "sm", "min-h-11 list-none px-2 [&::-webkit-details-marker]:hidden"))}>
       <div className={cx("absolute z-20 mt-1 grid w-[min(20rem,85vw)] gap-1 rounded-[16px] border border-line bg-card p-2 shadow-lg",
         m.from_me ? "right-0" : "left-0")}>
         {on.reactions && !m.hidden && (
@@ -75,6 +74,6 @@ export function MessageActions({ threadId, m, on }: { threadId: string; m: Messa
           </form>
         ) : <ReportButton kind="message" id={m.id} what="this message" compact />}
       </div>
-    </details>
+    </ActionSheet>
   );
 }
