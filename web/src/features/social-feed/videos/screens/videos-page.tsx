@@ -11,6 +11,7 @@ import { LoadFailed } from "../../posts/states";
 import { stats, tracks, video, videoFeed, type Video } from "../video-data";
 import { VideoMaker } from "../video-maker";
 import { VideoPlayer } from "../video-player";
+import { OfflineButton } from "../offline-button";
 
 export const videosMetadata: Metadata = { title: "Videos" };
 export const videoIdMetadata: Metadata = { title: "Video" };
@@ -27,7 +28,7 @@ export async function VideosScreen({ searchParams }: { searchParams: Promise<{ s
   const list = await videoFeed(kind, (await socialLimits()).social_feed_page_size);
   return (
     <div className="mx-auto grid max-w-[680px] gap-4">
-      <PageHeader title="Videos" action={<ButtonLink href="/videos/new" variant="primary" icon="video">New video</ButtonLink>} />
+      <PageHeader title="Videos" action={<div className="flex gap-2"><ButtonLink href="/videos/offline" icon="bookmark">Saved for offline</ButtonLink><ButtonLink href="/videos/new" variant="primary" icon="video">New video</ButtonLink></div>} />
       <Tabs label="Which videos" current={kind ?? "all"} items={[{ key: "all", label: "All", href: "/videos" }, { key: "short", label: "Shorts", href: "/videos?show=short" }, { key: "long", label: "Longer", href: "/videos?show=long" }]} />
       {list.state === "error" ? <LoadFailed what="videos" href="/videos" /> : list.rows.length === 0 ? <p className="text-muted">No videos yet. Post the first run.</p> : (
         <ul className="grid gap-4">
@@ -48,7 +49,7 @@ export async function VideosScreen({ searchParams }: { searchParams: Promise<{ s
 export async function VideoIdScreen({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ with?: string }> }) {
   const [{ id }, { with: other }] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) notFound();
-  const [v, me, remix, b] = await Promise.all([video(id), getMe(), socialSwitch("social_remix"), other && isUuid(other) ? video(other) : Promise.resolve(null)]);
+  const [v, me, remix, offline, b] = await Promise.all([video(id), getMe(), socialSwitch("social_remix"), socialSwitch("social_offline_videos"), other && isUuid(other) ? video(other) : Promise.resolve(null)]);
   if (!v) notFound();
   const mine = me?.userId === v.owner_id;
   const st = mine ? await stats(id) : null;
@@ -56,13 +57,14 @@ export async function VideoIdScreen({ params, searchParams }: { params: Promise<
     <div className="mx-auto grid max-w-[960px] gap-4">
       <PageHeader title={v.title ?? "Video"} />
       <div className={b ? "grid gap-3 md:grid-cols-2" : "grid"}>
-        <VideoPlayer v={edit(v, v.title ?? "Video")} />
-        {b && <VideoPlayer v={edit(b, b.title ?? "Second video")} />}
+        <VideoPlayer member={me?.userId} v={edit(v, v.title ?? "Video")} />
+        {b && <VideoPlayer member={me?.userId} v={edit(b, b.title ?? "Second video")} />}
       </div>
       {v.video_chapters.length > 0 && <ol className="grid gap-1" aria-label="Chapters">{[...v.video_chapters].sort((x, y) => x.at_seconds - y.at_seconds).map((c) => <li key={c.at_seconds}>{mins(c.at_seconds)} {c.title}</li>)}</ol>}
       {st && <p className="text-[14.5px] text-muted">{st.views} plays by {st.viewers} people · average {st.avg_watch}s watched · {Math.round(st.finish_rate * 100)}% finished · {st.remixes} remixes</p>}
       <div className="flex flex-wrap gap-2">
         {remix && <ButtonLink href={`/videos/new?remix=${v.id}`} icon="retry">Remix</ButtonLink>}
+        {offline && me && <OfflineButton url={v.url} card={{ id: v.id, member: me.userId, title: v.title ?? "Video", savedAt: "", trim_start: v.trim_start, trim_end: v.trim_end, speed: v.speed, overlay_text: v.overlay_text, captions_vtt: v.captions_vtt }} />}
         <form action="/videos/compare" className="flex flex-wrap items-end gap-2">
           <input type="hidden" name="a" value={v.id} />
           <label className="grid gap-1 text-[14.5px]"><span className="font-semibold">Compare with (video address)</span><input name="b" className="input" placeholder="/videos/…" /></label>

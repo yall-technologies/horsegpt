@@ -28,3 +28,4 @@ export { KINDS, KIND_LABEL, slugify, type Kind, type Profile } from "./domain/pr
 export { type PState } from "./pages/actions";
 export { manifest } from "./manifest";
 export { ShareReviewButton } from "./reviews/review-share-forms";
+export { forgetOfflineVideos } from "./videos/offline-store";

@@ -122,7 +122,7 @@ export const STRESS_CASES: readonly StressCase[] = [
   ["SO-ST-114", "covered", "rls_social_challenges.mjs::progress counts real posts"],
   ["SO-ST-115", "covered", "rls_social_memories_notes.mjs::context notes show only when both sides rate them helpful"],
   ["SO-ST-116", "partial", "postsForAnswer reads listable posts only (tests/unit/social-ai-door.test.mjs); the AI answer is wired at join-up"],
-  ["SO-ST-117", "gap", "Offline video playback not built"],
+  ["SO-ST-117", "covered", "rls_social_offline_video.mjs::saved copies, waiting plays and removal of videos no longer visible"],
   ["SO-ST-118", "covered", "rls_social_groups_plus.mjs::anonymous posts need the owner's yes"],
   ["SO-ST-119", "covered", "rls_social_challenges.mjs::streaks: both sides answer inside the window"],
   ["SO-ST-120", "covered", "rls_social_pages_plus.mjs::posting and commenting as a page"],

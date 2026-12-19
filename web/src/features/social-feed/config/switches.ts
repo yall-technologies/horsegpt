@@ -10,7 +10,7 @@ export type SocialSwitch =
   | "social_fan_club" | "social_gifts" | "social_hype" | "social_partnerships" | "social_affiliate_links"
   | "social_live_cohosts" | "social_audio_rooms" | "social_watch_party"
   | "social_challenges" | "social_streaks" | "social_leaderboards" | "social_recap"
-  | "social_memories" | "social_context_notes" | "social_ai_captions" | "social_ai_translate" | "social_ai_alt_text" | "social_ai_labels" | "social_ai_answers" | "social_ai_comment_summary";
+  | "social_memories" | "social_context_notes" | "social_ai_captions" | "social_ai_translate" | "social_ai_alt_text" | "social_ai_labels" | "social_ai_answers" | "social_ai_comment_summary" | "social_offline_videos";
 
 const CACHE_MS = 30_000;
 let cache: { at: number; on: Set<string> } | null = null;
