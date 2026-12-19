@@ -92,7 +92,7 @@ revoke all on function horsegpt.alert_targets(text, text, text) from public, ano
 grant execute on function horsegpt.alert_targets(text, text, text) to service_role;
 
 create table horsegpt.result_alert_log (
-  id bigint generated always as identity primary key,
+  id uuid primary key default gen_random_uuid(),
   member_id uuid not null,
   target_kind text not null check (char_length(target_kind) <= 20),
   target_ref text not null check (char_length(target_ref) <= 200),
@@ -111,13 +111,13 @@ grant all on horsegpt.result_alert_log to service_role;
 create policy result_alert_log_own on horsegpt.result_alert_log for select to authenticated
   using (member_id = (select auth.uid()) or horsegpt.is_admin());
 
-create function horsegpt.result_alert_opened(p_id bigint) returns void
+create function horsegpt.result_alert_opened(p_id uuid) returns void
   language sql security definer set search_path = '' as $$
   update horsegpt.result_alert_log set opened_at = coalesce(opened_at, now()) where id = p_id and member_id = (select auth.uid());
 $$;
-alter function horsegpt.result_alert_opened(bigint) owner to postgres;
-revoke all on function horsegpt.result_alert_opened(bigint) from public, anon;
-grant execute on function horsegpt.result_alert_opened(bigint) to authenticated, service_role;
+alter function horsegpt.result_alert_opened(uuid) owner to postgres;
+revoke all on function horsegpt.result_alert_opened(uuid) from public, anon;
+grant execute on function horsegpt.result_alert_opened(uuid) to authenticated, service_role;
 
 -- Each alert kind has its own switch (results_alert_<kind>), on at the start.
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values

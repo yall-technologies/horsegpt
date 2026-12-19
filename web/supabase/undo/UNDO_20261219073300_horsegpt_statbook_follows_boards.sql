@@ -13,7 +13,7 @@ drop table if exists horsegpt.standings_snapshots;
 drop function if exists horsegpt.admin_save_standings_board(jsonb, text);
 drop table if exists horsegpt.standings_boards;
 delete from horsegpt.feature_flags where key like 'results\_alert\_%';
-drop function if exists horsegpt.result_alert_opened(bigint);
+drop function if exists horsegpt.result_alert_opened(uuid);
 drop table if exists horsegpt.result_alert_log;
 drop function if exists horsegpt.alert_targets(text, text, text);
 drop function if exists horsegpt.unfollow_target(text, text);

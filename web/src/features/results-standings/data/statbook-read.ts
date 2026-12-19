@@ -40,7 +40,7 @@ export async function myMoney() {
 }
 
 export type Follow = { id: string; target_kind: string; target_ref: string; target_label: string | null; alert_kinds: string[]; audience: string };
-export type AlertSent = { id: number; target_label?: string | null; target_kind: string; target_ref: string; kind: string; sent_at: string; opened_at: string | null };
+export type AlertSent = { id: string; target_label?: string | null; target_kind: string; target_ref: string; kind: string; sent_at: string; opened_at: string | null };
 export async function myFollows(limit: number) {
   const sb = await supabaseServer(), uid = await me();
   const [f, a] = await Promise.all([
