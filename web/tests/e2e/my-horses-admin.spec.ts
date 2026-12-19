@@ -5,7 +5,7 @@ import { checkA11y, signUpMember, sql } from "./helpers";
 // turns down a fix request, sees chip lookups, and views one member's horses with a reason that is logged.
 test("My Horses admin: words, fix requests, chip lookups and view-as", async ({ page }) => {
   const email = await signUpMember(page, "mhadmin");
-  const tag = `qa${Date.now().toString(36)}`;
+  const tag = `qa${Date.now().toString(36)}`.slice(0, 12).padEnd(12, "0");
   const [me] = await sql<{ id: string }>(`select id from auth.users where email = $1`, [email]);
   await sql(`insert into horsegpt.admins (user_id, note) values ($1, 'e2e my horses admin') on conflict do nothing`, [me.id]);
   await sql(`update horsegpt.accounts set public_handle = $2 where user_id = $1`, [me.id, tag]);

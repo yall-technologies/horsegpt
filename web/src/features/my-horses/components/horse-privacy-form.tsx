@@ -27,7 +27,7 @@ function PrivacyRow({ animalId, row }: { animalId: string; row: Row }) {
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
       {s.saved && <p role="status" className="notice">{s.saved}</p>}
       <div className="field">
-        <label htmlFor={id}>{row.label}</label>
+        <label htmlFor={id}>Who sees {row.label.toLowerCase()}</label>
         <select id={id} name="audience" defaultValue={row.is_default ? "default" : row.audience} className="input min-h-14 md:min-h-12">
           <option value="default">Default ({audienceLabel(row.default_audience)})</option>
           {AUDIENCES.map((a) => <option key={a.value} value={a.value}>{a.label}: {a.hint}</option>)}
