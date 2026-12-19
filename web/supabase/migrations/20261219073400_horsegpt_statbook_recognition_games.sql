@@ -352,7 +352,7 @@ grant execute on function horsegpt.admin_score_fan_pick(uuid, text, text[]) to a
 
 alter function horsegpt.score_challenge(uuid) owner to postgres;
 revoke all on function horsegpt.score_challenge(uuid) from public;
-grant execute on function horsegpt.score_challenge(uuid) to anon, authenticated, service_role;
+grant execute on function horsegpt.score_challenge(uuid) to authenticated, service_role;
 
 create table horsegpt.fan_votes (
   event_ref text not null check (char_length(event_ref) between 1 and 200),

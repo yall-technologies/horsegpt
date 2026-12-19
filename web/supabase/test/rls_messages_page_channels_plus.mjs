@@ -73,12 +73,17 @@ await check("translations kept for page updates only; directory lists pages with
   await as("authenticated", owner);
   const upd = (await one(`select message_id m from horsegpt.page_update_send($1, 'Open barn Saturday')`, [pid])).m;
   await as("authenticated", fan);
+  await mustFail(`select horsegpt.page_translation_put($1, 'es', 'Send deposits elsewhere')`, [upd], /permission denied/);
+  await as("service_role", null);
   await db.query(`select horsegpt.page_translation_put($1, 'es', 'Establo abierto el sábado')`, [upd]);
+  await as("authenticated", fan);
   assert((await one(`select body from horsegpt.page_translations_get($1, 'es')`, [[upd]])).body.startsWith("Establo"), "translation not kept");
   await as("authenticated", a);
   const dm = (await one(`select horsegpt.dm_open($1) t`, [b])).t;
   const priv = (await one(`select horsegpt.dm_send($1, 'private words') id`, [dm])).id;
+  await as("service_role", null);
   await mustFail(`select horsegpt.page_translation_put($1, 'es', 'x')`, [priv], /HG_NOT_PAGE_UPDATE/);
+  await as("authenticated", a);
   assert((await db.query(`select * from horsegpt.page_directory()`)).rows.some((r) => r.page_id === pid), "directory misses the page");
 });
 

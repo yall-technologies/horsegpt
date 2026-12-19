@@ -9,6 +9,8 @@ drop function if exists horsegpt.results_public_view(text);
 drop function if exists horsegpt.set_result_event_page(uuid, text, text, boolean);
 drop table if exists horsegpt.result_event_pages;
 drop policy if exists app_runs_public_read on horsegpt.app_runs;
+drop function if exists horsegpt.rider_shown(uuid, text);
+drop function if exists horsegpt.rider_wants_initials(uuid);
 revoke select on horsegpt.app_runs from anon;
 drop function if exists horsegpt.run_public_ok(uuid, uuid, uuid);
 drop policy if exists app_runs_audience_guard on horsegpt.app_runs;

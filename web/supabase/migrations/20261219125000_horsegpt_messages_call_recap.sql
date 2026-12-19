@@ -132,20 +132,26 @@ create function horsegpt.call_recap_save(p_call uuid, p_summary text, p_todos js
   language plpgsql security definer set search_path = ''
 as $$
 begin
-  if not horsegpt.call_was_on(p_call) or not horsegpt.call_recap_ready(p_call) then
+  if not horsegpt.call_recap_ready(p_call) then  -- server only: the app checked the caller was on the call (call_recap_text)
     raise exception 'HG_RECAP_NO: not everyone agreed to a recap' using errcode = '42501';
   end if;
   if jsonb_typeof(coalesce(p_todos, '[]'::jsonb)) <> 'array' then raise exception 'HG_BAD_TODOS' using errcode = '22023'; end if;
   insert into horsegpt_lockbox.call_recaps (call_id, transcript, summary, todos)
-  values (p_call, (select string_agg(horsegpt.safe_name(horsegpt.user_of_link(l.link_id)) || ': ' || l.text, chr(10) order by l.at, l.id)
-                     from horsegpt_lockbox.call_recap_lines l where l.call_id = p_call),
+  -- Names as every participant may see them: a minor shows as 'Young rider' + initials (the server has no viewer).
+  values (p_call, (select string_agg(coalesce(case when a.adult_on > current_date then 'Young rider ' || horsegpt.initials(a.first_name, a.last_name)
+                                                   else horsegpt.display_name(a.user_id) end, 'Someone') || ': ' || l.text, chr(10) order by l.at, l.id)
+                     from horsegpt_lockbox.call_recap_lines l
+                     left join horsegpt.accounts a on a.user_id = horsegpt.user_of_link(l.link_id)
+                    where l.call_id = p_call),
           left(btrim(coalesce(p_summary, '')), 4000),
           (select coalesce(jsonb_agg(t || jsonb_build_object('barn_task_ref', null)), '[]'::jsonb) from jsonb_array_elements(coalesce(p_todos, '[]'::jsonb)) t))
   on conflict (call_id) do nothing;
 end $$;
 alter function horsegpt.call_recap_save(uuid, text, jsonb) owner to postgres;
 revoke all on function horsegpt.call_recap_save(uuid, text, jsonb) from public, anon;
-grant execute on function horsegpt.call_recap_save(uuid, text, jsonb) to authenticated, service_role;
+revoke all on function horsegpt.call_recap_save(uuid, text, jsonb) from authenticated;
+-- Server only, so the saved summary and to-dos are the AI's, never text a participant typed in first.
+grant execute on function horsegpt.call_recap_save(uuid, text, jsonb) to service_role;
 
 create function horsegpt.call_recap_get(p_call uuid) returns table (summary text, todos jsonb, transcript text, created_at timestamptz)
   language plpgsql stable security definer set search_path = ''

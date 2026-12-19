@@ -126,6 +126,10 @@ await check("rider picks initials on own results; visitors still see the run", a
   const p = await one(`insert into horsegpt.profiles (kind, slug, name) values ('rider', 'sample-rider-' || substr(md5(random()::text), 1, 8), 'Sample Rider') returning id`);
   await db.query(`select horsegpt.set_rider_name_choice($1, true)`, [p.id]);
   expect(await n(`select count(*) n from horsegpt.result_rider_prefs where rider_profile_id = $1 and show_initials`, [p.id]) === 1, "choice not saved");
+  await as("anon", null);
+  const shown = (await one(`select horsegpt.rider_shown($1, 'Sample Rider') s`, [p.id])).s;
+  expect(shown === "S. R.", `visitors saw ${shown}`);
+  await mustFail(`select rider_name from horsegpt.app_runs limit 1`, [], /permission denied/);
   const M = await member();
   await as("authenticated", M);
   await mustFail(`select horsegpt.set_rider_name_choice($1, false)`, [p.id], /./);

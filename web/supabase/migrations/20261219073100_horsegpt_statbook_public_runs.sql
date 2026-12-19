@@ -124,9 +124,45 @@ $$;
 alter function horsegpt.run_public_ok(uuid, uuid, uuid) owner to postgres;
 revoke all on function horsegpt.run_public_ok(uuid, uuid, uuid) from public;
 grant execute on function horsegpt.run_public_ok(uuid, uuid, uuid) to anon, authenticated, service_role;
-grant select (id, animal_id, horse_name, rider_profile_id, rider_name, event_id, event_name, class_name, discipline, division,
+-- Visitors don't get the typed rider name column: a rider may have chosen initials (RS-20); visitor screens show the
+-- name through horsegpt.rider_shown(rider_profile_id, rider_name), which honors that choice.
+grant select (id, animal_id, horse_name, rider_profile_id, event_id, event_name, class_name, discipline, division,
   run_on, time_seconds, time_text, score, place, money_cents, points, source, source_url, verification, created_at, audience)
   on horsegpt.app_runs to anon;
+-- The rider's name choice (RS-20), made here so visitor reads below can honor it: a rider page's own choice, else the
+-- Admin default results_rider_initials_default. Visitors see initials when it is on; members' own screens are separate.
+create table horsegpt.result_rider_prefs (
+  rider_profile_id uuid primary key references horsegpt.profiles (id) on delete cascade,
+  show_initials boolean not null,
+  updated_by uuid default auth.uid(),
+  updated_at timestamptz not null default now()
+);
+alter table horsegpt.result_rider_prefs owner to postgres;
+alter table horsegpt.result_rider_prefs enable row level security;
+alter table horsegpt.result_rider_prefs force row level security;
+revoke all on horsegpt.result_rider_prefs from public, anon, authenticated;
+grant select on horsegpt.result_rider_prefs to anon, authenticated;
+grant all on horsegpt.result_rider_prefs to service_role;
+create policy result_rider_prefs_read on horsegpt.result_rider_prefs for select to anon, authenticated using (true);
+create function horsegpt.rider_wants_initials(p_rider uuid) returns boolean
+  language sql stable security definer set search_path = '' as $$
+  select coalesce((select rp.show_initials from horsegpt.result_rider_prefs rp where rp.rider_profile_id = p_rider),
+                  (select (s.value #>> '{}')::boolean from horsegpt.system_settings s where s.key = 'results_rider_initials_default'),
+                  false);
+$$;
+alter function horsegpt.rider_wants_initials(uuid) owner to postgres;
+revoke all on function horsegpt.rider_wants_initials(uuid) from public;
+grant execute on function horsegpt.rider_wants_initials(uuid) to anon, authenticated, service_role;
+create function horsegpt.rider_shown(p_rider uuid, p_name text) returns text
+  language sql stable security definer set search_path = '' as $$
+  select case when p_name is null or not horsegpt.rider_wants_initials(p_rider) then p_name
+              else horsegpt.initials(split_part(btrim(p_name), ' ', 1),
+                                     nullif(regexp_replace(btrim(p_name), '^\S+\s*', ''), '')) end;
+$$;
+alter function horsegpt.rider_shown(uuid, text) owner to postgres;
+revoke all on function horsegpt.rider_shown(uuid, text) from public;
+grant execute on function horsegpt.rider_shown(uuid, text) to anon, authenticated, service_role;
+
 create policy app_runs_public_read on horsegpt.app_runs for select to anon
   using (audience = 'public' and horsegpt.run_public_ok(owner_id, animal_id, rider_profile_id));
 
@@ -185,7 +221,7 @@ returns table (event_id uuid, event_name text, starts_on date, city text, produc
   select e.id, e.name, e.starts_on, e.city, pr.name, pg.paused, c.name, r.division, r.go_round, r.place, r.tie_count, r.time_text,
          r.score, r.money_cents, r.no_time_code, r.horse_name,
          case when a.audience = 'public' and a.hidden_at is null then r.animal_id end,
-         r.rider_name, case when rp.audience = 'public' and rp.hidden_at is null then r.rider_profile_id end, r.status, r.as_of
+         horsegpt.rider_shown(r.rider_profile_id, r.rider_name), case when rp.audience = 'public' and rp.hidden_at is null then r.rider_profile_id end, r.status, r.as_of
     from horsegpt.result_event_pages pg
     join horsegpt.events e on e.id = pg.event_id
     left join horsegpt.profiles pr on pr.id = e.producer_profile_id
@@ -209,19 +245,7 @@ grant execute on function horsegpt.results_public_view(text) to anon, authentica
 -- 4. Who can see my results (RS-20): the rider's own choice of full name or initials, per rider page. Starts from the
 --    Admin setting results_rider_initials_default (starts off = full name). A linked parent chooses for an under-13.
 --    No automatic restriction by age (catalog 522 is Kinnon's open pick).
-create table horsegpt.result_rider_prefs (
-  rider_profile_id uuid primary key references horsegpt.profiles (id) on delete cascade,
-  show_initials boolean not null,
-  updated_by uuid default auth.uid(),
-  updated_at timestamptz not null default now()
-);
-alter table horsegpt.result_rider_prefs owner to postgres;
-alter table horsegpt.result_rider_prefs enable row level security;
-alter table horsegpt.result_rider_prefs force row level security;
-revoke all on horsegpt.result_rider_prefs from public, anon, authenticated;
-grant select on horsegpt.result_rider_prefs to anon, authenticated;
-grant all on horsegpt.result_rider_prefs to service_role;
-create policy result_rider_prefs_read on horsegpt.result_rider_prefs for select to anon, authenticated using (true);
+-- (the result_rider_prefs table is created in section 2, before the reads that use it)
 
 -- A linked parent or guardian of the account (approved, not ended), for choices made on a minor's behalf.
 create function horsegpt.results_parent_of(p_user uuid) returns boolean

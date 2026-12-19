@@ -1,7 +1,7 @@
 import "server-only";
 import type { Message } from "./list-messages";
 import { pagePlusReads } from "./page-plus-reads";
-import { pagePlusTool } from "./page-plus-tool";
+import { keepTranslation } from "./keep-translation";
 import { threadLinks } from "./thread-links";
 import { autoTranslate } from "./auto-translate";
 import { translateMessages } from "./translate-messages";
@@ -19,7 +19,7 @@ export async function pageUpdateExtras(threadId: string, rows: Message[], follow
     const fresh = await translateMessages(missing, lang);
     for (const [id, body] of fresh) {
       translations.set(id, body);
-      await pagePlusTool("keep_translation", { message: id, lang, text: body });
+      await keepTranslation(id, lang, body);
     }
   }
   return { questions: reads.questions, translations, links, lang };

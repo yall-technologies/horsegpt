@@ -45,6 +45,8 @@ await check("after the call: the recap is made from the lines, read only by peop
   await as("authenticated", owner);
   const lines = (await db.query(`select * from horsegpt.call_recap_text($1)`, [c])).rows;
   assert(lines.length === 1 && lines[0].text === "I will order twenty bales", "lines wrong");
+  await mustFail(`select horsegpt.call_recap_save($1, 'Planted words', '[]'::jsonb)`, [c], /permission denied/);
+  await as("service_role", null);
   await db.query(`select horsegpt.call_recap_save($1, 'Hay is ordered.', $2::jsonb)`, [c, JSON.stringify([{ text: "Order twenty bales", who: "", when: "" }])]);
   await as("authenticated", b);
   const r = await one(`select * from horsegpt.call_recap_get($1)`, [c]);

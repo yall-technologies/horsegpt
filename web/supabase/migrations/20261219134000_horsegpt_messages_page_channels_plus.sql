@@ -316,7 +316,7 @@ create function horsegpt.page_translation_put(p_message uuid, p_lang text, p_bod
 as $$
 begin
   if not exists (select 1 from horsegpt_lockbox.dm_messages d join horsegpt_lockbox.dm_threads th on th.id = d.thread_id and th.kind = 'page_channel'
-                  where d.id = p_message) or horsegpt.dm_message_ok(p_message) is null then
+                  where d.id = p_message) then
     raise exception 'HG_NOT_PAGE_UPDATE: only public page updates are kept' using errcode = '42501';
   end if;
   insert into horsegpt_lockbox.page_update_translations (message_id, lang, body) values (p_message, p_lang, left(p_body, 10000))
@@ -324,7 +324,9 @@ begin
 end $$;
 alter function horsegpt.page_translation_put(uuid, text, text) owner to postgres;
 revoke all on function horsegpt.page_translation_put(uuid, text, text) from public, anon;
-grant execute on function horsegpt.page_translation_put(uuid, text, text) to authenticated, service_role;
+revoke all on function horsegpt.page_translation_put(uuid, text, text) from authenticated;
+-- Server only: the app keeps a translation it made itself, so no member can plant text as a page's own update.
+grant execute on function horsegpt.page_translation_put(uuid, text, text) to service_role;
 
 -- 7. Page directory (public pages that have a channel).
 create function horsegpt.page_directory(p_kind text default null, p_q text default null)

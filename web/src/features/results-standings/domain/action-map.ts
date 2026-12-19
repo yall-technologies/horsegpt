@@ -52,7 +52,7 @@ export const ACTIONS: Record<string, ActionSpec> = {
   lead_set: { fn: "set_follow_lead", args: { p_kind: s("kind"), p_ref: s("ref"), p_minutes: num("minutes") }, done: "Saved. Class coming up arrives that far ahead." },
   pin_set: { fn: "pin_result_follow", args: { p_kind: s("kind"), p_ref: s("ref"), p_order: num("order") }, done: "Pins saved." },
   event_page: { fn: "set_result_event_page", args: { p_event: id("event"), p_slug: s("slug", FIELD.query), p_audience: s("audience"), p_paused: bool("paused") }, done: "Results page saved." },
-  rider_name: { fn: "set_rider_name_choice", args: { p_rider: id("rider"), p_initials: bool("initials") }, done: "Saved. Results show the name your way." },
+  rider_name: { fn: "set_rider_name_choice", args: { p_rider: id("rider"), p_initials: bool("initials") }, done: "Saved. Visitors and public results pages show the name your way." },
   challenge_start: { fn: "start_challenge", args: { p_title: s("title"), p_kind: s("kind"), p_starts: s("starts", FIELD.date), p_ends: s("ends", FIELD.date), p_barn: id("barn"), p_audience: s("audience") }, done: "Challenge started. Share it with your barn." },
   challenge_join: { fn: "join_challenge", args: { p_challenge: id("challenge") }, done: "You're in." },
   pick_make: { fn: "make_fan_pick", args: { p_pick: id("pick"), p_win: s("win"), p_top5: list("top5") }, done: "Pick saved. Points only, never money." },

@@ -23436,6 +23436,20 @@
     "type": "uuid"
    }
   ],
+  "rider_shown": [
+   {
+    "args": [
+     "p_rider",
+     "p_name"
+    ],
+    "required": [
+     "p_rider",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "rider_visible": [
    {
     "args": [
@@ -23443,6 +23457,18 @@
     ],
     "required": [
      "p_profile"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "rider_wants_initials": [
+   {
+    "args": [
+     "p_rider"
+    ],
+    "required": [
+     "p_rider"
     ],
     "returns": "value",
     "type": "boolean"
