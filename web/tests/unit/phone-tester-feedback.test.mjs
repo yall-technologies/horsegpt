@@ -2,12 +2,16 @@
 //   node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizePhone, formatPhone, isE164, lastFour, samePhone, cleanCode, COUNTRIES } from "../../src/features/accounts-signin/domain/phone.ts";
+import { normalizePhone, formatPhone, isE164, lastFour, samePhone, cleanCode, US, countryOfNumber } from "../../src/features/accounts-signin/domain/phone.ts";
 import { gateConfig, isTester, testerGate } from "../../src/features/accounts-signin/domain/tester-gate.ts";
 import { appVersion, describeDevice, feedbackBody, feedbackSubject, FEEDBACK_PREFIX, isFeedbackSubject, okShotPath } from "../../lib/feedback-core.ts";
 
-const ok = (input, country) => { const r = normalizePhone(input, country); assert.equal(r.ok, true, `${input}: ${r.error}`); return r.e164; };
-const no = (input, country) => { const r = normalizePhone(input, country); assert.equal(r.ok, false, `${input} should fail`); return r.error; };
+// Same rows the change file seeds into horsegpt.phone_countries (test data, not the app's source).
+const LIST = [US, ["CA", "Canada", "1", 10, 10], ["MX", "Mexico", "52", 10, 10], ["AU", "Australia", "61", 9, 9],
+  ["BR", "Brazil", "55", 10, 11], ["DE", "Germany", "49", 10, 11], ["FR", "France", "33", 9, 9], ["IE", "Ireland", "353", 9, 9],
+  ["NZ", "New Zealand", "64", 8, 10], ["GB", "United Kingdom", "44", 10, 10]].map((c) => Array.isArray(c) ? { code: c[0], name: c[1], dial: c[2], national: [c[3], c[4]] } : c);
+const ok = (input, country = "US") => { const r = normalizePhone(input, country, LIST); assert.equal(r.ok, true, `${input}: ${r.error}`); return r.e164; };
+const no = (input, country = "US", list = LIST) => { const r = normalizePhone(input, country, list); assert.equal(r.ok, false, `${input} should fail`); return r.error; };
 
 test("US numbers in every common shape become +1 and 10 digits", () => {
   for (const v of ["5125550123", "512-555-0123", "(512) 555-0123", "512.555.0123", " 512 555 0123 ", "1 512 555 0123", "+1 512 555 0123", "+15125550123", "001 512 555 0123"]) {
@@ -16,7 +20,7 @@ test("US numbers in every common shape become +1 and 10 digits", () => {
 });
 
 test("US is the default country and Canada shares +1", () => {
-  assert.equal(COUNTRIES[0].code, "US");
+  assert.equal(US.code, "US");
   assert.equal(ok("4165550199", "CA"), "+14165550199");
 });
 
@@ -48,7 +52,7 @@ test("E.164 helpers", () => {
   assert.ok(!isE164("15125550123"));
   assert.ok(!isE164("+0123456789"));
   assert.equal(formatPhone("+15125550123"), "+1 (512) 555-0123");
-  assert.equal(formatPhone("+447700900123"), "+44 7700 900 123");
+  assert.equal(formatPhone("+447700900123", LIST), "+44 7700 900 123");
   assert.equal(lastFour("+15125550123"), "0123");
   assert.ok(samePhone("+15125550123", "15125550123")); // Supabase keeps phone without "+"
   assert.ok(!samePhone("+15125550123", null));
@@ -122,4 +126,13 @@ test("the same numbers the database accepts become the same E.164 (invite and ac
   assert.match(no("(106) 555-0142"), /area code/); // area code can't start with 1
   assert.match(no("(006) 555-0142"), /area code/); // or 0
   assert.match(no("+1 106 555 0142"), /area code/);
+});
+
+test("a country turned off on the admin panel is refused, picked or typed with +", () => {
+  const usOnly = [US];
+  assert.match(no("07700 900123", "GB", usOnly), /can't text numbers in that country/);
+  assert.match(no("+44 7700 900123", "US", usOnly), /can't text numbers in that country/);
+  assert.equal(ok("512 555 0123"), "+15125550123");
+  assert.equal(countryOfNumber("+353861234567", LIST).code, "IE");
+  assert.equal(countryOfNumber("+81312345678", LIST), null);
 });

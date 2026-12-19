@@ -9,6 +9,7 @@ import { safeNext } from "../domain/safe-next";
 import { LangSwitch } from "./lang-switch";
 import { getLang } from "@core/i18n/server";
 import { makeT } from "@core/i18n";
+import { phoneCountries } from "@core/phone/live";
 
 const OAUTH_MESSAGES: Record<string, string> = {
   not_invited: "That Google or Apple account isn\u2019t on HorseGPT yet. HorseGPT is invite-only: open your invite link and use the email it was sent to. Already a member? Sign in with your email and password, or with the Google or Apple account that uses your HorseGPT email.",
@@ -31,7 +32,7 @@ export async function SignInPage({ searchParams }: { searchParams: Promise<{ nex
       {oauth && OAUTH_MESSAGES[oauth] && <p role="alert" className="error-box">{OAUTH_MESSAGES[oauth]}</p>}
       {phone ? (
         <>
-          <PhoneSignInForm next={to} />
+          <PhoneSignInForm next={to} countries={await phoneCountries()} />
           <p><Link href={switchHref("email")} className="inline-flex min-h-12 items-center font-semibold">Use email instead</Link></p>
           <OAuthButtons providers={enabledProviders()} next={to} />
           <p className="text-muted">No account yet? HorseGPT is invite-only: use the link in your invite. Stuck? Write to <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.</p>

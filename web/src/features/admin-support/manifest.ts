@@ -6,7 +6,7 @@ export const manifest = {
   id: "admin-support",
   name: "Admin and support",
   status: "rebuilt",
-  owns: ["admin_set_plan_limits", "admin_set_setting", "system_settings"],
+  owns: ["admin_set_phone_country", "admin_set_plan_limits", "admin_set_setting", "phone_countries", "system_settings"],
   reads: ["plans"],
   routes: ["/admin/plans", "/admin/settings"],
   aiTools: [],

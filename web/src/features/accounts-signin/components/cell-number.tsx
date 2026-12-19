@@ -6,10 +6,10 @@ import type { CellState } from "../domain/cell-actions-shared";
 import { PhoneInput } from "./phone-input";
 import { CodeEntry } from "./code-entry";
 import { Button } from "@core/ui";
-import { formatPhone, lastFour } from "../domain/phone";
+import { formatPhone, lastFour, type Country } from "../domain/phone";
 
 // Account page, "Cell number" (PHONE_SIGNIN=1): add a number or change it. A code is texted to the new number first.
-export function CellNumber({ current }: { current: string | null }) {
+export function CellNumber({ current, countries }: { current: string | null; countries: readonly Country[] }) {
   const [s, send, sending] = useActionState<CellState, FormData>(sendCellCode, {});
   const [c, confirm, checking] = useActionState<CellState, FormData>(confirmCellCode, {});
   const [open, setOpen] = useState(false);
@@ -22,12 +22,12 @@ export function CellNumber({ current }: { current: string | null }) {
   return (
     <div className="grid gap-3">
       {c.done && <p role="status" className="notice">Your cell number is saved. You can now sign in with a text code.</p>}
-      <p>{shown ? <>Your number: <span className="font-semibold tabular-nums">{formatPhone(shown)}</span></> : "You haven’t added a cell number yet. Add one to sign in with a text code instead of a password."}</p>
+      <p>{shown ? <>Your number: <span className="font-semibold tabular-nums">{formatPhone(shown, countries)}</span></> : "You haven’t added a cell number yet. Add one to sign in with a text code instead of a password."}</p>
       {!editing && <div><Button type="button" variant="secondary" onClick={() => setOpen(true)}>{shown ? "Change number" : "Add my cell number"}</Button></div>}
       {editing && !showCode && (
         <form action={send} className="grid max-w-xl gap-4" noValidate>
           {s.error && <p role="alert" className="error-box">{s.error}</p>}
-          <PhoneInput id="cell-phone" defaultPhone={s.fields?.phone} defaultCountry={s.fields?.country} invalid={s.field === "phone" || undefined}
+          <PhoneInput countries={countries} id="cell-phone" defaultPhone={s.fields?.phone} defaultCountry={s.fields?.country} invalid={s.field === "phone" || undefined}
             hint="We'll text a 6-digit code to check it's yours. One account per number." />
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="primary" disabled={sending}>{sending ? "Sending code…" : "Text me a code"}</Button>

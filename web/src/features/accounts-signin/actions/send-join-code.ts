@@ -1,6 +1,7 @@
 "use server";
 import { supabaseServer } from "@core/supabase/server";
 import { normalizePhone } from "../domain/phone";
+import { phoneCountries } from "@core/phone/live";
 import { isState } from "@core/config/states";
 import { isAgeGroup } from "@features/trust-safety";
 import { phoneSignInOn } from "./phone-sign-in-on";
@@ -30,7 +31,7 @@ export async function sendJoinCode(_: PhoneState, f: FormData): Promise<PhoneSta
   const typed = String(f.get("phone") ?? "");
   // "Started joining with your cell number? Finish here": number only, no profile fields.
   if (f.get("resume")) {
-    const r = normalizePhone(typed, country);
+    const r = normalizePhone(typed, country, await phoneCountries());
     if (!r.ok) return { error: r.error, field: "phone", fields: { phone: typed, country } };
     const sb = await supabaseServer();
     return (await resumeJoin(sb, code, r.e164, { phone: typed, country })) ?? { error: RESUME_NO, field: "phone", fields: { phone: typed, country } };
@@ -46,7 +47,7 @@ export async function sendJoinCode(_: PhoneState, f: FormData): Promise<PhoneSta
   if (age === "under_13") return { under13: true };
   if (!first || !last) return { error: "Type your first and last name.", field: first ? "last_name" : "first_name", fields };
   if (first.length > 60 || last.length > 60) return { error: "Names can be up to 60 letters.", field: "first_name", fields };
-  const n = normalizePhone(typed, country);
+  const n = normalizePhone(typed, country, await phoneCountries());
   if (!n.ok) return { error: n.error, field: "phone", fields };
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Check your email address, or leave it empty.", field: "email", fields };
   if (state && !isState(state)) return { error: "Pick your state from the list.", field: "state", fields };

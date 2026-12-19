@@ -5,6 +5,7 @@ import { SetupFrame } from "./setup-frame";
 import { JoinForm } from "./join-form";
 import { JoinPhoneForm, ResumeJoinForm } from "./join-phone-form";
 import { enabledProviders } from "../domain/providers";
+import { phoneCountries } from "@core/phone/live";
 
 const MESSAGES: Record<string, string> = {
   used: "This invite link has already been used. Each link works once. Ask the person who invited you for a new one.",
@@ -17,6 +18,7 @@ export async function JoinPage({ params, searchParams }: { params: Promise<{ cod
   const { code } = await params;
   const { method } = await searchParams;
   const safe = code.slice(0, 40);
+  const countries = await phoneCountries();
   const sb = await supabaseServer();
   const { data: status, error } = await sb.rpc("invite_open", { p_code: safe });
   const preview = status === "ok" ? await getInvitePreview(safe) : { from: null, emailHint: null, phoneHint: null };
@@ -44,7 +46,7 @@ export async function JoinPage({ params, searchParams }: { params: Promise<{ cod
           </div>
           {phone ? (
             <>
-              <JoinPhoneForm code={safe} phoneHint={preview.phoneHint} />
+              <JoinPhoneForm code={safe} phoneHint={preview.phoneHint} countries={countries} />
               <p><Link href={`/join/${safe}?method=email`} className="inline-flex min-h-12 items-center font-semibold">Join with email instead</Link></p>
             </>
           ) : (
@@ -60,7 +62,7 @@ export async function JoinPage({ params, searchParams }: { params: Promise<{ cod
         <div className="grid gap-4">
           <h1>This invite can&rsquo;t be used</h1>
           <p role="alert" className="error-box">{MESSAGES[String(status)] ?? MESSAGES.unknown}</p>
-          {status === "used" && process.env.PHONE_SIGNIN === "1" && <ResumeJoinForm code={safe} />}
+          {status === "used" && process.env.PHONE_SIGNIN === "1" && <ResumeJoinForm code={safe} countries={countries} />}
           <p>Already a member? <Link className="tap-link" href="/sign-in">Sign in</Link>.</p>
         </div>
       )}

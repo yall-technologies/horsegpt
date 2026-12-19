@@ -10,6 +10,7 @@ import { getLang, getLook, getT } from "@core/i18n/server";
 import { UnitsSwitch } from "@/components/tools/units-switch";
 import { getUnits } from "@/lib/data/tools";
 import { CellNumber } from "./cell-number";
+import { phoneCountries } from "@core/phone/live";
 
 export async function AccountPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   const { welcome } = await searchParams;
@@ -44,7 +45,7 @@ export async function AccountPage({ searchParams }: { searchParams: Promise<{ we
       {process.env.PHONE_SIGNIN === "1" && (
         <section id="cell" className="panel grid scroll-mt-4 gap-3 p-4" aria-labelledby="cell-h">
           <h2 id="cell-h">Cell number</h2>
-          <CellNumber current={me.phone ? (me.phone.startsWith("+") ? me.phone : `+${me.phone}`) : null} />
+          <CellNumber countries={await phoneCountries()} current={me.phone ? (me.phone.startsWith("+") ? me.phone : `+${me.phone}`) : null} />
         </section>
       )}
 

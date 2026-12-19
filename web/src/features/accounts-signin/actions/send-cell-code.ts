@@ -1,6 +1,7 @@
 "use server";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { normalizePhone } from "../domain/phone";
+import { phoneCountries } from "@core/phone/live";
 import { CellState, off, on } from "../domain/cell-actions-shared";
 
 export async function sendCellCode(_: CellState, f: FormData): Promise<CellState> {
@@ -9,7 +10,7 @@ export async function sendCellCode(_: CellState, f: FormData): Promise<CellState
   if (!me) return { error: "Sign in again." };
   const country = String(f.get("country") ?? "US");
   const typed = String(f.get("phone") ?? "");
-  const n = normalizePhone(typed, country);
+  const n = normalizePhone(typed, country, await phoneCountries());
   if (!n.ok) return { error: n.error, field: "phone", fields: { phone: typed, country } };
   const sb = await supabaseServer();
   const { error } = await sb.auth.updateUser({ phone: n.e164 });

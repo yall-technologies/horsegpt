@@ -1,6 +1,7 @@
 "use server";
 import { supabaseServer } from "@core/supabase/server";
 import { normalizePhone } from "../domain/phone";
+import { phoneCountries } from "@core/phone/live";
 import { phoneSignInOn } from "./phone-sign-in-on";
 import { PhoneState, off, sendProblem } from "../domain/phone-actions-shared";
 
@@ -10,7 +11,7 @@ export async function sendSignInCode(_: PhoneState, f: FormData): Promise<PhoneS
   if (!(await phoneSignInOn())) return off();
   const country = String(f.get("country") ?? "US");
   const typed = String(f.get("phone") ?? "");
-  const n = normalizePhone(typed, country);
+  const n = normalizePhone(typed, country, await phoneCountries());
   if (!n.ok) return { error: n.error, field: "phone", fields: { phone: typed, country } };
   const sb = await supabaseServer();
   const { error } = await sb.auth.signInWithOtp({ phone: n.e164, options: { shouldCreateUser: false } });

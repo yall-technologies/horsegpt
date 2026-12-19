@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { forgetLiveSettings } from "@core/policy/live";
 import { supabaseServer } from "@core/supabase/server";
 import { isAdminNow } from "@/lib/data/admin";
 import type { FormState } from "@/components/admin/reason-form";
@@ -28,6 +29,7 @@ export async function saveSettingAction(_: FormState, f: FormData): Promise<Form
     if (error.message.includes("HG_BAD_VALUE")) return { error: `That doesn't fit: ${error.message.replace(/^.*HG_BAD_VALUE:\s*/, "")}.` };
     return { error: "It didn't save. Try again." };
   }
+  forgetLiveSettings();
   revalidatePath("/admin/settings");
   return { done: "Saved. It works from the next question; nothing to redeploy." };
 }

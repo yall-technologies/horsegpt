@@ -4,13 +4,14 @@ import Link from "next/link";
 import { sendJoinCode } from "../actions/send-join-code";
 import type { PhoneState } from "../domain/phone-actions-shared";
 import { PhoneInput } from "./phone-input";
+import type { Country } from "../domain/phone";
 import { CodeStep } from "./code-step";
 import { Button } from "@core/ui";
 import { AGE_GROUPS } from "@features/trust-safety";
 
 // Invite sign-up with a cell number (PHONE_SIGNIN=1). The number is the account's ID: one account per number.
 // Email is optional. Riders under 18 are welcome; under 13, a parent sets the account up.
-export function JoinPhoneForm({ code, phoneHint }: { code: string; phoneHint: string | null }) {
+export function JoinPhoneForm({ code, phoneHint, countries }: { code: string; phoneHint: string | null; countries: readonly Country[] }) {
   const [s, send, pending] = useActionState<PhoneState, FormData>(sendJoinCode, {});
   const [backAt, setBackAt] = useState(0);
   const bad = (f: string) => s.field === f || undefined;
@@ -28,7 +29,7 @@ export function JoinPhoneForm({ code, phoneHint }: { code: string; phoneHint: st
       <input type="hidden" name="code" value={code} />
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
       {phoneHint && <p className="notice">This invite was sent to the number ending <span className="font-semibold tabular-nums">{phoneHint}</span>.</p>}
-      <PhoneInput defaultPhone={s.fields?.phone} defaultCountry={s.fields?.country} invalid={bad("phone")}
+      <PhoneInput countries={countries} defaultPhone={s.fields?.phone} defaultCountry={s.fields?.country} invalid={bad("phone")}
         hint="Use the number this invite was sent to. It's how you'll sign in. We'll text it a 6-digit code." />
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="field">
@@ -67,7 +68,7 @@ export function JoinPhoneForm({ code, phoneHint }: { code: string; phoneHint: st
 }
 
 // Used invite, half-done sign-up: the same number can finish by typing a new code. Number only.
-export function ResumeJoinForm({ code }: { code: string }) {
+export function ResumeJoinForm({ code, countries }: { code: string; countries: readonly Country[] }) {
   const [s, send, pending] = useActionState<PhoneState, FormData>(sendJoinCode, {});
   const [backAt, setBackAt] = useState(0);
   if (s.sent && (s.sentAt ?? 0) > backAt) return <CodeStep sent={s.sent} sentAt={s.sentAt} join onChangeNumber={() => setBackAt(s.sentAt ?? Date.now())} />;
@@ -78,7 +79,7 @@ export function ResumeJoinForm({ code }: { code: string }) {
       <h2 className="text-[20px]">Started joining with your cell number?</h2>
       <p className="text-muted">If you stopped before typing the code, type your number here and we&rsquo;ll text you a new one.</p>
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
-      <PhoneInput id="resume-phone" defaultPhone={s.fields?.phone} defaultCountry={s.fields?.country} invalid={s.field === "phone" || undefined}
+      <PhoneInput countries={countries} id="resume-phone" defaultPhone={s.fields?.phone} defaultCountry={s.fields?.country} invalid={s.field === "phone" || undefined}
         hint="The number you joined with." />
       <Button type="submit" variant="secondary" disabled={pending} className="w-full sm:w-auto sm:justify-self-start">
         {pending ? "Sending code…" : "Finish here"}

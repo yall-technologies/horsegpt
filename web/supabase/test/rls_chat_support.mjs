@@ -360,20 +360,20 @@ await check("prompts: versions, only admins publish or roll back; members read t
   const a = await member();
   const boss = await admin();
   await as("authenticated", a);
-  await mustFail(`select horsegpt.prompt_publish('chat.system', 'hack')`, [], /Only an admin/);
+  await mustFail(`select horsegpt.prompt_publish('test.versions', 'hack')`, [], /Only an admin/);
   await mustFail(`insert into horsegpt.prompts (key, version, body) values ('x',1,'y')`, [], /permission denied/);
   await as("authenticated", boss);
-  expect((await one(`select horsegpt.prompt_publish('chat.system', 'v1 text') v`)).v === 1, "v1");
-  expect((await one(`select horsegpt.prompt_publish('chat.system', 'v2 text', 'tighter') v`)).v === 2, "v2");
+  expect((await one(`select horsegpt.prompt_publish('test.versions', 'v1 text') v`)).v === 1, "v1");
+  expect((await one(`select horsegpt.prompt_publish('test.versions', 'v2 text', 'tighter') v`)).v === 2, "v2");
   await as("authenticated", a);
-  expect((await one(`select * from horsegpt.prompt_get('chat.system')`)).body === "v2 text", "active not v2");
+  expect((await one(`select * from horsegpt.prompt_get('test.versions')`)).body === "v2 text", "active not v2");
   expect((await db.query(`select * from horsegpt.prompts`)).rowCount === 0, "member reads prompt table");
-  await mustFail(`select horsegpt.prompt_activate('chat.system', 1)`, [], /Only an admin/);
+  await mustFail(`select horsegpt.prompt_activate('test.versions', 1)`, [], /Only an admin/);
   await as("authenticated", boss);
-  await db.query(`select horsegpt.prompt_activate('chat.system', 1)`);
-  await mustFail(`select horsegpt.prompt_activate('chat.system', 9)`, [], /HG_NOT_FOUND/);
-  expect((await one(`select * from horsegpt.prompt_get('chat.system')`)).version === 1, "rollback failed");
-  expect((await db.query(`select * from horsegpt.prompts`)).rowCount === 2, "admin cannot see versions");
+  await db.query(`select horsegpt.prompt_activate('test.versions', 1)`);
+  await mustFail(`select horsegpt.prompt_activate('test.versions', 9)`, [], /HG_NOT_FOUND/);
+  expect((await one(`select * from horsegpt.prompt_get('test.versions')`)).version === 1, "rollback failed");
+  expect((await db.query(`select * from horsegpt.prompts where key = 'test.versions'`)).rowCount === 2, "admin cannot see versions");
 });
 
 await check("AI helpers and their questions: members read enabled/active; admins write", async () => {

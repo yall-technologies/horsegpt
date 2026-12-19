@@ -1,6 +1,7 @@
 "use server";
 import { supabaseServer } from "@core/supabase/server";
-import { isE164 } from "../domain/phone";
+import { countryOfNumber, isE164 } from "../domain/phone";
+import { phoneCountries } from "@core/phone/live";
 import { phoneSignInOn } from "./phone-sign-in-on";
 import { PhoneState, off, sendProblem } from "../domain/phone-actions-shared";
 
@@ -10,6 +11,7 @@ export async function resendCode(_: PhoneState, f: FormData): Promise<PhoneState
   if (!(await phoneSignInOn())) return off();
   const phone = String(f.get("sent") ?? "");
   if (!isE164(phone)) return { error: "Start again: type your number and send a new code." };
+  if (!countryOfNumber(phone, await phoneCountries())) return { error: "We can't text numbers in that country right now." };
   const sb = await supabaseServer();
   const { error } = f.get("join")
     ? await sb.auth.resend({ type: "sms", phone })

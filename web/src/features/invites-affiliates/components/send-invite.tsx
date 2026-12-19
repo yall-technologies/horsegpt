@@ -5,7 +5,7 @@ import { markSent } from "../actions/mark-sent";
 import { inviteMessage } from "../domain/invite-message";
 import type { InviteState } from "../domain/types";
 import { Button, Icon, buttonClass } from "@core/ui";
-import { formatPhone, normalizePhone } from "@features/accounts-signin";
+import { US, formatPhone, isE164, normalizePhone } from "@features/accounts-signin";
 
 // "Send them their invite" on a person who isn't on HorseGPT yet. Adding them by name sends nothing; this does.
 // The link is made for their email (cell numbers too once text sign-in is on). Each button says what it really does,
@@ -18,7 +18,14 @@ export function SendInvite({ who, what, startEmail = "", phoneOn = false }: { wh
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const full = s.link ? (s.link.startsWith("http") ? s.link : `${origin}${s.link}`) : "";
   const message = inviteMessage({ email: s.phone && s.email ? formatPhone(s.email) : s.email ?? "", link: full, origin });
-  const textTo = (() => { const n = normalizePhone(cell || (s.phone ? s.email ?? "" : "")); return n.ok ? n.e164 : ""; })();
+  // The member texts the link from their own phone, so any full +number works here; a bare number is read as US.
+  const textTo = (() => {
+    const v = cell || (s.phone ? s.email ?? "" : "");
+    const plus = `+${v.replace(/\D/g, "")}`;
+    if (v.trim().startsWith("+") && isE164(plus)) return plus;
+    const n = normalizePhone(v, US.code, [US]);
+    return n.ok ? n.e164 : "";
+  })();
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const big = "input min-h-14 text-[17px] md:min-h-12 md:text-base";
 
