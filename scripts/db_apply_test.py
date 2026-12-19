@@ -46,6 +46,15 @@ class DbApply(unittest.TestCase):
         env = {**os.environ, "DB_URL": TEST_URL, "EXPECTED": expected, "MIG_DIR": str(self.mig), "UNDO_DIR": str(self.undo)}
         return subprocess.run([sys.executable, str(SCRIPT), mode], env=env, capture_output=True, text=True, check=False)
 
+    def run_unscanned(self, mode: str, expected: str) -> subprocess.CompletedProcess:
+        """The catalog check alone: the text scan is switched off here (test only) to prove the second layer by itself."""
+        code = (f"import sys; sys.path.insert(0, {str(SCRIPT.parent)!r}); import db_apply; db_apply.refuse_destructive = lambda *a: None;"
+                f" sys.exit(db_apply.main({mode!r}))")
+        names = {p.name[:14]: p.name for p in self.mig.iterdir()}
+        env = {**os.environ, "DB_URL": TEST_URL, "EXPECTED": ",".join(names.get(v, v) for v in expected.split(",")),
+               "MIG_DIR": str(self.mig), "UNDO_DIR": str(self.undo)}
+        return subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=False)
+
     def listed(self) -> list[str]:
         return sql(TEST_URL, "select version from supabase_migrations.schema_migrations order by 1").split()
 
@@ -135,7 +144,7 @@ class DbApply(unittest.TestCase):
         self.assertEqual(self.run_mode("apply", "20260101000000").returncode, 0)
         self.add("20260101000001", "sneaky", "do $x$ begin execute 'dr' || 'op table public.t1'; end $x$;\n")
         for mode in ("dry-run", "apply"):
-            r = self.run_mode(mode, "20260101000001")
+            r = self.run_unscanned(mode, "20260101000001")
             self.assertEqual(r.returncode, 1, mode)
             self.assertIn("DB_APPLY_REFUSED", r.stderr)
         self.assertEqual(self.listed(), ["20260101000000"])
@@ -149,7 +158,7 @@ class DbApply(unittest.TestCase):
                  "delete from messages;\ndo $s$ begin execute 'set local search_path = public'; end $s$;\n"
                  "do $x$ begin execute 'dr'||'op table public.horses'; end $x$;\n")
         for mode in ("dry-run", "apply"):
-            r = self.run_mode(mode, "20260101000000")
+            r = self.run_unscanned(mode, "20260101000000")
             self.assertEqual(r.returncode, 1, mode)
             self.assertIn("DB_APPLY_REFUSED", r.stderr)
         self.assertEqual(sql(TEST_URL, "select count(*) from mail.messages"), "2")
@@ -215,12 +224,44 @@ class DbApply(unittest.TestCase):
         for i, (label, body) in enumerate(attacks.items()):
             v = f"2026010100000{i}"
             self.add(v, label, body)
-            r = self.run_mode("dry-run", v)
+            r = self.run_unscanned("dry-run", v)
             self.assertEqual(r.returncode, 1, label)
             self.assertIn("DB_APPLY_REFUSED", r.stderr, label)
             Path(self.mig, f"{v}_{label}.sql").unlink()
         self.assertEqual(sql(TEST_URL, "select not pg_has_role('anon', 'service_role', 'member') and to_regprocedure('public.total(int)')"
                                        " is not null and not exists (select 1 from pg_default_acl)"), "t")
+
+    def test_round17_catalog_catches_changes_to_existing_things(self) -> None:
+        sql(TEST_URL, "do $r$ begin if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon; end if; end $r$;"
+                      "create schema yalls_id; create table yalls_id.links (id int, at timestamptz default now(), minor boolean);"
+                      "create view yalls_id.members with (security_barrier) as select id from yalls_id.links where not minor;"
+                      "create schema app; create table app.parent (id int primary key); create table app.child (p int references app.parent);")
+        attacks = {
+            "view_rewrite": "create or replace view yalls_id.members with (security_barrier) as select id from yalls_id.links;\n",
+            "view_option": "alter view yalls_id.members reset (security_barrier);\n",
+            "extension": "create extension dblink;\n",
+            "role_attr": "alter role anon createdb connection limit 5;\n",
+            "role_setting": "alter role anon set search_path = app;\n",
+            "schema_owner": "alter schema app owner to anon;\n",
+            "table_owner": "alter table app.parent owner to anon;\n",
+            "protected_default": "alter table yalls_id.links alter column at set default '2000-01-01';\n",
+            "fk_trigger_off": "alter table app.child disable trigger all;\n",
+            "publication": "create publication leak for all tables;\n",
+        }
+        for i, (label, body) in enumerate(attacks.items()):
+            v = f"202601010000{i:02d}"
+            self.add(v, label, body)
+            r = self.run_unscanned("dry-run", v)
+            self.assertEqual(r.returncode, 1, label)
+            self.assertIn("DB_APPLY_REFUSED", r.stderr, label)
+            Path(self.mig, f"{v}_{label}.sql").unlink()
+
+    def test_additive_changes_to_existing_tables_pass(self) -> None:
+        sql(TEST_URL, "create schema app; create table app.horses (id int primary key, name text);")
+        self.add("20260101000000", "add", "alter table app.horses add column audience text not null default 'public';\n"
+                 "create index horses_name on app.horses (name);\nalter table app.horses alter column name set default 'x';\n"
+                 "grant select (id, name) on app.horses to public;\ncreate view app.v as select id from app.horses;\n")
+        self.assertEqual(self.run_mode("apply", "20260101000000").returncode, 0)
 
     def test_two_files_with_one_version_and_a_renamed_file_are_refused(self) -> None:
         self.add("20260101000000", "reviewed", "create table public.t1 (id int);\n")

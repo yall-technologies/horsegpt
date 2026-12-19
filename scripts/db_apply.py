@@ -55,9 +55,10 @@ begin
          operator(pg_catalog.~*) '{BODY_BAD}';
   if v is not null then raise exception 'DB_APPLY_REFUSED: a new or changed function builds SQL at run time or reaches a protected schema: %', v; end if;
   if exists (select line from ({SNAP_Q}) s where (pg_catalog.split_part(line, ' ', 2) ~ '^(mail|fleet_ops|yalls_id)[.]'
-                                                  or pg_catalog.split_part(line, ' ', 1) in ('dep', 'member', 'defacl', 'role'))
+                                                  or pg_catalog.split_part(line, ' ', 1) in ('dep', 'member', 'defacl', 'role', 'rolecfg', 'lo')
+                                                  or line ~ ' pg_(extension|foreign_server|foreign_data_wrapper|publication\\w*|subscription|event_trigger|language|transform)$')
              except select pg_catalog.unnest(pg_catalog.string_to_array(pg_catalog.current_setting('dbapply.snap'), E'\\n'))) then
-    raise exception 'DB_APPLY_REFUSED: a new role, role membership or default privilege, or something added to or pointing at a protected schema';
+    raise exception 'DB_APPLY_REFUSED: a new role, role setting, membership, default privilege, extension, foreign link, publication, event trigger, language or large object, or something added to or pointing at a protected schema';
   end if;
 end $chk$;
 """
@@ -81,6 +82,10 @@ UNICODE_NAME = re.compile(r"(?<![\w$])u&\s*[\s\"']", re.IGNORECASE)  # U&"..." /
 RULES = [
     (re.compile(r"\bdrop\b(?!\s+(?:default|not\s+null)\b)", re.IGNORECASE), "DROP (only DROP DEFAULT / DROP NOT NULL are allowed)"),
     (re.compile(r"\btruncate\b", re.IGNORECASE), "TRUNCATE"),
+    (re.compile(r"\bexecute\b(?!\s+(?:on|function|procedure)\b)(?!\s*'(?:[^']|'')*'\s*(?:into|using|;))", re.IGNORECASE),
+     "SQL built at run time (EXECUTE of anything but one fixed string): write the statement out"),
+    (re.compile(r"\bdo\s+(?:language\s+\w+\s+)?[eE]?'", re.IGNORECASE), "a DO block written as a string (use $$ ... $$)"),
+    (re.compile(r"\bowner\s+to\b(?!\s+postgres\b)", re.IGNORECASE), "an ownership change to anyone but postgres"),
     (re.compile(r"\b(?:grant|revoke)\b(?:(?!\bon\b)[^;])*?\b(?:to|from)\b", re.IGNORECASE), "GRANT/REVOKE of a role (only grants ON objects)"),
     (re.compile(r"\bset\s+schema\b|\balter\s+attribute\b", re.IGNORECASE), "SET SCHEMA (a move) or ALTER ATTRIBUTE"),
     (re.compile(r"\brename\b", re.IGNORECASE), "RENAME"),

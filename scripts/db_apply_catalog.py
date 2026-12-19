@@ -5,21 +5,30 @@
 _P = "('mail', 'fleet_ops', 'yalls_id')"
 PROTECTED_ROWS = "('mail', 'fleet_ops', 'yalls_id', 'cron', 'net')"  # + scheduled jobs and outgoing calls: they run outside this check
 SNAP_Q = f"""select k || ' ' || id || ' ' || d as line from (
-  select 'schema' k, nspname::text id, case when nspname in {_P} then nspowner::text || coalesce(nspacl::text, '') else '' end d
+  select 'schema' k, nspname::text id, nspowner::text || case when nspname in {_P} then coalesce(nspacl::text, '') else '' end d
     from pg_catalog.pg_namespace
-  union all select 'role', rolname::text, rolcanlogin::text || rolsuper::text || rolcreaterole::text || rolbypassrls::text
-    from pg_catalog.pg_roles
+  union all select 'role', rolname::text, pg_catalog.concat_ws(':', rolcanlogin, rolsuper, rolcreaterole, rolbypassrls, rolreplication,
+    rolcreatedb, rolinherit, rolconnlimit, rolvaliduntil) from pg_catalog.pg_roles
+  union all select 'rolecfg', setrole::text || '/' || setdatabase::text, coalesce(setconfig::text, '') from pg_catalog.pg_db_role_setting
+  union all select 'db', datname::text, datdba::text || coalesce(datacl::text, '') from pg_catalog.pg_database
+    where datname = pg_catalog.current_database()
+  union all select 'lo', oid::text, lomowner::text || coalesce(lomacl::text, '') from pg_catalog.pg_largeobject_metadata
+  union all select 'inh', inhrelid::pg_catalog.regclass::text || '<' || inhparent::pg_catalog.regclass::text, '' from pg_catalog.pg_inherits
   union all select 'rel', n.nspname || '.' || c.relname,
-    c.relkind::text || case when c.relkind = 'r' then ':' || c.relfilenode else '' end
-    || case when n.nspname in {_P} then ':' || c.relowner || coalesce(c.relacl::text, '') else '' end
+    pg_catalog.concat_ws(':', c.relkind, case when c.relkind = 'r' then c.relfilenode end, c.relowner, c.relreplident, c.reloptions,
+      case when c.relkind in ('v', 'm') then pg_catalog.md5(pg_catalog.pg_get_viewdef(c.oid)) end,  -- a view may not be rewritten
+      case when n.nspname in {_P} then coalesce(c.relacl::text, '') end)
     from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace where c.relpersistence <> 't'
   union all select 'col', n.nspname || '.' || c.relname || '.' || a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod)
-    || case when n.nspname in {_P} then ':' || coalesce(a.attacl::text, '') else '' end  -- column grants in protected schemas
+    || case when n.nspname in {_P} then ':' || coalesce(a.attacl::text, '') || a.attnotnull::text  -- protected: grants, defaults too
+      || coalesce(pg_catalog.md5(pg_catalog.pg_get_expr(ad.adbin, ad.adrelid)), '') else '' end
     from pg_catalog.pg_attribute a join pg_catalog.pg_class c on c.oid = a.attrelid
     join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    left join pg_catalog.pg_attrdef ad on ad.adrelid = a.attrelid and ad.adnum = a.attnum
     where a.attnum > 0 and not a.attisdropped and c.relpersistence <> 't'
   union all select 'fn', n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')',
-    case when n.nspname in {_P} then pg_catalog.md5(pg_catalog.pg_get_functiondef(p.oid) || p.proowner || coalesce(p.proacl::text, '')) else '' end
+    p.proowner::text || p.prosecdef::text || case when n.nspname in {_P} then pg_catalog.md5(coalesce(case when p.prokind in ('f', 'p')
+      then pg_catalog.pg_get_functiondef(p.oid) end, p.prosrc) || coalesce(p.proacl::text, '')) else '' end
     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
   union all select 'member', m.roleid::pg_catalog.regrole::text || '>' || m.member::pg_catalog.regrole::text,
     m.admin_option::text || m.inherit_option::text || m.set_option::text from pg_catalog.pg_auth_members m
@@ -44,8 +53,7 @@ SNAP_Q = f"""select k || ' ' || id || ' ' || d as line from (
     from pg_catalog.pg_policy po join pg_catalog.pg_class c on c.oid = po.polrelid join pg_catalog.pg_namespace n on n.oid = c.relnamespace
   union all select 'trigger', n.nspname || '.' || c.relname || '.' || t.tgname, t.tgenabled::text
     from pg_catalog.pg_trigger t join pg_catalog.pg_class c on c.oid = t.tgrelid join pg_catalog.pg_namespace n on n.oid = c.relnamespace
-    where not t.tgisinternal
-  union all select 'rule', n.nspname || '.' || c.relname || '.' || r.rulename, pg_catalog.md5(pg_catalog.pg_get_ruledef(r.oid))
+  union all select 'rule', n.nspname || '.' || c.relname || '.' || r.rulename, r.ev_enabled::text || pg_catalog.md5(pg_catalog.pg_get_ruledef(r.oid))
     from pg_catalog.pg_rewrite r join pg_catalog.pg_class c on c.oid = r.ev_class join pg_catalog.pg_namespace n on n.oid = c.relnamespace
     where r.rulename <> '_RETURN'
   union all select 'rls', n.nspname || '.' || c.relname, c.relrowsecurity::text || c.relforcerowsecurity::text

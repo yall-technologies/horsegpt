@@ -64,7 +64,9 @@ class Refusals(unittest.TestCase):
                      "alter schema mail owner to x;", "select 1; \\! echo hi", "select 'dr'||'op table x' \\gexec",
                      "set standard_conforming_strings = off;\nselect '\\' -- '; drop table x;",
                      "/* /* */ -- */ drop table public.x;", "grant service_role to anon;", "revoke authenticated from anon;",
-                     "alter table public.t set schema other;", "alter type t alter attribute a type bigint;"):
+                     "alter table public.t set schema other;", "alter type t alter attribute a type bigint;",
+                     "do $$ begin execute 'dr' || 'op table x'; end $$;", "do $$ begin execute format('select %s', 1); end $$;",
+                     "do 'begin perform 1; end';", "alter schema app owner to anon;"):
             with self.assertRaises(self.mod.Refused, msg=text):
                 self.mod.refuse_destructive("f.sql", text)
 
