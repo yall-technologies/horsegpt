@@ -12,12 +12,15 @@ import db_apply  # noqa: E402  (same scan the pipeline runs, so every item stays
 from roadmap_sql import row  # noqa: E402
 
 ID = {"epic": re.compile(r"^E-(\d|D)-\d{2}$"), "story": re.compile(r"^S-(\d|D)-\d{2}-\d{2}$")}
+THREAD = re.compile(r"^cmsg_[0-9A-Za-z]+$")
 NEED = ("id", "kind", "order", "parallel_group", "lane", "title", "status", "state")
 
 
 def problems() -> list[str]:
     idx, rows, bad = index(), items(), []
     listed = set(idx["files"])
+    if not isinstance(idx.get("max_active_threads"), int):
+        bad.append("roadmap.yaml: max_active_threads (whole number) is missing")
     bad += [f"{p.name}: not listed in roadmap.yaml files" for p in DIR.glob("p*.yaml") if p.stem not in listed]
     ids, orders = Counter(r.get("id") for r in rows), Counter(r.get("order") for r in rows)
     epics = {r["id"] for r in rows if r.get("kind") == "epic"}
@@ -35,6 +38,8 @@ def problems() -> list[str]:
             bad.append(f"{rid}: state {r.get('state')} does not match status {r.get('status')}")
         if r.get("kind") == "epic" and r.get("status") == "doing":
             bad.append(f"{rid}: epics are never doing; only stories a live thread is on")
+        if r.get("kind") == "story" and r.get("status") == "doing" and not THREAD.match(str(r.get("thread", ""))):
+            bad.append(f"{rid}: a doing story needs thread: <the working thread's cmsg_ id>")
         if r.get("lane") not in idx["lanes"]:
             bad.append(f"{rid}: unknown lane {r.get('lane')}")
         try:

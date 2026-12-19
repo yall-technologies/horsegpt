@@ -14,6 +14,7 @@ ids:
   epic: "E-<phase>-<nn>, e.g. E-3-02"
   story: "S-<phase>-<nn>-<nn>, e.g. S-3-02-04"
   order: "whole number, unique across every file; lower runs first"
+max_active_threads: 3   # the 3-sessions-at-once rule; the order gate counts doing stories by their thread
 status:   # what the order gate reads
   todo: not being worked right now (not started, or started and waiting for join-up, the inspector or a thread)
   doing: a live thread is working on it right now (stories only; epics never count)
