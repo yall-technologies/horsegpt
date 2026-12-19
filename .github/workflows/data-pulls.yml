@@ -1,0 +1,29 @@
+name: data-pulls
+# Hourly: pull every horse data source that is due (pipeline.sources.next_pull_at <= now() in yalls-backend)
+# and load it add-only, recording before/after counts, quality checks and the next pull time.
+# Runs on the Mac Studio runner because the horse sites can't be reached from cloud runners.
+# Schedules and switches live in the database (pipeline.sources), not here.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: data-pulls
+  cancel-in-progress: false
+jobs:
+  pull:
+    runs-on: [self-hosted, linux, horsegpt]
+    environment: data-pulls
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the pull clients' one library
+        run: python3 -m pip install --quiet --user "requests>=2.33,<3"
+      - name: Run due sources
+        env:
+          BACKEND_DB_URL: ${{ secrets.BACKEND_DB_URL }}
+        run: |
+          test -n "$BACKEND_DB_URL" || { echo "Secret BACKEND_DB_URL is not set in environment data-pulls"; exit 1; }
+          python3 scripts/loaders/pipeline/run_due.py
