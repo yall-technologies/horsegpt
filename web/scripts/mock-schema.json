@@ -2763,6 +2763,12 @@
    "kind",
    "created_at"
   ],
+  "post_searches": [
+   "id",
+   "owner",
+   "q",
+   "searched_at"
+  ],
   "post_slides": [
    "post_id",
    "position",
@@ -2804,7 +2810,8 @@
    "quote_of",
    "comments_off",
    "friends_only",
-   "share_list"
+   "share_list",
+   "search_text"
   ],
   "price_changes": [
    "id",
@@ -17705,6 +17712,21 @@
     "type": "boolean"
    }
   ],
+  "social_popular": [
+   {
+    "args": [
+     "p_days",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "score"
+    ]
+   }
+  ],
   "social_post_author": [
    {
     "args": [
@@ -17715,6 +17737,18 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "social_post_listable": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "social_post_members_only_default": [
@@ -17835,6 +17869,27 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "social_search_posts": [
+   {
+    "args": [
+     "p_q",
+     "p_limit",
+     "p_before"
+    ],
+    "required": [
+     "p_q"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "author",
+     "author_name",
+     "snippet",
+     "created_at"
+    ]
    }
   ],
   "social_setting_bool": [

@@ -76,3 +76,6 @@ export { SettingsFeedScreen, settingsFeedMetadata } from "./controls/screens/set
 export { TagScreen, generateTagMetadata } from "./hashtags/screens/tag-page";
 export { HubsScreen, hubsMetadata } from "./hashtags/screens/hubs-page";
 export { HubScreen, hubMetadata } from "./hashtags/screens/hub-page";
+export { ExploreScreen, exploreMetadata } from "./explore/screens/explore-page";
+// For the AI connector (join-up): posts the asking member may see that match a question, each with a link.
+export { postsForAnswer } from "./explore/explore-data";

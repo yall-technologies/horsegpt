@@ -10,7 +10,7 @@ const KEYS = [
   "social_comments_page_size", "social_comments_max", "social_follower_list_max", "social_daily_post_limit",
   "social_daily_report_limit", "social_donation_min_cents", "social_donation_max_cents", "social_post_upload_mb",
   "social_photo_mb", "social_link_card_days", "social_link_wait_seconds", "social_link_cards_per_post",
-  "social_trend_days", "social_trend_count",
+  "social_trend_days", "social_trend_count", "social_popular_days", "social_popular_count", "social_recent_searches", "social_search_results",
 ] as const;
 
 export type SocialLimits = Record<(typeof KEYS)[number], number>;
