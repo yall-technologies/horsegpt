@@ -20,8 +20,7 @@ insert into pipeline.match_candidates (kind, left_ref, right_ref, score, method,
 select 'horse', 'sgp_horse:' || b.source_key, b.thing_uuid::text, b.score,
        'top candidate score (suggested until the line is proven)', 'review'
 from ident.bak_20261219_sgp_score_links b
-on conflict (kind, left_ref, right_ref) do update set status = 'review', score = excluded.score, method = excluded.method
-  where pipeline.match_candidates.status = 'auto_linked';
+on conflict (kind, left_ref, right_ref) do nothing;  -- a pair already on the list keeps its own row
 insert into ident.source_waiting (kind, system, source_key, label, reason)
 select 'horse', 'sgp_horse', b.source_key, t.label, 'top score suggested, not linked: waits for review'
 from ident.bak_20261219_sgp_score_links b join ident.things t on t.thing_uuid = b.thing_uuid
