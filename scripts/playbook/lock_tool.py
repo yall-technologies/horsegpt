@@ -87,6 +87,8 @@ def undo_text(version: int) -> str:
 
 
 def relock(approval: str) -> int:
+    if "\n" in approval or "\r" in approval or not APPROVAL_ID.search(approval):
+        sys.exit("relock: the approval must be one line that names Kinnon's message (cmsg_...)")
     now = current()
     stamp = datetime.now(UTC)
     version = int(lock().get("sync", 0)) + 1
