@@ -39,7 +39,7 @@ function StreamRow({ s }: { s: Stream }) {
 export async function LiveScreen() {
   const lim = await socialLimits();
   const n = lim.social_feed_page_size;
-  const [now, soon, pods, comms, canLive] = await Promise.all([streams("live", n), streams("scheduled", n), episodes(n), communities(n), socialSwitch("social_live")]);
+  const [now, soon, pods, comms, canLive, roomsOn, partyOn] = await Promise.all([streams("live", n), streams("scheduled", n), episodes(n), communities(n), socialSwitch("social_live"), socialSwitch("social_audio_rooms"), socialSwitch("social_watch_party")]);
   return (
     <div className="mx-auto grid max-w-[680px] gap-6">
       <PageHeader title="Live" sub="Streams, podcasts and communities from members." />
@@ -47,6 +47,8 @@ export async function LiveScreen() {
         {canLive && <ButtonLink href="/live/new" variant="primary" icon="play">Go live</ButtonLink>}
         <ButtonLink href="/live/new#episode" icon="speaker">Add a podcast episode</ButtonLink>
         <ButtonLink href="/live/new#community" icon="plus">Start a community</ButtonLink>
+        {roomsOn && <ButtonLink href="/live/rooms" icon="mic">Audio rooms</ButtonLink>}
+        {partyOn && <ButtonLink href="/live/together" icon="video">Watch together</ButtonLink>}
       </div>
       {!canLive && <p className="text-[14.5px] text-muted">Going live is switched off right now. You can still watch, listen and join.</p>}
       <Section title="Live now" list={now} what="live streams" empty="Nobody is live right now.">{(rows) => <ul className="grid gap-2">{rows.map((s) => <StreamRow key={s.id} s={s} />)}</ul>}</Section>

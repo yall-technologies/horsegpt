@@ -1,0 +1,30 @@
+-- Undo 20261219112500 (Corral W41). Removes co-hosts, reminders, Q and A, moderators, clips, audio rooms and
+-- watch parties, the follower-minimum rule and the replay address.
+begin;
+drop table if exists horsegpt.watch_party_comments;
+drop table if exists horsegpt.watch_parties;
+drop table if exists horsegpt.audio_room_people;
+drop table if exists horsegpt.audio_rooms;
+drop view if exists horsegpt.live_schedule;
+drop table if exists horsegpt.live_clips;
+drop table if exists horsegpt.live_questions;
+drop table if exists horsegpt.live_reminders;
+drop table if exists horsegpt.live_moderators;
+drop table if exists horsegpt.live_cohosts;
+drop function if exists horsegpt.watch_party_visible(uuid);
+drop function if exists horsegpt.audio_room_people_rule();
+drop function if exists horsegpt.audio_room_visible(uuid);
+drop function if exists horsegpt.audio_room_host(uuid);
+drop function if exists horsegpt.live_reminder_count(uuid);
+drop function if exists horsegpt.live_can_moderate(uuid);
+drop function if exists horsegpt.live_cohost_answer();
+drop function if exists horsegpt.stream_can_host(uuid);
+drop function if exists horsegpt.stream_owner_is_me(uuid);
+drop function if exists horsegpt.live_plus_rule();
+drop trigger if exists streams_min_followers on horsegpt.streams;
+drop function if exists horsegpt.streams_min_followers();
+drop function if exists horsegpt.stream_visible(uuid);
+alter table horsegpt.streams drop column if exists replay_url;
+delete from horsegpt.feature_flags where key in ('social_live_cohosts', 'social_audio_rooms', 'social_watch_party');
+delete from horsegpt.system_settings where key = 'social_live_min_followers';
+commit;

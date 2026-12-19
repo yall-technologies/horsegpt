@@ -3,12 +3,12 @@ import { supabaseServer } from "@core/supabase/server";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 // SO-24: live streams, podcasts and communities (change file 20261219110900). Row security decides who sees what.
-export type Stream = { id: string; owner_id: string; title: string; about: string | null; status: "scheduled" | "live" | "ended"; starts_at: string; playback_url: string | null };
+export type Stream = { id: string; owner_id: string; title: string; about: string | null; status: "scheduled" | "live" | "ended"; starts_at: string; playback_url: string | null; replay_url?: string | null };
 export type Episode = { id: string; show_title: string; title: string; about: string | null; audio_url: string; published_at: string };
 export type Community = { id: string; slug: string; name: string; about: string | null; paid: boolean; members: number; joined: boolean; mine: boolean };
 export type Saved = { ok: true; id?: string } | { ok: false; error: string };
 
-const COLS = "id,owner_id,title,about,status,starts_at,playback_url";
+const COLS = "id,owner_id,title,about,status,starts_at,playback_url,replay_url";
 const WHY: [RegExp, string][] = [
   [/HG_PAID/, "This community is paid. Join it through checkout."],
   [/row-level security/, "Going live is switched off right now, or this isn't yours."],

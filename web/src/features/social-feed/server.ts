@@ -90,3 +90,7 @@ export { socialInsightsGet } from "./insights/rollup-route";
 export { StudioEarningsScreen, studioEarningsMetadata } from "./creator/screens/studio-earnings-page";
 export { GiftScreen, giftMetadata } from "./creator/screens/gift-page";
 export { GiftDoneScreen, giftDoneMetadata } from "./creator/screens/gift-done-page";
+export { LiveRoomsScreen, liveRoomsMetadata } from "./live/screens/live-rooms-page";
+export { LiveRoomsIdScreen, liveRoomsIdMetadata } from "./live/screens/live-rooms-id-page";
+export { LiveTogetherScreen, liveTogetherMetadata } from "./live/screens/live-together-page";
+export { LiveTogetherIdScreen, liveTogetherIdMetadata } from "./live/screens/live-together-id-page";

@@ -527,6 +527,24 @@
    "created_at",
    "updated_at"
   ],
+  "audio_room_people": [
+   "room_id",
+   "member",
+   "role",
+   "hand_up",
+   "joined_at"
+  ],
+  "audio_rooms": [
+   "id",
+   "host",
+   "title",
+   "about",
+   "audience",
+   "status",
+   "starts_at",
+   "ended_at",
+   "created_at"
+  ],
   "audio_tracks": [
    "id",
    "title",
@@ -2479,6 +2497,52 @@
    "created_at",
    "updated_at"
   ],
+  "live_clips": [
+   "id",
+   "stream_id",
+   "made_by",
+   "title",
+   "start_s",
+   "end_s",
+   "created_at"
+  ],
+  "live_cohosts": [
+   "stream_id",
+   "member",
+   "role",
+   "status",
+   "invited_at"
+  ],
+  "live_moderators": [
+   "stream_id",
+   "member",
+   "added_at"
+  ],
+  "live_questions": [
+   "id",
+   "stream_id",
+   "asker",
+   "body",
+   "answered_at",
+   "pinned_at",
+   "hidden_at",
+   "created_at"
+  ],
+  "live_reminders": [
+   "stream_id",
+   "member",
+   "asked_at",
+   "sent_at"
+  ],
+  "live_schedule": [
+   "id",
+   "owner_id",
+   "title",
+   "about",
+   "starts_at",
+   "reminders",
+   "reminded"
+  ],
   "live_stats": [
    "stream_id",
    "day",
@@ -3967,7 +4031,8 @@
    "audience",
    "created_at",
    "turned_off_at",
-   "turned_off_reason"
+   "turned_off_reason",
+   "replay_url"
   ],
   "subscriptions": [
    "id",
@@ -4430,6 +4495,24 @@
    "watched_seconds",
    "finished",
    "at"
+  ],
+  "watch_parties": [
+   "id",
+   "host",
+   "title",
+   "stream_id",
+   "video_id",
+   "audience",
+   "starts_at",
+   "ended_at",
+   "created_at"
+  ],
+  "watch_party_comments": [
+   "id",
+   "party_id",
+   "author",
+   "body",
+   "created_at"
   ],
   "watches": [
    "id",
@@ -6836,6 +6919,38 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "audio_room_host": [
+   {
+    "args": [
+     "p_room"
+    ],
+    "required": [
+     "p_room"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "audio_room_people_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "audio_room_visible": [
+   {
+    "args": [
+     "p_room"
+    ],
+    "required": [
+     "p_room"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "audit_from_admins": [
@@ -13499,6 +13614,18 @@
     ]
    }
   ],
+  "live_can_moderate": [
+   {
+    "args": [
+     "p_stream"
+    ],
+    "required": [
+     "p_stream"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "live_class_board": [
    {
     "args": [
@@ -13524,6 +13651,34 @@
      "time_to_beat",
      "updated_at"
     ]
+   }
+  ],
+  "live_cohost_answer": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "live_plus_rule": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "live_reminder_count": [
+   {
+    "args": [
+     "p_stream"
+    ],
+    "required": [
+     "p_stream"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "local_checkins": [
@@ -18798,6 +18953,18 @@
     "type": "boolean"
    }
   ],
+  "stream_can_host": [
+   {
+    "args": [
+     "p_stream"
+    ],
+    "required": [
+     "p_stream"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "stream_owner": [
    {
     "args": [
@@ -18808,6 +18975,38 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "stream_owner_is_me": [
+   {
+    "args": [
+     "p_stream"
+    ],
+    "required": [
+     "p_stream"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stream_visible": [
+   {
+    "args": [
+     "p_stream"
+    ],
+    "required": [
+     "p_stream"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "streams_min_followers": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "stripe_apply_event": [
@@ -20318,6 +20517,18 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "watch_party_visible": [
+   {
+    "args": [
+     "p_party"
+    ],
+    "required": [
+     "p_party"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "watchers_for": [

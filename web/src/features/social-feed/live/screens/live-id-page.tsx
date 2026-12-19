@@ -5,6 +5,7 @@ import { getMe } from "@core/supabase/server";
 import { isUuid } from "../../domain/social-core";
 import { stream } from "../live-data";
 import { streamStatusAction } from "../live-actions";
+import { LivePlusPanel } from "../plus-panel";
 
 export const liveIdMetadata: Metadata = { title: "Live stream" };
 
@@ -30,6 +31,7 @@ export async function LiveIdScreen({ params }: { params: Promise<{ id: string }>
           <Button type="submit" name="status" value="ended" variant="danger">End stream</Button>
         </form>
       )}
+      <LivePlusPanel stream={s.id} me={me?.userId ?? null} status={s.status} replay={s.replay_url ?? null} />
       <ButtonLink href="/live" icon="newsfeed" className="justify-self-start">All live and podcasts</ButtonLink>
     </div>
   );
