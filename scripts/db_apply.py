@@ -26,13 +26,24 @@ GUARDS = "set local lock_timeout = '5s';\nset local statement_timeout = '15min';
 
 
 # Refusal rules: every change file is scanned (comments removed, string and function bodies kept) before anything runs.
-TOKENS = re.compile(r"--[^\n]*|/\*.*?\*/|'(?:[^']|'')*'", re.DOTALL)
+# Order matters: quoted things first, so a "--" or "/*" inside a string, a quoted name or a dollar body is not a comment.
+TOKENS = re.compile(
+    r"\$(?P<tag>[A-Za-z_]\w*)?\$.*?\$(?P=tag)?\$"  # dollar-quoted body ($$ ... $$ or $tag$ ... $tag$)
+    r"|(?<!\w)[eE]'(?:[^'\\]|\\.|'')*'"  # E'...' string with backslash escapes
+    r"|'(?:[^']|'')*'"  # plain string
+    r"|\"(?:[^\"]|\"\")*\""  # quoted name
+    r"|--[^\n]*|/\*.*?\*/",  # comments
+    re.DOTALL,
+)
+PROTECTED = r"(mail|fleet_ops|yalls_id)"
 RULES = [
     (re.compile(r"\bdrop\s+(?!default\b|not\s+null\b)\w+", re.IGNORECASE), "DROP (only DROP DEFAULT / DROP NOT NULL are allowed)"),
     (re.compile(r"\btruncate\b", re.IGNORECASE), "TRUNCATE"),
     (re.compile(r"\brename\s+(to|column|constraint)\b", re.IGNORECASE), "RENAME"),
     (re.compile(r"\balter\s+(?:column\s+)?\"?\w+\"?\s+(?:set\s+data\s+)?type\b", re.IGNORECASE), "ALTER COLUMN ... TYPE"),
-    (re.compile(r"(?<![\w$])\"?(mail|fleet_ops|yalls_id)\"?\.[\"\w]", re.IGNORECASE), "a protected schema (mail, fleet_ops, yalls_id)"),
+    (re.compile(rf"(?<![\w$])\"?{PROTECTED}\"?\s*\.\s*[\"\w]", re.IGNORECASE), "a protected schema (mail, fleet_ops, yalls_id)"),
+    (re.compile(rf"\bset\s+schema\s+\"?{PROTECTED}\b", re.IGNORECASE), "a protected schema (mail, fleet_ops, yalls_id)"),
+    (re.compile(rf"\bsearch_path\b[^;]*?\b{PROTECTED}\b", re.IGNORECASE), "a protected schema in search_path"),
     (re.compile(r"^[ \t]*\\", re.MULTILINE), "a psql meta-command (backslash line)"),
 ]
 
@@ -46,7 +57,10 @@ def refuse_destructive(name: str, text: str) -> None:
     bodies are scanned too (a function body can drop things). Undo files are never passed here."""
     def blank(m: re.Match) -> str:
         t = m.group(0)
-        return t if t.startswith("'") else "\n" * t.count("\n")
+        if t.startswith("$"):  # a function body: keep it, but remove the comments inside it too
+            open_tag = t[: t.index("$", 1) + 1]
+            return open_tag + TOKENS.sub(blank, t[len(open_tag): -len(open_tag)]) + open_tag
+        return "\n" * t.count("\n") if t.startswith(("--", "/*")) else t
     clean = TOKENS.sub(blank, text)
     for rule, what in RULES:
         hit = rule.search(clean)

@@ -176,6 +176,19 @@ class Refusals(unittest.TestCase):
         self.refused("create function f() returns void as $$ begin drop index i; end $$ language plpgsql;", "DROP")
         self.refused("select '--'; drop table x;", "DROP")
 
+    def test_quoted_comment_marks_cannot_hide_a_statement(self) -> None:
+        for text in ("select $x$--$x$; drop table t;", "select $$/*$$; drop table t; select $$*/$$;",
+                     'select 1 as "a--"; drop table t;', "select E'\\'--'; drop table t;"):
+            self.refused(text, "DROP")
+
+    def test_protected_schemas_by_search_path_set_schema_or_spaces(self) -> None:
+        for text in ("set search_path = mail, public;", "alter table x set schema fleet_ops;", "select * from yalls_id . ids;"):
+            self.refused(text, "protected schema")
+
+    def test_comments_inside_function_bodies_pass(self) -> None:
+        self.mod.refuse_destructive("f.sql", "create function f() returns void language plpgsql as $$\nbegin\n"
+                                    "  -- drop table t (old note)\n  null;\nend $$;\n")
+
     def test_comments_and_safe_statements_pass(self) -> None:
         self.mod.refuse_destructive("f.sql", "-- drop table x\n/* truncate t;\n mail.x \\copy */\nselect 1;\n"
                                     "alter table t alter column c drop default;\nalter table t alter column c drop not null;\n"
