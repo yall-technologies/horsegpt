@@ -13,6 +13,9 @@ import { cleanFacts, trustFor, FACT_CLASSES, SUBJECT_KINDS, type RawFact } from 
 // value for the same thing is kept beside the old one, never written over; the value more pages agree on wins.
 
 // The extraction instructions are prompt wiki.extract_facts in horsegpt.prompts.
+const BARE_12 = 12;
+const BARE_300 = 300;
+const BARE_1800 = 1800;
 const extractSystem = () => livePrompt("wiki.extract_facts", { subject_kinds: SUBJECT_KINDS.join(" | "), fact_classes: FACT_CLASSES.join(" | ") });
 
 
@@ -20,9 +23,9 @@ const extractSystem = () => livePrompt("wiki.extract_facts", { subject_kinds: SU
 export async function learnFacts(question: string, hits: WebHit[], sourceIds: Map<string, string>, usage?: UsageCtx) {
   const sb = supabaseService();
   if (!sb || hits.length === 0 || sourceIds.size === 0) return { saved: 0 };
-  const pages = hits.filter((h) => sourceIds.has(h.url)).slice(0, 12);
+  const pages = hits.filter((h) => sourceIds.has(h.url)).slice(0, BARE_12);
   const prompt = `Question asked: ${question}\n\nPages read:\n` +
-    pages.map((h, i) => `[${i + 1}] ${h.title}\nLink: ${h.url}\n${h.date ? `Date: ${h.date}\n` : ""}${h.text.slice(0, 1800)}`).join("\n\n");
+    pages.map((h, i) => `[${i + 1}] ${h.title}\nLink: ${h.url}\n${h.date ? `Date: ${h.date}\n` : ""}${h.text.slice(0, BARE_1800)}`).join("\n\n");
   try {
     const { output } = await extractJson({
       system: await extractSystem(), prompt, usage,
@@ -41,7 +44,7 @@ export async function learnFacts(question: string, hits: WebHit[], sourceIds: Ma
     }
     return { saved };
   } catch (e) {
-    console.error("horse wiki", (e as Error).message.slice(0, 300));
+    console.error("horse wiki", (e as Error).message.slice(0, BARE_300));
     return { saved: 0 };
   }
 }

@@ -7,6 +7,7 @@ import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 
 import { need } from "@core/data/need";
+const BARE_50 = 50;
 export const metadata: Metadata = { title: "Business directory (admin)" };
 
 const n = (v: number | undefined) => Number(v ?? 0).toLocaleString("en-US");
@@ -79,7 +80,7 @@ export async function AdminDirectory({ searchParams }: { searchParams: Promise<{
               </ul>
               <nav aria-label="More" className="flex justify-between">
                 {page > 0 ? <Link href={href({ page: page - 1 })} className="inline-flex min-h-12 items-center font-semibold">Back</Link> : <span />}
-                {(page + 1) * 50 < total ? <Link href={href({ page: page + 1 })} className="inline-flex min-h-12 items-center font-semibold">Next</Link> : <span />}
+                {(page + 1) * BARE_50 < total ? <Link href={href({ page: page + 1 })} className="inline-flex min-h-12 items-center font-semibold">Next</Link> : <span />}
               </nav>
             </>
           )}

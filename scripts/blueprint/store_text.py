@@ -29,6 +29,7 @@ DESCRIPTION: dict[str, str] = {
     "accounts-signin": "Sign in, your profile, phone number and linked parent or child accounts.",
     "trust-safety": "Privacy, blocks, reports and control of your data.",
     "plans-billing": "Your plan, AI limits, storage and billing.",
+    "admin-studio": "Build control: asks, switches, rules and guards.",
     "admin-support": "Owner and staff controls and member support.",
     "app-shell": "The menu, dock and top bar every app sits in.",
     "core": "Shared code every app uses.",

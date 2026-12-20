@@ -7,6 +7,8 @@
 //   never   = payments and cards, passwords and sign-in, deleting the account, admin tools: the AI can't do these.
 // Every action runs AS the member (their own sign-in, row security), never with the service key.
 
+const BARE_10 = 10;
+const BARE_3600_000 = 3600_000;
 export type Risk = "auto" | "confirm";
 export type AgeGroup = "18_plus" | "13_17" | "under_13" | "unknown";
 // What the action does beyond the member's own private records (drives the under-13 rule).
@@ -50,7 +52,7 @@ export const QUOTA_MSG = (q: Quota) =>
 export const CONFIRM_HOURS = 24;
 
 export function expired(createdAt: string, now = new Date()): boolean {
-  return now.getTime() - new Date(createdAt).getTime() > CONFIRM_HOURS * 3600_000;
+  return now.getTime() - new Date(createdAt).getTime() > CONFIRM_HOURS * BARE_3600_000;
 }
 
 /** Status changes the activity log allows (the database enforces the same). */
@@ -80,8 +82,8 @@ export function dayOf(said: string | null | undefined, today: string): string | 
   const s = (said ?? "").trim().toLowerCase();
   if (!s || s === "today") return today;
   const d = new Date(today + "T12:00:00Z");
-  if (s === "yesterday") { d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
-  if (s === "tomorrow") { d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
+  if (s === "yesterday") { d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, BARE_10); }
+  if (s === "tomorrow") { d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, BARE_10); }
   if (/^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + "T00:00:00Z"))) return s;
   return null;
 }

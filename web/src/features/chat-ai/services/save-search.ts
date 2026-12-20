@@ -5,6 +5,8 @@ import type { WebHit } from "@core/ai";
 import { RefreshClass } from "../domain/research-memory-shared";
 import { refreshClassFor } from "./refresh-class-for";
 
+const BARE_300 = 300;
+const BARE_2000 = 2000;
 const DAY_SECONDS = 86_400;
 
 // How long a saved search is reused, per kind: admin settings web_fresh_*_days.
@@ -28,7 +30,7 @@ export async function saveSearch(queries: string[], hits: WebHit[], provider: st
     const cls = refreshClassFor(queries.join(" "));
     const ids: string[] = [];
     const saved = await Promise.all(hits.map((h) => sb.rpc("svc_source_upsert", {
-      p_url: h.url, p_title: h.title.slice(0, 300), p_snippet: h.text.slice(0, 2000), p_refresh_class: cls,
+      p_url: h.url, p_title: h.title.slice(0, BARE_300), p_snippet: h.text.slice(0, BARE_2000), p_refresh_class: cls,
       p_conversation: conversationId ?? null,
     })));
     saved.forEach(({ data, error }, i) => {

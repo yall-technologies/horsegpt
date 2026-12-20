@@ -6,6 +6,7 @@ import { sameDecide, type SameStatus } from "@/lib/directory-admin";
 import type { AdminState } from "./save-listing-action";
 
 // Mark a "possibly the same" pair as same / different / not checked. Never merges pages (Kinnon: no auto-merge of rider IDs).
+const BARE_160 = 160;
 export async function decidePair(_: AdminState, f: FormData): Promise<AdminState> {
   const me = await getMe();
   if (!me?.isAdmin) return { error: "Only HorseGPT admins can decide these." };
@@ -24,6 +25,6 @@ export async function decidePair(_: AdminState, f: FormData): Promise<AdminState
   const back = s("back").startsWith("/admin/same-names") ? s("back") : "/admin/same-names";
   const u = new URL(back, "https://x.invalid");
   u.searchParams.set("done", status);
-  u.searchParams.set("pair", `${s("name_a") || s("a")} & ${s("name_b") || s("b")}`.slice(0, 160));
+  u.searchParams.set("pair", `${s("name_a") || s("a")} & ${s("name_b") || s("b")}`.slice(0, BARE_160));
   redirect(`${u.pathname}?${u.searchParams}`);
 }

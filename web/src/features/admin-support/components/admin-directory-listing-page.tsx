@@ -12,6 +12,9 @@ import { splitListing } from "../services/split-listing-action";
 import { Badge, Card } from "@core/ui";
 import { ErrorState } from "@core/ui/error-state";
 
+const BARE_8 = 8;
+const BARE_1000 = 1000;
+const BARE_2000 = 2000;
 export const metadata: Metadata = { title: "Edit listing (admin)" };
 
 const FIELDS: [keyof AdminListing, string, "text" | "area" | "list"][] = [
@@ -53,7 +56,7 @@ export async function AdminListingPage({ params }: { params: Promise<{ id: strin
             <div key={k} className="field">
               <label htmlFor={`f-${k}`}>{label}</label>
               {kind === "text" ? <input id={`f-${k}`} name={k} defaultValue={val(k)} className="input" maxLength={300} />
-                : <textarea id={`f-${k}`} name={k} defaultValue={val(k)} className="input min-h-24" maxLength={kind === "area" ? 2000 : 1000} />}
+                : <textarea id={`f-${k}`} name={k} defaultValue={val(k)} className="input min-h-24" maxLength={kind === "area" ? BARE_2000 : BARE_1000} />}
             </div>
           ))}
           <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="closed" value="1" defaultChecked={Boolean(b.closed)} className="h-6 w-6" />Closed for good</label>
@@ -112,7 +115,7 @@ export async function AdminListingPage({ params }: { params: Promise<{ id: strin
           <ul className="grid gap-2">
             {b.log.map((l) => (
               <li key={l.id} className="rounded-[12px] border border-line p-3 text-[14.5px]">
-                <p><b>{l.action}</b> · {new Date(l.at).toLocaleString("en-US", { timeZone: "America/Denver", dateStyle: "medium", timeStyle: "short" })} MT · by {l.actor.slice(0, 8)}{l.other_id ? ` · with ${l.other_id}` : ""}</p>
+                <p><b>{l.action}</b> · {new Date(l.at).toLocaleString("en-US", { timeZone: "America/Denver", dateStyle: "medium", timeStyle: "short" })} MT · by {l.actor.slice(0, BARE_8)}{l.other_id ? ` · with ${l.other_id}` : ""}</p>
                 {l.reason && <p className="text-muted">Why: {l.reason}</p>}
                 <details><summary className="cursor-pointer">Before and after</summary>
                   <pre className="overflow-x-auto whitespace-pre-wrap text-[13px]">{JSON.stringify({ before: l.before, after: l.after }, null, 1)}</pre>

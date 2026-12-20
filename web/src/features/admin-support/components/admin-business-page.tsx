@@ -9,6 +9,7 @@ import { longDate } from "@/lib/care-dates";
 import { ORG_TYPES, SIZES, STATUSES, WANTS, allEnquiries } from "@/lib/data/business";
 import { getMe } from "@core/supabase/server";
 
+const BARE_10 = 10;
 export const metadata: Metadata = { title: "Business enquiries" };
 const label = (list: readonly (readonly [string, string])[], v: string | null) => list.find(([k]) => k === v)?.[1] ?? v ?? "";
 
@@ -37,7 +38,7 @@ export async function AdminBusiness({ searchParams }: { searchParams: Promise<{ 
                 <Badge tone={e.status === "new" ? "teal" : "neutral"}>{label(STATUSES, e.status)}</Badge>
                 {e.support_ticket_id && <Badge>Support ticket made</Badge>}
               </div>
-              <p className="text-[15px] text-muted">{label(ORG_TYPES, e.org_type)}{e.size ? ` · ${label(SIZES, e.size)}` : ""} · {longDate(e.created_at.slice(0, 10))}</p>
+              <p className="text-[15px] text-muted">{label(ORG_TYPES, e.org_type)}{e.size ? ` · ${label(SIZES, e.size)}` : ""} · {longDate(e.created_at.slice(0, BARE_10))}</p>
               {e.wants.length > 0 && <p className="text-[15px]">Wants: {e.wants.map((w) => label(WANTS, w)).join(", ")}</p>}
               <p className="whitespace-pre-wrap long-text">{e.message}</p>
               <StatusForm id={e.id} status={e.status} note={e.admin_note} statuses={STATUSES} />

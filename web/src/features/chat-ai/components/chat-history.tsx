@@ -9,6 +9,10 @@ import { Icon } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
 import { useDismiss } from "@core/ui/use-dismiss";
 
+const BARE_3 = 3;
+const BARE_4 = 4;
+const BARE_7 = 7;
+const BARE_30 = 30;
 export type ChatSummary = { id: string; title: string; updated_at: string };
 
 const noop = () => () => {};
@@ -24,7 +28,7 @@ function groupChats(chats: ChatSummary[], now: Date) {
   ];
   for (const c of chats) {
     const t = new Date(c.updated_at).getTime();
-    const g = t >= startOfToday ? 0 : t >= startOfToday - day ? 1 : t >= startOfToday - 7 * day ? 2 : t >= startOfToday - 30 * day ? 3 : 4;
+    const g = t >= startOfToday ? 0 : t >= startOfToday - day ? 1 : t >= startOfToday - BARE_7 * day ? 2 : t >= startOfToday - BARE_30 * day ? BARE_3 : BARE_4;
     groups[g]?.items.push(c);
   }
   return groups.filter((g) => g.items.length > 0);

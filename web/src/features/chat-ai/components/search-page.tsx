@@ -14,6 +14,8 @@ import { EmptyState, Icon, PageHeader } from "@core/ui";
 // One search box for the whole app (the search button in the top bar on every screen).
 // Searches, as the signed-in member (row security decides what they see): screens in the menu, the member's own
 // horses, every horse and person in HorseGPT's records, members and farm/business pages, and events.
+const BARE_8 = 8;
+const BARE_80 = 80;
 export const searchMetadata: Metadata = { title: "Search" };
 
 type Hit = { href: string; name: string; sub: string };
@@ -46,28 +48,28 @@ const money = (n: number | null) => (n ? "$" + Math.round(n).toLocaleString("en-
 const kindName = (k: string) => (k === "person" ? "Person" : k.charAt(0).toUpperCase() + k.slice(1));
 
 export async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const q = ((await searchParams).q ?? "").trim().slice(0, 80);
+  const q = ((await searchParams).q ?? "").trim().slice(0, BARE_80);
   const ok = q.length >= 2;
   const lower = q.toLowerCase();
   const [mine, records, people, events] = ok
     ? await Promise.all([
-        supabaseServer().then((sb) => findAppHorses(sb, q, 8)).catch((): AppHorse[] => []),
-        searchEntities(q, "all", 8).catch(() => ({ rows: [] as EntityHit[] })),
+        supabaseServer().then((sb) => findAppHorses(sb, q, BARE_8)).catch((): AppHorse[] => []),
+        searchEntities(q, "all", BARE_8).catch(() => ({ rows: [] as EntityHit[] })),
         findPeople(q).catch(() => null),
         searchEvents({ q, limit: 8 }).catch(() => ({ rows: [] as EventHit[] })),
       ])
     : [[] as AppHorse[], { rows: [] as EntityHit[] }, null, { rows: [] as EventHit[] }];
 
   const screens: Hit[] = ok
-    ? NAV.filter((n) => n.label.toLowerCase().includes(lower)).slice(0, 8).map((n) => ({ href: n.href, name: n.label, sub: "Screen" }))
+    ? NAV.filter((n) => n.label.toLowerCase().includes(lower)).slice(0, BARE_8).map((n) => ({ href: n.href, name: n.label, sub: "Screen" }))
     : [];
   const myHorses: Hit[] = mine.map((h) => ({ href: horsePath(h), name: h.name, sub: join(h.barn_name && `"${h.barn_name}"`, h.breed, h.sex, h.foal_year) }));
   const recordHits: Hit[] = (records.rows ?? []).map((e) => ({
     href: entityHref(e.kind, e.slug), name: e.name,
     sub: join(kindName(e.kind), e.detail, e.results ? `${e.results} results` : null, money(e.money)),
   }));
-  const members: FoundMember[] = people?.members.state === "ok" ? people.members.rows.filter((m) => m.handle).slice(0, 8) : [];
-  const pages: FoundPage[] = people?.pages.state === "ok" ? people.pages.rows.slice(0, 8) : [];
+  const members: FoundMember[] = people?.members.state === "ok" ? people.members.rows.filter((m) => m.handle).slice(0, BARE_8) : [];
+  const pages: FoundPage[] = people?.pages.state === "ok" ? people.pages.rows.slice(0, BARE_8) : [];
   const peopleHits: Hit[] = [
     ...members.map((m) => ({ href: `/members/${m.handle}`, name: m.display_name, sub: "Member" })),
     ...pages.map((p) => ({ href: `/profiles/${p.slug}`, name: p.name, sub: "Page" })),

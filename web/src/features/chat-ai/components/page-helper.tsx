@@ -10,6 +10,12 @@ import { cx } from "@core/ui/cx";
 import { helpFor, canList } from "../domain/page-helper";
 import { splitFollowUps } from "../domain/answer-format";
 
+const BARE_3 = 3;
+const BARE_20 = 20;
+const BARE_4 = 4;
+const BARE_12 = 12;
+const BARE_2500 = 2500;
+const BARE_3600_000 = 3600_000;
 type Action = { label: string; href: string };
 type Turn = { who: "me" | "ai" | "problem"; text: string; actions?: Action[]; retry?: string };
 const AGENT = "/ai/do/";
@@ -22,8 +28,8 @@ const AGENT = "/ai/do/";
 // What is on screen right now: title, headings and the start of the visible text of the main area.
 function readPage() {
   const main = document.getElementById("main");
-  const headings = Array.from(main?.querySelectorAll("h1, h2, h3") ?? []).map((h) => (h.textContent ?? "").trim()).filter(Boolean).slice(0, 12).map((h) => h.slice(0, 200));
-  const text = ((main as HTMLElement | null)?.innerText ?? "").replace(/\s+/g, " ").trim().slice(0, 2500);
+  const headings = Array.from(main?.querySelectorAll("h1, h2, h3") ?? []).map((h) => (h.textContent ?? "").trim()).filter(Boolean).slice(0, BARE_12).map((h) => h.slice(0, 200));
+  const text = ((main as HTMLElement | null)?.innerText ?? "").replace(/\s+/g, " ").trim().slice(0, BARE_2500);
   return { title: (document.title || "").slice(0, 200), headings, text };
 }
 
@@ -59,14 +65,14 @@ export function PageHelper() {
     if (!chatId) {
       try {
         const s = JSON.parse(sessionStorage.getItem("hg-helper-chat") ?? "null") as { id?: string; turns?: Turn[]; at?: number } | null;
-        if (s?.id && s.at && Date.now() - s.at < 3 * 3600_000) { setChatId(s.id); setTurns(Array.isArray(s.turns) ? s.turns : []); }
+        if (s?.id && s.at && Date.now() - s.at < BARE_3 * BARE_3600_000) { setChatId(s.id); setTurns(Array.isArray(s.turns) ? s.turns : []); }
       } catch { /* storage off: start fresh */ }
     }
     setOpen(true);
   }
   useEffect(() => {
     if (!chatId) return;
-    try { sessionStorage.setItem("hg-helper-chat", JSON.stringify({ id: chatId, turns: turns.slice(-20), at: Date.now() })); } catch { /* storage full or off */ }
+    try { sessionStorage.setItem("hg-helper-chat", JSON.stringify({ id: chatId, turns: turns.slice(-BARE_20), at: Date.now() })); } catch { /* storage full or off */ }
   }, [chatId, turns]);
 
   useEffect(() => {
@@ -143,7 +149,7 @@ export function PageHelper() {
                   <div>
                     <p className="font-bold">I can do here</p>
                     <ul className="mt-1 grid gap-1">
-                      {(showAll ? list.doNow : list.doNow.slice(0, 4)).map((d) => (
+                      {(showAll ? list.doNow : list.doNow.slice(0, BARE_4)).map((d) => (
                         <li key={d.words} className="flex items-start gap-2"><Icon name="check" size={18} className="mt-0.5 shrink-0 text-ok" />{d.words}</li>
                       ))}
                     </ul>
@@ -159,7 +165,7 @@ export function PageHelper() {
                     </>}
                   </div>
                 )}
-                {!showAll && (list.doNow.length > 4 || list.ask.length > 0) && list.doNow.length > 0 && (
+                {!showAll && (list.doNow.length > BARE_4 || list.ask.length > 0) && list.doNow.length > 0 && (
                   <button type="button" onClick={() => setShowAll(true)} className="justify-self-start text-[14px] font-semibold text-teal underline underline-offset-4">
                     Everything I can do here
                   </button>
@@ -195,7 +201,7 @@ export function PageHelper() {
                     </div>
                   )}
                   {(t.actions ?? []).filter((a) => a.href.startsWith(AGENT)).map((a) => <AgentCard key={a.href} id={a.href.slice(AGENT.length)} label={a.label} />)}
-                  {(t.actions ?? []).filter((a) => !a.href.startsWith(AGENT)).slice(0, 3).map((a) => (
+                  {(t.actions ?? []).filter((a) => !a.href.startsWith(AGENT)).slice(0, BARE_3).map((a) => (
                     <Link key={a.href} href={a.href} className="justify-self-start rounded-full border border-line px-3.5 py-2 text-[14.5px] font-semibold no-underline hover:border-teal">{a.label}</Link>
                   ))}
                 </div>

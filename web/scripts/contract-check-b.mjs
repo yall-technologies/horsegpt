@@ -18,7 +18,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..")
 const FILES = [
   "lib/data/barn.ts", "lib/data/barn-team.ts", "lib/data/health.ts", "lib/data/money.ts", "lib/data/community.ts", "src/features/admin-support/server/admin.ts", "src/features/admin-support/server/admin-moderation.ts", "src/features/admin-support/server/admin-quality.ts", "lib/data/invoices.ts", "lib/data/vet.ts", "src/features/plans-billing/services/apply-barn-invoice-payment.ts", "src/features/admin-support/server/support.ts", "lib/data/messages.ts",
 ];
-const DIRS = ["app/api/cron", "app/(app)/money", "app/(app)/care/[horseId]/report", "app/api/claims", "app/api/community", "app/api/posts", "app/api/billing", "app/api/stripe/webhook", "src/features/plans-billing/services", "src/features/admin-support/services",
+const DIRS = ["app/api/cron", "app/(app)/money", "app/(app)/care/[horseId]/report", "app/api/claims", "app/api/community", "app/api/posts", "app/api/billing", "app/api/stripe/webhook", "src/features/plans-billing/services", "src/features/admin-support/services", "src/features/admin-studio/services",
   // Corral (social) moved out of lib/data in Phase 3 Track A: its whole folder is checked.
   "src/features/social-feed"];
 

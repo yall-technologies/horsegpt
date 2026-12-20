@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@core/supabase/server";
+import { readAuditReasonMin } from "@core/policy/audit-reason";
 import { isAdminNow } from "../server/admin";
 import type { FormState } from "../components/reason-form";
 import { parsePlanLimits } from "../domain/parse-plan-limits";
@@ -15,7 +16,8 @@ export async function savePlanLimitsAction(_: FormState, f: FormData): Promise<F
   const slug = String(f.get("slug") ?? "");
   const reason = String(f.get("reason") ?? "").trim().slice(0, 500);
   if (!SLUG.test(slug)) return { error: "Reload the page and try again." };
-  if (reason.length < 5) return { error: "Write a reason of at least 5 letters. It goes in the audit log." };
+  const min = await readAuditReasonMin();
+  if (reason.length < min) return { error: `Write a reason of at least ${min} letters. It goes in the audit log.` };
   const sb = await supabaseServer();
   const { data: before } = await sb.schema("horsegpt").from("plans").select(PLAN_LIMIT_COLS).eq("slug", slug).maybeSingle();
   if (!before) return { error: "That plan is gone. Reload the page." };

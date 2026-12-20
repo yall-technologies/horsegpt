@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Every push runs the full gate when the project has one, otherwise the portable lock gate.
+set -euo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+if [ -f "$ROOT/scripts/gate.sh" ] && grep -q "HorseGPT gate" "$ROOT/scripts/gate.sh"; then
+  bash "$ROOT/scripts/gate.sh"
+elif [ -x "$ROOT/scripts/portable_gate.sh" ]; then
+  bash "$ROOT/scripts/portable_gate.sh"
+else
+  echo "no gate installed"
+  exit 1
+fi

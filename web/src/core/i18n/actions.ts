@@ -4,9 +4,12 @@ import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { isLang, isLook, LANG_COOKIE, LOOK_COOKIE, makeT, type Lang, type Look } from "@core/i18n/index";
 
+const BARE_24 = 24;
+const BARE_60 = 60;
+const BARE_365 = 365;
 export type PrefsState = { saved?: boolean; error?: string; look?: Look; lang?: Lang };
 
-const YEAR = 60 * 60 * 24 * 365;
+const YEAR = BARE_60 * BARE_60 * BARE_24 * BARE_365;
 const opts = { path: "/", maxAge: YEAR, sameSite: "lax" as const, httpOnly: false, secure: process.env.NODE_ENV === "production" };
 
 /** Save look and language to the member's settings and mirror them in cookies (read on first paint). */

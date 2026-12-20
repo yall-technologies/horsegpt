@@ -66,4 +66,8 @@ export const SWITCHES = {
   social_review_posts: { table: F, kind: B, owner: "social-feed", whenOff: "Reviews stay reviews (no share as a post)" },
   social_fundraisers: { table: F, kind: B, owner: "social-feed", whenOff: "Fundraisers are read only (no gifts)" },
   social_rehoming: { table: F, kind: B, owner: "social-feed", whenOff: "Rescue and rehoming listings are read only" },
+  guard_new_tables: { table: F, kind: B, owner: "admin-studio", whenOff: "New-table UUID and row-security scan is off" },
+  guard_no_md: { table: F, kind: B, owner: "admin-studio", whenOff: "Markdown-file scan is off" },
+  guard_bare_numbers: { table: F, kind: B, owner: "admin-studio", whenOff: "Bare-number ratchet is off" },
+  guard_line_law: { table: F, kind: B, owner: "admin-studio", whenOff: "Python and shell line law is off" },
 } as const satisfies Record<string, PolicySpec>;

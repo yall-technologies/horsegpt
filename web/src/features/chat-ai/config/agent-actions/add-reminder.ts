@@ -7,12 +7,14 @@ import { dayOf } from "../../domain/agent-policy";
 import { str, opt, horseFor, isErr, deleteRow } from "./kit";
 import { define } from "./types";
 
+const BARE_10 = 10;
+const BARE_120 = 120;
 export const addReminderAction = define({
   key: "add_reminder", label: "Add a reminder", area: "calendar", risk: "auto", reach: "private",
   describe: "Put something coming up on the member's calendar (farrier, shots due, show, lesson), optionally for one horse.",
   input: z.object({
-    title: str(200), date: str(10).describe("YYYY-MM-DD, today or tomorrow"), time: z.string().regex(/^\d{2}:\d{2}$/).optional().describe("24-hour HH:MM"),
-    horse: opt(120), repeat: z.enum(["none", "weekly", "monthly", "yearly"]).optional(),
+    title: str(200), date: str(BARE_10).describe("YYYY-MM-DD, today or tomorrow"), time: z.string().regex(/^\d{2}:\d{2}$/).optional().describe("24-hour HH:MM"),
+    horse: opt(BARE_120), repeat: z.enum(["none", "weekly", "monthly", "yearly"]).optional(),
   }),
   preview: async (a) => `Add "${a.title}" to your calendar on ${a.date}`,
   run: async (a, ctx) => {

@@ -7,6 +7,7 @@ import { JoinPhoneForm, ResumeJoinForm } from "./join-phone-form";
 import { enabledProviders } from "../domain/providers";
 import { phoneCountries } from "@core/phone/live";
 
+const BARE_40 = 40;
 const MESSAGES: Record<string, string> = {
   used: "This invite link has already been used. Each link works once. Ask the person who invited you for a new one.",
   expired: "This invite link has expired. Ask the person who invited you for a new one.",
@@ -17,7 +18,7 @@ const MESSAGES: Record<string, string> = {
 export async function JoinPage({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ method?: string }> }) {
   const { code } = await params;
   const { method } = await searchParams;
-  const safe = code.slice(0, 40);
+  const safe = code.slice(0, BARE_40);
   const countries = await phoneCountries();
   const sb = await supabaseServer();
   const { data: status, error } = await sb.rpc("invite_open", { p_code: safe });

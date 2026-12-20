@@ -4,6 +4,11 @@ import { strideCount, STRIDE_FT } from "@/lib/tools/strides";
 import { barrelPayout, usd, ord } from "@/lib/tools/payout";
 import { calcLink, CALC_NOTE, CalcIn } from "../domain/calc-schema";
 
+const BARE_4 = 4;
+const BARE_5 = 5;
+const BARE_10 = 10;
+const BARE_2_54 = 2.54;
+const BARE_0_45359237 = 0.45359237;
 export async function calculate(i: CalcIn): Promise<Record<string, unknown>> {
   const missing = (what: string) => ({ error: `Need ${what} to work this out. Ask the member for it.` });
         switch (i.calculator) {
@@ -30,8 +35,8 @@ export async function calculate(i: CalcIn): Promise<Record<string, unknown>> {
             const lb = cm ? weightTapeFromCm(i.girth, i.length) : weightTapeLb(i.girth, i.length);
             if (lb == null) return { error: "Those measurements look off for an adult horse (girth and length should be about 30 to 110 inches). Ask the member to measure again." };
             return {
-              calculator: "Weight tape", answer: `About ${Math.round(lb)} lb (${Math.round(lb * 0.45359237)} kg).`,
-              working: [`Formula: girth x girth x length / 330, in inches`, cm ? `${i.girth} cm = ${(i.girth / 2.54).toFixed(1)} in girth, ${i.length} cm = ${(i.length / 2.54).toFixed(1)} in length` : `${i.girth} x ${i.girth} x ${i.length} / 330 = ${lb.toFixed(1)} lb`],
+              calculator: "Weight tape", answer: `About ${Math.round(lb)} lb (${Math.round(lb * BARE_0_45359237)} kg).`,
+              working: [`Formula: girth x girth x length / 330, in inches`, cm ? `${i.girth} cm = ${(i.girth / BARE_2_54).toFixed(1)} in girth, ${i.length} cm = ${(i.length / BARE_2_54).toFixed(1)} in length` : `${i.girth} x ${i.girth} x ${i.length} / 330 = ${lb.toFixed(1)} lb`],
               note: `Adult horses only; a scale is better. ${CALC_NOTE}`, open: calcLink("weight"),
             };
           }
@@ -54,17 +59,17 @@ export async function calculate(i: CalcIn): Promise<Record<string, unknown>> {
             return { calculator: "Dewormer dose", answer: `Dose for ${d.setFor} lb (rounded up from ${i.weight_lb} lb): ${d.tubes} tube${d.tubes === 1 ? "" : "s"}${d.ringAt ? `, last one set at ${d.ringAt} lb` : ""}.`, working: [`Round up to the next mark: ${d.setFor} lb`, `${d.setFor} / ${i.tube_treats_lb} = ${d.fraction.toFixed(2)} tubes`], note: "The product label always wins; ask your vet about your worming plan.", open: calcLink("dewormer") };
           }
           case "height_convert": {
-            const inches = i.height_in ?? (i.height_cm != null ? i.height_cm / 2.54 : i.height_hands != null ? Math.floor(i.height_hands) * 4 + Math.round((i.height_hands - Math.floor(i.height_hands)) * 10) : null);
+            const inches = i.height_in ?? (i.height_cm != null ? i.height_cm / BARE_2_54 : i.height_hands != null ? Math.floor(i.height_hands) * BARE_4 + Math.round((i.height_hands - Math.floor(i.height_hands)) * BARE_10) : null);
             if (inches == null) return missing("a height");
             const h = heightAll(inches);
             if (!h) return { error: "That height looks off." };
-            return { calculator: "Height", answer: `${h.hands} hands = ${h.inches} inches = ${Math.round(h.cm * 10) / 10} cm.`, working: ["1 hand = 4 inches; 15.2 means 15 hands and 2 inches"], open: calcLink("height") };
+            return { calculator: "Height", answer: `${h.hands} hands = ${h.inches} inches = ${Math.round(h.cm * BARE_10) / BARE_10} cm.`, working: ["1 hand = 4 inches; 15.2 means 15 hands and 2 inches"], open: calcLink("height") };
           }
           case "foaling_date": {
             if (!i.bred_on || !isYmdDate(i.bred_on)) return missing("the breeding date as YYYY-MM-DD");
             const f = foalingDates(i.bred_on, i.last_bred_on);
             if (!f) return { error: "That date does not look right." };
-            const today = new Date().toISOString().slice(0, 10);
+            const today = new Date().toISOString().slice(0, BARE_10);
             return { calculator: "Foaling date", answer: `Due about ${f.due}. Common window ${f.early} to ${f.late}.`, working: [`Bred ${i.bred_on}; about 340 days on average, 320 to 370 is common`, `${f.daysFrom(today)} days since breeding as of ${today}`], note: "Mares vary a lot. Ask your vet to confirm with a pregnancy check.", open: calcLink("foaling") };
           }
           case "strides": {
@@ -72,7 +77,7 @@ export async function calculate(i: CalcIn): Promise<Record<string, unknown>> {
             const size = i.size ?? "horse";
             const s = strideCount(i.distance_ft, size);
             if (!s) return { error: "That distance does not look right (try 1 to 400 feet)." };
-            return { calculator: "Strides", answer: `${i.distance_ft} ft: ${s.words} (about ${s.strides} stride${s.strides === 1 ? "" : "s"}, ideal ${s.idealFt.toFixed(1)} ft).`, working: [`Stride for a ${size.replace("_", " ")}: ${STRIDE_FT[size].stride} ft, plus landing and take-off room`, `Ideal distances: ${s.table.slice(0, 5).map((t) => `${t.strides} = ${t.ft.toFixed(0)} ft`).join(", ")}`], open: { label: "Open stride calculator", href: "/tools/strides" } };
+            return { calculator: "Strides", answer: `${i.distance_ft} ft: ${s.words} (about ${s.strides} stride${s.strides === 1 ? "" : "s"}, ideal ${s.idealFt.toFixed(1)} ft).`, working: [`Stride for a ${size.replace("_", " ")}: ${STRIDE_FT[size].stride} ft, plus landing and take-off room`, `Ideal distances: ${s.table.slice(0, BARE_5).map((t) => `${t.strides} = ${t.ft.toFixed(0)} ft`).join(", ")}`], open: { label: "Open stride calculator", href: "/tools/strides" } };
           }
           case "arena_footing": {
             if (i.length_ft == null || i.width_ft == null || i.depth_in == null) return missing("arena length and width in feet and depth in inches");

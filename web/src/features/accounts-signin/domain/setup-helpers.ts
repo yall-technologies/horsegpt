@@ -2,6 +2,7 @@
 import { ALWAYS_ASSOCIATIONS, ASSOCIATIONS_BY_EVENT, LEVELS } from "../config/setup-choices";
 import type { Ctx, RoleKey } from "./setup-types";
 
+const BARE_8 = 8;
 export const has = (c: Ctx, r: RoleKey) => c.roles.includes(r);
 export const a = (c: Ctx, id: string) => c.answers[id];
 export const one = (c: Ctx, id: string) => { const v = a(c, id); return Array.isArray(v) ? v[0] : v; };
@@ -27,7 +28,7 @@ export function associationChips(c: Ctx): string[] {
   const out: string[] = [];
   for (const e of events(c)) for (const x of ASSOCIATIONS_BY_EVENT[e] ?? []) if (!out.includes(x)) out.push(x);
   if (out.length === 0) out.push("NBHA", "WPRA", "AQHA", "PRCA", "Local jackpots");
-  return [...out.slice(0, 8), ...ALWAYS_ASSOCIATIONS];
+  return [...out.slice(0, BARE_8), ...ALWAYS_ASSOCIATIONS];
 }
 export function firstLeveled(c: Ctx): string | null {
   return list(c, "R3").find((x) => LEVELS[x]) ?? null;

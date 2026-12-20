@@ -17,6 +17,7 @@ import { useT } from "@core/i18n/client";
 import { UserBubble, Answer, LiveAnswer, ChatError } from "./chat-answer";
 import { ChatOptions, RenameForm } from "./chat-options";
 import type { Msg, Live } from "../domain/chat-message";
+const BARE_80 = 80;
 export type { Msg };
 
 // upload: files the member added in this visit (kept on the phone until read; the review is saved on the upload).
@@ -200,7 +201,7 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
           <div className="flex min-h-0 flex-1">
           <div className="flex min-w-0 flex-1 flex-col">
           <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto"
-            onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
+            onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < BARE_80; }}>
             <ol aria-label="Conversation" className="mx-auto max-w-[768px] px-4 pb-8 pt-1 md:px-6 md:pt-2">
               {messages.map((m, i) => m.upload
                 ? <UploadSession key={m.upload.key} files={m.upload.files} note={m.upload.note} onReady={onReady} onState={onReviewState} saveRef={saveRef} />

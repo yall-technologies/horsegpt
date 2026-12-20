@@ -122,4 +122,9 @@ export const SETTINGS = {
   social_donation_max_cents: { table: S, kind: "integer", owner: "social-feed", min: 100, max: 100_000_000 },
   social_post_upload_mb: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 500 },
   social_photo_mb: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 50 },
+  audit_reason_min: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 40 },
+  rule_uuid_everywhere: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
+  rule_no_md: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
+  rule_bare_numbers: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
+  rule_line_law: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
 } as const satisfies Record<string, PolicySpec>;

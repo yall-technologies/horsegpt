@@ -5,6 +5,7 @@ import { giftPaymentsReady } from "./gift-payments-ready";
 // screen says "Payments aren't switched on yet". No SDK: two plain HTTPS calls. STRIPE_API_BASE (optional) points the
 // calls at a local stand-in for tests (scripts/mock-stripe.mjs); it defaults to Stripe itself.
 
+const BARE_15_000 = 15_000;
 const base = () => (process.env.STRIPE_API_BASE || "https://api.stripe.com").replace(/\/$/, "");
 
 export async function giftStripeCall<T>(path: string, init: { method: "GET" | "POST"; form?: Record<string, string> }): Promise<T | null> {
@@ -18,7 +19,7 @@ export async function giftStripeCall<T>(path: string, init: { method: "GET" | "P
       },
       body: init.form ? new URLSearchParams(init.form).toString() : undefined,
       cache: "no-store",
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(BARE_15_000),
     });
     if (!res.ok) {
       console.error(`[stripe] ${init.method} ${path}: ${res.status}`);

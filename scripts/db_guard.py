@@ -54,7 +54,10 @@ def check_source_ref(source_ref: str, bundle_text: str) -> None:
         return
     named = BRANCH_RE.search(bundle_text)
     if not source_ref or not named or named.group(1) != source_ref:
-        raise Refused(f"source_ref '{source_ref}' must be main or the bundle's own branch: ({named.group(1) if named else 'none named'})")
+        named_branch = named.group(1) if named else "none named"
+        raise Refused(
+            f"source_ref '{source_ref}' must be main or the bundle's own branch: ({named_branch})"
+        )
 
 
 def bundle_versions(bundle_dir: Path, bundle: str, source_ref: str) -> list[str]:
@@ -72,14 +75,17 @@ def bundle_versions(bundle_dir: Path, bundle: str, source_ref: str) -> list[str]
     versions = [v for _, v in found]
     if versions != sorted(set(versions)):
         raise Refused(f"{path.name} lists files out of order or twice")
-    return [name for name, _ in found]  # whole file names, so db_apply refuses a different file under a reviewed version
+    # whole file names, so db_apply refuses a different file under a reviewed version
+    return [name for name, _ in found]
 
 
 def main(env: dict[str, str]) -> int:
     check_run(env)
     bundle, confirm = env.get("BUNDLE", "").strip(), env.get("CONFIRM", "").strip()
     check_confirm(bundle, confirm)
-    versions = bundle_versions(Path(env.get("BUNDLE_DIR", "src/web/supabase/bundles")), bundle, env.get("SOURCE_REF", "").strip())
+    bundle_dir = Path(env.get("BUNDLE_DIR", "src/web/supabase/bundles"))
+    source_ref = env.get("SOURCE_REF", "").strip()
+    versions = bundle_versions(bundle_dir, bundle, source_ref)
     print(f"GUARD OK: {env['GITHUB_ACTOR']} on main, bundle {bundle}: {', '.join(versions)}")
     out = env.get("GITHUB_ENV")
     if out:

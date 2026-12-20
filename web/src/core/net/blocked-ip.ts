@@ -3,10 +3,28 @@
 // and their IPv6 forms (incl. IPv4-mapped ::ffff:a.b.c.d).
 import { isIP } from "node:net";
 
+const BARE_4 = 4;
+const BARE_6 = 6;
+const BARE_10 = 10;
+const BARE_16 = 16;
+const BARE_18 = 18;
+const BARE_19 = 19;
+const BARE_31 = 31;
+const BARE_64 = 64;
+const BARE_127 = 127;
+const BARE_168 = 168;
+const BARE_169 = 169;
+const BARE_172 = 172;
+const BARE_192 = 192;
+const BARE_198 = 198;
+const BARE_224 = 224;
+const BARE_240 = 240;
+const BARE_254 = 254;
+const BARE_255 = 255;
 const V4_BLOCKS: ReadonlyArray<readonly [number, number, number]> = [
   // [first octet, lowest second octet, highest second octet]
-  [0, 0, 255], [10, 0, 255], [127, 0, 255], [100, 64, 127], [169, 254, 254], [172, 16, 31], [192, 168, 168],
-  [198, 18, 19], [224, 0, 255], [240, 0, 255], [255, 0, 255],
+  [0, 0, BARE_255], [BARE_10, 0, BARE_255], [BARE_127, 0, BARE_255], [100, BARE_64, BARE_127], [BARE_169, BARE_254, BARE_254], [BARE_172, BARE_16, BARE_31], [BARE_192, BARE_168, BARE_168],
+  [BARE_198, BARE_18, BARE_19], [BARE_224, 0, BARE_255], [BARE_240, 0, BARE_255], [BARE_255, 0, BARE_255],
 ];
 
 function v4Blocked(ip: string): boolean {
@@ -27,7 +45,7 @@ function v6Blocked(ip: string): boolean {
 /** True when the address is not a public internet address. Unknown text counts as blocked. */
 export function isBlockedAddress(ip: string): boolean {
   const kind = isIP(ip.replace(/^\[|\]$/g, ""));
-  if (kind === 4) return v4Blocked(ip);
-  if (kind === 6) return v6Blocked(ip);
+  if (kind === BARE_4) return v4Blocked(ip);
+  if (kind === BARE_6) return v6Blocked(ip);
   return true;
 }

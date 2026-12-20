@@ -1,4 +1,5 @@
 "use server";
+import { readAuditReasonMin } from "@core/policy/audit-reason";
 import { revalidatePath } from "next/cache";
 import { REASON_MAX } from "@/lib/community-core";
 import { castVote, decideClaim } from "@/lib/data/community";
@@ -24,7 +25,7 @@ async function decideAction(_: ActionResult, f: FormData): Promise<ActionResult>
   const outcome = String(f.get("outcome") ?? "");
   const reason = String(f.get("reason") ?? "").trim().slice(0, REASON_MAX);
   if (!id || !["corrected", "upheld", "rejected"].includes(outcome)) return { ok: false, message: "Pick a decision." };
-  if (reason.length < 5) return { ok: false, message: "Write the reason. It's shown on the record." };
+  if (reason.length < (await readAuditReasonMin())) return { ok: false, message: "Write the reason. It's shown on the record." };
   const r = await decideClaim(id, outcome as "corrected" | "upheld" | "rejected", reason);
   if (!r.ok) return { ok: false, message: r.error };
   revalidatePath("/audit");

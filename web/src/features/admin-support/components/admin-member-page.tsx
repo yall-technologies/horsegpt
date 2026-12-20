@@ -9,6 +9,7 @@ import { ReasonForm } from "./reason-form";
 import { correctInviterAction } from "../services/correct-inviter-action";
 import { memberStatusAction } from "../services/member-status-action";
 
+const BARE_20 = 20;
 export const metadata: Metadata = { title: "Member (admin)" };
 const KIND: Record<string, string> = { profile: "Page", animal: "Horse", member: "Member" };
 
@@ -64,7 +65,7 @@ export async function AdminMember({ params }: { params: Promise<{ no: string }> 
               : invites.rows.length === 0 ? <p className="text-muted">None yet.</p>
               : (
                 <ul className="grid gap-2">
-                  {invites.rows.slice(0, 20).map((i) => {
+                  {invites.rows.slice(0, BARE_20).map((i) => {
                     const who = i.used_by ? names.get(i.used_by) : null;
                     return (
                       <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[12px] border border-line px-3 py-2 text-[15px]">

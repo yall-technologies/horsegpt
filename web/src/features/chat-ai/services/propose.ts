@@ -5,6 +5,7 @@ import { decide, quotaLeft, QUOTA_MSG } from "../domain/agent-policy";
 import { agentContext } from "./agent-context";
 import { ctxNow } from "./ctx-now";
 
+const BARE_300 = 300;
 export type Proposed =
   | { state: "done"; id: string; summary: string; link?: string }
   | { state: "waiting"; id: string; summary: string }
@@ -29,7 +30,7 @@ export async function propose(key: string, raw: unknown, conversationId: string 
 
   if (d.run === "ask") {
     const { data, error } = await sb.from("agent_actions").insert({
-      action: key, risk: "confirm", status: "pending", summary: preview.slice(0, 300), args: parsed.data, conversation_id: conversationId,
+      action: key, risk: "confirm", status: "pending", summary: preview.slice(0, BARE_300), args: parsed.data, conversation_id: conversationId,
     }).select("id").single();
     if (error || !data) return { state: "failed", message: "The confirm card could not be made. Try again." };
     return { state: "waiting", id: (data as { id: string }).id, summary: preview };
@@ -37,8 +38,8 @@ export async function propose(key: string, raw: unknown, conversationId: string 
 
   const out = await act.run(parsed.data, ctx);
   const { data, error } = await sb.from("agent_actions").insert({
-    action: key, risk: "auto", status: out.ok ? "done" : "failed", summary: (out.ok ? out.summary : preview).slice(0, 300),
-    args: parsed.data, result: out.ok ? { ...out.result, link: out.link ?? null } : null, error: out.ok ? null : out.error.slice(0, 300),
+    action: key, risk: "auto", status: out.ok ? "done" : "failed", summary: (out.ok ? out.summary : preview).slice(0, BARE_300),
+    args: parsed.data, result: out.ok ? { ...out.result, link: out.link ?? null } : null, error: out.ok ? null : out.error.slice(0, BARE_300),
     conversation_id: conversationId, decided_at: new Date().toISOString(),
   }).select("id").single();
   if (!out.ok) return { state: "failed", message: out.error };

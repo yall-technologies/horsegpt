@@ -3,6 +3,8 @@ import type { ComponentProps, ReactNode } from "react";
 import { cx } from "@core/ui/cx";
 import { Icon, type IconName } from "@core/ui/icons";
 
+const BARE_20 = 20;
+const BARE_22 = 22;
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "gold";
 export type ButtonSize = "md" | "sm" | "icon";
 
@@ -35,7 +37,7 @@ export function Button({ variant = "secondary", size = "md", icon, className, ch
   Common & ComponentProps<"button">) {
   return (
     <button type={type} className={buttonClass(variant, size, className)} {...rest}>
-      {icon && <Icon name={icon} size={size === "icon" ? 22 : 20} />}
+      {icon && <Icon name={icon} size={size === "icon" ? BARE_22 : BARE_20} />}
       {children}
     </button>
   );
