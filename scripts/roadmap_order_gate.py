@@ -46,9 +46,10 @@ def declared_ids(cli_items: list[str]) -> list[str]:
         raw = (os.environ.get(key) or "").strip()
         if raw:
             found += [p.strip() for p in raw.replace(";", ",").split(",") if p.strip()]
-    branch = (os.environ.get("GITHUB_HEAD_REF") or os.environ.get("BRANCH_NAME") or "").strip()
-    if branch:
-        found += ids_from_branch(branch)
+    if not [x.strip() for x in cli_items if x.strip()]:
+        branch = (os.environ.get("GITHUB_HEAD_REF") or os.environ.get("BRANCH_NAME") or "").strip()
+        if branch:
+            found += ids_from_branch(branch)
     # keep order, drop duplicates
     out: list[str] = []
     for item in found:
@@ -62,6 +63,8 @@ def ids_from_branch(branch: str) -> list[str]:
     hits = []
     _, items = road.load_items()
     for raw in items:
+        if raw.get("kind") != "story":
+            continue
         item_id = str(raw.get("id") or "")
         slug = item_id.lower()
         if slug and slug in text:
