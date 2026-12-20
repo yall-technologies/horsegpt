@@ -6,6 +6,8 @@ import { CHANGE_TYPES } from "../domain/change-request-view";
 import { reasonOk } from "../domain/reason-ok";
 import { isStudioAdminNow } from "../server/require-studio-admin";
 
+const RATIONALE_MIN = 8;
+
 export async function createChangeRequestAction(_: { error?: string; done?: string }, f: FormData) {
   if (!(await isStudioAdminNow())) return { error: "Only an admin can do that. Sign in again." };
   const changeType = String(f.get("change_type") ?? "").trim();
@@ -17,7 +19,7 @@ export async function createChangeRequestAction(_: { error?: string; done?: stri
     return { error: "Pick a change type: add, remove, reorder or rescope." };
   }
   if (itemId.length < 2) return { error: "Name the roadmap item this change is about." };
-  if (rationale.length < 8) return { error: "Write why the roadmap should change, in at least 8 letters." };
+  if (rationale.length < RATIONALE_MIN) return { error: "Write why the roadmap should change, in at least 8 letters." };
   const min = await readAuditReasonMin();
   if (!reasonOk(reason, min)) return { error: `Write a reason of at least ${min} letters. It goes in the audit log.` };
   const sb = await supabaseServer();
