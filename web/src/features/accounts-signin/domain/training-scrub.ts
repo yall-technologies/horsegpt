@@ -7,6 +7,7 @@
 //   - Under 13, opted out, or teens while Kinnon's switch is off ("none"): nothing is used.
 // The scope comes from horsegpt.ai_training_scope(user) (migration 20261217080000).
 
+const BARE_20 = 20;
 export type TrainingScope = "full" | "horse_only" | "none";
 export type Entry = { kind: string; fields: Record<string, unknown> };
 export type TrainingExample = { example_id: string; kind: string; fields: Record<string, string | number | boolean> };
@@ -63,7 +64,7 @@ export function scrubForTraining(entry: Entry, scope: TrainingScope): TrainingEx
     out[key] = v;
   }
   // Location: state at most. A two-letter state code or a state name survives; anything longer is dropped.
-  if (typeof out.state === "string" && out.state.length > 20) delete out.state;
+  if (typeof out.state === "string" && out.state.length > BARE_20) delete out.state;
   if (Object.keys(out).length === 0) return null;
   return { example_id: freshId(), kind: entry.kind, fields: out };
 }

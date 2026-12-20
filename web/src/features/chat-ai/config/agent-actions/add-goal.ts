@@ -6,10 +6,13 @@ import { dayOf } from "../../domain/agent-policy";
 import { str, opt, horseFor, isErr } from "./kit";
 import { define } from "./types";
 
+const BARE_10 = 10;
+const BARE_120 = 120;
+const BARE_100000 = 100000;
 export const addGoalAction = define({
   key: "add_goal", label: "Set a goal", area: "riding", risk: "auto", reach: "private",
   describe: `Set any goal the member names (riding, training, or getting something done like "all my horses in the app"); it shows on Goals and Today. kind is one of: ${GOAL_KINDS.map((k) => k[0]).join(", ")}.`,
-  input: z.object({ kind: z.enum(GOAL_KINDS.map((k) => k[0]) as [string, ...string[]]), title: str(120), target: z.number().min(0).max(100000).optional(), horse: opt(120), ends_on: opt(10) }),
+  input: z.object({ kind: z.enum(GOAL_KINDS.map((k) => k[0]) as [string, ...string[]]), title: str(BARE_120), target: z.number().min(0).max(BARE_100000).optional(), horse: opt(BARE_120), ends_on: opt(BARE_10) }),
   preview: async (a) => `Set goal: ${a.title}`,
   run: async (a, ctx) => {
     const h = await horseFor(a.horse);

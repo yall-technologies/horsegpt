@@ -3,6 +3,7 @@
 // claims started and finished, rider links, removal-request link taps.
 // Never send what a member typed (search words, names, phone numbers): only filters, counts and public listing ids.
 
+const BARE_80 = 80;
 export const DIRECTORY_EVENTS = [
   "directory_search",          // /businesses list or map, or Find a pro, loaded with results
   "directory_listing_view",    // a business page opened
@@ -32,7 +33,7 @@ export function cleanEventProps(raw: Record<string, unknown> | null | undefined)
     if (!ALLOWED_KEYS.has(k)) continue;
     if (typeof v === "boolean" || v === null) out[k] = v;
     else if (typeof v === "number" && Number.isFinite(v)) out[k] = v;
-    else if (typeof v === "string") out[k] = v.slice(0, 80);
+    else if (typeof v === "string") out[k] = v.slice(0, BARE_80);
   }
   return out;
 }

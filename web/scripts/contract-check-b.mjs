@@ -19,7 +19,7 @@ const FILES = [
   "lib/data/barn.ts", "lib/data/barn-team.ts", "lib/data/health.ts", "lib/data/money.ts", "lib/data/people.ts", "lib/data/page-people.ts", "lib/data/page-people-shared.ts", "lib/data/community.ts", "src/features/admin-support/server/admin.ts", "src/features/admin-support/server/admin-moderation.ts",
   "src/features/admin-support/server/admin-quality.ts", "lib/data/invoices.ts", "lib/data/vet.ts", "src/features/plans-billing/services/apply-barn-invoice-payment.ts", "src/features/admin-support/server/support.ts", "lib/data/social.ts", "lib/data/social-actions.ts", "lib/data/messages.ts",
 ];
-const DIRS = ["app/api/cron", "app/(app)/money", "app/(app)/care/[horseId]/report", "app/api/claims", "app/api/community", "app/api/posts", "app/api/billing", "app/api/stripe/webhook", "src/features/plans-billing/services", "src/features/admin-support/services"];
+const DIRS = ["app/api/cron", "app/(app)/money", "app/(app)/care/[horseId]/report", "app/api/claims", "app/api/community", "app/api/posts", "app/api/billing", "app/api/stripe/webhook", "src/features/plans-billing/services", "src/features/admin-support/services", "src/features/admin-studio/services"];
 
 // Names the screens call that the backend does not have: none now (migration 20261216230000_horsegpt_screen_gaps.sql added them).
 // Add a name here only with the reason, and say so in the report.

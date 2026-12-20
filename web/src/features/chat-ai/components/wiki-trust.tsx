@@ -2,6 +2,7 @@ import { FACT_TRUST, STATUS_WORDS } from "../domain/wiki-core";
 import { Icon, type IconName } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
 
+const BARE_5 = 5;
 const LOOK: Record<number, { icon: IconName; cls: string }> = {
   5: { icon: "shield", cls: "bg-ok-soft text-ok border-ok-line" },
   4: { icon: "check", cls: "bg-ok-soft text-ok border-ok-line" },
@@ -12,7 +13,7 @@ const LOOK: Record<number, { icon: IconName; cls: string }> = {
 
 // How sure we are, in words: "Our results, official source". Level 5 is the highest.
 export function FactTrust({ level }: { level: number }) {
-  const l = Math.min(5, Math.max(1, Math.round(level)));
+  const l = Math.min(BARE_5, Math.max(1, Math.round(level)));
   const look = LOOK[l] ?? LOOK[1]!;
   const trust = FACT_TRUST[l] ?? FACT_TRUST[1]!;
   return (

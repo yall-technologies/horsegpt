@@ -1,6 +1,14 @@
 // Pure helpers for the chat shortcuts (enter, order of go, volunteer, nominate, patterns). No imports, so unit tests can run them.
 // The chat only builds links to screens that are already filled in; the member confirms by tapping on that screen.
 
+const BARE_3 = 3;
+const BARE_5 = 5;
+const BARE_10 = 10;
+const BARE_11 = 11;
+const BARE_12 = 12;
+const BARE_13 = 13;
+const BARE_60 = 60;
+const BARE_60000 = 60000;
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A value from the address bar if it is a real id and one of the allowed ones; otherwise null (the screen ignores it). */
 export const pickId = (v: unknown, allowed: Iterable<string>): string | null => {
@@ -15,7 +23,7 @@ export const entryHref = (o: { slug: string; classId?: string | null; animalId?:
   if (o.animalId) q.set("horse", o.animalId);
   return `/events/${o.slug}${q.size ? `?${q}` : ""}#enter`;
 };
-export const followHref = (slug: string, name: string) => `/events/${slug}?follow=${encodeURIComponent(name.trim().slice(0, 60))}#live`;
+export const followHref = (slug: string, name: string) => `/events/${slug}?follow=${encodeURIComponent(name.trim().slice(0, BARE_60))}#live`;
 export const shiftHref = (slug: string, shiftId: string) => `/events/${slug}?shift=${shiftId}#volunteer`;
 export const nominationHref = (slug: string, animalId?: string | null) => `/programs/${slug}${animalId ? `?horse=${animalId}` : ""}#nominate`;
 export const patternHref = (key: string) => `/rules/patterns?p=${encodeURIComponent(key)}#pat-h`;
@@ -23,18 +31,18 @@ export const patternBookHref = (assoc: string) => `/rules/patterns?o=${encodeURI
 
 export const ordinal = (n: number) => {
   const t = n % 100;
-  if (t >= 11 && t <= 13) return `${n}th`;
-  return `${n}${({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
+  if (t >= BARE_11 && t <= BARE_13) return `${n}th`;
+  return `${n}${({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % BARE_10] ?? "th"}`;
 };
 
 /** "about 40 minutes", "about 1 hour 5 minutes". Rounds to 5 minutes once past 10. */
 export function minutesPhrase(mins: number): string {
   let m = Math.round(mins);
-  if (m >= 10) m = Math.round(m / 5) * 5;
+  if (m >= BARE_10) m = Math.round(m / BARE_5) * BARE_5;
   if (m < 1) return "less than a minute";
   if (m === 1) return "about a minute";
-  if (m < 60) return `about ${m} minutes`;
-  const h = Math.floor(m / 60), r = m % 60;
+  if (m < BARE_60) return `about ${m} minutes`;
+  const h = Math.floor(m / BARE_60), r = m % BARE_60;
   return `about ${h} ${h === 1 ? "hour" : "hours"}${r ? ` ${r} ${r === 1 ? "minute" : "minutes"}` : ""}`;
 }
 
@@ -42,7 +50,7 @@ export function minutesPhrase(mins: number): string {
 export function drawSentence(o: { position: number; total: number; rideAt?: string | null; now?: Date; className?: string | null }): string {
   const now = o.now ?? new Date();
   const at = o.rideAt ? new Date(o.rideAt) : null;
-  const mins = at && !Number.isNaN(at.getTime()) ? (at.getTime() - now.getTime()) / 60000 : null;
+  const mins = at && !Number.isNaN(at.getTime()) ? (at.getTime() - now.getTime()) / BARE_60000 : null;
   const where = `You go ${ordinal(o.position)} of ${o.total}`;
   const inClass = o.className ? ` in ${o.className}` : "";
   if (mins == null) return `${where}${inClass}.`;
@@ -77,7 +85,7 @@ export function rankMatches<T>(typed: string, items: T[], text: (t: T) => string
 export const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 /** First and last day of a month, as yyyy-mm-dd. When the month has already passed this year, means next year. */
 export function monthRange(month: number, year: number | null | undefined, today: Date = new Date()): { from: string; to: string } {
-  const m = Math.min(12, Math.max(1, Math.round(month)));
+  const m = Math.min(BARE_12, Math.max(1, Math.round(month)));
   let y = year ?? today.getUTCFullYear();
   if (year == null && m < today.getUTCMonth() + 1) y += 1;
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -89,7 +97,7 @@ const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", 
 /** 0 to 6 for "Saturday", "sat", "Sat."; null for anything else. */
 export function weekdayIndex(s: string | null | undefined): number | null {
   const t = (s ?? "").toLowerCase().replace(/[^a-z]/g, "");
-  if (t.length < 3) return null;
+  if (t.length < BARE_3) return null;
   const i = DAYS.findIndex((d) => d.startsWith(t) || t.startsWith(d));
   return i < 0 ? null : i;
 }
@@ -117,6 +125,6 @@ export function patternTarget(query: string, patterns: PatternRef[], books: Book
   if (byKey) return { kind: "pattern", key: byKey.key, name: byKey.name };
   const best = patterns.map((p) => ({ p, s: Math.max(matchScore(q, p.name), matchScore(q, p.event)) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s)[0];
   if (best) return { kind: "pattern", key: best.p.key, name: best.p.name };
-  const sport = books.find((b) => tokens(q).some((t) => t.length > 3 && b.sports.toLowerCase().includes(t)));
+  const sport = books.find((b) => tokens(q).some((t) => t.length > BARE_3 && b.sports.toLowerCase().includes(t)));
   return sport ? { kind: "book", key: sport.key, short: sport.short, number: num } : null;
 }

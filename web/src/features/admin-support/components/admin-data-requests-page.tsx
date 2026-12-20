@@ -7,13 +7,15 @@ import { FilterLinks, NotOnYet, StatusBadge, day } from "./bits";
 import { ReasonForm } from "./reason-form";
 import { dataRequestAction } from "../services/data-request-action";
 
+const BARE_5 = 5;
+const BARE_86_400_000 = 86_400_000;
 export const metadata: Metadata = { title: "Data requests (admin)" };
 const TABS = [["open", "Open"], ["in_progress", "In progress"], ["done", "Done"], ["all", "All"]] as const;
 const KIND: Record<string, string> = { export: "Copy of their data", delete: "Delete account and data", correct: "Correct something", hide: "Hide their name" };
 
 // Whole days from now until a due date (negative when late).
 function daysUntil(s: string | null) {
-  return s ? Math.ceil((new Date(s).getTime() - Date.now()) / 86_400_000) : null;
+  return s ? Math.ceil((new Date(s).getTime() - Date.now()) / BARE_86_400_000) : null;
 }
 
 export async function AdminDataRequests({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
@@ -39,7 +41,7 @@ export async function AdminDataRequests({ searchParams }: { searchParams: Promis
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[17px] font-semibold">{KIND[r.kind] ?? r.kind}</span>
                       <StatusBadge status={r.status} />
-                      {open && daysLeft != null && <Badge tone={daysLeft <= 5 ? "danger" : "neutral"}><span className="tabular-nums">{daysLeft < 0 ? `${-daysLeft} days late` : `Due in ${daysLeft} days`}</span></Badge>}
+                      {open && daysLeft != null && <Badge tone={daysLeft <= BARE_5 ? "danger" : "neutral"}><span className="tabular-nums">{daysLeft < 0 ? `${-daysLeft} days late` : `Due in ${daysLeft} days`}</span></Badge>}
                     </div>
                     <p className="text-[15px]">
                       From {r.member_no != null ? <Link href={`/admin/members/${r.member_no}`}>{r.display_name ?? `#${r.member_no}`}</Link> : "someone without an account"}
@@ -48,7 +50,7 @@ export async function AdminDataRequests({ searchParams }: { searchParams: Promis
                     {r.kind === "delete" && <p className="text-[15px]">Hide their name on results pages too: <strong>{r.hide_name_on_results == null ? "They didn't say" : r.hide_name_on_results ? "Yes" : "No"}</strong></p>}
                     {r.note && <p className="whitespace-pre-wrap text-[15px] long-text"><span className="font-semibold">Their note: </span>{r.note}</p>}
                     {open && (
-                      <ReasonForm action={dataRequestAction} hidden={{ id: r.id }} idPrefix={`d-${r.id}`} minReason={2}
+                      <ReasonForm action={dataRequestAction} hidden={{ id: r.id }} idPrefix={`d-${r.id}`}
                         reasonLabel="What you did (saved in the audit log)"
                         buttons={[
                           ...(r.status === "open" ? [{ value: "in_progress", label: "Mark in progress" }] : []),

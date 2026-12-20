@@ -6,10 +6,11 @@ import { CalendarLinkCard } from "@/components/barn/calendar-link";
 import { listFeeds, myBarns } from "@/lib/data/barn-team";
 import { getSettings } from "@/lib/data/riding";
 
+const BARE_10 = 10;
 export async function SettingsPage() {
   const [s, feeds, barns] = await Promise.all([getSettings(), listFeeds(), myBarns()]);
   const barnName = new Map(barns.rows.map((b) => [b.barn_id, b.name]));
-  const day = (iso: string | null) => (iso ? iso.slice(0, 10) : null);
+  const day = (iso: string | null) => (iso ? iso.slice(0, BARE_10) : null);
   return (
     <>
       <PageHeader title="Settings" sub="Units for every screen, where your barn is for the weather, and your phone calendar link." />

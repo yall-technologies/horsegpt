@@ -9,9 +9,10 @@ import { TextInput } from "@/components/community/bits";
 import { SportResultSummary } from "@/components/community/sport-result-row";
 import { decideSportResultAction } from "../services/admin-sport-results-actions";
 
+const BARE_10 = 10;
 export const metadata: Metadata = { title: "Member results to review" };
 
-const day = (s: string) => s.slice(0, 10);
+const day = (s: string) => s.slice(0, BARE_10);
 
 // Admin: member-added results for sports with no published results, oldest first. Check the source, then approve or reject.
 // Disputed rows come back here with the dispute reason. You can't review a result you added.

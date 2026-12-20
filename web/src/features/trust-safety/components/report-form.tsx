@@ -8,6 +8,7 @@ import { Button, Icon } from "@core/ui";
 import { cx } from "@core/ui/cx";
 
 // "Report" opens a short form: pick a reason, add a note if you like, send (a second tap confirms).
+const BARE_6000 = 6000;
 export function ReportForm({ kind, id, what }: { kind: ReportKind; id: string; what: string }) {
   const [s, action, pending] = useActionState<ReportState, FormData>(reportItem, {});
   const [reason, setReason] = useState("");
@@ -43,7 +44,7 @@ export function ReportForm({ kind, id, what }: { kind: ReportKind; id: string; w
           <textarea id={`note-${key}`} name="note" className="input" rows={3} maxLength={1000} />
         </div>
         <Button type="submit" variant="danger" disabled={pending || !reason} className="w-full sm:w-auto sm:justify-self-start"
-          onClick={(e) => { if (!armed) { e.preventDefault(); setArmed(true); setTimeout(() => setArmed(false), 6000); } }}>
+          onClick={(e) => { if (!armed) { e.preventDefault(); setArmed(true); setTimeout(() => setArmed(false), BARE_6000); } }}>
           {pending ? "Sending…" : armed ? "Tap again to send the report" : "Send report"}
         </Button>
       </form>

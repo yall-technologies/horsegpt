@@ -9,6 +9,22 @@ import { clock, dateRange, money, when } from "@/lib/events-core";
 import { bestMatch, drawSentence, entryHref, followHref, matchScore, monthRange, nominationHref, patternBookHref, patternHref, patternTarget, rankMatches, shiftHref, tokens, weekdayIn, weekdayIndex } from "../domain/chat-shortcuts-core";
 import { safeTz } from "@/lib/care-dates";
 
+const BARE_3 = 3;
+const BARE_4 = 4;
+const BARE_5 = 5;
+const BARE_6 = 6;
+const BARE_8 = 8;
+const BARE_10 = 10;
+const BARE_12 = 12;
+const BARE_20 = 20;
+const BARE_60 = 60;
+const BARE_80 = 80;
+const BARE_0_5 = 0.5;
+const BARE_0_6 = 0.6;
+const BARE_120 = 120;
+const BARE_300 = 300;
+const BARE_2000 = 2000;
+const BARE_2100 = 2100;
 type Sb = Awaited<ReturnType<typeof supabaseServer>>;
 
 type Action = { label: string; href: string };
@@ -23,7 +39,7 @@ type HorseRow = { id: string; name: string; barn_name: string | null };
 
 const NOTE_NOT_FOUND = "No event by that name. Ask the member for the show's name or town.";
 
-const clip = (s: string) => s.replace(/[%_\\,()]/g, " ").trim().slice(0, 80);
+const clip = (s: string) => s.replace(/[%_\\,()]/g, " ").trim().slice(0, BARE_80);
 
 
 // Find one event the member can see, from the words they typed (name, venue or town). Returns the best few.
@@ -36,17 +52,17 @@ async function eventsNamed(sb: Sb, typed: string): Promise<EventRow[]> {
   let rows = await run(clip(typed));
   if (!rows.length) {
     // Typed words may be in a different order than the name: search on the longest words and rank by how many match.
-    const words = [...new Set(tokens(typed))].sort((a, b) => b.length - a.length).slice(0, 3).filter((w) => w.length >= 3);
+    const words = [...new Set(tokens(typed))].sort((a, b) => b.length - a.length).slice(0, BARE_3).filter((w) => w.length >= BARE_3);
     const seen = new Map<string, EventRow>();
     for (const w of words) for (const r of await run(w)) seen.set(r.id, r);
     rows = [...seen.values()];
   }
-  const ranked = rankMatches(typed, rows, text, 0.5);
+  const ranked = rankMatches(typed, rows, text, BARE_0_5);
   const upcomingFirst = (list: EventRow[]) => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toISOString().slice(0, BARE_10);
     return [...list].sort((a, b) => Number((b.ends_on ?? b.starts_on) >= today) - Number((a.ends_on ?? a.starts_on) >= today) || a.starts_on.localeCompare(b.starts_on));
   };
-  return upcomingFirst(ranked).slice(0, 5);
+  return upcomingFirst(ranked).slice(0, BARE_5);
 }
 
 
@@ -54,7 +70,7 @@ const brief = (e: EventRow) => ({ name: e.name, dates: dateRange(e.starts_on, e.
 
 
 async function loadClasses(sb: Sb, eventId: string): Promise<ClassRow[]> {
-  const { data } = await sb.from("classes").select("id,name,entry_fee_cents,office_fee_cents,status,starts_at,show_on_horsegpt").eq("event_id", eventId).is("revoked_at", null).order("sort").limit(300);
+  const { data } = await sb.from("classes").select("id,name,entry_fee_cents,office_fee_cents,status,starts_at,show_on_horsegpt").eq("event_id", eventId).is("revoked_at", null).order("sort").limit(BARE_300);
   return ((data ?? []) as ClassRow[]).map((c) => ({ ...c, entry_fee_cents: Number(c.entry_fee_cents), office_fee_cents: Number(c.office_fee_cents) }));
 }
 
@@ -73,10 +89,10 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
     find_events: tool({
       description: "Find events: upcoming shows, rodeos, races and jackpots in HorseGPT (member and producer events) plus past published results. Use for 'find barrel races near <town> in <month>'. Offers a button for each event. Town and state narrow it; month is 1 to 12.",
       inputSchema: z.object({
-        place: z.string().max(80).optional().describe("Town, venue or event name words"),
+        place: z.string().max(BARE_80).optional().describe("Town, venue or event name words"),
         state: z.string().length(2).optional().describe("Two-letter state"),
-        month: z.number().int().min(1).max(12).optional(),
-        year: z.number().int().min(2000).max(2100).optional(),
+        month: z.number().int().min(1).max(BARE_12).optional(),
+        year: z.number().int().min(BARE_2000).max(BARE_2100).optional(),
         discipline: z.enum(["barrel_racing", "reining", "cutting", "roping", "rodeo", "other"]).optional(),
       }),
       execute: async ({ place, state, month, year, discipline }) => {
@@ -86,8 +102,8 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
           p_lat: null, p_lng: null, p_radius_km: null, p_kind: null, p_limit: 12,
         });
         const upcoming = error ? [] : ((data ?? []) as EventRow[]);
-        const past = await findEvents({ q: place ? clip(place) : "", discipline: discipline === "barrel_racing" || discipline === "reining" ? discipline : null, year: range ? Number(range.from.slice(0, 4)) : year ?? null, state: state?.toUpperCase() ?? null, limit: 6 });
-        for (const e of upcoming.slice(0, 3)) push(actions, { label: e.name, href: `/events/${e.slug}` });
+        const past = await findEvents({ q: place ? clip(place) : "", discipline: discipline === "barrel_racing" || discipline === "reining" ? discipline : null, year: range ? Number(range.from.slice(0, BARE_4)) : year ?? null, state: state?.toUpperCase() ?? null, limit: 6 });
+        for (const e of upcoming.slice(0, BARE_3)) push(actions, { label: e.name, href: `/events/${e.slug}` });
         const pastRows = past.ok ? past.data : [];
         for (const p of pastRows.slice(0, 2)) push(actions, { label: `${p.name} (results)`, href: `/results/event/${p.src}/${encodeURIComponent(p.ref)}` });
         return {
@@ -102,9 +118,9 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
     prepare_entry: tool({
       description: "Get an entry ready. Use for 'enter my mare in the open 4D at <show>'. Finds the event, the class and the member's horse, then shows a button that opens the entry form already filled in. The member taps Send entry on that screen; nothing is sent from chat.",
       inputSchema: z.object({
-        event: z.string().min(2).max(120).describe("Show name, venue or town"),
-        class_name: z.string().max(80).optional().describe("For example 'open 4D'"),
-        horse: z.string().max(80).optional().describe("The horse's name if the member said it"),
+        event: z.string().min(2).max(BARE_120).describe("Show name, venue or town"),
+        class_name: z.string().max(BARE_80).optional().describe("For example 'open 4D'"),
+        horse: z.string().max(BARE_80).optional().describe("The horse's name if the member said it"),
       }),
       execute: async ({ event, class_name, horse }) => {
         const evs = await eventsNamed(sb, event);
@@ -122,7 +138,7 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
           return { event: brief(ev), entries_open: false, note: ev.entries_close_at && new Date(ev.entries_close_at) < new Date() ? "Entries have closed. The show office decides on late entries." : "This event is not taking entries right now." };
         }
         const cls = class_name ? bestMatch(class_name, open, (c) => c.name) : open.length === 1 ? open[0] : null;
-        const mare = horse ? bestMatch(horse, horses, (h) => `${h.name} ${h.barn_name ?? ""}`, 0.5) : horses.length === 1 ? horses[0] : null;
+        const mare = horse ? bestMatch(horse, horses, (h) => `${h.name} ${h.barn_name ?? ""}`, BARE_0_5) : horses.length === 1 ? horses[0] : null;
         const label = cls && mare ? `Enter ${mare.barn_name ?? mare.name} in ${cls.name} (${money(cls.entry_fee_cents)})`
           : cls ? `Enter in ${cls.name} (${money(cls.entry_fee_cents)})` : `Open the entry form for ${ev.name}`;
         push(actions, { label, href: cls || mare ? entryHref({ slug: ev.slug, classId: cls?.id, animalId: mare?.id }) : page });
@@ -130,8 +146,8 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
           event: brief(ev), entries_open: true,
           class: cls ? { name: cls.name, fee: money(cls.entry_fee_cents), office_fee: cls.office_fee_cents ? money(cls.office_fee_cents) : null } : null,
           horse: mare ? mare.name : null,
-          open_classes: cls ? undefined : open.slice(0, 12).map((c) => `${c.name} (${money(c.entry_fee_cents)})`),
-          your_horses: mare ? undefined : horses.slice(0, 10).map((h) => h.name),
+          open_classes: cls ? undefined : open.slice(0, BARE_12).map((c) => `${c.name} (${money(c.entry_fee_cents)})`),
+          your_horses: mare ? undefined : horses.slice(0, BARE_10).map((h) => h.name),
           note: [!cls && "Class not matched: list the open classes and ask which.", !mare && (horses.length ? "Horse not matched: ask which of the member's horses." : "The member has no horses on HorseGPT; the form lets them type a horse's name."),
             "The button opens the filled-in form. Tell the member to tap Send entry there; nothing was sent."].filter(Boolean).join(" "),
         };
@@ -141,8 +157,8 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
     my_draw: tool({
       description: "Answer 'what's the order of go' or 'when do I go' from the live draw of an event. Says where the member's run falls in the class and, when the office stored ride times, about how long until then. Shows a button that follows them on the live board.",
       inputSchema: z.object({
-        event: z.string().min(2).max(120),
-        class_name: z.string().max(80).optional().describe("For example 'open 1D'"),
+        event: z.string().min(2).max(BARE_120),
+        class_name: z.string().max(BARE_80).optional().describe("For example 'open 1D'"),
       }),
       execute: async ({ event, class_name }) => {
         const evs = await eventsNamed(sb, event);
@@ -152,7 +168,7 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
         const uid = au.user?.id;
         if (!uid) return nobodyYet;
         const classes = (await loadClasses(sb, ev.id)).filter((c) => ["drawn", "running", "results_in", "final"].includes(c.status));
-        const asked = class_name ? classes.filter((c) => matchScore(class_name, c.name) >= 0.6) : classes;
+        const asked = class_name ? classes.filter((c) => matchScore(class_name, c.name) >= BARE_0_6) : classes;
         const live = `/events/${ev.slug}#live`;
         if (!classes.length) {
           push(actions, { label: "Open the show", href: `/events/${ev.slug}` });
@@ -166,7 +182,7 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
           return { event: brief(ev), drawn: true, you_are_drawn: false, drawn_classes: classes.map((c) => c.name), note: "The member has no drawn entry in " + (class_name ? `a class like "${class_name}"` : "these classes") + ". Point them to the live page for the full order of go." };
         }
         const answers = [];
-        for (const m of mineRows.slice(0, 4)) {
+        for (const m of mineRows.slice(0, BARE_4)) {
           const c = classes.find((x) => x.id === m.class_id)!;
           const { data: draw } = await sb.rpc("event_draw_list", { p_class: c.id });
           const rows = (draw ?? []) as { draw_position: number; ride_at: string | null }[];
@@ -182,8 +198,8 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
     open_shifts: tool({
       description: "List open volunteer shifts at an event, for 'sign me up to volunteer Saturday at <show>'. Shows a button per shift that opens the volunteer list with that shift highlighted; the member taps Take shift there.",
       inputSchema: z.object({
-        event: z.string().min(2).max(120),
-        day: z.string().max(20).optional().describe("Weekday the member named, like Saturday"),
+        event: z.string().min(2).max(BARE_120),
+        day: z.string().max(BARE_20).optional().describe("Weekday the member named, like Saturday"),
       }),
       execute: async ({ event, day }) => {
         const evs = await eventsNamed(sb, event);
@@ -191,34 +207,34 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
         if (!ev) return { found: 0, note: NOTE_NOT_FOUND };
         const { data: tzRow } = await sb.from("events").select("timezone").eq("id", ev.id).maybeSingle();
         const tz = safeTz((tzRow as { timezone: string | null } | null)?.timezone ?? "UTC");
-        const { data } = await sb.from("volunteer_shifts").select("id,role,starts_at,ends_at,note").eq("event_id", ev.id).is("volunteer_id", null).eq("status", "open").order("starts_at").limit(60);
+        const { data } = await sb.from("volunteer_shifts").select("id,role,starts_at,ends_at,note").eq("event_id", ev.id).is("volunteer_id", null).eq("status", "open").order("starts_at").limit(BARE_60);
         const dow = weekdayIndex(day);
         const all = (data ?? []) as { id: string; role: string; starts_at: string; ends_at: string; note: string | null }[];
-        const shifts = (dow == null ? all : all.filter((s) => weekdayIn(s.starts_at, tz) === dow)).slice(0, 6);
+        const shifts = (dow == null ? all : all.filter((s) => weekdayIn(s.starts_at, tz) === dow)).slice(0, BARE_6);
         if (!shifts.length) {
           push(actions, { label: "Open the volunteer list", href: `/events/${ev.slug}#volunteer` });
           return { event: brief(ev), open_shifts: [], note: all.length ? `No open shifts on ${day}. ${all.length} open on other days.` : "No open shifts. They may all be taken or not posted yet." };
         }
-        for (const s of shifts.slice(0, 3)) push(actions, { label: `Take ${s.role}, ${when(s.starts_at, tz)}`, href: shiftHref(ev.slug, s.id) });
+        for (const s of shifts.slice(0, BARE_3)) push(actions, { label: `Take ${s.role}, ${when(s.starts_at, tz)}`, href: shiftHref(ev.slug, s.id) });
         return { event: brief(ev), open_shifts: shifts.map((s) => ({ role: s.role, when: `${when(s.starts_at, tz)} to ${clock(s.ends_at, tz)}`, note: s.note })), note: "Buttons open the list with the shift marked. The member taps Take shift there; nothing is signed up from chat." };
       },
     }),
 
     prepare_nomination: tool({
       description: "Get a nomination ready for an incentive, futurity or stallion program: 'nominate <horse> for <program>'. Finds the program and the member's horse and shows a button that opens the nomination form with the horse chosen. The member taps Save nomination there.",
-      inputSchema: z.object({ program: z.string().min(2).max(100), horse: z.string().max(80).optional() }),
+      inputSchema: z.object({ program: z.string().min(2).max(100), horse: z.string().max(BARE_80).optional() }),
       execute: async ({ program, horse }) => {
         const found = await findPrograms(clip(program));
         if (!found.ok) return { error: found.error };
         const list = found.data.length ? found.data : [];
-        const prog = bestMatch(program, list, (p) => p.name, 0.5) ?? (list.length === 1 ? list[0] : null);
-        if (!prog) return list.length ? { found: list.length, note: "Several programs match. Ask which.", programs: list.slice(0, 8).map((p) => p.name) } : { found: 0, note: "No program by that name in the program list." };
+        const prog = bestMatch(program, list, (p) => p.name, BARE_0_5) ?? (list.length === 1 ? list[0] : null);
+        if (!prog) return list.length ? { found: list.length, note: "Several programs match. Ask which.", programs: list.slice(0, BARE_8).map((p) => p.name) } : { found: 0, note: "No program by that name in the program list." };
         const horses = await loadHorses(sb);
-        const mine = horse ? bestMatch(horse, horses, (h) => `${h.name} ${h.barn_name ?? ""}`, 0.5) : horses.length === 1 ? horses[0] : null;
+        const mine = horse ? bestMatch(horse, horses, (h) => `${h.name} ${h.barn_name ?? ""}`, BARE_0_5) : horses.length === 1 ? horses[0] : null;
         push(actions, { label: mine ? `Nominate ${mine.name} to ${prog.name}` : `Open ${prog.name}`, href: nominationHref(prog.slug, mine?.id) });
         return {
           program: prog.name, horse: mine?.name ?? null,
-          your_horses: mine ? undefined : horses.slice(0, 10).map((h) => h.name),
+          your_horses: mine ? undefined : horses.slice(0, BARE_10).map((h) => h.name),
           note: [!mine && (horses.length ? "Horse not matched: ask which of the member's horses." : "The member has no horses on HorseGPT yet; the page tells them to add one."),
             "The button opens the nomination form with the horse chosen. Tell the member to tap Save nomination there. Entry fees are paid to the program, not in HorseGPT."].filter(Boolean).join(" "),
         };
@@ -227,7 +243,7 @@ export function shortcutTools(sb: Sb, actions: Action[]): ToolSet {
 
     find_pattern: tool({
       description: "Open a show pattern: 'show me NRHA pattern 1', 'barrel pattern'. HorseGPT draws speed patterns (barrels, poles, keyhole, stake, goat). Reining and other association patterns are in the official pattern books, which the button points to.",
-      inputSchema: z.object({ query: z.string().min(2).max(80) }),
+      inputSchema: z.object({ query: z.string().min(2).max(BARE_80) }),
       execute: async ({ query }) => {
         const t = patternTarget(query, PATTERNS, ASSOCIATIONS.filter((a) => a.patterns?.length).map((a) => ({ key: a.key, short: a.short, name: a.name, sports: a.sports })));
         if (!t) {

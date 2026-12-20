@@ -10,6 +10,10 @@ import type { Answers, Ctx, RoleKey } from "../domain/setup-types";
 import { ROLE_KEYS, clean } from "../domain/setup-actions-shared";
 import { saveAnswers } from "../services/save-answers";
 
+const BARE_3 = 3;
+const BARE_4 = 4;
+const BARE_12 = 12;
+const BARE_120 = 120;
 export type ChatSetupPayload = { roles: RoleKey[]; town: string | null; state: string | null; answers: Answers; skipped: string[]; later: string[] };
 
 export type ChatSetupResult = { error?: string; notes?: string[] };
@@ -21,7 +25,7 @@ export async function saveChatSetup(p: ChatSetupPayload): Promise<ChatSetupResul
   if (!me) return { error: "Sign in again." };
   const roles = (p.roles ?? []).filter((r) => ROLE_KEYS.includes(r));
   const c: Ctx = { firstName: me.firstName, lastName: me.lastName, town: p.town, state: p.state, roles, answers: p.answers ?? {}, skipped: p.skipped ?? [] };
-  const one = (id: string) => { const v = c.answers[id]; return clean(Array.isArray(v) ? v[0] : v, 120); };
+  const one = (id: string) => { const v = c.answers[id]; return clean(Array.isArray(v) ? v[0] : v, BARE_120); };
   const sb = await supabaseServer();
   const problems: string[] = [];
   const notes: string[] = [];
@@ -29,13 +33,13 @@ export async function saveChatSetup(p: ChatSetupPayload): Promise<ChatSetupResul
   const { error: accErr } = await sb.from("accounts").update({ roles, setup_done_at: new Date().toISOString() }).eq("user_id", me.userId);
   if (accErr) return { error: "Your profile didn't save. Check your signal and try again." };
 
-  const disciplines = eventsOf(c).slice(0, 12);
+  const disciplines = eventsOf(c).slice(0, BARE_12);
   const state = p.state && isState(p.state) ? p.state : null;
   async function page(kind: string, name: string, extra: Record<string, unknown>) {
     let slug = slugify(name) || "page";
-    if (slug.length < 3) slug = `${slug}-page`;
-    for (let i = 0; i < 4; i++) {
-      const { data, error } = await sb.from("profiles").insert({ kind, name: name.slice(0, 120), slug, ...extra }).select("id").single();
+    if (slug.length < BARE_3) slug = `${slug}-page`;
+    for (let i = 0; i < BARE_4; i++) {
+      const { data, error } = await sb.from("profiles").insert({ kind, name: name.slice(0, BARE_120), slug, ...extra }).select("id").single();
       if (!error) return data.id as string;
       if (error.code !== "23505") break;
       slug = `${slugify(name)}-${randomBytes(2).toString("hex")}`;

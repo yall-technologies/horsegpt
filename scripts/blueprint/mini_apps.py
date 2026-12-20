@@ -69,6 +69,10 @@ MINI_APPS: list[tuple[str, str]] = [
     ),
     ("plans-billing", r"^(billing|stripe.*|plans|learn-pay|w2d-pay|screens-plans|pay)$"),
     (
+        "admin-studio",
+        r"^(asks|studio-.*)$",
+    ),
+    (
         "admin-support",
         r"^(admin.*|audit|support|feedback.*|switches.*|analytics.*|track|sentry-options"
         r"|email-analytics)$",

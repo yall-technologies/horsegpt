@@ -26,3 +26,4 @@ __pycache__/
 
 # No .md files anywhere (project rule). Next.js writes this one on dev/build; never commit it.
 web/AGENTS.md
+web/supabase/.temp/

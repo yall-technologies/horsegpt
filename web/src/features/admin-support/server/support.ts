@@ -27,6 +27,10 @@ import { FEEDBACK_PREFIX, feedbackBody, feedbackSubject } from "../domain/feedba
 //   status, created_at, resolved_at) and admin_set_ticket_status(p_ticket, p_status 'open'|'waiting'|'closed', p_note) (an admin changes
 //   the status without a reply; a note is kept as an internal message).
 
+const BARE_50 = 50;
+const BARE_117 = 117;
+const BARE_120 = 120;
+const BARE_600 = 600;
 export const TOPICS = [
   ["account", "My account or sign-in"],
   ["invite", "An invite"],
@@ -87,7 +91,7 @@ export async function createTicket(topic: string, message: string, page: string 
   const sb = await supabaseServer();
   // The form has one message box: its first line (up to 120 letters) is the subject.
   const first = message.split(/\r?\n/).find((l) => l.trim().length >= 2)?.trim() ?? message.trim();
-  const subject = first.length > 120 ? `${first.slice(0, 117).trimEnd()}...` : first;
+  const subject = first.length > BARE_120 ? `${first.slice(0, BARE_117).trimEnd()}...` : first;
   const { data, error } = await sb.rpc("support_ticket_create", {
     p_topic: topicCode(topic), p_subject: subject, p_body: message, p_error_id: null, p_page_url: page,
     p_screenshot_path: null, p_conversation: null, p_about_child: topic === "safety" && /\b(child|kid|minor|son|daughter)\b/i.test(message) ? true : false,
@@ -114,7 +118,7 @@ export async function ticketScreenshot(id: string): Promise<string | null> {
   const { data } = await sb.from("support_tickets").select("screenshot_path").eq("id", id).maybeSingle();
   const path = (data as { screenshot_path?: string | null } | null)?.screenshot_path;
   if (!path) return null;
-  const { data: signed } = await sb.storage.from("support").createSignedUrl(path, 600);
+  const { data: signed } = await sb.storage.from("support").createSignedUrl(path, BARE_600);
   return signed?.signedUrl ?? null;
 }
 
@@ -194,7 +198,7 @@ const toRequest = (r: DataRow): DataRequest => ({ id: r.id, kind: kindOf(r.kind)
 
 export async function myDataRequests() {
   const { sb, uid } = await me();
-  const r = await loadRows<DataRow>(sb.from("data_requests").select("id,kind,details,hide_name_on_results,status,due_at,created_at,done_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(50));
+  const r = await loadRows<DataRow>(sb.from("data_requests").select("id,kind,details,hide_name_on_results,status,due_at,created_at,done_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(BARE_50));
   return { ...r, rows: r.rows.map(toRequest) };
 }
 export async function createDataRequest(kind: DataKind, note: string | null, hideName: boolean | null): Promise<Saved> {

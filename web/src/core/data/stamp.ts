@@ -7,6 +7,7 @@ import { db } from "@core/data/db";
 // care record or expense changes (20261217310200). A member's answer kept under the current number is still right;
 // a change anywhere moves the number and the next page asks the database again. Kept at most 60 s either way.
 // Asked once per page (React cache). Load test Dec 16: care_records + my_horses were ~25% of database time.
+const BARE_60_000 = 60_000;
 export const dataStamp = cache(async (): Promise<string | null> => {
   const { sb, userId } = await db();
   if (!userId) return null;
@@ -25,7 +26,7 @@ export async function stampCached<T>(name: string, args: unknown, fn: () => Prom
   if (!userId || st == null) return fn();
   const key = `u:${userId}:${name}:${st}:${JSON.stringify(args ?? null)}`;
   try {
-    return await shortCached(key, 60_000, async () => {
+    return await shortCached(key, BARE_60_000, async () => {
       const v = await fn();
       if (failed(v)) throw Object.assign(new Error("not kept"), { value: v });
       return v;

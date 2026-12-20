@@ -1,0 +1,19 @@
+# Copyable Admin Studio pack. No markdown in the git repo.
+name: starter-admin-studio
+first_project: horsegpt
+copy:
+  - web/supabase/migrations/20261220010000_horsegpt_starter_admin_studio.sql
+  - web/supabase/undo/UNDO_20261220010000_horsegpt_starter_admin_studio.sql
+  - web/src/features/admin-studio
+  - scripts/starter/new_table_guard.py
+  - scripts/starter/policy_db.py
+rewire:
+  admin_check: horsegpt.is_admin()
+  schema: horsegpt
+  host: admin.<project>.com
+homes:
+  switches: horsegpt.feature_flags
+  settings_and_rule_modes: horsegpt.system_settings
+  asks: horsegpt.starter_asks
+  proof: PR 29 horsegpt.proof_runs
+  playbooks: PR 29 horsegpt.playbooks

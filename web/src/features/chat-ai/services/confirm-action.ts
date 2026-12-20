@@ -8,6 +8,7 @@ import { getLogRow } from "./get-log-row";
 import { move } from "./move";
 
 /** The member tapped Confirm on a card. */
+const BARE_300 = 300;
 export async function confirmAction(id: string): Promise<Outcome> {
   const row = await getLogRow(id);
   if (!row) return { ok: false, message: "That card wasn't found." };
@@ -23,7 +24,7 @@ export async function confirmAction(id: string): Promise<Outcome> {
   const parsed = act.input.safeParse(row.args);
   if (!parsed.success) { await move(id, "failed", { error: "Details no longer valid" }); return { ok: false, message: "Something in this card is no longer valid. Ask again in chat." }; }
   const out = await act.run(parsed.data, await ctxNow());
-  if (!out.ok) { await move(id, "failed", { error: out.error.slice(0, 300) }); return { ok: false, message: out.error }; }
-  await move(id, "done", { summary: out.summary.slice(0, 300), result: { ...out.result, link: out.link ?? null } });
+  if (!out.ok) { await move(id, "failed", { error: out.error.slice(0, BARE_300) }); return { ok: false, message: out.error }; }
+  await move(id, "done", { summary: out.summary.slice(0, BARE_300), result: { ...out.result, link: out.link ?? null } });
   return { ok: true, message: out.summary, link: out.link };
 }

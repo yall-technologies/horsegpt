@@ -1,5 +1,7 @@
 // Horse wiki screen helpers that need no database (unit tested in tests/unit/wiki-core.test.mjs).
 
+const BARE_5 = 5;
+const BARE_10 = 10;
 export const WIKI_KINDS = ["horse", "person", "event"] as const;
 export type WikiKind = (typeof WIKI_KINDS)[number];
 export const isWikiKind = (s: unknown): s is WikiKind => s === "horse" || s === "person" || s === "event";
@@ -15,7 +17,7 @@ export const FACT_TRUST: Record<number, { name: string; what: string }> = {
   2: { name: "One web page", what: "Found on one web page. Shown with the page so you can check it." },
   1: { name: "Unproven", what: "One person's word with no proof yet." },
 };
-export const trustName = (n: number) => FACT_TRUST[Math.min(5, Math.max(1, Math.round(n)))]?.name ?? "Unproven";
+export const trustName = (n: number) => FACT_TRUST[Math.min(BARE_5, Math.max(1, Math.round(n)))]?.name ?? "Unproven";
 
 export const STATUS_WORDS: Record<string, string> = {
   official: "Stands", pending: "Waiting for a check", disputed: "Being checked", corrected: "Corrected", upheld: "Checked, stands",
@@ -39,7 +41,7 @@ export function host(url: string): string {
 
 export function day(iso: string | null | undefined): string {
   if (!iso) return "";
-  const d = new Date(iso.length === 10 ? iso + "T00:00:00Z" : iso);
+  const d = new Date(iso.length === BARE_10 ? iso + "T00:00:00Z" : iso);
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 

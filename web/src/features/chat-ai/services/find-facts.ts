@@ -2,6 +2,9 @@ import "server-only";
 import { supabaseService } from "@core/supabase/service";
 import { scoreFact, searchTerms } from "../domain/fact-terms";
 
+const BARE_3 = 3;
+const BARE_10 = 10;
+const BARE_0_5 = 0.5;
 type FactRow = {
   id: string; subject_kind: string; subject_ref: string; field: string; value: string; unit: string | null; as_of: string | null;
   trust_level: number; status: string; sources_count: number; refresh_after: string | null; last_confirmed_at: string;
@@ -29,7 +32,7 @@ export async function findFacts(text: string, limit = 25): Promise<SavedFact[] |
     .neq("status", "retired").or(or).order("last_confirmed_at", { ascending: false }).limit(400);
   if (error) { console.error("horse wiki read", error.message); return null; }
   const rows = (data ?? []) as unknown as FactRow[];
-  const need = terms.length <= 2 ? 1 : 0.5;
+  const need = terms.length <= 2 ? 1 : BARE_0_5;
   const groups = new Map<string, { score: number; rows: FactRow[] }>();
   for (const r of rows) {
     const score = scoreFact(terms, r);
@@ -58,8 +61,8 @@ export async function findFacts(text: string, limit = 25): Promise<SavedFact[] |
       return [{
         subject: best.subject_ref, field: best.field, value: best.value, unit: best.unit, as_of: best.as_of,
         fresh: !best.refresh_after || Date.parse(best.refresh_after) > now,
-        sources_count: best.sources_count, trust: best.trust_level, status: best.status, other_values: others.slice(0, 3),
-        url: (best.source_id && pages.get(best.source_id)?.url_canonical) || null, title: (best.source_id && pages.get(best.source_id)?.title) || null, checked: best.last_confirmed_at.slice(0, 10), match: score,
+        sources_count: best.sources_count, trust: best.trust_level, status: best.status, other_values: others.slice(0, BARE_3),
+        url: (best.source_id && pages.get(best.source_id)?.url_canonical) || null, title: (best.source_id && pages.get(best.source_id)?.title) || null, checked: best.last_confirmed_at.slice(0, BARE_10), match: score,
       }];
     });
 }

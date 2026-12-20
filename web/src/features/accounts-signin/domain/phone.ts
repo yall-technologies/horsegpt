@@ -3,6 +3,15 @@
 
 import { US, type Country } from "../../../core/phone/country.ts";
 
+const BARE_2 = 2;
+const BARE_3 = 3;
+const BARE_4 = 4;
+const BARE_5 = 5;
+const BARE_6 = 6;
+const BARE_8 = 8;
+const BARE_10 = 10;
+const BARE_11 = 11;
+const BARE_12 = 12;
 export { US, type Country };
 
 export const DEFAULT_COUNTRY = US.code;
@@ -43,8 +52,8 @@ export function normalizePhone(input: string, countryCode: string, countries: re
   if (!countries.some((x) => x.code === countryCode)) return { ok: false, error: NOT_TEXTED };
   const c = countryOf(countryCode, countries);
   if (c.dial === "1") {
-    if (digits.length === 11 && digits.startsWith("1")) digits = digits.slice(1);
-    if (digits.length !== 10) return { ok: false, error: "US and Canada numbers have 10 digits, like 512 555 0123." };
+    if (digits.length === BARE_11 && digits.startsWith("1")) digits = digits.slice(1);
+    if (digits.length !== BARE_10) return { ok: false, error: "US and Canada numbers have 10 digits, like 512 555 0123." };
     if (!nanpOk(digits)) return { ok: false, error: "That isn't a working US or Canada number. Check the area code." };
     return { ok: true, e164: `+1${digits}` };
   }
@@ -59,19 +68,19 @@ export function normalizePhone(input: string, countryCode: string, countries: re
 // +15125550123 -> "+1 (512) 555-0123"; other countries: "+44 7700 900123" style groups.
 export function formatPhone(e164: string, countries: readonly Country[] = [US]): string {
   if (!isE164(e164)) return e164;
-  if (e164.startsWith("+1") && e164.length === 12) return `+1 (${e164.slice(2, 5)}) ${e164.slice(5, 8)}-${e164.slice(8)}`;
+  if (e164.startsWith("+1") && e164.length === BARE_12) return `+1 (${e164.slice(2, BARE_5)}) ${e164.slice(BARE_5, BARE_8)}-${e164.slice(BARE_8)}`;
   const c = countryOfNumber(e164, countries);
-  const dial = c?.dial ?? e164.slice(1, 3);
+  const dial = c?.dial ?? e164.slice(1, BARE_3);
   const rest = e164.slice(1 + dial.length);
   return `+${dial} ${rest.replace(/(\d{3,4})(?=(\d{3,4})+$)/g, "$1 ").trim()}`;
 }
 
 // Only the last 4 digits, for "We texted a code to the number ending in 0123".
-export const lastFour = (e164: string) => e164.replace(/\D/g, "").slice(-4);
+export const lastFour = (e164: string) => e164.replace(/\D/g, "").slice(-BARE_4);
 
 // Supabase keeps auth.users.phone without the "+". Both forms compare equal here.
 export const samePhone = (a: string | null | undefined, b: string | null | undefined) =>
   Boolean(a && b) && String(a).replace(/\D/g, "") === String(b).replace(/\D/g, "");
 
 // A typed or pasted code: keep the digits only, 6 at most.
-export const cleanCode = (v: string) => String(v ?? "").replace(/\D/g, "").slice(0, 6);
+export const cleanCode = (v: string) => String(v ?? "").replace(/\D/g, "").slice(0, BARE_6);

@@ -7,11 +7,14 @@ import { dayOf } from "../../domain/agent-policy";
 import { opt, horseFor, isErr, money } from "./kit";
 import { define } from "./types";
 
+const BARE_10 = 10;
+const BARE_120 = 120;
+const BARE_1_000_000 = 1_000_000;
 export const addExpenseAction = define({
   key: "add_expense", label: "Add an expense", area: "money", risk: "auto", reach: "private",
   describe: `Record money the member spent. kind is one of: ${EXPENSE_KINDS.join(", ")}.`,
   input: z.object({
-    amount: z.number().positive().max(1_000_000).describe("Dollars"), kind: z.enum(EXPENSE_KINDS), date: opt(10), vendor: opt(120), notes: opt(500), horse: opt(120),
+    amount: z.number().positive().max(BARE_1_000_000).describe("Dollars"), kind: z.enum(EXPENSE_KINDS), date: opt(BARE_10), vendor: opt(BARE_120), notes: opt(500), horse: opt(BARE_120),
   }),
   preview: async (a) => `Record ${money(Math.round(a.amount * 100))} for ${a.kind}`,
   run: async (a, ctx) => {

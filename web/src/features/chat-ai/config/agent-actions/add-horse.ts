@@ -6,13 +6,18 @@ import { listHorses } from "@/lib/data/care";
 import { str, opt, deleteRow } from "./kit";
 import { define } from "./types";
 
+const BARE_40 = 40;
+const BARE_60 = 60;
+const BARE_120 = 120;
+const BARE_1950 = 1950;
+const BARE_2100 = 2100;
 export const addHorseAction = define({
   key: "add_horse", label: "Add a horse", area: "horses", risk: "auto", reach: "private",
   describe: "Add a horse to the member's own horse list (private to them until they share it). Only for a horse they own or care for.",
   input: z.object({
-    name: str(120).describe("Registered or show name"), barn_name: opt(60).describe("Nickname around the barn"),
-    breed: opt(60), sex: z.enum(["mare", "gelding", "stallion", "filly", "colt"]).optional(), color: opt(40),
-    foal_year: z.number().int().min(1950).max(2100).optional(), sire: opt(120), dam: opt(120),
+    name: str(BARE_120).describe("Registered or show name"), barn_name: opt(BARE_60).describe("Nickname around the barn"),
+    breed: opt(BARE_60), sex: z.enum(["mare", "gelding", "stallion", "filly", "colt"]).optional(), color: opt(BARE_40),
+    foal_year: z.number().int().min(BARE_1950).max(BARE_2100).optional(), sire: opt(BARE_120), dam: opt(BARE_120),
   }),
   preview: async (a) => `Add ${a.name}${a.barn_name ? ` ("${a.barn_name}")` : ""} to your horses`,
   run: async (a) => {

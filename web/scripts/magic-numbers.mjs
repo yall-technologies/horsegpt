@@ -5,11 +5,16 @@
 // panel when it is a business limit. When the count drops, lower CEILING to the new number in the same commit.
 // Usage (from web/): node scripts/magic-numbers.mjs [--list]
 import { ESLint } from "eslint";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-const CEILING = 499;
+const CEILING = 0;
 const WEB = join(dirname(fileURLToPath(import.meta.url)), "..");
+const modeRun = spawnSync("python3", [join(WEB, "..", "scripts", "starter", "guard_mode.py"), "guard_bare_numbers", "rule_bare_numbers"], { encoding: "utf8" });
+if (modeRun.status !== 0) { process.stdout.write(modeRun.stdout + modeRun.stderr); process.exit(1); }
+const MODE = (modeRun.stdout || "").trim().split("\n").pop();
+if (MODE === "off") { console.log("bare numbers: check off"); process.exit(0); }
 const HTTP = [200, 201, 204, 301, 302, 303, 307, 308, 400, 401, 403, 404, 405, 409, 410, 413, 422, 429, 500, 502, 503, 504];
 
 const eslint = new ESLint({
@@ -36,5 +41,9 @@ for (const r of results) for (const m of r.messages) {
   if (process.argv.includes("--list")) console.log(`${r.filePath.slice(WEB.length + 1)}:${m.line}:${m.column} ${m.message}`);
 }
 console.log(`bare numbers in web/src: ${count} (ceiling ${CEILING}, can only go down)`);
-if (count > CEILING) { console.log(`FAIL: ${count - CEILING} over the ceiling. Name them, or move business limits to admin settings.`); process.exit(1); }
+if (count > CEILING) {
+  console.log(`FAIL: ${count - CEILING} over the ceiling. Name them, or move business limits to admin settings.`);
+  if (MODE === "warn") { console.log("rule_bare_numbers: warn"); process.exit(0); }
+  process.exit(1);
+}
 if (count < CEILING) console.log(`Good: ${CEILING - count} under. Lower CEILING in web/scripts/magic-numbers.mjs to ${count}.`);

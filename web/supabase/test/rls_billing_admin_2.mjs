@@ -86,7 +86,7 @@ await check("checkout refusals: no renewal consent, Free, price not set, paused 
   await mustFail(`select horsegpt.billing_start_checkout('plus', 'month', 3, true, 'v1', $1)`, [HASH], /HG_BAD_SEATS/);
   const boss = await admin("owner");
   await as("authenticated", boss);
-  if ((await one(`select horsegpt.admin_set_flag('pause_paid_signups', true, 'test') r`)).r !== "on") throw new Error("pause");
+  if ((await one(`select horsegpt.admin_set_flag('pause_paid_signups', true, 'testing') r`)).r !== "on") throw new Error("pause");
   await as("authenticated", a);
   await mustFail(`select horsegpt.billing_start_checkout('plus', 'month', 1, true, 'v1', $1)`, [HASH], /HG_PAID_PAUSED/);
 });

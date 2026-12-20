@@ -1,0 +1,46 @@
+name: gate
+# The one checker. Every pull request runs scripts/gate.sh, which reads the policy rows.
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  gate:
+    name: gate
+    runs-on: [self-hosted, linux, horsegpt]
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - run: npm ci
+        working-directory: web
+      - name: Install ruff and psql
+        run: |
+          command -v ruff || pip install ruff
+          command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Apply migrations to a fresh database
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f web/supabase/test/auth_stub.sql
+          for f in web/supabase/migrations/*.sql; do
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Run the gate
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
+          SUPABASE_DB_URL_READONLY: ${{ secrets.SUPABASE_DB_URL_READONLY }}
+        run: bash scripts/gate.sh

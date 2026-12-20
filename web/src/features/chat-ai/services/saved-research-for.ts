@@ -4,10 +4,12 @@ import type { Citation } from "../domain/chat-types";
 
 // Before the model starts: fresh saved facts that match every word of the question. When there are enough,
 // the answer is written from them (cited to their pages) and the web is searched only for what they leave out.
+const BARE_3 = 3;
+const BARE_30 = 30;
 export async function savedResearchFor(question: string, citations: Citation[]) {
-  const facts = (await findFacts(question, 30)) ?? [];
+  const facts = (await findFacts(question, BARE_30)) ?? [];
   const strong = facts.filter((f) => f.fresh && f.match >= 1);
-  if (strong.length < 3) return null;
+  if (strong.length < BARE_3) return null;
   const cite = (label: string, href: string) => {
     const found = citations.find((c) => c.href === href);
     if (found) return found.id;

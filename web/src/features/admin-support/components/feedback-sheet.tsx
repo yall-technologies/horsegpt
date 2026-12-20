@@ -12,6 +12,7 @@ import { Button, Icon } from "@core/ui";
 
 // "Send feedback" for the private test: what happened, an optional screenshot, and (added for them) the page,
 // device and app version. A bottom sheet on phones, a centered box on laptops. Saved as a support ticket.
+const BARE_3 = 3;
 export function FeedbackSheet({ open, onClose, version }: { open: boolean; onClose: () => void; version: string }) {
   const box = useRef<HTMLDialogElement>(null);
   const path = usePathname();
@@ -66,7 +67,7 @@ export function FeedbackSheet({ open, onClose, version }: { open: boolean; onClo
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy || text.trim().length < 3) return;
+    if (busy || text.trim().length < BARE_3) return;
     let shotPath = "";
     setShotFailed(false);
     if (file) {
@@ -148,7 +149,7 @@ export function FeedbackSheet({ open, onClose, version }: { open: boolean; onClo
             </div>
             <div className="flex flex-col-reverse gap-3 md:flex-row md:justify-end">
               <Button onClick={close} className="w-full md:w-auto">Cancel</Button>
-              <Button type="submit" variant="primary" icon="send" disabled={busy || text.trim().length < 3} className="w-full md:w-auto">
+              <Button type="submit" variant="primary" icon="send" disabled={busy || text.trim().length < BARE_3} className="w-full md:w-auto">
                 {uploading ? "Uploading screenshot…" : pending ? "Sending…" : "Send feedback"}
               </Button>
             </div>
