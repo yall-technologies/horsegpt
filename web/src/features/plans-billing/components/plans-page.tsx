@@ -9,7 +9,7 @@ import { FreeForEveryone } from "./free-for-everyone";
 import { PageHeader } from "@core/ui";
 import { getMe } from "@core/supabase/server";
 import { toCatalog, type PlanSlug } from "../domain/plan-catalog";
-import { getSwitches } from "@/lib/switches";
+import { getSwitches } from "@core/switches/get-switches";
 
 const day = (s: string | null) =>
   s ? new Date(s).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }) : null;

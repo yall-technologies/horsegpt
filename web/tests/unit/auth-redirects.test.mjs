@@ -8,6 +8,7 @@ import { redirectAllowed, resetRedirect } from "../../src/features/accounts-sign
 const HOSTS = [
   "https://horsegpt.com",
   "https://www.horsegpt.com",
+  "https://admin.horsegpt.com",
   "https://horsegpt-web.vercel.app",
   "https://horsegpt-web-git-wave1-web-app-yall-technologies.vercel.app", // the one preview link
   "https://horsegpt-aaztyfbsc-yall-technologies.vercel.app", // a single-build link (broke reset on Dec 16 08:11Z)

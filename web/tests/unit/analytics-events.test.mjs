@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DIRECTORY_EVENTS, cleanEventProps, isTrackedEvent, parseTrackProps, trackAttrs } from "../../lib/analytics-events.ts";
+import { DIRECTORY_EVENTS, cleanEventProps, isTrackedEvent, parseTrackProps, trackAttrs } from "../../src/features/admin-support/domain/analytics-events.ts";
 
 test("directory events cover the spec 3.8 measures", () => {
   for (const e of ["directory_search", "directory_listing_view", "directory_contact_tap", "directory_claim_started", "directory_claim_finished", "directory_rider_link", "directory_removal_request"]) {

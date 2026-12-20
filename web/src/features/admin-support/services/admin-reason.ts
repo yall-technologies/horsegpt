@@ -1,5 +1,5 @@
 import "server-only";
-import { isAdminNow } from "@/lib/data/admin";
+import { isAdminNow } from "../server/admin";
 
 /** Shared first step of every AI accounts save: an admin, with a reason of at least 5 letters for the audit log. */
 export async function adminReason(f: FormData): Promise<{ reason: string } | { error: string }> {
