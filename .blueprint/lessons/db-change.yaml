@@ -1,0 +1,4 @@
+# Lessons for playbook db-change. Append only (rule PB-2): add new entries at the end, never edit old ones.
+# Each entry: - { at: "YYYY-MM-DD", from: "<PR or run>", lesson: "<what to do differently>", changes_step: "<step id or none>" }
+lessons:
+  - { at: "2026-12-20", from: "feat/e-0-03-playbooks-proof", lesson: "New process tables need a UUID primary key and forced row security; playbook bodies go into the sync file as hex so the pipeline scan stays honest.", changes_step: "none" }

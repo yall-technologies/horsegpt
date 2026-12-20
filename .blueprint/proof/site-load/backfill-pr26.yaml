@@ -1,0 +1,38 @@
+playbook: site-load
+playbook_hash: a3ef25442a55aff60080fe0745e85ecdc0fb0f8d4d042a2e55ca3bce27a85ab8
+subject:
+  kind: pr
+  ref: pr-26
+roadmap_item: E-D-01
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/26
+title: Pull horse sites and entry apps into yalls-backend
+merged: false
+steps:
+  SL-1:
+    status: unknown
+    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+  SL-2:
+    status: unknown
+    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+  SL-3:
+    status: unknown
+    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+  SL-4:
+    status: unknown
+    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+  SL-5:
+    status: unknown
+    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+  SL-6:
+    status: unknown
+    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+  SL-7:
+    status: unknown
+    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+  SL-8:
+    status: unknown
+    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+  SL-9:
+    status: unknown
+    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'

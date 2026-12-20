@@ -1,0 +1,4 @@
+# Lessons for playbook mini-app. Append only (rule PB-2): add new entries at the end, never edit old ones.
+# Each entry: - { at: "YYYY-MM-DD", from: "<PR or run>", lesson: "<what to do differently>", changes_step: "<step id or none>" }
+lessons:
+  - { at: "2026-12-20", from: "feat/e-0-03-playbooks-proof", lesson: "Admin Studio process pages read live Supabase rows and stay bilingual; studio URLs are /studio on the tree and /admin on the admin host.", changes_step: "none" }

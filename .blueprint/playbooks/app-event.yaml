@@ -1,0 +1,20 @@
+# Playbook: add a new app event (core/events). Locked (rule PB-1).
+id: app-event
+title: Add a new app event
+version: 1
+purpose: An event one app sends and others listen to is declared once, typed, sent, received and shown.
+owner: kinnon
+triggers:
+  paths: ["web/src/core/events/**"]
+  runtime: []
+subject: pr
+checked_by: [ci, inspector]
+steps:
+  - { id: EV-1, name: "Spec: who sends it, who listens, what the payload holds, what the member sees", who: builder, when: before_pr, must_leave: [spec_link], may_skip: false }
+  - { id: EV-2, name: "Declare it once in core/events/registry.ts and payloads.ts; the sender lists it in emits, each listener in consumes", who: builder, when: in_pr, must_leave: [commit], may_skip: false }
+  - { id: EV-3, name: "Wire both ends: at least one sender call and one listener, and a screen or notification that shows it (no dead ends)", who: builder, when: in_pr, must_leave: [gate_log], may_skip: false }
+  - { id: EV-4, name: "Gate green with raw output (events_check.py, manifests, dead ends, tests)", who: builder, when: before_merge, must_leave: [gate_log, ci_run], may_skip: false }
+  - { id: EV-5, name: "Inspector pass: payload leaks no private data, minors rules hold; verdict VERIFIED", who: inspector, when: before_merge, must_leave: [inspector_verdict], may_skip: false }
+  - { id: EV-6, name: "Merge under standing approval", who: pipeline, when: after_merge, must_leave: [approval], may_skip: false }
+  - { id: EV-7, name: "Append lessons to .blueprint/lessons/app-event.yaml", who: builder, when: after_merge, must_leave: [lesson], may_skip: false }
+done_when: The event is declared, sent, received and visible, and the proof record is complete.

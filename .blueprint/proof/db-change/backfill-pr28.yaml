@@ -1,0 +1,40 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: pr-28
+roadmap_item: E-D-03
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/28
+title: Complete records across every source
+merged: true
+steps:
+  DB-1:
+    status: unknown
+    why: 'backfill of PR 28: merged; evidence was not stored as a playbook record'
+  DB-2:
+    status: unknown
+    why: 'backfill of PR 28: merged; evidence was not stored as a playbook record'
+  DB-3:
+    status: unknown
+    why: 'backfill of PR 28: merged; evidence was not stored as a playbook record'
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 303826a0f168686dd3a08a7b2bdff78b5d4f9ab0
+  DB-5:
+    status: unknown
+    why: 'backfill of PR 28: merged; evidence was not stored as a playbook record'
+  DB-6:
+    status: unknown
+    why: 'backfill of PR 28: merged; evidence was not stored as a playbook record'
+  DB-7:
+    status: unknown
+    why: 'backfill of PR 28: merged; evidence was not stored as a playbook record'
+  DB-8:
+    status: unknown
+    why: 'backfill of PR 28: merged; evidence was not stored as a playbook record'
+  DB-9:
+    status: unknown
+    why: 'backfill of PR 28: merged; evidence was not stored as a playbook record'

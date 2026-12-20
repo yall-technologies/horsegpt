@@ -1,0 +1,22 @@
+# Playbook: add or run a site pull or data load (yalls-backend pipeline). Locked (rule PB-1).
+id: site-load
+title: Add or run a site pull or data load
+version: 1
+purpose: Every source is registered, scheduled, loaded add-only, quality-checked, reconciled with official numbers and shown.
+owner: kinnon
+triggers:
+  paths: ["web/supabase/yalls-backend/**", "scripts/pulls/**", "scripts/loads/**"]
+  runtime: ["pipeline.load_runs insert"]
+subject: load_run
+checked_by: [ci, database, inspector]
+steps:
+  - { id: SL-1, name: "Source row in pipeline.sources with owner, schedule and terms note (terms questions go on the Attorney list only)", who: builder, when: before_pr, must_leave: [spec_link], may_skip: false }
+  - { id: SL-2, name: "Loader is add-only with an undo; raw copy kept; no DROP or TRUNCATE", who: builder, when: in_pr, must_leave: [undo_file, gate_log], may_skip: false }
+  - { id: SL-3, name: "Each run writes a load_runs row (start, finish or fail, rows in, rows added, source) like an OpenLineage run", who: database, when: runtime, must_leave: [audit_row], may_skip: false }
+  - { id: SL-4, name: "Quality rules run and results are stored; failures go to Admin Studio site health", who: database, when: runtime, must_leave: [audit_row], may_skip: false }
+  - { id: SL-5, name: "Reconcile counts and money with the official report; unsure name matches go to the match review list", who: pipeline, when: runtime, must_leave: [gate_log], may_skip: false }
+  - { id: SL-6, name: "Loaded rows are reachable on a screen (results, horse, person, event pages); no table without a reader", who: builder, when: before_merge, must_leave: [gate_log, screenshot], may_skip: false }
+  - { id: SL-7, name: "Inspector pass on the loader PR and a sample run; verdict VERIFIED", who: inspector, when: before_merge, must_leave: [inspector_verdict], may_skip: false }
+  - { id: SL-8, name: "Standing approval for loads (Kinnon, Dec 19 16:45) or his go by name", who: kinnon, when: after_merge, must_leave: [approval], may_skip: false }
+  - { id: SL-9, name: "Lessons appended to .blueprint/lessons/site-load.yaml", who: builder, when: after_merge, must_leave: [lesson], may_skip: false }
+done_when: The source loads on schedule, every run has a load_runs row and proof run, numbers match official reports and members can see the data.

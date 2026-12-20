@@ -1,0 +1,22 @@
+# Playbook: add a new process (a new playbook). Locked (rule PB-1). Rule PB-4: it must match _template.yaml.
+id: new-playbook
+title: Add a new process
+version: 1
+purpose: A new process is written to the template, checked, approved by Kinnon, hashed, synced to the database and used.
+owner: kinnon
+triggers:
+  # The process machinery itself is guarded too: a check that guards a process must sit on a guarded path.
+  paths: [".blueprint/playbooks/**", ".blueprint/dead-ends.yaml", ".blueprint/research/**", ".blueprint/lessons/**",
+          ".blueprint/proof/**", "scripts/playbook/**", "scripts/deadends/**", "scripts/builder/**",
+          "scripts/*.py", "scripts/*.sh", ".github/**", "*"]
+  runtime: ["horsegpt.playbooks insert"]
+subject: pr
+checked_by: [ci, database]
+steps:
+  - { id: NP-1, name: "Why the process is needed and which work it covers", who: builder, when: before_pr, must_leave: [spec_link], may_skip: false }
+  - { id: NP-2, name: "Playbook file matches _template.yaml (template_check.py green)", who: builder, when: in_pr, must_leave: [gate_log], may_skip: false }
+  - { id: NP-3, name: "New hash in lock.yaml and a database sync change file (playbook_check.py green)", who: builder, when: in_pr, must_leave: [commit, gate_log], may_skip: false }
+  - { id: NP-4, name: "Inspector pass: steps are complete, each leaves evidence; verdict VERIFIED", who: inspector, when: before_merge, must_leave: [inspector_verdict], may_skip: false }
+  - { id: NP-5, name: "Kinnon's yes by link (never the standing message: steps are his to lock)", who: kinnon, when: before_merge, must_leave: [approval], may_skip: false }
+  - { id: NP-6, name: "Lessons file created: .blueprint/lessons/<id>.yaml", who: builder, when: after_merge, must_leave: [lesson], may_skip: false }
+done_when: The process is locked in git and the database, and its first run carries a proof record.

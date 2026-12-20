@@ -1,0 +1,3 @@
+# Lessons for playbook setting-change. Append only (rule PB-2): add new entries at the end, never edit old ones.
+# Each entry: - { at: "YYYY-MM-DD", from: "<PR or run>", lesson: "<what to do differently>", changes_step: "<step id or none>" }
+lessons:

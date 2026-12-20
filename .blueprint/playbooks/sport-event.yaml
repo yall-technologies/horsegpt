@@ -1,0 +1,20 @@
+# Playbook: add a new horse-sport event record (a show, rodeo, race or clinic) to the data. Locked (rule PB-1).
+id: sport-event
+title: Add a new horse-sport event record
+version: 1
+purpose: Every event record comes from a named source, matches official reports, links to its venue, producer and results, and is visible.
+owner: kinnon
+triggers:
+  paths: []
+  runtime: ["events insert", "records.event_place insert"]
+subject: event_record
+checked_by: [database, inspector]
+steps:
+  - { id: SE-1, name: "Source named: official site, entry system or member upload, with its source label", who: pipeline, when: runtime, must_leave: [spec_link, audit_row], may_skip: false }
+  - { id: SE-2, name: "Matched to one venue, producer and association through the matching rule pack; unsure matches go to the review list", who: database, when: runtime, must_leave: [audit_row], may_skip: false }
+  - { id: SE-3, name: "Quality rules pass (dates, places, money totals match the official report)", who: database, when: runtime, must_leave: [audit_row, gate_log], may_skip: false }
+  - { id: SE-4, name: "Visible: event page, calendar and search show it; public-record tag on public facts", who: database, when: runtime, must_leave: [screenshot], may_skip: false }
+  - { id: SE-5, name: "Inspector spot check on a sample of the day's new events; verdict VERIFIED", who: inspector, when: runtime, must_leave: [inspector_verdict], may_skip: false }
+  - { id: SE-6, name: "Covered by the standing approval for data loads (Kinnon, Dec 19 16:45: pull all entry apps and data)", who: kinnon, when: runtime, must_leave: [approval], may_skip: false }
+  - { id: SE-7, name: "Lessons appended to .blueprint/lessons/sport-event.yaml", who: builder, when: runtime, must_leave: [lesson], may_skip: false }
+done_when: The event is sourced, matched, checked, visible and its proof run is complete in horsegpt.proof_runs.

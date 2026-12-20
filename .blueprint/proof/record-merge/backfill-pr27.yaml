@@ -1,0 +1,32 @@
+playbook: record-merge
+playbook_hash: c1e8e12d91250c1f8211d9fb01e98f45b16994f98d9e8f1aa0eb97ecbe382200
+subject:
+  kind: pr
+  ref: pr-27
+roadmap_item: E-D-04
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/27
+title: Matching rule pack
+merged: false
+steps:
+  RM-1:
+    status: unknown
+    why: 'backfill of PR 27: closed unmerged; pack lives on archive/blueprint/matching-pack-20261219'
+  RM-2:
+    status: unknown
+    why: 'backfill of PR 27: closed unmerged; pack lives on archive/blueprint/matching-pack-20261219'
+  RM-3:
+    status: unknown
+    why: 'backfill of PR 27: closed unmerged; pack lives on archive/blueprint/matching-pack-20261219'
+  RM-4:
+    status: unknown
+    why: 'backfill of PR 27: closed unmerged; pack lives on archive/blueprint/matching-pack-20261219'
+  RM-5:
+    status: unknown
+    why: 'backfill of PR 27: closed unmerged; pack lives on archive/blueprint/matching-pack-20261219'
+  RM-6:
+    status: unknown
+    why: 'backfill of PR 27: closed unmerged; pack lives on archive/blueprint/matching-pack-20261219'
+  RM-7:
+    status: unknown
+    why: 'backfill of PR 27: closed unmerged; pack lives on archive/blueprint/matching-pack-20261219'

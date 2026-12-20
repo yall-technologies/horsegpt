@@ -1,0 +1,20 @@
+# Playbook: merge two records (people, horses, places, events) into one. Locked (rule PB-1).
+id: record-merge
+title: Merge two records into one
+version: 1
+purpose: Merges follow the matching rule pack, keep every source, can be undone and are logged.
+owner: kinnon
+triggers:
+  paths: [".blueprint/matching/**"]
+  runtime: ["records merge", "pipeline.match_candidates decided"]
+subject: record_merge
+checked_by: [ci, database, inspector]
+steps:
+  - { id: RM-1, name: "Rule from the matching rule pack named (case id and score)", who: database, when: runtime, must_leave: [spec_link, audit_row], may_skip: false }
+  - { id: RM-2, name: "Below the auto-merge score: a person decides on the Admin Studio match review list", who: database, when: runtime, must_leave: [audit_row], may_skip: "score is above the auto-merge line set on the admin panel" }
+  - { id: RM-3, name: "Every source value kept with provenance; public-record facts stay visible", who: database, when: runtime, must_leave: [audit_row], may_skip: false }
+  - { id: RM-4, name: "Undo stored (unmerge restores both records and their links)", who: database, when: runtime, must_leave: [undo_file], may_skip: false }
+  - { id: RM-5, name: "Inspector spot check of the day's merges; verdict VERIFIED", who: inspector, when: runtime, must_leave: [inspector_verdict, gate_log], may_skip: false }
+  - { id: RM-6, name: "Standing approval for data work or his go by name", who: kinnon, when: runtime, must_leave: [approval], may_skip: false }
+  - { id: RM-7, name: "Lessons appended to .blueprint/lessons/record-merge.yaml", who: builder, when: runtime, must_leave: [lesson], may_skip: false }
+done_when: The merge is logged, reversible, sourced and spot-checked, with a complete proof run.

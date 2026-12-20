@@ -1,0 +1,25 @@
+-- Undo for migrations/20261220140000_horsegpt_playbooks_and_proof.sql
+drop function if exists horsegpt.builder_claim_next(text);
+drop function if exists horsegpt.builder_next_item();
+drop function if exists horsegpt.studio_save_edit(text, text, text, text);
+drop function if exists horsegpt.studio_link_ask(uuid, text, text, uuid, text, text, text);
+drop view if exists horsegpt.proof_gaps;
+drop function if exists horsegpt.proof_record(jsonb);
+drop function if exists horsegpt.playbook_unload(int);
+drop function if exists horsegpt.playbook_load(jsonb, text, text, int);
+drop function if exists horsegpt.playbook_problem(jsonb);
+drop trigger if exists playbook_steps_locked on horsegpt.playbook_steps;
+drop trigger if exists playbooks_locked on horsegpt.playbooks;
+drop function if exists horsegpt.playbook_lock();
+alter table horsegpt.starter_asks drop column if exists message_ref;
+alter table horsegpt.starter_asks drop column if exists feature_id;
+alter table horsegpt.starter_asks drop column if exists proof_run_id;
+alter table horsegpt.starter_asks drop column if exists pr_url;
+alter table horsegpt.starter_asks drop column if exists roadmap_item;
+drop table if exists horsegpt.builder_runs;
+drop table if exists horsegpt.edit_registry;
+drop table if exists horsegpt.change_requests;
+drop table if exists horsegpt.proof_steps;
+drop table if exists horsegpt.proof_runs;
+drop table if exists horsegpt.playbook_steps;
+drop table if exists horsegpt.playbooks;

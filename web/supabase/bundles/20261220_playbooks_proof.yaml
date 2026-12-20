@@ -1,0 +1,12 @@
+# Locked playbooks, proof tables, ask-to-proof links, edit registry, continuous builder.
+bundle: 20261220_playbooks_proof
+branch: feat/e-0-03-playbooks-proof
+after_live_entry: "20261220100000"
+apply_in_order:
+  - file: migrations/20261220140000_horsegpt_playbooks_and_proof.sql
+    does: Playbook tables, proof runs and gaps, ask-to-proof columns, edit registry, continuous builder RPCs
+    undo: undo/UNDO_20261220140000_horsegpt_playbooks_and_proof.sql
+  - file: migrations/20261220142853_horsegpt_playbooks_sync_1.sql
+    does: Load the locked playbooks and template into horsegpt.playbooks
+    undo: undo/UNDO_20261220142853_horsegpt_playbooks_sync_1.sql
+undo_in_order: [20261220142853, 20261220140000]

@@ -1,0 +1,56 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-23
+roadmap_item: E-3-03
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/23
+title: 'Phase 3 Track C: StatBook'
+merged: false
+steps:
+  MA-1:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'
+  MA-2:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'
+  MA-3:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'
+  MA-4:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'
+  MA-5:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'
+  MA-6:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'
+  MA-7:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'
+  MA-8:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'
+  MA-9:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'
+  MA-10:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'
+  MA-11:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'
+  MA-12:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'
+  MA-13:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'
+  MA-14:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'
+  MA-15:
+    status: unknown
+    why: 'backfill of PR 23: closed unmerged; join-up was PR 32'

@@ -1,0 +1,63 @@
+# Research for S-0-03-06: how locked playbooks and proof records map to known process standards.
+# Typed YAML on purpose: this repo keeps no markdown. Sources checked 2026-12-20.
+id: S-0-03-06
+title: Research doc: SOC 2, ISO 9001, SLSA, in-toto, policy as code, OpenLineage
+built_into:
+  playbooks: .blueprint/playbooks/_template.yaml
+  proof: .blueprint/proof
+  database: horsegpt.proof_runs, horsegpt.proof_gaps
+  checks: scripts/playbook/proof_check.py, scripts/deadends/check.py
+standards:
+  - id: soc2-cc8.1
+    name: SOC 2 CC8.1 change management
+    asks: A sampled change was requested, reviewed by someone other than the author, tested, approved, and what reached production is what was approved.
+    maps_to:
+      - Playbook steps name who does each step (builder, inspector, pipeline, kinnon).
+      - Proof records keep spec_link, test_log, inspector_verdict, approval and commit.
+      - The builder cannot self-grade (scripts/starter/proof_open.py).
+    sources:
+      - https://controlmapping.org/blog/change-management-evidence/
+      - AICPA Trust Services Criteria CC8.1
+  - id: iso-9001-7.5
+    name: ISO 9001:2015 clause 7.5 documented information
+    asks: Process documents are approved, versioned, protected, and records of results are retained.
+    maps_to:
+      - Playbooks are versioned YAML; lock.yaml holds the hash and Kinnon's approval.
+      - Lessons files are append-only.
+      - Database copies load only through playbook_load() after the template check.
+    sources:
+      - https://www.iso.org/files/live/sites/isoorg/files/standards/docs/en/iso_9001_2015_guidance_documented_information.pdf
+  - id: slsa
+    name: SLSA build provenance
+    asks: A consumer can see how an artifact was built and verify that provenance.
+    maps_to:
+      - CI run URLs and gate logs are required evidence kinds.
+      - proof_check.py refuses a PR whose files trigger a playbook and lack a complete pre-merge record.
+    sources:
+      - https://slsa.dev
+  - id: in-toto
+    name: in-toto layouts
+    asks: Named steps, who may do each, what each step must leave behind, and a final check.
+    maps_to:
+      - _template.yaml step_fields (id, who, when, must_leave, may_skip) follow this layout.
+      - playbook_problem() refuses a body that does not match the stored template (rule PB-4).
+    sources:
+      - https://in-toto.io
+  - id: policy-as-code
+    name: Policy as code
+    asks: Rules are checked by machines, fail closed, and cannot be skipped to make a build pass.
+    maps_to:
+      - Template, lock, lessons, proof and dead-end checks are scripts with tests.
+      - Missing settings and crashed checks fail closed (starter rules).
+      - gate.sh remains the one checker; new checks are proposed as one-line invocations.
+    sources:
+      - .blueprint/starter/rules.yaml
+  - id: openlineage
+    name: OpenLineage runs
+    asks: Every data run records start, finish or fail, inputs, outputs and the job that ran it.
+    maps_to:
+      - site-load step SL-3 requires a load_runs row like an OpenLineage run.
+      - proof_runs stores one run per PR, load, merge, settings change or AI rule change.
+    sources:
+      - https://openlineage.io
+decision: HorseGPT keeps the playbook in git and in the database, refuses a load that misses the template, and lists every owed proof step until it is filled.
