@@ -3,7 +3,7 @@ playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
 subject:
   kind: pr
   ref: feat/e-d-07-uuids-rulebook-pipeline
-roadmap_item: S-D-07-01
+roadmap_item: S-D-01-01
 steps:
   DB-1:
     status: done
