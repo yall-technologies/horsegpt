@@ -23,6 +23,11 @@ export function studioPathForHost(host: string, path: string): string | null {
   return null;
 }
 
+// The studio tree is only for the admin host. The member site keeps product admin at /admin.
+export function memberHostBlocksStudio(host: string, path: string): boolean {
+  return host !== ADMIN_HOST && (path === "/studio" || path.startsWith("/studio/"));
+}
+
 // Auth, legal, and Admin Studio stay on the admin host. Member app paths do not.
 const ADMIN_HOST_OPEN = [
   /^\/$/,

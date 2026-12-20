@@ -2,7 +2,7 @@
 //   node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ADMIN_HOST, PROD_HOSTS, adminHostAllows, homeForHost, pathForHost, studioPathForHost } from "../../src/core/hosts.ts";
+import { ADMIN_HOST, PROD_HOSTS, adminHostAllows, homeForHost, memberHostBlocksStudio, pathForHost, studioPathForHost } from "../../src/core/hosts.ts";
 import { authCookieOptions, requestHost } from "../../src/core/supabase/cookie-options.ts";
 import { nextForHost } from "../../src/features/accounts-signin/domain/safe-next.ts";
 
@@ -44,6 +44,9 @@ test("admin host rewrites public /admin paths onto the separate studio tree", ()
   assert.equal(studioPathForHost("admin.horsegpt.com", "/admin"), "/studio");
   assert.equal(studioPathForHost("admin.horsegpt.com", "/admin/asks"), "/studio/asks");
   assert.equal(studioPathForHost("horsegpt.com", "/admin"), null);
+  assert.equal(memberHostBlocksStudio("horsegpt.com", "/studio"), true);
+  assert.equal(memberHostBlocksStudio("horsegpt.com", "/studio/asks"), true);
+  assert.equal(memberHostBlocksStudio("admin.horsegpt.com", "/studio"), false);
 });
 
 test("auth cookies are shared across horsegpt.com subdomains only", () => {

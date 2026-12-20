@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { gateConfig, testerGate } from "@features/accounts-signin";
-import { ADMIN_HOST, PROD_HOSTS, adminHostAllows, pathForHost, studioPathForHost } from "@core/hosts";
+import { ADMIN_HOST, PROD_HOSTS, adminHostAllows, memberHostBlocksStudio, pathForHost, studioPathForHost } from "@core/hosts";
 import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
@@ -19,6 +19,12 @@ export async function proxy(request: NextRequest) {
     const to = request.nextUrl.clone();
     to.host = "horsegpt.com";
     to.protocol = "https:";
+    return NextResponse.redirect(to);
+  }
+  if (memberHostBlocksStudio(host, request.nextUrl.pathname)) {
+    const to = request.nextUrl.clone();
+    to.pathname = "/admin";
+    to.search = "";
     return NextResponse.redirect(to);
   }
   // Member pages such as /chat must not render on the admin host.
