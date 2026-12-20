@@ -1,0 +1,9 @@
+# First yalls-backend SYNC-1 bundle: record the baseline on the results database list.
+bundle: 20261220_yalls_backend_sync1
+branch: feat/e-0-01-sync1-yalls-backend
+after_live_entry: ""
+apply_in_order:
+  - file: migrations/20261220172600_yalls_backend_sync1_baseline.sql
+    does: Confirm yalls-backend has supabase_migrations.schema_migrations so later files can be recorded
+    undo: undo/UNDO_20261220172600_yalls_backend_sync1_baseline.sql
+undo_in_order: [20261220172600]

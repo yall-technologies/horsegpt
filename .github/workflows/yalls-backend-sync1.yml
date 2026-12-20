@@ -1,0 +1,40 @@
+name: yalls-backend-sync1
+# SYNC-1 for the results database (yalls-backend, wrzrymnfrtfskgvzbkwh). Read-only.
+# Does not run HorseGPT three-way-match and does not read SUPABASE_DB_URL_READONLY.
+# File, undo and SQL-scan checks always run. Live list compare is fail-closed when
+# YALLS_BACKEND_DB_URL_READONLY is set; if the secret is missing the live compare is skipped.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 13 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  match:
+    runs-on: [self-hosted, linux, horsegpt]
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+      - name: yalls-backend file, undo and SQL scan
+        run: python3 scripts/yalls_backend_sync1.py check
+      - name: yalls-backend unit tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: python3 scripts/yalls_backend_sync1_test.py
+      - name: yalls-backend live list match
+        env:
+          YALLS_BACKEND_DB_URL_READONLY: ${{ secrets.YALLS_BACKEND_DB_URL_READONLY }}
+        run: python3 scripts/yalls_backend_sync1.py match

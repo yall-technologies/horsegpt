@@ -7,10 +7,11 @@ Stands in for GitHub's "required reviewers" (a paid feature on private repos). I
   - CONFIRM is typed exactly as "APPLY <bundle name>",
   - SOURCE_REF is main or exactly the `branch:` the bundle file names,
   - the bundle file web/supabase/bundles/<bundle>.yaml exists on the source branch, names itself, and lists files.
+    DB_TARGET=yalls-backend reads web/supabase/results/bundles instead, unless BUNDLE_DIR is set.
 On success it prints the bundle's versions in order and, on GitHub, writes EXPECTED=<file names> to $GITHUB_ENV,
 so db_apply.py only accepts exactly the files in the bundle that was typed.
 
-  python3 scripts/db_guard.py      (reads GITHUB_* plus DB_OWNER, BUNDLE, CONFIRM, BUNDLE_DIR, SOURCE_REF)"""
+  python3 scripts/db_guard.py      (reads GITHUB_* plus DB_OWNER, BUNDLE, CONFIRM, BUNDLE_DIR, SOURCE_REF, DB_TARGET)"""
 import os
 import re
 import sys
@@ -83,7 +84,10 @@ def main(env: dict[str, str]) -> int:
     check_run(env)
     bundle, confirm = env.get("BUNDLE", "").strip(), env.get("CONFIRM", "").strip()
     check_confirm(bundle, confirm)
-    bundle_dir = Path(env.get("BUNDLE_DIR", "src/web/supabase/bundles"))
+    default_bundles = (
+        "src/web/supabase/results/bundles" if env.get("DB_TARGET") == "yalls-backend" else "src/web/supabase/bundles"
+    )
+    bundle_dir = Path(env.get("BUNDLE_DIR", default_bundles))
     source_ref = env.get("SOURCE_REF", "").strip()
     versions = bundle_versions(bundle_dir, bundle, source_ref)
     print(f"GUARD OK: {env['GITHUB_ACTOR']} on main, bundle {bundle}: {', '.join(versions)}")

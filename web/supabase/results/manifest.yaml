@@ -1,0 +1,19 @@
+# yalls-backend SYNC-1 (S-0-01-07). Project ref wrzrymnfrtfskgvzbkwh.
+# HorseGPT stays on web/supabase/migrations (28 files). Do not mix the two lists.
+# Pre-pipeline results SQL stays in web/supabase/registry/ and web/supabase/yalls-backend/.
+# From this baseline on, every yalls-backend schema change is a 14-digit file here, with UNDO_*.sql,
+# listed in a bundle, scanned by scripts/db_apply.py, applied only by the yalls-backend pipeline.
+project: yalls-backend
+project_ref: wrzrymnfrtfskgvzbkwh
+playbook: db-change
+migrations: web/supabase/results/migrations
+undo: web/supabase/results/undo
+bundles: web/supabase/results/bundles
+apply_workflow: .github/workflows/yalls-backend-db-apply.yml
+match_workflow: .github/workflows/yalls-backend-sync1.yml
+readonly_secret: YALLS_BACKEND_DB_URL_READONLY
+write_secret: YALLS_BACKEND_DB_URL
+pipeline:
+  guard: python3 scripts/db_guard.py
+  apply: python3 scripts/db_apply.py --target yalls-backend
+  match: python3 scripts/yalls_backend_sync1.py match

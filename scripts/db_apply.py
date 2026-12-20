@@ -7,7 +7,9 @@ Used only by .github/workflows/db-apply.yml, after scripts/db_guard.py has check
   python3 scripts/db_apply.py apply     run each pending file in its own transaction and record it on the list
 
 Needs DB_URL (the database to read or change) and EXPECTED (the bundle's file names, in order, set by db_guard.py).
-A run stops at the first problem; nothing half-applied is left because every write is inside a transaction."""
+A run stops at the first problem; nothing half-applied is left because every write is inside a transaction.
+Default target is HorseGPT (web/supabase/migrations). DB_TARGET=yalls-backend or --target yalls-backend uses
+web/supabase/results/migrations and web/supabase/results/undo. MIG_DIR and UNDO_DIR still override both."""
 import hashlib
 import os
 import re
@@ -18,6 +20,10 @@ from pathlib import Path
 
 from db_apply_catalog import CHECK, NO_UNDO, SNAPSHOT
 
+TARGETS = {
+    "horsegpt": (Path("web/supabase/migrations"), Path("web/supabase/undo")),
+    "yalls-backend": (Path("web/supabase/results/migrations"), Path("web/supabase/results/undo")),
+}
 MIG_DIR = Path(os.environ.get("MIG_DIR", "web/supabase/migrations"))
 UNDO_DIR = Path(os.environ.get("UNDO_DIR", "web/supabase/undo"))
 FILE_RE = re.compile(r"^(\d{14})_(.+)\.sql$")
@@ -173,8 +179,24 @@ def refuse_destructive(name: str, text: str) -> None:
         raise Refused(f"{name}: refused, function created more than once in one file: {', '.join(twice)}")
 
 
+def configure_target(target: str) -> None:
+    """Point the pipeline at HorseGPT or yalls-backend unless MIG_DIR/UNDO_DIR are already set."""
+    global MIG_DIR, UNDO_DIR
+    if target not in TARGETS:
+        raise Refused(f"unknown database target '{target}' (horsegpt or yalls-backend)")
+    mig, undo = TARGETS[target]
+    if "MIG_DIR" not in os.environ:
+        MIG_DIR = mig
+    if "UNDO_DIR" not in os.environ:
+        UNDO_DIR = undo
+    if not MIG_DIR.is_dir() or not UNDO_DIR.is_dir():
+        raise Refused(f"missing migration or undo folder for target {target}: {MIG_DIR} / {UNDO_DIR}")
+
+
 def files() -> dict[str, Path]:
     found: dict[str, Path] = {}
+    if not MIG_DIR.is_dir():
+        raise Refused(f"migration folder is missing: {MIG_DIR}")
     for p in sorted(MIG_DIR.iterdir()):
         if (m := FILE_RE.match(p.name)) and found.setdefault(m.group(1), p) != p:
             raise Refused(f"{found[m.group(1)].name} and {p.name} have the same version: renumber one")
@@ -270,7 +292,8 @@ def show(todo: list[str], on_disk: dict[str, Path]) -> None:
         print(f"  {p.name}  sha256 {hashlib.sha256(p.read_bytes()).hexdigest()[:16]}  undo UNDO_{p.name}")
 
 
-def main(mode: str) -> int:
+def main(mode: str, target: str = "horsegpt") -> int:
+    configure_target(target)
     url = os.environ.get("DB_URL", "")
     if not url:
         raise Refused("DB_URL is not set")
@@ -296,11 +319,22 @@ def main(mode: str) -> int:
     return 0
 
 
+def parse_argv(argv: list[str]) -> tuple[str, str]:
+    args = list(argv[1:])
+    target = os.environ.get("DB_TARGET", "horsegpt")
+    if args[:1] == ["--target"]:
+        if len(args) < 3:
+            raise Refused("usage: db_apply.py [--target horsegpt|yalls-backend] plan|dry-run|apply")
+        target, args = args[1], args[2:]
+    if len(args) != 1 or args[0] not in ("plan", "dry-run", "apply"):
+        raise Refused("usage: db_apply.py [--target horsegpt|yalls-backend] plan|dry-run|apply")
+    return args[0], target
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 2 or sys.argv[1] not in ("plan", "dry-run", "apply"):
-        sys.exit(__doc__)
     try:
-        sys.exit(main(sys.argv[1]))
+        mode, target = parse_argv(sys.argv)
+        sys.exit(main(mode, target))
     except Refused as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         sys.exit(1)

@@ -1,0 +1,141 @@
+name: yalls-backend-db-apply
+# yalls-backend pipeline (SYNC-1). Started by hand only, from main, by Kinnon's account only.
+# Same guard as HorseGPT db-apply: typed "APPLY <bundle>", owner only, source_ref main or the bundle branch.
+# Order: guard + plan -> backup -> dry run -> apply and record -> yalls-backend list match.
+# Secrets (environment db-live): YALLS_BACKEND_DB_URL, YALLS_BACKEND_DB_URL_READONLY.
+# Never uses SUPABASE_DB_URL. Does not change HorseGPT migrations or three-way-match.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      bundle:
+        description: "Bundle name, as in web/supabase/results/bundles/<name>.yaml"
+        required: true
+      confirm:
+        description: "Type exactly: APPLY <bundle name>"
+        required: true
+      source_ref:
+        description: "Branch the bundle and change files come from (main, or the branch named in the bundle)"
+        required: true
+        default: main
+      dry_run_only:
+        description: "Stop after the dry run (nothing is kept on live)"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: yalls-backend-db-apply
+  cancel-in-progress: false
+env:
+  DB_OWNER: yall-technologies
+  DB_TARGET: yalls-backend
+  BUNDLE: ${{ inputs.bundle }}
+  CONFIRM: ${{ inputs.confirm }}
+  SOURCE_REF: ${{ inputs.source_ref }}
+  BUNDLE_DIR: src/web/supabase/results/bundles
+  MIG_DIR: src/web/supabase/results/migrations
+  UNDO_DIR: src/web/supabase/results/undo
+jobs:
+  plan:
+    name: guard and plan (read only)
+    runs-on: [self-hosted, linux, horsegpt]
+    environment: db-live
+    outputs:
+      sha: ${{ steps.pin.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.source_ref }}
+          path: src
+      - name: Guard (owner, main, typed bundle, source_ref)
+        run: python3 scripts/db_guard.py
+      - name: Pin source_ref to one commit
+        id: pin
+        working-directory: src
+        run: |
+          sha=$(git rev-parse HEAD)
+          echo "source_ref $SOURCE_REF is commit $sha; every later job uses it"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Plan
+        env:
+          DB_URL: ${{ secrets.YALLS_BACKEND_DB_URL_READONLY }}
+        run: python3 scripts/db_apply.py --target yalls-backend plan
+
+  backup:
+    name: backup yalls-backend
+    needs: plan
+    runs-on: [self-hosted, linux, horsegpt]
+    environment: db-live
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          path: src
+      - name: Guard (owner, main, typed bundle, source_ref)
+        run: python3 scripts/db_guard.py
+      - name: Install pg_dump
+        run: command -v pg_dump || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Take the backup (read only)
+        env:
+          YALLS_BACKEND_DB_URL: ${{ secrets.YALLS_BACKEND_DB_URL }}
+        run: |
+          test -n "$YALLS_BACKEND_DB_URL" || { echo "Secret YALLS_BACKEND_DB_URL is not set"; exit 1; }
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          dir="$HOME/yalls-backend-backups"; mkdir -p "$dir"; chmod 700 "$dir"
+          echo "BACKUP_DIR=$dir" >> "$GITHUB_ENV"
+          pg_dump "$YALLS_BACKEND_DB_URL" -Fc -Z 6 -f "$dir/yalls_backend_$stamp.dump"
+          (cd "$dir" && sha256sum yalls_backend_"$stamp".dump > yalls_backend_"$stamp".dump.sha256)
+          test -s "$dir/yalls_backend_$stamp.dump"
+
+  apply:
+    name: dry run, apply, record
+    needs: [plan, backup]
+    runs-on: [self-hosted, linux, horsegpt]
+    environment: db-live
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          path: src
+      - name: Guard (owner, main, typed bundle, source_ref)
+        run: python3 scripts/db_guard.py
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Dry run (rolled back)
+        env:
+          DB_URL: ${{ secrets.YALLS_BACKEND_DB_URL }}
+        run: python3 scripts/db_apply.py --target yalls-backend dry-run
+      - name: Apply in order and record
+        if: ${{ !inputs.dry_run_only }}
+        env:
+          DB_URL: ${{ secrets.YALLS_BACKEND_DB_URL }}
+        run: python3 scripts/db_apply.py --target yalls-backend apply
+
+  match:
+    name: yalls-backend list match
+    needs: [plan, apply]
+    if: ${{ !inputs.dry_run_only }}
+    runs-on: [self-hosted, linux, horsegpt]
+    environment: db-live
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          path: src
+          fetch-depth: 0
+      - name: Guard (owner, main, typed bundle, source_ref)
+        run: python3 scripts/db_guard.py
+      - name: Install psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: yalls-backend match
+        env:
+          YALLS_BACKEND_DB_URL_READONLY: ${{ secrets.YALLS_BACKEND_DB_URL_READONLY }}
+        working-directory: src
+        run: python3 ../scripts/yalls_backend_sync1.py match
