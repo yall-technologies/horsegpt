@@ -3,6 +3,7 @@
 // Pure functions, unit-tested in tests/unit/due-rules.test.mjs.
 import { addDays, addMonths, daysBetween } from "./care-dates.ts";
 import { cogginsExpiry } from "./vaccines.ts";
+import { DAYSHEET_DEFAULTS, type DaysheetRules } from "./daysheet-defaults.ts";
 
 export type Source = { id: string; label: string; url: string; supports: string; checked: string };
 export const SOURCES: Source[] = [
@@ -18,19 +19,32 @@ export const CATEGORY_WORDS: Record<Category, string> = {
   vaccine: "Vaccine", deworm: "Deworming", farrier: "Farrier", dental: "Dental", coggins: "Coggins", medicine: "Medicine", chore: "Chore", gear: "Truck, trailer or gear", other: "Other",
 };
 
-/** Plain rule for each repeating care item: how long after the last one the next is due. soonFrom = when to start nagging. */
-export const INTERVALS: Partial<Record<Category, { weeks?: number; months?: number; softWeeks?: number; words: string }>> = {
-  farrier: { weeks: 8, softWeeks: 6, words: "Every 6 to 8 weeks (University of Minnesota Extension)" },
-  dental: { months: 12, words: "Once a year (AAEP)" },
-  coggins: { months: 12, words: "A year after the test: states and shows vary" },
-  deworm: { months: 6, words: "About every 6 months, or by fecal egg count" },
-  vaccine: { months: 12, words: "Yearly, some every 6 months (AAEP)" },
-};
+const DAYS_IN_WEEK = 7;
+const DENTAL_MONTHS = 12;
+const COGGINS_MONTHS = 12;
+const DEWORM_MONTHS = 6;
+const VACCINE_MONTHS = 12;
+const SNOOZE_MIN_DAYS = 1;
+
+export type IntervalRule = { weeks?: number; months?: number; softWeeks?: number; words: string };
+
+/** Plain rule for each repeating care item: how long after the last one the next is due. */
+export function intervalsOf(rules: DaysheetRules = DAYSHEET_DEFAULTS): Partial<Record<Category, IntervalRule>> {
+  return {
+    farrier: { weeks: rules.farrierWeeks, softWeeks: rules.farrierSoftWeeks, words: "Every 6 to 8 weeks (University of Minnesota Extension)" },
+    dental: { months: DENTAL_MONTHS, words: "Once a year (AAEP)" },
+    coggins: { months: COGGINS_MONTHS, words: "A year after the test: states and shows vary" },
+    deworm: { months: DEWORM_MONTHS, words: "About every 6 months, or by fecal egg count" },
+    vaccine: { months: VACCINE_MONTHS, words: "Yearly, some every 6 months (AAEP)" },
+  };
+}
+
+export const INTERVALS: Partial<Record<Category, IntervalRule>> = intervalsOf();
 
 export type Bucket = "overdue" | "today" | "week" | "later";
 export const BUCKET_WORDS: Record<Bucket, string> = { overdue: "Overdue", today: "Today", week: "This week", later: "Later" };
 
-export function bucketOf(dueOn: string, today: string, weekDays = 7): Bucket {
+export function bucketOf(dueOn: string, today: string, weekDays = DAYSHEET_DEFAULTS.dueWeekDays): Bucket {
   const d = daysBetween(today, dueOn);
   return d < 0 ? "overdue" : d === 0 ? "today" : d <= weekDays ? "week" : "later";
 }
@@ -50,11 +64,11 @@ export function categoryOf(i: { area: string; kind: string; title: string; sourc
 }
 
 /** Next due date after something was done on `doneOn`. A custom number of days wins over the default for the category. */
-export function rollNext(category: Category, doneOn: string, customDays?: number | null): string | null {
+export function rollNext(category: Category, doneOn: string, customDays?: number | null, rules: DaysheetRules = DAYSHEET_DEFAULTS): string | null {
   if (customDays && customDays > 0) return addDays(doneOn, Math.floor(customDays));
-  const r = INTERVALS[category];
+  const r = intervalsOf(rules)[category];
   if (!r) return null;
-  return r.weeks ? addDays(doneOn, r.weeks * 7) : r.months ? addMonths(doneOn, r.months) : null;
+  return r.weeks ? addDays(doneOn, r.weeks * DAYS_IN_WEEK) : r.months ? addMonths(doneOn, r.months) : null;
 }
 
 export type LastRecord = { horseId: string; horseName: string; category: Category; kind: string; on: string; nextDueOn: string | null; expiresOn: string | null; title: string };
@@ -66,7 +80,8 @@ export type DueItem = {
 };
 
 /** Dates worked out from the latest record per horse and category, for what has no open calendar date. */
-export function workedOutDue(last: LastRecord[], today: string, haveOpen: Set<string>): DueItem[] {
+export function workedOutDue(last: LastRecord[], today: string, haveOpen: Set<string>, rules: DaysheetRules = DAYSHEET_DEFAULTS): DueItem[] {
+  const intervals = intervalsOf(rules);
   const newest = new Map<string, LastRecord>();
   for (const r of last) {
     if (r.category !== "farrier" && r.category !== "dental" && r.category !== "coggins" && r.category !== "deworm" && r.category !== "vaccine") continue;
@@ -77,14 +92,13 @@ export function workedOutDue(last: LastRecord[], today: string, haveOpen: Set<st
   const out: DueItem[] = [];
   for (const [k, r] of newest) {
     if (haveOpen.has(`${r.horseId}:${r.category}`)) continue;
-    const rule = INTERVALS[r.category]!;
-    const dueOn = r.nextDueOn ?? (r.category === "coggins" ? (r.expiresOn ?? cogginsExpiry(r.on)) : rollNext(r.category, r.on));
+    const rule = intervals[r.category]!;
+    const dueOn = r.nextDueOn ?? (r.category === "coggins" ? (r.expiresOn ?? cogginsExpiry(r.on)) : rollNext(r.category, r.on, null, rules));
     if (!dueOn) continue;
-    // Farrier: flag from 6 weeks, counted as due at 8.
-    const soon = r.category === "farrier" && !r.nextDueOn ? addDays(r.on, (rule.softWeeks ?? 6) * 7) : dueOn;
+    const soon = r.category === "farrier" && !r.nextDueOn ? addDays(r.on, (rule.softWeeks ?? rules.farrierSoftWeeks) * DAYS_IN_WEEK) : dueOn;
     const flagOn = today >= soon && today < dueOn ? today : dueOn;
     out.push({ key: `w:${k}`, horseId: r.horseId, horseName: r.horseName, category: r.category, title: `${CATEGORY_WORDS[r.category]} due`, dueOn: flagOn,
-      bucket: bucketOf(flagOn, today), source: "worked-out", eventId: null, occursAt: null, why: `Last done ${r.on}. ${rule.words}.`, days: daysBetween(today, flagOn) });
+      bucket: bucketOf(flagOn, today, rules.dueWeekDays), source: "worked-out", eventId: null, occursAt: null, why: `Last done ${r.on}. ${rule.words}.`, days: daysBetween(today, flagOn) });
   }
   return out;
 }
@@ -92,13 +106,13 @@ export function workedOutDue(last: LastRecord[], today: string, haveOpen: Set<st
 export type CalendarLike = { id: string; animalId: string | null; area: string; kind: string; title: string; on: string; startsAt: string; occursAt: string; next: boolean; sourceKind?: string | null; allDay?: boolean };
 
 /** Calendar items as due items. Repeating daily and hourly items (medicine doses) are shown once, at their next date. */
-export function fromCalendar(items: CalendarLike[], names: Map<string, string>, today: string): DueItem[] {
+export function fromCalendar(items: CalendarLike[], names: Map<string, string>, today: string, rules: DaysheetRules = DAYSHEET_DEFAULTS): DueItem[] {
   const out: DueItem[] = [];
   for (const o of items) {
-    if (!o.next) continue; // only the earliest open date of each item
+    if (!o.next) continue;
     const category = categoryOf(o);
     out.push({ key: `c:${o.id}:${o.on}`, horseId: o.animalId, horseName: o.animalId ? names.get(o.animalId) ?? "A horse" : null, category, title: o.title, dueOn: o.on,
-      bucket: bucketOf(o.on, today), source: "calendar", eventId: o.id, occursAt: o.occursAt, why: null, days: daysBetween(today, o.on) });
+      bucket: bucketOf(o.on, today, rules.dueWeekDays), source: "calendar", eventId: o.id, occursAt: o.occursAt, why: null, days: daysBetween(today, o.on) });
   }
   return out;
 }
@@ -110,13 +124,14 @@ export function groupDue<T extends DueItem>(items: T[]): { bucket: Bucket; items
 }
 
 /** One list from calendar items and worked-out dates; a worked-out date is dropped when the calendar already has that horse and category open. */
-export function buildDueList(cal: CalendarLike[], last: LastRecord[], names: Map<string, string>, today: string): DueItem[] {
-  const fromCal = fromCalendar(cal, names, today);
+export function buildDueList(cal: CalendarLike[], last: LastRecord[], names: Map<string, string>, today: string, rules: DaysheetRules = DAYSHEET_DEFAULTS): DueItem[] {
+  const fromCal = fromCalendar(cal, names, today, rules);
   const open = new Set(fromCal.filter((i) => i.horseId).map((i) => `${i.horseId}:${i.category}`));
-  return [...fromCal, ...workedOutDue(last, today, open)];
+  return [...fromCal, ...workedOutDue(last, today, open, rules)];
 }
 
-export const snoozeTo = (today: string, days: number) => addDays(today, Math.max(1, Math.min(60, Math.floor(days))));
+export const snoozeTo = (today: string, days: number, maxDays = DAYSHEET_DEFAULTS.snoozeMaxDays) =>
+  addDays(today, Math.max(SNOOZE_MIN_DAYS, Math.min(maxDays, Math.floor(days))));
 
 export function filterDue(items: DueItem[], o: { horseId?: string | null; category?: Category | null }): DueItem[] {
   return items.filter((i) => (!o.horseId || i.horseId === o.horseId || !i.horseId) && (!o.category || i.category === o.category));

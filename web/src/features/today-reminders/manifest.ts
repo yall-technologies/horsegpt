@@ -1,16 +1,15 @@
 import type { AppManifest } from "@core/manifest";
 import { STORE } from "../catalog";
 
-// Today and reminders: scaffold only (status legacy). Its code still lives in the old folders until its rebuild phase moves it
-// here; owns, reads and routes fill in then. Checked by scripts/manifest_check.py in the gate.
-// Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
+// Today and reminders (DaySheet): what this app owns and touches. Checked by scripts/manifest_check.py in the gate.
+// Live values (due windows, reminder lead times, daily and barn caps) are rows in the database, changed on the admin panel.
 export const manifest = {
   id: "today-reminders",
   name: "Today and reminders",
-  status: "legacy",
-  owns: [],
-  reads: [],
-  routes: [],
+  status: "rebuilt",
+  owns: ["calendar_complete", "calendar_event_animals", "calendar_events", "calendar_range", "calendar_set_reminders", "calendar_stamp", "event_reminders", "my_reminders", "reminder_dismiss", "reminders_email_batch", "reminders_mark_sent"],
+  reads: ["care_records", "checklist_ticks", "checklists", "system_settings"],
+  routes: ["/api/cron/reminders", "/calendar", "/reminders", "/today"],
   aiTools: [],
   switches: [],
   emits: [],
