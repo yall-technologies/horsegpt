@@ -21,7 +21,7 @@ test("admin.horsegpt.com/ opens the admin home; other paths stay put", () => {
 test("admin host keeps auth and Admin Studio, and refuses member app paths", () => {
   assert.equal(homeForHost("admin.horsegpt.com"), "/admin");
   assert.equal(homeForHost("horsegpt.com"), "/chat");
-  for (const path of ["/", "/admin", "/admin/starter", "/admin/asks", "/sign-in", "/forgot-password", "/reset-password", "/auth/callback", "/legal/privacy"]) {
+  for (const path of ["/", "/admin", "/admin/starter", "/admin/asks", "/admin/locks", "/admin/rules", "/sign-in", "/forgot-password", "/reset-password", "/auth/callback", "/legal/privacy"]) {
     assert.equal(adminHostAllows(path), true, path);
   }
   for (const path of ["/chat", "/today", "/account", "/setup", "/join/abc"]) {

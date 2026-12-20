@@ -27,6 +27,8 @@ rewire:
   admin_check: horsegpt.is_admin()
   schema: horsegpt
   host: admin.<project>.com
+  build_manager: admin.<project>.com
+  product_qc: the member site admin, not the build host
 homes:
   switches: horsegpt.feature_flags
   settings_and_rule_modes: horsegpt.system_settings

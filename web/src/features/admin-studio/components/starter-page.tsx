@@ -37,7 +37,7 @@ export async function StarterPage() {
         ))}
       </ul>
       <p className="mt-5 text-[15px] text-muted">
-        AI accounts after launch live in <a href="/admin/ai-accounts">Admin AI accounts</a>. MCP servers are names only until the owner attaches them.
+        AI accounts after launch live on the member-site admin at <a href="https://horsegpt.com/admin/ai-accounts">horsegpt.com/admin/ai-accounts</a>. MCP servers are names only until the owner attaches them.
       </p>
     </>
   );
