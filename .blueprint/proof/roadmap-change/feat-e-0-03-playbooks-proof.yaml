@@ -1,0 +1,26 @@
+playbook: roadmap-change
+playbook_hash: 4132ba8b9d5b1d1cc80fd2acc955dcce109f4d1c67a463a75398335390333151
+subject:
+  kind: pr
+  ref: feat/e-0-03-playbooks-proof
+roadmap_item: S-0-03-01
+steps:
+  RC-1:
+    status: done
+    evidence:
+    - kind: audit_row
+      ref: change is the first lock of playbooks on current main; change_requests
+        table added
+    - kind: spec_link
+      ref: git-tag:archive/blueprint/playbooks-proof-deadends
+  RC-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: template_check and lock_tool check green
+    - kind: commit
+      ref: 46baaba1
+  RC-3:
+    status: missing
+  RC-4:
+    status: missing

@@ -1,0 +1,20 @@
+# Playbook: add or change an AI rule, prompt, preset or model pool entry. Locked (rule PB-1). All AI through one connector.
+id: ai-rule-change
+title: Add or change an AI rule or prompt
+version: 1
+purpose: Prompts, presets and AI rules live in the database, are tested against the answer test, and every change is logged.
+owner: kinnon
+triggers:
+  paths: ["web/src/core/ai/**", "web/src/features/chat-ai/**"]
+  runtime: ["horsegpt.prompts update", "horsegpt.ai_presets update", "horsegpt.ai_models update"]
+subject: ai_rule_change
+checked_by: [ci, database, inspector]
+steps:
+  - { id: AI-1, name: "Spec: what the rule changes and why (public-record rule, sources shown, no member BYOK)", who: builder, when: before_pr, must_leave: [spec_link], may_skip: false }
+  - { id: AI-2, name: "Stored as a database row edited on the admin panel; code keeps only the connector", who: builder, when: in_pr, must_leave: [gate_log], may_skip: false }
+  - { id: AI-3, name: "Answer test run before and after; no worse on any question", who: pipeline, when: before_merge, must_leave: [test_log, ci_run], may_skip: false }
+  - { id: AI-4, name: "Change logged in audit_log with a reason", who: database, when: runtime, must_leave: [audit_row], may_skip: false }
+  - { id: AI-5, name: "Inspector pass: no private data in prompts, minors and training rules hold; verdict VERIFIED", who: inspector, when: before_merge, must_leave: [inspector_verdict], may_skip: false }
+  - { id: AI-6, name: "Approval: standing message or his go by name", who: kinnon, when: after_merge, must_leave: [approval], may_skip: false }
+  - { id: AI-7, name: "Lessons appended to .blueprint/lessons/ai-rule-change.yaml", who: builder, when: after_merge, must_leave: [lesson], may_skip: false }
+done_when: The rule is in the database, tested, logged and inspected, with a complete proof record.

@@ -696,6 +696,15 @@
    "fee_cents",
    "fee_paid_cents"
   ],
+  "builder_runs": [
+   "id",
+   "roadmap_item",
+   "playbook_id",
+   "branch",
+   "status",
+   "claimed_at",
+   "finished_at"
+  ],
   "business_enquiries": [
    "id",
    "user_id",
@@ -876,6 +885,18 @@
    "created_at",
    "updated_at",
    "barn_id"
+  ],
+  "change_requests": [
+   "id",
+   "kind",
+   "target_ids",
+   "what",
+   "why",
+   "status",
+   "pr",
+   "approval_ref",
+   "created_at",
+   "decided_at"
   ],
   "chat_stops": [
    "conversation_id",
@@ -1092,6 +1113,16 @@
    "expires_at",
    "used_at",
    "used_by"
+  ],
+  "edit_registry": [
+   "id",
+   "edit_id",
+   "feature_id",
+   "reason",
+   "message_ref",
+   "roadmap_item",
+   "created_by",
+   "created_at"
   ],
   "entries": [
    "id",
@@ -2586,6 +2617,27 @@
    "priority",
    "storage_gb"
   ],
+  "playbook_steps": [
+   "id",
+   "playbook_id",
+   "step_id",
+   "position",
+   "name",
+   "who",
+   "when_at",
+   "must_leave",
+   "may_skip"
+  ],
+  "playbooks": [
+   "id",
+   "playbook_id",
+   "version",
+   "hash",
+   "body",
+   "approval_ref",
+   "sync_no",
+   "loaded_at"
+  ],
   "post_comments": [
    "id",
    "post_id",
@@ -2718,6 +2770,38 @@
    "notes",
    "created_by",
    "created_at"
+  ],
+  "proof_gaps": [
+   "run_id",
+   "playbook_id",
+   "subject_kind",
+   "subject_ref",
+   "roadmap_item",
+   "step_id",
+   "step_name",
+   "when_at",
+   "status",
+   "why"
+  ],
+  "proof_runs": [
+   "id",
+   "playbook_id",
+   "playbook_hash",
+   "subject_kind",
+   "subject_ref",
+   "roadmap_item",
+   "status",
+   "started_at",
+   "finished_at"
+  ],
+  "proof_steps": [
+   "id",
+   "run_id",
+   "step_id",
+   "status",
+   "why",
+   "evidence",
+   "at"
   ],
   "provider_horses": [
    "provider_id",
@@ -3431,7 +3515,12 @@
    "duplicate_of",
    "decline_reason",
    "created_by",
-   "created_at"
+   "created_at",
+   "roadmap_item",
+   "pr_url",
+   "proof_run_id",
+   "feature_id",
+   "message_ref"
   ],
   "stock_animals": [
    "id",
@@ -6772,6 +6861,26 @@
      "station",
      "details"
     ]
+   }
+  ],
+  "builder_claim_next": [
+   {
+    "args": [
+     "p_reason"
+    ],
+    "required": [
+     "p_reason"
+    ],
+    "returns": "row",
+    "type": "horsegpt.builder_runs"
+   }
+  ],
+  "builder_next_item": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "row",
+    "type": "horsegpt.roadmap_items"
    }
   ],
   "bump_version": [
@@ -14393,6 +14502,56 @@
     "type": "trigger"
    }
   ],
+  "playbook_load": [
+   {
+    "args": [
+     "p_body",
+     "p_hash",
+     "p_approval",
+     "p_sync"
+    ],
+    "required": [
+     "p_body",
+     "p_hash",
+     "p_approval",
+     "p_sync"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "playbook_lock": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "playbook_problem": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "playbook_unload": [
+   {
+    "args": [
+     "p_sync"
+    ],
+    "required": [
+     "p_sync"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "post_author": [
    {
     "args": [
@@ -14757,6 +14916,18 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "proof_record": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "public_event_page": [
@@ -17078,6 +17249,47 @@
     ],
     "returns": "row",
     "type": "horsegpt.roadmap_items"
+   }
+  ],
+  "studio_link_ask": [
+   {
+    "args": [
+     "p_id",
+     "p_roadmap",
+     "p_pr",
+     "p_proof",
+     "p_feature",
+     "p_message",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_roadmap",
+     "p_pr",
+     "p_proof",
+     "p_feature",
+     "p_message",
+     "p_reason"
+    ],
+    "returns": "row",
+    "type": "horsegpt.starter_asks"
+   }
+  ],
+  "studio_save_edit": [
+   {
+    "args": [
+     "p_feature",
+     "p_reason",
+     "p_message",
+     "p_roadmap"
+    ],
+    "required": [
+     "p_feature",
+     "p_reason",
+     "p_message"
+    ],
+    "returns": "row",
+    "type": "horsegpt.edit_registry"
    }
   ],
   "studio_update_roadmap_item": [

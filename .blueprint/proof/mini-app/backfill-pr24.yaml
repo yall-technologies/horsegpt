@@ -1,0 +1,61 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-24
+roadmap_item: E-3-04
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/24
+title: 'Phase 3 Track A: Corral (social) mini-app, W1-W45'
+merged: false
+head_commit: 0b2efe499266d6f1bfb9f8cd0a864cbd491b8454
+merge_commit: ''
+changed_files: 100
+steps:
+  MA-1:
+    status: missing
+    why: no archived gate log for historical PR
+  MA-2:
+    status: missing
+    why: 'PR 24 closed: catalog.ts and features/ were not in the changed paths'
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: https://github.com/yall-technologies/horsegpt/pull/24
+  MA-4:
+    status: missing
+    why: PR closed unmerged
+  MA-5:
+    status: missing
+    why: no archived gate log for historical PR
+  MA-6:
+    status: missing
+    why: no archived gate log for historical PR
+  MA-7:
+    status: missing
+    why: no archived gate log for historical PR
+  MA-8:
+    status: missing
+    why: 'PR 24 closed: no screenshot artifact was stored on the PR'
+  MA-9:
+    status: missing
+    why: 'PR 24 closed: no archived test run log'
+  MA-10:
+    status: missing
+    why: 'PR 24 closed: no undo file in the 100 changed paths'
+  MA-11:
+    status: missing
+    why: PR closed unmerged
+  MA-12:
+    status: missing
+    why: 'PR 24 closed: no inspector verdict was stored for commit 0b2efe499266d6f1bfb9f8cd0a864cbd491b8454'
+  MA-13:
+    status: missing
+    why: PR closed unmerged
+  MA-14:
+    status: missing
+    why: 'PR 24 closed: db-apply and three-way match evidence was not stored'
+  MA-15:
+    status: missing
+    why: 'PR 24 closed: no lesson line was appended when the PR closed'

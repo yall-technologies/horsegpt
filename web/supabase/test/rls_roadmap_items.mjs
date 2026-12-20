@@ -62,6 +62,16 @@ async function makeUser(isAdmin = false) {
   return uid;
 }
 
+await check("three_way_match_ro can read roadmap rows; anon still cannot", async () => {
+  await db.query("reset role");
+  await db.query("set local role three_way_match_ro");
+  const seen = await db.query("select count(*)::int as n from horsegpt.roadmap_items");
+  assert(seen.rows[0].n >= 909, `match readonly login must see seeded rows, got ${seen.rows[0].n}`);
+  await db.query("reset role");
+  await as("anon", null);
+  await mustFail("select id from horsegpt.roadmap_items limit 1", [], /permission denied/i);
+});
+
 await check("non-admin and anon cannot read or mutate horsegpt.roadmap_items", async () => {
   const member = await makeUser(false);
   await as("anon", null);

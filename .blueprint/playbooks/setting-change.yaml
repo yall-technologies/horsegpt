@@ -1,0 +1,20 @@
+# Playbook: add or change a setting, switch, limit or plan value. Locked (rule PB-1). Database is the rules.
+id: setting-change
+title: Add or change a setting
+version: 1
+purpose: Business limits live in the database with bounds, an Admin Studio editor and a logged reason; never in code.
+owner: kinnon
+triggers:
+  paths: ["web/src/core/policy/**"]
+  runtime: ["horsegpt.system_settings update", "horsegpt.feature_flags update", "horsegpt.plans update"]
+subject: settings_change
+checked_by: [ci, database]
+steps:
+  - { id: ST-1, name: "New key: row with kind, lowest, highest, label, group and unit; listed in core/policy", who: builder, when: in_pr, must_leave: [commit, gate_log], may_skip: "this is a value change, not a new key" }
+  - { id: ST-2, name: "Admin Studio editor shows it (no setting-no-editor dead end)", who: builder, when: in_pr, must_leave: [gate_log], may_skip: "this is a value change, not a new key" }
+  - { id: ST-3, name: "Each value change goes through admin_set_setting with a reason and lands in audit_log", who: database, when: runtime, must_leave: [audit_row], may_skip: false }
+  - { id: ST-4, name: "Inspector pass for a new key (no limit he didn't ask for, safe value when off); verdict VERIFIED", who: inspector, when: before_merge, must_leave: [inspector_verdict], may_skip: "this is a value change, not a new key" }
+  - { id: ST-5, name: "Approval: Kinnon or an admin he named made the change on the admin panel", who: kinnon, when: runtime, must_leave: [approval], may_skip: false }
+  - { id: ST-6, name: "Spec or reason for the value", who: builder, when: runtime, must_leave: [spec_link], may_skip: false }
+  - { id: ST-7, name: "Lessons appended to .blueprint/lessons/setting-change.yaml", who: builder, when: after_merge, must_leave: [lesson, gate_log], may_skip: "this is a value change, not a new key" }
+done_when: The value is in the database within bounds, editable on the admin panel, and its change is logged with a reason.

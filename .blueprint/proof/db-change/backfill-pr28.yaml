@@ -1,0 +1,48 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: pr-28
+roadmap_item: E-D-03
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/28
+title: 'Complete records: shared fields, pick rules, one record per venue, missing-fields
+  asks (yalls-backend, add-only)'
+merged: true
+head_commit: 0d8f918a1c7498d97bfee41cb8af22ab9ba1e415
+merge_commit: 303826a0f168686dd3a08a7b2bdff78b5d4f9ab0
+changed_files: 12
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: https://github.com/yall-technologies/horsegpt/pull/28
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/yalls-backend/UNDO_20261219_records.sql
+  DB-3:
+    status: missing
+    why: 'PR 28 merged: no archived test run log'
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 303826a0f168686dd3a08a7b2bdff78b5d4f9ab0
+  DB-5:
+    status: missing
+    why: no archived gate log for historical PR
+  DB-6:
+    status: missing
+    why: 'PR 28 merged: no inspector verdict was stored for commit 0d8f918a1c7498d97bfee41cb8af22ab9ba1e415'
+  DB-7:
+    status: missing
+    why: no archived approval link
+  DB-8:
+    status: missing
+    why: 'PR 28 merged: no successful CI run URL was stored on the proof record'
+  DB-9:
+    status: missing
+    why: 'PR 28 merged: no lesson line was appended when the PR closed'

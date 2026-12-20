@@ -1,6 +1,8 @@
 export type AskRow = {
   id: string; ask_no: string; raw_text: string; status: string; created_at: string;
   decline_reason: string | null; duplicate_of: string | null;
+  roadmap_item: string | null; pr_url: string | null; proof_run_id: string | null;
+  feature_id: string | null; message_ref: string | null;
 };
 export type SwitchRow = { key: string; enabled: boolean; description: string };
 export type RuleRow = { key: string; value: string; label: string | null; description: string | null };

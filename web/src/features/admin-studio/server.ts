@@ -5,5 +5,8 @@ export { AsksPage, asksMetadata } from "./components/asks-page";
 export { SwitchesPage, switchesMetadata } from "./components/switches-page";
 export { RulesPage, rulesMetadata } from "./components/rules-page";
 export { LocksPage, locksMetadata } from "./components/locks-page";
+export { ProofPage, proofMetadata } from "./components/proof-page";
+export { RegistryPage, registryMetadata } from "./components/registry-page";
+export { BuilderPage, builderMetadata } from "./components/builder-page";
 export { requireStudioAdmin, isStudioAdminNow } from "./server/require-studio-admin";
 export { isStudioRequest } from "./server/admin-host";

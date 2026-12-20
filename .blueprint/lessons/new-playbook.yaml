@@ -1,0 +1,4 @@
+# Lessons for playbook new-playbook. Append only (rule PB-2): add new entries at the end, never edit old ones.
+# Each entry: - { at: "YYYY-MM-DD", from: "<PR or run>", lesson: "<what to do differently>", changes_step: "<step id or none>" }
+lessons:
+  - { at: "2026-12-20", from: "feat/e-0-03-playbooks-proof", lesson: "Rebuild the archived playbooks on current main: UUID keys, forced row security, roadmap_items instead of refactor-map.yaml, and hex-encoded sync SQL so DROP in a step name cannot trip db-apply.", changes_step: "none" }

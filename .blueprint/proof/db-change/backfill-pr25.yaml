@@ -1,0 +1,45 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: pr-25
+roadmap_item: S-0-02-08
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/25
+title: 'db checker: keep refusing SET ROLE, allow a write to a column named role'
+merged: true
+head_commit: a93104b00de788ecd805a07bc262c044a6b49253
+merge_commit: 7ee106360273fcd14f28ef2bac3e43fb23278694
+changed_files: 2
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: https://github.com/yall-technologies/horsegpt/pull/25
+  DB-2:
+    status: missing
+    why: 'PR 25 merged: no undo file in the 2 changed paths'
+  DB-3:
+    status: missing
+    why: test files present in diff, no archived test run log
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 7ee106360273fcd14f28ef2bac3e43fb23278694
+  DB-5:
+    status: missing
+    why: no archived gate log for historical PR
+  DB-6:
+    status: missing
+    why: 'PR 25 merged: no inspector verdict was stored for commit a93104b00de788ecd805a07bc262c044a6b49253'
+  DB-7:
+    status: missing
+    why: no archived approval link
+  DB-8:
+    status: missing
+    why: 'PR 25 merged: no successful CI run URL was stored on the proof record'
+  DB-9:
+    status: missing
+    why: 'PR 25 merged: no lesson line was appended when the PR closed'
