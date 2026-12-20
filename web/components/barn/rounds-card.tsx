@@ -1,8 +1,7 @@
 "use client";
 import { useOptimistic, useState, useTransition } from "react";
 import Link from "next/link";
-import { tickAction } from "@/app/(app)/barn/actions";
-import { fedAllAction } from "@/app/(app)/log/actions";
+import { fedAllAction, tickRoundAction } from "@features/today-reminders";
 import { Badge, Button, Icon } from "@core/ui";
 import { cx } from "@core/ui/cx";
 
@@ -17,7 +16,7 @@ export function RoundsCard({ lists, fedLeft, fedTotal, lowCount }: { lists: Roun
   const [, go] = useTransition();
   const tap = (l: RoundsList, key: string, on: boolean) => go(async () => {
     mark({ key: `${l.id}:${key}`, on });
-    const r = await tickAction(l.id, key, on, false);
+    const r = await tickRoundAction(l.id, key, on, false);
     setMsg(r.ok ? null : r.message);
   });
   const fedAll = () => go(async () => {

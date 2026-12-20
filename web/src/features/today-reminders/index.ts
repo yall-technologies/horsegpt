@@ -26,3 +26,5 @@ export { setReminderAction } from "./actions/set-reminder";
 export { markDoneAction } from "./actions/mark-done";
 export { snoozeAction } from "./actions/snooze-due";
 export { addOwnReminderAction } from "./actions/add-own-reminder";
+export { tickRoundAction } from "./actions/tick-round";
+export { fedAllAction } from "./actions/fed-all";
