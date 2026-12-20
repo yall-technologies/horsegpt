@@ -1,5 +1,6 @@
 """Three-way match lists origin/main's change files when HEAD is a pull request."""
 import importlib.util
+import os
 import subprocess
 import unittest
 from pathlib import Path
@@ -25,6 +26,15 @@ class ThreeWay(unittest.TestCase):
         if head == main:
             self.skipTest("running on main")
         self.assertTrue(set(mod.file_versions("origin/main")).issubset(set(mod.file_versions())))
+
+    def test_missing_secrets_are_not_ready(self):
+        saved = {k: os.environ.pop(k) for k in (
+            "VERCEL_TOKEN", "VERCEL_PROJECT_ID", "VERCEL_TEAM_ID", "SUPABASE_DB_URL_READONLY"
+        ) if k in os.environ}
+        try:
+            self.assertFalse(mod.secrets_ready())
+        finally:
+            os.environ.update(saved)
 
 
 if __name__ == "__main__":
