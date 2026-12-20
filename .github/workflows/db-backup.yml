@@ -6,6 +6,8 @@ name: db-backup
 # environment db-live (restricted to main); until moved there it is a repo secret and only manual/called runs read it.
 # Member data never leaves Kinnon's machines: nothing is uploaded as a GitHub artifact.
 on:
+  schedule:
+    - cron: "0 6 * * *"   # nightly Mac Studio backup, then Drive offsite copy
   workflow_dispatch:
   workflow_call:   # db-apply.yml takes this backup right before any change to live
 permissions:
@@ -72,3 +74,8 @@ jobs:
           ls -la "$BACKUP_DIR"
           test -s /tmp/live_before.txt || { echo "no live counts: restore check cannot pass"; exit 1; }
           if [ -s /tmp/count_diff.txt ]; then echo "RESTORE CHECK FAILED: row counts differ"; exit 1; fi
+
+  drive:
+    needs: backup
+    uses: ./.github/workflows/db-backup-drive.yml
+    secrets: inherit
