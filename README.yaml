@@ -3,7 +3,9 @@ name: horsegpt
 lock_pack: .blueprint/starter/pack.yaml
 rules: .blueprint/starter/rules.yaml
 ai_homes: .blueprint/starter/ai-homes.yaml
+keys: .blueprint/starter/keys.yaml
 clone: python3 scripts/clone_starter.py TARGET --project NAME --schema SCHEMA --host HOST
+admin_portal: https://admin.horsegpt.com
 non_negotiable:
   - scripts/gate.sh is the only checker.
   - Policy lives in database rows, not in a second store.

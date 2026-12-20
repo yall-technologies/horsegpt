@@ -18,6 +18,7 @@ export async function StudioHome() {
         <Tile label="Open asks" value={asks.state === "ok" ? String(openAsks) : asks.state === "missing" ? "Not switched on yet" : "Didn't load"} href="/admin/asks" />
         <Tile label="Switches on" value={switches.state === "ok" ? `${on} of ${switches.rows.length}` : "Didn't load"} href="/admin/switches" />
         <Tile label="Audit reason minimum" value={String(reasonMin)} href="/admin/settings" />
+        <Tile label="Starter" value="Clone, keys, locks" href="/admin/starter" />
       </div>
     </>
   );

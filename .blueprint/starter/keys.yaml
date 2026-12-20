@@ -1,0 +1,72 @@
+# Required keys for a cloned starter. Names only. Values never go in git.
+# Clone asks for these, writes .env.starter (gitignored), and never prints a value.
+# The live Admin Studio Starter page shows present or missing, never a value.
+name: starter-keys
+write_to: .env.starter
+keys:
+  - name: NEXT_PUBLIC_SUPABASE_URL
+    group: supabase
+    secret: no
+    required: yes
+    runtime: yes
+    why: App database URL on Vercel
+  - name: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    group: supabase
+    secret: no
+    required: yes
+    runtime: yes
+    why: Browser and server publishable key
+  - name: SUPABASE_SECRET_KEY
+    group: supabase
+    secret: yes
+    required: yes
+    runtime: yes
+    why: Server-only secret key
+  - name: SUPABASE_DB_URL
+    group: supabase
+    secret: yes
+    required: yes
+    runtime: no
+    why: Owner db-apply pipeline only. Clone asks and stores it. Clone never writes live.
+  - name: SUPABASE_DB_URL_READONLY
+    group: supabase
+    secret: yes
+    required: yes
+    runtime: no
+    why: Read-only checks and the three-way match
+  - name: VERCEL_TOKEN
+    group: vercel
+    secret: yes
+    required: yes
+    runtime: no
+    why: Deploy and three-way match
+  - name: VERCEL_PROJECT_ID
+    group: vercel
+    secret: no
+    required: yes
+    runtime: no
+    why: Which Vercel project to deploy
+  - name: VERCEL_TEAM_ID
+    group: vercel
+    secret: no
+    required: yes
+    runtime: no
+    why: Which Vercel team owns the project
+  - name: OLLAMA_API_KEY
+    group: ai
+    secret: yes
+    required: yes
+    runtime: yes
+    why: Platform fallback until Admin AI accounts has a usable account
+  - name: OLLAMA_API_KEY_BACKUP
+    group: ai
+    secret: yes
+    required: no
+    runtime: yes
+    why: Backup platform AI key
+  - name: MCP_SERVERS
+    group: mcp
+    secret: no
+    required: no
+    runtime: yes
+    why: Comma-separated MCP server names this project will attach. This repo ships no MCP pack.

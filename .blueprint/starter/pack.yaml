@@ -10,10 +10,12 @@ copy:
   - scripts/portable_gate.sh
   - scripts/claude_pre_tool.py
   - scripts/clone_starter.py
+  - scripts/clone_keys.py
   - .githooks/pre-commit
   - .githooks/pre-push
   - .blueprint/starter/rules.yaml
   - .blueprint/starter/ai-homes.yaml
+  - .blueprint/starter/keys.yaml
   - .blueprint/starter/pack.yaml
   - README.yaml
   - web/supabase/migrations/20261220010000_horsegpt_starter_admin_studio.sql
@@ -31,8 +33,11 @@ homes:
   asks: horsegpt.starter_asks
   proof: PR 29 horsegpt.proof_runs
   playbooks: PR 29 horsegpt.playbooks
+keys: .blueprint/starter/keys.yaml
 install:
   - copy .githooks/pre-commit to .git/hooks/pre-commit
   - copy .githooks/pre-push to .git/hooks/pre-push
   - write .claude/settings.json PreToolUse to scripts/claude_pre_tool.py
   - keep .cursor/hooks.json failClosed
+  - ask for keys.yaml names and write .env.starter
+  - database stays on the owner db-apply pipeline

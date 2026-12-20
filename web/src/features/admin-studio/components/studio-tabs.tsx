@@ -5,6 +5,7 @@ import { cx } from "@core/ui/cx";
 
 export const STUDIO_SECTIONS = [
   { href: "/admin", label: "Health" },
+  { href: "/admin/starter", label: "Starter" },
   { href: "/admin/asks", label: "Asks" },
   { href: "/admin/switches", label: "Switches" },
   { href: "/admin/rules", label: "Rules" },
