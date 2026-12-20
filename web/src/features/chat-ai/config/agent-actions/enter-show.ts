@@ -5,10 +5,11 @@ import { enterClass, changeEntry, getEventPage } from "@/lib/data/events";
 import { str, opt, horseFor, isErr, money } from "./kit";
 import { define } from "./types";
 
+const BARE_120 = 120;
 export const enterShowAction = define({
   key: "enter_show", label: "Enter a show", area: "events", risk: "confirm", reach: "sends",
   describe: "Send an entry for one of the member's horses into a class at an event (it goes to the show office, so the member must confirm). Get event_slug and class_id from find_show first.",
-  input: z.object({ event_slug: z.string().regex(/^[a-z0-9-]{3,90}$/), class_id: z.string().uuid(), horse: str(120), rider_name: opt(120), start_pref: z.enum(["early", "middle", "late", "none"]).optional(), notes: opt(500) }),
+  input: z.object({ event_slug: z.string().regex(/^[a-z0-9-]{3,90}$/), class_id: z.string().uuid(), horse: str(BARE_120), rider_name: opt(BARE_120), start_pref: z.enum(["early", "middle", "late", "none"]).optional(), notes: opt(500) }),
   preview: async (a) => {
     const { page } = await getEventPage(a.event_slug);
     if (!page) return { error: "That event wasn't found." };

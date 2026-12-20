@@ -9,6 +9,7 @@ import { Icon } from "@core/ui/icons";
 import { renameChat, type RenameState } from "../actions/rename-chat";
 
 // Laptop "…" menu in the top bar for the open chat: rename, copy the link, delete.
+const BARE_2000 = 2000;
 export function ChatOptions({ id, title }: { id: string; title: string }) {
   const [open, setOpen] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -18,7 +19,7 @@ export function ChatOptions({ id, title }: { id: string; title: string }) {
   useDismiss(box, open, close);
   const copy = async () => {
     // Chats are private to their owner, so this link opens the chat only for the person who is signed in as its owner.
-    try { await navigator.clipboard.writeText(`${window.location.origin}/chat/${id}`); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ }
+    try { await navigator.clipboard.writeText(`${window.location.origin}/chat/${id}`); setCopied(true); setTimeout(() => setCopied(false), BARE_2000); } catch { /* clipboard blocked */ }
   };
   return (
     <div ref={box} className="relative hidden md:block">

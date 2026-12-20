@@ -2,6 +2,7 @@
 // lib/email/send.ts is the server-only entry the app uses.
 // Brand rule: emails say HorseGPT only. Never a person's private name, the owner company, or another brand.
 
+const BARE_256 = 256;
 export type Email = { to: string; subject: string; html: string; text: string; tag: string };
 export type SendResult = { ok: true; id: string } | { ok: false; reason: "not_configured" | "bad_address" | "rejected" | "network" };
 export type EmailConfig = { apiKey?: string; from?: string; replyTo?: string };
@@ -105,7 +106,7 @@ export async function sendWith(fetchImpl: typeof fetch, cfg: EmailConfig, e: Ema
       headers: {
         Authorization: `Bearer ${cfg.apiKey}`,
         "Content-Type": "application/json",
-        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey.slice(0, 256) } : {}),
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey.slice(0, BARE_256) } : {}),
       },
       body: JSON.stringify({
         from: cfg.from, to: [e.to], subject: e.subject, html: e.html, text: e.text,

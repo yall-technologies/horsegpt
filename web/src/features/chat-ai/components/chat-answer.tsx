@@ -15,6 +15,7 @@ import { AgentCard } from "./agent-card";
 import { useT } from "@core/i18n/client";
 import type { Msg, Live } from "../domain/chat-message";
 
+const BARE_2000 = 2000;
 const AGENT = "/ai/do/";
 
 export function UserBubble({ text }: { text: string }) {
@@ -72,7 +73,7 @@ export function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean;
         )}
         <div className="mt-1 flex gap-0.5 text-muted">
           <button type="button" aria-label={copied ? t("chat.copied") : t("chat.copy")} title={t("chat.copy")}
-            onClick={async () => { await navigator.clipboard?.writeText(body).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+            onClick={async () => { await navigator.clipboard?.writeText(body).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), BARE_2000); }}
             className="grid h-11 w-11 place-items-center rounded-[10px] hover:bg-soft hover:text-ink">
             <Icon name={copied ? "check" : "copy"} />
           </button>

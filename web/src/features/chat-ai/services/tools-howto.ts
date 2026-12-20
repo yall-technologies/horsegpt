@@ -11,6 +11,10 @@ import { calculate } from "./calculate";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
 import type { Action, ToolCtx } from "../domain/tool-ctx";
 
+const BARE_4 = 4;
+const BARE_6 = 6;
+const BARE_40 = 40;
+const BARE_80 = 80;
 export function toolsHowto({ cite, actions }: ToolCtx): ToolSet {
   return {
   horse_calculator: tool({
@@ -25,7 +29,7 @@ export function toolsHowto({ cite, actions }: ToolCtx): ToolSet {
   }),
   practice_test: tool({
     description: "Learn a dressage practice test. With no slug, lists the practice tests. With a slug (or words from its title), returns the steps in order with arena letters, gait and a tip. Teach it in chat: walk the member through the movements.",
-    inputSchema: z.object({ slug: z.string().max(80).optional() }),
+    inputSchema: z.object({ slug: z.string().max(BARE_80).optional() }),
     execute: async ({ slug }) => {
       const q = (slug ?? "").toLowerCase().trim();
       const t = q ? testBySlug(q) ?? PRACTICE_TESTS.find((x) => x.slug.includes(q) || x.title.toLowerCase().includes(q) || x.level.toLowerCase().includes(q)) ?? null : null;
@@ -44,13 +48,13 @@ export function toolsHowto({ cite, actions }: ToolCtx): ToolSet {
   }),
   lesson_steps: tool({
     description: "Teach a short lesson from the exercise library. Give a topic (for example 'first barrel', 'rollbacks', 'leg yield') and get matching exercises with how-to steps and minutes. Teach the first three steps in chat, then offer 'Add to my plan'.",
-    inputSchema: z.object({ topic: z.string().min(2).max(80) }),
+    inputSchema: z.object({ topic: z.string().min(2).max(BARE_80) }),
     execute: async ({ topic }) => {
       const words = topic.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !["the", "how", "teach", "learn", "step", "steps", "first", "second", "third", "ride", "riding", "for", "and", "with"].includes(w));
       const hay = (e: (typeof EXERCISES)[number]) => `${e.title} ${e.how} ${e.group} ${GROUP_LABEL[e.group]} ${e.key}`.toLowerCase();
       const stem = (w: string) => w.replace(/(ing|es|s)$/, "");
-      let hits = EXERCISES.map((e) => ({ e, score: words.reduce((n, w) => n + (hay(e).includes(stem(w)) ? 1 : 0) + (e.title.toLowerCase().includes(stem(w)) ? 2 : 0), 0) })).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 4).map((x) => x.e);
-      if (/barrel/i.test(topic) && !hits.some((h) => h.group === "speed")) hits = EXERCISES.filter((e) => e.group === "speed").slice(0, 4);
+      let hits = EXERCISES.map((e) => ({ e, score: words.reduce((n, w) => n + (hay(e).includes(stem(w)) ? 1 : 0) + (e.title.toLowerCase().includes(stem(w)) ? 2 : 0), 0) })).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, BARE_4).map((x) => x.e);
+      if (/barrel/i.test(topic) && !hits.some((h) => h.group === "speed")) hits = EXERCISES.filter((e) => e.group === "speed").slice(0, BARE_4);
       if (!hits.length) return { found: 0, note: "No exercise matched. Answer from general knowledge and say so.", open: { label: "Training plans", href: "/ride/plans/new" } };
       const open = { label: "Add to my plan", href: "/ride/plans/new" };
       if (!actions.some((x) => x.href === open.href)) actions.push(open);
@@ -65,21 +69,21 @@ export function toolsHowto({ cite, actions }: ToolCtx): ToolSet {
     description: "Search the HorseGPT marketplace for horses, leases, rehoming, stallion service, tack, trailers and property for sale. Use for any 'find me a horse / saddle / trailer for sale' question. Prices are whole dollars.",
     inputSchema: z.object({
       kind: z.enum(KINDS).optional().describe("horse_sale when the member wants a horse to buy"),
-      q: z.string().max(80).optional(), breed: z.string().max(40).optional(),
-      sex: z.enum(["mare", "gelding", "stallion", "filly", "colt"]).optional(), discipline: z.string().max(40).optional(),
+      q: z.string().max(BARE_80).optional(), breed: z.string().max(BARE_40).optional(),
+      sex: z.enum(["mare", "gelding", "stallion", "filly", "colt"]).optional(), discipline: z.string().max(BARE_40).optional(),
       state: z.string().length(2).optional().describe("Two-letter US state"),
       min_price: z.number().int().min(0).optional(), max_price: z.number().int().min(0).optional(),
-      min_age: z.number().int().min(0).max(40).optional(), max_age: z.number().int().min(0).max(40).optional(),
+      min_age: z.number().int().min(0).max(BARE_40).optional(), max_age: z.number().int().min(0).max(BARE_40).optional(),
     }),
     execute: async (a) => {
       const f = parseFilters({ kind: a.kind, q: a.q, breed: a.breed, sex: a.sex, discipline: a.discipline, state: a.state,
         min: a.min_price == null ? undefined : String(a.min_price), max: a.max_price == null ? undefined : String(a.max_price),
         min_age: a.min_age == null ? undefined : String(a.min_age), max_age: a.max_age == null ? undefined : String(a.max_age), sort: "new" });
-      const r = await searchListings(f, 6);
+      const r = await searchListings(f, BARE_6);
       if (r.state === "missing") return { error: "The marketplace isn't switched on yet." };
       if (r.state === "error") return { error: "The marketplace could not be read right now." };
       if (!r.rows.length) return { found: 0, note: "No ads match. Suggest fewer filters." };
-      return r.rows.slice(0, 6).map((c) => ({
+      return r.rows.slice(0, BARE_6).map((c) => ({
         title: c.title, price: priceLabel(c.price_cents, c.price_mode, c.kind), facts: factsLine(c), place: placeLine(c),
         source: cite(`${c.title}, marketplace ad`, `/market/${c.id}`),
       }));

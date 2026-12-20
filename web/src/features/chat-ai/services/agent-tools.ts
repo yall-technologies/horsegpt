@@ -7,6 +7,11 @@ import { AGENT_ACTIONS } from "../config/agent-actions";
 import { cardHref } from "./card-href";
 import { propose } from "./propose";
 
+const BARE_4 = 4;
+const BARE_10 = 10;
+const BARE_25 = 25;
+const BARE_60 = 60;
+const BARE_80 = 80;
 type Action = { label: string; href: string };
 
 
@@ -24,22 +29,22 @@ export function agentTools(actions: Action[], conversationId: () => string | nul
       execute: async () => {
         const { rows, failed } = await listHorses();
         if (failed) return { error: "Horses could not be read right now." };
-        return rows.slice(0, 60).map((h) => ({ name: h.name, barn_name: h.barnName, breed: h.breed, sex: h.sex, foal_year: h.foalYear, call: callName(h) }));
+        return rows.slice(0, BARE_60).map((h) => ({ name: h.name, barn_name: h.barnName, breed: h.breed, sex: h.sex, foal_year: h.foalYear, call: callName(h) }));
       },
     }),
     find_show: tool({
       description: "Find upcoming events on HorseGPT the member can enter, with their classes and fees. Use before enter_show.",
-      inputSchema: z.object({ q: z.string().max(80).optional().describe("Event name or town"), state: z.string().length(2).optional() }),
+      inputSchema: z.object({ q: z.string().max(BARE_80).optional().describe("Event name or town"), state: z.string().length(2).optional() }),
       execute: async ({ q, state }) => {
-        const today = new Date().toISOString().slice(0, 10);
+        const today = new Date().toISOString().slice(0, BARE_10);
         const { rows, failed } = await searchEvents({ q, state: state?.toUpperCase() ?? null, from: today, limit: 8 });
         if (failed) return { error: "Events could not be read right now." };
         if (!rows.length) return { found: 0, note: "No upcoming events match. Try fewer words." };
-        const pages = await Promise.all(rows.slice(0, 4).map((e) => getEventPage(e.slug)));
-        return rows.slice(0, 4).map((e, i) => ({
+        const pages = await Promise.all(rows.slice(0, BARE_4).map((e) => getEventPage(e.slug)));
+        return rows.slice(0, BARE_4).map((e, i) => ({
           event: e.name, event_slug: e.slug, starts_on: e.starts_on, place: [e.venue, e.city, e.state].filter(Boolean).join(", "),
           entries_close_at: e.entries_close_at, status: e.status_tag, note_if_no_classes: "No class is open for entries right now.",
-          classes: (pages[i]?.page?.classes ?? []).filter((c) => c.status === "open").slice(0, 25)
+          classes: (pages[i]?.page?.classes ?? []).filter((c) => c.status === "open").slice(0, BARE_25)
             .map((c) => ({ class_id: c.id, name: c.name, entry_fee: (c.entry_fee_cents + c.office_fee_cents) / 100 })),
         }));
       },

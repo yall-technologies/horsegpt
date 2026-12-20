@@ -2,6 +2,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Icon } from "@core/ui";
 
+const BARE_3 = 3;
 export type Article = { id: string; group: string; title: string; words: string; body: ReactNode };
 
 // Help articles grouped by topic, with a search box that narrows the list as you type.
@@ -35,7 +36,7 @@ export function HelpCenter({ articles, groups }: { articles: Article[]; groups: 
             <ul className="grid gap-2">
               {list.map((a) => (
                 <li key={a.id} id={a.id}>
-                  <details className="group rounded-[14px] border border-line bg-card" open={Boolean(q) && shown.length <= 3}>
+                  <details className="group rounded-[14px] border border-line bg-card" open={Boolean(q) && shown.length <= BARE_3}>
                     <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 text-[17px] font-semibold">
                       <span className="flex-1">{a.title}</span>
                       <Icon name="chevronDown" className="text-muted transition-transform group-open:rotate-180" />

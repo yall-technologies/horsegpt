@@ -4,6 +4,8 @@ import { supabaseServer } from "@core/supabase/server";
 import { isState } from "@core/config/states";
 import { isAgeGroup } from "@features/trust-safety";
 
+const BARE_10 = 10;
+const BARE_60 = 60;
 export type JoinState = { error?: string; field?: string; fields?: Record<string, string>; under13?: boolean };
 
 export async function join(_: JoinState, form: FormData): Promise<JoinState> {
@@ -21,9 +23,9 @@ export async function join(_: JoinState, form: FormData): Promise<JoinState> {
   if (age === "under_13") return { under13: true };
 
   if (!first || !last) return { error: "Type your first and last name.", field: first ? "last_name" : "first_name", fields };
-  if (first.length > 60 || last.length > 60) return { error: "Names can be up to 60 letters.", field: "first_name", fields };
+  if (first.length > BARE_60 || last.length > BARE_60) return { error: "Names can be up to 60 letters.", field: "first_name", fields };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Type the email address this invite was sent to.", field: "email", fields };
-  if (password.length < 10) return { error: "Use a password of at least 10 characters.", field: "password", fields };
+  if (password.length < BARE_10) return { error: "Use a password of at least 10 characters.", field: "password", fields };
   if (state && !isState(state)) return { error: "Pick your state from the list.", field: "state", fields };
 
   const sb = await supabaseServer();

@@ -178,7 +178,7 @@ const FILTERS = new Set(["eq", "neq", "gt", "gte", "lt", "lte", "like", "ilike",
 const problems = []; // { file, line, msg }
 const seen = { rpc: new Set(), table: new Set(), bucket: new Set() };
 
-for (const path of [...files(join(ROOT, "lib")), ...files(join(ROOT, "app")), ...files(join(ROOT, "src/features/admin-support"))]) {
+for (const path of [...files(join(ROOT, "lib")), ...files(join(ROOT, "app")), ...files(join(ROOT, "src/features/admin-support")), ...files(join(ROOT, "src/features/admin-studio"))]) {
   const file = relative(ROOT, path);
   const src = readFileSync(path, "utf8");
   // Files that use the service key (lib/supabase/service) are not limited by the member's grants.

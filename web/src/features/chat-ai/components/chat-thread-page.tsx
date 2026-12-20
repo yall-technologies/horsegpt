@@ -6,6 +6,7 @@ import { presetLabels } from "@core/ai";
 import { getSwitches } from "@core/switches/get-switches";
 import { liveNumbers } from "@core/policy/live";
 
+const BARE_600 = 600;
 export const chatThreadMetadata: Metadata = { title: "Chat" };
 
 export async function ChatThreadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string }> }) {
@@ -23,7 +24,7 @@ export async function ChatThreadPage({ params, searchParams }: { params: Promise
   if (msgs.length === 0) notFound();
   const title = ((list ?? []) as { id: string; title: string }[]).find((c) => c.id === id)?.title;
   return (
-    <ChatView key={id} conversationId={id} title={title} labels={await presetLabels()} maxChars={(await liveNumbers(["chat_question_max_chars"] as const)).chat_question_max_chars} draft={q?.slice(0, 600)}
+    <ChatView key={id} conversationId={id} title={title} labels={await presetLabels()} maxChars={(await liveNumbers(["chat_question_max_chars"] as const)).chat_question_max_chars} draft={q?.slice(0, BARE_600)}
       switches={{ voice: sw.voice, camera: sw.camera, video: sw.video }} paused={sw.stopAi}
       initial={msgs.map((m) => ({ role: m.role, content: m.content, citations: m.citations, actions: m.actions, model: m.model }))} />
   );

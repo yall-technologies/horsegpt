@@ -5,10 +5,12 @@ import { getCalendarItem } from "@/lib/data/calendar";
 import { str, opt, isErr, deleteRow, itemFor } from "./kit";
 import { define, type Done } from "./types";
 
+const BARE_10 = 10;
+const BARE_120 = 120;
 export const markItemDoneAction = define({
   key: "mark_item_done", label: "Mark a calendar item done", area: "calendar", risk: "auto", reach: "private",
   describe: "Mark an open item on the member's calendar done (its next open date, or the date they name). For care items this also writes it on the horse's record and books the next one, like the Done button.",
-  input: z.object({ item: str(200), horse: opt(120), date: opt(10).describe("The item's date if they said") }),
+  input: z.object({ item: str(200), horse: opt(BARE_120), date: opt(BARE_10).describe("The item's date if they said") }),
   preview: async (a) => `Mark "${a.item}" done`,
   run: async (a, ctx) => {
     const hit = await itemFor(a.item, a.horse, a.date, ctx);

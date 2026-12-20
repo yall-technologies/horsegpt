@@ -6,6 +6,9 @@ import { PageHeader } from "@core/ui/page-header";
 import { RecordStatusTag, TrustChip } from "@features/uploads-documents";
 
 
+const BARE_3 = 3;
+const BARE_4 = 4;
+const BARE_5 = 5;
 const STATUSES: { s: RecordStatus; what: string; extra?: { officialOn?: string; was?: string; now?: string } }[] = [
   { s: "pending", what: `Just added. Counts in the horse's totals, not in leaderboards. Becomes official after ${PENDING_DAYS} days with no open claim, or right away when it's T1 or T2.`, extra: { officialOn: "2027-01-02" } },
   { s: "official", what: "Stands. Counts everywhere." },
@@ -23,7 +26,7 @@ export function TrustPage() {
       <section aria-labelledby="levels-h" className="grid gap-3">
         <h2 id="levels-h">Trust levels</h2>
         <ul className="grid gap-2">
-          {([1, 2, 3, 4, 5] as TrustLevel[]).map((l) => (
+          {([1, 2, BARE_3, BARE_4, BARE_5] as TrustLevel[]).map((l) => (
             <li key={l}>
               <Card className="grid gap-2 md:grid-cols-[260px_1fr] md:items-center">
                 <div><TrustChip level={l} /></div>

@@ -5,6 +5,7 @@ import { isAgeGroup } from "@features/trust-safety";
 
 // Google/Apple: check the same answers (no password), then record a short-lived claim so the account Google/Apple
 // makes is let in by the invite. Returns a message to show, or null to go on to Google/Apple.
+const BARE_60 = 60;
 export async function prepareOAuth(form: FormData): Promise<{ error?: string; field?: string; under13?: boolean }> {
   const code = String(form.get("code") ?? "");
   const email = String(form.get("email") ?? "").trim().toLowerCase();
@@ -15,7 +16,7 @@ export async function prepareOAuth(form: FormData): Promise<{ error?: string; fi
   if (!isAgeGroup(age)) return { error: "Pick your age group first.", field: "age_group" };
   if (age === "under_13") return { under13: true };
   if (!first || !last) return { error: "Type your first and last name first.", field: first ? "last_name" : "first_name" };
-  if (first.length > 60 || last.length > 60) return { error: "Names can be up to 60 letters.", field: "first_name" };
+  if (first.length > BARE_60 || last.length > BARE_60) return { error: "Names can be up to 60 letters.", field: "first_name" };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Type the email address this invite was sent to.", field: "email" };
   if (state && !isState(state)) return { error: "Pick your state from the list.", field: "state" };
   const sb = await supabaseServer();

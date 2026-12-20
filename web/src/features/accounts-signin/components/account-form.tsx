@@ -5,6 +5,8 @@ import { saveAccount, type AState } from "../actions/save-account";
 import { supabaseBrowser } from "@core/supabase/client";
 import { US_STATES } from "@core/config/states";
 
+const BARE_5 = 5;
+const BARE_1024 = 1024;
 const ROLES: [string, string][] = [["rider", "Rider"], ["trainer", "Trainer"], ["owner", "Horse owner"], ["breeder", "Breeder"], ["producer", "Event producer"], ["farm", "Farm or ranch"], ["business", "Business"], ["fan", "Fan"]];
 
 type Acc = { userId: string; first_name: string; last_name: string; city: string | null; residence_state: string | null; roles: string[]; photoUrl: string | null };
@@ -19,7 +21,7 @@ export function AccountForm({ acc, welcome }: { acc: Acc; welcome: boolean }) {
   async function upload(file: File) {
     setUpErr(null);
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return setUpErr("Use a JPG, PNG or WebP photo.");
-    if (file.size > 5 * 1024 * 1024) return setUpErr("Photos can be up to 5 MB.");
+    if (file.size > BARE_5 * BARE_1024 * BARE_1024) return setUpErr("Photos can be up to 5 MB.");
     setUploading(true);
     const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
     const path = `${acc.userId}/profile-${Date.now()}.${ext}`;

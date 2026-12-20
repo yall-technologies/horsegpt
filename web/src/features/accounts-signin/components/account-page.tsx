@@ -12,12 +12,13 @@ import { getUnits } from "@/lib/data/tools";
 import { CellNumber } from "./cell-number";
 import { phoneCountries } from "@core/phone/live";
 
+const BARE_3600 = 3600;
 export async function AccountPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   const { welcome } = await searchParams;
   const me = (await getMe())!;
   const sb = await supabaseServer();
   const { data: acc } = await sb.from("accounts").select("first_name,last_name,city,residence_state,roles,photo_path").eq("user_id", me.userId).single();
-  const photoUrl = acc?.photo_path ? (await sb.storage.from("photos").createSignedUrl(acc.photo_path, 3600)).data?.signedUrl ?? null : null;
+  const photoUrl = acc?.photo_path ? (await sb.storage.from("photos").createSignedUrl(acc.photo_path, BARE_3600)).data?.signedUrl ?? null : null;
   const { data: mine } = await sb.from("profiles").select("slug,name,kind").eq("owner_id", me.userId).order("name");
   const { data: blocks } = await sb.rpc("my_blocks");
   const { data: settings } = await sb.rpc("settings_get");

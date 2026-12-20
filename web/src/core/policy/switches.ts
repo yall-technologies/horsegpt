@@ -12,4 +12,8 @@ export const SWITCHES = {
   business_plan: { table: F, kind: B, owner: "plans-billing", whenOff: "Business plan hidden from the plans page" },
   parent_pays_for_child: { table: F, kind: B, owner: "plans-billing", whenOff: "A parent can't buy a plan for a linked child" },
   impersonation: { table: F, kind: B, owner: "admin-support", whenOff: "Support can't view the app as a member" },
+  guard_new_tables: { table: F, kind: B, owner: "admin-studio", whenOff: "New-table UUID and row-security scan is off" },
+  guard_no_md: { table: F, kind: B, owner: "admin-studio", whenOff: "Markdown-file scan is off" },
+  guard_bare_numbers: { table: F, kind: B, owner: "admin-studio", whenOff: "Bare-number ratchet is off" },
+  guard_line_law: { table: F, kind: B, owner: "admin-studio", whenOff: "Python and shell line law is off" },
 } as const satisfies Record<string, PolicySpec>;

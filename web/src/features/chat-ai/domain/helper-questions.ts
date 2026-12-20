@@ -6,6 +6,11 @@ import type { CareTab } from "@/lib/care-kinds";
 // Rules: ask only what is missing or coming due, every question can be skipped, and a skipped or answered
 // question is not asked again. Answers with a date write a care record and put the next one on the calendar.
 
+const BARE_4 = 4;
+const BARE_5 = 5;
+const BARE_6 = 6;
+const BARE_7 = 7;
+const BARE_8 = 8;
 export type When = "spring" | "fall" | "month" | "year" | "lastyear";
 export type Effect =
   | { t: "record"; kind: string; product?: string; when: When }
@@ -80,7 +85,7 @@ export const HELPER_QUESTIONS: HelperQuestion[] = [
   // Farrier
   { key: "farrier.cycle", area: "farrier", perHorse: true, text: "How many weeks between {horse}'s trims or resets?", askIf: notScheduled("trim", "reset", "new_shoes"),
     why: "I'll put the next visit on the calendar and move it on each time you mark it done.",
-    chips: [...[5, 6, 8].map((w): HelperChip => ({ label: `${w} weeks`, effect: { t: "repeat", kind: "reset", title: "Farrier visit", weeks: w } })), note("Not sure")] },
+    chips: [...[BARE_5, BARE_6, BARE_8].map((w): HelperChip => ({ label: `${w} weeks`, effect: { t: "repeat", kind: "reset", title: "Farrier visit", weeks: w } })), note("Not sure")] },
   { key: "farrier.shod", area: "farrier", perHorse: true, text: "Is {horse} shod all the way around, fronts only, or barefoot?", chips: [note("All around"), note("Fronts only"), note("Barefoot")] },
 
   // Dental
@@ -162,13 +167,13 @@ export const fillName = (text: string, horse: string | null) => text.replace(/\{
 
 /** Approximate date for an answer like "This spring", in the past of `today`. */
 export function whenToDate(when: When, today: string): string {
-  const y = Number(today.slice(0, 4));
+  const y = Number(today.slice(0, BARE_4));
   const pick = (md: string) => (`${y}-${md}` <= today ? `${y}-${md}` : `${y - 1}-${md}`);
   switch (when) {
     case "spring": return pick("04-15");
     case "fall": return pick("10-15");
-    case "month": return today.slice(0, 8) + "01";
-    case "year": { const mid = `${y}-${String(Math.max(1, Math.floor(Number(today.slice(5, 7)) / 2))).padStart(2, "0")}-15`; return mid <= today ? mid : `${y}-01-01`; }
+    case "month": return today.slice(0, BARE_8) + "01";
+    case "year": { const mid = `${y}-${String(Math.max(1, Math.floor(Number(today.slice(BARE_5, BARE_7)) / 2))).padStart(2, "0")}-15`; return mid <= today ? mid : `${y}-01-01`; }
     case "lastyear": return `${y - 1}-06-15`;
   }
 }

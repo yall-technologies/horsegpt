@@ -10,6 +10,9 @@ import { count, usd } from "@/components/results/format";
 import { decidePair } from "../services/admin-same-names-actions";
 
 import { need } from "@core/data/need";
+const BARE_50 = 50;
+const BARE_160 = 160;
+const BARE_2000 = 2000;
 export const metadata: Metadata = { title: "Same names (admin)" };
 
 const STATUSES: [SameStatus, string][] = [["open", "Not checked"], ["same", "Same"], ["different", "Different"]];
@@ -30,7 +33,7 @@ export async function SameNames({ searchParams }: { searchParams: Promise<{ kind
   const sp = await searchParams;
   const kind = sp.kind === "person" || sp.kind === "horse" ? sp.kind : "";
   const status: SameStatus = STATUSES.some(([k]) => k === sp.status) ? (sp.status as SameStatus) : "open";
-  const page = Math.max(0, Math.min(2000, Number.parseInt(sp.page ?? "0", 10) || 0));
+  const page = Math.max(0, Math.min(BARE_2000, Number.parseInt(sp.page ?? "0", 10) || 0));
   let rows: SamePair[] = [];
   let problem: "key" | "error" | null = null;
   try { rows = await sameQueue(kind || null, status, page); } catch (e) { problem = e instanceof AdminKeyMissing ? "key" : "error"; }
@@ -49,7 +52,7 @@ export async function SameNames({ searchParams }: { searchParams: Promise<{ kind
       {doneText && (
         <div role="status" className="grid gap-1 rounded-[14px] border border-ok-line bg-ok-soft p-3">
           <p className="font-semibold text-ok">Saved: {doneText}</p>
-          {sp.pair && <p className="text-[14.5px] text-muted long-text">{sp.pair.slice(0, 160)}</p>}
+          {sp.pair && <p className="text-[14.5px] text-muted long-text">{sp.pair.slice(0, BARE_160)}</p>}
           {doneTab && doneTab !== status && (
             <Link href={href({ status: doneTab, page: 0 })} className="inline-flex min-h-11 items-center font-semibold">See it in the {doneTab === "same" ? "Same" : "Different"} list</Link>
           )}
@@ -98,7 +101,7 @@ export async function SameNames({ searchParams }: { searchParams: Promise<{ kind
             </ul>
             <nav aria-label="More" className="flex justify-between">
               {page > 0 ? <Link href={href({ page: page - 1 })} className="inline-flex min-h-12 items-center font-semibold">Back</Link> : <span />}
-              {(page + 1) * 50 < total ? <Link href={href({ page: page + 1 })} className="inline-flex min-h-12 items-center font-semibold">Next</Link> : <span />}
+              {(page + 1) * BARE_50 < total ? <Link href={href({ page: page + 1 })} className="inline-flex min-h-12 items-center font-semibold">Next</Link> : <span />}
             </nav>
           </>
         )}

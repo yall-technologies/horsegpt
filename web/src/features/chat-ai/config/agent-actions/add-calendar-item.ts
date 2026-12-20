@@ -7,12 +7,15 @@ import { dayOf } from "../../domain/agent-policy";
 import { str, opt, horseFor, ALREADY_GONE, isErr, deleteRow, AREA_KEYS } from "./kit";
 import { define } from "./types";
 
+const BARE_10 = 10;
+const BARE_30 = 30;
+const BARE_120 = 120;
 export const addCalendarItemAction = define({
   key: "add_calendar_item", label: "Add to the calendar", area: "calendar", risk: "auto", reach: "private",
   describe: `Put a plan on the member's calendar for one horse or several (farrier, vet, shots, show, lesson, haul). One item per horse when they name several. area is one of: ${AREA_KEYS.join(", ")}.`,
   input: z.object({
-    title: str(200), date: str(10).describe("YYYY-MM-DD, today or tomorrow"), time: z.string().regex(/^\d{2}:\d{2}$/).optional().describe("24-hour HH:MM"),
-    horses: z.array(str(120)).max(30).optional().describe("Horse names; leave out for a barn-wide item"), area: z.enum(AREA_KEYS).optional(),
+    title: str(200), date: str(BARE_10).describe("YYYY-MM-DD, today or tomorrow"), time: z.string().regex(/^\d{2}:\d{2}$/).optional().describe("24-hour HH:MM"),
+    horses: z.array(str(BARE_120)).max(BARE_30).optional().describe("Horse names; leave out for a barn-wide item"), area: z.enum(AREA_KEYS).optional(),
     repeat: z.enum(["none", "weekly", "monthly", "yearly"]).optional(), notes: opt(500),
   }),
   preview: async (a) => `Put "${a.title}" on your calendar on ${a.date}${a.horses?.length ? ` for ${a.horses.join(", ")}` : ""}`,

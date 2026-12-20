@@ -6,6 +6,7 @@ import { getRun, runResults } from "../server/admin-quality";
 import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { FilterLinks, when } from "./bits";
 
+const BARE_1000 = 1000;
 export const metadata: Metadata = { title: "Answer test run (admin)" };
 const PAGE = 50;
 
@@ -44,7 +45,7 @@ export async function AnswerTestRun({ params, searchParams }: { params: Promise<
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={r.passed ? "ok" : "danger"}>{r.passed ? "Passed" : "Failed"}</Badge>
                     {r.answer_test_questions?.expects_source && <Badge tone={r.cited ? "teal" : "warn"}>{r.cited ? "Cited a source" : "No source"}</Badge>}
-                    {r.ms != null && <span className="text-[14px] text-muted tabular-nums">{(r.ms / 1000).toFixed(1)} s</span>}
+                    {r.ms != null && <span className="text-[14px] text-muted tabular-nums">{(r.ms / BARE_1000).toFixed(1)} s</span>}
                   </div>
                   <h2 className="text-[17px] long-text">{r.answer_test_questions?.question ?? `Question ${r.question_id}`}</h2>
                   <details>

@@ -6,13 +6,20 @@ import { dayOf } from "../../domain/agent-policy";
 import { str, opt, horseFor, isErr } from "./kit";
 import { define } from "./types";
 
+const BARE_4 = 4;
+const BARE_7 = 7;
+const BARE_10 = 10;
+const BARE_26 = 26;
+const BARE_40 = 40;
+const BARE_120 = 120;
+const BARE_300 = 300;
 export const addTrainingPlanAction = define({
   key: "add_training_plan", label: "Build a training plan", area: "riding", risk: "auto", reach: "private",
   describe: "Save a training plan for the member (private): a title, optional goal and horse, a start date, how many weeks, and the exercises by day of the week (1 = first day of the week ... 7). Use the member's own exercises; if they ask you to make one up, keep it short and plain.",
   input: z.object({
-    title: str(120), goal: opt(300), horse: opt(120).describe("The horse's name, if the plan is for one horse"),
-    starts_on: opt(10).describe("YYYY-MM-DD, or today / tomorrow. Default today"), weeks: z.number().int().min(1).max(26).default(4),
-    items: z.array(z.object({ day: z.number().int().min(1).max(7), exercise: str(120), minutes: z.number().int().min(1).max(300), note: opt(200) })).min(1).max(40),
+    title: str(BARE_120), goal: opt(BARE_300), horse: opt(BARE_120).describe("The horse's name, if the plan is for one horse"),
+    starts_on: opt(BARE_10).describe("YYYY-MM-DD, or today / tomorrow. Default today"), weeks: z.number().int().min(1).max(BARE_26).default(BARE_4),
+    items: z.array(z.object({ day: z.number().int().min(1).max(BARE_7), exercise: str(BARE_120), minutes: z.number().int().min(1).max(BARE_300), note: opt(200) })).min(1).max(BARE_40),
   }),
   preview: async (a) => `Save the training plan "${a.title}" (${a.weeks} weeks, ${a.items.length} exercise${a.items.length === 1 ? "" : "s"} a week)`,
   run: async (a, ctx) => {

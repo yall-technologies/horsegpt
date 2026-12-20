@@ -26,6 +26,10 @@ import { liveNumbers } from "@core/policy/live";
 // Several searches plus a long answer can take over a minute.
 
 // The longest question is the admin setting chat_question_max_chars.
+const BARE_12 = 12;
+const BARE_60 = 60;
+const BARE_1000 = 1000;
+const BARE_2500 = 2500;
 const bodyFor = (maxChars: number) => z.object({
   conversationId: z.string().uuid().nullable().optional(),
   message: z.string().trim().min(1).max(maxChars),
@@ -37,8 +41,8 @@ const bodyFor = (maxChars: number) => z.object({
   // What is on that page right now (title, headings, the visible text), so answers are about this page.
   pageContext: z.object({
     title: z.string().max(200).optional(),
-    headings: z.array(z.string().max(200)).max(12).optional(),
-    text: z.string().max(2500).optional(),
+    headings: z.array(z.string().max(200)).max(BARE_12).optional(),
+    text: z.string().max(BARE_2500).optional(),
   }).optional(),
 });
 
@@ -80,7 +84,7 @@ export async function chatRoute(req: Request) {
 
   let conversationId = parsed.data.conversationId ?? null;
   if (!conversationId) {
-    const { data, error } = await sb.rpc("chat_new", { p_title: message.slice(0, 60) });
+    const { data, error } = await sb.rpc("chat_new", { p_title: message.slice(0, BARE_60) });
     if (error) return NextResponse.json({ error: "Could not start a chat. Try again." }, { status: 500 });
     conversationId = data as string;
   }
@@ -175,7 +179,7 @@ export async function chatRoute(req: Request) {
       const watch = setInterval(async () => {
         const { data } = await sb.rpc("chat_stop_check", { p_conversation: conversationId });
         if (data === true) stop.abort();
-      }, 1000);
+      }, BARE_1000);
       try {
         let model = "";
         for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage })) {

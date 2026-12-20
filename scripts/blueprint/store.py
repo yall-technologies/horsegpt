@@ -64,6 +64,7 @@ _HIDDEN = {
     "accounts-signin": ("My Account", "Sign-in, profile & parent view", "/account"),
     "trust-safety": ("Safety Center", "Privacy, blocks & reports", "/safety"),
     "plans-billing": ("Membership", "Plans, AI limits & billing", "/plans"),
+    "admin-studio": ("Build Studio", "Asks, switches, proof & guards", "/admin"),
     "admin-support": ("Admin Studio", "Owner controls & support", "/admin"),
     "app-shell": ("App Shell", "Menu, dock & top bar", "/"),
     "core": ("Core", "Shared kernel", ""),
@@ -72,6 +73,7 @@ _HIDDEN = {
 
 # Back-end layers each module plugs a panel into (Kinnon's table, Dec 19, plus the apps that hold platform rules).
 BACK_END: dict[str, list[str]] = {
+    "admin-studio": ["platform"],
     "admin-support": ["platform"], "chat-ai": ["platform"], "plans-billing": ["platform"],
     "trust-safety": ["platform"], "invites-affiliates": ["platform"], "accounts-signin": ["platform"],
     "barn-manager": ["workspace"], "producer-office": ["workspace"], "directory-services": ["workspace"],

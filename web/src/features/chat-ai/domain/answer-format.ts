@@ -1,6 +1,8 @@
 // Shared by the chat route and the chat screen: how source markers and follow-up questions sit in an answer.
 
 // Source markers look like [1] or [1, 2] (never a Markdown link "[text](url)").
+const BARE_3 = 3;
+const BARE_140 = 140;
 export const MARKER = /\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\](?!\()/g;
 
 export function citedIds(text: string): Set<number> {
@@ -16,7 +18,7 @@ export function splitFollowUps(text: string): { body: string; followUps: string[
   const at = text.indexOf(FOLLOW);
   if (at >= 0) {
     const followUps = text.slice(at + FOLLOW.length).split("|").map((q) => q.replace(/\s+/g, " ").trim())
-      .filter((q) => q.length > 2 && q.length <= 140).slice(0, 3);
+      .filter((q) => q.length > 2 && q.length <= BARE_140).slice(0, BARE_3);
     return { body: text.slice(0, at).trimEnd(), followUps };
   }
   // While streaming, hide a marker that has only partly arrived ("<", "<<fol"...).

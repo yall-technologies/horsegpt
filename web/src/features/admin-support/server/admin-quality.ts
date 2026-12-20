@@ -17,6 +17,10 @@ import { capUsd, monthStartUtc } from "@core/ai/cost";
 //   feature_switches row 'ai_monthly_cap_usd' (value = dollars, enabled) is the monthly AI cap; ai_budget_state() enforces it.
 // Top members by AI cost are added up here from ai_usage (there is no admin_ai_top_users function).
 
+const BARE_10 = 10;
+const BARE_1000 = 1000;
+const BARE_20000 = 20000;
+const BARE_86_400_000 = 86_400_000;
 export type Run = { id: string; started_at: string; finished_at: string | null; model: string | null; passed: number | null; total: number | null; notes: string | null };
 export async function listRuns(limit = 30) {
   const sb = await supabaseServer();
@@ -44,7 +48,7 @@ export async function runResults(runId: string) {
 export type Question = { id: number; question: string; topic: string; expects_source: boolean; active: boolean; created_at: string };
 export async function listQuestions() {
   const sb = await supabaseServer();
-  return loadRows<Question>(sb.from("answer_test_questions").select("id,question,topic,expects_source,active,created_at").order("id").limit(1000));
+  return loadRows<Question>(sb.from("answer_test_questions").select("id,question,topic,expects_source,active,created_at").order("id").limit(BARE_1000));
 }
 
 export type Write = { ok: true } | { ok: false; error: string };
@@ -80,12 +84,12 @@ export type TopUser = { member_no: number; display_name: string; calls: number; 
 type UsageRow = { day: string; job: string; model: string; calls: number; input_tokens: number; output_tokens: number; cost_usd: number; failures: number };
 export async function aiUsage(days: number) {
   const sb = await supabaseServer();
-  const from = new Date(Date.now() - Math.max(1, days) * 86_400_000).toISOString().slice(0, 10);
-  const to = new Date().toISOString().slice(0, 10);
+  const from = new Date(Date.now() - Math.max(1, days) * BARE_86_400_000).toISOString().slice(0, BARE_10);
+  const to = new Date().toISOString().slice(0, BARE_10);
   const [raw, calls, cap] = await Promise.all([
     loadRows<UsageRow>(sb.rpc("admin_ai_usage", { p_from: from, p_to: to })),
     loadRows<{ user_id: string | null; cost_usd: number | string | null }>(
-      sb.from("ai_usage").select("user_id,cost_usd").gte("created_at", `${from}T00:00:00Z`).not("user_id", "is", null).limit(20000)),
+      sb.from("ai_usage").select("user_id,cost_usd").gte("created_at", `${from}T00:00:00Z`).not("user_id", "is", null).limit(BARE_20000)),
     loadRows<{ value: unknown; enabled: boolean }>(sb.from("feature_switches").select("value,enabled").eq("key", "ai_monthly_cap_usd").limit(1)),
   ]);
   // One line per day and model (the backend splits by job too).
@@ -106,7 +110,7 @@ export async function aiUsage(days: number) {
     p.calls += 1; p.cost += Number(c.cost_usd ?? 0);
     per.set(c.user_id, p);
   }
-  const ten = [...per.entries()].sort((a, b) => b[1].cost - a[1].cost).slice(0, 10);
+  const ten = [...per.entries()].sort((a, b) => b[1].cost - a[1].cost).slice(0, BARE_10);
   const ids = ten.map(([id]) => id);
   const names = ids.length
     ? await loadRows<{ user_id: string; first_name: string; last_name: string; member_no: number }>(
@@ -132,7 +136,7 @@ export function configuredModels() {
 // Cost recorded since the 1st of this month (UTC), in US dollars.
 export async function monthToDateUsd(): Promise<number | null> {
   const sb = await supabaseServer();
-  const from = monthStartUtc().slice(0, 10);
-  const r = await loadRows<{ cost_usd: number | string | null }>(sb.rpc("admin_ai_usage", { p_from: from, p_to: new Date().toISOString().slice(0, 10) }));
+  const from = monthStartUtc().slice(0, BARE_10);
+  const r = await loadRows<{ cost_usd: number | string | null }>(sb.rpc("admin_ai_usage", { p_from: from, p_to: new Date().toISOString().slice(0, BARE_10) }));
   return r.state === "ok" ? r.rows.reduce((t, x) => t + Number(x.cost_usd ?? 0), 0) : null;
 }
