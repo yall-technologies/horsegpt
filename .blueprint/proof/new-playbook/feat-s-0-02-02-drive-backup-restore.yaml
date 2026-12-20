@@ -19,7 +19,7 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: 68fa379ba8457e2c034d47166422931bed753860
+      ref: 89153bce55fcabcdfb11d405bfddd256f93b2d91
     - kind: gate_log
       ref: "python3 scripts/playbook/lock_tool.py check --base origin/main: 11 locked files, 0 problems"
   NP-4:
