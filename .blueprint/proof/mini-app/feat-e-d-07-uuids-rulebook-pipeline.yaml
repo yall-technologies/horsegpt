@@ -1,0 +1,59 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: feat/e-d-07-uuids-rulebook-pipeline
+roadmap_item: S-D-07-07
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: started from origin/main f086d167a71a79c68491d0322268affd7b38d3b1 after S-0-04-02 (#48)
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: admin-studio catalog row; roadmap S-D-07-07 Admin Studio rulebook screens
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: git-tag:archive/data/rulebook-20261219
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: feat/e-d-07-uuids-rulebook-pipeline
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: admin-studio doors unchanged; rulebook-page.tsx stays under 300 lines
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: rulebook scores and watch interval live in horsegpt.rulebook_settings with Admin Studio editors
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: /studio/rulebook linked from Studio tabs; tables read by read-rulebook.ts
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: Playwright studio-rulebook.spec.ts covers empty sign-in, review lists, change feed and settings
+  MA-9:
+    status: missing
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261220160000_horsegpt_rulebook_studio.sql
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

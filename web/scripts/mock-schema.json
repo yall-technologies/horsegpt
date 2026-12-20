@@ -3200,6 +3200,94 @@
    "created_at",
    "updated_at"
   ],
+  "rulebook_changes": [
+   "id",
+   "kind",
+   "thing_id",
+   "url",
+   "detail",
+   "seen_at",
+   "reviewed_by",
+   "reviewed_at"
+  ],
+  "rulebook_links": [
+   "id",
+   "subject_id",
+   "subject_kind",
+   "subject_name",
+   "rel",
+   "object_id",
+   "object_name",
+   "score",
+   "method",
+   "season",
+   "status",
+   "decided_by",
+   "decided_at",
+   "created_at"
+  ],
+  "rulebook_orgs": [
+   "id",
+   "kind",
+   "name",
+   "abbrev",
+   "website",
+   "status",
+   "origin",
+   "created_at",
+   "updated_by",
+   "updated_at"
+  ],
+  "rulebook_programs": [
+   "id",
+   "slug",
+   "name",
+   "kind",
+   "website",
+   "run_by",
+   "status",
+   "origin",
+   "created_at"
+  ],
+  "rulebook_rules": [
+   "id",
+   "org_id",
+   "program_id",
+   "rule_kind",
+   "season_year",
+   "season_label",
+   "title",
+   "amount",
+   "amount_text",
+   "currency",
+   "due_text",
+   "due_date",
+   "detail",
+   "source_url",
+   "version",
+   "valid_to",
+   "created_at"
+  ],
+  "rulebook_settings": [
+   "id",
+   "key",
+   "value",
+   "note",
+   "updated_by",
+   "updated_at"
+  ],
+  "rulebook_watch_pages": [
+   "id",
+   "url",
+   "thing_id",
+   "why",
+   "last_hash",
+   "last_status",
+   "last_checked",
+   "last_changed",
+   "next_check",
+   "active"
+  ],
   "sale_events": [
    "id",
    "kind",
@@ -16024,6 +16112,88 @@
     ],
     "returns": "value",
     "type": "text[]"
+   }
+  ],
+  "rulebook_decide_link": [
+   {
+    "args": [
+     "p_id",
+     "p_status",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_status",
+     "p_reason"
+    ],
+    "returns": "row",
+    "type": "horsegpt.rulebook_links"
+   }
+  ],
+  "rulebook_decide_org": [
+   {
+    "args": [
+     "p_id",
+     "p_status",
+     "p_kind",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_status",
+     "p_kind",
+     "p_reason"
+    ],
+    "returns": "row",
+    "type": "horsegpt.rulebook_orgs"
+   }
+  ],
+  "rulebook_mark_change_reviewed": [
+   {
+    "args": [
+     "p_id",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_reason"
+    ],
+    "returns": "row",
+    "type": "horsegpt.rulebook_changes"
+   }
+  ],
+  "rulebook_record_page_check": [
+   {
+    "args": [
+     "p_url",
+     "p_status",
+     "p_hash",
+     "p_excerpt"
+    ],
+    "required": [
+     "p_url",
+     "p_status",
+     "p_hash",
+     "p_excerpt"
+    ],
+    "returns": "row",
+    "type": "horsegpt.rulebook_watch_pages"
+   }
+  ],
+  "rulebook_set_setting": [
+   {
+    "args": [
+     "p_key",
+     "p_value",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_value",
+     "p_reason"
+    ],
+    "returns": "row",
+    "type": "horsegpt.rulebook_settings"
    }
   ],
   "run_booking_reminders": [

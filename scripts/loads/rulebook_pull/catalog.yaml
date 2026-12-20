@@ -1,0 +1,10 @@
+# Official association rulebooks already checked on 2026-12-16 (web/lib/rules/associations.ts).
+# S-D-07-08 pulls incentives, sanctioning bodies and circuits from these pages into typed rule lines.
+books:
+  - { abbrev: NBHA, name: National Barrel Horse Association, url: "https://nbha.com/official-rulebook/", sanction: "NBHA rulebook section B: Show sanctioning.", circuit: "NBHA state, Super and World shows.", incentive: "NBHA earned points and payouts." }
+  - { abbrev: WPRA, name: Women's Professional Rodeo Association, url: "https://wpra.com/?p=4396", sanction: "WPRA rodeo rules: entries, payoffs, competition, standings.", circuit: "WPRA bylaws cover circuits.", incentive: "WPRA futurity and derby rules." }
+  - { abbrev: PRCA, name: Professional Rodeo Cowboys Association, url: "https://prorodeo.org/Documents/Portal/Home/PrcaBusiness/2026-PRCA-Rule-Book.pdf", sanction: "PRCA rodeo entries, drawing and livestock rules.", circuit: "PRCA points and standings.", incentive: null }
+  - { abbrev: BBR, name: Better Barrel Races, url: "https://betterbarrelraces.com/sites/default/files/2026-02/2026%20BBRWF%20Rules%20%26%20Conditions.pdf", sanction: "BBR-sanctioned races run under each race flyer plus World Finals conditions.", circuit: null, incentive: "BBR World Finals rules and conditions." }
+  - { abbrev: BFA, name: Barrel Futurities of America, url: "https://nbha.com/official-rulebook/", sanction: "BFA futurity events are sanctioned through the futurity association.", circuit: null, incentive: "BFA World Championship Futurity enrollment." }
+  - { abbrev: USTRC, name: United States Team Roping Championships, url: "https://www.ustrc.com", sanction: "USTRC sanctioned team roping events.", circuit: "USTRC circuit qualification.", incentive: null }
+  - { abbrev: WSTR, name: World Series of Team Roping, url: "https://wstr.com", sanction: "WSTR sanctioned team roping events.", circuit: "WSTR series qualification.", incentive: null }

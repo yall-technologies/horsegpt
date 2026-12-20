@@ -1,0 +1,25 @@
+playbook: roadmap-change
+playbook_hash: 4132ba8b9d5b1d1cc80fd2acc955dcce109f4d1c67a463a75398335390333151
+subject:
+  kind: pr
+  ref: feat/e-d-07-uuids-rulebook-pipeline
+roadmap_item: S-0-04-02
+steps:
+  RC-1:
+    status: done
+    evidence:
+    - kind: audit_row
+      ref: S-0-04-02 YAML synced to done/live to match Supabase DONE_LIVE from PR #48
+    - kind: spec_link
+      ref: https://github.com/yall-technologies/horsegpt/pull/48
+  RC-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: python3 scripts/roadmap_yaml.py and roadmap_tracker_parity.py
+    - kind: commit
+      ref: .blueprint/roadmap/p0-road-process-plans.yaml S-0-04-02 done/live
+  RC-3:
+    status: missing
+  RC-4:
+    status: missing

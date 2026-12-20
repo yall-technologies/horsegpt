@@ -1,0 +1,26 @@
+# Rulebook bundle for yalls-backend (Kinnon, Dec 19 21:07 UTC: associations, producers and incentive rules in the
+# database, tied together and kept current). Add-only: one new schema, two new pipeline.sources rows, producer
+# rows in ident.things. Applied in this order after a snapshot; undo removes only what it added.
+bundle: 20261219_rulebook
+database: yalls-backend
+branch: feat/e-d-07-uuids-rulebook-pipeline
+apply_in_order:
+  - file: 20261219_rulebook_1_core.sql
+    does: schema rulebook, settings, orgs, programs, aliases, links, rules, changes, mention sources, watch pages, work tables, seed orgs
+  - file: 20261219_rulebook_2_orgs_programs.sql
+    does: helpers (norm, org_kind, try_date), producer registration in ident.things, seed_orgs, seed_programs, link_programs
+  - file: 20261219_rulebook_3_links.sql
+    does: collect_mentions (one written-out reader per source), refresh_mentions, refresh_next_mention, refresh_system_events, refresh_horses
+  - file: 20261219_rulebook_4_rules_watch.sql
+    does: rule_kind, season_year, refresh_rules, refresh_watch_list, watch_due, process_page_checks, raise_alert, pipeline.sources rows
+  - file: 20261219_rulebook_5_views.sql
+    does: link_names, org_card, program_card, review, coverage, refresh_steps, editors (mark_change_reviewed, decide_org, merge_org, decide_link, set_setting)
+  - file: 20261219_rulebook_6_association_pull.sql
+    does: association_books seed and refresh_association_rules for incentives, sanctioning bodies and circuits
+undo: UNDO_20261219_rulebook.sql
+before:
+  - snapshot of counts (ident.things, pipeline.sources, pipeline.alerts) and to_regnamespace('rulebook') is null
+after:
+  - first fill through the pipeline run of source rulebook_watch (writes pipeline.load_runs), then rulebook.coverage
+proof:
+  local_test: gate-logs/2026-12-19-rulebook-local-test.txt (apply, two runs, watcher alerts, rule versions, undo, redo)
