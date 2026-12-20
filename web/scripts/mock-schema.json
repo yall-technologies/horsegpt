@@ -3179,6 +3179,22 @@
    "created_at",
    "updated_at"
   ],
+  "roadmap_change_requests": [
+   "id",
+   "change_type",
+   "item_id",
+   "rationale",
+   "pr_link",
+   "requested_by",
+   "approval_status",
+   "approved_by",
+   "approved_at",
+   "inspector_verdict",
+   "merge_commit",
+   "lesson_ref",
+   "created_at",
+   "updated_at"
+  ],
   "roadmap_items": [
    "id",
    "item_id",
@@ -17398,6 +17414,24 @@
     "type": "void"
    }
   ],
+  "studio_create_roadmap_change_request": [
+   {
+    "args": [
+     "p_change_type",
+     "p_item_id",
+     "p_rationale",
+     "p_pr_link",
+     "p_reason"
+    ],
+    "required": [
+     "p_change_type",
+     "p_item_id",
+     "p_rationale"
+    ],
+    "returns": "row",
+    "type": "horsegpt.roadmap_change_requests"
+   }
+  ],
   "studio_create_roadmap_item": [
    {
     "args": [
@@ -17419,6 +17453,21 @@
     ],
     "returns": "row",
     "type": "horsegpt.roadmap_items"
+   }
+  ],
+  "studio_decide_roadmap_change_request": [
+   {
+    "args": [
+     "p_id",
+     "p_decision",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_decision"
+    ],
+    "returns": "row",
+    "type": "horsegpt.roadmap_change_requests"
    }
   ],
   "studio_link_ask": [
@@ -17443,6 +17492,14 @@
     ],
     "returns": "row",
     "type": "horsegpt.starter_asks"
+   }
+  ],
+  "studio_list_roadmap_change_requests": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "horsegpt.roadmap_change_requests"
    }
   ],
   "studio_save_edit": [

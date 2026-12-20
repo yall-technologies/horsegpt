@@ -1,0 +1,9 @@
+# Roadmap change-request table and Admin Studio RPCs (S-0-04-05).
+bundle: 20261220_roadmap_change_requests
+branch: feat/e-0-04-roadmap-governance
+after_live_entry: "20261220160000"
+apply_in_order:
+  - file: migrations/20261220170000_horsegpt_roadmap_change_requests.sql
+    does: Roadmap change requests with forced RLS and admin create/list/decide RPCs
+    undo: undo/UNDO_20261220170000_horsegpt_roadmap_change_requests.sql
+undo_in_order: [20261220170000]
