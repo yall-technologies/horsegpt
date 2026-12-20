@@ -3,7 +3,7 @@
 # The order gate (playbook thread) and the continuous builder read these files. Nothing is "later" unless Kinnon parks it.
 version: 1
 built: "2026-12-19T18:40:00Z"
-checked_against: {main: bb4fc4b, live_site: bb4fc4b, database_list: "21 entries = 21 files"}
+checked_against: {main: 93a9e27, live_site: 93a9e27, tracker: "HorseGPT wave 1 checklist Dec 20", database_list: "seed + live DONE_LIVE sync"}
 tracker: 1eT0clrDKSzz733vIWiwTCdvKmu-yGj2ks0GfZC47lUU
 database_table: horsegpt.roadmap_items
 change_process: roadmap-change   # .blueprint/playbooks/roadmap-change.yaml (RC-1..RC-6): change request + PR + Kinnon's yes, logged
