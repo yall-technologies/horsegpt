@@ -4,6 +4,7 @@ Usage: python3 scripts/yalls_backend_sync1_test.py
 Apply tests need DATABASE_URL for a throwaway local database (never live yalls-backend)."""
 from __future__ import annotations
 
+import importlib.util
 import os
 import subprocess
 import sys
@@ -15,11 +16,22 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-sys.path.insert(0, str(HERE))
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
 
-import db_apply  # noqa: E402
-import db_guard  # noqa: E402
-import yalls_backend_sync1 as sync1  # noqa: E402
+
+def _mod(name: str):
+    spec = importlib.util.spec_from_file_location(name, HERE / f"{name}.py")
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"could not load scripts/{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+db_apply = _mod("db_apply")
+db_guard = _mod("db_guard")
+sync1 = _mod("yalls_backend_sync1")
 
 MATCH_FLOW = ROOT / ".github/workflows/yalls-backend-sync1.yml"
 APPLY_FLOW = ROOT / ".github/workflows/yalls-backend-db-apply.yml"

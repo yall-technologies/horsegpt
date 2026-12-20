@@ -9,6 +9,7 @@ When it is unset, file checks still run and the live compare is skipped so Horse
 Does not apply SQL. Apply goes through scripts/db_apply.py --target yalls-backend after scripts/db_guard.py."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
@@ -24,8 +25,13 @@ UNDO_DIR = ROOT / "web" / "supabase" / "results" / "undo"
 FILE_RE = re.compile(r"^(\d{14})_.+\.sql$")
 HORSEGPT_MIG = ROOT / "web" / "supabase" / "migrations"
 
-sys.path.insert(0, str(HERE))
-import db_apply  # noqa: E402
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+_spec = importlib.util.spec_from_file_location("db_apply", HERE / "db_apply.py")
+if _spec is None or _spec.loader is None:
+    raise RuntimeError("could not load scripts/db_apply.py")
+db_apply = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(db_apply)
 
 
 class Failed(Exception):
