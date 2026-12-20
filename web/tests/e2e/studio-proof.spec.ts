@@ -10,7 +10,8 @@ test("studio proof, builder and registry send a signed-out visitor to sign-in", 
 
 test("studio proof pages keep a 48px tap target on the sign-in form", async ({ page }) => {
   await page.goto("/studio/proof");
-  const box = page.getByRole("button").first();
+  await expect(page).toHaveURL(/sign-in/);
+  const box = page.getByRole("button", { name: "Sign in" });
   await expect(box).toBeVisible();
   const size = await box.boundingBox();
   expect(size?.height ?? 0).toBeGreaterThanOrEqual(48);
