@@ -3,3 +3,4 @@
 lessons:
   - { at: "2026-12-20", from: "feat/e-0-03-playbooks-proof", lesson: "New process tables need a UUID primary key and forced row security; playbook bodies go into the sync file as hex so the pipeline scan stays honest.", changes_step: "none" }
   - { at: "2026-12-20", from: "feat/e-d-07-uuids-rulebook-pipeline", lesson: "Keep yalls-backend ident and rulebook SQL on the results database; Admin Studio reads a HorseGPT copy with UUID keys and forced RLS so Playwright can run without yalls-backend.", changes_step: "none" }
+  - { at: "2026-12-20", from: "feat/e-0-04-roadmap-governance", lesson: "Roadmap change-request tables need UUID keys, forced RLS, and admin RPCs with an empty search_path; regenerate mock-schema.json in the same PR so the screenshot mock stays current.", changes_step: "none" }

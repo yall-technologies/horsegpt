@@ -8,3 +8,5 @@ b8234e29ddeda55ab8dbcb25e9d5aa1266ec93f9:.gitleaksignore:generic-api-key:1
 # False positive: the comment "Undo: UNDO_20261219_ident.sql" (a file name, no key) in the ident registration-number
 # change file. Checked 2026-12-19.
 24be08cd08f8d920f7c4d0b1ef5455e3cd41118d:web/supabase/yalls-backend/20261219_ident_7_registration_numbers.sql:generic-api-key:1
+# Same false positive after E-D-07 landed on main as 857bbdfd. Checked 2026-12-20.
+857bbdfd6bec601670e87158ce8ab2fa0ad02014:web/supabase/yalls-backend/20261219_ident_7_registration_numbers.sql:generic-api-key:1
