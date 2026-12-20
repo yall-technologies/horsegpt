@@ -1,0 +1,25 @@
+playbook: roadmap-change
+playbook_hash: 4132ba8b9d5b1d1cc80fd2acc955dcce109f4d1c67a463a75398335390333151
+subject:
+  kind: pr
+  ref: feat/e-0-04-roadmap-governance
+roadmap_item: S-0-04-03
+steps:
+  RC-1:
+    status: done
+    evidence:
+    - kind: audit_row
+      ref: S-D-07-01 through S-D-07-08 YAML synced to done/live to match live DONE_LIVE from PR #49
+    - kind: spec_link
+      ref: https://github.com/yall-technologies/horsegpt/pull/49
+  RC-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: python3 scripts/roadmap_yaml.py and roadmap_tracker_parity.py
+    - kind: commit
+      ref: .blueprint/roadmap/pd-data-lane.yaml S-D-07-01..08 done/live
+  RC-3:
+    status: missing
+  RC-4:
+    status: missing
