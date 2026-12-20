@@ -1,0 +1,67 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: feat/e-0-03-playbooks-proof
+roadmap_item: S-0-03-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: started from origin/main 732f139a459ba1ccc963c0fd4949f632ad81294d
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: admin-studio catalog row; roadmap S-0-03-01
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: git-tag:archive/blueprint/playbooks-proof-deadends
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 46baaba1
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: eslint max-lines and client doors passed
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: policy check 67 keys, 0 problems
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: studio tabs link /admin/proof /admin/builder /admin/registry
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: Playwright studio-proof.spec.ts phone and laptop projects
+  MA-9:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'scripts/gate.sh: all checks pass except three-way-match (secrets missing
+        locally)'
+    - kind: test_log
+      ref: lint, typecheck, unit 813 pass, rls playbooks 4 pass
+    - kind: ci_run
+      ref: pending GitHub Actions on this PR
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261220140000_horsegpt_playbooks_and_proof.sql
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

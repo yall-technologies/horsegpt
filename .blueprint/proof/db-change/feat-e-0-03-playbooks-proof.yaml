@@ -1,0 +1,37 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: feat/e-0-03-playbooks-proof
+roadmap_item: S-0-03-01
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: git-tag:archive/blueprint/playbooks-proof-deadends
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261220140000_horsegpt_playbooks_and_proof.sql
+    - kind: gate_log
+      ref: db_apply refuse_destructive scan ok on both new change files
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: 'local postgres 16: migrations applied; rls_playbooks 4 passed; npm run
+        test:db exit 0'
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 46baaba1
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: dead ends 370, ceiling 370; new tables and functions have readers
+  DB-6:
+    status: missing
