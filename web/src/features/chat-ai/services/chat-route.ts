@@ -20,7 +20,7 @@ import { agentTools } from "./agent-tools";
 import { pageNote } from "../domain/page-helper";
 import { getLang } from "@core/i18n/server";
 import { isLang } from "@core/i18n";
-import { getSwitches } from "@/lib/switches";
+import { getSwitches } from "@core/switches/get-switches";
 import { liveNumbers } from "@core/policy/live";
 
 // Several searches plus a long answer can take over a minute.

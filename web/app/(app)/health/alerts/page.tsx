@@ -8,7 +8,7 @@ import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
-import { isAdminNow } from "@/lib/data/admin";
+import { isAdminNow } from "@features/admin-support/server";
 import { alertsForStates, memberState } from "@/lib/data/health";
 import { DISEASES, FEED_DECISION, checkedWords, diseaseForAlert, forDisease, lastChecked, sortAlerts, statesNear } from "@/lib/outbreak";
 import { US_STATES, isState } from "@core/config/states";

@@ -1,7 +1,7 @@
 // Admin switches the app obeys (lib/switches-core.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { switchesFrom, isVideoFile } from "../../lib/switches-core.ts";
+import { switchesFrom, isVideoFile } from "../../src/core/switches/switches-core.ts";
 
 test("switches: missing rows = chat features on, billing flags off", () => {
   assert.deepEqual(switchesFrom([], []), { voice: true, camera: true, video: true, projects: true, memory: true, stopAi: false, pausePaidSignups: false });

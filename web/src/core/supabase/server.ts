@@ -3,6 +3,7 @@ import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { supabaseConfig } from "@core/config/env";
+import { authCookieOptions, requestHost } from "./cookie-options";
 
 // A sign-in token sent as "Authorization: Bearer <token>" (used by scripts/answer-test.mjs on /api/*).
 // Only used when there is no session cookie. Supabase checks the token itself; row security sees that person.
@@ -22,14 +23,16 @@ async function clientAndToken() {
   const store = await cookies(); // read cookies first: every page using this is per-person, never prebuilt
   const token = await bearerToken(store);
   const { url, key } = supabaseConfig();
+  const cookieOptions = authCookieOptions(requestHost((await headers()).get("host")));
   const sb = createServerClient(url, key, {
     db: { schema: "horsegpt" },
+    ...(cookieOptions ? { cookieOptions } : {}),
     ...(token ? { global: { headers: { Authorization: `Bearer ${token}` } } } : {}),
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
         try {
-          for (const { name, value, options } of list) store.set(name, value, options);
+          for (const { name, value, options } of list) store.set(name, value, { ...options, ...cookieOptions });
         } catch {
           // Called from a Server Component: the proxy refreshes the session instead.
         }

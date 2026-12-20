@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@core/ui";
-import { Section } from "@/components/admin/bits";
+import { Section } from "./bits";
 import { listPlanLimits } from "../services/list-plan-limits";
 import { PlanLimitsForm } from "./plan-limits-form";
 

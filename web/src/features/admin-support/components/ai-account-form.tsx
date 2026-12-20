@@ -1,6 +1,6 @@
 "use client";
 import { useId } from "react";
-import { ReasonForm } from "@/components/admin/reason-form";
+import { ReasonForm } from "./reason-form";
 import { saveAiAccountAction } from "../services/save-ai-account-action";
 import type { AiPool } from "../domain/ai-pool-rows";
 

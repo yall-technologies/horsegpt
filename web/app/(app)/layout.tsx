@@ -3,7 +3,7 @@ import { getMe, supabaseServer } from "@core/supabase/server";
 import { AppShell } from "@features/app-shell";
 import type { ChatSummary } from "@features/chat-ai";
 import { gateConfig, isTester } from "@features/accounts-signin";
-import { appVersion } from "@/lib/feedback-core";
+import { appVersion } from "@features/admin-support";
 import { isVetPro } from "@/lib/data/vet";
 import { unreadCount } from "@/lib/data/unread";
 import { OfflineMember } from "@features/app-shell";

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@core/ui/logo";
 import { PublicPage } from "@features/app-shell";
-import { HelpCenter, type Article } from "@/components/support/help-center";
+import { HelpCenter, type Article } from "@features/admin-support";
 
 
 // Public help center: readable without signing in. Company contact only (never a person's name).
