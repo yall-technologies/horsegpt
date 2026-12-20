@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { isAreaSlug, type AreaSlug } from "@/lib/areas";
 import { addDays, addMonths, isYmd, longDate, repeatRule, todayIn, weekday, zonedToUtc, type Repeat } from "@/lib/care-dates";
 import { kindLabel, kindOf, writesRecord } from "@/lib/care-kinds";
-import { addCareRecord, callName, getHorse, saveHelperAnswer, updateHorseField, type CareDetails } from "@/lib/data/care";
+import { addCareRecord, callName, getHorse, listHorses, saveHelperAnswer, updateHorseField, type CareDetails } from "@/lib/data/care";
 import { addCalendarItem, addReminders, cancelCalendarItem, closeCalendarItem, getCalendarItem, moveCalendarItem, renameCalendarItem, restoreCalendarItem } from "@/lib/data/calendar";
 import { QUESTION_BY_KEY, fillName, whenToDate, type Effect } from "@features/chat-ai";
 import { getTz } from "@core/config/tz";
@@ -92,7 +92,8 @@ export async function addEventAction(_: FormResult, f: FormData): Promise<FormRe
   if (!isAreaSlug(areaIn)) return { ok: false, message: "Pick an area." };
   if (!isYmd(date)) return { ok: false, message: "Pick a date." };
   if (time && !/^\d{2}:\d{2}$/.test(time)) return { ok: false, message: "Pick a time, or leave it empty for all day." };
-  for (const h of horseIds) if (!(await getHorse(h))) return { ok: false, message: "One of those horses isn't on your list." };
+  const known = new Set((await listHorses()).rows.map((h) => h.id));
+  if (horseIds.some((h) => !known.has(h))) return { ok: false, message: "One of those horses isn't on your list." };
   const every = str(f, "repeat", 12);
   const rep: Repeat | null = every === "daily" ? { freq: "DAILY", interval: 1 }
     : /^w\d{1,2}$/.test(every) ? { freq: "WEEKLY", interval: Number(every.slice(1)) }

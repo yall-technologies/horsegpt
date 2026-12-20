@@ -11,7 +11,7 @@ const OK_TYPES = /^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/;
 export async function POST(req: Request) {
   const back = (q: string) => NextResponse.redirect(new URL(`/rules/patterns?${q}#mine-h`, req.url), 303);
   const me = await getMe();
-  if (!me) return NextResponse.redirect(new URL("/sign-in?next=/rules/patterns", req.url), 303);
+  if (!me) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const form = await req.formData().catch(() => null);
   if (!form) return back("err=save");
   const sb = await supabaseServer();

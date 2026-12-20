@@ -8,6 +8,9 @@ import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
 const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
   // Key health check: open for tests everywhere except production (the route itself also 404s there).
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
+// API addresses that stay open without a member session. Each one checks its own secret, signature or token.
+const PUBLIC_API = [/^\/api\/stripe\/webhook$/, /^\/api\/cron\/reminders$/, /^\/api\/calendar-feed\//, /^\/api\/care-share\//,
+  ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 
 export async function proxy(request: NextRequest) {
   const host = requestHost(request.headers.get("host"));
@@ -66,6 +69,10 @@ export async function proxy(request: NextRequest) {
     to.pathname = "/sign-in";
     to.search = `?next=${encodeURIComponent(path)}`;
     return NextResponse.redirect(to);
+  }
+  // Member /api/* used to skip the page redirect and rely on each handler. Signed-out callers now get 401 here too.
+  if (!data.user && path.startsWith("/api/") && !PUBLIC_API.some((r) => r.test(path))) {
+    return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   }
   // Private test (TESTER_MODE=1): signed-in people who aren't named testers only see /invite-only.
   const gate = testerGate(gateConfig(process.env), data.user, path);

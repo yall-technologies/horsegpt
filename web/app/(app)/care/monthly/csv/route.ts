@@ -2,10 +2,13 @@ import { monthlyOverview, overviewCsv, type OverviewRecord } from "@/lib/care-re
 import { todayIn } from "@/lib/care-dates";
 import { callName, listCareRecords, listHorses } from "@/lib/data/care";
 import { getTz } from "@core/config/tz";
+import { getMe } from "@core/supabase/server";
+import { textDenied } from "@core/supabase/api-guard";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  if (!(await getMe())) return textDenied(401, "Sign in first.");
   const m = new URL(req.url).searchParams.get("month") ?? "";
   const ym = /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : todayIn(await getTz()).slice(0, 7);
   const [recs, horses] = await Promise.all([listCareRecords({ areas: ["health", "vaccines", "farrier", "dental"], limit: 2000 }), listHorses()]);

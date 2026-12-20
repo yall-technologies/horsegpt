@@ -1,0 +1,84 @@
+// API 401/403 door used by hardened route handlers.
+//   node --test tests/unit
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+const ROOT = new URL("../..", import.meta.url).pathname;
+
+function walk(dir, out = []) {
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) walk(p, out);
+    else if (name === "route.ts") out.push(p);
+  }
+  return out;
+}
+
+const PUBLIC = new Set([
+  "app/api/stripe/webhook/route.ts",
+  "app/api/health/keys/route.ts",
+  "app/api/cron/reminders/route.ts",
+  "app/api/calendar-feed/[token]/route.ts",
+  "app/api/care-share/[token]/route.ts",
+  "app/auth/callback/route.ts",
+]);
+
+const HARDENED = [
+  "app/api/bookings/[id]/ics/route.ts",
+  "app/api/events/flyer/route.ts",
+  "app/api/learn/buy/route.ts",
+  "app/api/learn/cancel/route.ts",
+  "app/api/learn/join/route.ts",
+  "app/api/rules/patterns/route.ts",
+  "app/api/billing/invoice-checkout/route.ts",
+  "app/(app)/money/export/route.ts",
+  "app/(app)/events/plan/[id]/ics/route.ts",
+  "app/(app)/care/[horseId]/report/csv/route.ts",
+  "app/(app)/care/monthly/csv/route.ts",
+  "app/(app)/admin/invites/export/route.ts",
+];
+
+test("signed-out callers get 401, members get through, non-admins get 403 on admin doors", async () => {
+  const { memberStatus, adminStatus } = await import("../../src/core/supabase/api-guard-core.ts");
+  assert.equal(memberStatus(false), 401);
+  assert.equal(memberStatus(true), null);
+  assert.equal(adminStatus(false, false), 401);
+  assert.equal(adminStatus(true, false), 403);
+  assert.equal(adminStatus(true, true), null);
+});
+
+test("every route handler is public on purpose or checks the signed-in member", () => {
+  const routes = [...walk(join(ROOT, "app"))];
+  assert.ok(routes.length >= 30, `found ${routes.length} routes`);
+  for (const file of routes) {
+    const rel = file.slice(ROOT.length);
+    const src = readFileSync(file, "utf8");
+    if (PUBLIC.has(rel)) continue;
+    const guarded = /getMe\(|requireApiMember\(|requireApiAdmin\(|requireAdmin\(|\bme\(/.test(src)
+      || /checkoutRoute|portalRoute|invoiceCheckoutRoute|chatRoute|chatStopRoute|uploadsPost|uploadPost|uploadPut|recordResultsPost|adminInvitesExport|supportDataExport/.test(src);
+    assert.equal(guarded, true, `${rel} has no auth check`);
+  }
+});
+
+test("hardened routes answer 401 when signed out, and admin export answers 403 for a member", () => {
+  for (const rel of HARDENED) {
+    const src = readFileSync(join(ROOT, rel), "utf8")
+      + (rel.endsWith("invoice-checkout/route.ts") ? readFileSync(join(ROOT, "src/features/plans-billing/services/invoice-checkout-route.ts"), "utf8") : "")
+      + (rel.endsWith("invites/export/route.ts") ? readFileSync(join(ROOT, "src/features/admin-support/services/admin-invites-export-route.ts"), "utf8") : "");
+    assert.match(src, /401/, `${rel} must reject signed-out callers with 401`);
+  }
+  const admin = readFileSync(join(ROOT, "src/features/admin-support/services/admin-invites-export-route.ts"), "utf8");
+  assert.match(admin, /requireApiAdmin/);
+  assert.match(admin, /403/);
+});
+
+test("proxy refuses signed-out member API calls with 401 and leaves webhook, cron, token and share links open", () => {
+  const src = readFileSync(join(ROOT, "proxy.ts"), "utf8");
+  assert.match(src, /PUBLIC_API/);
+  assert.match(src, /status: 401/);
+  for (const bit of ["stripe", "reminders", "calendar-feed", "care-share"]) {
+    assert.equal(src.includes(bit), true, bit);
+  }
+});

@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const back = safeLearnPath(form?.get("back"));
   const done = (q: [string, string]) => NextResponse.redirect(new URL(withParam(back, ...q), origin), 303);
   const me = await getMe();
-  if (!me) return NextResponse.redirect(new URL("/login", origin), 303);
+  if (!me) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const creator = String(form?.get("creator") ?? "");
   if (!isId(creator)) return done(["problem", "gone"]);
   const svc = supabaseService();

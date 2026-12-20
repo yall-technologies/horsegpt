@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const back = safeLearnPath(form?.get("back"));
   const problem = (code: string) => NextResponse.redirect(new URL(withParam(back, "problem", code), origin), 303);
   const me = await getMe();
-  if (!me) return NextResponse.redirect(new URL("/login", origin), 303);
+  if (!me) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const kind = String(form?.get("kind") ?? "");
   const id = String(form?.get("id") ?? "");
   if ((kind !== "course" && kind !== "video") || !isId(id)) return problem("gone");

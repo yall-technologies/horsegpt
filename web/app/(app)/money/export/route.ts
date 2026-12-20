@@ -4,11 +4,14 @@ import { forExport, listExpenses } from "@/lib/data/money";
 import { LAYOUTS, exportExpensesCsv, type Layout } from "@/lib/expense-csv";
 import { scheduleFCsv, scheduleFSummary } from "@/lib/schedule-f";
 import { getTz } from "@core/config/tz";
+import { getMe } from "@core/supabase/server";
+import { textDenied } from "@core/supabase/api-guard";
 
 // Expenses as a CSV file for QuickBooks, Xero or a spreadsheet: /money/export?layout=quickbooks|xero|full&from=YYYY-MM-DD&to=YYYY-MM-DD
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
+  if (!(await getMe())) return textDenied(401, "Sign in first.");
   const u = new URL(req.url);
   const layout = (LAYOUTS.find((l) => l.key === u.searchParams.get("layout"))?.key ?? "full") as Layout;
   const today = todayIn(await getTz());

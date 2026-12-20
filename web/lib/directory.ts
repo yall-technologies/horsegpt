@@ -57,7 +57,7 @@ export async function searchBusinesses(a: SearchArgs): Promise<{ rows: Listing[]
     ...(a.sort === "rating" ? { p_sort: "rating" } : {}),
     ...(a.openOnly ? { p_open_only: true } : {}),
     ...(near(a.lat, a.lng) ? { p_lat: a.lat, p_lng: a.lng, p_radius_km: Math.min(800, Math.max(1, a.radiusKm ?? 160)) } : {}),
-    p_limit: Math.min(50, Math.max(1, a.limit ?? PAGE_SIZE)),
+    p_limit: Math.min(PAGE_SIZE, Math.max(1, a.limit ?? PAGE_SIZE)),
     p_offset: page * PAGE_SIZE,
   });
   return { rows, total: rows.length ? Number(need(rows[0], "rows[0]").total) : 0 };
