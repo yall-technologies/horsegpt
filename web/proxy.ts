@@ -27,8 +27,11 @@ export async function proxy(request: NextRequest) {
     to.search = "";
     return NextResponse.redirect(to);
   }
-  // Member pages such as /chat must not render on the admin host.
+  // Member pages and member /api/* routes must not render or answer on the admin host.
   if (host === ADMIN_HOST && !adminHostAllows(request.nextUrl.pathname)) {
+    if (request.nextUrl.pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
     const to = request.nextUrl.clone();
     to.pathname = "/admin";
     to.search = "";

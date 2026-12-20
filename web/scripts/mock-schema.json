@@ -3095,6 +3095,27 @@
    "created_at",
    "updated_at"
   ],
+  "roadmap_items": [
+   "id",
+   "item_id",
+   "kind",
+   "parent_id",
+   "sequence_order",
+   "pillar",
+   "title",
+   "spec",
+   "source_citation",
+   "status",
+   "schema_migrated",
+   "ui_wired",
+   "e2e_tested",
+   "gate_sh_passed",
+   "prod_sha_verified",
+   "live_commit_sha",
+   "created_by",
+   "created_at",
+   "updated_at"
+  ],
   "sale_events": [
    "id",
    "kind",
@@ -15802,6 +15823,14 @@
     "type": "boolean"
    }
   ],
+  "roadmap_items_done_live_gate": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "role_default_health": [
    {
     "args": [
@@ -17026,6 +17055,55 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "studio_create_roadmap_item": [
+   {
+    "args": [
+     "p_item_id",
+     "p_sequence_order",
+     "p_pillar",
+     "p_title",
+     "p_spec",
+     "p_source_citation",
+     "p_kind",
+     "p_parent_id",
+     "p_reason"
+    ],
+    "required": [
+     "p_item_id",
+     "p_sequence_order",
+     "p_pillar",
+     "p_title"
+    ],
+    "returns": "row",
+    "type": "horsegpt.roadmap_items"
+   }
+  ],
+  "studio_update_roadmap_item": [
+   {
+    "args": [
+     "p_id",
+     "p_status",
+     "p_schema_migrated",
+     "p_ui_wired",
+     "p_e2e_tested",
+     "p_gate_sh_passed",
+     "p_prod_sha_verified",
+     "p_live_commit_sha",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_status",
+     "p_schema_migrated",
+     "p_ui_wired",
+     "p_e2e_tested",
+     "p_gate_sh_passed",
+     "p_prod_sha_verified"
+    ],
+    "returns": "row",
+    "type": "horsegpt.roadmap_items"
    }
   ],
   "sub_entitled": [

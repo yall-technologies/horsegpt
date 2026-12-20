@@ -28,7 +28,8 @@ export function memberHostBlocksStudio(host: string, path: string): boolean {
   return host !== ADMIN_HOST && (path === "/studio" || path.startsWith("/studio/"));
 }
 
-// Auth, legal, and Admin Studio stay on the admin host. Member app paths do not.
+// Auth, legal, Admin Studio, and studio/health API endpoints stay on the admin host.
+// Member pages and member /api/* routes are blocked on admin.horsegpt.com.
 const ADMIN_HOST_OPEN = [
   /^\/$/,
   /^\/admin(\/|$)/,
@@ -44,7 +45,8 @@ const ADMIN_HOST_OPEN = [
   /^\/privacy$/,
   /^\/terms$/,
   /^\/legal(\/|$)/,
-  /^\/api\//,
+  /^\/api\/health(\/|$)/,
+  /^\/api\/studio(\/|$)/,
 ];
 
 export function adminHostAllows(path: string): boolean {
