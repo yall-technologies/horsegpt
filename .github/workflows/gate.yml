@@ -26,7 +26,10 @@ jobs:
         working-directory: web
       - name: Install ruff and psql
         run: |
-          command -v ruff || pip install ruff
+          if ! command -v ruff; then
+            python3 -m pip install --user ruff || pip3 install --user ruff
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          fi
           command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
       - name: Apply migrations to a fresh database
         env:
