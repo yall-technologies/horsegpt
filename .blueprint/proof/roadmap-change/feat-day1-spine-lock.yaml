@@ -1,0 +1,25 @@
+playbook: roadmap-change
+playbook_hash: 4132ba8b9d5b1d1cc80fd2acc955dcce109f4d1c67a463a75398335390333151
+subject:
+  kind: pr
+  ref: feat/day1-spine-lock
+roadmap_item: S-3-01-01
+steps:
+  RC-1:
+    status: done
+    evidence:
+    - kind: audit_row
+      ref: S-0-04-03, S-0-04-04 and S-0-04-05 YAML synced to done/live to match live DONE_LIVE from PR #50
+    - kind: spec_link
+      ref: https://github.com/yall-technologies/horsegpt/pull/50
+  RC-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: python3 scripts/roadmap_yaml.py 909 items, 62 done/live, 0 problems
+    - kind: commit
+      ref: .blueprint/roadmap/p0-road-process-plans.yaml S-0-04-03 through S-0-04-05 done/live
+  RC-3:
+    status: missing
+  RC-4:
+    status: missing
