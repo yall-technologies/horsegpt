@@ -3,8 +3,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { escapeHtml, inviteEmail, receiptEmail, safeLink, sendWith, formatMoney } from "../../src/core/email/core.ts";
-import { scrubUrl, scrubEventProps } from "../../lib/analytics-core.ts";
-import { scrubSentryEvent } from "../../lib/sentry-options.ts";
+import { scrubUrl, scrubEventProps } from "../../src/features/admin-support/domain/analytics-core.ts";
+import { scrubSentryEvent } from "../../src/features/admin-support/domain/sentry-options.ts";
 import { safeNext, passwordProblem } from "../../src/features/accounts-signin/domain/safe-next.ts";
 
 const SITE = "https://horsegpt.com";

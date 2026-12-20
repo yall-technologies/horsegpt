@@ -4,7 +4,7 @@ import { Icon } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
 import { useDismiss } from "@core/ui/use-dismiss";
 import { useT } from "@core/i18n/client";
-import { isVideoFile } from "@/lib/switches-core";
+import { isVideoFile } from "@core/switches/switches-core";
 import { heicToJpeg } from "@features/uploads-documents";
 
 import type { PresetLabels } from "@core/ai/model-route";
