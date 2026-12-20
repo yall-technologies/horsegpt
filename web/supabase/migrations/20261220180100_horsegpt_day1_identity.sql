@@ -1,5 +1,5 @@
 -- Day-1 identity spine: locked username, SMS consent, waitlist, parent handoff, reusable /join/@username.
--- Additive. Undo: supabase/undo/UNDO_20261221010000_horsegpt_day1_identity.sql
+-- Additive. Undo: supabase/undo/UNDO_20261220180100_horsegpt_day1_identity.sql
 
 alter table horsegpt.accounts add column if not exists username text;
 alter table horsegpt.accounts add column if not exists sms_transactional_consent_at timestamptz;

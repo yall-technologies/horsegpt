@@ -35,6 +35,16 @@ test("AI failover walks ollama to gemini and names the backup badge", () => {
 test("Quiet Barn CSS has no gradient fills", () => {
   const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
   assert.equal(css.includes("gradient("), false);
+  const roots = ["../../app", "../../src"];
+  for (const root of roots) {
+    const dir = new URL(root + "/", import.meta.url);
+    for (const f of readdirSync(dir, { recursive: true })) {
+      if (!/\.(ts|tsx)$/.test(String(f))) continue;
+      const text = readFileSync(join(dir.pathname, String(f)), "utf8");
+      assert.equal(text.includes("gradient("), false, String(f));
+      assert.equal(/[\u{1F300}-\u{1FAFF}]/u.test(text), false, String(f));
+    }
+  }
   assert.match(css, /--color-line: #E6E1D5/);
   assert.match(css, /--color-teal: #0B6E66/);
   assert.match(css, /--color-teal-ink: #095751/);

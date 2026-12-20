@@ -1,5 +1,5 @@
 -- Day-1 pluggable AI, assistants, shell pins, incognito. Additive.
--- Undo: supabase/undo/UNDO_20261221010400_horsegpt_day1_ai.sql
+-- Undo: supabase/undo/UNDO_20261220180500_horsegpt_day1_ai.sql
 
 alter table horsegpt.ai_accounts add column if not exists provider_kind text not null default 'ollama';
 do $$

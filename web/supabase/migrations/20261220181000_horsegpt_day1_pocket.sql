@@ -1,5 +1,5 @@
 -- Day-1 Pocket G1-G12 interconnection tables. Additive.
--- Undo: supabase/undo/UNDO_20261221010900_horsegpt_day1_pocket.sql
+-- Undo: supabase/undo/UNDO_20261220181000_horsegpt_day1_pocket.sql
 
 create table if not exists horsegpt.report_formats (
   id uuid primary key default gen_random_uuid(),

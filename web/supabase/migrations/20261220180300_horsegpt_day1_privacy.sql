@@ -1,5 +1,5 @@
 -- Day-1 privacy: public-by-default audience, VetVault private grants, display_name_safe, lent-card restrict.
--- Additive. Undo: supabase/undo/UNDO_20261221010200_horsegpt_day1_privacy.sql
+-- Additive. Undo: supabase/undo/UNDO_20261220180300_horsegpt_day1_privacy.sql
 
 alter table horsegpt.animals add column if not exists audience text not null default 'public';
 alter table horsegpt.profiles add column if not exists audience text;

@@ -3,7 +3,7 @@ playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
 subject:
   kind: pr
   ref: feat/day1-spine-lock
-roadmap_item: S-1-01-03
+roadmap_item: S-3-01-01
 steps:
   ST-1:
     status: done

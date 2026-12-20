@@ -1,5 +1,5 @@
 -- Day-1 CRM and Business Studio spine. Additive.
--- Undo: supabase/undo/UNDO_20261221010300_horsegpt_day1_crm.sql
+-- Undo: supabase/undo/UNDO_20261220180400_horsegpt_day1_crm.sql
 
 create table if not exists horsegpt.business_team_roles (
   id uuid primary key default gen_random_uuid(),

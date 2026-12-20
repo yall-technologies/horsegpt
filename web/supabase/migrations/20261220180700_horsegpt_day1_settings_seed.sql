@@ -1,5 +1,5 @@
 -- Day-1 settings, flags, and setting_definitions seed. Additive.
--- Undo: supabase/undo/UNDO_20261221010600_horsegpt_day1_settings_seed.sql
+-- Undo: supabase/undo/UNDO_20261220180700_horsegpt_day1_settings_seed.sql
 
 insert into horsegpt.system_settings
   (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values

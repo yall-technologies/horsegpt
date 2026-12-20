@@ -3,7 +3,7 @@ playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
 subject:
   kind: pr
   ref: feat/day1-spine-lock
-roadmap_item: S-1-01-03
+roadmap_item: S-3-01-01
 steps:
   DB-1:
     status: done
@@ -14,7 +14,7 @@ steps:
     status: done
     evidence:
     - kind: undo_file
-      ref: web/supabase/undo/UNDO_20261221010000_horsegpt_day1_identity.sql
+      ref: web/supabase/undo/UNDO_20261220180100_horsegpt_day1_identity.sql
     - kind: gate_log
       ref: add-only Day-1 spine migrations with forced RLS and SECURITY DEFINER search_path
   DB-3:

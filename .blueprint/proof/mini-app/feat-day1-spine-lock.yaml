@@ -3,7 +3,7 @@ playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
 subject:
   kind: pr
   ref: feat/day1-spine-lock
-roadmap_item: S-1-01-03
+roadmap_item: S-3-01-01
 steps:
   MA-1:
     status: done
@@ -51,7 +51,7 @@ steps:
     status: done
     evidence:
     - kind: undo_file
-      ref: web/supabase/undo/UNDO_20261221010900_horsegpt_day1_pocket.sql
+      ref: web/supabase/undo/UNDO_20261220181000_horsegpt_day1_pocket.sql
   MA-11:
     status: na
     why: this PR is a track PR, not the join-up PR

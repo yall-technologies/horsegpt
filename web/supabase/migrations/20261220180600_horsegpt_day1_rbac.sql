@@ -1,5 +1,5 @@
 -- Day-1 setting definitions, RBAC, feature flag rollout columns, app kill switches. Additive.
--- Undo: supabase/undo/UNDO_20261221010500_horsegpt_day1_rbac.sql
+-- Undo: supabase/undo/UNDO_20261220180600_horsegpt_day1_rbac.sql
 
 alter table horsegpt.feature_flags add column if not exists rollout_pct integer not null default 100;
 alter table horsegpt.feature_flags add column if not exists target_roles text[] not null default '{}';

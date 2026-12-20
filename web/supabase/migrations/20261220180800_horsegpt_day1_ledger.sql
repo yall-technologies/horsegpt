@@ -1,5 +1,5 @@
 -- Day-1 affiliate ledger, tax W9 lockbox, idempotency, webhook events, outbound DLQ. Additive.
--- Undo: supabase/undo/UNDO_20261221010700_horsegpt_day1_ledger.sql
+-- Undo: supabase/undo/UNDO_20261220180800_horsegpt_day1_ledger.sql
 
 create table if not exists horsegpt.affiliate_ledger (
   id uuid primary key default gen_random_uuid(),

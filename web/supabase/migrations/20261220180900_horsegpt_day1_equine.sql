@@ -1,5 +1,5 @@
 -- Day-1 equine graph, claims, proactive AI, Pocket G1-G12 interconnections. Additive.
--- Undo: supabase/undo/UNDO_20261221010800_horsegpt_day1_equine.sql
+-- Undo: supabase/undo/UNDO_20261220180900_horsegpt_day1_equine.sql
 
 alter table horsegpt.animals add column if not exists external_source text;
 alter table horsegpt.animals add column if not exists source_url text;
