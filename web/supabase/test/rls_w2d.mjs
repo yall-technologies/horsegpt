@@ -122,7 +122,7 @@ await check("vet: sees the horse shared with them, logs an exam as a care record
   const p = await rows(`select id, member_user_id from horsegpt.providers`);
   eq(p.map((r) => r.id), [w.proV], "vet reads only the pro row that names them");
   await as("authenticated", w.C.id);
-  const seen = await rows(`select title, provider_id, created_by from horsegpt.care_records where animal_id = $1 order by created_at`, [w.rio]);
+  const seen = await rows(`select title, provider_id, created_by from horsegpt.care_records where animal_id = $1 order by title`, [w.rio]);
   eq(seen.map((r) => r.title), ["Exam: lameness work-up", "Medicine: Bute paste"], "owner sees the vet's records");
   eq(seen[0].provider_id, w.proV, "record tied to the owner's pro row");
   await as("authenticated", w.X.id);
