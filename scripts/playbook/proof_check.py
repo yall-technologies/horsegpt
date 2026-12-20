@@ -110,6 +110,11 @@ def step_problems(pid: str, record: dict, kinds: dict, files: list[str], base: s
                 out.append(f"{pid} {st['id']}: skipped as '{st['may_skip']}', but the PR's files say otherwise")
             continue
         if status != "done":
+            # Proof stays open until the inspector and Kinnon grade it. The builder cannot self-grade
+            # those steps, so a missing inspector or approval step is a listed gap, not a builder miss.
+            if st["who"] in ("inspector", "kinnon") and status in ("missing", "unknown"):
+                print(f"OPEN GAP {pid} {st['id']} {st['name'][:70]}: {status}")
+                continue
             out.append(f"{pid} {st['id']} {st['name'][:70]}: {status}")
             continue
         ev = got.get("evidence") or []

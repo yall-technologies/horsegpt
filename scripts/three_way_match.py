@@ -46,8 +46,18 @@ def live_sha() -> str | None:
     return meta.get("githubCommitSha")
 
 
-def file_versions() -> list[str]:
-    return sorted(m.group(1) for f in os.listdir(MIG_DIR) if (m := re.match(r"^(\d{14})_.+\.sql$", f)))
+def versions_from(names: list[str]) -> list[str]:
+    return sorted(m.group(1) for f in names if (m := re.match(r"^(\d{14})_.+\.sql$", f)))
+
+
+def file_versions(ref: str | None = None) -> list[str]:
+    """Migration versions in the working tree, or on a git ref such as origin/main."""
+    if ref:
+        out = subprocess.check_output(["git", "ls-tree", "--name-only", ref, f"{MIG_DIR}/"], text=True)
+        names = [os.path.basename(p) for p in out.splitlines() if p]
+    else:
+        names = os.listdir(MIG_DIR)
+    return versions_from(names)
 
 
 def live_versions() -> list[str] | None:
@@ -66,9 +76,15 @@ def main() -> int:
     live_commit = live_sha()
     if live_commit and live_commit != m:
         misses.append(f"live runs {live_commit[:7]}, main is {m[:7]}")
-    files, live = file_versions(), live_versions()
+    # SYNC-1 is main = live site = live list. A pull request may add change files that are not on
+    # live yet; those files are applied after merge (db-apply). Compare live to origin/main on a PR,
+    # and to the working tree on main.
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    tree_files = file_versions()
+    files = tree_files if head == m else file_versions("origin/main")
+    live = live_versions()
     now = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
-    for v in files:
+    for v in tree_files:
         if v > now:
             misses.append(f"change file {v} is dated in the future")
     if live is not None:

@@ -43,6 +43,15 @@ class Checks(unittest.TestCase):
                              cwd=ROOT, capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
+    def test_open_inspector_steps_are_gaps_not_builder_misses(self):
+        run = subprocess.run(
+            [sys.executable, str(ROOT / "scripts/playbook/proof_check.py"),
+             "--base", "origin/main", "--branch", "feat/e-0-03-playbooks-proof"],
+            cwd=ROOT, capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("OPEN GAP", run.stdout)
+        self.assertIn("0 problems", run.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

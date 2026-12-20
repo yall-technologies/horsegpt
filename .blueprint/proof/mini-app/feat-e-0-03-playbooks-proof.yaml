@@ -49,8 +49,8 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'scripts/gate.sh: all checks pass except three-way-match (secrets missing
-        locally)'
+      ref: 'scripts/gate.sh: CI gate failed only three-way-match because this PR adds
+        2 change files not yet on live; SYNC-1 now compares origin/main to live on a PR'
     - kind: test_log
       ref: lint, typecheck, unit 813 pass, rls playbooks 4 pass
     - kind: ci_run
