@@ -7,16 +7,22 @@ import { myEntries } from "@/lib/data/events";
 import { listThreads } from "@/lib/data/messages";
 import type { Occurrence } from "../data/calendar-types";
 
+const ASSIGNED_AHEAD_DAYS = 7;
+const JOBS_SHOWN = 5;
+const SHOWS_SHOWN = 4;
+const REMINDERS_SHOWN = 6;
+const THREAD_NAMES_SHOWN = 3;
+
 // "Me" on Today: what is mine, apart from the horses. My own reminders (no horse), jobs given to me,
 // the shows I'm entered in, and messages waiting. Goals and streaks are the cards above. Each part fails alone and
 // says nothing when it has nothing (no made-up rows).
 export async function MeToday({ today, tz, mine }: { today: string; tz: string; mine: Occurrence[] }) {
-  const [assigned, entries, threads] = await Promise.all([assignedItems({ onlyMine: true, days: 7 }), myEntries(), listThreads()]);
-  const jobs = assigned.rows.filter((a) => a.status === "open" && ymdIn(a.occursAt, tz) <= today).slice(0, 5);
-  const shows = entries.rows.filter((e) => e.status !== "scratched" && e.status !== "cancelled" && e.starts_on >= today).sort((a, b) => a.starts_on.localeCompare(b.starts_on)).slice(0, 4);
+  const [assigned, entries, threads] = await Promise.all([assignedItems({ onlyMine: true, days: ASSIGNED_AHEAD_DAYS }), myEntries(), listThreads()]);
+  const jobs = assigned.rows.filter((a) => a.status === "open" && ymdIn(a.occursAt, tz) <= today).slice(0, JOBS_SHOWN);
+  const shows = entries.rows.filter((e) => e.status !== "scratched" && e.status !== "cancelled" && e.starts_on >= today).sort((a, b) => a.starts_on.localeCompare(b.starts_on)).slice(0, SHOWS_SHOWN);
   const waiting = threads.rows.filter((t) => t.unread > 0);
   const unread = waiting.reduce((n, t) => n + t.unread, 0);
-  const myItems = mine.filter((o) => o.on <= today).slice(0, 6);
+  const myItems = mine.filter((o) => o.on <= today).slice(0, REMINDERS_SHOWN);
   const nextMine = mine.find((o) => o.on > today) ?? null;
   const empty = !myItems.length && !jobs.length && !shows.length && !waiting.length;
 
@@ -72,7 +78,7 @@ export async function MeToday({ today, tz, mine }: { today: string; tz: string; 
         <p className="flex items-center gap-2">
           <Icon name="bell" size={18} className="shrink-0 text-teal" />
           <Link href="/messages" className="font-semibold">{unread} {unread === 1 ? "message" : "messages"} waiting</Link>
-          <span className="text-[15px] text-muted long-text">from {waiting.slice(0, 3).map((t) => t.other_name).join(", ")}{waiting.length > 3 ? ` and ${waiting.length - 3} more` : ""}</span>
+          <span className="text-[15px] text-muted long-text">from {waiting.slice(0, THREAD_NAMES_SHOWN).map((t) => t.other_name).join(", ")}{waiting.length > THREAD_NAMES_SHOWN ? ` and ${waiting.length - THREAD_NAMES_SHOWN} more` : ""}</span>
         </p>
       )}
     </section>

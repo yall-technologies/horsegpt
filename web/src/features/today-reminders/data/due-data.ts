@@ -97,7 +97,8 @@ export async function snooze(d: { eventId: string | null; occursAt: string | nul
   if (!userId) return { ok: false, error: "Sign in again to save." };
   const tz = await getTz();
   if (d.eventId && d.occursAt) {
-    const moveTo = d.allDay || !d.startsAt ? zonedToUtc(d.toYmd, null, tz) : new Date(Date.parse(d.startsAt) + (Date.parse(`${d.toYmd}T00:00:00Z`) - Date.parse(`${new Date(d.startsAt).toISOString().slice(0, 10)}T00:00:00Z`))).toISOString();
+    const ymdLen = "YYYY-MM-DD".length;
+    const moveTo = d.allDay || !d.startsAt ? zonedToUtc(d.toYmd, null, tz) : new Date(Date.parse(d.startsAt) + (Date.parse(`${d.toYmd}T00:00:00Z`) - Date.parse(`${new Date(d.startsAt).toISOString().slice(0, ymdLen)}T00:00:00Z`))).toISOString();
     const { error } = await sb.rpc("calendar_complete", { p_event: d.eventId, p_occurs_at: d.occursAt, p_action: "move", p_move_to: moveTo });
     return error ? savedError(error, "snooze") : { ok: true, id: d.eventId };
   }

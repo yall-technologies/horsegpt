@@ -10,7 +10,8 @@ import type { Progress } from "@/lib/barn-shared";
 const LIST_LIMIT = 100;
 const TICK_LIMIT = 8000;
 const LOOKBACK_DAYS = 14;
-const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+const WEEK_DAYS = 7;
+const ALL_DAYS = Array.from({ length: WEEK_DAYS }, (_, day) => day);
 
 export type RoundOverview = {
   state: "ok" | "missing" | "error"; lists: RoundList[]; ticks: RoundTick[]; horseIds: string[];
