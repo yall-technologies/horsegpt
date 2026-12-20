@@ -56,6 +56,7 @@ run "proof-open" python3 "$ROOT/scripts/starter/proof_open.py"
 run "hook-block-test" python3 "$ROOT/scripts/hooks/hook_block_test.py"
 run "bare-numbers" node scripts/magic-numbers.mjs
 run "line-law-py-sh" python3 "$ROOT/scripts/line_law.py"
+run "bloat-guard" python3 "$ROOT/scripts/bloat_guard.py"
 run "weakening-scan" weakening_scan
 run "three-way-match" three_way
 
