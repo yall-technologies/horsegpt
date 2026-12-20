@@ -17,5 +17,6 @@ export async function setRuleAction(_: { error?: string; done?: string }, f: For
   const { error } = await sb.rpc("admin_set_setting", { p_key: key, p_value: mode, p_reason: reason });
   if (error) return { error: "The rule didn't save. Try again." };
   revalidatePath("/admin/rules");
+  revalidatePath("/studio/rules");
   return { done: "Rule saved." };
 }

@@ -1,7 +1,9 @@
 "use server";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { supabaseServer } from "@core/supabase/server";
-import { passwordProblem } from "../domain/safe-next";
+import { requestHost } from "@core/supabase/cookie-options";
+import { nextForHost, passwordProblem } from "../domain/safe-next";
 import { getT } from "@core/i18n/server";
 
 const BARE_10 = 10;
@@ -20,5 +22,5 @@ export async function setNewPassword(_: ResetState, form: FormData): Promise<Res
   if (!data.user) return { error: (await getT())("auth.linkExpired") };
   const { error } = await sb.auth.updateUser({ password: pw });
   if (error) return { error: (await getT())("auth.notChanged") };
-  redirect("/chat");
+  redirect(nextForHost(requestHost((await headers()).get("host")), undefined));
 }

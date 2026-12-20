@@ -7,7 +7,7 @@ export const manifest = {
   status: "rebuilt",
   owns: ["starter_asks", "starter_ask_requirements", "starter_save_ask", "starter_triage_ask", "starter_switch_on", "starter_rule_mode", "audit_reason_min"],
   reads: ["feature_flags", "system_settings", "admin_set_flag", "admin_set_setting"],
-  routes: ["/admin/asks", "/admin/switches", "/admin/rules"],
+  routes: ["/studio", "/studio/starter", "/studio/asks", "/studio/switches", "/studio/rules", "/studio/locks"],
   aiTools: [],
   switches: [],
   emits: [],
@@ -15,8 +15,10 @@ export const manifest = {
   store: STORE["admin-studio"],
   capabilities: [],
   panels: [
-    { layer: "platform", label: "Asks", route: "/admin/asks" },
-    { layer: "platform", label: "Switches", route: "/admin/switches" },
-    { layer: "platform", label: "Rules", route: "/admin/rules" },
+    { layer: "platform", label: "Starter", route: "/studio/starter" },
+    { layer: "platform", label: "Asks", route: "/studio/asks" },
+    { layer: "platform", label: "Switches", route: "/studio/switches" },
+    { layer: "platform", label: "Rules", route: "/studio/rules" },
+    { layer: "platform", label: "Locks", route: "/studio/locks" },
   ],
 } as const satisfies AppManifest;

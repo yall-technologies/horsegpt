@@ -26,7 +26,21 @@ jobs:
         working-directory: web
       - name: Install ruff and psql
         run: |
-          command -v ruff || pip install ruff
+          if ! command -v ruff; then
+            arch=$(uname -m)
+            case "$arch" in
+              aarch64|arm64) target=aarch64-unknown-linux-gnu ;;
+              x86_64) target=x86_64-unknown-linux-gnu ;;
+              *) echo "unsupported arch $arch"; exit 1 ;;
+            esac
+            mkdir -p "$HOME/.local/bin"
+            curl -LsSf "https://github.com/astral-sh/ruff/releases/download/0.17.8/ruff-${target}.tar.gz" | tar -xz -C /tmp
+            install -m 755 /tmp/ruff-${target}/ruff "$HOME/.local/bin/ruff"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.local/bin:$PATH"
+          fi
+          command -v ruff
+          ruff --version
           command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
       - name: Apply migrations to a fresh database
         env:

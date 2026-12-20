@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { gateConfig, testerGate } from "@features/accounts-signin";
-import { ADMIN_HOST, PROD_HOSTS, pathForHost } from "@core/hosts";
+import { ADMIN_HOST, PROD_HOSTS, adminHostAllows, memberHostBlocksStudio, pathForHost, studioPathForHost } from "@core/hosts";
 import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
@@ -13,17 +13,30 @@ export async function proxy(request: NextRequest) {
   const host = requestHost(request.headers.get("host"));
   if (process.env.VERCEL_ENV === "production" && !PROD_HOSTS.has(host)) return new NextResponse("Not found", { status: 404 });
   const path = pathForHost(host, request.nextUrl.pathname);
-  const rewriteAdminRoot = host === ADMIN_HOST && request.nextUrl.pathname === "/";
-  const productAdmin = /^\/admin\/(members|invites|reports|claims|same-names|support|support-replies|data-requests|business|directory|wiki|sport-results|visibility|knowledge|answer-test)(\/|$)/;
+  const studioRewrite = studioPathForHost(host, request.nextUrl.pathname);
+  const productAdmin = /^\/admin\/(members|invites|reports|claims|same-names|support|support-replies|data-requests|business|directory|wiki|sport-results|visibility|knowledge|answer-test|ai|ai-accounts|plans|phone-countries)(\/|$)/;
   if (host === ADMIN_HOST && productAdmin.test(path)) {
     const to = request.nextUrl.clone();
     to.host = "horsegpt.com";
     to.protocol = "https:";
     return NextResponse.redirect(to);
   }
+  if (memberHostBlocksStudio(host, request.nextUrl.pathname)) {
+    const to = request.nextUrl.clone();
+    to.pathname = "/admin";
+    to.search = "";
+    return NextResponse.redirect(to);
+  }
+  // Member pages such as /chat must not render on the admin host.
+  if (host === ADMIN_HOST && !adminHostAllows(request.nextUrl.pathname)) {
+    const to = request.nextUrl.clone();
+    to.pathname = "/admin";
+    to.search = "";
+    return NextResponse.redirect(to);
+  }
   const cookieOptions = authCookieOptions(host);
-  const pass = () => rewriteAdminRoot
-    ? NextResponse.rewrite(new URL("/admin", request.url), { request })
+  const pass = () => studioRewrite
+    ? NextResponse.rewrite(new URL(studioRewrite, request.url), { request })
     : NextResponse.next({ request });
   let response = pass();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

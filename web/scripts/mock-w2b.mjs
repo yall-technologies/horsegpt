@@ -85,8 +85,10 @@ export function w2bTables(userId, mode = "normal", barnId = null) {
   ev("Scrub water troughs", addDays(TODAY, -7), "09:00", [], { repeat_freq: "weekly", repeat_byday: [1, 4] });
   ev("Check the hay count", TODAY, "11:00", [userId]);
   ev("Morning shift", addDays(sunday, 1), "07:00", [HAND], { kind: "shift", area_code: "staff", ends_at: at(addDays(sunday, 1), "15:00") });
-  t.time_entries.push({ id: randomUUID(), barn_id: barnId, user_id: HAND, clock_in: at(addDays(TODAY, -1), "07:00"), clock_out: at(addDays(TODAY, -1), "15:30"), note: null, created_at: now });
-  t.time_entries.push({ id: randomUUID(), barn_id: barnId, user_id: userId, clock_in: at(addDays(TODAY, -2), "08:00"), clock_out: at(addDays(TODAY, -2), "12:00"), note: null, created_at: now });
+  // Hours are kept for today, so "Sample H." and the owner stay in "Hours this week" on every day, including Sunday
+  // (the week starts on Sunday, so "yesterday" on a Sunday belongs to last week).
+  t.time_entries.push({ id: randomUUID(), barn_id: barnId, user_id: HAND, clock_in: at(TODAY, "07:00"), clock_out: at(TODAY, "15:30"), note: null, created_at: now });
+  t.time_entries.push({ id: randomUUID(), barn_id: barnId, user_id: userId, clock_in: at(TODAY, "08:00"), clock_out: at(TODAY, "12:00"), note: null, created_at: now });
   t.barn_messages.push({ id: randomUUID(), barn_id: barnId, sender_id: HAND, to_user_id: null, animal_id: null, body: "Hand-off: Rio left half her hay last night. Blue's water bucket leaks.", created_at: at(addDays(TODAY, -1), "15:20") });
   return t;
 }

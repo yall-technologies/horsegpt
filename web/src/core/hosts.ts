@@ -4,7 +4,49 @@ export const PROD_HOSTS = new Set(["horsegpt.com", "www.horsegpt.com", "admin.ho
 
 export const ADMIN_HOST = "admin.horsegpt.com";
 
+// After sign-in: Admin Studio on the admin host, the member chat on every other host.
+export function homeForHost(host: string): string {
+  return host === ADMIN_HOST ? "/admin" : "/chat";
+}
+
 // admin.horsegpt.com/ is the admin home. Other paths stay as they are so sign-in and /admin/... still work.
 export function pathForHost(host: string, path: string): string {
   return host === ADMIN_HOST && path === "/" ? "/admin" : path;
+}
+
+// Internal studio tree. Public admin-host URLs stay /admin/... and rewrite here.
+export function studioPathForHost(host: string, path: string): string | null {
+  if (host !== ADMIN_HOST) return null;
+  if (path === "/" || path === "/admin") return "/studio";
+  if (path.startsWith("/admin/")) return `/studio/${path.slice("/admin/".length)}`;
+  if (path === "/studio" || path.startsWith("/studio/")) return path;
+  return null;
+}
+
+// The studio tree is only for the admin host. The member site keeps product admin at /admin.
+export function memberHostBlocksStudio(host: string, path: string): boolean {
+  return host !== ADMIN_HOST && (path === "/studio" || path.startsWith("/studio/"));
+}
+
+// Auth, legal, and Admin Studio stay on the admin host. Member app paths do not.
+const ADMIN_HOST_OPEN = [
+  /^\/$/,
+  /^\/admin(\/|$)/,
+  /^\/studio(\/|$)/,
+  /^\/sign-in(\/|$)/,
+  /^\/forgot-password$/,
+  /^\/reset-password$/,
+  /^\/auth\/callback$/,
+  /^\/invite-only$/,
+  /^\/reactivate$/,
+  /^\/offline$/,
+  /^\/help(\/|$)/,
+  /^\/privacy$/,
+  /^\/terms$/,
+  /^\/legal(\/|$)/,
+  /^\/api\//,
+];
+
+export function adminHostAllows(path: string): boolean {
+  return ADMIN_HOST_OPEN.some((r) => r.test(path));
 }

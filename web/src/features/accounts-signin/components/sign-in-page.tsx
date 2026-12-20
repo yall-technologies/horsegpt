@@ -5,7 +5,9 @@ import { PhoneSignInForm } from "./phone-sign-in-form";
 import { PublicPage } from "@features/app-shell";
 import { OAuthButtons } from "./oauth-buttons";
 import { enabledProviders } from "../domain/providers";
-import { safeNext } from "../domain/safe-next";
+import { nextForHost } from "../domain/safe-next";
+import { requestHost } from "@core/supabase/cookie-options";
+import { headers } from "next/headers";
 import { LangSwitch } from "./lang-switch";
 import { getLang } from "@core/i18n/server";
 import { makeT } from "@core/i18n";
@@ -20,7 +22,7 @@ const OAUTH_MESSAGES: Record<string, string> = {
 // With PHONE_SIGNIN=1 the cell number is the main way in and email is one link away; otherwise email only (as before).
 export async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string; method?: string; oauth?: string }> }) {
   const { next, method, oauth } = await searchParams;
-  const to = safeNext(next);
+  const to = nextForHost(requestHost((await headers()).get("host")), next);
   const lang = await getLang();
   const t = makeT(lang);
   const phone = process.env.PHONE_SIGNIN === "1" && method !== "email";

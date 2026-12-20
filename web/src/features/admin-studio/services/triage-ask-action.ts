@@ -28,5 +28,6 @@ export async function triageAskAction(_: { error?: string; done?: string }, f: F
   });
   if (error) return { error: "That triage didn't save. Try again." };
   revalidatePath("/admin/asks");
+  revalidatePath("/studio/asks");
   return { done: "Ask updated." };
 }

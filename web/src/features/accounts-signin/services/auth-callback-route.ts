@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServer } from "@core/supabase/server";
-import { safeNext } from "../domain/safe-next";
+import { nextForHost } from "../domain/safe-next";
+import { requestHost } from "@core/supabase/cookie-options";
 import { oauthFailure } from "../domain/providers";
 
 // Email links (password reset) and Google/Apple sign-in land here with a one-time code; we swap it for a session, then go on.
 export async function authCallbackRoute(request: NextRequest) {
   const url = request.nextUrl;
   const code = url.searchParams.get("code");
-  const next = safeNext(url.searchParams.get("next"), "/chat");
+  const next = nextForHost(requestHost(request.headers.get("host")), url.searchParams.get("next"));
   const to = url.clone();
   to.search = "";
   const refused = oauthFailure(url.searchParams);
