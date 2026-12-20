@@ -2,8 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { forgetLiveSettings } from "@core/policy/live";
 import { supabaseServer } from "@core/supabase/server";
-import { isAdminNow } from "@/lib/data/admin";
-import type { FormState } from "@/components/admin/reason-form";
+import { isAdminNow } from "../server/admin";
+import type { FormState } from "../components/reason-form";
 import { parseSetting } from "../domain/parse-setting";
 import type { SettingRow } from "../domain/setting-row";
 

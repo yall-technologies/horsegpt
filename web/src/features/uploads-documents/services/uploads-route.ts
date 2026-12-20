@@ -13,8 +13,8 @@ import { storeFile } from "./store-file";
 import { matchContext } from "./match-context";
 import { readUploadedFile } from "./read-uploaded-file";
 import { unreadableRead } from "./unreadable-read";
-import { getSwitches } from "@/lib/switches";
-import { isVideoFile } from "@/lib/switches-core";
+import { getSwitches } from "@core/switches/get-switches";
+import { isVideoFile } from "@core/switches/switches-core";
 import { FIELD, FILE } from "../config/limits";
 import { BYTES_PER_MIB } from "@core/config/units";
 

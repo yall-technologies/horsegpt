@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { myBlocks, myReports } from "@/lib/data/support";
+import { myBlocks, myReports } from "@features/admin-support/server";
 import { listMutes } from "@features/social-feed/server";
 import { REASON_LABEL } from "../config/report-reasons";
 import { Card, ErrorState, PageHeader } from "@core/ui";

@@ -8,7 +8,7 @@ import { storedFilesOf } from "./stored-files-of";
 import { matchContext } from "./match-context";
 import { readUploadedFile } from "./read-uploaded-file";
 import { unreadableRead } from "./unreadable-read";
-import { getSwitches } from "@/lib/switches";
+import { getSwitches } from "@core/switches/get-switches";
 
 // PUT: read an upload's files again (after "Couldn't read" or a read that never finished). Nothing is saved to a horse here:
 // the member gets the same review as when the files were first added, and answers it before anything is kept.

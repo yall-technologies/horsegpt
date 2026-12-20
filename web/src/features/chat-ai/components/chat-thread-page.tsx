@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { supabaseServer } from "@core/supabase/server";
 import { ChatView, type Msg } from "./chat-view";
 import { presetLabels } from "@core/ai";
-import { getSwitches } from "@/lib/switches";
+import { getSwitches } from "@core/switches/get-switches";
 import { liveNumbers } from "@core/policy/live";
 
 export const chatThreadMetadata: Metadata = { title: "Chat" };

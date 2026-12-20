@@ -119,4 +119,12 @@ DONE: dict[str, str] = {
         " and stay in web/supabase/functions."
         " The record 'Link to' picker (links) was mis-filed here and moved to uploads-documents."
     ),
+    "admin-support": (
+        "refactored Dec 19, 2026: web/src/features/admin-support (admin board, member support, analytics,"
+        " feedback, Sentry scrubbing); one action per file; eslint + boundaries + typecheck pass, unit tests"
+        " 785/785. Drift: web/app/(app)/admin, /support and /audit route files stay as thin wrappers;"
+        " web/supabase/migrations stay where the database pipeline reads them. The shared switch reader moved"
+        " to web/src/core/switches so chat, uploads and plans can read it without loading the admin pages."
+        " Directory admin still reads lib/directory-admin until directory-services moves."
+    ),
 }
