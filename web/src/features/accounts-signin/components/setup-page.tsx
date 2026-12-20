@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { SetupFrame } from "./setup-frame";
 import { SetupForm } from "./setup-form";
@@ -14,6 +15,7 @@ export async function SetupPage() {
       </div>
       <SetupForm acc={{ first_name: acc?.first_name ?? me.firstName, last_name: acc?.last_name ?? me.lastName, city: acc?.city ?? null,
         state: acc?.residence_state ?? null, roles: (acc?.roles as string[] | null) ?? [] }} />
+      <p><Link href="/setup/claim" className="tap-link">Claim Your Horses & Barn</Link></p>
     </SetupFrame>
   );
 }

@@ -9,6 +9,7 @@ import { invoiceExtras } from "./invoice-extras";
 import { isBarnInvoiceSession, type PaidSession } from "@/lib/invoices";
 import { handleLearnEvent } from "./handle-learn-event";
 import { handleTicketEvent } from "./handle-ticket-event";
+import { rememberIdempotency } from "@core/idempotency";
 
 const BARE_1000 = 1000;
 type StripeEvent = { id: string; type: string; livemode: boolean; created: number; data: { object: Record<string, unknown> } };
@@ -38,6 +39,7 @@ export async function stripeWebhookRoute(req: Request) {
   }
   if (claimed.livemode) return NextResponse.json({ received: true, result: "refused_live" });
   if (!claimed.id || !/^evt_[A-Za-z0-9]{6,80}$/.test(claimed.id)) return NextResponse.json({ error: "bad event" }, { status: 400 });
+  await rememberIdempotency(claimed.id, "/api/stripe/webhook", null);
   if (!claimed.type || !HANDLED_EVENTS.has(claimed.type)) return NextResponse.json({ received: true, result: "ignored" });
 
   const svc = supabaseService();

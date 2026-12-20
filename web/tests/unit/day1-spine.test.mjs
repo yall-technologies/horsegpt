@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { verticalPackForHost, PROD_HOSTS } from "../../src/core/hosts.ts";
+import { phoneSignInDefault } from "../../src/features/accounts-signin/domain/phone-default.ts";
+import { scrubPii } from "../../src/core/ai/pii-scrub.ts";
+import { nextProvider, BACKUP_BADGE } from "../../src/core/ai/failover.ts";
+
+test("yalls.ai is a production host and uses the multi pack", () => {
+  assert.equal(PROD_HOSTS.has("yalls.ai"), true);
+  assert.equal(PROD_HOSTS.has("www.yalls.ai"), true);
+  assert.equal(verticalPackForHost("yalls.ai"), "multi");
+  assert.equal(verticalPackForHost("horsegpt.com"), "equine");
+  assert.equal(verticalPackForHost("admin.horsegpt.com"), "equine");
+});
+
+test("phone OTP is the default unless PHONE_SIGNIN=0", () => {
+  assert.equal(phoneSignInDefault({}), true);
+  assert.equal(phoneSignInDefault({ PHONE_SIGNIN: "0" }), false);
+});
+
+test("PII scrubber masks email and phone", () => {
+  const out = scrubPii("Write me at rider@example.com or 512-555-0199");
+  assert.equal(out.warned, true);
+  assert.match(out.text, /\[email\]/);
+  assert.match(out.text, /\[phone\]/);
+});
+
+test("AI failover walks ollama to gemini and names the backup badge", () => {
+  assert.equal(nextProvider("ollama"), "gemini");
+  assert.equal(BACKUP_BADGE, "Answered by backup model");
+});
+
+test("Quiet Barn CSS has no gradient fills", () => {
+  const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
+  assert.equal(css.includes("gradient("), false);
+  assert.match(css, /--color-line: #E6E1D5/);
+  assert.match(css, /--color-teal: #0B6E66/);
+  assert.match(css, /--color-teal-ink: #095751/);
+});
+
+test("BL-12: core/ai never imports messages or lockbox PII tables", () => {
+  const dir = new URL("../../src/core/ai/", import.meta.url);
+  const files = readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith(".ts"));
+  for (const f of files) {
+    const text = readFileSync(join(dir.pathname, String(f)), "utf8");
+    assert.equal(/horsegpt_lockbox|from\("messages"\)|dm_messages/.test(text), false, String(f));
+  }
+});

@@ -1,8 +1,15 @@
 // Production hosts that may serve the app. Any other host gets a plain 404 in production
 // (see web/proxy.ts). Add a host here when Vercel is given that domain.
-export const PROD_HOSTS = new Set(["horsegpt.com", "www.horsegpt.com", "admin.horsegpt.com", "horsegpt-web.vercel.app"]);
+export const PROD_HOSTS = new Set([
+  "horsegpt.com", "www.horsegpt.com", "admin.horsegpt.com", "horsegpt-web.vercel.app",
+  "yalls.ai", "www.yalls.ai",
+]);
 
 export const ADMIN_HOST = "admin.horsegpt.com";
+
+export function verticalPackForHost(host: string): "equine" | "multi" {
+  return host === "yalls.ai" || host === "www.yalls.ai" ? "multi" : "equine";
+}
 
 // After sign-in: Admin Studio on the admin host, the member chat on every other host.
 export function homeForHost(host: string): string {

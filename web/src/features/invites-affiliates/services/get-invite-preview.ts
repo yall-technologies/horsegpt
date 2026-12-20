@@ -3,8 +3,6 @@ import { supabaseServer } from "@core/supabase/server";
 import { loadRows } from "@core/data/safe";
 import type { InvitePreview } from "../domain/types";
 
-const BARE_2 = 2;
-
 // Backend (20261216140000_horsegpt_profiles_social.sql, 20261216230000_horsegpt_screen_gaps.sql):
 //   horsegpt.invite_preview(p_code text) -> table (status text, inviter_name text, note text, team_page text)
 //   (anon may call it; every field but status is null unless the invite is usable). It does not return the email an invite is locked to.
@@ -21,10 +19,6 @@ export async function getInvitePreview(code: string): Promise<InvitePreview> {
     sb.rpc("invite_preview", { p_code: code }));
   const row = res.rows[0];
   const ok = row?.status === "ok";
-  const hint = ok ? await loadRows<string>(sb.rpc("invite_email_hint", { p_code: code })) : null;
-  const emailHint = typeof hint?.rows[0] === "string" ? hint.rows[0] : null;
-  const ph = ok ? await loadRows<string>(sb.rpc("invite_phone_hint", { p_code: code })) : null;
-  const raw = ph?.rows[0];
-  const phoneHint = typeof raw === "string" && /^\d{2}$/.test(raw.trim().slice(-BARE_2)) ? raw.trim().slice(-BARE_2) : null;
-  return { from: ok ? row?.team_page ?? null : null, emailHint, phoneHint };
+  // Day-1 lockdown: signed-out pages never enumerate email or phone hints.
+  return { from: ok ? row?.team_page ?? null : null, emailHint: null, phoneHint: null };
 }

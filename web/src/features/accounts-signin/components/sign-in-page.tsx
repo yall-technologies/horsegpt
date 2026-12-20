@@ -12,6 +12,7 @@ import { LangSwitch } from "./lang-switch";
 import { getLang } from "@core/i18n/server";
 import { makeT } from "@core/i18n";
 import { phoneCountries } from "@core/phone/live";
+import { phoneSignInDefault } from "../domain/phone-default";
 
 const OAUTH_MESSAGES: Record<string, string> = {
   not_invited: "That Google or Apple account isn\u2019t on HorseGPT yet. HorseGPT is invite-only: open your invite link and use the email it was sent to. Already a member? Sign in with your email and password, or with the Google or Apple account that uses your HorseGPT email.",
@@ -25,7 +26,7 @@ export async function SignInPage({ searchParams }: { searchParams: Promise<{ nex
   const to = nextForHost(requestHost((await headers()).get("host")), next);
   const lang = await getLang();
   const t = makeT(lang);
-  const phone = process.env.PHONE_SIGNIN === "1" && method !== "email";
+  const phone = phoneSignInDefault() && method !== "email";
   const switchHref = (m: "email" | "phone") => `/sign-in?${new URLSearchParams({ ...(next ? { next: to } : {}), ...(m === "email" ? { method: "email" } : {}) })}`;
   return (
     <PublicPage className="mx-auto max-w-md px-4 py-10 grid gap-6">
@@ -42,7 +43,7 @@ export async function SignInPage({ searchParams }: { searchParams: Promise<{ nex
       ) : (
         <>
           <SignInForm next={to} />
-          {process.env.PHONE_SIGNIN === "1" && (
+          {phoneSignInDefault() && (
             <p><Link href={switchHref("phone")} className="inline-flex min-h-12 items-center font-semibold">Use your cell number instead</Link></p>
           )}
           <OAuthButtons providers={enabledProviders()} next={to} />

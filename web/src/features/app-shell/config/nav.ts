@@ -72,6 +72,7 @@ export const NAV_GROUPS: NavGroup[] = [
     { href: "/event/tickets", label: "My tickets", icon: "ticket" },
     { href: "/search", label: "Search", icon: "search" },
     { href: "/account/card", label: "My member card", icon: "qr" },
+    { href: "/apps", label: "Apps", icon: "areas" },
   ] },
 ];
 

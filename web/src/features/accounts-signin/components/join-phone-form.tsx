@@ -60,6 +60,20 @@ export function JoinPhoneForm({ code, phoneHint, countries }: { code: string; ph
           aria-invalid={bad("email")} aria-describedby="email-hint" />
         <span className="hint" id="email-hint">For receipts and account notices. You can add it later.</span>
       </div>
+      <div className="field">
+        <label htmlFor="username">Username</label>
+        <input id="username" name="username" className={big} required minLength={3} maxLength={24} pattern="[a-z0-9_]{3,24}"
+          defaultValue={s.fields?.username} autoComplete="username" />
+        <span className="hint">Permanent. Letters, numbers and underscore only. This becomes your /join/@username link.</span>
+      </div>
+      <label className="flex min-h-12 items-start gap-2">
+        <input type="checkbox" name="sms_transactional" value="1" required defaultChecked />
+        <span>I agree to receive account texts, including the sign-in code. This one is required.</span>
+      </label>
+      <label className="flex min-h-12 items-start gap-2">
+        <input type="checkbox" name="sms_marketing" value="1" />
+        <span>Optional: send me barn news and offers by text. I can turn this off later.</span>
+      </label>
       <Button type="submit" variant="primary" disabled={pending} className="w-full sm:w-auto sm:justify-self-start">
         {pending ? "Sending code…" : "Text me a code"}
       </Button>

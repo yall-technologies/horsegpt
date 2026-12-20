@@ -1,0 +1,36 @@
+# Day-1 shared spine: identity, privacy, CRM, AI, RBAC, ledger, equine graph, Pocket tables.
+bundle: 20261221_day1_spine
+branch: feat/day1-spine-lock
+after_live_entry: "20261220170000"
+apply_in_order:
+  - file: migrations/20261221010000_horsegpt_day1_identity.sql
+    does: Username lock, SMS consent, waitlist, parent handoff, rate limits, anon hint revoke
+    undo: undo/UNDO_20261221010000_horsegpt_day1_identity.sql
+  - file: migrations/20261221010100_horsegpt_day1_handle_new_user.sql
+    does: Reusable username joins, waitlist house codes, age_group 13_17 and 18_plus
+    undo: undo/UNDO_20261221010100_horsegpt_day1_handle_new_user.sql
+  - file: migrations/20261221010200_horsegpt_day1_privacy.sql
+    does: Public audience defaults, VetVault grants, display_name_safe, lent-card shares
+    undo: undo/UNDO_20261221010200_horsegpt_day1_privacy.sql
+  - file: migrations/20261221010300_horsegpt_day1_crm.sql
+    does: Business team roles, CRM subscriptions, broadcasts, audience view
+    undo: undo/UNDO_20261221010300_horsegpt_day1_crm.sql
+  - file: migrations/20261221010400_horsegpt_day1_ai.sql
+    does: Pluggable AI provider_kind, assistants, shell pins, incognito, cross-app context
+    undo: undo/UNDO_20261221010400_horsegpt_day1_ai.sql
+  - file: migrations/20261221010500_horsegpt_day1_rbac.sql
+    does: setting_definitions, snapshots, WebAuthn, roles and capabilities
+    undo: undo/UNDO_20261221010500_horsegpt_day1_rbac.sql
+  - file: migrations/20261221010600_horsegpt_day1_settings_seed.sql
+    does: Move hardcoded limits into system_settings and seed app kill switches
+    undo: undo/UNDO_20261221010600_horsegpt_day1_settings_seed.sql
+  - file: migrations/20261221010700_horsegpt_day1_ledger.sql
+    does: Affiliate ledger, double-entry rows, idempotency, webhook events, DLQ retry RPC
+    undo: undo/UNDO_20261221010700_horsegpt_day1_ledger.sql
+  - file: migrations/20261221010800_horsegpt_day1_equine.sql
+    does: Equine provenance, claim match queue, proactive triggers and nudges
+    undo: undo/UNDO_20261221010800_horsegpt_day1_equine.sql
+  - file: migrations/20261221010900_horsegpt_day1_pocket.sql
+    does: Pocket G1-G12 report formats, fingerprints, ownership shares, haul shares, timers
+    undo: undo/UNDO_20261221010900_horsegpt_day1_pocket.sql
+undo_in_order: [20261221010900, 20261221010800, 20261221010700, 20261221010600, 20261221010500, 20261221010400, 20261221010300, 20261221010200, 20261221010100, 20261221010000]

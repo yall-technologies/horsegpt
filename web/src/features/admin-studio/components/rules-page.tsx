@@ -4,18 +4,20 @@ import { requireStudioAdmin } from "../server/require-studio-admin";
 import { listRules } from "../server/read-studio";
 import { setRuleAction } from "../services/set-rule-action";
 import { StudioReasonForm } from "./studio-reason-form";
+import { ControlsPanel } from "./controls-panel";
 
 export const rulesMetadata: Metadata = { title: "Rules" };
 
-export async function RulesPage() {
+export async function RulesPage({ searchParams }: { searchParams?: Promise<{ q?: string }> }) {
   await requireStudioAdmin();
+  const q = (await searchParams)?.q ?? "";
   const rules = await listRules();
   return (
     <>
-      <PageHeader title="Rules" sub="Guard modes live as system_settings rows: block, warn or off. Checks read the row." />
-      {rules.state === "error" ? <ErrorState title="Rules didn&rsquo;t load" body="Reload the page to try again." />
+      <PageHeader title="Rules" sub="Guard modes and Day-1 controls live as database rows. Search, edit, and undo from here." />
+      {rules.state === "error" ? <ErrorState title="Rules didn't load" body="Reload the page to try again." />
         : rules.state === "missing" || rules.rows.length === 0
-          ? <EmptyState icon="clock" title="Rules aren&rsquo;t switched on yet" body="The held change file adds the rule mode rows." />
+          ? <EmptyState icon="clock" title="Rules aren't switched on yet" body="The held change file adds the rule mode rows." />
         : (
           <ul className="grid gap-4">
             {rules.rows.map((r) => (
@@ -31,6 +33,7 @@ export async function RulesPage() {
             ))}
           </ul>
         )}
+      <div className="mt-8"><ControlsPanel q={q} /></div>
     </>
   );
 }

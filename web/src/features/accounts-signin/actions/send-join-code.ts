@@ -43,11 +43,16 @@ export async function sendJoinCode(_: PhoneState, f: FormData): Promise<PhoneSta
   const last = String(f.get("last_name") ?? "").trim();
   const state = String(f.get("state") ?? "");
   const age = String(f.get("age_group") ?? "");
-  const fields = { phone: typed, country, email, first_name: first, last_name: last, state, age_group: age };
+  const username = String(f.get("username") ?? "").trim().toLowerCase();
+  const smsTx = f.get("sms_transactional") === "1";
+  const smsMk = f.get("sms_marketing") === "1";
+  const fields = { phone: typed, country, email, first_name: first, last_name: last, state, age_group: age, username };
 
   if (!isAgeGroup(age)) return { error: "Pick your age group.", field: "age_group", fields };
   if (age === "under_13") return { under13: true };
   if (!first || !last) return { error: "Type your first and last name.", field: first ? "last_name" : "first_name", fields };
+  if (!/^[a-z0-9_]{3,24}$/.test(username)) return { error: "Pick a username with 3 to 24 letters, numbers or underscores.", field: "username", fields };
+  if (!smsTx) return { error: "Account texts are required so we can send your sign-in code.", field: "sms_transactional", fields };
   if (first.length > BARE_60 || last.length > BARE_60) return { error: "Names can be up to 60 letters.", field: "first_name", fields };
   const n = normalizePhone(typed, country, await phoneCountries());
   if (!n.ok) return { error: n.error, field: "phone", fields };
@@ -61,13 +66,16 @@ export async function sendJoinCode(_: PhoneState, f: FormData): Promise<PhoneSta
     if (again) return again;
   }
   if (status !== "ok") return { error: "This invite link is used, expired or turned off. Ask the person who invited you for a new one.", fields };
-  const { data: match, error: matchErr } = await sb.rpc("invite_phone_ok", { p_code: code, p_phone: n.e164 });
-  if (matchErr) return { error: "Joining with a cell number isn't switched on yet. Use the email this invite was sent to.", fields };
-  if (!match) return { error: "This invite was sent to a different number. Use that number, or ask for a new invite.", field: "phone", fields };
+  const reusable = code.startsWith("@") || code.startsWith("house");
+  if (!reusable) {
+    const { data: match, error: matchErr } = await sb.rpc("invite_phone_ok", { p_code: code, p_phone: n.e164 });
+    if (matchErr) return { error: "Joining with a cell number isn't switched on yet. Use the email this invite was sent to.", fields };
+    if (!match) return { error: "This invite was sent to a different number. Use that number, or ask for a new invite.", field: "phone", fields };
+  }
 
   const { error } = await sb.auth.signInWithOtp({
     phone: n.e164,
-    options: { shouldCreateUser: true, data: { invite_code: code, first_name: first, last_name: last, residence_state: state || null, age_group: age, contact_email: email || null } },
+    options: { shouldCreateUser: true, data: { invite_code: code, first_name: first, last_name: last, residence_state: state || null, age_group: age, contact_email: email || null, username, sms_transactional: smsTx, sms_marketing: smsMk, sms_consent_version: "2026-12-21" } },
   });
   if (error) {
     const m = `${error.code ?? ""} ${error.message}`;

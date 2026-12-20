@@ -30,6 +30,16 @@ export const architecture = [
     },
   },
   {
+    files: ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": ["error",
+        { selector: "Literal[value=/gradient\\(/]", message: "Quiet Barn uses solid fills, not gradient()." },
+        { selector: "TemplateElement[value.raw=/gradient\\(/]", message: "Quiet Barn uses solid fills, not gradient()." },
+        { selector: "Literal[value=/[\\u{1F300}-\\u{1FAFF}]/u]", message: "Unicode emojis are not allowed in app UI." },
+      ],
+    },
+  },
+  {
     files: ["src/features/*/actions/**/*.{ts,tsx}", "src/features/*/services/**/*.{ts,tsx}"],
     plugins: { horsegpt: { rules: { "one-export": oneExport } } },
     rules: { "horsegpt/one-export": "error" },

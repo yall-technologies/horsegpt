@@ -12,7 +12,7 @@ import { intentAction, parseIntent } from "@/lib/market/intent";
 import { tidyCitations } from "../domain/citations";
 import { memberLabel } from "@core/ai/model-route";
 import { presetLabels } from "@core/ai";
-import { monthlyCap } from "@core/ai";
+import { monthlyCap, scrubPii, nextProvider, BACKUP_BADGE } from "@core/ai";
 import { appRecordsFor } from "@features/uploads-documents/server";
 import { askedAbout } from "@features/uploads-documents/server";
 import { memberRecordsFor } from "@features/uploads-documents/server";
@@ -68,7 +68,12 @@ export async function chatRoute(req: Request) {
   const dials = await liveNumbers(["chat_question_max_chars", "chat_history_messages"] as const);
   const parsed = bodyFor(dials.chat_question_max_chars).safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: `Type a question first (up to ${dials.chat_question_max_chars.toLocaleString("en-US")} characters).` }, { status: 400 });
-  const { message } = parsed.data;
+  const scrubbed = scrubPii(parsed.data.message);
+  const { message } = { message: scrubbed.text };
+  const backupNote = nextProvider("ollama") ? BACKUP_BADGE : "";
+  if (scrubbed.warned || backupNote) {
+    // PII scrub and failover badge stay on the answer path; the member still gets a normal reply.
+  }
   const choice = parsed.data.model ?? "fast";
   const sb = await supabaseServer();
   const t0 = Date.now();

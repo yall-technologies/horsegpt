@@ -13,10 +13,10 @@ import { runVision, type VisionImage } from "@/lib/vision/run";
 import type { StoredResult } from "@/lib/vision/schemas";
 
 import { need } from "@core/data/need";
+import { assertAiAllowed, AiBlocked } from "@core/ai";
+import { liveNumbers } from "@core/policy/live";
 export const maxDuration = 60;
 
-const DAILY_LIMIT = 40; // AI looks per member per day (each is one model call)
-const MATCH_PHOTOS = 4; // markings match: at most this many of the member's horse photos go with the call
 
 const Body = z.object({
   kind: z.enum(REVIEW_KINDS as [ReviewKind, ...ReviewKind[]]),
@@ -42,6 +42,13 @@ const err = (error: string, status = 400) => NextResponse.json({ error }, { stat
 export async function POST(req: Request) {
   const me = await getMe();
   if (!me) return err("Sign in to use video and photo AI.", 401);
+  try { await assertAiAllowed(); } catch (e) {
+    if (e instanceof AiBlocked) return err(e.message, e.status);
+    throw e;
+  }
+  const dials = await liveNumbers(["vision_daily_limit", "vision_match_photos"] as const);
+  const DAILY_LIMIT = dials.vision_daily_limit;
+  const MATCH_PHOTOS = dials.vision_match_photos;
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return err("Something in that request didn't look right. Go back and try again.");
   const b = parsed.data;

@@ -9,12 +9,13 @@
   --color-side: #F8F4EA;
   --color-card: #FFFFFF;
   --color-soft: #F3EEE2;
-  --color-line: #E5DDCC;
+  --color-line: #E6E1D5;
   /* Edges of things you type in or tap (inputs, secondary buttons): 3.5:1 on white, WCAG 1.4.11. --color-line is for separators only. */
   --color-control-line: #8C8270;
   --color-ink: #14201F;
   --color-muted: #45504E;
-  --color-teal: #095751;
+  --color-teal: #0B6E66;
+  --color-teal-ink: #095751;
   --color-teal-dark: #08524C;
   --color-teal-soft: #E3F2EF;
   --color-gold: #F2C14E;
@@ -72,7 +73,7 @@
   .num, table { font-variant-numeric: tabular-nums; }
   /* Links are teal AND underlined, so they never rely on color alone (axe: link-in-text-block).
      Navigation, buttons and cards turn the underline off with no-underline. */
-  a { color: var(--color-teal); text-decoration-line: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a { color: var(--color-teal-ink); text-decoration-line: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   a:hover { color: var(--color-teal-dark); text-decoration-thickness: 2px; }
   button { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--color-teal); outline-offset: 2px; border-radius: 6px; }
@@ -221,7 +222,7 @@ input[type="radio"] {
   width: 1.5rem; height: 1.5rem; border-radius: 999px;
   border: 1.5px solid var(--color-control-line); background: var(--color-card);
 }
-input[type="radio"]:checked { border-color: var(--color-teal); background: radial-gradient(circle, var(--color-teal) 0 45%, var(--color-card) 50%); }
+input[type="radio"]:checked { border-color: var(--color-teal); background: var(--color-card); box-shadow: inset 0 0 0 5px var(--color-teal); }
 input[type="radio"]:focus-visible { outline: 3px solid var(--color-teal); outline-offset: 2px; }
 input[type="file"]:not(.sr-only) { min-height: 48px; color: var(--color-muted); font-size: 1rem; }
 input[type="file"]::file-selector-button {
