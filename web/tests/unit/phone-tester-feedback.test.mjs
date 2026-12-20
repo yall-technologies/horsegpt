@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalizePhone, formatPhone, isE164, lastFour, samePhone, cleanCode, US, countryOfNumber } from "../../src/features/accounts-signin/domain/phone.ts";
 import { gateConfig, isTester, testerGate } from "../../src/features/accounts-signin/domain/tester-gate.ts";
-import { appVersion, describeDevice, feedbackBody, feedbackSubject, FEEDBACK_PREFIX, isFeedbackSubject, okShotPath } from "../../lib/feedback-core.ts";
+import { appVersion, describeDevice, feedbackBody, feedbackSubject, FEEDBACK_PREFIX, isFeedbackSubject, okShotPath } from "../../src/features/admin-support/domain/feedback-core.ts";
 
 // Same rows the change file seeds into horsegpt.phone_countries (test data, not the app's source).
 const LIST = [US, ["CA", "Canada", "1", 10, 10], ["MX", "Mexico", "52", 10, 10], ["AU", "Australia", "61", 9, 9],

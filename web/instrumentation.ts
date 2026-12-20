@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import { sentryOptions } from "@/lib/sentry-options";
+import { sentryOptions } from "@features/admin-support";
 
 // Server and edge error reporting (Sentry). Does nothing without NEXT_PUBLIC_SENTRY_DSN.
 export async function register() {

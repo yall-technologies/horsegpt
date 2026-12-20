@@ -1,4 +1,4 @@
-// Admin and support: server-only door (the admin Settings and Plans pages and their saves).
+// Admin and support: server-only door (admin and support pages, loaders, route handlers).
 import "server-only";
 
 export { SettingsPage, settingsMetadata } from "./components/settings-page";
@@ -9,3 +9,35 @@ export { PhoneCountriesPage, phoneCountriesMetadata } from "./components/phone-c
 export { listPhoneCountries } from "./services/list-phone-countries";
 export { AiAccountsPage, aiAccountsMetadata } from "./components/ai-accounts-page";
 export { listAiPool } from "./services/list-ai-pool";
+export { requireAdmin, isAdminNow } from "./server/admin";
+export { myBlocks, myReports } from "./server/support";
+export { adminInvitesExport } from "./services/admin-invites-export-route";
+export { supportDataExport } from "./services/support-data-export-route";
+export { AiCost } from "./components/admin-ai-page";
+export { AnswerTest } from "./components/admin-answer-test-page";
+export { AnswerTestRun } from "./components/admin-answer-test-run-page";
+export { AuditLog } from "./components/admin-audit-page";
+export { AdminBusiness } from "./components/admin-business-page";
+export { AdminClaims } from "./components/admin-claims-page";
+export { AdminDataRequests } from "./components/admin-data-requests-page";
+export { AdminListingPage } from "./components/admin-directory-listing-page";
+export { AdminDirectory } from "./components/admin-directory-page";
+export { AdminHome } from "./components/admin-home-page";
+export { AdminInvites } from "./components/admin-invites-page";
+export { Knowledge } from "./components/admin-knowledge-page";
+export { AdminLayout } from "./components/admin-layout";
+export { AdminMember } from "./components/admin-member-page";
+export { AdminMembers } from "./components/admin-members-page";
+export { AdminReports } from "./components/admin-reports-page";
+export { SameNames } from "./components/admin-same-names-page";
+export { AdminSportResultsPage } from "./components/admin-sport-results-page";
+export { AdminSupport } from "./components/admin-support-page";
+export { SupportReplies } from "./components/admin-support-replies-page";
+export { AdminTicket } from "./components/admin-support-ticket-page";
+export { Visibility } from "./components/admin-visibility-page";
+export { AdminWikiPage } from "./components/admin-wiki-page";
+export { AuditPage } from "./components/audit-queue-page";
+export { YourData } from "./components/support-data-page";
+export { SupportHome } from "./components/support-home-page";
+export { NewTicket } from "./components/support-new-page";
+export { MyTicket } from "./components/support-ticket-page";

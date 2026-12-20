@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ChatView } from "./chat-view";
 import { presetLabels } from "@core/ai";
-import { getSwitches } from "@/lib/switches";
+import { getSwitches } from "@core/switches/get-switches";
 import { liveNumbers } from "@core/policy/live";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@core/supabase/server";

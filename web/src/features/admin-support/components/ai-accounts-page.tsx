@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@core/ui";
-import { Section } from "@/components/admin/bits";
+import { Section } from "./bits";
 import { listAiPool } from "../services/list-ai-pool";
 import { AiAccountForm } from "./ai-account-form";
 import { AiModelAdder } from "./ai-model-adder";

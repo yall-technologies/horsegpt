@@ -1,6 +1,6 @@
 "use client";
 import { useId } from "react";
-import { ReasonForm } from "@/components/admin/reason-form";
+import { ReasonForm } from "./reason-form";
 import { saveSettingAction } from "../services/save-setting-action";
 import { showSetting } from "../domain/show-setting";
 import type { SettingRow } from "../domain/setting-row";
