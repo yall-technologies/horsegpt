@@ -1,0 +1,28 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: feat/e-0-01-sync1-yalls-backend
+roadmap_item: S-0-01-07
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: S-0-01-07 SYNC-1 for yalls-backend; process machinery paths scripts/*.py and .github/**
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/playbook/template_check.py: 10 playbooks, 0 problems'
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: d82c8f1c
+    - kind: gate_log
+      ref: 'python3 scripts/playbook/lock_tool.py check --base origin/main: 11 locked files, 0 problems; playbook bodies unchanged'
+  NP-4:
+    status: missing
+  NP-5:
+    status: missing

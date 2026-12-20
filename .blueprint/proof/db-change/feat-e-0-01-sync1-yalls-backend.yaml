@@ -1,0 +1,36 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: feat/e-0-01-sync1-yalls-backend
+roadmap_item: S-0-01-07
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: drive:HorseGPT_wave_1_checklist/Phase_P0_Road_process_plans
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/results/undo/UNDO_20261220172600_yalls_backend_sync1_baseline.sql
+    - kind: gate_log
+      ref: python3 scripts/yalls_backend_sync1.py check -> files 1, problems []
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: 'local postgres: yalls_backend_sync1_test 12 passed; dry-run, apply, undo, redo of 20261220172600'
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: d82c8f1c
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: dead ends 370, ceiling 370; baseline adds no results table or function
+  DB-6:
+    status: missing
