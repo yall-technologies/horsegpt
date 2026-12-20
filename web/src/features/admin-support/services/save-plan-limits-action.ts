@@ -1,8 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@core/supabase/server";
-import { isAdminNow } from "@/lib/data/admin";
-import type { FormState } from "@/components/admin/reason-form";
+import { isAdminNow } from "../server/admin";
+import type { FormState } from "../components/reason-form";
 import { parsePlanLimits } from "../domain/parse-plan-limits";
 import type { PlanLimitRow } from "../domain/plan-limit-row";
 import { PLAN_LIMIT_COLS } from "../domain/plan-limit-cols";

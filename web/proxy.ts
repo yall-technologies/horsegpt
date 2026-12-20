@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { gateConfig, testerGate } from "@features/accounts-signin";
+import { ADMIN_HOST, PROD_HOSTS, pathForHost } from "@core/hosts";
+import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
 const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
@@ -9,24 +11,27 @@ const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$
   // Key health check: open for tests everywhere except production (the route itself also 404s there).
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 
-// In production only these hosts show the site; Vercel's extra addresses (they carry the team name) get a plain 404.
-// Previews keep their own addresses (they are behind Vercel sign-in).
-const PROD_HOSTS = new Set(["horsegpt.com", "www.horsegpt.com", "horsegpt-web.vercel.app"]);
-
 export async function proxy(request: NextRequest) {
-  const host = (request.headers.get("host") ?? "").split(":")[0]?.toLowerCase() ?? "";
+  const host = requestHost(request.headers.get("host"));
   if (process.env.VERCEL_ENV === "production" && !PROD_HOSTS.has(host)) return new NextResponse("Not found", { status: 404 });
-  let response = NextResponse.next({ request });
+  const path = pathForHost(host, request.nextUrl.pathname);
+  const rewriteAdminRoot = host === ADMIN_HOST && request.nextUrl.pathname === "/";
+  const cookieOptions = authCookieOptions(host);
+  const pass = () => rewriteAdminRoot
+    ? NextResponse.rewrite(new URL("/admin", request.url), { request })
+    : NextResponse.next({ request });
+  let response = pass();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return response;
   const sb = createServerClient(url, key, {
+    ...(cookieOptions ? { cookieOptions } : {}),
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list) => {
         for (const { name, value } of list) request.cookies.set(name, value);
-        response = NextResponse.next({ request });
-        for (const { name, value, options } of list) response.cookies.set(name, value, options);
+        response = pass();
+        for (const { name, value, options } of list) response.cookies.set(name, value, { ...options, ...cookieOptions });
       },
     },
   });
@@ -35,7 +40,6 @@ export async function proxy(request: NextRequest) {
   const { data: c } = await sb.auth.getClaims();
   const claims = c?.claims;
   const data = { user: claims?.sub ? { id: claims.sub, email: (claims.email as string | undefined) ?? "", phone: (claims.phone as string | undefined) ?? "" } : null };
-  const path = request.nextUrl.pathname;
   if (!data.user && !PUBLIC.some((r) => r.test(path)) && !path.startsWith("/api/")) {
     const to = request.nextUrl.clone();
     to.pathname = "/sign-in";
