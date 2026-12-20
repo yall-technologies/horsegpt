@@ -9,4 +9,7 @@ apply_in_order:
   - file: migrations/20261220142853_horsegpt_playbooks_sync_1.sql
     does: Load the locked playbooks and template into horsegpt.playbooks
     undo: undo/UNDO_20261220142853_horsegpt_playbooks_sync_1.sql
-undo_in_order: [20261220142853, 20261220140000]
+  - file: migrations/20261220153000_horsegpt_roadmap_readonly.sql
+    does: Let the match read-only login read live horsegpt.roadmap_items
+    undo: undo/UNDO_20261220153000_horsegpt_roadmap_readonly.sql
+undo_in_order: [20261220153000, 20261220142853, 20261220140000]

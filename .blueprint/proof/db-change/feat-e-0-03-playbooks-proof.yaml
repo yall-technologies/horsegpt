@@ -14,9 +14,9 @@ steps:
     status: done
     evidence:
     - kind: undo_file
-      ref: web/supabase/undo/UNDO_20261220140000_horsegpt_playbooks_and_proof.sql
+      ref: web/supabase/undo/UNDO_20261220153000_horsegpt_roadmap_readonly.sql
     - kind: gate_log
-      ref: db_apply refuse_destructive scan ok on both new change files
+      ref: db_apply refuse_destructive scan ok on the new change files
   DB-3:
     status: done
     evidence:
