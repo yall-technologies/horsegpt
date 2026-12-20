@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@core/supabase/server";
+import { readAuditReasonMin } from "@core/policy/audit-reason";
 import { isAdminNow } from "../server/admin";
 import type { FormState } from "../components/reason-form";
 import { parsePhoneCountry } from "../domain/parse-phone-country";
@@ -9,7 +10,8 @@ import { parsePhoneCountry } from "../domain/parse-phone-country";
 export async function savePhoneCountryAction(_: FormState, f: FormData): Promise<FormState> {
   if (!(await isAdminNow())) return { error: "Only an admin can do that. Sign in again." };
   const reason = String(f.get("reason") ?? "").trim().slice(0, 500);
-  if (reason.length < 5) return { error: "Write a reason of at least 5 letters. It goes in the audit log." };
+  const min = await readAuditReasonMin();
+  if (reason.length < min) return { error: `Write a reason of at least ${min} letters. It goes in the audit log.` };
   const row = parsePhoneCountry((k) => (f.has(k) ? String(f.get(k)) : null));
   if ("error" in row) return { error: row.error };
   const sb = await supabaseServer();

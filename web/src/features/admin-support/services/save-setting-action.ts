@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { forgetLiveSettings } from "@core/policy/live";
 import { supabaseServer } from "@core/supabase/server";
+import { readAuditReasonMin } from "@core/policy/audit-reason";
 import { isAdminNow } from "../server/admin";
 import type { FormState } from "../components/reason-form";
 import { parseSetting } from "../domain/parse-setting";
@@ -15,7 +16,8 @@ export async function saveSettingAction(_: FormState, f: FormData): Promise<Form
   const key = String(f.get("key") ?? "");
   const reason = String(f.get("reason") ?? "").trim().slice(0, 500);
   if (!KEY.test(key)) return { error: "Reload the page and try again." };
-  if (reason.length < 5) return { error: "Write a reason of at least 5 letters. It goes in the audit log." };
+  const min = await readAuditReasonMin();
+  if (reason.length < min) return { error: `Write a reason of at least ${min} letters. It goes in the audit log.` };
   const sb = await supabaseServer();
   const { data: rule } = await sb.schema("horsegpt").from("system_settings")
     .select("value_kind,min_value,max_value,max_length,nullable").eq("key", key).maybeSingle();

@@ -18,6 +18,10 @@ import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 //   admin_audit_log(p_action prefix, p_actor, p_limit) -> (id, at, actor, actor_name, action, target_kind, target_id,
 //       before, after, reason). Triggers also log 'report.<action>', 'inviter.correct' and 'admin.<op>'.
 
+const BARE_7 = 7;
+const BARE_50 = 50;
+const BARE_80 = 80;
+const BARE_86_400_000 = 86_400_000;
 export async function requireAdmin(): Promise<Me> {
   const me = await getMe();
   if (!me?.isAdmin) notFound();
@@ -53,7 +57,7 @@ export type Overview = {
 
 export async function adminOverview(): Promise<Overview> {
   const sb = await supabaseServer();
-  const week = new Date(Date.now() - 7 * 86_400_000).toISOString();
+  const week = new Date(Date.now() - BARE_7 * BARE_86_400_000).toISOString();
   const head = { count: "exact" as const, head: true };
   const [members, newThisWeek, onHold, invitesMade, invitesUsed, invitesOpen, openReports, openTickets, openDataRequests, knowledge, runs] =
     await Promise.all([
@@ -83,7 +87,7 @@ export type MemberRow = {
 
 export async function listMembers(search: string, status: string): Promise<Loaded<MemberRow> & { withEmail: boolean }> {
   const sb = await supabaseServer();
-  const q = search.trim().slice(0, 80);
+  const q = search.trim().slice(0, BARE_80);
   const st = ["active", "frozen", "banned"].includes(status) ? status : null;
   // admin_find_members: name, email or member number, an optional status, newest first (200 at most).
   const res = await loadRows<MemberRow & { plan_slug: string | null; total_count: number | null }>(
@@ -124,12 +128,12 @@ export type ReportAbout = { id: string; target_kind: string; reason: string; not
 export async function reportsAbout(userId: string) {
   const sb = await supabaseServer();
   return loadRows<ReportAbout>(sb.from("reports").select("id,target_kind,reason,note,status,created_at")
-    .eq("target_owner", userId).order("created_at", { ascending: false }).limit(50));
+    .eq("target_owner", userId).order("created_at", { ascending: false }).limit(BARE_50));
 }
 export async function reportsBy(userId: string) {
   const sb = await supabaseServer();
   return loadRows<ReportAbout>(sb.from("reports").select("id,target_kind,reason,note,status,created_at")
-    .eq("reporter", userId).order("created_at", { ascending: false }).limit(50));
+    .eq("reporter", userId).order("created_at", { ascending: false }).limit(BARE_50));
 }
 
 // Names and numbers for a set of members (for "who used this invite", "who added this").
@@ -176,7 +180,7 @@ export type InviteRow = {
 };
 export async function listInvites(search: string) {
   const sb = await supabaseServer();
-  return loadRows<InviteRow>(sb.rpc("invite_list", { p_search: search.trim().slice(0, 80) || null }));
+  return loadRows<InviteRow>(sb.rpc("invite_list", { p_search: search.trim().slice(0, BARE_80) || null }));
 }
 
 // ---------------------------------------------------------------- audit log

@@ -1,4 +1,5 @@
-"""Text scan of scripts/db_apply.py (refuse_destructive): every refused pattern, and safe SQL passes. No database needed."""
+"""Text scan of scripts/db_apply.py (refuse_destructive).
+Every refused pattern, and safe SQL passes. No database needed."""
 import sys
 import unittest
 from pathlib import Path
@@ -32,10 +33,17 @@ class Refusals(unittest.TestCase):
     def test_refuses_protected_schemas_quoted_or_not(self) -> None:
         self.refused("set local search_path to 'ma'\n'il', public;", "string pieces")
         self.refused("select query_to_xml_and_xmlschema('select 1', true, true, '');", "query-running")
-        self.refused('create function public.tidy() returns void language sql as $f$ delete from U&"\\006dail".messages $f$;', "U&")
+        self.refused(
+            'create function public.tidy() returns void language sql as $f$ '
+            'delete from U&"\\006dail".messages $f$;',
+            "U&",
+        )
         self.refused("select cron.schedule('j', '*/5 * * * *', 'tr'||'uncate t');", "scheduled job")
-        for ref in ("mail.messages", '"mail"."x"', "fleet_ops.t", "yalls_id.ids", "MAIL.x"):
-            self.refused(f"select * from {ref};", "protected schema")
+        self.refused("select * from mail.messages;", "protected schema")
+        self.refused('select * from "mail"."x";', "protected schema")
+        self.refused("select * from fleet_ops.t;", "protected schema")
+        self.refused("select * from yalls_id.ids;", "protected schema")
+        self.refused("select * from MAIL.x;", "protected schema")
 
     def test_refuses_psql_meta_commands(self) -> None:
         for cmd in ("\\!ls", "  \\c other", "\\i x.sql", "\\copy t from 'f'"):
@@ -64,20 +72,27 @@ class Refusals(unittest.TestCase):
                      'create table U&"\\006dail".x (id int);', "grant all on all tables in schema mail to anon;",
                      "alter schema mail owner to x;", "select 1; \\! echo hi", "select 'dr'||'op table x' \\gexec",
                      "set standard_conforming_strings = off;\nselect '\\' -- '; drop table x;",
-                     "/* /* */ -- */ drop table public.x;", "grant service_role to anon;", "revoke authenticated from anon;",
+                     "/* /* */ -- */ drop table public.x;", "grant service_role to anon;",
+                     "revoke authenticated from anon;",
                      "alter table public.t set schema other;", "alter type t alter attribute a type bigint;",
-                     "do $$ begin execute 'dr' || 'op table x'; end $$;", "do $$ begin execute format('select %s', 1); end $$;",
+                     "do $$ begin execute 'dr' || 'op table x'; end $$;",
+                     "do $$ begin execute format('select %s', 1); end $$;",
                      "do 'begin perform 1; end';", "alter schema app owner to anon;",
-                     "select pg_catalog.setval('horsegpt.prompts_id_seq', 1, false);", "select setval(('yalls' || '_id.s')::regclass, 9);",
-                     "select pg_terminate_backend(1);", "copy horsegpt.accounts to '/tmp/x';", "copy (select 1) to program 'id';",
-                     "create function public.sv(regclass, bigint) returns bigint language internal strict as 'setval_oid';",
+                     "select pg_catalog.setval('horsegpt.prompts_id_seq', 1, false);",
+                     "select setval(('yalls' || '_id.s')::regclass, 9);",
+                     "select pg_terminate_backend(1);", "copy horsegpt.accounts to '/tmp/x';",
+                     "copy (select 1) to program 'id';",
+                     "create function public.sv(regclass, bigint) returns bigint "
+                     "language internal strict as 'setval_oid';",
                      "do $$ declare function text := 'select 1'; begin execute function; end $$;",
                      "do $$ declare procedure text := 'select 1'; begin execute procedure ; end $$;",
                      "do $$ begin execute 'select 1'; end $$;",
                      ("create function public.f() returns int language sql as 'select 1';\nselect public.f();\n"
                       "create or replace function public.f() returns int language sql as 'select 2';"),
-                     "create function public.g() returns int language sql as 'select 1';\ncreate or replace function g() returns int language sql as 'select 2';",
-                     "create function public.f() returns bigint language sql as E'select nex\\164val(''public.s''::regclass)';"):
+                     "create function public.g() returns int language sql as 'select 1';\n"
+                     "create or replace function g() returns int language sql as 'select 2';",
+                     "create function public.f() returns bigint language sql as "
+                     "E'select nex\\164val(''public.s''::regclass)';"):
             with self.assertRaises(self.mod.Refused, msg=text):
                 self.mod.refuse_destructive("f.sql", text)
 
@@ -105,9 +120,13 @@ class Refusals(unittest.TestCase):
                                     "  -- drop table t (old note)\n  null;\nend $$;\n")
 
     def test_comments_and_safe_statements_pass(self) -> None:
-        self.mod.refuse_destructive("f.sql", "-- drop table x\n/* truncate t;\n mail.x \\copy */\nselect 1;\n"
-                                    "alter table t alter column c drop default;\nalter table t alter column c drop not null;\n"
-                                    "create table public.email_log (id int);\nselect date_trunc('day', now());\n")
+        self.mod.refuse_destructive(
+            "f.sql",
+            "-- drop table x\n/* truncate t;\n mail.x \\copy */\nselect 1;\n"
+            "alter table t alter column c drop default;\n"
+            "alter table t alter column c drop not null;\n"
+            "create table public.email_log (id int);\nselect date_trunc('day', now());\n",
+        )
 
 
 if __name__ == "__main__":

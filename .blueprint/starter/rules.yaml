@@ -1,0 +1,33 @@
+# Non-negotiable rules for every cloned project. Typed on purpose: this repo keeps no markdown.
+# A worker that skips a check, weakens a check, or edits a locked file is refused.
+name: starter-lock
+non_negotiable:
+  - id: one-gate
+    rule: scripts/gate.sh is the only checker. Red means the work is not done.
+  - id: policy-rows
+    rule: Switches live in feature_flags. Rule modes and limits live in system_settings. No second policy store.
+  - id: no-md
+    rule: No markdown files in the git repo. Indexes and catalogs are typed files.
+  - id: locked-checkers
+    rule: Workers cannot edit hooks, gate.sh, guard scripts, or lock.yaml.
+  - id: fail-closed
+    rule: A missing setting, missing hook, or crashed check fails the work. It does not pass.
+  - id: no-weaken
+    rule: Do not skip checks, raise ceilings, exclude files, or add noqa to make a check pass.
+  - id: proof-outside
+    rule: The builder cannot mark its own work verified. Proof stays open until an inspector grades it.
+  - id: git-and-ci
+    rule: Commit and push run the gate. The default branch requires the gate check.
+  - id: any-worker
+    rule: Cursor hooks bind Cursor. Git hooks and CI bind every other AI, worker, and human.
+homes:
+  cursor_project: .cursor/hooks.json
+  cursor_user: ~/.cursor/hooks.json
+  claude_user: ~/.claude/CLAUDE.md
+  claude_hooks: ~/.claude/settings.json
+  grok_user: ~/.grok/runtime/AGENTS.md
+  shared_rulebook: ~/.claude/start-here/ABOUT-KINNON.md
+  shared_index: ~/.claude/start-here/INDEX.md
+  project_claude_deny: .claude/settings.json
+  gate: scripts/gate.sh
+  git_hooks: .githooks

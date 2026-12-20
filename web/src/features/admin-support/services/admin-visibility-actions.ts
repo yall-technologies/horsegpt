@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { readAuditReasonMin } from "@core/policy/audit-reason";
 import { isAdminNow } from "../server/admin";
 import { setFieldDefault } from "@/lib/data/horse-privacy";
 import { isAudience } from "@/lib/horse-privacy";
@@ -13,7 +14,8 @@ export async function setFieldDefaultAction(_: FormState, f: FormData): Promise<
   const pick = String(f.get("audience") ?? "");
   const reason = String(f.get("reason") ?? "").trim().slice(0, 500);
   if (!/^[a-z_]{2,40}$/.test(group) || !isAudience(pick)) return { error: "Reload the page and try again." };
-  if (reason.length < 5) return { error: "Write a reason of at least 5 letters. It goes in the audit log." };
+  const min = await readAuditReasonMin();
+  if (reason.length < min) return { error: `Write a reason of at least ${min} letters. It goes in the audit log.` };
   const r = await setFieldDefault(group, pick, reason);
   if (!r.ok) return { error: r.error };
   revalidatePath("/admin/visibility");

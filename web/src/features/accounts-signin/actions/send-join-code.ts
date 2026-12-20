@@ -7,6 +7,8 @@ import { isAgeGroup } from "@features/trust-safety";
 import { phoneSignInOn } from "./phone-sign-in-on";
 import { PhoneState, off, sendProblem } from "../domain/phone-actions-shared";
 
+const BARE_40 = 40;
+const BARE_60 = 60;
 const RESUME_NO = "We can't finish a sign-up for that number. Check it's the number you used. If you're not sure, ask the person who invited you for a new invite.";
 
 // A used invite can still be finished by the same number if that sign-up never got as far as typing the code.
@@ -26,7 +28,7 @@ async function resumeJoin(sb: Awaited<ReturnType<typeof supabaseServer>>, code: 
 // it can only be used once the code is typed in.
 export async function sendJoinCode(_: PhoneState, f: FormData): Promise<PhoneState> {
   if (!(await phoneSignInOn())) return off();
-  const code = String(f.get("code") ?? "").slice(0, 40);
+  const code = String(f.get("code") ?? "").slice(0, BARE_40);
   const country = String(f.get("country") ?? "US");
   const typed = String(f.get("phone") ?? "");
   // "Started joining with your cell number? Finish here": number only, no profile fields.
@@ -46,7 +48,7 @@ export async function sendJoinCode(_: PhoneState, f: FormData): Promise<PhoneSta
   if (!isAgeGroup(age)) return { error: "Pick your age group.", field: "age_group", fields };
   if (age === "under_13") return { under13: true };
   if (!first || !last) return { error: "Type your first and last name.", field: first ? "last_name" : "first_name", fields };
-  if (first.length > 60 || last.length > 60) return { error: "Names can be up to 60 letters.", field: "first_name", fields };
+  if (first.length > BARE_60 || last.length > BARE_60) return { error: "Names can be up to 60 letters.", field: "first_name", fields };
   const n = normalizePhone(typed, country, await phoneCountries());
   if (!n.ok) return { error: n.error, field: "phone", fields };
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Check your email address, or leave it empty.", field: "email", fields };

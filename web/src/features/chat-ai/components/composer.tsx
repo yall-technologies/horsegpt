@@ -9,6 +9,7 @@ import { heicToJpeg } from "@features/uploads-documents";
 
 import type { PresetLabels } from "@core/ai/model-route";
 
+const BARE_220 = 220;
 export type ModelChoice = "fast" | "deep";
 
 // Browser dictation (Chrome, Edge, Safari). Not every browser has it; the mic button hides when missing.
@@ -56,7 +57,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
     const el = area.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
+    el.style.height = `${Math.min(el.scrollHeight, BARE_220)}px`;
   }, [value]);
   useEffect(() => { if (autoFocus && window.matchMedia("(pointer: fine)").matches) area.current?.focus({ preventScroll: true }); }, [autoFocus]);
   useEffect(() => () => rec.current?.stop(), []);

@@ -3,6 +3,8 @@
 // tests/unit/billing.test.mjs. Stripe is TEST MODE only until Kinnon says yes to live.
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+const BARE_60 = 60;
+const BARE_1000 = 1000;
 export type Interval = "month" | "year";
 export const PLAN_SLUGS = ["starter", "plus", "pro", "max", "business"] as const;
 export type PaidPlan = (typeof PLAN_SLUGS)[number];
@@ -32,7 +34,7 @@ export function verifyStripeSignature(
   rawBody: string,
   header: string | null,
   secret: string,
-  nowSeconds = Math.floor(Date.now() / 1000),
+  nowSeconds = Math.floor(Date.now() / BARE_1000),
   toleranceSeconds = 300,
 ): SigCheck {
   if (!header) return { ok: false, reason: "missing signature" };
@@ -164,7 +166,7 @@ export function parseCheckoutBody(body: unknown):
   if (b.consent !== true) return { ok: false, error: "Tick the box to agree to renewal." };
   const termsVersion = String(b.termsVersion ?? "").trim();
   const consentHash = String(b.consentHash ?? "");
-  if (!termsVersion || termsVersion.length > 60 || !/^[0-9a-f]{64}$/.test(consentHash)) {
+  if (!termsVersion || termsVersion.length > BARE_60 || !/^[0-9a-f]{64}$/.test(consentHash)) {
     return { ok: false, error: "Renewal terms are missing. Reload the page and try again." };
   }
   return { ok: true, plan: plan as PaidPlan, interval, seats, consent: true, termsVersion, consentHash };

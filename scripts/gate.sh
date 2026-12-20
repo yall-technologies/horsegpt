@@ -50,6 +50,10 @@ run "pinned-apps-guard" python3 "$ROOT/scripts/pinned_apps_guard.py"
 run "language-law" python3 "$ROOT/scripts/language_law.py"
 run "no-md-files" bash -c "cd \"$ROOT\" && python3 scripts/no_md.py"
 run "sharding" python3 "$ROOT/scripts/shard_check.py"
+run "new-table-guard" python3 "$ROOT/scripts/starter/new_table_guard.py"
+run "guard-rows-test" python3 "$ROOT/scripts/starter/guard_rows_test.py"
+run "proof-open" python3 "$ROOT/scripts/starter/proof_open.py"
+run "hook-block-test" python3 "$ROOT/scripts/hooks/hook_block_test.py"
 run "bare-numbers" node scripts/magic-numbers.mjs
 run "line-law-py-sh" python3 "$ROOT/scripts/line_law.py"
 run "weakening-scan" weakening_scan

@@ -1,0 +1,44 @@
+# Where rules, hooks, and policies actually live. Instruction files advise. Hooks and CI lock.
+found:
+  - path: .cursor/hooks.json
+    kind: cursor-project-hook
+    locks: Cursor agents in this repo
+  - path: ~/.cursor/hooks.json
+    kind: cursor-user-hook
+    locks: nothing now; the file is empty
+  - path: .claude/settings.json
+    kind: claude-project-deny
+    locks: Claude Code in this repo, by deny list only
+  - path: ~/.claude/settings.json
+    kind: claude-user-hook
+    locks: Claude Code writes through script-freeze-gate.py
+  - path: ~/.claude/CLAUDE.md
+    kind: instruction
+    locks: nothing; it points at the shared rulebook
+  - path: ~/.claude/start-here/ABOUT-KINNON.md
+    kind: shared-rulebook
+    locks: nothing; every AI is told to read it
+  - path: ~/.claude/start-here/INDEX.md
+    kind: shared-index
+    locks: nothing; it catalogs instruction files
+  - path: ~/.grok/runtime/AGENTS.md
+    kind: instruction
+    locks: nothing; it points at the shared rulebook
+  - path: web/AGENTS.md
+    kind: generated
+    locks: nothing; Next.js writes it and git ignores it
+  - path: scripts/gate.sh
+    kind: checker
+    locks: any worker, once git hooks or CI require it
+  - path: .github/workflows/gate.yml
+    kind: ci
+    locks: pull requests after gate is a required check
+  - path: .blueprint/playbooks/lock.yaml
+    kind: playbook-lock
+    locks: playbook hashes on the PR 29 branch; missing on this branch
+universal:
+  - Clone copies the lock pack into the new project.
+  - Install .githooks into .git/hooks.
+  - Point Cursor and Claude project hooks at the same deny scripts.
+  - Require the gate check on the default branch.
+  - Keep instruction files as pointers. Do not treat them as the lock.

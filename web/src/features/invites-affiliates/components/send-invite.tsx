@@ -10,6 +10,7 @@ import { US, formatPhone, isE164, normalizePhone } from "@features/accounts-sign
 // "Send them their invite" on a person who isn't on HorseGPT yet. Adding them by name sends nothing; this does.
 // The link is made for their email (cell numbers too once text sign-in is on). Each button says what it really does,
 // and the invite counts as sent only when HorseGPT emailed it or the owner copied, texted or shared it.
+const BARE_60 = 60;
 export function SendInvite({ who, what, startEmail = "", phoneOn = false }: { who: string; what: string; startEmail?: string; phoneOn?: boolean }) {
   const [s, action, pending] = useActionState<InviteState, FormData>(makeInvite, {});
   const [cell, setCell] = useState("");
@@ -43,7 +44,7 @@ export function SendInvite({ who, what, startEmail = "", phoneOn = false }: { wh
       <h2 id="send-inv-h" className="text-[18px]">Send {who} their invite</h2>
       {!s.link && (
         <form action={action} className="grid gap-4" noValidate>
-          <input type="hidden" name="label" value={`${who} · ${what}`.slice(0, 60)} />
+          <input type="hidden" name="label" value={`${who} · ${what}`.slice(0, BARE_60)} />
           {s.error && <p role="alert" className="error-box">{s.error}</p>}
           <div className="field">
             <label htmlFor="inv-email">{phoneOn ? "Their email or cell number" : "Their email"}</label>

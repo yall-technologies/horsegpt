@@ -3,13 +3,15 @@ import type { ReactNode } from "react";
 import { Badge, Icon, type IconName } from "@core/ui";
 import { cx } from "@core/ui/cx";
 
+const BARE_4 = 4;
+const BARE_10 = 10;
 export const when = (s: string | null | undefined) =>
   s ? new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" }) : "—";
 export const day = (s: string | null | undefined) =>
-  s ? new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: s.length === 10 ? "UTC" : "America/Chicago" }) : "—";
+  s ? new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: s.length === BARE_10 ? "UTC" : "America/Chicago" }) : "—";
 export const num = (n: number | null | undefined) => (n == null ? "—" : n.toLocaleString("en-US"));
 export const usd = (cents: number | null | undefined) =>
-  cents == null ? "—" : (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: cents < 100 ? 4 : 2 });
+  cents == null ? "—" : (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: cents < 100 ? BARE_4 : 2 });
 
 // A table, or a list of cards on a phone. Rows wrap; long text breaks instead of pushing the page wide.
 export function DataTable({ caption, head, children }: { caption: string; head: string[]; children: ReactNode }) {

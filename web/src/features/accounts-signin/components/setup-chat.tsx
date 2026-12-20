@@ -13,6 +13,8 @@ import { ProfilePanel } from "./setup-profile-panel";
 import { Review } from "./setup-review";
 import { SaveBox } from "./setup-save-box";
 
+const BARE_3 = 3;
+const BARE_120 = 120;
 type Turn = { id: string; ask: string; answer: string | null };
 
 type Props = { firstName: string; lastName: string; town: string | null; state: string | null; roles: RoleKey[]; initial: Answers };
@@ -103,7 +105,7 @@ export function SetupChat(p: Props) {
   }
   function onType(e: FormEvent) {
     e.preventDefault();
-    const text = typed.trim().slice(0, 120);
+    const text = typed.trim().slice(0, BARE_120);
     if (!q || !text) return;
     if (q.multi) return nextMulti();
     commit(q, text);
@@ -169,7 +171,7 @@ export function SetupChat(p: Props) {
           <summary className="flex min-h-[64px] cursor-pointer list-none items-center gap-3 px-4 py-2">
             <span className="min-w-0 flex-1">
               <span className="block font-bold">Your profile · <span className="tabular-nums">{filled}</span> filled in</span>
-              <span className="block truncate text-[15px] text-muted">{sections.flatMap((s) => s.rows.map(([, v]) => v)).filter((v) => v && v !== "Add later").slice(0, 3).join(" · ")}</span>
+              <span className="block truncate text-[15px] text-muted">{sections.flatMap((s) => s.rows.map(([, v]) => v)).filter((v) => v && v !== "Add later").slice(0, BARE_3).join(" · ")}</span>
             </span>
             <Icon name="chevronDown" className="transition-transform group-open:rotate-180" />
           </summary>

@@ -5,14 +5,16 @@ import { aiUsage, configuredModels, listRuns, monthToDateUsd } from "../server/a
 import { Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { DataTable, FilterLinks, NotOnYet, Section, StatTile, day, num, td, usd } from "./bits";
 
+const BARE_30 = 30;
+const BARE_50 = 50;
 export const metadata: Metadata = { title: "AI and cost (admin)" };
 const RANGES = [["7", "7 days"], ["30", "30 days"], ["90", "90 days"]] as const;
 
 export async function AiCost({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   await requireAdmin();
   const { days: raw = "30" } = await searchParams;
-  const days = RANGES.some(([k]) => k === raw) ? Number(raw) : 30;
-  const [{ usage, top, capUsd }, runs, mtd] = await Promise.all([aiUsage(days), listRuns(50), monthToDateUsd()]);
+  const days = RANGES.some(([k]) => k === raw) ? Number(raw) : BARE_30;
+  const [{ usage, top, capUsd }, runs, mtd] = await Promise.all([aiUsage(days), listRuns(BARE_50), monthToDateUsd()]);
   const models = configuredModels();
   const cap = capUsd ?? models.capUsd; // the admin setting first, then AI_MONTHLY_CAP_USD, then 500
   const byModel = new Map<string, { calls: number; tin: number; tout: number; cents: number }>();

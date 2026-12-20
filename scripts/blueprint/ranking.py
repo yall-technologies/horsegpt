@@ -232,6 +232,15 @@ APPS: dict[str, dict] = {
         top=("Free trial", 67),
         why="6 plans by Stripe; money path not proven; test mode.",
     ),
+    "admin-studio": dict(
+        kind="platform",
+        kinnon=5,
+        demand=3,
+        risk=4,
+        needed=4,
+        top=("Build control", 20),
+        why="Ask ledger, switches and rule modes as rows.",
+    ),
     "admin-support": dict(
         kind="platform",
         kinnon=3,

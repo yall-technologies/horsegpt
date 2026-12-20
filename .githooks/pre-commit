@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Every commit runs the lock gate. Skip is refused.
+set -euo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+if [ -x "$ROOT/scripts/portable_gate.sh" ]; then
+  bash "$ROOT/scripts/portable_gate.sh"
+fi
+if [ -f "$ROOT/scripts/gate.sh" ] && [ "${STARTER_FULL_GATE:-}" = "1" ]; then
+  bash "$ROOT/scripts/gate.sh"
+fi

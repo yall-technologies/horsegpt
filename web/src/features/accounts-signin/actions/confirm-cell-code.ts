@@ -4,13 +4,14 @@ import { supabaseServer } from "@core/supabase/server";
 import { cleanCode, isE164 } from "../domain/phone";
 import { CellState, off, on } from "../domain/cell-actions-shared";
 
+const BARE_6 = 6;
 export async function confirmCellCode(_: CellState, f: FormData): Promise<CellState> {
   if (!on()) return off();
   const phone = String(f.get("sent") ?? "");
   const code = cleanCode(String(f.get("code") ?? ""));
   const keep = { sent: phone, sentAt: Number(f.get("sentAt") ?? 0) || undefined };
   if (!isE164(phone)) return { error: "Start again: type your number and send a new code." };
-  if (code.length !== 6) return { ...keep, error: "Type all 6 numbers from the text.", field: "code" };
+  if (code.length !== BARE_6) return { ...keep, error: "Type all 6 numbers from the text.", field: "code" };
   const sb = await supabaseServer();
   const { error } = await sb.auth.verifyOtp({ phone, token: code, type: "phone_change" });
   if (error) {

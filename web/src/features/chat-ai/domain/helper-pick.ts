@@ -5,6 +5,8 @@ import { HELPER_QUESTIONS, URGENT_AREAS, fillName, type HorseFacts } from "./hel
 
 // Picks what a helper asks next, from what is on file. Pure: the screens pass in the data.
 
+const BARE_6 = 6;
+const BARE_14 = 14;
 type HorseLite = { id: string; name: string; barnName: string | null; sex: string | null };
 type RecordLite = { animalId: string | null; kind: string; details: { product?: string } };
 type ItemLite = { id: string; animalId: string | null; area: AreaSlug; kind: string; title: string; on: string; next: boolean };
@@ -60,11 +62,11 @@ export function pickPrompts(p: {
   area?: AreaSlug | null; horses: HorseLite[]; records: RecordLite[]; items: ItemLite[]; answers: AnswerLite[];
   today: string; limit?: number; horseId?: string | null;
 }): HelperPrompt[] {
-  const limit = p.limit ?? 6;
+  const limit = p.limit ?? BARE_6;
   const done = new Set(p.answers.map((a) => answeredKey(a.questionKey, a.animalId)));
   const horses = p.horseId ? p.horses.filter((h) => h.id === p.horseId) : p.horses;
   const items = p.area ? p.items.filter((i) => i.area === p.area) : p.items;
-  const out: HelperPrompt[] = duePrompts(p.horseId ? items.filter((i) => i.animalId === p.horseId) : items, p.horses, p.today, done, 14);
+  const out: HelperPrompt[] = duePrompts(p.horseId ? items.filter((i) => i.animalId === p.horseId) : items, p.horses, p.today, done, BARE_14);
 
   const order: AreaSlug[] = p.area ? [p.area] : [...URGENT_AREAS, ...AREAS.map((a) => a.slug).filter((s) => !URGENT_AREAS.includes(s))];
   for (const area of order) {

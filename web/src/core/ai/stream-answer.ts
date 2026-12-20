@@ -7,6 +7,7 @@ import { NoModelAvailable, charsIn, slots, FIRST_CHUNK_MS } from "./models";
 import { routeOf, toolsStopAt, type AnswerOpts } from "./answer-opts";
 import { liveDials } from "./live-dials";
 
+const BARE_120 = 120;
 export type AnswerEvent =
   | { type: "step" } // a new model step starts: text from earlier steps was only thinking out loud
   | { type: "text"; text: string }
@@ -44,7 +45,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         else if (part.type === "text-delta") { if (part.text) { wrote = true; outLen += part.text.length; yield { type: "text", text: part.text }; } }
         else if (part.type === "tool-call") yield { type: "tool", name: part.toolName };
         else if (part.type === "tool-result") yield { type: "tool-done", name: part.toolName };
-        else if (part.type === "tool-error") { trace.push(`${part.toolName}:error:${String((part.error as Error)?.message ?? part.error).slice(0, 120)}`); yield { type: "tool-done", name: part.toolName }; }
+        else if (part.type === "tool-error") { trace.push(`${part.toolName}:error:${String((part.error as Error)?.message ?? part.error).slice(0, BARE_120)}`); yield { type: "tool-done", name: part.toolName }; }
         else if (part.type === "finish-step") trace.push(`step:${part.finishReason}`);
         else if (part.type === "error") throw part.error instanceof Error ? part.error : new Error(String(part.error));
       }

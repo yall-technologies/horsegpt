@@ -11,6 +11,7 @@ import { getMe } from "@core/supabase/server";
 // The invoice is read with the member's own sign-in, so row-level security only lets them pay their own. Lines come from invoice_lines;
 // the session metadata says kind=barn_invoice and the invoice id, and the webhook (app/api/stripe/webhook) marks it paid after
 // checking the amount. Test mode: the money goes to HorseGPT's own Stripe test account. Paying barn owners directly needs Stripe Connect.
+const BARE_3_600_000 = 3_600_000;
 export async function invoiceCheckoutRoute(req: Request) {
   const origin = safeOrigin(req.url, process.env.APP_ORIGIN);
   const back = (q: string) => NextResponse.redirect(new URL(`/money/bills?${q}`, origin), 303);
@@ -28,7 +29,7 @@ export async function invoiceCheckoutRoute(req: Request) {
   );
   if (!params) return back("problem=empty");
   try {
-    const session = await stripe<{ id: string; url: string | null }>("POST", "/checkout/sessions", params, `hg-barn-invoice-${inv.id}-${inv.totalCents}-${Math.floor(Date.now() / 3_600_000)}`);
+    const session = await stripe<{ id: string; url: string | null }>("POST", "/checkout/sessions", params, `hg-barn-invoice-${inv.id}-${inv.totalCents}-${Math.floor(Date.now() / BARE_3_600_000)}`);
     if (!session.url) return back("problem=failed");
     return NextResponse.redirect(session.url, 303);
   } catch (e) {

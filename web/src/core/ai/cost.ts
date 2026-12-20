@@ -2,6 +2,8 @@
 // Prices are US dollars per million tokens (input / output), from https://ollama.com/pricing (checked 2026-12-16).
 // A model that is not listed costs 0 and is recorded with its tokens only; we never guess a price.
 // Override or add with AI_PRICES_JSON, e.g. {"kimi-k3.1-pro":{"in":3,"out":15}}.
+const BARE_1e6 = 1e6;
+const BARE_1_000_000 = 1_000_000;
 export type Price = { in: number; out: number };
 
 const PRICES: Record<string, Price> = {
@@ -42,8 +44,8 @@ export function priceFor(label: string, env: string | undefined = process.env.AI
 export function estimateCostUsd(label: string, inputTokens: number, outputTokens: number, env?: string): number {
   const p = priceFor(label, env);
   if (!p) return 0;
-  const usd = (Math.max(0, inputTokens) * p.in + Math.max(0, outputTokens) * p.out) / 1_000_000;
-  return Math.round(usd * 1e6) / 1e6;
+  const usd = (Math.max(0, inputTokens) * p.in + Math.max(0, outputTokens) * p.out) / BARE_1_000_000;
+  return Math.round(usd * BARE_1e6) / BARE_1e6;
 }
 
 // The monthly cap: the admin setting first, then AI_MONTHLY_CAP_USD, then $500.

@@ -5,6 +5,12 @@
 // Every price below comes from the HorseGPT sources sheet (US App Store or the vendor's own pricing page,
 // checked Dec 16, 2026). Do not add, round or estimate prices here: change the sheet first, then this file.
 
+const BARE_12 = 12;
+const BARE_199 = 199;
+const BARE_299 = 299;
+const BARE_499 = 499;
+const BARE_600 = 600;
+const BARE_1999 = 1999;
 export const SOURCES_SHEET_URL =
   "https://docs.google.com/spreadsheets/d/1WPToRo4LrG5YbuxZ82Ge1c5vXEPwKPNU2F4NyJkKuuk/edit";
 export const PRICES_CHECKED = "prices checked Dec 16, 2026";
@@ -34,20 +40,20 @@ const src = (vendor: string, url: string) => ({ sourceName: vendor, sourceChecke
 
 export const REPLACES: readonly ReplaceItem[] = [
   { key: "results", category: "Show and race results", app: "Equibase Today's Racing", plan: "Premium",
-    monthlyCents: 299, yearlyCents: 299 * 12, note: "For rodeo results the cheapest option is $4.99 a month (for example Apex Roper Pro).",
+    monthlyCents: 299, yearlyCents: BARE_299 * BARE_12, note: "For rodeo results the cheapest option is $4.99 a month (for example Apex Roper Pro).",
     ...src("Equibase", "https://apps.apple.com/us/app/equibase/id453573402") },
   { key: "pedigree", category: "Pedigrees", app: "Sirely", plan: "My Horses",
     monthlyCents: 333, yearlyCents: 4000, note: "Sold by the year: $40 a year.", ...src("Sirely", "https://sirelyequine.com/#pricing") },
   { key: "barn", category: "Barn care records", app: "Stable Secretary", plan: "Go! Personal",
-    monthlyCents: 199, yearlyCents: 199 * 12, ...src("Stable Secretary", "https://stablesecretary.com/stablesecretary-go-plans/") },
+    monthlyCents: 199, yearlyCents: BARE_199 * BARE_12, ...src("Stable Secretary", "https://stablesecretary.com/stablesecretary-go-plans/") },
   { key: "calendar", category: "Calendar and to-dos", app: "Trello", plan: "Standard",
-    monthlyCents: 600, yearlyCents: 600 * 12, ...src("Trello", "https://trello.com/pricing") },
+    monthlyCents: 600, yearlyCents: BARE_600 * BARE_12, ...src("Trello", "https://trello.com/pricing") },
   { key: "events", category: "Event entries", app: "Showing Mobile", plan: "Fan",
-    monthlyCents: 499, yearlyCents: 499 * 12, ...src("Showing Mobile", "https://apps.apple.com/us/app/showing-mobile/id6762475258") },
+    monthlyCents: 499, yearlyCents: BARE_499 * BARE_12, ...src("Showing Mobile", "https://apps.apple.com/us/app/showing-mobile/id6762475258") },
   { key: "social", category: "Horse social network", app: "Lead Change", plan: "Premium",
-    monthlyCents: 1999, yearlyCents: 1999 * 12, ...src("Lead Change", "https://apps.apple.com/us/app/lead-change/id6775166734") },
+    monthlyCents: 1999, yearlyCents: BARE_1999 * BARE_12, ...src("Lead Change", "https://apps.apple.com/us/app/lead-change/id6775166734") },
   { key: "chat", category: "AI chat", app: "Gemini", plan: "AI Plus",
-    monthlyCents: 499, yearlyCents: 499 * 12, note: "ChatGPT Plus is $19.99 a month on the App Store.", ...src("Gemini", "https://gemini.google/subscriptions/") },
+    monthlyCents: 499, yearlyCents: BARE_499 * BARE_12, note: "ChatGPT Plus is $19.99 a month on the App Store.", ...src("Gemini", "https://gemini.google/subscriptions/") },
 ];
 
 export function totalMonthlyCents(items: readonly ReplaceItem[] = REPLACES): number {

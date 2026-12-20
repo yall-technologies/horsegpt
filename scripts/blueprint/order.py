@@ -31,6 +31,7 @@ PHASES: list[tuple[str, str, list[str]]] = [
         "5 Business and sport",
         "Ranked 16 to 24.",
         [
+            "admin-studio",
             "admin-support",
             "marketplace",
             "video-ai",
@@ -118,6 +119,10 @@ DONE: dict[str, str] = {
         " Drift: its 2 server functions (invite-mailer, commission-events) are still not deployed"
         " and stay in web/supabase/functions."
         " The record 'Link to' picker (links) was mis-filed here and moved to uploads-documents."
+    ),
+    "admin-studio": (
+        "built Dec 20, 2026: web/src/features/admin-studio (asks, feature_flags switches, rule modes);"
+        " UUID ask ledger in 20261220010000; admin.horsegpt.com serves this board."
     ),
     "admin-support": (
         "refactored Dec 19, 2026: web/src/features/admin-support (admin board, member support, analytics,"

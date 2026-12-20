@@ -8,11 +8,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import importlib.util
+
 import yaml
 
 HERE = Path(__file__).parent
-sys.path.insert(0, str(HERE))
-import db_guard
+_spec = importlib.util.spec_from_file_location("db_guard", HERE / "db_guard.py")
+if _spec is None or _spec.loader is None:
+    raise RuntimeError("could not load scripts/db_guard.py")
+db_guard = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(db_guard)
 
 WORKFLOW = HERE.parent / ".github/workflows/db-apply.yml"
 OWNER = "yall-technologies"
@@ -95,7 +100,8 @@ class Guard(unittest.TestCase):
     def test_source_ref_is_main_or_the_bundles_own_branch(self) -> None:
         self.refused("must be main", SOURCE_REF="wip/phase2-chat-ai")  # bundle names no branch
         self.refused("must be main", SOURCE_REF="")
-        (self.dir / f"{NAME}.yaml").write_text(BUNDLE.replace("apply_in_order", "branch: wip/phase2-chat-ai\napply_in_order"))
+        branched = BUNDLE.replace("apply_in_order", "branch: wip/phase2-chat-ai\napply_in_order")
+        (self.dir / f"{NAME}.yaml").write_text(branched)
         self.assertEqual(db_guard.main({**self.env, "SOURCE_REF": "wip/phase2-chat-ai"}), 0)
         self.assertEqual(db_guard.main({**self.env, "SOURCE_REF": "main"}), 0)
         self.refused("must be main", SOURCE_REF="some/other-branch")
@@ -103,7 +109,13 @@ class Guard(unittest.TestCase):
 
     def test_command_line_refusal_exits_1(self) -> None:
         env = {**self.env, "GITHUB_ACTOR": "someone-else", "PATH": "/usr/bin:/bin"}
-        r = subprocess.run([sys.executable, str(HERE / "db_guard.py")], env=env, capture_output=True, text=True, check=False)
+        r = subprocess.run(
+            [sys.executable, str(HERE / "db_guard.py")],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
         self.assertEqual(r.returncode, 1)
         self.assertIn("REFUSED", r.stderr)
 

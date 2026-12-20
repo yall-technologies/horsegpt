@@ -14,6 +14,13 @@ export async function proxy(request: NextRequest) {
   if (process.env.VERCEL_ENV === "production" && !PROD_HOSTS.has(host)) return new NextResponse("Not found", { status: 404 });
   const path = pathForHost(host, request.nextUrl.pathname);
   const rewriteAdminRoot = host === ADMIN_HOST && request.nextUrl.pathname === "/";
+  const productAdmin = /^\/admin\/(members|invites|reports|claims|same-names|support|support-replies|data-requests|business|directory|wiki|sport-results|visibility|knowledge|answer-test)(\/|$)/;
+  if (host === ADMIN_HOST && productAdmin.test(path)) {
+    const to = request.nextUrl.clone();
+    to.host = "horsegpt.com";
+    to.protocol = "https:";
+    return NextResponse.redirect(to);
+  }
   const cookieOptions = authCookieOptions(host);
   const pass = () => rewriteAdminRoot
     ? NextResponse.rewrite(new URL("/admin", request.url), { request })
