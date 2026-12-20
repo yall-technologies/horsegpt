@@ -20,7 +20,8 @@ export const STUDIO_SECTIONS = [
 
 export function StudioTabs() {
   const path = usePathname();
-  const current = [...STUDIO_SECTIONS].reverse().find((s) => path === s.href || (s.href !== "/admin" && path.startsWith(s.href + "/")))?.href ?? "/admin";
+  const studioPath = path.startsWith("/studio") ? path.replace(/^\/studio/, "/admin") : path;
+  const current = [...STUDIO_SECTIONS].reverse().find((s) => studioPath === s.href || (s.href !== "/admin" && studioPath.startsWith(s.href + "/")))?.href ?? "/admin";
   return (
     <nav aria-label="Admin Studio sections" className="-mx-1 mb-5 border-b border-line">
       <ul className="flex flex-wrap gap-x-1 px-1">

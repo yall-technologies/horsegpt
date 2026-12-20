@@ -41,9 +41,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(to);
   }
   const cookieOptions = authCookieOptions(host);
-  const pass = () => studioRewrite
-    ? NextResponse.rewrite(new URL(studioRewrite, request.url), { request })
-    : NextResponse.next({ request });
+  const pass = () => {
+    if (!studioRewrite) return NextResponse.next({ request });
+    const to = new URL(studioRewrite, request.url);
+    to.search = request.nextUrl.search;
+    return NextResponse.rewrite(to, { request });
+  };
   let response = pass();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

@@ -1,5 +1,7 @@
 // English words for the screens that can be shown in another language. Keys are grouped by screen.
 // {name} marks a value filled in at run time. Add the same key to es.ts (TypeScript checks it).
+import { enRoadmap } from "@core/i18n/en-roadmap";
+
 export const en = {
   // App shell (sidebar, tab bar, top bar)
   "shell.newChat": "New chat",
@@ -227,6 +229,7 @@ export const en = {
   "registry.saveOff": "The edit registry isn't switched on yet.",
   "registry.saveFail": "The edit id didn't save. Try again.",
   "registry.saved": "Edit id saved.",
+  ...enRoadmap,
 } as const;
 
 export type Key = keyof typeof en;

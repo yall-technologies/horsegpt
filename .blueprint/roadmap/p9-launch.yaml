@@ -1,0 +1,10 @@
+# Roadmap P9: Launch. One line per item. Edit only through the roadmap-change playbook
+# (change request + PR + Kinnon's yes). Loaded into horsegpt.roadmap_items by scripts/roadmap/roadmap_sql.py.
+phase: {id: P9, title: "Launch"}
+items:
+  - {id: E-9-01, kind: epic, order: 19001, parallel_group: lane-road, lane: road, title: Launch, status: todo, state: not_started}
+  - {id: S-9-01-01, kind: story, parent: E-9-01, order: 19002, parallel_group: lane-road, lane: road, title: All 176 walkthrough items closed, status: todo, state: not_started, owner: Claude, steps: [], template_key: s, evidence: []}
+  - {id: S-9-01-02, kind: story, parent: E-9-01, order: 19003, parallel_group: lane-road, lane: road, title: No open stop-ships, status: todo, state: not_started, owner: Claude, steps: [], template_key: s, evidence: []}
+  - {id: S-9-01-03, kind: story, parent: E-9-01, order: 19004, parallel_group: lane-road, lane: road, title: Inspector project verifies everything, status: todo, state: not_started, owner: Claude, steps: [], template_key: s, evidence: []}
+  - {id: S-9-01-04, kind: story, parent: E-9-01, order: 19005, parallel_group: lane-road, lane: road, title: Kinnon runs it on his phone, status: todo, state: not_started, owner: Kinnon, steps: [], template_key: s, evidence: []}
+  - {id: S-9-01-05, kind: story, parent: E-9-01, order: 19006, parallel_group: lane-road, lane: road, title: Invite-only opening, status: todo, state: not_started, owner: Kinnon, steps: [], template_key: s, evidence: []}

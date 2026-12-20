@@ -1,0 +1,54 @@
+# HorseGPT roadmap: the one ordered list of everything Kinnon has asked for (Dec 19 2026, v1).
+# People read it in the tracker "HorseGPT wave 1 checklist", tabs Roadmap and Phase P0..P9 / Data lane.
+# The order gate (playbook thread) and the continuous builder read these files. Nothing is "later" unless Kinnon parks it.
+version: 1
+built: "2026-12-19T18:40:00Z"
+checked_against: {main: bb4fc4b, live_site: bb4fc4b, database_list: "21 entries = 21 files"}
+tracker: 1eT0clrDKSzz733vIWiwTCdvKmu-yGj2ks0GfZC47lUU
+database_table: horsegpt.roadmap_items
+change_process: roadmap-change   # .blueprint/playbooks/roadmap-change.yaml (RC-1..RC-6): change request + PR + Kinnon's yes, logged
+files: [p0-road-process-plans, p1-shared-foundation, p2-front-door, p3-horses-results-people, p4-daily-use,
+        p5-business-sport, p6-helpers, p7-app-store, p8-launch-hardening, p9-launch, pd-data-lane]
+ids:
+  phase: "P0..P9, PD (data lane)"
+  epic: "E-<phase>-<nn>, e.g. E-3-02"
+  story: "S-<phase>-<nn>-<nn>, e.g. S-3-02-04"
+  order: "whole number, unique across every file; lower runs first"
+max_active_threads: 3   # the 3-sessions-at-once rule; the order gate counts doing stories by their thread
+status:   # what the order gate reads
+  todo: not being worked right now (not started, or started and waiting for join-up, the inspector or a thread)
+  doing: a live thread is working on it right now (stories only; epics never count)
+  done: live on horsegpt.com from main with its database changes applied (or, for plans and docs, delivered)
+  blocked: waiting on Kinnon or on another item
+state:    # the honest picture people read; maps to the statuses it may have
+  live: done
+  delivered: done
+  built_not_live: [doing, todo]
+  in_progress: [doing, todo]
+  not_started: todo
+  waiting_kinnon: blocked
+lanes:    # the three lanes in the project rules, plus the data and process work that serves them
+  road: "Road to live, then launch hardening (P0, P8, P9). First priority."
+  planning: "Plans and specs. No app is rebuilt until its row exists and Kinnon has seen it."
+  rebuild: "Mini-apps phase by phase (P1-P7)."
+  data: "Pulls, loads, records, matching (PD)."
+  process: "Playbooks, proof, dead ends, this roadmap, the continuous builder."
+order_rule: >-
+  Each lane is its own queue. A pull request, change file or load must name a story id (roadmap_item) in its proof record.
+  It may run only if that story is doing, or is the lowest-order story in its lane that is not done, or shares a
+  parallel_group with one of those. At most 3 sessions build at once (project rules). Groups named wave-<n> are one
+  phase's build tracks; wave-<n>-release is that phase's join-up, inspector, merge, database apply, proof on phone and
+  laptop, and Kinnon's check-off. wave-3b is the parity round for apps that went live in Phases 1 and 2.
+app_template: [spec, move, rules, parity, walk, dead, admin, telemetry, stress, join, inspect, ship, prove, approve]
+sources:
+  memory: "project memory topics (code-law-refactor, phase2-loop, phase3-track-a/b/c, app-audits, site-pulls, ...)"
+  refactor_plan: 15gtxg-Rkno4XFQBrxO3wWyBe-UeFqVKYAX4yQQ1_ZP0
+  app_specs_and_audits: 1P0i4n4S27YQZrkci_mHOhf89ie0oL4oktoatjXk8fVM
+  gap_check_16_modules: 1kcF8-GfMonIKl_Xub-yyl7wjIj_85_p1PoZLVlH31fY
+  mini_app_index_sheet: 1VNgknQOJduXxYN16608oU5Bi3IXNx0E9WawTl9piUtE
+  walkthrough_details: "mini-app index sheet, tab Walkthrough details (317 rows)"
+  data_census_load_plan: 1GqkkiQRYlAomN7VE6Tiuj7cBzbgVi2DiuQ437HPszvw
+  uploads_spec: 1h8oLFdTeaeTPVF6Hbp1daEOHY17yxKRTq3duQ2R3U6A
+  matching_pack: ".blueprint/matching (PR 27)"
+  complete_records_plan: 100igKwDuxhLjOXzi2KdxMB8_GLt-_UauF5DMVVX99cs
+  tracker_audit: "tracker tab Audit Dec 18"

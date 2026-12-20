@@ -1,0 +1,25 @@
+playbook: roadmap-change
+playbook_hash: 4132ba8b9d5b1d1cc80fd2acc955dcce109f4d1c67a463a75398335390333151
+subject:
+  kind: pr
+  ref: feat/s-0-04-01-roadmap-tracker-tabs
+roadmap_item: S-0-04-01
+steps:
+  RC-1:
+    status: done
+    evidence:
+    - kind: audit_row
+      ref: local proof DB change_requests id 8606f92f-e0d8-4b44-ade4-afc90289be08 proposed restore of .blueprint/roadmap plus S-0-04-99; live Supabase host did not resolve in this environment
+    - kind: spec_link
+      ref: git-tag:archive/blueprint/roadmap-20261219
+  RC-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "python3 scripts/playbook/template_check.py and python3 scripts/roadmap_tracker_parity.py: 0 problems; YAML phases and item ids match the seed"
+    - kind: commit
+      ref: b75b41009602669e74c492489642d6078a8165c3
+  RC-3:
+    status: missing
+  RC-4:
+    status: missing

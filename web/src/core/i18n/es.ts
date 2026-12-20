@@ -1,4 +1,5 @@
 import type { Dict } from "@core/i18n/en";
+import { esRoadmap } from "@core/i18n/es-roadmap";
 
 // Spanish (Latin American, "tú"). Same keys as en.ts.
 export const es: Dict = {
@@ -220,6 +221,7 @@ export const es: Dict = {
   "registry.saveOff": "El registro de ediciones aún no está activo.",
   "registry.saveFail": "El id de edición no se guardó. Inténtalo de nuevo.",
   "registry.saved": "Id de edición guardado.",
+  ...esRoadmap,
 };
 
 // Navigation labels and top-bar titles, matched by their English words (nav.ts stays English).
