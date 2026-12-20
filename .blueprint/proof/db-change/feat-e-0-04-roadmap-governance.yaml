@@ -1,0 +1,36 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: feat/e-0-04-roadmap-governance
+roadmap_item: S-0-04-03
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: git-tag:archive/blueprint/roadmap-20261219 S-0-04-03 S-0-04-05
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261220170000_horsegpt_roadmap_change_requests.sql
+    - kind: gate_log
+      ref: add-only horsegpt.roadmap_change_requests with forced RLS and admin RPCs
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: rls_roadmap_change_requests.mjs covers member deny, admin create/list/decide
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: bundle web/supabase/bundles/20261220_roadmap_change_requests.yaml
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Admin Studio /studio/roadmap lists change requests through studio_list_roadmap_change_requests
+  DB-6:
+    status: missing

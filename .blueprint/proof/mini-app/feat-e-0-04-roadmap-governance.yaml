@@ -1,0 +1,59 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: feat/e-0-04-roadmap-governance
+roadmap_item: S-0-04-03
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: started from origin/main 857bbdfd6bec601670e87158ce8ab2fa0ad02014 after E-D-07 (#49)
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: admin-studio catalog row; roadmap S-0-04-03 S-0-04-04 S-0-04-05 lane=process
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: git-tag:archive/blueprint/roadmap-20261219
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: dbaa7f90de22b2d9cc50a5b4781277d6992af292
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: admin-studio doors unchanged; roadmap-change-requests.tsx stays under 300 lines
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: change-request approval lives in horsegpt.roadmap_change_requests rows, not hardcoded demo data
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: /studio/roadmap reads studio_list_roadmap_change_requests; create and decide RPCs have callers
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: Playwright studio-roadmap-changes.spec.ts covers sign-in, log request, RC-1..RC-6, and accept on phone and laptop
+  MA-9:
+    status: missing
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261220170000_horsegpt_roadmap_change_requests.sql
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing
