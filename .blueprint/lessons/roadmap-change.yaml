@@ -3,3 +3,4 @@
 lessons:
   - { at: "2026-12-20", from: "feat/s-0-04-01-roadmap-tracker-tabs", lesson: "main had no .blueprint/roadmap; restore the archive YAML and add seed-only S-0-04-99 so tracker tabs and YAML stay in parity with zero orphan items.", changes_step: "none" }
   - { at: "2026-12-20", from: "feat/s-0-04-02-roadmap-yaml", lesson: "Archive YAML statuses drift from live DONE_LIVE rows; sync done/live from the tracker and keep a schema validator in CI so ids, order, parents and parallel groups stay unique.", changes_step: "none" }
+  - { at: "2026-12-20", from: "feat/e-d-07-uuids-rulebook-pipeline", lesson: "After PR #48 merged, YAML S-0-04-02 still said doing/in_progress; sync it to done/live so the roadmap yaml check matches live DONE_LIVE.", changes_step: "none" }

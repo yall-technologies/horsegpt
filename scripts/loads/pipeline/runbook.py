@@ -1,0 +1,121 @@
+"""Read and check each site's runbook.yaml: the written steps, login, pull command and what a good pull looks like.
+
+Every site folder under scripts/loaders/ that has a pull script must have a runbook.yaml. Usage:
+python runbook.py --check   (exit 1 and list the problems when any runbook is missing or wrong)
+"""
+
+import dataclasses
+import datetime
+import os
+import sys
+
+import yaml
+
+LOADERS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+NOT_SITES = {"pipeline"}
+LOGINS = {"none", "own"}
+REQUIRED = ("slug", "name", "url", "login", "steps", "pull", "records", "expected_fields", "normal")
+
+
+@dataclasses.dataclass(frozen=True)
+class Runbook:
+    """One site's runbook. `records` is a path into the pull file such as 'rows.*' or 'classes.*.rows.*'."""
+
+    module_dir: str
+    slug: str
+    name: str
+    url: str
+    login: str
+    steps: tuple
+    pull_script: str
+    pull_args: tuple
+    resumable: bool
+    max_minutes: int
+    records: str
+    expected_fields: tuple
+    min_rows: int
+    sign_in_markers: tuple
+    block_markers: tuple
+    fix_login: str
+    after_load: tuple = ()
+
+    def args(self, today=None):
+        """Pull arguments with {year}, {last_year} and {next_year} filled in."""
+        year = (today or datetime.date.today()).year
+        names = {"year": year, "last_year": year - 1, "next_year": year + 1}
+        return [str(a).format(**names) for a in self.pull_args]
+
+
+def sites():
+    """Folders under scripts/loaders that hold a site's pull client."""
+    for name in sorted(os.listdir(LOADERS)):
+        path = os.path.join(LOADERS, name)
+        if name in NOT_SITES or not os.path.isdir(path):
+            continue
+        if any(f.startswith("pull") and f.endswith(".py") for f in os.listdir(path)):
+            yield name
+
+
+def problems(module_dir):
+    """Every problem with one site's runbook, in plain words; an empty list means it is good."""
+    path = os.path.join(LOADERS, module_dir, "runbook.yaml")
+    if not os.path.exists(path):
+        return [f"{module_dir}: no runbook.yaml"]
+    with open(path, encoding="utf-8") as fh:
+        data = yaml.safe_load(fh) or {}
+    found = [f"{module_dir}: missing {key}" for key in REQUIRED if key not in data]
+    if data.get("login") not in LOGINS:
+        found.append(f"{module_dir}: login must be one of {sorted(LOGINS)}")
+    pull = data.get("pull") or {}
+    script = pull.get("script", "pull.py")
+    if not os.path.exists(os.path.join(LOADERS, module_dir, script)):
+        found.append(f"{module_dir}: pull script {script} not found")
+    if not isinstance(data.get("steps"), list) or not data.get("steps"):
+        found.append(f"{module_dir}: steps must be a non-empty list")
+    for step in data.get("after_load") or ():
+        if not isinstance(step, dict) or not str(step.get("sql", "")).strip().lower().startswith("select "):
+            found.append(f"{module_dir}: each after_load step needs sql that starts with select")
+    if data.get("login") == "own" and not data.get("fix_login"):
+        found.append(f"{module_dir}: a login site needs fix_login (what the owner does when the login expires)")
+    return found
+
+
+def load(module_dir):
+    """The site's runbook; raises ValueError naming every problem when it is missing or wrong."""
+    found = problems(module_dir)
+    if found:
+        raise ValueError("; ".join(found))
+    with open(os.path.join(LOADERS, module_dir, "runbook.yaml"), encoding="utf-8") as fh:
+        data = yaml.safe_load(fh)
+    pull, normal, markers = data["pull"], data["normal"], data.get("markers") or {}
+    return Runbook(
+        module_dir=module_dir,
+        slug=data["slug"],
+        name=data["name"],
+        url=data["url"],
+        login=data["login"],
+        steps=tuple(data["steps"]),
+        pull_script=pull.get("script", "pull.py"),
+        pull_args=tuple(pull.get("args") or ()),
+        resumable=bool(pull.get("resumable", False)),
+        max_minutes=int(pull.get("max_minutes", 45)),
+        records=data["records"],
+        expected_fields=tuple(data["expected_fields"]),
+        min_rows=int(normal.get("min_rows", 1)),
+        sign_in_markers=tuple(m.lower() for m in markers.get("sign_in", ())),
+        block_markers=tuple(m.lower() for m in markers.get("blocked", ())),
+        fix_login=data.get("fix_login", ""),
+        after_load=tuple((step["sql"], bool(step.get("repeat", False))) for step in data.get("after_load") or ()),
+    )
+
+
+def main():
+    found = [p for site in sites() for p in problems(site)]
+    for line in found:
+        print(line, file=sys.stderr)
+    print(f"runbooks checked: {len(list(sites()))}, problems: {len(found)}")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main() if "--check" in sys.argv else 0)

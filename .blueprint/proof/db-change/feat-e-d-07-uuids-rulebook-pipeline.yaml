@@ -1,0 +1,36 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: feat/e-d-07-uuids-rulebook-pipeline
+roadmap_item: S-D-01-01
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: git-tag:archive/data/uuid-everywhere-20261219 git-tag:archive/data/rulebook-20261219
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261220160000_horsegpt_rulebook_studio.sql
+    - kind: gate_log
+      ref: add-only HorseGPT rulebook tables plus yalls-backend ident and rulebook files with undo
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: rls_rulebook.mjs covers member deny, admin read of WPRA/PRCA/BFA/BBR/USTRC/WSTR, and decide_org
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: bundle web/supabase/bundles/20261220_rulebook_studio.yaml
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Admin Studio /studio/rulebook reads every new horsegpt.rulebook_* table; review RPCs have callers
+  DB-6:
+    status: missing

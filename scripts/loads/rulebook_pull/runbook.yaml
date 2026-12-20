@@ -1,0 +1,24 @@
+# Runbook: pull each association's remaining rulebook into typed rule lines.
+slug: rulebook_pull
+name: Association rulebook pull
+url: https://horsegpt.com
+login: none
+steps:
+  - Read catalog.yaml (the official rulebook URLs already checked for /rules).
+  - Fetch each page once and keep sanctioning, circuit and incentive notes as typed lines.
+  - load.py writes those lines into rulebook.rules and refreshes association_books.
+pull:
+  script: pull.py
+  args: []
+  resumable: false
+  max_minutes: 20
+records: rows.*
+expected_fields: [abbrev, rule_kind, title]
+normal:
+  min_rows: 1
+markers:
+  sign_in: []
+  blocked: []
+fix_login: ""
+after_load:
+  - sql: "select rulebook.refresh_association_rules();"

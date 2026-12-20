@@ -1,0 +1,39 @@
+# Runbook: how association and incentive rule pages are re-checked, and what to do when one changes.
+slug: rulebook_watch
+name: Rulebook page watcher
+url: https://horsegpt.com
+login: none
+steps:
+  - Ask the database which rule pages are due (view rulebook.watch_due; each page every watch.every_days days).
+  - Read each page once. For a web page, hash its visible text; for a PDF or other file, hash its bytes.
+  - Write one JSON file; load.py adds one row per page to rulebook.page_checks.
+  - After the load, rulebook.process_page_checks() compares each hash with the last one. A changed page logs a
+    rulebook.changes row and one open rule_changed alert (a GitHub issue); a 404 or 410 raises rule_page_gone.
+  - Then every rulebook refresh step runs, so new orgs, programs, event tags, horse links and rules are picked up.
+  - When an alert opens, read the changed page, update the rule rows (barrel_db.incentive_rules_fees or the
+    program's own load), and mark the change reviewed in Admin Studio.
+pull:
+  script: pull.py
+  args: []
+  resumable: false
+  max_minutes: 40
+records: rows.*
+expected_fields: [url, checked_at]
+normal:
+  min_rows: 0
+markers:
+  sign_in: []
+  blocked: []
+fix_login: ""
+after_load:
+  - sql: "select rulebook.process_page_checks();"
+  - sql: "select rulebook.seed_orgs();"
+  - sql: "select rulebook.seed_programs();"
+  - sql: "select rulebook.link_programs();"
+  - sql: "select rulebook.refresh_next_mention();"
+    repeat: true
+  - sql: "select rulebook.refresh_system_events();"
+  - sql: "select rulebook.refresh_horses();"
+  - sql: "select rulebook.refresh_rules();"
+  - sql: "select rulebook.refresh_watch_list();"
+  - sql: "select rulebook.refresh_association_rules();"

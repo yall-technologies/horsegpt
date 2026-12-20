@@ -45,6 +45,7 @@ test("admin host rewrites public /admin paths onto the separate studio tree", ()
   assert.equal(studioPathForHost("admin.horsegpt.com", "/admin/asks"), "/studio/asks");
   assert.equal(studioPathForHost("horsegpt.com", "/admin"), null);
   assert.equal(studioPathForHost("localhost", "/admin/proof"), "/studio/proof");
+  assert.equal(studioPathForHost("localhost", "/admin/rulebook"), "/studio/rulebook");
   assert.equal(studioPathForHost("127.0.0.1", "/admin/builder"), "/studio/builder");
   assert.equal(studioPathForHost("localhost", "/admin/settings"), null);
   assert.equal(memberHostBlocksStudio("horsegpt.com", "/studio"), true);

@@ -1,0 +1,9 @@
+# Admin Studio rulebook screens, typed rule lines, and weekly page-check records.
+bundle: 20261220_rulebook_studio
+branch: feat/e-d-07-uuids-rulebook-pipeline
+after_live_entry: "20261220153000"
+apply_in_order:
+  - file: migrations/20261220160000_horsegpt_rulebook_studio.sql
+    does: Rulebook orgs, programs, links, typed rules, change feed, settings, watch pages and admin RPCs
+    undo: undo/UNDO_20261220160000_horsegpt_rulebook_studio.sql
+undo_in_order: [20261220160000]

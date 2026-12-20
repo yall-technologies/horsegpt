@@ -8,5 +8,6 @@ export { LocksPage, locksMetadata } from "./components/locks-page";
 export { ProofPage, proofMetadata } from "./components/proof-page";
 export { RegistryPage, registryMetadata } from "./components/registry-page";
 export { BuilderPage, builderMetadata } from "./components/builder-page";
+export { RulebookPage, rulebookMetadata } from "./components/rulebook-page";
 export { requireStudioAdmin, isStudioAdminNow } from "./server/require-studio-admin";
 export { isStudioRequest } from "./server/admin-host";
