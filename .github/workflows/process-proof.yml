@@ -51,6 +51,22 @@ jobs:
         env:
           SUPABASE_DB_URL_READONLY: ${{ secrets.SUPABASE_DB_URL_READONLY }}
 
+  roadmap:
+    name: roadmap yaml
+    if: github.event_name == 'pull_request'
+    runs-on: [self-hosted, linux, horsegpt]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: { fetch-depth: 0 }
+      - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+      - run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - run: python3 scripts/roadmap_yaml.py
+        env:
+          SUPABASE_DB_URL_READONLY: ${{ secrets.SUPABASE_DB_URL_READONLY }}
+      - run: python3 scripts/roadmap_yaml_test.py
+      - run: python3 scripts/roadmap_tracker_parity.py
+      - run: python3 scripts/roadmap_tracker_parity_test.py
+
   sync:
     name: proof records into the database
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

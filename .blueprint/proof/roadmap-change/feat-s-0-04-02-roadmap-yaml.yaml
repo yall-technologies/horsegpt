@@ -1,0 +1,25 @@
+playbook: roadmap-change
+playbook_hash: 4132ba8b9d5b1d1cc80fd2acc955dcce109f4d1c67a463a75398335390333151
+subject:
+  kind: pr
+  ref: feat/s-0-04-02-roadmap-yaml
+roadmap_item: S-0-04-02
+steps:
+  RC-1:
+    status: done
+    evidence:
+    - kind: audit_row
+      ref: local proof DB change_requests id 11a85514-927b-46da-9d8a-3f09116715c2 proposed canonical .blueprint/roadmap YAML for S-0-04-02; live Supabase host did not resolve in this environment
+    - kind: spec_link
+      ref: git-tag:archive/blueprint/roadmap-20261219
+  RC-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "python3 scripts/roadmap_yaml.py: 909 items, 67 epics, 842 stories, 35 done/live, 0 problems; python3 scripts/roadmap_tracker_parity.py: 0 problems"
+    - kind: commit
+      ref: b0da8a1b9bb73b19e0ad2e8687d107c91b3a6db4
+  RC-3:
+    status: missing
+  RC-4:
+    status: missing

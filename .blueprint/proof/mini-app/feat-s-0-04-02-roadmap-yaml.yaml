@@ -1,0 +1,57 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: feat/s-0-04-02-roadmap-yaml
+roadmap_item: S-0-04-02
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: started from origin/main 93a9e275096b9a4ec20444e0e41a01d227fb0a23; last commits include S-0-04-01 (#47) and S-0-02-02 (#46); live Supabase DNS failed here so order was checked on a local migrate of horsegpt.roadmap_items
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: admin-studio catalog row; roadmap S-0-04-02 APPROVED_FOR_BUILD lane=process
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: git-tag:archive/blueprint/roadmap-20261219
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: b0da8a1b9bb73b19e0ad2e8687d107c91b3a6db4
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "npm run lint && npm run typecheck: eslint and tsc green; studio-roadmap.spec.ts stays under 300 lines"
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: this PR adds click-through tests only; no new hardcoded phase list or story counts
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: /studio/roadmap overview and phase tabs covered by Playwright; python3 scripts/deadends/check.py --base origin/main held at ceiling 370
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: /opt/cursor/artifacts/roadmap-laptop-overview.png /opt/cursor/artifacts/roadmap-laptop-phase-p0.png /opt/cursor/artifacts/roadmap-phone-overview.png /opt/cursor/artifacts/roadmap-phone-phase-p0.png
+  MA-9:
+    status: missing
+  MA-10:
+    status: na
+    why: the PR has no database change file
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

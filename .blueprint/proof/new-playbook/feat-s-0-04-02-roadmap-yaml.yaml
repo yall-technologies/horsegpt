@@ -1,0 +1,28 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: feat/s-0-04-02-roadmap-yaml
+roadmap_item: S-0-04-02
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: S-0-04-02 needs a roadmap YAML schema validator; scripts/roadmap_yaml.py sits on scripts/*.py so new-playbook covers it
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "python3 scripts/playbook/template_check.py: 10 playbooks, 0 problems"
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: b0da8a1b9bb73b19e0ad2e8687d107c91b3a6db4
+    - kind: gate_log
+      ref: "python3 scripts/playbook/lock_tool.py check --base origin/main: 11 locked files, 0 problems"
+  NP-4:
+    status: missing
+  NP-5:
+    status: missing
