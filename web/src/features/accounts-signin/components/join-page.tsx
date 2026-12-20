@@ -6,6 +6,8 @@ import { JoinForm } from "./join-form";
 import { JoinPhoneForm, ResumeJoinForm } from "./join-phone-form";
 import { enabledProviders } from "../domain/providers";
 import { phoneCountries } from "@core/phone/live";
+import { resolveSmartLink } from "../services/resolve-smart-link";
+import { smartLinkHint } from "../services/smart-link-hint";
 
 const BARE_40 = 40;
 const MESSAGES: Record<string, string> = {
@@ -21,8 +23,15 @@ export async function JoinPage({ params, searchParams }: { params: Promise<{ cod
   const safe = decodeURIComponent(code).slice(0, BARE_40);
   const countries = await phoneCountries();
   const sb = await supabaseServer();
-  const { data: status, error } = await sb.rpc("invite_open", { p_code: safe });
+  const opened = await sb.rpc("invite_open", { p_code: safe });
+  const smart = opened.data === "ok" ? null : await resolveSmartLink(safe);
+  const status = opened.data === "ok" || smart?.status === "ok" ? "ok" : opened.data;
+  const error = opened.error;
   const preview = status === "ok" ? await getInvitePreview(safe) : { from: null, emailHint: null, phoneHint: null };
+  if (smart?.status === "ok") {
+    preview.phoneHint = await smartLinkHint(safe, safe, "phone");
+    preview.emailHint = await smartLinkHint(safe, safe, "email");
+  }
   // PHONE_SIGNIN=1: a cell number is the main ID. An invite sent to an email still opens the email form.
   const phone = process.env.PHONE_SIGNIN !== "0" && method !== "email" && !preview.emailHint;
   const footer = (

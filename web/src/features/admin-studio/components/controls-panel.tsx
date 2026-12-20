@@ -1,10 +1,10 @@
-import { listClaimQueue, listRoles, listSettingDefinitions, listWebhookDead, spineCatalog } from "../server/read-controls";
+import { listClaimQueue, listLayer8c, listRoles, listSettingDefinitions, listWebhookDead, spineCatalog } from "../server/read-controls";
 import { retryWebhookAction } from "../services/retry-webhook-action";
 import { StudioReasonForm } from "./studio-reason-form";
 
 export async function ControlsPanel({ q }: { q: string }) {
-  const [defs, claims, hooks, roles] = await Promise.all([
-    listSettingDefinitions(), listClaimQueue(), listWebhookDead(), listRoles(),
+  const [defs, claims, hooks, roles, layer] = await Promise.all([
+    listSettingDefinitions(), listClaimQueue(), listWebhookDead(), listRoles(), listLayer8c(),
   ]);
   const catalog = spineCatalog();
   const needle = q.trim().toLowerCase();
@@ -27,6 +27,10 @@ export async function ControlsPanel({ q }: { q: string }) {
       <section>
         <h2>Roles and permissions</h2>
         <ul className="grid gap-2">{roles.rows.map((r) => <li key={r.id}>{r.label} · {r.layer}</li>)}</ul>
+      </section>
+      <section>
+        <h2>Layer 8C registers</h2>
+        <ul className="grid gap-2">{layer.map((r) => <li key={r.table}>{r.table} · {r.count}</li>)}</ul>
       </section>
       <section>
         <h2>Claims and 3-way match</h2>

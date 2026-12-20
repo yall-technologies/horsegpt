@@ -135,6 +135,10 @@ function rpc(name, body) {
     case "chat_rename": { const c = chats.get(body.p_conversation); if (c) c.title = body.p_title; return null; }
     case "chat_delete": chats.delete(body.p_conversation); return null;
     case "invite_open": return body.p_code === "sampleInviteCode" ? "ok" : "unknown";
+    case "resolve_smart_link": return body.p_token === "claim-demo-token"
+      ? [{ inviter_yalls_id: null, target_entity_uuid: null, intent: "friend_invite", campaign_tag: "day1", status: "ok" }]
+      : [{ inviter_yalls_id: null, target_entity_uuid: null, intent: null, campaign_tag: null, status: "unknown" }];
+    case "smart_link_hint": return body.p_token === "claim-demo-token" && body.p_kind === "phone" ? "19" : null;
     // People and pages, from the tables.
     case "member_lookup": return rows("accounts").find((a) => a.member_no === Number(body.p_member_no))?.user_id ?? null;
     case "member_card": { const a = rows("accounts").find((x) => x.user_id === body.p_user); return a ? [card(a)] : []; }

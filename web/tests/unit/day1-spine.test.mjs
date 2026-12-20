@@ -50,6 +50,14 @@ test("Quiet Barn CSS has no gradient fills", () => {
   assert.match(css, /--color-teal-ink: #095751/);
 });
 
+test("claim and join routes share the smart link resolver", () => {
+  const claim = readFileSync(new URL("../../src/features/accounts-signin/components/claim-link-page.tsx", import.meta.url), "utf8");
+  const join = readFileSync(new URL("../../src/features/accounts-signin/components/join-page.tsx", import.meta.url), "utf8");
+  assert.match(claim, /resolveSmartLink/);
+  assert.match(join, /resolveSmartLink/);
+  assert.match(claim, /smartLinkHint/);
+});
+
 test("BL-12: core/ai never imports messages or lockbox PII tables", () => {
   const dir = new URL("../../src/core/ai/", import.meta.url);
   const files = readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith(".ts"));

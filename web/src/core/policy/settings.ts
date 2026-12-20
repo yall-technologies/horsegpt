@@ -83,4 +83,12 @@ export const SETTINGS = {
   health_ai_warn_pct: { table: S, kind: "integer", owner: "admin-support", min: 50, max: 99 },
   health_ai_crit_pct: { table: S, kind: "integer", owner: "admin-support", min: 80, max: 100 },
   match_score_cutoff: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 100 },
+  match_auto_link_min: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 100 },
+  max_horse_competition_age: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 40 },
+  attribution_first_or_last: { table: S, kind: "text", owner: "invites-affiliates", maxLength: 8 },
+  attribution_window_days: { table: S, kind: "integer", owner: "invites-affiliates", min: 1, max: 365 },
+  business_lead_hold_days: { table: S, kind: "integer", owner: "invites-affiliates", min: 1, max: 90 },
+  member_confirm_window_hours: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 168 },
+  answer_reward_ai_credits: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 100 },
+  wave_rollout_throttle: { table: S, kind: "integer", owner: "admin-studio", min: 0, max: 100 },
 } as const satisfies Record<string, PolicySpec>;

@@ -2503,6 +2503,22 @@
    "status",
    "created_at"
   ],
+  "match_coverage_register": [
+   "id",
+   "association_key",
+   "season_key",
+   "coverage_status",
+   "covered_through",
+   "created_at"
+  ],
+  "match_review_queue": [
+   "id",
+   "review_kind",
+   "subject_uuid",
+   "detail",
+   "status",
+   "created_at"
+  ],
   "match_undo_log": [
    "id",
    "candidate_id",
@@ -2547,6 +2563,15 @@
    "updated_at",
    "hidden_at",
    "hidden_by"
+  ],
+  "member_match_suggestions": [
+   "id",
+   "member_id",
+   "target_entity_uuid",
+   "confidence_score",
+   "status",
+   "member_window_expires_at",
+   "created_at"
   ],
   "member_settings": [
    "user_id",
@@ -2960,6 +2985,15 @@
    "reviewed_at",
    "review_note",
    "created_at"
+  ],
+  "profile_claim_binds": [
+   "id",
+   "member_id",
+   "target_entity_uuid",
+   "inviter_yalls_id",
+   "intent",
+   "campaign_tag",
+   "claimed_at"
   ],
   "profiles": [
    "id",
@@ -3703,6 +3737,15 @@
    "note",
    "created_at"
   ],
+  "self_referral_guards": [
+   "id",
+   "member_id",
+   "phone_hash",
+   "device_hash",
+   "card_fingerprint",
+   "household_key",
+   "created_at"
+  ],
   "seller_reviews": [
    "id",
    "seller_id",
@@ -3840,6 +3883,17 @@
    "total_money_cents",
    "avg_money_cents_per_offspring",
    "top_offspring_money_cents"
+  ],
+  "smart_links": [
+   "id",
+   "token_hash",
+   "inviter_yalls_id",
+   "target_entity_uuid",
+   "intent",
+   "campaign_tag",
+   "lead_hold_expires_at",
+   "expires_at",
+   "created_at"
   ],
   "sponsors": [
    "id",
@@ -4135,6 +4189,14 @@
    "clock_out",
    "note",
    "client_ref",
+   "created_at"
+  ],
+  "townless_name_bucket": [
+   "id",
+   "display_name",
+   "name_key",
+   "hold_reason",
+   "status",
    "created_at"
   ],
   "training_logs": [
@@ -13372,6 +13434,34 @@
     "type": "integer"
    }
   ],
+  "match_record_veto": [
+   {
+    "args": [
+     "p_foal_year",
+     "p_other_foal_year",
+     "p_sire",
+     "p_other_sire",
+     "p_dam",
+     "p_other_dam",
+     "p_reg",
+     "p_other_reg",
+     "p_age"
+    ],
+    "required": [
+     "p_foal_year",
+     "p_other_foal_year",
+     "p_sire",
+     "p_other_sire",
+     "p_dam",
+     "p_other_dam",
+     "p_reg",
+     "p_other_reg",
+     "p_age"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "medication_plan_create": [
    {
     "args": [
@@ -13735,6 +13825,14 @@
      "full_name",
      "is_test"
     ]
+   }
+  ],
+  "member_suggestion_window": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "memory_add": [
@@ -15453,6 +15551,34 @@
     "type": "void"
    }
   ],
+  "promote_ident_to_yalls_id": [
+   {
+    "args": [
+     "p_member_id",
+     "p_entity_uuid",
+     "p_inviter",
+     "p_phone_hash",
+     "p_device_hash",
+     "p_card_fingerprint",
+     "p_household_key",
+     "p_intent",
+     "p_campaign_tag"
+    ],
+    "required": [
+     "p_member_id",
+     "p_entity_uuid",
+     "p_inviter",
+     "p_phone_hash",
+     "p_device_hash",
+     "p_card_fingerprint",
+     "p_household_key",
+     "p_intent",
+     "p_campaign_tag"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "prompt_activate": [
    {
     "args": [
@@ -16385,6 +16511,25 @@
     "type": "text"
    }
   ],
+  "resolve_smart_link": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "inviter_yalls_id",
+     "target_entity_uuid",
+     "intent",
+     "campaign_tag",
+     "status"
+    ]
+   }
+  ],
   "result_correct": [
    {
     "args": [
@@ -16805,6 +16950,26 @@
     "type": "text"
    }
   ],
+  "self_referral_blocked": [
+   {
+    "args": [
+     "p_inviter",
+     "p_phone_hash",
+     "p_device_hash",
+     "p_card_fingerprint",
+     "p_household_key"
+    ],
+    "required": [
+     "p_inviter",
+     "p_phone_hash",
+     "p_device_hash",
+     "p_card_fingerprint",
+     "p_household_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "service_affiliate_events_since": [
    {
     "args": [
@@ -17148,6 +17313,18 @@
     ],
     "returns": "value",
     "type": "integer"
+   },
+   {
+    "args": [
+     "p_key",
+     "p_fallback"
+    ],
+    "required": [
+     "p_key",
+     "p_fallback"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "setting_problem": [
@@ -17427,6 +17604,22 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "smart_link_hint": [
+   {
+    "args": [
+     "p_token",
+     "p_invite_code",
+     "p_kind"
+    ],
+    "required": [
+     "p_token",
+     "p_invite_code",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "social_animal_visible": [

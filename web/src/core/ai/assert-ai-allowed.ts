@@ -2,9 +2,11 @@ import "server-only";
 import { getSwitches } from "@core/switches/get-switches";
 import { monthlyCap } from "./month-cost";
 
+const AI_BLOCKED_STATUS = 503;
+
 export class AiBlocked extends Error {
   status: number;
-  constructor(message: string, status = 503) {
+  constructor(message: string, status = AI_BLOCKED_STATUS) {
     super(message);
     this.status = status;
   }

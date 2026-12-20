@@ -68,7 +68,7 @@ jobs:
       - run: python3 scripts/roadmap_tracker_parity_test.py
       - run: python3 scripts/sync_roadmap_test.py
       - run: python3 scripts/roadmap_order_gate_test.py
-      - run: python3 scripts/roadmap_order_gate.py --item S-0-04-03
+      - run: python3 scripts/roadmap_order_gate.py --item S-0-06-01
 
   sync:
     name: proof records into the database
