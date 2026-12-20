@@ -1,0 +1,9 @@
+# SECURITY DEFINER grant lock, care_records batch indexes, directory load indexes.
+bundle: 20261220_security_load_hardening
+branch: feat/security-load-hardening
+after_live_entry: "20261220073000"
+apply_in_order:
+  - file: migrations/20261220090000_horsegpt_security_load_hardening.sql
+    does: Lock SECURITY DEFINER search_path and grants, add care_records batch indexes, add directory load indexes when present
+    undo: undo/UNDO_20261220090000_horsegpt_security_load_hardening.sql
+undo_in_order: [20261220090000]

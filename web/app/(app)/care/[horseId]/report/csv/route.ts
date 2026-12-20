@@ -3,11 +3,14 @@ import { todayIn } from "@/lib/care-dates";
 import { callName, getHorse } from "@/lib/data/care";
 import { loadReport, parseQuery } from "@/lib/data/care-report";
 import { getTz } from "@core/config/tz";
+import { getMe } from "@core/supabase/server";
+import { textDenied } from "@core/supabase/api-guard";
 
 // A horse's care report as a CSV file. Same choices as the page: ?from=&to=&preset=&s=vaccines&s=health. ?section=vaccines = that one section.
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request, { params }: { params: Promise<{ horseId: string }> }) {
+  if (!(await getMe())) return textDenied(401, "Sign in first.");
   const { horseId } = await params;
   const horse = await getHorse(horseId);
   if (!horse) return new Response("Not found", { status: 404 });

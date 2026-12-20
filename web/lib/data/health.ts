@@ -36,6 +36,23 @@ export async function listReadings(horseId: string): Promise<Loaded<Reading>> {
   return { rows, state: r.state };
 }
 
+/** Vitals for many horses in one care_records read, grouped by horse. */
+export async function listReadingsForHorses(horseIds: string[]): Promise<{ byHorse: Map<string, Reading[]>; failed: boolean }> {
+  const byHorse = new Map<string, Reading[]>();
+  const ids = [...new Set(horseIds.filter(isUuid))].slice(0, 20);
+  for (const id of ids) byHorse.set(id, []);
+  const { sb, userId } = await db();
+  if (!userId || !ids.length) return { byHorse, failed: false };
+  const r = await loadRows<{ id: string; animal_id: string; occurred_on: string; details: Record<string, unknown> | null }>(
+    sb.from("care_records").select("id,animal_id,occurred_on,details").in("animal_id", ids).eq("area_code", "health").eq("kind", "measurement")
+      .order("occurred_on", { ascending: false }).limit(2000));
+  for (const x of r.rows) {
+    const v = toReading(x.id, x.occurred_on, x.details);
+    if (v) byHorse.get(x.animal_id)?.push(v);
+  }
+  return { byHorse, failed: r.state === "error" };
+}
+
 export async function addReading(horseId: string, date: string, d: VitalDetails): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
@@ -81,23 +98,26 @@ export async function listPlans(horseId: string): Promise<Loaded<Plan>> {
 type RangeRow = { event_id: string; occurs_at: string; original_at: string; status: string; occurrence_no: number | null };
 const doseStatus = (s: string): Dose["status"] => (s === "done" || s === "skipped" ? s : "open");
 
-/** Every dose of each plan, in order, with whether it was given. (calendar_range allows 400 days a call.) */
+/** Every dose of each plan, in order, with whether it was given. One calendar_range per 390-day window for every horse. */
 export async function listDoses(plans: Plan[]): Promise<{ doses: Map<string, Dose[]>; failed: boolean }> {
-  const { sb } = await db();
   const out = new Map<string, Dose[]>();
+  const live = plans.filter((p) => p.eventId);
+  if (!live.length) return { doses: out, failed: false };
+  const animals = [...new Set(live.map((p) => p.animalId))];
+  const starts = live.map((p) => Date.parse(p.startsAt) - 3_600_000);
+  const ends = live.map((p) => (p.doseCount ? Date.parse(p.startsAt) + p.everyHours * 3_600_000 * p.doseCount : Date.parse(p.startsAt) + 86_400_000 * 30) + 3_600_000);
+  const from = Math.min(...starts), to = Math.max(...ends);
+  const rows: RangeRow[] = [];
   let failed = false;
-  for (const p of plans) {
-    if (!p.eventId) continue;
-    const last = p.doseCount ? new Date(Date.parse(p.startsAt) + p.everyHours * 3_600_000 * p.doseCount) : new Date(Date.parse(p.startsAt) + 86_400_000 * 30);
-    const rows: RangeRow[] = [];
-    for (let a = Date.parse(p.startsAt) - 3_600_000; a < last.getTime(); a += 390 * 86_400_000) {
-      const b = Math.min(a + 390 * 86_400_000, last.getTime() + 3_600_000);
-      const { data, error } = await calendarRangeCached({ p_from: new Date(a).toISOString(), p_to: new Date(b).toISOString(), p_barn: null, p_animals: [p.animalId], p_areas: ["health"] });
-      if (error) { failed = true; break; }
-      rows.push(...((data ?? []) as RangeRow[]).filter((r) => r.event_id === p.eventId));
-    }
-    rows.sort((x, y) => x.original_at.localeCompare(y.original_at));
-    out.set(p.id, rows.map((r, i) => ({ occursAt: r.occurs_at, originalAt: r.original_at, status: doseStatus(r.status), no: r.occurrence_no ?? i + 1 })));
+  for (let a = from; a < to; a += 390 * 86_400_000) {
+    const b = Math.min(a + 390 * 86_400_000, to);
+    const { data, error } = await calendarRangeCached({ p_from: new Date(a).toISOString(), p_to: new Date(b).toISOString(), p_barn: null, p_animals: animals, p_areas: ["health"] });
+    if (error) { failed = true; break; }
+    rows.push(...((data ?? []) as RangeRow[]));
+  }
+  for (const p of live) {
+    const mine = rows.filter((r) => r.event_id === p.eventId).sort((x, y) => x.original_at.localeCompare(y.original_at));
+    out.set(p.id, mine.map((r, i) => ({ occursAt: r.occurs_at, originalAt: r.original_at, status: doseStatus(r.status), no: r.occurrence_no ?? i + 1 })));
   }
   return { doses: out, failed };
 }

@@ -16,7 +16,7 @@ export async function invoiceCheckoutRoute(req: Request) {
   const origin = safeOrigin(req.url, process.env.APP_ORIGIN);
   const back = (q: string) => NextResponse.redirect(new URL(`/money/bills?${q}`, origin), 303);
   const me = await getMe();
-  if (!me) return NextResponse.redirect(new URL("/login", origin), 303);
+  if (!me) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const id = String((await req.formData().catch(() => null))?.get("invoice") ?? "");
   const inv = await getMyBill(id);
   if (!inv) return back("problem=gone");

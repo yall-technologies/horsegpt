@@ -1,5 +1,6 @@
 import "server-only";
-import { getMe, supabaseServer } from "@core/supabase/server";
+import { requireApiAdmin, textDenied } from "@core/supabase/api-guard";
+import { supabaseServer } from "@core/supabase/server";
 
 const BARE_10 = 10;
 const COLS = ["email", "label", "channel", "inviter_name", "inviter_id", "status", "created_at", "sent_at", "opened_at", "used_at", "used_by", "revoked_at", "expires_at"] as const;
@@ -11,8 +12,8 @@ function cell(v: unknown) {
 }
 
 export async function adminInvitesExport(req: Request) {
-  const me = await getMe();
-  if (!me?.isAdmin) return new Response("Not allowed", { status: 403 });
+  const gate = await requireApiAdmin();
+  if (gate.denied) return textDenied(gate.denied.status === 401 ? 401 : 403, gate.denied.status === 401 ? "Sign in first." : "Not allowed");
   const q = new URL(req.url).searchParams.get("q");
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("invite_list", { p_search: q || null });

@@ -16,7 +16,7 @@ const IMAGE = /^image\/(jpeg|png|webp)$/;
 export async function POST(req: Request) {
   const back = (error: string) => NextResponse.redirect(new URL(`/events/import?error=${encodeURIComponent(error)}`, req.url), 303);
   const me = await getMe();
-  if (!me) return NextResponse.redirect(new URL("/sign-in?next=/events/import", req.url), 303);
+  if (!me) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File) || file.size === 0) return back("Pick a photo or PDF of the flyer first.");

@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
+import { getMe } from "@core/supabase/server";
 import { myBookings, myOffers } from "@/lib/data/bookings";
 import { bookingIcs } from "@/lib/booking-core";
 
 // One booking as a calendar file (rider or owner), with a 1-hour phone alarm.
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+  const me = await getMe();
+  if (!me) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const { id } = await params;
   const mine = (await myBookings()).rows.find((b) => b.id === id);
   let ics: string | null = null;
