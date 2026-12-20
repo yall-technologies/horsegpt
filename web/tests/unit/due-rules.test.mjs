@@ -1,7 +1,8 @@
 // Unit tests for the one Due soon list and how due dates roll forward.   node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bucketOf, categoryOf, rollNext, workedOutDue, fromCalendar, buildDueList, groupDue, snoozeTo, INTERVALS, SOURCES } from "../../lib/due-rules.ts";
+import { bucketOf, categoryOf, rollNext, workedOutDue, fromCalendar, buildDueList, groupDue, snoozeTo, INTERVALS, SOURCES, intervalsOf } from "../../src/features/today-reminders/domain/due-rules.ts";
+import { DAYSHEET_DEFAULTS, mergeDaysheetRules } from "../../src/features/today-reminders/config/daysheet-defaults.ts";
 
 const T = "2026-12-16";
 test("buckets: overdue, today, this week, later", () => {
@@ -74,4 +75,27 @@ test("snooze days are 1 to 60", () => {
   assert.equal(snoozeTo(T, 7), "2026-12-23");
   assert.equal(snoozeTo(T, 0), "2026-12-17");
   assert.equal(snoozeTo(T, 500), "2027-02-14");
+});
+
+test("due-window and farrier overrides change buckets and roll dates", () => {
+  const rules = mergeDaysheetRules([
+    { key: "daysheet_due_week_days", value: 3 },
+    { key: "daysheet_farrier_weeks", value: 10 },
+    { key: "daysheet_farrier_soft_weeks", value: 4 },
+    { key: "daysheet_snooze_max_days", value: 14 },
+  ]);
+  assert.equal(bucketOf("2026-12-20", T, rules.dueWeekDays), "later");
+  assert.equal(rollNext("farrier", "2026-12-16", null, rules), "2027-02-24");
+  assert.equal(intervalsOf(rules).farrier.weeks, 10);
+  assert.equal(snoozeTo(T, 30, rules.snoozeMaxDays), "2026-12-30");
+  const rec = { horseId: "h1", horseName: "Dash", category: "farrier", kind: "trim", on: "2026-11-01", nextDueOn: null, expiresOn: null, title: "Trim" };
+  const flagged = workedOutDue([rec], T, new Set(), rules);
+  assert.equal(flagged[0].dueOn, T, "soft window of 4 weeks has passed");
+});
+
+test("missing or out-of-bounds settings keep DaySheet defaults", () => {
+  assert.deepEqual(mergeDaysheetRules([]), DAYSHEET_DEFAULTS);
+  const bad = mergeDaysheetRules([{ key: "daysheet_due_week_days", value: 99 }, { key: "daysheet_horses_shown", value: "nope" }]);
+  assert.equal(bad.dueWeekDays, DAYSHEET_DEFAULTS.dueWeekDays);
+  assert.equal(bad.horsesShown, DAYSHEET_DEFAULTS.horsesShown);
 });
