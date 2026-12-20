@@ -2,3 +2,4 @@
 # Each entry: - { at: "YYYY-MM-DD", from: "<PR or run>", lesson: "<what to do differently>", changes_step: "<step id or none>" }
 lessons:
   - { at: "2026-12-20", from: "feat/e-0-03-playbooks-proof", lesson: "Rebuild the archived playbooks on current main: UUID keys, forced row security, roadmap_items instead of refactor-map.yaml, and hex-encoded sync SQL so DROP in a step name cannot trip db-apply.", changes_step: "none" }
+  - { at: "2026-12-20", from: "feat/s-0-04-01-roadmap-tracker-tabs", lesson: "A tracker/YAML parity script belongs in scripts/*.py so new-playbook covers it; scripts/roadmap is not a playbook path on current main.", changes_step: "none" }

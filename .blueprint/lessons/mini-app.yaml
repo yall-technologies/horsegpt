@@ -2,3 +2,4 @@
 # Each entry: - { at: "YYYY-MM-DD", from: "<PR or run>", lesson: "<what to do differently>", changes_step: "<step id or none>" }
 lessons:
   - { at: "2026-12-20", from: "feat/e-0-03-playbooks-proof", lesson: "Admin Studio process pages read live Supabase rows and stay bilingual; studio URLs are /studio on the tree and /admin on the admin host.", changes_step: "none" }
+  - { at: "2026-12-20", from: "feat/s-0-04-01-roadmap-tracker-tabs", lesson: "Roadmap phase tabs must come from live horsegpt.roadmap_items pillars, with bilingual strings kept in a split i18n file so en.ts and es.ts stay under the 300-line law.", changes_step: "none" }
