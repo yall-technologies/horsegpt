@@ -1,13 +1,31 @@
 #!/usr/bin/env python3
-"""Unit tests for scripts/bloat_guard.py."""
+"""Unit and CLI tests for scripts/bloat_guard.py."""
 
 from __future__ import annotations
 
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 import bloat_guard
+
+GUARD = Path(__file__).resolve().parent / "bloat_guard.py"
+REPO = Path(__file__).resolve().parent.parent
+
+
+def git(root: Path, *args: str) -> None:
+    subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True, text=True)
+
+
+def run_guard(root: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(GUARD), "--root", str(root)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
 
 
 class BloatGuardTests(unittest.TestCase):
@@ -29,13 +47,16 @@ class BloatGuardTests(unittest.TestCase):
             self.assertEqual(len(errs), 1)
             self.assertIn("text file", errs[0])
 
-    def test_blocks_binary_file_over_500kb(self) -> None:
+    def test_allows_asset_and_lockfile_over_100kb(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            p = Path(tmp) / "huge.png"
-            p.write_bytes(b"\x89PNG\x00" + b"\x01" * bloat_guard.BINARY_LIMIT_BYTES)
-            errs = bloat_guard.check_file(p, "web/public/huge.png")
-            self.assertEqual(len(errs), 1)
-            self.assertIn("binary file", errs[0])
+            png = Path(tmp) / "logo.png"
+            png.write_bytes(b"\x89PNG\x00" + b"\x01" * (bloat_guard.TEXT_LIMIT_BYTES + 50))
+            self.assertEqual(bloat_guard.check_file(png, "web/public/logo.png"), [])
+
+            lock = Path(tmp) / "package-lock.json"
+            lock.write_text("{\n" + ("  \"k\": 1,\n" * 20000) + "  \"z\": 1\n}\n", encoding="utf-8")
+            self.assertGreater(lock.stat().st_size, bloat_guard.TEXT_LIMIT_BYTES)
+            self.assertEqual(bloat_guard.check_file(lock, "vendor/package-lock.json"), [])
 
     def test_blocks_single_line_mega_json_over_2000_chars(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -51,6 +72,43 @@ class BloatGuardTests(unittest.TestCase):
             p.write_text("-- seed\n" + ("x" * (bloat_guard.TEXT_LIMIT_BYTES + 5000)), encoding="utf-8")
             errs = bloat_guard.check_file(p, "web/supabase/migrations/20261220073000_horsegpt_roadmap_items.sql")
             self.assertEqual(errs, [])
+
+    def test_blocks_tracked_refactor_map(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "refactor-map.yaml"
+            p.write_text("generated: local\n", encoding="utf-8")
+            errs = bloat_guard.check_file(p, ".blueprint/refactor-map.yaml")
+            self.assertEqual(len(errs), 1)
+            self.assertIn("refactor map is tracked", errs[0])
+
+    def test_cli_passes_on_clean_repo(self) -> None:
+        run = subprocess.run(
+            [sys.executable, str(GUARD)],
+            cwd=REPO,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("BLOAT GUARD PASS", run.stdout)
+
+    def test_cli_fails_on_simulated_tracked_file_over_100kb(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            git(root, "init")
+            small = root / "ok.ts"
+            small.write_text("export const ok = true;\n", encoding="utf-8")
+            git(root, "add", "ok.ts")
+            clean = run_guard(root)
+            self.assertEqual(clean.returncode, 0, clean.stdout + clean.stderr)
+
+            huge = root / "huge.ts"
+            huge.write_text("x" * (bloat_guard.TEXT_LIMIT_BYTES + 1), encoding="utf-8")
+            git(root, "add", "huge.ts")
+            dirty = run_guard(root)
+            self.assertNotEqual(dirty.returncode, 0, dirty.stdout + dirty.stderr)
+            self.assertIn("huge.ts", dirty.stdout)
+            self.assertIn(str(bloat_guard.TEXT_LIMIT_BYTES + 1), dirty.stdout)
 
 
 if __name__ == "__main__":

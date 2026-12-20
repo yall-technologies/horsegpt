@@ -29,3 +29,6 @@ __pycache__/
 # No .md files anywhere (project rule). Next.js writes this one on dev/build; never commit it.
 web/AGENTS.md
 web/supabase/.temp/
+
+# Generated local inspection map; rebuild with python3 scripts/blueprint/refactor_map.py
+.blueprint/refactor-map.yaml
