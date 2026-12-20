@@ -56,3 +56,23 @@ test("auth cookies are shared across horsegpt.com subdomains only", () => {
   assert.equal(authCookieOptions("localhost"), undefined);
   assert.equal(authCookieOptions("horsegpt-web.vercel.app"), undefined);
 });
+
+test("admin host allows only studio/health API routes and blocks member /api/* routes", () => {
+  for (const path of ["/api/health", "/api/health/keys", "/api/studio", "/api/studio/roadmap", "/admin/roadmap", "/studio/roadmap"]) {
+    assert.equal(adminHostAllows(path), true, path);
+  }
+  for (const path of [
+    "/api/chat",
+    "/api/chat/stop",
+    "/api/posts",
+    "/api/claims",
+    "/api/uploads",
+    "/api/billing/checkout",
+    "/api/billing/portal",
+    "/api/learn/buy",
+    "/api/stripe/webhook",
+    "/api/vision/review",
+  ]) {
+    assert.equal(adminHostAllows(path), false, path);
+  }
+});

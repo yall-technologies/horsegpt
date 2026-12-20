@@ -1,0 +1,9 @@
+# Admin Studio Roadmap & Build Tracker table, gates, RPCs, and verified seed.
+bundle: 20261220_roadmap_items
+branch: feat/admin-build-tracker
+after_live_entry: "20261220010000"
+apply_in_order:
+  - file: migrations/20261220073000_horsegpt_roadmap_items.sql
+    does: Roadmap build tracker table (UUID PK, forced RLS, uq_one_active_build, 5-gate DONE_LIVE trigger, admin RPCs, 909 verified roadmap rows)
+    undo: undo/UNDO_20261220073000_horsegpt_roadmap_items.sql
+undo_in_order: [20261220073000]
