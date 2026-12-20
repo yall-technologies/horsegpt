@@ -2,7 +2,7 @@
 //   node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ADMIN_HOST, PROD_HOSTS, adminHostAllows, homeForHost, pathForHost } from "../../src/core/hosts.ts";
+import { ADMIN_HOST, PROD_HOSTS, adminHostAllows, homeForHost, pathForHost, studioPathForHost } from "../../src/core/hosts.ts";
 import { authCookieOptions, requestHost } from "../../src/core/supabase/cookie-options.ts";
 import { nextForHost } from "../../src/features/accounts-signin/domain/safe-next.ts";
 
@@ -21,7 +21,7 @@ test("admin.horsegpt.com/ opens the admin home; other paths stay put", () => {
 test("admin host keeps auth and Admin Studio, and refuses member app paths", () => {
   assert.equal(homeForHost("admin.horsegpt.com"), "/admin");
   assert.equal(homeForHost("horsegpt.com"), "/chat");
-  for (const path of ["/", "/admin", "/admin/starter", "/admin/asks", "/admin/locks", "/admin/rules", "/sign-in", "/forgot-password", "/reset-password", "/auth/callback", "/legal/privacy"]) {
+  for (const path of ["/", "/admin", "/admin/starter", "/admin/asks", "/admin/locks", "/admin/rules", "/studio", "/studio/asks", "/sign-in", "/forgot-password", "/reset-password", "/auth/callback", "/legal/privacy"]) {
     assert.equal(adminHostAllows(path), true, path);
   }
   for (const path of ["/chat", "/today", "/account", "/setup", "/join/abc"]) {
@@ -37,6 +37,13 @@ test("sign-in on the admin host lands on Admin Studio, not the member chat", () 
   assert.equal(nextForHost("admin.horsegpt.com", "/reset-password"), "/reset-password");
   assert.equal(nextForHost("horsegpt.com", undefined), "/chat");
   assert.equal(nextForHost("horsegpt.com", "/today"), "/today");
+});
+
+test("admin host rewrites public /admin paths onto the separate studio tree", () => {
+  assert.equal(studioPathForHost("admin.horsegpt.com", "/"), "/studio");
+  assert.equal(studioPathForHost("admin.horsegpt.com", "/admin"), "/studio");
+  assert.equal(studioPathForHost("admin.horsegpt.com", "/admin/asks"), "/studio/asks");
+  assert.equal(studioPathForHost("horsegpt.com", "/admin"), null);
 });
 
 test("auth cookies are shared across horsegpt.com subdomains only", () => {

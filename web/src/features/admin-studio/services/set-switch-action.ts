@@ -16,5 +16,6 @@ export async function setSwitchAction(_: { error?: string; done?: string }, f: F
   const { error } = await sb.rpc("admin_set_flag", { p_key: key, p_enabled: enabled, p_note: reason });
   if (error) return { error: "The switch didn't save. Try again." };
   revalidatePath("/admin/switches");
+  revalidatePath("/studio/switches");
   return { done: "Switch saved." };
 }

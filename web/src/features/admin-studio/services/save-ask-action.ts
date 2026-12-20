@@ -12,5 +12,6 @@ export async function saveAskAction(_: { error?: string; done?: string }, f: For
   const { error } = await sb.rpc("starter_save_ask", { p_raw: raw, p_link: link || null });
   if (error) return { error: error.message.includes("does not exist") ? "Asks aren't switched on yet." : "The ask didn't save. Try again." };
   revalidatePath("/admin/asks");
+  revalidatePath("/studio/asks");
   return { done: "Ask saved." };
 }

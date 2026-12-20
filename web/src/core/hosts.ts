@@ -14,10 +14,20 @@ export function pathForHost(host: string, path: string): string {
   return host === ADMIN_HOST && path === "/" ? "/admin" : path;
 }
 
+// Internal studio tree. Public admin-host URLs stay /admin/... and rewrite here.
+export function studioPathForHost(host: string, path: string): string | null {
+  if (host !== ADMIN_HOST) return null;
+  if (path === "/" || path === "/admin") return "/studio";
+  if (path.startsWith("/admin/")) return `/studio/${path.slice("/admin/".length)}`;
+  if (path === "/studio" || path.startsWith("/studio/")) return path;
+  return null;
+}
+
 // Auth, legal, and Admin Studio stay on the admin host. Member app paths do not.
 const ADMIN_HOST_OPEN = [
   /^\/$/,
   /^\/admin(\/|$)/,
+  /^\/studio(\/|$)/,
   /^\/sign-in(\/|$)/,
   /^\/forgot-password$/,
   /^\/reset-password$/,

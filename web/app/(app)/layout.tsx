@@ -1,7 +1,4 @@
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
-import { ADMIN_HOST } from "@core/hosts";
-import { requestHost } from "@core/supabase/cookie-options";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { AppShell } from "@features/app-shell";
 import type { ChatSummary } from "@features/chat-ai";
@@ -16,11 +13,8 @@ import { accountPlanName } from "@features/plans-billing";
 import { shortCached } from "@core/data/user-cache";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const host = requestHost((await headers()).get("host"));
   const me = await getMe();
-  if (!me) redirect((await myClosedAccount()) ? "/reactivate" : host === ADMIN_HOST ? "/sign-in?next=/admin" : "/sign-in");
-  // Admin host is Admin Studio only: skip the member HorseGPT shell (chat list, sidebar, account menu).
-  if (host === ADMIN_HOST) return children;
+  if (!me) redirect((await myClosedAccount()) ? "/reactivate" : "/sign-in");
   // Private test build: the proxy already sends non-testers away; this is the second lock.
   const gate = gateConfig(process.env);
   if (gate.on && !isTester(gate, me)) redirect("/invite-only");
