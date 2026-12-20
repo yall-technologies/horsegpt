@@ -27,10 +27,8 @@ steps:
     status: missing
     why: 'PR 26 closed: no audit_log or load_runs id was stored'
   SL-5:
-    status: done
-    evidence:
-    - kind: gate_log
-      ref: 'git history e8930cbfa5baddee58730d17318ac9afe80b21c8: 100 files, 49 commits'
+    status: missing
+    why: no archived gate log for historical PR
   SL-6:
     status: missing
     why: 'PR 26 closed: no screenshot artifact was stored on the PR'
@@ -39,7 +37,7 @@ steps:
     why: 'PR 26 closed: no inspector verdict was stored for commit e8930cbfa5baddee58730d17318ac9afe80b21c8'
   SL-8:
     status: missing
-    why: 'PR 26 closed: PR closed without merge, so no approval was recorded'
+    why: PR closed unmerged
   SL-9:
     status: missing
     why: 'PR 26 closed: no lesson line was appended when the PR closed'

@@ -28,13 +28,11 @@ steps:
     status: missing
     why: 'PR 27 closed: no undo file in the 27 changed paths'
   RM-5:
-    status: done
-    evidence:
-    - kind: gate_log
-      ref: 'git history 3bb68f406832077022f0944b597ea31d7d87dd86: 27 files, 6 commits'
+    status: missing
+    why: no archived gate log for historical PR
   RM-6:
     status: missing
-    why: 'PR 27 closed: PR closed without merge, so no approval was recorded'
+    why: PR closed unmerged
   RM-7:
     status: missing
     why: 'PR 27 closed: no lesson line was appended when the PR closed'

@@ -21,27 +21,22 @@ steps:
     status: missing
     why: 'PR 25 merged: no undo file in the 2 changed paths'
   DB-3:
-    status: done
-    evidence:
-    - kind: test_log
-      ref: scripts/db_apply_scan_test.py on a93104b00de788ecd805a07bc262c044a6b49253
+    status: missing
+    why: test files present in diff, no archived test run log
   DB-4:
     status: done
     evidence:
     - kind: commit
       ref: 7ee106360273fcd14f28ef2bac3e43fb23278694
   DB-5:
-    status: done
-    evidence:
-    - kind: gate_log
-      ref: 'git history a93104b00de788ecd805a07bc262c044a6b49253: 2 files, 1 commits'
+    status: missing
+    why: no archived gate log for historical PR
   DB-6:
     status: missing
     why: 'PR 25 merged: no inspector verdict was stored for commit a93104b00de788ecd805a07bc262c044a6b49253'
   DB-7:
     status: missing
-    why: 'PR 25 merged: merge commit 7ee106360273fcd14f28ef2bac3e43fb23278694 has
-      no stored Kinnon approval link'
+    why: no archived approval link
   DB-8:
     status: missing
     why: 'PR 25 merged: no successful CI run URL was stored on the proof record'

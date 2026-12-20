@@ -13,10 +13,8 @@ merge_commit: ''
 changed_files: 100
 steps:
   MA-1:
-    status: done
-    evidence:
-    - kind: gate_log
-      ref: 'git history 0b2efe499266d6f1bfb9f8cd0a864cbd491b8454: 100 files, 43 commits'
+    status: missing
+    why: no archived gate log for historical PR
   MA-2:
     status: missing
     why: 'PR 24 closed: catalog.ts and features/ were not in the changed paths'
@@ -26,47 +24,35 @@ steps:
     - kind: spec_link
       ref: https://github.com/yall-technologies/horsegpt/pull/24
   MA-4:
-    status: done
-    evidence:
-    - kind: commit
-      ref: 0b2efe499266d6f1bfb9f8cd0a864cbd491b8454
+    status: missing
+    why: PR closed unmerged
   MA-5:
-    status: done
-    evidence:
-    - kind: gate_log
-      ref: 'git history 0b2efe499266d6f1bfb9f8cd0a864cbd491b8454: 100 files, 43 commits'
+    status: missing
+    why: no archived gate log for historical PR
   MA-6:
-    status: done
-    evidence:
-    - kind: gate_log
-      ref: 'git history 0b2efe499266d6f1bfb9f8cd0a864cbd491b8454: 100 files, 43 commits'
+    status: missing
+    why: no archived gate log for historical PR
   MA-7:
-    status: done
-    evidence:
-    - kind: gate_log
-      ref: 'git history 0b2efe499266d6f1bfb9f8cd0a864cbd491b8454: 100 files, 43 commits'
+    status: missing
+    why: no archived gate log for historical PR
   MA-8:
     status: missing
     why: 'PR 24 closed: no screenshot artifact was stored on the PR'
   MA-9:
     status: missing
-    why: 'PR 24 closed: no test file in the changed paths'
+    why: 'PR 24 closed: no archived test run log'
   MA-10:
     status: missing
     why: 'PR 24 closed: no undo file in the 100 changed paths'
   MA-11:
-    status: done
-    evidence:
-    - kind: commit
-      ref: 0b2efe499266d6f1bfb9f8cd0a864cbd491b8454
+    status: missing
+    why: PR closed unmerged
   MA-12:
     status: missing
     why: 'PR 24 closed: no inspector verdict was stored for commit 0b2efe499266d6f1bfb9f8cd0a864cbd491b8454'
   MA-13:
-    status: done
-    evidence:
-    - kind: commit
-      ref: 0b2efe499266d6f1bfb9f8cd0a864cbd491b8454
+    status: missing
+    why: PR closed unmerged
   MA-14:
     status: missing
     why: 'PR 24 closed: db-apply and three-way match evidence was not stored'

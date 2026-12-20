@@ -48,7 +48,6 @@ def step_record(st: dict, pr: dict, files: list[str], commits: list[str]) -> dic
     head = commits[-1] if commits else ""
     merge = ((pr.get("mergeCommit") or {}) or {}).get("oid") or ""
     tests = has(files, "test", "spec.ts", "_test.py")
-    migs = has(files, "web/supabase/migrations/", "web/supabase/yalls-backend/")
     undos = has(files, "undo", "UNDO_")
     shots = has(files, "screenshot", ".png")
     base = f"PR {n} {pr['state'].lower()}"
@@ -60,16 +59,22 @@ def step_record(st: dict, pr: dict, files: list[str], commits: list[str]) -> dic
         return {"status": "missing", "why": why}
 
     need = st["must_leave"]
-    if "commit" in need and (merge or head):
-        return done("commit", merge or head)
+    if not merged and ("commit" in need or "approval" in need):
+        return missing("PR closed unmerged")
+    if "approval" in need:
+        return missing("no archived approval link")
+    if "commit" in need:
+        if merge:
+            return done("commit", merge)
+        return missing(f"{base}: no merge commit was stored")
     if "undo_file" in need:
         if undos:
             return done("undo_file", undos[0])
         return missing(f"{base}: no undo file in the {len(files)} changed paths")
     if "test_log" in need:
         if tests:
-            return done("test_log", f"{tests[0]} on {head or merge}")
-        return missing(f"{base}: no test file in the changed paths")
+            return missing("test files present in diff, no archived test run log")
+        return missing(f"{base}: no archived test run log")
     if "screenshot" in need:
         if shots:
             return done("screenshot", shots[0])
@@ -77,9 +82,7 @@ def step_record(st: dict, pr: dict, files: list[str], commits: list[str]) -> dic
     if "spec_link" in need:
         return done("spec_link", pr["url"])
     if "gate_log" in need:
-        if commits:
-            return done("gate_log", f"git history {head}: {len(files)} files, {len(commits)} commits")
-        return missing(f"{base}: GitHub returned no commits")
+        return missing("no archived gate log for historical PR")
     if "catalog_row" in need:
         hit = has(files, "catalog.ts", "features/")
         if hit:
@@ -87,10 +90,6 @@ def step_record(st: dict, pr: dict, files: list[str], commits: list[str]) -> dic
         return missing(f"{base}: catalog.ts and features/ were not in the changed paths")
     if "inspector_verdict" in need:
         return missing(f"{base}: no inspector verdict was stored for commit {head or 'none'}")
-    if "approval" in need:
-        if merged:
-            return missing(f"{base}: merge commit {merge} has no stored Kinnon approval link")
-        return missing(f"{base}: PR closed without merge, so no approval was recorded")
     if "lesson" in need:
         return missing(f"{base}: no lesson line was appended when the PR closed")
     if "ci_run" in need:
@@ -99,8 +98,6 @@ def step_record(st: dict, pr: dict, files: list[str], commits: list[str]) -> dic
         return missing(f"{base}: no audit_log or load_runs id was stored")
     if "backup" in need or "sync_check" in need:
         return missing(f"{base}: db-apply and three-way match evidence was not stored")
-    if migs and "gate_log" in need:
-        return done("gate_log", migs[0])
     return missing(f"{base}: step {st['id']} evidence {need} was not stored")
 
 

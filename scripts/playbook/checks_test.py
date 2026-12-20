@@ -47,6 +47,19 @@ class Checks(unittest.TestCase):
         self.assertIsNone(order.order_problem("S-0-03-01"))
         self.assertIsNotNone(order.order_problem("S-0-03-02"))
 
+    def test_readonly_url_is_preferred_over_local_database_url(self):
+        saved = {k: os.environ.get(k) for k in ("SUPABASE_DB_URL_READONLY", "DATABASE_URL")}
+        os.environ["SUPABASE_DB_URL_READONLY"] = "postgresql://readonly.example/live"
+        os.environ["DATABASE_URL"] = "postgresql://postgres:postgres@localhost:5432/postgres"
+        try:
+            self.assertEqual(order.db_url(), "postgresql://readonly.example/live")
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
     def test_missing_database_refuses_seed_fallback(self):
         order.FIXTURE = None
         saved = {k: os.environ.pop(k) for k in (

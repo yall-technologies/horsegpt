@@ -25,24 +25,21 @@ steps:
       ref: web/supabase/yalls-backend/UNDO_20261219_records.sql
   DB-3:
     status: missing
-    why: 'PR 28 merged: no test file in the changed paths'
+    why: 'PR 28 merged: no archived test run log'
   DB-4:
     status: done
     evidence:
     - kind: commit
       ref: 303826a0f168686dd3a08a7b2bdff78b5d4f9ab0
   DB-5:
-    status: done
-    evidence:
-    - kind: gate_log
-      ref: 'git history 0d8f918a1c7498d97bfee41cb8af22ab9ba1e415: 12 files, 9 commits'
+    status: missing
+    why: no archived gate log for historical PR
   DB-6:
     status: missing
     why: 'PR 28 merged: no inspector verdict was stored for commit 0d8f918a1c7498d97bfee41cb8af22ab9ba1e415'
   DB-7:
     status: missing
-    why: 'PR 28 merged: merge commit 303826a0f168686dd3a08a7b2bdff78b5d4f9ab0 has
-      no stored Kinnon approval link'
+    why: no archived approval link
   DB-8:
     status: missing
     why: 'PR 28 merged: no successful CI run URL was stored on the proof record'
