@@ -1,7 +1,21 @@
-# Copyable Admin Studio pack. No markdown in the git repo.
-name: starter-admin-studio
+# Copyable lock pack. Clone this onto any new project. No markdown in the git repo.
+name: starter-lock
 first_project: horsegpt
 copy:
+  - .cursor/hooks.json
+  - scripts/hooks/pre_tool.py
+  - scripts/hooks/after_edit.py
+  - scripts/hooks/stop.py
+  - scripts/hooks/hook_block_test.py
+  - scripts/portable_gate.sh
+  - scripts/claude_pre_tool.py
+  - scripts/clone_starter.py
+  - .githooks/pre-commit
+  - .githooks/pre-push
+  - .blueprint/starter/rules.yaml
+  - .blueprint/starter/ai-homes.yaml
+  - .blueprint/starter/pack.yaml
+  - README.yaml
   - web/supabase/migrations/20261220010000_horsegpt_starter_admin_studio.sql
   - web/supabase/undo/UNDO_20261220010000_horsegpt_starter_admin_studio.sql
   - web/src/features/admin-studio
@@ -17,3 +31,8 @@ homes:
   asks: horsegpt.starter_asks
   proof: PR 29 horsegpt.proof_runs
   playbooks: PR 29 horsegpt.playbooks
+install:
+  - copy .githooks/pre-commit to .git/hooks/pre-commit
+  - copy .githooks/pre-push to .git/hooks/pre-push
+  - write .claude/settings.json PreToolUse to scripts/claude_pre_tool.py
+  - keep .cursor/hooks.json failClosed
