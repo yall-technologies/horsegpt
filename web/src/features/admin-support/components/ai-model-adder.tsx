@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState, useTransition } from "react";
 import { Button } from "@core/ui";
-import { ReasonForm } from "@/components/admin/reason-form";
+import { ReasonForm } from "./reason-form";
 import { fetchAiModelsAction } from "../services/fetch-ai-models-action";
 import { saveAiModelAction } from "../services/save-ai-model-action";
 

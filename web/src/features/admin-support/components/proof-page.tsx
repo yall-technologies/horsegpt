@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@core/ui";
-import { Section } from "@/components/admin/bits";
+import { Section } from "./bits";
 import { listProof } from "../services/list-proof";
 import type { GapRow } from "../domain/proof-rows";
 

@@ -13,7 +13,7 @@ import { TopBar } from "@core/ui/top-bar";
 import { Icon } from "@core/ui/icons";
 import Link from "next/link";
 import { PhoneBanner } from "./phone-banner";
-import { FeedbackSheet } from "@/components/feedback/feedback-sheet";
+import { FeedbackSheet } from "@features/admin-support";
 import { navLabel } from "@core/i18n";
 import { useLang, useT } from "@core/i18n/client";
 

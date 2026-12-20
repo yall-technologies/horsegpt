@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@core/supabase/server";
-import type { FormState } from "@/components/admin/reason-form";
+import type { FormState } from "../components/reason-form";
 import { adminReason } from "./admin-reason";
 
 const KEY = /^[a-z0-9_]{2,60}$/;

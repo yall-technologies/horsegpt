@@ -1,6 +1,6 @@
 "use client";
 import { useId } from "react";
-import { ReasonForm } from "@/components/admin/reason-form";
+import { ReasonForm } from "./reason-form";
 import { saveSwitchAction } from "../services/save-switch-action";
 import type { SwitchRow } from "../domain/switch-row";
 

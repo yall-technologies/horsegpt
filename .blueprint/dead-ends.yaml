@@ -241,7 +241,6 @@ known:
     - "trust_levels"
     - "wiki_merge_log"
   export-no-caller:
-    - "web/app/(app)/admin/directory/actions.ts:goToListing"
     - "web/app/(app)/barn/actions.ts:deleteFeedItemAction"
     - "web/app/(app)/barn/actions.ts:deleteTackAction"
     - "web/app/(app)/barn/actions.ts:saveChecklistAction"
@@ -294,7 +293,7 @@ known:
     - "web/lib/data/tools.ts:getDesign"
     - "web/lib/directory-core.ts:PRO_KIND_TO_SERVICE"
     - "web/lib/due-rules.ts:filterDue"
-    - "web/lib/feedback-core.ts:isFeedbackSubject"
+    - "web/src/features/admin-support/domain/feedback-core.ts:isFeedbackSubject"
     - "web/lib/first-aid.ts:FIRST_AID_SOURCES_NOTE"
     - "web/lib/groups-core.ts:fantasyPoints"
     - "web/lib/groups-core.ts:pickKey"
@@ -344,6 +343,7 @@ known:
     - "web/src/features/plans-billing/services/get-my-plan.ts:getMyPlan"
     - "web/src/features/plans-billing/services/plan-allows.ts:planAllows"
   file-no-screen:
+    - "web/src/features/admin-support/services/go-to-listing-action.ts"
     - "web/components/barn/today-card.tsx"
     - "web/components/tools/arena-editor.tsx"
     - "web/components/tools/design-row.tsx"
