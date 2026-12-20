@@ -6,27 +6,35 @@ subject:
 roadmap_item: E-D-04
 status: backfill
 pr: https://github.com/yall-technologies/horsegpt/pull/27
-title: Matching rule pack
+title: 'Matching rule pack: 115 if/then cases, scoring, provenance, ops and AI rules
+  (.yaml)'
 merged: false
+head_commit: 3bb68f406832077022f0944b597ea31d7d87dd86
+merge_commit: ''
+changed_files: 27
 steps:
   RM-1:
-    status: unknown
-    why: 'backfill of PR 27: closed unmerged; pack lives on archive/blueprint/matching-pack-20261219'
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: https://github.com/yall-technologies/horsegpt/pull/27
   RM-2:
-    status: unknown
-    why: 'backfill of PR 27: closed unmerged; pack lives on archive/blueprint/matching-pack-20261219'
+    status: missing
+    why: 'PR 27 closed: no audit_log or load_runs id was stored'
   RM-3:
-    status: unknown
-    why: 'backfill of PR 27: closed unmerged; pack lives on archive/blueprint/matching-pack-20261219'
+    status: missing
+    why: 'PR 27 closed: no audit_log or load_runs id was stored'
   RM-4:
-    status: unknown
-    why: 'backfill of PR 27: closed unmerged; pack lives on archive/blueprint/matching-pack-20261219'
+    status: missing
+    why: 'PR 27 closed: no undo file in the 27 changed paths'
   RM-5:
-    status: unknown
-    why: 'backfill of PR 27: closed unmerged; pack lives on archive/blueprint/matching-pack-20261219'
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'git history 3bb68f406832077022f0944b597ea31d7d87dd86: 27 files, 6 commits'
   RM-6:
-    status: unknown
-    why: 'backfill of PR 27: closed unmerged; pack lives on archive/blueprint/matching-pack-20261219'
+    status: missing
+    why: 'PR 27 closed: PR closed without merge, so no approval was recorded'
   RM-7:
-    status: unknown
-    why: 'backfill of PR 27: closed unmerged; pack lives on archive/blueprint/matching-pack-20261219'
+    status: missing
+    why: 'PR 27 closed: no lesson line was appended when the PR closed'

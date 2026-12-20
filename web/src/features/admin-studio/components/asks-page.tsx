@@ -17,16 +17,16 @@ export async function AsksPage() {
   const open = asks.rows.filter((a) => a.status !== "declined");
   return (
     <>
-      <PageHeader title="Asks" sub="Every ask saved word for word, with a UUID and an ASK id. Each ask links to its task, its pull request and its proof." />
-      <StudioReasonForm action={saveAskAction} hidden={{}} submit="Save ask">
+      <PageHeader title={t("asks.title")} sub={t("asks.sub")} />
+      <StudioReasonForm action={saveAskAction} hidden={{}} submit={t("asks.save")}>
         <div className="field">
-          <label htmlFor="raw">Ask, in the owner&rsquo;s words</label>
+          <label htmlFor="raw">{t("asks.raw")}</label>
           <textarea id="raw" name="raw" className="input" rows={4} required maxLength={20000} />
         </div>
       </StudioReasonForm>
-      {asks.state === "error" ? <ErrorState title="Asks didn&rsquo;t load" body="Reload the page to try again." />
-        : asks.state === "missing" ? <EmptyState icon="clock" title="Asks aren&rsquo;t switched on yet" body="The starter tables land with the held change file." />
-        : asks.rows.length === 0 ? <EmptyState icon="clock" title="No asks yet" body="Save the first ask above." />
+      {asks.state === "error" ? <ErrorState title={t("asks.loadFail")} body={t("asks.loadFailBody")} />
+        : asks.state === "missing" ? <EmptyState icon="clock" title={t("asks.off")} body={t("asks.offBody")} />
+        : asks.rows.length === 0 ? <EmptyState icon="clock" title={t("asks.empty")} body={t("asks.emptyBody")} />
         : (
           <ul className="mt-5 grid gap-4">
             {asks.rows.map((a) => (
@@ -39,10 +39,10 @@ export async function AsksPage() {
                 </p>
                 {a.status === "open" && (
                   <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                    <StudioReasonForm action={triageAskAction} hidden={{ id: a.id, status: "accepted" }} submit="Accept" />
-                    <StudioReasonForm action={triageAskAction} hidden={{ id: a.id, status: "duplicate" }} submit="Duplicate"
-                      extra={<DuplicatePick id={a.id} others={open.filter((o) => o.id !== a.id)} />} />
-                    <StudioReasonForm action={triageAskAction} hidden={{ id: a.id, status: "declined" }} submit="Decline" />
+                    <StudioReasonForm action={triageAskAction} hidden={{ id: a.id, status: "accepted" }} submit={t("asks.accept")} />
+                    <StudioReasonForm action={triageAskAction} hidden={{ id: a.id, status: "duplicate" }} submit={t("asks.duplicate")}
+                      extra={<DuplicatePick id={a.id} others={open.filter((o) => o.id !== a.id)} pick={t("asks.dupPick")} empty={t("asks.dupPickEmpty")} />} />
+                    <StudioReasonForm action={triageAskAction} hidden={{ id: a.id, status: "declined" }} submit={t("asks.decline")} />
                   </div>
                 )}
                 <div className="mt-3">
@@ -67,12 +67,14 @@ export async function AsksPage() {
   );
 }
 
-function DuplicatePick({ id, others }: { id: string; others: { id: string; ask_no: string }[] }) {
+function DuplicatePick({ id, others, pick, empty }: {
+  id: string; others: { id: string; ask_no: string }[]; pick: string; empty: string;
+}) {
   return (
     <div className="field">
-      <label htmlFor={`dup-${id}`}>Existing ask this duplicates</label>
+      <label htmlFor={`dup-${id}`}>{pick}</label>
       <select id={`dup-${id}`} name="dup" className="input" required defaultValue="">
-        <option value="" disabled>Pick an ask</option>
+        <option value="" disabled>{empty}</option>
         {others.map((o) => <option key={o.id} value={o.id}>{o.ask_no} · {o.id}</option>)}
       </select>
     </div>

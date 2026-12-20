@@ -42,7 +42,7 @@ jobs:
         env: { BASE: "${{ github.base_ref }}" }
       - run: python3 scripts/deadends/check.py --base "origin/$BASE"
         env: { BASE: "${{ github.base_ref }}" }
-      - run: python3 scripts/playbook/proof_check.py --base "origin/$BASE" --branch "$HEAD"
+      - run: python3 scripts/playbook/proof_check.py --stage pr --base "origin/$BASE" --branch "$HEAD"
         env:
           BASE: "${{ github.base_ref }}"
           HEAD: "${{ github.head_ref }}"

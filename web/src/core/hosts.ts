@@ -25,6 +25,8 @@ export function studioPathForHost(host: string, path: string): string | null {
 
 // The studio tree is only for the admin host. The member site keeps product admin at /admin.
 export function memberHostBlocksStudio(host: string, path: string): boolean {
+  // Local click-through runs on localhost, where the admin host cookie rules cannot be used over HTTP.
+  if (host === "localhost" || host === "127.0.0.1") return false;
   return host !== ADMIN_HOST && (path === "/studio" || path.startsWith("/studio/"));
 }
 

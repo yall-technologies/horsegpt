@@ -6,35 +6,45 @@ subject:
 roadmap_item: S-0-02-08
 status: backfill
 pr: https://github.com/yall-technologies/horsegpt/pull/25
-title: 'db checker: SET ROLE vs column named role'
+title: 'db checker: keep refusing SET ROLE, allow a write to a column named role'
 merged: true
+head_commit: a93104b00de788ecd805a07bc262c044a6b49253
+merge_commit: 7ee106360273fcd14f28ef2bac3e43fb23278694
+changed_files: 2
 steps:
   DB-1:
-    status: unknown
-    why: 'backfill of PR 25: merged; evidence was not stored as a playbook record'
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: https://github.com/yall-technologies/horsegpt/pull/25
   DB-2:
-    status: unknown
-    why: 'backfill of PR 25: merged; evidence was not stored as a playbook record'
+    status: missing
+    why: 'PR 25 merged: no undo file in the 2 changed paths'
   DB-3:
-    status: unknown
-    why: 'backfill of PR 25: merged; evidence was not stored as a playbook record'
+    status: done
+    evidence:
+    - kind: test_log
+      ref: scripts/db_apply_scan_test.py on a93104b00de788ecd805a07bc262c044a6b49253
   DB-4:
     status: done
     evidence:
     - kind: commit
       ref: 7ee106360273fcd14f28ef2bac3e43fb23278694
   DB-5:
-    status: unknown
-    why: 'backfill of PR 25: merged; evidence was not stored as a playbook record'
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'git history a93104b00de788ecd805a07bc262c044a6b49253: 2 files, 1 commits'
   DB-6:
-    status: unknown
-    why: 'backfill of PR 25: merged; evidence was not stored as a playbook record'
+    status: missing
+    why: 'PR 25 merged: no inspector verdict was stored for commit a93104b00de788ecd805a07bc262c044a6b49253'
   DB-7:
-    status: unknown
-    why: 'backfill of PR 25: merged; evidence was not stored as a playbook record'
+    status: missing
+    why: 'PR 25 merged: merge commit 7ee106360273fcd14f28ef2bac3e43fb23278694 has
+      no stored Kinnon approval link'
   DB-8:
-    status: unknown
-    why: 'backfill of PR 25: merged; evidence was not stored as a playbook record'
+    status: missing
+    why: 'PR 25 merged: no successful CI run URL was stored on the proof record'
   DB-9:
-    status: unknown
-    why: 'backfill of PR 25: merged; evidence was not stored as a playbook record'
+    status: missing
+    why: 'PR 25 merged: no lesson line was appended when the PR closed'

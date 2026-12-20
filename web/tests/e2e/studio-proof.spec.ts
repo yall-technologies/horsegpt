@@ -1,18 +1,62 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { signInAsMember } from "./flows/member";
+import { sql } from "./helpers";
 
-// Admin Studio process pages. They need an admin session on the studio host; unsigned visitors are sent to sign-in.
+const PAGES = [
+  { path: "/studio/proof", heading: "Process proof" },
+  { path: "/studio/builder", heading: "Continuous builder" },
+  { path: "/studio/registry", heading: "Edit registry" },
+] as const;
+
+async function watchErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
+  return errors;
+}
+
+async function tapHeight(page: Page, name: string) {
+  const box = page.getByRole("link", { name }).or(page.getByRole("button", { name }));
+  await expect(box.first()).toBeVisible();
+  const size = await box.first().boundingBox();
+  expect(size?.height ?? 0).toBeGreaterThanOrEqual(48);
+}
+
 test("studio proof, builder and registry send a signed-out visitor to sign-in", async ({ page }) => {
   for (const path of ["/studio/proof", "/studio/builder", "/studio/registry", "/studio/asks"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/sign-in/);
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   }
 });
 
-test("studio proof pages keep a 48px tap target on the sign-in form", async ({ page }) => {
-  await page.goto("/studio/proof");
-  await expect(page).toHaveURL(/sign-in/);
-  const box = page.getByRole("button", { name: "Sign in" });
-  await expect(box).toBeVisible();
-  const size = await box.boundingBox();
-  expect(size?.height ?? 0).toBeGreaterThanOrEqual(48);
+test("signed-in admin can open proof, builder and registry with 48px controls", async ({ page }) => {
+  const errors = await watchErrors(page);
+  await signInAsMember(page);
+  const [row] = await sql<{ id: string }>(
+    `select id from auth.users where lower(email) = lower($1)`,
+    [process.env.E2E_MEMBER_EMAIL ?? "e2e.member@example.test"],
+  );
+  await sql(`insert into horsegpt.admins (user_id) values ($1) on conflict do nothing`, [row.id]);
+  try {
+    for (const place of PAGES) {
+      await page.goto(place.path);
+      await expect(page.getByRole("heading", { name: place.heading })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Admin Studio sections" })).toBeVisible();
+      await tapHeight(page, "Proof");
+      await tapHeight(page, "Builder");
+      await tapHeight(page, "Registry");
+      await tapHeight(page, "Sign out");
+    }
+    await page.goto("/studio/registry");
+    await tapHeight(page, "Save edit id");
+    const field = page.getByLabel("Feature id");
+    const size = await field.boundingBox();
+    expect(size?.height ?? 0).toBeGreaterThanOrEqual(48);
+    expect(errors, errors.join("\n")).toEqual([]);
+  } finally {
+    await sql(`delete from horsegpt.admins where user_id = $1`, [row.id]);
+  }
 });

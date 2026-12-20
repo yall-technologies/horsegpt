@@ -6,33 +6,40 @@ subject:
 roadmap_item: E-D-01
 status: backfill
 pr: https://github.com/yall-technologies/horsegpt/pull/26
-title: Pull horse sites and entry apps into yalls-backend
+title: Pull horse sites and entry apps into yalls-backend, with an hourly schedule
 merged: false
+head_commit: e8930cbfa5baddee58730d17318ac9afe80b21c8
+merge_commit: ''
+changed_files: 100
 steps:
   SL-1:
-    status: unknown
-    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: https://github.com/yall-technologies/horsegpt/pull/26
   SL-2:
-    status: unknown
-    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+    status: missing
+    why: 'PR 26 closed: no undo file in the 100 changed paths'
   SL-3:
-    status: unknown
-    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+    status: missing
+    why: 'PR 26 closed: no audit_log or load_runs id was stored'
   SL-4:
-    status: unknown
-    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+    status: missing
+    why: 'PR 26 closed: no audit_log or load_runs id was stored'
   SL-5:
-    status: unknown
-    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'git history e8930cbfa5baddee58730d17318ac9afe80b21c8: 100 files, 49 commits'
   SL-6:
-    status: unknown
-    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+    status: missing
+    why: 'PR 26 closed: no screenshot artifact was stored on the PR'
   SL-7:
-    status: unknown
-    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+    status: missing
+    why: 'PR 26 closed: no inspector verdict was stored for commit e8930cbfa5baddee58730d17318ac9afe80b21c8'
   SL-8:
-    status: unknown
-    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+    status: missing
+    why: 'PR 26 closed: PR closed without merge, so no approval was recorded'
   SL-9:
-    status: unknown
-    why: 'backfill of PR 26: closed unmerged; loads ran on yalls-backend'
+    status: missing
+    why: 'PR 26 closed: no lesson line was appended when the PR closed'

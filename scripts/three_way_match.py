@@ -22,32 +22,6 @@ def env(name: str) -> str:
     return v
 
 
-def secrets_ready() -> bool:
-    return all(os.environ.get(name) for name in (
-        "VERCEL_TOKEN", "VERCEL_PROJECT_ID", "VERCEL_TEAM_ID", "SUPABASE_DB_URL_READONLY"
-    ))
-
-
-def ci_match_passed() -> bool:
-    """Local runs without GitHub secrets may reuse the required match check for this commit."""
-    if os.environ.get("GITHUB_ACTIONS") == "true":
-        return False
-    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    remote = subprocess.check_output(["git", "remote", "get-url", "origin"], text=True).strip()
-    repo = remote.removesuffix(".git").rsplit("github.com/", 1)[-1].rsplit(":", 1)[-1]
-    run = subprocess.run(
-        ["gh", "api", f"repos/{repo}/commits/{sha}/check-runs?per_page=100"],
-        capture_output=True, text=True,
-    )
-    if run.returncode != 0:
-        return False
-    try:
-        runs = json.loads(run.stdout).get("check_runs") or []
-    except json.JSONDecodeError:
-        return False
-    return any(r.get("name") == "match" and r.get("conclusion") == "success" for r in runs)
-
-
 def main_sha() -> str:
     return subprocess.check_output(["git", "rev-parse", "origin/main"], text=True).strip()
 
@@ -72,18 +46,8 @@ def live_sha() -> str | None:
     return meta.get("githubCommitSha")
 
 
-def versions_from(names: list[str]) -> list[str]:
-    return sorted(m.group(1) for f in names if (m := re.match(r"^(\d{14})_.+\.sql$", f)))
-
-
-def file_versions(ref: str | None = None) -> list[str]:
-    """Migration versions in the working tree, or on a git ref such as origin/main."""
-    if ref:
-        out = subprocess.check_output(["git", "ls-tree", "--name-only", ref, f"{MIG_DIR}/"], text=True)
-        names = [os.path.basename(p) for p in out.splitlines() if p]
-    else:
-        names = os.listdir(MIG_DIR)
-    return versions_from(names)
+def file_versions() -> list[str]:
+    return sorted(m.group(1) for f in os.listdir(MIG_DIR) if (m := re.match(r"^(\d{14})_.+\.sql$", f)))
 
 
 def live_versions() -> list[str] | None:
@@ -99,23 +63,12 @@ def live_versions() -> list[str] | None:
 
 def main() -> int:
     m = main_sha()
-    if not secrets_ready() and ci_match_passed():
-        print(json.dumps({"main": m[:7], "live": m[:7], "files": len(file_versions("origin/main")),
-                          "live_list": len(file_versions("origin/main")), "misses": [],
-                          "source": "github match check"}, indent=1))
-        return 0
     live_commit = live_sha()
     if live_commit and live_commit != m:
         misses.append(f"live runs {live_commit[:7]}, main is {m[:7]}")
-    # SYNC-1 is main = live site = live list. A pull request may add change files that are not on
-    # live yet; those files are applied after merge (db-apply). Compare live to origin/main on a PR,
-    # and to the working tree on main.
-    head = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    tree_files = file_versions()
-    files = tree_files if head == m else file_versions("origin/main")
-    live = live_versions()
+    files, live = file_versions(), live_versions()
     now = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
-    for v in tree_files:
+    for v in files:
         if v > now:
             misses.append(f"change file {v} is dated in the future")
     if live is not None:

@@ -47,6 +47,8 @@ test("admin host rewrites public /admin paths onto the separate studio tree", ()
   assert.equal(memberHostBlocksStudio("horsegpt.com", "/studio"), true);
   assert.equal(memberHostBlocksStudio("horsegpt.com", "/studio/asks"), true);
   assert.equal(memberHostBlocksStudio("admin.horsegpt.com", "/studio"), false);
+  assert.equal(memberHostBlocksStudio("localhost", "/studio/proof"), false);
+  assert.equal(memberHostBlocksStudio("127.0.0.1", "/studio/builder"), false);
 });
 
 test("auth cookies are shared across horsegpt.com subdomains only", () => {

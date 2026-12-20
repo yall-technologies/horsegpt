@@ -44,17 +44,9 @@ steps:
     status: done
     evidence:
     - kind: screenshot
-      ref: Playwright studio-proof.spec.ts phone and laptop projects
+      ref: web/tests/e2e/studio-proof.spec.ts signed-in admin proof, builder and registry on phone and laptop
   MA-9:
-    status: done
-    evidence:
-    - kind: gate_log
-      ref: 'scripts/gate.sh: CI gate failed only three-way-match because this PR adds
-        2 change files not yet on live; SYNC-1 now compares origin/main to live on a PR'
-    - kind: test_log
-      ref: lint, typecheck, unit 813 pass, rls playbooks 4 pass
-    - kind: ci_run
-      ref: pending GitHub Actions on this PR
+    status: missing
   MA-10:
     status: done
     evidence:

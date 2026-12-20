@@ -13,7 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "playbook"))
 order = importlib.import_module("order")
-items, local_db_url = order.items, order.local_db_url
+items, db_url, OrderError = order.items, order.db_url, order.OrderError
 
 BOOKS = Path(__file__).resolve().parents[2] / ".blueprint" / "playbooks"
 
@@ -48,8 +48,15 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--claim", action="store_true")
     ap.add_argument("--reason", default="")
+    ap.add_argument("--fixture", default="")
     a = ap.parse_args()
-    rows = items()
+    if a.fixture:
+        order.FIXTURE = a.fixture
+    try:
+        rows = items()
+    except OrderError as err:
+        print(f"builder: {err}")
+        return 1
     item = next_item(rows)
     if item is None:
         print("builder: no approved story waiting")
@@ -63,9 +70,9 @@ def main() -> int:
     print(f"playbook_file: {path if path.exists() else 'MISSING'}")
     print(f"branch: feat/{item['id'].lower()}")
     if a.claim:
-        url = local_db_url()
+        url = db_url()
         if not url:
-            print("REFUSED: DATABASE_URL must point at a local database")
+            print("REFUSED: SUPABASE_DB_URL or DATABASE_URL is required to claim")
             return 1
         if len(a.reason.strip()) < 5:
             print("REFUSED: --reason must be at least 5 letters")

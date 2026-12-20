@@ -9,7 +9,9 @@ A record lives at .blueprint/proof/<playbook>/<branch-slug>.yaml:
     MA-1: { status: done, evidence: [{ kind: gate_log, ref: gate-logs/2026-12-19-x.txt }] }
     MA-10: { status: na, why: "the PR has no database change file" }
 Steps marked after_merge or runtime are proven later in horsegpt.proof_runs (proof_sync.py).
-Usage: python3 scripts/playbook/proof_check.py [--base origin/main] [--branch NAME] [--report]"""
+Usage: python3 scripts/playbook/proof_check.py [--base origin/main] [--branch NAME] [--stage merge|pr] [--fixture PATH]
+Default --stage merge fails unless every before_pr, in_pr and before_merge step is complete.
+--stage pr fails on any missing before_pr or in_pr step and lists before_merge steps as AWAITING_MERGE_GATE."""
 
 import argparse
 import re
@@ -17,6 +19,7 @@ import subprocess
 import sys
 
 from common import PRE_RUN, PROOF, ROOT, load_yaml, lock, path_match, playbooks, slug, template
+import order
 from order import order_problem
 
 
@@ -93,8 +96,9 @@ def uncovered(files: list[str]) -> list[str]:
     return [f for f in files if not f.startswith(PROOF_ONLY) and not any(path_match(f, p) for p in pats)]
 
 
-def step_problems(pid: str, record: dict, kinds: dict, files: list[str], base: str = "origin/main") -> list[str]:
-    out, book = [], playbooks()[pid]
+def step_problems(pid: str, record: dict, kinds: dict, files: list[str], base: str = "origin/main",
+                  stage: str = "merge") -> tuple[list[str], list[str]]:
+    out, awaiting, book = [], [], playbooks()[pid]
     if record.get("playbook_hash") != lock().get("hashes", {}).get(pid):
         out.append(f"{pid}: playbook_hash is not the locked version")
     steps = record.get("steps") or {}
@@ -110,12 +114,11 @@ def step_problems(pid: str, record: dict, kinds: dict, files: list[str], base: s
                 out.append(f"{pid} {st['id']}: skipped as '{st['may_skip']}', but the PR's files say otherwise")
             continue
         if status != "done":
-            # Proof stays open until the inspector and Kinnon grade it. The builder cannot self-grade
-            # those steps, so a missing inspector or approval step is a listed gap, not a builder miss.
-            if st["who"] in ("inspector", "kinnon") and status in ("missing", "unknown"):
-                print(f"OPEN GAP {pid} {st['id']} {st['name'][:70]}: {status}")
+            line = f"{pid} {st['id']} {st['name'][:70]}: {status}"
+            if stage == "pr" and st["when"] == "before_merge":
+                awaiting.append(f"AWAITING_MERGE_GATE {line}")
                 continue
-            out.append(f"{pid} {st['id']} {st['name'][:70]}: {status}")
+            out.append(line)
             continue
         ev = got.get("evidence") or []
         have = {e.get("kind") for e in ev if e.get("ref")}
@@ -127,7 +130,7 @@ def step_problems(pid: str, record: dict, kinds: dict, files: list[str], base: s
                 out.append(f"{pid} {st['id']}: unknown evidence kind {e.get('kind')}")
             if e.get("kind") == "inspector_verdict" and (why := verdict_problem(str(e.get("verdict", "")), base)):
                 out.append(f"{pid} {st['id']}: {why}")
-    return out
+    return out, awaiting
 
 
 def proof_file_problems(base: str, branch: str) -> list[str]:
@@ -147,21 +150,25 @@ def proof_file_problems(base: str, branch: str) -> list[str]:
     return out
 
 
-def check_branch(branch: str, files: list[str], base: str = "origin/main") -> list[str]:
+def check_branch(branch: str, files: list[str], base: str = "origin/main",
+                 stage: str = "merge") -> tuple[list[str], list[str]]:
     kinds = template()["evidence_kinds"]
     gap = "no playbook covers this file (add its path to one through roadmap-change)"
     probs = proof_file_problems(base, branch) + [f"{f}: {gap}" for f in uncovered(files)]
+    awaiting: list[str] = []
     for pid in triggered(files):
         path = PROOF / pid / f"{slug(branch)}.yaml"
         if not path.exists():
             probs.append(f"{pid}: no proof record at {path.relative_to(ROOT)}")
             continue
         record = load_yaml(path)
-        probs += step_problems(pid, record, kinds, files, base)
+        step_probs, step_await = step_problems(pid, record, kinds, files, base, stage)
+        probs += step_probs
+        awaiting += step_await
         why = order_problem(record.get("roadmap_item"), record.get("lane"))
         if why:
             probs.append(f"{pid}: {why}")
-    return probs
+    return probs, awaiting
 
 
 def main() -> int:
@@ -169,12 +176,22 @@ def main() -> int:
     ap.add_argument("--base", default="origin/main")
     ap.add_argument("--branch", default=subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=ROOT,
                                                        capture_output=True, text=True).stdout.strip())
+    ap.add_argument("--stage", choices=("merge", "pr"), default="merge")
+    ap.add_argument("--fixture", default="")
     a = ap.parse_args()
+    if a.fixture:
+        order.FIXTURE = a.fixture
     files = changed(a.base)
-    probs = check_branch(a.branch, files, a.base)
+    probs, awaiting = check_branch(a.branch, files, a.base, a.stage)
     for p in probs:
         print(p)
-    print(f"proof: branch {a.branch}, {len(files)} files, playbooks {triggered(files)}, {len(probs)} problems")
+    for p in awaiting:
+        print(p)
+    if awaiting:
+        print(f"proof: branch {a.branch}, {len(files)} files, playbooks {triggered(files)}, "
+              f"{len(probs)} builder problems, {len(awaiting)} AWAITING_MERGE_GATE")
+    else:
+        print(f"proof: branch {a.branch}, {len(files)} files, playbooks {triggered(files)}, {len(probs)} problems")
     return 1 if probs else 0
 
 
