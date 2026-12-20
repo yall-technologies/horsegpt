@@ -46,7 +46,7 @@ jobs:
         env:
           BASE: "${{ github.base_ref }}"
           HEAD: "${{ github.head_ref }}"
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          SUPABASE_DB_URL_READONLY: ${{ secrets.SUPABASE_DB_URL_READONLY }}
       - run: python3 scripts/builder/next.py
         env:
           SUPABASE_DB_URL_READONLY: ${{ secrets.SUPABASE_DB_URL_READONLY }}
