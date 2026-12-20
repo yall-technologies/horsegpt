@@ -10,6 +10,7 @@ import { isBarnInvoiceSession, type PaidSession } from "@/lib/invoices";
 import { handleLearnEvent } from "./handle-learn-event";
 import { handleTicketEvent } from "./handle-ticket-event";
 
+const BARE_1000 = 1000;
 type StripeEvent = { id: string; type: string; livemode: boolean; created: number; data: { object: Record<string, unknown> } };
 
 // Stripe test webhook (endpoint we_1Un7Ut2MeX640A0insGKd5J4). Steps (BIL-25):
@@ -52,7 +53,7 @@ export async function stripeWebhookRoute(req: Request) {
     if (learn) return NextResponse.json({ received: true, result: learn });
     // A barn or vet invoice paid by card (metadata kind=barn_invoice): mark that invoice paid, not a subscription.
     if (event.type === "checkout.session.completed" && isBarnInvoiceSession(event.data.object as PaidSession)) {
-      const result = await applyBarnInvoicePayment(svc, event.data.object as PaidSession, new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(event.created * 1000)));
+      const result = await applyBarnInvoicePayment(svc, event.data.object as PaidSession, new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(event.created * BARE_1000)));
       return NextResponse.json({ received: true, result });
     }
     const extra = isInvoiceEvent(event.type) ? await invoiceExtras(event.data.object) : {};

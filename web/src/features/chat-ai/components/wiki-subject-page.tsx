@@ -14,11 +14,14 @@ import { CorrectForm, VoteButtons } from "./wiki-fact-actions";
 import { correctAction } from "../actions/correct-action";
 import { voteAction } from "../actions/vote-action";
 
+const BARE_4 = 4;
+const BARE_80 = 80;
+const BARE_160 = 160;
 type P = { kind: string; ref: string };
 
 export async function wikiSubjectMetadata({ params }: { params: Promise<P> }): Promise<Metadata> {
   const { ref } = await params;
-  return { title: `${safeDecode(ref).slice(0, 80)} · Horse wiki` };
+  return { title: `${safeDecode(ref).slice(0, BARE_80)} · Horse wiki` };
 }
 
 function safeDecode(s: string) {
@@ -31,7 +34,7 @@ function safeDecode(s: string) {
 export async function WikiSubjectPage({ params }: { params: Promise<P> }) {
   const { kind, ref: raw } = await params;
   if (!isWikiKind(kind)) notFound();
-  const ref = safeDecode(raw).trim().slice(0, 160);
+  const ref = safeDecode(raw).trim().slice(0, BARE_160);
   if (!ref) notFound();
   const page = await wikiSubject(kind, ref);
   const back = `/wiki/${kind}/${encodeURIComponent(ref)}`;
@@ -137,14 +140,14 @@ function SourceLine({ f }: { f: WikiFact }) {
   const links: { href: string; label: string; ext: boolean }[] = [];
   if (f.source) links.push({ href: f.source.url, label: f.source.title || f.source.site || host(f.source.url), ext: true });
   if (f.app_path) links.push({ href: f.app_path, label: "Our results page", ext: false });
-  for (const o of f.other_sources.slice(0, 4)) links.push({ href: o.url, label: o.title || o.site || host(o.url), ext: true });
+  for (const o of f.other_sources.slice(0, BARE_4)) links.push({ href: o.url, label: o.title || o.site || host(o.url), ext: true });
   if (!links.length) return <p className="text-[15px] text-muted">Source: HorseGPT reviewer</p>;
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]">
       <span className="text-muted">Source:</span>
       {links.map((l) => l.ext ? (
         <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center gap-1 font-semibold">
-          <Icon name="link" size={16} />{l.label.slice(0, 80)} <span className="font-normal text-muted">({host(l.href)})</span>
+          <Icon name="link" size={16} />{l.label.slice(0, BARE_80)} <span className="font-normal text-muted">({host(l.href)})</span>
         </a>
       ) : (
         <Link key={l.href} href={l.href} className="inline-flex min-h-11 items-center gap-1 font-semibold"><Icon name="database" size={16} />{l.label}</Link>

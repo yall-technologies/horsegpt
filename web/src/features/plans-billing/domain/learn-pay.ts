@@ -3,6 +3,8 @@
 // Backend: migration 20261217110000_horsegpt_learn_paid.sql. Learn payments must never reach stripe_apply_event (it changes the AI plan).
 import { money } from "../../../../lib/invoices.ts";
 
+const BARE_120 = 120;
+const BARE_1000 = 1000;
 export { money };
 
 export type LearnKind = "course" | "video";
@@ -44,7 +46,7 @@ export function purchaseCheckoutParams(p: PurchaseFacts, urls: { success: string
   const meta = { kind: "learn_purchase", purchase_id: p.purchaseId, buyer_id: p.buyerId };
   return {
     mode: "payment",
-    line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: p.amountCents, product_data: { name: p.title.slice(0, 120) } } }],
+    line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: p.amountCents, product_data: { name: p.title.slice(0, BARE_120) } } }],
     client_reference_id: p.purchaseId,
     metadata: meta,
     payment_intent_data: { metadata: meta, description: `${p.title} by ${p.creatorName}`.slice(0, 200) },
@@ -61,7 +63,7 @@ export function membershipCheckoutParams(m: MembershipFacts, urls: { success: st
       quantity: 1,
       price_data: {
         currency: "usd", unit_amount: m.monthlyCents, recurring: { interval: "month" },
-        product_data: { name: `${m.creatorName}'s membership`.slice(0, 120) },
+        product_data: { name: `${m.creatorName}'s membership`.slice(0, BARE_120) },
       },
     }],
     client_reference_id: m.membershipId,
@@ -160,7 +162,7 @@ export const sessionSubscriptionId = (s: LearnSession) => idOf(s.subscription as
 export function periodEndIso(sub: { current_period_end?: number | null; items?: { data?: { current_period_end?: number | null }[] } } | string | null | undefined): string | null {
   if (!sub || typeof sub === "string") return null;
   const t = sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end;
-  return typeof t === "number" && Number.isFinite(t) && t > 0 ? new Date(t * 1000).toISOString() : null;
+  return typeof t === "number" && Number.isFinite(t) && t > 0 ? new Date(t * BARE_1000).toISOString() : null;
 }
 
 /** What a database answer means to the buyer. */

@@ -102,4 +102,9 @@ export const SETTINGS = {
   horse_media_page: { table: S, kind: "integer", owner: "my-horses", min: 12, max: 500 },
   horse_picker_most: { table: S, kind: "integer", owner: "my-horses", min: 100, max: 10000 },
   dna_kit_price_cents: { table: S, kind: "integer", owner: "my-horses", min: 0, max: 100000 },
+  audit_reason_min: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 40 },
+  rule_uuid_everywhere: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
+  rule_no_md: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
+  rule_bare_numbers: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
+  rule_line_law: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
 } as const satisfies Record<string, PolicySpec>;

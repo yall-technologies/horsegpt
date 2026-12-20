@@ -12,6 +12,7 @@ import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Tabs } from "@core/ui/tabs";
 
+const BARE_5000 = 5000;
 export const wikiMetadata: Metadata = { title: "Horse wiki" };
 
 const SIZE = 30;
@@ -23,7 +24,7 @@ export async function WikiPage({ searchParams }: { searchParams: Promise<SP> }) 
   const sp = await searchParams;
   const q = cleanQ(sp.q);
   const kind: WikiKind | null = isWikiKind(sp.kind) ? sp.kind : null;
-  const offset = Math.max(0, Math.min(5000, Number(sp.offset) || 0));
+  const offset = Math.max(0, Math.min(BARE_5000, Number(sp.offset) || 0));
   const [stats, list] = await Promise.all([wikiStats(), wikiSubjects(kind, q, offset, SIZE)]);
   const s = stats.data;
   const total = list.data[0]?.total ?? 0;

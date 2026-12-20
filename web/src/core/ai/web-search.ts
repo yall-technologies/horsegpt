@@ -11,6 +11,10 @@ import { reportAccount, searchAccounts, type SearchAccount } from "./pool";
 //   2. Wikipedia (free, no key) for background.
 //   3. Perplexity Search through the AI Gateway, only when SEARCH_PERPLEXITY=1.
 // Results are trimmed so the model reads only what it needs.
+const BARE_3 = 3;
+const BARE_6 = 6;
+const BARE_1200 = 1200;
+const BARE_1500 = 1500;
 export type WebHit = { title: string; url: string; text: string; date?: string };
 export type Recency = "day" | "week" | "month" | "year";
 
@@ -21,12 +25,12 @@ const DRIVER = () => process.env.SEARCH_DRIVER_MODEL || "google/gemini-2.5-flash
 
 function trimAround(text: string, query: string) {
   if (text.length <= MAX_TEXT) return text;
-  const words = query.toLowerCase().split(/\W+/).filter((w) => w.length > 3);
+  const words = query.toLowerCase().split(/\W+/).filter((w) => w.length > BARE_3);
   const lower = text.toLowerCase();
   let at = -1;
   for (const w of words) { const i = lower.indexOf(w, 400); if (i >= 0 && (at < 0 || i < at)) at = i; }
-  const start = Math.max(0, at < 0 ? 0 : at - 1500);
-  return text.slice(0, 1200) + "\n…\n" + text.slice(start, start + MAX_TEXT - 1200);
+  const start = Math.max(0, at < 0 ? 0 : at - BARE_1500);
+  return text.slice(0, BARE_1200) + "\n…\n" + text.slice(start, start + MAX_TEXT - BARE_1200);
 }
 
 type PplxResult = { title: string; url: string; snippet: string; date?: string; lastUpdated?: string };
@@ -120,7 +124,7 @@ function spread(hits: WebHit[], max: number) {
     let host = "";
     try { host = new URL(h.url).hostname.replace(/^www\./, ""); } catch { continue; }
     const n = perHost.get(host) ?? 0;
-    if (n >= 3) continue;
+    if (n >= BARE_3) continue;
     seen.add(h.url); perHost.set(host, n + 1); out.push(h);
     if (out.length >= max) break;
   }
@@ -141,7 +145,7 @@ export async function webSearch(queries: string | string[], opts: { recency?: Re
   // Perplexity Search runs only when SEARCH_PERPLEXITY=1 (it bills the AI Gateway, which Kinnon does not use).
   const [pplx, web, wiki] = await Promise.allSettled([
     process.env.SEARCH_PERPLEXITY === "1" ? perplexity(list, opts.recency) : Promise.resolve([]),
-    ollamaSearch(list, 6, searchMs),
+    ollamaSearch(list, BARE_6, searchMs),
     list[0] ? wikipedia(list[0], 2, pageMs) : Promise.resolve([]),
   ]);
   const t0 = Date.now();

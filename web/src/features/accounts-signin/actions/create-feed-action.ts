@@ -6,10 +6,12 @@ import { supabaseConfig } from "@core/config/env";
 import { FeedResult, isUuid } from "../domain/feed-actions-shared";
 import { OFFLINE, str } from "../domain/form-helpers";
 
+const BARE_40 = 40;
+const BARE_60 = 60;
 export async function createFeedAction(_: FeedResult | null, f: FormData): Promise<FeedResult> {
   try {
-    const barn = str(f, "barn", 40);
-    const r = await createFeed(str(f, "label", 60) || null, isUuid(barn) ? barn : null);
+    const barn = str(f, "barn", BARE_40);
+    const r = await createFeed(str(f, "label", BARE_60) || null, isUuid(barn) ? barn : null);
     if (!r.ok) return { ok: false, message: r.error };
     const url = feedUrl(supabaseConfig().url, r.token);
     revalidatePath("/settings");

@@ -28,7 +28,7 @@ await check("sale events and audit log are append-only, even for the database ow
   await payInvoice(cus, sub, 2000);
   const boss = await admin("owner");
   await as("authenticated", boss);
-  await db.query(`select horsegpt.admin_set_setting('site_banner', '"Maintenance tonight"', 'test')`);
+  await db.query(`select horsegpt.admin_set_setting('site_banner', '"Maintenance tonight"', 'testing')`);
   await asOwner();
   await mustFail(`update horsegpt.sale_events set amount_cents = 1`, [], /HG_APPEND_ONLY/);
   await mustFail(`delete from horsegpt.sale_events`, [], /HG_APPEND_ONLY/);
@@ -109,7 +109,7 @@ await check("Owner and Helper roles: plans editor and money switches are Owner-o
   await mustFail(`select horsegpt.admin_set_setting('grace_days', '10')`, [], /Only the Owner/);
   if ((await one(`select horsegpt.admin_set_flag('stop_ai', true, 'incident') r`)).r !== "on") throw new Error("helper stop_ai");
   await as("authenticated", owner);
-  if ((await one(`select horsegpt.admin_set_flag('parent_pays_for_child', true, 'yes') r`)).r !== "confirm_needed") throw new Error("no confirm step");
+  if ((await one(`select horsegpt.admin_set_flag('parent_pays_for_child', true, 'yes go') r`)).r !== "confirm_needed") throw new Error("no confirm step");
   if ((await one(`select enabled from horsegpt.feature_flags where key = 'parent_pays_for_child'`)).enabled) throw new Error("on before confirm");
   if ((await one(`select horsegpt.admin_set_flag('parent_pays_for_child', true, 'confirmed') r`)).r !== "on") throw new Error("confirm failed");
   // a member sees the switches through flags(), not the table
@@ -193,7 +193,7 @@ await check("settings rules are data: the Owner changes chat limits on the admin
   await asService();
   if ((await one(`select horsegpt.setting_int('chat_per_minute_limit') n`)).n !== 7) throw new Error("not saved");
   await as("authenticated", owner);
-  await db.query(`select horsegpt.admin_set_setting('chat_per_minute_limit', '10', 'back')`);
+  await db.query(`select horsegpt.admin_set_setting('chat_per_minute_limit', '10', 'restore')`);
   await asOwner();
   await mustFail(`update horsegpt.system_settings set value = '-1' where key = 'grace_days'`, [], /HG_BAD_VALUE/);
 });
@@ -217,7 +217,7 @@ await check("settings: Helpers change the banner, not Owner-only settings; value
   await mustFail(`select horsegpt.admin_set_setting('quota_timezone', '"Mars/Base"')`, [], /HG_BAD_VALUE/);
   await mustFail(`select horsegpt.admin_set_setting('grace_days', '"seven"')`, [], /HG_BAD_VALUE/);
   await db.query(`select horsegpt.admin_set_setting('grace_days', '10', 'longer grace')`);
-  await db.query(`select horsegpt.admin_set_setting('brand_draft', '{"logo":"gold-rope","colors":{"primary":"#b8860b"}}')`);
+  await db.query(`select horsegpt.admin_set_setting('brand_draft', '{"logo":"gold-rope","colors":{"primary":"#b8860b"}}', 'brand draft')`);
   await db.query(`select horsegpt.admin_publish_brand('launch')`);
   await as("authenticated", a);
   const s = await db.query(`select * from horsegpt.public_settings()`);

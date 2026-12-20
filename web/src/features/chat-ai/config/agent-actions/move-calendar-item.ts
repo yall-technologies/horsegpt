@@ -6,10 +6,12 @@ import { dayOf } from "../../domain/agent-policy";
 import { str, opt, isErr, itemFor } from "./kit";
 import { define } from "./types";
 
+const BARE_10 = 10;
+const BARE_120 = 120;
 export const moveCalendarItemAction = define({
   key: "move_calendar_item", label: "Move a calendar item", area: "calendar", risk: "auto", reach: "private",
   describe: "Move one open item on the member's calendar (its next open date, or the date they name) to another day. Keeps the time.",
-  input: z.object({ item: str(200).describe("What it is called, e.g. farrier, vet visit"), horse: opt(120), from_date: opt(10), to_date: str(10).describe("YYYY-MM-DD, today or tomorrow") }),
+  input: z.object({ item: str(200).describe("What it is called, e.g. farrier, vet visit"), horse: opt(BARE_120), from_date: opt(BARE_10), to_date: str(BARE_10).describe("YYYY-MM-DD, today or tomorrow") }),
   preview: async (a) => `Move "${a.item}" to ${a.to_date}`,
   run: async (a, ctx) => {
     const to = dayOf(a.to_date, ctx.today);

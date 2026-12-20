@@ -8,13 +8,17 @@ import { useEffect } from "react";
 //  --vv-top  where the visible part starts, --vv-h its height (open sheets/dialogs use them, see globals.css)
 //  html[data-kb] marks "keyboard open"
 // and it scrolls the focused field into the middle of its own scroll box instead of moving the page.
+const BARE_8 = 8;
+const BARE_60 = 60;
+const BARE_120 = 120;
+const BARE_320 = 320;
 export function KeyboardFit() {
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
     const root = document.documentElement;
     let raf = 0;
-    const open = () => vv.height < window.innerHeight - 120; // a keyboard, not just the address bar moving
+    const open = () => vv.height < window.innerHeight - BARE_120; // a keyboard, not just the address bar moving
     const fit = () => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
@@ -37,7 +41,7 @@ export function KeyboardFit() {
       const el = e.target as HTMLElement | null;
       if (!el || !el.matches("input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]), textarea, select, [contenteditable=true]")) return;
       // Wait for the keyboard to finish opening, then bring the field into view inside its own scroll box.
-      window.setTimeout(() => { fit(); window.setTimeout(() => reveal(el), 60); }, 320);
+      window.setTimeout(() => { fit(); window.setTimeout(() => reveal(el), BARE_60); }, BARE_320);
     };
     fit();
     vv.addEventListener("resize", fit);
@@ -73,7 +77,7 @@ export function reveal(el: HTMLElement) {
   const area = box ? box.getBoundingClientRect() : null;
   const top = Math.max(visTop, area ? area.top : visTop);
   const bottom = Math.min(visBottom, area ? area.bottom : visBottom);
-  if (r.top >= top + 8 && r.bottom <= bottom - 8) return; // already fully visible
+  if (r.top >= top + BARE_8 && r.bottom <= bottom - BARE_8) return; // already fully visible
   const shift = r.top + r.height / 2 - (top + bottom) / 2;
   if (box) box.scrollTop += shift;
   else window.scrollBy(0, shift);

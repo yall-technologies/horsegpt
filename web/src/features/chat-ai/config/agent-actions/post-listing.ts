@@ -8,13 +8,19 @@ import { KINDS as AD_KINDS, priceToCents, priceModesFor, type Kind as AdKind } f
 import { opt, horseFor, isErr, money, deleteRow } from "./kit";
 import { define } from "./types";
 
+const BARE_3 = 3;
+const BARE_20 = 20;
+const BARE_60 = 60;
+const BARE_120 = 120;
+const BARE_5000 = 5000;
+const BARE_10_000_000 = 10_000_000;
 export const postListingAction = define({
   key: "post_listing", label: "Post a marketplace ad", area: "marketplace", risk: "confirm", reach: "public",
   describe: `Write and post a marketplace ad for the member (it goes public, so they must confirm). kind is one of: ${AD_KINDS.join(", ")}. price_mode: fixed, obo, call, free, adoption_fee, auction (as fits the kind). Horse ads need a photo: if there is none the ad is saved as a draft and the member adds photos.`,
   input: z.object({
-    kind: z.enum(AD_KINDS), title: z.string().trim().min(3).max(120), description: opt(5000),
-    price: z.number().min(0).max(10_000_000).optional().describe("Dollars"), price_mode: z.string().max(20).optional(),
-    state: z.string().length(2).describe("Two-letter US state"), city: opt(60), horse: opt(120).describe("For a horse ad: one of the member's horses"),
+    kind: z.enum(AD_KINDS), title: z.string().trim().min(BARE_3).max(BARE_120), description: opt(BARE_5000),
+    price: z.number().min(0).max(BARE_10_000_000).optional().describe("Dollars"), price_mode: z.string().max(BARE_20).optional(),
+    state: z.string().length(2).describe("Two-letter US state"), city: opt(BARE_60), horse: opt(BARE_120).describe("For a horse ad: one of the member's horses"),
   }),
   preview: async (a) => `Post "${a.title}"${a.price != null ? ` for ${money(Math.round(a.price * 100))}` : ""} on the marketplace`,
   run: async (a) => {

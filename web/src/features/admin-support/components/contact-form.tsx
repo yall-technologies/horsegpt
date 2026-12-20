@@ -6,6 +6,7 @@ import { Button, ButtonLink, Icon } from "@core/ui";
 import { cx } from "@core/ui/cx";
 import { useOnHydrated } from "@core/ui/use-on-hydrated";
 
+const BARE_5 = 5;
 const DRAFT = "horsegpt-support-draft";
 
 // Contact support: what it's about, the message, send. What's typed is kept on this phone until it's sent,
@@ -78,7 +79,7 @@ export function ContactForm({ topics, page, startTopic }: { topics: readonly (re
       </div>
       {page && <p className="text-[15px] text-muted">We&rsquo;ll include the page you came from: <span className="long-text">{page}</span></p>}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant="primary" icon="send" disabled={pending || !topic || message.trim().length < 5} className="w-full sm:w-auto">
+        <Button type="submit" variant="primary" icon="send" disabled={pending || !topic || message.trim().length < BARE_5} className="w-full sm:w-auto">
           {pending ? "Sending…" : "Send to support"}
         </Button>
         <p className="text-[15px] text-muted">We answer within 2 business days. <Link href="/help">Help articles</Link> may answer it sooner.</p>

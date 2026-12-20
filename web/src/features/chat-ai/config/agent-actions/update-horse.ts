@@ -6,12 +6,17 @@ import { callName } from "@/lib/data/care";
 import { str, opt, horseFor, isErr } from "./kit";
 import { define } from "./types";
 
+const BARE_40 = 40;
+const BARE_60 = 60;
+const BARE_120 = 120;
+const BARE_1950 = 1950;
+const BARE_2100 = 2100;
 export const updateHorseAction = define({
   key: "update_horse", label: "Fix a horse's details", area: "horses", risk: "auto", reach: "private",
   describe: "Change details on one of the member's own horses: barn name, breed, sex, color, foal year, sire, dam. Only fields they said.",
   input: z.object({
-    horse: str(120), barn_name: opt(60), breed: opt(60), sex: z.enum(["mare", "gelding", "stallion", "filly", "colt"]).optional(), color: opt(40),
-    foal_year: z.number().int().min(1950).max(2100).optional(), sire: opt(120), dam: opt(120),
+    horse: str(BARE_120), barn_name: opt(BARE_60), breed: opt(BARE_60), sex: z.enum(["mare", "gelding", "stallion", "filly", "colt"]).optional(), color: opt(BARE_40),
+    foal_year: z.number().int().min(BARE_1950).max(BARE_2100).optional(), sire: opt(BARE_120), dam: opt(BARE_120),
   }),
   preview: async (a) => `Update ${a.horse}'s details`,
   run: async (a) => {

@@ -1,0 +1,16 @@
+# Project readme. This repo keeps no markdown, so the readme is typed YAML.
+name: horsegpt
+lock_pack: .blueprint/starter/pack.yaml
+rules: .blueprint/starter/rules.yaml
+ai_homes: .blueprint/starter/ai-homes.yaml
+clone: python3 scripts/clone_starter.py TARGET --project NAME --schema SCHEMA --host HOST
+non_negotiable:
+  - scripts/gate.sh is the only checker.
+  - Policy lives in database rows, not in a second store.
+  - No markdown files in the git repo.
+  - Workers cannot edit hooks, gate.sh, guards, or lock.yaml.
+  - Missing settings and crashed checks fail closed.
+  - Do not weaken a check to make it pass.
+  - The builder cannot self-grade proof.
+  - Commit, push, and the default branch all require the gate.
+  - Cursor hooks bind Cursor. Git hooks and CI bind every other AI and worker.

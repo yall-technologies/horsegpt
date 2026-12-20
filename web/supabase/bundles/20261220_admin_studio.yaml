@@ -1,0 +1,16 @@
+# Admin Studio asks ledger, settings rows and guard switches. Held until inspector + Kinnon go.
+bundle: 20261220_admin_studio
+branch: feat/admin-studio-starter
+after_live_entry: "20261219052000"
+apply_in_order:
+  - file: migrations/20261220010000_horsegpt_starter_admin_studio.sql
+    does: Ask ledger; audit_reason_min and rule modes in system_settings; guard switches in feature_flags; readers
+    undo: undo/UNDO_20261220010000_horsegpt_starter_admin_studio.sql
+undo_in_order: [20261220010000]
+before:
+  - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
+after:
+  - three-way match: main, horsegpt.com and live's list agree (SYNC-1)
+ships_with_code: true
+proof:
+  fresh_database: "change file applies on a fresh postgres 17; undo removes only what this file added"

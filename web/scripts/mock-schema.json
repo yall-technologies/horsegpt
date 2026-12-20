@@ -3607,6 +3607,24 @@
    "money_cents",
    "created_at"
   ],
+  "starter_ask_requirements": [
+   "id",
+   "ask_id",
+   "req_no",
+   "words",
+   "verdict"
+  ],
+  "starter_asks": [
+   "id",
+   "ask_no",
+   "raw_text",
+   "source_link",
+   "status",
+   "duplicate_of",
+   "decline_reason",
+   "created_by",
+   "created_at"
+  ],
   "stock_animals": [
    "id",
    "owner_id",
@@ -6598,6 +6616,14 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "audit_reason_min": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "audit_write": [
@@ -21472,6 +21498,67 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "starter_asks_reason_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "starter_rule_mode": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "starter_save_ask": [
+   {
+    "args": [
+     "p_raw",
+     "p_link"
+    ],
+    "required": [
+     "p_raw"
+    ],
+    "returns": "row",
+    "type": "horsegpt.starter_asks"
+   }
+  ],
+  "starter_switch_on": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "starter_triage_ask": [
+   {
+    "args": [
+     "p_id",
+     "p_status",
+     "p_reason",
+     "p_dup"
+    ],
+    "required": [
+     "p_id",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "sticker_item_add": [

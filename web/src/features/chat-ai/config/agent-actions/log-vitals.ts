@@ -6,12 +6,20 @@ import { dayOf } from "../../domain/agent-policy";
 import { str, opt, horseFor, isErr } from "./kit";
 import { define } from "./types";
 
+const BARE_4 = 4;
+const BARE_9 = 9;
+const BARE_10 = 10;
+const BARE_50 = 50;
+const BARE_90 = 90;
+const BARE_110 = 110;
+const BARE_120 = 120;
+const BARE_3000 = 3000;
 export const logVitalsAction = define({
   key: "log_vitals", label: "Log vitals", area: "health", risk: "auto", reach: "private",
   describe: "Save a temperature (F), pulse, breathing rate, weight (lb) or body score for one of the member's horses.",
   input: z.object({
-    horse: str(120), date: opt(10), temp_f: z.number().min(90).max(110).optional(), pulse: z.number().int().min(10).max(200).optional(),
-    resp: z.number().int().min(4).max(120).optional(), weight_lb: z.number().min(50).max(3000).optional(), bcs: z.number().min(1).max(9).optional(), note: opt(500),
+    horse: str(BARE_120), date: opt(BARE_10), temp_f: z.number().min(BARE_90).max(BARE_110).optional(), pulse: z.number().int().min(BARE_10).max(200).optional(),
+    resp: z.number().int().min(BARE_4).max(BARE_120).optional(), weight_lb: z.number().min(BARE_50).max(BARE_3000).optional(), bcs: z.number().min(1).max(BARE_9).optional(), note: opt(500),
   }),
   preview: async (a) => `Save vitals for ${a.horse}`,
   run: async (a, ctx) => {

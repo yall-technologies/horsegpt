@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseService } from "@core/supabase/service";
 import type { WebHit } from "@core/ai";
 
+const BARE_10 = 10;
 type Row = { id: string; url_canonical: string; title: string | null; snippet: string | null; last_checked_at: string };
 
 
@@ -21,8 +22,8 @@ export async function savedSearch(queries: string[]): Promise<{ hits: WebHit[]; 
   if (error || !data?.length) return null;
   const byId = new Map((data as Row[]).map((r) => [r.id, r]));
   const hits = [...new Set(ids)].map((id) => byId.get(id)).filter((r): r is Row => !!r && !!r.snippet)
-    .map((r) => ({ title: r.title || r.url_canonical, url: r.url_canonical, text: r.snippet!, date: r.last_checked_at.slice(0, 10) }));
+    .map((r) => ({ title: r.title || r.url_canonical, url: r.url_canonical, text: r.snippet!, date: r.last_checked_at.slice(0, BARE_10) }));
   if (!hits.length) return null;
-  const checked = (data as Row[]).map((r) => r.last_checked_at).sort()[0]?.slice(0, 10) ?? "";
+  const checked = (data as Row[]).map((r) => r.last_checked_at).sort()[0]?.slice(0, BARE_10) ?? "";
   return { hits, checked };
 }

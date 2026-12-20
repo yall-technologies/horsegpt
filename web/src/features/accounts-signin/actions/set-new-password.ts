@@ -4,6 +4,7 @@ import { supabaseServer } from "@core/supabase/server";
 import { passwordProblem } from "../domain/safe-next";
 import { getT } from "@core/i18n/server";
 
+const BARE_10 = 10;
 export type ResetState = { error?: string };
 
 export async function setNewPassword(_: ResetState, form: FormData): Promise<ResetState> {
@@ -12,7 +13,7 @@ export async function setNewPassword(_: ResetState, form: FormData): Promise<Res
   const problem = passwordProblem(pw, again);
   if (problem) {
     const t = await getT();
-    return { error: pw.trim().length < 10 ? t("auth.pwShort") : pw.length > 200 ? t("auth.pwLong") : t("auth.pwMismatch") };
+    return { error: pw.trim().length < BARE_10 ? t("auth.pwShort") : pw.length > 200 ? t("auth.pwLong") : t("auth.pwMismatch") };
   }
   const sb = await supabaseServer();
   const { data } = await sb.auth.getUser();

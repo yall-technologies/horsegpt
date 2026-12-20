@@ -4,6 +4,7 @@
 // Stopgap until the database has a tester flag: testers are listed in TESTER_EMAILS (comma list of emails) and
 // TESTER_PHONES (comma list of numbers, E.164 like +15125550123). An empty list lets nobody in (fails closed).
 
+const BARE_8 = 8;
 export type GateConfig = { on: boolean; emails: Set<string>; phones: Set<string> };
 export type GateUser = { email?: string | null; phone?: string | null } | null;
 export type GateDecision = "allow" | "page" | "api";
@@ -15,7 +16,7 @@ export function gateConfig(env: Record<string, string | undefined>): GateConfig 
   return {
     on: env.TESTER_MODE === "1",
     emails: new Set(list(env.TESTER_EMAILS).map((e) => e.toLowerCase())),
-    phones: new Set(list(env.TESTER_PHONES).map(digits).filter((d) => d.length >= 8)),
+    phones: new Set(list(env.TESTER_PHONES).map(digits).filter((d) => d.length >= BARE_8)),
   };
 }
 
@@ -23,7 +24,7 @@ export function isTester(cfg: GateConfig, user: GateUser): boolean {
   if (!user) return false;
   const email = (user.email ?? "").trim().toLowerCase();
   const phone = digits(user.phone ?? "");
-  return (email !== "" && cfg.emails.has(email)) || (phone.length >= 8 && cfg.phones.has(phone));
+  return (email !== "" && cfg.emails.has(email)) || (phone.length >= BARE_8 && cfg.phones.has(phone));
 }
 
 // Paths a signed-in non-tester may still open: the invite-only page itself, sign-in/out, legal and help pages,

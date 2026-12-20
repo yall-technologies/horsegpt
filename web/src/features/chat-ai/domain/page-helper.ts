@@ -7,6 +7,8 @@
 // or find there right now. Add a page: one entry below. Add an action: lib/agent/actions.ts, then move
 // the line from "next" to "do" here.
 
+const BARE_120 = 120;
+const BARE_160 = 160;
 export type PageAction =
   | "add_horse" | "log_care" | "log_vitals" | "add_reminder" | "add_expense" | "log_ride" | "add_goal" | "enter_show" | "post_listing"
   | "add_calendar_item" | "move_calendar_item" | "mark_item_done" | "update_horse"
@@ -200,7 +202,7 @@ function seenOnPage(path: string, c?: PageContext): string {
   const ids = path.split("/").filter((seg) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seg) || /^\d{3,}$/.test(seg));
   const clean = (v: string) => v.replace(/\s+/g, " ").trim();
   const parts = [
-    `Page address: ${path.slice(0, 160)}.`,
+    `Page address: ${path.slice(0, BARE_160)}.`,
     c?.title ? `Page title: ${clean(c.title)}.` : "",
     c?.headings?.length ? `Headings on the page: ${c.headings.map(clean).filter(Boolean).join(" | ")}.` : "",
     ids.length ? `Ids in the address (the thing the member is looking at; look it up with your tools if you need more): ${ids.join(", ")}.` : "",
@@ -213,7 +215,7 @@ export function pageNote(path: string, context?: PageContext): string {
   const h = helpFor(path);
   if (!h) return "";
   const can = h.do.map((k) => `${k} (${ACTION_WORDS[k].words})`).join("; ");
-  return `\nThe member is asking from the page helper on "${h.label}" (${path.slice(0, 120)}). Keep the answer short (a few lines). ` +
+  return `\nThe member is asking from the page helper on "${h.label}" (${path.slice(0, BARE_120)}). Keep the answer short (a few lines). ` +
     `Things you can do for them from here: ${can || "answer and find things only"}. ` +
     `If they ask what you can do here, list those, then what you can answer: ${h.ask.join("; ")}.` +
     (h.next.length ? ` Not yet possible here (say so if asked, and point to the page's own buttons): ${h.next.join("; ")}.` : "") +

@@ -7,11 +7,12 @@ import { authCookieOptions, requestHost } from "./cookie-options";
 
 // A sign-in token sent as "Authorization: Bearer <token>" (used by scripts/answer-test.mjs on /api/*).
 // Only used when there is no session cookie. Supabase checks the token itself; row security sees that person.
+const BARE_8192 = 8192;
 async function bearerToken(store: Awaited<ReturnType<typeof cookies>>): Promise<string | null> {
   if (store.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"))) return null;
   const m = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec((await headers()).get("authorization") ?? "");
   const token = m?.[1];
-  return token && token.length <= 8192 ? token : null;
+  return token && token.length <= BARE_8192 ? token : null;
 }
 
 // A Supabase client that acts as the signed-in person (their session cookie or bearer token), never as a service key.

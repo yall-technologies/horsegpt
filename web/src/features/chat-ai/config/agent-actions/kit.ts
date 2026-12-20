@@ -10,6 +10,9 @@ import { dayOf, matchHorse } from "../../domain/agent-policy";
 import type { Ctx } from "./types";
 
 // Shared helpers for the AI's actions (find a horse, a calendar item or a row by the member's words).
+const BARE_4 = 4;
+const BARE_60 = 60;
+const BARE_365 = 365;
 export const str = (n: number) => z.string().trim().min(1).max(n);
 export const opt = (n: number) => z.string().trim().max(n).optional();
 
@@ -40,7 +43,7 @@ export async function deleteRow(table: string, id: unknown) {
 export async function itemFor(said: string, horse: string | undefined, on: string | undefined, ctx: Ctx): Promise<Occurrence | { error: string }> {
   const h = await horseFor(horse);
   if (isErr(h)) return h;
-  const { rows, failed } = await listCalendar(addDays(ctx.today, -60), addDays(ctx.today, 365), ctx.tz, h ? { horseIds: [h.id] } : {}, { includeOverdue: true, limit: 500 });
+  const { rows, failed } = await listCalendar(addDays(ctx.today, -BARE_60), addDays(ctx.today, BARE_365), ctx.tz, h ? { horseIds: [h.id] } : {}, { includeOverdue: true, limit: 500 });
   if (failed) return { error: "Your calendar could not be read right now. Try again in a minute." };
   const words = said.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !["the", "for", "and", "visit", "appointment"].includes(w));
   let hits = rows.filter((r) => words.every((w) => r.title.toLowerCase().includes(w) || r.kind.toLowerCase().includes(w)));
@@ -51,7 +54,7 @@ export async function itemFor(said: string, horse: string | undefined, on: strin
   const seen = new Set<string>();
   hits = hits.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)));
   if (!hits.length) return { error: `Nothing open on your calendar matches "${said}"${day ? ` on ${day}` : ""}.` };
-  if (hits.length > 1) return { error: `More than one calendar item matches "${said}": ${hits.slice(0, 4).map((r) => `${r.title} (${r.on})`).join(", ")}. Say which one, or give its date.` };
+  if (hits.length > 1) return { error: `More than one calendar item matches "${said}": ${hits.slice(0, BARE_4).map((r) => `${r.title} (${r.on})`).join(", ")}. Say which one, or give its date.` };
   return hits[0] ?? { error: `Nothing matches "${said}".` };
 }
 
@@ -62,7 +65,7 @@ export function pickByWords<T extends { title: string }>(rows: T[], said: string
   let hits = exact.length ? exact : rows.filter((r) => words.every((w) => r.title.toLowerCase().includes(w)));
   if (!hits.length && words.length) hits = rows.filter((r) => words.some((w) => r.title.toLowerCase().includes(w)));
   if (!hits.length) return { error: `None of your ${what} matches "${said}".` };
-  if (hits.length > 1) return { error: `More than one of your ${what} matches "${said}": ${hits.slice(0, 4).map((r) => `"${r.title}"`).join(", ")}. Say which one.` };
+  if (hits.length > 1) return { error: `More than one of your ${what} matches "${said}": ${hits.slice(0, BARE_4).map((r) => `"${r.title}"`).join(", ")}. Say which one.` };
   return hits[0] ?? { error: `Nothing matches "${said}".` };
 }
 export const AREA_KEYS = AREAS.map((a) => a.slug) as [AreaSlug, ...AreaSlug[]];

@@ -1,0 +1,8 @@
+import "server-only";
+
+export { StudioHome, studioHomeMetadata } from "./components/studio-home";
+export { AsksPage, asksMetadata } from "./components/asks-page";
+export { SwitchesPage, switchesMetadata } from "./components/switches-page";
+export { RulesPage, rulesMetadata } from "./components/rules-page";
+export { requireStudioAdmin, isStudioAdminNow } from "./server/require-studio-admin";
+export { isStudioRequest } from "./server/admin-host";

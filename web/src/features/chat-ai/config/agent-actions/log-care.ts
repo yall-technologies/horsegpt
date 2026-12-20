@@ -9,15 +9,22 @@ import { dayOf } from "../../domain/agent-policy";
 import { str, opt, horseFor, isErr, deleteRow, CARE_KEYS } from "./kit";
 import { define } from "./types";
 
+const BARE_7 = 7;
+const BARE_10 = 10;
+const BARE_60 = 60;
+const BARE_104 = 104;
+const BARE_120 = 120;
+const BARE_1000 = 1000;
+const BARE_100000 = 100000;
 export const logCareAction = define({
   key: "log_care", label: "Log care", area: "barn care", risk: "auto", reach: "private",
   describe: `Save a care record that already happened on one of the member's horses: shots, Coggins, deworming, farrier, dental, vet visit, medication, feed change, note. kind is one of: ${CARE_KEYS.join(", ")}.`,
   input: z.object({
-    horse: str(120).describe("The horse's name as the member said it"), kind: z.enum(CARE_KEYS),
-    date: opt(10).describe("YYYY-MM-DD, or today / yesterday. Default today"), title: opt(120),
-    product: opt(120).describe("Vaccine, dewormer or medicine name"), dose: opt(60), given_by: opt(120).describe("Vet or farrier name"),
-    findings: opt(1000).describe("What was found or done, in the member's words"), cost: z.number().min(0).max(100000).optional().describe("Dollars"),
-    next_in_weeks: z.number().int().min(1).max(104).optional().describe("When the next one is due, in weeks, if the member said"),
+    horse: str(BARE_120).describe("The horse's name as the member said it"), kind: z.enum(CARE_KEYS),
+    date: opt(BARE_10).describe("YYYY-MM-DD, or today / yesterday. Default today"), title: opt(BARE_120),
+    product: opt(BARE_120).describe("Vaccine, dewormer or medicine name"), dose: opt(BARE_60), given_by: opt(BARE_120).describe("Vet or farrier name"),
+    findings: opt(BARE_1000).describe("What was found or done, in the member's words"), cost: z.number().min(0).max(BARE_100000).optional().describe("Dollars"),
+    next_in_weeks: z.number().int().min(1).max(BARE_104).optional().describe("When the next one is due, in weeks, if the member said"),
   }),
   preview: async (a, ctx) => {
     const h = await horseFor(a.horse);
@@ -43,9 +50,9 @@ export const logCareAction = define({
     let dueId: string | null = null;
     if (a.next_in_weeks) {
       const d = new Date(date + "T12:00:00Z");
-      d.setUTCDate(d.getUTCDate() + a.next_in_weeks * 7);
+      d.setUTCDate(d.getUTCDate() + a.next_in_weeks * BARE_7);
       const due = await addCalendarItem({
-        animalId: h.id, area: k.area, kind: a.kind, title: `${title} due`, startsAt: zonedToUtc(d.toISOString().slice(0, 10), null, ctx.tz),
+        animalId: h.id, area: k.area, kind: a.kind, title: `${title} due`, startsAt: zonedToUtc(d.toISOString().slice(0, BARE_10), null, ctx.tz),
         allDay: true, sourceKind: "care_record", sourceId: saved.id,
       });
       if (due.ok) dueId = due.id;

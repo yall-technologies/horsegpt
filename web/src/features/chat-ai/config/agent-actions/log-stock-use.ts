@@ -5,12 +5,15 @@ import { dayOf } from "../../domain/agent-policy";
 import { str, opt } from "./kit";
 import { define } from "./types";
 
+const BARE_10 = 10;
+const BARE_40 = 40;
+const BARE_80 = 80;
 export const logStockUseAction = define({
   key: "log_stock_use", label: "Log stock use", area: "stock", risk: "auto", reach: "private",
   describe: "Log how many runs one head of the member's stock was used on a day (roping, cutting, practice). Name it by its tag.",
   input: z.object({
-    tag: str(40).describe("The animal's ear tag or name"), runs: z.number().int().min(1).max(100),
-    date: opt(10).describe("YYYY-MM-DD, or today / yesterday. Default today"), what: opt(80).describe("What it was used for, e.g. team roping practice"), notes: opt(500),
+    tag: str(BARE_40).describe("The animal's ear tag or name"), runs: z.number().int().min(1).max(100),
+    date: opt(BARE_10).describe("YYYY-MM-DD, or today / yesterday. Default today"), what: opt(BARE_80).describe("What it was used for, e.g. team roping practice"), notes: opt(500),
   }),
   preview: async (a) => `Log ${a.runs} run${a.runs === 1 ? "" : "s"} for #${a.tag}`,
   run: async (a, ctx) => {

@@ -13,6 +13,7 @@ import { useShell } from "@core/ui/shell-context";
 import { navLabel } from "@core/i18n";
 import { useLang, useT } from "@core/i18n/client";
 
+const BARE_99 = 99;
 const NAV_OPEN_KEY = "hg.nav.open";
 const NAV_OPEN_EVENT = "hg-nav-open";
 // Open/fold picks live in localStorage; the sidebar and the phone drawer both follow them.
@@ -109,7 +110,7 @@ export function Sidebar({ me, chats, inDrawer, onClose }: { me: ShellMe; chats: 
                           <Icon name={n.icon} className="text-muted" /><span className="min-w-0 flex-1">{navLabel(lang, n.label)}</span>
                           {count > 0 && (
                             <span data-testid="unread-badge" className="grid h-6 min-w-6 place-items-center rounded-full bg-teal px-1.5 text-[13px] font-bold text-white">
-                              {count > 99 ? "99+" : count}<span className="sr-only"> unread</span>
+                              {count > BARE_99 ? "99+" : count}<span className="sr-only"> unread</span>
                             </span>
                           )}
                         </Link>
