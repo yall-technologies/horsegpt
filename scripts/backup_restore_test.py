@@ -17,6 +17,7 @@ from urllib.parse import urlparse, urlunparse
 import backup_drive
 import backup_guard
 import backup_manifest
+import backup_pg
 import backup_restore
 
 REPO = Path(__file__).resolve().parents[1]
@@ -79,7 +80,9 @@ class RestoreCopyTests(unittest.TestCase):
                 check=True, capture_output=True, text=True,
             )
         self.dump = self.work / "horsegpt_app_20261220T020202Z.dump"
-        subprocess.run(["pg_dump", src, "-Fc", "-f", str(self.dump)], check=True, capture_output=True)
+        dumped = backup_pg.run_pg("pg_dump", [src, "-Fc", "-f", str(self.dump)], mounts=[self.dump])
+        if dumped.returncode:
+            raise RuntimeError(dumped.stderr.strip() or "pg_dump failed")
         backup_manifest.write_sha256_sidecar(self.dump)
         self.env = {
             "HORSEGPT_BACKUP_DRIVE_LOCAL_DIR": str(self.work / "drive"),

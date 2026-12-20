@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -16,6 +15,7 @@ from backup_crypto import decrypt_file, key_from_env
 from backup_drive import DriveError, fetch_archive
 from backup_guard import RestoreRefused, require_isolated_restore_url
 from backup_manifest import ManifestError, load_manifest, migration_file_count, verify_sha256
+from backup_pg import run_pg
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = ROOT / "web" / "supabase" / "migrations"
@@ -34,10 +34,7 @@ class RestoreError(Exception):
 
 
 def psql(url: str, sql: str) -> str:
-    run = subprocess.run(
-        ["psql", url, "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", sql],
-        capture_output=True, text=True,
-    )
+    run = run_pg("psql", [url, "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", sql])
     if run.returncode:
         raise RestoreError(run.stderr.strip() or "psql failed")
     return run.stdout.strip()
@@ -49,23 +46,25 @@ def ensure_database(admin_url: str, dbname: str) -> str:
         raise RestoreError("restore copy database name must be letters, digits or underscore")
     parsed = urlparse(admin_url)
     admin = urlunparse(parsed._replace(path="/postgres"))
-    exists = subprocess.run(
-        ["psql", admin, "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-v", f"dbname={dbname}"],
-        input="select 1 from pg_database where datname = :'dbname';\n",
-        capture_output=True, text=True,
+    exists = run_pg(
+        "psql",
+        [admin, "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-v", f"dbname={dbname}"],
+        stdin="select 1 from pg_database where datname = :'dbname';\n",
     )
     if exists.returncode:
         raise RestoreError(exists.stderr.strip() or "could not look up the restore copy database")
     if exists.stdout.strip() != "1":
-        subprocess.run(["psql", admin, "-X", "-v", "ON_ERROR_STOP=1", "-c", f'create database "{dbname}"'],
-                       check=True, capture_output=True, text=True)
+        created = run_pg("psql", [admin, "-X", "-v", "ON_ERROR_STOP=1", "-c", f'create database "{dbname}"'])
+        if created.returncode:
+            raise RestoreError(created.stderr.strip() or "could not create the restore copy database")
     return urlunparse(parsed._replace(path=f"/{dbname}"))
 
 
 def pg_restore(url: str, dump_path: Path) -> None:
-    run = subprocess.run(
-        ["pg_restore", "--no-owner", "--no-acl", "--dbname", url, str(dump_path)],
-        capture_output=True, text=True,
+    run = run_pg(
+        "pg_restore",
+        ["--no-owner", "--no-acl", "--dbname", url, str(dump_path)],
+        mounts=[dump_path],
     )
     # Plain Postgres lacks some Supabase roles; row counts and schema checks decide success.
     if run.returncode not in (0, 1):
@@ -90,10 +89,7 @@ def migration_rows(url: str) -> int | None:
 
 
 def table_counts(url: str) -> dict[str, int]:
-    raw = subprocess.run(
-        ["psql", url, "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", COUNT_SQL],
-        capture_output=True, text=True,
-    )
+    raw = run_pg("psql", [url, "-X", "-A", "-t", "-v", "ON_ERROR_STOP=1", "-c", COUNT_SQL])
     if raw.returncode:
         raise RestoreError(raw.stderr.strip() or "row count query failed")
     out: dict[str, int] = {}
