@@ -1,20 +1,19 @@
 "use client";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { KeyboardEvent } from "react";
 import { useT } from "@core/i18n/client";
 import { cx } from "@core/ui/cx";
 import { OVERVIEW_TAB } from "../domain/roadmap-view";
 
-const ROADMAP_PATH = "/admin/roadmap";
-
-function hrefFor(tab: string): string {
-  return tab === OVERVIEW_TAB ? ROADMAP_PATH : `${ROADMAP_PATH}?tab=${encodeURIComponent(tab)}`;
-}
-
 export function RoadmapTablist({ phases, current }: { phases: string[]; current: string }) {
   const t = useT();
   const router = useRouter();
+  const path = usePathname();
   const tabs = [OVERVIEW_TAB, ...phases];
+
+  function hrefFor(tab: string): string {
+    return tab === OVERVIEW_TAB ? path : `${path}?tab=${encodeURIComponent(tab)}`;
+  }
 
   function go(tab: string) {
     router.push(hrefFor(tab));
@@ -34,7 +33,7 @@ export function RoadmapTablist({ phases, current }: { phases: string[]; current:
   }
 
   return (
-    <div role="tablist" aria-label={t("roadmap.tabs")} className="-mx-1 mb-5 overflow-x-auto border-b border-line">
+    <div role="tablist" aria-label={t("roadmap.tabs")} className="-mx-1 mb-5 max-w-full overflow-x-auto border-b border-line">
       <div className="flex min-w-max gap-1 px-1">
         {tabs.map((tab, index) => {
           const selected = tab === current;

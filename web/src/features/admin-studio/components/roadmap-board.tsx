@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useT } from "@core/i18n/client";
 import { ROADMAP_STATUSES, type RoadmapItemRow, type RoadmapStatus } from "../domain/studio-rows";
 import { GATE_KEYS, overviewSummaries, statusCount } from "../domain/roadmap-view";
@@ -14,6 +15,7 @@ function gateCount(row: RoadmapItemRow): number {
 
 export function RoadmapBoard({ rows }: { rows: RoadmapItemRow[] }) {
   const t = useT();
+  const path = usePathname();
   const [pillar, setPillar] = useState<string>("ALL");
   const [status, setStatus] = useState<string>("ACTIVE_SCOPE");
   const [sourceKind, setSourceKind] = useState<"ALL" | "ARCHIVE" | "DRIVE">("ALL");
@@ -52,16 +54,16 @@ export function RoadmapBoard({ rows }: { rows: RoadmapItemRow[] }) {
   const visible = filtered.slice(0, limit);
 
   return (
-    <div role="tabpanel" id="roadmap-panel-overview" aria-labelledby="roadmap-tab-overview" className="grid gap-5">
-      <section aria-label={t("roadmap.summary")} className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="card p-3">
-          <p className="text-xs font-semibold uppercase text-muted">{t("roadmap.total")}</p>
+    <div role="tabpanel" id="roadmap-panel-overview" aria-labelledby="roadmap-tab-overview" className="grid min-w-0 gap-5">
+      <section aria-label={t("roadmap.summary")} className="grid min-w-0 grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="card min-w-0 p-3">
+          <p className="break-words text-xs font-semibold uppercase text-muted">{t("roadmap.total")}</p>
           <p className="mt-1 text-2xl font-bold">{rows.length}</p>
           <p className="text-xs text-muted">{t("roadmap.archiveLinked", { n: archiveCount })}</p>
         </div>
         {ROADMAP_STATUSES.map((st) => (
-          <div key={st} className="card p-3">
-            <p className="text-xs font-semibold uppercase text-muted">{st.replaceAll("_", " ")}</p>
+          <div key={st} className="card min-w-0 p-3">
+            <p className="break-words text-xs font-semibold uppercase text-muted">{st.replaceAll("_", " ")}</p>
             <p className="mt-1 text-2xl font-bold">{statusCount(rows, st as RoadmapStatus)}</p>
           </div>
         ))}
@@ -69,7 +71,7 @@ export function RoadmapBoard({ rows }: { rows: RoadmapItemRow[] }) {
 
       <section aria-label={t("roadmap.phaseOverview")} className="grid gap-3 md:grid-cols-3">
         {phases.map((phase) => (
-          <a key={phase.phase} href={`/admin/roadmap?tab=${encodeURIComponent(phase.phase)}`} className="card p-3 no-underline">
+          <a key={phase.phase} href={`${path}?tab=${encodeURIComponent(phase.phase)}`} className="card min-w-0 p-3 no-underline">
             <p className="text-xs font-semibold uppercase text-muted">{t("roadmap.phaseTab", { phase: phase.phase })}</p>
             <p className="mt-1 text-2xl font-bold">{t("roadmap.progressValue", { n: phase.progress })}</p>
             <p className="text-xs text-muted">

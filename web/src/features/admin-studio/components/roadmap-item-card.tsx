@@ -22,7 +22,7 @@ export function RoadmapItemCard({ item, editable }: { item: RoadmapItemRow; edit
   const t = useT();
   const lane = laneOf(item.spec);
   return (
-    <article className="card grid gap-2 p-4">
+    <article className="card grid min-w-0 gap-2 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="text-xs font-mono text-muted">#{item.sequence_order}</span>
@@ -39,7 +39,7 @@ export function RoadmapItemCard({ item, editable }: { item: RoadmapItemRow; edit
       </div>
       <h3 className="text-base font-semibold">{item.title}</h3>
       <p className="text-xs text-muted">
-        {t("roadmap.citation")}: <code>{item.source_citation}</code>
+        {t("roadmap.citation")}: <code className="break-all">{item.source_citation}</code>
         {item.spec ? ` · ${item.spec}` : ""}
       </p>
       {editable ? (

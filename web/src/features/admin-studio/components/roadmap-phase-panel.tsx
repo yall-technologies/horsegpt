@@ -9,8 +9,8 @@ export function RoadmapPhasePanel({ phase, rows }: { phase: string; rows: Roadma
   const summary = summarizePhase(phase, rows);
   const items = rowsInPhase(rows, phase);
   return (
-    <section role="tabpanel" id={`roadmap-panel-${phase}`} aria-labelledby={`roadmap-tab-${phase}`} className="grid gap-5">
-      <div aria-label={t("roadmap.phaseSummary", { phase })} className="grid grid-cols-2 gap-3 md:grid-cols-5">
+    <section role="tabpanel" id={`roadmap-panel-${phase}`} aria-labelledby={`roadmap-tab-${phase}`} className="grid min-w-0 gap-5">
+      <div aria-label={t("roadmap.phaseSummary", { phase })} className="grid min-w-0 grid-cols-2 gap-3 md:grid-cols-5">
         <SummaryTile label={t("roadmap.doneLive")} value={summary.doneLive} />
         <SummaryTile label={t("roadmap.approved")} value={summary.approved} />
         <SummaryTile label={t("roadmap.epics")} value={summary.epics} />
@@ -27,8 +27,8 @@ export function RoadmapPhasePanel({ phase, rows }: { phase: string; rows: Roadma
 
 function SummaryTile({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="card p-3">
-      <p className="text-xs font-semibold uppercase text-muted">{label}</p>
+    <div className="card min-w-0 p-3">
+      <p className="break-words text-xs font-semibold uppercase text-muted">{label}</p>
       <p className="mt-1 text-2xl font-bold">{value}</p>
     </div>
   );

@@ -20,7 +20,7 @@ export default async function StudioLayout({ children }: { children: ReactNode }
   }
   return (
     <ReasonMinProvider value={reasonMin}>
-      <div className="mx-auto w-full max-w-5xl px-4 py-6 md:px-8">
+      <div className="mx-auto w-full min-w-0 max-w-5xl px-4 py-6 md:px-8">
         <div className="mb-4 flex items-center justify-between gap-3">
           <p className="font-semibold">Admin Studio</p>
           <form action={signOut}><button type="submit" className="inline-flex min-h-12 items-center font-semibold">Sign out</button></form>
