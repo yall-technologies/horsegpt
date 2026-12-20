@@ -50,14 +50,23 @@ jobs:
       - name: Require Drive and backup config
         env:
           GOOGLE_DRIVE_ACCESS_TOKEN: ${{ secrets.GOOGLE_DRIVE_ACCESS_TOKEN }}
+          GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
+          GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
+          GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
           HORSEGPT_BACKUP_DRIVE_FOLDER_ID: ${{ secrets.HORSEGPT_BACKUP_DRIVE_FOLDER_ID }}
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
         run: |
           missing=""
-          for k in GOOGLE_DRIVE_ACCESS_TOKEN HORSEGPT_BACKUP_DRIVE_FOLDER_ID BACKUP_ENCRYPTION_KEY; do
+          for k in HORSEGPT_BACKUP_DRIVE_FOLDER_ID BACKUP_ENCRYPTION_KEY; do
             eval "v=\${$k}"
             if [ -z "$v" ]; then missing="$missing $k"; fi
           done
+          if [ -z "${GOOGLE_DRIVE_ACCESS_TOKEN}" ]; then
+            for k in GOOGLE_DRIVE_CLIENT_ID GOOGLE_DRIVE_CLIENT_SECRET GOOGLE_DRIVE_REFRESH_TOKEN; do
+              eval "v=\${$k}"
+              if [ -z "$v" ]; then missing="$missing $k"; fi
+            done
+          fi
           if [ -n "$missing" ]; then
             echo "Drive backup sync fails closed. Missing:$missing"
             exit 1
@@ -67,6 +76,9 @@ jobs:
       - name: Upload the newest Mac Studio dump
         env:
           GOOGLE_DRIVE_ACCESS_TOKEN: ${{ secrets.GOOGLE_DRIVE_ACCESS_TOKEN }}
+          GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
+          GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
+          GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
           HORSEGPT_BACKUP_DRIVE_FOLDER_ID: ${{ secrets.HORSEGPT_BACKUP_DRIVE_FOLDER_ID }}
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
           BACKUP_RETENTION_KEEP: ${{ vars.BACKUP_RETENTION_KEEP }}
@@ -80,6 +92,9 @@ jobs:
       - name: Restore the Drive copy into a separate local database
         env:
           GOOGLE_DRIVE_ACCESS_TOKEN: ${{ secrets.GOOGLE_DRIVE_ACCESS_TOKEN }}
+          GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
+          GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
+          GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
           HORSEGPT_BACKUP_DRIVE_FOLDER_ID: ${{ secrets.HORSEGPT_BACKUP_DRIVE_FOLDER_ID }}
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
         run: |

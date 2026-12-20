@@ -1,7 +1,9 @@
 """Upload checksummed HorseGPT backups to Drive (or a local Drive stand-in) and apply retention.
 
-Live uploads need GOOGLE_DRIVE_ACCESS_TOKEN and HORSEGPT_BACKUP_DRIVE_FOLDER_ID.
-Tests use HORSEGPT_BACKUP_DRIVE_LOCAL_DIR. Missing config fails closed.
+Live uploads need HORSEGPT_BACKUP_DRIVE_FOLDER_ID plus either GOOGLE_DRIVE_ACCESS_TOKEN
+or the refresh-token trio GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_CLIENT_SECRET and
+GOOGLE_DRIVE_REFRESH_TOKEN. Tests use HORSEGPT_BACKUP_DRIVE_LOCAL_DIR. Missing config
+fails closed. Tokens are never printed.
 """
 
 from __future__ import annotations
@@ -13,7 +15,7 @@ import urllib.parse
 from pathlib import Path
 
 from backup_crypto import encrypt_file, key_from_env
-from backup_guard import RestoreRefused, require_env
+from backup_guard import RestoreRefused
 from backup_manifest import (
     ManifestError,
     build_manifest,
@@ -27,6 +29,9 @@ from backup_manifest import (
 
 DRIVE_API = "https://www.googleapis.com/drive/v3"
 UPLOAD_API = "https://www.googleapis.com/upload/drive/v3/files"
+OAUTH_HOST = "oauth2.googleapis.com"
+OAUTH_PATH = "/token"
+REFRESH_KEYS = ("GOOGLE_DRIVE_CLIENT_ID", "GOOGLE_DRIVE_CLIENT_SECRET", "GOOGLE_DRIVE_REFRESH_TOKEN")
 
 
 class DriveError(Exception):
@@ -136,13 +141,56 @@ class GoogleDrive:
         return None
 
 
+def refresh_access_token(env: dict[str, str]) -> str:
+    body = urllib.parse.urlencode({
+        "grant_type": "refresh_token",
+        "client_id": env["GOOGLE_DRIVE_CLIENT_ID"],
+        "client_secret": env["GOOGLE_DRIVE_CLIENT_SECRET"],
+        "refresh_token": env["GOOGLE_DRIVE_REFRESH_TOKEN"],
+    }).encode()
+    conn = http.client.HTTPSConnection(OAUTH_HOST, timeout=60)
+    status = 0
+    raw = b""
+    try:
+        conn.request("POST", OAUTH_PATH, body=body,
+                     headers={"Content-Type": "application/x-www-form-urlencoded"})
+        resp = conn.getresponse()
+        status = resp.status
+        raw = resp.read()
+    except OSError as err:
+        raise DriveError(f"Drive token refresh failed: {err}") from err
+    finally:
+        conn.close()
+    if status >= 400:
+        raise DriveError(f"Drive token refresh failed: HTTP {status}")
+    token = str(json.loads(raw.decode()).get("access_token") or "").strip()
+    if not token:
+        raise DriveError("Drive token refresh returned no access token")
+    return token
+
+
+def access_token_from_env(env: dict[str, str]) -> str:
+    direct = (env.get("GOOGLE_DRIVE_ACCESS_TOKEN") or "").strip()
+    if direct:
+        return direct
+    missing = [name for name in REFRESH_KEYS if not (env.get(name) or "").strip()]
+    if missing:
+        raise DriveError(
+            "Drive auth missing: set GOOGLE_DRIVE_ACCESS_TOKEN or "
+            "GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_CLIENT_SECRET and GOOGLE_DRIVE_REFRESH_TOKEN"
+        )
+    return refresh_access_token(env)
+
+
 def store_from_env(env: dict[str, str] | None = None) -> LocalDrive | GoogleDrive:
     env = env if env is not None else dict(os.environ)
     local = (env.get("HORSEGPT_BACKUP_DRIVE_LOCAL_DIR") or "").strip()
     if local:
         return LocalDrive(Path(local))
-    needed = require_env(env, ("GOOGLE_DRIVE_ACCESS_TOKEN", "HORSEGPT_BACKUP_DRIVE_FOLDER_ID"))
-    return GoogleDrive(needed["GOOGLE_DRIVE_ACCESS_TOKEN"], needed["HORSEGPT_BACKUP_DRIVE_FOLDER_ID"])
+    folder = (env.get("HORSEGPT_BACKUP_DRIVE_FOLDER_ID") or "").strip()
+    if not folder:
+        raise DriveError("HORSEGPT_BACKUP_DRIVE_FOLDER_ID is missing; Drive sync fails closed")
+    return GoogleDrive(access_token_from_env(env), folder)
 
 
 def retention_keep(env: dict[str, str]) -> int:

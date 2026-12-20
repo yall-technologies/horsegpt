@@ -8,6 +8,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import backup_crypto
 import backup_drive
@@ -73,8 +74,39 @@ class DriveTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_missing_drive_config_fails_closed(self) -> None:
-        with self.assertRaises(backup_guard.RestoreRefused):
+        with self.assertRaises(backup_drive.DriveError):
             backup_drive.store_from_env({})
+
+    def test_refresh_token_path_builds_drive_store(self) -> None:
+        env = {
+            "HORSEGPT_BACKUP_DRIVE_FOLDER_ID": "folder-1",
+            "GOOGLE_DRIVE_CLIENT_ID": "client-id",
+            "GOOGLE_DRIVE_CLIENT_SECRET": "client-secret",
+            "GOOGLE_DRIVE_REFRESH_TOKEN": "refresh-token",
+        }
+        with patch.object(backup_drive, "refresh_access_token", return_value="fresh-access") as refresh:
+            store = backup_drive.store_from_env(env)
+        refresh.assert_called_once_with(env)
+        self.assertIsInstance(store, backup_drive.GoogleDrive)
+        self.assertEqual(store.token, "fresh-access")
+        self.assertEqual(store.folder_id, "folder-1")
+
+    def test_direct_access_token_still_works(self) -> None:
+        store = backup_drive.store_from_env({
+            "HORSEGPT_BACKUP_DRIVE_FOLDER_ID": "folder-1",
+            "GOOGLE_DRIVE_ACCESS_TOKEN": "direct-access",
+        })
+        self.assertIsInstance(store, backup_drive.GoogleDrive)
+        self.assertEqual(store.token, "direct-access")
+
+    def test_partial_refresh_config_fails_closed(self) -> None:
+        with self.assertRaises(backup_drive.DriveError) as caught:
+            backup_drive.store_from_env({
+                "HORSEGPT_BACKUP_DRIVE_FOLDER_ID": "folder-1",
+                "GOOGLE_DRIVE_CLIENT_ID": "client-id",
+            })
+        self.assertNotIn("client-id", str(caught.exception))
+        self.assertNotIn("refresh-token", str(caught.exception))
 
     def test_missing_encryption_key_fails_closed(self) -> None:
         env = dict(self.env)
