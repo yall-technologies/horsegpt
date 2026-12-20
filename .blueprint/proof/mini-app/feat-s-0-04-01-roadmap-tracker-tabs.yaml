@@ -1,0 +1,57 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: feat/s-0-04-01-roadmap-tracker-tabs
+roadmap_item: S-0-04-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: started from origin/main 54b33d6f66071f473edd01adc7f212658cab040a; last commits include S-0-02-02 (#46) and E-0-03 (#44); live Supabase DNS failed here so order was checked on a local migrate of horsegpt.roadmap_items
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: admin-studio catalog row; roadmap S-0-04-01 APPROVED_FOR_BUILD lane=process
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: drive:HorseGPT_wave_1_checklist/Phase_P0_Road_process_plans
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 6a5a89774591ecd5ff4b5e8e5958577a60b9851c
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "npm run lint && npm run typecheck: eslint and tsc green; admin-studio files stay under 300 lines"
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: tracker reads live horsegpt.roadmap_items; no new hardcoded phase list or story counts
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: /studio/roadmap and /admin/roadmap render Overview plus one tab per live pillar; python3 scripts/deadends/check.py --base origin/main held at ceiling 370
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: /opt/cursor/artifacts/roadmap-overview-desktop.png /opt/cursor/artifacts/roadmap-phase-p0-desktop.png /opt/cursor/artifacts/roadmap-phase-p0-phone.png
+  MA-9:
+    status: missing
+  MA-10:
+    status: na
+    why: the PR has no database change file
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing
