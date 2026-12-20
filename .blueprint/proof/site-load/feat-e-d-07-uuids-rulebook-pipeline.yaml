@@ -33,9 +33,6 @@ steps:
     - kind: gate_log
       ref: weekly re-check hashes visible text; a changed hash writes rulebook.changes
   SL-6:
-    status: done
-    evidence:
-    - kind: screenshot
-      ref: Admin Studio rule change feed on /studio/rulebook
+    status: missing
   SL-7:
     status: missing
