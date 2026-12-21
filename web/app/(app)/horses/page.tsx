@@ -35,7 +35,6 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
   return (
     <div className="mx-auto grid max-w-[960px] gap-6 bg-main text-ink">
       <PageHeader title="Horses" sub="Look up any registered horse and its pedigree, or open one of yours." />
-      <PocketPanel />
 
       <form role="search" aria-label="Horse registry" className="grid gap-2">
         <label htmlFor="q" className="font-semibold">Registered name</label>
@@ -125,6 +124,8 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
           )}
         </section>
       )}
+
+      <PocketPanel />
     </div>
   );
 }
