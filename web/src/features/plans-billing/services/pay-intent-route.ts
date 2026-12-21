@@ -24,17 +24,25 @@ export async function payIntentRoute(req: Request) {
   const svc = supabaseService();
   if (!svc) return NextResponse.json({ error: "Pay is not configured." }, { status: 503 });
   const poolUrl = process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL ?? "";
-  const poolOk = poolUrlOk(poolUrl) || poolUrl.includes("127.0.0.1") || poolUrl.includes("localhost");
-  if (poolUrl) await svc.rpc("lane4_pool_guard", { p_url: poolOk ? poolUrl.replace(":5432", ":6543") : poolUrl });
-  await svc.rpc("lane4_public_read_timeout");
+  if (!poolUrlOk(poolUrl)) return NextResponse.json({ error: "Pay pool must use Supavisor 6543." }, { status: 503 });
   const timeoutMs = publicReadTimeoutMs(null);
-  const pair = postPair("cash:buyer", "payable:seller", body.amount_cents);
-  const books = reconcile([pair, reverseLines(pair)]);
-  if (!books.ok || timeoutMs <= 0) return NextResponse.json({ error: "Pay books are not ready." }, { status: 503 });
-  if (replay === "replay") return NextResponse.json({ ok: true, result: "replay" });
-  const { data, error } = await svc.from("pay_intents").insert({
-    owner_id: me.userId, kind: body.kind, amount_cents: body.amount_cents, idempotency_key: key, status: "started",
-  }).select("id").maybeSingle();
-  if (error) return NextResponse.json({ error: "Pay didn't start." }, { status: 500 });
-  return NextResponse.json({ ok: true, id: data?.id });
+  const signal = AbortSignal.timeout(timeoutMs);
+  try {
+    const guard = await svc.rpc("lane4_pool_guard", { p_url: poolUrl }).abortSignal(signal);
+    if (guard.error || guard.data !== true) return NextResponse.json({ error: "Pay pool guard rejected the database URL." }, { status: 503 });
+    const timed = await svc.rpc("lane4_public_read_timeout").abortSignal(signal);
+    if (timed.error) return NextResponse.json({ error: "Pay read timeout is not ready." }, { status: 503 });
+    const pair = postPair("cash:buyer", "payable:seller", body.amount_cents);
+    const books = reconcile([pair, reverseLines(pair)]);
+    if (!books.ok || timeoutMs <= 0) return NextResponse.json({ error: "Pay books are not ready." }, { status: 503 });
+    if (replay === "replay") return NextResponse.json({ ok: true, result: "replay" });
+    const { data, error } = await svc.from("pay_intents").insert({
+      owner_id: me.userId, kind: body.kind, amount_cents: body.amount_cents, idempotency_key: key, status: "started",
+    }).select("id").abortSignal(signal).maybeSingle();
+    if (error) return NextResponse.json({ error: "Pay didn't start." }, { status: 500 });
+    return NextResponse.json({ ok: true, id: data?.id });
+  } catch (e) {
+    if (e instanceof Error && e.name === "TimeoutError") return NextResponse.json({ error: "Pay read timed out." }, { status: 504 });
+    return NextResponse.json({ error: "Pay didn't start." }, { status: 500 });
+  }
 }

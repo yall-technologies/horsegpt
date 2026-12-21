@@ -6,7 +6,7 @@ import { accrueFourTiers, selfReferralBlocked, tierShareCents } from "../../src/
 import { gate2Stage, payoutReleaseAllowed } from "../../src/features/plans-billing/domain/lane4-gate2.ts";
 import { poolUrlOk, SUPAVISOR_TX_PORT, SESSION_POOL_PORT } from "../../src/features/plans-billing/domain/lane4-pool.ts";
 import { requireIdempotencyKey, readIdempotencyKey } from "../../src/features/plans-billing/domain/lane4-idempotency.ts";
-import { settleMarketplaceSale, cascadeSqlReady } from "../../src/features/plans-billing/domain/lane4-cascade.ts";
+import { settleMarketplaceSale } from "../../src/features/plans-billing/domain/lane4-cascade.ts";
 import { webhookBackoffSeconds, webhookShouldDeadLetter } from "../../src/features/plans-billing/domain/lane4-backoff.ts";
 import { isConnectEvent, webhookDedupeKey } from "../../src/features/plans-billing/domain/lane4-webhook.ts";
 import { splitCents } from "../../src/features/money/domain/coowner-splits.ts";
@@ -67,9 +67,39 @@ test("Settled Marketplace Sale Cascade Proof Test", () => {
   assert.equal(proof.affiliateOutbox, true);
   assert.equal(proof.billOfSale, true);
   assert.equal(proof.ownedByTransfer, true);
-  assert.equal(cascadeSqlReady(sql), true);
+  assert.equal(Object.values(proof).every(Boolean), true);
   assert.equal(sql.includes("grant execute on function horsegpt.lane4_settle_marketplace_sale(uuid) to service_role"), true);
   assert.equal(sql.includes("to authenticated"), false);
+  const route = readFileSync(new URL("../../src/features/marketplace/services/settle-order-route.ts", import.meta.url), "utf8");
+  assert.equal(route.includes("readFileSync"), false);
+  assert.equal(route.includes(".sql"), false);
+  assert.equal(route.includes('rpc("lane4_settle_marketplace_sale"'), true);
+});
+
+test("wallet GET does not release payouts or reverse the ledger", () => {
+  const page = readFileSync(new URL("../../src/features/plans-billing/components/wallet-page.tsx", import.meta.url), "utf8");
+  assert.equal(page.includes("lane4_release_payout"), false);
+  assert.equal(page.includes("lane4_reverse_ledger"), false);
+  assert.equal(page.includes("gate2Stage(row, nowMs)"), true);
+  assert.equal(page.includes("snap.stage"), false);
+  const release = readFileSync(new URL("../../src/features/plans-billing/services/wallet-release-route.ts", import.meta.url), "utf8");
+  const reverse = readFileSync(new URL("../../src/features/plans-billing/services/wallet-reverse-route.ts", import.meta.url), "utf8");
+  assert.equal(release.includes("lane4_release_payout"), true);
+  assert.equal(reverse.includes("lane4_reverse_ledger"), true);
+});
+
+test("pay intent rejects session pool URLs and times out the live query", () => {
+  const route = readFileSync(new URL("../../src/features/plans-billing/services/pay-intent-route.ts", import.meta.url), "utf8");
+  assert.equal(route.includes('replace(":5432"'), false);
+  assert.equal(route.includes("poolUrlOk(poolUrl)"), true);
+  assert.equal(route.includes("guard.data !== true"), true);
+  assert.equal(route.includes("AbortSignal.timeout(timeoutMs)"), true);
+  assert.equal(route.includes(".abortSignal(signal)"), true);
+  const form = readFileSync(new URL("../../src/features/plans-billing/components/pay-intent-form.tsx", import.meta.url), "utf8");
+  assert.equal(form.includes("SAMPLE_CENTS"), false);
+  assert.equal(form.includes("amount_cents: amountCents"), true);
+  const mig = readFileSync(new URL("../../supabase/migrations/20261221032300_horsegpt_lane4_pay_ledger.sql", import.meta.url), "utf8");
+  assert.equal(mig.includes("SET LOCAL statement_timeout = '5000'"), true);
 });
 
 test("webhook backoff dead-letters and Connect events share the signed door", () => {

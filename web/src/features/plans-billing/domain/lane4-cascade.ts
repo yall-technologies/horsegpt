@@ -20,8 +20,3 @@ export function settleMarketplaceSale(sql: string): CascadeSqlContract {
     ownedByTransfer: sql.includes("owned_by") && sql.includes("valid_to") && sql.includes("is_active = false"),
   };
 }
-
-export function cascadeSqlReady(sql: string): boolean {
-  const c = settleMarketplaceSale(sql);
-  return c.authCheck && c.idempotent && c.ledgerPost && c.barnledger && c.affiliateOutbox && c.billOfSale && c.ownedByTransfer;
-}

@@ -153,9 +153,10 @@ begin
 end $$;
 
 create or replace function horsegpt.lane4_gate2_ready(p_owner uuid)
-returns boolean language plpgsql stable security definer set search_path = '' as $$
+returns boolean language plpgsql volatile security definer set search_path = '' as $$
 declare g horsegpt.affiliate_gate2%rowtype;
 begin
+  SET LOCAL statement_timeout = '5000';
   select * into g from horsegpt.affiliate_gate2 where owner_id = p_owner;
   if g.id is null then return false; end if;
   if g.agreement_signed_at is null or g.agreement_version is null then return false; end if;

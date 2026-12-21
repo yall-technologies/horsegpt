@@ -23,7 +23,7 @@ export { accrueFourTiers, selfReferralBlocked, tierShareCents } from "./domain/l
 export { gate2Stage, payoutReleaseAllowed } from "./domain/lane4-gate2";
 export { poolUrlOk, publicReadTimeoutMs } from "./domain/lane4-pool";
 export { requireIdempotencyKey, readIdempotencyKey, IDEMPOTENCY_HEADER } from "./domain/lane4-idempotency";
-export { settleMarketplaceSale, cascadeSqlReady } from "./domain/lane4-cascade";
+export { settleMarketplaceSale } from "./domain/lane4-cascade";
 export { webhookBackoffSeconds, webhookShouldDeadLetter } from "./domain/lane4-backoff";
 export { isConnectEvent, webhookDedupeKey } from "./domain/lane4-webhook";
 export { manifest } from "./manifest";

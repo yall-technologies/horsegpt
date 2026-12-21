@@ -3,11 +3,13 @@ import { PageHeader, Card, Badge, EntityShell, ButtonLink } from "@core/ui";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { accrueFourTiers, selfReferralBlocked } from "../domain/lane4-tiers";
 import { gate2Stage, payoutReleaseAllowed, type Gate2Row } from "../domain/lane4-gate2";
+import { WalletGateActions } from "./wallet-gate-actions";
 
 type GateSnap = {
   signatures?: number; dual_key_count?: number; w8_on_file?: boolean; w9_on_file?: boolean;
   agreement_version?: string | null; agreement_signed?: boolean; lockbox_tax?: boolean;
-  kyc_kyb?: boolean; ofac_clear?: boolean; admin_qualified?: boolean; hold_until?: string | null; stage?: string | null;
+  kyc_kyb?: boolean; ofac_clear?: boolean; admin_qualified?: boolean; hold_until?: string | null;
+  now_ms?: number;
 };
 
 export async function WalletPage() {
@@ -16,7 +18,9 @@ export async function WalletPage() {
   const flags = ((await sb.rpc("flags")).data ?? []) as { key: string; enabled: boolean }[];
   const on = (k: string) => flags.find((f) => f.key === k)?.enabled === true;
   const snap = ((await sb.rpc("lane4_wallet_gate")).data ?? {}) as GateSnap;
+  const sigRead = await sb.from("payout_signatures").select("id", { count: "exact", head: true });
   const holdMs = snap.hold_until ? Date.parse(snap.hold_until) : null;
+  const signatures = Math.max(snap.signatures ?? 0, sigRead.count ?? 0);
   const row: Gate2Row = {
     agreementVersion: snap.agreement_version ?? null,
     agreementSigned: snap.agreement_signed === true,
@@ -26,12 +30,11 @@ export async function WalletPage() {
     adminQualified: snap.admin_qualified === true,
     holdUntilMs: holdMs,
     dualKeyCount: snap.dual_key_count ?? 0,
-    signatures: snap.signatures ?? 0,
+    signatures,
   };
-  const stage = snap.stage === "released" || snap.stage === "held" || snap.stage === "pending"
-    ? snap.stage
-    : gate2Stage(row, holdMs ?? 0);
-  const canRelease = payoutReleaseAllowed({ ...row, holdUntilMs: stage === "held" ? 1 : 0 }, 0);
+  const nowMs = snap.now_ms ?? holdMs ?? 0;
+  const stage = gate2Stage(row, nowMs);
+  const canRelease = payoutReleaseAllowed(row, nowMs);
   if (me) {
     await sb.rpc("lane4_ensure_wallet");
     if (!selfReferralBlocked(me.userId, null)) {
@@ -39,8 +42,6 @@ export async function WalletPage() {
     }
     await sb.rpc("lane4_reconcile_ledger");
     await sb.rpc("lane4_track_1099", { p_owner: me.userId, p_cents: 0 });
-    if (canRelease) await sb.rpc("lane4_release_payout", { p_owner: me.userId, p_payout: me.userId });
-    if (me.isAdmin) await sb.rpc("lane4_reverse_ledger", { p_tx: me.userId, p_reason: "wallet preview reverse" });
   }
   const tiers = accrueFourTiers(0, 0, [], []);
   return (
@@ -66,6 +67,7 @@ export async function WalletPage() {
             <ButtonLink href="/pay" variant="gold">Yalls Pay</ButtonLink>
             <ButtonLink href="/invite">InviteClub</ButtonLink>
           </div>
+          <WalletGateActions canRelease={canRelease} isAdmin={me?.isAdmin === true} ownerId={me?.userId ?? ""} />
           {!on("counsel_branded_debit") ? <p className="mt-3 text-muted">Branded debit card stays off.</p> : null}
           {!on("counsel_token") ? <p className="text-muted">Token stays off.</p> : null}
           {!on("counsel_points_public") ? <p className="text-muted">Public Points stay off.</p> : null}

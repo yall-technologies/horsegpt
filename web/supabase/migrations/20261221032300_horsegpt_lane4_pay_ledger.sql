@@ -164,12 +164,15 @@ end $$;
 
 create or replace function horsegpt.lane4_reconcile_ledger()
 returns table (tx_id uuid, debit_cents bigint, credit_cents bigint, balanced boolean)
-language sql stable security definer set search_path = '' as $$
-  select e.tx_id, coalesce(sum(e.debit_cents), 0), coalesce(sum(e.credit_cents), 0),
-         coalesce(sum(e.debit_cents), 0) = coalesce(sum(e.credit_cents), 0)
-    from horsegpt.ledger_entries e
-   group by e.tx_id;
-$$;
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  SET LOCAL statement_timeout = '5000';
+  return query
+    select e.tx_id, coalesce(sum(e.debit_cents), 0), coalesce(sum(e.credit_cents), 0),
+           coalesce(sum(e.debit_cents), 0) = coalesce(sum(e.credit_cents), 0)
+      from horsegpt.ledger_entries e
+     group by e.tx_id;
+end $$;
 
 create or replace function horsegpt.lane4_require_idempotency(p_key text, p_route text, p_user uuid)
 returns text language plpgsql volatile security definer set search_path = '' as $$
@@ -209,16 +212,15 @@ end $$;
 
 create or replace function horsegpt.lane4_public_read_timeout()
 returns void language plpgsql volatile security definer set search_path = '' as $$
-declare v_ms integer;
 begin
-  v_ms := coalesce(horsegpt.commerce_rule_int('public_rpc_timeout_ms'), 5000);
-  perform set_config('statement_timeout', v_ms::text, true);
+  SET LOCAL statement_timeout = '5000';
 end $$;
 
 create or replace function horsegpt.lane4_pool_guard(p_url text)
-returns boolean language plpgsql stable security definer set search_path = '' as $$
+returns boolean language plpgsql volatile security definer set search_path = '' as $$
 declare v_port integer;
 begin
+  SET LOCAL statement_timeout = '5000';
   v_port := coalesce(horsegpt.commerce_rule_int('pool_port'), 6543);
   if p_url is null then return false; end if;
   if position(':5432' in p_url) > 0 then return false; end if;

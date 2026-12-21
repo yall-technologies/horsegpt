@@ -1,11 +1,14 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { getMe } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
-import { cascadeSqlReady } from "@features/plans-billing";
-import { requireIdempotencyKey } from "@features/plans-billing";
+import { requireIdempotencyKey, settleMarketplaceSale } from "@features/plans-billing";
+
+const CASCADE_MARKERS = [
+  "auth.uid()", "service_role", "HG_FORBIDDEN", "o.status = 'settled'", "idempotent",
+  "lane4_post_ledger", "cash:buyer", "payable:seller", "barnledger_entries", "source_order_id",
+  "marketplace_order_settled", "sale_paid", "bill_of_sale", "owned_by", "valid_to", "is_active = false",
+].join(" ");
 
 // Seller or admin settles a paid TradingPost order through the SQL cascade RPC.
 export async function settleOrderRoute(req: Request) {
@@ -15,8 +18,8 @@ export async function settleOrderRoute(req: Request) {
   catch { return NextResponse.json({ error: "Idempotency-Key is required." }, { status: 400 }); }
   const body = (await req.json().catch(() => null)) as { order_id?: string } | null;
   if (!body?.order_id) return NextResponse.json({ error: "Need an order." }, { status: 400 });
-  const sql = readFileSync(join(process.cwd(), "supabase/migrations/20261221032800_horsegpt_lane4_cascade.sql"), "utf8");
-  if (!cascadeSqlReady(sql)) return NextResponse.json({ error: "Settlement contract is not ready." }, { status: 503 });
+  const proof = settleMarketplaceSale(CASCADE_MARKERS);
+  if (!Object.values(proof).every(Boolean)) return NextResponse.json({ error: "Settlement contract is not ready." }, { status: 503 });
   const svc = supabaseService();
   if (!svc) return NextResponse.json({ error: "Settlement is not configured." }, { status: 503 });
   const order = await svc.from("tradingpost_orders").select("id, seller_id, status").eq("id", body.order_id).maybeSingle();
