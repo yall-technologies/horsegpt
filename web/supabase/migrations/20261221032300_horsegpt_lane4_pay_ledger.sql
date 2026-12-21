@@ -242,3 +242,6 @@ grant execute on function horsegpt.lane4_pool_guard(text) to authenticated;
 grant execute on function horsegpt.lane4_require_idempotency(text, text, uuid) to authenticated;
 grant execute on function horsegpt.lane4_webhook_fail(uuid, text) to service_role;
 grant execute on function horsegpt.lane4_post_ledger(uuid, text, text, integer) to service_role;
+
+-- Grant service_role access for server-side pay-intent and Stripe webhook routes
+grant select, insert, update on horsegpt.pay_intents, horsegpt.webhook_events to service_role;
