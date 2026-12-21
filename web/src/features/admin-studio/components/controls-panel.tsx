@@ -1,4 +1,4 @@
-import { listClaimQueue, listLayer8c, listRoles, listSettingDefinitions, listWebhookDead, spineCatalog } from "../server/read-controls";
+import { listClaimQueue, listLayer8c, listRoles, listSettingDefinitions, listWebhookDead } from "../server/read-controls";
 import { retryWebhookAction } from "../services/retry-webhook-action";
 import { StudioReasonForm } from "./studio-reason-form";
 
@@ -6,12 +6,10 @@ export async function ControlsPanel({ q }: { q: string }) {
   const [defs, claims, hooks, roles, layer] = await Promise.all([
     listSettingDefinitions(), listClaimQueue(), listWebhookDead(), listRoles(), listLayer8c(),
   ]);
-  const catalog = spineCatalog();
   const needle = q.trim().toLowerCase();
   const rows = defs.rows.filter((r) => !needle || `${r.key} ${r.label} ${r.category}`.toLowerCase().includes(needle));
   return (
     <div className="grid gap-8">
-      <p className="text-[14px] text-muted">{catalog.tables.length} spine tables · {catalog.rpcs.length} spine RPCs</p>
       <section>
         <h2>Rules and controls</h2>
         <form className="my-3"><input className="input min-h-12" name="q" defaultValue={q} placeholder="Search settings" /></form>

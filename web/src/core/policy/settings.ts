@@ -91,4 +91,5 @@ export const SETTINGS = {
   member_confirm_window_hours: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 168 },
   answer_reward_ai_credits: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 100 },
   wave_rollout_throttle: { table: S, kind: "integer", owner: "admin-studio", min: 0, max: 100 },
+  turnstile_on: { table: S, kind: "boolean", owner: "accounts-signin" },
 } as const satisfies Record<string, PolicySpec>;

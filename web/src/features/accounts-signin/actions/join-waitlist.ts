@@ -11,7 +11,7 @@ export async function joinWaitlist(form: FormData): Promise<string> {
   const sb = supabaseService();
   if (!sb) return "Waitlist is not available right now.";
   const house = `house${Math.random().toString(HOUSE_RADIX).slice(2, HOUSE_CODE_END)}`;
-  const { error } = await sb.from("invite_waitlist").insert({ house_code: house, status: "waiting" });
+  const { error } = await sb.rpc("save_waitlist_lead", { p_contact: contact, p_house: house });
   if (error) return "Could not save the waitlist row. Try again.";
   return "You are on the waitlist. Keep this house code until your invite arrives.";
 }

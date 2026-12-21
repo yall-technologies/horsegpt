@@ -1,13 +1,7 @@
 import "server-only";
 import { loadRows } from "@core/data/safe";
 import { supabaseServer } from "@core/supabase/server";
-import { SPINE_RPCS, SPINE_TABLES } from "../domain/spine-names";
-
 const QUEUE_PAGE = 50;
-
-export function spineCatalog() {
-  return { tables: SPINE_TABLES, rpcs: SPINE_RPCS };
-}
 
 export type DefRow = {
   key: string; app_id: string; category: string; value_type: string; label: string; help_text: string; risk_level: string;

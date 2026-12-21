@@ -6,6 +6,7 @@ import { recordUsage } from "./usage";
 import { NoModelAvailable, charsIn, slots, FIRST_CHUNK_MS } from "./models";
 import { routeOf, toolsStopAt, type AnswerOpts } from "./answer-opts";
 import { liveDials } from "./live-dials";
+import { BACKUP_BADGE, nextProvider } from "./failover";
 
 const BARE_120 = 120;
 export type AnswerEvent =
@@ -21,7 +22,10 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
   const errors: string[] = [];
   const dials = await liveDials();
   const route = routeOf(opts, dials);
+  let failedProvider: string | null = null;
   for (const slot of await slots(route)) {
+    const kind = slot.label.split("/")[0] ?? slot.label;
+    if (failedProvider && nextProvider(failedProvider) && kind === failedProvider) continue;
     let wrote = false, outLen = 0;
     const trace: string[] = [];
     const t0 = Date.now();
@@ -52,13 +56,16 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       if (opts.signal.aborted) throw new Error("stopped");
       // One line per answer for the logs: how the steps ended, which tools failed and the total time. No member text.
       console.info("chat steps", slot.label, wrote ? "wrote" : "no-text", `${Date.now() - t0}ms`, trace.join(" "));
-      await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "chat", ...(await used(result)), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: errors.length ? "backup" : "ok" }, opts.usage);
-      yield { type: "done", model: `${slot.label} · ${route}`, modelLabel: memberLabel(opts.choice, await presetLabels()) };
+      const backup = errors.length > 0;
+      await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "chat", ...(await used(result)), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: backup ? "backup" : "ok" }, opts.usage);
+      const label = memberLabel(opts.choice, await presetLabels());
+      yield { type: "done", model: `${slot.label} · ${route}`, modelLabel: backup ? `${label} · ${BACKUP_BADGE}` : label };
       return;
     } catch (e) {
       const stopped = opts.signal.aborted;
       await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "chat", ...(result ? await used(result) : {}), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: stopped ? "stopped" : "failed" }, opts.usage);
       if (stopped || wrote) throw e;
+      failedProvider = kind;
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
       console.error("model failed, trying next", slot.label, (e as Error).message.slice(0, 200));
     }

@@ -30,7 +30,9 @@ export function tidySources(text: string, sources: Source[]): { text: string; so
 
 // Members only ever see HorseGPT's own two names, never the outside model's id.
 export function answerLabel(m: { model?: string | null; modelLabel?: string | null }): string | null {
+  const backup = m.modelLabel?.includes("Answered by backup model") ? " · Answered by backup model" : "";
   if (m.modelLabel && /^HorseGPT (Fast|Deep)$/.test(m.modelLabel)) return m.modelLabel;
   if (!m.model && !m.modelLabel) return null;
-  return / · deep\b/.test(m.model ?? "") || /deep/i.test(m.modelLabel ?? "") ? "HorseGPT Deep" : "HorseGPT Fast";
+  const base = / · deep\b/.test(m.model ?? "") || /deep/i.test(m.modelLabel ?? "") ? "HorseGPT Deep" : "HorseGPT Fast";
+  return `${base}${backup}`;
 }

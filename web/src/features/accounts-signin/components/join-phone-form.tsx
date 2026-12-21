@@ -8,10 +8,11 @@ import type { Country } from "../domain/phone";
 import { CodeStep } from "./code-step";
 import { Button } from "@core/ui";
 import { AGE_GROUPS } from "@features/trust-safety";
+import { TurnstileField } from "./turnstile-field";
 
 // Invite sign-up with a cell number (PHONE_SIGNIN=1). The number is the account's ID: one account per number.
 // Email is optional. Riders under 18 are welcome; under 13, a parent sets the account up.
-export function JoinPhoneForm({ code, phoneHint, countries }: { code: string; phoneHint: string | null; countries: readonly Country[] }) {
+export function JoinPhoneForm({ code, phoneHint, countries, siteKey = "" }: { code: string; phoneHint: string | null; countries: readonly Country[]; siteKey?: string }) {
   const [s, send, pending] = useActionState<PhoneState, FormData>(sendJoinCode, {});
   const [backAt, setBackAt] = useState(0);
   const bad = (f: string) => s.field === f || undefined;
@@ -74,6 +75,7 @@ export function JoinPhoneForm({ code, phoneHint, countries }: { code: string; ph
         <input type="checkbox" name="sms_marketing" value="1" />
         <span>Optional: send me barn news and offers by text. I can turn this off later.</span>
       </label>
+      <TurnstileField siteKey={siteKey} />
       <Button type="submit" variant="primary" disabled={pending} className="w-full sm:w-auto sm:justify-self-start">
         {pending ? "Sending code…" : "Text me a code"}
       </Button>
@@ -82,7 +84,7 @@ export function JoinPhoneForm({ code, phoneHint, countries }: { code: string; ph
 }
 
 // Used invite, half-done sign-up: the same number can finish by typing a new code. Number only.
-export function ResumeJoinForm({ code, countries }: { code: string; countries: readonly Country[] }) {
+export function ResumeJoinForm({ code, countries, siteKey = "" }: { code: string; countries: readonly Country[]; siteKey?: string }) {
   const [s, send, pending] = useActionState<PhoneState, FormData>(sendJoinCode, {});
   const [backAt, setBackAt] = useState(0);
   if (s.sent && (s.sentAt ?? 0) > backAt) return <CodeStep sent={s.sent} sentAt={s.sentAt} join onChangeNumber={() => setBackAt(s.sentAt ?? Date.now())} />;
@@ -95,6 +97,7 @@ export function ResumeJoinForm({ code, countries }: { code: string; countries: r
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
       <PhoneInput countries={countries} id="resume-phone" defaultPhone={s.fields?.phone} defaultCountry={s.fields?.country} invalid={s.field === "phone" || undefined}
         hint="The number you joined with." />
+      <TurnstileField siteKey={siteKey} />
       <Button type="submit" variant="secondary" disabled={pending} className="w-full sm:w-auto sm:justify-self-start">
         {pending ? "Sending code…" : "Finish here"}
       </Button>

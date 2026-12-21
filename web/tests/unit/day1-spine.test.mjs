@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { verticalPackForHost, PROD_HOSTS } from "../../src/core/hosts.ts";
-import { phoneSignInDefault } from "../../src/features/accounts-signin/domain/phone-default.ts";
+import { switchesFrom } from "../../src/core/switches/switches-core.ts";
 import { scrubPii } from "../../src/core/ai/pii-scrub.ts";
 import { nextProvider, BACKUP_BADGE } from "../../src/core/ai/failover.ts";
 
@@ -15,9 +15,10 @@ test("yalls.ai is a production host and uses the multi pack", () => {
   assert.equal(verticalPackForHost("admin.horsegpt.com"), "equine");
 });
 
-test("phone OTP is the default unless PHONE_SIGNIN=0", () => {
-  assert.equal(phoneSignInDefault({}), true);
-  assert.equal(phoneSignInDefault({ PHONE_SIGNIN: "0" }), false);
+test("phone OTP follows the phone_signin flag and stays on when the row is missing", () => {
+  assert.equal(switchesFrom([], []).phoneSignIn, true);
+  assert.equal(switchesFrom([], [{ key: "phone_signin", enabled: true }]).phoneSignIn, true);
+  assert.equal(switchesFrom([], [{ key: "phone_signin", enabled: false }]).phoneSignIn, false);
 });
 
 test("PII scrubber masks email and phone", () => {

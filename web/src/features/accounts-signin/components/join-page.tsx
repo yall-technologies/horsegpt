@@ -8,6 +8,8 @@ import { enabledProviders } from "../domain/providers";
 import { phoneCountries } from "@core/phone/live";
 import { resolveSmartLink } from "../services/resolve-smart-link";
 import { smartLinkHint } from "../services/smart-link-hint";
+import { turnstileSiteKey } from "../services/turnstile-site-key";
+import { phoneSignInOn } from "../actions/phone-sign-in-on";
 
 const BARE_40 = 40;
 const MESSAGES: Record<string, string> = {
@@ -33,7 +35,9 @@ export async function JoinPage({ params, searchParams }: { params: Promise<{ cod
     preview.emailHint = await smartLinkHint(safe, safe, "email");
   }
   // PHONE_SIGNIN=1: a cell number is the main ID. An invite sent to an email still opens the email form.
-  const phone = process.env.PHONE_SIGNIN !== "0" && method !== "email" && !preview.emailHint;
+  const phoneOn = await phoneSignInOn();
+  const siteKey = turnstileSiteKey();
+  const phone = phoneOn && method !== "email" && !preview.emailHint;
   const footer = (
     <p className="mt-8 max-w-[692px] text-[14.5px] text-muted">
       HorseGPT is invite-only. Lost your invite? Ask the person who sent it for a new one. By joining you agree to the <Link className="tap-link" href="/legal/terms">Terms of Service</Link> and <Link className="tap-link" href="/legal/privacy">Privacy Policy</Link>.
@@ -56,13 +60,13 @@ export async function JoinPage({ params, searchParams }: { params: Promise<{ cod
           </div>
           {phone ? (
             <>
-              <JoinPhoneForm code={safe} phoneHint={preview.phoneHint} countries={countries} />
+              <JoinPhoneForm code={safe} phoneHint={preview.phoneHint} countries={countries} siteKey={siteKey} />
               <p><Link href={`/join/${safe}?method=email`} className="inline-flex min-h-12 items-center font-semibold">Join with email instead</Link></p>
             </>
           ) : (
             <>
               <JoinForm code={safe} emailHint={preview.emailHint} providers={enabledProviders()} />
-              {process.env.PHONE_SIGNIN !== "0" && !preview.emailHint && (
+              {phoneOn && !preview.emailHint && (
                 <p><Link href={`/join/${safe}`} className="inline-flex min-h-12 items-center font-semibold">Join with your cell number instead</Link></p>
               )}
             </>
@@ -72,7 +76,7 @@ export async function JoinPage({ params, searchParams }: { params: Promise<{ cod
         <div className="grid gap-4">
           <h1>This invite can&rsquo;t be used</h1>
           <p role="alert" className="error-box">{MESSAGES[String(status)] ?? MESSAGES.unknown}</p>
-          {status === "used" && process.env.PHONE_SIGNIN !== "0" && <ResumeJoinForm code={safe} countries={countries} />}
+          {status === "used" && phoneOn && <ResumeJoinForm code={safe} countries={countries} siteKey={siteKey} />}
           <p>Already a member? <Link className="tap-link" href="/sign-in">Sign in</Link>.</p>
         </div>
       )}

@@ -16938,6 +16938,20 @@
     ]
    }
   ],
+  "save_waitlist_lead": [
+   {
+    "args": [
+     "p_contact",
+     "p_house"
+    ],
+    "required": [
+     "p_contact",
+     "p_house"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "scrub_pii": [
    {
     "args": [

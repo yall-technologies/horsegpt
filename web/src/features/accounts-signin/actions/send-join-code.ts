@@ -5,6 +5,7 @@ import { phoneCountries } from "@core/phone/live";
 import { isState } from "@core/config/states";
 import { isAgeGroup } from "@features/trust-safety";
 import { phoneSignInOn } from "./phone-sign-in-on";
+import { turnstileOk } from "../services/turnstile-ok";
 import { PhoneState, off, sendProblem } from "../domain/phone-actions-shared";
 
 const BARE_40 = 40;
@@ -28,6 +29,9 @@ async function resumeJoin(sb: Awaited<ReturnType<typeof supabaseServer>>, code: 
 // it can only be used once the code is typed in.
 export async function sendJoinCode(_: PhoneState, f: FormData): Promise<PhoneState> {
   if (!(await phoneSignInOn())) return off();
+  if (!(await turnstileOk(String(f.get("cf-turnstile-response") ?? "")))) {
+    return { error: "Confirm you are a person, then try again." };
+  }
   const code = String(f.get("code") ?? "").slice(0, BARE_40);
   const country = String(f.get("country") ?? "US");
   const typed = String(f.get("phone") ?? "");

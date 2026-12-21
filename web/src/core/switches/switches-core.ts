@@ -1,7 +1,7 @@
 // Pure part of the switch reader (unit-tested in tests/unit/switches.test.mjs).
 export type Switches = {
   voice: boolean; camera: boolean; video: boolean; projects: boolean; memory: boolean;
-  stopAi: boolean; pausePaidSignups: boolean;
+  stopAi: boolean; pausePaidSignups: boolean; phoneSignIn: boolean;
 };
 type Row = { key: string; enabled: boolean };
 
@@ -13,6 +13,7 @@ export function switchesFrom(switchRows: Row[], flagRows: Row[]): Switches {
   return {
     voice: on("voice"), camera: on("camera"), video: on("video"), projects: on("projects"), memory: on("memory"),
     stopAi: flag("stop_ai"), pausePaidSignups: flag("pause_paid_signups"),
+    phoneSignIn: fl.has("phone_signin") ? fl.get("phone_signin") === true : true,
   };
 }
 

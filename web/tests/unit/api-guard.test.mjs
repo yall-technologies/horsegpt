@@ -21,6 +21,8 @@ const PUBLIC = new Set([
   "app/api/health/keys/route.ts",
   "app/api/health/route.ts",
   "app/api/og/route.ts",
+  "app/.well-known/apple-app-site-association/route.ts",
+  "app/.well-known/assetlinks.json/route.ts",
   "app/api/cron/reminders/route.ts",
   "app/api/calendar-feed/[token]/route.ts",
   "app/api/care-share/[token]/route.ts",

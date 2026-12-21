@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { switchesFrom, isVideoFile } from "../../src/core/switches/switches-core.ts";
 
 test("switches: missing rows = chat features on, billing flags off", () => {
-  assert.deepEqual(switchesFrom([], []), { voice: true, camera: true, video: true, projects: true, memory: true, stopAi: false, pausePaidSignups: false });
+  assert.deepEqual(switchesFrom([], []), { voice: true, camera: true, video: true, projects: true, memory: true, stopAi: false, pausePaidSignups: false, phoneSignIn: true });
 });
 test("switches: rows turn features off and flags on", () => {
   const s = switchesFrom(

@@ -36,4 +36,7 @@ apply_in_order:
   - file: migrations/20261220181100_horsegpt_day1_layer8c.sql
     does: Smart links, profile claim bridge, match veto, coverage register, review queue
     undo: undo/UNDO_20261220181100_horsegpt_day1_layer8c.sql
-undo_in_order: [20261220181100, 20261220181000, 20261220180900, 20261220180800, 20261220180700, 20261220180600, 20261220180500, 20261220180400, 20261220180300, 20261220180200, 20261220180100]
+  - file: migrations/20261221001500_horsegpt_waitlist_turnstile.sql
+    does: Store waitlist contacts in the lockbox and add the Turnstile setting
+    undo: undo/UNDO_20261221001500_horsegpt_waitlist_turnstile.sql
+undo_in_order: [20261221001500, 20261220181100, 20261220181000, 20261220180900, 20261220180800, 20261220180700, 20261220180600, 20261220180500, 20261220180400, 20261220180300, 20261220180200, 20261220180100]
