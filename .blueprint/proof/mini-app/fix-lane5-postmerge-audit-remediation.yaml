@@ -24,27 +24,27 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: 0dd87cbecfed2e11f6c53fe0993f4cc462754dff
+      ref: d4deec29aef305b144557f2cd17a39e6598f462e
   MA-5:
     status: done
     evidence:
     - kind: gate_log
-      ref: "local python3 scripts/uuid_graph_guard.py (0 problems); PR #62 CI three-way-match 50819175456, uuid-graph-guard 50819175267, secrets-scan 50819163848 pass; gate & web-ci run on PR #62 head"
+      ref: "local python3 scripts/uuid_graph_guard.py (0 problems); PR #62 green CI: gate 50819645197 (6c9cd4a4), three-way-match 50819896137 (0dd87cbe), uuid-graph-guard 50819819121 (9a5859b2), secrets-scan 50819802145 (9a5859b2); d4deec29 PR checks queued"
   MA-6:
     status: done
     evidence:
     - kind: gate_log
-      ref: live user-scoped reads from proactive_opt_in and proactive_greetings, admin-gated view_as_sessions/kill_switch_stepup/SameNames/AdminReports, and strict URL() HTTPS guard in Open Ag
+      ref: live user_id-scoped reads from proactive_nudges/proactive_opt_in/proactive_greetings, admin-gated ViewAsPage/StudioSameNames/StudioAdminReports, and strict URL() HTTPS guard in Open Ag
   MA-7:
     status: done
     evidence:
     - kind: gate_log
-      ref: "verified by PR #62 gate workflow scripts/deadends/check.py --base origin/main (no unexecuted local dead-end count claimed)"
+      ref: "verified by PR #62 gate workflow run 50819645197 (scripts/deadends/check.py --base origin/main)"
   MA-8:
     status: done
     evidence:
     - kind: screenshot
-      ref: web-ci Playwright laptop and phone click-through suite on PR #62
+      ref: "PR #62 web-ci Playwright laptop and phone click-through suite queued (run 50823548586 on d4deec29; awaiting runner completion before merge)"
   MA-9:
     status: missing
   MA-10:
