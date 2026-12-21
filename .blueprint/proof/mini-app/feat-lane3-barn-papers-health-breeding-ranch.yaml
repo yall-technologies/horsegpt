@@ -24,7 +24,7 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: e98c972a580d879e7a2b30d919c10301f566681e
+      ref: 652be0175cdf55c5e97eaaceca7e29f9372eefd7
   MA-5:
     status: done
     evidence:
