@@ -1,5 +1,5 @@
 -- Layer 8E: dynamic metafields and id_number sync into ident.source_ids. Additive.
--- Undo: supabase/undo/UNDO_20261221120400_horsegpt_layer8e_metafields.sql
+-- Undo: supabase/undo/UNDO_20261221002000_horsegpt_layer8e_metafields.sql
 
 create table if not exists core.field_definitions (
   id uuid primary key default gen_random_uuid(),

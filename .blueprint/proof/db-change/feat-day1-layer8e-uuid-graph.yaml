@@ -14,7 +14,7 @@ steps:
     status: done
     evidence:
     - kind: undo_file
-      ref: web/supabase/undo/UNDO_20261221120000_horsegpt_layer8e_ident.sql
+      ref: web/supabase/undo/UNDO_20261221001600_horsegpt_layer8e_ident.sql
     - kind: gate_log
       ref: add-only Layer 8E migrations with UUID keys, forced RLS, and paired undo files
   DB-3:

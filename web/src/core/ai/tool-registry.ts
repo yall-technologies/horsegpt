@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const graphReadSchema = z.object({
   start_uuid: z.uuid(),
-  relation_type: z.string().min(1).max(60).optional(),
+  relation_type: z.string().min(1).max(100).optional(),
 });
 
 export const graphNavigateSchema = z.object({
@@ -20,7 +20,7 @@ export const graphSafeWriteSchema = z.object({
 export const graphHighRiskWriteSchema = z.object({
   old_uuid: z.uuid(),
   canonical_uuid: z.uuid(),
-  reason: z.string().min(1).max(200),
+  reason: z.string().min(1).max(100),
 });
 
 export const GRAPH_AI_TOOLS = {

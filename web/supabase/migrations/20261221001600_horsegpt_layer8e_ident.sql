@@ -1,5 +1,5 @@
 -- Layer 8E: universal ident.things UUID ontology (24 entity types). No raw PII.
--- Additive. Undo: supabase/undo/UNDO_20261221120000_horsegpt_layer8e_ident.sql
+-- Additive. Undo: supabase/undo/UNDO_20261221001600_horsegpt_layer8e_ident.sql
 
 create schema if not exists ident;
 create schema if not exists core;

@@ -1,5 +1,5 @@
 -- Layer 8E: graph settings, health check RPC, claim invite helper. Additive.
--- Undo: supabase/undo/UNDO_20261221120500_horsegpt_layer8e_health.sql
+-- Undo: supabase/undo/UNDO_20261221002100_horsegpt_layer8e_health.sql
 
 insert into horsegpt.system_settings
   (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values

@@ -1,5 +1,5 @@
 -- Layer 8E: typed edge graph, sharing ledger, visibility RLS. Additive.
--- Undo: supabase/undo/UNDO_20261221120100_horsegpt_layer8e_graph_edges.sql
+-- Undo: supabase/undo/UNDO_20261221001700_horsegpt_layer8e_graph_edges.sql
 
 create table if not exists core.sharing_ledger (
   share_uuid uuid primary key default gen_random_uuid(),

@@ -1,5 +1,5 @@
 -- Layer 8E: pathway switchboard, UUID redirects, event DLQ. Additive.
--- Undo: supabase/undo/UNDO_20261221120300_horsegpt_layer8e_pathways.sql
+-- Undo: supabase/undo/UNDO_20261221001900_horsegpt_layer8e_pathways.sql
 
 create table if not exists core.graph_pathways (
   pathway_uuid uuid primary key default gen_random_uuid(),

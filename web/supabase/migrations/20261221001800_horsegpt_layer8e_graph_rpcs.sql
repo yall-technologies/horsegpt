@@ -1,5 +1,5 @@
 -- Layer 8E: temporal edge helper, cycle-safe traversal, sharing revoke. Additive.
--- Undo: supabase/undo/UNDO_20261221120200_horsegpt_layer8e_graph_rpcs.sql
+-- Undo: supabase/undo/UNDO_20261221001800_horsegpt_layer8e_graph_rpcs.sql
 
 create or replace function horsegpt.graph_upsert_temporal_edge(
   p_from uuid, p_from_type text, p_relation text, p_to uuid, p_to_type text,

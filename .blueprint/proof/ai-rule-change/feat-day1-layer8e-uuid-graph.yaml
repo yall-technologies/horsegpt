@@ -1,0 +1,21 @@
+playbook: ai-rule-change
+playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
+subject:
+  kind: pr
+  ref: feat/day1-layer8e-uuid-graph
+roadmap_item: S-3-01-01
+steps:
+  AI-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Layer 8E graph AI tool contract with Zod read, navigate, safe_write, high_risk_write
+  AI-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: graph hop and page limits stay in system_settings; tool schemas live in core/ai/tool-registry.ts
+  AI-3:
+    status: missing
+  AI-5:
+    status: missing
