@@ -29,10 +29,10 @@ export function loadAppTools(apps: readonly string[], registry: readonly ToolMan
   return registry.filter((row) => row.enabled && allow.has(row.app_id));
 }
 
-export function twoStepLoad(utterance: string, registry: readonly ToolManifestRow[]) {
-  const apps = pickApps(utterance);
+export function twoStepLoad(utterance: string, registry: readonly ToolManifestRow[], maxApps = TOOL_LOADER_APP_MAX) {
+  const apps = pickApps(utterance, maxApps);
   const tools = loadAppTools(apps, registry);
-  return { step: TOOL_LOADER_APP_MAX, apps, tools, graph: GRAPH_AI_TOOLS, hotPaths: HOT_PATH_KEYS };
+  return { step: maxApps, apps, tools, graph: GRAPH_AI_TOOLS, hotPaths: HOT_PATH_KEYS };
 }
 
 export function toolIsLive(registry: readonly ToolManifestRow[], key: string): boolean {

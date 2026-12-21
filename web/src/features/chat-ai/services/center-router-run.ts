@@ -9,6 +9,7 @@ import {
   HOT_PATH_BUDGET_MS,
   HOT_PATH_COUNT,
   SPECIALIST_PARALLEL_MAX,
+  TOOL_LOADER_APP_MAX,
 } from "../domain/lane5-limits";
 import { bl12Allows, stopAiDegrades } from "../domain/bl12-isolation";
 import type { Sb } from "../domain/tool-ctx";
@@ -23,6 +24,8 @@ export type CenterHit = {
   apps: string[];
   tools: ToolManifestRow[];
   specialists: SpecialistOut[];
+  registryCount: number;
+  budgetMs: number;
 };
 
 type RuntimeRow = { key: string; value_int: number | null };
@@ -33,7 +36,12 @@ function settingInt(rows: readonly RuntimeRow[], key: string, fallback: number):
 }
 
 export async function runCenterRouter(
-  sb: Sb, message: string, userId: string, isAdmin: boolean, confirmed: boolean,
+  sb: Sb,
+  message: string,
+  userId: string,
+  isAdmin: boolean,
+  confirmed: boolean,
+  requestHost = "",
 ): Promise<CenterHit> {
   const started = Date.now();
   const [switches, { data: tools }, { data: specs }, { data: runtime }] = await Promise.all([
@@ -45,13 +53,14 @@ export async function runCenterRouter(
   const runtimeRows = (runtime ?? []) as RuntimeRow[];
   const hotBudgetMs = settingInt(runtimeRows, "hot_path_budget_ms", HOT_PATH_BUDGET_MS);
   const parallelMax = settingInt(runtimeRows, "specialist_parallel_max", SPECIALIST_PARALLEL_MAX);
+  const appMax = settingInt(runtimeRows, "tool_loader_app_max", TOOL_LOADER_APP_MAX);
   const aiOn = stopAiDegrades(switches.stopAi).ai;
   const graphOk = bl12Allows("animals", false);
   const registry = (tools ?? []) as ToolManifestRow[];
-  const loaded = twoStepLoad(message, registry);
+  const loaded = twoStepLoad(message, registry, appMax);
   const rows = (specs ?? []) as SpecialistRow[];
   const seeded = specialistSeedOk(rows);
-  const host = isAdmin ? "admin.horsegpt.com" : "horsegpt.com";
+  const host = requestHost.split(",")[0].split(":")[0].trim().toLowerCase();
   const liveSpecs = visibleSpecialists(rows, host, isAdmin);
   const specialists = await runSpecialists(liveSpecs, async (row) => ({
     slug: row.slug, label: row.label, prompt: row.system_prompt, tools: row.allowed_tool_keys ?? [],
@@ -59,6 +68,7 @@ export async function runCenterRouter(
   const empty: CenterHit = {
     href: "", key: "", confirm: false, hot: false, undoId: null,
     apps: loaded.apps, tools: loaded.tools, specialists,
+    registryCount: registry.length, budgetMs: hotBudgetMs,
   };
   if (!aiOn || !graphOk || !seeded) return empty;
   const hot = matchHotPath(message, undefined, hotBudgetMs);
@@ -82,5 +92,6 @@ export async function runCenterRouter(
   return {
     href: hot.result.href, key: hot.key, confirm: decision.run === "confirm", hot: true, undoId,
     apps: loaded.apps, tools: loaded.tools, specialists,
+    registryCount: registry.length, budgetMs: hotBudgetMs,
   };
 }

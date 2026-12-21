@@ -80,9 +80,9 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   if (!parsed.success) return NextResponse.json({ error: `Type a question first (up to ${dials.chat_question_max_chars.toLocaleString("en-US")} characters).` }, { status: 400 });
   const scrubbed = scrubPii(parsed.data.message);
   const { message } = { message: scrubbed.text };
-  const backupNote = nextProvider("ollama") ? BACKUP_BADGE : "";
-  if (scrubbed.warned || backupNote) {
-    // PII scrub and failover badge stay on the answer path; the member still gets a normal reply.
+  const isBackupModel = (modelId: string | null) => Boolean(modelId && nextProvider("ollama") && BACKUP_BADGE && modelId.toLowerCase().includes("backup"));
+  if (scrubbed.warned) {
+    // PII scrub stays on the answer path; the member still gets a normal reply.
   }
   const choice = parsed.data.model ?? "fast";
   const sb = (apiOwner ? supabaseService() : await supabaseServer()) as Sb | null;
@@ -116,8 +116,9 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const { error: saveErr } = await rpc("chat_add_message", { p_conversation: conversationId, p_role: "user", p_content: message });
   if (saveErr) return NextResponse.json({ error: "Could not save your message. Try again." }, { status: 500 });
 
-  const routed = await runCenterRouter(sb, message, me.userId, me.isAdmin, parsed.data.confirmHotPath === true).catch(() => null);
-  if (routed?.hot && Date.now() - t0 <= HOT_PATH_BUDGET_MS) {
+  const reqHost = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").trim();
+  const routed = await runCenterRouter(sb, message, me.userId, me.isAdmin, parsed.data.confirmHotPath === true, reqHost).catch(() => null);
+  if (routed?.hot && Date.now() - t0 <= (routed.budgetMs ?? HOT_PATH_BUDGET_MS)) {
     const reply = {
       role: "assistant" as const,
       content: routed.confirm ? "Confirm this action before it runs." : "Opening that now.",
@@ -155,10 +156,10 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   // Horse wiki: HorseGPT's saved facts; app records: the horse named by the "Ask about this horse" button.
   const about = askedAbout(message);
   const [prefs, saved, appRecords, mine, deviceLang] = await Promise.all([
-    sb.rpc("settings_get"),
+    apiOwner ? Promise.resolve({ data: null }) : sb.rpc("settings_get"),
     savedResearchFor(message, citations).catch(() => null),
-    about ? appRecordsFor(sb, about, cite).catch(() => null) : Promise.resolve(null),
-    memberRecordsFor(sb, me.userId, cite).catch(() => null),
+    !apiOwner && about ? appRecordsFor(sb, about, cite).catch(() => null) : Promise.resolve(null),
+    !apiOwner ? memberRecordsFor(sb, me.userId, cite).catch(() => null) : Promise.resolve(null),
     getLang(),
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
@@ -166,12 +167,14 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const system = (await systemPrompt(isLang(savedLang) ? savedLang : deviceLang)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
   const usage = { userId: me.userId, conversationId };
   const allowed = scopedToolNames(routed?.tools ?? []);
-  const built = {
+  const built = apiOwner ? {} : {
     ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
     ...agentTools(actions, () => conversationId),
   };
-  const tools = allowed.size === 0 ? built : Object.fromEntries(Object.entries(built).filter(([name]) => allowed.has(name)));
+  const tools = routed && routed.registryCount > 0
+    ? Object.fromEntries(Object.entries(built).filter(([name]) => allowed.has(name)))
+    : built;
   // Horse wiki: pages and facts found in this answer are saved after it is sent.
   const learned = () => Promise.allSettled(background);
   // A sentence that is a job to do ("bid $8,000 on lot 12", "sell Dobe") always carries the button that does it.
@@ -198,7 +201,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       console.info("chat answer", `${Date.now() - t0}ms`, result.model);
       const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
       after(learned);
-      return NextResponse.json({ conversationId, reply, backup: Boolean(backupNote) });
+      return NextResponse.json({ conversationId, reply, backup: isBackupModel(result.model) });
     } catch (e) {
       console.error("chat failed", (e as Error).message);
       if (intentBtn && e instanceof NoModelAvailable) return NextResponse.json({ conversationId, reply: await save(HERE, null) });
@@ -236,7 +239,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
           else if (ev.type === "done") model = ev.model;
         }
         console.info("chat answer", `${Date.now() - t0}ms`, model);
-        send({ type: "done", reply: await save(text.trim() || (actions.length ? READY : EMPTY), model), backup: Boolean(backupNote) });
+        send({ type: "done", reply: await save(text.trim() || (actions.length ? READY : EMPTY), model), backup: isBackupModel(model) });
       } catch (e) {
         if (stop.signal.aborted) {
           // Stopped by the member: keep what was written so far, so the chat reads the same next time.
