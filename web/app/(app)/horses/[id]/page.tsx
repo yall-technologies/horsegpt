@@ -71,7 +71,7 @@ export default async function HorsePage({ params, searchParams }: {
   return (
     <article className="mx-auto grid max-w-[952px] gap-1">
       {added && <p role="status" className="notice mb-3">Added to your horses.</p>}
-      <EntityShell entityType="animal" entityUuid={programAnimal ?? horse.ref} title={horse.callName || horse.name} role="Horse" claimed={isMine} />
+      <EntityShell entityType="animal" entityUuid={programAnimal ?? horse.ref} title={horse.callName || horse.name} role="Horse" claimed={isMine} claimToken={isMine ? null : "invite"} />
       {msg === "edited" && <p role="status" className="notice mb-3">Saved. Your changes show below.</p>}
       {saleStatus === "sold" && canEdit && (
         <p className="notice mb-3">{horse.callName || horse.name} is marked sold.{" "}

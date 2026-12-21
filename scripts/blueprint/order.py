@@ -46,7 +46,10 @@ PHASES: list[tuple[str, str, list[str]]] = [
     (
         "6 Helpers",
         "Ranked 25 to 27, plus shared test tooling.",
-        ["tools", "travel-hauling", "cattle-stock", "test-tooling"],
+        ["tools", "travel-hauling", "cattle-stock", "test-tooling",
+         "stablebook", "papertrail", "vetvault", "barnboss", "stallionrow", "daysheet", "haulroute",
+         "ranchsky", "herdbook", "acrebook", "hayfield", "homestead", "barnpets", "safehaven",
+         "ranchwatch", "barnkit", "brandbook"],
     ),
     (
         "7 App Store",

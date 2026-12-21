@@ -277,12 +277,28 @@ APPS: dict[str, dict] = {
         top=("(rules, not a competitor feature)", 0),
         why="Legal pages, privacy, data download and delete, AI training opt-out, blocks and reports.",
     ),
+    "stablebook": dict(kind="member", kinnon=5, demand=4, risk=4, needed=5, top=("Horses", 80), why="Lane 3."),
+    "papertrail": dict(kind="member", kinnon=5, demand=4, risk=4, needed=4, top=("Papers", 70), why="Lane 3."),
+    "vetvault": dict(kind="member", kinnon=5, demand=4, risk=4, needed=4, top=("Health", 70), why="Lane 3."),
+    "barnboss": dict(kind="member", kinnon=5, demand=4, risk=3, needed=4, top=("Barn", 60), why="Lane 3."),
+    "stallionrow": dict(kind="member", kinnon=4, demand=3, risk=3, needed=3, top=("Breeding", 40), why="Lane 3."),
+    "daysheet": dict(kind="member", kinnon=5, demand=5, risk=3, needed=4, top=("Today", 90), why="Lane 3."),
+    "haulroute": dict(kind="member", kinnon=4, demand=3, risk=3, needed=3, top=("Haul", 40), why="Lane 3."),
+    "ranchsky": dict(kind="member", kinnon=3, demand=3, risk=2, needed=2, top=("Weather", 30), why="Lane 3."),
+    "herdbook": dict(kind="member", kinnon=3, demand=2, risk=2, needed=2, top=("Stock", 20), why="Lane 3."),
+    "acrebook": dict(kind="member", kinnon=3, demand=2, risk=2, needed=2, top=("Acres", 20), why="Lane 3."),
+    "hayfield": dict(kind="member", kinnon=3, demand=2, risk=2, needed=2, top=("Hay", 15), why="Lane 3."),
+    "homestead": dict(kind="member", kinnon=3, demand=1, risk=1, needed=1, top=("Home", 10), why="Lane 3."),
+    "barnpets": dict(kind="member", kinnon=3, demand=1, risk=1, needed=2, top=("Pets", 10), why="Lane 3."),
+    "safehaven": dict(kind="member", kinnon=3, demand=1, risk=2, needed=1, top=("Rescue", 10), why="Lane 3."),
+    "ranchwatch": dict(kind="member", kinnon=3, demand=1, risk=2, needed=1, top=("Watch", 10), why="Lane 3."),
+    "barnkit": dict(kind="member", kinnon=3, demand=2, risk=1, needed=1, top=("Kit", 15), why="Lane 3."),
+    "brandbook": dict(kind="member", kinnon=3, demand=2, risk=2, needed=2, top=("Brands", 15), why="Lane 3."),
 }
 
 
 def score(name: str) -> int:
-    a = APPS[name]
-    return 2 * a["kinnon"] + a["demand"] + a["risk"] + a["needed"]
+    return 2 * APPS[name]["kinnon"] + APPS[name]["demand"] + APPS[name]["risk"] + APPS[name]["needed"]
 
 
 def ranked() -> list[str]:
