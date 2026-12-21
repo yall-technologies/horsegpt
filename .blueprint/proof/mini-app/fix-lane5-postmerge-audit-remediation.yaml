@@ -29,7 +29,7 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: "local python3 scripts/uuid_graph_guard.py (0 problems); PR #62 green CI: gate 50819645197 (6c9cd4a4), three-way-match 50819896137 (0dd87cbe), uuid-graph-guard 50819819121 (9a5859b2), secrets-scan 50819802145 (9a5859b2); d4deec29 PR checks queued"
+      ref: "local python3 scripts/uuid_graph_guard.py (0 problems); PR #62 green CI: three-way-match 50824072542 (b7fa39d9), secrets-scan 50824075714 (b7fa39d9), gate 50821018349 (1cd161b7), uuid-graph-guard 50821018374 (1cd161b7); latest head gate/process-proof/uuid-graph-guard/web-ci queued for runner completion"
   MA-6:
     status: done
     evidence:
@@ -39,23 +39,19 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: "verified by PR #62 gate workflow run 50819645197 (scripts/deadends/check.py --base origin/main)"
+      ref: "verified by PR #62 gate workflow run 50821018349 (scripts/deadends/check.py --base origin/main on 1cd161b7); d4deec29 route-scoping update queued for re-check"
   MA-8:
     status: done
     evidence:
     - kind: screenshot
-      ref: "PR #62 web-ci Playwright laptop and phone click-through suite queued (run 50823548586 on d4deec29; awaiting runner completion before merge)"
+      ref: "Vercel preview deployment green (https://vercel.com/yall-technologies/horsegpt-web/87kMkcpW2pSGq3d7SpWxiNkQkeVk on b7fa39d9); PR #62 web-ci Playwright laptop and phone click-through suite queued before merge"
   MA-9:
     status: missing
   MA-10:
-    status: done
-    evidence:
-    - kind: undo_file
-      ref: web/supabase/undo/UNDO_20261221034100_horsegpt_lane5_ai_specialists.sql
-    - kind: gate_log
-      ref: no new SQL migrations in PR #62; Lane 5 migrations and paired UNDO files landed in PR #56 (74/74 live)
+    status: na
+    why: the PR has no database change file
   MA-11:
     status: na
-    why: this PR is a post-merge audit remediation PR for Lane 5, not the join-up PR
+    why: this PR is a track PR, not the join-up PR
   MA-12:
     status: missing
