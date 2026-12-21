@@ -14,9 +14,9 @@ steps:
     status: done
     evidence:
     - kind: undo_file
-      ref: web/supabase/undo/UNDO_2026122104@_lane3_outbox.sql
+      ref: web/supabase/undo/UNDO_20261221041200_lane3_outbox.sql
     - kind: gate_log
-      ref: add-only Lane 3 migrations 2026122104@-2026122104@ with UUID keys, forced RLS, and paired undo files
+      ref: add-only Lane 3 migrations 20261221040100-20261221041200 with UUID keys, forced RLS, and paired undo files
   DB-3:
     status: missing
   DB-4:

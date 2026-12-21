@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { brandCascadeTargets } from "../../src/features/brandbook/domain/cascade.ts";
 
-const sql = readFileSync(new URL("../../supabase/migrations/2026122104@_lane3_cascades.sql", import.meta.url), "utf8");
+const sql = readFileSync(new URL("../../supabase/migrations/20261221041000_lane3_cascades.sql", import.meta.url), "utf8");
 
 test("brand inspection cascade reaches HaulRoute and TradingPost", () => {
   assert.deepEqual([...brandCascadeTargets()], ["haulroute", "tradingpost"]);
