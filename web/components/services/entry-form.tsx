@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { requestEntryService, type ServiceFormState } from "@/app/(app)/services/actions";
-import { Button } from "@core/ui";
+import { Button, DynamicFields } from "@core/ui";
 import { RequestSent } from "./request-sent";
 
 export function EntryRequestForm() {
@@ -29,6 +29,7 @@ export function EntryRequestForm() {
         <textarea id="e-classes" name="classes" className="input" rows={3} required maxLength={1000} defaultValue={v.classes} placeholder="For example: Open 4D, Youth 3D" /></div>
       <div className="field"><label htmlFor="e-notes">Anything else <span className="font-normal text-muted">(optional)</span></label>
         <textarea id="e-notes" name="notes" className="input" rows={3} maxLength={2000} defaultValue={v.notes} placeholder="Stalls, RV spot, membership numbers you have…" /></div>
+      <DynamicFields entityType="entry_run_result" entityUuid="" />
       <p className="text-[14.5px] text-muted">Don&rsquo;t send card numbers or passwords. HorseGPT never takes payment; you pay the event yourself.</p>
       <Button type="submit" variant="primary" icon="send" disabled={pending} className="sm:justify-self-start">{pending ? "Sending…" : "Send request"}</Button>
     </form>

@@ -1,0 +1,63 @@
+# How the data pull steps are recorded, versioned and watched - the way data teams run pipelines in production.
+# Failure cases with detection and response are in scenarios/operations.yaml (area D).
+record_in_git:                # everything that decides what a pull does lives in the repo, reviewed by pull request
+  source_config: one typed .yaml per source (scripts/loaders/targets.yaml today) - url, login needed, schedule,
+    client module, expected columns, row-count range, owner, runbook id. Changing it is a pull request with a reason.
+  client_code: scripts/loaders/<source>/pull.py (read the site) and load.py (write add-only SQL), one pair per source,
+    each under 300 lines, shared helpers in one module (retries, paging, parsing, fingerprint)
+  data_contract: per source, the columns and types we expect, required vs optional, allowed values, and the shared
+    field each column maps to (records.field_sources). The load refuses or quarantines rows that break it.
+  tests: a saved sample page or file per source (fixture, made-up or public data only) with a test that the parser still
+    reads it; contract tests; a row-count test; run in CI on every change
+  runbooks: one runbook.yaml per site (built, PR 26) plus the per-kind fix lines; no .md
+  change_files: every database change is a file with an undo, applied by the pipeline (SYNC-1)
+  schedules: the hourly workflow (.github/workflows/data-pulls.yml) runs scripts/loaders/pipeline/run_due.py on the
+    self-hosted runner; the schedule per source is a database row (pipeline.sources), edited in Admin Studio
+  secrets: logins and keys live in 1Password and GitHub environment secrets, never in the repo, logs or chat;
+    gitleaks runs on every push
+  versions: each load_run records the git commit of the code that ran, the contract version and the source config version
+record_every_run:             # pipeline.load_runs, one row per run (lineage in the OpenLineage shape: job, run, inputs, outputs)
+  - source_id, run_id, started_at, finished_at, status (ok, warn, failed, skipped)
+  - git_commit, client_version, contract_version
+  - rows_seen, rows_new, rows_changed, rows_rejected, rows_duplicate, bytes, pages
+  - columns_seen vs columns_expected (added, missing, type changed)
+  - freshness - newest source date in the pull
+  - error kind and message (no secrets), retry count, next try time
+  - quality_results rows for every rule checked
+checks_after_every_run:       # pipeline.quality_rules; thresholds are settings, not code
+  - row count inside the source's normal range (median of last 10 runs, +/- alert_row_drop_pct)
+  - required columns present and filled at their normal rate
+  - no new or missing columns without a contract change
+  - duplicates by fingerprint below alert_duplicate_pct
+  - freshness inside the source's warn and error windows (like dbt source freshness)
+  - money and counts reconcile to the source's own totals where it shows them
+  - sample of rows matched to existing records at the usual rate (a sudden drop means a parsing break)
+alerts:
+  where: Admin Studio "Pulls" board (red, amber, green per source) plus a message to the people in alert_contacts
+  levels: {warn: board only, error: board + message, blocked: board + message + BLOCKED row in the tracker Handoffs tab}
+  rule: same error twice in a row -> stop retrying that source, mark blocked, write the BLOCKED row with the raw output
+  quiet: one message per source per problem, a reminder at most daily, a clear message when it recovers
+who_fixes:
+  login expired or needs a code: owner signs in (in its own tab, never close it) or approves the code; nobody types passwords
+  site layout changed: the pull session updates pull.py + fixture + test, by pull request
+  site blocks us or rate limits: slow the schedule (setting), then ask the owner if it stays blocked
+  bad data from the source: quarantine, tell the producer or source when there is a contact, flag in quality results
+  our bug: fix by pull request with a test that fails before the fix
+settings:                     # all live in pipeline.settings (yalls-backend), one table, edited in Admin Studio
+  alert_row_drop_pct: {value: "as set by the data-pull thread", note: "Row drop vs the median of the last 10 good pulls (existing key)."}
+  alert_pages_skipped_pct: {value: "as set by the data-pull thread", note: "Share of pages skipped that raises an alert (existing key)."}
+  alert_schema_fill_min_pct: {value: "as set by the data-pull thread", note: "Lowest normal fill rate per expected field (existing key)."}
+  alert_duplicate_pct: {value: 2, note: "New key - share of rows repeating a fingerprint that raises a warning."}
+  pull_retry_max: {value: 3, note: "New key - retries per run, with growing waits."}
+  pull_retry_wait_seconds: {value: 60, note: "New key - first wait; doubles each retry."}
+  alert_contacts: {value: [owner], note: "New key - who gets messages beyond the GitHub issue email."}
+  backfill_max_days: {value: 365, note: "New key - longest backfill one run may do before splitting."}
+already_built:                # PR 26 (data/site-pulls-20261219), live on yalls-backend Dec 19
+  - one runbook.yaml per site, checked by runbook.py --check (steps, login, pull command, expected fields, min rows, sign-in and block markers, fix_login)
+  - pipeline.alerts, one open row per site and kind, closes itself on a clean run (login_expired, blocked, zero_rows, row_drop,
+    schema_drift, quality_failed, pages_skipped, pull_failed, load_failed, timeout, runbook_missing)
+  - load_runs rows_pulled, pages_skipped, pull_seconds, partial, git_commit; row-drop vs median of last 10; fill-rate drift
+  - notify.py opens a GitHub issue per alert with a fix line per kind and closes it on recovery; resumable pulls; pipeline.source_health view
+still_to_build: [saved fixtures with parser tests, rows new/changed/rejected/duplicate per run, freshness windows,
+  totals vs the source's own numbers, match rate, retries with growing waits and slower schedule after a block,
+  messages to alert_contacts beyond GitHub email, BLOCKED row in the Handoffs tab after the same error twice]

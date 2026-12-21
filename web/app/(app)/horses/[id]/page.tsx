@@ -17,7 +17,7 @@ import { HorsePhoto } from "@/components/horses/horse-photo";
 import { HorseFilesUpload } from "@/components/horses/horse-files-upload";
 import { RemoveFileButton } from "@/components/horses/remove-file-button";
 import { ReportForm } from "@features/trust-safety";
-import { Badge, ButtonLink, EmptyState, Icon, Tabs } from "@core/ui";
+import { Badge, ButtonLink, EmptyState, EntityShell, Icon, Tabs } from "@core/ui";
 import { AddRecordSheet } from "@/components/care/add-record-sheet";
 import { CARE_KINDS } from "@/lib/care-kinds";
 
@@ -71,6 +71,7 @@ export default async function HorsePage({ params, searchParams }: {
   return (
     <article className="mx-auto grid max-w-[952px] gap-1">
       {added && <p role="status" className="notice mb-3">Added to your horses.</p>}
+      <EntityShell entityType="animal" entityUuid={programAnimal ?? horse.ref} title={horse.callName || horse.name} role="Horse" claimed={isMine} />
       {msg === "edited" && <p role="status" className="notice mb-3">Saved. Your changes show below.</p>}
       {saleStatus === "sold" && canEdit && (
         <p className="notice mb-3">{horse.callName || horse.name} is marked sold.{" "}

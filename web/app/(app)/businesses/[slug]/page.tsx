@@ -13,7 +13,7 @@ import { trackAttrs } from "@features/admin-support";
 import { claimBusiness, linkMe, tieHorse, unlinkMe } from "@/lib/data/business-directory";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { US_STATES } from "@core/config/states";
-import { Badge, Button, ButtonLink, Card, Icon } from "@core/ui";
+import { Badge, Button, ButtonLink, Card, EntityShell, Icon } from "@core/ui";
 
 export const metadata: Metadata = { title: "Business" };
 
@@ -237,6 +237,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
           )}
         </Card>
       </section>
+      <EntityShell entityType="organization" entityUuid={b.listing_id} title={b.name} role="Producer" claimed={claimed} />
     </article>
   );
 }

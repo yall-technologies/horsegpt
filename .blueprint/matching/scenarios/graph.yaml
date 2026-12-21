@@ -1,0 +1,48 @@
+# Zoomed-out checks across the whole record graph (run nightly and after big loads).
+area: graph_checks
+scenarios:
+  - id: G-01
+    case: Impossible timelines (horse in two places at once, result before foaling, owner before purchase)
+    signal: constraint checks on dated facts
+    method: confidence.yaml vetoes run over every cluster
+    score: veto
+    action: split or send to review with the clash shown
+    tags: quality flag
+    appeal: owner
+    ai: "These two results can't both be this horse - they're 600 miles apart on the same afternoon."
+  - id: G-02
+    case: Over-merged cluster (one 'horse' with 9 records and 3 foal years)
+    signal: cluster size or spread beyond normal
+    method: re-score all pairs; split weakest edges (no chaining)
+    score: cluster_min_pair
+    action: split and review
+    tags: derived
+    appeal: owners
+    ai: n/a
+  - id: G-03
+    case: Under-merged records (same horse on 4 records never linked)
+    signal: high-similarity pairs across blocks that blocking missed
+    method: extra blocking passes nightly (phonetic, reg number, owner); embedding nearest neighbours as candidates only
+    score: normal scoring
+    action: normal bands
+    tags: linked_inferred
+    appeal: owners
+    ai: n/a
+  - id: G-04
+    case: A correction ripples (unlinking a horse changes earnings, standings, offspring records, leaderboards)
+    signal: link removed or moved
+    method: recompute derived totals for every touched record; notify the people affected
+    score: n/a
+    action: recompute and log
+    tags: derived revision
+    appeal: n/a
+    ai: "Your total changed because a result was moved to the right horse."
+  - id: G-05
+    case: Source trust drift (a source starts sending bad data)
+    signal: rising correction or veto rate per source
+    method: quality_results trend; trust auto-lowered with Admin alert
+    score: source weight
+    action: alert Admin; pause auto-links from that source if precision falls below the alarm
+    tags: quality flag
+    appeal: Admin
+    ai: n/a

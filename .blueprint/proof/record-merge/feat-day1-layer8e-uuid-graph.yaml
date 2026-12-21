@@ -1,0 +1,12 @@
+playbook: record-merge
+playbook_hash: c1e8e12d91250c1f8211d9fb01e98f45b16994f98d9e8f1aa0eb97ecbe382200
+subject:
+  kind: pr
+  ref: feat/day1-layer8e-uuid-graph
+roadmap_item: S-3-01-01
+steps:
+  RM-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: archive/blueprint/matching-pack-20261219 ported onto this branch

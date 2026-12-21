@@ -1,0 +1,75 @@
+# Ownership, breeding and pedigree.
+area: ownership_pedigree
+scenarios:
+  - id: O-01
+    case: Owner on a result differs from the registry owner
+    signal: owner names differ for the same date
+    method: both kept as dated sources; registry is owner of record, result owner is "entered owner"
+    score: n/a
+    action: show owner of record; note entered owner
+    tags: given_by_registry / given_by_producer
+    appeal: owner shows transfer
+    ai: "Registry owner is A; entered under B."
+  - id: O-02
+    case: Past owners not linked
+    signal: horse with only current owner
+    method: build owner history from registry transfers, sale results, results' owner columns, brand inspections, member uploads
+    score: each history row keeps its source and dates
+    action: fill as dated history
+    tags: dated rows, each with source
+    appeal: owners correct dates
+    ai: "Owner history built from registry and sale records."
+  - id: O-03
+    case: Co-ownership and shares (syndicates, partnerships)
+    signal: several owners on papers or member says shares
+    method: owner rows with share percent and dates (owner's 'real ownership with shares' wish)
+    score: n/a
+    action: link each owner with share
+    tags: given_by_owner or given_by_registry
+    appeal: each owner
+    ai: "Owned 50/50 by A and B."
+  - id: O-04
+    case: Sire and dam given by name only (no reg numbers)
+    signal: parent names with no ids
+    method: match parent names to registry horses with sex fit and age fit (vetoes), plus known offspring overlap
+    score: famous sires have many offspring - parent name exact + correct sex + plausible age is usually enough; common names need a second field
+    action: link at the line; else suggest
+    tags: linked_inferred method=parent_name
+    appeal: owner
+    ai: "Sire matched to the registered stallion of that name."
+  - id: O-05
+    case: Breeder vs owner at foaling vs first owner confusion
+    signal: breeder field missing or equal to first owner
+    method: registry breeder of record wins; else owner of dam at foaling (derived, suggest)
+    score: derived values are suggest only
+    action: fill
+    tags: derived
+    appeal: breeder
+    ai: "Breeder of record per registry."
+  - id: O-06
+    case: Embryo transfer, recipient mare, frozen semen, clones
+    signal: ET flags, recipient listed, sire dead before foaling
+    method: genetic dam vs recipient kept separate; frozen-semen record lifts the sire-death veto; clones flagged as separate horses with a clone-of link
+    score: n/a
+    action: link with roles
+    tags: given_by_registry
+    appeal: owner
+    ai: "Carried by a recipient mare; genetic dam is X."
+  - id: O-07
+    case: DNA parentage verified or failed
+    signal: registry DNA status
+    method: verified status raises parent links to hard; failed sets disputed
+    score: n/a
+    action: show status
+    tags: given_by_registry
+    appeal: owner
+    ai: "Parentage verified by DNA."
+  - id: O-08
+    case: Offspring record and sire/dam produce record (earnings of offspring)
+    signal: parent link created
+    method: derived totals recomputed; money once
+    score: n/a
+    action: update produce records
+    tags: derived
+    appeal: n/a
+    ai: "Her foals have earned $310,000 on record."

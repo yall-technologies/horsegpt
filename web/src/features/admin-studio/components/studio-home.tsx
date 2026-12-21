@@ -3,13 +3,15 @@ import { PageHeader } from "@core/ui";
 import { readAuditReasonMin } from "@core/policy/audit-reason";
 import { requireStudioAdmin } from "../server/require-studio-admin";
 import { listAsks, listRules, listSwitches } from "../server/read-studio";
+import { pingGraphRpcs, readGraphHealth } from "../server/read-graph";
 import { isGuardSwitch } from "../domain/locks";
 
 export const studioHomeMetadata: Metadata = { title: "Admin Studio" };
 
 export async function StudioHome() {
   await requireStudioAdmin();
-  const [asks, switches, rules, reasonMin] = await Promise.all([listAsks(), listSwitches(), listRules(), readAuditReasonMin()]);
+  await pingGraphRpcs();
+  const [asks, switches, rules, reasonMin, health] = await Promise.all([listAsks(), listSwitches(), listRules(), readAuditReasonMin(), readGraphHealth()]);
   const openAsks = asks.rows.filter((a) => a.status === "open").length;
   const guards = switches.rows.filter((s) => isGuardSwitch(s.key));
   const guardsOn = guards.filter((s) => s.enabled).length;
@@ -25,6 +27,7 @@ export async function StudioHome() {
         <Tile label="Audit reason minimum" value={String(reasonMin)} href="/admin/settings" />
         <Tile label="Starter" value="Clone, keys, locks" href="/admin/starter" />
         <Tile label="Health" value="DB, AI, Stripe, DLQ" href="/api/health" />
+        <Tile label="Graph health" value={health.state === "ok" ? `Drift ${health.drift}` : "Not switched on yet"} href="/admin/dlq" />
       </div>
     </>
   );

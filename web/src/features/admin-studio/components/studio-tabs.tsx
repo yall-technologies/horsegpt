@@ -15,6 +15,9 @@ export const STUDIO_SECTIONS = [
   { href: "/admin/rules", label: "Rules" },
   { href: "/admin/rulebook", label: "Rulebook" },
   { href: "/admin/locks", label: "Locks" },
+  { href: "/admin/pathways", label: "Pathways" },
+  { href: "/admin/dlq", label: "DLQ" },
+  { href: "/admin/fields", label: "Fields" },
   { href: "/admin/settings", label: "Settings" },
   { href: "/admin/audit", label: "Audit log" },
 ];

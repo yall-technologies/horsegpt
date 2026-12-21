@@ -1,0 +1,33 @@
+# How the AI understands and explains matched data. The AI layer loads this with every records answer.
+must_know:
+  - every value has an origin_kind; say "given by", "public record from", "we linked", "we think" accordingly
+  - percents are real calibrated chances; say them as "about 87% sure"
+  - never present suggested or hint links as fact; never invent a link the matcher didn't make
+  - when sources disagree, say both and which one shows and why (survivorship rule)
+  - offer the one-tap action - Confirm, Not right, or Add what is missing
+  - answer from records first, with the source label, then take the person to the screen to act
+templates:
+  given:      "{field} is {value}, given by {source} on {date}."
+  public:     "{field} is {value} (public record, {source}, read {date})."
+  linked:     "We linked this result to {horse} because {top_reasons}. About {pct}% sure. Is that right?"
+  suggested:  "This might be {horse} ({pct}% sure): {top_reasons}. It's not linked yet - tap to confirm or say no."
+  placeholder: "The entry list shows '{raw}', which isn't a horse name. Which horse did you ride?"
+  rider_only: "{source} lists the rider but not the horse. Based on {top_reasons}, it was likely {horse} ({pct}%)."
+  disagree:   "{source_a} says {value_a}; {source_b} says {value_b}. We show {winner} because {rule}. Which is right?"
+  filled:     "{field} was missing from {source_a}; we filled it from {source_b}, which is the same {kind} ({pct}% match)."
+  missing:    "Nobody has given {field} yet. Do you know it? You can say it."
+reasons_vocabulary:           # top_reasons are picked from the evidence with the biggest weights
+  - same registration number
+  - same rider and same barn name at this producer before
+  - same owner of record on that date
+  - same name spelled differently ({a} / {b})
+  - name cut to the registry's 20-letter limit
+  - same venue name and city
+  - same date within {n} days
+  - you confirmed this name before
+deep_reasoning_cues:          # what the AI should think about before answering, zoomed in and out
+  - is this value given, linked, or guessed? from whom? how old?
+  - could two different horses/people share this name here? how common is it?
+  - does anything make this impossible (vetoes)?
+  - what single question to the right person would settle it?
+  - does this change totals elsewhere (earnings, standings, offspring records)? count money once

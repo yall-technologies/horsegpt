@@ -1,0 +1,130 @@
+# Results and entries scenarios.
+area: results_entries
+scenarios:
+  - id: R-01
+    case: Same run posted by several sources (producer, entry system, aggregator, member upload)
+    signal: same event day + class + rider + horse + time/placing from two or more sources
+    method: run fingerprint (event, date, class, go-round, rider, horse slot, time to 0.001, payout in cents)
+    score: fingerprint exact = one run; close time and same placing = very likely the same run
+    action: keep one run with every source attached; money and points counted once (L17)
+    tags: each source on the run; survivorship picks the producer's official posting
+    appeal: producer or rider can split two runs wrongly joined
+    ai: "This run appears in 3 places; it's counted once."
+  - id: R-02
+    case: Rider won or placed but no horse is named (rider-only results, e.g. rodeo standings)
+    signal: horse column absent, blank, or placeholder; rider known
+    method: look for the same rider at the same event in other sources with a horse; then the rider's horses entered within match.date_window_days at nearby events; then horses the rider has claimed; then the rider's only active horse in that discipline
+    score: same-event other source naming a horse is strong; the rider having exactly one active horse in that event type is medium; several horses gives a split guess
+    action: auto-link only with a same-event second source at the line; else suggest to the rider and keep the slot unknown
+    tags: horse link linked_inferred method=rider_only_inference; result origin given_by_producer
+    appeal: rider picks the horse or says "not listed"; owner can claim
+    ai: "The standings list you but not the horse. You rode Smart Cash at two rodeos that weekend - was it him (84%)?"
+    ask: "Which horse did you ride at {event}?"
+  - id: R-03
+    case: Horse named but rider missing or "rider TBA"
+    signal: rider blank/placeholder; horse known
+    method: same-event second source; owner of record; horse's usual rider in that class
+    score: same as R-02 in reverse
+    action: suggest; ask owner and usual riders
+    tags: rider link linked_inferred
+    appeal: rider or owner
+    ai: "We don't know who rode. It's usually Jane Doe on this horse - was it her?"
+  - id: R-04
+    case: Entry exists but no result (scratched, no-show, results not posted yet, results never posted)
+    signal: entry row with no run after event end + posting window
+    method: status from source (scratch, NT, DQ); else mark "awaiting results" and re-pull on schedule
+    score: n/a
+    action: show the entry with status; after the window, ask the producer for results
+    tags: status given_by_platform or derived
+    appeal: rider marks scratch with reason; producer posts results
+    ai: "You were entered but no time is posted yet."
+  - id: R-05
+    case: Result exists but no entry (walk-ups, late entries, entries taken offline)
+    signal: run with no matching entry in any entry system
+    method: create the result; match people/horse by result rules; no entry required
+    score: n/a
+    action: keep; note the entry source is unknown
+    tags: entry_source unknown
+    appeal: producer adds entry details
+    ai: "This run came straight from the results; no online entry was found."
+  - id: R-06
+    case: Ties, split money, co-champions
+    signal: two runs with the same time or placing; payouts that sum to the split
+    method: keep both placings; payout per run as posted; never average
+    score: n/a
+    action: show both as tied
+    tags: given_by_producer
+    appeal: producer
+    ai: "Tied for 2nd; money split."
+  - id: R-07
+    case: Divisions (1D/2D/3D/4D, youth, senior, open) and side pots in one class
+    signal: same run listed in several divisions or pots
+    method: one run, many placings (division, pot), payout per placing
+    score: same run fingerprint across division lists
+    action: one run with several payouts; totals add the payouts, not the runs
+    tags: given_by_producer
+    appeal: producer
+    ai: "One run, placed in the 2D and the youth pot."
+  - id: R-08
+    case: Go-rounds, short-go, average, re-runs
+    signal: several runs for the same rider/horse in one event with round labels
+    method: run per round; average is derived; re-runs replace only if source says so
+    score: n/a
+    action: link rounds to one entry
+    tags: average origin=derived
+    appeal: producer
+    ai: "Two rounds plus the average."
+  - id: R-09
+    case: Penalties, no time, disqualification, knocked barrel
+    signal: time with +5, NT, DQ, "no time", "barrel down"
+    method: time and penalty split; status separate
+    score: n/a
+    action: rank as posted
+    tags: given_by_producer
+    appeal: producer
+    ai: "15.234 plus a 5-second penalty."
+  - id: R-10
+    case: Results corrected by the producer after posting
+    signal: newer pull of the same results differs
+    method: newer official posting wins; old values kept as revisions (prov:wasRevisionOf)
+    score: n/a
+    action: update totals; notify riders whose placing or money changed
+    tags: revision
+    appeal: rider sees both versions
+    ai: "The producer corrected these results on Dec 20."
+  - id: R-11
+    case: Our totals differ from the official standings
+    signal: sum of our runs differs from the sanctioning body total
+    method: compare per run; find missing or double runs; official total shows as official
+    score: n/a
+    action: show official total with a "we're missing N runs" note; list gaps for the pulls
+    tags: official given_by_public; ours derived
+    appeal: rider adds missing runs with proof
+    ai: "The official total is $12,400; we can see $11,900 of the runs so far."
+  - id: R-12
+    case: Team events (team roping header/heeler, relay, pairs)
+    signal: two or more riders on one run
+    method: run has team members with roles; each rider and horse linked separately
+    score: never merge the two team riders even with the same last name
+    action: link each
+    tags: role on link
+    appeal: each rider
+    ai: "Heading for John Doe; heeler was Sam Doe."
+  - id: R-13
+    case: Same result posted under a misspelled rider name
+    signal: rider name close to a known rider at the same event/region
+    method: person rules (P-02) plus same horse
+    score: same horse + close rider name is strong
+    action: link at the line
+    tags: method=name_close
+    appeal: rider
+    ai: "Listed as 'Jessca', matched to Jessica Doe (same horse)."
+  - id: R-14
+    case: Member uploads a result report (Equi-Stat style, photo of a payout sheet)
+    signal: upload read by the paper reader
+    method: every line checked against pulled results by fingerprint; unknown events become "from a member's report" events
+    score: lines that match a pulled run join it; others stay member-given
+    action: show member lines as given_by_member until a public source confirms
+    tags: given_by_member
+    appeal: producer or other riders can flag
+    ai: "48 lines read; 41 match posted results; 7 are only on your report so far."

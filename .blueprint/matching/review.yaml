@@ -1,0 +1,27 @@
+# Review list, appeals, edits, undo, and how answers teach the matcher.
+review_list:
+  who_sees: Admin Studio match review (pipeline.match_candidates), plus each person's own "Is this you / your horse?" cards
+  sort: oldest past match.review_due_hours first, then by records unlocked, then by score closest to the line
+  card_shows: both records side by side, agreeing fields green, disagreeing fields marked, missing fields empty, the
+    percent, the rule id, the reason sentence, and buttons Same / Not the same / Not sure
+  decisions_need: a short reason (pick list + optional words), saved in the change log (like FamilySearch merge notes)
+appeal:
+  who_can: anyone named on the record (owner, rider, breeder, producer), and any member for public facts with proof
+  steps:
+    - tap "Not right" on a value or link
+    - choose what's wrong (wrong horse, wrong person, wrong place, wrong value, missing) and add proof if they have it
+      (photo, papers, link, voice note)
+    - the link is marked disputed at once and shown with both sides; a confirmed link stays until decided
+    - reviewer or the record owner decides; the person is told the outcome and the reason
+  outcomes: [kept, removed_and_not_a_match_saved, value_corrected, split_into_two_records, merged]
+edit:
+  member_given_fields: the record owner edits directly; history kept
+  linked_or_public_fields: can't be edited in place; the person adds their value (it shows beside) or appeals
+undo:
+  link: every link has a link_id; undo removes that link and re-runs survivorship for the touched fields
+  merge: merges are soft (cluster membership); split restores both records with their own values and links
+learning:
+  - confirmed pairs and rejected pairs become labels for the nightly weight refit (match.weights_learning)
+  - confirmed other names go into the name memory with who used them and how often
+  - rejected pairs go to the not-a-match list with the reason
+  - a source whose values are often corrected loses trust for that field family (Admin sees the change)

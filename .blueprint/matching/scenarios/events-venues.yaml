@@ -1,0 +1,130 @@
+# Events, classes, venues and places.
+area: events_venues
+scenarios:
+  - id: E-01
+    case: Same event, different names on different platforms ("Winter Classic" vs "Abilene Winter Barrel Race")
+    signal: same producer or venue + overlapping dates + similar classes
+    method: block on producer+month and venue+date; compare name token_set, dates, classes, venue
+    score: same venue + same dates is strong even with different names
+    action: one event, other names stored; every source attached
+    tags: linked_inferred method=event_match
+    appeal: producer
+    ai: "Listed as 'Winter Classic' on one site and 'Abilene Winter Barrel Race' on another - same event."
+  - id: E-02
+    case: Multi-day event or series (weekly jackpots, circuits, finals with qualifiers)
+    signal: same name and venue on many dates; series words (Series, Circuit, Tour, Finals)
+    method: series record + one event per date; finals link to qualifying events
+    score: n/a
+    action: group; never merge two different dates into one day
+    tags: derived series
+    appeal: producer
+    ai: "Part of the 2026 Winter Series, round 3 of 6."
+  - id: E-03
+    case: Co-sanctioned event (several associations approve the same show)
+    signal: one event listed by two sanctioning bodies with the same date/venue
+    method: one event, several sanction links; results may count in several standings
+    score: same venue + date + producer
+    action: one event; money once, points per association
+    tags: sanction links given_by_public
+    appeal: producer
+    ai: "Approved by two associations; points count in both."
+  - id: E-04
+    case: Cancelled, postponed or moved event
+    signal: status words, date change on a newer pull, entries refunded
+    method: newer official status wins; old dates kept as revisions
+    score: n/a
+    action: update; notify entered riders
+    tags: revision
+    appeal: producer
+    ai: "Moved from March 7 to March 14."
+  - id: E-05
+    case: Event dates off by time zone or late posting
+    signal: date differs by 1 day between sources
+    method: date_window comparator within match.date_window_days; venue time zone
+    score: close dates count as agreement when venue and producer agree
+    action: link; show the producer's date
+    tags: none extra
+    appeal: producer
+    ai: "One site shows Saturday, the other Sunday (posted after midnight); same event."
+  - id: E-06
+    case: Producer unknown or missing on an event
+    signal: event with no producer link
+    method: other sources for the same event; the venue's usual producers; the entry system account; the flyer
+    score: entry system account is strong
+    action: fill at the line; else create an unclaimed producer page from the given name and ask
+    tags: given_by_platform or linked_inferred
+    appeal: producer claims the page
+    ai: "We think this was produced by Doe Productions (they ran 9 of the last 10 here)."
+  - id: E-07
+    case: Classes named differently across events and platforms ("Open 4D", "Open 4-D", "4D Open")
+    signal: class names close after normalizing division and age words
+    method: class dictionary (DB list) maps to standard class kinds; raw name kept
+    score: dictionary hit
+    action: map; unknown names go to the Admin class list
+    tags: derived class_kind
+    appeal: producer
+    ai: "Open 4D (listed as '4-D Open')."
+  - id: V-01
+    case: Venue name only on one source, full address on another (owner's Abilene example)
+    signal: event venue has name (and maybe city) but no street; a matched event or a venue list has the full address
+    method: match the two events (E-01) at or above match.public_fill_min, or match venue name + city to a place record; copy street, ZIP and point
+    score: venue name token_set + city + state; same producer and dates raise it
+    action: fill as linked data; both events point to one place record
+    tags: address origin linked_inferred, source = the record that gave it; method=venue_fill
+    appeal: producer or venue owner corrects; members flag wrong address
+    ai: "This entry only said 'Abilene events center'. We filled the address from another entry system that lists the same event."
+    ask: "Do you know the address of {venue}? Say it or drop a pin."
+  - id: V-02
+    case: Same venue, several names (sponsor renames, nicknames, "Expo Center" vs official county name)
+    signal: different names, same point within match.venue_radius_km, or same street address
+    method: geo_distance + address exact; type words stripped
+    score: same address is a hard key; same point is strong
+    action: one place, many names with dates
+    tags: names dated
+    appeal: venue owner
+    ai: "Also called the County Expo Center."
+  - id: V-03
+    case: Same venue name in different towns ("Expo Center")
+    signal: generic name, different cities
+    method: city and state required; name weight near zero for generic names
+    score: never match on generic name alone
+    action: separate places
+    tags: none
+    appeal: producer
+    ai: "There are 40 'Expo Centers'; this one is in Abilene, Texas."
+  - id: V-04
+    case: One venue with several arenas or barns (Main Arena, Arena 2, Covered)
+    signal: arena words after the venue name
+    method: place + sub-place (arena) record
+    score: venue part matched; arena kept as sub-place
+    action: link
+    tags: sub-place
+    appeal: venue owner
+    ai: "Arena 2 at the Expo Center."
+  - id: V-05
+    case: Address is a mailing address or PO box (producer office), not the venue
+    signal: '"PO Box", or address matches the producer''s business address'
+    method: classify as mailing; never geocode as the venue
+    score: n/a
+    action: keep on the producer; ask for the venue
+    tags: kind=mailing
+    appeal: producer
+    ai: "That's the producer's mailing address, not where the event is."
+  - id: V-06
+    case: Only city and state known
+    signal: no venue name or street
+    method: city point with accuracy=city; suggest the city's known venues for that discipline
+    score: hint only
+    action: show city; ask
+    tags: accuracy=city
+    appeal: producer
+    ai: "We only know it was in Abilene, TX. Which arena?"
+  - id: V-07
+    case: Place hierarchy (venue -> city -> county -> state -> region) for search, weather, travel and rules
+    signal: any place record
+    method: geocode; attach county and state codes (FIPS) from government geo
+    score: n/a
+    action: fill derived place levels
+    tags: derived from government_geo
+    appeal: n/a
+    ai: "Taylor County, Texas."

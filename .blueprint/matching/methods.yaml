@@ -1,0 +1,34 @@
+# Cleaning and comparing. Each method name is used by scenarios. Keep the raw value; compare the clean one.
+normalize:
+  horse_name: upper-case, strip accents, drop punctuation (registries like AQHA allow none, so "Dash's Digit" =
+    "DASHS DIGIT"), collapse spaces, drop leading stop words, keep trailing numerals ("ROYAL 2"), store a version
+    cut to each registry's length (AQHA 20, Jockey Club 18) because entry systems often show the cut name
+  person_name: split first/middle/last/suffix, strip titles, lower-case, accents off, keep a nickname-expanded set
+    (Bill -> William), keep maiden and married surnames as separate name rows, detect "Last, First" order swaps
+  business_name: drop business_suffix_words for comparing, keep for showing; "Smith QH" = "Smith Quarter Horses"
+  address: USPS-style standard form (street suffix, unit, directionals), split street/city/state/ZIP, ZIP5 check,
+    geocode to a point with accuracy level (rooftop, street, ZIP, city); PO boxes are mailing, never a venue
+  phone: E.164 (+1...), drop extensions for matching; verified flag kept
+  email: lower-case; gmail dots/plus are the same inbox
+  date: ISO date in the event's local time zone; keep the original text; mark partial dates (year only)
+  money: cents as integer + currency (USD, CAD); keep "added money" separate from payout
+  time: seconds with 3 decimals; penalties separate (5-second barrel); NT/no time/DQ as status, not a number
+  reg_number: registry prefix + digits, leading zeros kept, letters upper-case; validate format per registry list
+  eid: 15 digits, starts 840 for US official (ISO 11784/11785); 982/985 etc. are manufacturer codes, not official
+  microchip: 15-digit ISO (some older 9/10-digit AVID/encrypted); store type
+  gtin: 8/12/13/14 digits with check digit; lot and expiry kept separate
+compare:
+  exact: equal clean values
+  jaro_winkler: close spelling (>= match.jw_name_min) - good for short names and typos at the end
+  edit_distance: up to match.edit_distance_max letters off (OCR, fat-finger)
+  phonetic: Double Metaphone codes agree (sounds alike - "Jaxon" / "Jackson")
+  token_set: same words in any order ("Bar Dash Lena" vs "Lena Bar Dash")
+  truncation: one name is the other cut at a registry length
+  nickname: names agree after the nickname list
+  initials: '"J R Smith" vs "John Robert Smith"'
+  ocr_confusion: 0/O, 1/l/I, 5/S, 8/B, rn/m swapped
+  geo_distance: km between points vs match.venue_radius_km
+  date_window: days apart vs match.date_window_days
+  number_close: money/time within rounding (cents, 0.001 s)
+  set_overlap: share of shared neighbours (riders, owners, offspring)
+term_frequency: every name comparator is weighted by how common the value is in its block

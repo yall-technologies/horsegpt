@@ -22,7 +22,7 @@ export function pathForHost(host: string, path: string): string {
 }
 
 // Internal studio tree. Public admin-host URLs stay /admin/... and rewrite here.
-const LOCAL_STUDIO = /^\/admin\/(starter|roadmap|asks|proof|builder|registry|switches|rules|rulebook|locks)(\/|$)/;
+const LOCAL_STUDIO = /^\/admin\/(starter|roadmap|asks|proof|builder|registry|switches|rules|rulebook|locks|pathways|dlq|fields)(\/|$)/;
 
 export function studioPathForHost(host: string, path: string): string | null {
   // Local click-through has no admin-host rewrite, so studio-only /admin links would 404.

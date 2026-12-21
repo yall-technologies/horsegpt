@@ -1,0 +1,198 @@
+# Mermaid flowcharts of the matching pathways. Rendered copies are in the Google Doc
+# "HorseGPT Data matching flowcharts 2026-12-19 v1". Edit here first; the doc is made from this file.
+flows:
+  - id: F1
+    title: Whole pipeline - from any source to one complete record
+    mermaid: |
+      flowchart TD
+        S["Sources: entry systems, producers, registries, public sites, member uploads, voice, social"] --> P["Pull on schedule (pipeline.sources)"]
+        P --> RAW["Raw tables - nothing changed, pulled_at stamped"]
+        RAW --> QC{"Quality rules pass?"}
+        QC -- no --> FLAG["Flag rows, alert Admin, never delete"]
+        QC -- yes --> N["Clean and normalize (raw kept beside)"]
+        N --> PH{"Placeholder like Horse 1, TBA?"}
+        PH -- yes --> SLOT["Unknown slot on the result - never a record"]
+        PH -- no --> B["Block: cheap keys to find candidates"]
+        SLOT --> B
+        B --> HK{"Hard key agrees? reg no, EID, chip, verified phone, GTIN"}
+        HK -- yes --> V
+        HK -- no --> C["Compare every field, add weights"]
+        C --> V{"Any veto?"}
+        V -- yes --> NM["No match, reason saved"]
+        V -- no --> SC["Score as a percent"]
+        SC --> BAND{"Which band?"}
+        BAND -- "at or above 95% (setting)" --> AL["Auto-link, tag linked, appealable"]
+        BAND -- "80 to 95%" --> SG["Suggest: ask the person, review list"]
+        BAND -- "60 to 80%" --> HT["Quiet hint for reviewers and AI"]
+        BAND -- "below 60%" --> NEW["New or unclaimed record"]
+        AL --> SV["Pick best value per field - nothing deleted"]
+        SG -->|confirmed| AL
+        SG -->|not a match| NM
+        SV --> GAP{"Fields still empty?"}
+        GAP -- yes --> FILL["Fill from matched sources, then official sources, then AI suggestion"]
+        FILL --> ASK["Ask the right person, speakable"]
+        ASK --> SC
+        GAP -- no --> DONE["Complete record with a source on every value"]
+  - id: F2
+    title: Which horse is this? (entry or result horse field)
+    mermaid: |
+      flowchart TD
+        A["Horse field on an entry or result"] --> B{"Empty or placeholder?"}
+        B -- yes --> R2["Rider-only path (F3)"]
+        B -- no --> C{"Two names, like Bear or Crook?"}
+        C -- yes --> C2["Split into candidates, check run order, draw, other sources, then ask rider"]
+        C -- no --> D{"Reg number, chip or UELN given?"}
+        D -- yes --> D2["Exact match, link"]
+        D -- no --> E{"Registered name found? exact, cut to 20 or 18 letters, or close spelling"}
+        E -- one horse --> E2["Score with rider, owner, foal year, producer"]
+        E -- several horses --> E3["Name alone not enough: need a second field"]
+        E -- none --> F{"Known barn name in name memory?"}
+        F -- yes --> F2["Score with rider and owner history"]
+        F -- no --> G["Rider's horses at this producer in last 18 months"]
+        G --> H{"One candidate?"}
+        H -- yes --> F2
+        H -- no --> ASKR["Ask rider: Which horse is Bear? up to 3 picks"]
+        E2 --> BAND{"95% or more?"}
+        E3 --> BAND
+        F2 --> BAND
+        BAND -- yes --> L["Link, tag linked_inferred, show percent on tap"]
+        BAND -- no --> ASKR
+        ASKR --> ANS{"Answer"}
+        ANS -- picks a horse --> L2["Link confirmed by member; save barn name to name memory"]
+        ANS -- new horse --> NEW["Create horse, unclaimed or owned"]
+        ANS -- not mine --> NM["Not-a-match saved"]
+  - id: F3
+    title: Rider won but no horse named
+    mermaid: |
+      flowchart TD
+        A["Result: rider known, horse missing"] --> B{"Another source for the same run names a horse?"}
+        B -- yes --> B2["Match that horse; second source makes it strong"]
+        B -- no --> C{"Rider entered a horse at nearby events within 3 days?"}
+        C -- yes --> C2["Candidate horses with dates"]
+        C -- no --> D{"Rider has claimed horses in this event type?"}
+        D -- one --> D2["One candidate, medium score"]
+        D -- several --> D3["Split guess, no link"]
+        D -- none --> U["Keep horse unknown"]
+        B2 --> S{"95% or more?"}
+        C2 --> S
+        D2 --> S
+        S -- yes --> L["Link, tag rider_only_inference"]
+        S -- no --> ASK["Ask rider: which horse at this event?"]
+        D3 --> ASK
+        U --> ASK
+  - id: F4
+    title: Filling a missing venue address (Abilene example)
+    mermaid: |
+      flowchart TD
+        A["Event A: venue Abilene events center, no address"] --> B["Find events with same producer or venue and dates"]
+        B --> C{"Event B on another system matches at 95% or more?"}
+        C -- yes --> D["Copy street, ZIP, point to Event A as linked data with Event B as source"]
+        C -- no --> E{"Venue name + city match a place record?"}
+        E -- "95% or more" --> D2["Link to place; fill address from place"]
+        E -- lower --> F["Suggest place; ask producer"]
+        D --> P["Both events point to one place record"]
+        D2 --> P
+        P --> G["Place gets county, state codes, arenas, stalls, RV, website"]
+        F --> H["Producer answers or drops a pin, given_by_producer"]
+        H --> P
+  - id: F5
+    title: Appeal, edit and undo
+    mermaid: |
+      flowchart TD
+        A["Person taps Not right"] --> B["Pick what's wrong, add proof (photo, papers, link, voice)"]
+        B --> C["Link marked disputed at once, both sides shown"]
+        C --> D{"Who decides?"}
+        D -- member-given field --> E["Record owner edits, history kept"]
+        D -- linked or public fact --> F["Reviewer or owner of record decides with proof"]
+        F --> G{"Outcome"}
+        G -- kept --> K["Reason sent to the person"]
+        G -- removed --> R["Undo that link; not-a-match saved"]
+        G -- corrected --> X["New value given_by_owner or producer; old kept as revision"]
+        G -- split --> SP["Split records; each keeps its own sources"]
+        R --> RC["Recompute totals, standings, offspring; notify people affected"]
+        X --> RC
+        SP --> RC
+        RC --> LEARN["Answer feeds weights, name memory, source trust"]
+  - id: F6
+    title: Where a value came from (W3C PROV shape)
+    mermaid: |
+      flowchart LR
+        SRC["Agent: entry system / producer / registry / member"] -->|wasAttributedTo| V1["Entity: value as given"]
+        PULL["Activity: pull at time T"] -->|wasGeneratedBy| V1
+        MATCH["Activity: match rule H-01, score 0.91"] -->|used| V1
+        MATCH -->|wasAssociatedWith| M["Agent: matcher v1"]
+        V2["Entity: value filled on the other record"] -->|wasDerivedFrom| V1
+        V2 -->|wasGeneratedBy| MATCH
+        REV["Activity: member confirms"] -->|wasAssociatedWith| MEM["Agent: member"]
+        V3["Entity: confirmed link"] -->|wasRevisionOf| V2
+        V3 -->|wasGeneratedBy| REV
+  - id: F7
+    title: How everything connects (the record graph)
+    mermaid: |
+      flowchart LR
+        HORSE["Horse"] --- NAMES["Names: registered, barn, former, spellings (dated)"]
+        HORSE --- IDS["IDs: reg numbers, chip, UELN, brand, EID"]
+        HORSE --- PED["Sire, dam, breeder"]
+        HORSE --- OWN["Owners with shares (dated)"]
+        OWN --- PERSON["Person"]
+        OWN --- BIZ["Business or ranch"]
+        PERSON --- BIZ
+        RESULT["Result / run"] --- HORSE
+        RESULT --- PERSON
+        RESULT --- CLASS["Class and division"]
+        CLASS --- EVENT["Event"]
+        EVENT --- SERIES["Series / finals"]
+        EVENT --- PRODUCER["Producer (business)"]
+        EVENT --- VENUE["Venue / place"]
+        VENUE --- GEO["City, county, state, region"]
+        ENTRY["Entry"] --- EVENT
+        ENTRY --- RESULT
+        LISTING["Marketplace listing"] --- HORSE
+        PRODUCT["Product"] --- BIZ
+        DOC["Document: papers, Coggins, brand inspection"] --- HORSE
+        SOURCE["Source with date"] -.-> RESULT
+        SOURCE -.-> HORSE
+        SOURCE -.-> EVENT
+        SOURCE -.-> VENUE
+  - id: F8
+    title: Livestock id matching (cattle, horses, other stock)
+    mermaid: |
+      flowchart TD
+        A["Animal record from sale barn, vet, registry, member"] --> B{"Official EID 840 tag?"}
+        B -- yes --> B2["Exact; check tag replacement records"]
+        B -- no --> C{"Breed registry number?"}
+        C -- yes --> C2["Exact within registry"]
+        C -- no --> D{"Brand + state + position?"}
+        D -- yes --> D2["Brand owner = ownership evidence; animal still needs description"]
+        D -- no --> E{"Herd or visual tag + premises id?"}
+        E -- yes --> E2["Match inside that herd only"]
+        E -- no --> F["Description, sex, birth year, owner: suggest only"]
+        B2 --> L["Link; dated owner and travel history"]
+        C2 --> L
+        D2 --> S["Score"]
+        E2 --> S
+        F --> S
+        S --> BAND{"95% or more?"}
+        BAND -- yes --> L
+        BAND -- no --> ASK["Ask owner"]
+  - id: F9
+    title: One pull run - checks, alerts and who fixes
+    mermaid: |
+      flowchart TD
+        A["Scheduler: source is due (pipeline.sources)"] --> B["Run pull.py from the git commit on main"]
+        B --> C{"Got data?"}
+        C -- "login page or 401" --> L["Pause source; ask owner to sign in (own tab)"]
+        C -- "block or 429" --> W["Back off, retry with growing waits"]
+        C -- yes --> D["Check data contract: columns, types, required fields"]
+        W --> R{"Same error twice?"}
+        R -- yes --> BL["Blocked: tracker Handoffs BLOCKED row with raw output + message"]
+        R -- no --> B
+        D -- broken --> Q["Quarantine run; keep old data; fix pull.py with new fixture and test"]
+        D -- ok --> E["Add-only load by fingerprint (safe to re-run)"]
+        E --> F{"Quality rules: row count, duplicates, freshness, totals, match rate"}
+        F -- red --> AL["Board red + message to alert contacts"]
+        F -- amber --> AM["Board amber"]
+        F -- green --> G["Board green; load_runs row with commit, counts, columns"]
+        G --> M["Matching and gap filling run on the new rows"]
+        Q --> AL
+        L --> AL

@@ -1,0 +1,51 @@
+# Standing research questions for any AI or builder improving matching, and the sources this pack used.
+# Rule: answer from real sources with links; write UNKNOWN when not found; add new cases to scenarios/*.yaml.
+questions:
+  methods:
+    - How do Fellegi-Sunter m/u weights change per source and per block, and are our bands calibrated (predicted vs actual)?
+    - Which blocking keys miss true matches in our data (measure pair completeness on reviewed pairs)?
+    - Which names are so common they need term-frequency weighting (horse, person, venue)?
+    - Where do embeddings or an LLM add recall as candidate finders without being trusted as the decider?
+  horses:
+    - For each breed registry we load (AQHA, APHA, ApHC, AHA, Jockey Club, NBHA horse records, others), what are the
+      naming rules (length, punctuation, reuse), id formats, name-change rules and public lookup fields?
+    - Which entry systems allow barn names or free text, and which require a registered name or number?
+    - How often do entries use placeholders, and which words? (feed lists.placeholder_words)
+    - Which sources carry owner of record, breeder, sire and dam, and how fresh are they?
+  people:
+    - Which sources carry member numbers (association cards), phones or emails we can use as keys?
+    - How are minors marked in each source?
+  events_venues:
+    - For each producer and entry system, which columns exist (name, dates, venue, street, ZIP, classes, added money,
+      producer contact)? Build the column parity matrix and list what each source lacks.
+    - Which official venue lists exist (fairgrounds, expo centers, state lists) to seed place records?
+  results:
+    - Which sanctioning bodies publish official standings, and how do we reconcile our run totals to them?
+    - Which results sources repeat other sources (aggregators) and how do we fingerprint them?
+  agriculture:
+    - What does each state brand board publish (brand books, inspection records), and in what format?
+    - Which livestock registries and sale barns publish data we can load; what id formats do they use?
+    - How do USDA traceability ids (840 EID, PIN, LID) appear in the documents members upload?
+  governance:
+    - Laws and terms of use per source go on the Attorney list (not checked until cited); they don't block work.
+sources_used:
+  - {topic: Fellegi-Sunter model and m/u estimation, url: "https://moj-analytical-services.github.io/splink/demos/tutorials/04_Estimating_model_parameters.html"}
+  - {topic: Splink at scale (UK government), url: "https://www.gov.uk/government/publications/joined-up-data-in-government-the-future-of-data-linking-methods/splink-mojs-open-source-library-for-probabilistic-record-linkage-at-scale"}
+  - {topic: Clustering after pairwise matching (no chaining), url: "https://hpi.de/oldsite/fileadmin/user_upload/fachgebiete/naumann/publications/PDFs/2019_draisbach_transforming.pdf"}
+  - {topic: Entity resolution overview, url: "https://arxiv.org/pdf/2008.04443"}
+  - {topic: MDM survivorship rules, url: "https://doc.stibosystems.com/doc/version/2025.3/web/content/mtchlnkmrg/survivorship/grsurvrules.html"}
+  - {topic: MDM survivorship practice, url: "https://profisee.com/blog/mdm-survivorship/"}
+  - {topic: W3C PROV-O provenance, url: "https://www.w3.org/TR/prov-o/"}
+  - {topic: FamilySearch merge practice (reason statements, not-a-match, undo), url: "https://www.familysearch.org/en/blog/familysearch-merge-duplicates"}
+  - {topic: FamilySearch matching and hint status, url: "https://www.familysearch.org/innovate/match"}
+  - {topic: AQHA naming rules (20 characters, no punctuation), url: "https://helpcenter.aqha.com/knowledge/what-rules-are-there-for-naming-a-foal"}
+  - {topic: AQHA name reuse rules, url: "https://helpcenter.aqha.com/knowledge/can-i-reuse-an-american-quarter-horses-name"}
+  - {topic: Jockey Club naming rules (18 characters, name changes), url: "https://www.kentuckyderby.com/horses/news/whats-in-a-name-a-look-at-the-rules-for-naming-thoroughbreds/"}
+  - {topic: USEF horse ids, name changes, transfers, url: "https://usef.org/faqs/horse-recordingid"}
+  - {topic: USDA EID rule for cattle and bison (May 9 2024), url: "https://www.govinfo.gov/content/pkg/FR-2024-05-09/html/2024-09717.htm"}
+  - {topic: Brand inspections as ownership proof (Utah), url: "https://extension.usu.edu/equine/research/utah-brand-inspections-for-horses.php"}
+  - {topic: State brand registry (California), url: "https://www.cdfa.ca.gov/ahfss/livestock_id/brand_registration_info.html"}
+  - {topic: Source freshness checks (dbt), url: "https://docs.getdbt.com/reference/resource-properties/freshness"}
+  - {topic: Pipeline lineage standard (OpenLineage), url: "https://github.com/OpenLineage/OpenLineage"}
+  - {topic: Schema drift detection, url: "https://www.datadoghq.com/knowledge-center/schema-drift/"}
+  - {topic: Treating scrapers like production services, url: "https://dzone.com/articles/treating-webscrapers-like-production-services"}

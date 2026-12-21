@@ -69,4 +69,5 @@ export const SWITCHES = {
   payout_freeze: { table: F, kind: B, owner: "admin-support", whenOff: "Payouts can run" },
   scraper_kill: { table: F, kind: B, owner: "admin-studio", whenOff: "Ingestion scrapers can run" },
   maintenance_mode: { table: F, kind: B, owner: "admin-studio", whenOff: "The site stays open" },
+  graph_layer_on: { table: F, kind: B, owner: "admin-studio", whenOff: "UUID graph and metafields stay hidden" },
 } as const satisfies Record<string, PolicySpec>;

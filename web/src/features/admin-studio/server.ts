@@ -9,5 +9,8 @@ export { ProofPage, proofMetadata } from "./components/proof-page";
 export { RegistryPage, registryMetadata } from "./components/registry-page";
 export { BuilderPage, builderMetadata } from "./components/builder-page";
 export { RulebookPage, rulebookMetadata } from "./components/rulebook-page";
+export { PathwaysPage, pathwaysMetadata } from "./components/pathways-page";
+export { DlqPage, dlqMetadata } from "./components/dlq-page";
+export { FieldsPage, fieldsMetadata } from "./components/fields-page";
 export { requireStudioAdmin, isStudioAdminNow } from "./server/require-studio-admin";
 export { isStudioRequest } from "./server/admin-host";
