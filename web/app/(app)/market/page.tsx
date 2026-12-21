@@ -56,6 +56,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
       <PageHeader title="Marketplace" sub="Horses, leases, tack, trailers and property from members."
         action={<span className="hidden md:block"><ButtonLink href="/market/new" variant="primary" icon="plus">Post an ad</ButtonLink></span>} />
       <MarketNav current="browse" />
+      <p className="mb-3"><Link href="/market/desk" className="inline-flex min-h-12 items-center font-semibold">TradingPost desk</Link></p>
       <form method="get" action="/market" role="search" aria-label="Describe what you want" className="mb-3 grid gap-2 rounded-[16px] border border-line bg-side p-3.5 md:grid-cols-[1fr_auto] md:items-end">
         <div className="field">
           <label htmlFor="ask-box">Describe what you want</label>

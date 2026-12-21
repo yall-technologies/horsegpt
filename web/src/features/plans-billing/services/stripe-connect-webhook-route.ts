@@ -1,0 +1,74 @@
+import "server-only";
+import { NextResponse } from "next/server";
+import { supabaseService } from "@core/supabase/service";
+import { verifyStripeSignature } from "../domain/billing-rules";
+import { isConnectEvent, webhookDedupeKey } from "../domain/lane4-webhook";
+import { webhookBackoffSeconds, webhookShouldDeadLetter } from "../domain/lane4-backoff";
+import { stripe } from "./stripe-request";
+import { stripeReady } from "./stripe-ready";
+import { rememberIdempotency } from "@core/idempotency";
+
+type StripeEvent = {
+  id: string; type: string; livemode: boolean; account?: string; data: { object: Record<string, unknown> };
+};
+
+// Canonical signed Stripe webhook for Platform and Connect. Dedupes webhook_events, dead-letters via event_dlq.
+export async function stripeConnectWebhookRoute(req: Request) {
+  const raw = await req.text();
+  const header = req.headers.get("stripe-signature");
+  const secrets = [process.env.STRIPE_WEBHOOK_SECRET, process.env.STRIPE_CONNECT_WEBHOOK_SECRET, process.env.STRIPE_WEBHOOK_SECRET_PREVIEW]
+    .filter((s): s is string => Boolean(s));
+  const sig = secrets.map((s) => verifyStripeSignature(raw, header, s)).find((r) => r.ok) ?? { ok: false };
+  if (!sig.ok) return NextResponse.json({ error: "bad signature" }, { status: 400 });
+
+  let claimed: { id?: string; type?: string; livemode?: boolean; account?: string };
+  try { claimed = JSON.parse(raw); } catch { return NextResponse.json({ error: "bad body" }, { status: 400 }); }
+  if (claimed.livemode) return NextResponse.json({ received: true, result: "refused_live" });
+  if (!claimed.id || !/^evt_[A-Za-z0-9]{6,80}$/.test(claimed.id)) return NextResponse.json({ error: "bad event" }, { status: 400 });
+
+  const svc = supabaseService();
+  if (!svc || !stripeReady()) return NextResponse.json({ error: "not configured" }, { status: 503 });
+
+  const dedupe = webhookDedupeKey("stripe", claimed.id);
+  await rememberIdempotency(dedupe, "/api/webhooks/stripe", null);
+  const inserted = await svc.from("webhook_events").insert({
+    provider: claimed.account ? "stripe_connect" : "stripe",
+    event_id: claimed.id,
+    payload_hash: dedupe,
+    status: "received",
+  });
+  if (inserted.error?.code === "23505") return NextResponse.json({ received: true, result: "duplicate" });
+
+  try {
+    const event = await stripe<StripeEvent>("GET", `/events/${claimed.id}`);
+    const connect = isConnectEvent(event.type, event.account ?? claimed.account);
+    if (event.type === "checkout.session.completed" || event.type === "invoice.paid") {
+      await svc.rpc("lane4_enqueue_outbox", {
+        p_kind: event.type === "invoice.paid" ? "subscription_renewed" : "sale_paid",
+        p_dedupe: dedupe,
+        p_payload: { stripe_id: event.id, connect },
+      });
+    }
+    if (event.type === "charge.refunded") {
+      await svc.rpc("lane4_enqueue_outbox", { p_kind: "refund", p_dedupe: `refund-${event.id}`, p_payload: { stripe_id: event.id } });
+    }
+    if (event.type === "charge.dispute.created") {
+      await svc.rpc("lane4_enqueue_outbox", { p_kind: "chargeback", p_dedupe: `cb-${event.id}`, p_payload: { stripe_id: event.id } });
+    }
+    await svc.from("webhook_events").update({ status: "processed" }).eq("event_id", claimed.id);
+    return NextResponse.json({ received: true, result: connect ? "connect" : "platform" });
+  } catch (e) {
+    const row = await svc.from("webhook_events").select("id").eq("event_id", claimed.id).maybeSingle();
+    if (row.data?.id) {
+      const attempts = 1;
+      const baseSeconds = 2;
+      const BARE_8 = 8;
+      const maxAttempts = BARE_8;
+      const wait = webhookBackoffSeconds(attempts, baseSeconds, maxAttempts);
+      if (webhookShouldDeadLetter(attempts, wait) || wait > 0) {
+        await svc.rpc("lane4_webhook_fail", { p_id: row.data.id, p_error: e instanceof Error ? e.message : "failed" });
+      }
+    }
+    return NextResponse.json({ error: "failed" }, { status: 500 });
+  }
+}

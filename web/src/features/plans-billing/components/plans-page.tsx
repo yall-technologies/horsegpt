@@ -38,6 +38,7 @@ export async function PlansPage({ searchParams }: { searchParams: Promise<{ chec
         {me?.isAdmin && <p role="note" data-testid="admin-no-limit" className="rounded-[12px] border border-gold-line bg-gold-soft px-3 py-2 text-[15px]">Admin: no limit. Admin accounts skip the daily question limit so you can test. Regular members on Free get 3 a day.</p>}
         <PlanPicker plans={plans} current={current} paid={paid} checkout={checkout} paused={sw.pausePaidSignups} />
         <p className="mt-2 text-[15px] text-muted">Your own horses, records and files stay yours to open and download on every plan, including Free.</p>
+        <p className="text-[15px] text-muted">All apps and records stay free forever. Paid tiers only unlock Proactive AI and storage quotas from the plan table.</p>
         <p className="text-[15px]">Running an association, show or breed registry? <Link href="/business" className="underline">HorseGPT for your business</Link></p>
       </div>
       <FreeForEveryone />

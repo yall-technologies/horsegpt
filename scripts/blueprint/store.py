@@ -118,6 +118,10 @@ _HIDDEN = {
     "app-shell": ("App Shell", "Menu, dock & top bar", "/"),
     "core": ("Core", "Shared kernel", ""),
     "test-tooling": ("Test Tooling", "Automated tests & local stack", ""),
+    "knowledge-vaults": ("Knowledge Vaults", "Rulebooks & private notebooks", "/knowledge"),
+    "proactive-ai": ("Proactive AI", "DaySheet cards and greeting", "/ai/proactive"),
+    "open-ag": ("Open Ag", "MCP tools & public chat API", "/knowledge/open-ag"),
+    "ingestion": ("Ingestion", "Scrapers & 3-way match", "/admin/ingestion"),
 }
 
 # Back-end layers each module plugs a panel into (Kinnon's table, Dec 19, plus the apps that hold platform rules).
