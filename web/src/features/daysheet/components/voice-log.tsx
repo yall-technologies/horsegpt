@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Card } from "@core/ui";
 import { saveVoiceAction } from "../actions/save-voice";
 
@@ -14,6 +14,22 @@ export function VoiceLog() {
     streamRef.current = null;
   }
 
+  useEffect(() => () => stopTracks(), []);
+
+  async function persistNote(clean: string) {
+    try {
+      const res = await saveVoiceAction(clean);
+      if (res?.ok) {
+        setTranscript("");
+        setStatus("Saved barn note.");
+      } else {
+        setStatus(res?.error || "Could not save barn note.");
+      }
+    } catch {
+      setStatus("Could not save barn note.");
+    }
+  }
+
   async function toggle() {
     if (recording) {
       stopTracks();
@@ -23,9 +39,7 @@ export function VoiceLog() {
         setStatus("Stopped recording. Enter a note before saving.");
         return;
       }
-      await saveVoiceAction(clean);
-      setTranscript("");
-      setStatus("Saved barn note.");
+      await persistNote(clean);
       return;
     }
     try {
@@ -44,10 +58,11 @@ export function VoiceLog() {
 
   async function saveTyped() {
     const clean = transcript.trim();
-    if (!clean) return;
-    await saveVoiceAction(clean);
-    setTranscript("");
-    setStatus("Saved barn note.");
+    if (!clean) {
+      setStatus("Enter a note before saving.");
+      return;
+    }
+    await persistNote(clean);
   }
 
   return (

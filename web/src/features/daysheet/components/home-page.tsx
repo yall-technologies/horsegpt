@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Card, EmptyState, EntityShell, PageHeader } from "@core/ui";
+import { Card, EmptyState, EntityShell, ErrorState, PageHeader } from "@core/ui";
 import { loadHome } from "../services/load-home";
 import { ActionCards } from "./action-cards";
 import { VoiceLog } from "./voice-log";
@@ -16,6 +16,7 @@ export async function HomePage() {
           claimed={data.claimed} claimToken={data.claimToken} />
       ) : null}
       <Card>Graph edges on file: {data.edges}</Card>
+      {data.error ? <ErrorState title="Could not load DaySheet" body={data.error} /> : null}
       {data.rows.length === 0 ? (
         <EmptyState icon="horse" title="Nothing filed yet" body="Add the first record and it will show here." />
       ) : (
@@ -27,6 +28,16 @@ export async function HomePage() {
       )}
       <ActionCards />
       <VoiceLog />
+      {data.voiceLogs.length > 0 ? (
+        <Card>
+          <p>Recent barn notes</p>
+          <ul className="mt-2 grid gap-2">
+            {data.voiceLogs.map((row) => (
+              <li key={row.id}>{row.label}</li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
     </div>
   );
 }
