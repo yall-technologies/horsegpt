@@ -1,22 +1,19 @@
 import type { AppManifest } from "@core/manifest";
 import { STORE } from "../catalog";
 
-// Money: scaffold only (status legacy). Its code still lives in the old folders until its rebuild phase moves it
-// here; owns, reads and routes fill in then. Checked by scripts/manifest_check.py in the gate.
-// Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
 export const manifest = {
   id: "money",
   name: "Money",
   status: "legacy",
-  owns: [],
-  reads: [],
-  routes: [],
-  aiTools: [],
-  switches: [],
+  owns: ["barnledger_categories", "barnledger_entries", "barnledger_invoices", "barnledger_mileage", "barnledger_receipts", "crewpay_runs", "stablecover_policies", "farmfund_shares", "lane4_barn_pnl", "lane4_coowner_splits", "lane4_tax_package", "lane4_share_verified_records"],
+  reads: ["graph_edges"],
+  routes: ["/money/books", "/crew", "/insurance", "/fund"],
+  aiTools: [{ name: "graph_read", risk: "read" }],
+  switches: ["app_money", "app_insurance"],
   emits: [],
-  consumes: [],
+  consumes: ["sale_paid"],
   ownedNodeTypes: ["financial_ledger_entry"],
-  consumedNodeTypes: ["person"],
+  consumedNodeTypes: ["person", "animal"],
   emittedEvents: [],
   graphPathways: ["money_ledger"],
   store: STORE["money"],

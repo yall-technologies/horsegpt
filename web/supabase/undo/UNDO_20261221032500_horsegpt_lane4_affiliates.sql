@@ -1,0 +1,15 @@
+drop function if exists horsegpt.lane4_wallet_gate();
+drop function if exists horsegpt.lane4_track_1099(uuid, integer);
+drop function if exists horsegpt.lane4_release_payout(uuid, uuid);
+drop function if exists horsegpt.lane4_gate2_ready(uuid);
+drop function if exists horsegpt.lane4_enqueue_outbox(text, text, jsonb);
+drop function if exists horsegpt.lane4_accrue_tiers(uuid, uuid, integer);
+drop function if exists horsegpt.lane4_bind_downline(uuid, uuid, text);
+drop function if exists horsegpt.lane4_self_referral(uuid, uuid);
+drop function if exists horsegpt.lane4_hold_until();
+drop function if exists horsegpt.lane4_tier_bps(integer);
+drop trigger if exists lane4_outbox_seq on horsegpt.lane4_outbox;
+drop function if exists horsegpt.lane4_outbox_seq();
+drop table if exists horsegpt.affiliate_gate2;
+drop table if exists horsegpt.lane4_outbox;
+drop table if exists horsegpt.affiliate_downline;

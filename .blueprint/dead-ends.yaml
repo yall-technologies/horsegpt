@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 358
+ceiling: 356
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -19,8 +19,6 @@ known:
     - "events-entries"
     - "horse-health"
     - "learn"
-    - "marketplace"
-    - "money"
     - "my-horses"
     - "producer-office"
     - "racing-fan"

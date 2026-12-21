@@ -1,3 +1,4 @@
-// Marketplace: public door, safe to import anywhere (also from screens that run on the phone).
-// Server-only parts go in server.ts. Scaffold: only the manifest until its rebuild phase.
+// Marketplace / TradingPost: public door, safe to import anywhere.
 export { manifest } from "./manifest";
+export { quoteToPayReady, POS_DB, POS_STORE } from "./domain/pos-offline";
+export { CounterTopBooth } from "./components/countertop-booth";

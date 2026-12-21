@@ -1,5 +1,4 @@
-// Money: server-only door (pages, layouts, server components, route handlers).
-// Scaffold: empty until its rebuild phase moves pages and loaders here.
+// Money / BarnLedger: server-only door.
 import "server-only";
 
-export {};
+export { BarnLedgerPage } from "./components/barnledger-page";
