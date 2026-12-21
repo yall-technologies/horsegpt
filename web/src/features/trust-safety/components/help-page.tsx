@@ -73,6 +73,7 @@ export function HelpPage() {
       <section className="grid gap-2 rounded-[16px] border border-line bg-side p-5" aria-labelledby="contact-h">
         <h2 id="contact-h">Still stuck?</h2>
         <p>Signed in? Use <Link href="/support/new">Contact support</Link> and you&rsquo;ll see our reply in the app. Or email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a> and tell us what you tried and what happened.</p>
+        <p>Phone app links: <a href="/.well-known/apple-app-site-association">Apple</a> and <a href="/.well-known/assetlinks.json">Android</a>.</p>
       </section>
     </PublicPage>
   );

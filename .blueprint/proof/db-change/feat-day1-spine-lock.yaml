@@ -1,0 +1,36 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: feat/day1-spine-lock
+roadmap_item: S-3-01-01
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Stage 1 Day-1 Spine PR; S-1-01-03 rules as data
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261220180100_horsegpt_day1_identity.sql
+    - kind: gate_log
+      ref: add-only Day-1 spine migrations with forced RLS and SECURITY DEFINER search_path
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: rls_day1_spine.mjs and npm run test:db green on local Postgres 16
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: bundle web/supabase/bundles/20261221_day1_spine.yaml
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Admin Studio /studio/rules reads setting_definitions, claims, roles, webhook DLQ
+  DB-6:
+    status: missing

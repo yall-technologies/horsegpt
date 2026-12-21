@@ -17,7 +17,7 @@ await check("every new table has row-level security on and forced (lockbox too)"
   const v = await rows(`select c.relname, c.reloptions from pg_class c where c.relnamespace = 'horsegpt'::regnamespace and c.relname = any($1)`, [VIEWS]);
   expect(v.length === 2 && v.every((x) => (x.reloptions || []).includes("security_invoker=true")), "views must be security_invoker");
 });
-await check("anon: no new table, view or function, except the masked email hint", async () => {
+await check("anon: no new table, view or function, and no invite email hint", async () => {
   const email = "hint.person@example.test";
   await asOwner();
   const code = await makeInvite(email);
@@ -32,22 +32,14 @@ await check("anon: no new table, view or function, except the masked email hint"
     "horsegpt.event_claim_submit(gen_random_uuid())", "horsegpt.my_record_trust()"]) {
     await mustFail(`select * from ${f}`, [], /permission denied/);
   }
-  const h = (await one(`select horsegpt.invite_email_hint($1) h`, [code])).h;
-  expect(h === "h***@example.test", `masked hint, got ${h}`);
-  expect(!h.includes("person"), "never the full email");
-  expect((await one(`select horsegpt.invite_email_hint('nope-not-a-code-123') h`)).h === null, "unknown code: nothing");
-  await asOwner();
-  await db.query(`update horsegpt.invite_links set revoked_at = now() where code = $1`, [code]);
-  await as("anon", null);
-  expect((await one(`select horsegpt.invite_email_hint($1) h`, [code])).h === null, "revoked code: nothing");
+  await mustFail(`select horsegpt.invite_email_hint($1)`, [code], /permission denied/);
+  await mustFail(`select horsegpt.invite_phone_hint($1)`, [code], /permission denied/);
 });
-await check("email hint is rate limited per IP (31st try in 10 minutes gets nothing)", async () => {
+await check("anon invite_open still answers without leaking a hint", async () => {
   await asOwner();
   const code = await makeInvite("limit@example.test");
-  await db.query(`select set_config('request.headers', '{"x-forwarded-for": "203.0.113.77"}', true)`);
   await as("anon", null);
-  for (let i = 0; i < 30; i++) await db.query(`select horsegpt.invite_email_hint($1)`, [code]);
-  expect((await one(`select horsegpt.invite_email_hint($1) h`, [code])).h === null, "over the limit answers nothing");
+  expect((await one(`select horsegpt.invite_open($1) h`, [code])).h === "ok", "open invite stays ok");
 });
 // ---------------------------------------------------------------------------
 await check("uploads: member review sets saved / nothing saved and the note; others can't; run date may be empty", async () => {

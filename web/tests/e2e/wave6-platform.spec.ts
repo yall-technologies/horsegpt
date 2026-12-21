@@ -52,7 +52,7 @@ test("dark look: switch, saved to the account, no flash after reload, and comes 
 
   // The choice lives in the account, not just this browser: forget the cookies, sign in again.
   await context.clearCookies();
-  await page.goto("/sign-in");
+  await page.goto("/sign-in?method=email");
   expect(await look(page)).toBe("light");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -127,7 +127,7 @@ test("Spanish: the menus, Today and sign-in change, and the chat answers in Span
 
   // Signed out, the sign-in page stays in Spanish on this device, and can switch back.
   await context.clearCookies({ name: /^sb-/ });
-  await page.goto("/sign-in");
+  await page.goto("/sign-in?method=email");
   await expect(page.getByRole("heading", { name: "Iniciar sesión" })).toBeVisible();
   await expect(page.getByLabel("Contraseña")).toBeVisible();
   await checkA11y(page, "sign-in es");

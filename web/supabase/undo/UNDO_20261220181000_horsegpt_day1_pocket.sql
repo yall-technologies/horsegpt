@@ -1,0 +1,15 @@
+-- Undo Day-1 Pocket tables.
+drop table if exists horsegpt.ancestor_stubs;
+drop table if exists horsegpt.show_office_timer_hooks;
+drop table if exists horsegpt.taxonomy_aliases;
+drop table if exists horsegpt.haul_trip_shares;
+drop table if exists horsegpt.horse_ownership_shares;
+drop table if exists horsegpt.result_conflict_flags;
+drop table if exists horsegpt.match_undo_log;
+drop table if exists horsegpt.horse_name_aliases;
+drop table if exists horsegpt.paper_field_maps;
+drop table if exists horsegpt.owner_of_record;
+drop table if exists horsegpt.result_money_fingerprints;
+drop table if exists horsegpt.match_candidates;
+drop table if exists horsegpt.unclaimed_events;
+drop table if exists horsegpt.report_formats;

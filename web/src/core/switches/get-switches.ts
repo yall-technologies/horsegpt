@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { supabaseServer } from "@core/supabase/server";
+import { supabaseService } from "@core/supabase/service";
 import { switchesFrom, type Switches } from "./switches-core";
 
 export type { Switches } from "./switches-core";
@@ -18,5 +19,11 @@ export const getSwitches = cache(async (): Promise<Switches> => {
   ]);
   if (sw.error) console.error("feature switches read", sw.error.message);
   if (fl.error) console.error("feature flags read", fl.error.message);
-  return switchesFrom((sw.data ?? []) as { key: string; enabled: boolean }[], (fl.data ?? []) as { key: string; enabled: boolean }[]);
+  let flags = (fl.data ?? []) as { key: string; enabled: boolean }[];
+  if (!flags.some((r) => r.key === "phone_signin")) {
+    const svc = supabaseService();
+    const row = svc ? await svc.from("feature_flags").select("key, enabled").eq("key", "phone_signin").maybeSingle() : { data: null };
+    if (row.data) flags = [...flags, row.data as { key: string; enabled: boolean }];
+  }
+  return switchesFrom((sw.data ?? []) as { key: string; enabled: boolean }[], flags);
 });

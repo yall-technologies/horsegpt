@@ -13,3 +13,6 @@ export { Skeleton, LoadingRows, LoadingPage } from "@core/ui/skeleton";
 export { Tabs } from "@core/ui/tabs";
 export { SourceChip, SourceList, sourceDomain, type Source } from "@core/ui/source";
 export { Photo } from "@core/ui/photo";
+export { OfflinePill } from "@core/ui/offline-pill";
+export { ReportBlock } from "@core/ui/report-block";
+export { RecordPicker, type PickRow } from "@core/ui/record-picker";

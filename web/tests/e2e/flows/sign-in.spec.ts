@@ -13,7 +13,7 @@ base("sign in, land in chat, sign out", async ({ page }) => {
 });
 
 base("a wrong password is refused", async ({ page }) => {
-  await page.goto("/sign-in");
+  await page.goto("/sign-in?method=email");
   await page.getByLabel("Email").fill(SEED_MEMBER.email);
   await page.getByLabel("Password").fill("not-the-password");
   await page.getByRole("button", { name: "Sign in" }).click();

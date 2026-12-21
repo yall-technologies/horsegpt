@@ -1,3 +1,6 @@
 "use server";
+import { getSwitches } from "@core/switches/get-switches";
 
-export const phoneSignInOn = async () => process.env.PHONE_SIGNIN === "1";
+export async function phoneSignInOn(): Promise<boolean> {
+  return (await getSwitches()).phoneSignIn;
+}

@@ -6,7 +6,7 @@
 /** Quiet Barn squircle backgrounds only: teal, gold, cream, slate. No gradients, glass or transparency. */
 export type QuietBarnHex = "#0B6E66" | "#F2C14E" | "#F8F4EA" | "#14201F";
 export type StoreCategory = "AI & Search" | "Horses" | "Barn & Care" | "Events" | "Community" | "Business" | "Tools";
-export type AgeRating = "4+" | "13+" | "18+";
+export type AgeRating = "4+" | "9+" | "13+" | "16+" | "18+";
 export type DeveloperType = "first_party" | "third_party";
 /** Phone features an app asks for on its install card, in plain words, before it can be pinned. */
 export type AppPermission = "camera" | "photos" | "microphone" | "location" | "notifications" | "contacts" | "files";

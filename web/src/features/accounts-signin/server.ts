@@ -14,6 +14,8 @@ export { ForgotPasswordPage } from "./components/forgot-password-page";
 export { ResetPasswordPage } from "./components/reset-password-page";
 export { ReactivatePage } from "./components/reactivate-page";
 export { InviteOnlyPage } from "./components/invite-only-page";
+export { ClaimHorsesPage } from "./components/claim-horses-page";
+export { ClaimLinkPage } from "./components/claim-link-page";
 export { AccountPage } from "./components/account-page";
 export { MemberCardPage } from "./components/member-card-page";
 export { ParentHomePage } from "./components/parent-home-page";

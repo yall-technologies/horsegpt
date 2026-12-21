@@ -1,0 +1,59 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: feat/day1-spine-lock
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: started from origin/main c058f6f0e009ca63f3839a296eb8223edb80e347
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: catalog.ts regenerated; Apple age tiers 4+ 9+ 13+ 16+ 18+
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Stage 1 Day-1 Spine PR shared code lock and Admin Studio controls
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: feat/day1-spine-lock
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: new files stay under 300 lines; doors unchanged
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: hardcoded caps and app switches moved to system_settings and feature_flags
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: /studio/rules, /apps, /setup/claim, /api/health, /api/og wired
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: unit tests cover hosts, phone default, PII scrub, Quiet Barn tokens
+  MA-9:
+    status: missing
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261220181000_horsegpt_day1_pocket.sql
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

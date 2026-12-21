@@ -8,4 +8,5 @@ export { OfflineBanner } from "./components/offline-banner";
 export { DomTranslate } from "./components/dom-translate";
 export { OfflineMember, ServiceWorkerRegister, forgetOfflinePages } from "./components/sw-register";
 export { NAV, NAV_GROUPS, isActive, titleFor, type NavGroup, type NavItem } from "./config/nav";
+export { AppsPicker } from "./components/apps-picker";
 export { manifest } from "./manifest";

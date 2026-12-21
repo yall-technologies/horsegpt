@@ -27,7 +27,14 @@
    "closed_at",
    "reactivate_until",
    "is_test",
-   "public_handle"
+   "public_handle",
+   "username",
+   "sms_transactional_consent_at",
+   "sms_marketing_consent_at",
+   "sms_consent_ip_hash",
+   "sms_consent_version",
+   "passkey_enrolled",
+   "crm_global_opt_out"
   ],
   "add_later": [
    "user_id",
@@ -46,6 +53,14 @@
    "ack_at",
    "ack_by"
   ],
+  "admin_webauthn_credentials": [
+   "id",
+   "user_id",
+   "credential_id",
+   "public_key",
+   "status",
+   "created_at"
+  ],
   "admins": [
    "user_id",
    "added_at",
@@ -54,6 +69,27 @@
    "refund_limit_cents",
    "granted_by",
    "granted_at"
+  ],
+  "affiliate_ledger": [
+   "id",
+   "tx_id",
+   "recipient_id",
+   "dual_recipient_business_id",
+   "tier",
+   "split_bps",
+   "amount_cents",
+   "hold_until",
+   "status",
+   "tax_year",
+   "created_at"
+  ],
+  "affiliate_tax_year": [
+   "id",
+   "user_id",
+   "tax_year",
+   "paid_cents",
+   "threshold_cents",
+   "status"
   ],
   "agent_actions": [
    "id",
@@ -82,7 +118,8 @@
    "cooldown_until",
    "last_error",
    "updated_by",
-   "updated_at"
+   "updated_at",
+   "provider_kind"
   ],
   "ai_alerts": [
    "id",
@@ -91,6 +128,15 @@
    "message",
    "created_at",
    "seen_at"
+  ],
+  "ai_assistants": [
+   "id",
+   "slug",
+   "label",
+   "host",
+   "is_default",
+   "status",
+   "created_at"
   ],
   "ai_helpers": [
    "area_code",
@@ -175,6 +221,14 @@
    "cost_usd",
    "outcome",
    "ms",
+   "created_at"
+  ],
+  "ancestor_stubs": [
+   "id",
+   "animal_id",
+   "role",
+   "stub_name",
+   "status",
    "created_at"
   ],
   "animal_disputes": [
@@ -305,7 +359,13 @@
    "sale_status",
    "unnamed",
    "foaled_on",
-   "audience"
+   "audience",
+   "external_source",
+   "source_url",
+   "fetched_at",
+   "confidence_score",
+   "claim_status",
+   "registered"
   ],
   "answer_cache": [
    "id",
@@ -705,6 +765,14 @@
    "claimed_at",
    "finished_at"
   ],
+  "business_ai_questions": [
+   "id",
+   "business_id",
+   "user_id",
+   "question",
+   "status",
+   "created_at"
+  ],
   "business_enquiries": [
    "id",
    "user_id",
@@ -728,6 +796,25 @@
    "created_at",
    "responded_at",
    "responded_by"
+  ],
+  "business_scheduled_posts": [
+   "id",
+   "business_id",
+   "created_by",
+   "body",
+   "scheduled_at",
+   "status",
+   "created_at"
+  ],
+  "business_team_roles": [
+   "id",
+   "business_id",
+   "user_id",
+   "role",
+   "money_hidden",
+   "social_manager",
+   "status",
+   "created_at"
   ],
   "calendar_event_animals": [
    "event_id",
@@ -884,7 +971,8 @@
    "created_by",
    "created_at",
    "updated_at",
-   "barn_id"
+   "barn_id",
+   "audience"
   ],
   "change_requests": [
    "id",
@@ -937,6 +1025,15 @@
    "renewal_terms_version",
    "consent_text_hash",
    "stripe_session_id",
+   "status",
+   "created_at"
+  ],
+  "claim_match_queue": [
+   "id",
+   "animal_id",
+   "user_id",
+   "match_kind",
+   "score",
    "status",
    "created_at"
   ],
@@ -1013,6 +1110,14 @@
    "all_businesses",
    "opted_out_at"
   ],
+  "country_allowlist": [
+   "id",
+   "country_code",
+   "join_ok",
+   "sms_ok",
+   "status",
+   "updated_at"
+  ],
   "creator_earnings": [
    "id",
    "creator_id",
@@ -1034,6 +1139,46 @@
    "stripe_ref",
    "payout_id",
    "paid_out_at",
+   "created_at"
+  ],
+  "crm_audience_view": [
+   "id",
+   "business_id",
+   "user_id",
+   "follow_state",
+   "display_name",
+   "email",
+   "phone"
+  ],
+  "crm_broadcasts": [
+   "id",
+   "business_id",
+   "created_by",
+   "channel",
+   "body",
+   "status",
+   "created_at"
+  ],
+  "crm_export_audit": [
+   "id",
+   "business_id",
+   "exported_by",
+   "row_count",
+   "dpa_consent_at",
+   "canary_watermark",
+   "status",
+   "created_at"
+  ],
+  "crm_subscriptions": [
+   "id",
+   "business_id",
+   "user_id",
+   "follow_state",
+   "shared_with_team",
+   "disclosed_team_count",
+   "sms_opt_in",
+   "email_opt_in",
+   "status",
    "created_at"
   ],
   "data_fix_events": [
@@ -1489,7 +1634,12 @@
    "changed_at",
    "note",
    "pending_on_by",
-   "pending_on_at"
+   "pending_on_at",
+   "rollout_pct",
+   "target_roles",
+   "target_plans",
+   "scheduled_at",
+   "requires_webauthn"
   ],
   "feature_switches": [
    "key",
@@ -1530,7 +1680,8 @@
    "notes",
    "created_by",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "audience"
   ],
   "feed_ticks": [
    "id",
@@ -1712,6 +1863,14 @@
    "status",
    "created_at"
   ],
+  "haul_trip_shares": [
+   "id",
+   "trip_id",
+   "user_id",
+   "share_kind",
+   "status",
+   "created_at"
+  ],
   "help_articles": [
    "id",
    "slug",
@@ -1778,6 +1937,21 @@
    "created_by",
    "created_at"
   ],
+  "horse_name_aliases": [
+   "id",
+   "animal_id",
+   "alias",
+   "alias_kind",
+   "status"
+  ],
+  "horse_ownership_shares": [
+   "id",
+   "animal_id",
+   "user_id",
+   "share_bps",
+   "permission",
+   "status"
+  ],
   "horse_revisions": [
    "id",
    "animal_id",
@@ -1811,6 +1985,14 @@
    "minutes",
    "rider",
    "note",
+   "created_at"
+  ],
+  "idempotency_keys": [
+   "id",
+   "key",
+   "route",
+   "user_id",
+   "status",
    "created_at"
   ],
   "impersonation_sessions": [
@@ -1865,6 +2047,14 @@
    "opens",
    "invites_made",
    "disabled_at",
+   "created_at"
+  ],
+  "invite_waitlist": [
+   "id",
+   "house_code",
+   "email_hash",
+   "phone_hash",
+   "status",
    "created_at"
   ],
   "inviter_corrections": [
@@ -2195,6 +2385,15 @@
    "created_at",
    "played_at"
   ],
+  "ledger_entries": [
+   "id",
+   "tx_id",
+   "account_code",
+   "debit_cents",
+   "credit_cents",
+   "status",
+   "created_at"
+  ],
   "legal_requests": [
    "id",
    "kind",
@@ -2205,6 +2404,15 @@
    "created_at",
    "handled_at",
    "admin_note"
+  ],
+  "lent_card_shares": [
+   "id",
+   "animal_id",
+   "owner_id",
+   "viewer_id",
+   "token_hash",
+   "status",
+   "created_at"
   ],
   "listing_alerts": [
    "id",
@@ -2285,6 +2493,40 @@
    "calendar_items",
    "active"
   ],
+  "match_candidates": [
+   "id",
+   "left_kind",
+   "left_id",
+   "right_kind",
+   "right_id",
+   "score",
+   "status",
+   "created_at"
+  ],
+  "match_coverage_register": [
+   "id",
+   "association_key",
+   "season_key",
+   "coverage_status",
+   "covered_through",
+   "created_at"
+  ],
+  "match_review_queue": [
+   "id",
+   "review_kind",
+   "subject_uuid",
+   "detail",
+   "status",
+   "created_at"
+  ],
+  "match_undo_log": [
+   "id",
+   "candidate_id",
+   "undone_by",
+   "reason",
+   "status",
+   "created_at"
+  ],
   "medication_plans": [
    "id",
    "animal_id",
@@ -2301,7 +2543,8 @@
    "notes",
    "created_by",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "audience"
   ],
   "meet_choices": [
    "chooser",
@@ -2320,6 +2563,15 @@
    "updated_at",
    "hidden_at",
    "hidden_by"
+  ],
+  "member_match_suggestions": [
+   "id",
+   "member_id",
+   "target_entity_uuid",
+   "confidence_score",
+   "status",
+   "member_window_expires_at",
+   "created_at"
   ],
   "member_settings": [
    "user_id",
@@ -2460,7 +2712,10 @@
    "next_try_at",
    "sent_at",
    "delivered_at",
-   "last_error"
+   "last_error",
+   "dead_lettered_at",
+   "retry_count",
+   "next_retry_at"
   ],
   "outbreak_alerts": [
    "id",
@@ -2472,6 +2727,16 @@
    "source_name",
    "source_url",
    "added_by",
+   "created_at"
+  ],
+  "owner_of_record": [
+   "id",
+   "animal_id",
+   "owner_name",
+   "started_on",
+   "ended_on",
+   "source",
+   "status",
    "created_at"
   ],
   "ownership_change_lines": [
@@ -2515,6 +2780,17 @@
    "after",
    "reason",
    "at"
+  ],
+  "paper_field_maps": [
+   "id",
+   "animal_id",
+   "registry_ref",
+   "field_key",
+   "page",
+   "box",
+   "quote",
+   "status",
+   "created_at"
   ],
   "pedigree_notes": [
    "id",
@@ -2682,6 +2958,21 @@
    "created_by",
    "created_at"
   ],
+  "proactive_nudges": [
+   "id",
+   "user_id",
+   "trigger_id",
+   "muted",
+   "status",
+   "created_at"
+  ],
+  "proactive_triggers": [
+   "id",
+   "slug",
+   "label",
+   "throttle_per_day",
+   "status"
+  ],
   "producer_applications": [
    "id",
    "user_id",
@@ -2694,6 +2985,15 @@
    "reviewed_at",
    "review_note",
    "created_at"
+  ],
+  "profile_claim_binds": [
+   "id",
+   "member_id",
+   "target_entity_uuid",
+   "inviter_yalls_id",
+   "intent",
+   "campaign_tag",
+   "claimed_at"
   ],
   "profiles": [
    "id",
@@ -2885,6 +3185,17 @@
    "updated_by",
    "updated_at"
   ],
+  "rate_limit_rules": [
+   "id",
+   "route_key",
+   "window_seconds",
+   "max_hits",
+   "per_ip",
+   "per_phone_prefix",
+   "per_invite_code",
+   "status",
+   "updated_at"
+  ],
   "record_files": [
    "id",
    "owner_id",
@@ -3016,6 +3327,13 @@
    "acted_by",
    "acted_at"
   ],
+  "report_formats": [
+   "id",
+   "code_key",
+   "label",
+   "format_json",
+   "status"
+  ],
   "reports": [
    "id",
    "reporter",
@@ -3057,6 +3375,24 @@
    "format",
    "column_map",
    "created_at"
+  ],
+  "result_conflict_flags": [
+   "id",
+   "animal_id",
+   "detail",
+   "trust_layer",
+   "status",
+   "created_at"
+  ],
+  "result_money_fingerprints": [
+   "id",
+   "animal_id",
+   "result_on",
+   "show_name",
+   "round_label",
+   "place",
+   "money_cents",
+   "status"
   ],
   "result_payouts": [
    "id",
@@ -3215,6 +3551,20 @@
    "created_by",
    "created_at",
    "updated_at"
+  ],
+  "role_capabilities": [
+   "id",
+   "role_id",
+   "capability",
+   "allowed",
+   "status"
+  ],
+  "roles": [
+   "id",
+   "slug",
+   "label",
+   "layer",
+   "status"
   ],
   "rulebook_changes": [
    "id",
@@ -3387,6 +3737,15 @@
    "note",
    "created_at"
   ],
+  "self_referral_guards": [
+   "id",
+   "member_id",
+   "phone_hash",
+   "device_hash",
+   "card_fingerprint",
+   "household_key",
+   "created_at"
+  ],
   "seller_reviews": [
    "id",
    "seller_id",
@@ -3404,6 +3763,27 @@
    "kind",
    "ticket_id",
    "details",
+   "created_at"
+  ],
+  "setting_definitions": [
+   "id",
+   "key",
+   "app_id",
+   "category",
+   "value_type",
+   "bounds_json",
+   "unit",
+   "label",
+   "help_text",
+   "risk_level",
+   "status"
+  ],
+  "settings_snapshots": [
+   "id",
+   "taken_by",
+   "snapshot_json",
+   "reason",
+   "status",
    "created_at"
   ],
   "setup_answers": [
@@ -3460,6 +3840,14 @@
    "created_at",
    "updated_at"
   ],
+  "show_office_timer_hooks": [
+   "id",
+   "event_id",
+   "source",
+   "payload_json",
+   "status",
+   "created_at"
+  ],
   "sire_offspring_results_v": [
    "sire_key",
    "sire_animal_id",
@@ -3495,6 +3883,17 @@
    "total_money_cents",
    "avg_money_cents_per_offspring",
    "top_offspring_money_cents"
+  ],
+  "smart_links": [
+   "id",
+   "token_hash",
+   "inviter_yalls_id",
+   "target_entity_uuid",
+   "intent",
+   "campaign_tag",
+   "lead_hold_expires_at",
+   "expires_at",
+   "created_at"
   ],
   "sponsors": [
    "id",
@@ -3752,6 +4151,13 @@
    "category",
    "unit"
   ],
+  "taxonomy_aliases": [
+   "id",
+   "raw_label",
+   "canonical_label",
+   "kind",
+   "status"
+  ],
   "team_join_requests": [
    "id",
    "profile_id",
@@ -3783,6 +4189,14 @@
    "clock_out",
    "note",
    "client_ref",
+   "created_at"
+  ],
+  "townless_name_bucket": [
+   "id",
+   "display_name",
+   "name_key",
+   "hold_reason",
+   "status",
    "created_at"
   ],
   "training_logs": [
@@ -3899,6 +4313,14 @@
    "created_by",
    "created_at"
   ],
+  "unclaimed_events": [
+   "id",
+   "producer_name",
+   "event_name",
+   "starts_on",
+   "status",
+   "created_at"
+  ],
   "upload_fields": [
    "id",
    "upload_id",
@@ -4004,6 +4426,31 @@
    "member_status",
    "member_status_at"
   ],
+  "user_ai_context": [
+   "id",
+   "user_id",
+   "context_json",
+   "status",
+   "updated_at"
+  ],
+  "user_scope_roles": [
+   "id",
+   "user_id",
+   "role_id",
+   "scope_kind",
+   "scope_id",
+   "status",
+   "created_at"
+  ],
+  "user_shell_pins": [
+   "id",
+   "user_id",
+   "slot",
+   "target_kind",
+   "target_key",
+   "status",
+   "updated_at"
+  ],
   "venue_map_pins": [
    "id",
    "event_id",
@@ -4011,6 +4458,16 @@
    "label",
    "x",
    "y",
+   "created_at"
+  ],
+  "vetvault_access_grants": [
+   "id",
+   "animal_id",
+   "owner_id",
+   "grantee_id",
+   "status",
+   "paid_cents",
+   "expires_at",
    "created_at"
   ],
   "video_comments": [
@@ -4114,6 +4571,16 @@
    "snippet",
    "times_used",
    "updated_at"
+  ],
+  "webhook_events": [
+   "id",
+   "provider",
+   "event_id",
+   "payload_hash",
+   "status",
+   "attempts",
+   "next_retry_at",
+   "created_at"
   ],
   "wiki_dirty": [
    "sk",
@@ -4421,6 +4888,14 @@
    }
   ],
   "accounts_ai_training_stamp": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "accounts_username_immutable": [
    {
     "args": [],
     "required": [],
@@ -8143,6 +8618,22 @@
     "type": "boolean"
    }
   ],
+  "claim_match_after_otp": [
+   {
+    "args": [
+     "p_phone",
+     "p_name",
+     "p_handle"
+    ],
+    "required": [
+     "p_phone",
+     "p_name",
+     "p_handle"
+    ],
+    "returns": "rows",
+    "type": "horsegpt.claim_match_queue"
+   }
+  ],
   "claim_page": [
    {
     "args": [
@@ -8515,6 +9006,22 @@
     ]
    }
   ],
+  "crm_audience_contact": [
+   {
+    "args": [
+     "p_subscription"
+    ],
+    "required": [
+     "p_subscription"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "email",
+     "phone"
+    ]
+   }
+  ],
   "d_cutoffs": [
    {
     "args": [
@@ -8660,6 +9167,18 @@
    }
   ],
   "display_name": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "display_name_safe": [
    {
     "args": [
      "p_user"
@@ -12633,6 +13152,26 @@
     "type": "text"
    }
   ],
+  "ledger_entries_immutable": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "ledger_tx_balanced": [
+   {
+    "args": [
+     "p_tx"
+    ],
+    "required": [
+     "p_tx"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "link_target_ok": [
    {
     "args": [
@@ -12893,6 +13432,34 @@
     "required": [],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "match_record_veto": [
+   {
+    "args": [
+     "p_foal_year",
+     "p_other_foal_year",
+     "p_sire",
+     "p_other_sire",
+     "p_dam",
+     "p_other_dam",
+     "p_reg",
+     "p_other_reg",
+     "p_age"
+    ],
+    "required": [
+     "p_foal_year",
+     "p_other_foal_year",
+     "p_sire",
+     "p_other_sire",
+     "p_dam",
+     "p_other_dam",
+     "p_reg",
+     "p_other_reg",
+     "p_age"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "medication_plan_create": [
@@ -13258,6 +13825,14 @@
      "full_name",
      "is_test"
     ]
+   }
+  ],
+  "member_suggestion_window": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "memory_add": [
@@ -14976,6 +15551,34 @@
     "type": "void"
    }
   ],
+  "promote_ident_to_yalls_id": [
+   {
+    "args": [
+     "p_member_id",
+     "p_entity_uuid",
+     "p_inviter",
+     "p_phone_hash",
+     "p_device_hash",
+     "p_card_fingerprint",
+     "p_household_key",
+     "p_intent",
+     "p_campaign_tag"
+    ],
+    "required": [
+     "p_member_id",
+     "p_entity_uuid",
+     "p_inviter",
+     "p_phone_hash",
+     "p_device_hash",
+     "p_card_fingerprint",
+     "p_household_key",
+     "p_intent",
+     "p_campaign_tag"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "prompt_activate": [
    {
     "args": [
@@ -15908,6 +16511,25 @@
     "type": "text"
    }
   ],
+  "resolve_smart_link": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "inviter_yalls_id",
+     "target_entity_uuid",
+     "intent",
+     "campaign_tag",
+     "status"
+    ]
+   }
+  ],
   "result_correct": [
    {
     "args": [
@@ -16316,6 +16938,20 @@
     ]
    }
   ],
+  "save_waitlist_lead": [
+   {
+    "args": [
+     "p_contact",
+     "p_house"
+    ],
+    "required": [
+     "p_contact",
+     "p_house"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "scrub_pii": [
    {
     "args": [
@@ -16326,6 +16962,26 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "self_referral_blocked": [
+   {
+    "args": [
+     "p_inviter",
+     "p_phone_hash",
+     "p_device_hash",
+     "p_card_fingerprint",
+     "p_household_key"
+    ],
+    "required": [
+     "p_inviter",
+     "p_phone_hash",
+     "p_device_hash",
+     "p_card_fingerprint",
+     "p_household_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "service_affiliate_events_since": [
@@ -16671,6 +17327,18 @@
     ],
     "returns": "value",
     "type": "integer"
+   },
+   {
+    "args": [
+     "p_key",
+     "p_fallback"
+    ],
+    "required": [
+     "p_key",
+     "p_fallback"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "setting_problem": [
@@ -16950,6 +17618,22 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "smart_link_hint": [
+   {
+    "args": [
+     "p_token",
+     "p_invite_code",
+     "p_kind"
+    ],
+    "required": [
+     "p_token",
+     "p_invite_code",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "social_animal_visible": [
@@ -17500,6 +18184,20 @@
     "required": [],
     "returns": "rows",
     "type": "horsegpt.roadmap_change_requests"
+   }
+  ],
+  "studio_retry_webhook": [
+   {
+    "args": [
+     "p_id",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_reason"
+    ],
+    "returns": "row",
+    "type": "horsegpt.webhook_events"
    }
   ],
   "studio_save_edit": [

@@ -10,10 +10,10 @@ export async function monthlyCap(): Promise<CapState> {
   const sb = supabaseService();
   if (!sb) return { paused: false, spent: 0, cap: capUsd(null) };
   const [{ data: sw }, { data: spent, error }] = await Promise.all([
-    sb.from("feature_switches").select("value,enabled").eq("key", "ai_monthly_cap_usd").maybeSingle(),
+    sb.from("system_settings").select("value").eq("key", "ai_monthly_cap_usd").maybeSingle(),
     sb.rpc("svc_ai_month_cost"),
   ]);
-  const cap = capUsd(sw?.enabled ? sw.value : null);
+  const cap = capUsd(typeof sw?.value === "number" ? sw.value : null);
   if (error) { console.error("ai month cost", error.message); return { paused: false, spent: 0, cap }; }
   const total = Number(spent ?? 0);
   return { paused: total >= cap, spent: total, cap };

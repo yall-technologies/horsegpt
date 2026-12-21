@@ -19,7 +19,7 @@ _VISIBLE = {
     "my-horses": ("StableBook", "Profiles, pedigrees & shares", "Horses",
                   "Cream horse head crest", TEAL, "4+", ["photos"], "/horses"),
     "horse-health": ("VetVault", "Coggins, shots & care logs", "Barn & Care",
-                     "Teal medical cross and hoof print", CREAM, "4+", ["notifications"], "/health"),
+                     "Teal medical cross and hoof print", TEAL, "4+", ["notifications"], "/health"),
     "uploads-documents": ("PaperTrail", "Scan Coggins, files & records", "Tools",
                           "Gold scanner frame and document", SLATE, "4+", ["camera", "photos", "files"], "/uploads"),
     "barn-manager": ("BarnBoss", "Stalls, chores & team rounds", "Barn & Care",
@@ -39,15 +39,15 @@ _VISIBLE = {
     "breeding-stallions": ("StallionRow", "Sires, mares & futurities", "Horses",
                            "Mare and foal silhouette", CREAM, "4+", ["notifications"], "/breeding"),
     "directory-services": ("HorsePages", "Find vets, farriers & pros", "Community",
-                           "Teal map pin and horseshoe", CREAM, "4+", ["location"], "/directory"),
+                           "Teal map pin and horseshoe", TEAL, "9+", ["location"], "/directory"),
     "marketplace": ("TradingPost", "Horses, tack, trailers & AI", "Business",
-                    "Gold price tag with rope border", SLATE, "13+", ["photos"], "/market"),
+                    "Gold price tag with rope border", SLATE, "16+", ["photos"], "/market"),
     "money": ("BarnLedger", "Expenses, bills & invoices", "Business",
-              "Cream ledger book and gold coin", TEAL, "13+", ["camera"], "/money"),
+              "Cream ledger book and gold coin", TEAL, "16+", ["camera"], "/money"),
     "learn": ("SaddleAcademy", "Lessons, rules & horse news", "Community",
               "Open book and gold bookmark", TEAL, "4+", [], "/learn"),
     "racing-fan": ("PostTime", "Free race picks & fan points", "Events",
-                   "Checkered flag and horse badge", GOLD, "13+", ["notifications"], "/racing"),
+                   "Checkered flag and horse badge", GOLD, "18+", ["notifications"], "/racing"),
     "tools": ("BarnKit", "Calculators, arena & timers", "Tools",
               "Gold ruler and stopwatch", SLATE, "4+", [], "/tools"),
     "travel-hauling": ("HaulRoute", "Trips, stops & haul weather", "Tools",
@@ -55,7 +55,7 @@ _VISIBLE = {
     "cattle-stock": ("HerdBook", "Stock, roping cattle & rest", "Barn & Care",
                      "Cream ear-tag badge", TEAL, "4+", ["camera"], "/stock"),
     "invites-affiliates": ("InviteClub", "Invite friends & earn rewards", "Business",
-                           "Gold ticket and link chain", CREAM, "13+", ["contacts"], "/invite"),
+                           "Gold ticket and link chain", TEAL, "13+", ["contacts"], "/invite"),
     "app-store": ("Apps", "Install & pin HorseGPT apps", "Tools",
                   "2x2 grid of tiny squircle pins", TEAL, "4+", [], "/apps"),
 }
@@ -112,6 +112,8 @@ def problems() -> list[str]:
         seen[s["storeName"]] = app
         if s["approval"] not in APPROVAL_VALUES:
             out.append(f"{app}: approval must be one of {APPROVAL_VALUES}")
+        if s["ageRating"] not in ("4+", "9+", "13+", "16+", "18+"):
+            out.append(f"{app}: ageRating must be an Apple tier")
         if s["parentCanEnableUnder13"] and s["ageRating"] != "13+":
             out.append(f"{app}: parent switch only applies to 13+ apps")
         if not s["hiddenFromStore"] and not s["universalPath"].startswith("/"):

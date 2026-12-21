@@ -5,7 +5,7 @@ import { SEED_CLOSER, SEED_PARENT, SEED_TEEN } from "../fixtures/seed-parent";
 // Accounts come from tests/fixtures/seed-parent.ts (run by global-setup).
 
 async function signIn(page: Page, who: { email: string; password: string }, next: string) {
-  await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
+  await page.goto(`/sign-in?next=${encodeURIComponent(next)}&method=email`);
   await page.getByLabel("Email").fill(who.email);
   await page.getByLabel("Password").fill(who.password);
   await page.getByRole("button", { name: "Sign in" }).click();

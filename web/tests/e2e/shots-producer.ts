@@ -12,7 +12,7 @@ async function main() {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ baseURL: BASE });
   const page = await ctx.newPage();
-  await page.goto(`/join/${code}`);
+  await page.goto(`/join/${code}?method=email`);
   await page.getByLabel("First name").fill("Dana");
   await page.getByLabel("Last name").fill("Producer");
   await page.getByLabel("Email").fill(email);

@@ -1,20 +1,22 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { gateConfig, testerGate } from "@features/accounts-signin";
-import { ADMIN_HOST, PROD_HOSTS, adminHostAllows, memberHostBlocksStudio, pathForHost, studioPathForHost } from "@core/hosts";
+import { ADMIN_HOST, PROD_HOSTS, adminHostAllows, memberHostBlocksStudio, pathForHost, studioPathForHost, verticalPackForHost } from "@core/hosts";
 import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
-const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
+const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/claim\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
+  /^\/api\/health$/, /^\/api\/og$/,
   // Key health check: open for tests everywhere except production (the route itself also 404s there).
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 // API addresses that stay open without a member session. Each one checks its own secret, signature or token.
-const PUBLIC_API = [/^\/api\/stripe\/webhook$/, /^\/api\/cron\/reminders$/, /^\/api\/calendar-feed\//, /^\/api\/care-share\//,
+const PUBLIC_API = [/^\/api\/stripe\/webhook$/, /^\/api\/cron\/reminders$/, /^\/api\/calendar-feed\//, /^\/api\/care-share\//, /^\/api\/health$/, /^\/api\/og$/,
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 
 export async function proxy(request: NextRequest) {
   const host = requestHost(request.headers.get("host"));
   if (process.env.VERCEL_ENV === "production" && !PROD_HOSTS.has(host)) return new NextResponse("Not found", { status: 404 });
+  const pack = verticalPackForHost(host);
   const path = pathForHost(host, request.nextUrl.pathname);
   const studioRewrite = studioPathForHost(host, request.nextUrl.pathname);
   const productAdmin = /^\/admin\/(members|invites|reports|claims|same-names|support|support-replies|data-requests|business|directory|wiki|sport-results|visibility|knowledge|answer-test|ai|ai-accounts|plans|phone-countries)(\/|$)/;
@@ -88,6 +90,7 @@ export async function proxy(request: NextRequest) {
     for (const c of response.cookies.getAll()) out.cookies.set(c);
     return out;
   }
+  response.headers.set("x-horsegpt-pack", pack);
   return response;
 }
 

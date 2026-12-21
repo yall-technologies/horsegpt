@@ -13,7 +13,7 @@ export { expect, SEED_MEMBER };
 export { checkA11y, openPlace, pageAlert } from "../helpers";
 
 export async function signInAsMember(page: Page, next = "/chat") {
-  await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
+  await page.goto(`/sign-in?next=${encodeURIComponent(next)}&method=email`);
   await page.getByLabel("Email").fill(SEED_MEMBER.email);
   await page.getByLabel("Password").fill(SEED_MEMBER.password);
   await page.getByRole("button", { name: "Sign in" }).click();

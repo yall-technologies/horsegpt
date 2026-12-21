@@ -1,0 +1,21 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: feat/day1-spine-lock
+roadmap_item: S-3-01-01
+steps:
+  ST-1:
+    status: done
+    evidence:
+    - kind: commit
+      ref: feat/day1-spine-lock
+    - kind: gate_log
+      ref: policy_check.py 140 keys, 0 problems
+  ST-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: deadends/check.py setting-no-editor = 0; FlagsEditor on /admin/settings
+  ST-4:
+    status: missing
