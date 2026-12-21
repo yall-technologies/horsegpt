@@ -6,7 +6,7 @@ export function RecordForm() {
     <Card>
       <form action={saveRecordAction} className="grid gap-2">
         <p>Watch alert</p>
-      <label className="grid gap-1">title<input className="input min-h-12" name="title" /></label>
+      <label className="grid gap-1">Title<input className="input min-h-12" name="title" /></label>
         <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Save</button>
       </form>
     </Card>
