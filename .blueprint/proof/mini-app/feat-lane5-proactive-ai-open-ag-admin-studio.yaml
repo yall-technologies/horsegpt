@@ -50,10 +50,12 @@ steps:
   MA-10:
     status: done
     evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221034100_horsegpt_lane5_ai_specialists.sql
     - kind: gate_log
       ref: web/supabase/bundles/20261221_lane5.yaml with 7 additive migrations and paired UNDO files
   MA-11:
     status: na
-    why: Lane 5 track PR
+    why: this PR is a track PR, not the join-up PR
   MA-12:
     status: missing
