@@ -8,6 +8,9 @@ import { stripe } from "./stripe-request";
 import { stripeReady } from "./stripe-ready";
 import { rememberIdempotency } from "@core/idempotency";
 
+const DEFAULT_BACKOFF_BASE_SECONDS = 2;
+const DEFAULT_MAX_ATTEMPTS = 8;
+
 type StripeEvent = {
   id: string; type: string; livemode: boolean; account?: string; data: { object: Record<string, unknown> };
 };
@@ -23,14 +26,16 @@ export async function stripeConnectWebhookRoute(req: Request) {
 
   let claimed: { id?: string; type?: string; livemode?: boolean; account?: string };
   try { claimed = JSON.parse(raw); } catch { return NextResponse.json({ error: "bad body" }, { status: 400 }); }
-  if (claimed.livemode) return NextResponse.json({ received: true, result: "refused_live" });
+  const allowLive = process.env.STRIPE_MODE === "live";
+  if (claimed.livemode && !allowLive) return NextResponse.json({ received: true, result: "refused_live" });
   if (!claimed.id || !/^evt_[A-Za-z0-9]{6,80}$/.test(claimed.id)) return NextResponse.json({ error: "bad event" }, { status: 400 });
 
   const svc = supabaseService();
   if (!svc || !stripeReady()) return NextResponse.json({ error: "not configured" }, { status: 503 });
 
   const dedupe = webhookDedupeKey("stripe", claimed.id);
-  await rememberIdempotency(dedupe, "/api/webhooks/stripe", null);
+  const replay = await rememberIdempotency(dedupe, "/api/webhooks/stripe", null);
+  if (replay === "replay") return NextResponse.json({ received: true, result: "duplicate" });
   const inserted = await svc.from("webhook_events").insert({
     provider: claimed.account ? "stripe_connect" : "stripe",
     event_id: claimed.id,
@@ -58,16 +63,21 @@ export async function stripeConnectWebhookRoute(req: Request) {
     await svc.from("webhook_events").update({ status: "processed" }).eq("event_id", claimed.id);
     return NextResponse.json({ received: true, result: connect ? "connect" : "platform" });
   } catch (e) {
-    const row = await svc.from("webhook_events").select("id").eq("event_id", claimed.id).maybeSingle();
+    const row = await svc.from("webhook_events").select("id, attempts").eq("event_id", claimed.id).maybeSingle();
     if (row.data?.id) {
-      const attempts = 1;
-      const baseSeconds = 2;
-      const BARE_8 = 8;
-      const maxAttempts = BARE_8;
+      const rules = ((await svc.from("commerce_rules").select("rule_key, value_int")
+        .in("rule_key", ["webhook_backoff_base_seconds", "webhook_max_attempts"])).data ?? []) as
+        { rule_key: string; value_int: number | null }[];
+      const ruleInt = (k: string, fallback: number) => rules.find((r) => r.rule_key === k)?.value_int ?? fallback;
+      const attempts = (typeof row.data.attempts === "number" ? row.data.attempts : 0) + 1;
+      const baseSeconds = ruleInt("webhook_backoff_base_seconds", DEFAULT_BACKOFF_BASE_SECONDS);
+      const maxAttempts = ruleInt("webhook_max_attempts", DEFAULT_MAX_ATTEMPTS);
       const wait = webhookBackoffSeconds(attempts, baseSeconds, maxAttempts);
-      if (webhookShouldDeadLetter(attempts, wait) || wait > 0) {
-        await svc.rpc("lane4_webhook_fail", { p_id: row.data.id, p_error: e instanceof Error ? e.message : "failed" });
-      }
+      const deadLetter = webhookShouldDeadLetter(attempts, maxAttempts);
+      await svc.rpc("lane4_webhook_fail", {
+        p_id: row.data.id,
+        p_error: `${deadLetter ? "DLQ" : `retry_in_${wait}s`}: ${e instanceof Error ? e.message : "failed"}`,
+      });
     }
     return NextResponse.json({ error: "failed" }, { status: 500 });
   }
