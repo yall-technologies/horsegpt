@@ -121,7 +121,7 @@ revoke all on horsegpt.public_api_meter from public, anon, authenticated;
 grant select on horsegpt.public_api_meter to authenticated;
 
 grant select, update on horsegpt.public_api_keys to service_role;
-grant select, insert on horsegpt.public_api_meter to service_role;
+grant select, insert, delete on horsegpt.public_api_meter to service_role;
 grant select on horsegpt.ai_runtime_settings to service_role;
 
 create or replace function horsegpt.api_as_owner(p_owner uuid)

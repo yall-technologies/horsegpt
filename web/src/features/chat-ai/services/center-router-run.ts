@@ -63,7 +63,7 @@ export async function runCenterRouter(
   const loaded = twoStepLoad(message, registry, appMax);
   const rows = (specs ?? []) as SpecialistRow[];
   const seeded = specialistSeedOk(rows);
-  const host = requestHost.split(",")[0].split(":")[0].trim().toLowerCase();
+  const host = ((requestHost.split(",")[0] ?? "").split(":")[0] ?? "").trim().toLowerCase();
   const liveSpecs = visibleSpecialists(rows, host, isAdmin);
   const specialists = await runSpecialists(liveSpecs, async (row) => ({
     slug: row.slug, label: row.label, prompt: row.system_prompt, tools: row.allowed_tool_keys ?? [],
