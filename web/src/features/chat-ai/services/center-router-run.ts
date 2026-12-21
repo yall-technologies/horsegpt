@@ -2,7 +2,7 @@ import "server-only";
 import { getSwitches } from "@core/switches/get-switches";
 import { matchHotPath } from "../domain/hot-paths";
 import { toolIsLive, twoStepLoad, type ToolManifestRow } from "../domain/tool-loader";
-import { decideTier, type RiskTier } from "../domain/tool-tiers";
+import { applySafeWrite, decideTier, type RiskTier } from "../domain/tool-tiers";
 import { runSpecialists, specialistSeedOk, visibleSpecialists, type SpecialistRow } from "../domain/specialists";
 import {
   APP_TOOL_COUNT,
@@ -81,8 +81,9 @@ export async function runCenterRouter(
   const tier = (row?.risk_tier ?? "navigate") as RiskTier;
   const decision = decideTier(tier, toolIsLive(registry, hot.key), confirmed);
   if (decision.run === "off") return empty;
-  // Hot-path navigation does not mutate a DB table directly; only real table writes with table+record_id emit an undoId.
-  // API-key requests also never execute service_role inserts into agent_action_undo here.
+  if (decision.run === "log_undo") {
+    void applySafeWrite(hot.key, {}, { href: hot.result.href });
+  }
   const undoId: string | null = null;
   return {
     href: hot.result.href, key: hot.key, confirm: decision.run === "confirm", hot: true, undoId,
