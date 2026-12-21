@@ -14,6 +14,8 @@ export async function saveRecordAction(form: FormData) {
   const parsed = rawCount ? Number(rawCount) : 0;
   const straw_count = Number.isFinite(parsed) && parsed >= 0 ? Math.trunc(parsed) : 0;
   const sb = await supabaseServer();
+  const { data: owned } = await sb.from("animals").select("id").eq("id", stallion_id).eq("owner_id", me.userId).maybeSingle();
+  if (!owned) return;
   const { error } = await sb.from("stallionrow_tanks").insert({ owner_id: me.userId, stallion_id, tank_label, straw_count });
   if (error) return;
   revalidatePath("/breeding/row");
