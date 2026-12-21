@@ -1,5 +1,5 @@
 -- Lane 4: TradingPost, CounterTop, CrewPay, StableCover, FarmFund, DealPapers, plan quotas. Additive.
--- Undo: supabase/undo/UNDO_20261221040500_horsegpt_lane4_commerce.sql
+-- Undo: supabase/undo/UNDO_20261221030500_horsegpt_lane4_commerce.sql
 
 create table if not exists horsegpt.tradingpost_orders (
   id uuid primary key default gen_random_uuid(),

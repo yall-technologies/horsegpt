@@ -1,5 +1,5 @@
 -- Lane 4: unified people+business 4-tier affiliates, outbox, Gate 2 lock. Additive.
--- Undo: supabase/undo/UNDO_20261221040300_horsegpt_lane4_affiliates.sql
+-- Undo: supabase/undo/UNDO_20261221030300_horsegpt_lane4_affiliates.sql
 
 create table if not exists horsegpt.affiliate_downline (
   id uuid primary key default gen_random_uuid(),

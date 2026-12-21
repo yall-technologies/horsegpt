@@ -1,5 +1,5 @@
 -- Lane 4: BarnLedger farm books, temporal co-owner splits, tax helper. Additive.
--- Undo: supabase/undo/UNDO_20261221040400_horsegpt_lane4_barnledger.sql
+-- Undo: supabase/undo/UNDO_20261221030400_horsegpt_lane4_barnledger.sql
 
 create table if not exists horsegpt.barnledger_categories (
   id uuid primary key default gen_random_uuid(),

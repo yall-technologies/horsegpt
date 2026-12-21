@@ -1,5 +1,5 @@
 -- Lane 4: settled marketplace sale cascade across BarnLedger, affiliates, DealPapers, StableBook. Additive.
--- Undo: supabase/undo/UNDO_20261221040600_horsegpt_lane4_cascade.sql
+-- Undo: supabase/undo/UNDO_20261221030600_horsegpt_lane4_cascade.sql
 
 create or replace function horsegpt.lane4_settle_marketplace_sale(p_order uuid)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$

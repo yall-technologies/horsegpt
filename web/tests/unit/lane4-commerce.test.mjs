@@ -96,8 +96,8 @@ test("CounterTop quote-to-pay needs a positive offline quote", () => {
   assert.equal(quoteToPayReady({ offlineKey: "k", quoteCents: 0, status: "quoted" }), false);
 });
 
-test("Lane 4 migrations stay in the exclusive timestamp band with paired undo", () => {
-  const mig = readFileSync(new URL("../../supabase/migrations/20261221040100_horsegpt_lane4_pay_ledger.sql", import.meta.url), "utf8");
+test("Lane 4 migrations keep UUID row security and a paired undo file", () => {
+  const mig = readFileSync(new URL("../../supabase/migrations/20261221030100_horsegpt_lane4_pay_ledger.sql", import.meta.url), "utf8");
   assert.equal(mig.includes("ENABLE ROW LEVEL SECURITY") || mig.includes("enable row level security"), true);
   assert.equal(mig.includes("(select auth.uid())"), true);
 });

@@ -1,5 +1,5 @@
 -- Lane 4: Yalls Pay ledger, commerce rules, webhook backoff, pool/timeouts. Additive.
--- Undo: supabase/undo/UNDO_20261221040100_horsegpt_lane4_pay_ledger.sql
+-- Undo: supabase/undo/UNDO_20261221030100_horsegpt_lane4_pay_ledger.sql
 
 create table if not exists horsegpt.commerce_rules (
   id uuid primary key default gen_random_uuid(),

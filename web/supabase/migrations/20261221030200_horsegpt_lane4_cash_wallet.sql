@@ -1,5 +1,5 @@
 -- Lane 4: Yalls Cash non-custodial wallet shell, P2P, onramp. Additive.
--- Undo: supabase/undo/UNDO_20261221040200_horsegpt_lane4_cash_wallet.sql
+-- Undo: supabase/undo/UNDO_20261221030200_horsegpt_lane4_cash_wallet.sql
 
 create table if not exists horsegpt.cash_wallets (
   id uuid primary key default gen_random_uuid(),
