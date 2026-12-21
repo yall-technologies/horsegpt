@@ -34,12 +34,23 @@ export async function POST(req: Request) {
   if (cap <= 0) {
     return NextResponse.json({ error: "Public API daily cap is not configured." }, { status: UNAVAIL });
   }
-  if (!meterOk(key.daily_used, cap, true)) {
+  const todayStart = new Date();
+  todayStart.setUTCHours(0, 0, 0, 0);
+  const { count: usedToday, error: countErr } = await sb
+    .from("public_api_meter")
+    .select("id", { count: "exact", head: true })
+    .eq("key_id", key.id)
+    .gte("created_at", todayStart.toISOString());
+  if (countErr || typeof usedToday !== "number") {
+    return NextResponse.json({ error: "Public API metering unavailable." }, { status: UNAVAIL });
+  }
+  if (!meterOk(usedToday, cap, true)) {
     return NextResponse.json({ error: "Daily API cap reached." }, { status: RATE_LIMIT });
   }
+  const nextUsed = usedToday + 1;
   const { data: reserved } = await sb
     .from("public_api_keys")
-    .update({ daily_used: key.daily_used + 1 })
+    .update({ daily_used: nextUsed })
     .eq("id", key.id)
     .eq("daily_used", key.daily_used)
     .select("id")
@@ -53,9 +64,9 @@ export async function POST(req: Request) {
   } else {
     await sb
       .from("public_api_keys")
-      .update({ daily_used: key.daily_used })
+      .update({ daily_used: usedToday })
       .eq("id", key.id)
-      .eq("daily_used", key.daily_used + 1);
+      .eq("daily_used", nextUsed);
   }
   return reply;
 }

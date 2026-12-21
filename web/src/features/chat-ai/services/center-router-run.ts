@@ -44,6 +44,8 @@ export async function runCenterRouter(
   requestHost = "",
   isApiKey = false,
 ): Promise<CenterHit> {
+  void userId;
+  void isApiKey;
   const started = Date.now();
   const [switches, { data: tools }, { data: specs }, { data: runtime }] = await Promise.all([
     getSwitches(),
@@ -82,7 +84,6 @@ export async function runCenterRouter(
   // Hot-path navigation does not mutate a DB table directly; only real table writes with table+record_id emit an undoId.
   // API-key requests also never execute service_role inserts into agent_action_undo here.
   const undoId: string | null = null;
-  void isApiKey;
   return {
     href: hot.result.href, key: hot.key, confirm: decision.run === "confirm", hot: true, undoId,
     apps: loaded.apps, tools: loaded.tools, specialists,
