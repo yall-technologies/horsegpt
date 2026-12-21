@@ -5,7 +5,7 @@ import { recordOwnerOfRecord, setCurrentOwner } from "../domain/owners";
 import { sharesBalance, ledgerCascade } from "../domain/shares";
 import { dnaQuote, vglPapersReady } from "../domain/dna";
 import { closeTemporal } from "../domain/temporal";
-import { recordOwnerAction } from "../actions/record-owner";
+import { OwnerHistoryForm } from "./owner-history-form";
 import { LIST } from "../config/limits";
 
 export async function StableBookDesk() {
@@ -25,11 +25,11 @@ export async function StableBookDesk() {
     return <Card>Add a horse to see registered name, owner history, shares, and DNA papers.</Card>;
   }
   const [history, shares, prices, papers, orders, graphEdges] = await Promise.all([
-    sb.from("stablebook_owner_history").select("owner_name, started_on, ended_on, status").eq("owner_id", me.userId).order("started_on", { ascending: false }).limit(LIST.rows),
-    sb.from("stablebook_share_rows").select("holder_label, share_bps, permission, ledger_cascade").eq("owner_id", me.userId).limit(LIST.rows),
+    sb.from("stablebook_owner_history").select("owner_name, started_on, ended_on, status").eq("owner_id", me.userId).eq("animal_id", horse.id).order("started_on", { ascending: false }).limit(LIST.rows),
+    sb.from("stablebook_share_rows").select("holder_label, share_bps, permission, ledger_cascade").eq("owner_id", me.userId).eq("animal_id", horse.id).limit(LIST.rows),
     sb.from("stablebook_dna_prices").select("lab_key, lab_label, price_cents, delivers_pdf").limit(LIST.rows),
     sb.from("paper_field_maps").select("field_key, page, box, quote").eq("animal_id", horse.id).limit(LIST.rows),
-    sb.from("stablebook_dna_orders").select("lab_key, papers_pdf_path").eq("owner_id", me.userId).limit(LIST.rows),
+    sb.from("stablebook_dna_orders").select("lab_key, papers_pdf_path").eq("owner_id", me.userId).eq("animal_id", horse.id).limit(LIST.rows),
     sb.from("graph_edges").select("from_uuid, relation_type, valid_to, is_active").eq("from_uuid", horse.id).eq("relation_type", "owned_by").limit(LIST.rows),
   ]);
   const readError = history.error || shares.error || prices.error || papers.error || orders.error || graphEdges.error;
@@ -61,11 +61,7 @@ export async function StableBookDesk() {
         <ul>{historyRows.map((row) => (
           <li key={`${row.owner_name}-${row.started_on}`}>{row.owner_name} from {row.started_on}</li>
         ))}</ul>
-        <form action={recordOwnerAction} className="mt-2 grid gap-2">
-          <input type="hidden" name="animal" value={horse.id} />
-          <label className="grid gap-1">Owner of record<input className="input min-h-12" name="owner" /></label>
-          <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Record owner history</button>
-        </form>
+        <OwnerHistoryForm animalId={horse.id} />
       </Card>
       <Card>
         Co-owner splits {sharesBalance(shareRows.map((r) => ({ holderKind: "co_owner", holderLabel: r.holder_label, shareBps: r.share_bps, permission: r.permission }))) ? "balance" : "need a full split"}.

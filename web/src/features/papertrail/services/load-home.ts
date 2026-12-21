@@ -5,15 +5,29 @@ import { LIST } from "../config/limits";
 export type HomeRow = { id: string; label: string };
 export type FarmExportRow = { registered_name: string; barn_name: string; sire: string; dam: string };
 export type HomeData = {
-  animalUuid: string; title: string; claimed: boolean; claimToken: string | null; rows: HomeRow[];
-  farmRows: FarmExportRow[]; existingFields: Record<string, string>; edges: number;
+  animalUuid: string;
+  title: string;
+  claimed: boolean;
+  claimToken: string | null;
+  rows: HomeRow[];
+  farmRows: FarmExportRow[];
+  existingFields: Record<string, string>;
+  edges: number;
+  error: string | null;
 };
 
 export async function loadHome(): Promise<HomeData> {
   const me = await getMe();
   const empty: HomeData = {
-    animalUuid: "", title: "Nothing filed yet", claimed: false, claimToken: null,
-    rows: [], farmRows: [], existingFields: {}, edges: 0,
+    animalUuid: "",
+    title: "Nothing filed yet",
+    claimed: false,
+    claimToken: null,
+    rows: [],
+    farmRows: [],
+    existingFields: {},
+    edges: 0,
+    error: null,
   };
   if (!me) return empty;
   const sb = await supabaseServer();
@@ -22,7 +36,7 @@ export async function loadHome(): Promise<HomeData> {
     sb.from("papertrail_upload_fields").select("id, field_key, quote, created_at").eq("owner_id", me.userId).order("created_at", { ascending: false }).limit(LIST.rows),
     sb.from("graph_edges").select("edge_uuid").limit(LIST.rows),
   ]);
-
+  const readError = animals.error?.message || rows.error?.message || edges.error?.message || null;
   const horses = (animals.data ?? []) as {
     id: string; name: string; barn_name: string | null; sire: string | null; dam: string | null; claim_status?: string;
   }[];
@@ -52,5 +66,6 @@ export async function loadHome(): Promise<HomeData> {
     farmRows,
     existingFields,
     edges: (edges.data ?? []).length,
+    error: readError,
   };
 }

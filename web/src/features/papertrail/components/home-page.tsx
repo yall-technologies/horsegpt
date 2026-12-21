@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Card, EmptyState, EntityShell, PageHeader } from "@core/ui";
+import { Card, EmptyState, EntityShell, ErrorState, PageHeader } from "@core/ui";
 import { loadHome } from "../services/load-home";
 import { PapersTools } from "./papers-tools";
 import { PaperWorkbench } from "./paper-workbench";
 import { FormatEditor } from "./format-editor";
 import { ConflictBoard } from "./conflict-board";
-import { runRegistrationCascadeAction } from "../actions/run-cascade";
+import { CascadeForm } from "./cascade-form";
 
 export const homeMetadata: Metadata = { title: "PaperTrail" };
 
@@ -19,7 +19,9 @@ export async function HomePage() {
           claimed={data.claimed} claimToken={data.claimToken} />
       ) : null}
       <Card>Graph edges on file: {data.edges}</Card>
-      {data.rows.length === 0 ? (
+      {data.error ? (
+        <ErrorState title="Could not load PaperTrail" body={data.error} />
+      ) : data.rows.length === 0 ? (
         <EmptyState icon="horse" title="Nothing filed yet" body="Add the first record and it will show here." />
       ) : (
         <ul className="grid gap-3">
@@ -32,10 +34,7 @@ export async function HomePage() {
       <FormatEditor />
       <ConflictBoard />
       <Card>
-        <form action={runRegistrationCascadeAction} className="grid gap-2">
-          <label className="grid gap-1">Horse UUID for registration cascade<input className="input min-h-12" name="animal" defaultValue={data.animalUuid} required /></label>
-          <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Cascade registration papers</button>
-        </form>
+        <CascadeForm defaultAnimalId={data.animalUuid} />
       </Card>
       <PaperWorkbench farmRows={data.farmRows} existingFields={data.existingFields} />
     </div>

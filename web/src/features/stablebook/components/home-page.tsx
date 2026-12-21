@@ -15,8 +15,9 @@ export async function HomePage() {
           claimed={data.claimed} claimToken={data.claimToken} />
       ) : null}
       <Card>Graph edges on file: {data.edges}</Card>
-      {data.error ? <ErrorState title="Could not load StableBook" body={data.error} /> : null}
-      {data.rows.length === 0 ? (
+      {data.error ? (
+        <ErrorState title="Could not load StableBook" body={data.error} />
+      ) : data.rows.length === 0 ? (
         <EmptyState icon="horse" title="Nothing filed yet" body="Add the first record and it will show here." />
       ) : (
         <ul className="grid gap-3">
