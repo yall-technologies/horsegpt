@@ -30,7 +30,7 @@ export async function listNudges(): Promise<Loaded<NudgeRow>> {
 export async function readProactiveOptIn() {
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
-  if (!user) return { push_on: false, sms_on: false };
+  if (!user) return { push_on: false, sms_on: false, state: "ok" as const };
   const loaded = await loadRows<{ push_on: boolean; sms_on: boolean; status: string }>(
     sb.from("proactive_opt_in")
       .select("push_on, sms_on, status")
@@ -39,7 +39,7 @@ export async function readProactiveOptIn() {
       .limit(ONE),
   );
   const row = loaded.rows[0];
-  return { push_on: Boolean(row?.push_on), sms_on: Boolean(row?.sms_on) };
+  return { push_on: Boolean(row?.push_on), sms_on: Boolean(row?.sms_on), state: loaded.state };
 }
 
 export async function listProactiveGreetings(): Promise<Loaded<GreetingRow>> {

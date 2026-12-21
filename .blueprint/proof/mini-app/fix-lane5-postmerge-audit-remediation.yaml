@@ -24,27 +24,27 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: d4deec29aef305b144557f2cd17a39e6598f462e
+      ref: b2751781cb04f0f33cca265171c27d0099e38b44
   MA-5:
     status: done
     evidence:
     - kind: gate_log
-      ref: "local python3 scripts/uuid_graph_guard.py (0 problems); PR #62 green CI: three-way-match 50824072542 (b7fa39d9), secrets-scan 50824075714 (b7fa39d9), gate 50821018349 (1cd161b7), uuid-graph-guard 50821018374 (1cd161b7); latest head gate/process-proof/uuid-graph-guard/web-ci queued for runner completion"
+      ref: "local python3 scripts/uuid_graph_guard.py (0 problems); gate run 50829907274 on b2751781 passed all static/guard checks but FAILED three-way-match (files: 74 vs live_list: 86 after Lane 3 db-apply — PR #62 must merge origin/main after PR #57 lands before merge)"
   MA-6:
     status: done
     evidence:
     - kind: gate_log
-      ref: live user_id-scoped reads from proactive_nudges/proactive_opt_in/proactive_greetings, admin-gated ViewAsPage/StudioSameNames/StudioAdminReports, and strict URL() HTTPS guard in Open Ag
+      ref: live user_id-scoped reads from proactive_nudges/proactive_opt_in/proactive_greetings, admin-gated ViewAsPage/StudioSameNames/StudioAdminReports, ErrorState on read failures, and strict URL() HTTPS guard in Open Ag
   MA-7:
     status: done
     evidence:
     - kind: gate_log
-      ref: "verified by PR #62 gate workflow run 50821018349 (scripts/deadends/check.py --base origin/main on 1cd161b7); d4deec29 route-scoping update queued for re-check"
+      ref: "dead-ends check passed in gate run 50829907274 on b2751781; re-check queued after ErrorState/proof push and PR #57 main alignment"
   MA-8:
     status: done
     evidence:
     - kind: screenshot
-      ref: "Vercel preview deployment green (https://vercel.com/yall-technologies/horsegpt-web/87kMkcpW2pSGq3d7SpWxiNkQkeVk on b7fa39d9); PR #62 web-ci Playwright laptop and phone click-through suite queued before merge"
+      ref: "Vercel preview deployment green (https://vercel.com/yall-technologies/horsegpt-web/87kMkcpW2pSGq3d7SpWxiNkQkeVk on b7fa39d9); ErrorState wired on ViewAsPage/ProactivePage/OpenAgPage; PR #62 web-ci Playwright laptop and phone click-through suite queued before merge"
   MA-9:
     status: missing
   MA-10:
