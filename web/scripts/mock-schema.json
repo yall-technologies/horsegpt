@@ -44,6 +44,15 @@
    "passkey_enrolled",
    "crm_global_opt_out"
   ],
+  "acrebook_parcels": [
+   "id",
+   "owner_id",
+   "parcel_label",
+   "kind",
+   "map_json",
+   "status",
+   "created_at"
+  ],
   "add_later": [
    "user_id",
    "question_id",
@@ -436,7 +445,10 @@
    "fetched_at",
    "confidence_score",
    "claim_status",
-   "registered"
+   "registered",
+   "current_owner",
+   "registry_locked",
+   "claim_token"
   ],
   "answer_cache": [
    "id",
@@ -727,6 +739,48 @@
    "created_by",
    "created_at"
   ],
+  "barnboss_chores": [
+   "id",
+   "owner_id",
+   "barn_label",
+   "title",
+   "assigned_label",
+   "status",
+   "created_at"
+  ],
+  "barnboss_feed_boards": [
+   "id",
+   "owner_id",
+   "barn_label",
+   "lang",
+   "board_json",
+   "status",
+   "created_at"
+  ],
+  "barnboss_free_text": [
+   "id",
+   "owner_id",
+   "kind",
+   "raw_label",
+   "canonical_label",
+   "status",
+   "created_at"
+  ],
+  "barnboss_outbox": [
+   "id",
+   "owner_id",
+   "client_key",
+   "payload_json",
+   "status",
+   "created_at"
+  ],
+  "barnkit_items": [
+   "id",
+   "owner_id",
+   "item_label",
+   "status",
+   "created_at"
+  ],
   "barnledger_categories": [
    "id",
    "category_key",
@@ -783,6 +837,14 @@
    "id",
    "member_a",
    "member_b",
+   "created_at"
+  ],
+  "barnpets_animals": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "pet_kind",
+   "status",
    "created_at"
   ],
   "billing_notices_sent": [
@@ -863,6 +925,15 @@
    "status",
    "notes",
    "calendar_event_id",
+   "created_at"
+  ],
+  "brandbook_marks": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "brand_label",
+   "inspected_on",
+   "status",
    "created_at"
   ],
   "breedings": [
@@ -1483,6 +1554,34 @@
    "note",
    "created_at",
    "updated_at"
+  ],
+  "daysheet_action_cards": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "title",
+   "action_key",
+   "status",
+   "created_at"
+  ],
+  "daysheet_staff_reminders": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "title",
+   "channel",
+   "due_at",
+   "status",
+   "created_at"
+  ],
+  "daysheet_voice_logs": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "transcript",
+   "recording",
+   "status",
+   "created_at"
   ],
   "dealpapers": [
    "id",
@@ -2207,6 +2306,34 @@
    "status",
    "created_at"
   ],
+  "haulroute_roster": [
+   "id",
+   "owner_id",
+   "trip_id",
+   "animal_id",
+   "feed_notes",
+   "pickup_notes",
+   "hauler_label",
+   "companion_label",
+   "status",
+   "created_at"
+  ],
+  "haulroute_trips": [
+   "id",
+   "owner_id",
+   "title",
+   "starts_on",
+   "status",
+   "created_at"
+  ],
+  "hayfield_lots": [
+   "id",
+   "owner_id",
+   "lot_label",
+   "tons",
+   "status",
+   "created_at"
+  ],
   "help_articles": [
    "id",
    "slug",
@@ -2243,6 +2370,21 @@
    "version",
    "active",
    "updated_at"
+  ],
+  "herdbook_animals": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "herd_label",
+   "status",
+   "created_at"
+  ],
+  "homestead_places": [
+   "id",
+   "owner_id",
+   "place_label",
+   "status",
+   "created_at"
   ],
   "horse_field_settings": [
    "animal_id",
@@ -2647,6 +2789,57 @@
    "dedupe_key",
    "event_name",
    "payload",
+   "created_at"
+  ],
+  "lane3_app_homes": [
+   "id",
+   "app_key",
+   "home_path",
+   "status",
+   "created_at"
+  ],
+  "lane3_cascade_events": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "cascade_kind",
+   "app_key",
+   "status",
+   "created_at"
+  ],
+  "lane3_cascade_log": [
+   "id",
+   "owner_id",
+   "cascade_kind",
+   "animal_id",
+   "targets",
+   "status",
+   "created_at"
+  ],
+  "lane3_circle_members": [
+   "id",
+   "owner_id",
+   "circle_id",
+   "animal_id",
+   "status",
+   "created_at"
+  ],
+  "lane3_circles": [
+   "id",
+   "circle_key",
+   "circle_kind",
+   "label",
+   "status",
+   "created_at"
+  ],
+  "lane3_raw_intake": [
+   "id",
+   "owner_id",
+   "raw_kind",
+   "raw_key",
+   "thing_uuid",
+   "yalls_id",
+   "status",
    "created_at"
   ],
   "lane4_outbox": [
@@ -3276,6 +3469,58 @@
    "status",
    "created_at"
   ],
+  "papertrail_csv_maps": [
+   "id",
+   "owner_id",
+   "source_column",
+   "target_field",
+   "status",
+   "created_at"
+  ],
+  "papertrail_formats": [
+   "id",
+   "owner_id",
+   "code_key",
+   "label",
+   "format_json",
+   "status",
+   "created_at"
+  ],
+  "papertrail_media_jobs": [
+   "id",
+   "owner_id",
+   "source_path",
+   "stripped_path",
+   "thumb_webp_path",
+   "signed_url_expires_at",
+   "exif_stripped",
+   "gps_stripped",
+   "status",
+   "created_at"
+  ],
+  "papertrail_second_checks": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "conflict_kind",
+   "left_quote",
+   "right_quote",
+   "question",
+   "status",
+   "created_at"
+  ],
+  "papertrail_upload_fields": [
+   "id",
+   "owner_id",
+   "upload_id",
+   "animal_id",
+   "field_key",
+   "page",
+   "box",
+   "quote",
+   "status",
+   "created_at"
+  ],
   "pay_accounts": [
    "id",
    "owner_id",
@@ -3773,6 +4018,21 @@
    "updated_by",
    "updated_at"
   ],
+  "ranchsky_notes": [
+   "id",
+   "owner_id",
+   "barn_label",
+   "note",
+   "status",
+   "created_at"
+  ],
+  "ranchwatch_alerts": [
+   "id",
+   "owner_id",
+   "title",
+   "status",
+   "created_at"
+  ],
   "rate_limit_rules": [
    "id",
    "route_key",
@@ -4242,6 +4502,14 @@
    "next_check",
    "active"
   ],
+  "safehaven_cases": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "title",
+   "status",
+   "created_at"
+  ],
   "safety_guardian_controls": [
    "id",
    "guardian_id",
@@ -4557,6 +4825,63 @@
    "appealed_at",
    "created_at"
   ],
+  "stablebook_dna_orders": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "lab_key",
+   "price_cents",
+   "papers_pdf_path",
+   "status",
+   "created_at"
+  ],
+  "stablebook_dna_prices": [
+   "id",
+   "owner_id",
+   "lab_key",
+   "lab_label",
+   "price_cents",
+   "delivers_pdf",
+   "status",
+   "created_at"
+  ],
+  "stablebook_owner_history": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "owner_name",
+   "started_on",
+   "ended_on",
+   "source",
+   "status",
+   "created_at"
+  ],
+  "stablebook_profiles": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "registered_name",
+   "barn_name",
+   "registry_ref",
+   "registry_locked",
+   "current_owner",
+   "claim_status",
+   "claim_token",
+   "status",
+   "created_at"
+  ],
+  "stablebook_share_rows": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "holder_kind",
+   "holder_label",
+   "share_bps",
+   "permission",
+   "ledger_cascade",
+   "status",
+   "created_at"
+  ],
   "stablecover_policies": [
    "id",
    "owner_id",
@@ -4605,6 +4930,36 @@
    "mare_name",
    "breeding_id",
    "note",
+   "created_at"
+  ],
+  "stallionrow_breedings": [
+   "id",
+   "owner_id",
+   "stallion_id",
+   "mare_id",
+   "bred_on",
+   "foal_id",
+   "status",
+   "created_at"
+  ],
+  "stallionrow_public_pages": [
+   "id",
+   "owner_id",
+   "stallion_id",
+   "public_slug",
+   "summary",
+   "claim_status",
+   "claim_token",
+   "status",
+   "created_at"
+  ],
+  "stallionrow_tanks": [
+   "id",
+   "owner_id",
+   "stallion_id",
+   "tank_label",
+   "straw_count",
+   "status",
    "created_at"
   ],
   "standings": [
@@ -5169,6 +5524,27 @@
    "status",
    "paid_cents",
    "expires_at",
+   "created_at"
+  ],
+  "vetvault_paid_toggles": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "grantee_id",
+   "paid_access",
+   "status",
+   "created_at"
+  ],
+  "vetvault_records": [
+   "id",
+   "owner_id",
+   "animal_id",
+   "kind",
+   "title",
+   "body",
+   "photo_path",
+   "paid_access",
+   "status",
    "created_at"
   ],
   "video_comments": [
@@ -13569,6 +13945,89 @@
     "type": "boolean"
    }
   ],
+  "lane3_brand_cascade": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "text[]"
+   }
+  ],
+  "lane3_close_temporal": [
+   {
+    "args": [
+     "p_from",
+     "p_relation"
+    ],
+    "required": [
+     "p_from",
+     "p_relation"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "lane3_coggins_cascade": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "text[]"
+   }
+  ],
+  "lane3_emit_cascade": [
+   {
+    "args": [
+     "p_owner",
+     "p_animal",
+     "p_kind",
+     "p_apps"
+    ],
+    "required": [
+     "p_owner",
+     "p_animal",
+     "p_kind",
+     "p_apps"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "lane3_hydrate_on_claim": [
+   {
+    "args": [
+     "p_member",
+     "p_animal",
+     "p_token"
+    ],
+    "required": [
+     "p_member",
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "lane3_registration_cascade": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "text[]"
+   }
+  ],
   "lane4_accrue_tiers": [
    {
     "args": [
@@ -16701,6 +17160,22 @@
     ]
    }
   ],
+  "papertrail_save_format": [
+   {
+    "args": [
+     "p_code",
+     "p_label",
+     "p_json"
+    ],
+    "required": [
+     "p_code",
+     "p_label",
+     "p_json"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "parentage_trust": [
    {
     "args": [],
@@ -19738,6 +20213,44 @@
     "type": "uuid"
    }
   ],
+  "stablebook_keep_barn_name": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "stablebook_owner_claim_token": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "stablebook_record_owner": [
+   {
+    "args": [
+     "p_animal",
+     "p_owner_name",
+     "p_started",
+     "p_source"
+    ],
+    "required": [
+     "p_animal",
+     "p_owner_name",
+     "p_started",
+     "p_source"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "stallion_booking_request": [
    {
     "args": [
@@ -21365,6 +21878,24 @@
     ],
     "required": [
      "p_link"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "vetvault_save_coggins_photo": [
+   {
+    "args": [
+     "p_animal",
+     "p_title",
+     "p_body",
+     "p_photo"
+    ],
+    "required": [
+     "p_animal",
+     "p_title",
+     "p_body",
+     "p_photo"
     ],
     "returns": "value",
     "type": "uuid"

@@ -1,5 +1,5 @@
 -- Lane 3 StallionRow: breeding, tank/straw inventory, mare-to-foal matching, public stallion pages.
--- Undo: supabase/undo/UNDO_20261221030500_lane3_stallionrow.sql
+-- Undo: supabase/undo/UNDO_20261221040500_lane3_stallionrow.sql
 
 
 create table if not exists horsegpt.stallionrow_tanks (
@@ -14,7 +14,6 @@ create table if not exists horsegpt.stallionrow_tanks (
 create index if not exists idx_stallionrow_tanks_owner_id on horsegpt.stallionrow_tanks (owner_id);
 alter table horsegpt.stallionrow_tanks enable row level security;
 alter table horsegpt.stallionrow_tanks force row level security;
-drop policy if exists stallionrow_tanks_own on horsegpt.stallionrow_tanks;
 create policy stallionrow_tanks_own on horsegpt.stallionrow_tanks
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -37,7 +36,6 @@ create table if not exists horsegpt.stallionrow_breedings (
 create index if not exists idx_stallionrow_breedings_owner_id on horsegpt.stallionrow_breedings (owner_id);
 alter table horsegpt.stallionrow_breedings enable row level security;
 alter table horsegpt.stallionrow_breedings force row level security;
-drop policy if exists stallionrow_breedings_own on horsegpt.stallionrow_breedings;
 create policy stallionrow_breedings_own on horsegpt.stallionrow_breedings
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -62,7 +60,6 @@ create index if not exists idx_stallionrow_public_pages_owner_id on horsegpt.sta
 create index if not exists idx_stallionrow_public_pages_stallion_id on horsegpt.stallionrow_public_pages (stallion_id);
 alter table horsegpt.stallionrow_public_pages enable row level security;
 alter table horsegpt.stallionrow_public_pages force row level security;
-drop policy if exists stallionrow_public_pages_own on horsegpt.stallionrow_public_pages;
 create policy stallionrow_public_pages_own on horsegpt.stallionrow_public_pages
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())

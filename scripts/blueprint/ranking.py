@@ -233,59 +233,67 @@ APPS: dict[str, dict] = {
         why="6 plans by Stripe; money path not proven; test mode.",
     ),
     "admin-studio": dict(
-        kind="platform",
-        kinnon=5,
-        demand=3,
-        risk=4,
-        needed=4,
-        top=("Build control", 20),
-        why="Ask ledger, switches and rule modes as rows.",
+        kind="platform", kinnon=5, demand=3, risk=4, needed=4,
+        top=("Build control", 20), why="Ask ledger, switches and rule modes as rows.",
     ),
     "admin-support": dict(
-        kind="platform",
-        kinnon=3,
-        demand=2,
-        risk=3,
-        needed=3,
-        top=("Customer support", 36),
-        why="Admin queue, AI support first, switches, evening report.",
+        kind="platform", kinnon=3, demand=2, risk=3, needed=3,
+        top=("Customer support", 36), why="Admin queue, AI support first, switches, evening report.",
     ),
     "app-shell": dict(
-        kind="platform",
-        kinnon=4,
-        demand=3,
-        risk=3,
-        needed=5,
+        kind="platform", kinnon=4, demand=3, risk=3, needed=5,
         top=("(the frame every screen sits in)", 0),
         why="Side menu, top bar, tab bar, public page frame, offline and install; composes every other app.",
     ),
-    "corral": dict(kind="member", kinnon=5, demand=5, risk=3, needed=3, top=("Social", 161), why="Lane 1 Corral."),
-    "horsepages": dict(kind="member", kinnon=4, demand=4, risk=3, needed=3, top=("Directory", 80), why="Lane 1 pages."),
-    "crm": dict(kind="member", kinnon=5, demand=3, risk=5, needed=4, top=("CRM", 40), why="Lane 1 CRM."),
-    "business-studio": dict(kind="member", kinnon=4, demand=3, risk=4, needed=3, top=("Biz", 30), why="Lane 1 studio."),
-    "yallsify": dict(kind="member", kinnon=4, demand=2, risk=3, needed=2, top=("Sites", 20), why="Lane 1 sites."),
-    "clubs": dict(kind="member", kinnon=3, demand=3, risk=2, needed=2, top=("Clubs", 20), why="Lane 1 clubs."),
-    "academy": dict(kind="member", kinnon=3, demand=3, risk=2, needed=2, top=("Learn", 20), why="Lane 1 academy."),
-    "safety": dict(kind="platform", kinnon=5, demand=1, risk=5, needed=5, top=("Safety", 0), why="Lane 1 safety."),
-    "app-store": dict(kind="platform", kinnon=3, demand=2, risk=2, needed=2, top=("(app directory inside HorseGPT)", 0),
-        why="Browse, install and pin mini-apps; review queue. Outside sellers come through the Marketplace."),
-    "knowledge-vaults": dict(kind="member", kinnon=4, demand=2, risk=3, needed=3, top=("Rulebooks", 20),
-        why="NotebookLM-grade rulebooks and private notebooks."),
-    "proactive-ai": dict(kind="member", kinnon=4, demand=2, risk=2, needed=2, top=("Proactive cards", 10),
-        why="Paid convenience cards from claimed graphs."),
-    "open-ag": dict(kind="member", kinnon=3, demand=1, risk=2, needed=2, top=("Public API", 8),
-        why="MCP tools, circles, public chat API."),
-    "ingestion": dict(kind="platform", kinnon=3, demand=1, risk=3, needed=3, top=("Ingestion", 8),
-        why="Continuous ingestion and 3-way match workers."),
-    "trust-safety": dict(kind="platform", kinnon=5, demand=1, risk=5, needed=5,
+    "app-store": dict(
+        kind="platform", kinnon=3, demand=2, risk=2, needed=2,
+        top=("(app directory inside HorseGPT)", 0),
+        why="Browse, install and pin mini-apps; review queue. Outside sellers come through the Marketplace.",
+    ),
+    "trust-safety": dict(
+        kind="platform", kinnon=5, demand=1, risk=5, needed=5,
         top=("(rules, not a competitor feature)", 0),
-        why="Legal pages, privacy, data download and delete, AI training opt-out, blocks and reports."),
+        why="Legal pages, privacy, data download and delete, AI training opt-out, blocks and reports.",
+    ),
 }
+for _name, _kind, _k, _d, _r, _n, _top, _count, _why in (
+    ("corral", "member", 5, 5, 3, 3, "Social", 161, "Lane 1 Corral."),
+    ("horsepages", "member", 4, 4, 3, 3, "Directory", 80, "Lane 1 pages."),
+    ("crm", "member", 5, 3, 5, 4, "CRM", 40, "Lane 1 CRM."),
+    ("business-studio", "member", 4, 3, 4, 3, "Biz", 30, "Lane 1 studio."),
+    ("yallsify", "member", 4, 2, 3, 2, "Sites", 20, "Lane 1 sites."),
+    ("clubs", "member", 3, 3, 2, 2, "Clubs", 20, "Lane 1 clubs."),
+    ("academy", "member", 3, 3, 2, 2, "Learn", 20, "Lane 1 academy."),
+    ("safety", "platform", 5, 1, 5, 5, "Safety", 0, "Lane 1 safety."),
+    ("stablebook", "member", 5, 4, 4, 5, "Horses", 80, "Lane 3."),
+    ("papertrail", "member", 5, 4, 4, 4, "Papers", 70, "Lane 3."),
+    ("vetvault", "member", 5, 4, 4, 4, "Health", 70, "Lane 3."),
+    ("barnboss", "member", 5, 4, 3, 4, "Barn", 60, "Lane 3."),
+    ("stallionrow", "member", 4, 3, 3, 3, "Breeding", 40, "Lane 3."),
+    ("daysheet", "member", 5, 5, 3, 4, "Today", 90, "Lane 3."),
+    ("haulroute", "member", 4, 3, 3, 3, "Haul", 40, "Lane 3."),
+    ("ranchsky", "member", 3, 3, 2, 2, "Weather", 30, "Lane 3."),
+    ("herdbook", "member", 3, 2, 2, 2, "Stock", 20, "Lane 3."),
+    ("acrebook", "member", 3, 2, 2, 2, "Acres", 20, "Lane 3."),
+    ("hayfield", "member", 3, 2, 2, 2, "Hay", 15, "Lane 3."),
+    ("homestead", "member", 3, 1, 1, 1, "Home", 10, "Lane 3."),
+    ("barnpets", "member", 3, 1, 1, 2, "Pets", 10, "Lane 3."),
+    ("safehaven", "member", 3, 1, 2, 1, "Rescue", 10, "Lane 3."),
+    ("ranchwatch", "member", 3, 1, 2, 1, "Watch", 10, "Lane 3."),
+    ("barnkit", "member", 3, 2, 1, 1, "Kit", 15, "Lane 3."),
+    ("brandbook", "member", 3, 2, 2, 2, "Brands", 15, "Lane 3."),
+    ("knowledge-vaults", "member", 4, 2, 3, 3, "Rulebooks", 20, "NotebookLM-grade rulebooks and private notebooks."),
+    ("proactive-ai", "member", 4, 2, 2, 2, "Proactive cards", 10, "Paid convenience cards from claimed graphs."),
+    ("open-ag", "member", 3, 1, 2, 2, "Public API", 8, "MCP tools, circles, public chat API."),
+    ("ingestion", "platform", 3, 1, 3, 3, "Ingestion", 8, "Continuous ingestion and 3-way match workers."),
+):
+    APPS[_name] = dict(
+        kind=_kind, kinnon=_k, demand=_d, risk=_r, needed=_n, top=(_top, _count), why=_why
+    )
 
 
 def score(name: str) -> int:
-    a = APPS[name]
-    return 2 * a["kinnon"] + a["demand"] + a["risk"] + a["needed"]
+    return 2 * APPS[name]["kinnon"] + APPS[name]["demand"] + APPS[name]["risk"] + APPS[name]["needed"]
 
 
 def ranked() -> list[str]:

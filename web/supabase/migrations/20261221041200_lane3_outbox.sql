@@ -1,5 +1,5 @@
 -- Lane 3 cross-lane handoff: canonical outbox plus graph edges for every cascade target.
--- Undo: supabase/undo/UNDO_20261221031200_lane3_outbox.sql
+-- Undo: supabase/undo/UNDO_20261221041200_lane3_outbox.sql
 
 create table if not exists core.outbox_events (
   event_uuid uuid primary key default gen_random_uuid(),
@@ -17,7 +17,6 @@ create index if not exists idx_outbox_events_actor on core.outbox_events (actor_
 create index if not exists idx_outbox_events_aggregate on core.outbox_events (aggregate_uuid, target_app);
 alter table core.outbox_events enable row level security;
 alter table core.outbox_events force row level security;
-drop policy if exists outbox_events_actor on core.outbox_events;
 create policy outbox_events_actor on core.outbox_events
   for select to authenticated
   using (actor_uuid = (select auth.uid()) or horsegpt.is_admin());

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { cogginsCascadeTargets } from "../../src/features/papertrail/domain/cascade.ts";
 
-const sql = readFileSync(new URL("../../supabase/migrations/20261221031000_lane3_cascades.sql", import.meta.url), "utf8");
+const sql = readFileSync(new URL("../../supabase/migrations/2026122104@_lane3_cascades.sql", import.meta.url), "utf8");
 
 test("Coggins upload cascade reaches VetVault StableBook ShowDay ShowOffice HaulRoute BarnBoss StallionRow TradingPost DaySheet RanchSky", () => {
   assert.deepEqual([...cogginsCascadeTargets()], [

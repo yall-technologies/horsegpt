@@ -1,5 +1,5 @@
 -- Lane 3 Layer 8C: Raw -> ident.things -> yalls_id, AX-P001 hydrate, AX-P145 circles.
--- Undo: supabase/undo/UNDO_20261221030900_lane3_layer8c.sql
+-- Undo: supabase/undo/UNDO_20261221040900_lane3_layer8c.sql
 
 create table if not exists horsegpt.lane3_raw_intake (
   id uuid primary key default gen_random_uuid(),
@@ -14,7 +14,6 @@ create table if not exists horsegpt.lane3_raw_intake (
 create index if not exists idx_lane3_raw_intake_owner on horsegpt.lane3_raw_intake (owner_id, status);
 alter table horsegpt.lane3_raw_intake enable row level security;
 alter table horsegpt.lane3_raw_intake force row level security;
-drop policy if exists lane3_raw_intake_own on horsegpt.lane3_raw_intake;
 create policy lane3_raw_intake_own on horsegpt.lane3_raw_intake
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -32,7 +31,6 @@ create table if not exists horsegpt.lane3_app_homes (
 create index if not exists idx_lane3_app_homes_status on horsegpt.lane3_app_homes (status);
 alter table horsegpt.lane3_app_homes enable row level security;
 alter table horsegpt.lane3_app_homes force row level security;
-drop policy if exists lane3_app_homes_read on horsegpt.lane3_app_homes;
 create policy lane3_app_homes_read on horsegpt.lane3_app_homes
   for select to authenticated
   using ((select auth.uid()) is not null or horsegpt.is_admin());
@@ -50,7 +48,6 @@ create table if not exists horsegpt.lane3_circles (
 create index if not exists idx_lane3_circles_kind on horsegpt.lane3_circles (circle_kind, status);
 alter table horsegpt.lane3_circles enable row level security;
 alter table horsegpt.lane3_circles force row level security;
-drop policy if exists lane3_circles_read on horsegpt.lane3_circles;
 create policy lane3_circles_read on horsegpt.lane3_circles
   for select to authenticated
   using ((select auth.uid()) is not null or horsegpt.is_admin());
@@ -69,7 +66,6 @@ create unique index if not exists lane3_circle_members_uidx on horsegpt.lane3_ci
 create index if not exists idx_lane3_circle_members_owner on horsegpt.lane3_circle_members (owner_id, status);
 alter table horsegpt.lane3_circle_members enable row level security;
 alter table horsegpt.lane3_circle_members force row level security;
-drop policy if exists lane3_circle_members_own on horsegpt.lane3_circle_members;
 create policy lane3_circle_members_own on horsegpt.lane3_circle_members
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -88,7 +84,6 @@ insert into horsegpt.lane3_circles (circle_key, circle_kind, label) values
   ('AX-P145-deadline', 'deadline', 'Filing deadlines')
 on conflict (circle_key) do nothing;
 
-drop function if exists horsegpt.lane3_hydrate_on_claim(uuid, uuid);
 create or replace function horsegpt.lane3_hydrate_on_claim(p_member uuid, p_animal uuid, p_token text default null)
 returns integer language plpgsql security definer set search_path = '' as $$
 declare

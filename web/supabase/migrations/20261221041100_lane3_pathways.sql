@@ -1,5 +1,5 @@
 -- Lane 3 graph pathways. Additive.
--- Undo: supabase/undo/UNDO_20261221031100_lane3_pathways.sql
+-- Undo: supabase/undo/UNDO_20261221041100_lane3_pathways.sql
 
 insert into core.graph_pathways
   (pathway_key, source_app, source_event, source_node_type, target_app, target_node_type, relation_type, enabled, description)

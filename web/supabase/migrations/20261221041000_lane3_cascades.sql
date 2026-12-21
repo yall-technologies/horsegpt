@@ -1,5 +1,5 @@
 -- Lane 3 cascade RPCs: Coggins, registration papers, brand inspection. Temporal edge close.
--- Undo: supabase/undo/UNDO_20261221031000_lane3_cascades.sql
+-- Undo: supabase/undo/UNDO_20261221041000_lane3_cascades.sql
 
 create table if not exists horsegpt.lane3_cascade_log (
   id uuid primary key default gen_random_uuid(),
@@ -13,7 +13,6 @@ create table if not exists horsegpt.lane3_cascade_log (
 create index if not exists idx_lane3_cascade_log_owner on horsegpt.lane3_cascade_log (owner_id, cascade_kind);
 alter table horsegpt.lane3_cascade_log enable row level security;
 alter table horsegpt.lane3_cascade_log force row level security;
-drop policy if exists lane3_cascade_log_own on horsegpt.lane3_cascade_log;
 create policy lane3_cascade_log_own on horsegpt.lane3_cascade_log
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -36,7 +35,6 @@ create table if not exists horsegpt.lane3_cascade_events (
 create index if not exists idx_lane3_cascade_events_owner on horsegpt.lane3_cascade_events (owner_id, cascade_kind);
 alter table horsegpt.lane3_cascade_events enable row level security;
 alter table horsegpt.lane3_cascade_events force row level security;
-drop policy if exists lane3_cascade_events_own on horsegpt.lane3_cascade_events;
 create policy lane3_cascade_events_own on horsegpt.lane3_cascade_events
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())

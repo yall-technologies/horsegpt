@@ -1,5 +1,5 @@
 -- Lane 3 StableBook: registered name vs barn name, locked registry_ref, G4 owner history, shares, DNA prices.
--- Undo: supabase/undo/UNDO_20261221030100_lane3_stablebook.sql
+-- Undo: supabase/undo/UNDO_20261221040100_lane3_stablebook.sql
 
 alter table horsegpt.animals add column if not exists current_owner text;
 alter table horsegpt.animals add column if not exists registry_locked boolean not null default false;
@@ -26,7 +26,6 @@ create table if not exists horsegpt.stablebook_profiles (
 create index if not exists idx_stablebook_profiles_owner_id on horsegpt.stablebook_profiles (owner_id);
 alter table horsegpt.stablebook_profiles enable row level security;
 alter table horsegpt.stablebook_profiles force row level security;
-drop policy if exists stablebook_profiles_own on horsegpt.stablebook_profiles;
 create policy stablebook_profiles_own on horsegpt.stablebook_profiles
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -50,7 +49,6 @@ create table if not exists horsegpt.stablebook_owner_history (
 create index if not exists idx_stablebook_owner_history_owner_id on horsegpt.stablebook_owner_history (owner_id);
 alter table horsegpt.stablebook_owner_history enable row level security;
 alter table horsegpt.stablebook_owner_history force row level security;
-drop policy if exists stablebook_owner_history_own on horsegpt.stablebook_owner_history;
 create policy stablebook_owner_history_own on horsegpt.stablebook_owner_history
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -75,7 +73,6 @@ create table if not exists horsegpt.stablebook_share_rows (
 create index if not exists idx_stablebook_share_rows_owner_id on horsegpt.stablebook_share_rows (owner_id);
 alter table horsegpt.stablebook_share_rows enable row level security;
 alter table horsegpt.stablebook_share_rows force row level security;
-drop policy if exists stablebook_share_rows_own on horsegpt.stablebook_share_rows;
 create policy stablebook_share_rows_own on horsegpt.stablebook_share_rows
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -98,7 +95,6 @@ create table if not exists horsegpt.stablebook_dna_prices (
 create index if not exists idx_stablebook_dna_prices_lab_key on horsegpt.stablebook_dna_prices (lab_key);
 alter table horsegpt.stablebook_dna_prices enable row level security;
 alter table horsegpt.stablebook_dna_prices force row level security;
-drop policy if exists stablebook_dna_prices_read on horsegpt.stablebook_dna_prices;
 create policy stablebook_dna_prices_read on horsegpt.stablebook_dna_prices
   for select to authenticated
   using (status = 'active' or horsegpt.is_admin() or (select auth.uid()) is not null);
@@ -120,7 +116,6 @@ create table if not exists horsegpt.stablebook_dna_orders (
 create index if not exists idx_stablebook_dna_orders_owner_id on horsegpt.stablebook_dna_orders (owner_id);
 alter table horsegpt.stablebook_dna_orders enable row level security;
 alter table horsegpt.stablebook_dna_orders force row level security;
-drop policy if exists stablebook_dna_orders_own on horsegpt.stablebook_dna_orders;
 create policy stablebook_dna_orders_own on horsegpt.stablebook_dna_orders
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -141,7 +136,6 @@ begin
   return new;
 end $$;
 
-drop trigger if exists stablebook_keep_barn_name on horsegpt.animals;
 create trigger stablebook_keep_barn_name
   before update on horsegpt.animals
   for each row execute function horsegpt.stablebook_keep_barn_name();

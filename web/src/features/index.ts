@@ -4,11 +4,16 @@
 import type { AppManifest } from "@core/manifest";
 import { manifest as academy } from "./academy";
 import { manifest as accounts_signin } from "./accounts-signin";
+import { manifest as acrebook } from "./acrebook";
 import { manifest as admin_studio } from "./admin-studio";
 import { manifest as admin_support } from "./admin-support";
 import { manifest as app_shell } from "./app-shell";
 import { manifest as app_store } from "./app-store";
 import { manifest as barn_manager } from "./barn-manager";
+import { manifest as barnboss } from "./barnboss";
+import { manifest as barnkit } from "./barnkit";
+import { manifest as barnpets } from "./barnpets";
+import { manifest as brandbook } from "./brandbook";
 import { manifest as breeding_stallions } from "./breeding-stallions";
 import { manifest as business_studio } from "./business-studio";
 import { manifest as cattle_stock } from "./cattle-stock";
@@ -16,8 +21,13 @@ import { manifest as chat_ai } from "./chat-ai";
 import { manifest as clubs } from "./clubs";
 import { manifest as corral } from "./corral";
 import { manifest as crm } from "./crm";
+import { manifest as daysheet } from "./daysheet";
 import { manifest as directory_services } from "./directory-services";
 import { manifest as events_entries } from "./events-entries";
+import { manifest as haulroute } from "./haulroute";
+import { manifest as hayfield } from "./hayfield";
+import { manifest as herdbook } from "./herdbook";
+import { manifest as homestead } from "./homestead";
 import { manifest as horse_health } from "./horse-health";
 import { manifest as horsepages } from "./horsepages";
 import { manifest as ingestion } from "./ingestion";
@@ -29,31 +39,43 @@ import { manifest as messages } from "./messages";
 import { manifest as money } from "./money";
 import { manifest as my_horses } from "./my-horses";
 import { manifest as open_ag } from "./open-ag";
+import { manifest as papertrail } from "./papertrail";
 import { manifest as plans_billing } from "./plans-billing";
 import { manifest as proactive_ai } from "./proactive-ai";
 import { manifest as producer_office } from "./producer-office";
 import { manifest as racing_fan } from "./racing-fan";
+import { manifest as ranchsky } from "./ranchsky";
+import { manifest as ranchwatch } from "./ranchwatch";
 import { manifest as results_standings } from "./results-standings";
 import { manifest as riding_training } from "./riding-training";
+import { manifest as safehaven } from "./safehaven";
 import { manifest as safety } from "./safety";
 import { manifest as social_feed } from "./social-feed";
+import { manifest as stablebook } from "./stablebook";
+import { manifest as stallionrow } from "./stallionrow";
 import { manifest as test_tooling } from "./test-tooling";
 import { manifest as today_reminders } from "./today-reminders";
 import { manifest as tools } from "./tools";
 import { manifest as travel_hauling } from "./travel-hauling";
 import { manifest as trust_safety } from "./trust-safety";
 import { manifest as uploads_documents } from "./uploads-documents";
+import { manifest as vetvault } from "./vetvault";
 import { manifest as video_ai } from "./video-ai";
 import { manifest as yallsify } from "./yallsify";
 
 export const APPS: readonly AppManifest[] = [
   academy,
   accounts_signin,
+  acrebook,
   admin_studio,
   admin_support,
   app_shell,
   app_store,
   barn_manager,
+  barnboss,
+  barnkit,
+  barnpets,
+  brandbook,
   breeding_stallions,
   business_studio,
   cattle_stock,
@@ -61,8 +83,13 @@ export const APPS: readonly AppManifest[] = [
   clubs,
   corral,
   crm,
+  daysheet,
   directory_services,
   events_entries,
+  haulroute,
+  hayfield,
+  herdbook,
+  homestead,
   horse_health,
   horsepages,
   ingestion,
@@ -74,20 +101,27 @@ export const APPS: readonly AppManifest[] = [
   money,
   my_horses,
   open_ag,
+  papertrail,
   plans_billing,
   proactive_ai,
   producer_office,
   racing_fan,
+  ranchsky,
+  ranchwatch,
   results_standings,
   riding_training,
+  safehaven,
   safety,
   social_feed,
+  stablebook,
+  stallionrow,
   test_tooling,
   today_reminders,
   tools,
   travel_hauling,
   trust_safety,
   uploads_documents,
+  vetvault,
   video_ai,
   yallsify,
 ];
