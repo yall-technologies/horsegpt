@@ -76,6 +76,7 @@ jobs:
           if [ -s /tmp/count_diff.txt ]; then echo "RESTORE CHECK FAILED: row counts differ"; exit 1; fi
 
   drive:
+    if: github.event_name != 'workflow_call'
     needs: backup
     uses: ./.github/workflows/db-backup-drive.yml
     secrets: inherit
