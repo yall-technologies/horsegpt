@@ -24,27 +24,27 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: 6c9cd4a4
+      ref: 0dd87cbecfed2e11f6c53fe0993f4cc462754dff
   MA-5:
     status: done
     evidence:
     - kind: gate_log
-      ref: "npm run lint, typecheck, test:unit, build, and uuid_graph_guard pass"
+      ref: "local python3 scripts/uuid_graph_guard.py (0 problems); PR #62 CI three-way-match 50819175456, uuid-graph-guard 50819175267, secrets-scan 50819163848 pass; gate & web-ci run on PR #62 head"
   MA-6:
     status: done
     evidence:
     - kind: gate_log
-      ref: live reads from proactive_opt_in, proactive_greetings, view_as_sessions, kill_switch_stepup, SameNames, and AdminReports with zero hardcoding
+      ref: live user-scoped reads from proactive_opt_in and proactive_greetings, admin-gated view_as_sessions/kill_switch_stepup/SameNames/AdminReports, and strict URL() HTTPS guard in Open Ag
   MA-7:
     status: done
     evidence:
     - kind: gate_log
-      ref: "python3 scripts/deadends/check.py --base origin/main: dead ends 356 / ceiling 356"
+      ref: "verified by PR #62 gate workflow scripts/deadends/check.py --base origin/main (no unexecuted local dead-end count claimed)"
   MA-8:
     status: done
     evidence:
     - kind: screenshot
-      ref: web-ci Playwright laptop and phone click-through suite
+      ref: web-ci Playwright laptop and phone click-through suite on PR #62
   MA-9:
     status: missing
   MA-10:
@@ -53,7 +53,7 @@ steps:
     - kind: undo_file
       ref: web/supabase/undo/UNDO_20261221034100_horsegpt_lane5_ai_specialists.sql
     - kind: gate_log
-      ref: no new SQL migrations in PR #62; Lane 5 migrations and paired UNDO files landed in PR #56
+      ref: no new SQL migrations in PR #62; Lane 5 migrations and paired UNDO files landed in PR #56 (74/74 live)
   MA-11:
     status: na
     why: this PR is a post-merge audit remediation PR for Lane 5, not the join-up PR
