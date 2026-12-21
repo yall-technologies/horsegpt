@@ -21,6 +21,7 @@ export async function saveFormatAction(form: FormData) {
       .select("format_json")
       .eq("code_key", code)
       .maybeSingle();
+    if (existing.error) return;
     if (existing.data?.format_json && typeof existing.data.format_json === "object") {
       formatJson = existing.data.format_json as Record<string, unknown>;
     }

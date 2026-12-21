@@ -58,6 +58,7 @@ async function readPendingJobs(): Promise<OutboxJob[]> {
 
 export function OutboxBoard() {
   const [note, setNote] = useState("Outbox idle");
+  const [vocabStatus, setVocabStatus] = useState("");
   const [feedNote, setFeedNote] = useState("");
   const [lang, setLang] = useState<"en" | "es">("en");
   const langRef = useRef<"en" | "es">("en");
@@ -68,16 +69,21 @@ export function OutboxBoard() {
       const pending = await readPendingJobs();
       if (!pending.length) return;
       let flushed = false;
+      let lastError = "";
       for (const job of pending) {
         const payload = job.note || (job as unknown as { kind?: string }).kind || "feed";
         const res = await syncOutboxAction(job.id, payload);
         if (res?.ok) {
           await deleteJob(job.id);
           flushed = true;
+        } else if (res?.error) {
+          lastError = res.error;
         }
       }
       if (flushed) {
         setNote(langRef.current === "es" ? "Sincronizado" : "Synced to the barn book");
+      } else if (lastError) {
+        setNote(lastError);
       }
     } catch {
       // Keep pending jobs in IndexedDB until the connection returns.
@@ -117,10 +123,24 @@ export function OutboxBoard() {
         setFeedNote("");
         setNote(lang === "es" ? "Sincronizado" : "Synced to the barn book");
       } else {
-        setNote(lang === "es" ? "Guardado sin señal" : "Saved offline");
+        setNote(res?.error || (lang === "es" ? "Guardado sin señal" : "Saved offline"));
       }
     } catch {
       setNote(lang === "es" ? "Guardado sin señal" : "Saved offline");
+    }
+  }
+
+  async function handleSaveWords(formEl: HTMLFormElement) {
+    try {
+      const res = await saveFreeTextAction(new FormData(formEl));
+      if (res?.ok) {
+        formEl.reset();
+        setVocabStatus(lang === "es" ? "Guardado en la lista del establo" : "Saved to the barn list");
+      } else {
+        setVocabStatus(res?.error || (lang === "es" ? "No se pudo guardar" : "Could not save words"));
+      }
+    } catch {
+      setVocabStatus(lang === "es" ? "No se pudo guardar" : "Could not save words");
     }
   }
 
@@ -146,7 +166,13 @@ export function OutboxBoard() {
         <p role="status">{note}</p>
       </Card>
       <Card>
-        <form action={saveFreeTextAction} className="grid gap-2">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleSaveWords(e.currentTarget);
+          }}
+          className="grid gap-2"
+        >
           <p>{lang === "es" ? "Escribe alimento, raza, disciplina o meta con tus palabras. BarnBoss lo pasa a la lista del establo." : "Type a feed, breed, discipline or goal in your own words. BarnBoss maps it to the barn list."}</p>
           <select className="input min-h-12" name="kind" defaultValue="feed" required>
             <option value="feed">{lang === "es" ? "Alimento" : "Feed"}</option>
@@ -158,6 +184,7 @@ export function OutboxBoard() {
           <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">
             {lang === "es" ? "Guardar" : "Save words"}
           </button>
+          {vocabStatus ? <p role="status">{vocabStatus}</p> : null}
         </form>
       </Card>
     </div>

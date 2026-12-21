@@ -6,15 +6,21 @@ import { LIST } from "../config/limits";
 
 const ALLOWED_KINDS = new Set<TaxonKind>(["feed", "breed", "discipline", "goal"]);
 
-export async function saveFreeTextAction(form: FormData) {
+export async function saveFreeTextAction(form: FormData): Promise<{ ok: boolean; error?: string }> {
   const me = await getMe();
-  if (!me) return;
+  if (!me) return { ok: false, error: "Sign in first" };
   const raw = String(form.get("raw") ?? "").trim();
   const rawKind = String(form.get("kind") ?? "feed").trim().toLowerCase() as TaxonKind;
-  if (!raw || !ALLOWED_KINDS.has(rawKind)) return;
+  if (!raw || !ALLOWED_KINDS.has(rawKind)) {
+    return { ok: false, error: "Choose a category and enter words to save." };
+  }
   const sb = await supabaseServer();
-  const { data } = await sb.from("taxonomy_aliases").select("raw_label, canonical_label, kind").limit(LIST.rows);
-  const aliases = ((data ?? []) as { raw_label: string; canonical_label: string; kind: string }[])
+  const aliasesRes = await sb
+    .from("taxonomy_aliases")
+    .select("raw_label, canonical_label, kind")
+    .limit(LIST.rows);
+  if (aliasesRes.error) return { ok: false, error: aliasesRes.error.message };
+  const aliases = ((aliasesRes.data ?? []) as { raw_label: string; canonical_label: string; kind: string }[])
     .filter((row): row is { raw_label: string; canonical_label: string; kind: TaxonKind } =>
       ALLOWED_KINDS.has(row.kind as TaxonKind),
     )
@@ -31,6 +37,7 @@ export async function saveFreeTextAction(form: FormData) {
     canonical_label: canonical,
     status: "normalized",
   });
-  if (error) return;
+  if (error) return { ok: false, error: error.message };
   revalidatePath("/barn/board");
+  return { ok: true };
 }
