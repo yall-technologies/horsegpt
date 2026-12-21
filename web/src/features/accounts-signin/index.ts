@@ -1,6 +1,7 @@
 // Accounts and Sign-in: public door, safe to import anywhere (also from screens that run on the phone).
 // Server-only parts (pages, account loaders, the sign-in callback) are in server.ts.
 export * from "./domain/phone";
+export * from "./domain/join-code";
 export * from "./domain/providers";
 export * from "./domain/safe-next";
 export * from "./domain/tester-gate";

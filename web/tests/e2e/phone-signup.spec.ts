@@ -71,6 +71,7 @@ for (const size of SIZES) {
       await expect(page.getByText("This invite was sent to the number ending 23.")).toBeVisible();
       await page.getByLabel("First name").fill("Casey");
       await page.getByLabel("Last name").fill("Rider");
+      await page.getByLabel("Username").fill("caseyrider");
       await page.getByLabel("18 or older").check();
       await page.getByLabel("Email (optional)").fill("casey@example.test");
       await page.getByLabel("Cell number").fill("(307) 555-0188");

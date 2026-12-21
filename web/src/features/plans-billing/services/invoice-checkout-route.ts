@@ -6,6 +6,7 @@ import { safeOrigin } from "../domain/billing-rules";
 import { stripe } from "./stripe-request";
 import { stripeReady } from "./stripe-ready";
 import { getMe } from "@core/supabase/server";
+import { rememberIdempotency } from "@core/idempotency";
 
 // POST (form) invoice=<id> -> 303 to a Stripe Checkout page (TEST MODE) that pays one invoice made out to the signed-in member.
 // The invoice is read with the member's own sign-in, so row-level security only lets them pay their own. Lines come from invoice_lines;
@@ -18,6 +19,8 @@ export async function invoiceCheckoutRoute(req: Request) {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   const id = String((await req.formData().catch(() => null))?.get("invoice") ?? "");
+  const idem = req.headers.get("idempotency-key")?.trim() || `invoice-${me.userId}-${id}`;
+  await rememberIdempotency(idem, "/api/billing/invoice-checkout", me.userId);
   const inv = await getMyBill(id);
   if (!inv) return back("problem=gone");
   if (!isOpen(inv.status)) return back("problem=not_open");

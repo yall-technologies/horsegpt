@@ -71,6 +71,7 @@ for (const size of SIZES) {
       await expect(page.getByLabel(/Email/)).toBeVisible(); // optional
       await page.getByLabel("First name").fill("Casey");
       await page.getByLabel("Last name").fill("Rider");
+      await page.getByLabel("Username").fill("caseyrider");
       await page.getByLabel("13 to 17").check();
       await page.getByLabel("Cell number").fill("512 555 0123");
       await page.getByRole("button", { name: "Text me a code" }).click();

@@ -1,0 +1,27 @@
+# Lane 4: Yalls Pay, Yalls Cash, 4-Tier Affiliates, BarnLedger, Commerce, Cascade & Outbox.
+bundle: 20261221_lane4
+branch: feat/lane4-yalls-pay-cash-ledger-commerce
+after_live_entry: "20261221011200"
+apply_in_order:
+  - file: migrations/20261221032300_horsegpt_lane4_pay_ledger.sql
+    does: Yalls Pay double-entry ledger, Stripe webhooks, idempotency, DLQ backoff
+    undo: undo/UNDO_20261221032300_horsegpt_lane4_pay_ledger.sql
+  - file: migrations/20261221032400_horsegpt_lane4_cash_wallet.sql
+    does: Yalls Cash wallet shell and payout release/reverse guards
+    undo: undo/UNDO_20261221032400_horsegpt_lane4_cash_wallet.sql
+  - file: migrations/20261221032500_horsegpt_lane4_affiliates.sql
+    does: 4-tier affiliate residuals (40/30/20/10), 14-day hold, Gate 2 lock, 1099-NEC tracker
+    undo: undo/UNDO_20261221032500_horsegpt_lane4_affiliates.sql
+  - file: migrations/20261221032600_horsegpt_lane4_barnledger.sql
+    does: BarnLedger accounting tables and live balance queries
+    undo: undo/UNDO_20261221032600_horsegpt_lane4_barnledger.sql
+  - file: migrations/20261221032700_horsegpt_lane4_commerce.sql
+    does: TradingPost, CounterTop, CrewPay, StableCover, FarmFund, DealPapers, commerce_rules
+    undo: undo/UNDO_20261221032700_horsegpt_lane4_commerce.sql
+  - file: migrations/20261221032800_horsegpt_lane4_cascade.sql
+    does: Settled marketplace sale cascade RPC (lane4_settle_marketplace_sale)
+    undo: undo/UNDO_20261221032800_horsegpt_lane4_cascade.sql
+  - file: migrations/20261221032900_horsegpt_lane4_outbox_batch.sql
+    does: Lane 4 outbox event batching and pathway wiring
+    undo: undo/UNDO_20261221032900_horsegpt_lane4_outbox_batch.sql
+undo_in_order: [20261221032900, 20261221032800, 20261221032700, 20261221032600, 20261221032500, 20261221032400, 20261221032300]

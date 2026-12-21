@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 // Screenshots for the wave 3 checklist (not a test): BASE_URL=... npx tsx tests/e2e/shots-producer.ts
 import { chromium, devices } from "@playwright/test";
-import { setupInvite, uniqueEmail, PASSWORD, sql } from "./helpers";
+import { setupInvite, uniqueEmail, uniqueUsername, PASSWORD, sql } from "./helpers";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const OUT = existsSync("/mnt/project-files/wave3/shots") ? "/mnt/project-files/wave3/shots/producer/" : "test-results/shots/producer/"; // CI has no project folder
@@ -16,11 +16,16 @@ async function main() {
   await page.getByLabel("First name").fill("Dana");
   await page.getByLabel("Last name").fill("Producer");
   await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Username").fill(uniqueUsername("prod"));
   await page.getByLabel("18 or older").check();
   await page.getByLabel("Create password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
+  await page.waitForURL(/\/setup(\/claim)?$/);
+  if (new URL(page.url()).pathname === "/setup/claim") await page.getByRole("link", { name: "Back to setup" }).click();
   await page.waitForURL(/\/setup$/);
   await page.getByRole("button", { name: "Save profile and finish" }).click();
+  await page.waitForURL(/\/(chat|setup\/claim)$/);
+  if (new URL(page.url()).pathname === "/setup/claim") await page.goto("/chat");
   await page.waitForURL(/\/chat/);
   const [u] = await sql<{ id: string }>(`select id from auth.users where email = lower($1)`, [email]);
   await sql(`insert into horsegpt.producer_applications (user_id, org_name, status) values ($1, 'Cross Timbers Barrel Series', 'approved')`, [u.id]);
