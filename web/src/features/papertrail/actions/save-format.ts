@@ -2,13 +2,15 @@
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 
-export async function saveFormatAction(form: FormData) {
+export type SaveFormatResult = { ok: boolean; error?: string };
+
+export async function saveFormatAction(form: FormData): Promise<SaveFormatResult> {
   const me = await getMe();
-  if (!me?.isAdmin) return;
+  if (!me?.isAdmin) return { ok: false, error: "Admin access required." };
   const code = String(form.get("code") ?? "").trim();
   const label = String(form.get("label") ?? "").trim();
   const rawKeys = String(form.get("keys") ?? "").trim();
-  if (!code || !label) return;
+  if (!code || !label) return { ok: false, error: "Enter both a code key and label." };
   const sb = await supabaseServer();
   const parsedKeys = rawKeys
     .split(",")
@@ -21,7 +23,7 @@ export async function saveFormatAction(form: FormData) {
       .select("format_json")
       .eq("code_key", code)
       .maybeSingle();
-    if (existing.error) return;
+    if (existing.error) return { ok: false, error: existing.error.message };
     if (existing.data?.format_json && typeof existing.data.format_json === "object") {
       formatJson = existing.data.format_json as Record<string, unknown>;
     }
@@ -31,6 +33,7 @@ export async function saveFormatAction(form: FormData) {
     p_label: label,
     p_json: formatJson,
   });
-  if (error) return;
+  if (error) return { ok: false, error: error.message };
   revalidatePath("/papers");
+  return { ok: true };
 }

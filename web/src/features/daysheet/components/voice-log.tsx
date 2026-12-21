@@ -3,18 +3,49 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Card } from "@core/ui";
 import { saveVoiceAction } from "../actions/save-voice";
 
+type SpeechAlt = { transcript?: string };
+type SpeechResult = { [index: number]: SpeechAlt | undefined };
+type SpeechEventLike = { results: { length: number; [index: number]: SpeechResult | undefined } };
+type SpeechErrorEventLike = { error?: string };
+type SpeechRecognitionLike = {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((ev: SpeechEventLike) => void) | null;
+  onerror: ((ev: SpeechErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function getSpeechCtor(): SpeechRecognitionCtor | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
 export function VoiceLog() {
   const [recording, setRecording] = useState(false);
   const [transcript, setTranscript] = useState("");
-  const [status, setStatus] = useState("Record or type a barn note to save.");
-  const streamRef = useRef<MediaStream | null>(null);
+  const [status, setStatus] = useState("Dictate or type a barn note to save.");
+  const recRef = useRef<SpeechRecognitionLike | null>(null);
+  const transcriptRef = useRef("");
+  transcriptRef.current = transcript;
 
-  function stopTracks() {
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    streamRef.current = null;
+  function stopDictation() {
+    try {
+      recRef.current?.stop();
+    } catch {
+      // Recognition may already be stopped.
+    }
+    recRef.current = null;
   }
 
-  useEffect(() => () => stopTracks(), []);
+  useEffect(() => () => stopDictation(), []);
 
   async function persistNote(clean: string) {
     try {
@@ -32,27 +63,54 @@ export function VoiceLog() {
 
   async function toggle() {
     if (recording) {
-      stopTracks();
+      stopDictation();
       setRecording(false);
-      const clean = transcript.trim();
+      const clean = transcriptRef.current.trim();
       if (!clean) {
-        setStatus("Stopped recording. Enter a note before saving.");
+        setStatus("Stopped dictation. Enter a note before saving.");
         return;
       }
       await persistNote(clean);
       return;
     }
+    const Ctor = getSpeechCtor();
+    if (!Ctor) {
+      setStatus("Live speech dictation is unavailable in this browser. Type your barn note below.");
+      return;
+    }
     try {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        setStatus("Microphone unavailable on this browser. Type your barn note below.");
-        return;
-      }
-      streamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new Ctor();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = "en-US";
+      rec.onresult = (ev) => {
+        const parts: string[] = [];
+        for (let i = 0; i < ev.results.length; i += 1) {
+          const text = ev.results[i]?.[0]?.transcript?.trim();
+          if (text) parts.push(text);
+        }
+        setTranscript(parts.join(" "));
+      };
+      rec.onerror = (ev) => {
+        setRecording(false);
+        recRef.current = null;
+        setStatus(
+          ev.error === "not-allowed"
+            ? "Microphone access denied. Type your barn note below."
+            : "Dictation interrupted. Review or type your barn note below.",
+        );
+      };
+      rec.onend = () => {
+        setRecording(false);
+        recRef.current = null;
+      };
+      recRef.current = rec;
+      rec.start();
       setRecording(true);
-      setStatus("Recording");
+      setStatus("Listening");
     } catch {
-      stopTracks();
-      setStatus("Microphone access denied. Type your barn note below.");
+      stopDictation();
+      setStatus("Could not start dictation. Type your barn note below.");
     }
   }
 
@@ -80,7 +138,7 @@ export function VoiceLog() {
         </label>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="primary" onClick={() => void toggle()}>
-            {recording ? "Stop and save" : "Start recording"}
+            {recording ? "Stop and save" : "Start dictation"}
           </Button>
           <Button type="button" onClick={() => void saveTyped()}>
             Save note

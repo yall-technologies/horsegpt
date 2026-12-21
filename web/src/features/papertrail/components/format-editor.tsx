@@ -1,6 +1,6 @@
 import { Card, ErrorState } from "@core/ui";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import { saveFormatAction } from "../actions/save-format";
+import { FormatForm } from "./format-form";
 
 type FormatRow = {
   code_key: string;
@@ -37,17 +37,7 @@ export async function FormatEditor() {
           })}
         </ul>
       )}
-      {me?.isAdmin ? (
-        <form action={saveFormatAction} className="mt-3 grid gap-2">
-          <label className="grid gap-1">Code key<input className="input min-h-12" name="code" required /></label>
-          <label className="grid gap-1">Label<input className="input min-h-12" name="label" required /></label>
-          <label className="grid gap-1">
-            Field keys (comma-separated)
-            <input className="input min-h-12" name="keys" placeholder="registered_name, reg_no, sire, dam" />
-          </label>
-          <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Save format</button>
-        </form>
-      ) : <p className="text-muted">An admin can edit these formats.</p>}
+      {me?.isAdmin ? <FormatForm /> : <p className="text-muted">An admin can edit these formats.</p>}
     </Card>
   );
 }
