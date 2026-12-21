@@ -40,5 +40,5 @@ export async function saveSetupForm(_: FormSetupState, form: FormData): Promise<
   if (error) return { error: "Your profile didn't save. Check your signal and try again." };
   if (evs.length) await saveAnswers({ R1: evs }, [], []);
   revalidatePath("/account");
-  redirect(toChat ? `/setup/chat${evs.length ? `?events=${encodeURIComponent(evs.join("|"))}` : ""}` : "/chat");
+  redirect(toChat ? `/setup/chat${evs.length ? `?events=${encodeURIComponent(evs.join("|"))}` : ""}` : "/setup/claim");
 }
