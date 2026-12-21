@@ -1,0 +1,57 @@
+import "server-only";
+import { loadRows } from "@core/data/safe";
+import { supabaseServer } from "@core/supabase/server";
+
+const PAGE = 50;
+
+export async function listPathways() {
+  const sb = await supabaseServer();
+  return loadRows<{ pathway_uuid: string; pathway_key: string; enabled: boolean; description: string; source_app: string }>(
+    sb.from("graph_pathways").select("pathway_uuid, pathway_key, enabled, description, source_app").order("pathway_key").limit(PAGE),
+  );
+}
+
+export async function listDlq() {
+  const sb = await supabaseServer();
+  return loadRows<{ dlq_uuid: string; dedupe_key: string; error: string | null; status: string }>(
+    sb.from("event_dlq").select("dlq_uuid, dedupe_key, error, status").eq("status", "open").limit(PAGE),
+  );
+}
+
+export async function listFieldDefinitions() {
+  const sb = await supabaseServer();
+  return loadRows<{ id: string; target_entity_type: string; field_key: string; label: string; field_type: string }>(
+    sb.from("field_definitions").select("id, target_entity_type, field_key, label, field_type").eq("active", true).limit(PAGE),
+  );
+}
+
+export async function listRedirects() {
+  const sb = await supabaseServer();
+  return loadRows<{ old_uuid: string; canonical_uuid: string; action: string }>(
+    sb.from("uuid_redirects").select("old_uuid, canonical_uuid, action").limit(PAGE),
+  );
+}
+
+export async function pingGraphRpcs() {
+  const sb = await supabaseServer();
+  await sb.rpc("graph_resolve_uuid", { p_uuid: "00000000-0000-0000-0000-000000000000" });
+  await sb.rpc("graph_traverse", { p_start: "00000000-0000-0000-0000-000000000000", p_relation: null, p_cursor: null, p_limit: null });
+  await sb.from("sharing_ledger").select("share_uuid, status").limit(1);
+  await sb.from("graph_edges").select("edge_uuid, relation_type").limit(1);
+  await sb.from("things").select("thing_uuid, entity_type").limit(1);
+}
+
+export async function readGraphHealth() {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.rpc("graph_health_check");
+  if (error) return { state: "missing" as const, drift: 0, orphan_edges: 0, id_number_unsynced: 0 };
+  const row = (Array.isArray(data) ? data[0] : data) as {
+    drift?: number; orphan_edges?: number; id_number_unsynced?: number;
+  } | null;
+  return {
+    state: "ok" as const,
+    drift: row?.drift ?? 0,
+    orphan_edges: row?.orphan_edges ?? 0,
+    id_number_unsynced: row?.id_number_unsynced ?? 0,
+  };
+}

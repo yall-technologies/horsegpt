@@ -1,0 +1,176 @@
+# Horse identity scenarios. Names in examples are made up.
+area: horses
+scenarios:
+  - id: H-01
+    case: Entry shows a barn name only ("Bear") and the registered name is unknown
+    signal: name not found in any registry name list; short (1-2 words); no reg number; entry or member source
+    method: name memory lookup (other names confirmed for this rider/owner), then rider's horse history at the same producer within match.barn_name_lookback_days, then owner's horses
+    score: barn name agreement is weak alone (common names); rider + same barn name + same producer history is strong; one candidate only raises it
+    action: auto-link if one candidate clears the line; otherwise suggest up to match.max_ai_suggestions_per_ask candidates to the rider
+    tags: name given_by_platform; link linked_inferred method=barn_name_memory
+    appeal: rider or owner taps Not this horse; not-a-match saved; barn name stays on the result as given
+    ai: "Entered as 'Bear'. We think that's Sun Dusted Bear (about 91% sure) - you rode him at this producer 4 times. Right?"
+    ask: "Is 'Bear' one of your horses? Pick or add the registered name."
+  - id: H-02
+    case: Placeholder instead of a horse ("Horse 1", "Horse 2", "TBA", "same", "N/A")
+    signal: raw value in lists.placeholder_words, or pattern "horse" + number, or blank on a required horse column
+    method: never create a horse; make an unknown horse slot on the result; try rider_only inference (R-02)
+    score: placeholder text adds no evidence; only other fields count
+    action: ask the rider; link only by R-02 rules
+    tags: horse_slot origin=given_by_platform value=placeholder
+    appeal: rider fills the horse; producer can correct the entry
+    ai: "The entry list says 'Horse 2', which isn't a horse name. Which horse did you ride?"
+  - id: H-03
+    case: Two horses written in one entry ("Bear or Crook", "Bear/Crook")
+    signal: lists.alternate_separators inside the horse field and both parts look like names
+    method: split into candidates; resolve with the run order, the draw, another source for the same run, or the rider's answer
+    score: each candidate scored alone; neither auto-links unless one has a hard key or a second source names it
+    action: suggest both; ask the rider which one ran
+    tags: raw kept; candidates linked_inferred with a shared choice group
+    appeal: rider picks; the other candidate gets not-a-match for that run only
+    ai: "The entry lists 'Bear or Crook'. Which one ran this time?"
+  - id: H-04
+    case: Registered name spelled differently (typo, punctuation, spacing)
+    signal: no exact match; jaro_winkler or edit_distance close to a registry name
+    method: normalize (drop punctuation, upper-case), compare with edit_distance, ocr_confusion and token_set; weigh by how common the name is
+    score: close name + same rider or owner or birth year is strong; close name alone is suggest only
+    action: auto-link at the line; store the spelling as an other name of the horse
+    tags: link linked_inferred method=name_close
+    appeal: owner can say Not this horse; reviewer sees both spellings
+    ai: "Listed as 'Dashin Fame', which we matched to DASHING FAME (one letter off, same rider). About 96% sure."
+  - id: H-05
+    case: Name cut at the registry length (AQHA 20, Jockey Club 18) in one source and full in another
+    signal: one name is a prefix of the other and its length equals a registry limit
+    method: truncation comparator, then birth year/sex/color/owner
+    score: truncation agreement counts like a close match; the full name wins as the shown name only if a registry gives it
+    action: link at the line; keep both forms as names
+    tags: method=truncation
+    appeal: owner corrects
+    ai: "The registry cuts names at 20 letters, so this is the same horse."
+  - id: H-06
+    case: Same registered name, different horses (reused names, different breeds or countries)
+    signal: two registry records share a clean name but differ in reg number, foal year, registry, or parents
+    method: never merge on name; require a second identity field (foal year, sire, dam, reg number, owner at date)
+    score: name agreement weight is near zero when the name exists more than once in the registry list
+    action: suggest only, with the distinguishing fields shown; a result goes to the horse whose rider/owner/date fit
+    tags: veto when reg numbers differ in the same registry
+    appeal: owner moves a result to the right horse
+    ai: "There are 3 horses named 'Lady Blue'. This result fits the 2019 mare owned by J. Doe (88%)."
+  - id: H-07
+    case: Horse changed its registered name
+    signal: registry shows a name history, or a source says "formerly", "fka", or results stop under one name and start under another with the same reg number
+    method: reg number exact; name history becomes dated name rows
+    score: hard key
+    action: link all results under both names to one horse; show the current name with "formerly ..."
+    tags: name rows valid_from/valid_to; given_by_registry
+    appeal: owner adds the name change proof if the registry isn't loaded
+    ai: "Raced as Quick Silver Echo until 2022, renamed Echo Me Quick."
+  - id: H-08
+    case: Barn name is known to us (member gave it) but a result shows only the registered name, or the other way round
+    signal: name memory has the pair confirmed
+    method: name memory exact on either name
+    score: confirmed pair is a hard key for that owner's horse in that region; still needs rider or owner or date fit
+    action: auto-link; show barn name and registered name together
+    tags: method=name_memory_confirmed
+    appeal: owner
+    ai: "Bear is the barn name for Sun Dusted Bear, which you told us on Dec 2."
+  - id: H-09
+    case: Registered name present but no sire, dam, breeder, owner or past owners linked
+    signal: horse record has registered name but empty pedigree/people fields
+    method: look up the registry record (exact name + foal year, or reg number); copy pedigree and breeder as given_by_registry; owners as dated history
+    score: exact registry hit with matching foal year or a second field
+    action: fill at the line; otherwise ask the owner to upload papers (the paper reader fills it)
+    tags: filled fields given_by_registry; link linked_exact or linked_inferred
+    appeal: owner flags with papers
+    ai: "We added sire, dam and breeder from the registry record for this horse."
+    ask: "Upload a photo of the papers and we'll fill the family tree."
+  - id: H-10
+    case: Horse is not registered (grade horse, ranch horse, lost papers)
+    signal: no registry hit after all name forms; member says unregistered
+    method: identity from member-given fields (description, markings, photos, microchip, brand, owner); never forced to a registry horse
+    score: links between results use rider + barn name + owner + region
+    action: create an unregistered horse record owned by the member; results link by rider-and-name rules
+    tags: registered=false given_by_member
+    appeal: if papers turn up later, merge with the registry record (owner confirms)
+    ai: "This horse isn't registered with a breed registry, so its record is built from what you and the results tell us."
+  - id: H-11
+    case: Dual or multi-registered horse (e.g. Paint and Quarter Horse papers, or Palomino color registry)
+    signal: two registry records with the same name/foal year/parents and different registries
+    method: compare parents + foal date + color/markings across registries
+    score: same parents + same foal date across registries is near certain
+    action: one horse, several registry ids; each registry fact keeps its registry label
+    tags: given_by_registry per registry
+    appeal: owner
+    ai: "Registered with two associations; both numbers are on file."
+  - id: H-12
+    case: Foreign horse (UELN passport, other country's registry)
+    signal: UELN 15 characters or foreign registry prefix; country code
+    method: UELN exact; name may be translated or have a country suffix (e.g. "(GER)")
+    score: hard key on UELN; name with country suffix stripped
+    action: link; show country of birth
+    tags: given_by_registry
+    appeal: owner
+    ai: "Imported horse; foreign passport number matched."
+  - id: H-13
+    case: Microchip, freeze brand, lip tattoo or EID given on one record
+    signal: id field present
+    method: exact on normalized id; type kept
+    score: hard key; two different verified chips is a veto unless a replacement record exists
+    action: link; fill missing ids across matched records
+    tags: linked_exact
+    appeal: owner shows vet record
+    ai: "Matched by microchip."
+  - id: H-14
+    case: Same horse ridden by several riders (catch rides, youth and parent)
+    signal: one horse name with different riders across results
+    method: horse identity from horse fields; riders are separate links with dates
+    score: different riders do not lower a horse match
+    action: link; show each rider's results on the horse page
+    tags: rider links dated
+    appeal: riders and owner
+    ai: "This horse has been shown by 3 riders this year."
+  - id: H-15
+    case: Horse sold mid-season
+    signal: owner of record changes; new owner name on later results
+    method: ownership is dated history (O-02); results keep the owner at the time
+    score: owner change alone never splits a horse
+    action: one horse; earnings by owner shown by date
+    tags: owner rows valid_from/valid_to
+    appeal: old or new owner corrects dates with a bill of sale or transfer
+    ai: "Owned by A until May 2026, then by B. These earnings were won under A."
+  - id: H-16
+    case: Horse died or retired, name later reused (registries allow reuse only under strict rules)
+    signal: registry record for a new foal with a name that belonged to a dead horse; foal years far apart
+    method: foal year and parents separate them
+    score: veto merge when foal years differ beyond a few years
+    action: separate horses; results attach by date
+    tags: none extra
+    appeal: owner
+    ai: "Two horses have carried this name; this result is from the newer one."
+  - id: H-17
+    case: Names with numbers and repeated base names ("Royal Dash 2", "Royal Dash Too")
+    signal: same base name, different trailing numeral or word-number
+    method: numerals and number words are significant; "2" and "Too/Two" compare as different unless a source says same
+    score: base match alone is a hint only
+    action: never merge on base name
+    tags: none
+    appeal: owner
+    ai: "Royal Dash 2 and Royal Dash are different horses."
+  - id: H-18
+    case: Horse named only in a social post, photo caption or video ("Bear and I won the 1D!")
+    signal: public post by a member or a page with a horse word and an event
+    method: post author = rider; event by date + venue/hashtag; horse by H-01 name memory
+    score: social is the lowest trust source; it can raise a suggestion, never auto-link alone
+    action: suggest to the rider; use as evidence for R-02
+    tags: given_by_public source=social, link suggested
+    appeal: rider
+    ai: "Your post from Saturday mentions Bear - shall we put him on that result?"
+  - id: H-19
+    case: Horse we've never seen (no registry, no member, no earlier result)
+    signal: no candidate above match.hint_min
+    method: create an unclaimed horse record from the given fields; every later source tries to match it
+    score: n/a
+    action: create; show "unclaimed - is this your horse?" to the rider and owner named
+    tags: given_by_platform; status=unclaimed
+    appeal: owner claims; duplicates merged later by normal rules
+    ai: "This is the first time we've seen this horse. Is it yours?"

@@ -14,6 +14,10 @@ export const manifest = {
   switches: [],
   emits: [],
   consumes: [],
+  ownedNodeTypes: ["person"],
+  consumedNodeTypes: ["crm_subscription_consent"],
+  emittedEvents: [],
+  graphPathways: ["admin_support", "crm_consent"],
   store: STORE["admin-support"],
   capabilities: [],
   panels: [

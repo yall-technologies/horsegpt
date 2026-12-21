@@ -1,0 +1,30 @@
+# Complete records: column parity across sources and asking people to fill what no source has.
+column_parity:
+  rule: The shared field list (records.fields) is the union of every source's columns for that entity kind.
+        Each source column maps to a shared field (records.field_sources). A new column seen in any source becomes
+        a proposed shared field for Admin to accept (one click), then every record of that kind shows it.
+  example: One entry platform gives venue street address and another only "Abilene Events Center". Once the two
+        event records match at or above match.public_fill_min, the address is copied to the shorter record as
+        linked data with its source, and the venue gets one place record shared by both.
+  never_drop: a column we can't map yet is kept raw (source extras) and listed on the Admin "unmapped columns" view
+fill_order:                   # where to look before asking a person
+  - other matched sources for the same record (linked fill)
+  - the parent record (event fills venue from its venue's place record; result fills class from the entry)
+  - official public sources (registry, sanctioning body, government geo, business registry)
+  - the AI web research tool, as a suggestion only, with link
+  - ask a person (below)
+ask_routing:                  # who gets the "help fill this" ask
+  horse identity: owner of record, then riders who claimed results on it
+  horse barn name: rider who entered it, owner
+  event venue/address/dates: the producer page, then members who entered it
+  producer contact: the producer, then the venue
+  result horse (rider-only result): the rider
+  person contact: the person (only their own), never third parties
+  business details: business page owner
+ask_rules:
+  - one card at a time, the most valuable missing field first (value = how many records and screens it unlocks)
+  - every ask is speakable (voice input) and offers our best guess with its source when we have one
+  - an answer from the right person is given_by_member/owner/producer and re-scores linked records right away
+  - asks respect do-not-contact and opt-in rules for texting
+completeness_score: each record shows how complete it is (fields filled / fields expected for its kind); Admin
+  sees the worst-filled fields per source, so pulls are improved where it matters most

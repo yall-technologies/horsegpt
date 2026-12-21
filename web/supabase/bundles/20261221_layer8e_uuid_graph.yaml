@@ -1,0 +1,15 @@
+bundle: 20261221_layer8e_uuid_graph
+apply_in_order:
+  - migrations/20261221001600_horsegpt_layer8e_ident.sql
+  - migrations/20261221001700_horsegpt_layer8e_graph_edges.sql
+  - migrations/20261221001800_horsegpt_layer8e_graph_rpcs.sql
+  - migrations/20261221001900_horsegpt_layer8e_pathways.sql
+  - migrations/20261221002000_horsegpt_layer8e_metafields.sql
+  - migrations/20261221002100_horsegpt_layer8e_health.sql
+undo_in_order:
+  - undo/UNDO_20261221002100_horsegpt_layer8e_health.sql
+  - undo/UNDO_20261221002000_horsegpt_layer8e_metafields.sql
+  - undo/UNDO_20261221001900_horsegpt_layer8e_pathways.sql
+  - undo/UNDO_20261221001800_horsegpt_layer8e_graph_rpcs.sql
+  - undo/UNDO_20261221001700_horsegpt_layer8e_graph_edges.sql
+  - undo/UNDO_20261221001600_horsegpt_layer8e_ident.sql

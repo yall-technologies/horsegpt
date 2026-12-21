@@ -1,0 +1,36 @@
+# The owner's ask, rewritten so any AI or builder can reuse it. Use it to extend this pack or audit a new source.
+title: Complete, matched, explained records across every source
+prompt: |
+  You are improving how HorseGPT matches and completes records from every source in the horse world and the wider
+  agriculture industry. Read .blueprint/matching/ (start with index.yaml and principles.yaml) before you begin.
+
+  Goal: every horse, person, business, event, class, venue, place, result, entry, product and animal has ONE record
+  that gathers every source, shows every field any source has (column parity), fills gaps from matched sources,
+  and asks the right person for what nobody has. Every value says where it came from (given by a member, owner,
+  producer, entry system, registry or public source) or how we made it (linked by an exact key, linked by our score,
+  suggested by the AI), with the date, method, percent and a plain reason.
+
+  Do this:
+  1. Zoom in: for the source or area in front of you, list every situation where records don't line up. Think past
+     the obvious: barn names, placeholders like "Horse 1", two horses in one entry, rider-only results, names cut to
+     registry length, spelling and OCR errors, name changes, reused names, the same name for different horses or
+     people, missing sire/dam/breeder/owners, dated ownership and shares, venues with name but no address, generic
+     venue names, co-sanctioned and multi-day events, ties, divisions, re-runs, corrections, repeated postings,
+     currencies, minors, shared phones, businesses in person fields, voice input mishearing, fake claims.
+  2. Zoom out: check the whole record graph - impossible timelines, over-merged and under-merged clusters, ripple
+     effects on earnings, standings and offspring records, and sources whose quality drifts. Then go beyond horses:
+     cattle and other livestock, official ear tags (840 EID), brands and brand inspections, premises ids, breed
+     registries, sale barns, youth livestock shows, farms as businesses and places, government ag data.
+  3. For every situation write one if/then rule with: case, detection signal, match method, how the score is built,
+     action by band (auto-link at or above the Admin Studio setting match.auto_link_min, starting 95%; otherwise tag,
+     show the percent and send to review), provenance tags, appeal and edit path, what the AI says, and what the app
+     asks a person when no source has it. Add it to the right scenarios/*.yaml file with a new id.
+  4. Research with real sources (registries, sanctioning bodies, entry systems, record-linkage and master-data
+     methods, provenance standards, genealogy merge practice, USDA and state rules). Cite links. Write UNKNOWN when
+     you can't find it, and put the question in research.yaml and in the owner's daily question batch with your pick.
+  5. Never break the laws in principles.yaml: nothing given is overwritten or deleted, no chaining merges,
+     placeholders never become records, money counted once, public facts always show, nothing hard-coded,
+     95% must be proven by audits.
+  6. Show the pathways as Mermaid flowcharts in flows.yaml and keep the Google Docs in step.
+  Output: updated .yaml files in the repo (no .md files), the Google Docs regenerated, the database-facing rules
+  handed to the record-merge work, and a short plain-words summary for the owner.

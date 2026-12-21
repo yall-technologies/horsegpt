@@ -1,0 +1,166 @@
+# Data pull operations: what breaks, how we see it, what happens. Area D. Fields reused - signal = detection,
+# method = response, score = severity, action = alert level, tags = what's recorded, appeal = who fixes, ai = owner-facing words.
+area: pipeline_operations
+scenarios:
+  - id: D-01
+    case: Login expired or the site wants a new sign-in or code
+    signal: login page or 401/403 instead of data; session cookie age past its normal life
+    method: stop that source; keep the last good data; ask the owner to sign in in its own tab (never type passwords)
+    score: error
+    action: board red + message; retry after sign-in
+    tags: load_runs status=failed error=login
+    appeal: owner signs in; the pull session resumes
+    ai: "The sign-in for {source} expired. Can you sign in again? Pulls are paused until then."
+  - id: D-02
+    case: Bot wall, CAPTCHA, or the site blocks our address
+    signal: challenge page, 403/429 pattern, empty bodies
+    method: back off; slow schedule; use the signed-in browser path where the owner allowed it; never try to defeat a CAPTCHA by tricks
+    score: error after two runs
+    action: blocked after the same error twice (BLOCKED row)
+    tags: error=blocked
+    appeal: owner decides next step
+    ai: "{source} is blocking automated reads. I paused it; here are the options."
+  - id: D-03
+    case: Site layout or API changed (parser reads nothing or the wrong thing)
+    signal: rows_seen falls to 0 or far below normal; required columns empty; fixture test still passes but live fails; match rate to existing records drops
+    method: quarantine the run; keep old data; open a fix with a new fixture and test
+    score: error
+    action: board red + message
+    tags: columns_seen diff; contract break
+    appeal: pull session fixes by pull request
+    ai: "{source} changed its pages, so today's pull read nothing. Old data is safe; a fix is being made."
+  - id: D-04
+    case: Zero rows when some were expected, or far fewer rows than normal
+    signal: rows_seen outside the normal range (alert_row_drop_pct)
+    method: check if the source really has none (off-season, no events) vs a break; compare with the source's own counts
+    score: warn if plausible, error if not
+    action: board amber/red
+    tags: quality result row_count
+    appeal: pull session
+    ai: "Fewer rows than usual from {source} - checking whether it's off-season or a break."
+  - id: D-05
+    case: Rows dropped silently (some pages or classes missing)
+    signal: page count lower than the site's own pager; event count vs the source's list; gaps in id ranges
+    method: re-pull missing pages; record which were missed
+    score: warn
+    action: board amber; retry
+    tags: pages expected vs read
+    appeal: pull session
+    ai: "Some pages of {source} were missed and are being pulled again."
+  - id: D-06
+    case: Rate limit or slow site
+    signal: 429, timeouts, rising response times
+    method: retry with growing waits up to pull_retry_max; spread schedule; never hammer
+    score: warn, error if it never finishes
+    action: board amber
+    tags: retry_count
+    appeal: none unless repeated
+    ai: n/a
+  - id: D-07
+    case: Partial load (run stopped halfway)
+    signal: load_run without finished_at, or rows written less than rows read
+    method: loads are add-only and idempotent (same fingerprint never added twice), so re-running is safe; finish or roll back the batch
+    score: error
+    action: re-run automatically once; blocked if it fails again
+    tags: status=failed partial
+    appeal: pull session
+    ai: n/a
+  - id: D-08
+    case: Duplicate rows (source repeats rows, or we loaded twice)
+    signal: fingerprint repeats above alert_duplicate_pct
+    method: flag with dup_reason; never delete; counts use one row
+    score: warn
+    action: board amber
+    tags: rows_duplicate
+    appeal: Admin
+    ai: n/a
+  - id: D-09
+    case: Columns added, removed or changed type (schema drift)
+    signal: columns_seen differs from the data contract
+    method: new columns kept raw and proposed as shared fields (gaps.yaml); missing required columns break the contract
+    score: warn for added, error for missing required
+    action: board; contract change by pull request
+    tags: contract diff
+    appeal: pull session + Admin accepts the new field
+    ai: "{source} added a column '{col}'. It's saved and waiting to be added to the shared field list."
+  - id: D-10
+    case: Time zones and dates (events posted in local time, servers in UTC, daylight saving)
+    signal: dates that shift by a day around midnight or DST; future dates
+    method: store event-local date + venue time zone; keep pulled_at in UTC; date_window when matching
+    score: warn
+    action: quality rule
+    tags: tz on event
+    appeal: pull session
+    ai: n/a
+  - id: D-11
+    case: Backfill needed (new source, missed weeks, fixed parser)
+    signal: gap in freshness or a new source
+    method: backfill in chunks of at most backfill_max_days, oldest first, same add-only load; mark backfill runs
+    score: info
+    action: board shows progress
+    tags: run kind=backfill
+    appeal: pull session
+    ai: "Backfilling {source} from 2019; 40% done."
+  - id: D-12
+    case: Source corrected or removed old data
+    signal: a row we have is now different or gone on the site
+    method: newer value becomes a revision; a gone row is marked "no longer on source" with the date, never deleted
+    score: info
+    action: survivorship re-runs; people affected notified when money or placings change
+    tags: revision
+    appeal: producer
+    ai: "{source} removed this result on Dec 20; we keep the record with that note."
+  - id: D-13
+    case: Data stale (source not refreshed past its window)
+    signal: freshness past warn/error window
+    method: retry; check schedule and runner health
+    score: warn then error
+    action: board
+    tags: freshness
+    appeal: pull session
+    ai: "{source} hasn't updated in 9 days."
+  - id: D-14
+    case: Runner down (the self-hosted machine is off, asleep, out of disk, or lost network)
+    signal: no load_runs for any source in 2 schedule periods; runner heartbeat missing
+    method: alert; runs resume and catch up when it's back (due-based scheduler)
+    score: error
+    action: board red + message
+    tags: heartbeat
+    appeal: owner (machine) or pull session
+    ai: "The machine that runs pulls hasn't checked in for 3 hours. Is it on?"
+  - id: D-15
+    case: Secret or key leaked, expired or rotated
+    signal: auth failures across sources sharing a key; gitleaks finding
+    method: stop affected jobs; rotate in 1Password and GitHub environment; never print the value
+    score: blocked
+    action: board + message + BLOCKED row
+    tags: error=secret
+    appeal: owner rotates
+    ai: "A key needs to be changed in 1Password; pulls using it are paused."
+  - id: D-16
+    case: Database write refused (permissions, guard, disk, lock)
+    signal: SQL error on load
+    method: no retry loop on guard refusals; destructive changes are never attempted (add-only)
+    score: error
+    action: blocked after twice
+    tags: error=db
+    appeal: pull session; owner only for approvals
+    ai: n/a
+  - id: D-17
+    case: Code change broke a pull
+    signal: failures start right after a commit; load_runs.git_commit points to it
+    method: revert the commit by pull request or fix forward with a failing test first
+    score: error
+    action: board + message
+    tags: git_commit
+    appeal: pull session
+    ai: n/a
+  - id: D-18
+    case: Terms of use or robots rules on a source
+    signal: robots or terms text
+    method: owner's Dec 19 decision stands (pull all horse and entry sites); the question sits on the Attorney list; it does not stop pulls
+    score: info
+    action: Attorney list row once per source
+    tags: attorney_list
+    appeal: owner
+    ai: n/a

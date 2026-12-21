@@ -1,0 +1,29 @@
+# Which value shows when matched sources disagree. Nothing is deleted: every value stays in field_values with
+# its source; the "best" value is picked per field by these rules (MDM survivorship), and the losers stay one tap away.
+order_of_rules:               # applied top to bottom until one value wins
+  - owner_lock: a verified owner's own entry wins for member-owned fields (barn name, photos, for-sale, notes)
+  - official_wins: for identity facts (registered name, reg number, sire, dam, breeder, foal date, color, sex) the
+      registry wins; for results the producer's official posting wins; for standings the sanctioning body wins
+  - public_record_shows: a public-source fact always shows beside a member value if they differ (L11), labelled
+  - trust_rank: settings.source_trust for the field family
+  - most_recent: newer valid value wins for things that change (address, phone, owner, name after a change)
+  - most_complete: the fuller value wins when one contains the other ("Abilene, TX" < full street address + ZIP)
+  - most_frequent: when equal trust, the value most sources agree on
+  - review: still tied -> show both, mark "sources disagree", send to review
+field_families:
+  identity: [registered_name, reg_number, registry, sire, dam, breeder, foal_date, sex, color, markings]
+  member_owned: [barn_name, photos, notes, for_sale, visibility]
+  dated_history: [owner, rider, trainer, name, address, producer_of_event, venue_name]
+  results: [placing, time, penalty, payout, points, class, go_round, status]
+  venue: [venue_name, street, city, state, zip, point, arenas, stalls, rv, website, phone]
+  contact: [phone, email, website, social]
+conflict_display: A "Sources disagree" chip with each value, its source, date and percent; the AI explains the
+  difference in one sentence and asks the person most likely to know.
+never:
+  - never average two numbers from two sources (times, money); pick one by the rules and keep both
+  - never let an AI suggestion win over any given value
+  - never let a later scrape overwrite a member's confirmed answer; it becomes a disagreement instead
+live_names:                   # how these map to the live records layer (yalls-backend schema records, PR 28)
+  records.pick_rules.then_by: {most_trusted: trust_rank, most_sources: most_frequent, most_recent: most_recent, longest: most_complete}
+  records.settings: {place_auto_link_min: match.auto_link_min, place_review_min: match.hint_min}
+  to_add: [owner_lock, official_wins, public_record_shows]

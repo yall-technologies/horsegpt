@@ -1332,6 +1332,15 @@
    "decision_note",
    "created_at"
   ],
+  "event_dlq": [
+   "dlq_uuid",
+   "seq",
+   "dedupe_key",
+   "payload",
+   "error",
+   "status",
+   "created_at"
+  ],
   "event_extras": [
    "id",
    "event_id",
@@ -1707,10 +1716,35 @@
    "reviewed_at",
    "created_at"
   ],
+  "field_definitions": [
+   "id",
+   "target_entity_type",
+   "scope_org_uuid",
+   "field_key",
+   "label",
+   "field_type",
+   "validation_regex",
+   "options_json",
+   "visibility_scope",
+   "required_for_entry",
+   "searchable",
+   "active",
+   "created_at"
+  ],
   "field_privacy": [
    "user_id",
    "field",
    "audience",
+   "updated_at"
+  ],
+  "field_values": [
+   "id",
+   "entity_uuid",
+   "field_id",
+   "value_text",
+   "value_json",
+   "verified",
+   "source_doc_uuid",
    "updated_at"
   ],
   "follows": [
@@ -1801,6 +1835,38 @@
    "about",
    "copied_from",
    "copied_from_name"
+  ],
+  "graph_edges": [
+   "edge_uuid",
+   "from_uuid",
+   "from_type",
+   "relation_type",
+   "to_uuid",
+   "to_type",
+   "valid_from",
+   "valid_to",
+   "confidence_score",
+   "provenance_kind",
+   "source_doc_uuid",
+   "visibility_scope",
+   "is_active",
+   "metadata",
+   "created_at"
+  ],
+  "graph_pathways": [
+   "pathway_uuid",
+   "pathway_key",
+   "source_app",
+   "source_event",
+   "source_node_type",
+   "target_app",
+   "target_node_type",
+   "relation_type",
+   "enabled",
+   "min_confidence",
+   "privacy_gate",
+   "description",
+   "updated_at"
   ],
   "group_members": [
    "group_id",
@@ -3828,6 +3894,16 @@
    "expires_at",
    "revoked_at"
   ],
+  "sharing_ledger": [
+   "share_uuid",
+   "grantor_uuid",
+   "grantee_uuid",
+   "subject_uuid",
+   "scope",
+   "status",
+   "created_at",
+   "revoked_at"
+  ],
   "show_day_plans": [
    "id",
    "owner_id",
@@ -4181,6 +4257,16 @@
    "accepted_at",
    "removed_at"
   ],
+  "things": [
+   "thing_uuid",
+   "entity_type",
+   "claim_status",
+   "owner_user_id",
+   "is_minor",
+   "home_table",
+   "home_key",
+   "created_at"
+  ],
   "time_entries": [
    "id",
    "barn_id",
@@ -4450,6 +4536,14 @@
    "target_key",
    "status",
    "updated_at"
+  ],
+  "uuid_redirects": [
+   "old_uuid",
+   "canonical_uuid",
+   "action",
+   "snapshot",
+   "actor_uuid",
+   "created_at"
   ],
   "venue_map_pins": [
    "id",
@@ -10234,6 +10328,48 @@
     "type": "boolean"
    }
   ],
+  "field_definition_save": [
+   {
+    "args": [
+     "p_entity",
+     "p_key",
+     "p_label",
+     "p_type",
+     "p_scope",
+     "p_org",
+     "p_reason"
+    ],
+    "required": [
+     "p_entity",
+     "p_key",
+     "p_label",
+     "p_type",
+     "p_scope",
+     "p_org",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "field_value_save": [
+   {
+    "args": [
+     "p_entity",
+     "p_field",
+     "p_value",
+     "p_reason"
+    ],
+    "required": [
+     "p_entity",
+     "p_field",
+     "p_value",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "field_visible": [
    {
     "args": [
@@ -10402,6 +10538,170 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "graph_claim_invite": [
+   {
+    "args": [
+     "p_entity"
+    ],
+    "required": [
+     "p_entity"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "graph_health_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "tables_missing_uuid",
+     "orphan_edges",
+     "id_number_unsynced",
+     "stale_tables",
+     "drift"
+    ]
+   }
+  ],
+  "graph_merge_uuid": [
+   {
+    "args": [
+     "p_old",
+     "p_canonical",
+     "p_reason"
+    ],
+    "required": [
+     "p_old",
+     "p_canonical",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "graph_replay_dlq": [
+   {
+    "args": [
+     "p_id",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "graph_resolve_uuid": [
+   {
+    "args": [
+     "p_uuid"
+    ],
+    "required": [
+     "p_uuid"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "graph_revoke_share": [
+   {
+    "args": [
+     "p_share",
+     "p_reason"
+    ],
+    "required": [
+     "p_share",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "graph_toggle_pathway": [
+   {
+    "args": [
+     "p_key",
+     "p_enabled",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_enabled",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "graph_traverse": [
+   {
+    "args": [
+     "p_start",
+     "p_relation",
+     "p_cursor",
+     "p_limit"
+    ],
+    "required": [
+     "p_start",
+     "p_relation",
+     "p_cursor",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "edge_uuid",
+     "from_uuid",
+     "to_uuid",
+     "relation_type",
+     "hop"
+    ]
+   }
+  ],
+  "graph_undo_redirect": [
+   {
+    "args": [
+     "p_old",
+     "p_reason"
+    ],
+    "required": [
+     "p_old",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "graph_upsert_temporal_edge": [
+   {
+    "args": [
+     "p_from",
+     "p_from_type",
+     "p_relation",
+     "p_to",
+     "p_to_type",
+     "p_provenance",
+     "p_visibility",
+     "p_confidence"
+    ],
+    "required": [
+     "p_from",
+     "p_from_type",
+     "p_relation",
+     "p_to",
+     "p_to_type",
+     "p_provenance",
+     "p_visibility",
+     "p_confidence"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "group_admin": [

@@ -1,0 +1,43 @@
+# How every value and link says where it came from. Shape follows W3C PROV-O: Entity (the value or record),
+# Activity (the pull, load, match, review), Agent (member, producer, registry, our matcher, the AI, a reviewer).
+origin_kinds:                 # the "given or linked" tag Kinnon asked for; one per value
+  given_by_member:      {plain: "Given by a member", who: member id, examples: [barn name typed on My Horses, uploaded papers]}
+  given_by_owner:       {plain: "Given by the owner", who: verified owner of the record}
+  given_by_producer:    {plain: "Given by the producer", who: producer page id, examples: [results, entries, venue on flyer]}
+  given_by_platform:    {plain: "From an entry system", who: source id (e.g. an entry platform), examples: [entry list, draw]}
+  given_by_registry:    {plain: "From the registry", who: registry source id, examples: [registered name, reg number, sire, dam, breeder]}
+  given_by_public:      {plain: "Public record", who: source id + link, examples: [news, government roster, business listing]}
+  linked_exact:         {plain: "Linked by an exact match", who: matcher, examples: [same reg number, same EID tag, same verified phone]}
+  linked_inferred:      {plain: "Linked by our match score", who: matcher + rule id, examples: [name + rider + date + venue score]}
+  suggested_ai:         {plain: "Suggested by the AI", who: AI preset + model, note: never auto-linked on AI alone}
+  confirmed_member:     {plain: "Confirmed by a member", who: member id, note: raises a suggestion to confirmed}
+  confirmed_reviewer:   {plain: "Confirmed by a reviewer", who: reviewer id}
+  disputed:             {plain: "Disputed", who: person who appealed, note: shown with both sides until decided}
+  derived:              {plain: "Worked out from other facts", who: rule id, examples: [age from foal date, earnings total]}
+required_on_every_value:
+  - source_id             # pipeline.sources row
+  - source_record_ref     # the row or page in that source (URL, raw table + key)
+  - origin_kind           # from origin_kinds
+  - pulled_at             # when we read it
+  - valid_from / valid_to # dated truth where it applies (owner, name, address)
+  - method                # methods.yaml name, e.g. reg_number_exact, barn_name_memory
+  - rule_id               # scenario id that fired, e.g. H-03
+  - score                 # 0..1, null for given data
+  - evidence              # list of {field, ours, theirs, agreement level, weight}
+  - reason_text           # one plain sentence a member can read
+  - actor                 # agent: matcher version, AI preset, member or reviewer id
+  - link_id               # so one tap undoes exactly this link
+prov_mapping:               # for export and audits
+  value_or_record: prov:Entity
+  pull_load_match_review: prov:Activity
+  member_producer_registry_matcher_ai_reviewer: prov:Agent
+  copied_from_other_source: prov:wasDerivedFrom
+  made_by_activity: prov:wasGeneratedBy
+  belongs_to_agent: prov:wasAttributedTo
+  activity_used_input: prov:used
+  replaced_value: prov:wasRevisionOf
+  where_quoted: prov:hadPrimarySource
+display:
+  badge: small label beside any value that is not given by the record's owner, e.g. "Public record - NBHA results, read Dec 19"
+  tap: opens "Where this came from" - source, date, method, percent, reason, and buttons Confirm / Not right / Edit
+  colors: use Quiet Barn tokens only; inferred values get the muted gold dot, disputed the outline style; no new colors

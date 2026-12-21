@@ -1,0 +1,28 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: feat/day1-layer8e-uuid-graph
+roadmap_item: S-3-01-01
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Layer 8E uuid_graph_guard.py and matching_pack_check.py wired in a new unlocked workflow
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: playbooks unchanged; uuid-graph-guard.yml added without editing gate.sh
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: feat/day1-layer8e-uuid-graph
+    - kind: gate_log
+      ref: lock.yaml hashes unchanged
+  NP-4:
+    status: missing
+  NP-5:
+    status: missing

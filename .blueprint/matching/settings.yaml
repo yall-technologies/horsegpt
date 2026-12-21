@@ -1,0 +1,57 @@
+# Every number and switch the matching rules use. Seed rows for pipeline.settings (yalls-backend) and the
+# Admin Studio "Matching" screen. Values are starting points; Admin Studio edits are logged with who and why.
+settings:
+  match.auto_link_min:        {value: 0.95, kind: share, note: "Owner's line. At or above: link automatically, tagged inferred, still appealable."}
+  match.suggest_min:          {value: 0.80, kind: share, note: "Show as a suggestion to the people it touches and put on the review list."}
+  match.hint_min:             {value: 0.60, kind: share, note: "Keep as a quiet hint for reviewers and the AI only; never shown as a link."}
+  match.reopen_delta:         {value: 0.10, kind: share, note: "New evidence must raise a rejected pair by this much to be suggested again."}
+  match.public_fill_min:      {value: 0.95, kind: share, note: "Copying a field (e.g. venue address) from one source to another needs this score on the record match."}
+  match.cluster_min_pair:     {value: 0.80, kind: share, note: "Every pair inside a merged cluster must score at least this (no chaining)."}
+  match.audit_sample_weekly:  {value: 200, kind: count, note: "Auto-links sampled each week for a human check to prove the 95% is real."}
+  match.audit_alarm_precision: {value: 0.95, kind: share, note: "If the audited share right falls below this, raise auto_link_min by 0.01 and alert Admin."}
+  match.date_window_days:     {value: 3, kind: days, note: "Dates this close count as the same event day (late posting, time zones)."}
+  match.event_span_days:      {value: 10, kind: days, note: "Longest normal multi-day event; longer needs a series record."}
+  match.venue_radius_km:      {value: 1.5, kind: km, note: "Two geocoded venue points this close can be the same place."}
+  match.same_city_radius_km:  {value: 25, kind: km, note: "Fallback when only city and state are known."}
+  match.barn_name_lookback_days: {value: 540, kind: days, note: "How far back a rider's horse history is used to resolve a barn name."}
+  match.jw_name_min:          {value: 0.92, kind: share, note: "Jaro-Winkler level that counts as a close name match."}
+  match.edit_distance_max:    {value: 2, kind: count, note: "Typos allowed in names of 8+ letters (1 for shorter)."}
+  match.horse_age_min_compete: {value: 2, kind: years, note: "Below this age a performance result is a red flag (futurities excepted by class)."}
+  match.dam_min_age_at_foaling: {value: 2, kind: years, note: "Veto below this."}
+  match.sire_min_age_at_cover: {value: 1, kind: years, note: "Veto below this."}
+  match.max_ai_suggestions_per_ask: {value: 3, kind: count, note: "How many candidates the app shows in one 'Is this your horse?' card."}
+  match.review_due_hours:     {value: 72, kind: hours, note: "Target to clear a suggestion; older ones go to the top of the list."}
+  match.suggested_public:     {value: on, kind: switch, note: "SETTLED Dec 19 (owner). Suggested links show publicly, labelled suggested with the percent."}
+  match.named_person_first:   {value: on, kind: switch, note: "SETTLED Dec 19. The rider/owner/producer named answers first; after match.review_due_hours it goes to Admin review."}
+  match.social_max_score:     {value: 0.94, kind: share, note: "SETTLED Dec 19. Social posts are lowest-trust evidence and can never auto-link alone (capped under the line)."}
+  match.cold_start_pairs:     {value: 500, kind: count, note: "SETTLED Dec 19. Until this many reviewed pairs per kind, auto-link only on hard keys."}
+  match.auto_link_min_by_kind: {value: {}, kind: map, note: "SETTLED Dec 19. One line (match.auto_link_min) for all kinds; per-kind overrides possible here, empty by default."}
+  match.weights_learning:     {value: on, kind: switch, note: "Re-estimate m/u weights nightly from reviewed pairs."}
+  match.ai_explain:           {value: on, kind: switch, note: "AI shows 'why we think so' on linked data."}
+  health.data_completeness_min: {value: 0.80, kind: share, note: "Share of expected fields filled per record kind before the data tile goes amber."}
+  health.ai_eval_pass_min:    {value: 0.95, kind: share, note: "AI eval set must pass at this rate before a prompt/model/rule change merges."}
+  health.ai_sourced_min:      {value: 0.90, kind: share, note: "Share of records answers that cite a source."}
+  health.site_slo:            {value: 0.999, kind: share, note: "Monthly share of good requests; the rest is the error budget."}
+  health.vitals_lcp_ms:       {value: 2500, kind: ms, note: "Largest paint at p75 on real phones."}
+  health.vitals_inp_ms:       {value: 200, kind: ms, note: "Tap response at p75."}
+  health.vitals_cls:          {value: 0.1, kind: score, note: "Layout shift at p75."}
+  health.ci_minutes_max:      {value: 20, kind: minutes, note: "CI run time before the build tile goes amber."}
+  health.change_failure_max:  {value: 0.15, kind: share, note: "Changes that need a fix or rollback."}
+  public_record.owner_hide_allowed: {value: off, kind: switch, note: "Existing owner rule, starts off."}
+lists:                        # database lists, edited in Admin Studio
+  placeholder_words: ["horse 1", "horse 2", "horse #", "tba", "tbd", "tbn", "htbn", "to be named", "unknown",
+    "n/a", "na", "none", "same", "same horse", "?", "-", "--", "x", "no horse", "open", "my horse", "mare", "gelding",
+    "stud", "colt", "filly", "sorrel", "bay", "grey", "gray", "test", "sub", "substitute"]
+  alternate_separators: [" or ", " / ", " aka ", " a.k.a. ", " fka ", " formerly ", " (", " - "]
+  name_suffix_words: ["jr", "sr", "ii", "iii", "iv"]
+  horse_stop_words: ["the", "a", "an"]
+  business_suffix_words: ["llc", "inc", "co", "ltd", "lp", "llp", "ranch", "farms", "farm", "quarter horses",
+    "performance horses", "equine", "stables", "stable", "cattle co"]
+  venue_type_words: ["arena", "events center", "event center", "expo center", "expo", "fairgrounds", "coliseum",
+    "equestrian center", "ag center", "agriculture center", "rodeo grounds", "civic center", "livestock pavilion"]
+  nickname_pairs_source: "open nickname lists (e.g. carltonnorthern/nicknames, CSV) loaded as a DB list, plus confirmed pairs from members"
+source_trust:                 # default rank per field family; survivorship.yaml uses it; Admin Studio edits per source
+  identity:   [registry, member_owner_verified, producer_official, entry_platform, aggregator, member_other, scraped_social, ai_inferred]
+  results:    [producer_official, sanctioning_body, entry_platform, aggregator, member_upload, ai_inferred]
+  venue:      [venue_owner, government_geo, producer_official, entry_platform, aggregator, member, ai_inferred]
+  contact:    [person_self_verified, business_self, producer, entry_platform, public_listing, ai_inferred]

@@ -1,0 +1,56 @@
+# The laws of matching. Builders and the AI follow these in every app. Owner's words win over this file.
+laws:
+  - id: L1
+    rule: Never overwrite or delete what a source gave us. Every value is kept with its source; matching adds links
+          and a chosen "best" value on top. Undo always works.
+  - id: L2
+    rule: Every value and every link carries provenance (provenance.yaml) - who gave it (member, producer, entry
+          platform, registry, public source) or how we made it (linked by an exact key, inferred by score, suggested
+          by the AI), when, with what method, score and reason.
+  - id: L3
+    rule: Auto-link only at or above match.auto_link_min (starts 0.95, Admin Studio setting). Below it, the link is
+          tagged "suggested", shown with its percent, and sent to the review list and to the people it touches.
+  - id: L4
+    rule: 95% must mean 95%. Scores are calibrated against reviewed samples (confidence.yaml calibration). If the
+          audit shows auto-links are right less often than the line says, the line or the weights move, logged.
+  - id: L5
+    rule: Hard vetoes beat any score (confidence.yaml vetoes) - e.g. two different registration numbers in the same
+          registry, a horse in two states on the same day, a foal older than its dam.
+  - id: L6
+    rule: Not-a-match is remembered. Once a person or reviewer says two records differ, the pair is never suggested
+          again unless new evidence raises the score by match.reopen_delta, and the reason is shown.
+  - id: L7
+    rule: No chaining. A matches B and B matches C does not merge A and C unless A-C also clears the line or every
+          pair in the cluster is consistent (confidence.yaml clusters).
+  - id: L8
+    rule: Placeholders are never entities. "Horse 1", "TBA", "N/A", "same", "unknown" become an unknown slot on the
+          result, never a horse or person record.
+  - id: L9
+    rule: Fill, don't guess silently. When a field is missing in one source and present in another matched source,
+          copy it across as linked data with its source. When no source has it, show the empty field in the app
+          with a "help fill this" ask to the right person (gaps.yaml).
+  - id: L10
+    rule: Column parity. The shared field list is the union of every source's columns. If one entry platform has a
+          column the others lack, every record gets that field (empty until filled or linked).
+  - id: L11
+    rule: Public record facts always show (owner's Dec 19 rule). Owners can claim, add a note, flag with proof or ask
+          for a re-match - not hide. Member-added facts follow the owner's visibility setting.
+  - id: L12
+    rule: The AI never states a guessed link as fact. It says what was given, what we linked, how sure we are, and
+          offers one tap to confirm or fix (ai-explain.yaml).
+  - id: L13
+    rule: Every person can appeal. Anyone named on a record can dispute a link or value; the owner of a record can
+          edit member-given fields; public facts are disputed with proof, never silently changed.
+  - id: L14
+    rule: Learn from every answer. Confirmations, rejections and edits feed the name memory, the weights and the
+          not-a-match list (review.yaml learning).
+  - id: L15
+    rule: Owner's standing rules still apply - minors (under-13 claims confirmed by the linked parent), lockbox data
+          (payments, IDs) never used as a public match key or shown, DMs never used for matching or training.
+  - id: L16
+    rule: Nothing hard-coded. Thresholds, weights, source trust, placeholder words, nickname lists and stop words are
+          database lists and settings edited in Admin Studio, logged.
+  - id: L17
+    rule: Same money once. A run, a payout or a point is counted once however many sources repeat it (fingerprint).
+  - id: L18
+    rule: Dated truth. Owner, rider, name, address and producer are histories with dates, never one overwritten field.

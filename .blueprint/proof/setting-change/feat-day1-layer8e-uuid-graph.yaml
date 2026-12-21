@@ -1,0 +1,21 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: feat/day1-layer8e-uuid-graph
+roadmap_item: S-3-01-01
+steps:
+  ST-1:
+    status: done
+    evidence:
+    - kind: commit
+      ref: feat/day1-layer8e-uuid-graph
+    - kind: gate_log
+      ref: policy_check.py includes graph_max_hops, graph_page_size, graph_health_alert_drift, graph_claim_invite_hours, graph_layer_on
+  ST-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: deadends/check.py setting-no-editor = 0; SettingsPage edits system_settings
+  ST-4:
+    status: missing

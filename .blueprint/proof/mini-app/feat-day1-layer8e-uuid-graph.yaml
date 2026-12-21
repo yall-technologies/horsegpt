@@ -1,0 +1,59 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: feat/day1-layer8e-uuid-graph
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: started from origin/main 4b67fdaf88b9cd318ec96fcf024f9057db72e39e
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: catalog.ts unchanged; graph contract added to existing mini-app manifests
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Stage 1B Layer 8E EntityChip, DynamicFields, EntityShell, pathway switchboard
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: feat/day1-layer8e-uuid-graph
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: new files stay under 300 lines; core UI doors unchanged
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: graph_max_hops, graph_page_size, graph_health_alert_drift, graph_claim_invite_hours in system_settings
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: /studio/pathways, /studio/dlq, /studio/fields, EntityShell on account horse business entry
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: unit tests cover entity types, chip roles, and manifest graph fields
+  MA-9:
+    status: missing
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221002100_horsegpt_layer8e_health.sql
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

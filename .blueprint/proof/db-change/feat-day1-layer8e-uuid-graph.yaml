@@ -1,0 +1,36 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: feat/day1-layer8e-uuid-graph
+roadmap_item: S-3-01-01
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Stage 1B Layer 8E universal UUID ontology, typed edge graph, metafields
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221001600_horsegpt_layer8e_ident.sql
+    - kind: gate_log
+      ref: add-only Layer 8E migrations with UUID keys, forced RLS, and paired undo files
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: rls_layer8e.mjs and local Postgres 16 migration apply green
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: bundle web/supabase/bundles/20261221_layer8e_uuid_graph.yaml
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Admin Studio pathways, DLQ, fields, and founder graph health wired
+  DB-6:
+    status: missing

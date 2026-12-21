@@ -1,0 +1,93 @@
+# Agriculture beyond horses: cattle and other livestock, brands, official ids, registries, farms, government data.
+area: agriculture
+scenarios:
+  - id: A-01
+    case: Cattle or bison with an official EID tag (840 RFID, required on certain interstate moves under the USDA traceability rule in force since Nov 5, 2024)
+    signal: 15-digit number starting 840
+    method: eid exact; tag replacement records link old and new tags
+    score: hard key; two different verified tags is a veto without a replacement record
+    action: link animal records across sale barn, vet (CVI) and registry data
+    tags: given_by_public or given_by_member
+    appeal: owner
+    ai: "Matched by official ear tag."
+  - id: A-02
+    case: Visual tag, herd number or management tag only
+    signal: short tag number; same herd
+    method: tag + herd/premises + birth year + sex; never across herds
+    score: herd-scoped key
+    action: link within herd only
+    tags: linked_inferred
+    appeal: owner
+    ai: "Matched by herd tag within your herd."
+  - id: A-03
+    case: Premises id (PIN) or location id (LID) on records
+    signal: 7-character PIN or state LID
+    method: exact; links animals to a place
+    score: hard key for place
+    action: link to place record
+    tags: given_by_public
+    appeal: owner
+    ai: "Same premises id."
+  - id: A-04
+    case: Livestock brand (recorded brand in a state brand book) on a horse or cow
+    signal: brand description or image; brand owner; state
+    method: brand + state + position (hip, shoulder) to the brand book record; brand owner is evidence of ownership, not a horse id alone
+    score: brand + description + owner name strong; brand alone shared by a herd
+    action: link brand owner; use brand inspection certificates as dated ownership proof
+    tags: given_by_public
+    appeal: brand owner
+    ai: "Carries the Bar D brand recorded in Montana to Doe Ranch."
+  - id: A-05
+    case: Brand inspection or certificate of veterinary inspection (CVI) or Coggins (EIA) test record
+    signal: uploaded or pulled document with animal description and owner
+    method: document reader; animal by id or description; owner by name/address
+    score: document with id is strong; description only suggest
+    action: link as dated proof (ownership, travel, health status); health details follow the Horse Health privacy rules
+    tags: given_by_member or given_by_public
+    appeal: owner
+    ai: "Coggins on file, tested March 2026."
+  - id: A-06
+    case: Breed registry for cattle, sheep, goats, pigs (reg numbers, EPDs, pedigrees)
+    signal: registry prefix and number
+    method: same registry rules as horses (H-06/H-07, O-04)
+    score: reg number hard key within the registry
+    action: link; pedigree and performance data given_by_registry
+    tags: given_by_registry
+    appeal: owner
+    ai: "Registered Angus; data from the breed registry."
+  - id: A-07
+    case: Sale barn or auction results (lot numbers, buyer, price, head count)
+    signal: sale result rows
+    method: lot -> animal by id or description; buyer/seller by person/business rules
+    score: id strong; description weak
+    action: link sale to animals and people; ownership dated at sale date
+    tags: given_by_public
+    appeal: buyer or seller
+    ai: "Sold at the Dec 2 sale for $4,250."
+  - id: A-08
+    case: Youth livestock shows (4-H, FFA), county and state fairs
+    signal: exhibitor + animal + class
+    method: people rules (minors) + animal rules
+    score: unchanged
+    action: link; minor rules apply
+    tags: given_by_producer
+    appeal: parent
+    ai: "Grand champion market steer, county fair."
+  - id: A-09
+    case: Farm or ranch as a business and a place
+    signal: ranch name, address, brand, premises id
+    method: business rules + place rules; brand and PIN are strong keys
+    score: PIN hard key
+    action: one business with one or more places
+    tags: linked_exact / linked_inferred
+    appeal: ranch owner
+    ai: "Doe Ranch has two places: home place and summer pasture."
+  - id: A-10
+    case: Government and open ag data (USDA NASS county stats, FIPS codes, weather, drought)
+    signal: county or state on a place
+    method: join by FIPS code
+    score: exact
+    action: derived context on places and events
+    tags: given_by_public
+    appeal: n/a
+    ai: "Taylor County is in moderate drought this week."
