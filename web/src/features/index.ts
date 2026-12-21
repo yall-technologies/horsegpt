@@ -21,10 +21,16 @@ import { manifest as messages } from "./messages";
 import { manifest as money } from "./money";
 import { manifest as my_horses } from "./my-horses";
 import { manifest as plans_billing } from "./plans-billing";
+import { manifest as posttime } from "./posttime";
+import { manifest as prodesk } from "./prodesk";
 import { manifest as producer_office } from "./producer-office";
 import { manifest as racing_fan } from "./racing-fan";
 import { manifest as results_standings } from "./results-standings";
+import { manifest as ridelog } from "./ridelog";
+import { manifest as rideout } from "./rideout";
 import { manifest as riding_training } from "./riding-training";
+import { manifest as runclock } from "./runclock";
+import { manifest as showoffice } from "./showoffice";
 import { manifest as social_feed } from "./social-feed";
 import { manifest as test_tooling } from "./test-tooling";
 import { manifest as today_reminders } from "./today-reminders";
@@ -54,10 +60,16 @@ export const APPS: readonly AppManifest[] = [
   money,
   my_horses,
   plans_billing,
+  posttime,
+  prodesk,
   producer_office,
   racing_fan,
   results_standings,
+  ridelog,
+  rideout,
   riding_training,
+  runclock,
+  showoffice,
   social_feed,
   test_tooling,
   today_reminders,

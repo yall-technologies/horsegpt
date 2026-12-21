@@ -34,6 +34,12 @@ DESCRIPTION: dict[str, str] = {
     "app-shell": "The menu, dock and top bar every app sits in.",
     "core": "Shared code every app uses.",
     "test-tooling": "Automated tests and local test setup.",
+    "showoffice": "Free producer office for flyers, draws, gate check-in, timing, and payouts.",
+    "runclock": "Time practice runs and splits on the phone.",
+    "ridelog": "Log training rides and drills for every horse.",
+    "posttime": "Free race picks for fun and points. No real-money bets.",
+    "rideout": "Trail rides with a simple GPS track.",
+    "prodesk": "Client desk for vets, farriers, trainers, and haulers.",
 }
 
 # 13+ apps a linked parent may turn on for an under-13 (settled minor rules: under-13 only with a parent linked;
