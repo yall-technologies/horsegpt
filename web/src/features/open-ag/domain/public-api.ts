@@ -9,5 +9,11 @@ export function connectionJoin(code: string, circles: readonly { connection_code
 }
 
 export function persistVerifiedFind(verified: boolean, sourceUrl: string) {
-  return verified && sourceUrl.startsWith("https://");
+  if (!verified) return false;
+  try {
+    const parsed = new URL(sourceUrl);
+    return parsed.protocol === "https:" && Boolean(parsed.hostname);
+  } catch {
+    return false;
+  }
 }
