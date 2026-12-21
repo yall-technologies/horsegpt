@@ -1,0 +1,28 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: cursor/three-way-fetch-main-2f66
+roadmap_item: S-3-01-01
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: SYNC-1 three-way match must read current origin/main after a merge
+  DB-2:
+    status: na
+    why: the PR has no database change file
+  DB-3:
+    status: na
+    why: the PR has no database change file
+  DB-4:
+    status: na
+    why: the PR has no database change file
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: three-way match fetches origin/main before comparing live
+  DB-6:
+    status: missing
