@@ -6,7 +6,7 @@ export const manifest = {
   name: "RanchSky",
   status: "rebuilt",
   owns: ["ranchsky_notes"],
-  reads: ["animals", "lane3_hydrate_on_claim", "graph_upsert_temporal_edge", "things", "graph_edges"],
+  reads: ["animals", "homestead_places", "lane3_hydrate_on_claim", "graph_upsert_temporal_edge", "things", "graph_edges"],
   routes: ["/weather"],
   aiTools: [{ name: "graph_read", risk: "read" }],
   switches: [],

@@ -15,16 +15,17 @@ export async function loadHome(): Promise<HomeData> {
   const sb = await supabaseServer();
   const [animals, rows, edges] = await Promise.all([
     sb.from("animals").select("id, name, barn_name, claim_status").eq("owner_id", me.userId).order("created_at", { ascending: false }).limit(LIST.rows),
-    sb.from("safehaven_cases").select("id, title, status, created_at").eq("owner_id", me.userId).order("created_at", { ascending: false }).limit(LIST.rows),
+    sb.from("safehaven_cases").select("id, title, status, animal_id, created_at").eq("owner_id", me.userId).order("created_at", { ascending: false }).limit(LIST.rows),
     sb.from("graph_edges").select("edge_uuid").limit(LIST.rows),
   ]);
   
   const firstHorse = ((animals.data ?? []) as { id: string; name: string; barn_name: string | null; claim_status?: string }[])[0];
-  const list = ((rows.data ?? []) as Record<string, string | number | null>[]).map((r) => ({
+  const cases = (rows.data ?? []) as { id: string; title: string | null; status: string | null; animal_id: string | null }[];
+  const list = cases.map((r) => ({
     id: String(r.id),
     label: [r.title, r.status].filter((v) => v !== null && v !== undefined && v !== "").join(" · "),
   }));
-  const entityId = firstHorse?.id ?? list[0]?.id ?? "";
+  const entityId = firstHorse?.id ?? cases[0]?.animal_id ?? "";
   return {
     animalUuid: entityId,
     title: firstHorse?.barn_name || firstHorse?.name || list[0]?.label || "Nothing filed yet",

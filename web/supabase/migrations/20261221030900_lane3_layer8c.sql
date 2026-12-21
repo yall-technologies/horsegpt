@@ -116,16 +116,18 @@ begin
     if exists (
       select 1 from ident.things t
        where t.thing_uuid = p_animal
-         and t.claim_status = 'claimed'
+         and t.claim_status in ('claimed', 'pending_verification', 'disputed')
          and t.owner_user_id is distinct from v_uid
     ) then
       raise exception 'Profile already claimed' using errcode = '42501';
     end if;
   end if;
+  perform set_config('horsegpt.allow_transfer', 'on', true);
   update horsegpt.animals
      set owner_id = p_member, claim_status = 'claimed'
    where id = p_animal
      and (owner_id is not distinct from p_member or owner_id is null or claim_status = 'unclaimed');
+  perform set_config('horsegpt.allow_transfer', 'off', true);
   insert into ident.things (thing_uuid, entity_type, kind, home_table, home_key, claim_status, owner_user_id)
   values (p_animal, 'animal', 'horse', 'horsegpt.animals', p_animal::text, 'claimed', p_member)
   on conflict (thing_uuid) do update

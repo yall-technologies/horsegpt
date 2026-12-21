@@ -12,7 +12,7 @@ export async function HomePage() {
     <div className="mx-auto grid max-w-3xl gap-4 bg-main text-ink">
       <PageHeader title="BarnBoss" sub="BarnBoss reads its own records and the shared horse graph." />
       {data.animalUuid ? (
-        <EntityShell entityType="place_venue" entityUuid={data.animalUuid} title={data.title} role="Horse"
+        <EntityShell entityType="animal" entityUuid={data.animalUuid} title={data.title} role="Horse"
           claimed={data.claimed} claimToken={data.claimToken} />
       ) : null}
       <Card>Graph edges on file: {data.edges}</Card>

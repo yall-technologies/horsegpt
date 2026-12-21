@@ -61,6 +61,7 @@ begin
   ) and not exists (
     select 1 from horsegpt.vetvault_access_grants g
      where g.animal_id = p_animal and g.grantee_id = v_uid and g.status = 'active'
+       and (g.expires_at is null or g.expires_at > now())
   ) and not exists (
     select 1 from horsegpt.animal_ties t
      where t.animal_id = p_animal and t.party_user_id = v_uid

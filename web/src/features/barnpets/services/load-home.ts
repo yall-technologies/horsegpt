@@ -18,11 +18,12 @@ export async function loadHome(): Promise<HomeData> {
     sb.from("graph_edges").select("edge_uuid").limit(LIST.rows),
   ]);
   
-  const list = ((rows.data ?? []) as Record<string, string | number | null>[]).map((r) => ({
+  const pets = (rows.data ?? []) as { id: string; pet_kind: string | null; animal_id: string | null }[];
+  const list = pets.map((r) => ({
     id: String(r.id),
     label: [r.pet_kind, r.animal_id].filter((v) => v !== null && v !== undefined && v !== "").join(" · "),
   }));
-  const entityId = list[0]?.id ?? "";
+  const entityId = pets[0]?.animal_id ?? "";
   return {
     animalUuid: entityId,
     title: list[0]?.label || "Nothing filed yet",

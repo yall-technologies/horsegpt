@@ -24,7 +24,7 @@ export async function loadHome(): Promise<HomeData> {
     id: String(r.id),
     label: [r.owner_name, r.animal_id].filter((v) => v !== null && v !== undefined && v !== "").join(" · "),
   }));
-  const entityId = firstHorse?.id ?? list[0]?.id ?? "";
+  const entityId = firstHorse?.id ?? "";
   return {
     animalUuid: entityId,
     title: firstHorse?.barn_name || firstHorse?.name || list[0]?.label || "Nothing filed yet",

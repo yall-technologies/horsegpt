@@ -13,8 +13,9 @@ export async function loadHome(): Promise<HomeData> {
   const empty = { animalUuid: "", title: "Nothing filed yet", claimed: false, claimToken: null, rows: [], edges: 0 };
   if (!me) return empty;
   const sb = await supabaseServer();
-  const [rows, edges] = await Promise.all([
+  const [rows, places, edges] = await Promise.all([
     sb.from("ranchsky_notes").select("id, note, barn_label, created_at").eq("owner_id", me.userId).order("created_at", { ascending: false }).limit(LIST.rows),
+    sb.from("homestead_places").select("id, place_label").eq("owner_id", me.userId).order("created_at", { ascending: false }).limit(LIST.rows),
     sb.from("graph_edges").select("edge_uuid").limit(LIST.rows),
   ]);
   
@@ -22,7 +23,8 @@ export async function loadHome(): Promise<HomeData> {
     id: String(r.id),
     label: [r.note, r.barn_label].filter((v) => v !== null && v !== undefined && v !== "").join(" · "),
   }));
-  const entityId = list[0]?.id ?? "";
+  const place = ((places.data ?? []) as { id: string; place_label: string | null }[])[0];
+  const entityId = place?.id ?? "";
   return {
     animalUuid: entityId,
     title: list[0]?.label || "Nothing filed yet",

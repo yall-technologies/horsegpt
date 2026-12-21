@@ -129,9 +129,10 @@ begin
      select 1 from horsegpt.barnboss_outbox o where o.owner_id = v_uid and o.client_key = 'coggins-' || p_animal::text
    );
   insert into horsegpt.haulroute_trips (owner_id, title, status)
-  select v_uid, 'Coggins haul hold', 'planned'
+  select v_uid, 'Coggins haul hold ' || p_animal::text, 'planned'
    where not exists (
-     select 1 from horsegpt.haulroute_trips t where t.owner_id = v_uid and t.title = 'Coggins haul hold'
+     select 1 from horsegpt.haulroute_trips t
+      where t.owner_id = v_uid and t.title = 'Coggins haul hold ' || p_animal::text
    );
   insert into horsegpt.ranchsky_notes (owner_id, barn_label, note, status)
   select v_uid, 'barn', 'Coggins cascade reached RanchSky', 'active'
@@ -198,6 +199,13 @@ begin
   select v_uid, p_animal, a.name, 'active' from horsegpt.animals a
    where a.id = p_animal
      and not exists (select 1 from horsegpt.herdbook_animals h where h.owner_id = v_uid and h.animal_id = p_animal);
+  insert into horsegpt.brandbook_marks (owner_id, animal_id, brand_label, status)
+  select v_uid, p_animal, coalesce(a.name, 'Mark'), 'recorded'
+    from horsegpt.animals a
+   where a.id = p_animal
+     and not exists (
+       select 1 from horsegpt.brandbook_marks b where b.owner_id = v_uid and b.animal_id = p_animal
+     );
   update horsegpt.brandbook_marks
      set status = 'recorded'
    where owner_id = v_uid and animal_id = p_animal and status = 'recorded';
