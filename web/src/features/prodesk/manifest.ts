@@ -6,7 +6,7 @@ export const manifest = {
   name: "ProDesk",
   status: "rebuilt",
   owns: ["lane2_pro_clients"],
-  reads: ["graph_edges", "things"],
+  reads: ["graph_edges", "things", "lane2_claim_invite"],
   routes: ["/pro"],
   aiTools: [{ name: "graph_read", risk: "read" }, { name: "graph_navigate", risk: "navigate" }],
   switches: ["graph_layer_on"],

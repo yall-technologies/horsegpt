@@ -1,24 +1,23 @@
 import type { Metadata } from "next";
-import { EntityShell, PageHeader, ReportBlock } from "@core/ui";
-import { drillsForHorse, weekMinutes } from "../domain/drill-log";
+import { EmptyState, EntityShell, PageHeader, ReportBlock } from "@core/ui";
+import { loadRideLog } from "../data/load-ridelog";
+import { DrillForm } from "./drill-form";
 
 export const rideLogMetadata: Metadata = { title: "RideLog" };
 
-const HORSE = "11111111-1111-4111-8111-111111111111";
-const DRILL_MIN = 25;
-const CIRCLE_MIN = 15;
-
-export function RideLogPage() {
-  const rows = [
-    { horseUuid: HORSE, drillLabel: "circles", minutes: CIRCLE_MIN },
-    { horseUuid: HORSE, drillLabel: "barrel pattern", minutes: DRILL_MIN },
-  ];
-  const minutes = weekMinutes(drillsForHorse(rows, HORSE));
+export async function RideLogPage() {
+  const data = await loadRideLog();
+  const entityUuid = data.horse?.id ?? data.me?.userId ?? "";
   return (
     <div className="mx-auto grid max-w-[560px] gap-5">
       <PageHeader title="RideLog" sub="Training rides and drills for every horse." />
-      <EntityShell entityType="animal" entityUuid={HORSE} title="Bear" role="Horse" claimed={false} claimToken="lane2rideclaim">
-        <p className="text-[15px]">This week: {minutes} minutes.</p>
+      <EntityShell entityType={data.horse ? "animal" : "person"} entityUuid={entityUuid} title={data.horseName} role={data.horse ? "Horse" : "Rider"} claimed={Boolean(data.horse)}>
+        {data.drills.length ? (
+          <p className="text-[15px]">This week: {data.minutes} minutes. Ridden-by: {data.riddenBy ? "open" : "none"}.</p>
+        ) : (
+          <EmptyState title="No drills yet" body="Log circles, barrels, or other work for this horse." />
+        )}
+        {data.horse ? <DrillForm horseUuid={data.horse.id} /> : null}
       </EntityShell>
       <ReportBlock targetHref="/ride/drills" />
     </div>

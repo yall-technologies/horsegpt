@@ -78,6 +78,26 @@ test("3-year backdated 4D/5D simulator uses money-once rows", () => {
   assert.equal(sim.uniqueCents, 10000);
 });
 
+test("3-year simulator places 4D and 5D from winning time plus half-second cuts", () => {
+  const OTHER = "22222222-2222-4222-8222-222222222222";
+  const THIRD = "33333333-3333-4333-8333-333333333333";
+  const FOURTH = "44444444-4444-4444-8444-444444444444";
+  const FIFTH = "55555555-5555-4555-8555-555555555555";
+  const runs = [
+    { horseUuid: HORSE, resultOn: "2025-06-01", timeMs: 15000, potCents: 20000 },
+    { horseUuid: OTHER, resultOn: "2025-06-01", timeMs: 15400, potCents: 20000 },
+    { horseUuid: THIRD, resultOn: "2025-06-01", timeMs: 15900, potCents: 20000 },
+    { horseUuid: FOURTH, resultOn: "2025-06-01", timeMs: 16400, potCents: 20000 },
+    { horseUuid: FIFTH, resultOn: "2025-06-01", timeMs: 16900, potCents: 20000 },
+  ];
+  const sim = simulateSidepotEarnings([], 2026, STATBOOK_LIMITS.simulatorYears, runs, STATBOOK_LIMITS.halfSplitMs, STATBOOK_LIMITS.firstPct);
+  assert.equal(sim.fourPays.some((row) => row.division === "1D" && row.horseUuid === HORSE), true);
+  assert.equal(sim.fourPays.some((row) => row.division === "2D" && row.horseUuid === OTHER), true);
+  assert.equal(sim.fivePays.some((row) => row.division === "5D" && row.horseUuid === FIFTH), true);
+  assert.equal(sim.fourCents, 100000);
+  assert.equal(sim.fiveCents, 100000);
+});
+
 test("Equi-Stat Report Upload Cascade Proof Test", () => {
   const proof = equistatCascade({
     horseUuid: HORSE,

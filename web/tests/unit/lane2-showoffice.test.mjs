@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { parseFlyerText } from "../../src/features/showoffice/domain/flyer-import.ts";
 import { spacedDraw, drawHonorsGap } from "../../src/features/showoffice/domain/spaced-draw.ts";
 import { officialWinner, markConflicts } from "../../src/features/showoffice/domain/timing-winner.ts";
-import { necStatus, splitPayouts } from "../../src/features/showoffice/domain/payouts.ts";
+import { necStatus, payoutSum, splitPayouts } from "../../src/features/showoffice/domain/payouts.ts";
 import { gateQrReady } from "../../src/features/showoffice/domain/gate-ready.ts";
 import { OFFICE_LIMITS } from "../../src/features/showoffice/config/office-limits.ts";
 
@@ -44,8 +44,28 @@ test("4D payouts and 2026 1099-NEC tracker use DB-shaped thresholds", () => {
     OFFICE_LIMITS.divisionFour,
   );
   assert.equal(pays.length > 0, true);
+  assert.equal(payoutSum(pays), 100000);
+  assert.equal(payoutSum(pays) <= 100000, true);
   assert.equal(necStatus(199999, OFFICE_LIMITS.necThresholdCents), "under");
   assert.equal(necStatus(200000, OFFICE_LIMITS.necThresholdCents), "reportable");
+});
+
+test("splitPayouts never pays more than the pot and pays the pot to the cent", () => {
+  const pays = splitPayouts(
+    [
+      { riderId: A, timeMs: 15000 },
+      { riderId: B, timeMs: 15400 },
+      { riderId: A, timeMs: 15900 },
+      { riderId: B, timeMs: 16600 },
+    ],
+    100000,
+    60,
+    OFFICE_LIMITS.divisionFour,
+    OFFICE_LIMITS.halfSplitMs,
+  );
+  const paid = payoutSum(pays);
+  assert.equal(paid, 100000);
+  assert.equal(paid <= 100000, true);
 });
 
 test("ShowOffice gate QR consumes Coggins cert edges (AX-P081)", () => {

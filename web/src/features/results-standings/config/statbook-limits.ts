@@ -5,6 +5,10 @@ export const STATBOOK_LIMITS = {
   simulatorYears: 3,
   divisionFour: 4,
   divisionFive: 5,
+  halfSplitMs: 500,
+  firstPct: 60,
+  percentWhole: 100,
+  maxAge: 30,
 } as const;
 
 export const BEAR_FOAL_YEAR = 1989;

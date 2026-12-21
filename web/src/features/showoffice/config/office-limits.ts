@@ -4,8 +4,10 @@ export const OFFICE_LIMITS = {
   divisionFour: 4,
   divisionFive: 5,
   dSplitSeconds: 1,
+  halfSplitMs: 500,
   necThresholdCents: 200000,
   payoutFirstPctKey: "payout_first_pct",
+  firstPct: 60,
   msPerSecond: 1000,
 } as const;
 

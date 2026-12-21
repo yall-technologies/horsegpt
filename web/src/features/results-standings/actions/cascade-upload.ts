@@ -1,0 +1,28 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { getMe, supabaseServer } from "@core/supabase/server";
+
+export type CascadeResult = { ok: true; message: string } | { ok: false; message: string };
+
+export async function cascadeUploadAction(_: CascadeResult | null, form: FormData): Promise<CascadeResult> {
+  const me = await getMe();
+  if (!me) return { ok: false, message: "Sign in first." };
+  const horse = String(form.get("horseUuid") ?? "");
+  const title = String(form.get("showTitle") ?? "").trim();
+  const producer = String(form.get("producerLabel") ?? "").trim();
+  const resultOn = String(form.get("resultOn") ?? "");
+  const place = Number(form.get("place") ?? 0);
+  const money = Number(form.get("moneyCents") ?? 0);
+  const round = String(form.get("roundLabel") ?? "");
+  if (!horse || !title || !producer || !resultOn || place <= 0) {
+    return { ok: false, message: "Add the horse, show, producer, date, and place." };
+  }
+  const sb = await supabaseServer();
+  const { error } = await sb.rpc("lane2_equistat_cascade", {
+    p_member: me.userId, p_horse: horse, p_show_title: title, p_producer_label: producer,
+    p_result_on: resultOn, p_place: place, p_money_cents: money, p_round: round,
+  });
+  if (error) return { ok: false, message: "The Equi-Stat upload didn't cascade. Try again." };
+  revalidatePath("/statbook");
+  return { ok: true, message: "Upload cascaded." };
+}

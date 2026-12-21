@@ -11,8 +11,10 @@ create table if not exists horsegpt.lane2_rules (
 create index if not exists idx_lane2_rules_status on horsegpt.lane2_rules (status);
 alter table horsegpt.lane2_rules enable row level security;
 alter table horsegpt.lane2_rules force row level security;
+drop policy if exists lane2_rules_read on horsegpt.lane2_rules;
 create policy lane2_rules_read on horsegpt.lane2_rules
-  for select to authenticated using (status = 'active' or horsegpt.is_admin());
+  for select to authenticated
+  using ((select auth.uid()) is not null and (status = 'active' or horsegpt.is_admin()));
 revoke all on horsegpt.lane2_rules from public, anon, authenticated;
 grant select on horsegpt.lane2_rules to authenticated;
 
@@ -36,16 +38,36 @@ create table if not exists horsegpt.lane2_shows (
   claim_status text not null default 'unclaimed' check (claim_status in ('unclaimed', 'claimed')),
   claim_token text,
   owner_id uuid,
+  source_key text,
   status text not null default 'open' check (status in ('open', 'closed', 'hidden'))
 );
+alter table horsegpt.lane2_shows add column if not exists source_key text;
+create unique index if not exists lane2_shows_source_uidx on horsegpt.lane2_shows (source_key) where source_key is not null;
 create index if not exists idx_lane2_shows_event on horsegpt.lane2_shows (event_uuid, status);
 create index if not exists idx_lane2_shows_owner on horsegpt.lane2_shows (owner_id, status);
 alter table horsegpt.lane2_shows enable row level security;
 alter table horsegpt.lane2_shows force row level security;
+drop policy if exists lane2_shows_read on horsegpt.lane2_shows;
 create policy lane2_shows_read on horsegpt.lane2_shows
-  for select to authenticated using (status <> 'hidden' or owner_id = (select auth.uid()) or horsegpt.is_admin());
+  for select to authenticated
+  using ((select auth.uid()) is not null and (status <> 'hidden' or owner_id = (select auth.uid()) or horsegpt.is_admin()));
+drop policy if exists lane2_shows_insert on horsegpt.lane2_shows;
+create policy lane2_shows_insert on horsegpt.lane2_shows
+  for insert to authenticated
+  with check ((select auth.uid()) is not null and (owner_id is null or owner_id = (select auth.uid()) or horsegpt.is_admin()));
+drop policy if exists lane2_shows_update on horsegpt.lane2_shows;
+create policy lane2_shows_update on horsegpt.lane2_shows
+  for update to authenticated
+  using (owner_id = (select auth.uid()) or horsegpt.is_admin())
+  with check (owner_id = (select auth.uid()) or horsegpt.is_admin());
+drop policy if exists lane2_shows_delete on horsegpt.lane2_shows;
+create policy lane2_shows_delete on horsegpt.lane2_shows
+  for delete to authenticated
+  using (owner_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.lane2_shows from public, anon, authenticated;
-grant select on horsegpt.lane2_shows to authenticated;
+grant select (id, event_uuid, producer_uuid, title, town, starts_on, claim_status, owner_id, source_key, status)
+  on horsegpt.lane2_shows to authenticated;
+grant insert, update, delete on horsegpt.lane2_shows to authenticated;
 
 create table if not exists horsegpt.lane2_entries (
   id uuid primary key default gen_random_uuid(),
@@ -65,10 +87,22 @@ create index if not exists idx_lane2_entries_show on horsegpt.lane2_entries (sho
 create index if not exists idx_lane2_entries_horse on horsegpt.lane2_entries (horse_uuid);
 alter table horsegpt.lane2_entries enable row level security;
 alter table horsegpt.lane2_entries force row level security;
+drop policy if exists lane2_entries_own on horsegpt.lane2_entries;
 create policy lane2_entries_own on horsegpt.lane2_entries
   for select to authenticated using (rider_id = (select auth.uid()) or horsegpt.is_admin());
+drop policy if exists lane2_entries_insert on horsegpt.lane2_entries;
+create policy lane2_entries_insert on horsegpt.lane2_entries
+  for insert to authenticated with check (rider_id = (select auth.uid()) or horsegpt.is_admin());
+drop policy if exists lane2_entries_update on horsegpt.lane2_entries;
+create policy lane2_entries_update on horsegpt.lane2_entries
+  for update to authenticated
+  using (rider_id = (select auth.uid()) or horsegpt.is_admin())
+  with check (rider_id = (select auth.uid()) or horsegpt.is_admin());
+drop policy if exists lane2_entries_delete on horsegpt.lane2_entries;
+create policy lane2_entries_delete on horsegpt.lane2_entries
+  for delete to authenticated using (rider_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.lane2_entries from public, anon, authenticated;
-grant select on horsegpt.lane2_entries to authenticated;
+grant select, insert, update, delete on horsegpt.lane2_entries to authenticated;
 
 create table if not exists horsegpt.lane2_cart_papers (
   id uuid primary key default gen_random_uuid(),
@@ -82,10 +116,22 @@ create index if not exists idx_lane2_cart_papers_entry on horsegpt.lane2_cart_pa
 create index if not exists idx_lane2_cart_papers_rider on horsegpt.lane2_cart_papers (rider_id);
 alter table horsegpt.lane2_cart_papers enable row level security;
 alter table horsegpt.lane2_cart_papers force row level security;
+drop policy if exists lane2_cart_papers_own on horsegpt.lane2_cart_papers;
 create policy lane2_cart_papers_own on horsegpt.lane2_cart_papers
   for select to authenticated using (rider_id = (select auth.uid()) or horsegpt.is_admin());
+drop policy if exists lane2_cart_papers_insert on horsegpt.lane2_cart_papers;
+create policy lane2_cart_papers_insert on horsegpt.lane2_cart_papers
+  for insert to authenticated with check (rider_id = (select auth.uid()) or horsegpt.is_admin());
+drop policy if exists lane2_cart_papers_update on horsegpt.lane2_cart_papers;
+create policy lane2_cart_papers_update on horsegpt.lane2_cart_papers
+  for update to authenticated
+  using (rider_id = (select auth.uid()) or horsegpt.is_admin())
+  with check (rider_id = (select auth.uid()) or horsegpt.is_admin());
+drop policy if exists lane2_cart_papers_delete on horsegpt.lane2_cart_papers;
+create policy lane2_cart_papers_delete on horsegpt.lane2_cart_papers
+  for delete to authenticated using (rider_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.lane2_cart_papers from public, anon, authenticated;
-grant select on horsegpt.lane2_cart_papers to authenticated;
+grant select, insert, update, delete on horsegpt.lane2_cart_papers to authenticated;
 
 create table if not exists horsegpt.lane2_packets (
   id uuid primary key default gen_random_uuid(),
@@ -99,10 +145,22 @@ create index if not exists idx_lane2_packets_rider on horsegpt.lane2_packets (ri
 create index if not exists idx_lane2_packets_show on horsegpt.lane2_packets (show_id);
 alter table horsegpt.lane2_packets enable row level security;
 alter table horsegpt.lane2_packets force row level security;
+drop policy if exists lane2_packets_own on horsegpt.lane2_packets;
 create policy lane2_packets_own on horsegpt.lane2_packets
   for select to authenticated using (rider_id = (select auth.uid()) or horsegpt.is_admin());
+drop policy if exists lane2_packets_insert on horsegpt.lane2_packets;
+create policy lane2_packets_insert on horsegpt.lane2_packets
+  for insert to authenticated with check (rider_id = (select auth.uid()) or horsegpt.is_admin());
+drop policy if exists lane2_packets_update on horsegpt.lane2_packets;
+create policy lane2_packets_update on horsegpt.lane2_packets
+  for update to authenticated
+  using (rider_id = (select auth.uid()) or horsegpt.is_admin())
+  with check (rider_id = (select auth.uid()) or horsegpt.is_admin());
+drop policy if exists lane2_packets_delete on horsegpt.lane2_packets;
+create policy lane2_packets_delete on horsegpt.lane2_packets
+  for delete to authenticated using (rider_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.lane2_packets from public, anon, authenticated;
-grant select on horsegpt.lane2_packets to authenticated;
+grant select, insert, update, delete on horsegpt.lane2_packets to authenticated;
 
 create table if not exists horsegpt.lane2_outbox (
   id uuid primary key default gen_random_uuid(),
@@ -114,7 +172,19 @@ create table if not exists horsegpt.lane2_outbox (
 create index if not exists idx_lane2_outbox_rider on horsegpt.lane2_outbox (rider_id, status);
 alter table horsegpt.lane2_outbox enable row level security;
 alter table horsegpt.lane2_outbox force row level security;
+drop policy if exists lane2_outbox_own on horsegpt.lane2_outbox;
 create policy lane2_outbox_own on horsegpt.lane2_outbox
   for select to authenticated using (rider_id = (select auth.uid()) or horsegpt.is_admin());
+drop policy if exists lane2_outbox_insert on horsegpt.lane2_outbox;
+create policy lane2_outbox_insert on horsegpt.lane2_outbox
+  for insert to authenticated with check (rider_id = (select auth.uid()) or horsegpt.is_admin());
+drop policy if exists lane2_outbox_update on horsegpt.lane2_outbox;
+create policy lane2_outbox_update on horsegpt.lane2_outbox
+  for update to authenticated
+  using (rider_id = (select auth.uid()) or horsegpt.is_admin())
+  with check (rider_id = (select auth.uid()) or horsegpt.is_admin());
+drop policy if exists lane2_outbox_delete on horsegpt.lane2_outbox;
+create policy lane2_outbox_delete on horsegpt.lane2_outbox
+  for delete to authenticated using (rider_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.lane2_outbox from public, anon, authenticated;
-grant select on horsegpt.lane2_outbox to authenticated;
+grant select, insert, update, delete on horsegpt.lane2_outbox to authenticated;
