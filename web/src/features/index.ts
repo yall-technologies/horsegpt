@@ -14,13 +14,17 @@ import { manifest as chat_ai } from "./chat-ai";
 import { manifest as directory_services } from "./directory-services";
 import { manifest as events_entries } from "./events-entries";
 import { manifest as horse_health } from "./horse-health";
+import { manifest as ingestion } from "./ingestion";
 import { manifest as invites_affiliates } from "./invites-affiliates";
+import { manifest as knowledge_vaults } from "./knowledge-vaults";
 import { manifest as learn } from "./learn";
 import { manifest as marketplace } from "./marketplace";
 import { manifest as messages } from "./messages";
 import { manifest as money } from "./money";
 import { manifest as my_horses } from "./my-horses";
+import { manifest as open_ag } from "./open-ag";
 import { manifest as plans_billing } from "./plans-billing";
+import { manifest as proactive_ai } from "./proactive-ai";
 import { manifest as producer_office } from "./producer-office";
 import { manifest as racing_fan } from "./racing-fan";
 import { manifest as results_standings } from "./results-standings";
@@ -47,13 +51,17 @@ export const APPS: readonly AppManifest[] = [
   directory_services,
   events_entries,
   horse_health,
+  ingestion,
   invites_affiliates,
+  knowledge_vaults,
   learn,
   marketplace,
   messages,
   money,
   my_horses,
+  open_ag,
   plans_billing,
+  proactive_ai,
   producer_office,
   racing_fan,
   results_standings,

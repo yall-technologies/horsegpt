@@ -1,0 +1,22 @@
+import type { AppManifest } from "@core/manifest";
+import { STORE } from "../catalog";
+
+export const manifest = {
+  id: "open-ag",
+  name: "Open Ag",
+  status: "rebuilt",
+  owns: ["open_ag_tools", "open_ag_circles", "open_ag_web_finds", "answer_reward_credits", "public_api_keys", "public_api_meter"],
+  reads: ["ai_runtime_settings"],
+  routes: ["/knowledge/open-ag", "/api/v1/chat"],
+  aiTools: [{ name: "search_graph", risk: "read" }],
+  switches: [],
+  emits: [],
+  consumes: [],
+  ownedNodeTypes: ["person"],
+  consumedNodeTypes: ["organization", "listing_offer_order"],
+  emittedEvents: [],
+  graphPathways: ["open_ag_circle"],
+  store: STORE["open-ag"],
+  capabilities: [],
+  panels: [],
+} as const satisfies AppManifest;

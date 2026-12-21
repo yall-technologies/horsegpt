@@ -1,0 +1,52 @@
+import { z } from "zod";
+import { GRAPH_AI_TOOLS } from "../../../core/ai/tool-registry.ts";
+import { HORSE_HREF_PREFIX, HOT_PATH_BUDGET_MS } from "./lane5-limits.ts";
+
+export const NAVIGATE = "navigate" as const;
+
+export const hotPathSchemas = {
+  open_screen: z.object({ href: z.string().min(1).max(HOT_PATH_BUDGET_MS) }),
+  check_horse_status: z.object({ horse_id: z.uuid() }),
+  log_care_or_feed: z.object({ horse_id: z.uuid(), note: z.string().min(1).max(HOT_PATH_BUDGET_MS) }),
+  add_reminder: z.object({ title: z.string().min(1).max(HOT_PATH_BUDGET_MS) }),
+  add_expense_or_split: z.object({ amount_cents: z.number().int().positive(), label: z.string().min(1) }),
+  draft_show_entry: z.object({ event_id: z.uuid(), horse_id: z.uuid() }),
+  share_record_or_invite: z.object({ record_id: z.uuid() }),
+  search_graph: GRAPH_AI_TOOLS.graph_read.schema,
+} as const;
+
+export type HotPathKey = keyof typeof hotPathSchemas;
+
+export type NavigateResult = { type: typeof NAVIGATE; href: string };
+
+export const HOT_PATH_KEYS = Object.keys(hotPathSchemas) as HotPathKey[];
+
+export function horseHref(horseId: string): string {
+  return `${HORSE_HREF_PREFIX}${horseId}`;
+}
+
+export function runHotPath(key: HotPathKey, input: unknown): NavigateResult | { type: "blocked"; reason: string } {
+  const parsed = hotPathSchemas[key].safeParse(input);
+  if (!parsed.success) return { type: "blocked", reason: "Hot path input failed." };
+  if (key === "open_screen") return { type: NAVIGATE, href: (parsed.data as { href: string }).href };
+  if (key === "check_horse_status") return { type: NAVIGATE, href: horseHref((parsed.data as { horse_id: string }).horse_id) };
+  if (key === "log_care_or_feed") return { type: NAVIGATE, href: horseHref((parsed.data as { horse_id: string }).horse_id) };
+  if (key === "add_reminder") return { type: NAVIGATE, href: "/today" };
+  if (key === "add_expense_or_split") return { type: NAVIGATE, href: "/money" };
+  if (key === "draft_show_entry") return { type: NAVIGATE, href: "/events" };
+  if (key === "share_record_or_invite") return { type: NAVIGATE, href: "/invite" };
+  return { type: NAVIGATE, href: "/search" };
+}
+
+export function matchHotPath(utterance: string, horseId?: string): { key: HotPathKey; result: NavigateResult } | null {
+  const text = utterance.toLowerCase();
+  if (horseId && (text.includes("open") || text.includes("horse") || text.includes("status"))) {
+    const result = runHotPath("check_horse_status", { horse_id: horseId });
+    if (result.type === NAVIGATE) return { key: "check_horse_status", result };
+  }
+  if (text.includes("reminder")) {
+    const result = runHotPath("add_reminder", { title: utterance });
+    if (result.type === NAVIGATE) return { key: "add_reminder", result };
+  }
+  return null;
+}

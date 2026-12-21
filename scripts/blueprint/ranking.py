@@ -268,6 +268,22 @@ APPS: dict[str, dict] = {
         top=("(app directory inside HorseGPT)", 0),
         why="Browse, install and pin mini-apps; review queue. Outside sellers come through the Marketplace.",
     ),
+    "knowledge-vaults": dict(
+        kind="member", kinnon=4, demand=2, risk=3, needed=3, top=("Rulebooks", 20),
+        why="NotebookLM-grade rulebooks and private notebooks.",
+    ),
+    "proactive-ai": dict(
+        kind="member", kinnon=4, demand=2, risk=2, needed=2, top=("Proactive cards", 10),
+        why="Paid convenience cards from claimed graphs.",
+    ),
+    "open-ag": dict(
+        kind="member", kinnon=3, demand=1, risk=2, needed=2, top=("Public API", 8),
+        why="MCP tools, circles, public chat API.",
+    ),
+    "ingestion": dict(
+        kind="platform", kinnon=3, demand=1, risk=3, needed=3, top=("Ingestion", 8),
+        why="Continuous ingestion and 3-way match workers.",
+    ),
     "trust-safety": dict(
         kind="platform",
         kinnon=5,

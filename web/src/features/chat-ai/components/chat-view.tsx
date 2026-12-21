@@ -17,6 +17,8 @@ import { useT } from "@core/i18n/client";
 import { UserBubble, Answer, LiveAnswer, ChatError } from "./chat-answer";
 import { ChatOptions, RenameForm } from "./chat-options";
 import type { Msg, Live } from "../domain/chat-message";
+import { VoiceModeBar } from "./voice-mode";
+import { BackupPill } from "./backup-pill";
 const BARE_80 = 80;
 export type { Msg };
 
@@ -215,6 +217,8 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
           </div>
           <div className="shrink-0 px-2.5 pb-3 pt-1.5 md:px-6 md:pb-[18px] md:pt-2">
             <div className="mx-auto max-w-[768px]">
+              <BackupPill show={false} />
+              {!paused && <VoiceModeBar onTranscript={(said) => setText(said)} />}
               {composer}
               <p className="mt-2 hidden text-center text-[13px] text-muted md:block">{t("chat.canBeWrong")}</p>
             </div>
