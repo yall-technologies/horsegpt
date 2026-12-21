@@ -1,4 +1,4 @@
-import { EmptyState, EntityChip, PageHeader, ReportBlock } from "@core/ui";
+import { EmptyState, EntityShell, PageHeader, ReportBlock } from "@core/ui";
 import { searchPages } from "../services/search-pages";
 import { claimTokenFor } from "../services/claim-token-for";
 
@@ -21,9 +21,11 @@ export async function DirectoryPage({ searchParams }: { searchParams: Promise<{ 
         <ul className="grid gap-3">
           {rows.map((row, i) => (
             <li key={row.id} className="grid gap-2 rounded-[16px] border border-line bg-card p-4">
-              <EntityChip
+              <EntityShell
+                entityType={row.kind === "horse" ? "animal" : row.kind === "person" ? "person" : "organization"}
+                entityUuid={row.entity_uuid}
+                title={row.title}
                 role={ROLE[row.kind as keyof typeof ROLE] ?? "Owner"}
-                label={row.title}
                 claimed={row.claim_status === "claimed"}
                 claimToken={tokens[i]}
               />

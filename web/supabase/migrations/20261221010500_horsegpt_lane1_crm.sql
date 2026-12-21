@@ -17,6 +17,7 @@ create index if not exists idx_crm_follows_target on horsegpt.crm_follows (targe
 create index if not exists idx_crm_follows_owner on horsegpt.crm_follows (owner_crm_id);
 alter table horsegpt.crm_follows enable row level security;
 alter table horsegpt.crm_follows force row level security;
+drop policy if exists crm_follows_party on horsegpt.crm_follows;
 create policy crm_follows_party on horsegpt.crm_follows
   for select to authenticated
   using (follower_id = (select auth.uid()) or owner_crm_id = (select auth.uid()) or horsegpt.is_admin());
@@ -38,6 +39,7 @@ create table if not exists horsegpt_lockbox.crm_contact_consents (
 create index if not exists idx_crm_contact_consents_member on horsegpt_lockbox.crm_contact_consents (member_id, business_id);
 alter table horsegpt_lockbox.crm_contact_consents enable row level security;
 alter table horsegpt_lockbox.crm_contact_consents force row level security;
+drop policy if exists crm_contact_consents_none on horsegpt_lockbox.crm_contact_consents;
 create policy crm_contact_consents_none on horsegpt_lockbox.crm_contact_consents
   for select to authenticated using (false);
 revoke all on horsegpt_lockbox.crm_contact_consents from public, anon, authenticated;
@@ -56,6 +58,7 @@ create table if not exists horsegpt.crm_export_tokens (
 create index if not exists idx_crm_export_tokens_business on horsegpt.crm_export_tokens (business_id, issued_to);
 alter table horsegpt.crm_export_tokens enable row level security;
 alter table horsegpt.crm_export_tokens force row level security;
+drop policy if exists crm_export_tokens_own on horsegpt.crm_export_tokens;
 create policy crm_export_tokens_own on horsegpt.crm_export_tokens
   for select to authenticated
   using (issued_to = (select auth.uid()) or horsegpt.is_admin());
@@ -73,6 +76,7 @@ create table if not exists horsegpt.crm_who_has_me (
 create index if not exists idx_crm_who_has_me_member on horsegpt.crm_who_has_me (member_id, opted_out);
 alter table horsegpt.crm_who_has_me enable row level security;
 alter table horsegpt.crm_who_has_me force row level security;
+drop policy if exists crm_who_has_me_own on horsegpt.crm_who_has_me;
 create policy crm_who_has_me_own on horsegpt.crm_who_has_me
   for select to authenticated
   using (member_id = (select auth.uid()) or horsegpt.is_admin());
@@ -109,6 +113,9 @@ create or replace function horsegpt.lane1_log_contact_consent(
 declare v_uid uuid := (select auth.uid()); v_id uuid;
 begin
   if v_uid is null then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if p_ip_hash is null or p_ip_hash in ('', 'local') or char_length(p_ip_hash) < 32 then
+    raise exception 'Consent needs a hashed request address' using errcode = '22023';
+  end if;
   insert into horsegpt_lockbox.crm_contact_consents (
     member_id, business_id, consent_version, ip_hash, tcpa_ok, canspam_ok, opt_out_ok, no_resell_ok
   ) values (v_uid, p_business, p_version, p_ip_hash, p_tcpa, p_canspam, p_opt_out, p_no_resell)
@@ -125,9 +132,50 @@ returns boolean language sql stable security definer set search_path = '' as $$
   );
 $$;
 
+create or replace function horsegpt.crm_audience_contact(p_subscription uuid)
+returns table(email text, phone text)
+language plpgsql stable security definer set search_path = '' as $$
+declare v_user uuid; v_business uuid;
+begin
+  select s.user_id, s.business_id into v_user, v_business
+    from horsegpt.crm_subscriptions s where s.id = p_subscription;
+  if v_user is null then return; end if;
+  if not horsegpt.lane1_crm_contact_allowed(v_user, v_business) then
+    return query select null::text, null::text;
+    return;
+  end if;
+  if not (horsegpt.is_admin() or exists (
+    select 1 from horsegpt.business_team_roles r
+     where r.user_id = (select auth.uid()) and r.business_id = v_business and r.status = 'active'
+  )) then
+    raise exception 'Only a business team member can read CRM contact' using errcode = '42501';
+  end if;
+  return query select u.email::text, u.phone::text from auth.users u where u.id = v_user;
+end $$;
+
+create or replace function horsegpt.lane1_broadcast_open(p_business uuid)
+returns boolean language plpgsql stable security definer set search_path = '' as $$
+declare v_hour integer; v_start integer; v_end integer; v_cap integer; v_sent integer;
+begin
+  v_hour := extract(hour from now())::integer;
+  v_start := 21;
+  v_end := 8;
+  v_cap := horsegpt.setting_int('follow_daily_limit', 200);
+  if v_start > v_end then
+    if v_hour >= v_start or v_hour < v_end then return false; end if;
+  elsif v_hour >= v_start and v_hour < v_end then
+    return false;
+  end if;
+  select count(*) into v_sent from horsegpt.crm_broadcasts b
+   where b.business_id = p_business and b.created_at >= now() - interval '1 day';
+  return v_sent < v_cap;
+end $$;
+
 revoke all on function horsegpt.lane1_follow_entity(uuid, text, uuid, boolean) from public, anon;
 revoke all on function horsegpt.lane1_log_contact_consent(uuid, text, text, boolean, boolean, boolean, boolean) from public, anon;
 revoke all on function horsegpt.lane1_crm_contact_allowed(uuid, uuid) from public, anon;
+revoke all on function horsegpt.lane1_broadcast_open(uuid) from public, anon;
 grant execute on function horsegpt.lane1_follow_entity(uuid, text, uuid, boolean) to authenticated;
 grant execute on function horsegpt.lane1_log_contact_consent(uuid, text, text, boolean, boolean, boolean, boolean) to authenticated;
 grant execute on function horsegpt.lane1_crm_contact_allowed(uuid, uuid) to authenticated;
+grant execute on function horsegpt.lane1_broadcast_open(uuid) to authenticated;

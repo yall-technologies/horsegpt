@@ -6,7 +6,7 @@ export const manifest = {
   name: "Business Owner Studio",
   status: "rebuilt",
   owns: ["studio_discount_codes", "studio_promo_kits", "studio_channel_posts", "business_ai_questions", "business_team_roles", "business_scheduled_posts"],
-  reads: ["crm_broadcasts"],
+  reads: ["crm_broadcasts", "crm_follows", "profiles"],
   routes: ["/business", "/business/studio"],
   aiTools: ["graph_read"],
   switches: [],

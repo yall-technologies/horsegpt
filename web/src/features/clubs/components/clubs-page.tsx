@@ -1,4 +1,4 @@
-import { EmptyState, PageHeader, ReportBlock } from "@core/ui";
+import { EmptyState, EntityShell, PageHeader, ReportBlock } from "@core/ui";
 import { supabaseServer } from "@core/supabase/server";
 
 export async function ClubsPage() {
@@ -11,8 +11,8 @@ export async function ClubsPage() {
       {rows.length === 0 ? <EmptyState title="No clubs yet" body="Club pages show here when a barn opens one." /> : (
         <ul className="grid gap-2">
           {rows.map((c) => (
-            <li key={c.id} className="rounded-[16px] border border-line bg-card p-4">
-              <p className="font-semibold">{c.title}</p>
+            <li key={c.id} className="grid gap-2">
+              <EntityShell entityType="organization" entityUuid={c.id} title={c.title} role="Producer" claimed />
               <ReportBlock targetHref={`/clubs#${c.id}`} />
             </li>
           ))}

@@ -5,7 +5,7 @@ export const manifest = {
   id: "horsepages",
   name: "HorsePages",
   status: "rebuilt",
-  owns: ["horsepages_listings", "horsepages_search"],
+  owns: ["horsepages_listings", "horsepages_search", "horsepages_publish"],
   reads: ["graph_claim_invite"],
   routes: ["/directory", "/directory/list"],
   aiTools: ["graph_read", "graph_navigate"],

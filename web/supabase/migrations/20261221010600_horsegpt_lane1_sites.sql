@@ -14,6 +14,7 @@ create index if not exists idx_yallsify_sites_owner on horsegpt.yallsify_sites (
 create index if not exists idx_yallsify_sites_stallion on horsegpt.yallsify_sites (stallion_uuid);
 alter table horsegpt.yallsify_sites enable row level security;
 alter table horsegpt.yallsify_sites force row level security;
+drop policy if exists yallsify_sites_read on horsegpt.yallsify_sites;
 create policy yallsify_sites_read on horsegpt.yallsify_sites
   for select to anon, authenticated
   using (published or owner_id = (select auth.uid()) or horsegpt.is_admin());
@@ -31,6 +32,7 @@ create index if not exists idx_yallsify_questions_site on horsegpt.yallsify_ques
 create index if not exists idx_yallsify_questions_asker on horsegpt.yallsify_questions (asker_id);
 alter table horsegpt.yallsify_questions enable row level security;
 alter table horsegpt.yallsify_questions force row level security;
+drop policy if exists yallsify_questions_read on horsegpt.yallsify_questions;
 create policy yallsify_questions_read on horsegpt.yallsify_questions
   for select to authenticated
   using (

@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
+import { requestIpHash } from "../services/request-ip-hash";
 
 export async function followEntity(form: FormData): Promise<void> {
   const me = await getMe();
@@ -14,10 +15,12 @@ export async function followEntity(form: FormData): Promise<void> {
     p_target: target, p_kind: kind, p_owner: owner, p_subscribe: subscribe,
   });
   if (subscribe) {
+    const ipHash = await requestIpHash();
+    if (!ipHash) return;
     await sb.rpc("lane1_log_contact_consent", {
       p_business: owner ?? target,
       p_version: "2026-12-21",
-      p_ip_hash: "local",
+      p_ip_hash: ipHash,
       p_tcpa: form.get("sms_tx") === "1",
       p_canspam: form.get("email_ok") === "1",
       p_opt_out: true,

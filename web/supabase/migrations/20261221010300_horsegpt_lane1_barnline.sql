@@ -12,6 +12,7 @@ create index if not exists idx_barnline_threads_a on horsegpt.barnline_threads (
 create index if not exists idx_barnline_threads_b on horsegpt.barnline_threads (member_b);
 alter table horsegpt.barnline_threads enable row level security;
 alter table horsegpt.barnline_threads force row level security;
+drop policy if exists barnline_threads_party on horsegpt.barnline_threads;
 create policy barnline_threads_party on horsegpt.barnline_threads
   for select to authenticated
   using (member_a = (select auth.uid()) or member_b = (select auth.uid()) or horsegpt.is_admin());
@@ -30,6 +31,7 @@ create index if not exists idx_barnline_messages_thread on horsegpt.barnline_mes
 create index if not exists idx_barnline_messages_sender on horsegpt.barnline_messages (sender_id);
 alter table horsegpt.barnline_messages enable row level security;
 alter table horsegpt.barnline_messages force row level security;
+drop policy if exists barnline_messages_party on horsegpt.barnline_messages;
 create policy barnline_messages_party on horsegpt.barnline_messages
   for select to authenticated
   using (

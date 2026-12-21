@@ -16,6 +16,7 @@ create index if not exists idx_horsepages_listings_entity on horsegpt.horsepages
 create index if not exists idx_horsepages_listings_claim on horsegpt.horsepages_listings (claim_status, kind);
 alter table horsegpt.horsepages_listings enable row level security;
 alter table horsegpt.horsepages_listings force row level security;
+drop policy if exists horsepages_listings_read on horsegpt.horsepages_listings;
 create policy horsepages_listings_read on horsegpt.horsepages_listings
   for select to anon, authenticated
   using (true);
@@ -32,6 +33,7 @@ create table if not exists horsegpt.club_barns (
 create index if not exists idx_club_barns_owner on horsegpt.club_barns (owner_id);
 alter table horsegpt.club_barns enable row level security;
 alter table horsegpt.club_barns force row level security;
+drop policy if exists club_barns_read on horsegpt.club_barns;
 create policy club_barns_read on horsegpt.club_barns
   for select to anon, authenticated
   using (visibility = 'public' or (select auth.uid()) is not null or horsegpt.is_admin());
@@ -49,6 +51,7 @@ create table if not exists horsegpt.academy_explainers (
 create index if not exists idx_academy_explainers_author on horsegpt.academy_explainers (author_id, created_at desc);
 alter table horsegpt.academy_explainers enable row level security;
 alter table horsegpt.academy_explainers force row level security;
+drop policy if exists academy_explainers_read on horsegpt.academy_explainers;
 create policy academy_explainers_read on horsegpt.academy_explainers
   for select to anon, authenticated
   using (true);
@@ -66,5 +69,18 @@ language sql stable security definer set search_path = '' as $$
    limit horsegpt.setting_int('graph_page_size', 20);
 $$;
 
+create or replace function horsegpt.horsepages_publish(p_title text, p_kind text, p_town text)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare v_uid uuid := (select auth.uid()); v_id uuid;
+begin
+  if v_uid is null then raise exception 'Sign in first' using errcode = '42501'; end if;
+  insert into horsegpt.horsepages_listings (owner_id, entity_uuid, title, kind, claim_status, town)
+  values (v_uid, v_uid, btrim(p_title), coalesce(p_kind, 'business'), 'claimed', nullif(btrim(coalesce(p_town, '')), ''))
+  returning id into v_id;
+  return v_id;
+end $$;
+
 revoke all on function horsegpt.horsepages_search(text) from public;
+revoke all on function horsegpt.horsepages_publish(text, text, text) from public, anon;
 grant execute on function horsegpt.horsepages_search(text) to anon, authenticated;
+grant execute on function horsegpt.horsepages_publish(text, text, text) to authenticated;

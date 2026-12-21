@@ -11,6 +11,7 @@ create table if not exists horsegpt.corral_groups (
 create index if not exists idx_corral_groups_owner on horsegpt.corral_groups (owner_id);
 alter table horsegpt.corral_groups enable row level security;
 alter table horsegpt.corral_groups force row level security;
+drop policy if exists corral_groups_read on horsegpt.corral_groups;
 create policy corral_groups_read on horsegpt.corral_groups
   for select to anon, authenticated
   using (visibility = 'public' or (select auth.uid()) is not null or horsegpt.is_admin());
@@ -25,18 +26,22 @@ create table if not exists horsegpt.corral_posts (
   media_kind text not null default 'none' check (media_kind in ('none', 'photo', 'video')),
   media_path text,
   age_gate text not null default '13+' check (age_gate in ('4+', '9+', '13+', '16+', '18+')),
+  visibility text not null default 'members' check (visibility in ('public', 'members', 'circle')),
   created_at timestamptz not null default now()
 );
+alter table horsegpt.corral_posts add column if not exists visibility text not null default 'members';
 create index if not exists idx_corral_posts_author on horsegpt.corral_posts (author_id, created_at desc);
 create index if not exists idx_corral_posts_group on horsegpt.corral_posts (group_id, created_at desc);
 alter table horsegpt.corral_posts enable row level security;
 alter table horsegpt.corral_posts force row level security;
+drop policy if exists corral_posts_read on horsegpt.corral_posts;
 create policy corral_posts_read on horsegpt.corral_posts
   for select to anon, authenticated
   using (
     horsegpt.is_admin()
     or author_id = (select auth.uid())
-    or (select auth.uid()) is not null
+    or visibility = 'public'
+    or (visibility = 'members' and (select auth.uid()) is not null)
   );
 revoke all on horsegpt.corral_posts from public, anon, authenticated;
 grant select on horsegpt.corral_posts to anon, authenticated;
@@ -52,6 +57,7 @@ create table if not exists horsegpt.corral_live_rooms (
 create index if not exists idx_corral_live_rooms_host on horsegpt.corral_live_rooms (host_id, status);
 alter table horsegpt.corral_live_rooms enable row level security;
 alter table horsegpt.corral_live_rooms force row level security;
+drop policy if exists corral_live_rooms_read on horsegpt.corral_live_rooms;
 create policy corral_live_rooms_read on horsegpt.corral_live_rooms
   for select to authenticated
   using ((select auth.uid()) is not null or horsegpt.is_admin());
@@ -76,6 +82,9 @@ create or replace function horsegpt.corral_feed(p_limit integer)
 returns setof horsegpt.corral_posts
 language sql stable security definer set search_path = '' as $$
   select p.* from horsegpt.corral_posts p
+   where p.visibility = 'public'
+      or p.author_id = (select auth.uid())
+      or (p.visibility = 'members' and (select auth.uid()) is not null)
    order by p.created_at desc
    limit least(coalesce(p_limit, horsegpt.setting_int('feed_page_size', 20)), horsegpt.setting_int('feed_page_size', 20));
 $$;

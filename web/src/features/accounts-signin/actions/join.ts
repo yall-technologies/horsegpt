@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@core/supabase/server";
 import { isState } from "@core/config/states";
 import { isAgeGroup } from "@features/trust-safety";
+import { usernameFromJoin } from "../domain/join-code";
 
 const BARE_10 = 10;
 const BARE_60 = 60;
@@ -33,7 +34,8 @@ export async function join(_: JoinState, form: FormData): Promise<JoinState> {
   const sb = await supabaseServer();
   const { data: status } = await sb.rpc("invite_status", { p_code: code });
   if (status !== "ok") return { error: "This invite link is used, expired or turned off. Ask the person who invited you for a new one.", fields };
-  const reusable = code.startsWith("@") || code.startsWith("house");
+  const invited = usernameFromJoin(code);
+  const reusable = invited !== null || code.startsWith("house");
   if (!reusable) {
     const { data: match } = await sb.rpc("invite_email_ok", { p_code: code, p_email: email });
     if (!match) return { error: "This invite was sent to a different email address. Use that email, or ask for a new invite.", field: "email", fields };

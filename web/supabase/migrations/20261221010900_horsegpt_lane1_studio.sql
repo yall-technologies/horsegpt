@@ -13,6 +13,7 @@ create table if not exists horsegpt.studio_discount_codes (
 create index if not exists idx_studio_discount_codes_business on horsegpt.studio_discount_codes (business_id, status);
 alter table horsegpt.studio_discount_codes enable row level security;
 alter table horsegpt.studio_discount_codes force row level security;
+drop policy if exists studio_discount_codes_owner on horsegpt.studio_discount_codes;
 create policy studio_discount_codes_owner on horsegpt.studio_discount_codes
   for select to authenticated
   using (business_id = (select auth.uid()) or horsegpt.is_admin());
@@ -29,6 +30,7 @@ create table if not exists horsegpt.studio_promo_kits (
 create index if not exists idx_studio_promo_kits_business on horsegpt.studio_promo_kits (business_id, tier);
 alter table horsegpt.studio_promo_kits enable row level security;
 alter table horsegpt.studio_promo_kits force row level security;
+drop policy if exists studio_promo_kits_owner on horsegpt.studio_promo_kits;
 create policy studio_promo_kits_owner on horsegpt.studio_promo_kits
   for select to authenticated
   using (business_id = (select auth.uid()) or horsegpt.is_admin());
@@ -47,6 +49,7 @@ create table if not exists horsegpt.studio_channel_posts (
 create index if not exists idx_studio_channel_posts_business on horsegpt.studio_channel_posts (business_id, status, scheduled_at);
 alter table horsegpt.studio_channel_posts enable row level security;
 alter table horsegpt.studio_channel_posts force row level security;
+drop policy if exists studio_channel_posts_owner on horsegpt.studio_channel_posts;
 create policy studio_channel_posts_owner on horsegpt.studio_channel_posts
   for select to authenticated
   using (business_id = (select auth.uid()) or horsegpt.is_admin());

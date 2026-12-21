@@ -6,7 +6,7 @@ export const manifest = {
   name: "Safety Center",
   status: "rebuilt",
   owns: ["safety_guardian_controls", "push_prompt_log"],
-  reads: ["crm_who_has_me"],
+  reads: ["crm_who_has_me", "my_children", "guardian_my_teens"],
   routes: ["/safety/family", "/safety/minors"],
   aiTools: [],
   switches: [],
