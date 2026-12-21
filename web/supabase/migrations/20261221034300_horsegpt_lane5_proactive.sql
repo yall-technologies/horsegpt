@@ -27,14 +27,38 @@ create table if not exists horsegpt.proactive_opt_in (
 create index if not exists idx_proactive_opt_in_user on horsegpt.proactive_opt_in (user_id, status);
 alter table horsegpt.proactive_opt_in enable row level security;
 alter table horsegpt.proactive_opt_in force row level security;
-create policy proactive_opt_in_own on horsegpt.proactive_opt_in
-  for select to authenticated using (user_id = (select auth.uid()) or horsegpt.is_admin());
-create policy proactive_opt_in_write on horsegpt.proactive_opt_in
-  for insert to authenticated with check (user_id = (select auth.uid()));
-create policy proactive_opt_in_update on horsegpt.proactive_opt_in
-  for update to authenticated
-  using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'proactive_opt_in' and policyname = 'proactive_opt_in_own'
+  ) then
+    create policy proactive_opt_in_own on horsegpt.proactive_opt_in
+      for select to authenticated using (user_id = (select auth.uid()) or horsegpt.is_admin());
+  end if;
+end $$;
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'proactive_opt_in' and policyname = 'proactive_opt_in_write'
+  ) then
+    create policy proactive_opt_in_write on horsegpt.proactive_opt_in
+      for insert to authenticated with check (user_id = (select auth.uid()));
+  end if;
+end $$;
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'proactive_opt_in' and policyname = 'proactive_opt_in_update'
+  ) then
+    create policy proactive_opt_in_update on horsegpt.proactive_opt_in
+      for update to authenticated
+      using (user_id = (select auth.uid()))
+      with check (user_id = (select auth.uid()));
+  end if;
+end $$;
 revoke all on horsegpt.proactive_opt_in from public, anon, authenticated;
 grant select, insert, update on horsegpt.proactive_opt_in to authenticated;
 
@@ -50,8 +74,16 @@ create table if not exists horsegpt.proactive_greetings (
 create index if not exists idx_proactive_greetings_user on horsegpt.proactive_greetings (user_id, status);
 alter table horsegpt.proactive_greetings enable row level security;
 alter table horsegpt.proactive_greetings force row level security;
-create policy proactive_greetings_own on horsegpt.proactive_greetings
-  for select to authenticated using (user_id = (select auth.uid()) or horsegpt.is_admin());
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'proactive_greetings' and policyname = 'proactive_greetings_own'
+  ) then
+    create policy proactive_greetings_own on horsegpt.proactive_greetings
+      for select to authenticated using (user_id = (select auth.uid()) or horsegpt.is_admin());
+  end if;
+end $$;
 revoke all on horsegpt.proactive_greetings from public, anon, authenticated;
 grant select on horsegpt.proactive_greetings to authenticated;
 

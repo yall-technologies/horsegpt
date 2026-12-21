@@ -20,16 +20,32 @@ create index if not exists idx_ai_specialists_enabled on horsegpt.ai_specialists
 create index if not exists idx_ai_specialists_host on horsegpt.ai_specialists (host, owner_only);
 alter table horsegpt.ai_specialists enable row level security;
 alter table horsegpt.ai_specialists force row level security;
-create policy ai_specialists_read on horsegpt.ai_specialists
-  for select to authenticated
-  using (
-    (select auth.uid()) is not null
-    and (owner_only = false or horsegpt.is_admin())
-  );
-create policy ai_specialists_admin_write on horsegpt.ai_specialists
-  for update to authenticated
-  using (horsegpt.is_admin() and (select auth.uid()) is not null)
-  with check (horsegpt.is_admin() and (select auth.uid()) is not null);
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'ai_specialists' and policyname = 'ai_specialists_read'
+  ) then
+    create policy ai_specialists_read on horsegpt.ai_specialists
+      for select to authenticated
+      using (
+        (select auth.uid()) is not null
+        and (owner_only = false or horsegpt.is_admin())
+      );
+  end if;
+end $$;
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'ai_specialists' and policyname = 'ai_specialists_admin_write'
+  ) then
+    create policy ai_specialists_admin_write on horsegpt.ai_specialists
+      for update to authenticated
+      using (horsegpt.is_admin() and (select auth.uid()) is not null)
+      with check (horsegpt.is_admin() and (select auth.uid()) is not null);
+  end if;
+end $$;
 revoke all on horsegpt.ai_specialists from public, anon, authenticated;
 grant select, update on horsegpt.ai_specialists to authenticated;
 grant select on horsegpt.ai_specialists to service_role;
@@ -67,12 +83,28 @@ create index if not exists idx_ai_tool_registry_app on horsegpt.ai_tool_registry
 create index if not exists idx_ai_tool_registry_tier on horsegpt.ai_tool_registry (risk_tier, enabled);
 alter table horsegpt.ai_tool_registry enable row level security;
 alter table horsegpt.ai_tool_registry force row level security;
-create policy ai_tool_registry_read on horsegpt.ai_tool_registry
-  for select to authenticated using ((select auth.uid()) is not null);
-create policy ai_tool_registry_admin on horsegpt.ai_tool_registry
-  for update to authenticated
-  using (horsegpt.is_admin() and (select auth.uid()) is not null)
-  with check (horsegpt.is_admin() and (select auth.uid()) is not null);
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'ai_tool_registry' and policyname = 'ai_tool_registry_read'
+  ) then
+    create policy ai_tool_registry_read on horsegpt.ai_tool_registry
+      for select to authenticated using ((select auth.uid()) is not null);
+  end if;
+end $$;
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'ai_tool_registry' and policyname = 'ai_tool_registry_admin'
+  ) then
+    create policy ai_tool_registry_admin on horsegpt.ai_tool_registry
+      for update to authenticated
+      using (horsegpt.is_admin() and (select auth.uid()) is not null)
+      with check (horsegpt.is_admin() and (select auth.uid()) is not null);
+  end if;
+end $$;
 revoke all on horsegpt.ai_tool_registry from public, anon, authenticated;
 grant select, update on horsegpt.ai_tool_registry to authenticated;
 grant select on horsegpt.ai_tool_registry to service_role;
@@ -104,12 +136,28 @@ create table if not exists horsegpt.ai_runtime_settings (
 create index if not exists idx_ai_runtime_settings_key on horsegpt.ai_runtime_settings (key);
 alter table horsegpt.ai_runtime_settings enable row level security;
 alter table horsegpt.ai_runtime_settings force row level security;
-create policy ai_runtime_settings_read on horsegpt.ai_runtime_settings
-  for select to authenticated using ((select auth.uid()) is not null or horsegpt.is_admin());
-create policy ai_runtime_settings_admin on horsegpt.ai_runtime_settings
-  for update to authenticated
-  using (horsegpt.is_admin() and (select auth.uid()) is not null)
-  with check (horsegpt.is_admin() and (select auth.uid()) is not null);
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'ai_runtime_settings' and policyname = 'ai_runtime_settings_read'
+  ) then
+    create policy ai_runtime_settings_read on horsegpt.ai_runtime_settings
+      for select to authenticated using ((select auth.uid()) is not null or horsegpt.is_admin());
+  end if;
+end $$;
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'ai_runtime_settings' and policyname = 'ai_runtime_settings_admin'
+  ) then
+    create policy ai_runtime_settings_admin on horsegpt.ai_runtime_settings
+      for update to authenticated
+      using (horsegpt.is_admin() and (select auth.uid()) is not null)
+      with check (horsegpt.is_admin() and (select auth.uid()) is not null);
+  end if;
+end $$;
 revoke all on horsegpt.ai_runtime_settings from public, anon, authenticated;
 grant select, update on horsegpt.ai_runtime_settings to authenticated;
 
@@ -140,14 +188,38 @@ create table if not exists horsegpt.agent_action_undo (
 create index if not exists idx_agent_action_undo_user on horsegpt.agent_action_undo (user_id, status);
 alter table horsegpt.agent_action_undo enable row level security;
 alter table horsegpt.agent_action_undo force row level security;
-create policy agent_action_undo_own on horsegpt.agent_action_undo
-  for select to authenticated using (user_id = (select auth.uid()) or horsegpt.is_admin());
-create policy agent_action_undo_insert on horsegpt.agent_action_undo
-  for insert to authenticated with check (user_id = (select auth.uid()));
-create policy agent_action_undo_update on horsegpt.agent_action_undo
-  for update to authenticated
-  using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'agent_action_undo' and policyname = 'agent_action_undo_own'
+  ) then
+    create policy agent_action_undo_own on horsegpt.agent_action_undo
+      for select to authenticated using (user_id = (select auth.uid()) or horsegpt.is_admin());
+  end if;
+end $$;
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'agent_action_undo' and policyname = 'agent_action_undo_insert'
+  ) then
+    create policy agent_action_undo_insert on horsegpt.agent_action_undo
+      for insert to authenticated with check (user_id = (select auth.uid()));
+  end if;
+end $$;
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'agent_action_undo' and policyname = 'agent_action_undo_update'
+  ) then
+    create policy agent_action_undo_update on horsegpt.agent_action_undo
+      for update to authenticated
+      using (user_id = (select auth.uid()))
+      with check (user_id = (select auth.uid()));
+  end if;
+end $$;
 revoke all on horsegpt.agent_action_undo from public, anon, authenticated;
 grant select, insert, update on horsegpt.agent_action_undo to authenticated;
 grant select, insert, update on horsegpt.agent_action_undo to service_role;

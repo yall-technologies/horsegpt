@@ -15,12 +15,28 @@ create table if not exists horsegpt.ingest_scrapers (
 create index if not exists idx_ingest_scrapers_enabled on horsegpt.ingest_scrapers (enabled, slug);
 alter table horsegpt.ingest_scrapers enable row level security;
 alter table horsegpt.ingest_scrapers force row level security;
-create policy ingest_scrapers_admin on horsegpt.ingest_scrapers
-  for select to authenticated using (horsegpt.is_admin() and (select auth.uid()) is not null);
-create policy ingest_scrapers_admin_write on horsegpt.ingest_scrapers
-  for update to authenticated
-  using (horsegpt.is_admin() and (select auth.uid()) is not null)
-  with check (horsegpt.is_admin() and (select auth.uid()) is not null);
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'ingest_scrapers' and policyname = 'ingest_scrapers_admin'
+  ) then
+    create policy ingest_scrapers_admin on horsegpt.ingest_scrapers
+      for select to authenticated using (horsegpt.is_admin() and (select auth.uid()) is not null);
+  end if;
+end $$;
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'ingest_scrapers' and policyname = 'ingest_scrapers_admin_write'
+  ) then
+    create policy ingest_scrapers_admin_write on horsegpt.ingest_scrapers
+      for update to authenticated
+      using (horsegpt.is_admin() and (select auth.uid()) is not null)
+      with check (horsegpt.is_admin() and (select auth.uid()) is not null);
+  end if;
+end $$;
 revoke all on horsegpt.ingest_scrapers from public, anon, authenticated;
 grant select, update on horsegpt.ingest_scrapers to authenticated;
 
@@ -43,8 +59,16 @@ create table if not exists horsegpt.ingest_runs (
 create index if not exists idx_ingest_runs_scraper on horsegpt.ingest_runs (scraper_id, status);
 alter table horsegpt.ingest_runs enable row level security;
 alter table horsegpt.ingest_runs force row level security;
-create policy ingest_runs_admin on horsegpt.ingest_runs
-  for select to authenticated using (horsegpt.is_admin() and (select auth.uid()) is not null);
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'ingest_runs' and policyname = 'ingest_runs_admin'
+  ) then
+    create policy ingest_runs_admin on horsegpt.ingest_runs
+      for select to authenticated using (horsegpt.is_admin() and (select auth.uid()) is not null);
+  end if;
+end $$;
 revoke all on horsegpt.ingest_runs from public, anon, authenticated;
 grant select on horsegpt.ingest_runs to authenticated;
 
@@ -61,8 +85,16 @@ create index if not exists idx_three_way_jobs_status on horsegpt.three_way_jobs 
 create index if not exists idx_three_way_jobs_left on horsegpt.three_way_jobs (left_uuid);
 alter table horsegpt.three_way_jobs enable row level security;
 alter table horsegpt.three_way_jobs force row level security;
-create policy three_way_jobs_admin on horsegpt.three_way_jobs
-  for select to authenticated using (horsegpt.is_admin() and (select auth.uid()) is not null);
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+     where schemaname = 'horsegpt' and tablename = 'three_way_jobs' and policyname = 'three_way_jobs_admin'
+  ) then
+    create policy three_way_jobs_admin on horsegpt.three_way_jobs
+      for select to authenticated using (horsegpt.is_admin() and (select auth.uid()) is not null);
+  end if;
+end $$;
 revoke all on horsegpt.three_way_jobs from public, anon, authenticated;
 grant select on horsegpt.three_way_jobs to authenticated;
 

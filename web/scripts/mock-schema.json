@@ -3677,6 +3677,13 @@
    "updated_at",
    "source_profile_id"
   ],
+  "public_api_conversations": [
+   "id",
+   "owner_user_id",
+   "title",
+   "created_at",
+   "updated_at"
+  ],
   "public_api_keys": [
    "id",
    "owner_user_id",
@@ -3684,6 +3691,17 @@
    "label",
    "daily_used",
    "enabled",
+   "created_at"
+  ],
+  "public_api_messages": [
+   "id",
+   "conversation_id",
+   "owner_user_id",
+   "role",
+   "content",
+   "citations",
+   "actions",
+   "model",
    "created_at"
   ],
   "public_api_meter": [
@@ -7464,18 +7482,6 @@
     "type": "uuid"
    }
   ],
-  "api_as_owner": [
-   {
-    "args": [
-     "p_owner"
-    ],
-    "required": [
-     "p_owner"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
   "api_chat_add_message": [
    {
     "args": [
@@ -7491,10 +7497,7 @@
      "p_owner",
      "p_conversation",
      "p_role",
-     "p_content",
-     "p_citations",
-     "p_actions",
-     "p_model"
+     "p_content"
     ],
     "returns": "value",
     "type": "uuid"
