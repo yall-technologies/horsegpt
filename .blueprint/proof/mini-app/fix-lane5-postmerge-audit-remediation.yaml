@@ -1,0 +1,57 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: fix/lane5-postmerge-audit-remediation
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: branched from origin/main 0886c3790f07d85c1bc1baf5855bb96024fcafd4 to land post-merge Lane 5 audit fixes
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: proactive-ai, open-ag, and admin-studio catalog rows already wired in web/src/features/catalog.ts
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Layer 8E UUID graph spine manifests unchanged; no new unowned files added
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: c4f8f94bb2b79147b377ace4ba2b94925f22ba9f
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "uuid_graph_guard pass; web-ci lint, typecheck, test:unit, and build run on PR #62"
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: zero hardcoded thresholds; live reads from proactive_opt_in, proactive_greetings, view_as_sessions, kill_switch_stepup
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "python3 scripts/deadends/check.py --base origin/main: dead ends <= 356 ceiling"
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: web-ci Playwright laptop and phone click-through suite on PR #62
+  MA-9:
+    status: missing
+  MA-10:
+    status: na
+    why: no database migrations added in this post-merge UI/domain remediation PR
+  MA-11:
+    status: na
+    why: remediation PR for already-merged Lane 5 mini-apps, not a new join-up PR
+  MA-12:
+    status: missing
