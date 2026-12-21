@@ -24,10 +24,11 @@ export async function loadShowDay() {
   const sb = await supabaseServer();
   const horses = await listHorses();
   const horse = horses.rows[0] ?? null;
-  const [shows, entries, papers] = await Promise.all([
+  const [shows, entries, papers, invitesUsed] = await Promise.all([
     loadRows<ShowRow>(sb.from("lane2_shows").select(SHOW_COLS).neq("status", "hidden").order("starts_on")),
     loadRows<EntryRow>(sb.from("lane2_entries").select("id,show_id,horse_uuid,class_label,sidepot,stall_label,rv_spot,status")),
     loadRows<PaperRow>(sb.from("lane2_cart_papers").select("entry_id,paper_kind,cert_uuid,status")),
+    loadRows<{ id: string }>(sb.from("lane2_claim_invites").select("id")),
   ]);
   const invites = await Promise.all(shows.rows.filter((s) => s.claim_status === "unclaimed").map(async (s) => {
     const { data } = await sb.rpc("lane2_claim_invite", { p_kind: "show", p_id: s.id });
@@ -54,7 +55,7 @@ export async function loadShowDay() {
     me, horse, horseName: horse ? callName(horse) : "Horse",
     shows: shows.rows, entries: entries.rows, invites: new Map(invites),
     cart: multiHorseCart(cart), papers: attached, cogginsReady: readyState.ready,
-    replay, settingKeys: SHOWDAY_SETTING_KEYS,
+    replay, settingKeys: SHOWDAY_SETTING_KEYS, inviteCount: invitesUsed.rows.length,
     failed: shows.state === "error" || entries.state === "error",
   };
 }

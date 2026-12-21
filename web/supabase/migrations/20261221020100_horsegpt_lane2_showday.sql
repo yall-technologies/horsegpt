@@ -25,7 +25,8 @@ insert into horsegpt.lane2_rules (rule_key, rule_int, label) values
   ('division_five', 5, '5D split count'),
   ('simulator_years', 3, 'Backdated earnings simulator years'),
   ('d_split_seconds', 1, 'Seconds between D splits'),
-  ('confirm_hours', 72, 'Member-first confirmation hours')
+  ('confirm_hours', 72, 'Member-first confirmation hours'),
+  ('claim_invite_hour_max', 5, 'Claim invite links per signed-in member per hour')
 on conflict (rule_key) do nothing;
 
 create table if not exists horsegpt.lane2_shows (

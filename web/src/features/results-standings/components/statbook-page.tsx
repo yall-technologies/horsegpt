@@ -25,7 +25,7 @@ export async function StatBookPage() {
       <p className="text-[15px]">Name memory {data.barn?.alias ?? "none"} score {data.matchScore}; undo left {data.undone}. Member window open: {data.windowOpen ? "yes" : "no"}.</p>
       <p className="text-[15px]">Coverage {data.coverage?.coverageStatus ?? "none"}; holding {data.held.length}; townless {data.townless ? "yes" : "no"}.</p>
       <p className="text-[15px]">Cross-org kept {data.deduped.runCount}; invariant {data.invariant ? "holds" : "breaks"}. Cascade money once: {data.cascade.moneyOnce ? "yes" : "no"}.</p>
-      <p className="text-[15px]">Ridden-by edge: {data.riddenBy ? "open" : "none"}.</p>
+      <p className="text-[15px]">Ridden-by edge: {data.riddenBy ? "open" : "none"}{data.closedCount ? ` · closed history ${data.closedCount}` : ""}.</p>
       {data.horse ? <CascadeForm horseUuid={data.horse.id} /> : null}
       <ReportBlock targetHref="/statbook" />
     </div>

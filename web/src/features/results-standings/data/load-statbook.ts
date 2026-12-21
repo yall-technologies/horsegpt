@@ -72,9 +72,11 @@ export async function loadStatBook() {
     horseUuid: horse?.id ?? "", showTitle: rows[0]?.showLabel ?? "", producerLabel: producer?.label ?? "",
     resultOn: rows[0]?.resultOn ?? "", place: rows[0]?.place ?? 1, moneyCents: rows[0]?.moneyCents ?? 0, roundLabel: rows[0]?.roundLabel ?? "",
   }, once.kept);
-  const edges = horse && typeof edge.data === "string"
-    ? closePriorEdge([{ fromUuid: horse.id, relationType: "ridden_by", toUuid: edge.data, validTo: null, isActive: true }], horse.id, "ridden_by", new Date().toISOString())
+  const liveEdges = horse && typeof edge.data === "string"
+    ? [{ fromUuid: horse.id, relationType: "ridden_by", toUuid: edge.data, validTo: null, isActive: true }]
     : [];
+  const riddenBy = horse ? activeEdge(liveEdges, horse.id, "ridden_by") : null;
+  const closedEdges = horse ? closePriorEdge(liveEdges, horse.id, "ridden_by", new Date().toISOString()) : [];
   return {
     me, horse, horseName: horse ? callName(horse) : "Horse",
     once, sim, producer, claimToken, score, fingerprint, barn, undone: undone.length,
@@ -90,7 +92,7 @@ export async function loadStatBook() {
     flag: flagOrAppeal((verify.rows[0]?.flag_status as "clear" | "flagged" | "appealed") ?? "clear", "resolve"),
     registered: nonRegisteredMatch(Boolean(horse?.registryRef), Boolean(barn)),
     deduped, invariant: moneyCountInvariant(deduped.kept, deduped.moneyCents, deduped.runCount),
-    cascade, riddenBy: horse ? activeEdge(edges, horse.id, "ridden_by") : null,
+    cascade, riddenBy, closedCount: closedEdges.length,
     failed: money.state === "error",
   };
 }

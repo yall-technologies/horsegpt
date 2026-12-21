@@ -48,7 +48,8 @@ create policy lane2_unclaimed_producers_read on horsegpt.lane2_unclaimed_produce
   for select to authenticated using ((select auth.uid()) is not null);
 drop policy if exists lane2_unclaimed_producers_insert on horsegpt.lane2_unclaimed_producers;
 create policy lane2_unclaimed_producers_insert on horsegpt.lane2_unclaimed_producers
-  for insert to authenticated with check ((select auth.uid()) is not null);
+  for insert to authenticated
+  with check (owner_id = (select auth.uid()) or horsegpt.is_admin());
 drop policy if exists lane2_unclaimed_producers_update on horsegpt.lane2_unclaimed_producers;
 create policy lane2_unclaimed_producers_update on horsegpt.lane2_unclaimed_producers
   for update to authenticated
@@ -71,10 +72,13 @@ create table if not exists horsegpt.lane2_money_once (
   place integer not null,
   money_cents integer not null,
   source_kind text not null default 'member_upload',
+  owner_id uuid,
   status text not null default 'posted' check (status in ('posted', 'void')),
   unique (horse_uuid, result_on, show_label, round_label, place, money_cents)
 );
+alter table horsegpt.lane2_money_once add column if not exists owner_id uuid;
 create index if not exists idx_lane2_money_once_horse on horsegpt.lane2_money_once (horse_uuid, status);
+create index if not exists idx_lane2_money_once_owner on horsegpt.lane2_money_once (owner_id, status);
 alter table horsegpt.lane2_money_once enable row level security;
 alter table horsegpt.lane2_money_once force row level security;
 drop policy if exists lane2_money_once_read on horsegpt.lane2_money_once;
@@ -82,12 +86,13 @@ create policy lane2_money_once_read on horsegpt.lane2_money_once
   for select to authenticated using ((select auth.uid()) is not null);
 drop policy if exists lane2_money_once_insert on horsegpt.lane2_money_once;
 create policy lane2_money_once_insert on horsegpt.lane2_money_once
-  for insert to authenticated with check ((select auth.uid()) is not null);
+  for insert to authenticated
+  with check (owner_id = (select auth.uid()) or horsegpt.is_admin());
 drop policy if exists lane2_money_once_update on horsegpt.lane2_money_once;
 create policy lane2_money_once_update on horsegpt.lane2_money_once
   for update to authenticated
-  using ((select auth.uid()) is not null)
-  with check ((select auth.uid()) is not null);
+  using (owner_id = (select auth.uid()) or horsegpt.is_admin())
+  with check (owner_id = (select auth.uid()) or horsegpt.is_admin());
 drop policy if exists lane2_money_once_delete on horsegpt.lane2_money_once;
 create policy lane2_money_once_delete on horsegpt.lane2_money_once
   for delete to authenticated using (horsegpt.is_admin());

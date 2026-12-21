@@ -30,6 +30,10 @@ test("Coggins and active-edge RPCs honor core.edge_visible", () => {
   assert.equal(RPCS.includes("lane2_active_edge"), true);
   assert.equal(RPCS.includes("source_key = v_source"), true);
   assert.equal(RPCS.includes("lane2_claim_invite"), true);
+  assert.equal(RPCS.includes("claim_status"), true);
+  assert.equal(RPCS.includes("claim_invite_hour_max"), true);
+  assert.equal(STATBOOK.includes("owner_id = (select auth.uid()) or horsegpt.is_admin()"), true);
+  assert.equal(MATCH.includes("owner_id = (select auth.uid()) or horsegpt.is_admin()"), true);
 });
 
 test("app callers invoke the live Coggins and cascade RPCs", () => {

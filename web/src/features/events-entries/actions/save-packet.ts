@@ -17,7 +17,7 @@ export async function savePacketAction(_: SaveResult | null, form: FormData): Pr
   });
   if (error) return { ok: false, message: "The packet didn't save. Try again." };
   await sb.from("lane2_outbox").insert({
-    rider_id: me.userId, route_key: "packet", payload_json: { qr }, status: "queued",
+    rider_id: me.userId, route_key: "packet", payload_json: { qr }, status: "synced",
   });
   revalidatePath("/showday/packet");
   return { ok: true, message: "Packet saved." };

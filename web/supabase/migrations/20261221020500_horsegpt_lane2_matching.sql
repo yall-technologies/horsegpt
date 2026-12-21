@@ -10,10 +10,13 @@ create table if not exists horsegpt.lane2_run_dedupe (
   org_key text not null check (org_key in ('prca', 'wpra', 'sgp', 'equi_stat', 'member')),
   money_cents integer not null default 0,
   run_count integer not null default 1,
+  owner_id uuid,
   status text not null default 'kept' check (status in ('kept', 'duplicate')),
   unique (horse_uuid, run_on, time_ms, name_key)
 );
+alter table horsegpt.lane2_run_dedupe add column if not exists owner_id uuid;
 create index if not exists idx_lane2_run_dedupe_horse on horsegpt.lane2_run_dedupe (horse_uuid, status);
+create index if not exists idx_lane2_run_dedupe_owner on horsegpt.lane2_run_dedupe (owner_id, status);
 alter table horsegpt.lane2_run_dedupe enable row level security;
 alter table horsegpt.lane2_run_dedupe force row level security;
 drop policy if exists lane2_run_dedupe_read on horsegpt.lane2_run_dedupe;
@@ -21,12 +24,13 @@ create policy lane2_run_dedupe_read on horsegpt.lane2_run_dedupe
   for select to authenticated using ((select auth.uid()) is not null);
 drop policy if exists lane2_run_dedupe_insert on horsegpt.lane2_run_dedupe;
 create policy lane2_run_dedupe_insert on horsegpt.lane2_run_dedupe
-  for insert to authenticated with check ((select auth.uid()) is not null);
+  for insert to authenticated
+  with check (owner_id = (select auth.uid()) or horsegpt.is_admin());
 drop policy if exists lane2_run_dedupe_update on horsegpt.lane2_run_dedupe;
 create policy lane2_run_dedupe_update on horsegpt.lane2_run_dedupe
   for update to authenticated
-  using ((select auth.uid()) is not null)
-  with check ((select auth.uid()) is not null);
+  using (owner_id = (select auth.uid()) or horsegpt.is_admin())
+  with check (owner_id = (select auth.uid()) or horsegpt.is_admin());
 drop policy if exists lane2_run_dedupe_delete on horsegpt.lane2_run_dedupe;
 create policy lane2_run_dedupe_delete on horsegpt.lane2_run_dedupe
   for delete to authenticated using (horsegpt.is_admin());

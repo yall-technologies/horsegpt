@@ -35,24 +35,63 @@ returns uuid language sql stable security definer set search_path = '' as $$
    limit 1;
 $$;
 
+create table if not exists horsegpt.lane2_claim_invites (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid not null,
+  kind text not null check (kind in ('show', 'producer', 'pro')),
+  target_id uuid not null,
+  issued_at timestamptz not null default now()
+);
+create index if not exists idx_lane2_claim_invites_actor on horsegpt.lane2_claim_invites (actor_id, issued_at);
+alter table horsegpt.lane2_claim_invites enable row level security;
+alter table horsegpt.lane2_claim_invites force row level security;
+drop policy if exists lane2_claim_invites_own on horsegpt.lane2_claim_invites;
+create policy lane2_claim_invites_own on horsegpt.lane2_claim_invites
+  for select to authenticated using (actor_id = (select auth.uid()) or horsegpt.is_admin());
+drop policy if exists lane2_claim_invites_insert on horsegpt.lane2_claim_invites;
+create policy lane2_claim_invites_insert on horsegpt.lane2_claim_invites
+  for insert to authenticated with check (actor_id = (select auth.uid()) or horsegpt.is_admin());
+revoke all on horsegpt.lane2_claim_invites from public, anon, authenticated;
+grant select, insert on horsegpt.lane2_claim_invites to authenticated;
+
 create or replace function horsegpt.lane2_claim_invite(p_kind text, p_id uuid)
-returns text language plpgsql stable security definer set search_path = '' as $$
+returns text language plpgsql security definer set search_path = '' as $$
 declare
   v_token text;
+  v_owner uuid;
+  v_status text;
+  v_uid uuid := (select auth.uid());
+  v_used integer;
+  v_max integer;
 begin
-  if (select auth.uid()) is null then
+  if v_uid is null then
     raise exception 'Sign in first' using errcode = '42501';
   end if;
   if p_kind = 'show' then
-    select s.claim_token into v_token from horsegpt.lane2_shows s
-     where s.id = p_id and s.claim_status = 'unclaimed';
+    select s.claim_token, s.owner_id, s.claim_status into v_token, v_owner, v_status
+      from horsegpt.lane2_shows s where s.id = p_id;
   elsif p_kind = 'producer' then
-    select p.claim_token into v_token from horsegpt.lane2_unclaimed_producers p
-     where p.id = p_id and p.claim_status = 'unclaimed';
+    select p.claim_token, p.owner_id, p.claim_status into v_token, v_owner, v_status
+      from horsegpt.lane2_unclaimed_producers p where p.id = p_id;
   elsif p_kind = 'pro' then
-    select c.claim_token into v_token from horsegpt.lane2_pro_clients c
-     where c.id = p_id and c.pro_id = (select auth.uid()) and c.claim_status = 'unclaimed';
+    select c.claim_token, c.pro_id, c.claim_status into v_token, v_owner, v_status
+      from horsegpt.lane2_pro_clients c where c.id = p_id;
+  else
+    return null;
   end if;
+  if v_status is distinct from 'unclaimed' or v_token is null then
+    return null;
+  end if;
+  if v_owner is distinct from v_uid and not horsegpt.is_admin() then
+    v_max := coalesce(horsegpt.lane2_rule_int('claim_invite_hour_max'), 5);
+    select count(*) into v_used from horsegpt.lane2_claim_invites i
+     where i.actor_id = v_uid and i.issued_at > now() - interval '1 hour';
+    if v_used >= v_max then
+      return null;
+    end if;
+  end if;
+  insert into horsegpt.lane2_claim_invites (actor_id, kind, target_id)
+  values (v_uid, p_kind, p_id);
   return v_token;
 end $$;
 
@@ -82,11 +121,11 @@ begin
     values (v_event, 'event_show', 'event', 'horsegpt.lane2_shows', v_event::text, 'unclaimed');
     insert into ident.things (thing_uuid, entity_type, kind, home_table, home_key, claim_status)
     values (v_prod, 'organization', 'producer', 'horsegpt.lane2_unclaimed_producers', v_prod::text, 'unclaimed');
-    insert into horsegpt.lane2_shows (event_uuid, producer_uuid, title, starts_on, claim_status, claim_token, source_key)
-    values (v_event, v_prod, p_show_title, p_result_on, 'unclaimed', v_token, v_source)
+    insert into horsegpt.lane2_shows (event_uuid, producer_uuid, title, starts_on, claim_status, claim_token, source_key, owner_id)
+    values (v_event, v_prod, p_show_title, p_result_on, 'unclaimed', v_token, v_source, p_member)
     returning id into v_show;
-    insert into horsegpt.lane2_unclaimed_producers (producer_uuid, show_id, label, claim_token)
-    values (v_prod, v_show, p_producer_label, v_token);
+    insert into horsegpt.lane2_unclaimed_producers (producer_uuid, show_id, label, claim_token, owner_id)
+    values (v_prod, v_show, p_producer_label, v_token, p_member);
   end if;
   select u.id into v_upload from horsegpt.lane2_member_uploads u
    where u.member_id = p_member and u.horse_uuid = p_horse and u.show_id = v_show and u.source_kind = 'equi_stat'
@@ -100,8 +139,8 @@ begin
     insert into horsegpt.lane2_result_verify (horse_uuid, member_id, trust_layer)
     values (p_horse, p_member, 'member_upload');
   end if;
-  insert into horsegpt.lane2_money_once (horse_uuid, result_on, show_label, round_label, place, money_cents, source_kind)
-  values (p_horse, p_result_on, p_show_title, coalesce(p_round, ''), p_place, p_money_cents, 'equi_stat')
+  insert into horsegpt.lane2_money_once (horse_uuid, result_on, show_label, round_label, place, money_cents, source_kind, owner_id)
+  values (p_horse, p_result_on, p_show_title, coalesce(p_round, ''), p_place, p_money_cents, 'equi_stat', p_member)
   on conflict (horse_uuid, result_on, show_label, round_label, place, money_cents) do nothing;
   return v_upload;
 end $$;
