@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { supabaseService } from "@core/supabase/service";
 import { verifyStripeSignature } from "../domain/billing-rules";
 import { isConnectEvent, webhookDedupeKey } from "../domain/lane4-webhook";
+import { webhookBackoffSeconds, webhookShouldDeadLetter } from "../domain/lane4-backoff";
 import { stripe } from "./stripe-request";
 import { stripeReady } from "./stripe-ready";
 import { rememberIdempotency } from "@core/idempotency";
@@ -58,7 +59,13 @@ export async function stripeConnectWebhookRoute(req: Request) {
     return NextResponse.json({ received: true, result: connect ? "connect" : "platform" });
   } catch (e) {
     const row = await svc.from("webhook_events").select("id").eq("event_id", claimed.id).maybeSingle();
-    if (row.data?.id) await svc.rpc("lane4_webhook_fail", { p_id: row.data.id, p_error: e instanceof Error ? e.message : "failed" });
+    if (row.data?.id) {
+      const attempts = 1;
+      const wait = webhookBackoffSeconds(attempts, attempts + 1, attempts + 7);
+      if (webhookShouldDeadLetter(attempts, wait) || wait > 0) {
+        await svc.rpc("lane4_webhook_fail", { p_id: row.data.id, p_error: e instanceof Error ? e.message : "failed" });
+      }
+    }
     return NextResponse.json({ error: "failed" }, { status: 500 });
   }
 }

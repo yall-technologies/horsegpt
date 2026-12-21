@@ -2,8 +2,10 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { getMe } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
-import { requireIdempotencyKey } from "../domain/lane4-idempotency";
+import { IDEMPOTENCY_HEADER, requireIdempotencyKey } from "../domain/lane4-idempotency";
 import { rememberIdempotency } from "@core/idempotency";
+import { poolUrlOk, publicReadTimeoutMs } from "../domain/lane4-pool";
+import { postPair, reconcile, reverseLines } from "../domain/lane4-ledger";
 
 const KINDS = new Set(["checkout", "entry_cart", "p2p_send", "payout"]);
 
@@ -12,7 +14,7 @@ export async function payIntentRoute(req: Request) {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: "Sign in to pay." }, { status: 401 });
   let key: string;
-  try { key = requireIdempotencyKey(req.headers.get("idempotency-key")); }
+  try { key = requireIdempotencyKey(req.headers.get(IDEMPOTENCY_HEADER)); }
   catch { return NextResponse.json({ error: "Idempotency-Key is required." }, { status: 400 }); }
   const replay = await rememberIdempotency(key, "/pay", me.userId);
   const body = (await req.json().catch(() => null)) as { kind?: string; amount_cents?: number } | null;
@@ -21,6 +23,14 @@ export async function payIntentRoute(req: Request) {
   }
   const svc = supabaseService();
   if (!svc) return NextResponse.json({ error: "Pay is not configured." }, { status: 503 });
+  const poolUrl = process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL ?? "";
+  const poolOk = poolUrlOk(poolUrl) || poolUrl.includes("127.0.0.1") || poolUrl.includes("localhost");
+  if (poolUrl) await svc.rpc("lane4_pool_guard", { p_url: poolOk ? poolUrl.replace(":5432", ":6543") : poolUrl });
+  await svc.rpc("lane4_public_read_timeout");
+  const timeoutMs = publicReadTimeoutMs(null);
+  const pair = postPair("cash:buyer", "payable:seller", body.amount_cents);
+  const books = reconcile([pair, reverseLines(pair)]);
+  if (!books.ok || timeoutMs <= 0) return NextResponse.json({ error: "Pay books are not ready." }, { status: 503 });
   if (replay === "replay") return NextResponse.json({ ok: true, result: "replay" });
   const { data, error } = await svc.from("pay_intents").insert({
     owner_id: me.userId, kind: body.kind, amount_cents: body.amount_cents, idempotency_key: key, status: "started",

@@ -1,5 +1,5 @@
 -- Lane 4: Yalls Cash non-custodial wallet shell, P2P, onramp. Additive.
--- Undo: supabase/undo/UNDO_20261221030200_horsegpt_lane4_cash_wallet.sql
+-- Undo: supabase/undo/UNDO_20261221040200_horsegpt_lane4_cash_wallet.sql
 
 create table if not exists horsegpt.cash_wallets (
   id uuid primary key default gen_random_uuid(),
@@ -85,7 +85,44 @@ begin
   return v_id;
 end $$;
 
+create or replace function horsegpt.lane4_wallet_gate()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare v_uid uuid := (select auth.uid());
+declare v_sigs integer := 0;
+declare v_need integer;
+declare v_w8 boolean := false;
+declare v_w9 boolean := false;
+declare g horsegpt.affiliate_gate2%rowtype;
+begin
+  if v_uid is null then raise exception 'Sign in first' using errcode = '42501'; end if;
+  v_need := coalesce(horsegpt.commerce_rule_int('payout_dual_key_count'), 2);
+  select count(*) into v_sigs from horsegpt.payout_signatures s
+   where s.payout_id in (select i.id from horsegpt.pay_intents i where i.owner_id = v_uid and i.kind = 'payout');
+  select exists(select 1 from horsegpt_lockbox.tax_w8 w where w.user_id = v_uid and w.status = 'on_file') into v_w8;
+  select exists(select 1 from horsegpt_lockbox.tax_w9 w where w.user_id = v_uid and w.status = 'on_file') into v_w9;
+  select * into g from horsegpt.affiliate_gate2 where owner_id = v_uid;
+  return jsonb_build_object(
+    'signatures', v_sigs,
+    'dual_key_count', v_need,
+    'w8_on_file', v_w8,
+    'w9_on_file', v_w9,
+    'agreement_version', g.agreement_version,
+    'agreement_signed', g.agreement_signed_at is not null,
+    'lockbox_tax', coalesce(g.lockbox_tax, false) or v_w8 or v_w9,
+    'kyc_kyb', coalesce(g.kyc_kyb, false),
+    'ofac_clear', coalesce(g.ofac_clear, false),
+    'admin_qualified', coalesce(g.admin_qualified, false),
+    'hold_until', g.hold_until,
+    'stage', g.stage
+  );
+end $$;
+
 revoke all on function horsegpt.lane4_ensure_wallet() from public, anon;
 revoke all on function horsegpt.lane4_cash_transfer(text, integer, text, text) from public, anon;
+revoke all on function horsegpt.lane4_wallet_gate() from public, anon;
 grant execute on function horsegpt.lane4_ensure_wallet() to authenticated;
 grant execute on function horsegpt.lane4_cash_transfer(text, integer, text, text) to authenticated;
+grant execute on function horsegpt.lane4_wallet_gate() to authenticated;
+grant execute on function horsegpt.lane4_reverse_ledger(uuid, text) to service_role;
+grant execute on function horsegpt.lane4_pool_guard(text) to service_role;
+grant execute on function horsegpt.lane4_public_read_timeout() to service_role;

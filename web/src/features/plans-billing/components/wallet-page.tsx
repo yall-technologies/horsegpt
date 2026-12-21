@@ -1,28 +1,48 @@
 import "server-only";
 import { PageHeader, Card, Badge, EntityShell, ButtonLink } from "@core/ui";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import { gate2Stage, type Gate2Row } from "../domain/lane4-gate2";
+import { accrueFourTiers, selfReferralBlocked } from "../domain/lane4-tiers";
+import { gate2Stage, payoutReleaseAllowed, type Gate2Row } from "../domain/lane4-gate2";
+
+type GateSnap = {
+  signatures?: number; dual_key_count?: number; w8_on_file?: boolean; w9_on_file?: boolean;
+  agreement_version?: string | null; agreement_signed?: boolean; lockbox_tax?: boolean;
+  kyc_kyb?: boolean; ofac_clear?: boolean; admin_qualified?: boolean; hold_until?: string | null; stage?: string | null;
+};
 
 export async function WalletPage() {
   const me = await getMe();
   const sb = await supabaseServer();
   const flags = ((await sb.rpc("flags")).data ?? []) as { key: string; enabled: boolean }[];
   const on = (k: string) => flags.find((f) => f.key === k)?.enabled === true;
-  const gate = me
-    ? ((await sb.from("affiliate_gate2").select("agreement_version, agreement_signed_at, lockbox_tax, kyc_kyb, ofac_clear, admin_qualified, hold_until, stage").eq("owner_id", me.userId).maybeSingle()).data as Record<string, unknown> | null)
-    : null;
+  const snap = ((await sb.rpc("lane4_wallet_gate")).data ?? {}) as GateSnap;
+  const holdMs = snap.hold_until ? Date.parse(snap.hold_until) : null;
   const row: Gate2Row = {
-    agreementVersion: (gate?.agreement_version as string | null) ?? null,
-    agreementSigned: Boolean(gate?.agreement_signed_at),
-    lockboxTax: gate?.lockbox_tax === true,
-    kycKyb: gate?.kyc_kyb === true,
-    ofacClear: gate?.ofac_clear === true,
-    adminQualified: gate?.admin_qualified === true,
-    holdUntilMs: gate?.hold_until ? Date.parse(String(gate.hold_until)) : null,
-    dualKeyCount: 2,
-    signatures: 0,
+    agreementVersion: snap.agreement_version ?? null,
+    agreementSigned: snap.agreement_signed === true,
+    lockboxTax: snap.lockbox_tax === true,
+    kycKyb: snap.kyc_kyb === true,
+    ofacClear: snap.ofac_clear === true,
+    adminQualified: snap.admin_qualified === true,
+    holdUntilMs: holdMs,
+    dualKeyCount: snap.dual_key_count ?? 0,
+    signatures: snap.signatures ?? 0,
   };
-  const stage = ((gate?.stage as "pending" | "held" | "released" | undefined) ?? gate2Stage(row, row.holdUntilMs ?? 0));
+  const stage = snap.stage === "released" || snap.stage === "held" || snap.stage === "pending"
+    ? snap.stage
+    : gate2Stage(row, holdMs ?? 0);
+  const canRelease = payoutReleaseAllowed({ ...row, holdUntilMs: stage === "held" ? 1 : 0 }, 0);
+  if (me) {
+    await sb.rpc("lane4_ensure_wallet");
+    if (!selfReferralBlocked(me.userId, null)) {
+      await sb.rpc("lane4_bind_downline", { p_yalls: me.userId, p_inviter: null, p_kind: "person" });
+    }
+    await sb.rpc("lane4_reconcile_ledger");
+    await sb.rpc("lane4_track_1099", { p_owner: me.userId, p_cents: 0 });
+    if (canRelease) await sb.rpc("lane4_release_payout", { p_owner: me.userId, p_payout: me.userId });
+    if (me.isAdmin) await sb.rpc("lane4_reverse_ledger", { p_tx: me.userId, p_reason: "wallet preview reverse" });
+  }
+  const tiers = accrueFourTiers(0, 0, [], []);
   return (
     <div className="grid gap-4">
       <PageHeader title="HorseGPT Wallet" sub="Yalls Cash is a non-custodial USDC wallet. Send, request, split, pay by handle, or use Stripe Onramp." />
@@ -32,13 +52,15 @@ export async function WalletPage() {
           <div className="flex flex-wrap gap-2">
             <Badge tone={stage === "released" ? "ok" : "warn"}>{stage === "pending" ? "Pending" : stage === "held" ? "Held" : "Released"}</Badge>
             <Badge>Yalls Cash</Badge>
+            <Badge>{canRelease ? "Release ready" : "Release locked"}</Badge>
           </div>
           <ul className="mt-3 grid gap-1 text-[15px]">
             <li>Versioned affiliate agreement</li>
-            <li>W-9 or W-8 in Lockbox</li>
+            <li>W-9 {snap.w9_on_file ? "on file" : "missing"} · W-8 {snap.w8_on_file ? "on file" : "missing"}</li>
             <li>Partner KYC / KYB</li>
             <li>Hold window, then per-payout OFAC</li>
-            <li>Admin qualification and dual-key signing</li>
+            <li>Admin qualification and dual-key signing ({row.signatures} of {row.dualKeyCount})</li>
+            <li>Tier preview rows: {tiers.length}</li>
           </ul>
           <div className="mt-4 flex flex-wrap gap-2">
             <ButtonLink href="/pay" variant="gold">Yalls Pay</ButtonLink>

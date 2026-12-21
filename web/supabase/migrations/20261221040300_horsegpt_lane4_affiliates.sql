@@ -1,5 +1,5 @@
 -- Lane 4: unified people+business 4-tier affiliates, outbox, Gate 2 lock. Additive.
--- Undo: supabase/undo/UNDO_20261221030300_horsegpt_lane4_affiliates.sql
+-- Undo: supabase/undo/UNDO_20261221040300_horsegpt_lane4_affiliates.sql
 
 create table if not exists horsegpt.affiliate_downline (
   id uuid primary key default gen_random_uuid(),
@@ -216,5 +216,9 @@ revoke all on function horsegpt.lane4_release_payout(uuid, uuid) from public, an
 revoke all on function horsegpt.lane4_track_1099(uuid, integer) from public, anon;
 grant execute on function horsegpt.lane4_gate2_ready(uuid) to authenticated;
 grant execute on function horsegpt.lane4_tier_bps(integer) to authenticated;
+grant execute on function horsegpt.lane4_bind_downline(uuid, uuid, text) to authenticated;
+grant execute on function horsegpt.lane4_release_payout(uuid, uuid) to authenticated;
+grant execute on function horsegpt.lane4_track_1099(uuid, integer) to authenticated;
+grant execute on function horsegpt.lane4_self_referral(uuid, uuid) to authenticated;
 grant execute on function horsegpt.lane4_enqueue_outbox(text, text, jsonb) to service_role;
 grant execute on function horsegpt.lane4_accrue_tiers(uuid, uuid, integer) to service_role;

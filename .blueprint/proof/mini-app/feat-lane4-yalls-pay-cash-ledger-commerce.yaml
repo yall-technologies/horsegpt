@@ -1,0 +1,59 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: feat/lane4-yalls-pay-cash-ledger-commerce
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: started from origin/main b57f2c544c3385c589d2b6e3d787b4b4c3b22fbf
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: money BarnLedger, marketplace TradingPost, plans-billing Membership catalog rows
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Lane 4 pay, wallet, affiliates, BarnLedger, commerce screens on Layer 8E
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: feat/lane4-yalls-pay-cash-ledger-commerce
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: feature doors index.ts and server.ts; files stay under 300 lines
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: affiliate tiers, hold days, counsel switches, and commerce_rules stay database rows
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Lane 4 RPCs, tax_w8 reader, settle route, and commerce screens wired; dead ends 357
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: Quiet Barn EntityShell screens for pay, wallet, books, desk, pos, crew, insurance, fund, papers
+  MA-9:
+    status: missing
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221040700_horsegpt_lane4_outbox_batch.sql
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

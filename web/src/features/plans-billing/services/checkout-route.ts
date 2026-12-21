@@ -15,7 +15,7 @@ import { rememberIdempotency } from "@core/idempotency";
 export async function checkoutRoute(req: Request) {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: "Sign in to choose a plan." }, { status: 401 });
-  const idem = req.headers.get("idempotency-key")?.trim();
+  const idem = req.headers.get("idempotency-key")?.trim() ?? req.headers.get("Idempotency-Key")?.trim();
   if (!idem) return NextResponse.json({ error: "Idempotency-Key is required." }, { status: 400 });
   if ((await rememberIdempotency(idem, "/api/billing/checkout", me.userId)) === "replay") {
     return NextResponse.json({ error: "This checkout was already started." }, { status: 409 });

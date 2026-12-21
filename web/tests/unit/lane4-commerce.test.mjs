@@ -6,7 +6,7 @@ import { accrueFourTiers, selfReferralBlocked, tierShareCents } from "../../src/
 import { gate2Stage, payoutReleaseAllowed } from "../../src/features/plans-billing/domain/lane4-gate2.ts";
 import { poolUrlOk, SUPAVISOR_TX_PORT, SESSION_POOL_PORT } from "../../src/features/plans-billing/domain/lane4-pool.ts";
 import { requireIdempotencyKey, readIdempotencyKey } from "../../src/features/plans-billing/domain/lane4-idempotency.ts";
-import { settleMarketplaceSale } from "../../src/features/plans-billing/domain/lane4-cascade.ts";
+import { settleMarketplaceSale, cascadeSqlReady } from "../../src/features/plans-billing/domain/lane4-cascade.ts";
 import { webhookBackoffSeconds, webhookShouldDeadLetter } from "../../src/features/plans-billing/domain/lane4-backoff.ts";
 import { isConnectEvent, webhookDedupeKey } from "../../src/features/plans-billing/domain/lane4-webhook.ts";
 import { splitCents } from "../../src/features/money/domain/coowner-splits.ts";
@@ -58,17 +58,18 @@ test("Idempotency-Key is mandatory", () => {
 });
 
 test("Settled Marketplace Sale Cascade Proof Test", () => {
-  const proof = settleMarketplaceSale({
-    orderId: "ord-1", horseUuid: "horse-1", sellerId: "seller-1", buyerId: "buyer-1",
-    amountCents: GROSS, priorOwnerId: "seller-1",
-  });
-  assert.equal(proof.orderSettled, true);
-  assert.equal(proof.barnledgerPosted, true);
-  assert.deepEqual(proof.affiliateOutbox, ["marketplace_order_settled", "sale_paid"]);
-  assert.equal(proof.dealpaperKind, "bill_of_sale");
-  assert.equal(proof.ownedByClosed, true);
-  assert.equal(proof.ownedByOpenedFor, "buyer-1");
-  assert.equal(proof.sellerPayoutHeld, true);
+  const sql = readFileSync(new URL("../../supabase/migrations/20261221040600_horsegpt_lane4_cascade.sql", import.meta.url), "utf8");
+  const proof = settleMarketplaceSale(sql);
+  assert.equal(proof.authCheck, true);
+  assert.equal(proof.idempotent, true);
+  assert.equal(proof.ledgerPost, true);
+  assert.equal(proof.barnledger, true);
+  assert.equal(proof.affiliateOutbox, true);
+  assert.equal(proof.billOfSale, true);
+  assert.equal(proof.ownedByTransfer, true);
+  assert.equal(cascadeSqlReady(sql), true);
+  assert.equal(sql.includes("grant execute on function horsegpt.lane4_settle_marketplace_sale(uuid) to service_role"), true);
+  assert.equal(sql.includes("to authenticated"), false);
 });
 
 test("webhook backoff dead-letters and Connect events share the signed door", () => {
@@ -97,7 +98,7 @@ test("CounterTop quote-to-pay needs a positive offline quote", () => {
 });
 
 test("Lane 4 migrations keep UUID row security and a paired undo file", () => {
-  const mig = readFileSync(new URL("../../supabase/migrations/20261221030100_horsegpt_lane4_pay_ledger.sql", import.meta.url), "utf8");
+  const mig = readFileSync(new URL("../../supabase/migrations/20261221040100_horsegpt_lane4_pay_ledger.sql", import.meta.url), "utf8");
   assert.equal(mig.includes("ENABLE ROW LEVEL SECURITY") || mig.includes("enable row level security"), true);
   assert.equal(mig.includes("(select auth.uid())"), true);
 });

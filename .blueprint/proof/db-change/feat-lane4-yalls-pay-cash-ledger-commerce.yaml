@@ -1,0 +1,27 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: feat/lane4-yalls-pay-cash-ledger-commerce
+roadmap_item: S-3-01-01
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Lane 4 Yalls Pay, Yalls Cash, affiliates, BarnLedger, TradingPost cascade
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221040100_horsegpt_lane4_pay_ledger.sql
+    - kind: gate_log
+      ref: add-only Lane 4 migrations 20261221040100-20261221040700 with paired undo files
+  DB-3:
+    status: missing
+  DB-4:
+    status: missing
+  DB-5:
+    status: missing
+  DB-6:
+    status: missing

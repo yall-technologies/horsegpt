@@ -1,23 +1,45 @@
 -- Lane 4: settled marketplace sale cascade across BarnLedger, affiliates, DealPapers, StableBook. Additive.
--- Undo: supabase/undo/UNDO_20261221030600_horsegpt_lane4_cascade.sql
+-- Undo: supabase/undo/UNDO_20261221040600_horsegpt_lane4_cascade.sql
+
+create unique index if not exists barnledger_entries_source_order_uidx
+  on horsegpt.barnledger_entries (source_order_id) where source_order_id is not null;
+create unique index if not exists dealpapers_order_uidx
+  on horsegpt.dealpapers (order_id) where order_id is not null;
 
 create or replace function horsegpt.lane4_settle_marketplace_sale(p_order uuid)
 returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare o horsegpt.tradingpost_orders%rowtype;
 declare v_paper uuid;
 declare v_entry uuid;
+declare v_uid uuid := (select auth.uid());
+declare v_role text := coalesce(current_setting('request.jwt.claim.role', true), '');
 begin
-  select * into o from horsegpt.tradingpost_orders where id = p_order;
+  select * into o from horsegpt.tradingpost_orders where id = p_order for update;
   if o.id is null then
     raise exception 'HG_NOT_FOUND: order' using errcode = '22023';
   end if;
-  update horsegpt.tradingpost_orders set status = 'settled' where id = p_order;
+  if v_uid is not null and v_uid is distinct from o.seller_id and not horsegpt.is_admin() then
+    raise exception 'HG_FORBIDDEN: settle' using errcode = '42501';
+  end if;
+  if v_uid is null and v_role is distinct from 'service_role' and current_user not in ('postgres', 'service_role', 'supabase_admin') then
+    raise exception 'HG_FORBIDDEN: settle' using errcode = '42501';
+  end if;
+  if o.status = 'settled' then
+    select id into v_entry from horsegpt.barnledger_entries where source_order_id = p_order;
+    select id into v_paper from horsegpt.dealpapers where order_id = p_order;
+    return jsonb_build_object(
+      'order_id', p_order, 'barnledger_entry', v_entry, 'dealpaper_id', v_paper,
+      'seller_payout_held', true, 'idempotent', true
+    );
+  end if;
+  update horsegpt.tradingpost_orders set status = 'settled' where id = p_order and status is distinct from 'settled';
   insert into horsegpt.pay_accounts (owner_id, kind, onboarding_gate, payouts_held)
   values (o.seller_id, 'seller', 1, true)
   on conflict (owner_id, kind) do nothing;
   perform horsegpt.lane4_post_ledger(p_order, 'cash:buyer', 'payable:seller', o.amount_cents);
   insert into horsegpt.barnledger_entries (owner_id, horse_uuid, category_key, amount_cents, occurred_on, source_order_id, memo)
   values (o.seller_id, o.horse_uuid, 'sale', o.amount_cents, current_date, p_order, 'TradingPost settled sale')
+  on conflict do nothing
   returning id into v_entry;
   perform horsegpt.lane4_accrue_tiers(p_order, o.buyer_id, o.amount_cents);
   perform horsegpt.lane4_accrue_tiers(p_order, o.seller_id, o.amount_cents);
@@ -33,6 +55,7 @@ begin
   );
   insert into horsegpt.dealpapers (owner_id, counterparty_id, horse_uuid, kind, status, signed_at, order_id)
   values (o.seller_id, o.buyer_id, o.horse_uuid, 'bill_of_sale', 'signed', now(), p_order)
+  on conflict do nothing
   returning id into v_paper;
   if o.horse_uuid is not null then
     update core.graph_edges
@@ -46,15 +69,17 @@ begin
     ) values (
       o.horse_uuid, 'animal', 'owned_by', o.buyer_id, 'person', now(), 'verified', 'members',
       jsonb_build_object('share_bps', 10000, 'source', 'tradingpost_settle')
-    );
+    )
+    on conflict do nothing;
   end if;
   return jsonb_build_object(
     'order_id', p_order,
     'barnledger_entry', v_entry,
     'dealpaper_id', v_paper,
-    'seller_payout_held', true
+    'seller_payout_held', true,
+    'idempotent', false
   );
 end $$;
 
-revoke all on function horsegpt.lane4_settle_marketplace_sale(uuid) from public, anon;
-grant execute on function horsegpt.lane4_settle_marketplace_sale(uuid) to authenticated;
+revoke all on function horsegpt.lane4_settle_marketplace_sale(uuid) from public, anon, authenticated;
+grant execute on function horsegpt.lane4_settle_marketplace_sale(uuid) to service_role;

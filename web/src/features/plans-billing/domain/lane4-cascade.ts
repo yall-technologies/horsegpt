@@ -1,31 +1,27 @@
-// Settled marketplace sale cascade: TradingPost -> BarnLedger + 4-tier outbox + DealPapers + owned_by transfer.
-export type CascadeInput = {
-  orderId: string;
-  horseUuid: string | null;
-  sellerId: string;
-  buyerId: string;
-  amountCents: number;
-  priorOwnerId: string | null;
+// Settled marketplace sale cascade contract, checked against the real SQL RPC.
+export type CascadeSqlContract = {
+  authCheck: boolean;
+  idempotent: boolean;
+  ledgerPost: boolean;
+  barnledger: boolean;
+  affiliateOutbox: boolean;
+  billOfSale: boolean;
+  ownedByTransfer: boolean;
 };
 
-export type CascadeProof = {
-  orderSettled: boolean;
-  barnledgerPosted: boolean;
-  affiliateOutbox: readonly string[];
-  dealpaperKind: "bill_of_sale";
-  ownedByClosed: boolean;
-  ownedByOpenedFor: string | null;
-  sellerPayoutHeld: boolean;
-};
-
-export function settleMarketplaceSale(input: CascadeInput): CascadeProof {
+export function settleMarketplaceSale(sql: string): CascadeSqlContract {
   return {
-    orderSettled: true,
-    barnledgerPosted: input.amountCents > 0,
-    affiliateOutbox: ["marketplace_order_settled", "sale_paid"],
-    dealpaperKind: "bill_of_sale",
-    ownedByClosed: Boolean(input.horseUuid && input.priorOwnerId),
-    ownedByOpenedFor: input.horseUuid ? input.buyerId : null,
-    sellerPayoutHeld: true,
+    authCheck: sql.includes("auth.uid()") && sql.includes("service_role") && sql.includes("HG_FORBIDDEN"),
+    idempotent: sql.includes("o.status = 'settled'") && sql.includes("idempotent"),
+    ledgerPost: sql.includes("lane4_post_ledger") && sql.includes("cash:buyer") && sql.includes("payable:seller"),
+    barnledger: sql.includes("barnledger_entries") && sql.includes("source_order_id"),
+    affiliateOutbox: sql.includes("marketplace_order_settled") && sql.includes("sale_paid"),
+    billOfSale: sql.includes("bill_of_sale"),
+    ownedByTransfer: sql.includes("owned_by") && sql.includes("valid_to") && sql.includes("is_active = false"),
   };
+}
+
+export function cascadeSqlReady(sql: string): boolean {
+  const c = settleMarketplaceSale(sql);
+  return c.authCheck && c.idempotent && c.ledgerPost && c.barnledger && c.affiliateOutbox && c.billOfSale && c.ownedByTransfer;
 }

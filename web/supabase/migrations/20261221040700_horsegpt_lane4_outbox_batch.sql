@@ -1,5 +1,5 @@
 -- Lane 4: commission-events batch door for the (seq, dedupe_key) outbox. Additive.
--- Undo: supabase/undo/UNDO_20261221030700_horsegpt_lane4_outbox_batch.sql
+-- Undo: supabase/undo/UNDO_20261221040700_horsegpt_lane4_outbox_batch.sql
 
 create or replace function horsegpt.lane4_outbox_batch(p_limit integer)
 returns setof horsegpt.lane4_outbox
