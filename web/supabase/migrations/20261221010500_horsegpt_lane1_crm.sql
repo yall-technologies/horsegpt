@@ -101,8 +101,6 @@ begin
   on conflict (follower_id, target_uuid) do update
     set follow_state = excluded.follow_state
   returning id into v_id;
-  insert into core.sharing_ledger (grantor_uuid, grantee_uuid, subject_uuid, scope, status)
-  values (v_uid, coalesce(p_owner, p_target), p_target, 'team', 'active');
   return v_id;
 end $$;
 

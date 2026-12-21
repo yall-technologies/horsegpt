@@ -20,5 +20,5 @@ test("claim page loads matched horse cards instead of a static stub", () => {
 test("HorsePages directory consumes EntityChip for unclaimed nodes", () => {
   const text = readFileSync(new URL("../../src/features/horsepages/components/directory-chips.tsx", import.meta.url), "utf8");
   assert.equal(text.includes("EntityChip"), true);
-  assert.equal(text.includes("claimToken"), true);
+  assert.equal(text.includes("ClaimInviteButton"), true);
 });
