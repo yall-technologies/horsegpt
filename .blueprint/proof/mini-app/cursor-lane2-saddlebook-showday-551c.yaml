@@ -1,0 +1,59 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: cursor/lane2-saddlebook-showday-551c
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: started from origin/main b57f2c544c3385c589d2b6e3d787b4b4c3b22fbf
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: catalog.ts lists ShowDay, StatBook, ShowOffice, RunClock, RideLog, PostTime, RideOut, ProDesk
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Lane 2 ShowDay ShowOffice StatBook sport and pro apps on Layer 8E
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: cursor/lane2-saddlebook-showday-551c
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: two doors and manifests for Lane 2 apps; files stay under 300 lines
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Lane 2 thresholds live in horsegpt.lane2_rules and existing system_settings keys
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: /showday /showoffice /statbook /clock /ride/drills /racing/posttime /trails /pro wired
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: Quiet Barn screens use EntityChip EntityShell ReportBlock and Saved on phone pill
+  MA-9:
+    status: missing
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221020100_horsegpt_lane2_showday.sql
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { OfflinePill } from "@core/ui/offline-pill";
 import { packetQr } from "../domain/entry-cart";
-import { offlinePill, queueOffline, type OutboxRow } from "../domain/offline-outbox";
+import { markSynced, offlinePill, queueOffline, type OutboxRow } from "../domain/offline-outbox";
 import { DEMO_HORSE } from "../data/demo-graph";
 
 const DB_NAME = "lane2-showday";
@@ -37,6 +37,7 @@ export function OfflinePacket() {
       const db = await openBox();
       db.transaction(STORE, "readwrite").objectStore(STORE).put(next[0]);
     } catch { /* phone storage may be blocked; the pill still tells the rider */ }
+    markSynced(next);
     setQueued(next.length);
   }
   const pill = offlinePill(online, queued);

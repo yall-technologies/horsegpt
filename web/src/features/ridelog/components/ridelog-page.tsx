@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { EntityShell, PageHeader, ReportBlock } from "@core/ui";
-import { weekMinutes } from "../domain/drill-log";
+import { drillsForHorse, weekMinutes } from "../domain/drill-log";
 
 export const rideLogMetadata: Metadata = { title: "RideLog" };
 
@@ -9,10 +9,11 @@ const DRILL_MIN = 25;
 const CIRCLE_MIN = 15;
 
 export function RideLogPage() {
-  const minutes = weekMinutes([
+  const rows = [
     { horseUuid: HORSE, drillLabel: "circles", minutes: CIRCLE_MIN },
     { horseUuid: HORSE, drillLabel: "barrel pattern", minutes: DRILL_MIN },
-  ]);
+  ];
+  const minutes = weekMinutes(drillsForHorse(rows, HORSE));
   return (
     <div className="mx-auto grid max-w-[560px] gap-5">
       <PageHeader title="RideLog" sub="Training rides and drills for every horse." />

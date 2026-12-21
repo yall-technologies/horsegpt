@@ -1,0 +1,27 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: cursor/lane2-saddlebook-showday-551c
+roadmap_item: S-D-01-01
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Lane 2 ShowDay ShowOffice StatBook tables and graph RPCs
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221020100_horsegpt_lane2_showday.sql
+    - kind: gate_log
+      ref: add-only Lane 2 migrations with UUID keys, forced RLS, and paired undo files
+  DB-3:
+    status: missing
+  DB-4:
+    status: missing
+  DB-5:
+    status: missing
+  DB-6:
+    status: missing
