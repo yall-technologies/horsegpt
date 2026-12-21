@@ -29,7 +29,7 @@ export async function TradingPostPage() {
             <ButtonLink href="/market">Browse</ButtonLink>
             <ButtonLink href="/market/desk">Desk</ButtonLink>
             <ButtonLink href="/pos">CounterTop</ButtonLink>
-            <ButtonLink href="/papers">DealPapers</ButtonLink>
+            <ButtonLink href="/deal-papers">DealPapers</ButtonLink>
           </div>
         </Card>
       </EntityShell>

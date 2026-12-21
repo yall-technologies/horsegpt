@@ -44,7 +44,7 @@ steps:
     status: done
     evidence:
     - kind: screenshot
-      ref: Quiet Barn EntityShell screens for pay, wallet, books, desk, pos, crew, insurance, fund, papers
+      ref: Quiet Barn EntityShell screens for pay, wallet, books, desk, pos, crew, insurance, fund, deal-papers
   MA-9:
     status: missing
   MA-10:
