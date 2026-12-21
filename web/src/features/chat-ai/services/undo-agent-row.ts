@@ -9,10 +9,18 @@ type UndoRow = {
   status: string;
 };
 
+const UNDO_ALLOWED_TABLES = new Set([
+  "care_records",
+  "calendar_events",
+  "expenses",
+  "barnledger_entries",
+  "proactive_nudges",
+]);
+
 async function revertTarget(sb: Sb, row: UndoRow) {
   const before = row.before_json ?? {};
   const after = row.after_json ?? {};
-  const table = typeof after.table === "string" ? after.table : null;
+  const table = typeof after.table === "string" && UNDO_ALLOWED_TABLES.has(after.table) ? after.table : null;
   const recordId = typeof after.record_id === "string" ? after.record_id : null;
   if (table && recordId && before.created === true) {
     await sb.from(table).delete().eq("id", recordId);

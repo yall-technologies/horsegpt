@@ -29,7 +29,10 @@ export async function POST(req: Request) {
   if (!key?.enabled) return NextResponse.json({ error: "API key is missing or invalid." }, { status: UNAUTH });
   const { data: capRow } = await sb.from("ai_runtime_settings").select("value_int").eq("key", "public_api_daily_cap").maybeSingle();
   const cap = typeof capRow?.value_int === "number" ? capRow.value_int : 0;
-  if (!meterOk(key.daily_used, cap > 0 ? cap : key.daily_used + 1, true)) {
+  if (cap <= 0) {
+    return NextResponse.json({ error: "Public API daily cap is not configured." }, { status: 503 });
+  }
+  if (!meterOk(key.daily_used, cap, true)) {
     return NextResponse.json({ error: "Daily API cap reached." }, { status: 429 });
   }
   const reply = await chatRoute(req, { userId: key.owner_user_id });
