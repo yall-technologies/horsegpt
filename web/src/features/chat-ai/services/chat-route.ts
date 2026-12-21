@@ -117,7 +117,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   if (saveErr) return NextResponse.json({ error: "Could not save your message. Try again." }, { status: 500 });
 
   const reqHost = (req.headers.get("host") ?? "").trim();
-  const routed = await runCenterRouter(sb, message, me.userId, me.isAdmin, parsed.data.confirmHotPath === true, reqHost, Boolean(apiOwner)).catch(() => null);
+  const routed = await runCenterRouter(sb, message, me.userId, me.isAdmin, parsed.data.confirmHotPath === true, reqHost, Boolean(apiOwner), parsed.data.page ?? "").catch(() => null);
   if (routed?.hot && Date.now() - t0 <= (routed.budgetMs ?? HOT_PATH_BUDGET_MS)) {
     const reply = {
       role: "assistant" as const,

@@ -2579,8 +2579,7 @@
    "embedding",
    "org_label",
    "status",
-   "created_at",
-   "embedding_dense"
+   "created_at"
   ],
   "knowledge_watch_jobs": [
    "id",

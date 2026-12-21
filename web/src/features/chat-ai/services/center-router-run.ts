@@ -43,6 +43,7 @@ export async function runCenterRouter(
   confirmed: boolean,
   requestHost = "",
   isApiKey = false,
+  page = "",
 ): Promise<CenterHit> {
   void userId;
   void isApiKey;
@@ -60,7 +61,7 @@ export async function runCenterRouter(
   const aiOn = stopAiDegrades(switches.stopAi).ai;
   const graphOk = bl12Allows("animals", false);
   const registry = (tools ?? []) as ToolManifestRow[];
-  const loaded = twoStepLoad(message, registry, appMax);
+  const loaded = twoStepLoad(message, registry, appMax, page);
   const rows = (specs ?? []) as SpecialistRow[];
   const seeded = specialistSeedOk(rows);
   const host = ((requestHost.split(",")[0] ?? "").split(":")[0] ?? "").trim().toLowerCase();
