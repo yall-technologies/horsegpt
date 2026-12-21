@@ -23,6 +23,8 @@ export async function setupInvite(email: string): Promise<string> {
 }
 
 export const uniqueEmail = (tag: string) => `${tag}-${randomUUID().slice(0, 8)}@example.test`;
+export const uniqueUsername = (tag = "u") =>
+  `${tag.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 8) || "u"}_${randomUUID().replace(/-/g, "").slice(0, 10)}`;
 export const PASSWORD = "test-password-1234";
 
 export async function joinWithCode(page: Page, code: string, email: string, first = "Casey", last = "Rider") {
@@ -33,9 +35,14 @@ export async function joinWithCode(page: Page, code: string, email: string, firs
   await page.getByLabel("Last name").fill(last);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("18 or older").check();
+  await page.getByLabel("Username").fill(uniqueUsername("rider"));
   await page.getByLabel("Create password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page).toHaveURL(/\/setup$/);
+  await expect(page).toHaveURL(/\/setup(\/claim)?$/);
+  if (/\/setup\/claim$/.test(page.url())) {
+    await page.getByRole("link", { name: "Back to setup" }).click();
+    await expect(page).toHaveURL(/\/setup$/);
+  }
 }
 
 export async function signUpMember(page: Page, tag = "member") {
