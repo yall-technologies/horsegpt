@@ -9,7 +9,7 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: started from origin/main b57f2c544c3385c589d2b6e3d787b4b4c3b22fbf; last commits include Layer 8E and the Lane 3 claim and cascade fixes
+      ref: aligned with origin/main 0886c3790f07d85c1bc1baf5855bb96024fcafd4; live db-apply run 50824400013 succeeded
   MA-2:
     status: done
     evidence:
@@ -24,7 +24,7 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: ba1af6d7d803b2fdec129f3d9acba1af6271a5e5
+      ref: e98c972a580d879e7a2b30d919c10301f566681e
   MA-5:
     status: done
     evidence:
@@ -44,7 +44,7 @@ steps:
     status: done
     evidence:
     - kind: screenshot
-      ref: Lane 3 home screens use EntityShell with matching entity ids; empty states on papers, vet, barn and ranch apps
+      ref: Lane 3 home screens use EntityShell with matching entity ids; empty states on papers, vet, barn, haul and ranch apps
   MA-9:
     status: missing
   MA-10:

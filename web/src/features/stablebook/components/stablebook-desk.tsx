@@ -11,13 +11,14 @@ import { LIST } from "../config/limits";
 export async function StableBookDesk() {
   const me = await getMe();
   const sb = await supabaseServer();
-  const [horses, history, shares, prices, papers, orders] = await Promise.all([
+  const [horses, history, shares, prices, papers, orders, graphEdges] = await Promise.all([
     me ? sb.from("animals").select("id, name, barn_name, registry_ref, registry_locked, current_owner").eq("owner_id", me.userId).order("created_at", { ascending: false }).limit(LIST.rows) : Promise.resolve({ data: [] }),
     me ? sb.from("stablebook_owner_history").select("owner_name, started_on, ended_on, status").eq("owner_id", me.userId).order("started_on", { ascending: false }).limit(LIST.rows) : Promise.resolve({ data: [] }),
     me ? sb.from("stablebook_share_rows").select("holder_label, share_bps, permission, ledger_cascade").eq("owner_id", me.userId).limit(LIST.rows) : Promise.resolve({ data: [] }),
     sb.from("stablebook_dna_prices").select("lab_key, lab_label, price_cents, delivers_pdf").limit(LIST.rows),
     sb.from("paper_field_maps").select("field_key, page, box, quote").limit(LIST.rows),
     me ? sb.from("stablebook_dna_orders").select("lab_key, papers_pdf_path").eq("owner_id", me.userId).limit(LIST.rows) : Promise.resolve({ data: [] }),
+    me ? sb.from("graph_edges").select("from_uuid, relation_type, valid_to, is_active").eq("relation_type", "owned_by").limit(LIST.rows) : Promise.resolve({ data: [] }),
   ]);
   const horse = ((horses.data ?? []) as { id: string; name: string; barn_name: string | null; registry_ref: string | null; registry_locked: boolean | null; current_owner: string | null }[])[0];
   const names = keepRegisteredName({ registered: horse?.name ?? "", barn: horse?.barn_name ?? null }, horse?.barn_name ?? null);
@@ -34,7 +35,10 @@ export async function StableBookDesk() {
   const price = dnaQuote(priceRows, "uc_davis_vgl");
   const order = ((orders.data ?? []) as { lab_key: string; papers_pdf_path: string | null }[])[0];
   const papersReady = vglPapersReady({ labKey: order?.lab_key ?? "uc_davis_vgl", papersPdfPath: order?.papers_pdf_path ?? null });
-  const closed = closeTemporal([{ relation: "owned_by", validTo: null, active: true }], "owned_by", "now");
+  const ownedEdges = ((graphEdges.data ?? []) as { from_uuid: string; relation_type: string; valid_to: string | null; is_active: boolean }[])
+    .filter((edge) => !horse || edge.from_uuid === horse.id)
+    .map((edge) => ({ relation: edge.relation_type, validTo: edge.valid_to, active: Boolean(edge.is_active) }));
+  const closed = closeTemporal(ownedEdges, "owned_by", new Date().toISOString());
   if (!horse) {
     return <Card>Add a horse to see registered name, owner history, shares, and DNA papers.</Card>;
   }
@@ -58,7 +62,7 @@ export async function StableBookDesk() {
       </Card>
       <Card>DNA {price?.labLabel ?? "UC Davis VGL"} price {price?.priceCents ?? "from the price table"}. Papers ready: {papersReady ? "yes" : "no"}.</Card>
       <Card>Registration paper maps: {((papers.data ?? []) as { field_key: string; quote: string | null }[]).map((p) => p.quote || p.field_key).join(", ") || "none yet"}.</Card>
-      <Card>Temporal close preview: {closed[0]?.active ? "open" : "closed"}.</Card>
+      <Card>Ownership graph edges: {ownedEdges.length === 0 ? "none on file" : `${ownedEdges.filter((e) => e.active).length} active (${closed.filter((e) => !e.active).length} after temporal close)`}.</Card>
     </div>
   );
 }

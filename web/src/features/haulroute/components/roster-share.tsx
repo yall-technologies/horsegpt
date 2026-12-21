@@ -1,9 +1,11 @@
 import { Card } from "@core/ui";
-import { supabaseServer } from "@core/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { shareRoster } from "../domain/roster";
 import { LIST } from "../config/limits";
 
 export async function RosterShare() {
+  const me = await getMe();
+  if (!me) return null;
   const sb = await supabaseServer();
   const { data } = await sb.from("haulroute_roster")
     .select("animal_id, feed_notes, pickup_notes, hauler_label, companion_label")
@@ -23,11 +25,15 @@ export async function RosterShare() {
   return (
     <Card>
       <p>Feed and pickup shared with the assigned hauler or companion</p>
-      <ul>
-        {shared.map((row) => (
-          <li key={row.animalId}>{row.feedNotes || "Feed on file"} · {row.pickupNotes || "Pickup on file"}</li>
-        ))}
-      </ul>
+      {shared.length === 0 ? (
+        <p className="mt-2 text-muted">No haul roster entries shared yet.</p>
+      ) : (
+        <ul>
+          {shared.map((row) => (
+            <li key={row.animalId}>{row.feedNotes || "Feed on file"} · {row.pickupNotes || "Pickup on file"}</li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }
