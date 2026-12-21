@@ -256,12 +256,12 @@ begin
   ),
   sparse as (
     select a.id, row_number() over (
-      order by ts_rank(coalesce(a.tsv, to_tsvector('english', a.body)), plainto_tsquery('english', p_query)) desc,
+      order by ts_rank(coalesce(a.tsv, to_tsvector('english', a.body)), websearch_to_tsquery('english', p_query)) desc,
                extensions.similarity(a.body, p_query) desc
     ) as rnk
       from pool a
-     where coalesce(a.tsv, to_tsvector('english', a.body)) @@ plainto_tsquery('english', p_query)
-        or extensions.similarity(a.body, p_query) > 0
+     where coalesce(a.tsv, to_tsvector('english', a.body)) @@ websearch_to_tsquery('english', p_query)
+        or extensions.similarity(a.body, p_query) >= 0.25
   ),
   dense as (
     select a.id, row_number() over (

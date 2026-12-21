@@ -25,6 +25,7 @@ import { getSwitches } from "@core/switches/get-switches";
 import { liveNumbers } from "@core/policy/live";
 import { runCenterRouter } from "./center-router-run";
 import { HOT_PATH_BUDGET_MS, STOP_AI_NOTE } from "../domain/lane5-limits";
+import { scopedToolNames } from "../domain/tool-scope";
 import type { Sb } from "../domain/tool-ctx";
 
 // Several searches plus a long answer can take over a minute.
@@ -68,11 +69,11 @@ const PAUSED = "HorseGPT's AI is paused for this month. It starts again on the 1
 //   {type:"stopped", reply}                the member pressed Stop (POST /api/chat/stop): partial answer, saved
 //   {type:"error", error}                  plain-words problem
 export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
-  const session = await getMe();
-  const me: Me | null = session ?? (apiOwner ? {
+  const session = apiOwner ? null : await getMe();
+  const me: Me | null = apiOwner ? {
     userId: apiOwner.userId, email: "", phone: "", firstName: "", lastName: "", memberNo: 0,
     handle: "", isAdmin: false, setupDone: true, planCode: null,
-  } : null);
+  } : session;
   if (!me) return NextResponse.json({ error: "Sign in to chat." }, { status: 401 });
   const dials = await liveNumbers(["chat_question_max_chars", "chat_history_messages"] as const);
   const parsed = bodyFor(dials.chat_question_max_chars).safeParse(await req.json().catch(() => null));
@@ -164,14 +165,13 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
   const system = (await systemPrompt(isLang(savedLang) ? savedLang : deviceLang)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
   const usage = { userId: me.userId, conversationId };
-  const allowed = new Set((routed?.tools ?? []).map((t) => t.tool_key));
+  const allowed = scopedToolNames(routed?.tools ?? []);
   const built = {
     ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
     ...agentTools(actions, () => conversationId),
   };
-  const overlap = Object.keys(built).some((name) => allowed.has(name));
-  const tools = !overlap ? built : Object.fromEntries(Object.entries(built).filter(([name]) => allowed.has(name)));
+  const tools = allowed.size === 0 ? built : Object.fromEntries(Object.entries(built).filter(([name]) => allowed.has(name)));
   // Horse wiki: pages and facts found in this answer are saved after it is sent.
   const learned = () => Promise.allSettled(background);
   // A sentence that is a job to do ("bid $8,000 on lot 12", "sell Dobe") always carries the button that does it.

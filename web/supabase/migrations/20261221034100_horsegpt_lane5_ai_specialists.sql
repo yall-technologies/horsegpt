@@ -34,6 +34,7 @@ create policy ai_specialists_admin_write on horsegpt.ai_specialists
   with check (horsegpt.is_admin() and (select auth.uid()) is not null);
 revoke all on horsegpt.ai_specialists from public, anon, authenticated;
 grant select, update on horsegpt.ai_specialists to authenticated;
+grant select on horsegpt.ai_specialists to service_role;
 
 insert into horsegpt.ai_specialists
   (slug, label, system_prompt, model_route, allowed_tool_keys, max_hops, enabled, owner_only, host, parallel_slot)
@@ -78,6 +79,7 @@ create policy ai_tool_registry_admin on horsegpt.ai_tool_registry
   with check (horsegpt.is_admin() and (select auth.uid()) is not null);
 revoke all on horsegpt.ai_tool_registry from public, anon, authenticated;
 grant select, update on horsegpt.ai_tool_registry to authenticated;
+grant select on horsegpt.ai_tool_registry to service_role;
 
 insert into horsegpt.ai_tool_registry (tool_key, app_id, risk_tier, enabled, hot_path, description) values
   ('open_screen', 'chat-ai', 'navigate', true, true, 'Open a screen'),
@@ -157,6 +159,7 @@ create policy agent_action_undo_update on horsegpt.agent_action_undo
   with check (user_id = (select auth.uid()));
 revoke all on horsegpt.agent_action_undo from public, anon, authenticated;
 grant select, insert, update on horsegpt.agent_action_undo to authenticated;
+grant select, insert, update on horsegpt.agent_action_undo to service_role;
 
 create or replace function horsegpt.ai_tool_enabled(p_key text)
 returns boolean language sql stable security definer set search_path = '' as $$

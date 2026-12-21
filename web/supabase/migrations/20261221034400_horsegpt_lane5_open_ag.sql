@@ -179,6 +179,12 @@ begin
 end $$;
 
 revoke all on function horsegpt.api_as_owner(uuid) from public, anon, authenticated;
+revoke all on function horsegpt.api_chat_quota(uuid) from public, anon, authenticated;
+revoke all on function horsegpt.api_chat_new(uuid, text) from public, anon, authenticated;
+revoke all on function horsegpt.api_chat_messages(uuid, uuid) from public, anon, authenticated;
+revoke all on function horsegpt.api_chat_add_message(uuid, uuid, text, text, jsonb, jsonb, text) from public, anon, authenticated;
+revoke all on function horsegpt.api_chat_stop_clear(uuid, uuid) from public, anon, authenticated;
+revoke all on function horsegpt.api_chat_stop_check(uuid, uuid) from public, anon, authenticated;
 grant execute on function horsegpt.api_chat_quota(uuid) to service_role;
 grant execute on function horsegpt.api_chat_new(uuid, text) to service_role;
 grant execute on function horsegpt.api_chat_messages(uuid, uuid) to service_role;

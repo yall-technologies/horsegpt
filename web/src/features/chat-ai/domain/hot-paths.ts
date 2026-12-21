@@ -46,7 +46,7 @@ function firstUuid(text: string): string | undefined {
 }
 
 export function amountCents(utterance: string): number | null {
-  const match = utterance.match(MONEY_RE);
+  const match = utterance.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, " ").match(MONEY_RE);
   if (!match) return null;
   const dollars = Number(match[1]);
   const frac = (match[2] ?? "").padEnd(2, "0");
