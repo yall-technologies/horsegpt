@@ -56,6 +56,18 @@ begin
   if v_uid is null then
     raise exception 'Sign in first' using errcode = '42501';
   end if;
+  if not exists (
+    select 1 from horsegpt.animals a where a.id = p_animal and a.owner_id = v_uid
+  ) and not exists (
+    select 1 from horsegpt.vetvault_access_grants g
+     where g.animal_id = p_animal and g.grantee_id = v_uid and g.status = 'active'
+  ) and not exists (
+    select 1 from horsegpt.animal_ties t
+     where t.animal_id = p_animal and t.party_user_id = v_uid
+       and t.role = 'barn_manager' and t.status = 'active'
+  ) then
+    raise exception 'Only the owner, a VetVault grantee, or a barn manager can file Coggins' using errcode = '42501';
+  end if;
   insert into horsegpt.vetvault_records (owner_id, animal_id, kind, title, body, photo_path)
   values (v_uid, p_animal, 'coggins', p_title, p_body, p_photo)
   returning id into v_id;

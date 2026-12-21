@@ -12,6 +12,5 @@ export async function saveRecordAction(form: FormData) {
   if (!tank_label) return;
   const sb = await supabaseServer();
   await sb.from("stallionrow_tanks").insert({ owner_id: me.userId, stallion_id: stallion_id || me.userId, tank_label, straw_count: Number(straw_count || LIST.rows) });
-  await sb.from("graph_edges").select("edge_uuid").limit(LIST.rows);
   revalidatePath("/");
 }

@@ -1,5 +1,5 @@
 import { Card } from "@core/ui";
-import { supabaseServer } from "@core/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { keepRegisteredName, lockRegistryRef, displayName } from "../domain/names";
 import { recordOwnerOfRecord, setCurrentOwner } from "../domain/owners";
 import { sharesBalance, ledgerCascade } from "../domain/shares";
@@ -9,18 +9,25 @@ import { recordOwnerAction } from "../actions/record-owner";
 import { LIST } from "../config/limits";
 
 export async function StableBookDesk() {
+  const me = await getMe();
   const sb = await supabaseServer();
-  const [history, shares, prices, papers, orders] = await Promise.all([
-    sb.from("stablebook_owner_history").select("owner_name, started_on, ended_on, status").limit(LIST.rows),
-    sb.from("stablebook_share_rows").select("holder_label, share_bps, permission, ledger_cascade").limit(LIST.rows),
+  const [horses, history, shares, prices, papers, orders] = await Promise.all([
+    me ? sb.from("animals").select("id, name, barn_name, registry_ref, registry_locked, current_owner").eq("owner_id", me.userId).order("created_at", { ascending: false }).limit(LIST.rows) : Promise.resolve({ data: [] }),
+    me ? sb.from("stablebook_owner_history").select("owner_name, started_on, ended_on, status").eq("owner_id", me.userId).order("started_on", { ascending: false }).limit(LIST.rows) : Promise.resolve({ data: [] }),
+    me ? sb.from("stablebook_share_rows").select("holder_label, share_bps, permission, ledger_cascade").eq("owner_id", me.userId).limit(LIST.rows) : Promise.resolve({ data: [] }),
     sb.from("stablebook_dna_prices").select("lab_key, lab_label, price_cents, delivers_pdf").limit(LIST.rows),
     sb.from("paper_field_maps").select("field_key, page, box, quote").limit(LIST.rows),
-    sb.from("stablebook_dna_orders").select("lab_key, papers_pdf_path").limit(LIST.rows),
+    me ? sb.from("stablebook_dna_orders").select("lab_key, papers_pdf_path").eq("owner_id", me.userId).limit(LIST.rows) : Promise.resolve({ data: [] }),
   ]);
-  const names = keepRegisteredName({ registered: "Registered", barn: "Barn" }, "Barn");
-  const locked = lockRegistryRef("AQHA", true, "NEW");
-  const owners = recordOwnerOfRecord({ currentOwner: "On record", history: [] }, "Next owner", "2026-01-01");
-  const kept = setCurrentOwner(owners, owners.currentOwner ?? "On record");
+  const horse = ((horses.data ?? []) as { id: string; name: string; barn_name: string | null; registry_ref: string | null; registry_locked: boolean | null; current_owner: string | null }[])[0];
+  const names = keepRegisteredName({ registered: horse?.name ?? "", barn: horse?.barn_name ?? null }, horse?.barn_name ?? null);
+  const locked = lockRegistryRef(horse?.registry_ref ?? null, Boolean(horse?.registry_locked), horse?.registry_ref ?? null);
+  const historyRows = ((history.data ?? []) as { owner_name: string; started_on: string; ended_on: string | null; status: string }[]);
+  const owners = recordOwnerOfRecord({
+    currentOwner: horse?.current_owner ?? null,
+    history: historyRows.map((row) => ({ name: row.owner_name, startedOn: row.started_on, endedOn: row.ended_on })),
+  }, historyRows[0]?.owner_name ?? horse?.current_owner ?? "", historyRows[0]?.started_on ?? "");
+  const kept = setCurrentOwner(owners, horse?.current_owner ?? owners.currentOwner ?? "");
   const shareRows = ((shares.data ?? []) as { holder_label: string; share_bps: number; permission: "view" | "add_records" | "edit"; ledger_cascade: boolean }[]);
   const priceRows = ((prices.data ?? []) as { lab_key: string; lab_label: string; price_cents: number; delivers_pdf: boolean }[])
     .map((row) => ({ labKey: row.lab_key, labLabel: row.lab_label, priceCents: row.price_cents, deliversPdf: row.delivers_pdf }));
@@ -28,16 +35,19 @@ export async function StableBookDesk() {
   const order = ((orders.data ?? []) as { lab_key: string; papers_pdf_path: string | null }[])[0];
   const papersReady = vglPapersReady({ labKey: order?.lab_key ?? "uc_davis_vgl", papersPdfPath: order?.papers_pdf_path ?? null });
   const closed = closeTemporal([{ relation: "owned_by", validTo: null, active: true }], "owned_by", "now");
+  if (!horse) {
+    return <Card>Add a horse to see registered name, owner history, shares, and DNA papers.</Card>;
+  }
   return (
     <div className="grid gap-3">
-      <Card>{displayName(names)}. Registry lock holds {locked}. Current owner stays {kept.currentOwner}.</Card>
+      <Card>{displayName(names)}. Registry lock holds {locked ?? "no registry number"}. Current owner stays {kept.currentOwner ?? "unset"}.</Card>
       <Card>
         Owner history
-        <ul>{((history.data ?? []) as { owner_name: string; started_on: string }[]).map((row) => (
+        <ul>{historyRows.map((row) => (
           <li key={`${row.owner_name}-${row.started_on}`}>{row.owner_name} from {row.started_on}</li>
         ))}</ul>
         <form action={recordOwnerAction} className="mt-2 grid gap-2">
-          <label className="grid gap-1">Horse id<input className="input min-h-12" name="animal" /></label>
+          <input type="hidden" name="animal" value={horse.id} />
           <label className="grid gap-1">Owner of record<input className="input min-h-12" name="owner" /></label>
           <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Record owner history</button>
         </form>

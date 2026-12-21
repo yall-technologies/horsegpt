@@ -5,6 +5,7 @@ alter table horsegpt.animals add column if not exists current_owner text;
 alter table horsegpt.animals add column if not exists registry_locked boolean not null default false;
 alter table horsegpt.animals add column if not exists claim_token text;
 grant select (claim_status) on horsegpt.animals to authenticated, anon;
+grant select (current_owner, registry_locked) on horsegpt.animals to authenticated;
 revoke select (claim_token) on horsegpt.animals from anon, authenticated;
 
 

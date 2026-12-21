@@ -16,6 +16,7 @@ test("owner history never overwrites current_owner and checks animal ownership",
 test("hydrate and temporal close refuse a caller who does not own the horse", () => {
   assert.match(hydrate, /p_member is distinct from v_uid/);
   assert.match(hydrate, /Profile already claimed/);
+  assert.match(hydrate, /matching claim token/);
   assert.match(cascade, /core\.edge_visible/);
   assert.match(cascade, /Only the owner can close this edge/);
 });

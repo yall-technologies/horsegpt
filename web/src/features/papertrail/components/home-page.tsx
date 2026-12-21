@@ -14,8 +14,10 @@ export async function HomePage() {
   return (
     <div className="mx-auto grid max-w-3xl gap-4 bg-main text-ink">
       <PageHeader title="PaperTrail" sub="PaperTrail reads its own records and the shared horse graph." />
-      <EntityShell entityType="animal" entityUuid={data.animalUuid} title={data.title} role="Horse"
-        claimed={data.claimed} claimToken={data.claimToken} />
+      {data.animalUuid ? (
+        <EntityShell entityType="document_artifact" entityUuid={data.animalUuid} title={data.title} role="Horse"
+          claimed={data.claimed} claimToken={data.claimToken} />
+      ) : null}
       <Card>Graph edges on file: {data.edges}</Card>
       {data.rows.length === 0 ? (
         <EmptyState icon="horse" title="Nothing filed yet" body="Add the first record and it will show here." />

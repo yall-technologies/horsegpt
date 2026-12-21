@@ -19,5 +19,7 @@ test("Coggins cascade SQL writes health rows, graph edges, and downstream record
   assert.match(fn, /insert into horsegpt\.barnboss_outbox/);
   assert.match(fn, /insert into horsegpt\.haulroute_trips/);
   assert.match(fn, /insert into horsegpt\.ranchsky_notes/);
+  assert.match(fn, /lane3_emit_cascade/);
+  assert.match(fn, /on conflict \(owner_id, cascade_kind, animal_id\) do nothing/);
   assert.match(fn, /a\.owner_id = v_uid/);
 });

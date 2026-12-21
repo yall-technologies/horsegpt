@@ -88,7 +88,8 @@ insert into horsegpt.lane3_circles (circle_key, circle_kind, label) values
   ('AX-P145-deadline', 'deadline', 'Filing deadlines')
 on conflict (circle_key) do nothing;
 
-create or replace function horsegpt.lane3_hydrate_on_claim(p_member uuid, p_animal uuid)
+drop function if exists horsegpt.lane3_hydrate_on_claim(uuid, uuid);
+create or replace function horsegpt.lane3_hydrate_on_claim(p_member uuid, p_animal uuid, p_token text default null)
 returns integer language plpgsql security definer set search_path = '' as $$
 declare
   v_count integer := 0;
@@ -97,15 +98,20 @@ declare
   v_role text := coalesce(auth.role(), '');
   v_owner uuid;
   v_claim text;
+  v_token text;
 begin
+  select a.owner_id, a.claim_status, a.claim_token into v_owner, v_claim, v_token
+    from horsegpt.animals a where a.id = p_animal;
+  if v_owner is null and v_claim is null then
+    raise exception 'Horse not found' using errcode = '42501';
+  end if;
   if v_role <> 'service_role' then
     if v_uid is null or p_member is distinct from v_uid then
       raise exception 'Claim must be for the signed-in member' using errcode = '42501';
     end if;
-    select a.owner_id, a.claim_status into v_owner, v_claim
-      from horsegpt.animals a where a.id = p_animal;
-    if v_owner is distinct from v_uid and coalesce(v_claim, 'claimed') <> 'unclaimed' then
-      raise exception 'Only the owner or an unclaimed horse can be hydrated' using errcode = '42501';
+    if v_owner is distinct from v_uid
+       and not (v_token is not null and p_token is not null and v_token = p_token and coalesce(v_claim, 'unclaimed') = 'unclaimed') then
+      raise exception 'Only the owner or a matching claim token can hydrate this horse' using errcode = '42501';
     end if;
     if exists (
       select 1 from ident.things t
@@ -116,13 +122,17 @@ begin
       raise exception 'Profile already claimed' using errcode = '42501';
     end if;
   end if;
+  update horsegpt.animals
+     set owner_id = p_member, claim_status = 'claimed'
+   where id = p_animal
+     and (owner_id is not distinct from p_member or owner_id is null or claim_status = 'unclaimed');
   insert into ident.things (thing_uuid, entity_type, kind, home_table, home_key, claim_status, owner_user_id)
   values (p_animal, 'animal', 'horse', 'horsegpt.animals', p_animal::text, 'claimed', p_member)
   on conflict (thing_uuid) do update
     set claim_status = 'claimed', owner_user_id = excluded.owner_user_id
-    where ident.things.claim_status <> 'claimed'
+    where ident.things.owner_user_id is null
        or ident.things.owner_user_id is not distinct from excluded.owner_user_id
-       or ident.things.owner_user_id is null;
+       or ident.things.claim_status = 'unclaimed';
   for v_home in select app_key from horsegpt.lane3_app_homes where status = 'active' loop
     v_count := v_count + 1;
   end loop;
@@ -131,8 +141,8 @@ begin
   on conflict do nothing;
   return v_count;
 end $$;
-revoke all on function horsegpt.lane3_hydrate_on_claim(uuid, uuid) from public, anon, authenticated;
-grant execute on function horsegpt.lane3_hydrate_on_claim(uuid, uuid) to authenticated, service_role;
+revoke all on function horsegpt.lane3_hydrate_on_claim(uuid, uuid, text) from public, anon, authenticated;
+grant execute on function horsegpt.lane3_hydrate_on_claim(uuid, uuid, text) to authenticated, service_role;
 
 insert into horsegpt.lane3_app_homes (app_key, home_path) values
   ('chat-ai', '/chat'),
