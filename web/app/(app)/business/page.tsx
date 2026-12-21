@@ -24,6 +24,7 @@ export default async function Business() {
   return (
     <>
       <PageHeader title="HorseGPT for your business" sub="For associations, show and event producers, breed registries and clubs." />
+      <p><a className="tap-link" href="/business/studio">Open Owner Studio</a></p>
       <section aria-labelledby="what-h" className="grid gap-3">
         <h2 id="what-h" className="text-[19px]">What we can set up</h2>
         <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

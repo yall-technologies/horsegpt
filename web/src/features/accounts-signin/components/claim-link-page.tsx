@@ -13,8 +13,7 @@ export async function ClaimLinkPage({ params }: { params: Promise<{ token: strin
         <h1>{open ? "Claim this profile" : "This claim link is closed"}</h1>
         {open ? (
           <p>
-            Intent {link.intent}. Campaign {link.campaignTag ?? "none"}.
-            Continue with your invite to bind the matched record.
+            This signed claim link opens a matched record. Continue with your invite to bind it.
             {phoneHint ? ` Phone ends in ${phoneHint}.` : ""}
           </p>
         ) : (

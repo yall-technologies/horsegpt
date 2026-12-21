@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+const CACHE = 300;
+
 export async function GET() {
   const pkg = (process.env.ANDROID_PACKAGE_NAME ?? "").trim();
   const sha = (process.env.ANDROID_CERT_SHA256 ?? "").trim();
@@ -10,6 +12,6 @@ export async function GET() {
     }]
     : [];
   return NextResponse.json(body, {
-    headers: { "content-type": "application/json", "cache-control": "public, max-age=300" },
+    headers: { "content-type": "application/json", "cache-control": `public, max-age=${CACHE}` },
   });
 }

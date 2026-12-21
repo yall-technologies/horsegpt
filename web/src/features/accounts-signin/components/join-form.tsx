@@ -61,6 +61,12 @@ export function JoinForm({ code, emailHint, providers = [] }: { code: string; em
         <span className="hint">Riders of every age are welcome. Under 13, a parent sets up the account.</span>
       </fieldset>
       <div className="field">
+        <label htmlFor="username">Username</label>
+        <input id="username" name="username" className={big} required minLength={3} maxLength={24} pattern="[a-z0-9_]{3,24}"
+          defaultValue={s.fields?.username} autoComplete="username" />
+        <span className="hint">Permanent. Letters, numbers and underscore only. This becomes your /join/@username link.</span>
+      </div>
+      <div className="field">
         <label htmlFor="password">Create password</label>
         <div className="relative">
           <input id="password" name="password" type={show ? "text" : "password"} autoComplete="new-password" minLength={10} required

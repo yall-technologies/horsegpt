@@ -10,7 +10,7 @@ PHASES: list[tuple[str, str, list[str]]] = [
     (
         "1 Shared foundation",
         "Every app leans on these; move them once so the others import one clean core.",
-        ["core", "app-shell", "accounts-signin", "trust-safety", "plans-billing"],
+        ["core", "app-shell", "accounts-signin", "trust-safety", "safety", "plans-billing"],
     ),
     (
         "2 Front door",
@@ -20,12 +20,15 @@ PHASES: list[tuple[str, str, list[str]]] = [
     (
         "3 Horses, results and people",
         "The rest of the top 10: what chat answers from and where people meet.",
-        ["my-horses", "results-standings", "social-feed", "messages"],
+        ["my-horses", "results-standings", "social-feed", "messages", "corral", "clubs"],
     ),
     (
         "4 Daily use",
         "What members open every day at the barn and at events.",
-        ["today-reminders", "horse-health", "barn-manager", "events-entries", "directory-services"],
+        [
+            "today-reminders", "horse-health", "barn-manager", "events-entries",
+            "directory-services", "horsepages", "academy",
+        ],
     ),
     (
         "5 Business and sport",
@@ -41,6 +44,9 @@ PHASES: list[tuple[str, str, list[str]]] = [
             "riding-training",
             "learn",
             "racing-fan",
+            "crm",
+            "business-studio",
+            "yallsify",
         ],
     ),
     (

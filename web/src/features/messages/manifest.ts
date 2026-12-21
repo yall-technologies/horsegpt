@@ -1,23 +1,20 @@
 import type { AppManifest } from "@core/manifest";
 import { STORE } from "../catalog";
 
-// Messages: scaffold only (status legacy). Its code still lives in the old folders until its rebuild phase moves it
-// here; owns, reads and routes fill in then. Checked by scripts/manifest_check.py in the gate.
-// Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
 export const manifest = {
   id: "messages",
   name: "Messages",
-  status: "legacy",
-  owns: [],
-  reads: [],
-  routes: [],
-  aiTools: [],
+  status: "rebuilt",
+  owns: ["barnline_threads", "barnline_messages", "barnline_open_thread", "barnline_send"],
+  reads: ["accounts"],
+  routes: ["/messages", "/messages/[id]", "/messages/new"],
+  aiTools: ["graph_read"],
   switches: [],
   emits: [],
   consumes: [],
   ownedNodeTypes: ["person"],
   consumedNodeTypes: ["person"],
-  emittedEvents: [],
+  emittedEvents: ["messaged"],
   graphPathways: ["messages_thread"],
   store: STORE["messages"],
   capabilities: [],

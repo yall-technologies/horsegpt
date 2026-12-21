@@ -23,6 +23,7 @@ export async function JoinPage({ params, searchParams }: { params: Promise<{ cod
   const { code } = await params;
   const { method } = await searchParams;
   const safe = decodeURIComponent(code).slice(0, BARE_40);
+  const usernameJoin = safe.startsWith("@");
   const countries = await phoneCountries();
   const sb = await supabaseServer();
   const opened = await sb.rpc("invite_open", { p_code: safe });
@@ -55,7 +56,9 @@ export async function JoinPage({ params, searchParams }: { params: Promise<{ cod
           <div className="grid gap-2">
             <h1 className="text-[32px] leading-[1.1] md:text-[34px]">You&rsquo;ve been invited to HorseGPT</h1>
             <p className="text-[17px] text-muted">
-              {preview.from ? <><span className="font-semibold text-ink long-text">{preview.from}</span> sent you an invite.</> : "A member sent you an invite."} Make your account to finish.
+              {usernameJoin
+                ? <>Join with {safe}. Pick a locked username of your own after this step.</>
+                : preview.from ? <><span className="font-semibold text-ink long-text">{preview.from}</span> sent you an invite.</> : "A member sent you an invite."} Make your account to finish.
             </p>
           </div>
           {phone ? (
