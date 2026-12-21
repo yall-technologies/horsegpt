@@ -40,7 +40,7 @@ export async function StableBookDesk() {
   }
   return (
     <div className="grid gap-3">
-      <Card>{displayName(names)}. Registry lock holds {locked ?? "no registry number"}. Current owner stays {kept.currentOwner ?? "unset"}.</Card>
+      <Card>{displayName(names)}. Registry lock holds {locked || "no registry number"}. Current owner stays {kept.currentOwner || "unset"}.</Card>
       <Card>
         Owner history
         <ul>{historyRows.map((row) => (
