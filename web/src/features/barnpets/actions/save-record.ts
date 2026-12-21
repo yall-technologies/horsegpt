@@ -11,6 +11,7 @@ export async function saveRecordAction(form: FormData) {
   const pet_kind = String(form.get("pet_kind") ?? "").trim();
   if (!pet_kind || !UUID_RE.test(animal_id)) return;
   const sb = await supabaseServer();
-  await sb.from("barnpets_animals").insert({ owner_id: me.userId, animal_id, pet_kind });
+  const { error } = await sb.from("barnpets_animals").insert({ owner_id: me.userId, animal_id, pet_kind });
+  if (error) return;
   revalidatePath("/pets");
 }

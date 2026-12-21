@@ -26,15 +26,14 @@ export async function HomePage() {
           ))}
         </ul>
       )}
-      
       <Card>Brand inspection cascade: {brandCascadeTargets().join(", ")}</Card>
       <Card>
         <form action={runBrandCascadeAction} className="grid gap-2">
-          <label className="grid gap-1">Horse id<input className="input min-h-12" name="animal" /></label>
+          <label className="grid gap-1">Horse id<input className="input min-h-12" name="animal" defaultValue={data.animalUuid} /></label>
           <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Cascade brand inspection</button>
         </form>
       </Card>
-      <RecordForm />
+      <RecordForm defaultAnimalId={data.animalUuid} />
     </div>
   );
 }

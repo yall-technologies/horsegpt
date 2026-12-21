@@ -12,6 +12,7 @@ export async function saveRecordAction(form: FormData) {
   if (!brand_label) return;
   const animal_id = UUID_RE.test(rawAnimal) ? rawAnimal : null;
   const sb = await supabaseServer();
-  await sb.from("brandbook_marks").insert({ owner_id: me.userId, brand_label, animal_id });
+  const { error } = await sb.from("brandbook_marks").insert({ owner_id: me.userId, brand_label, animal_id });
+  if (error) return;
   revalidatePath("/brands");
 }

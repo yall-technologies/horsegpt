@@ -21,13 +21,18 @@ export function PaperWorkbench({ farmRows = [], existingFields = {} }: Props) {
     const fields = parsePlainPaper(text);
     const left = Object.fromEntries(fields.map((f) => [f.key, f.value]));
     const conflicts = secondCheck(left, existingFields);
-    const headers = fields.length > 0 ? fields.map((f) => f.key) : text.split(/\r?\n/)[0]?.split(",").filter(Boolean) ?? [];
+    const headers = fields.length > 0 ? fields.map((f) => f.key) : text.split(/?
+/)[0]?.split(",").filter(Boolean) ?? [];
     const csv = matchCsvColumns(headers);
     const fallback = needsAiFallback(text, LIST.rows);
     const thumb = fileName.trim() ? ` Thumb ${webpThumbPath(fileName.trim())}.` : "";
     setNote(`${fields.length} fields. ${conflicts.length} checker questions. CSV maps ${csv[0]?.target ?? "none"}. AI fallback: ${fallback ? "yes" : "no"}.${thumb} Cascades ${cogginsCascadeTargets().length + registrationCascadeTargets().length}.`);
   }
   function exportFarm() {
+    if (farmRows.length === 0) {
+      setNote("No horses on file to export.");
+      return;
+    }
     setNote(farmExportRows(farmRows).trim());
   }
   return (

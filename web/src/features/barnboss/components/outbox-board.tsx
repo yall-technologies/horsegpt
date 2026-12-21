@@ -12,16 +12,22 @@ export function OutboxBoard() {
   const [lang, setLang] = useState<"en" | "es">("en");
   async function queueFeed() {
     const id = crypto.randomUUID();
+    let synced = false;
     const open = indexedDB.open(DB_NAME);
     open.onupgradeneeded = () => { open.result.createObjectStore(STORE, { keyPath: "id" }); };
     open.onsuccess = () => {
       const tx = open.result.transaction(STORE, "readwrite");
       tx.objectStore(STORE).put({ id, kind: "feed", at: Date.now() });
-      setNote(lang === "es" ? "Guardado sin señal" : "Saved offline");
+      if (!synced) setNote(lang === "es" ? "Guardado sin señal" : "Saved offline");
     };
     try {
-      await syncOutboxAction(id, "feed");
-      setNote(lang === "es" ? "Sincronizado" : "Synced to the barn book");
+      const res = await syncOutboxAction(id, "feed");
+      if (res?.ok) {
+        synced = true;
+        setNote(lang === "es" ? "Sincronizado" : "Synced to the barn book");
+      } else {
+        setNote(lang === "es" ? "Guardado sin señal" : "Saved offline");
+      }
     } catch {
       setNote(lang === "es" ? "Guardado sin señal" : "Saved offline");
     }
