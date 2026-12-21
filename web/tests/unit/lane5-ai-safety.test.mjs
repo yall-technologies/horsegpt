@@ -1,31 +1,37 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { proofNavigateHorse, proofTier1Undo, proofTier2Blocks, proofKillSwitch } from "../../src/features/chat-ai/domain/safety-proof.ts";
-import { twoStepLoad, pickApps } from "../../src/features/chat-ai/domain/tool-loader.ts";
+import { horseHref, matchHotPath, NAVIGATE, HOT_PATH_KEYS } from "../../src/features/chat-ai/domain/hot-paths.ts";
+import { applySafeWrite, decideTier, undoSafeWrite } from "../../src/features/chat-ai/domain/tool-tiers.ts";
+import { toolIsLive, twoStepLoad, pickApps } from "../../src/features/chat-ai/domain/tool-loader.ts";
+import { TIER_HIGH_RISK } from "../../src/features/chat-ai/domain/lane5-limits.ts";
 import { runSpecialists, SPECIALIST_SLUGS } from "../../src/features/chat-ai/domain/specialists.ts";
 import { stopAiDegrades, bl12Allows } from "../../src/features/chat-ai/domain/bl12-isolation.ts";
-import { HOT_PATH_KEYS } from "../../src/features/chat-ai/domain/hot-paths.ts";
 
 const HORSE = "11111111-1111-4111-8111-111111111111";
 
 test("voice or chat navigates to /horses/[id]", () => {
-  assert.equal(proofNavigateHorse(HORSE), true);
+  const hit = matchHotPath("open this horse status", HORSE);
+  assert.equal(hit?.result.type === NAVIGATE && hit.result.href === horseHref(HORSE), true);
 });
 
 test("Tier 1 write logs and 1-tap Undo reverts cleanly", () => {
-  assert.equal(proofTier1Undo(), true);
+  const before = { note: "old" };
+  const after = { note: "new" };
+  const log = applySafeWrite("log_care_or_feed", before, after);
+  const undone = undoSafeWrite(log);
+  assert.equal(log.status === "done" && undone.log.status === "undone" && undone.state.note === "old", true);
 });
 
 test("Tier 2 money or entry action blocks until explicit confirm", () => {
-  assert.equal(proofTier2Blocks(false).run, "confirm");
-  assert.equal(proofTier2Blocks(true).run, "now");
+  assert.equal(decideTier(TIER_HIGH_RISK, true, false).run, "confirm");
+  assert.equal(decideTier(TIER_HIGH_RISK, true, true).run, "now");
 });
 
 test("Admin Studio tool kill switch disables a tool immediately", () => {
   const live = [{ tool_key: "open_screen", app_id: "chat-ai", enabled: true, risk_tier: "navigate" }];
   const killed = [{ tool_key: "open_screen", app_id: "chat-ai", enabled: false, risk_tier: "navigate" }];
-  assert.equal(proofKillSwitch(live, "open_screen"), true);
-  assert.equal(proofKillSwitch(killed, "open_screen"), false);
+  assert.equal(toolIsLive(live, "open_screen"), true);
+  assert.equal(toolIsLive(killed, "open_screen"), false);
 });
 
 test("2-step loader picks at most 2 apps and 8 hot paths exist", () => {
