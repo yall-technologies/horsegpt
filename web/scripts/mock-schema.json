@@ -44,15 +44,6 @@
    "passkey_enrolled",
    "crm_global_opt_out"
   ],
-  "acrebook_parcels": [
-   "id",
-   "owner_id",
-   "parcel_label",
-   "kind",
-   "map_json",
-   "status",
-   "created_at"
-  ],
   "add_later": [
    "user_id",
    "question_id",
@@ -87,6 +78,26 @@
    "granted_by",
    "granted_at"
   ],
+  "affiliate_downline": [
+   "id",
+   "member_identity_id",
+   "inviter_identity_id",
+   "node_kind",
+   "created_at"
+  ],
+  "affiliate_gate2": [
+   "id",
+   "owner_id",
+   "agreement_version",
+   "agreement_signed_at",
+   "lockbox_tax",
+   "kyc_kyb",
+   "ofac_clear",
+   "admin_qualified",
+   "hold_until",
+   "stage",
+   "created_at"
+  ],
   "affiliate_ledger": [
    "id",
    "tx_id",
@@ -107,6 +118,16 @@
    "paid_cents",
    "threshold_cents",
    "status"
+  ],
+  "agent_action_undo": [
+   "id",
+   "user_id",
+   "action_id",
+   "tool_key",
+   "before_json",
+   "after_json",
+   "status",
+   "created_at"
   ],
   "agent_actions": [
    "id",
@@ -216,6 +237,39 @@
    "result",
    "model",
    "created_at"
+  ],
+  "ai_runtime_settings": [
+   "id",
+   "key",
+   "value_int",
+   "value_text",
+   "label",
+   "updated_at"
+  ],
+  "ai_specialists": [
+   "id",
+   "slug",
+   "label",
+   "system_prompt",
+   "model_route",
+   "allowed_tool_keys",
+   "max_hops",
+   "enabled",
+   "owner_only",
+   "host",
+   "parallel_slot",
+   "status",
+   "updated_at"
+  ],
+  "ai_tool_registry": [
+   "id",
+   "tool_key",
+   "app_id",
+   "risk_tier",
+   "enabled",
+   "hot_path",
+   "description",
+   "updated_at"
   ],
   "ai_training_research_log": [
    "id",
@@ -382,10 +436,7 @@
    "fetched_at",
    "confidence_score",
    "claim_status",
-   "registered",
-   "current_owner",
-   "registry_locked",
-   "claim_token"
+   "registered"
   ],
   "answer_cache": [
    "id",
@@ -435,6 +486,14 @@
    "created_at",
    "resolved_at",
    "resolved_by"
+  ],
+  "answer_reward_credits": [
+   "id",
+   "user_id",
+   "gap_key",
+   "credits",
+   "status",
+   "created_at"
   ],
   "answer_test_questions": [
    "id",
@@ -668,46 +727,48 @@
    "created_by",
    "created_at"
   ],
-  "barnboss_chores": [
+  "barnledger_categories": [
    "id",
-   "owner_id",
-   "barn_label",
-   "title",
-   "assigned_label",
-   "status",
-   "created_at"
-  ],
-  "barnboss_feed_boards": [
-   "id",
-   "owner_id",
-   "barn_label",
-   "lang",
-   "board_json",
-   "status",
-   "created_at"
-  ],
-  "barnboss_free_text": [
-   "id",
-   "owner_id",
+   "category_key",
+   "label",
    "kind",
-   "raw_label",
-   "canonical_label",
-   "status",
-   "created_at"
+   "active"
   ],
-  "barnboss_outbox": [
+  "barnledger_entries": [
    "id",
    "owner_id",
-   "client_key",
-   "payload_json",
-   "status",
+   "barn_uuid",
+   "horse_uuid",
+   "category_key",
+   "amount_cents",
+   "occurred_on",
+   "memo",
+   "source_order_id",
    "created_at"
   ],
-  "barnkit_items": [
+  "barnledger_invoices": [
    "id",
    "owner_id",
-   "item_label",
+   "client_uuid",
+   "horse_uuid",
+   "amount_cents",
    "status",
+   "due_on",
+   "created_at"
+  ],
+  "barnledger_mileage": [
+   "id",
+   "owner_id",
+   "horse_uuid",
+   "miles",
+   "occurred_on",
+   "created_at"
+  ],
+  "barnledger_receipts": [
+   "id",
+   "owner_id",
+   "entry_id",
+   "snap_status",
    "created_at"
   ],
   "barnline_messages": [
@@ -722,14 +783,6 @@
    "id",
    "member_a",
    "member_b",
-   "created_at"
-  ],
-  "barnpets_animals": [
-   "id",
-   "owner_id",
-   "animal_id",
-   "pet_kind",
-   "status",
    "created_at"
   ],
   "billing_notices_sent": [
@@ -810,15 +863,6 @@
    "status",
    "notes",
    "calendar_event_id",
-   "created_at"
-  ],
-  "brandbook_marks": [
-   "id",
-   "owner_id",
-   "animal_id",
-   "brand_label",
-   "inspected_on",
-   "status",
    "created_at"
   ],
   "breedings": [
@@ -1067,6 +1111,26 @@
    "barn_id",
    "audience"
   ],
+  "cash_transfers": [
+   "id",
+   "from_owner_id",
+   "to_owner_id",
+   "to_handle",
+   "kind",
+   "amount_cents",
+   "idempotency_key",
+   "status",
+   "created_at"
+  ],
+  "cash_wallets": [
+   "id",
+   "owner_id",
+   "display_name",
+   "custody",
+   "asset",
+   "handle",
+   "created_at"
+  ],
   "change_requests": [
    "id",
    "kind",
@@ -1205,6 +1269,15 @@
    "visibility",
    "created_at"
   ],
+  "commerce_rules": [
+   "id",
+   "rule_key",
+   "value_int",
+   "value_json",
+   "label",
+   "help_text",
+   "updated_at"
+  ],
   "contact_optouts": [
    "user_id",
    "all_businesses",
@@ -1236,6 +1309,14 @@
    "visibility",
    "created_at"
   ],
+  "countertop_tickets": [
+   "id",
+   "owner_id",
+   "quote_cents",
+   "status",
+   "offline_key",
+   "created_at"
+  ],
   "country_allowlist": [
    "id",
    "country_code",
@@ -1265,6 +1346,14 @@
    "stripe_ref",
    "payout_id",
    "paid_out_at",
+   "created_at"
+  ],
+  "crewpay_runs": [
+   "id",
+   "owner_id",
+   "worker_id",
+   "amount_cents",
+   "status",
    "created_at"
   ],
   "crm_audience_view": [
@@ -1395,32 +1484,16 @@
    "created_at",
    "updated_at"
   ],
-  "daysheet_action_cards": [
+  "dealpapers": [
    "id",
    "owner_id",
-   "animal_id",
-   "title",
-   "action_key",
+   "counterparty_id",
+   "horse_uuid",
+   "kind",
    "status",
-   "created_at"
-  ],
-  "daysheet_staff_reminders": [
-   "id",
-   "owner_id",
-   "animal_id",
-   "title",
-   "channel",
-   "due_at",
-   "status",
-   "created_at"
-  ],
-  "daysheet_voice_logs": [
-   "id",
-   "owner_id",
-   "animal_id",
-   "transcript",
-   "recording",
-   "status",
+   "renews_on",
+   "signed_at",
+   "order_id",
    "created_at"
   ],
   "delegates": [
@@ -1499,6 +1572,14 @@
    "notes",
    "created_at",
    "updated_at"
+  ],
+  "evening_reports": [
+   "id",
+   "report_day",
+   "body",
+   "drift",
+   "status",
+   "created_at"
   ],
   "event_claims": [
    "id",
@@ -1815,6 +1896,14 @@
    "pick_key",
    "created_at"
   ],
+  "farmfund_shares": [
+   "id",
+   "owner_id",
+   "lender_uuid",
+   "horse_uuid",
+   "status",
+   "created_at"
+  ],
   "feature_flags": [
    "key",
    "enabled",
@@ -2118,34 +2207,6 @@
    "status",
    "created_at"
   ],
-  "haulroute_roster": [
-   "id",
-   "owner_id",
-   "trip_id",
-   "animal_id",
-   "feed_notes",
-   "pickup_notes",
-   "hauler_label",
-   "companion_label",
-   "status",
-   "created_at"
-  ],
-  "haulroute_trips": [
-   "id",
-   "owner_id",
-   "title",
-   "starts_on",
-   "status",
-   "created_at"
-  ],
-  "hayfield_lots": [
-   "id",
-   "owner_id",
-   "lot_label",
-   "tons",
-   "status",
-   "created_at"
-  ],
   "help_articles": [
    "id",
    "slug",
@@ -2182,21 +2243,6 @@
    "version",
    "active",
    "updated_at"
-  ],
-  "herdbook_animals": [
-   "id",
-   "owner_id",
-   "animal_id",
-   "herd_label",
-   "status",
-   "created_at"
-  ],
-  "homestead_places": [
-   "id",
-   "owner_id",
-   "place_label",
-   "status",
-   "created_at"
   ],
   "horse_field_settings": [
    "animal_id",
@@ -2303,6 +2349,27 @@
    "started_at",
    "expires_at",
    "ended_at"
+  ],
+  "ingest_runs": [
+   "id",
+   "scraper_id",
+   "provenance_kind",
+   "source_url",
+   "fetched_at",
+   "confidence_score",
+   "exit_gate",
+   "status"
+  ],
+  "ingest_scrapers": [
+   "id",
+   "slug",
+   "label",
+   "enabled",
+   "cadence_minutes",
+   "rate_per_minute",
+   "timeout_ms",
+   "last_exit",
+   "updated_at"
   ],
   "inventory_items": [
    "id",
@@ -2438,6 +2505,14 @@
    "note",
    "created_at"
   ],
+  "kill_switch_stepup": [
+   "id",
+   "admin_user_id",
+   "control_key",
+   "hardware_ok",
+   "status",
+   "created_at"
+  ],
   "knowledge_chunks": [
    "id",
    "source_id",
@@ -2445,6 +2520,27 @@
    "heading",
    "body",
    "tsv"
+  ],
+  "knowledge_docs": [
+   "id",
+   "notebook_id",
+   "thing_uuid",
+   "title",
+   "source_url",
+   "doc_sha256",
+   "season_year",
+   "status",
+   "created_at"
+  ],
+  "knowledge_notebooks": [
+   "id",
+   "thing_uuid",
+   "title",
+   "visibility",
+   "tenant_uuid",
+   "owner_user_id",
+   "status",
+   "created_at"
   ],
   "knowledge_sources": [
    "id",
@@ -2463,6 +2559,36 @@
    "edition",
    "in_force_from",
    "in_force_to"
+  ],
+  "knowledge_vault_chunks": [
+   "id",
+   "notebook_id",
+   "doc_id",
+   "thing_uuid",
+   "rule_code",
+   "section_title",
+   "page_no",
+   "precedence_rank",
+   "season_year",
+   "effective_from",
+   "effective_to",
+   "source_url",
+   "doc_sha256",
+   "body",
+   "tsv",
+   "embedding",
+   "org_label",
+   "status",
+   "created_at"
+  ],
+  "knowledge_watch_jobs": [
+   "id",
+   "notebook_id",
+   "watch_url",
+   "last_sha256",
+   "status",
+   "checked_at",
+   "owner_user_id"
   ],
   "known_fact_sources": [
    "fact_id",
@@ -2523,54 +2649,12 @@
    "payload",
    "created_at"
   ],
-  "lane3_app_homes": [
+  "lane4_outbox": [
    "id",
-   "app_key",
-   "home_path",
-   "status",
-   "created_at"
-  ],
-  "lane3_cascade_events": [
-   "id",
-   "owner_id",
-   "animal_id",
-   "cascade_kind",
-   "app_key",
-   "status",
-   "created_at"
-  ],
-  "lane3_cascade_log": [
-   "id",
-   "owner_id",
-   "cascade_kind",
-   "animal_id",
-   "targets",
-   "status",
-   "created_at"
-  ],
-  "lane3_circle_members": [
-   "id",
-   "owner_id",
-   "circle_id",
-   "animal_id",
-   "status",
-   "created_at"
-  ],
-  "lane3_circles": [
-   "id",
-   "circle_key",
-   "circle_kind",
-   "label",
-   "status",
-   "created_at"
-  ],
-  "lane3_raw_intake": [
-   "id",
-   "owner_id",
-   "raw_kind",
-   "raw_key",
-   "thing_uuid",
-   "yalls_id",
+   "seq",
+   "dedupe_key",
+   "kind",
+   "payload",
    "status",
    "created_at"
   ],
@@ -3067,6 +3151,31 @@
    "recorded_by",
    "recorded_at"
   ],
+  "open_ag_circles": [
+   "id",
+   "owner_user_id",
+   "connection_code",
+   "circle_name",
+   "status",
+   "created_at"
+  ],
+  "open_ag_tools": [
+   "id",
+   "tool_key",
+   "app_id",
+   "mcp_name",
+   "enabled",
+   "risk_tier"
+  ],
+  "open_ag_web_finds": [
+   "id",
+   "thing_uuid",
+   "source_url",
+   "fact_key",
+   "verified",
+   "owner_user_id",
+   "created_at"
+  ],
   "org_members": [
    "profile_id",
    "user_id",
@@ -3167,56 +3276,38 @@
    "status",
    "created_at"
   ],
-  "papertrail_csv_maps": [
+  "pay_accounts": [
    "id",
    "owner_id",
-   "source_column",
-   "target_field",
+   "kind",
+   "stripe_account_id",
+   "onboarding_gate",
+   "payouts_held",
+   "created_at"
+  ],
+  "pay_intents": [
+   "id",
+   "owner_id",
+   "kind",
+   "amount_cents",
+   "currency",
+   "idempotency_key",
    "status",
    "created_at"
   ],
-  "papertrail_formats": [
+  "payout_screens": [
    "id",
+   "payout_id",
    "owner_id",
-   "code_key",
-   "label",
-   "format_json",
-   "status",
+   "ofac_status",
+   "tin_on_file",
+   "w9_or_w8",
    "created_at"
   ],
-  "papertrail_media_jobs": [
+  "payout_signatures": [
    "id",
-   "owner_id",
-   "source_path",
-   "stripped_path",
-   "thumb_webp_path",
-   "signed_url_expires_at",
-   "exif_stripped",
-   "gps_stripped",
-   "status",
-   "created_at"
-  ],
-  "papertrail_second_checks": [
-   "id",
-   "owner_id",
-   "animal_id",
-   "conflict_kind",
-   "left_quote",
-   "right_quote",
-   "question",
-   "status",
-   "created_at"
-  ],
-  "papertrail_upload_fields": [
-   "id",
-   "owner_id",
-   "upload_id",
-   "animal_id",
-   "field_key",
-   "page",
-   "box",
-   "quote",
-   "status",
+   "payout_id",
+   "signer_id",
    "created_at"
   ],
   "pedigree_notes": [
@@ -3282,6 +3373,14 @@
    "notes",
    "updated_at",
    "updated_by"
+  ],
+  "plan_quotas": [
+   "id",
+   "plan_slug",
+   "proactive_ai",
+   "storage_gb",
+   "apps_free",
+   "records_free"
   ],
   "planned_crosses": [
    "id",
@@ -3385,20 +3484,41 @@
    "created_by",
    "created_at"
   ],
+  "proactive_greetings": [
+   "id",
+   "user_id",
+   "filled_facts",
+   "missing_gaps",
+   "invite_uuids",
+   "status",
+   "created_at"
+  ],
   "proactive_nudges": [
    "id",
    "user_id",
    "trigger_id",
    "muted",
    "status",
-   "created_at"
+   "created_at",
+   "href",
+   "card_title",
+   "channel"
+  ],
+  "proactive_opt_in": [
+   "id",
+   "user_id",
+   "push_on",
+   "sms_on",
+   "status",
+   "updated_at"
   ],
   "proactive_triggers": [
    "id",
    "slug",
    "label",
    "throttle_per_day",
-   "status"
+   "status",
+   "watch_kind"
   ],
   "producer_applications": [
    "id",
@@ -3557,6 +3677,40 @@
    "updated_at",
    "source_profile_id"
   ],
+  "public_api_conversations": [
+   "id",
+   "owner_user_id",
+   "title",
+   "created_at",
+   "updated_at"
+  ],
+  "public_api_keys": [
+   "id",
+   "owner_user_id",
+   "key_hash",
+   "label",
+   "daily_used",
+   "enabled",
+   "created_at"
+  ],
+  "public_api_messages": [
+   "id",
+   "conversation_id",
+   "owner_user_id",
+   "role",
+   "content",
+   "citations",
+   "actions",
+   "model",
+   "created_at"
+  ],
+  "public_api_meter": [
+   "id",
+   "key_id",
+   "owner_user_id",
+   "route",
+   "created_at"
+  ],
   "push_prompt_log": [
    "id",
    "member_id",
@@ -3618,21 +3772,6 @@
    "expense_note",
    "updated_by",
    "updated_at"
-  ],
-  "ranchsky_notes": [
-   "id",
-   "owner_id",
-   "barn_label",
-   "note",
-   "status",
-   "created_at"
-  ],
-  "ranchwatch_alerts": [
-   "id",
-   "owner_id",
-   "title",
-   "status",
-   "created_at"
   ],
   "rate_limit_rules": [
    "id",
@@ -4103,14 +4242,6 @@
    "next_check",
    "active"
   ],
-  "safehaven_cases": [
-   "id",
-   "owner_id",
-   "animal_id",
-   "title",
-   "status",
-   "created_at"
-  ],
   "safety_guardian_controls": [
    "id",
    "guardian_id",
@@ -4360,6 +4491,14 @@
    "avg_money_cents_per_offspring",
    "top_offspring_money_cents"
   ],
+  "slo_rules": [
+   "id",
+   "rule_key",
+   "label",
+   "threshold_int",
+   "phone_alert",
+   "enabled"
+  ],
   "smart_links": [
    "id",
    "token_hash",
@@ -4418,60 +4557,10 @@
    "appealed_at",
    "created_at"
   ],
-  "stablebook_dna_orders": [
+  "stablecover_policies": [
    "id",
    "owner_id",
-   "animal_id",
-   "lab_key",
-   "price_cents",
-   "papers_pdf_path",
-   "status",
-   "created_at"
-  ],
-  "stablebook_dna_prices": [
-   "id",
-   "owner_id",
-   "lab_key",
-   "lab_label",
-   "price_cents",
-   "delivers_pdf",
-   "status",
-   "created_at"
-  ],
-  "stablebook_owner_history": [
-   "id",
-   "owner_id",
-   "animal_id",
-   "owner_name",
-   "started_on",
-   "ended_on",
-   "source",
-   "status",
-   "created_at"
-  ],
-  "stablebook_profiles": [
-   "id",
-   "owner_id",
-   "animal_id",
-   "registered_name",
-   "barn_name",
-   "registry_ref",
-   "registry_locked",
-   "current_owner",
-   "claim_status",
-   "claim_token",
-   "status",
-   "created_at"
-  ],
-  "stablebook_share_rows": [
-   "id",
-   "owner_id",
-   "animal_id",
-   "holder_kind",
-   "holder_label",
-   "share_bps",
-   "permission",
-   "ledger_cascade",
+   "horse_uuid",
    "status",
    "created_at"
   ],
@@ -4516,36 +4605,6 @@
    "mare_name",
    "breeding_id",
    "note",
-   "created_at"
-  ],
-  "stallionrow_breedings": [
-   "id",
-   "owner_id",
-   "stallion_id",
-   "mare_id",
-   "bred_on",
-   "foal_id",
-   "status",
-   "created_at"
-  ],
-  "stallionrow_public_pages": [
-   "id",
-   "owner_id",
-   "stallion_id",
-   "public_slug",
-   "summary",
-   "claim_status",
-   "claim_token",
-   "status",
-   "created_at"
-  ],
-  "stallionrow_tanks": [
-   "id",
-   "owner_id",
-   "stallion_id",
-   "tank_label",
-   "straw_count",
-   "status",
    "created_at"
   ],
   "standings": [
@@ -4633,6 +4692,15 @@
    "scheduled_at",
    "status",
    "created_at"
+  ],
+  "studio_controls": [
+   "id",
+   "control_key",
+   "group_key",
+   "label",
+   "enabled",
+   "value_text",
+   "updated_at"
   ],
   "studio_discount_codes": [
    "id",
@@ -4778,6 +4846,15 @@
    "home_key",
    "created_at"
   ],
+  "three_way_jobs": [
+   "id",
+   "left_uuid",
+   "mid_uuid",
+   "right_uuid",
+   "match_kind",
+   "status",
+   "created_at"
+  ],
   "time_entries": [
    "id",
    "barn_id",
@@ -4794,6 +4871,25 @@
    "name_key",
    "hold_reason",
    "status",
+   "created_at"
+  ],
+  "tradingpost_leads": [
+   "id",
+   "owner_id",
+   "horse_uuid",
+   "kind",
+   "status",
+   "created_at"
+  ],
+  "tradingpost_orders": [
+   "id",
+   "listing_uuid",
+   "horse_uuid",
+   "seller_id",
+   "buyer_id",
+   "amount_cents",
+   "status",
+   "idempotency_key",
    "created_at"
   ],
   "training_logs": [
@@ -5075,27 +5171,6 @@
    "expires_at",
    "created_at"
   ],
-  "vetvault_paid_toggles": [
-   "id",
-   "owner_id",
-   "animal_id",
-   "grantee_id",
-   "paid_access",
-   "status",
-   "created_at"
-  ],
-  "vetvault_records": [
-   "id",
-   "owner_id",
-   "animal_id",
-   "kind",
-   "title",
-   "body",
-   "photo_path",
-   "paid_access",
-   "status",
-   "created_at"
-  ],
   "video_comments": [
    "id",
    "training_log_id",
@@ -5113,6 +5188,14 @@
    "note",
    "created_at",
    "revoked_at"
+  ],
+  "view_as_sessions": [
+   "id",
+   "admin_user_id",
+   "member_user_id",
+   "blurred",
+   "status",
+   "created_at"
   ],
   "visibility_defaults": [
    "key",
@@ -6927,6 +7010,30 @@
     ]
    }
   ],
+  "ai_save_specialist": [
+   {
+    "args": [
+     "p_slug",
+     "p_prompt",
+     "p_route",
+     "p_tools",
+     "p_hops",
+     "p_enabled",
+     "p_reason"
+    ],
+    "required": [
+     "p_slug",
+     "p_prompt",
+     "p_route",
+     "p_tools",
+     "p_hops",
+     "p_enabled",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "ai_search_accounts": [
    {
     "args": [],
@@ -6939,6 +7046,34 @@
      "share_of_traffic",
      "api_key"
     ]
+   }
+  ],
+  "ai_set_tool_enabled": [
+   {
+    "args": [
+     "p_key",
+     "p_enabled",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_enabled",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "ai_tool_enabled": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "ai_training_allowed": [
@@ -7345,6 +7480,112 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "api_chat_add_message": [
+   {
+    "args": [
+     "p_owner",
+     "p_conversation",
+     "p_role",
+     "p_content",
+     "p_citations",
+     "p_actions",
+     "p_model"
+    ],
+    "required": [
+     "p_owner",
+     "p_conversation",
+     "p_role",
+     "p_content"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "api_chat_messages": [
+   {
+    "args": [
+     "p_owner",
+     "p_conversation"
+    ],
+    "required": [
+     "p_owner",
+     "p_conversation"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "role",
+     "content",
+     "citations",
+     "actions",
+     "created_at",
+     "model",
+     "job",
+     "status",
+     "followups",
+     "attachments",
+     "data_as_of",
+     "language",
+     "sources_used",
+     "author_name"
+    ]
+   }
+  ],
+  "api_chat_new": [
+   {
+    "args": [
+     "p_owner",
+     "p_title"
+    ],
+    "required": [
+     "p_owner",
+     "p_title"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "api_chat_quota": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "api_chat_stop_check": [
+   {
+    "args": [
+     "p_owner",
+     "p_conversation"
+    ],
+    "required": [
+     "p_owner",
+     "p_conversation"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "api_chat_stop_clear": [
+   {
+    "args": [
+     "p_owner",
+     "p_conversation"
+    ],
+    "required": [
+     "p_owner",
+     "p_conversation"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "app_run_request_verify": [
@@ -9543,6 +9784,18 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "commerce_rule_int": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "community_name": [
@@ -12459,6 +12712,18 @@
     "type": "boolean"
    }
   ],
+  "ingest_tick": [
+   {
+    "args": [
+     "p_slug"
+    ],
+    "required": [
+     "p_slug"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "initials": [
    {
     "args": [
@@ -13012,6 +13277,22 @@
     "type": "trigger"
    }
   ],
+  "knowledge_register_thing": [
+   {
+    "args": [
+     "p_id",
+     "p_home",
+     "p_owner"
+    ],
+    "required": [
+     "p_id",
+     "p_home",
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "knowledge_search": [
    {
     "args": [
@@ -13288,87 +13569,376 @@
     "type": "boolean"
    }
   ],
-  "lane3_brand_cascade": [
+  "lane4_accrue_tiers": [
    {
     "args": [
-     "p_animal"
+     "p_tx",
+     "p_spender",
+     "p_cents"
     ],
     "required": [
-     "p_animal"
-    ],
-    "returns": "value",
-    "type": "text[]"
-   }
-  ],
-  "lane3_close_temporal": [
-   {
-    "args": [
-     "p_from",
-     "p_relation"
-    ],
-    "required": [
-     "p_from",
-     "p_relation"
+     "p_tx",
+     "p_spender",
+     "p_cents"
     ],
     "returns": "value",
     "type": "integer"
    }
   ],
-  "lane3_coggins_cascade": [
+  "lane4_barn_pnl": [
    {
     "args": [
-     "p_animal"
+     "p_owner",
+     "p_from",
+     "p_to"
     ],
     "required": [
-     "p_animal"
+     "p_owner",
+     "p_from",
+     "p_to"
     ],
-    "returns": "value",
-    "type": "text[]"
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "horse_uuid",
+     "income_cents",
+     "expense_cents"
+    ]
    }
   ],
-  "lane3_emit_cascade": [
+  "lane4_bind_downline": [
    {
     "args": [
-     "p_owner",
-     "p_animal",
-     "p_kind",
-     "p_apps"
+     "p_yalls",
+     "p_inviter",
+     "p_kind"
     ],
     "required": [
-     "p_owner",
-     "p_animal",
+     "p_yalls",
+     "p_inviter",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "lane4_cash_transfer": [
+   {
+    "args": [
      "p_kind",
-     "p_apps"
+     "p_amount",
+     "p_to_handle",
+     "p_idem"
+    ],
+    "required": [
+     "p_kind",
+     "p_amount",
+     "p_to_handle",
+     "p_idem"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "lane4_coowner_splits": [
+   {
+    "args": [
+     "p_horse",
+     "p_on"
+    ],
+    "required": [
+     "p_horse",
+     "p_on"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "owner_uuid",
+     "share_bps"
+    ]
+   }
+  ],
+  "lane4_enqueue_outbox": [
+   {
+    "args": [
+     "p_kind",
+     "p_dedupe",
+     "p_payload"
+    ],
+    "required": [
+     "p_kind",
+     "p_dedupe",
+     "p_payload"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "lane4_ensure_wallet": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "lane4_gate2_ready": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "lane4_hold_until": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "timestamp with time zone"
+   }
+  ],
+  "lane4_outbox_batch": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "horsegpt.lane4_outbox"
+   }
+  ],
+  "lane4_outbox_result": [
+   {
+    "args": [
+     "p_id",
+     "p_ok",
+     "p_error"
+    ],
+    "required": [
+     "p_id",
+     "p_ok",
+     "p_error"
     ],
     "returns": "void",
     "type": "void"
    }
   ],
-  "lane3_hydrate_on_claim": [
+  "lane4_outbox_seq": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "lane4_pool_guard": [
    {
     "args": [
-     "p_member",
-     "p_animal",
-     "p_token"
+     "p_url"
     ],
     "required": [
-     "p_member",
-     "p_animal"
+     "p_url"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "lane4_post_ledger": [
+   {
+    "args": [
+     "p_tx",
+     "p_debit_account",
+     "p_credit_account",
+     "p_cents"
+    ],
+    "required": [
+     "p_tx",
+     "p_debit_account",
+     "p_credit_account",
+     "p_cents"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "lane4_public_read_timeout": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "lane4_reconcile_ledger": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "tx_id",
+     "debit_cents",
+     "credit_cents",
+     "balanced"
+    ]
+   }
+  ],
+  "lane4_release_payout": [
+   {
+    "args": [
+     "p_owner",
+     "p_payout"
+    ],
+    "required": [
+     "p_owner",
+     "p_payout"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "lane4_require_idempotency": [
+   {
+    "args": [
+     "p_key",
+     "p_route",
+     "p_user"
+    ],
+    "required": [
+     "p_key",
+     "p_route",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "lane4_reverse_ledger": [
+   {
+    "args": [
+     "p_tx",
+     "p_reason"
+    ],
+    "required": [
+     "p_tx",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "lane4_self_referral": [
+   {
+    "args": [
+     "p_yalls",
+     "p_inviter"
+    ],
+    "required": [
+     "p_yalls",
+     "p_inviter"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "lane4_settle_marketplace_sale": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "lane4_share_verified_records": [
+   {
+    "args": [
+     "p_horse",
+     "p_grantee"
+    ],
+    "required": [
+     "p_horse",
+     "p_grantee"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "lane4_tax_package": [
+   {
+    "args": [
+     "p_owner",
+     "p_year"
+    ],
+    "required": [
+     "p_owner",
+     "p_year"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "category_key",
+     "amount_cents",
+     "disclaimer"
+    ]
+   }
+  ],
+  "lane4_tier_bps": [
+   {
+    "args": [
+     "p_tier"
+    ],
+    "required": [
+     "p_tier"
     ],
     "returns": "value",
     "type": "integer"
    }
   ],
-  "lane3_registration_cascade": [
+  "lane4_track_1099": [
    {
     "args": [
-     "p_animal"
+     "p_owner",
+     "p_cents"
     ],
     "required": [
-     "p_animal"
+     "p_owner",
+     "p_cents"
     ],
     "returns": "value",
-    "type": "text[]"
+    "type": "text"
+   }
+  ],
+  "lane4_wallet_gate": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "lane4_webhook_fail": [
+   {
+    "args": [
+     "p_id",
+     "p_error"
+    ],
+    "required": [
+     "p_id",
+     "p_error"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "leaderboard": [
@@ -16131,22 +16701,6 @@
     ]
    }
   ],
-  "papertrail_save_format": [
-   {
-    "args": [
-     "p_code",
-     "p_label",
-     "p_json"
-    ],
-    "required": [
-     "p_code",
-     "p_label",
-     "p_json"
-    ],
-    "returns": "value",
-    "type": "uuid"
-   }
-  ],
   "parentage_trust": [
    {
     "args": [],
@@ -16488,6 +17042,24 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "proactive_enqueue": [
+   {
+    "args": [
+     "p_user",
+     "p_slug",
+     "p_title",
+     "p_href"
+    ],
+    "required": [
+     "p_user",
+     "p_slug",
+     "p_title",
+     "p_href"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "producer_draw_class": [
@@ -18181,6 +18753,33 @@
     "type": "text"
    }
   ],
+  "search_knowledge_chunks": [
+   {
+    "args": [
+     "p_notebook",
+     "p_query",
+     "p_limit",
+     "p_query_embedding"
+    ],
+    "required": [
+     "p_notebook",
+     "p_query",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "chunk_id",
+     "rule_code",
+     "section_title",
+     "page_no",
+     "precedence_rank",
+     "citation",
+     "body",
+     "score"
+    ]
+   }
+  ],
   "self_referral_blocked": [
    {
     "args": [
@@ -19139,44 +19738,6 @@
     "type": "uuid"
    }
   ],
-  "stablebook_keep_barn_name": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "stablebook_owner_claim_token": [
-   {
-    "args": [
-     "p_animal"
-    ],
-    "required": [
-     "p_animal"
-    ],
-    "returns": "value",
-    "type": "text"
-   }
-  ],
-  "stablebook_record_owner": [
-   {
-    "args": [
-     "p_animal",
-     "p_owner_name",
-     "p_started",
-     "p_source"
-    ],
-    "required": [
-     "p_animal",
-     "p_owner_name",
-     "p_started",
-     "p_source"
-    ],
-    "returns": "value",
-    "type": "uuid"
-   }
-  ],
   "stallion_booking_request": [
    {
     "args": [
@@ -19470,6 +20031,24 @@
     ],
     "returns": "row",
     "type": "horsegpt.edit_registry"
+   }
+  ],
+  "studio_set_control": [
+   {
+    "args": [
+     "p_key",
+     "p_enabled",
+     "p_value",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_enabled",
+     "p_value",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "studio_update_roadmap_item": [
@@ -20786,24 +21365,6 @@
     ],
     "required": [
      "p_link"
-    ],
-    "returns": "value",
-    "type": "uuid"
-   }
-  ],
-  "vetvault_save_coggins_photo": [
-   {
-    "args": [
-     "p_animal",
-     "p_title",
-     "p_body",
-     "p_photo"
-    ],
-    "required": [
-     "p_animal",
-     "p_title",
-     "p_body",
-     "p_photo"
     ],
     "returns": "value",
     "type": "uuid"
