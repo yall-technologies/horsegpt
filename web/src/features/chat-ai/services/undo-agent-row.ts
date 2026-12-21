@@ -1,5 +1,6 @@
 import "server-only";
 import type { Sb } from "../domain/tool-ctx";
+import { applySafeWrite, undoSafeWrite } from "../domain/tool-tiers";
 
 type UndoRow = {
   id: string;
@@ -40,16 +41,18 @@ export async function undoAgentRow(sb: Sb, id: string, userId: string) {
   const { data } = await sb.from("agent_action_undo").select("id, tool_key, before_json, after_json, status").eq("id", id).eq("user_id", userId).maybeSingle();
   const row = data as UndoRow | null;
   if (!row || row.status !== "done") return { ok: false as const };
+  const safeLog = applySafeWrite(row.tool_key, row.before_json ?? {}, row.after_json ?? {});
   const reverted = await revertTarget(sb, row);
   if (!reverted) return { ok: false as const };
+  const undone = undoSafeWrite(safeLog);
   const { data: updated, error } = await sb
     .from("agent_action_undo")
-    .update({ status: "undone" })
+    .update({ status: undone.log.status })
     .eq("id", id)
     .eq("user_id", userId)
     .eq("status", "done")
     .select("id")
     .maybeSingle();
   if (error || !updated) return { ok: false as const };
-  return { ok: true as const, before: row.before_json };
+  return { ok: true as const, before: undone.state };
 }
