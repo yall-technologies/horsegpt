@@ -1,0 +1,27 @@
+# Lane 5: Center Router AI, 7 Specialists, Knowledge Vaults, Proactive AI, Open Ag, Ingestion & Admin Studio.
+bundle: 20261221_lane5
+branch: feat/lane5-proactive-ai-open-ag-admin-studio
+after_live_entry: "20261221032900"
+apply_in_order:
+  - file: migrations/20261221034100_horsegpt_lane5_ai_specialists.sql
+    does: Center Router AI 7 DB specialists, tool registry, tool tiers, undo log
+    undo: undo/UNDO_20261221034100_horsegpt_lane5_ai_specialists.sql
+  - file: migrations/20261221034200_horsegpt_lane5_knowledge_vaults.sql
+    does: Knowledge vaults dense+sparse RRF search, precedence, citations, tenant RLS
+    undo: undo/UNDO_20261221034200_horsegpt_lane5_knowledge_vaults.sql
+  - file: migrations/20261221034300_horsegpt_lane5_proactive.sql
+    does: Proactive DaySheet cards, opt-in Push/SMS, claim greeting Answer-for-Reward gaps
+    undo: undo/UNDO_20261221034300_horsegpt_lane5_proactive.sql
+  - file: migrations/20261221034400_horsegpt_lane5_open_ag.sql
+    does: Open Ag MCP registry, connection-string circles, verified web finds, metered /api/v1/chat
+    undo: undo/UNDO_20261221034400_horsegpt_lane5_open_ag.sql
+  - file: migrations/20261221034500_horsegpt_lane5_ingestion.sql
+    does: Continuous ingestion workers, kill/cadence/rate controls
+    undo: undo/UNDO_20261221034500_horsegpt_lane5_ingestion.sql
+  - file: migrations/20261221034600_horsegpt_lane5_admin_controls.sql
+    does: 116 Admin Studio controls, evening report, SLO, match/view-as/moderation desks
+    undo: undo/UNDO_20261221034600_horsegpt_lane5_admin_controls.sql
+  - file: migrations/20261221034700_horsegpt_lane5_pathways.sql
+    does: Lane 5 Layer 8E graph pathways and outbox wiring
+    undo: undo/UNDO_20261221034700_horsegpt_lane5_pathways.sql
+undo_in_order: [20261221034700, 20261221034600, 20261221034500, 20261221034400, 20261221034300, 20261221034200, 20261221034100]
