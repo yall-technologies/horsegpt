@@ -14,9 +14,9 @@ steps:
     status: done
     evidence:
     - kind: undo_file
-      ref: web/supabase/undo/UNDO_20261221040100_horsegpt_lane4_pay_ledger.sql
+      ref: web/supabase/undo/UNDO_20261221032300_horsegpt_lane4_pay_ledger.sql
     - kind: gate_log
-      ref: add-only Lane 4 migrations 20261221040100-20261221040700 with paired undo files
+      ref: add-only Lane 4 migrations 20261221032300-20261221032900 with paired undo files
   DB-3:
     status: missing
   DB-4:

@@ -58,7 +58,7 @@ test("Idempotency-Key is mandatory", () => {
 });
 
 test("Settled Marketplace Sale Cascade Proof Test", () => {
-  const sql = readFileSync(new URL("../../supabase/migrations/20261221040600_horsegpt_lane4_cascade.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../../supabase/migrations/20261221032800_horsegpt_lane4_cascade.sql", import.meta.url), "utf8");
   const proof = settleMarketplaceSale(sql);
   assert.equal(proof.authCheck, true);
   assert.equal(proof.idempotent, true);
@@ -98,7 +98,7 @@ test("CounterTop quote-to-pay needs a positive offline quote", () => {
 });
 
 test("Lane 4 migrations keep UUID row security and a paired undo file", () => {
-  const mig = readFileSync(new URL("../../supabase/migrations/20261221040100_horsegpt_lane4_pay_ledger.sql", import.meta.url), "utf8");
+  const mig = readFileSync(new URL("../../supabase/migrations/20261221032300_horsegpt_lane4_pay_ledger.sql", import.meta.url), "utf8");
   assert.equal(mig.includes("ENABLE ROW LEVEL SECURITY") || mig.includes("enable row level security"), true);
   assert.equal(mig.includes("(select auth.uid())"), true);
 });

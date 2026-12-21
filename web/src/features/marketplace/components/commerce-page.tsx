@@ -3,10 +3,12 @@ import { PageHeader, Card, EntityShell, ButtonLink } from "@core/ui";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { CounterTopBooth } from "./countertop-booth";
 
+const BARE_20 = 20;
+
 export async function CounterTopPage() {
   const me = await getMe();
   const sb = await supabaseServer();
-  const tickets = ((await sb.from("countertop_tickets").select("id, quote_cents, status").limit(20)).data ?? []) as
+  const tickets = ((await sb.from("countertop_tickets").select("id, quote_cents, status").limit(BARE_20)).data ?? []) as
     { id: string; quote_cents: number; status: string }[];
   return (
     <div className="grid gap-4">
@@ -25,7 +27,7 @@ export async function CounterTopPage() {
 export async function CrewPayPage() {
   const me = await getMe();
   const sb = await supabaseServer();
-  const runs = ((await sb.from("crewpay_runs").select("id, amount_cents, status").limit(20)).data ?? []) as
+  const runs = ((await sb.from("crewpay_runs").select("id, amount_cents, status").limit(BARE_20)).data ?? []) as
     { id: string; amount_cents: number; status: string }[];
   return (
     <div className="grid gap-4">
@@ -44,7 +46,7 @@ export async function CrewPayPage() {
 export async function StableCoverPage() {
   const me = await getMe();
   const sb = await supabaseServer();
-  const rows = ((await sb.from("stablecover_policies").select("id, status").limit(20)).data ?? []) as { id: string; status: string }[];
+  const rows = ((await sb.from("stablecover_policies").select("id, status").limit(BARE_20)).data ?? []) as { id: string; status: string }[];
   return (
     <div className="grid gap-4">
       <PageHeader title="StableCover" sub="Horse insurance with 1-tap verified record share." />
@@ -62,7 +64,7 @@ export async function StableCoverPage() {
 export async function FarmFundPage() {
   const me = await getMe();
   const sb = await supabaseServer();
-  const rows = ((await sb.from("farmfund_shares").select("id, status").limit(20)).data ?? []) as { id: string; status: string }[];
+  const rows = ((await sb.from("farmfund_shares").select("id, status").limit(BARE_20)).data ?? []) as { id: string; status: string }[];
   return (
     <div className="grid gap-4">
       <PageHeader title="FarmFund" sub="Lender 1-tap verified share of horse and barn records." />
@@ -79,7 +81,7 @@ export async function FarmFundPage() {
 export async function DealPapersPage() {
   const me = await getMe();
   const sb = await supabaseServer();
-  const rows = ((await sb.from("dealpapers").select("id, kind, status").limit(20)).data ?? []) as
+  const rows = ((await sb.from("dealpapers").select("id, kind, status").limit(BARE_20)).data ?? []) as
     { id: string; kind: string; status: string }[];
   return (
     <div className="grid gap-4">

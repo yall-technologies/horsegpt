@@ -51,7 +51,7 @@ steps:
     status: done
     evidence:
     - kind: undo_file
-      ref: web/supabase/undo/UNDO_20261221040700_horsegpt_lane4_outbox_batch.sql
+      ref: web/supabase/undo/UNDO_20261221032900_horsegpt_lane4_outbox_batch.sql
   MA-11:
     status: na
     why: this PR is a track PR, not the join-up PR

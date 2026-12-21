@@ -1,5 +1,5 @@
 -- Lane 4: settled marketplace sale cascade across BarnLedger, affiliates, DealPapers, StableBook. Additive.
--- Undo: supabase/undo/UNDO_20261221040600_horsegpt_lane4_cascade.sql
+-- Undo: supabase/undo/UNDO_20261221032800_horsegpt_lane4_cascade.sql
 
 create unique index if not exists barnledger_entries_source_order_uidx
   on horsegpt.barnledger_entries (source_order_id) where source_order_id is not null;

@@ -15,7 +15,7 @@ export async function settleOrderRoute(req: Request) {
   catch { return NextResponse.json({ error: "Idempotency-Key is required." }, { status: 400 }); }
   const body = (await req.json().catch(() => null)) as { order_id?: string } | null;
   if (!body?.order_id) return NextResponse.json({ error: "Need an order." }, { status: 400 });
-  const sql = readFileSync(join(process.cwd(), "supabase/migrations/20261221040600_horsegpt_lane4_cascade.sql"), "utf8");
+  const sql = readFileSync(join(process.cwd(), "supabase/migrations/20261221032800_horsegpt_lane4_cascade.sql"), "utf8");
   if (!cascadeSqlReady(sql)) return NextResponse.json({ error: "Settlement contract is not ready." }, { status: 503 });
   const svc = supabaseService();
   if (!svc) return NextResponse.json({ error: "Settlement is not configured." }, { status: 503 });

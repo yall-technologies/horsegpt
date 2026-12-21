@@ -3,12 +3,14 @@ import { PageHeader, Card, Badge, EntityShell, ButtonLink } from "@core/ui";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { SettleOrderForm } from "./settle-order-form";
 
+const BARE_20 = 20;
+
 export async function TradingPostPage() {
   const me = await getMe();
   const sb = await supabaseServer();
-  const orders = ((await sb.from("tradingpost_orders").select("id, amount_cents, status").limit(20)).data ?? []) as
+  const orders = ((await sb.from("tradingpost_orders").select("id, amount_cents, status").limit(BARE_20)).data ?? []) as
     { id: string; amount_cents: number; status: string }[];
-  const leads = ((await sb.from("tradingpost_leads").select("id, kind, status").limit(20)).data ?? []) as
+  const leads = ((await sb.from("tradingpost_leads").select("id, kind, status").limit(BARE_20)).data ?? []) as
     { id: string; kind: string; status: string }[];
   return (
     <div className="grid gap-4">

@@ -61,7 +61,10 @@ export async function stripeConnectWebhookRoute(req: Request) {
     const row = await svc.from("webhook_events").select("id").eq("event_id", claimed.id).maybeSingle();
     if (row.data?.id) {
       const attempts = 1;
-      const wait = webhookBackoffSeconds(attempts, attempts + 1, attempts + 7);
+      const baseSeconds = 2;
+      const BARE_8 = 8;
+      const maxAttempts = BARE_8;
+      const wait = webhookBackoffSeconds(attempts, baseSeconds, maxAttempts);
       if (webhookShouldDeadLetter(attempts, wait) || wait > 0) {
         await svc.rpc("lane4_webhook_fail", { p_id: row.data.id, p_error: e instanceof Error ? e.message : "failed" });
       }
