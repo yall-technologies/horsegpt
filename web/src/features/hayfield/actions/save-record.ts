@@ -9,5 +9,5 @@ export async function saveRecordAction(form: FormData) {
   if (!lot_label) return;
   const sb = await supabaseServer();
   await sb.from("hayfield_lots").insert({ owner_id: me.userId, lot_label });
-  revalidatePath("/");
+  revalidatePath("/hay");
 }

@@ -9,5 +9,5 @@ export async function saveRecordAction(form: FormData) {
   if (!title) return;
   const sb = await supabaseServer();
   await sb.from("ranchwatch_alerts").insert({ owner_id: me.userId, title });
-  revalidatePath("/");
+  revalidatePath("/watch");
 }

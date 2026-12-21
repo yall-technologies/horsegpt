@@ -10,5 +10,5 @@ export async function saveRecordAction(form: FormData) {
   if (!parcel_label || !kind) return;
   const sb = await supabaseServer();
   await sb.from("acrebook_parcels").insert({ owner_id: me.userId, parcel_label, kind });
-  revalidatePath("/");
+  revalidatePath("/acres");
 }

@@ -10,5 +10,5 @@ export async function saveRecordAction(form: FormData) {
   if (!barn_label || !title) return;
   const sb = await supabaseServer();
   await sb.from("barnboss_chores").insert({ owner_id: me.userId, barn_label, title });
-  revalidatePath("/");
+  revalidatePath("/barn/board");
 }

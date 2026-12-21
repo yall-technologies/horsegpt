@@ -10,5 +10,5 @@ export async function saveRecordAction(form: FormData) {
   if (!barn_label || !note) return;
   const sb = await supabaseServer();
   await sb.from("ranchsky_notes").insert({ owner_id: me.userId, barn_label, note });
-  revalidatePath("/");
+  revalidatePath("/weather");
 }

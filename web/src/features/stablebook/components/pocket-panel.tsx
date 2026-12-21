@@ -11,8 +11,8 @@ export async function PocketPanel() {
       {data.animalUuid ? (
         <EntityShell entityType="animal" entityUuid={data.animalUuid} title={data.title} role="Horse"
           claimed={data.claimed} claimToken={data.claimToken}>
-          <EntityChip role="Sire" label="Sire stub" claimed={false} />
-          <EntityChip role="Dam" label="Dam stub" claimed={false} />
+          {data.sire ? <EntityChip role="Sire" label={data.sire} claimed={false} /> : null}
+          {data.dam ? <EntityChip role="Dam" label={data.dam} claimed={false} /> : null}
         </EntityShell>
       ) : (
         <Card>Add a horse to open StableBook.</Card>

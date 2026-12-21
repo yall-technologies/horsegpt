@@ -37,7 +37,7 @@ export async function HomePage() {
           <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Cascade registration papers</button>
         </form>
       </Card>
-      <PaperWorkbench />
+      <PaperWorkbench farmRows={data.farmRows} existingFields={data.existingFields} />
     </div>
   );
 }

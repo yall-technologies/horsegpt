@@ -19,8 +19,12 @@ export function OutboxBoard() {
       tx.objectStore(STORE).put({ id, kind: "feed", at: Date.now() });
       setNote(lang === "es" ? "Guardado sin señal" : "Saved offline");
     };
-    await syncOutboxAction(id, "feed");
-    setNote(lang === "es" ? "Sincronizado" : "Synced to the barn book");
+    try {
+      await syncOutboxAction(id, "feed");
+      setNote(lang === "es" ? "Sincronizado" : "Synced to the barn book");
+    } catch {
+      setNote(lang === "es" ? "Guardado sin señal" : "Saved offline");
+    }
   }
   return (
     <div className="grid gap-3">

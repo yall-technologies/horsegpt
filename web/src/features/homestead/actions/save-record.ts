@@ -9,5 +9,5 @@ export async function saveRecordAction(form: FormData) {
   if (!place_label) return;
   const sb = await supabaseServer();
   await sb.from("homestead_places").insert({ owner_id: me.userId, place_label });
-  revalidatePath("/");
+  revalidatePath("/homestead");
 }

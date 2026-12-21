@@ -2,13 +2,16 @@
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function saveRecordAction(form: FormData) {
   const me = await getMe();
   if (!me) return;
   const brand_label = String(form.get("brand_label") ?? "").trim();
-  const animal_id = String(form.get("animal_id") ?? "").trim();
+  const rawAnimal = String(form.get("animal_id") ?? "").trim();
   if (!brand_label) return;
+  const animal_id = UUID_RE.test(rawAnimal) ? rawAnimal : null;
   const sb = await supabaseServer();
-  await sb.from("brandbook_marks").insert({ owner_id: me.userId, brand_label, animal_id: animal_id || me.userId });
-  revalidatePath("/");
+  await sb.from("brandbook_marks").insert({ owner_id: me.userId, brand_label, animal_id });
+  revalidatePath("/brands");
 }
