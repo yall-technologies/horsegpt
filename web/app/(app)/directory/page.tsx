@@ -12,6 +12,7 @@ import { isServiceKind } from "@/components/directory/kinds";
 import { searchBusinesses } from "@/lib/directory";
 import { BUSINESS_TYPE_LABEL, DISCIPLINES, PRO_KIND_TO_TYPE, PRO_TYPES, TYPE_TO_PRO_KIND, directoryHref, isBusinessType, milesText, ratingText, typeLabel, type BusinessType, type Listing } from "@/lib/directory-core";
 import { Badge, Icon } from "@core/ui";
+import { DirectoryChips } from "@features/horsepages/server";
 
 // Business directory listings that fit the same search (83k public listings, yalls-backend). Joined here so
 // "Find a pro" shows both members' own pages and every listed business nearby (Dec 16 2026, directory step 4).
@@ -55,6 +56,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
     <div className="mx-auto grid max-w-[760px] gap-1">
       <PageHeader title="Find a pro" sub="Vets, farriers, trainers, boarding barns, haulers and feed stores on HorseGPT."
         action={<ButtonLink href="/directory/list" icon="plus" className="max-md:hidden">List my business</ButtonLink>} />
+      <DirectoryChips q={q} />
       <form role="search" action="/directory" className="mb-4 grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
         <div className="field">
           <label htmlFor="dq">Name or what you need</label>
