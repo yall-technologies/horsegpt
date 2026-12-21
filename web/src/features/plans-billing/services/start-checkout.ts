@@ -14,7 +14,7 @@ export async function startCheckout(opts: {
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const res = await fetch("/api/billing/checkout", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
     body: JSON.stringify({
       plan: opts.plan,
       interval: opts.interval,

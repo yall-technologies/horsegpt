@@ -1,3 +1,3 @@
-// Money: public door, safe to import anywhere (also from screens that run on the phone).
-// Server-only parts go in server.ts. Scaffold: only the manifest until its rebuild phase.
+// Money / BarnLedger: public door, safe to import anywhere.
 export { manifest } from "./manifest";
+export { ownersOnDate, splitCents } from "./domain/coowner-splits";

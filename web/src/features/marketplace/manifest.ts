@@ -1,23 +1,20 @@
 import type { AppManifest } from "@core/manifest";
 import { STORE } from "../catalog";
 
-// Marketplace: scaffold only (status legacy). Its code still lives in the old folders until its rebuild phase moves it
-// here; owns, reads and routes fill in then. Checked by scripts/manifest_check.py in the gate.
-// Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
 export const manifest = {
   id: "marketplace",
   name: "Marketplace",
   status: "legacy",
-  owns: [],
-  reads: [],
-  routes: [],
-  aiTools: [],
-  switches: [],
-  emits: [],
+  owns: ["tradingpost_orders", "tradingpost_leads", "countertop_tickets", "dealpapers", "lane4_settle_marketplace_sale"],
+  reads: ["graph_edges"],
+  routes: ["/market/desk", "/pos", "/papers"],
+  aiTools: [{ name: "graph_read", risk: "read" }, { name: "graph_safe_write", risk: "safe_write" }],
+  switches: ["app_marketplace", "app_contracts_legal"],
+  emits: ["sale_paid"],
   consumes: [],
-  ownedNodeTypes: ["listing_offer_order"],
-  consumedNodeTypes: ["animal"],
-  emittedEvents: [],
+  ownedNodeTypes: ["listing_offer_order", "contract_legal_waiver"],
+  consumedNodeTypes: ["animal", "person"],
+  emittedEvents: ["sale_paid", "marketplace_order_settled"],
   graphPathways: ["market_listing", "sponsors_future", "auctions_future"],
   store: STORE["marketplace"],
   capabilities: [],

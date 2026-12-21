@@ -1,5 +1,5 @@
-// Marketplace: server-only door (pages, layouts, server components, route handlers).
-// Scaffold: empty until its rebuild phase moves pages and loaders here.
+// Marketplace / TradingPost: server-only door.
 import "server-only";
 
-export {};
+export { TradingPostPage } from "./components/tradingpost-page";
+export { CounterTopPage, CrewPayPage, StableCoverPage, FarmFundPage, DealPapersPage } from "./components/commerce-page";

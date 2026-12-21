@@ -18,6 +18,7 @@ function walk(dir, out = []) {
 
 const PUBLIC = new Set([
   "app/api/stripe/webhook/route.ts",
+  "app/api/webhooks/stripe/route.ts",
   "app/api/health/keys/route.ts",
   "app/api/health/route.ts",
   "app/api/og/route.ts",

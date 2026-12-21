@@ -66,6 +66,8 @@ Deno.serve(async (req) => {
     if (!target.startsWith("https://")) return reply(500, { error: "COMMISSION_EVENTS_URL must be https" });
     const secret = env("COMMISSION_EVENTS_SECRET");
     const batch = (await rpc("service_outbound_batch", { p_limit: 100 })) as Array<Json>;
+    let lane4: Array<Json> = [];
+    try { lane4 = ((await rpc("lane4_outbox_batch", { p_limit: 100 })) as Array<Json>) ?? []; } catch { lane4 = []; }
     let delivered = 0;
     for (const ev of batch ?? []) {
       const body = JSON.stringify({ id: ev.id, seq: ev.seq, kind: ev.kind, occurred_at: ev.occurred_at, data: ev.payload });
@@ -91,7 +93,31 @@ Deno.serve(async (req) => {
       await rpc("service_outbound_result", { p_id: ev.id, p_ok: ok, p_error: error });
       if (ok) delivered++;
     }
-    return reply(200, { taken: batch?.length ?? 0, delivered });
+    for (const ev of lane4) {
+      const body = JSON.stringify({ id: ev.id, seq: ev.seq, kind: ev.kind, occurred_at: ev.created_at, data: ev.payload, dedupe_key: ev.dedupe_key });
+      const t = Math.floor(Date.now() / 1000).toString();
+      const sig = await hmacHex(secret, `${t}.${body}`);
+      let ok = false;
+      let error: string | null = null;
+      try {
+        const res = await fetch(target, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json", "x-horsegpt-event-id": String(ev.id),
+            "x-horsegpt-signature": `t=${t},v1=${sig}`,
+          },
+          body,
+          signal: AbortSignal.timeout(10000),
+        });
+        ok = res.ok;
+        if (!ok) error = `HTTP ${res.status}`;
+      } catch (e) {
+        error = e instanceof Error ? e.message.slice(0, 300) : "send failed";
+      }
+      await rpc("lane4_outbox_result", { p_id: ev.id, p_ok: ok, p_error: error });
+      if (ok) delivered++;
+    }
+    return reply(200, { taken: (batch?.length ?? 0) + lane4.length, delivered });
   } catch (e) {
     return reply(500, { error: e instanceof Error ? e.message : "failed" });
   }
