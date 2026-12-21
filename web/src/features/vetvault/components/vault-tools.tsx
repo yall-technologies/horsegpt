@@ -3,7 +3,9 @@ import { supabaseServer } from "@core/supabase/server";
 import { saveCogginsAction } from "../actions/save-coggins";
 import { LIST } from "../config/limits";
 
-export async function VaultTools() {
+type Props = { defaultAnimalId?: string };
+
+export async function VaultTools({ defaultAnimalId = "" }: Props) {
   const sb = await supabaseServer();
   const [{ data: records }, { data: toggles }] = await Promise.all([
     sb.from("vetvault_records").select("title, kind, paid_access").limit(LIST.rows),
@@ -16,8 +18,8 @@ export async function VaultTools() {
       </Card>
       <Card>
         <form action={saveCogginsAction} className="grid gap-2">
-          <label className="grid gap-1">Horse id<input className="input min-h-12" name="animal" /></label>
-          <label className="grid gap-1">Coggins title<input className="input min-h-12" name="title" /></label>
+          <label className="grid gap-1">Horse UUID<input className="input min-h-12" name="animal" defaultValue={defaultAnimalId} required /></label>
+          <label className="grid gap-1">Coggins title<input className="input min-h-12" name="title" required /></label>
           <label className="grid gap-1">Photo path<input className="input min-h-12" name="photo" /></label>
           <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Save Coggins and photo</button>
         </form>

@@ -11,8 +11,9 @@ export async function saveRecordAction(form: FormData) {
   const kind = String(form.get("kind") ?? "").trim();
   const title = String(form.get("title") ?? "").trim();
   const body = String(form.get("body") ?? "").trim();
-  if (!kind || !title || !UUID_RE.test(animal_id)) return;
+  if (!kind || !title || !UUID_RE.test(animal_id) || animal_id === me.userId) return;
   const sb = await supabaseServer();
-  await sb.from("vetvault_records").insert({ owner_id: me.userId, animal_id, kind, title, body });
+  const { error } = await sb.from("vetvault_records").insert({ owner_id: me.userId, animal_id, kind, title, body });
+  if (error) return;
   revalidatePath("/vet/vault");
 }

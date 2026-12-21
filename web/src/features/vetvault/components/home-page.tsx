@@ -25,8 +25,8 @@ export async function HomePage() {
           ))}
         </ul>
       )}
-      <VaultTools />
-      <RecordForm />
+      <VaultTools defaultAnimalId={data.animalUuid} />
+      <RecordForm defaultAnimalId={data.animalUuid} />
     </div>
   );
 }

@@ -10,10 +10,11 @@ export async function saveRecordAction(form: FormData) {
   const stallion_id = String(form.get("stallion_id") ?? "").trim();
   const tank_label = String(form.get("tank_label") ?? "").trim();
   const rawCount = String(form.get("straw_count") ?? "").trim();
-  if (!tank_label || !UUID_RE.test(stallion_id)) return;
+  if (!tank_label || !UUID_RE.test(stallion_id) || stallion_id === me.userId) return;
   const parsed = rawCount ? Number(rawCount) : 0;
   const straw_count = Number.isFinite(parsed) && parsed >= 0 ? Math.trunc(parsed) : 0;
   const sb = await supabaseServer();
-  await sb.from("stallionrow_tanks").insert({ owner_id: me.userId, stallion_id, tank_label, straw_count });
+  const { error } = await sb.from("stallionrow_tanks").insert({ owner_id: me.userId, stallion_id, tank_label, straw_count });
+  if (error) return;
   revalidatePath("/breeding/row");
 }
