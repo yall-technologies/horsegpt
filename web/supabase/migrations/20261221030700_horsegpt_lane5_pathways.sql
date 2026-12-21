@@ -1,5 +1,5 @@
 -- Lane 5: graph pathways and ident registration helpers. Additive.
--- Undo: supabase/undo/UNDO_20261221050700_horsegpt_lane5_pathways.sql
+-- Undo: supabase/undo/UNDO_20261221030700_horsegpt_lane5_pathways.sql
 
 insert into core.graph_pathways
   (pathway_key, source_app, source_event, source_node_type, target_app, target_node_type, relation_type, enabled, description)

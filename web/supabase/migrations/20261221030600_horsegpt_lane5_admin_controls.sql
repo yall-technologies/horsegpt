@@ -1,5 +1,5 @@
 -- Lane 5: 116 Admin Studio controls, evening report, SLO, view-as. Additive.
--- Undo: supabase/undo/UNDO_20261221050600_horsegpt_lane5_admin_controls.sql
+-- Undo: supabase/undo/UNDO_20261221030600_horsegpt_lane5_admin_controls.sql
 
 create table if not exists horsegpt.studio_controls (
   id uuid primary key default gen_random_uuid(),

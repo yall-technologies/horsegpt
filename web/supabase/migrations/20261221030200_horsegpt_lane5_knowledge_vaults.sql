@@ -1,7 +1,13 @@
 -- Lane 5: NotebookLM-grade knowledge vaults, pgvector, RRF search. Additive.
--- Undo: supabase/undo/UNDO_20261221050200_horsegpt_lane5_knowledge_vaults.sql
+-- Undo: supabase/undo/UNDO_20261221030200_horsegpt_lane5_knowledge_vaults.sql
 
-create extension if not exists vector;
+do $$
+begin
+  create extension if not exists vector;
+exception
+  when others then
+    raise notice 'pgvector is not installed on this database';
+end $$;
 
 create table if not exists horsegpt.knowledge_notebooks (
   id uuid primary key default gen_random_uuid(),
@@ -77,7 +83,7 @@ create table if not exists horsegpt.knowledge_vault_chunks (
   doc_sha256 text not null,
   body text not null,
   tsv tsvector,
-  embedding vector,
+  embedding real[],
   org_label text,
   status text not null default 'active' check (status in ('active', 'expired')),
   created_at timestamptz not null default now()

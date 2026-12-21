@@ -1,5 +1,5 @@
 -- Lane 5: proactive paid convenience engine. Additive on Day-1 proactive tables.
--- Undo: supabase/undo/UNDO_20261221050300_horsegpt_lane5_proactive.sql
+-- Undo: supabase/undo/UNDO_20261221030300_horsegpt_lane5_proactive.sql
 
 alter table horsegpt.proactive_triggers add column if not exists watch_kind text not null default 'care_due';
 alter table horsegpt.proactive_nudges add column if not exists href text;

@@ -1,5 +1,5 @@
 -- Lane 5: Center Router specialists, tool tiers, hot paths, runtime dials. Additive.
--- Undo: supabase/undo/UNDO_20261221050100_horsegpt_lane5_ai_specialists.sql
+-- Undo: supabase/undo/UNDO_20261221030100_horsegpt_lane5_ai_specialists.sql
 
 create table if not exists horsegpt.ai_specialists (
   id uuid primary key default gen_random_uuid(),

@@ -1,5 +1,5 @@
 -- Lane 5: continuous ingestion and 3-way match workers. Additive.
--- Undo: supabase/undo/UNDO_20261221050500_horsegpt_lane5_ingestion.sql
+-- Undo: supabase/undo/UNDO_20261221030500_horsegpt_lane5_ingestion.sql
 
 create table if not exists horsegpt.ingest_scrapers (
   id uuid primary key default gen_random_uuid(),

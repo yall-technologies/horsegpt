@@ -1,5 +1,5 @@
 -- Lane 5: Open Ag network, connection strings, answer rewards, public API meter. Additive.
--- Undo: supabase/undo/UNDO_20261221050400_horsegpt_lane5_open_ag.sql
+-- Undo: supabase/undo/UNDO_20261221030400_horsegpt_lane5_open_ag.sql
 
 create table if not exists horsegpt.open_ag_tools (
   id uuid primary key default gen_random_uuid(),
