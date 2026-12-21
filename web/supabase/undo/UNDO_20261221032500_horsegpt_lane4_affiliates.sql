@@ -1,3 +1,4 @@
+drop function if exists horsegpt.lane4_wallet_gate();
 drop function if exists horsegpt.lane4_track_1099(uuid, integer);
 drop function if exists horsegpt.lane4_release_payout(uuid, uuid);
 drop function if exists horsegpt.lane4_gate2_ready(uuid);
