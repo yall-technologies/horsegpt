@@ -3352,7 +3352,7 @@
    "id",
    "member_id",
    "target_entity_uuid",
-   "inviter_identity_id",
+   "inviter_yalls_id",
    "intent",
    "campaign_tag",
    "claimed_at"
@@ -4275,7 +4275,7 @@
   "smart_links": [
    "id",
    "token_hash",
-   "inviter_identity_id",
+   "inviter_yalls_id",
    "target_entity_uuid",
    "intent",
    "campaign_tag",
@@ -17854,7 +17854,7 @@
     "returns": "rows",
     "type": "record",
     "columns": [
-     "inviter_identity_id",
+     "inviter_yalls_id",
      "target_entity_uuid",
      "intent",
      "campaign_tag",
