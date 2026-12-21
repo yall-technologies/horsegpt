@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Card } from "@core/ui";
 import { syncOutboxAction } from "../actions/sync-outbox";
 import { saveFreeTextAction } from "../actions/save-free-text";
@@ -7,7 +7,7 @@ import { saveFreeTextAction } from "../actions/save-free-text";
 const DB_NAME = "barnboss-outbox";
 const STORE = "jobs";
 
-type OutboxJob = { id: string; kind: string; at: number };
+type OutboxJob = { id: string; note: string; at: number };
 
 function openOutbox(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -58,22 +58,26 @@ async function readPendingJobs(): Promise<OutboxJob[]> {
 
 export function OutboxBoard() {
   const [note, setNote] = useState("Outbox idle");
+  const [feedNote, setFeedNote] = useState("");
   const [lang, setLang] = useState<"en" | "es">("en");
+  const langRef = useRef<"en" | "es">("en");
+  langRef.current = lang;
 
-  async function flushPending(activeLang: "en" | "es") {
+  async function flushPending() {
     try {
       const pending = await readPendingJobs();
       if (!pending.length) return;
       let flushed = false;
       for (const job of pending) {
-        const res = await syncOutboxAction(job.id, job.kind);
+        const payload = job.note || (job as unknown as { kind?: string }).kind || "feed";
+        const res = await syncOutboxAction(job.id, payload);
         if (res?.ok) {
           await deleteJob(job.id);
           flushed = true;
         }
       }
       if (flushed) {
-        setNote(activeLang === "es" ? "Sincronizado" : "Synced to the barn book");
+        setNote(langRef.current === "es" ? "Sincronizado" : "Synced to the barn book");
       }
     } catch {
       // Keep pending jobs in IndexedDB until the connection returns.
@@ -81,30 +85,36 @@ export function OutboxBoard() {
   }
 
   useEffect(() => {
-    void flushPending(lang);
+    void flushPending();
     const onOnline = () => {
-      void flushPending(lang);
+      void flushPending();
     };
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
-  }, [lang]);
+  }, []);
 
   async function queueFeed() {
+    const clean = feedNote.trim();
+    if (!clean) {
+      setNote(lang === "es" ? "Escribe una nota de alimento primero" : "Enter a feed note first");
+      return;
+    }
     const id = crypto.randomUUID();
-    const job: OutboxJob = { id, kind: "feed", at: Date.now() };
+    const job: OutboxJob = { id, note: clean, at: Date.now() };
     try {
       await putJob(job);
     } catch {
       // Proceed to direct sync even if IndexedDB is unavailable.
     }
     try {
-      const res = await syncOutboxAction(id, "feed");
+      const res = await syncOutboxAction(id, clean);
       if (res?.ok) {
         try {
           await deleteJob(id);
         } catch {
           // Ignore cleanup errors once server sync succeeded.
         }
+        setFeedNote("");
         setNote(lang === "es" ? "Sincronizado" : "Synced to the barn book");
       } else {
         setNote(lang === "es" ? "Guardado sin señal" : "Saved offline");
@@ -118,19 +128,33 @@ export function OutboxBoard() {
     <div className="grid gap-3">
       <Card>
         <p>{lang === "es" ? "Tablero de alimento" : "Feed board"}</p>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" onClick={() => setLang("en")}>English</Button>
-          <Button type="button" onClick={() => setLang("es")}>Español</Button>
-          <Button type="button" variant="primary" onClick={() => void queueFeed()}>
-            {lang === "es" ? "Anotar alimento" : "Log feed"}
-          </Button>
+        <div className="mt-2 grid gap-2">
+          <input
+            className="input min-h-12"
+            value={feedNote}
+            onChange={(e) => setFeedNote(e.target.value)}
+            placeholder={lang === "es" ? "Ej. 2 medidas de grano, heno AM" : "e.g. 2 scoops grain, AM hay"}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" onClick={() => setLang("en")}>English</Button>
+            <Button type="button" onClick={() => setLang("es")}>Español</Button>
+            <Button type="button" variant="primary" onClick={() => void queueFeed()}>
+              {lang === "es" ? "Anotar alimento" : "Log feed"}
+            </Button>
+          </div>
         </div>
         <p role="status">{note}</p>
       </Card>
       <Card>
         <form action={saveFreeTextAction} className="grid gap-2">
           <p>{lang === "es" ? "Escribe alimento, raza, disciplina o meta con tus palabras. BarnBoss lo pasa a la lista del establo." : "Type a feed, breed, discipline or goal in your own words. BarnBoss maps it to the barn list."}</p>
-          <input className="input min-h-12" name="raw" />
+          <select className="input min-h-12" name="kind" defaultValue="feed" required>
+            <option value="feed">{lang === "es" ? "Alimento" : "Feed"}</option>
+            <option value="breed">{lang === "es" ? "Raza" : "Breed"}</option>
+            <option value="discipline">{lang === "es" ? "Disciplina" : "Discipline"}</option>
+            <option value="goal">{lang === "es" ? "Meta" : "Goal"}</option>
+          </select>
+          <input className="input min-h-12" name="raw" required />
           <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">
             {lang === "es" ? "Guardar" : "Save words"}
           </button>

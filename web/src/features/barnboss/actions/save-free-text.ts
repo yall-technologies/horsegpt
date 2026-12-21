@@ -1,26 +1,35 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import { normalizeFreeText } from "../domain/taxonomy";
+import { normalizeFreeText, type TaxonKind } from "../domain/taxonomy";
 import { LIST } from "../config/limits";
+
+const ALLOWED_KINDS = new Set<TaxonKind>(["feed", "breed", "discipline", "goal"]);
 
 export async function saveFreeTextAction(form: FormData) {
   const me = await getMe();
   if (!me) return;
   const raw = String(form.get("raw") ?? "").trim();
-  if (!raw) return;
+  const rawKind = String(form.get("kind") ?? "feed").trim().toLowerCase() as TaxonKind;
+  if (!raw || !ALLOWED_KINDS.has(rawKind)) return;
   const sb = await supabaseServer();
   const { data } = await sb.from("taxonomy_aliases").select("raw_label, canonical_label, kind").limit(LIST.rows);
   const aliases = ((data ?? []) as { raw_label: string; canonical_label: string; kind: string }[])
-    .filter((row) => row.kind === "breed" || row.kind === "discipline")
+    .filter((row): row is { raw_label: string; canonical_label: string; kind: TaxonKind } =>
+      ALLOWED_KINDS.has(row.kind as TaxonKind),
+    )
     .map((row) => ({
       raw: row.raw_label,
       canonical: row.canonical_label,
-      kind: (row.kind === "discipline" ? "discipline" : "breed") as "breed" | "discipline",
+      kind: row.kind,
     }));
-  const canonical = normalizeFreeText(raw, aliases, "breed");
+  const canonical = normalizeFreeText(raw, aliases, rawKind);
   const { error } = await sb.from("barnboss_free_text").insert({
-    owner_id: me.userId, kind: "breed", raw_label: raw, canonical_label: canonical, status: "normalized",
+    owner_id: me.userId,
+    kind: rawKind,
+    raw_label: raw,
+    canonical_label: canonical,
+    status: "normalized",
   });
   if (error) return;
   revalidatePath("/barn/board");
