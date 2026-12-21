@@ -34,15 +34,24 @@ export async function stripeConnectWebhookRoute(req: Request) {
   if (!svc || !stripeReady()) return NextResponse.json({ error: "not configured" }, { status: 503 });
 
   const dedupe = webhookDedupeKey("stripe", claimed.id);
-  const replay = await rememberIdempotency(dedupe, "/api/webhooks/stripe", null);
-  if (replay === "replay") return NextResponse.json({ received: true, result: "duplicate" });
-  const inserted = await svc.from("webhook_events").insert({
-    provider: claimed.account ? "stripe_connect" : "stripe",
-    event_id: claimed.id,
-    payload_hash: dedupe,
-    status: "received",
-  });
-  if (inserted.error?.code === "23505") return NextResponse.json({ received: true, result: "duplicate" });
+  const existing = await svc.from("webhook_events").select("id, status").eq("event_id", claimed.id).maybeSingle();
+  if (existing.data?.status === "processed" || existing.data?.status === "dead") {
+    return NextResponse.json({ received: true, result: "duplicate" });
+  }
+  if (!existing.data) {
+    const inserted = await svc.from("webhook_events").insert({
+      provider: claimed.account ? "stripe_connect" : "stripe",
+      event_id: claimed.id,
+      payload_hash: dedupe,
+      status: "received",
+    });
+    if (inserted.error?.code === "23505") {
+      const raced = await svc.from("webhook_events").select("status").eq("event_id", claimed.id).maybeSingle();
+      if (raced.data?.status !== "failed") {
+        return NextResponse.json({ received: true, result: "duplicate" });
+      }
+    }
+  }
 
   try {
     const event = await stripe<StripeEvent>("GET", `/events/${claimed.id}`);
@@ -61,6 +70,7 @@ export async function stripeConnectWebhookRoute(req: Request) {
       await svc.rpc("lane4_enqueue_outbox", { p_kind: "chargeback", p_dedupe: `cb-${event.id}`, p_payload: { stripe_id: event.id } });
     }
     await svc.from("webhook_events").update({ status: "processed" }).eq("event_id", claimed.id);
+    await rememberIdempotency(dedupe, "/api/webhooks/stripe", null);
     return NextResponse.json({ received: true, result: connect ? "connect" : "platform" });
   } catch (e) {
     const row = await svc.from("webhook_events").select("id, attempts").eq("event_id", claimed.id).maybeSingle();
