@@ -42,6 +42,7 @@ export async function runCenterRouter(
   isAdmin: boolean,
   confirmed: boolean,
   requestHost = "",
+  isApiKey = false,
 ): Promise<CenterHit> {
   const started = Date.now();
   const [switches, { data: tools }, { data: specs }, { data: runtime }] = await Promise.all([
@@ -76,19 +77,12 @@ export async function runCenterRouter(
   if (loaded.tools.length > APP_TOOL_COUNT || loaded.hotPaths.length !== HOT_PATH_COUNT) return empty;
   const row = registry.find((t) => t.tool_key === hot.key);
   const tier = (row?.risk_tier ?? "navigate") as RiskTier;
-  const decision = decideTier(tier, row?.enabled !== false, confirmed);
+  const decision = decideTier(tier, Boolean(row?.enabled), confirmed);
   if (decision.run === "off") return empty;
-  let undoId: string | null = null;
-  if (decision.run === "log_undo") {
-    const { data } = await sb.from("agent_action_undo").insert({
-      user_id: userId,
-      tool_key: hot.key,
-      before_json: { href: null, note: null },
-      after_json: { href: hot.result.href, note: message },
-      status: "done",
-    }).select("id").maybeSingle();
-    undoId = (data as { id?: string } | null)?.id ?? null;
-  }
+  // Hot-path navigation does not mutate a DB table directly; only real table writes with table+record_id emit an undoId.
+  // API-key requests also never execute service_role inserts into agent_action_undo here.
+  const undoId: string | null = null;
+  void isApiKey;
   return {
     href: hot.result.href, key: hot.key, confirm: decision.run === "confirm", hot: true, undoId,
     apps: loaded.apps, tools: loaded.tools, specialists,

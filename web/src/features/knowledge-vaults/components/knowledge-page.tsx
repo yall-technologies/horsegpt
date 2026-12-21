@@ -5,14 +5,16 @@ import { KnowledgeUploadForm } from "./upload-form";
 import { answerWithCitation, PRECEDENCE_AMEND, PRECEDENCE_FAQ, PRECEDENCE_GROUND, PRECEDENCE_SEASON } from "../domain/rrf";
 
 export const knowledgeMetadata: Metadata = { title: "Knowledge vaults" };
+const ISO_DATE_LEN = 10;
 
 export async function KnowledgePage() {
   const notebooks = await listNotebooks();
+  const todayIso = new Date().toISOString().slice(0, ISO_DATE_LEN);
   return (
     <>
       <PageHeader title="Knowledge vaults" sub="Public rulebooks and private business notebooks, with citations." />
       <KnowledgeUploadForm />
-      <p className="sr-only">{answerWithCitation([], "none", "2026-12-21", "rule").text}{PRECEDENCE_GROUND}{PRECEDENCE_AMEND}{PRECEDENCE_SEASON}{PRECEDENCE_FAQ}</p>
+      <p className="sr-only">{answerWithCitation([], "none", todayIso, "rule").text}{PRECEDENCE_GROUND}{PRECEDENCE_AMEND}{PRECEDENCE_SEASON}{PRECEDENCE_FAQ}</p>
       {notebooks.rows.length === 0
         ? <EmptyState icon="clock" title="No notebooks yet" body="Upload a rulebook or business policy to start a vault." />
         : (

@@ -24,16 +24,16 @@ async function revertTarget(sb: Sb, row: UndoRow): Promise<boolean> {
   const recordId = typeof after.record_id === "string" ? after.record_id : null;
   if (!table || !recordId) return false;
   if (before.created === true) {
-    const { error } = await sb.from(table).delete().eq("id", recordId);
-    return !error;
+    const { data, error } = await sb.from(table).delete().eq("id", recordId).select("id");
+    return !error && Array.isArray(data) && data.length > 0;
   }
   const restore = { ...before };
   delete restore.created;
   delete restore.table;
   delete restore.record_id;
   if (!Object.keys(restore).length) return false;
-  const { error } = await sb.from(table).update(restore).eq("id", recordId);
-  return !error;
+  const { data, error } = await sb.from(table).update(restore).eq("id", recordId).select("id");
+  return !error && Array.isArray(data) && data.length > 0;
 }
 
 export async function undoAgentRow(sb: Sb, id: string, userId: string) {
@@ -42,7 +42,14 @@ export async function undoAgentRow(sb: Sb, id: string, userId: string) {
   if (!row || row.status !== "done") return { ok: false as const };
   const reverted = await revertTarget(sb, row);
   if (!reverted) return { ok: false as const };
-  const { error } = await sb.from("agent_action_undo").update({ status: "undone" }).eq("id", id).eq("user_id", userId);
-  if (error) return { ok: false as const };
+  const { data: updated, error } = await sb
+    .from("agent_action_undo")
+    .update({ status: "undone" })
+    .eq("id", id)
+    .eq("user_id", userId)
+    .eq("status", "done")
+    .select("id")
+    .maybeSingle();
+  if (error || !updated) return { ok: false as const };
   return { ok: true as const, before: row.before_json };
 }

@@ -1,7 +1,7 @@
 import { quotaBlock } from "../domain/chat-limit";
 import { NextResponse, after } from "next/server";
 import { z } from "zod";
-import type { ModelMessage } from "@core/ai/sdk-types";
+import type { ModelMessage, ToolSet } from "@core/ai/sdk-types";
 import { supabaseServer, getMe, type Me } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
 import { answer, streamAnswer, NoModelAvailable } from "@core/ai";
@@ -116,8 +116,8 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const { error: saveErr } = await rpc("chat_add_message", { p_conversation: conversationId, p_role: "user", p_content: message });
   if (saveErr) return NextResponse.json({ error: "Could not save your message. Try again." }, { status: 500 });
 
-  const reqHost = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").trim();
-  const routed = await runCenterRouter(sb, message, me.userId, me.isAdmin, parsed.data.confirmHotPath === true, reqHost).catch(() => null);
+  const reqHost = (req.headers.get("host") ?? "").trim();
+  const routed = await runCenterRouter(sb, message, me.userId, me.isAdmin, parsed.data.confirmHotPath === true, reqHost, Boolean(apiOwner)).catch(() => null);
   if (routed?.hot && Date.now() - t0 <= (routed.budgetMs ?? HOT_PATH_BUDGET_MS)) {
     const reply = {
       role: "assistant" as const,
@@ -167,14 +167,14 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const system = (await systemPrompt(isLang(savedLang) ? savedLang : deviceLang)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
   const usage = { userId: me.userId, conversationId };
   const allowed = scopedToolNames(routed?.tools ?? []);
-  const built = apiOwner ? {} : {
+  const built: ToolSet = apiOwner ? {} : {
     ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
     ...agentTools(actions, () => conversationId),
   };
-  const tools = routed && routed.registryCount > 0
+  const tools: ToolSet = routed && routed.registryCount > 0
     ? Object.fromEntries(Object.entries(built).filter(([name]) => allowed.has(name)))
-    : built;
+    : {};
   // Horse wiki: pages and facts found in this answer are saved after it is sent.
   const learned = () => Promise.allSettled(background);
   // A sentence that is a job to do ("bid $8,000 on lot 12", "sell Dobe") always carries the button that does it.
