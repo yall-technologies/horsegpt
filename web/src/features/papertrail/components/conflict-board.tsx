@@ -1,4 +1,4 @@
-import { Card } from "@core/ui";
+import { Card, ErrorState } from "@core/ui";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { secondCheck } from "../domain/second-check";
 import { LIST } from "../config/limits";
@@ -14,11 +14,15 @@ export async function ConflictBoard() {
     );
   }
   const sb = await supabaseServer();
-  const [{ data: fields }, { data: checks }] = await Promise.all([
+  const [fieldsRes, checksRes] = await Promise.all([
     sb.from("papertrail_upload_fields").select("field_key, quote, animal_id").eq("owner_id", me.userId).limit(LIST.rows),
     sb.from("papertrail_second_checks").select("question, left_quote, right_quote, status").eq("owner_id", me.userId).limit(LIST.rows),
   ]);
-  const rows = (fields ?? []) as { field_key: string; quote: string | null; animal_id: string | null }[];
+  const readError = fieldsRes.error || checksRes.error;
+  if (readError) {
+    return <ErrorState title="Could not load Second Checker" body={readError.message} />;
+  }
+  const rows = (fieldsRes.data ?? []) as { field_key: string; quote: string | null; animal_id: string | null }[];
   const byAnimal = new Map<string, Record<string, string>[]>();
   for (const row of rows) {
     const key = row.animal_id ?? "unfiled";
@@ -33,7 +37,7 @@ export async function ConflictBoard() {
     if (papers.length < 2) return [];
     return secondCheck(papers[0] ?? {}, papers[1] ?? {});
   });
-  const stored = (checks ?? []) as { question: string; left_quote: string; right_quote: string; status: string }[];
+  const stored = (checksRes.data ?? []) as { question: string; left_quote: string; right_quote: string; status: string }[];
   return (
     <Card>
       <p>Second Checker</p>
