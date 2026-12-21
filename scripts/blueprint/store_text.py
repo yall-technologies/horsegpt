@@ -42,6 +42,10 @@ DESCRIPTION: dict[str, str] = {
     "app-shell": "The menu, dock and top bar every app sits in.",
     "core": "Shared code every app uses.",
     "test-tooling": "Automated tests and local test setup.",
+    "knowledge-vaults": "Cited rulebooks and private business notebooks.",
+    "proactive-ai": "One-tap DaySheet cards from claimed graphs.",
+    "open-ag": "Open Ag network tools and metered public chat.",
+    "ingestion": "Continuous ingestion workers with Admin Studio kill switches.",
 }
 
 # 13+ apps a linked parent may turn on for an under-13 (settled minor rules: under-13 only with a parent linked;

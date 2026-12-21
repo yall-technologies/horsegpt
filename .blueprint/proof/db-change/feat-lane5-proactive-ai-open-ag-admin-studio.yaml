@@ -1,0 +1,27 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: feat/lane5-proactive-ai-open-ag-admin-studio
+roadmap_item: S-3-01-01
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Lane 5 AI specialists, knowledge vaults, proactive nudges, Open Ag, ingestion, Admin Studio controls, and pathways
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221034100_horsegpt_lane5_ai_specialists.sql
+    - kind: gate_log
+      ref: add-only Lane 5 migrations 20261221034100-20261221034700 with paired undo files and bundle 20261221_lane5.yaml
+  DB-3:
+    status: missing
+  DB-4:
+    status: missing
+  DB-5:
+    status: missing
+  DB-6:
+    status: missing

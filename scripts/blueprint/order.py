@@ -27,7 +27,7 @@ PHASES: list[tuple[str, str, list[str]]] = [
         "What members open every day at the barn and at events.",
         [
             "today-reminders", "horse-health", "barn-manager", "events-entries",
-            "directory-services", "horsepages", "academy",
+            "directory-services", "horsepages", "academy", "proactive-ai",
         ],
     ),
     (
@@ -47,12 +47,14 @@ PHASES: list[tuple[str, str, list[str]]] = [
             "crm",
             "business-studio",
             "yallsify",
+            "knowledge-vaults",
+            "ingestion",
         ],
     ),
     (
         "6 Helpers",
         "Ranked 25 to 27, plus shared test tooling.",
-        ["tools", "travel-hauling", "cattle-stock", "test-tooling"],
+        ["tools", "travel-hauling", "cattle-stock", "test-tooling", "open-ag"],
     ),
     (
         "7 App Store",
@@ -130,6 +132,10 @@ DONE: dict[str, str] = {
         "built Dec 20, 2026: web/src/features/admin-studio (asks, feature_flags switches, rule modes);"
         " UUID ask ledger in 20261220010000; admin.horsegpt.com serves this board."
     ),
+    "knowledge-vaults": "built Dec 21, 2026: Lane 5 knowledge vaults",
+    "proactive-ai": "built Dec 21, 2026: Lane 5 proactive cards",
+    "open-ag": "built Dec 21, 2026: Lane 5 Open Ag",
+    "ingestion": "built Dec 21, 2026: Lane 5 ingestion",
     "admin-support": (
         "refactored Dec 19, 2026: web/src/features/admin-support (admin board, member support, analytics,"
         " feedback, Sentry scrubbing); one action per file; eslint + boundaries + typecheck pass, unit tests"
