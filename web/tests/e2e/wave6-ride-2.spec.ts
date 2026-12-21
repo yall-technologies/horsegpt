@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { PASSWORD, joinWithCode, setupInvite, signUpMember, sql, uniqueEmail } from "./helpers";
+import { PASSWORD, finishSetup, joinWithCode, setupInvite, signUpMember, sql, uniqueEmail } from "./helpers";
 // Riding and training (wave 6), part 2: plans, fitness and the safety check-in.
 import { checkA11y, addHorse, shot, userId } from "./wave6-ride-helpers";
 
@@ -70,8 +70,7 @@ test("safety check-in: pick a watcher, start, ask for help, the watcher sees it,
   const wContext = await browser.newContext();
   const wPage = await wContext.newPage();
   await joinWithCode(wPage, await setupInvite(wEmail), wEmail, "Wren", `Watcher${tag}`);
-  await wPage.getByRole("button", { name: "Save profile and finish" }).click();
-  await expect(wPage).toHaveURL(/\/chat/);
+  await finishSetup(wPage);
   void PASSWORD;
 
   await signUpMember(page, "safe");

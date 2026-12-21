@@ -33,6 +33,16 @@ async function memberWithHorse(page: Page, tag: string, name: string) {
   return { email, horseId: h.id };
 }
 
+// The scan form clears the file input only after React has hydrated. On a phone, setInputFiles can land first
+// and the change never runs, so retry until the input is empty.
+async function pickCoggins(page: Page, file: { name: string; mimeType: string; buffer: Buffer }) {
+  const input = page.getByTestId("coggins-file");
+  await expect(async () => {
+    await input.setInputFiles(file);
+    await expect(input).toHaveValue("");
+  }).toPass({ timeout: 10_000 });
+}
+
 test.describe("Coggins scan", () => {
   test("photo: the AI reads the dates, the member saves, a dated Coggins record and the file are kept", async ({ page }) => {
     const horse = "TEST Coggins Bay";
@@ -43,7 +53,7 @@ test.describe("Coggins scan", () => {
     await expect(page.getByRole("heading", { name: `Scan ${horse}'s Coggins` })).toBeVisible();
     await checkA11y(page, "coggins scan");
 
-    await page.getByTestId("coggins-file").setInputFiles({ name: "coggins.png", mimeType: "image/png", buffer: PNG });
+    await pickCoggins(page, { name: "coggins.png", mimeType: "image/png", buffer: PNG });
     await expect(page.getByRole("status").filter({ hasText: "Check what the AI read" })).toBeVisible({ timeout: 30_000 });
     const form = page.getByRole("form", { name: "Check the Coggins and save" });
     await expect(form.getByLabel("Test date (blood drawn)")).toHaveValue("2026-11-02");
@@ -63,7 +73,7 @@ test.describe("Coggins scan", () => {
     const { horseId } = await memberWithHorse(page, "coggins-dup", "TEST Coggins Dup");
     for (const round of [1, 2]) {
       await page.goto(`/health/coggins?horse=${horseId}`);
-      await page.getByTestId("coggins-file").setInputFiles({ name: `coggins-${round}.png`, mimeType: "image/png", buffer: PNG });
+      await pickCoggins(page, { name: `coggins-${round}.png`, mimeType: "image/png", buffer: PNG });
       await expect(page.getByRole("status").filter({ hasText: "Check what the AI read" })).toBeVisible({ timeout: 30_000 });
       await expect(page.getByRole("form", { name: "Check the Coggins and save" }).getByLabel("Test date (blood drawn)")).toHaveValue("2026-11-02");
     }
@@ -74,7 +84,7 @@ test.describe("Coggins scan", () => {
   test("PDF with printed words: the AI reads it from the PDF's text, the member saves", async ({ page }) => {
     const { horseId } = await memberWithHorse(page, "cogginspdftext", "TEST Coggins Pdf Text");
     await page.goto(`/health/coggins?horse=${horseId}`);
-    await page.getByTestId("coggins-file").setInputFiles({ name: "coggins-lab.pdf", mimeType: "application/pdf", buffer: TEXT_PDF });
+    await pickCoggins(page, { name: "coggins-lab.pdf", mimeType: "application/pdf", buffer: TEXT_PDF });
     await expect(page.getByRole("status").filter({ hasText: "Check what the AI read" })).toBeVisible({ timeout: 30_000 });
     const form = page.getByRole("form", { name: "Check the Coggins and save" });
     await expect(form.getByLabel("Test date (blood drawn)")).toHaveValue("2026-11-02");
@@ -89,7 +99,7 @@ test.describe("Coggins scan", () => {
   test("PDF with no words (scanned): kept in the horse's files, the member types the dates", async ({ page }) => {
     const { horseId } = await memberWithHorse(page, "cogginspdf", "TEST Coggins Pdf");
     await page.goto(`/health/coggins?horse=${horseId}`);
-    await page.getByTestId("coggins-file").setInputFiles({ name: "coggins.pdf", mimeType: "application/pdf", buffer: PDF });
+    await pickCoggins(page, { name: "coggins.pdf", mimeType: "application/pdf", buffer: PDF });
     await expect(page.getByRole("status").filter({ hasText: "scanned picture" })).toBeVisible({ timeout: 30_000 });
     const form = page.getByRole("form", { name: "Check the Coggins and save" });
     await form.getByLabel("Test date (blood drawn)").fill("2026-10-01");
