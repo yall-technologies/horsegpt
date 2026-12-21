@@ -13,10 +13,8 @@ create table if not exists horsegpt.studio_controls (
 create index if not exists idx_studio_controls_group on horsegpt.studio_controls (group_key, enabled);
 alter table horsegpt.studio_controls enable row level security;
 alter table horsegpt.studio_controls force row level security;
-drop policy if exists studio_controls_admin on horsegpt.studio_controls;
 create policy studio_controls_admin on horsegpt.studio_controls
   for select to authenticated using (horsegpt.is_admin() and (select auth.uid()) is not null);
-drop policy if exists studio_controls_admin_write on horsegpt.studio_controls;
 create policy studio_controls_admin_write on horsegpt.studio_controls
   for update to authenticated
   using (horsegpt.is_admin() and (select auth.uid()) is not null)
@@ -154,7 +152,6 @@ create table if not exists horsegpt.evening_reports (
 create index if not exists idx_evening_reports_day on horsegpt.evening_reports (report_day, status);
 alter table horsegpt.evening_reports enable row level security;
 alter table horsegpt.evening_reports force row level security;
-drop policy if exists evening_reports_admin on horsegpt.evening_reports;
 create policy evening_reports_admin on horsegpt.evening_reports
   for select to authenticated using (horsegpt.is_admin() and (select auth.uid()) is not null);
 revoke all on horsegpt.evening_reports from public, anon, authenticated;
@@ -171,10 +168,8 @@ create table if not exists horsegpt.slo_rules (
 create index if not exists idx_slo_rules_enabled on horsegpt.slo_rules (enabled, rule_key);
 alter table horsegpt.slo_rules enable row level security;
 alter table horsegpt.slo_rules force row level security;
-drop policy if exists slo_rules_admin on horsegpt.slo_rules;
 create policy slo_rules_admin on horsegpt.slo_rules
   for select to authenticated using (horsegpt.is_admin() and (select auth.uid()) is not null);
-drop policy if exists slo_rules_admin_write on horsegpt.slo_rules;
 create policy slo_rules_admin_write on horsegpt.slo_rules
   for update to authenticated
   using (horsegpt.is_admin() and (select auth.uid()) is not null)
@@ -202,7 +197,6 @@ create index if not exists idx_view_as_sessions_admin on horsegpt.view_as_sessio
 create index if not exists idx_view_as_sessions_member on horsegpt.view_as_sessions (member_user_id, status);
 alter table horsegpt.view_as_sessions enable row level security;
 alter table horsegpt.view_as_sessions force row level security;
-drop policy if exists view_as_sessions_admin on horsegpt.view_as_sessions;
 create policy view_as_sessions_admin on horsegpt.view_as_sessions
   for select to authenticated using (horsegpt.is_admin() and (select auth.uid()) is not null);
 revoke all on horsegpt.view_as_sessions from public, anon, authenticated;
@@ -219,7 +213,6 @@ create table if not exists horsegpt.kill_switch_stepup (
 create index if not exists idx_kill_switch_stepup_admin on horsegpt.kill_switch_stepup (admin_user_id, status);
 alter table horsegpt.kill_switch_stepup enable row level security;
 alter table horsegpt.kill_switch_stepup force row level security;
-drop policy if exists kill_switch_stepup_admin on horsegpt.kill_switch_stepup;
 create policy kill_switch_stepup_admin on horsegpt.kill_switch_stepup
   for select to authenticated using (horsegpt.is_admin() and (select auth.uid()) is not null);
 revoke all on horsegpt.kill_switch_stepup from public, anon, authenticated;

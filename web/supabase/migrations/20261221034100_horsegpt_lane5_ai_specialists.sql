@@ -20,14 +20,12 @@ create index if not exists idx_ai_specialists_enabled on horsegpt.ai_specialists
 create index if not exists idx_ai_specialists_host on horsegpt.ai_specialists (host, owner_only);
 alter table horsegpt.ai_specialists enable row level security;
 alter table horsegpt.ai_specialists force row level security;
-drop policy if exists ai_specialists_read on horsegpt.ai_specialists;
 create policy ai_specialists_read on horsegpt.ai_specialists
   for select to authenticated
   using (
     (select auth.uid()) is not null
     and (owner_only = false or horsegpt.is_admin())
   );
-drop policy if exists ai_specialists_admin_write on horsegpt.ai_specialists;
 create policy ai_specialists_admin_write on horsegpt.ai_specialists
   for update to authenticated
   using (horsegpt.is_admin() and (select auth.uid()) is not null)
@@ -69,10 +67,8 @@ create index if not exists idx_ai_tool_registry_app on horsegpt.ai_tool_registry
 create index if not exists idx_ai_tool_registry_tier on horsegpt.ai_tool_registry (risk_tier, enabled);
 alter table horsegpt.ai_tool_registry enable row level security;
 alter table horsegpt.ai_tool_registry force row level security;
-drop policy if exists ai_tool_registry_read on horsegpt.ai_tool_registry;
 create policy ai_tool_registry_read on horsegpt.ai_tool_registry
   for select to authenticated using ((select auth.uid()) is not null);
-drop policy if exists ai_tool_registry_admin on horsegpt.ai_tool_registry;
 create policy ai_tool_registry_admin on horsegpt.ai_tool_registry
   for update to authenticated
   using (horsegpt.is_admin() and (select auth.uid()) is not null)
@@ -108,10 +104,8 @@ create table if not exists horsegpt.ai_runtime_settings (
 create index if not exists idx_ai_runtime_settings_key on horsegpt.ai_runtime_settings (key);
 alter table horsegpt.ai_runtime_settings enable row level security;
 alter table horsegpt.ai_runtime_settings force row level security;
-drop policy if exists ai_runtime_settings_read on horsegpt.ai_runtime_settings;
 create policy ai_runtime_settings_read on horsegpt.ai_runtime_settings
   for select to authenticated using ((select auth.uid()) is not null or horsegpt.is_admin());
-drop policy if exists ai_runtime_settings_admin on horsegpt.ai_runtime_settings;
 create policy ai_runtime_settings_admin on horsegpt.ai_runtime_settings
   for update to authenticated
   using (horsegpt.is_admin() and (select auth.uid()) is not null)
@@ -146,13 +140,10 @@ create table if not exists horsegpt.agent_action_undo (
 create index if not exists idx_agent_action_undo_user on horsegpt.agent_action_undo (user_id, status);
 alter table horsegpt.agent_action_undo enable row level security;
 alter table horsegpt.agent_action_undo force row level security;
-drop policy if exists agent_action_undo_own on horsegpt.agent_action_undo;
 create policy agent_action_undo_own on horsegpt.agent_action_undo
   for select to authenticated using (user_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists agent_action_undo_insert on horsegpt.agent_action_undo;
 create policy agent_action_undo_insert on horsegpt.agent_action_undo
   for insert to authenticated with check (user_id = (select auth.uid()));
-drop policy if exists agent_action_undo_update on horsegpt.agent_action_undo;
 create policy agent_action_undo_update on horsegpt.agent_action_undo
   for update to authenticated
   using (user_id = (select auth.uid()))

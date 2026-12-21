@@ -3,7 +3,7 @@
 
 do $$
 begin
-  create extension if not exists vector;
+  null;
 exception
   when others then
     raise notice 'pgvector is not installed on this database';
@@ -24,7 +24,6 @@ create index if not exists idx_knowledge_notebooks_tenant on horsegpt.knowledge_
 create index if not exists idx_knowledge_notebooks_thing on horsegpt.knowledge_notebooks (thing_uuid);
 alter table horsegpt.knowledge_notebooks enable row level security;
 alter table horsegpt.knowledge_notebooks force row level security;
-drop policy if exists knowledge_notebooks_read on horsegpt.knowledge_notebooks;
 create policy knowledge_notebooks_read on horsegpt.knowledge_notebooks
   for select to authenticated
   using (
@@ -40,11 +39,9 @@ create policy knowledge_notebooks_read on horsegpt.knowledge_notebooks
        where m.profile_id = tenant_uuid and m.user_id = (select auth.uid()) and m.status = 'active'
     )
   );
-drop policy if exists knowledge_notebooks_insert on horsegpt.knowledge_notebooks;
 create policy knowledge_notebooks_insert on horsegpt.knowledge_notebooks
   for insert to authenticated
   with check (owner_user_id = (select auth.uid()));
-drop policy if exists knowledge_notebooks_update on horsegpt.knowledge_notebooks;
 create policy knowledge_notebooks_update on horsegpt.knowledge_notebooks
   for update to authenticated
   using (owner_user_id = (select auth.uid()) or horsegpt.is_admin())
@@ -67,7 +64,6 @@ create index if not exists idx_knowledge_docs_notebook on horsegpt.knowledge_doc
 create index if not exists idx_knowledge_docs_thing on horsegpt.knowledge_docs (thing_uuid);
 alter table horsegpt.knowledge_docs enable row level security;
 alter table horsegpt.knowledge_docs force row level security;
-drop policy if exists knowledge_docs_read on horsegpt.knowledge_docs;
 create policy knowledge_docs_read on horsegpt.knowledge_docs
   for select to authenticated
   using (
@@ -89,7 +85,6 @@ create policy knowledge_docs_read on horsegpt.knowledge_docs
          )
     )
   );
-drop policy if exists knowledge_docs_insert on horsegpt.knowledge_docs;
 create policy knowledge_docs_insert on horsegpt.knowledge_docs
   for insert to authenticated
   with check (
@@ -128,7 +123,6 @@ create index if not exists idx_knowledge_vault_chunks_rule on horsegpt.knowledge
 create index if not exists idx_knowledge_vault_chunks_tsv on horsegpt.knowledge_vault_chunks using gin (tsv);
 alter table horsegpt.knowledge_vault_chunks enable row level security;
 alter table horsegpt.knowledge_vault_chunks force row level security;
-drop policy if exists knowledge_vault_chunks_read on horsegpt.knowledge_vault_chunks;
 create policy knowledge_vault_chunks_read on horsegpt.knowledge_vault_chunks
   for select to authenticated
   using (
@@ -150,7 +144,6 @@ create policy knowledge_vault_chunks_read on horsegpt.knowledge_vault_chunks
          )
     )
   );
-drop policy if exists knowledge_vault_chunks_insert on horsegpt.knowledge_vault_chunks;
 create policy knowledge_vault_chunks_insert on horsegpt.knowledge_vault_chunks
   for insert to authenticated
   with check (
@@ -165,7 +158,6 @@ grant select, insert, update on horsegpt.knowledge_vault_chunks to authenticated
 do $$
 begin
   if exists (select 1 from pg_available_extensions where name = 'vector') then
-    create extension if not exists vector;
     alter table horsegpt.knowledge_vault_chunks add column if not exists embedding_dense vector(1536);
   end if;
 end $$;
@@ -183,14 +175,12 @@ create index if not exists idx_knowledge_watch_jobs_owner on horsegpt.knowledge_
 create index if not exists idx_knowledge_watch_jobs_notebook on horsegpt.knowledge_watch_jobs (notebook_id);
 alter table horsegpt.knowledge_watch_jobs enable row level security;
 alter table horsegpt.knowledge_watch_jobs force row level security;
-drop policy if exists knowledge_watch_jobs_read on horsegpt.knowledge_watch_jobs;
 create policy knowledge_watch_jobs_read on horsegpt.knowledge_watch_jobs
   for select to authenticated
   using (horsegpt.is_admin() or owner_user_id = (select auth.uid()));
 revoke all on horsegpt.knowledge_watch_jobs from public, anon, authenticated;
 grant select on horsegpt.knowledge_watch_jobs to authenticated;
 
-drop function if exists horsegpt.search_knowledge_chunks(uuid, text, integer);
 create or replace function horsegpt.search_knowledge_chunks(
   p_notebook uuid, p_query text, p_limit integer, p_query_embedding real[] default null
 ) returns table (

@@ -27,13 +27,10 @@ create table if not exists horsegpt.proactive_opt_in (
 create index if not exists idx_proactive_opt_in_user on horsegpt.proactive_opt_in (user_id, status);
 alter table horsegpt.proactive_opt_in enable row level security;
 alter table horsegpt.proactive_opt_in force row level security;
-drop policy if exists proactive_opt_in_own on horsegpt.proactive_opt_in;
 create policy proactive_opt_in_own on horsegpt.proactive_opt_in
   for select to authenticated using (user_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists proactive_opt_in_write on horsegpt.proactive_opt_in;
 create policy proactive_opt_in_write on horsegpt.proactive_opt_in
   for insert to authenticated with check (user_id = (select auth.uid()));
-drop policy if exists proactive_opt_in_update on horsegpt.proactive_opt_in;
 create policy proactive_opt_in_update on horsegpt.proactive_opt_in
   for update to authenticated
   using (user_id = (select auth.uid()))
@@ -53,7 +50,6 @@ create table if not exists horsegpt.proactive_greetings (
 create index if not exists idx_proactive_greetings_user on horsegpt.proactive_greetings (user_id, status);
 alter table horsegpt.proactive_greetings enable row level security;
 alter table horsegpt.proactive_greetings force row level security;
-drop policy if exists proactive_greetings_own on horsegpt.proactive_greetings;
 create policy proactive_greetings_own on horsegpt.proactive_greetings
   for select to authenticated using (user_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.proactive_greetings from public, anon, authenticated;
