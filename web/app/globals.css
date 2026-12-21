@@ -93,6 +93,7 @@ html[data-look="dark"] {
   --color-ink: #ECE7DC;
   --color-muted: #B5BEBA;
   --color-teal: #72CBBF;
+  --color-teal-ink: #72CBBF;
   --color-teal-dark: #8ADBD0;
   --color-teal-soft: #163430;
   --color-gold: #765A12;
@@ -130,6 +131,7 @@ html[data-look="dark"] {
     --color-ink: #ECE7DC;
     --color-muted: #B5BEBA;
     --color-teal: #72CBBF;
+    --color-teal-ink: #72CBBF;
     --color-teal-dark: #8ADBD0;
     --color-teal-soft: #163430;
     --color-gold: #765A12;

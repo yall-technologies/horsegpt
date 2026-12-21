@@ -28,6 +28,13 @@ test("PII scrubber masks email and phone", () => {
   assert.match(out.text, /\[phone\]/);
 });
 
+test("PII scrubber leaves an ISO date alone", () => {
+  const out = scrubPii('Remind me MOCKTOOL add_reminder {"title":"TEST order feed","date":"2026-12-22"}');
+  assert.equal(out.warned, false);
+  assert.match(out.text, /2026-12-22/);
+  assert.equal(out.text.includes("[phone]"), false);
+});
+
 test("AI failover walks ollama to gemini and names the backup badge", () => {
   assert.equal(nextProvider("ollama"), "gemini");
   assert.equal(BACKUP_BADGE, "Answered by backup model");

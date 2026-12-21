@@ -1,5 +1,6 @@
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
-const PHONE = /\+?\d[\d\s().-]{8,}\d/g;
+// US-style numbers only. A loose digit run also matched ISO dates such as 2026-12-22.
+const PHONE = /(?<!\d)(?:\+?1[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)/g;
 
 export type ScrubResult = { text: string; warned: boolean };
 
