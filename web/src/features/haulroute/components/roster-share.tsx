@@ -9,6 +9,7 @@ export async function RosterShare() {
   const sb = await supabaseServer();
   const { data } = await sb.from("haulroute_roster")
     .select("animal_id, feed_notes, pickup_notes, hauler_label, companion_label")
+    .eq("owner_id", me.userId)
     .limit(LIST.rows);
   const rows = ((data ?? []) as {
     animal_id: string; feed_notes: string | null; pickup_notes: string | null;

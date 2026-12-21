@@ -13,6 +13,10 @@ export async function saveRecordAction(form: FormData) {
   if (rawAnimal && (!UUID_RE.test(rawAnimal) || rawAnimal === me.userId)) return;
   const animal_id = rawAnimal || null;
   const sb = await supabaseServer();
+  if (animal_id) {
+    const { data: owned } = await sb.from("animals").select("id").eq("id", animal_id).eq("owner_id", me.userId).maybeSingle();
+    if (!owned) return;
+  }
   const { error } = await sb.from("brandbook_marks").insert({ owner_id: me.userId, brand_label, animal_id });
   if (error) return;
   revalidatePath("/brands");
