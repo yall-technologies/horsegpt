@@ -3,21 +3,21 @@
 
 create table if not exists horsegpt.affiliate_downline (
   id uuid primary key default gen_random_uuid(),
-  member_yalls_id uuid not null unique,
-  inviter_yalls_id uuid,
+  member_identity_id uuid not null unique,
+  inviter_identity_id uuid,
   node_kind text not null check (node_kind in ('person', 'organization')),
   created_at timestamptz not null default now(),
-  check (inviter_yalls_id is distinct from member_yalls_id)
+  check (inviter_identity_id is distinct from member_identity_id)
 );
-create index if not exists idx_affiliate_downline_inviter on horsegpt.affiliate_downline (inviter_yalls_id);
-create index if not exists idx_affiliate_downline_yalls on horsegpt.affiliate_downline (member_yalls_id);
+create index if not exists idx_affiliate_downline_inviter on horsegpt.affiliate_downline (inviter_identity_id);
+create index if not exists idx_affiliate_downline_yalls on horsegpt.affiliate_downline (member_identity_id);
 alter table horsegpt.affiliate_downline enable row level security;
 alter table horsegpt.affiliate_downline force row level security;
 create policy affiliate_downline_own on horsegpt.affiliate_downline
   for select to authenticated
   using (
-    member_yalls_id = (select auth.uid())
-    or inviter_yalls_id = (select auth.uid())
+    member_identity_id = (select auth.uid())
+    or inviter_identity_id = (select auth.uid())
     or horsegpt.is_admin()
   );
 revoke all on horsegpt.affiliate_downline from public, anon, authenticated;
@@ -140,9 +140,9 @@ begin
   if horsegpt.lane4_self_referral(p_yalls, p_inviter) then
     raise exception 'HG_SELF_REFERRAL' using errcode = '22023';
   end if;
-  insert into horsegpt.affiliate_downline (member_yalls_id, inviter_yalls_id, node_kind)
+  insert into horsegpt.affiliate_downline (member_identity_id, inviter_identity_id, node_kind)
   values (p_yalls, p_inviter, p_kind)
-  on conflict (member_yalls_id) do nothing
+  on conflict (member_identity_id) do nothing
   returning id into v_id;
   return v_id;
 end $$;
@@ -159,8 +159,8 @@ declare v_rows integer := 0;
 begin
   v_pool := horsegpt.setting_int('learn_affiliate_pool_bps', 10000);
   while v_tier <= 4 loop
-    select d.inviter_yalls_id into v_inviter
-      from horsegpt.affiliate_downline d where d.member_yalls_id = v_cursor;
+    select d.inviter_identity_id into v_inviter
+      from horsegpt.affiliate_downline d where d.member_identity_id = v_cursor;
     exit when v_inviter is null;
     v_bps := horsegpt.lane4_tier_bps(v_tier);
     v_share := (p_cents * v_pool * v_bps) / 100000000;
