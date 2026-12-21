@@ -172,8 +172,8 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
     ...agentTools(actions, () => conversationId),
   };
-  const tools: ToolSet = routed && routed.registryCount > 0 && allowed.size > 0
-    ? built
+  const tools: ToolSet = routed && routed.registryCount > 0
+    ? Object.fromEntries(Object.entries(built).filter(([name]) => allowed.has(name)))
     : {};
   // Horse wiki: pages and facts found in this answer are saved after it is sent.
   const learned = () => Promise.allSettled(background);

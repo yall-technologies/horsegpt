@@ -2,7 +2,7 @@ import "server-only";
 import { getSwitches } from "@core/switches/get-switches";
 import { matchHotPath } from "../domain/hot-paths";
 import { toolIsLive, twoStepLoad, type ToolManifestRow } from "../domain/tool-loader";
-import { applySafeWrite, decideTier, type RiskTier } from "../domain/tool-tiers";
+import { decideTier, type RiskTier } from "../domain/tool-tiers";
 import { runSpecialists, specialistSeedOk, visibleSpecialists, type SpecialistRow } from "../domain/specialists";
 import {
   APP_TOOL_COUNT,
@@ -81,9 +81,6 @@ export async function runCenterRouter(
   const tier = (row?.risk_tier ?? "navigate") as RiskTier;
   const decision = decideTier(tier, toolIsLive(registry, hot.key), confirmed);
   if (decision.run === "off") return empty;
-  if (decision.run === "log_undo") {
-    void applySafeWrite(hot.key, {}, { href: hot.result.href });
-  }
   const undoId: string | null = null;
   return {
     href: hot.result.href, key: hot.key, confirm: decision.run === "confirm", hot: true, undoId,
