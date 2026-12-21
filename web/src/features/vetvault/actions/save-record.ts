@@ -2,6 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function saveRecordAction(form: FormData) {
   const me = await getMe();
   if (!me) return;
@@ -9,8 +11,8 @@ export async function saveRecordAction(form: FormData) {
   const kind = String(form.get("kind") ?? "").trim();
   const title = String(form.get("title") ?? "").trim();
   const body = String(form.get("body") ?? "").trim();
-  if (!kind || !title) return;
+  if (!kind || !title || !UUID_RE.test(animal_id)) return;
   const sb = await supabaseServer();
-  await sb.from("vetvault_records").insert({ owner_id: me.userId, animal_id: animal_id || me.userId, kind, title, body });
-  revalidatePath("/");
+  await sb.from("vetvault_records").insert({ owner_id: me.userId, animal_id, kind, title, body });
+  revalidatePath("/vet/vault");
 }
