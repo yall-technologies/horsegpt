@@ -1,10 +1,28 @@
 import { Card } from "@core/ui";
+import { supabaseServer } from "@core/supabase/server";
+import { saveCogginsAction } from "../actions/save-coggins";
+import { LIST } from "../config/limits";
 
-export function VaultTools() {
+export async function VaultTools() {
+  const sb = await supabaseServer();
+  const [{ data: records }, { data: toggles }] = await Promise.all([
+    sb.from("vetvault_records").select("title, kind, paid_access").limit(LIST.rows),
+    sb.from("vetvault_paid_toggles").select("paid_access, status").limit(LIST.rows),
+  ]);
   return (
     <div className="grid gap-3">
-      <Card>Medical notes, regimens and feed stay private until you turn paid access on.</Card>
-      <Card>Coggins and the horse photo save in one step.</Card>
+      <Card>
+        Paid access: {((toggles ?? []) as { paid_access: boolean }[]).some((row) => row.paid_access) ? "on" : "off"}
+      </Card>
+      <Card>
+        <form action={saveCogginsAction} className="grid gap-2">
+          <label className="grid gap-1">Horse id<input className="input min-h-12" name="animal" /></label>
+          <label className="grid gap-1">Coggins title<input className="input min-h-12" name="title" /></label>
+          <label className="grid gap-1">Photo path<input className="input min-h-12" name="photo" /></label>
+          <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Save Coggins and photo</button>
+        </form>
+      </Card>
+      <Card>{((records ?? []) as { title: string }[]).length} vault records</Card>
     </div>
   );
 }

@@ -15,9 +15,11 @@ create index if not exists idx_papertrail_formats_code_key on horsegpt.papertrai
 alter table horsegpt.papertrail_formats enable row level security;
 alter table horsegpt.papertrail_formats force row level security;
 drop policy if exists papertrail_formats_own on horsegpt.papertrail_formats;
+drop policy if exists papertrail_formats_read on horsegpt.papertrail_formats;
 create policy papertrail_formats_read on horsegpt.papertrail_formats
   for select to authenticated
   using (status = 'active' or horsegpt.is_admin() or (select auth.uid()) is not null);
+drop policy if exists papertrail_formats_admin on horsegpt.papertrail_formats;
 create policy papertrail_formats_admin on horsegpt.papertrail_formats
   for all to authenticated
   using (horsegpt.is_admin() and (select auth.uid()) is not null)
@@ -42,6 +44,7 @@ create table if not exists horsegpt.papertrail_upload_fields (
 create index if not exists idx_papertrail_upload_fields_owner_id on horsegpt.papertrail_upload_fields (owner_id);
 alter table horsegpt.papertrail_upload_fields enable row level security;
 alter table horsegpt.papertrail_upload_fields force row level security;
+drop policy if exists papertrail_upload_fields_own on horsegpt.papertrail_upload_fields;
 create policy papertrail_upload_fields_own on horsegpt.papertrail_upload_fields
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -65,6 +68,7 @@ create table if not exists horsegpt.papertrail_second_checks (
 create index if not exists idx_papertrail_second_checks_owner_id on horsegpt.papertrail_second_checks (owner_id);
 alter table horsegpt.papertrail_second_checks enable row level security;
 alter table horsegpt.papertrail_second_checks force row level security;
+drop policy if exists papertrail_second_checks_own on horsegpt.papertrail_second_checks;
 create policy papertrail_second_checks_own on horsegpt.papertrail_second_checks
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -89,6 +93,7 @@ create table if not exists horsegpt.papertrail_media_jobs (
 create index if not exists idx_papertrail_media_jobs_owner_id on horsegpt.papertrail_media_jobs (owner_id);
 alter table horsegpt.papertrail_media_jobs enable row level security;
 alter table horsegpt.papertrail_media_jobs force row level security;
+drop policy if exists papertrail_media_jobs_own on horsegpt.papertrail_media_jobs;
 create policy papertrail_media_jobs_own on horsegpt.papertrail_media_jobs
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -109,6 +114,7 @@ create table if not exists horsegpt.papertrail_csv_maps (
 create index if not exists idx_papertrail_csv_maps_owner_id on horsegpt.papertrail_csv_maps (owner_id);
 alter table horsegpt.papertrail_csv_maps enable row level security;
 alter table horsegpt.papertrail_csv_maps force row level security;
+drop policy if exists papertrail_csv_maps_own on horsegpt.papertrail_csv_maps;
 create policy papertrail_csv_maps_own on horsegpt.papertrail_csv_maps
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())

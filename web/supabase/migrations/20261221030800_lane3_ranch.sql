@@ -12,6 +12,7 @@ create table if not exists horsegpt.ranchsky_notes (
 create index if not exists idx_ranchsky_notes_owner_id on horsegpt.ranchsky_notes (owner_id);
 alter table horsegpt.ranchsky_notes enable row level security;
 alter table horsegpt.ranchsky_notes force row level security;
+drop policy if exists ranchsky_notes_own on horsegpt.ranchsky_notes;
 create policy ranchsky_notes_own on horsegpt.ranchsky_notes
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -31,6 +32,7 @@ create table if not exists horsegpt.herdbook_animals (
 create index if not exists idx_herdbook_animals_owner_id on horsegpt.herdbook_animals (owner_id);
 alter table horsegpt.herdbook_animals enable row level security;
 alter table horsegpt.herdbook_animals force row level security;
+drop policy if exists herdbook_animals_own on horsegpt.herdbook_animals;
 create policy herdbook_animals_own on horsegpt.herdbook_animals
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -51,6 +53,7 @@ create table if not exists horsegpt.acrebook_parcels (
 create index if not exists idx_acrebook_parcels_owner_id on horsegpt.acrebook_parcels (owner_id);
 alter table horsegpt.acrebook_parcels enable row level security;
 alter table horsegpt.acrebook_parcels force row level security;
+drop policy if exists acrebook_parcels_own on horsegpt.acrebook_parcels;
 create policy acrebook_parcels_own on horsegpt.acrebook_parcels
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -70,6 +73,7 @@ create table if not exists horsegpt.hayfield_lots (
 create index if not exists idx_hayfield_lots_owner_id on horsegpt.hayfield_lots (owner_id);
 alter table horsegpt.hayfield_lots enable row level security;
 alter table horsegpt.hayfield_lots force row level security;
+drop policy if exists hayfield_lots_own on horsegpt.hayfield_lots;
 create policy hayfield_lots_own on horsegpt.hayfield_lots
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -88,6 +92,7 @@ create table if not exists horsegpt.homestead_places (
 create index if not exists idx_homestead_places_owner_id on horsegpt.homestead_places (owner_id);
 alter table horsegpt.homestead_places enable row level security;
 alter table horsegpt.homestead_places force row level security;
+drop policy if exists homestead_places_own on horsegpt.homestead_places;
 create policy homestead_places_own on horsegpt.homestead_places
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -107,6 +112,7 @@ create table if not exists horsegpt.barnpets_animals (
 create index if not exists idx_barnpets_animals_owner_id on horsegpt.barnpets_animals (owner_id);
 alter table horsegpt.barnpets_animals enable row level security;
 alter table horsegpt.barnpets_animals force row level security;
+drop policy if exists barnpets_animals_own on horsegpt.barnpets_animals;
 create policy barnpets_animals_own on horsegpt.barnpets_animals
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -126,6 +132,7 @@ create table if not exists horsegpt.safehaven_cases (
 create index if not exists idx_safehaven_cases_owner_id on horsegpt.safehaven_cases (owner_id);
 alter table horsegpt.safehaven_cases enable row level security;
 alter table horsegpt.safehaven_cases force row level security;
+drop policy if exists safehaven_cases_own on horsegpt.safehaven_cases;
 create policy safehaven_cases_own on horsegpt.safehaven_cases
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -144,6 +151,7 @@ create table if not exists horsegpt.ranchwatch_alerts (
 create index if not exists idx_ranchwatch_alerts_owner_id on horsegpt.ranchwatch_alerts (owner_id);
 alter table horsegpt.ranchwatch_alerts enable row level security;
 alter table horsegpt.ranchwatch_alerts force row level security;
+drop policy if exists ranchwatch_alerts_own on horsegpt.ranchwatch_alerts;
 create policy ranchwatch_alerts_own on horsegpt.ranchwatch_alerts
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -162,6 +170,7 @@ create table if not exists horsegpt.barnkit_items (
 create index if not exists idx_barnkit_items_owner_id on horsegpt.barnkit_items (owner_id);
 alter table horsegpt.barnkit_items enable row level security;
 alter table horsegpt.barnkit_items force row level security;
+drop policy if exists barnkit_items_own on horsegpt.barnkit_items;
 create policy barnkit_items_own on horsegpt.barnkit_items
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -182,6 +191,7 @@ create table if not exists horsegpt.brandbook_marks (
 create index if not exists idx_brandbook_marks_owner_id on horsegpt.brandbook_marks (owner_id);
 alter table horsegpt.brandbook_marks enable row level security;
 alter table horsegpt.brandbook_marks force row level security;
+drop policy if exists brandbook_marks_own on horsegpt.brandbook_marks;
 create policy brandbook_marks_own on horsegpt.brandbook_marks
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())

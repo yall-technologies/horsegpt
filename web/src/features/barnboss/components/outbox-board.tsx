@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { Button, Card } from "@core/ui";
+import { syncOutboxAction } from "../actions/sync-outbox";
+import { saveFreeTextAction } from "../actions/save-free-text";
 
 const DB_NAME = "barnboss-outbox";
 const STORE = "jobs";
@@ -9,13 +11,16 @@ export function OutboxBoard() {
   const [note, setNote] = useState("Outbox idle");
   const [lang, setLang] = useState<"en" | "es">("en");
   async function queueFeed() {
+    const id = crypto.randomUUID();
     const open = indexedDB.open(DB_NAME);
     open.onupgradeneeded = () => { open.result.createObjectStore(STORE, { keyPath: "id" }); };
     open.onsuccess = () => {
       const tx = open.result.transaction(STORE, "readwrite");
-      tx.objectStore(STORE).put({ id: crypto.randomUUID(), kind: "feed", at: Date.now() });
+      tx.objectStore(STORE).put({ id, kind: "feed", at: Date.now() });
       setNote(lang === "es" ? "Guardado sin señal" : "Saved offline");
     };
+    await syncOutboxAction(id, "feed");
+    setNote(lang === "es" ? "Sincronizado" : "Synced to the barn book");
   }
   return (
     <div className="grid gap-3">
@@ -30,7 +35,15 @@ export function OutboxBoard() {
         </div>
         <p role="status">{note}</p>
       </Card>
-      <Card>{lang === "es" ? "Escribe alimento, raza, disciplina o meta con tus palabras. BarnBoss lo pasa a la lista del establo." : "Type a feed, breed, discipline or goal in your own words. BarnBoss maps it to the barn list."}</Card>
+      <Card>
+        <form action={saveFreeTextAction} className="grid gap-2">
+          <p>{lang === "es" ? "Escribe alimento, raza, disciplina o meta con tus palabras. BarnBoss lo pasa a la lista del establo." : "Type a feed, breed, discipline or goal in your own words. BarnBoss maps it to the barn list."}</p>
+          <input className="input min-h-12" name="raw" />
+          <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">
+            {lang === "es" ? "Guardar" : "Save words"}
+          </button>
+        </form>
+      </Card>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Card, EmptyState, EntityShell, PageHeader } from "@core/ui";
 import { loadHome } from "../services/load-home";
+import { RecordForm } from "./record-form";
 import { RanchMap } from "./ranch-map";
 
 export const homeMetadata: Metadata = { title: "AcreBook" };
@@ -9,9 +10,10 @@ export async function HomePage() {
   const data = await loadHome();
   return (
     <div className="mx-auto grid max-w-3xl gap-4 bg-main text-ink">
-      <PageHeader title="AcreBook" sub="AcreBook keeps this ranch work on the shared horse graph." />
+      <PageHeader title="AcreBook" sub="AcreBook reads its own records and the shared horse graph." />
       <EntityShell entityType="animal" entityUuid={data.animalUuid} title={data.title} role="Horse"
         claimed={data.claimed} claimToken={data.claimToken} />
+      <Card>Graph edges on file: {data.edges}</Card>
       {data.rows.length === 0 ? (
         <EmptyState icon="horse" title="Nothing filed yet" body="Add the first record and it will show here." />
       ) : (
@@ -21,7 +23,8 @@ export async function HomePage() {
           ))}
         </ul>
       )}
-      <RanchMap />
+      <RanchMap rows={data.rows} />
+      <RecordForm />
     </div>
   );
 }

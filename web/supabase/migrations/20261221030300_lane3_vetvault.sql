@@ -17,6 +17,7 @@ create table if not exists horsegpt.vetvault_records (
 create index if not exists idx_vetvault_records_owner_id on horsegpt.vetvault_records (owner_id);
 alter table horsegpt.vetvault_records enable row level security;
 alter table horsegpt.vetvault_records force row level security;
+drop policy if exists vetvault_records_own on horsegpt.vetvault_records;
 create policy vetvault_records_own on horsegpt.vetvault_records
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -38,6 +39,7 @@ create table if not exists horsegpt.vetvault_paid_toggles (
 create index if not exists idx_vetvault_paid_toggles_owner_id on horsegpt.vetvault_paid_toggles (owner_id);
 alter table horsegpt.vetvault_paid_toggles enable row level security;
 alter table horsegpt.vetvault_paid_toggles force row level security;
+drop policy if exists vetvault_paid_toggles_own on horsegpt.vetvault_paid_toggles;
 create policy vetvault_paid_toggles_own on horsegpt.vetvault_paid_toggles
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())

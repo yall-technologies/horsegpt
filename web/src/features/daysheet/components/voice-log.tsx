@@ -1,12 +1,14 @@
 "use client";
 import { useState } from "react";
 import { Button, Card } from "@core/ui";
+import { saveVoiceAction } from "../actions/save-voice";
 
 export function VoiceLog() {
   const [recording, setRecording] = useState(false);
   async function toggle() {
     if (recording) {
       setRecording(false);
+      await saveVoiceAction("Voice note from the barn");
       return;
     }
     try {

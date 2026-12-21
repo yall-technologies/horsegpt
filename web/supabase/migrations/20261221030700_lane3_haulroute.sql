@@ -13,6 +13,7 @@ create table if not exists horsegpt.haulroute_trips (
 create index if not exists idx_haulroute_trips_owner_id on horsegpt.haulroute_trips (owner_id);
 alter table horsegpt.haulroute_trips enable row level security;
 alter table horsegpt.haulroute_trips force row level security;
+drop policy if exists haulroute_trips_own on horsegpt.haulroute_trips;
 create policy haulroute_trips_own on horsegpt.haulroute_trips
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -38,6 +39,7 @@ create index if not exists idx_haulroute_roster_owner_id on horsegpt.haulroute_r
 create index if not exists idx_haulroute_roster_trip_id on horsegpt.haulroute_roster (trip_id);
 alter table horsegpt.haulroute_roster enable row level security;
 alter table horsegpt.haulroute_roster force row level security;
+drop policy if exists haulroute_roster_own on horsegpt.haulroute_roster;
 create policy haulroute_roster_own on horsegpt.haulroute_roster
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())

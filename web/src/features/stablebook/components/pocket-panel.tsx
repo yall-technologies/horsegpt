@@ -1,5 +1,6 @@
 import { Card, EntityChip, EntityShell } from "@core/ui";
 import { loadHome } from "../services/load-home";
+import { StableBookDesk } from "./stablebook-desk";
 
 export async function PocketPanel() {
   const data = await loadHome();
@@ -12,7 +13,7 @@ export async function PocketPanel() {
         <EntityChip role="Sire" label="Sire stub" claimed={false} claimToken="sire-invite" />
         <EntityChip role="Dam" label="Dam stub" claimed={false} claimToken="dam-invite" />
       </EntityShell>
-      <Card>DNA papers: UC Davis VGL price comes from the price table, then PDF papers land on the horse.</Card>
+      <StableBookDesk />
     </section>
   );
 }

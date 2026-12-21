@@ -14,6 +14,7 @@ create table if not exists horsegpt.lane3_raw_intake (
 create index if not exists idx_lane3_raw_intake_owner on horsegpt.lane3_raw_intake (owner_id, status);
 alter table horsegpt.lane3_raw_intake enable row level security;
 alter table horsegpt.lane3_raw_intake force row level security;
+drop policy if exists lane3_raw_intake_own on horsegpt.lane3_raw_intake;
 create policy lane3_raw_intake_own on horsegpt.lane3_raw_intake
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -31,6 +32,7 @@ create table if not exists horsegpt.lane3_app_homes (
 create index if not exists idx_lane3_app_homes_status on horsegpt.lane3_app_homes (status);
 alter table horsegpt.lane3_app_homes enable row level security;
 alter table horsegpt.lane3_app_homes force row level security;
+drop policy if exists lane3_app_homes_read on horsegpt.lane3_app_homes;
 create policy lane3_app_homes_read on horsegpt.lane3_app_homes
   for select to authenticated
   using ((select auth.uid()) is not null or horsegpt.is_admin());
@@ -48,6 +50,7 @@ create table if not exists horsegpt.lane3_circles (
 create index if not exists idx_lane3_circles_kind on horsegpt.lane3_circles (circle_kind, status);
 alter table horsegpt.lane3_circles enable row level security;
 alter table horsegpt.lane3_circles force row level security;
+drop policy if exists lane3_circles_read on horsegpt.lane3_circles;
 create policy lane3_circles_read on horsegpt.lane3_circles
   for select to authenticated
   using ((select auth.uid()) is not null or horsegpt.is_admin());
@@ -66,6 +69,7 @@ create unique index if not exists lane3_circle_members_uidx on horsegpt.lane3_ci
 create index if not exists idx_lane3_circle_members_owner on horsegpt.lane3_circle_members (owner_id, status);
 alter table horsegpt.lane3_circle_members enable row level security;
 alter table horsegpt.lane3_circle_members force row level security;
+drop policy if exists lane3_circle_members_own on horsegpt.lane3_circle_members;
 create policy lane3_circle_members_own on horsegpt.lane3_circle_members
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -86,14 +90,39 @@ on conflict (circle_key) do nothing;
 
 create or replace function horsegpt.lane3_hydrate_on_claim(p_member uuid, p_animal uuid)
 returns integer language plpgsql security definer set search_path = '' as $$
-declare v_count integer := 0; v_home record;
+declare
+  v_count integer := 0;
+  v_home record;
+  v_uid uuid := (select auth.uid());
+  v_role text := coalesce(auth.role(), '');
+  v_owner uuid;
+  v_claim text;
 begin
-  if (select auth.uid()) is null then
-    raise exception 'Sign in first' using errcode = '42501';
+  if v_role <> 'service_role' then
+    if v_uid is null or p_member is distinct from v_uid then
+      raise exception 'Claim must be for the signed-in member' using errcode = '42501';
+    end if;
+    select a.owner_id, a.claim_status into v_owner, v_claim
+      from horsegpt.animals a where a.id = p_animal;
+    if v_owner is distinct from v_uid and coalesce(v_claim, 'claimed') <> 'unclaimed' then
+      raise exception 'Only the owner or an unclaimed horse can be hydrated' using errcode = '42501';
+    end if;
+    if exists (
+      select 1 from ident.things t
+       where t.thing_uuid = p_animal
+         and t.claim_status = 'claimed'
+         and t.owner_user_id is distinct from v_uid
+    ) then
+      raise exception 'Profile already claimed' using errcode = '42501';
+    end if;
   end if;
   insert into ident.things (thing_uuid, entity_type, kind, home_table, home_key, claim_status, owner_user_id)
   values (p_animal, 'animal', 'horse', 'horsegpt.animals', p_animal::text, 'claimed', p_member)
-  on conflict (thing_uuid) do update set claim_status = 'claimed', owner_user_id = excluded.owner_user_id;
+  on conflict (thing_uuid) do update
+    set claim_status = 'claimed', owner_user_id = excluded.owner_user_id
+    where ident.things.claim_status <> 'claimed'
+       or ident.things.owner_user_id is not distinct from excluded.owner_user_id
+       or ident.things.owner_user_id is null;
   for v_home in select app_key from horsegpt.lane3_app_homes where status = 'active' loop
     v_count := v_count + 1;
   end loop;
@@ -102,8 +131,8 @@ begin
   on conflict do nothing;
   return v_count;
 end $$;
-revoke all on function horsegpt.lane3_hydrate_on_claim(uuid, uuid) from public, anon;
-grant execute on function horsegpt.lane3_hydrate_on_claim(uuid, uuid) to authenticated;
+revoke all on function horsegpt.lane3_hydrate_on_claim(uuid, uuid) from public, anon, authenticated;
+grant execute on function horsegpt.lane3_hydrate_on_claim(uuid, uuid) to authenticated, service_role;
 
 insert into horsegpt.lane3_app_homes (app_key, home_path) values
   ('chat-ai', '/chat'),

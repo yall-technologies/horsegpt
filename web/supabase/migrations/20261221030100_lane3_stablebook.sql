@@ -4,7 +4,8 @@
 alter table horsegpt.animals add column if not exists current_owner text;
 alter table horsegpt.animals add column if not exists registry_locked boolean not null default false;
 alter table horsegpt.animals add column if not exists claim_token text;
-grant select (claim_status, claim_token) on horsegpt.animals to authenticated, anon;
+grant select (claim_status) on horsegpt.animals to authenticated, anon;
+revoke select (claim_token) on horsegpt.animals from anon, authenticated;
 
 
 create table if not exists horsegpt.stablebook_profiles (
@@ -24,6 +25,7 @@ create table if not exists horsegpt.stablebook_profiles (
 create index if not exists idx_stablebook_profiles_owner_id on horsegpt.stablebook_profiles (owner_id);
 alter table horsegpt.stablebook_profiles enable row level security;
 alter table horsegpt.stablebook_profiles force row level security;
+drop policy if exists stablebook_profiles_own on horsegpt.stablebook_profiles;
 create policy stablebook_profiles_own on horsegpt.stablebook_profiles
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -47,6 +49,7 @@ create table if not exists horsegpt.stablebook_owner_history (
 create index if not exists idx_stablebook_owner_history_owner_id on horsegpt.stablebook_owner_history (owner_id);
 alter table horsegpt.stablebook_owner_history enable row level security;
 alter table horsegpt.stablebook_owner_history force row level security;
+drop policy if exists stablebook_owner_history_own on horsegpt.stablebook_owner_history;
 create policy stablebook_owner_history_own on horsegpt.stablebook_owner_history
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -71,6 +74,7 @@ create table if not exists horsegpt.stablebook_share_rows (
 create index if not exists idx_stablebook_share_rows_owner_id on horsegpt.stablebook_share_rows (owner_id);
 alter table horsegpt.stablebook_share_rows enable row level security;
 alter table horsegpt.stablebook_share_rows force row level security;
+drop policy if exists stablebook_share_rows_own on horsegpt.stablebook_share_rows;
 create policy stablebook_share_rows_own on horsegpt.stablebook_share_rows
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -93,6 +97,7 @@ create table if not exists horsegpt.stablebook_dna_prices (
 create index if not exists idx_stablebook_dna_prices_lab_key on horsegpt.stablebook_dna_prices (lab_key);
 alter table horsegpt.stablebook_dna_prices enable row level security;
 alter table horsegpt.stablebook_dna_prices force row level security;
+drop policy if exists stablebook_dna_prices_read on horsegpt.stablebook_dna_prices;
 create policy stablebook_dna_prices_read on horsegpt.stablebook_dna_prices
   for select to authenticated
   using (status = 'active' or horsegpt.is_admin() or (select auth.uid()) is not null);
@@ -114,6 +119,7 @@ create table if not exists horsegpt.stablebook_dna_orders (
 create index if not exists idx_stablebook_dna_orders_owner_id on horsegpt.stablebook_dna_orders (owner_id);
 alter table horsegpt.stablebook_dna_orders enable row level security;
 alter table horsegpt.stablebook_dna_orders force row level security;
+drop policy if exists stablebook_dna_orders_own on horsegpt.stablebook_dna_orders;
 create policy stablebook_dna_orders_own on horsegpt.stablebook_dna_orders
   for all to authenticated
   using (owner_id = (select auth.uid()) or horsegpt.is_admin())
@@ -147,19 +153,39 @@ begin
   if v_uid is null then
     raise exception 'Sign in first' using errcode = '42501';
   end if;
+  if not exists (
+    select 1 from horsegpt.animals a
+     where a.id = p_animal and a.owner_id = v_uid
+  ) then
+    raise exception 'Only the owner can record owner history' using errcode = '42501';
+  end if;
   update horsegpt.stablebook_owner_history
      set status = 'past', ended_on = coalesce(p_started, current_date)
    where animal_id = p_animal and status = 'current' and owner_id = v_uid;
   insert into horsegpt.stablebook_owner_history (owner_id, animal_id, owner_name, started_on, source, status)
   values (v_uid, p_animal, p_owner_name, coalesce(p_started, current_date), coalesce(p_source, 'papers'), 'current')
   returning id into v_id;
-  update horsegpt.animals set current_owner = p_owner_name where id = p_animal;
   return v_id;
+end $$;
+
+create or replace function horsegpt.stablebook_owner_claim_token(p_animal uuid)
+returns text language plpgsql security definer set search_path = '' as $$
+declare v_uid uuid := (select auth.uid()); v_token text;
+begin
+  if v_uid is null then
+    raise exception 'Sign in first' using errcode = '42501';
+  end if;
+  select a.claim_token into v_token
+    from horsegpt.animals a
+   where a.id = p_animal and a.owner_id = v_uid;
+  return v_token;
 end $$;
 
 revoke all on function horsegpt.stablebook_keep_barn_name() from public, anon;
 revoke all on function horsegpt.stablebook_record_owner(uuid, text, date, text) from public, anon;
 grant execute on function horsegpt.stablebook_record_owner(uuid, text, date, text) to authenticated;
+revoke all on function horsegpt.stablebook_owner_claim_token(uuid) from public, anon;
+grant execute on function horsegpt.stablebook_owner_claim_token(uuid) to authenticated;
 
 insert into horsegpt.stablebook_dna_prices (lab_key, lab_label, price_cents, delivers_pdf)
 values ('uc_davis_vgl', 'UC Davis VGL', 0, true)
