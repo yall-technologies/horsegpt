@@ -34,12 +34,27 @@ export async function ProactivePage() {
       card: daysheetCard("daysheet", n.card_title ?? "Open card", safeCardHref(n.href)),
     }))
     : [];
+  const hasGreetingSummary =
+    greeting.filled.length > 0 || greeting.invites.length > 0 || (liveGreeting != null && greeting.reward);
   return (
     <>
       <PageHeader title="DaySheet cards" sub="One-tap cards from claimed graphs. Push and SMS stay opt-in." />
       <p className="mb-4 text-[15px] text-muted">
         Channels · DaySheet: On · Push: {pushOn ? "Opted in" : "Off"} · SMS: {smsOn ? "Opted in" : "Off"}
       </p>
+      {hasGreetingSummary ? (
+        <section className="mb-4 rounded-[12px] border border-line p-4">
+          {greeting.filled.length > 0 ? (
+            <p className="text-[15px]">Claimed facts: {greeting.filled.join(" · ")}</p>
+          ) : null}
+          {liveGreeting != null && greeting.reward ? (
+            <p className="mt-1 text-[15px] text-muted">Answer-for-Reward gaps: {greeting.gaps.join(" · ")}</p>
+          ) : null}
+          {greeting.invites.length > 0 ? (
+            <p className="mt-1 text-[15px] text-muted">Graph invites ready: {greeting.invites.length}</p>
+          ) : null}
+        </section>
+      ) : null}
       {cards.length === 0
         ? <EmptyState icon="clock" title="No cards waiting" body={greeting.gaps[0] ?? "Coggins, ShowDay, earnings, and match alerts land here."} />
         : cards.map(({ id, card }) => (
