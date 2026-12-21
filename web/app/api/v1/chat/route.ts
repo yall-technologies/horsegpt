@@ -34,7 +34,17 @@ export async function POST(req: Request) {
   if (cap <= 0) {
     return NextResponse.json({ error: "Public API daily cap is not configured." }, { status: UNAVAIL });
   }
-  if (!meterOk(key.daily_used, cap, true)) {
+  const todayStart = new Date();
+  todayStart.setUTCHours(0, 0, 0, 0);
+  const { count: usedToday, error: countErr } = await sb
+    .from("public_api_meter")
+    .select("id", { count: "exact", head: true })
+    .eq("key_id", key.id)
+    .gte("created_at", todayStart.toISOString());
+  if (countErr || typeof usedToday !== "number") {
+    return NextResponse.json({ error: "Public API metering unavailable." }, { status: UNAVAIL });
+  }
+  if (!meterOk(usedToday, cap, true)) {
     return NextResponse.json({ error: "Daily API cap reached." }, { status: RATE_LIMIT });
   }
   const { data: reserved } = await sb
@@ -47,9 +57,11 @@ export async function POST(req: Request) {
   if (!reserved) {
     return NextResponse.json({ error: "Daily API cap reached or concurrent quota conflict." }, { status: RATE_LIMIT });
   }
-  const reply = await chatRoute(req, { userId: key.owner_user_id });
-  if (reply.ok) {
-    await sb.from("public_api_meter").insert({ key_id: key.id, owner_user_id: key.owner_user_id, route: PUBLIC_CHAT_ROUTE });
+  const { error: meterErr } = await sb
+    .from("public_api_meter")
+    .insert({ key_id: key.id, owner_user_id: key.owner_user_id, route: PUBLIC_CHAT_ROUTE });
+  if (meterErr) {
+    return NextResponse.json({ error: "Public API metering failed." }, { status: UNAVAIL });
   }
-  return reply;
+  return chatRoute(req, { userId: key.owner_user_id });
 }

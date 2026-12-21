@@ -26,9 +26,6 @@ begin
   insert into ident.things (thing_uuid, entity_type, kind, home_table, home_key, claim_status, owner_user_id)
   values (p_id, 'document_artifact', 'document', p_home, p_id::text, 'claimed', coalesce(p_owner, (select auth.uid())))
   on conflict (thing_uuid) do nothing;
-  insert into core.uuid_redirects (old_uuid, canonical_uuid, action, snapshot, actor_uuid)
-  values (p_id, p_id, 'split', jsonb_build_object('home', p_home), (select auth.uid()))
-  on conflict (old_uuid) do nothing;
   return p_id;
 end $$;
 revoke all on function horsegpt.knowledge_register_thing(uuid, text, uuid) from public, anon;
