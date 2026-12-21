@@ -6,7 +6,7 @@ export const manifest = {
   name: "Knowledge vaults",
   status: "rebuilt",
   owns: ["knowledge_notebooks", "knowledge_docs", "knowledge_vault_chunks", "knowledge_watch_jobs", "search_knowledge_chunks", "knowledge_register_thing"],
-  reads: ["ai_runtime_settings", "rulebook_watch_pages"],
+  reads: ["ai_runtime_settings", "rulebook_watch_pages", "business_team_roles", "org_members"],
   routes: ["/knowledge", "/api/knowledge"],
   aiTools: [{ name: "search_knowledge", risk: "read" }],
   switches: [],

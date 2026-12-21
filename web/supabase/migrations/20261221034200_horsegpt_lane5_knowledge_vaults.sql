@@ -1,5 +1,5 @@
 -- Lane 5: NotebookLM-grade knowledge vaults, pgvector, RRF search. Additive.
--- Undo: supabase/undo/UNDO_20261221030200_horsegpt_lane5_knowledge_vaults.sql
+-- Undo: supabase/undo/UNDO_20261221034200_horsegpt_lane5_knowledge_vaults.sql
 
 do $$
 begin
@@ -24,16 +24,33 @@ create index if not exists idx_knowledge_notebooks_tenant on horsegpt.knowledge_
 create index if not exists idx_knowledge_notebooks_thing on horsegpt.knowledge_notebooks (thing_uuid);
 alter table horsegpt.knowledge_notebooks enable row level security;
 alter table horsegpt.knowledge_notebooks force row level security;
+drop policy if exists knowledge_notebooks_read on horsegpt.knowledge_notebooks;
 create policy knowledge_notebooks_read on horsegpt.knowledge_notebooks
   for select to authenticated
   using (
     horsegpt.is_admin()
     or visibility = 'public'
     or owner_user_id = (select auth.uid())
-    or tenant_uuid = (select auth.uid())
+    or exists (
+      select 1 from horsegpt.business_team_roles r
+       where r.business_id = tenant_uuid and r.user_id = (select auth.uid()) and r.status = 'active'
+    )
+    or exists (
+      select 1 from horsegpt.org_members m
+       where m.profile_id = tenant_uuid and m.user_id = (select auth.uid()) and m.status = 'active'
+    )
   );
+drop policy if exists knowledge_notebooks_insert on horsegpt.knowledge_notebooks;
+create policy knowledge_notebooks_insert on horsegpt.knowledge_notebooks
+  for insert to authenticated
+  with check (owner_user_id = (select auth.uid()));
+drop policy if exists knowledge_notebooks_update on horsegpt.knowledge_notebooks;
+create policy knowledge_notebooks_update on horsegpt.knowledge_notebooks
+  for update to authenticated
+  using (owner_user_id = (select auth.uid()) or horsegpt.is_admin())
+  with check (owner_user_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.knowledge_notebooks from public, anon, authenticated;
-grant select on horsegpt.knowledge_notebooks to authenticated;
+grant select, insert, update on horsegpt.knowledge_notebooks to authenticated;
 
 create table if not exists horsegpt.knowledge_docs (
   id uuid primary key default gen_random_uuid(),
@@ -50,6 +67,7 @@ create index if not exists idx_knowledge_docs_notebook on horsegpt.knowledge_doc
 create index if not exists idx_knowledge_docs_thing on horsegpt.knowledge_docs (thing_uuid);
 alter table horsegpt.knowledge_docs enable row level security;
 alter table horsegpt.knowledge_docs force row level security;
+drop policy if exists knowledge_docs_read on horsegpt.knowledge_docs;
 create policy knowledge_docs_read on horsegpt.knowledge_docs
   for select to authenticated
   using (
@@ -60,12 +78,28 @@ create policy knowledge_docs_read on horsegpt.knowledge_docs
            horsegpt.is_admin()
            or n.visibility = 'public'
            or n.owner_user_id = (select auth.uid())
-           or n.tenant_uuid = (select auth.uid())
+           or exists (
+             select 1 from horsegpt.business_team_roles r
+              where r.business_id = n.tenant_uuid and r.user_id = (select auth.uid()) and r.status = 'active'
+           )
+           or exists (
+             select 1 from horsegpt.org_members m
+              where m.profile_id = n.tenant_uuid and m.user_id = (select auth.uid()) and m.status = 'active'
+           )
          )
     )
   );
+drop policy if exists knowledge_docs_insert on horsegpt.knowledge_docs;
+create policy knowledge_docs_insert on horsegpt.knowledge_docs
+  for insert to authenticated
+  with check (
+    exists (
+      select 1 from horsegpt.knowledge_notebooks n
+       where n.id = notebook_id and n.owner_user_id = (select auth.uid())
+    )
+  );
 revoke all on horsegpt.knowledge_docs from public, anon, authenticated;
-grant select on horsegpt.knowledge_docs to authenticated;
+grant select, insert, update on horsegpt.knowledge_docs to authenticated;
 
 create table if not exists horsegpt.knowledge_vault_chunks (
   id uuid primary key default gen_random_uuid(),
@@ -94,6 +128,7 @@ create index if not exists idx_knowledge_vault_chunks_rule on horsegpt.knowledge
 create index if not exists idx_knowledge_vault_chunks_tsv on horsegpt.knowledge_vault_chunks using gin (tsv);
 alter table horsegpt.knowledge_vault_chunks enable row level security;
 alter table horsegpt.knowledge_vault_chunks force row level security;
+drop policy if exists knowledge_vault_chunks_read on horsegpt.knowledge_vault_chunks;
 create policy knowledge_vault_chunks_read on horsegpt.knowledge_vault_chunks
   for select to authenticated
   using (
@@ -104,12 +139,36 @@ create policy knowledge_vault_chunks_read on horsegpt.knowledge_vault_chunks
            horsegpt.is_admin()
            or n.visibility = 'public'
            or n.owner_user_id = (select auth.uid())
-           or n.tenant_uuid = (select auth.uid())
+           or exists (
+             select 1 from horsegpt.business_team_roles r
+              where r.business_id = n.tenant_uuid and r.user_id = (select auth.uid()) and r.status = 'active'
+           )
+           or exists (
+             select 1 from horsegpt.org_members m
+              where m.profile_id = n.tenant_uuid and m.user_id = (select auth.uid()) and m.status = 'active'
+           )
          )
     )
   );
+drop policy if exists knowledge_vault_chunks_insert on horsegpt.knowledge_vault_chunks;
+create policy knowledge_vault_chunks_insert on horsegpt.knowledge_vault_chunks
+  for insert to authenticated
+  with check (
+    exists (
+      select 1 from horsegpt.knowledge_notebooks n
+       where n.id = notebook_id and n.owner_user_id = (select auth.uid())
+    )
+  );
 revoke all on horsegpt.knowledge_vault_chunks from public, anon, authenticated;
-grant select on horsegpt.knowledge_vault_chunks to authenticated;
+grant select, insert, update on horsegpt.knowledge_vault_chunks to authenticated;
+
+do $$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'vector') then
+    create extension if not exists vector;
+    alter table horsegpt.knowledge_vault_chunks add column if not exists embedding_dense vector(1536);
+  end if;
+end $$;
 
 create table if not exists horsegpt.knowledge_watch_jobs (
   id uuid primary key default gen_random_uuid(),
@@ -124,6 +183,7 @@ create index if not exists idx_knowledge_watch_jobs_owner on horsegpt.knowledge_
 create index if not exists idx_knowledge_watch_jobs_notebook on horsegpt.knowledge_watch_jobs (notebook_id);
 alter table horsegpt.knowledge_watch_jobs enable row level security;
 alter table horsegpt.knowledge_watch_jobs force row level security;
+drop policy if exists knowledge_watch_jobs_read on horsegpt.knowledge_watch_jobs;
 create policy knowledge_watch_jobs_read on horsegpt.knowledge_watch_jobs
   for select to authenticated
   using (horsegpt.is_admin() or owner_user_id = (select auth.uid()));
@@ -157,24 +217,64 @@ begin
          horsegpt.is_admin()
          or n.visibility = 'public'
          or n.owner_user_id = (select auth.uid())
-         or n.tenant_uuid = (select auth.uid())
+         or exists (
+           select 1 from horsegpt.business_team_roles r
+            where r.business_id = n.tenant_uuid and r.user_id = (select auth.uid()) and r.status = 'active'
+         )
+         or exists (
+           select 1 from horsegpt.org_members m
+            where m.profile_id = n.tenant_uuid and m.user_id = (select auth.uid()) and m.status = 'active'
+         )
        )
   ),
+  linked as (
+    select c.*
+      from horsegpt.knowledge_vault_chunks c
+      join horsegpt.knowledge_notebooks n on n.id = c.notebook_id
+      join core.graph_edges e on e.is_active and (e.from_uuid = c.thing_uuid or e.to_uuid = c.thing_uuid or e.from_uuid = n.thing_uuid or e.to_uuid = n.thing_uuid)
+     where c.status = 'active'
+       and (c.effective_to is null or c.effective_to >= current_date)
+       and (
+         horsegpt.is_admin()
+         or n.visibility = 'public'
+         or n.owner_user_id = (select auth.uid())
+         or exists (
+           select 1 from horsegpt.business_team_roles r
+            where r.business_id = n.tenant_uuid and r.user_id = (select auth.uid()) and r.status = 'active'
+         )
+       )
+  ),
+  pool as (
+    select * from allowed
+    union
+    select * from linked
+  ),
   sparse as (
-    select a.id, row_number() over (order by ts_rank(a.tsv, plainto_tsquery('english', p_query)) desc) as rnk
-      from allowed a
-     where a.tsv @@ plainto_tsquery('english', p_query)
+    select a.id, row_number() over (order by ts_rank(coalesce(a.tsv, to_tsvector('english', a.body)), plainto_tsquery('english', p_query)) desc) as rnk
+      from pool a
+     where coalesce(a.tsv, to_tsvector('english', a.body)) @@ plainto_tsquery('english', p_query)
+        or a.body ilike '%' || p_query || '%'
   ),
   dense as (
-    select a.id, row_number() over (order by a.precedence_rank asc, a.created_at desc) as rnk
-      from allowed a
+    select a.id, row_number() over (
+      order by
+        case
+          when a.embedding is null then 1
+          else (
+            select coalesce(sum(x * x), 0)
+              from unnest(a.embedding) as x
+          )
+        end desc,
+        a.precedence_rank asc
+    ) as rnk
+      from pool a
   )
   select a.id, a.rule_code, a.section_title, a.page_no, a.precedence_rank,
          ('[' || coalesce(a.org_label, 'Org') || ' · ' || coalesce(a.rule_code, 'Rule') || ' · Page '
            || coalesce(a.page_no::text, '-') || ' · ' || coalesce(a.effective_from::text, 'undated') || ']') as citation,
          a.body,
          (coalesce(1.0 / (v_k + s.rnk), 0) + coalesce(1.0 / (v_k + d.rnk), 0))::numeric as score
-    from allowed a
+    from pool a
     left join sparse s on s.id = a.id
     left join dense d on d.id = a.id
    order by a.precedence_rank asc, score desc

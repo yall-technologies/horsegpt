@@ -1,2 +1,2 @@
 export { manifest } from "./manifest";
-export { meterOk, connectionJoin, persistVerifiedFind } from "./domain/public-api";
+export { meterOk, connectionJoin, persistVerifiedFind, PUBLIC_CHAT_ROUTE } from "./domain/public-api";

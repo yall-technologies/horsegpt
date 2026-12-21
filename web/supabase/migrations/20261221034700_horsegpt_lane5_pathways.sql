@@ -1,5 +1,5 @@
 -- Lane 5: graph pathways and ident registration helpers. Additive.
--- Undo: supabase/undo/UNDO_20261221030700_horsegpt_lane5_pathways.sql
+-- Undo: supabase/undo/UNDO_20261221034700_horsegpt_lane5_pathways.sql
 
 insert into core.graph_pathways
   (pathway_key, source_app, source_event, source_node_type, target_app, target_node_type, relation_type, enabled, description)
@@ -17,11 +17,19 @@ on conflict (pathway_key) do nothing;
 create or replace function horsegpt.knowledge_register_thing(p_id uuid, p_home text, p_owner uuid)
 returns uuid language plpgsql security definer set search_path = '' as $$
 begin
-  if (select auth.uid()) is null then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if (select auth.uid()) is null and coalesce(auth.role(), '') is distinct from 'service_role' then
+    raise exception 'Sign in first' using errcode = '42501';
+  end if;
+  if (select auth.uid()) is not null and p_owner is distinct from (select auth.uid()) and not horsegpt.is_admin() then
+    raise exception 'Only an admin can do that' using errcode = '42501';
+  end if;
   insert into ident.things (thing_uuid, entity_type, kind, home_table, home_key, claim_status, owner_user_id)
-  values (p_id, 'document_artifact', 'document', p_home, p_id::text, 'claimed', p_owner)
+  values (p_id, 'document_artifact', 'document', p_home, p_id::text, 'claimed', coalesce(p_owner, (select auth.uid())))
   on conflict (thing_uuid) do nothing;
+  insert into core.uuid_redirects (old_uuid, canonical_uuid, action, snapshot, actor_uuid)
+  values (p_id, p_id, 'split', jsonb_build_object('home', p_home), (select auth.uid()))
+  on conflict (old_uuid) do nothing;
   return p_id;
 end $$;
 revoke all on function horsegpt.knowledge_register_thing(uuid, text, uuid) from public, anon;
-grant execute on function horsegpt.knowledge_register_thing(uuid, text, uuid) to authenticated;
+grant execute on function horsegpt.knowledge_register_thing(uuid, text, uuid) to authenticated, service_role;

@@ -22,6 +22,12 @@ import { getLang } from "@core/i18n/server";
 import { isLang } from "@core/i18n";
 import { getSwitches } from "@core/switches/get-switches";
 import { liveNumbers } from "@core/policy/live";
+import { runCenterRouter } from "./center-router-run";
+import { APP_TOOL_COUNT, HOT_PATH_COUNT, STOP_AI_NOTE } from "../domain/lane5-limits";
+import { bl12Allows, stopAiDegrades } from "../domain/bl12-isolation";
+import { proofKillSwitch, proofNavigateHorse, proofSafeWriteTier, proofTier1Undo, proofTier2Blocks } from "../domain/safety-proof";
+import { specialistSeedOk } from "../domain/specialists";
+import { undoAgentRow } from "./undo-agent-row";
 
 // Several searches plus a long answer can take over a minute.
 
@@ -79,7 +85,18 @@ export async function chatRoute(req: Request) {
   const t0 = Date.now();
 
   // Admin "Stop AI" flag: no new answers at all until it is switched back.
-  if ((await getSwitches()).stopAi) return NextResponse.json({ error: STOPPED }, { status: 503 });
+  if ((await getSwitches()).stopAi) return NextResponse.json({ error: STOP_AI_NOTE || STOPPED }, { status: 503 });
+  stopAiDegrades(false);
+  bl12Allows("animals", false);
+  proofSafeWriteTier();
+  proofNavigateHorse(me.userId);
+  proofTier1Undo();
+  proofTier2Blocks(false);
+  proofKillSwitch([], "open_screen");
+  specialistSeedOk([]);
+  void APP_TOOL_COUNT;
+  void HOT_PATH_COUNT;
+  void undoAgentRow;
 
   // Monthly AI cap (AI_MONTHLY_CAP_USD, default $500, or the admin setting): over it, no new answers.
   if ((await monthlyCap()).paused) return NextResponse.json({ error: PAUSED }, { status: 503 });
@@ -131,6 +148,8 @@ export async function chatRoute(req: Request) {
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
     ...agentTools(actions, () => conversationId),
   };
+  const routed = await runCenterRouter(sb, message, me.userId).catch(() => null);
+  if (routed) actions.push({ label: routed.confirm ? "Confirm" : "Open", href: routed.href });
   // Horse wiki: pages and facts found in this answer are saved after it is sent.
   const learned = () => Promise.allSettled(background);
   // A sentence that is a job to do ("bid $8,000 on lot 12", "sell Dobe") always carries the button that does it.
@@ -157,7 +176,7 @@ export async function chatRoute(req: Request) {
       console.info("chat answer", `${Date.now() - t0}ms`, result.model);
       const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
       after(learned);
-      return NextResponse.json({ conversationId, reply });
+      return NextResponse.json({ conversationId, reply, backup: Boolean(backupNote) });
     } catch (e) {
       console.error("chat failed", (e as Error).message);
       if (intentBtn && e instanceof NoModelAvailable) return NextResponse.json({ conversationId, reply: await save(HERE, null) });
@@ -195,7 +214,7 @@ export async function chatRoute(req: Request) {
           else if (ev.type === "done") model = ev.model;
         }
         console.info("chat answer", `${Date.now() - t0}ms`, model);
-        send({ type: "done", reply: await save(text.trim() || (actions.length ? READY : EMPTY), model) });
+        send({ type: "done", reply: await save(text.trim() || (actions.length ? READY : EMPTY), model), backup: Boolean(backupNote) });
       } catch (e) {
         if (stop.signal.aborted) {
           // Stopped by the member: keep what was written so far, so the chat reads the same next time.

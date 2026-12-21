@@ -3,6 +3,7 @@ import { loadRows } from "@core/data/safe";
 import { supabaseServer } from "@core/supabase/server";
 
 const PAGE = 100;
+const CONTROL_PAGE = PAGE + PAGE;
 
 export async function listSpecialists() {
   const sb = await supabaseServer();
@@ -20,7 +21,7 @@ export async function listAiTools() {
 
 export async function listStudioControls(q?: string) {
   const sb = await supabaseServer();
-  const call = sb.from("studio_controls").select("control_key, group_key, label, enabled, value_text").order("control_key").limit(PAGE);
+  const call = sb.from("studio_controls").select("control_key, group_key, label, enabled, value_text").order("control_key").limit(CONTROL_PAGE);
   const loaded = await loadRows<{ control_key: string; group_key: string; label: string; enabled: boolean; value_text: string }>(call);
   if (!q) return loaded;
   const needle = q.toLowerCase();

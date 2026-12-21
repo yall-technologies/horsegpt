@@ -1,24 +1,76 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@core/ui";
-import { WAVEFORM_BARS } from "../domain/lane5-limits";
+import { HOT_PATH_BUDGET_MS, WAVEFORM_BARS } from "../domain/lane5-limits";
 import { bargeIn, enqueueClip, saveOfflineClip, type VoiceClip, type VoiceMode } from "../domain/voice-queue";
+
+type Recognition = {
+  lang: string; interimResults: boolean; continuous: boolean;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onend: (() => void) | null; onerror: (() => void) | null;
+  start: () => void; stop: () => void;
+};
+
+function speechCtor(): (new () => Recognition) | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
 
 export function VoiceModeBar({ onTranscript }: { onTranscript: (text: string) => void }) {
   const [mode, setMode] = useState<VoiceMode>("push_to_talk");
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [queue, setQueue] = useState<VoiceClip[]>([]);
+  const [note, setNote] = useState<string | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
   const bars = Array.from({ length: WAVEFORM_BARS }, (_, i) => i);
 
   async function capture() {
     if (bargeIn(speaking, true)) setSpeaking(false);
     setListening(true);
-    const clip = { id: String(Date.now()), bytes: 1, createdAt: Date.now() };
-    setQueue((q) => enqueueClip(q, clip));
-    await saveOfflineClip(clip).catch(() => undefined);
-    onTranscript(mode === "hands_free" ? "Hands-free clip queued" : "Push-to-talk clip queued");
-    setListening(false);
+    const Speech = speechCtor();
+    if (Speech) {
+      const rec = new Speech();
+      rec.lang = "en-US";
+      rec.interimResults = false;
+      rec.continuous = mode === "hands_free";
+      rec.onresult = (e) => {
+        const said = e.results[0]?.[0]?.transcript?.trim();
+        if (said) onTranscript(said);
+      };
+      rec.onerror = () => setNote("Speech capture failed. Type instead.");
+      rec.onend = () => setListening(false);
+      rec.start();
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setNote("Voice capture is not available in this browser. Type the question instead.");
+      setListening(false);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const media = new MediaRecorder(stream);
+      const chunks: Blob[] = [];
+      media.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+      media.onstop = () => {
+        const blob = new Blob(chunks, { type: media.mimeType || "audio/webm" });
+        const clip = { id: String(Date.now()), bytes: blob.size, createdAt: Date.now() };
+        setQueue((q) => enqueueClip(q, clip));
+        void saveOfflineClip(clip);
+        stream.getTracks().forEach((t) => t.stop());
+        setListening(false);
+        if (!navigator.onLine) setNote("Offline: the clip is queued on this device.");
+        else onTranscript("Voice clip captured");
+      };
+      recorder.current = media;
+      media.start();
+      window.setTimeout(() => { if (media.state === "recording") media.stop(); }, WAVEFORM_BARS * HOT_PATH_BUDGET_MS);
+    } catch {
+      setNote("Microphone permission is needed for voice mode.");
+      setListening(false);
+    }
   }
 
   return (
@@ -29,16 +81,17 @@ export function VoiceModeBar({ onTranscript }: { onTranscript: (text: string) =>
         <Button type="button" size="sm" variant="gold" onClick={() => { void capture(); }}>
           {listening ? "Listening" : "Talk"}
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => setSpeaking((v) => !v)}>
+        <Button type="button" size="sm" variant="ghost" onClick={() => { recorder.current?.stop(); setSpeaking(false); }}>
           {speaking ? "Barge-in ready" : "AI speaking"}
         </Button>
       </div>
-      <div aria-label="Voice waveform" className="mt-2 flex h-8 items-end gap-1">
+      <div role="img" aria-label="Voice waveform" className="mt-2 flex h-8 items-end gap-1">
         {bars.map((i) => (
           <span key={i} className="w-1 rounded-sm bg-teal" style={{ height: listening ? "80%" : "30%" }} />
         ))}
       </div>
       <p className="mt-1 text-[13px] text-muted">{mode === "hands_free" ? "Hands-free" : "Push-to-talk"} · queued {queue.length}</p>
+      {note && <p role="status" className="mt-1 text-[13px] text-muted">{note}</p>}
     </div>
   );
 }

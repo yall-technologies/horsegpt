@@ -19,6 +19,7 @@ import { ChatOptions, RenameForm } from "./chat-options";
 import type { Msg, Live } from "../domain/chat-message";
 import { VoiceModeBar } from "./voice-mode";
 import { BackupPill } from "./backup-pill";
+import { TierConfirmCard } from "./tier-confirm-card";
 const BARE_80 = 80;
 export type { Msg };
 
@@ -53,6 +54,8 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
   const [convId, setConvId] = useState(conversationId);
   const [text, setText] = useState(draft ?? "");
   const [model, setModel] = useState<ModelChoice>("fast");
+  const [backup, setBackup] = useState(false);
+  const [confirmHref, setConfirmHref] = useState<string | null>(null);
   const [live, setLive] = useState<Live | null>(null);
   const [error, setError] = useState<{ msg: string; question: string } | null>(null);
   const stopper = useRef<AbortController | null>(null);
@@ -114,7 +117,13 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
           else if (ev.type === "tool") show({ status: TOOL_STATUS[ev.name] ?? "Looking that up" });
           else if (ev.type === "sources") show({ sources: ev.citations });
           else if (ev.type === "stopped") { finished = saved = true; setMessages((m) => [...m, { ...ev.reply, stopped: true }]); }
-          else if (ev.type === "done") { finished = saved = true; setMessages((m) => [...m, ev.reply]); }
+          else if (ev.type === "done") {
+            finished = saved = true;
+            setBackup(Boolean(ev.backup));
+            const pending = (ev.reply?.actions ?? []).find((a: { label: string; href: string }) => a.label === "Confirm");
+            setConfirmHref(pending?.href ?? null);
+            setMessages((m) => [...m, ev.reply]);
+          }
           else if (ev.type === "error") throw new Error(ev.error);
         }
       }
@@ -217,7 +226,8 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
           </div>
           <div className="shrink-0 px-2.5 pb-3 pt-1.5 md:px-6 md:pb-[18px] md:pt-2">
             <div className="mx-auto max-w-[768px]">
-              <BackupPill show={false} />
+              <BackupPill show={backup} />
+              {confirmHref && <TierConfirmCard title="Confirm this action" onConfirm={() => { window.location.href = confirmHref; }} onCancel={() => setConfirmHref(null)} />}
               {!paused && <VoiceModeBar onTranscript={(said) => setText(said)} />}
               {composer}
               <p className="mt-2 hidden text-center text-[13px] text-muted md:block">{t("chat.canBeWrong")}</p>

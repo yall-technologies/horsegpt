@@ -91,6 +91,16 @@
    "threshold_cents",
    "status"
   ],
+  "agent_action_undo": [
+   "id",
+   "user_id",
+   "action_id",
+   "tool_key",
+   "before_json",
+   "after_json",
+   "status",
+   "created_at"
+  ],
   "agent_actions": [
    "id",
    "user_id",
@@ -199,6 +209,39 @@
    "result",
    "model",
    "created_at"
+  ],
+  "ai_runtime_settings": [
+   "id",
+   "key",
+   "value_int",
+   "value_text",
+   "label",
+   "updated_at"
+  ],
+  "ai_specialists": [
+   "id",
+   "slug",
+   "label",
+   "system_prompt",
+   "model_route",
+   "allowed_tool_keys",
+   "max_hops",
+   "enabled",
+   "owner_only",
+   "host",
+   "parallel_slot",
+   "status",
+   "updated_at"
+  ],
+  "ai_tool_registry": [
+   "id",
+   "tool_key",
+   "app_id",
+   "risk_tier",
+   "enabled",
+   "hot_path",
+   "description",
+   "updated_at"
   ],
   "ai_training_research_log": [
    "id",
@@ -415,6 +458,14 @@
    "created_at",
    "resolved_at",
    "resolved_by"
+  ],
+  "answer_reward_credits": [
+   "id",
+   "user_id",
+   "gap_key",
+   "credits",
+   "status",
+   "created_at"
   ],
   "answer_test_questions": [
    "id",
@@ -1319,6 +1370,14 @@
    "created_at",
    "updated_at"
   ],
+  "evening_reports": [
+   "id",
+   "report_day",
+   "body",
+   "drift",
+   "status",
+   "created_at"
+  ],
   "event_claims": [
    "id",
    "event_id",
@@ -2070,6 +2129,27 @@
    "expires_at",
    "ended_at"
   ],
+  "ingest_runs": [
+   "id",
+   "scraper_id",
+   "provenance_kind",
+   "source_url",
+   "fetched_at",
+   "confidence_score",
+   "exit_gate",
+   "status"
+  ],
+  "ingest_scrapers": [
+   "id",
+   "slug",
+   "label",
+   "enabled",
+   "cadence_minutes",
+   "rate_per_minute",
+   "timeout_ms",
+   "last_exit",
+   "updated_at"
+  ],
   "inventory_items": [
    "id",
    "created_by",
@@ -2204,6 +2284,14 @@
    "note",
    "created_at"
   ],
+  "kill_switch_stepup": [
+   "id",
+   "admin_user_id",
+   "control_key",
+   "hardware_ok",
+   "status",
+   "created_at"
+  ],
   "knowledge_chunks": [
    "id",
    "source_id",
@@ -2211,6 +2299,27 @@
    "heading",
    "body",
    "tsv"
+  ],
+  "knowledge_docs": [
+   "id",
+   "notebook_id",
+   "thing_uuid",
+   "title",
+   "source_url",
+   "doc_sha256",
+   "season_year",
+   "status",
+   "created_at"
+  ],
+  "knowledge_notebooks": [
+   "id",
+   "thing_uuid",
+   "title",
+   "visibility",
+   "tenant_uuid",
+   "owner_user_id",
+   "status",
+   "created_at"
   ],
   "knowledge_sources": [
    "id",
@@ -2229,6 +2338,37 @@
    "edition",
    "in_force_from",
    "in_force_to"
+  ],
+  "knowledge_vault_chunks": [
+   "id",
+   "notebook_id",
+   "doc_id",
+   "thing_uuid",
+   "rule_code",
+   "section_title",
+   "page_no",
+   "precedence_rank",
+   "season_year",
+   "effective_from",
+   "effective_to",
+   "source_url",
+   "doc_sha256",
+   "body",
+   "tsv",
+   "embedding",
+   "org_label",
+   "status",
+   "created_at",
+   "embedding_dense"
+  ],
+  "knowledge_watch_jobs": [
+   "id",
+   "notebook_id",
+   "watch_url",
+   "last_sha256",
+   "status",
+   "checked_at",
+   "owner_user_id"
   ],
   "known_fact_sources": [
    "fact_id",
@@ -2758,6 +2898,31 @@
    "recorded_by",
    "recorded_at"
   ],
+  "open_ag_circles": [
+   "id",
+   "owner_user_id",
+   "connection_code",
+   "circle_name",
+   "status",
+   "created_at"
+  ],
+  "open_ag_tools": [
+   "id",
+   "tool_key",
+   "app_id",
+   "mcp_name",
+   "enabled",
+   "risk_tier"
+  ],
+  "open_ag_web_finds": [
+   "id",
+   "thing_uuid",
+   "source_url",
+   "fact_key",
+   "verified",
+   "owner_user_id",
+   "created_at"
+  ],
   "org_members": [
    "profile_id",
    "user_id",
@@ -3024,20 +3189,41 @@
    "created_by",
    "created_at"
   ],
+  "proactive_greetings": [
+   "id",
+   "user_id",
+   "filled_facts",
+   "missing_gaps",
+   "invite_uuids",
+   "status",
+   "created_at"
+  ],
   "proactive_nudges": [
    "id",
    "user_id",
    "trigger_id",
    "muted",
    "status",
-   "created_at"
+   "created_at",
+   "href",
+   "card_title",
+   "channel"
+  ],
+  "proactive_opt_in": [
+   "id",
+   "user_id",
+   "push_on",
+   "sms_on",
+   "status",
+   "updated_at"
   ],
   "proactive_triggers": [
    "id",
    "slug",
    "label",
    "throttle_per_day",
-   "status"
+   "status",
+   "watch_kind"
   ],
   "producer_applications": [
    "id",
@@ -3195,6 +3381,22 @@
    "created_at",
    "updated_at",
    "source_profile_id"
+  ],
+  "public_api_keys": [
+   "id",
+   "owner_user_id",
+   "key_hash",
+   "label",
+   "daily_used",
+   "enabled",
+   "created_at"
+  ],
+  "public_api_meter": [
+   "id",
+   "key_id",
+   "owner_user_id",
+   "route",
+   "created_at"
   ],
   "race_cards": [
    "id",
@@ -3960,6 +4162,14 @@
    "avg_money_cents_per_offspring",
    "top_offspring_money_cents"
   ],
+  "slo_rules": [
+   "id",
+   "rule_key",
+   "label",
+   "threshold_int",
+   "phone_alert",
+   "enabled"
+  ],
   "smart_links": [
    "id",
    "token_hash",
@@ -4138,6 +4348,15 @@
    "notes",
    "created_at"
   ],
+  "studio_controls": [
+   "id",
+   "control_key",
+   "group_key",
+   "label",
+   "enabled",
+   "value_text",
+   "updated_at"
+  ],
   "subscriptions": [
    "id",
    "account_id",
@@ -4265,6 +4484,15 @@
    "is_minor",
    "home_table",
    "home_key",
+   "created_at"
+  ],
+  "three_way_jobs": [
+   "id",
+   "left_uuid",
+   "mid_uuid",
+   "right_uuid",
+   "match_kind",
+   "status",
    "created_at"
   ],
   "time_entries": [
@@ -4581,6 +4809,14 @@
    "note",
    "created_at",
    "revoked_at"
+  ],
+  "view_as_sessions": [
+   "id",
+   "admin_user_id",
+   "member_user_id",
+   "blurred",
+   "status",
+   "created_at"
   ],
   "visibility_defaults": [
    "key",
@@ -6379,6 +6615,30 @@
     ]
    }
   ],
+  "ai_save_specialist": [
+   {
+    "args": [
+     "p_slug",
+     "p_prompt",
+     "p_route",
+     "p_tools",
+     "p_hops",
+     "p_enabled",
+     "p_reason"
+    ],
+    "required": [
+     "p_slug",
+     "p_prompt",
+     "p_route",
+     "p_tools",
+     "p_hops",
+     "p_enabled",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "ai_search_accounts": [
    {
     "args": [],
@@ -6391,6 +6651,34 @@
      "share_of_traffic",
      "api_key"
     ]
+   }
+  ],
+  "ai_set_tool_enabled": [
+   {
+    "args": [
+     "p_key",
+     "p_enabled",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_enabled",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "ai_tool_enabled": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "ai_training_allowed": [
@@ -11825,6 +12113,18 @@
     "type": "boolean"
    }
   ],
+  "ingest_tick": [
+   {
+    "args": [
+     "p_slug"
+    ],
+    "required": [
+     "p_slug"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "initials": [
    {
     "args": [
@@ -12376,6 +12676,22 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "knowledge_register_thing": [
+   {
+    "args": [
+     "p_id",
+     "p_home",
+     "p_owner"
+    ],
+    "required": [
+     "p_id",
+     "p_home",
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "knowledge_search": [
@@ -15573,6 +15889,24 @@
     "type": "boolean"
    }
   ],
+  "proactive_enqueue": [
+   {
+    "args": [
+     "p_user",
+     "p_slug",
+     "p_title",
+     "p_href"
+    ],
+    "required": [
+     "p_user",
+     "p_slug",
+     "p_title",
+     "p_href"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "producer_draw_class": [
    {
     "args": [
@@ -17264,6 +17598,32 @@
     "type": "text"
    }
   ],
+  "search_knowledge_chunks": [
+   {
+    "args": [
+     "p_notebook",
+     "p_query",
+     "p_limit"
+    ],
+    "required": [
+     "p_notebook",
+     "p_query",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "chunk_id",
+     "rule_code",
+     "section_title",
+     "page_no",
+     "precedence_rank",
+     "citation",
+     "body",
+     "score"
+    ]
+   }
+  ],
   "self_referral_blocked": [
    {
     "args": [
@@ -18515,6 +18875,24 @@
     ],
     "returns": "row",
     "type": "horsegpt.edit_registry"
+   }
+  ],
+  "studio_set_control": [
+   {
+    "args": [
+     "p_key",
+     "p_enabled",
+     "p_value",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_enabled",
+     "p_value",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "studio_update_roadmap_item": [

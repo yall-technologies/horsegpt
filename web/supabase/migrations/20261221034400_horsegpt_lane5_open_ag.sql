@@ -1,5 +1,5 @@
 -- Lane 5: Open Ag network, connection strings, answer rewards, public API meter. Additive.
--- Undo: supabase/undo/UNDO_20261221030400_horsegpt_lane5_open_ag.sql
+-- Undo: supabase/undo/UNDO_20261221034400_horsegpt_lane5_open_ag.sql
 
 create table if not exists horsegpt.open_ag_tools (
   id uuid primary key default gen_random_uuid(),
@@ -12,8 +12,10 @@ create table if not exists horsegpt.open_ag_tools (
 create index if not exists idx_open_ag_tools_app on horsegpt.open_ag_tools (app_id, enabled);
 alter table horsegpt.open_ag_tools enable row level security;
 alter table horsegpt.open_ag_tools force row level security;
+drop policy if exists open_ag_tools_read on horsegpt.open_ag_tools;
 create policy open_ag_tools_read on horsegpt.open_ag_tools
   for select to authenticated using ((select auth.uid()) is not null);
+drop policy if exists open_ag_tools_admin on horsegpt.open_ag_tools;
 create policy open_ag_tools_admin on horsegpt.open_ag_tools
   for update to authenticated
   using (horsegpt.is_admin() and (select auth.uid()) is not null)
@@ -40,6 +42,7 @@ create table if not exists horsegpt.open_ag_circles (
 create index if not exists idx_open_ag_circles_owner on horsegpt.open_ag_circles (owner_user_id, status);
 alter table horsegpt.open_ag_circles enable row level security;
 alter table horsegpt.open_ag_circles force row level security;
+drop policy if exists open_ag_circles_own on horsegpt.open_ag_circles;
 create policy open_ag_circles_own on horsegpt.open_ag_circles
   for select to authenticated using (owner_user_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.open_ag_circles from public, anon, authenticated;
@@ -58,6 +61,7 @@ create index if not exists idx_open_ag_web_finds_thing on horsegpt.open_ag_web_f
 create index if not exists idx_open_ag_web_finds_owner on horsegpt.open_ag_web_finds (owner_user_id);
 alter table horsegpt.open_ag_web_finds enable row level security;
 alter table horsegpt.open_ag_web_finds force row level security;
+drop policy if exists open_ag_web_finds_read on horsegpt.open_ag_web_finds;
 create policy open_ag_web_finds_read on horsegpt.open_ag_web_finds
   for select to authenticated
   using (verified = true or owner_user_id = (select auth.uid()) or horsegpt.is_admin());
@@ -75,6 +79,7 @@ create table if not exists horsegpt.answer_reward_credits (
 create index if not exists idx_answer_reward_credits_user on horsegpt.answer_reward_credits (user_id, status);
 alter table horsegpt.answer_reward_credits enable row level security;
 alter table horsegpt.answer_reward_credits force row level security;
+drop policy if exists answer_reward_credits_own on horsegpt.answer_reward_credits;
 create policy answer_reward_credits_own on horsegpt.answer_reward_credits
   for select to authenticated using (user_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.answer_reward_credits from public, anon, authenticated;
@@ -92,6 +97,7 @@ create table if not exists horsegpt.public_api_keys (
 create index if not exists idx_public_api_keys_owner on horsegpt.public_api_keys (owner_user_id, enabled);
 alter table horsegpt.public_api_keys enable row level security;
 alter table horsegpt.public_api_keys force row level security;
+drop policy if exists public_api_keys_own on horsegpt.public_api_keys;
 create policy public_api_keys_own on horsegpt.public_api_keys
   for select to authenticated using (owner_user_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.public_api_keys from public, anon, authenticated;
@@ -108,7 +114,12 @@ create index if not exists idx_public_api_meter_owner on horsegpt.public_api_met
 create index if not exists idx_public_api_meter_key on horsegpt.public_api_meter (key_id, created_at desc);
 alter table horsegpt.public_api_meter enable row level security;
 alter table horsegpt.public_api_meter force row level security;
+drop policy if exists public_api_meter_own on horsegpt.public_api_meter;
 create policy public_api_meter_own on horsegpt.public_api_meter
   for select to authenticated using (owner_user_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.public_api_meter from public, anon, authenticated;
 grant select on horsegpt.public_api_meter to authenticated;
+
+grant select, update on horsegpt.public_api_keys to service_role;
+grant select, insert on horsegpt.public_api_meter to service_role;
+grant select on horsegpt.ai_runtime_settings to service_role;
