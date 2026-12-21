@@ -1,32 +1,78 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button, Card } from "@core/ui";
 import { saveVoiceAction } from "../actions/save-voice";
 
 export function VoiceLog() {
   const [recording, setRecording] = useState(false);
+  const [transcript, setTranscript] = useState("");
+  const [status, setStatus] = useState("Record or type a barn note to save.");
+  const streamRef = useRef<MediaStream | null>(null);
+
+  function stopTracks() {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+  }
+
   async function toggle() {
     if (recording) {
+      stopTracks();
       setRecording(false);
-      await saveVoiceAction("Voice note from the barn");
+      const clean = transcript.trim();
+      if (!clean) {
+        setStatus("Stopped recording. Enter a note before saving.");
+        return;
+      }
+      await saveVoiceAction(clean);
+      setTranscript("");
+      setStatus("Saved barn note.");
       return;
     }
     try {
-      if (navigator.mediaDevices?.getUserMedia) {
-        await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setStatus("Microphone unavailable on this browser. Type your barn note below.");
+        return;
       }
+      streamRef.current = await navigator.mediaDevices.getUserMedia({ audio: true });
+      setRecording(true);
+      setStatus("Recording");
     } catch {
-      // Keep the recording indicator even when the phone has no microphone.
+      stopTracks();
+      setStatus("Microphone access denied. Type your barn note below.");
     }
-    setRecording(true);
   }
+
+  async function saveTyped() {
+    const clean = transcript.trim();
+    if (!clean) return;
+    await saveVoiceAction(clean);
+    setTranscript("");
+    setStatus("Saved barn note.");
+  }
+
   return (
     <Card>
-      <p>Quick Log by voice</p>
-      <Button type="button" variant="primary" onClick={() => void toggle()}>
-        {recording ? "Stop recording" : "Start recording"}
-      </Button>
-      {recording ? <p role="status">Recording</p> : <p>Tap to log a note for the barn.</p>}
+      <div className="grid gap-2">
+        <p>Quick Log by voice</p>
+        <label className="grid gap-1">
+          Barn note
+          <textarea
+            className="input min-h-20"
+            value={transcript}
+            onChange={(e) => setTranscript(e.target.value)}
+            placeholder="Dictate or type your barn note"
+          />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="primary" onClick={() => void toggle()}>
+            {recording ? "Stop and save" : "Start recording"}
+          </Button>
+          <Button type="button" onClick={() => void saveTyped()}>
+            Save note
+          </Button>
+        </div>
+        <p role="status">{status}</p>
+      </div>
     </Card>
   );
 }
