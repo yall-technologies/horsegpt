@@ -33,7 +33,7 @@ test("footer has Legal, Terms, Privacy and privacy choices", async ({ page }) =>
 test("a rider under 13 is pointed to a parent and no account is made", async ({ page }) => {
   const email = uniqueEmail("kid");
   const code = await setupInvite(email);
-  await page.goto(`/join/${code}`);
+  await page.goto(`/join/${code}?method=email`);
   await page.getByLabel("First name").fill("Ava");
   await page.getByLabel("Last name").fill("Young");
   await page.getByLabel("Email").fill(email);
@@ -48,7 +48,7 @@ test("a rider under 13 is pointed to a parent and no account is made", async ({ 
 
 test("sign-up needs an age group", async ({ page }) => {
   const email = uniqueEmail("noage");
-  await page.goto(`/join/${await setupInvite(email)}`);
+  await page.goto(`/join/${await setupInvite(email)}?method=email`);
   await page.getByLabel("First name").fill("Sam");
   await page.getByLabel("Last name").fill("Rider");
   await page.getByLabel("Email").fill(email);

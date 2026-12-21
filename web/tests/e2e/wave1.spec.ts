@@ -24,7 +24,7 @@ test.describe("signed out", () => {
 
   test("an invite only works for the email it was made for", async ({ page }) => {
     const code = await setupInvite(uniqueEmail("right"));
-    await page.goto(`/join/${code}`);
+    await page.goto(`/join/${code}?method=email`);
     await checkA11y(page, "join");
     await page.getByLabel("First name").fill("Sam");
     await page.getByLabel("Last name").fill("Wrong");

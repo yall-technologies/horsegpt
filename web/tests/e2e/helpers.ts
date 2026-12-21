@@ -26,7 +26,8 @@ export const uniqueEmail = (tag: string) => `${tag}-${randomUUID().slice(0, 8)}@
 export const PASSWORD = "test-password-1234";
 
 export async function joinWithCode(page: Page, code: string, email: string, first = "Casey", last = "Rider") {
-  await page.goto(`/join/${code}`);
+  // Phone sign-in is on by default, so email join tests ask for the email form.
+  await page.goto(`/join/${code}?method=email`);
   await expect(page.getByRole("heading", { name: "You’ve been invited to HorseGPT" })).toBeVisible();
   await page.getByLabel("First name").fill(first);
   await page.getByLabel("Last name").fill(last);
@@ -96,7 +97,7 @@ export const realHorses = (): Record<string, string> => JSON.parse(process.env.R
 export async function signInReal(page: Page, base: string) {
   if (process.env.REAL_SHARE) await page.goto(`${base}/?_vercel_share=${process.env.REAL_SHARE}`);
   await page.context().addCookies([{ name: "tz", value: "America/Chicago", url: base }]);
-  await page.goto(`${base}/sign-in`);
+  await page.goto(`${base}/sign-in?method=email`);
   await page.fill("#email", REAL);
   await page.fill("#password", process.env.REAL_PASSWORD ?? "");
   await page.getByRole("button", { name: "Sign in" }).click();
