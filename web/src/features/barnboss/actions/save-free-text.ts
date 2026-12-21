@@ -19,8 +19,9 @@ export async function saveFreeTextAction(form: FormData) {
       kind: (row.kind === "discipline" ? "discipline" : "breed") as "breed" | "discipline",
     }));
   const canonical = normalizeFreeText(raw, aliases, "breed");
-  await sb.from("barnboss_free_text").insert({
+  const { error } = await sb.from("barnboss_free_text").insert({
     owner_id: me.userId, kind: "breed", raw_label: raw, canonical_label: canonical, status: "normalized",
   });
+  if (error) return;
   revalidatePath("/barn/board");
 }
