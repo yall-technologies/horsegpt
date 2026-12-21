@@ -80,7 +80,7 @@
   ],
   "affiliate_downline": [
    "id",
-   "yalls_id",
+   "member_yalls_id",
    "inviter_yalls_id",
    "node_kind",
    "created_at"
