@@ -52,13 +52,19 @@ export async function listEveningReports() {
 export async function listViewAsSessions() {
   const sb = await supabaseServer();
   return loadRows<{ id: string; member_user_id: string; blurred: boolean; status: string; created_at: string }>(
-    sb.from("view_as_sessions").select("id, member_user_id, blurred, status, created_at").limit(PAGE),
+    sb.from("view_as_sessions")
+      .select("id, member_user_id, blurred, status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(PAGE),
   );
 }
 
 export async function listKillSwitchStepups() {
   const sb = await supabaseServer();
   return loadRows<{ id: string; control_key: string; hardware_ok: boolean; status: string; created_at: string }>(
-    sb.from("kill_switch_stepup").select("id, control_key, hardware_ok, status, created_at").limit(PAGE),
+    sb.from("kill_switch_stepup")
+      .select("id, control_key, hardware_ok, status, created_at")
+      .order("created_at", { ascending: false })
+      .limit(PAGE),
   );
 }
