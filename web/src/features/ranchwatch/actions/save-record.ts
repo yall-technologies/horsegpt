@@ -8,6 +8,7 @@ export async function saveRecordAction(form: FormData) {
   const title = String(form.get("title") ?? "").trim();
   if (!title) return;
   const sb = await supabaseServer();
-  await sb.from("ranchwatch_alerts").insert({ owner_id: me.userId, title });
+  const { error } = await sb.from("ranchwatch_alerts").insert({ owner_id: me.userId, title });
+  if (error) return;
   revalidatePath("/watch");
 }

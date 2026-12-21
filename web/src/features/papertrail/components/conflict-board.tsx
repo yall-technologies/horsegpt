@@ -1,13 +1,22 @@
 import { Card } from "@core/ui";
-import { supabaseServer } from "@core/supabase/server";
+import { getMe, supabaseServer } from "@core/supabase/server";
 import { secondCheck } from "../domain/second-check";
 import { LIST } from "../config/limits";
 
 export async function ConflictBoard() {
+  const me = await getMe();
+  if (!me) {
+    return (
+      <Card>
+        <p>Second Checker</p>
+        <p>No paper conflicts on file.</p>
+      </Card>
+    );
+  }
   const sb = await supabaseServer();
   const [{ data: fields }, { data: checks }] = await Promise.all([
-    sb.from("papertrail_upload_fields").select("field_key, quote, animal_id").limit(LIST.rows),
-    sb.from("papertrail_second_checks").select("question, left_quote, right_quote, status").limit(LIST.rows),
+    sb.from("papertrail_upload_fields").select("field_key, quote, animal_id").eq("owner_id", me.userId).limit(LIST.rows),
+    sb.from("papertrail_second_checks").select("question, left_quote, right_quote, status").eq("owner_id", me.userId).limit(LIST.rows),
   ]);
   const rows = (fields ?? []) as { field_key: string; quote: string | null; animal_id: string | null }[];
   const byAnimal = new Map<string, Record<string, string>[]>();

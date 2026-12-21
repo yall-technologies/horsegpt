@@ -9,6 +9,7 @@ export async function saveRecordAction(form: FormData) {
   const note = String(form.get("note") ?? "").trim();
   if (!barn_label || !note) return;
   const sb = await supabaseServer();
-  await sb.from("ranchsky_notes").insert({ owner_id: me.userId, barn_label, note });
+  const { error } = await sb.from("ranchsky_notes").insert({ owner_id: me.userId, barn_label, note });
+  if (error) return;
   revalidatePath("/weather");
 }

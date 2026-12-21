@@ -8,6 +8,7 @@ export async function saveRecordAction(form: FormData) {
   const item_label = String(form.get("item_label") ?? "").trim();
   if (!item_label) return;
   const sb = await supabaseServer();
-  await sb.from("barnkit_items").insert({ owner_id: me.userId, item_label });
+  const { error } = await sb.from("barnkit_items").insert({ owner_id: me.userId, item_label });
+  if (error) return;
   revalidatePath("/kit");
 }
