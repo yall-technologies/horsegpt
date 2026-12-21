@@ -1,5 +1,5 @@
-// Messages: server-only door (pages, layouts, server components, route handlers).
-// Scaffold: empty until its rebuild phase moves pages and loaders here.
 import "server-only";
 
-export {};
+export { InboxPage } from "./components/inbox-page";
+export { ThreadPage } from "./components/thread-page";
+export { NewDmPage } from "./components/new-dm-page";

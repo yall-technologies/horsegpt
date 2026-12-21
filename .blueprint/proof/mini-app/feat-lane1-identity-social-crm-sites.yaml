@@ -1,0 +1,56 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: feat/lane1-identity-social-crm-sites
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: started from origin/main b57f2c544c3385c589d2b6e3d787b4b4c3b22fbf; last commits include Layer 8E (#52) and Day-1 Spine lock (#51)
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: catalog.ts rows for corral, crm, yallsify, safety, messages, horsepages, clubs, academy, business-studio
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Lane 1 Identity, Social, Follow-to-CRM, Yallsify and Safety Center; claim tokens, BarnLine handle search, Gate 1 consent
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 901b62662a49d3343d82f97de761a55b2cad032b
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Lane 1 feature files stay under 300 lines; index.ts, server.ts and manifest.ts doors present for corral, messages, crm, safety
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: follow_daily_limit, match_auto_link_min, match_score_cutoff, feed_page_size and graph_page_size read through setting_int
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: /corral /messages /crm /directory /sites /safety /clubs /learn/academy wired; python3 scripts/deadends/check.py --base origin/main held at ceiling 358
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: Lane 1 screens use min-h-12 controls; /messages/new searches by name or @handle; empty states on directory, inbox and CRM
+  MA-9:
+    status: missing
+  MA-10:
+    status: missing
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

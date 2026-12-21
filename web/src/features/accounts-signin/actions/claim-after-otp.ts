@@ -7,5 +7,5 @@ export async function claimAfterOtp() {
   if (!me) redirect("/sign-in");
   const sb = await supabaseServer();
   await sb.rpc("claim_match_after_otp", { p_phone: me.phone ?? "", p_name: `${me.firstName} ${me.lastName}`, p_handle: me.handle ?? "" });
-  redirect("/horses");
+  redirect("/setup/claim");
 }
