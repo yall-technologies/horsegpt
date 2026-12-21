@@ -1,7 +1,6 @@
 import "server-only";
 import { PageHeader, Card, Badge, EntityShell, ButtonLink } from "@core/ui";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import { supabaseService } from "@core/supabase/service";
 import { TIER_COUNT, accrueFourTiers, selfReferralBlocked } from "../domain/lane4-tiers";
 import { gate2Stage, payoutReleaseAllowed, type Gate2Row } from "../domain/lane4-gate2";
 import { WalletGateActions } from "./wallet-gate-actions";
@@ -18,7 +17,6 @@ type GateSnap = {
 export async function WalletPage() {
   const me = await getMe();
   const sb = await supabaseServer();
-  const svc = supabaseService();
   const flags = ((await sb.rpc("flags")).data ?? []) as { key: string; enabled: boolean }[];
   const on = (k: string) => flags.find((f) => f.key === k)?.enabled === true;
   const snap = ((await sb.rpc("lane4_wallet_gate")).data ?? {}) as GateSnap;
@@ -39,8 +37,7 @@ export async function WalletPage() {
   const nowMs = snap.now_ms ?? holdMs ?? 0;
   const stage = gate2Stage(row, nowMs);
   const canRelease = payoutReleaseAllowed(row, nowMs);
-  const settingsClient = svc ?? sb;
-  const settings = ((await settingsClient.from("system_settings").select("key, value")
+  const settings = ((await sb.from("system_settings").select("key, value")
     .in("key", ["learn_affiliate_pool_bps", "learn_affiliate_tier_bps"])).data ?? []) as
     { key: string; value: unknown }[];
   const poolBps = Number(settings.find((s) => s.key === "learn_affiliate_pool_bps")?.value ?? 0);

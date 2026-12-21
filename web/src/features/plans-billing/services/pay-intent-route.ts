@@ -16,8 +16,6 @@ export async function payIntentRoute(req: Request) {
   let key: string;
   try { key = requireIdempotencyKey(req.headers.get(IDEMPOTENCY_HEADER)); }
   catch { return NextResponse.json({ error: "Idempotency-Key is required." }, { status: 400 }); }
-  const replay = await rememberIdempotency(key, "/pay", me.userId);
-  if (replay === "replay") return NextResponse.json({ ok: true, result: "replay" });
   const body = (await req.json().catch(() => null)) as { kind?: string; amount_cents?: number } | null;
   if (!body?.kind || !KINDS.has(body.kind) || !body.amount_cents || body.amount_cents <= 0) {
     return NextResponse.json({ error: "Need a pay kind and amount." }, { status: 400 });
@@ -26,6 +24,8 @@ export async function payIntentRoute(req: Request) {
   if (!svc) return NextResponse.json({ error: "Pay is not configured." }, { status: 503 });
   const poolUrl = process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL ?? "";
   if (poolUrl && !poolUrlOk(poolUrl)) return NextResponse.json({ error: "Pay pool must use Supavisor 6543." }, { status: 503 });
+  const replay = await rememberIdempotency(key, "/pay", me.userId);
+  if (replay === "replay") return NextResponse.json({ ok: true, result: "replay" });
   const timeoutRule = await svc.from("commerce_rules").select("value_int").eq("rule_key", "public_rpc_timeout_ms").maybeSingle();
   const timeoutMs = publicReadTimeoutMs(timeoutRule.data?.value_int ?? null);
   const signal = AbortSignal.timeout(timeoutMs);

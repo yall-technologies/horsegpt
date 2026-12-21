@@ -35,7 +35,7 @@ export async function stripeConnectWebhookRoute(req: Request) {
 
   const dedupe = webhookDedupeKey("stripe", claimed.id);
   const existing = await svc.from("webhook_events").select("id, status").eq("event_id", claimed.id).maybeSingle();
-  if (existing.data?.status === "processed" || existing.data?.status === "dead") {
+  if (existing.data && existing.data.status !== "failed") {
     return NextResponse.json({ received: true, result: "duplicate" });
   }
   if (!existing.data) {
@@ -50,26 +50,33 @@ export async function stripeConnectWebhookRoute(req: Request) {
       if (raced.data?.status !== "failed") {
         return NextResponse.json({ received: true, result: "duplicate" });
       }
+    } else if (inserted.error) {
+      return NextResponse.json({ error: "failed" }, { status: 500 });
     }
   }
 
   try {
     const event = await stripe<StripeEvent>("GET", `/events/${claimed.id}`);
+    if (event.livemode && !allowLive) return NextResponse.json({ received: true, result: "refused_live" });
     const connect = isConnectEvent(event.type, event.account ?? claimed.account);
     if (event.type === "checkout.session.completed" || event.type === "invoice.paid") {
-      await svc.rpc("lane4_enqueue_outbox", {
+      const enq = await svc.rpc("lane4_enqueue_outbox", {
         p_kind: event.type === "invoice.paid" ? "subscription_renewed" : "sale_paid",
         p_dedupe: dedupe,
         p_payload: { stripe_id: event.id, connect },
       });
+      if (enq.error) throw new Error(enq.error.message);
     }
     if (event.type === "charge.refunded") {
-      await svc.rpc("lane4_enqueue_outbox", { p_kind: "refund", p_dedupe: `refund-${event.id}`, p_payload: { stripe_id: event.id } });
+      const enq = await svc.rpc("lane4_enqueue_outbox", { p_kind: "refund", p_dedupe: `refund-${event.id}`, p_payload: { stripe_id: event.id } });
+      if (enq.error) throw new Error(enq.error.message);
     }
     if (event.type === "charge.dispute.created") {
-      await svc.rpc("lane4_enqueue_outbox", { p_kind: "chargeback", p_dedupe: `cb-${event.id}`, p_payload: { stripe_id: event.id } });
+      const enq = await svc.rpc("lane4_enqueue_outbox", { p_kind: "chargeback", p_dedupe: `cb-${event.id}`, p_payload: { stripe_id: event.id } });
+      if (enq.error) throw new Error(enq.error.message);
     }
-    await svc.from("webhook_events").update({ status: "processed" }).eq("event_id", claimed.id);
+    const upd = await svc.from("webhook_events").update({ status: "processed" }).eq("event_id", claimed.id);
+    if (upd.error) throw new Error(upd.error.message);
     await rememberIdempotency(dedupe, "/api/webhooks/stripe", null);
     return NextResponse.json({ received: true, result: connect ? "connect" : "platform" });
   } catch (e) {
