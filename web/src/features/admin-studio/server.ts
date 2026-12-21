@@ -16,6 +16,7 @@ export { SpecialistsPage, specialistsMetadata } from "./components/specialists-p
 export { ToolsPage, toolsMetadata } from "./components/tools-page";
 export { ControlsPage, controlsMetadata } from "./components/controls-page";
 export { EveningPage, eveningMetadata } from "./components/evening-page";
+export { ViewAsPage, viewAsMetadata } from "./components/view-as-page";
 export { Lane5LinksPage, lane5LinksMetadata } from "./components/lane5-links-page";
 export { requireStudioAdmin, isStudioAdminNow } from "./server/require-studio-admin";
 export { isStudioRequest } from "./server/admin-host";
