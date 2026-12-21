@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getSwitches } from "@core/switches/get-switches";
 import { supabaseService } from "@core/supabase/service";
 import { chatRoute } from "@features/chat-ai/server";
-import { connectionJoin, meterOk, persistVerifiedFind, PUBLIC_CHAT_ROUTE } from "@features/open-ag";
+import { meterOk, PUBLIC_CHAT_ROUTE } from "@features/open-ag";
 
 const UNAUTH = 401;
 const RATE_LIMIT = 429;
@@ -20,8 +20,6 @@ export async function POST(req: Request) {
   if ((await getSwitches()).stopAi) {
     return NextResponse.json({ error: "HorseGPT's AI is paused right now. Your chats and records are still here." }, { status: UNAVAIL });
   }
-  connectionJoin("", []);
-  persistVerifiedFind(false, "");
   const raw = apiKeyOf(req);
   if (!raw) return NextResponse.json({ error: "API key required." }, { status: UNAUTH });
   const sb = supabaseService();
