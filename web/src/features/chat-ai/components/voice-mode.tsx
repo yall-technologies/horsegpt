@@ -17,7 +17,12 @@ function speechCtor(): (new () => Recognition) | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-export function VoiceModeBar({ onTranscript }: { onTranscript: (text: string) => void }) {
+function stopPlayback(setSpeaking: (v: boolean) => void) {
+  if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
+  setSpeaking(false);
+}
+
+export function VoiceModeBar({ onTranscript, reply }: { onTranscript: (text: string) => void; reply?: string }) {
   const [mode, setMode] = useState<VoiceMode>("push_to_talk");
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -26,8 +31,20 @@ export function VoiceModeBar({ onTranscript }: { onTranscript: (text: string) =>
   const recorder = useRef<MediaRecorder | null>(null);
   const bars = Array.from({ length: WAVEFORM_BARS }, (_, i) => i);
 
+  function playReply() {
+    if (!reply || typeof window === "undefined" || !window.speechSynthesis) {
+      setNote("Spoken replies are not available in this browser.");
+      return;
+    }
+    stopPlayback(setSpeaking);
+    const utter = new SpeechSynthesisUtterance(reply);
+    utter.onstart = () => setSpeaking(true);
+    utter.onend = () => setSpeaking(false);
+    window.speechSynthesis.speak(utter);
+  }
+
   async function capture() {
-    if (bargeIn(speaking, true)) setSpeaking(false);
+    if (bargeIn(speaking, true) || speaking) stopPlayback(setSpeaking);
     setListening(true);
     const Speech = speechCtor();
     if (Speech) {
@@ -56,13 +73,18 @@ export function VoiceModeBar({ onTranscript }: { onTranscript: (text: string) =>
       media.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
       media.onstop = () => {
         const blob = new Blob(chunks, { type: media.mimeType || "audio/webm" });
-        const clip = { id: String(Date.now()), bytes: blob.size, createdAt: Date.now() };
-        setQueue((q) => enqueueClip(q, clip));
-        void saveOfflineClip(clip);
+        const reader = new FileReader();
+        reader.onload = () => {
+          const audio = typeof reader.result === "string" ? reader.result : "";
+          const clip = { id: String(Date.now()), bytes: blob.size, createdAt: Date.now(), audio };
+          setQueue((q) => enqueueClip(q, clip));
+          void saveOfflineClip(clip);
+        };
+        reader.readAsDataURL(blob);
         stream.getTracks().forEach((t) => t.stop());
         setListening(false);
         if (!navigator.onLine) setNote("Offline: the clip is queued on this device.");
-        else onTranscript("Voice clip captured");
+        else setNote("Transcription is unavailable in this browser. Type the question instead.");
       };
       recorder.current = media;
       media.start();
@@ -81,8 +103,8 @@ export function VoiceModeBar({ onTranscript }: { onTranscript: (text: string) =>
         <Button type="button" size="sm" variant="gold" onClick={() => { void capture(); }}>
           {listening ? "Listening" : "Talk"}
         </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => { recorder.current?.stop(); setSpeaking(false); }}>
-          {speaking ? "Barge-in ready" : "AI speaking"}
+        <Button type="button" size="sm" variant="ghost" onClick={() => { if (speaking) stopPlayback(setSpeaking); else playReply(); }}>
+          {speaking ? "Stop speaking" : "Play reply"}
         </Button>
       </div>
       <div role="img" aria-label="Voice waveform" className="mt-2 flex h-8 items-end gap-1">

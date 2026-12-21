@@ -4,7 +4,9 @@ import { HORSE_HREF_PREFIX, HOT_PATH_BUDGET_MS } from "./lane5-limits.ts";
 
 export const NAVIGATE = "navigate" as const;
 const TEXT_MAX = 280;
+const CENTS = 100;
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i;
+const MONEY_RE = /\$?\s*(\d+)(?:\.(\d{1,2}))?/;
 
 export const hotPathSchemas = {
   open_screen: z.object({ href: z.string().min(1).max(TEXT_MAX) }),
@@ -43,20 +45,30 @@ function firstUuid(text: string): string | undefined {
   return text.match(UUID_RE)?.[0];
 }
 
+export function amountCents(utterance: string): number | null {
+  const match = utterance.match(MONEY_RE);
+  if (!match) return null;
+  const dollars = Number(match[1]);
+  const frac = (match[2] ?? "").padEnd(2, "0");
+  const cents = dollars * CENTS + Number(frac || "0");
+  return cents > 0 ? cents : null;
+}
+
 export function matchHotPath(utterance: string, horseId?: string): { key: HotPathKey; result: NavigateResult } | null {
   const started = Date.now();
   const text = utterance.toLowerCase();
   const id = horseId ?? firstUuid(utterance);
   const ids = utterance.match(new RegExp(UUID_RE, "gi")) ?? [];
+  const cents = amountCents(utterance);
   let hit: { key: HotPathKey; input: unknown } | null = null;
   if (text.includes("open ") && text.includes("/")) hit = { key: "open_screen", input: { href: utterance.slice(utterance.indexOf("/")).trim() } };
-  else if (id && (text.includes("status") || text.includes("horse") || text.includes("open"))) hit = { key: "check_horse_status", input: { horse_id: id } };
   else if (id && (text.includes("feed") || text.includes("care") || text.includes("log"))) hit = { key: "log_care_or_feed", input: { horse_id: id, note: utterance } };
   else if (text.includes("remind")) hit = { key: "add_reminder", input: { title: utterance } };
-  else if (text.includes("expense") || text.includes("split")) hit = { key: "add_expense_or_split", input: { amount_cents: 1, label: utterance } };
+  else if ((text.includes("expense") || text.includes("split")) && cents) hit = { key: "add_expense_or_split", input: { amount_cents: cents, label: utterance } };
   else if (ids.length >= 2 && (text.includes("enter") || text.includes("show"))) hit = { key: "draft_show_entry", input: { event_id: ids[0], horse_id: ids[1] } };
   else if (id && (text.includes("share") || text.includes("invite"))) hit = { key: "share_record_or_invite", input: { record_id: id } };
   else if (id && (text.includes("search") || text.includes("graph"))) hit = { key: "search_graph", input: { start_uuid: id } };
+  else if (id && (text.includes("status") || text.includes("horse") || text.includes("open"))) hit = { key: "check_horse_status", input: { horse_id: id } };
   if (!hit) return null;
   const result = runHotPath(hit.key, hit.input);
   if (result.type !== NAVIGATE) return null;

@@ -19,7 +19,8 @@ export async function ControlsPage({ q }: { q?: string }) {
       {controls.rows.length === 0 ? <EmptyState icon="clock" title="No controls match" body="Clear the search or run the Lane 5 change file." />
         : controls.rows.map((c) => (
           <section key={c.control_key} className="mb-3 rounded-[12px] border border-line p-4">
-            <p className="font-semibold">{c.control_key} · {c.group_key} · {c.enabled ? "On" : "Off"}</p>
+            <p className="font-semibold">{c.label}</p>
+            <p className="text-[14px] text-muted">{c.control_key} · {c.group_key} · {c.enabled ? "On" : "Off"}</p>
             <StudioReasonForm action={saveControlAction} hidden={{ key: c.control_key, enabled: c.enabled ? "false" : "true" }}
               submit={c.enabled ? "Turn off" : "Turn on"}>
               <label className="grid gap-1">Value<input className="input min-h-12" name="value" defaultValue={c.value_text} /></label>

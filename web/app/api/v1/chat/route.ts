@@ -18,7 +18,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "HorseGPT's AI is paused right now. Your chats and records are still here." }, { status: 503 });
   }
   void PUBLIC_CHAT_ROUTE;
-  meterOk(0, 1, true);
   connectionJoin("", []);
   persistVerifiedFind(false, "");
   const raw = apiKeyOf(req);
@@ -30,8 +29,13 @@ export async function POST(req: Request) {
   if (!key?.enabled) return NextResponse.json({ error: "API key is missing or invalid." }, { status: UNAUTH });
   const { data: capRow } = await sb.from("ai_runtime_settings").select("value_int").eq("key", "public_api_daily_cap").maybeSingle();
   const cap = typeof capRow?.value_int === "number" ? capRow.value_int : 0;
-  if (cap > 0 && key.daily_used >= cap) return NextResponse.json({ error: "Daily API cap reached." }, { status: 429 });
-  await sb.from("public_api_keys").update({ daily_used: key.daily_used + 1 }).eq("id", key.id);
-  await sb.from("public_api_meter").insert({ key_id: key.id, owner_user_id: key.owner_user_id, route: "/v1/chat" });
-  return chatRoute(req);
+  if (!meterOk(key.daily_used, cap > 0 ? cap : key.daily_used + 1, true)) {
+    return NextResponse.json({ error: "Daily API cap reached." }, { status: 429 });
+  }
+  const reply = await chatRoute(req, { userId: key.owner_user_id });
+  if (reply.ok) {
+    await sb.from("public_api_keys").update({ daily_used: key.daily_used + 1 }).eq("id", key.id);
+    await sb.from("public_api_meter").insert({ key_id: key.id, owner_user_id: key.owner_user_id, route: "/v1/chat" });
+  }
+  return reply;
 }

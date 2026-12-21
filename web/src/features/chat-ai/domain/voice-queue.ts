@@ -1,6 +1,6 @@
 import { VOICE_QUEUE_MAX } from "./lane5-limits";
 
-export type VoiceClip = { id: string; bytes: number; createdAt: number };
+export type VoiceClip = { id: string; bytes: number; createdAt: number; audio?: string };
 
 export type VoiceMode = "push_to_talk" | "hands_free";
 

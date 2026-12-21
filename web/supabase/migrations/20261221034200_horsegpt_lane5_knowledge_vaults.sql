@@ -190,8 +190,9 @@ create policy knowledge_watch_jobs_read on horsegpt.knowledge_watch_jobs
 revoke all on horsegpt.knowledge_watch_jobs from public, anon, authenticated;
 grant select on horsegpt.knowledge_watch_jobs to authenticated;
 
+drop function if exists horsegpt.search_knowledge_chunks(uuid, text, integer);
 create or replace function horsegpt.search_knowledge_chunks(
-  p_notebook uuid, p_query text, p_limit integer
+  p_notebook uuid, p_query text, p_limit integer, p_query_embedding real[] default null
 ) returns table (
   chunk_id uuid, rule_code text, section_title text, page_no integer,
   precedence_rank integer, citation text, body text, score numeric
@@ -242,6 +243,10 @@ begin
            select 1 from horsegpt.business_team_roles r
             where r.business_id = n.tenant_uuid and r.user_id = (select auth.uid()) and r.status = 'active'
          )
+         or exists (
+           select 1 from horsegpt.org_members m
+            where m.profile_id = n.tenant_uuid and m.user_id = (select auth.uid()) and m.status = 'active'
+         )
        )
   ),
   pool as (
@@ -250,24 +255,24 @@ begin
     select * from linked
   ),
   sparse as (
-    select a.id, row_number() over (order by ts_rank(coalesce(a.tsv, to_tsvector('english', a.body)), plainto_tsquery('english', p_query)) desc) as rnk
+    select a.id, row_number() over (
+      order by ts_rank(coalesce(a.tsv, to_tsvector('english', a.body)), plainto_tsquery('english', p_query)) desc,
+               extensions.similarity(a.body, p_query) desc
+    ) as rnk
       from pool a
      where coalesce(a.tsv, to_tsvector('english', a.body)) @@ plainto_tsquery('english', p_query)
-        or a.body ilike '%' || p_query || '%'
+        or extensions.similarity(a.body, p_query) > 0
   ),
   dense as (
     select a.id, row_number() over (
-      order by
-        case
-          when a.embedding is null then 1
-          else (
-            select coalesce(sum(x * x), 0)
-              from unnest(a.embedding) as x
-          )
-        end desc,
-        a.precedence_rank asc
+      order by (
+        select coalesce(sum(e.x * q.x), 0)
+          from unnest(a.embedding) with ordinality as e(x, i)
+          join unnest(p_query_embedding) with ordinality as q(x, i) on q.i = e.i
+      ) desc
     ) as rnk
       from pool a
+     where p_query_embedding is not null and a.embedding is not null
   )
   select a.id, a.rule_code, a.section_title, a.page_no, a.precedence_rank,
          ('[' || coalesce(a.org_label, 'Org') || ' · ' || coalesce(a.rule_code, 'Rule') || ' · Page '
@@ -277,9 +282,10 @@ begin
     from pool a
     left join sparse s on s.id = a.id
     left join dense d on d.id = a.id
+   where s.id is not null or d.id is not null
    order by a.precedence_rank asc, score desc
    limit v_limit;
 end $$;
 
-revoke all on function horsegpt.search_knowledge_chunks(uuid, text, integer) from public, anon;
-grant execute on function horsegpt.search_knowledge_chunks(uuid, text, integer) to authenticated;
+revoke all on function horsegpt.search_knowledge_chunks(uuid, text, integer, real[]) from public, anon;
+grant execute on function horsegpt.search_knowledge_chunks(uuid, text, integer, real[]) to authenticated;

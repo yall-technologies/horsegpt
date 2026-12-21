@@ -1,4 +1,6 @@
 import { chatRoute } from "@features/chat-ai/server";
 
 export const maxDuration = 120;
-export const POST = chatRoute;
+export async function POST(req: Request) {
+  return chatRoute(req);
+}

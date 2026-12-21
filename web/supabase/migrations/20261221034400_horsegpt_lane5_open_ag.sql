@@ -123,3 +123,65 @@ grant select on horsegpt.public_api_meter to authenticated;
 grant select, update on horsegpt.public_api_keys to service_role;
 grant select, insert on horsegpt.public_api_meter to service_role;
 grant select on horsegpt.ai_runtime_settings to service_role;
+
+create or replace function horsegpt.api_as_owner(p_owner uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform set_config('request.jwt.claim.sub', p_owner::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', p_owner::text, 'role', 'authenticated')::text, true);
+end $$;
+
+create or replace function horsegpt.api_chat_quota(p_owner uuid)
+returns text language plpgsql security definer set search_path = '' as $$
+begin
+  perform horsegpt.api_as_owner(p_owner);
+  return horsegpt.chat_quota();
+end $$;
+
+create or replace function horsegpt.api_chat_new(p_owner uuid, p_title text)
+returns uuid language plpgsql security definer set search_path = '' as $$
+begin
+  perform horsegpt.api_as_owner(p_owner);
+  return horsegpt.chat_new(p_title);
+end $$;
+
+create or replace function horsegpt.api_chat_messages(p_owner uuid, p_conversation uuid)
+returns table (
+  id uuid, role text, content text, citations jsonb, actions jsonb, created_at timestamptz, model text, job text, status text,
+  followups jsonb, attachments uuid[], data_as_of date, language text, sources_used text[], author_name text
+) language plpgsql security definer set search_path = '' as $$
+begin
+  perform horsegpt.api_as_owner(p_owner);
+  return query select * from horsegpt.chat_messages(p_conversation);
+end $$;
+
+create or replace function horsegpt.api_chat_add_message(
+  p_owner uuid, p_conversation uuid, p_role text, p_content text, p_citations jsonb, p_actions jsonb, p_model text
+) returns uuid language plpgsql security definer set search_path = '' as $$
+begin
+  perform horsegpt.api_as_owner(p_owner);
+  return horsegpt.chat_add_message(p_conversation, p_role, p_content, p_citations, p_actions, p_model);
+end $$;
+
+create or replace function horsegpt.api_chat_stop_clear(p_owner uuid, p_conversation uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform horsegpt.api_as_owner(p_owner);
+  perform horsegpt.chat_stop_clear(p_conversation);
+end $$;
+
+create or replace function horsegpt.api_chat_stop_check(p_owner uuid, p_conversation uuid)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  perform horsegpt.api_as_owner(p_owner);
+  return horsegpt.chat_stop_check(p_conversation);
+end $$;
+
+revoke all on function horsegpt.api_as_owner(uuid) from public, anon, authenticated;
+grant execute on function horsegpt.api_chat_quota(uuid) to service_role;
+grant execute on function horsegpt.api_chat_new(uuid, text) to service_role;
+grant execute on function horsegpt.api_chat_messages(uuid, uuid) to service_role;
+grant execute on function horsegpt.api_chat_add_message(uuid, uuid, text, text, jsonb, jsonb, text) to service_role;
+grant execute on function horsegpt.api_chat_stop_clear(uuid, uuid) to service_role;
+grant execute on function horsegpt.api_chat_stop_check(uuid, uuid) to service_role;

@@ -7087,6 +7087,127 @@
     "type": "uuid"
    }
   ],
+  "api_as_owner": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "api_chat_add_message": [
+   {
+    "args": [
+     "p_owner",
+     "p_conversation",
+     "p_role",
+     "p_content",
+     "p_citations",
+     "p_actions",
+     "p_model"
+    ],
+    "required": [
+     "p_owner",
+     "p_conversation",
+     "p_role",
+     "p_content",
+     "p_citations",
+     "p_actions",
+     "p_model"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "api_chat_messages": [
+   {
+    "args": [
+     "p_owner",
+     "p_conversation"
+    ],
+    "required": [
+     "p_owner",
+     "p_conversation"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "role",
+     "content",
+     "citations",
+     "actions",
+     "created_at",
+     "model",
+     "job",
+     "status",
+     "followups",
+     "attachments",
+     "data_as_of",
+     "language",
+     "sources_used",
+     "author_name"
+    ]
+   }
+  ],
+  "api_chat_new": [
+   {
+    "args": [
+     "p_owner",
+     "p_title"
+    ],
+    "required": [
+     "p_owner",
+     "p_title"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "api_chat_quota": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "api_chat_stop_check": [
+   {
+    "args": [
+     "p_owner",
+     "p_conversation"
+    ],
+    "required": [
+     "p_owner",
+     "p_conversation"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "api_chat_stop_clear": [
+   {
+    "args": [
+     "p_owner",
+     "p_conversation"
+    ],
+    "required": [
+     "p_owner",
+     "p_conversation"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "app_run_request_verify": [
    {
     "args": [
@@ -17603,7 +17724,8 @@
     "args": [
      "p_notebook",
      "p_query",
-     "p_limit"
+     "p_limit",
+     "p_query_embedding"
     ],
     "required": [
      "p_notebook",
