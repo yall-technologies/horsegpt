@@ -6,7 +6,7 @@ export const manifest = {
   name: "StableBook",
   status: "rebuilt",
   owns: ["stablebook_profiles", "stablebook_owner_history", "stablebook_share_rows", "stablebook_dna_prices", "stablebook_dna_orders", "stablebook_record_owner", "stablebook_keep_barn_name", "stablebook_owner_claim_token"],
-  reads: ["animals", "animal_ancestor_set", "ancestor_stubs", "horse_ownership_shares", "owner_of_record", "lane3_hydrate_on_claim", "graph_upsert_temporal_edge", "things", "graph_edges"],
+  reads: ["animals", "animal_ancestor_set", "ancestor_stubs", "horse_ownership_shares", "owner_of_record", "paper_field_maps", "lane3_hydrate_on_claim", "graph_upsert_temporal_edge", "things", "graph_edges"],
   routes: ["/horses"],
   aiTools: [{ name: "graph_read", risk: "read" }, { name: "graph_safe_write", risk: "safe_write" }],
   switches: [],
