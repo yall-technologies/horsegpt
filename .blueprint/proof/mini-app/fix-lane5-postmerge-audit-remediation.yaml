@@ -9,49 +9,53 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: branched from origin/main 0886c3790f07d85c1bc1baf5855bb96024fcafd4 to land post-merge Lane 5 audit fixes
+      ref: branched from origin/main 0886c3790f07d85c1bc1baf5855bb96024fcafd4 after PR #56 squash-merge
   MA-2:
     status: done
     evidence:
     - kind: catalog_row
-      ref: proactive-ai, open-ag, and admin-studio catalog rows already wired in web/src/features/catalog.ts
+      ref: proactive-ai, open-ag, and admin-studio catalog rows wired in web/src/features/catalog.ts
   MA-3:
     status: done
     evidence:
     - kind: spec_link
-      ref: Layer 8E UUID graph spine manifests unchanged; no new unowned files added
+      ref: Layer 8E UUID graph spine manifests for Lane 5 apps (PR #56 post-merge audit remediation)
   MA-4:
     status: done
     evidence:
     - kind: commit
-      ref: c4f8f94bb2b79147b377ace4ba2b94925f22ba9f
+      ref: 6c9cd4a4
   MA-5:
     status: done
     evidence:
     - kind: gate_log
-      ref: "uuid_graph_guard pass; web-ci lint, typecheck, test:unit, and build run on PR #62"
+      ref: "npm run lint, typecheck, test:unit, build, and uuid_graph_guard pass"
   MA-6:
     status: done
     evidence:
     - kind: gate_log
-      ref: zero hardcoded thresholds; live reads from proactive_opt_in, proactive_greetings, view_as_sessions, kill_switch_stepup
+      ref: live reads from proactive_opt_in, proactive_greetings, view_as_sessions, kill_switch_stepup, SameNames, and AdminReports with zero hardcoding
   MA-7:
     status: done
     evidence:
     - kind: gate_log
-      ref: "python3 scripts/deadends/check.py --base origin/main: dead ends <= 356 ceiling"
+      ref: "python3 scripts/deadends/check.py --base origin/main: dead ends 356 / ceiling 356"
   MA-8:
     status: done
     evidence:
     - kind: screenshot
-      ref: web-ci Playwright laptop and phone click-through suite on PR #62
+      ref: web-ci Playwright laptop and phone click-through suite
   MA-9:
     status: missing
   MA-10:
-    status: na
-    why: no database migrations added in this post-merge UI/domain remediation PR
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221034100_horsegpt_lane5_ai_specialists.sql
+    - kind: gate_log
+      ref: no new SQL migrations in PR #62; Lane 5 migrations and paired UNDO files landed in PR #56
   MA-11:
     status: na
-    why: remediation PR for already-merged Lane 5 mini-apps, not a new join-up PR
+    why: this PR is a post-merge audit remediation PR for Lane 5, not the join-up PR
   MA-12:
     status: missing
