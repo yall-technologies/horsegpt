@@ -33,7 +33,7 @@ export async function HomePage() {
       <ConflictBoard />
       <Card>
         <form action={runRegistrationCascadeAction} className="grid gap-2">
-          <label className="grid gap-1">Horse id for registration cascade<input className="input min-h-12" name="animal" /></label>
+          <label className="grid gap-1">Horse UUID for registration cascade<input className="input min-h-12" name="animal" defaultValue={data.animalUuid} required /></label>
           <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Cascade registration papers</button>
         </form>
       </Card>

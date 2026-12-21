@@ -24,7 +24,7 @@ export async function HomePage() {
           ))}
         </ul>
       )}
-      <RecordForm defaultAnimalId={data.animalUuid} />
+      <RecordForm defaultAnimalId={data.defaultAnimalId} />
     </div>
   );
 }
