@@ -9,6 +9,7 @@ export async function saveRecordAction(form: FormData) {
   const title = String(form.get("title") ?? "").trim();
   if (!barn_label || !title) return;
   const sb = await supabaseServer();
-  await sb.from("barnboss_chores").insert({ owner_id: me.userId, barn_label, title });
+  const { error } = await sb.from("barnboss_chores").insert({ owner_id: me.userId, barn_label, title });
+  if (error) return;
   revalidatePath("/barn/board");
 }

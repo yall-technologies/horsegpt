@@ -10,7 +10,8 @@ export async function saveRecordAction(form: FormData) {
   const brand_label = String(form.get("brand_label") ?? "").trim();
   const rawAnimal = String(form.get("animal_id") ?? "").trim();
   if (!brand_label) return;
-  const animal_id = UUID_RE.test(rawAnimal) ? rawAnimal : null;
+  if (rawAnimal && (!UUID_RE.test(rawAnimal) || rawAnimal === me.userId)) return;
+  const animal_id = rawAnimal || null;
   const sb = await supabaseServer();
   const { error } = await sb.from("brandbook_marks").insert({ owner_id: me.userId, brand_label, animal_id });
   if (error) return;

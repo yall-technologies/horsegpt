@@ -8,7 +8,7 @@ export async function runBrandCascadeAction(form: FormData) {
   const me = await getMe();
   if (!me) return;
   const animal = String(form.get("animal") ?? "").trim();
-  if (!UUID_RE.test(animal)) return;
+  if (!UUID_RE.test(animal) || animal === me.userId) return;
   const sb = await supabaseServer();
   const { error } = await sb.rpc("lane3_brand_cascade", { p_animal: animal });
   if (error) return;

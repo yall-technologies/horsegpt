@@ -9,7 +9,7 @@ export async function saveRecordAction(form: FormData) {
   if (!me) return;
   const animal_id = String(form.get("animal_id") ?? "").trim();
   const pet_kind = String(form.get("pet_kind") ?? "").trim();
-  if (!pet_kind || !UUID_RE.test(animal_id)) return;
+  if (!pet_kind || !UUID_RE.test(animal_id) || animal_id === me.userId) return;
   const sb = await supabaseServer();
   const { error } = await sb.from("barnpets_animals").insert({ owner_id: me.userId, animal_id, pet_kind });
   if (error) return;
