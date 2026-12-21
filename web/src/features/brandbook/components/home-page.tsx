@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Card, EmptyState, EntityShell, PageHeader } from "@core/ui";
 import { loadHome } from "../services/load-home";
-import { ICON } from "../config/limits";
 
 export const homeMetadata: Metadata = { title: "BrandBook" };
 
@@ -22,7 +21,6 @@ export async function HomePage() {
         </ul>
       )}
       
-      <p className="sr-only">Icon size {ICON.mark}</p>
     </div>
   );
 }

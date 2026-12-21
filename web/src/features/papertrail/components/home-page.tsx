@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Card, EmptyState, EntityShell, PageHeader } from "@core/ui";
 import { loadHome } from "../services/load-home";
-import { ICON } from "../config/limits";
 import { PapersTools } from "./papers-tools";
+import { PaperWorkbench } from "./paper-workbench";
 
 export const homeMetadata: Metadata = { title: "PaperTrail" };
 
@@ -23,7 +23,7 @@ export async function HomePage() {
         </ul>
       )}
       <PapersTools />
-      <p className="sr-only">Icon size {ICON.mark}</p>
+      <PaperWorkbench />
     </div>
   );
 }

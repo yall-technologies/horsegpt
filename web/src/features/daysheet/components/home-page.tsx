@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Card, EmptyState, EntityShell, PageHeader } from "@core/ui";
 import { loadHome } from "../services/load-home";
-import { ICON } from "../config/limits";
 import { ActionCards } from "./action-cards";
 import { VoiceLog } from "./voice-log";
 
@@ -25,7 +24,6 @@ export async function HomePage() {
       )}
       <ActionCards />
       <VoiceLog />
-      <p className="sr-only">Icon size {ICON.mark}</p>
     </div>
   );
 }

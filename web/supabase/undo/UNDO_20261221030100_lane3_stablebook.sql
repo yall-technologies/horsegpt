@@ -6,6 +6,7 @@ drop table if exists horsegpt.stablebook_dna_prices;
 drop table if exists horsegpt.stablebook_share_rows;
 drop table if exists horsegpt.stablebook_owner_history;
 drop table if exists horsegpt.stablebook_profiles;
+revoke select (claim_status, claim_token) on horsegpt.animals from authenticated, anon;
 alter table horsegpt.animals drop column if exists claim_token;
 alter table horsegpt.animals drop column if exists registry_locked;
 alter table horsegpt.animals drop column if exists current_owner;

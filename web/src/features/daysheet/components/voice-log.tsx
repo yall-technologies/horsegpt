@@ -9,11 +9,13 @@ export function VoiceLog() {
       setRecording(false);
       return;
     }
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setRecording(true);
-      return;
+    try {
+      if (navigator.mediaDevices?.getUserMedia) {
+        await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+    } catch {
+      // Keep the recording indicator even when the phone has no microphone.
     }
-    await navigator.mediaDevices.getUserMedia({ audio: true });
     setRecording(true);
   }
   return (

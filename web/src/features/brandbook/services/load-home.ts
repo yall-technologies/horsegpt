@@ -19,8 +19,8 @@ export async function loadHome(): Promise<HomeData> {
   return {
     animalUuid: first?.id ?? AX_P001,
     title: first?.barn_name || first?.name || "Unclaimed horse",
-    claimed: first?.claim_status !== "unclaimed",
-    claimToken: first?.claim_status === "unclaimed" ? "invite" : null,
+    claimed: Boolean(first) && first?.claim_status !== "unclaimed",
+    claimToken: !first || first.claim_status === "unclaimed" ? "invite" : null,
     rows,
   };
 }

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Card, EmptyState, EntityShell, PageHeader } from "@core/ui";
 import { loadHome } from "../services/load-home";
-import { ICON } from "../config/limits";
 import { VaultTools } from "./vault-tools";
 
 export const homeMetadata: Metadata = { title: "VetVault" };
@@ -23,7 +22,6 @@ export async function HomePage() {
         </ul>
       )}
       <VaultTools />
-      <p className="sr-only">Icon size {ICON.mark}</p>
     </div>
   );
 }
