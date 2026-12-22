@@ -1,16 +1,17 @@
-name: "20261221_lane2"
+bundle: 20261221_lane2
+branch: cursor/lane2-saddlebook-showday-551c
 after_live_entry: "20261221041200"
 why: "Lane 2 — ShowDay, ShowOffice, StatBook, and sport/pro apps (6 additive migrations)"
 files:
-  - file: "20261221050100_horsegpt_lane2_showday.sql"
-    undo: "UNDO_20261221050100_horsegpt_lane2_showday.sql"
-  - file: "20261221050200_horsegpt_lane2_showoffice.sql"
-    undo: "UNDO_20261221050200_horsegpt_lane2_showoffice.sql"
-  - file: "20261221050300_horsegpt_lane2_statbook.sql"
-    undo: "UNDO_20261221050300_horsegpt_lane2_statbook.sql"
-  - file: "20261221050400_horsegpt_lane2_sport_pro.sql"
-    undo: "UNDO_20261221050400_horsegpt_lane2_sport_pro.sql"
-  - file: "20261221050500_horsegpt_lane2_matching.sql"
-    undo: "UNDO_20261221050500_horsegpt_lane2_matching.sql"
-  - file: "20261221050600_horsegpt_lane2_graph_rpcs.sql"
-    undo: "UNDO_20261221050600_horsegpt_lane2_graph_rpcs.sql"
+  - file: 20261221050100_horsegpt_lane2_showday.sql
+    undo: UNDO_20261221050100_horsegpt_lane2_showday.sql
+  - file: 20261221050200_horsegpt_lane2_showoffice.sql
+    undo: UNDO_20261221050200_horsegpt_lane2_showoffice.sql
+  - file: 20261221050300_horsegpt_lane2_statbook.sql
+    undo: UNDO_20261221050300_horsegpt_lane2_statbook.sql
+  - file: 20261221050400_horsegpt_lane2_sport_pro.sql
+    undo: UNDO_20261221050400_horsegpt_lane2_sport_pro.sql
+  - file: 20261221050500_horsegpt_lane2_matching.sql
+    undo: UNDO_20261221050500_horsegpt_lane2_matching.sql
+  - file: 20261221050600_horsegpt_lane2_graph_rpcs.sql
+    undo: UNDO_20261221050600_horsegpt_lane2_graph_rpcs.sql
