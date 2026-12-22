@@ -11,12 +11,11 @@ export async function HomePage() {
   const data = await loadHome();
   return (
     <div className="mx-auto grid max-w-3xl gap-4 bg-main text-ink">
-      <PageHeader title="BrandBook" sub="BrandBook reads its own records and the shared horse graph." />
+      <PageHeader title="BrandBook" sub="Registered brands, inspections, and herd identification marks." />
       {data.animalUuid ? (
         <EntityShell entityType="identity_genetic_record" entityUuid={data.animalUuid} title={data.title} role="Producer"
           claimed={data.claimed} claimToken={data.claimToken} />
       ) : null}
-      <Card>Graph edges on file: {data.edges}</Card>
       {data.error ? (
         <ErrorState title="Could not load BrandBook" body={data.error} />
       ) : data.rows.length === 0 ? (
@@ -30,9 +29,9 @@ export async function HomePage() {
       )}
       <Card>Brand inspection cascade: {brandCascadeTargets().join(", ")}</Card>
       <Card>
-        <CascadeForm defaultAnimalId={data.defaultAnimalId} />
+        <CascadeForm defaultAnimalId={data.defaultAnimalId} horses={data.horses} />
       </Card>
-      <RecordForm defaultAnimalId={data.defaultAnimalId} />
+      <RecordForm defaultAnimalId={data.defaultAnimalId} horses={data.horses} />
     </div>
   );
 }

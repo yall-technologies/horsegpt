@@ -1,0 +1,57 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: fix/p0-codebase-audit-slop-and-api
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: branched cleanly off origin/main b9b8b0f20434d6c8b9656903138d7e4f60b60a53
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: existing catalog.ts entries for plans-billing, barnledger, and all 17 Lane 3 mini-apps unchanged
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: PR 025 P0 codebase audit fixes closing S-8-10-01 (/api/v1/chat PUBLIC_API), S-8-10-02 (/pay USD input + Yalls Cash naming #NAME-1), and S-8-10-03 (Lane 3 telemetry slop + Horse/Stallion pickers)
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: fix/p0-codebase-audit-slop-and-api
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: all 38 modified/added files verified <= 300 lines, zero bare magic numbers in web/src/, and clean esbuild TSX parse
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: zero hardcoded limits or settings added; existing LIST.rows and DB-driven wallet flags preserved
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: /api/v1/chat unblocked for Bearer/x-api-key callers; /pay checkout redirect and action state wired; all 8 Lane 3 forms bound to live animals picker with empty-barn fallback
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: 17 Lane 3 home pages stripped of Graph edges on file telemetry card and slop subtitles; /wallet and BarnLedger renamed to Yalls Cash
+  MA-9:
+    status: missing
+  MA-10:
+    status: na
+    why: the PR has no database change file
+  MA-11:
+    status: na
+    why: single-focus P0 codebase audit fix PR off main
+  MA-12:
+    status: missing

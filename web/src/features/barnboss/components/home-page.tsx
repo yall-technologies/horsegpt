@@ -10,12 +10,11 @@ export async function HomePage() {
   const data = await loadHome();
   return (
     <div className="mx-auto grid max-w-3xl gap-4 bg-main text-ink">
-      <PageHeader title="BarnBoss" sub="BarnBoss reads its own records and the shared horse graph." />
+      <PageHeader title="BarnBoss" sub="Barn board, stalls, care tasks, and daily facility notes." />
       {data.animalUuid ? (
         <EntityShell entityType="animal" entityUuid={data.animalUuid} title={data.title} role="Horse"
           claimed={data.claimed} claimToken={data.claimToken} />
       ) : null}
-      <Card>Graph edges on file: {data.edges}</Card>
       {data.error ? (
         <ErrorState title="Could not load BarnBoss" body={data.error} />
       ) : data.rows.length === 0 ? (

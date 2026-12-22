@@ -9,12 +9,11 @@ export async function HomePage() {
   const data = await loadHome();
   return (
     <div className="mx-auto grid max-w-3xl gap-4 bg-main text-ink">
-      <PageHeader title="RanchWatch" sub="RanchWatch reads its own records and the shared horse graph." />
+      <PageHeader title="RanchWatch" sub="Gate sensors, cameras, water troughs, and ranch alerts." />
       {data.animalUuid ? (
         <EntityShell entityType="device_sensor" entityUuid={data.animalUuid} title={data.title} role="Producer"
           claimed={data.claimed} claimToken={data.claimToken} />
       ) : null}
-      <Card>Graph edges on file: {data.edges}</Card>
       {data.error ? (
         <ErrorState title="Could not load RanchWatch" body={data.error} />
       ) : data.rows.length === 0 ? (

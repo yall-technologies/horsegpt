@@ -3,8 +3,10 @@ import { getMe, supabaseServer } from "@core/supabase/server";
 import { LIST } from "../config/limits";
 
 export type HomeRow = { id: string; label: string };
+export type HorseOption = { id: string; label: string };
 export type HomeData = {
   animalUuid: string;
+  horses: HorseOption[];
   title: string;
   claimed: boolean;
   claimToken: string | null;
@@ -17,6 +19,7 @@ export async function loadHome(): Promise<HomeData> {
   const me = await getMe();
   const empty: HomeData = {
     animalUuid: "",
+    horses: [],
     title: "Nothing filed yet",
     claimed: false,
     claimToken: null,
@@ -32,7 +35,12 @@ export async function loadHome(): Promise<HomeData> {
     sb.from("graph_edges").select("edge_uuid").limit(LIST.rows),
   ]);
   const readError = animals.error?.message || rows.error?.message || edges.error?.message || null;
-  const firstHorse = ((animals.data ?? []) as { id: string; name: string; barn_name: string | null; claim_status?: string }[])[0];
+  const animalRows = (animals.data ?? []) as { id: string; name: string | null; barn_name: string | null; claim_status?: string }[];
+  const horses: HorseOption[] = animalRows.map((h) => ({
+    id: h.id,
+    label: h.barn_name && h.name && h.barn_name !== h.name ? `${h.barn_name} (${h.name})` : h.barn_name || h.name || "Unnamed horse",
+  }));
+  const firstHorse = animalRows[0];
   const list = ((rows.data ?? []) as Record<string, string | number | null>[]).map((r) => ({
     id: String(r.id),
     label: [r.tank_label, r.straw_count].filter((v) => v !== null && v !== undefined && v !== "").join(" · "),
@@ -40,6 +48,7 @@ export async function loadHome(): Promise<HomeData> {
   const entityId = firstHorse?.id ?? "";
   return {
     animalUuid: entityId,
+    horses,
     title: firstHorse?.barn_name || firstHorse?.name || list[0]?.label || "Nothing filed yet",
     claimed: Boolean(firstHorse) && firstHorse?.claim_status !== "unclaimed",
     claimToken: null,

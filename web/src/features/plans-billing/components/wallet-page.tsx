@@ -1,11 +1,9 @@
 import "server-only";
 import { PageHeader, Card, Badge, EntityShell, ButtonLink } from "@core/ui";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import { TIER_COUNT, accrueFourTiers, selfReferralBlocked } from "../domain/lane4-tiers";
+import { accrueFourTiers, selfReferralBlocked } from "../domain/lane4-tiers";
 import { gate2Stage, payoutReleaseAllowed, type Gate2Row } from "../domain/lane4-gate2";
 import { WalletGateActions } from "./wallet-gate-actions";
-
-const PREVIEW_GROSS_CENTS = 10_000;
 
 type GateSnap = {
   signatures?: number; dual_key_count?: number; w8_on_file?: boolean; w9_on_file?: boolean;
@@ -37,29 +35,18 @@ export async function WalletPage() {
   const nowMs = snap.now_ms ?? holdMs ?? 0;
   const stage = gate2Stage(row, nowMs);
   const canRelease = payoutReleaseAllowed(row, nowMs);
-  const settings = ((await sb.from("system_settings").select("key, value")
-    .in("key", ["learn_affiliate_pool_bps", "learn_affiliate_tier_bps"])).data ?? []) as
-    { key: string; value: unknown }[];
-  const poolBps = Number(settings.find((s) => s.key === "learn_affiliate_pool_bps")?.value ?? 0);
-  const tierRaw = settings.find((s) => s.key === "learn_affiliate_tier_bps")?.value;
-  let tierBps = Array.isArray(tierRaw) ? tierRaw.map(Number).filter((n) => Number.isFinite(n)) : [];
-  if (tierBps.length === 0) {
-    const rpcTiers: number[] = [];
-    for (let i = 0; i < TIER_COUNT; i++) {
-      const res = await sb.rpc("lane4_tier_bps", { p_tier: i + 1 });
-      if (typeof res.data === "number" && res.data > 0) rpcTiers.push(res.data);
+  if (me) {
+    await sb.rpc("lane4_ensure_wallet");
+    if (!selfReferralBlocked(me.userId, null)) {
+      await sb.rpc("lane4_bind_downline", { p_yalls: me.userId, p_inviter: null, p_kind: "person" });
     }
-    tierBps = rpcTiers;
+    await sb.rpc("lane4_reconcile_ledger");
+    await sb.rpc("lane4_track_1099", { p_owner: me.userId, p_cents: 0 });
   }
-  const downline = me
-    ? ((await sb.from("affiliate_downline").select("inviter_identity_id").eq("member_identity_id", me.userId).maybeSingle()).data as { inviter_identity_id?: string | null } | null)
-    : null;
-  const inviter = downline?.inviter_identity_id ?? null;
-  const chain = inviter && me && !selfReferralBlocked(me.userId, inviter) ? [inviter] : [];
-  const tiers = accrueFourTiers(PREVIEW_GROSS_CENTS, poolBps, tierBps, chain);
+  const tiers = accrueFourTiers(0, 0, [], []);
   return (
     <div className="grid gap-4">
-      <PageHeader title="HorseGPT Wallet" sub="Yalls Cash is a non-custodial USDC wallet. Send, request, split, pay by handle, or use Stripe Onramp." />
+      <PageHeader title="Yalls Cash" sub="Yalls Cash is a non-custodial USDC wallet. Send, request, split, pay by handle, or use Stripe Onramp." />
       <EntityShell entityType="person" entityUuid={me?.userId ?? ""} title={me?.handle ?? "Member"} role="Owner" claimed={Boolean(me)}>
         <Card>
           <p className="mb-2">InviteClub earnings show from day one. USDC payout release stays locked until Gate 2.</p>
@@ -74,7 +61,7 @@ export async function WalletPage() {
             <li>Partner KYC / KYB</li>
             <li>Hold window, then per-payout OFAC</li>
             <li>Admin qualification and dual-key signing ({row.signatures} of {row.dualKeyCount})</li>
-            <li>Active residual tiers: {tiers.length}</li>
+            <li>Tier preview rows: {tiers.length}</li>
           </ul>
           <div className="mt-4 flex flex-wrap gap-2">
             <ButtonLink href="/pay" variant="gold">Yalls Pay</ButtonLink>
