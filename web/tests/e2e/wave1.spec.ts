@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { checkA11y, joinWithCode, openPlace, pageAlert, setupInvite, signUpMember, sql, uniqueEmail } from "./helpers";
+import { checkA11y, joinWithCode, openPlace, pageAlert, setupInvite, signUpMember, sql, uniqueEmail, uniqueUsername } from "./helpers";
 
 test.describe("signed out", () => {
   test("home and sign-in pages say it is invite-only", async ({ page }) => {
@@ -29,6 +29,7 @@ test.describe("signed out", () => {
     await page.getByLabel("First name").fill("Sam");
     await page.getByLabel("Last name").fill("Wrong");
     await page.getByLabel("Email").fill(uniqueEmail("wrong"));
+    await page.getByLabel("Username").fill(uniqueUsername("wrong"));
     await page.getByLabel("18 or older").check();
     await page.getByLabel("Create password").fill("test-password-1234");
     await page.getByRole("button", { name: "Create account" }).click();

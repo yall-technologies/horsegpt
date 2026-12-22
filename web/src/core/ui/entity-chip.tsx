@@ -3,8 +3,8 @@ import { useState } from "react";
 import { cx } from "@core/ui/cx";
 import type { EntityChipRole } from "@core/graph/entity-types";
 
-const CLAIMED = "bg-white border-[#0B6E66] text-[#0B6E66]";
-const UNCLAIMED = "bg-[#F4EDE3] border-dashed border-[#C4B5A0] text-[#6B5E52]";
+const CLAIMED = "bg-card border-teal text-teal-ink";
+const UNCLAIMED = "bg-soft border-dashed border-line text-muted";
 
 export function EntityChip({
   role, label, claimed, claimToken,

@@ -20,6 +20,11 @@ export const STUDIO_SECTIONS = [
   { href: "/admin/fields", label: "Fields" },
   { href: "/admin/settings", label: "Settings" },
   { href: "/admin/audit", label: "Audit log" },
+  { href: "/studio/specialists", label: "Specialists" },
+  { href: "/studio/tools", label: "Tools" },
+  { href: "/studio/controls", label: "Controls" },
+  { href: "/studio/evening", label: "Evening" },
+  { href: "/studio/editor", label: "Editor" },
 ];
 
 export function StudioTabs() {

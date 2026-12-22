@@ -5,6 +5,7 @@ import { kindOf } from "./kind-of";
 import { mimeOf } from "./mime-of";
 import { sha256Of } from "./sha256-of";
 import { FIELD } from "../config/limits";
+import { stripExifGps } from "@features/papertrail";
 
 const safeName = (n: string) => n.replace(/[^\w.-]+/g, "_").slice(-FIELD.name) || "file";
 
@@ -14,7 +15,8 @@ export async function storeFile(userId: string, uploadId: string, n: number, fil
   const mime = mimeOf(file.type, file.name);
   if (!mime) return { ok: false, error: `${file.name} isn't a file type I can keep. Send a photo, PDF, video, Word or Excel file.` };
   const sb = await supabaseServer();
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  const raw = new Uint8Array(await file.arrayBuffer());
+  const bytes = stripExifGps(raw).bytes;
   const path = `${userId}/${uploadId}/${n}-${safeName(file.name)}`;
   const { error } = await sb.storage.from(BUCKET).upload(path, bytes, { contentType: mime, upsert: false });
   if (error) {

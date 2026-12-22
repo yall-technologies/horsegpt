@@ -2,6 +2,7 @@
 import "server-only";
 
 export { chatRoute } from "./services/chat-route";
+export { undoChatRoute } from "./services/undo-chat-route";
 export { chatStopRoute } from "./services/chat-stop-route";
 export { wikiQueue } from "./services/wiki-queue";
 export { wikiResolve } from "./services/wiki-resolve";

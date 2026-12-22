@@ -23,7 +23,18 @@ export async function setupInvite(email: string): Promise<string> {
 }
 
 export const uniqueEmail = (tag: string) => `${tag}-${randomUUID().slice(0, 8)}@example.test`;
+export const uniqueUsername = (tag = "u") =>
+  `${tag.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 8) || "u"}_${randomUUID().replace(/-/g, "").slice(0, 10)}`;
 export const PASSWORD = "test-password-1234";
+
+async function leaveClaim(page: Page, next: "/setup" | "/chat") {
+  if (new URL(page.url()).pathname !== "/setup/claim") return;
+  if (next === "/setup") {
+    await page.getByRole("link", { name: "Back to setup" }).click();
+    return;
+  }
+  await page.goto("/chat");
+}
 
 export async function joinWithCode(page: Page, code: string, email: string, first = "Casey", last = "Rider") {
   // Phone sign-in is on by default, so email join tests ask for the email form.
@@ -32,17 +43,26 @@ export async function joinWithCode(page: Page, code: string, email: string, firs
   await page.getByLabel("First name").fill(first);
   await page.getByLabel("Last name").fill(last);
   await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Username").fill(uniqueUsername("rider"));
   await page.getByLabel("18 or older").check();
   await page.getByLabel("Create password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/setup(\/claim)?$/);
+  await leaveClaim(page, "/setup");
   await expect(page).toHaveURL(/\/setup$/);
+}
+
+export async function finishSetup(page: Page) {
+  await page.getByRole("button", { name: "Save profile and finish" }).click();
+  await expect(page).toHaveURL(/\/(chat|setup\/claim)$/);
+  await leaveClaim(page, "/chat");
+  await expect(page).toHaveURL(/\/chat/);
 }
 
 export async function signUpMember(page: Page, tag = "member") {
   const email = uniqueEmail(tag);
   await joinWithCode(page, await setupInvite(email), email);
-  await page.getByRole("button", { name: "Save profile and finish" }).click();
-  await expect(page).toHaveURL(/\/chat/);
+  await finishSetup(page);
   return email;
 }
 

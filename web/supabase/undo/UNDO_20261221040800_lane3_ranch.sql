@@ -1,0 +1,10 @@
+drop table if exists horsegpt.brandbook_marks;
+drop table if exists horsegpt.barnkit_items;
+drop table if exists horsegpt.ranchwatch_alerts;
+drop table if exists horsegpt.safehaven_cases;
+drop table if exists horsegpt.barnpets_animals;
+drop table if exists horsegpt.homestead_places;
+drop table if exists horsegpt.hayfield_lots;
+drop table if exists horsegpt.acrebook_parcels;
+drop table if exists horsegpt.herdbook_animals;
+drop table if exists horsegpt.ranchsky_notes;
