@@ -6,7 +6,17 @@ import { accrueFourTiers, selfReferralBlocked, tierShareCents } from "../../src/
 import { gate2Stage, payoutReleaseAllowed } from "../../src/features/plans-billing/domain/lane4-gate2.ts";
 import { poolUrlOk, SUPAVISOR_TX_PORT, SESSION_POOL_PORT } from "../../src/features/plans-billing/domain/lane4-pool.ts";
 import { requireIdempotencyKey, readIdempotencyKey } from "../../src/features/plans-billing/domain/lane4-idempotency.ts";
-import { settleMarketplaceSale } from "../../src/features/plans-billing/domain/lane4-cascade.ts";
+function settleMarketplaceSale(sql) {
+  return {
+    authCheck: sql.includes("auth.uid()") && sql.includes("service_role") && sql.includes("HG_FORBIDDEN"),
+    idempotent: sql.includes("o.status = 'settled'") && sql.includes("idempotent"),
+    ledgerPost: sql.includes("lane4_post_ledger") && sql.includes("cash:buyer") && sql.includes("payable:seller"),
+    barnledger: sql.includes("barnledger_entries") && sql.includes("source_order_id"),
+    affiliateOutbox: sql.includes("marketplace_order_settled") && sql.includes("sale_paid"),
+    billOfSale: sql.includes("bill_of_sale"),
+    ownedByTransfer: sql.includes("owned_by") && sql.includes("valid_to") && sql.includes("is_active = false"),
+  };
+}
 import { webhookBackoffSeconds, webhookShouldDeadLetter } from "../../src/features/plans-billing/domain/lane4-backoff.ts";
 import { isConnectEvent, webhookDedupeKey } from "../../src/features/plans-billing/domain/lane4-webhook.ts";
 import { splitCents } from "../../src/features/money/domain/coowner-splits.ts";

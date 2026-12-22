@@ -1,0 +1,28 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: fix/lane4-p0-audit-remediation
+roadmap_item: S-0-02-04
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: https://docs.google.com/spreadsheets/d/1eT0clrDKSzz733vIWiwTCdvKmu-yGj2ks0GfZC47lUU/edit
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "python3 scripts/playbook/template_check.py: 10 playbooks, 0 problems"
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: "6bdbf912"
+    - kind: gate_log
+      ref: "Lane 4 P0 audit remediation: commerce_rule_int RPC for service_role contract, read-only Wallet GET, settle idempotency, inlined test-only settleMarketplaceSale"
+  NP-4:
+    status: missing
+  NP-5:
+    status: missing
