@@ -34,7 +34,9 @@ export function VoiceLog() {
   const [status, setStatus] = useState("Dictate or type a barn note to save.");
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const transcriptRef = useRef("");
-  transcriptRef.current = transcript;
+  useEffect(() => {
+    transcriptRef.current = transcript;
+  }, [transcript]);
 
   function stopDictation() {
     try {

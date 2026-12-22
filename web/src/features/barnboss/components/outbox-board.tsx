@@ -62,41 +62,51 @@ export function OutboxBoard() {
   const [feedNote, setFeedNote] = useState("");
   const [lang, setLang] = useState<"en" | "es">("en");
   const langRef = useRef<"en" | "es">("en");
-  langRef.current = lang;
-
-  async function flushPending() {
-    try {
-      const pending = await readPendingJobs();
-      if (!pending.length) return;
-      let flushed = false;
-      let lastError = "";
-      for (const job of pending) {
-        const payload = job.note || (job as unknown as { kind?: string }).kind || "feed";
-        const res = await syncOutboxAction(job.id, payload);
-        if (res?.ok) {
-          await deleteJob(job.id);
-          flushed = true;
-        } else if (res?.error) {
-          lastError = res.error;
-        }
-      }
-      if (flushed) {
-        setNote(langRef.current === "es" ? "Sincronizado" : "Synced to the barn book");
-      } else if (lastError) {
-        setNote(lastError);
-      }
-    } catch {
-      // Keep pending jobs in IndexedDB until the connection returns.
-    }
-  }
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
 
   useEffect(() => {
-    void flushPending();
+    let cancelled = false;
+    async function flushPending() {
+      try {
+        const pending = await readPendingJobs();
+        if (cancelled || !pending.length) return;
+        let flushed = false;
+        let lastError = "";
+        for (const job of pending) {
+          const payload = job.note || (job as unknown as { kind?: string }).kind || "feed";
+          const res = await syncOutboxAction(job.id, payload);
+          if (cancelled) return;
+          if (res?.ok) {
+            await deleteJob(job.id);
+            flushed = true;
+          } else if (res?.error) {
+            lastError = res.error;
+          }
+        }
+        if (cancelled) return;
+        if (flushed) {
+          setNote(langRef.current === "es" ? "Sincronizado" : "Synced to the barn book");
+        } else if (lastError) {
+          setNote(lastError);
+        }
+      } catch {
+        // Keep pending jobs in IndexedDB until the connection returns.
+      }
+    }
+    const timer = window.setTimeout(() => {
+      void flushPending();
+    }, 0);
     const onOnline = () => {
       void flushPending();
     };
     window.addEventListener("online", onOnline);
-    return () => window.removeEventListener("online", onOnline);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      window.removeEventListener("online", onOnline);
+    };
   }, []);
 
   async function queueFeed() {
