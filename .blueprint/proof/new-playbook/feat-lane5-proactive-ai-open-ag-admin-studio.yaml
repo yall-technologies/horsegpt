@@ -1,0 +1,28 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: feat/lane5-proactive-ai-open-ag-admin-studio
+roadmap_item: S-3-01-01
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Lane 5 blueprint catalog ordering updates in scripts/blueprint/
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "python3 scripts/playbook/template_check.py: 10 playbooks, 0 problems"
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 0e2604c6
+    - kind: gate_log
+      ref: "python3 scripts/playbook/lock_tool.py check --base origin/main: 11 locked files, 0 problems"
+  NP-4:
+    status: missing
+  NP-5:
+    status: missing

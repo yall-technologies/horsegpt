@@ -1,0 +1,21 @@
+playbook: ai-rule-change
+playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
+subject:
+  kind: pr
+  ref: feat/lane5-proactive-ai-open-ag-admin-studio
+roadmap_item: S-3-01-01
+steps:
+  AI-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Lane 5 Center Router AI, 7 DB specialists, tool tiers, kill switch, and BL-12 isolation
+  AI-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: ai_runtime_settings, ai_specialists, and ai_tool_registry drive all AI routing and limits from DB
+  AI-3:
+    status: missing
+  AI-5:
+    status: missing

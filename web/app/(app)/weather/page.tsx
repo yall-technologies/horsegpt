@@ -8,6 +8,7 @@ import { todayIn } from "@/lib/care-dates";
 import { getSettings } from "@/lib/data/riding";
 import { getTz } from "@core/config/tz";
 import { barnWeather } from "@/lib/weather";
+import { HomePage as RanchSkyPage } from "@features/ranchsky/server";
 
 export const metadata: Metadata = { title: "Weather" };
 
@@ -17,6 +18,7 @@ export default async function WeatherPage() {
   return (
     <>
       <PageHeader title="Weather at the barn" sub={s.barn ? <>For {s.barn.label}. <Link href="/settings#barn">Change</Link></> : "Current conditions, the next 3 days, and heat or cold warnings with horse-care tips."} />
+      <RanchSkyPage />
       {s.state === "missing" ? <NotSwitchedOn what="Weather at the barn" /> : (
         <div className="grid max-w-3xl gap-5">
           <WeatherView barn={s.barn} result={result} units={s.units} />

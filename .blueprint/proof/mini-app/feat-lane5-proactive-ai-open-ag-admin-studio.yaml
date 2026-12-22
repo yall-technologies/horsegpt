@@ -1,0 +1,61 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: feat/lane5-proactive-ai-open-ag-admin-studio
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: merged origin/main bd8f51ad92c91fbb50053c88eefdc4b1b76fb04e with all overlapping files resolved cleanly
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: proactive-ai, knowledge-vaults, ingestion catalog rows wired in web/src/features/catalog.ts
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Layer 8E UUID graph spine manifests for Lane 5 apps
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 0e2604c6
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "npm run lint, typecheck, test:unit, build, and uuid_graph_guard pass"
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: all thresholds and routing live in horsegpt.ai_runtime_settings, ai_specialists, and ai_tool_registry
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "python3 scripts/deadends/check.py --base origin/main: dead ends 356 / ceiling 356"
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: web-ci Playwright laptop and phone click-through suite
+  MA-9:
+    status: missing
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221034100_horsegpt_lane5_ai_specialists.sql
+    - kind: gate_log
+      ref: web/supabase/bundles/20261221_lane5.yaml with 7 additive migrations and paired UNDO files
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

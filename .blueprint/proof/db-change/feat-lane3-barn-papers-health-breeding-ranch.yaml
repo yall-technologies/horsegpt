@@ -1,0 +1,27 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: feat/lane3-barn-papers-health-breeding-ranch
+roadmap_item: S-3-01-01
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Lane 3 StableBook, PaperTrail, VetVault, BarnBoss, StallionRow, DaySheet, HaulRoute and ranch apps; PR 57
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221041200_lane3_outbox.sql
+    - kind: gate_log
+      ref: add-only Lane 3 migrations 20261221040100-20261221041200 with UUID keys, forced RLS, and paired undo files
+  DB-3:
+    status: missing
+  DB-4:
+    status: missing
+  DB-5:
+    status: missing
+  DB-6:
+    status: missing
