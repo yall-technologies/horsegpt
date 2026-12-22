@@ -1,5 +1,5 @@
-import { Lane5LinksPage, lane5LinksMetadata } from "@features/admin-studio/server";
-export const metadata = lane5LinksMetadata;
-export default function Page() {
-  return <Lane5LinksPage title="Minors-first moderation" body="Minor reports stay first in the queue." />;
-}
+import type { Metadata } from "next";
+import { StudioAdminReports } from "@features/admin-support/server";
+
+export const metadata: Metadata = { title: "Minors-first moderation" };
+export default StudioAdminReports;

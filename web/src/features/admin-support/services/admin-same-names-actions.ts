@@ -20,9 +20,15 @@ export async function decidePair(_: AdminState, f: FormData): Promise<AdminState
     if (!ok) return { error: "That pair wasn't found. Reload the list." };
   } catch (e) { return { error: e instanceof Error ? e.message : "That didn't save. Try again." }; }
   revalidatePath("/admin/same-names");
+  revalidatePath("/studio/match");
   // The decided pair leaves this list, so its own "saved" line would vanish with it.
   // Go back to the same list with a confirmation the page shows at the top.
-  const back = s("back").startsWith("/admin/same-names") ? s("back") : "/admin/same-names";
+  const rawBack = s("back");
+  const back = rawBack === "/studio/match" || rawBack.startsWith("/studio/match?")
+    ? rawBack
+    : rawBack === "/admin/same-names" || rawBack.startsWith("/admin/same-names?")
+      ? rawBack
+      : "/admin/same-names";
   const u = new URL(back, "https://x.invalid");
   u.searchParams.set("done", status);
   u.searchParams.set("pair", `${s("name_a") || s("a")} & ${s("name_b") || s("b")}`.slice(0, BARE_160));
