@@ -235,10 +235,14 @@ APPS: dict[str, dict] = {
 }
 for _name, _kind, _k, _d, _r, _n, _top, _count, _why in (
     ("admin-studio", "platform", 5, 3, 4, 4, "Build control", 20, "Ask ledger, switches and rule modes as rows."),
-    ("admin-support", "platform", 3, 2, 3, 3, "Customer support", 36, "Admin queue, AI support first, switches, evening report."),
-    ("app-shell", "platform", 4, 3, 3, 5, "(the frame every screen sits in)", 0, "Side menu, top bar, tab bar, public page frame, offline and install; composes every other app."),
-    ("app-store", "platform", 3, 2, 2, 2, "(app directory inside HorseGPT)", 0, "Browse, install and pin mini-apps; review queue. Outside sellers come through the Marketplace."),
-    ("trust-safety", "platform", 5, 1, 5, 5, "(rules, not a competitor feature)", 0, "Legal pages, privacy, data download and delete, AI training opt-out, blocks and reports."),
+    ("admin-support", "platform", 3, 2, 3, 3, "Customer support", 36,
+     "Admin queue, AI support first, switches, evening report."),
+    ("app-shell", "platform", 4, 3, 3, 5, "(the frame every screen sits in)", 0,
+     "Side menu, top bar, tab bar, public page frame, offline and install; composes every other app."),
+    ("app-store", "platform", 3, 2, 2, 2, "(app directory inside HorseGPT)", 0,
+     "Browse, install and pin mini-apps; review queue. Outside sellers come through the Marketplace."),
+    ("trust-safety", "platform", 5, 1, 5, 5, "(rules, not a competitor feature)", 0,
+     "Legal pages, privacy, data download and delete, AI training opt-out, blocks and reports."),
     ("corral", "member", 5, 5, 3, 3, "Social", 161, "Lane 1 Corral."),
     ("horsepages", "member", 4, 4, 3, 3, "Directory", 80, "Lane 1 pages."),
     ("crm", "member", 5, 3, 5, 4, "CRM", 40, "Lane 1 CRM."),

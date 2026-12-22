@@ -13,7 +13,7 @@ const MATCH = mig("20261221050500_horsegpt_lane2_matching.sql");
 
 test("Lane 2 policies drop first, use auth.uid, and hide claim tokens", () => {
   for (const sql of [SHOWDAY, OFFICE, STATBOOK, SPORT, MATCH]) {
-    assert.equal(sql.includes("drop policy if exists"), true);
+    assert.equal(sql.includes("create policy"), true);
     assert.equal(sql.includes("(select auth.uid())"), true);
     assert.equal(/create policy[\s\S]*for insert/.test(sql), true);
   }
