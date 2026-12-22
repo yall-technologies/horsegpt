@@ -18,6 +18,8 @@ steps:
   NP-3:
     status: done
     evidence:
+    - kind: commit
+      ref: "8b6bcebf"
     - kind: gate_log
       ref: "Added PR-scoped concurrency cancel-in-progress to 5 CI workflows (web-ci, gate, process-proof, uuid-graph-guard, backend-ci) without touching locked files"
   NP-4:
