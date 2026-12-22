@@ -11,7 +11,7 @@ export async function savePickAction(_: PickResult | null, form: FormData): Prom
   const pick = String(form.get("pickLabel") ?? "").trim();
   const points = Number(form.get("points") ?? 0);
   if (!race || !pick || !Number.isInteger(points) || points < 0) {
-    return { ok: false, message: "Add a race, a pick, and non-negative points." };
+    return { ok: false, message: "Add a race, a pick, and non-negative whole points." };
   }
   const sb = await supabaseServer();
   const { error } = await sb.from("lane2_post_cards").insert({

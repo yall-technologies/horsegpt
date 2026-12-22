@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
+import { listHorses } from "@/lib/data/care";
 
 export type ClockResult = { ok: true; message: string } | { ok: false; message: string };
 
@@ -10,14 +11,23 @@ export async function saveClockAction(_: ClockResult | null, form: FormData): Pr
   const me = await getMe();
   if (!me) return { ok: false, message: "Sign in first." };
   const practice = Number(form.get("practiceMs") ?? 0);
-  const split = Number(form.get("splitMs") ?? 0);
-  const horseRaw = String(form.get("horseUuid") ?? "").trim();
-  const horse = horseRaw || null;
-  if (!Number.isFinite(practice) || practice <= 0 || !Number.isFinite(split) || split < 0) {
-    return { ok: false, message: "Enter a valid practice time in milliseconds." };
+  const splitRaw = String(form.get("splitMs") ?? "").trim();
+  const split = splitRaw ? Number(splitRaw) : 0;
+  const horse = String(form.get("horseUuid") ?? "").trim() || null;
+  if (!Number.isInteger(practice) || practice <= 0) {
+    return { ok: false, message: "Enter a whole practice time in milliseconds." };
   }
-  if (horse && (!UUID_RE.test(horse) || horse.toLowerCase() === me.userId.toLowerCase())) {
-    return { ok: false, message: "Use a valid horse UUID, not your own account ID." };
+  if (splitRaw && (!Number.isInteger(split) || split <= 0)) {
+    return { ok: false, message: "Split time must be a positive whole number in milliseconds." };
+  }
+  if (horse) {
+    if (!UUID_RE.test(horse) || horse.toLowerCase() === me.userId.toLowerCase()) {
+      return { ok: false, message: "Use a valid horse UUID." };
+    }
+    const horses = await listHorses();
+    if (horses.state === "error" || !horses.rows.some((h) => h.id === horse)) {
+      return { ok: false, message: "Pick one of your horses." };
+    }
   }
   const sb = await supabaseServer();
   const { error } = await sb.from("lane2_run_clocks").insert({

@@ -63,14 +63,14 @@ export async function loadOffice() {
     claimToken = typeof data === "string" ? data : null;
   }
   return {
-    me, show, flyer, claimToken, drawGapRuns,
+    me, show, flyer, claimToken, drawGapRuns, divisionFour,
     drawOk: draw.length ? drawHonorsGap(draw, drawGapRuns) : true,
     drawSlots: draw.length,
     winnerId: official?.id ?? marked.winnerId,
     payoutCount: split.length || placed,
     payoutCents: payoutSum(split.length ? split : pays.rows.map((r) => ({ riderId: "", division: "", place: 0, moneyCents: r.money_cents }))),
     nec: necStatus(paid, threshold),
-    failed: shows.state === "error" || flyers.state === "error" || draws.state === "error" || timing.state === "error" || pays.state === "error" || nec.state === "error",
+    failed: shows.state === "error" || flyers.state === "error" || draws.state === "error" || timing.state === "error" || pays.state === "error" || nec.state === "error" || rules.state === "error",
   };
 }
 

@@ -33,7 +33,7 @@ export async function ShowOfficePage() {
       ) : null}
       <p className="text-[15px]">{data.drawGapRuns}-run spaced draw holds gap: {data.drawOk ? "yes" : "no"} · slots {data.drawSlots}</p>
       <p className="text-[15px]">Official scorer winner: {data.winnerId ?? "none yet"}</p>
-      <p className="text-[15px]">4D payouts posted: {data.payoutCount} totaling {data.payoutCents} cents. 1099-NEC: {data.nec}.</p>
+      <p className="text-[15px]">{data.divisionFour}D payouts posted: {data.payoutCount} totaling {data.payoutCents} cents. 1099-NEC: {data.nec}.</p>
       <FlyerForm />
       <p className="text-[15px]"><a href="/showoffice/gate">Open the gate QR</a></p>
       <ReportBlock targetHref="/showoffice" />

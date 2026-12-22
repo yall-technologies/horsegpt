@@ -83,7 +83,7 @@ export async function loadStatBook() {
   const riddenBy = horse ? activeEdge(liveEdges, horse.id, "ridden_by") : null;
   const closedEdges = horse ? closePriorEdge(liveEdges, horse.id, "ridden_by", new Date().toISOString()) : [];
   return {
-    me, horse, horseName: horse ? callName(horse) : "Horse",
+    me, horse, horseName: horse ? callName(horse) : "Horse", simulatorYears,
     once, sim, producer, claimToken, score, fingerprint, barn, undone: undone.length,
     badge: publicBadge(score, autoLinkMin),
     windowOpen: memberFirstOpen(score, confirmHours, autoLinkMin),
@@ -98,6 +98,6 @@ export async function loadStatBook() {
     registered: nonRegisteredMatch(Boolean(horse?.registryRef), Boolean(barn)),
     deduped, invariant: moneyCountInvariant(deduped.kept, deduped.moneyCents, deduped.runCount),
     cascade, riddenBy, closedCount: closedEdges.length,
-    failed: horses.state === "error" || money.state === "error" || producers.state === "error" || names.state === "error" || holds.state === "error" || runs.state === "error" || verify.state === "error" || rules.state === "error",
+    failed: money.state === "error" || producers.state === "error" || names.state === "error" || holds.state === "error" || runs.state === "error" || verify.state === "error" || rules.state === "error",
   };
 }

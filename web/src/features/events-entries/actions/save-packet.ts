@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
+import { listHorses } from "@/lib/data/care";
 import { packetQr } from "../domain/entry-cart";
 import type { SaveResult } from "./save-entry";
 
@@ -16,6 +17,10 @@ export async function savePacketAction(_: SaveResult | null, form: FormData): Pr
   }
   if (horseUuid.toLowerCase() === me.userId.toLowerCase()) {
     return { ok: false, message: "Use a horse UUID, not your own account ID." };
+  }
+  const horses = await listHorses();
+  if (horses.state === "error" || !horses.rows.some((h) => h.id === horseUuid)) {
+    return { ok: false, message: "Pick one of your horses." };
   }
   const qr = packetQr(horseUuid);
   const sb = await supabaseServer();

@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
+import { listHorses } from "@/lib/data/care";
 
 export type SaveResult = { ok: true; message: string } | { ok: false; message: string };
 
@@ -19,12 +20,13 @@ export async function saveEntryAction(_: SaveResult | null, form: FormData): Pro
   if (horseUuid.toLowerCase() === me.userId.toLowerCase()) {
     return { ok: false, message: "Use a horse UUID, not your own account ID." };
   }
+  const horses = await listHorses();
+  if (horses.state === "error" || !horses.rows.some((h) => h.id === horseUuid)) {
+    return { ok: false, message: "Pick one of your horses." };
+  }
   const sb = await supabaseServer();
   const cogginsCheck = await sb.rpc("lane2_coggins_ready", { p_horse: horseUuid });
-  if (cogginsCheck.error) {
-    return { ok: false, message: "Couldn't verify Coggins status. Try again." };
-  }
-  const cogginsStatus = Boolean(cogginsCheck.data) ? "attached" : "missing";
+  const cogginsStatus = !cogginsCheck.error && Boolean(cogginsCheck.data) ? "attached" : "missing";
   const { data, error } = await sb.from("lane2_entries").insert({
     show_id: showId, rider_id: me.userId, horse_uuid: horseUuid, class_label: classLabel,
     sidepot: String(form.get("sidepot") ?? "") || null,

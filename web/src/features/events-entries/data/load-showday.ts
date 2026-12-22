@@ -30,7 +30,7 @@ export async function loadShowDay() {
     loadRows<PaperRow>(sb.from("lane2_cart_papers").select("entry_id,paper_kind,cert_uuid,status")),
     loadRows<{ id: string }>(sb.from("lane2_claim_invites").select("id")),
   ]);
-  const invites = await Promise.all(shows.rows.filter((s) => s.claim_status === "unclaimed").map(async (s) => {
+  const invites = await Promise.all(shows.rows.filter((s) => s.claim_status === "unclaimed").slice(0, 1).map(async (s) => {
     const { data } = await sb.rpc("lane2_claim_invite", { p_kind: "show", p_id: s.id });
     return [s.id, typeof data === "string" ? data : null] as const;
   }));
@@ -56,7 +56,7 @@ export async function loadShowDay() {
     shows: shows.rows, entries: entries.rows, invites: new Map(invites),
     cart: multiHorseCart(cart), papers: attached, cogginsReady: readyState.ready,
     replay, settingKeys: SHOWDAY_SETTING_KEYS, inviteCount: invitesUsed.rows.length,
-    failed: horses.state === "error" || shows.state === "error" || entries.state === "error" || papers.state === "error" || invitesUsed.state === "error",
+    failed: shows.state === "error" || entries.state === "error" || papers.state === "error" || invitesUsed.state === "error",
   };
 }
 
@@ -73,6 +73,6 @@ export async function loadPacket() {
   const qr = packet?.qr_payload ?? (horse ? packetQr(horse.id) : "");
   return {
     me, horse, horseName: horse ? callName(horse) : "Horse", packet, show: shows.rows[0] ?? null, qr,
-    failed: horses.state === "error" || packets.state === "error" || shows.state === "error",
+    failed: packets.state === "error" || shows.state === "error",
   };
 }

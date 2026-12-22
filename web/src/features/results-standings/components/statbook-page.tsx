@@ -23,7 +23,7 @@ export async function StatBookPage() {
       ) : (
         <EmptyState title="No producer page yet" body="An Equi-Stat upload opens an unclaimed producer page." />
       )}
-      <p className="text-[15px]">3-year 4D/5D simulator from {data.sim.fromYear}: 4D {data.sim.fourCents} cents, 5D {data.sim.fiveCents} cents.</p>
+      <p className="text-[15px]">{data.simulatorYears}-year 4D/5D simulator from {data.sim.fromYear}: 4D {data.sim.fourCents} cents, 5D {data.sim.fiveCents} cents.</p>
       <p className="text-[15px]">Public match badge: {data.badge}. Verify layer: {data.verify}. Flag {data.flag}. Match {data.registered}.</p>
       <p className="text-[15px]">Name memory {data.barn?.alias ?? "none"} score {data.matchScore}; undo left {data.undone}. Member window open: {data.windowOpen ? "yes" : "no"}.</p>
       <p className="text-[15px]">Coverage {data.coverage?.coverageStatus ?? "none"}; holding {data.held.length}; townless {data.townless ? "yes" : "no"}.</p>
