@@ -1,0 +1,28 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: chore/agent-sop-and-preflight-script
+roadmap_item: S-3-01-01
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: PR 027 canonical in-repo Agent SOP (AGENTS.yaml, no-md-files compliant) and single fast Stage-0 pre-flight runner (scripts/preflight.py)
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: playbooks unchanged; AGENTS.yaml and scripts/preflight.py verified <= 300 lines, <= 120 chars/line, py_compile clean, zero .md files
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: chore/agent-sop-and-preflight-script
+    - kind: gate_log
+      ref: lock.yaml hashes unchanged; live new-playbook hash d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6 verified against main b9b8b0f
+  NP-4:
+    status: missing
+  NP-5:
+    status: missing
