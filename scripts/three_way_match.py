@@ -29,6 +29,7 @@ def miss_setting(name: str) -> None:
 
 
 def main_sha() -> str:
+    subprocess.run(["git", "fetch", "origin", "main"], check=False, capture_output=True, text=True)
     return subprocess.check_output(["git", "rev-parse", "origin/main"], text=True).strip()
 
 
