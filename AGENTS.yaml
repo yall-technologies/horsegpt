@@ -1,0 +1,130 @@
+# Canonical In-Repo Agent SOP for HorseGPT (yall-technologies/horsegpt).
+# This repository enforces scripts/no_md.py (zero .md/.mdx/.markdown files), so this SOP
+# lives at AGENTS.yaml alongside README.yaml. Every AI builder and reviewer MUST follow it.
+
+version: 1
+repo: yall-technologies/horsegpt
+readme: README.yaml
+preflight_command: python3 scripts/preflight.py
+preflight_autofix: python3 scripts/preflight.py --fix
+markdown_policy:
+  rule: Zero .md, .mdx, or .markdown files anywhere in the repo (enforced by scripts/no_md.py).
+  replacement: Use typed .yaml or .ts files in git; human docs live in Google Docs and Sheets.
+
+stage_0_preflight:
+  description: Run all 8 deterministic checks before committing or pushing any PR.
+  single_command: python3 scripts/preflight.py
+  checks:
+    - id: PF-1
+      name: TypeScript & TSX parse
+      command: cd web && npx tsc --noEmit --pretty false
+      rule: Zero type errors or JSX/TSX syntax errors.
+    - id: PF-2
+      name: Python syntax & ruff lint
+      command: python3 -m py_compile <files> && ruff check .
+      rule: Python 3.12, max 120 chars/line (ruff.toml), zero lint suppressions.
+    - id: PF-3
+      name: 300-line file law
+      command: python3 scripts/line_law.py
+      rule: Every non-exempt code file must stay <= 300 code lines (split into focused modules).
+    - id: PF-4
+      name: Zero bare magic numbers in web/src
+      command: cd web && node scripts/magic-numbers.mjs
+      rule: CEILING is 0; use named constants or Admin Studio DB settings for business limits.
+    - id: PF-5
+      name: Layer 8E UUID & RLS guard
+      command: python3 scripts/uuid_graph_guard.py
+      rule: Every new table has UUID PK, ENABLE+FORCE RLS with (select auth.uid()), paired UNDO, and 5 manifest fields.
+    - id: PF-6
+      name: No-dead-ends ratchet
+      command: python3 scripts/deadends/check.py
+      rule: Every screen, RPC, and action must be wired; .blueprint/dead-ends.yaml may only shrink.
+    - id: PF-7
+      name: Generated catalog.ts parity
+      command: python3 scripts/blueprint/catalog_ts.py --check
+      rule: Never hand-edit web/src/features/catalog.ts; run python3 scripts/preflight.py --fix to sync.
+    - id: PF-8
+      name: Repo hygiene & process proof
+      command: python3 scripts/no_md.py && python3 scripts/bloat_guard.py && python3 scripts/playbook/proof_check.py --stage pr
+      rule: Zero .md files, text files <= 100 KB, valid .blueprint/proof/<playbook>/<branch-slug>.yaml with live lock.yaml hash.
+
+stage_5_postflight:
+  description: Mandatory verification before merging any PR into main.
+  required_ci_checks:
+    - web-ci
+    - gate
+    - process-proof
+    - uuid-graph-guard
+    - three-way-match
+    - secrets-scan
+  rules:
+    - Verify all 6 required GitHub checks are green on the exact HEAD SHA before merging.
+    - Atomic failure triage: read ALL failing CI job logs first and bundle every fix into ONE commit.
+    - Zero blind loops: hard-stop after 2 identical failures and fix the root cause before pushing again.
+    - Never weaken, skip, or silence any CI check, ESLint rule, ruff rule, or guard script.
+    - Single-writer merge discipline: one serial Merge Queue owner per branch; squash-merge and auto-delete head branch.
+  db_apply_order:
+    - Stamp SQL migration timestamps right before pipeline apply so ordering never collides.
+    - Run db-backup.yml first, then db-apply.yml via GitHub Actions (never ad-hoc prod SQL).
+    - Confirm three-way-match is green on main after db-apply completes.
+
+ux_anti_slop_rules:
+  benchmark: Apple App Store + X + xAI + XPay (clean whitespace, progressive disclosure, shared systems).
+  non_negotiable:
+    - Zero raw UUID inputs on any member-facing form; always use human search/pickers (horses, people, farms, events, stallions).
+    - Zero "Graph edges on file" or raw database telemetry cards, badges, or debug subtitles in member UI.
+    - Zero "Amount in cents" member inputs; accept and display human USD, convert to integer cents server-side, brand wallet/pay as Yalls Cash.
+    - Consolidate routes; never spawn duplicate pages, duplicate nav items, or thin shell stubs.
+    - Max 3 taps to core consumer flows: 1-tap/swipe across Social Profile, Center AI, Apps Dock, and Yalls Cash; <= 2 taps Horse -> Events Competed.
+    - Page-Aware Center AI registration: every screen registers its route context, active entity UUID, and executable page actions with 3-tier safety confirmation and 1-tap Undo.
+
+zero_hardcoding_and_taxonomy:
+  admin_ui_law:
+    - Never hardcode limits, caps, prices, permissions, roles, match cutoffs, feature toggles, or mini-app catalog metadata in code.
+    - Every setting in horsegpt.system_settings must be registered in web/src/core/policy/ and editable in Admin Studio.
+    - Every mini-app identity (name, icon, tagline, category, sort order, enabled flag) lives in horsegpt.app_catalog.
+  three_state_policy_lock:
+    states:
+      - user_choice  # Member chooses; Admin sets default on/off
+      - force_on     # Locked ON platform-wide by Super Admin
+      - force_off    # Locked OFF platform-wide by Super Admin
+    applies_to:
+      - Privacy and external share links (e.g. VetVault/care share links toggleable ON/OFF)
+      - Native Face ID / Touch ID (WebAuthn Passkeys) sign-in and sensitive-screen biometric lock
+      - AI, Social, and per-app member preferences
+    non_negotiable_server_floors:
+      - Under-18 / COPPA DOB-only protections
+      - TCPA SMS opt-in and STOP handling
+      - IRS 1099 / W-9 Gate 2 payout lock
+      - RLS and OWASP security boundaries
+  dynamic_equine_taxonomy:
+    - Never hardcode breeds, disciplines, sports, feeds, goals, or associations in code or static enums.
+    - Store canonical UUID terms in DB with regional alias deduplication and AI Tier-1 approver under 3-state Super Admin policy lock.
+    - Maintain separate barn-name <-> registered-name entity aliases so show results resolve cleanly to canonical horses.
+    - Support live on-site flagging and inline editing with before/after audit snapshots and 1-click Undo.
+
+layer_8e_sql_contract:
+  rules:
+    - Additive migrations only; never DROP, TRUNCATE, destructive ALTER, or touch mail/fleet_ops/yalls_id.
+    - Every table MUST have a UUID primary key (uuid primary key default gen_random_uuid()).
+    - Every table MUST run both ALTER TABLE ... ENABLE ROW LEVEL SECURITY and ALTER TABLE ... FORCE ROW LEVEL SECURITY.
+    - Every RLS policy MUST use (select auth.uid()) (subselect form).
+    - Every SECURITY DEFINER or RPC function MUST include SET search_path = ''.
+    - Every web/supabase/migrations/<ts>_<name>.sql MUST ship with paired web/supabase/undo/UNDO_<ts>_<name>.sql.
+    - List new migrations and their paired UNDO files in order in a bundle YAML under web/supabase/bundles/.
+    - Wire runtime UUID graph spine (ident.things, core.graph_edges, core.graph_pathways, horsegpt.outbound_events).
+    - Every mini-app manifest.ts MUST declare ownedNodeTypes, consumedNodeTypes, emittedEvents, graphPathways, and aiTools.
+
+master_feature_prompt_template:
+  description: Reusable 5-block prompt contract for scoping any HorseGPT feature PR.
+  blocks:
+    - block: 1_goal_and_scope
+      fields: [feature_name, roadmap_item_id, target_routes_and_files, explicit_non_goals]
+    - block: 2_backend_and_graph_contract
+      fields: [sql_migrations_and_paired_undo, bundle_yaml, rls_and_search_path, graph_edges_and_pathways, admin_settings_and_3state_locks]
+    - block: 3_ux_and_ai_contract
+      fields: [apple_x_xai_flows, zero_uuid_cents_telemetry_check, max_3_taps_navigation, page_aware_center_ai_actions]
+    - block: 4_preflight_and_guardrails
+      fields: [max_300_lines, python_120_chars, zero_magic_numbers, zero_md_files, preflight_py_green, proof_yaml_live_hash]
+    - block: 5_postflight_and_acceptance
+      fields: [atomic_ci_triage, six_of_six_green_checks, db_apply_sequence, independent_re_audit_criteria]
