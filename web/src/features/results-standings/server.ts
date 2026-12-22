@@ -1,5 +1,3 @@
-// Results and standings: server-only door (pages, layouts, server components, route handlers).
-// Scaffold: empty until its rebuild phase moves pages and loaders here.
 import "server-only";
 
-export {};
+export { StatBookPage, statBookMetadata } from "./components/statbook-page";
