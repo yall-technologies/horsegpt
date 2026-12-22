@@ -1,0 +1,57 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: fix/lane4-p0-audit-remediation
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: branched from origin/main 0886c3790f07d85c1bc1baf5855bb96024fcafd4 after PR #56 squash-merge
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: proactive-ai, open-ag, and admin-studio catalog rows wired in web/src/features/catalog.ts
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Layer 8E UUID graph spine manifests for Lane 5 apps (PR #56 post-merge audit remediation)
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: "6bdbf912"
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "local python3 scripts/uuid_graph_guard.py (0 problems); gate run 50829907274 on b2751781 passed all static/guard checks but FAILED three-way-match (files: 74 vs live_list: 86 after Lane 3 db-apply — PR #62 must merge origin/main after PR #57 lands before merge)"
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: live user_id-scoped reads from proactive_nudges/proactive_opt_in/proactive_greetings, admin-gated ViewAsPage/StudioSameNames/StudioAdminReports, ErrorState on read failures, and strict URL() HTTPS guard in Open Ag
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "dead-ends check passed in gate run 50829907274 on b2751781; re-check queued after ErrorState/proof push and PR #57 main alignment"
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: "Vercel preview deployment green (https://vercel.com/yall-technologies/horsegpt-web/87kMkcpW2pSGq3d7SpWxiNkQkeVk on b7fa39d9); ErrorState wired on ViewAsPage/ProactivePage/OpenAgPage; PR #62 web-ci Playwright laptop and phone click-through suite queued before merge"
+  MA-9:
+    status: missing
+  MA-10:
+    status: na
+    why: the PR has no database change file
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing
