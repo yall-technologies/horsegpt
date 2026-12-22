@@ -2,12 +2,19 @@
 // or an aria-label on the button around them.
 import type { SVGProps } from "react";
 
+const DEFAULT_ICON_SIZE = 20;
+const DEFAULT_STROKE_WIDTH = 1.8;
+
 const PATHS = {
   chat: <path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-4 3.5v-3.5h0.5a2 2 0 0 1-2-2z" />,
   today: <><rect x="4" y="5" width="16" height="15.5" rx="2" /><path d="M4 9.5h16M8.5 3v4M15.5 3v4" /><path d="M8.5 14.5l2.3 2.3 4.7-4.6" /></>,
   horse: <><path d="M6.5 20.5C4.6 18.6 3.5 15.6 3.5 12.5c0-5 3.8-9 8.5-9s8.5 4 8.5 9c0 3.1-1.1 6.1-3 8" /><path d="M9.5 20.5c-1.3-1.6-2-3.8-2-6.5 0-3 2-5.5 4.5-5.5s4.5 2.5 4.5 5.5c0 2.7-.7 4.9-2 6.5" /><path d="M6.5 20.5h3M14.5 20.5h3" /><circle cx="6" cy="11" r=".5" fill="currentColor" /><circle cx="18" cy="11" r=".5" fill="currentColor" /><circle cx="12" cy="5.6" r=".5" fill="currentColor" /></>,
   calendar: <><rect x="4" y="5" width="16" height="15.5" rx="2" /><path d="M4 9.5h16M8.5 3v4M15.5 3v4M8 13h2M14 13h2M8 16.5h2M14 16.5h2" /></>,
   areas: <><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></>,
+  appsGrid: <><rect x="3.5" y="3.5" width="4.5" height="4.5" rx="1.1" /><rect x="9.75" y="3.5" width="4.5" height="4.5" rx="1.1" /><rect x="16" y="3.5" width="4.5" height="4.5" rx="1.1" /><rect x="3.5" y="9.75" width="4.5" height="4.5" rx="1.1" /><rect x="9.75" y="9.75" width="4.5" height="4.5" rx="1.1" /><rect x="16" y="9.75" width="4.5" height="4.5" rx="1.1" /><rect x="3.5" y="16" width="4.5" height="4.5" rx="1.1" /><rect x="9.75" y="16" width="4.5" height="4.5" rx="1.1" /><rect x="16" y="16" width="4.5" height="4.5" rx="1.1" /></>,
+  wallet: <><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="M3.5 9.5h17" /><path d="M14.5 13.5h3.5" /><circle cx="15" cy="13.5" r=".75" fill="currentColor" /></>,
+  sparkles: <><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M18.5 3.5l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z" /></>,
+  star: <path d="M12 3.8l2.5 5.1 5.6.8-4.1 4 1 5.6-5-2.6-5 2.6 1-5.6-4.1-4 5.6-.8z" />,
   farm: <><path d="M3.5 10L12 4l8.5 6v10h-17z" /><path d="M9 20v-6h6v6M9 14l6 6M15 14l-6 6" /></>,
   profiles: <><circle cx="9" cy="8.5" r="3.5" /><path d="M2.5 20c.6-3.6 3.2-6 6.5-6s5.9 2.4 6.5 6" /><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M17.5 14.4c2.1.8 3.6 2.9 4 5.6" /></>,
   invite: <><circle cx="10" cy="8" r="3.8" /><path d="M3 20c.7-3.8 3.6-6.3 7-6.3 1.4 0 2.6.4 3.7 1" /><path d="M18 14v6M15 17h6" /></>,
@@ -77,9 +84,9 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 20, className, ...rest }: { name: IconName; size?: number } & Omit<SVGProps<SVGSVGElement>, "name">) {
+export function Icon({ name, size = DEFAULT_ICON_SIZE, className, ...rest }: { name: IconName; size?: number } & Omit<SVGProps<SVGSVGElement>, "name">) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={DEFAULT_STROKE_WIDTH}
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"
       className={`shrink-0 ${className ?? ""}`} {...rest}>
       {PATHS[name]}

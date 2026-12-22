@@ -1,40 +1,111 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon } from "@core/ui/icons";
+import { Icon, type IconName } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
 import { isActive } from "../config/nav";
 import { useShell } from "@core/ui/shell-context";
 import { useT } from "@core/i18n/client";
 
-const SLOTS = [
-  { href: "/chat", label: "Chat", icon: "chat" as const },
-  { href: "/today", label: "Today", icon: "today" as const },
-  { href: "/chat", label: "Ask", icon: "chat" as const },
-  { href: "/horses", label: "Horses", icon: "horse" as const },
+const TAB_ICON_SIZE = 22;
+const CENTER_AI_ICON_SIZE = 24;
+
+type TabSlot = {
+  href: string;
+  matchPrefixes: readonly string[];
+  label: string;
+  icon: IconName;
+};
+
+const LEFT_SLOTS: readonly TabSlot[] = [
+  { href: "/corral", matchPrefixes: ["/corral", "/feed"], label: "Feed", icon: "newsfeed" },
+  { href: "/horses", matchPrefixes: ["/horses"], label: "Horses", icon: "horse" },
 ];
 
-// Phone bottom bar: slots 1-2 user pins, slot 3 center AI, slot 4 user pin, slot 5 More / Apps.
-export function TabBar() {
+const RIGHT_SLOTS: readonly TabSlot[] = [
+  { href: "/wallet", matchPrefixes: ["/wallet", "/money"], label: "Cash", icon: "wallet" },
+];
+
+export type TabBarProps = {
+  // Swappable center AI target per standing rule (defaults to HorseGPT /chat).
+  centerHref?: string;
+  centerLabel?: string;
+  centerIcon?: IconName;
+};
+
+// Persistent 5-slot thumb bar: Feed (/corral), Horses (/horses), Center AI (/chat, elevated & swappable),
+// Cash (/wallet), and Apps (opens the Apple App Store-style Apps Dock Drawer).
+export function TabBar({
+  centerHref = "/chat",
+  centerLabel = "AI",
+  centerIcon = "sparkles",
+}: TabBarProps) {
   const path = usePathname();
-  const { openDrawer } = useShell();
+  const { openAppsDock } = useShell();
   const t = useT();
-  const tab = "flex h-[60px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[12px] text-[13px] font-semibold no-underline";
+
+  const tabBase =
+    "flex h-[56px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[12px] text-[12px] font-semibold tracking-[-0.01em] no-underline transition-colors";
+
+  const renderSlot = (slot: TabSlot) => {
+    const active = slot.matchPrefixes.some((prefix) => isActive(path, prefix));
+    return (
+      <Link
+        key={slot.href}
+        href={slot.href}
+        aria-current={active ? "page" : undefined}
+        className={cx(
+          tabBase,
+          active ? "text-teal hover:text-teal-dark" : "text-muted hover:text-ink"
+        )}
+      >
+        <Icon name={slot.icon} size={TAB_ICON_SIZE} className={active ? "text-teal" : "text-muted"} />
+        <span>{slot.label}</span>
+      </Link>
+    );
+  };
+
+  const centerActive = isActive(path, centerHref);
+
   return (
-    <nav aria-label={t("shell.main")} className="flex shrink-0 border-t border-line bg-card px-1 pb-[max(8px,env(safe-area-inset-bottom))] pt-1 md:hidden">
-      {SLOTS.map((n, i) => {
-        const on = isActive(path, n.href);
-        return (
-          <Link key={`${n.href}-${i}`} href={i === 2 ? "/chat" : n.href} aria-current={on ? "page" : undefined}
-            className={cx(tab, on ? "bg-soft text-ink hover:text-ink" : "text-muted hover:text-ink")}>
-            <Icon name={n.icon} size={24} className={on ? "text-teal" : undefined} />
-            <span>{i === 2 ? "AI" : n.label}</span>
-          </Link>
-        );
-      })}
-      <button type="button" onClick={openDrawer} className={cx(tab, "text-muted hover:text-ink")} aria-haspopup="dialog">
-        <Icon name="more" size={24} />
-        <span>{t("shell.more")}</span>
+    <nav
+      aria-label={t("shell.main")}
+      className="flex shrink-0 items-end border-t border-line bg-card/95 px-1.5 pb-[max(8px,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md md:hidden"
+    >
+      {LEFT_SLOTS.map(renderSlot)}
+
+      <Link
+        href={centerHref}
+        aria-current={centerActive ? "page" : undefined}
+        aria-label={centerLabel}
+        className="flex flex-1 flex-col items-center justify-center gap-0.5 no-underline"
+      >
+        <span
+          className={cx(
+            "grid h-11 w-14 -mt-2 place-items-center rounded-full border-2 shadow-[var(--shadow-composer)] transition-transform active:scale-95",
+            centerActive
+              ? "border-gold bg-teal text-white"
+              : "border-gold-line bg-teal text-white hover:bg-teal-dark"
+          )}
+        >
+          <Icon name={centerIcon} size={CENTER_AI_ICON_SIZE} className="text-gold" />
+        </span>
+        <span className={cx("text-[11.5px] font-bold leading-none", centerActive ? "text-teal" : "text-ink")}>
+          {centerLabel}
+        </span>
+      </Link>
+
+      {RIGHT_SLOTS.map(renderSlot)}
+
+      <button
+        type="button"
+        onClick={openAppsDock}
+        aria-haspopup="dialog"
+        aria-label="Apps"
+        className={cx(tabBase, "text-muted hover:text-ink")}
+      >
+        <Icon name="appsGrid" size={TAB_ICON_SIZE} className="text-muted" />
+        <span>Apps</span>
       </button>
     </nav>
   );

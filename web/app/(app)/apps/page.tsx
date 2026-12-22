@@ -7,24 +7,32 @@ import { STORE } from "@features/catalog";
 export const metadata: Metadata = { title: "Apps" };
 
 export default function AppsPage() {
-  const apps = Object.entries(STORE).filter(([, row]) => !row.hiddenFromStore);
+  const apps = Object.entries(STORE).filter(
+    ([, row]) => !row.hiddenFromStore && Boolean(row.universalPath)
+  );
   return (
-    <>
-      <PageHeader title="Apps" sub="Pin apps to the phone bar. Slot 3 stays the center AI." />
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {apps.map(([id, row]) => (
-          <li key={id} className="rounded-[16px] border border-line p-4">
-            <p className="font-semibold">{row.storeName}</p>
-            <p className="text-[15px] text-muted">{row.tagline}</p>
-            <Link href={row.universalPath} className="tap-link">Open</Link>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4"><Link href="/chat" className="tap-link">Center AI stays on Ask</Link></p>
-      <p className="mt-2"><a href="/api/og?title=HorseGPT&sub=Quiet%20Barn">Preview card</a></p>
-      <OfflinePill pending={false} />
+    <div className="grid gap-6">
+      <PageHeader
+        title="Apps"
+        sub="Open any HorseGPT app or star your favorites to keep them pinned in the Apps dock."
+      />
+      <AppsPicker
+        rows={apps.map(([id, row]) => ({
+          id,
+          label: row.storeName,
+          href: row.universalPath,
+          tagline: row.tagline,
+          category: row.storeCategory,
+          iconBgHex: row.iconBgHex,
+        }))}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <Link href="/chat" className="tap-link">
+          Open Center AI
+        </Link>
+        <OfflinePill pending={false} />
+      </div>
       <ReportBlock targetHref="/apps" />
-      <AppsPicker rows={apps.map(([id, row]) => ({ id, label: row.storeName }))} />
-    </>
+    </div>
   );
 }

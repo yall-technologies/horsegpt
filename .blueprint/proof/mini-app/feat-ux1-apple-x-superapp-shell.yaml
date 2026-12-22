@@ -1,0 +1,57 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: feat/ux1-apple-x-superapp-shell
+roadmap_item: S-1-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: started from origin/main 0c74ad187e6bc64807aea8775605a354dee2c26b
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: app-shell reads STORE from web/src/features/catalog.ts with zero catalog drift
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: PR-UX-1 Apple + X + xAI + XPay + Apple App Store Super-App Navigation Shell
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: feat/ux1-apple-x-superapp-shell
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: every .ts/.tsx file under 300 code lines; zero bare magic numbers; zero inline eslint-disable; core imports no features
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: AppsDockSheet and /apps read live STORE catalog metadata; swappable Center AI slot props preserved
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: persistent TopBar, 5-slot TabBar on /chat and all routes, useSwipeNav, AppsDockSheet, and interactive /apps wired end-to-end
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: Quiet Barn palette (#0B6E66 teal, #F2C14E gold, crisp white/cream), WCAG AA contrast, zero emoji icons, all 4 main smoking guns resolved
+  MA-9:
+    status: missing
+  MA-10:
+    status: na
+    why: the PR has no database change file
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing
