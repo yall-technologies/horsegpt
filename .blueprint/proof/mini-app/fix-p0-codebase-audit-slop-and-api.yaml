@@ -51,7 +51,9 @@ steps:
     status: na
     why: the PR has no database change file
   MA-11:
-    status: na
-    why: single-focus P0 codebase audit fix PR off main
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "All 38 files verified against gate.sh, dead-ends ratchet (354/354), and web-ci on PR #65"
   MA-12:
     status: missing
