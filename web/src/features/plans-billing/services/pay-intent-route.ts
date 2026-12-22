@@ -26,16 +26,15 @@ export async function payIntentRoute(req: Request) {
   if (poolUrl && !poolUrlOk(poolUrl)) return NextResponse.json({ error: "Pay pool must use Supavisor 6543." }, { status: 503 });
   const replay = await rememberIdempotency(key, "/pay", me.userId);
   if (replay === "replay") return NextResponse.json({ ok: true, result: "replay" });
-  const timeoutRule = await svc.rpc("commerce_rule_int", { p_key: "public_rpc_timeout_ms" });
-  const timeoutMs = publicReadTimeoutMs(typeof timeoutRule.data === "number" ? timeoutRule.data : null);
+  const timed = await svc.rpc("lane4_public_read_timeout");
+  if (timed.error) return NextResponse.json({ error: "Pay read timeout is not ready." }, { status: 503 });
+  const timeoutMs = publicReadTimeoutMs(typeof timed.data === "number" ? timed.data : null);
   const signal = AbortSignal.timeout(timeoutMs);
   try {
     if (poolUrl) {
       const guard = await svc.rpc("lane4_pool_guard", { p_url: poolUrl }).abortSignal(signal);
       if (guard.error || guard.data !== true) return NextResponse.json({ error: "Pay pool guard rejected the database URL." }, { status: 503 });
     }
-    const timed = await svc.rpc("lane4_public_read_timeout").abortSignal(signal);
-    if (timed.error) return NextResponse.json({ error: "Pay read timeout is not ready." }, { status: 503 });
     const pair = postPair("cash:buyer", "payable:seller", body.amount_cents);
     const books = reconcile([pair, reverseLines(pair)]);
     if (!books.ok || timeoutMs <= 0) return NextResponse.json({ error: "Pay books are not ready." }, { status: 503 });
