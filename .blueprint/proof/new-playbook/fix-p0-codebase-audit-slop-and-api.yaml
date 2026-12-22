@@ -3,7 +3,7 @@ playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
 subject:
   kind: pr
   ref: fix/p0-codebase-audit-slop-and-api
-roadmap_item: S-8-10-01
+roadmap_item: S-0-02-04
 steps:
   NP-1:
     status: done

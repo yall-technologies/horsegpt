@@ -53,6 +53,8 @@ steps:
   MA-11:
     status: done
     evidence:
+    - kind: commit
+      ref: "9aae4bbf"
     - kind: gate_log
       ref: "All 38 files verified against gate.sh, dead-ends ratchet (354/354), and web-ci on PR #65"
   MA-12:
