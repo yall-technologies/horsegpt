@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Card, EmptyState, EntityShell, PageHeader } from "@core/ui";
+import { Card, EmptyState, EntityShell, ErrorState, PageHeader } from "@core/ui";
 import { loadHome } from "../services/load-home";
 import { RecordForm } from "./record-form";
+import { CascadeForm } from "./cascade-form";
 import { brandCascadeTargets } from "../domain/cascade";
-import { runBrandCascadeAction } from "../actions/run-cascade";
 
 export const homeMetadata: Metadata = { title: "BrandBook" };
 
@@ -17,7 +17,9 @@ export async function HomePage() {
           claimed={data.claimed} claimToken={data.claimToken} />
       ) : null}
       <Card>Graph edges on file: {data.edges}</Card>
-      {data.rows.length === 0 ? (
+      {data.error ? (
+        <ErrorState title="Could not load BrandBook" body={data.error} />
+      ) : data.rows.length === 0 ? (
         <EmptyState icon="horse" title="Nothing filed yet" body="Add the first record and it will show here." />
       ) : (
         <ul className="grid gap-3">
@@ -28,10 +30,7 @@ export async function HomePage() {
       )}
       <Card>Brand inspection cascade: {brandCascadeTargets().join(", ")}</Card>
       <Card>
-        <form action={runBrandCascadeAction} className="grid gap-2">
-          <label className="grid gap-1">Horse UUID<input className="input min-h-12" name="animal" defaultValue={data.defaultAnimalId} required /></label>
-          <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Cascade brand inspection</button>
-        </form>
+        <CascadeForm defaultAnimalId={data.defaultAnimalId} />
       </Card>
       <RecordForm defaultAnimalId={data.defaultAnimalId} />
     </div>
