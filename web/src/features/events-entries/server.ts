@@ -1,5 +1,5 @@
-// ShowDay: server-only door.
+// Events and entries: server-only door (pages, layouts, server components, route handlers).
+// Scaffold: empty until its rebuild phase moves pages and loaders here.
 import "server-only";
 
-export { ShowDayPage, showDayMetadata } from "./components/showday-page";
-export { PacketPage, packetMetadata } from "./components/packet-page";
+export {};
