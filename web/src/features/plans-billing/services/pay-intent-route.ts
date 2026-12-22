@@ -26,8 +26,8 @@ export async function payIntentRoute(req: Request) {
   if (poolUrl && !poolUrlOk(poolUrl)) return NextResponse.json({ error: "Pay pool must use Supavisor 6543." }, { status: 503 });
   const replay = await rememberIdempotency(key, "/pay", me.userId);
   if (replay === "replay") return NextResponse.json({ ok: true, result: "replay" });
-  const timeoutRule = await svc.from("commerce_rules").select("value_int").eq("rule_key", "public_rpc_timeout_ms").maybeSingle();
-  const timeoutMs = publicReadTimeoutMs(timeoutRule.data?.value_int ?? null);
+  const timeoutRule = await svc.rpc("commerce_rule_int", { p_key: "public_rpc_timeout_ms" });
+  const timeoutMs = publicReadTimeoutMs(typeof timeoutRule.data === "number" ? timeoutRule.data : null);
   const signal = AbortSignal.timeout(timeoutMs);
   try {
     if (poolUrl) {

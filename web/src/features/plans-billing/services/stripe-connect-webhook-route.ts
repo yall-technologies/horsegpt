@@ -82,13 +82,13 @@ export async function stripeConnectWebhookRoute(req: Request) {
   } catch (e) {
     const row = await svc.from("webhook_events").select("id, attempts").eq("event_id", claimed.id).maybeSingle();
     if (row.data?.id) {
-      const rules = ((await svc.from("commerce_rules").select("rule_key, value_int")
-        .in("rule_key", ["webhook_backoff_base_seconds", "webhook_max_attempts"])).data ?? []) as
-        { rule_key: string; value_int: number | null }[];
-      const ruleInt = (k: string, fallback: number) => rules.find((r) => r.rule_key === k)?.value_int ?? fallback;
+      const [baseRes, maxRes] = await Promise.all([
+        svc.rpc("commerce_rule_int", { p_key: "webhook_backoff_base_seconds" }),
+        svc.rpc("commerce_rule_int", { p_key: "webhook_max_attempts" }),
+      ]);
       const attempts = (typeof row.data.attempts === "number" ? row.data.attempts : 0) + 1;
-      const baseSeconds = ruleInt("webhook_backoff_base_seconds", DEFAULT_BACKOFF_BASE_SECONDS);
-      const maxAttempts = ruleInt("webhook_max_attempts", DEFAULT_MAX_ATTEMPTS);
+      const baseSeconds = typeof baseRes.data === "number" ? baseRes.data : DEFAULT_BACKOFF_BASE_SECONDS;
+      const maxAttempts = typeof maxRes.data === "number" ? maxRes.data : DEFAULT_MAX_ATTEMPTS;
       const wait = webhookBackoffSeconds(attempts, baseSeconds, maxAttempts);
       const deadLetter = webhookShouldDeadLetter(attempts, maxAttempts);
       await svc.rpc("lane4_webhook_fail", {
