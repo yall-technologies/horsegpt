@@ -2791,6 +2791,253 @@
    "payload",
    "created_at"
   ],
+  "lane2_cart_papers": [
+   "id",
+   "entry_id",
+   "rider_id",
+   "paper_kind",
+   "cert_uuid",
+   "status"
+  ],
+  "lane2_checkins": [
+   "id",
+   "show_id",
+   "entry_id",
+   "producer_id",
+   "qr_payload",
+   "offline_ok",
+   "status"
+  ],
+  "lane2_claim_invites": [
+   "id",
+   "actor_id",
+   "kind",
+   "target_id",
+   "issued_at"
+  ],
+  "lane2_draws": [
+   "id",
+   "show_id",
+   "producer_id",
+   "rider_id",
+   "run_slot",
+   "gap_runs",
+   "status"
+  ],
+  "lane2_earn_sim": [
+   "id",
+   "horse_uuid",
+   "member_id",
+   "years_back",
+   "division_count",
+   "simulated_cents",
+   "status"
+  ],
+  "lane2_entries": [
+   "id",
+   "show_id",
+   "rider_id",
+   "horse_uuid",
+   "class_label",
+   "sidepot",
+   "stall_label",
+   "rv_spot",
+   "idempotency_key",
+   "status"
+  ],
+  "lane2_flyers": [
+   "id",
+   "producer_id",
+   "show_id",
+   "parsed_json",
+   "status"
+  ],
+  "lane2_match_holds": [
+   "id",
+   "member_id",
+   "left_uuid",
+   "right_uuid",
+   "score",
+   "public_badge",
+   "window_hours",
+   "status"
+  ],
+  "lane2_member_uploads": [
+   "id",
+   "member_id",
+   "source_kind",
+   "horse_uuid",
+   "show_id",
+   "payload_json",
+   "status"
+  ],
+  "lane2_money_once": [
+   "id",
+   "horse_uuid",
+   "result_on",
+   "show_label",
+   "round_label",
+   "place",
+   "money_cents",
+   "source_kind",
+   "owner_id",
+   "status"
+  ],
+  "lane2_name_memory": [
+   "id",
+   "scope_id",
+   "horse_uuid",
+   "alias",
+   "alias_kind",
+   "score",
+   "status"
+  ],
+  "lane2_name_undo": [
+   "id",
+   "memory_id",
+   "actor_id",
+   "reason",
+   "status"
+  ],
+  "lane2_nec_tracker": [
+   "id",
+   "producer_id",
+   "rider_id",
+   "tax_year",
+   "paid_cents",
+   "threshold_cents",
+   "status"
+  ],
+  "lane2_outbox": [
+   "id",
+   "rider_id",
+   "route_key",
+   "payload_json",
+   "status"
+  ],
+  "lane2_packets": [
+   "id",
+   "rider_id",
+   "show_id",
+   "qr_payload",
+   "offline_json",
+   "sync_status"
+  ],
+  "lane2_payouts": [
+   "id",
+   "show_id",
+   "producer_id",
+   "rider_id",
+   "division_label",
+   "place",
+   "money_cents",
+   "status"
+  ],
+  "lane2_post_cards": [
+   "id",
+   "member_id",
+   "race_label",
+   "pick_label",
+   "points",
+   "bet_kind",
+   "status"
+  ],
+  "lane2_pro_clients": [
+   "id",
+   "pro_id",
+   "client_uuid",
+   "horse_uuid",
+   "role_kind",
+   "claim_status",
+   "claim_token",
+   "status"
+  ],
+  "lane2_result_verify": [
+   "id",
+   "horse_uuid",
+   "member_id",
+   "trust_layer",
+   "confirm_role",
+   "flag_status",
+   "status"
+  ],
+  "lane2_ride_logs": [
+   "id",
+   "rider_id",
+   "horse_uuid",
+   "drill_label",
+   "minutes",
+   "notes",
+   "status"
+  ],
+  "lane2_rules": [
+   "id",
+   "rule_key",
+   "rule_int",
+   "label",
+   "status"
+  ],
+  "lane2_run_clocks": [
+   "id",
+   "rider_id",
+   "horse_uuid",
+   "practice_ms",
+   "split_ms",
+   "status"
+  ],
+  "lane2_run_dedupe": [
+   "id",
+   "horse_uuid",
+   "run_on",
+   "time_ms",
+   "name_key",
+   "org_key",
+   "money_cents",
+   "run_count",
+   "owner_id",
+   "status"
+  ],
+  "lane2_shows": [
+   "id",
+   "event_uuid",
+   "producer_uuid",
+   "title",
+   "town",
+   "starts_on",
+   "claim_status",
+   "claim_token",
+   "owner_id",
+   "source_key",
+   "status"
+  ],
+  "lane2_timing_hooks": [
+   "id",
+   "show_id",
+   "producer_id",
+   "entry_id",
+   "source_kind",
+   "official_scorer",
+   "time_ms",
+   "split_ms",
+   "status"
+  ],
+  "lane2_trail_rides": [
+   "id",
+   "rider_id",
+   "horse_uuid",
+   "miles_tenths",
+   "gps_json",
+   "status"
+  ],
+  "lane2_unclaimed_producers": [
+   "id",
+   "producer_uuid",
+   "show_id",
+   "label",
+   "claim_token",
+   "claim_status",
+   "owner_id"
+  ],
   "lane3_app_homes": [
    "id",
    "app_key",
@@ -13943,6 +14190,84 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "lane2_active_edge": [
+   {
+    "args": [
+     "p_horse",
+     "p_relation"
+    ],
+    "required": [
+     "p_horse",
+     "p_relation"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "lane2_claim_invite": [
+   {
+    "args": [
+     "p_kind",
+     "p_id"
+    ],
+    "required": [
+     "p_kind",
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "lane2_coggins_ready": [
+   {
+    "args": [
+     "p_horse"
+    ],
+    "required": [
+     "p_horse"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "lane2_equistat_cascade": [
+   {
+    "args": [
+     "p_member",
+     "p_horse",
+     "p_show_title",
+     "p_producer_label",
+     "p_result_on",
+     "p_place",
+     "p_money_cents",
+     "p_round"
+    ],
+    "required": [
+     "p_member",
+     "p_horse",
+     "p_show_title",
+     "p_producer_label",
+     "p_result_on",
+     "p_place",
+     "p_money_cents",
+     "p_round"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "lane2_rule_int": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "lane3_brand_cascade": [

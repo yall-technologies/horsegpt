@@ -54,6 +54,12 @@ NAMES = {
     "brandbook": "BrandBook",
     "test-tooling": "Test tooling",
     "app-store": "App Store",
+    "showoffice": "ShowOffice",
+    "runclock": "RunClock",
+    "ridelog": "RideLog",
+    "posttime": "PostTime",
+    "rideout": "RideOut",
+    "prodesk": "ProDesk",
 }
 
 MANIFEST = """import type {{ AppManifest }} from "@core/manifest";
