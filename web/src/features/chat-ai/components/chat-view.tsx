@@ -17,6 +17,9 @@ import { useT } from "@core/i18n/client";
 import { UserBubble, Answer, LiveAnswer, ChatError } from "./chat-answer";
 import { ChatOptions, RenameForm } from "./chat-options";
 import type { Msg, Live } from "../domain/chat-message";
+import { VoiceModeBar } from "./voice-mode";
+import { BackupPill } from "./backup-pill";
+import { TierConfirmCard } from "./tier-confirm-card";
 const BARE_80 = 80;
 export type { Msg };
 
@@ -51,6 +54,10 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
   const [convId, setConvId] = useState(conversationId);
   const [text, setText] = useState(draft ?? "");
   const [model, setModel] = useState<ModelChoice>("fast");
+  const [backup, setBackup] = useState(false);
+  const [confirmHref, setConfirmHref] = useState<string | null>(null);
+  const [undoId, setUndoId] = useState<string | null>(null);
+  const pendingAsk = useRef("");
   const [live, setLive] = useState<Live | null>(null);
   const [error, setError] = useState<{ msg: string; question: string } | null>(null);
   const stopper = useRef<AbortController | null>(null);
@@ -112,7 +119,17 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
           else if (ev.type === "tool") show({ status: TOOL_STATUS[ev.name] ?? "Looking that up" });
           else if (ev.type === "sources") show({ sources: ev.citations });
           else if (ev.type === "stopped") { finished = saved = true; setMessages((m) => [...m, { ...ev.reply, stopped: true }]); }
-          else if (ev.type === "done") { finished = saved = true; setMessages((m) => [...m, ev.reply]); }
+          else if (ev.type === "navigate") {
+            if (ev.confirm) { pendingAsk.current = q; setConfirmHref("pending"); }
+            else if (ev.href) window.location.assign(ev.href);
+            if (ev.undoId) setUndoId(ev.undoId);
+          }
+          else if (ev.type === "done") {
+            finished = saved = true;
+            setBackup(Boolean(ev.backup));
+            if (ev.reply?.undoId) setUndoId(ev.reply.undoId);
+            setMessages((m) => [...m, ev.reply]);
+          }
           else if (ev.type === "error") throw new Error(ev.error);
         }
       }
@@ -215,6 +232,17 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
           </div>
           <div className="shrink-0 px-2.5 pb-3 pt-1.5 md:px-6 md:pb-[18px] md:pt-2">
             <div className="mx-auto max-w-[768px]">
+              <BackupPill show={backup} />
+              {confirmHref && <TierConfirmCard title="Confirm this action" onConfirm={() => {
+                const said = pendingAsk.current;
+                setConfirmHref(null);
+                void fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: convId, message: said, model, stream: false, confirmHotPath: true }) })
+                  .then((r) => r.json()).then((data) => { if (data.href) window.location.assign(data.href); });
+              }} onCancel={() => setConfirmHref(null)} />}
+              {undoId && <button type="button" className="mb-2 min-h-12 rounded-[12px] border border-line px-4" onClick={() => {
+                void fetch("/api/chat/undo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: undoId }) }).then(() => setUndoId(null));
+              }}>Undo</button>}
+              {!paused && <VoiceModeBar reply={messages.filter((m) => m.role === "assistant").at(-1)?.content} onTranscript={(said) => setText(said)} />}
               {composer}
               <p className="mt-2 hidden text-center text-[13px] text-muted md:block">{t("chat.canBeWrong")}</p>
             </div>

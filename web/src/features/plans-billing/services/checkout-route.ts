@@ -7,6 +7,7 @@ import { stripe } from "./stripe-request";
 import { stripeReady } from "./stripe-ready";
 import { StripeError } from "../domain/stripe-error";
 import { getSwitches } from "@core/switches/get-switches";
+import { rememberIdempotency } from "@core/idempotency";
 
 // POST { plan, interval: "month"|"year", seats?, consent: true, termsVersion, consentHash }
 // -> { url } of a Stripe Checkout page (TEST MODE). The database checks the plan, consent, trial and
@@ -14,6 +15,11 @@ import { getSwitches } from "@core/switches/get-switches";
 export async function checkoutRoute(req: Request) {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: "Sign in to choose a plan." }, { status: 401 });
+  const idem = req.headers.get("idempotency-key")?.trim() ?? req.headers.get("Idempotency-Key")?.trim();
+  if (!idem) return NextResponse.json({ error: "Idempotency-Key is required." }, { status: 400 });
+  if ((await rememberIdempotency(idem, "/api/billing/checkout", me.userId)) === "replay") {
+    return NextResponse.json({ error: "This checkout was already started." }, { status: 409 });
+  }
   // Admin flag pause_paid_signups (billing_start_checkout refuses it too).
   if ((await getSwitches()).pausePaidSignups) return NextResponse.json({ error: "New paid plans are paused for now. Check back soon." }, { status: 403 });
   const body = parseCheckoutBody(await req.json().catch(() => null));

@@ -1,0 +1,28 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: fix/db-backup-skip-drive-on-db-apply
+roadmap_item: S-0-02-04
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: https://docs.google.com/spreadsheets/d/1eT0clrDKSzz733vIWiwTCdvKmu-yGj2ks0GfZC47lUU/edit
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "python3 scripts/playbook/template_check.py: 10 playbooks, 0 problems"
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 38cf781a62c0a9fb3355e566b43eab98069f7ee5
+    - kind: gate_log
+      ref: "python3 scripts/playbook/lock_tool.py check --base origin/main: 11 locked files, 0 problems"
+  NP-4:
+    status: missing
+  NP-5:
+    status: missing

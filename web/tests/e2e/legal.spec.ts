@@ -37,6 +37,7 @@ test("a rider under 13 is pointed to a parent and no account is made", async ({ 
   await page.getByLabel("First name").fill("Ava");
   await page.getByLabel("Last name").fill("Young");
   await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Username").fill("avayoung");
   await page.getByLabel("Under 13").check();
   await page.getByLabel("Create password").fill("test-password-1234");
   await page.getByRole("button", { name: "Create account" }).click();
@@ -52,6 +53,7 @@ test("sign-up needs an age group", async ({ page }) => {
   await page.getByLabel("First name").fill("Sam");
   await page.getByLabel("Last name").fill("Rider");
   await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Username").fill("samrider");
   await page.getByLabel("Create password").fill("test-password-1234");
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("Pick your age group.")).toBeVisible();

@@ -2,6 +2,10 @@ name: gate
 # The one checker. Every pull request runs scripts/gate.sh, which reads the policy rows.
 on:
   pull_request:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 jobs:
