@@ -4,17 +4,27 @@ import { getMe, supabaseServer } from "@core/supabase/server";
 
 export type SaveResult = { ok: true; message: string } | { ok: false; message: string };
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function saveEntryAction(_: SaveResult | null, form: FormData): Promise<SaveResult> {
   const me = await getMe();
   if (!me) return { ok: false, message: "Sign in first." };
-  const showId = String(form.get("showId") ?? "");
-  const horseUuid = String(form.get("horseUuid") ?? "");
+  const showId = String(form.get("showId") ?? "").trim();
+  const horseUuid = String(form.get("horseUuid") ?? "").trim();
   const classLabel = String(form.get("classLabel") ?? "").trim();
   const key = String(form.get("idempotencyKey") ?? "").trim();
-  if (!showId || !horseUuid || !classLabel || !key) return { ok: false, message: "Pick a show, horse, and class." };
+  if (!UUID_RE.test(showId) || !UUID_RE.test(horseUuid) || !classLabel || !key) {
+    return { ok: false, message: "Pick a valid show, horse, and class." };
+  }
+  if (horseUuid.toLowerCase() === me.userId.toLowerCase()) {
+    return { ok: false, message: "Use a horse UUID, not your own account ID." };
+  }
   const sb = await supabaseServer();
   const cogginsCheck = await sb.rpc("lane2_coggins_ready", { p_horse: horseUuid });
-  const cogginsStatus = !cogginsCheck.error && Boolean(cogginsCheck.data) ? "attached" : "missing";
+  if (cogginsCheck.error) {
+    return { ok: false, message: "Couldn't verify Coggins status. Try again." };
+  }
+  const cogginsStatus = Boolean(cogginsCheck.data) ? "attached" : "missing";
   const { data, error } = await sb.from("lane2_entries").insert({
     show_id: showId, rider_id: me.userId, horse_uuid: horseUuid, class_label: classLabel,
     sidepot: String(form.get("sidepot") ?? "") || null,

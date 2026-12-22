@@ -5,16 +5,24 @@ import { trailMilesTenths, type GpsPoint } from "../domain/trail-gps";
 
 export type TrailResult = { ok: true; message: string } | { ok: false; message: string };
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function saveTrailAction(_: TrailResult | null, form: FormData): Promise<TrailResult> {
   const me = await getMe();
   if (!me) return { ok: false, message: "Sign in first." };
-  const horse = String(form.get("horseUuid") ?? "") || null;
+  const horseRaw = String(form.get("horseUuid") ?? "").trim();
+  const horse = horseRaw || null;
+  if (horse && (!UUID_RE.test(horse) || horse.toLowerCase() === me.userId.toLowerCase())) {
+    return { ok: false, message: "Use a valid horse UUID, not your own account ID." };
+  }
   const raw = String(form.get("gpsJson") ?? "[]");
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return { ok: false, message: "GPS points must be a JSON array." }; }
   if (!Array.isArray(parsed)) return { ok: false, message: "GPS points must be a JSON array." };
   const points = parsed.filter(
-    (p): p is GpsPoint => Boolean(p) && typeof p === "object" && typeof (p as GpsPoint).lat === "number" && typeof (p as GpsPoint).lng === "number",
+    (p): p is GpsPoint => Boolean(p) && typeof p === "object"
+      && typeof (p as GpsPoint).lat === "number" && Number.isFinite((p as GpsPoint).lat)
+      && typeof (p as GpsPoint).lng === "number" && Number.isFinite((p as GpsPoint).lng),
   );
   const sb = await supabaseServer();
   const { error } = await sb.from("lane2_trail_rides").insert({

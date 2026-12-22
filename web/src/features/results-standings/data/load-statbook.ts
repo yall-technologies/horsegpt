@@ -98,6 +98,6 @@ export async function loadStatBook() {
     registered: nonRegisteredMatch(Boolean(horse?.registryRef), Boolean(barn)),
     deduped, invariant: moneyCountInvariant(deduped.kept, deduped.moneyCents, deduped.runCount),
     cascade, riddenBy, closedCount: closedEdges.length,
-    failed: money.state === "error" || producers.state === "error" || names.state === "error" || holds.state === "error" || runs.state === "error" || verify.state === "error",
+    failed: horses.state === "error" || money.state === "error" || producers.state === "error" || names.state === "error" || holds.state === "error" || runs.state === "error" || verify.state === "error" || rules.state === "error",
   };
 }
