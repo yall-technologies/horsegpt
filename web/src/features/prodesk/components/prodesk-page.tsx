@@ -29,7 +29,7 @@ export async function ProDeskPage() {
         )}
       </EntityShell>
       {data.first ? (
-        <EntityChip role={data.first.role_kind} label={data.first.client_uuid} claimed={data.first.claim_status === "claimed"} claimToken={data.claimToken} />
+        <EntityChip role={data.first.role_kind === "trainer" ? "Trainer" : "Owner"} label={data.first.client_uuid} claimed={data.first.claim_status === "claimed"} claimToken={data.claimToken} />
       ) : null}
       <ClientForm />
       <ReportBlock targetHref="/pro" />

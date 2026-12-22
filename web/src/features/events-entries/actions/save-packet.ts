@@ -19,7 +19,7 @@ export async function savePacketAction(_: SaveResult | null, form: FormData): Pr
     return { ok: false, message: "Use a horse UUID, not your own account ID." };
   }
   const horses = await listHorses();
-  if (horses.state === "error" || !horses.rows.some((h) => h.id === horseUuid)) {
+  if (horses.failed || !horses.rows.some((h) => h.id === horseUuid)) {
     return { ok: false, message: "Pick one of your horses." };
   }
   const qr = packetQr(horseUuid);

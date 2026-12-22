@@ -17,7 +17,7 @@ export async function saveTrailAction(_: TrailResult | null, form: FormData): Pr
       return { ok: false, message: "Use a valid horse UUID." };
     }
     const horses = await listHorses();
-    if (horses.state === "error" || !horses.rows.some((h) => h.id === horse)) {
+    if (horses.failed || !horses.rows.some((h) => h.id === horse)) {
       return { ok: false, message: "Pick one of your horses." };
     }
   }

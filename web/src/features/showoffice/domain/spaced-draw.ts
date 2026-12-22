@@ -4,7 +4,7 @@ export type DrawRider = { riderId: string; horseCount: number };
 
 export type DrawSlot = { riderId: string; runSlot: number; gapRuns: number };
 
-export function spacedDraw(riders: readonly DrawRider[], gapRuns = OFFICE_LIMITS.drawGapRuns): DrawSlot[] {
+export function spacedDraw(riders: readonly DrawRider[], gapRuns: number = OFFICE_LIMITS.drawGapRuns): DrawSlot[] {
   const slots: DrawSlot[] = [];
   const nextFree = new Map<string, number>();
   let cursor = 1;

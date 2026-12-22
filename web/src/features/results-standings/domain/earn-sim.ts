@@ -65,10 +65,10 @@ function splitSimPays(runs: readonly SimRun[], potCents: number, divisions: numb
 export function simulateSidepotEarnings(
   rows: readonly MoneyRow[],
   asOfYear: number,
-  yearsBack = STATBOOK_LIMITS.simulatorYears,
+  yearsBack: number = STATBOOK_LIMITS.simulatorYears,
   runs: readonly SimRun[] = [],
-  splitMs = STATBOOK_LIMITS.halfSplitMs,
-  firstPct = STATBOOK_LIMITS.firstPct,
+  splitMs: number = STATBOOK_LIMITS.halfSplitMs,
+  firstPct: number = STATBOOK_LIMITS.firstPct,
 ): {
   fromYear: number;
   uniqueCents: number;

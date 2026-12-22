@@ -20,7 +20,7 @@ export async function saveDrillAction(_: DrillResult | null, form: FormData): Pr
     return { ok: false, message: "Use a horse UUID, not your own account ID." };
   }
   const horses = await listHorses();
-  if (horses.state === "error" || !horses.rows.some((h) => h.id === horse)) {
+  if (horses.failed || !horses.rows.some((h) => h.id === horse)) {
     return { ok: false, message: "Pick one of your horses." };
   }
   const sb = await supabaseServer();
