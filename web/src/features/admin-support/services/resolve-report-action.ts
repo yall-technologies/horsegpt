@@ -61,10 +61,12 @@ export async function resolveReportAction(_: FormState, f: FormData): Promise<Fo
   if (!reason) return { error: "Write a reason that meets the audit reason minimum. It goes in the log." };
   const r = await resolveReport(id, action as "hide" | "no_action", reason);
   if (!r.ok) return { error: r.error };
+  const target = f.get("back") === "/studio/moderation" ? "/studio/moderation" : "/admin/reports";
   revalidatePath("/admin/reports");
+  revalidatePath("/studio/moderation");
   revalidatePath("/admin");
   // The decided report leaves the open queue, so the confirmation shows at the top of the page.
-  redirect(`/admin/reports?done=${action}&n=${r.closed}`);
+  redirect(`${target}?done=${action}&n=${r.closed}`);
 }
 
 async function revokeInviteAction(f: FormData) {

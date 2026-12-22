@@ -14,7 +14,8 @@ const KIND: Record<string, string> = { profile: "Page", animal: "Horse", member:
   group: "Group", group_post: "Group post", group_message: "Group chat message", meet_profile: "Meet card", barn_announcement: "Barn announcement" };
 const TABS: [ReportStatus, string][] = [["open", "Waiting for a decision"], ["hidden", "Hidden"], ["no_action", "Left up"]];
 
-export async function AdminReports({ searchParams }: { searchParams: Promise<{ status?: string; done?: string; n?: string }> }) {
+type AdminReportsProps = { searchParams: Promise<{ status?: string; done?: string; n?: string }> };
+async function renderAdminReports(searchParams: AdminReportsProps["searchParams"], basePath: string) {
   await requireAdmin();
   const { status: raw = "open", done, n } = await searchParams;
   const closed = Math.max(1, Number(n) || 1);
@@ -30,7 +31,7 @@ export async function AdminReports({ searchParams }: { searchParams: Promise<{ s
           {closed > 1 && ` ${closed} reports on the same item were closed.`} Saved in the log.
         </p>
       )}
-      <div className="mb-4"><FilterLinks label="Report status" current={status} items={TABS.map(([k, l]) => ({ key: k, label: l, href: k === "open" ? "/admin/reports" : `/admin/reports?status=${k}` }))} /></div>
+      <div className="mb-4"><FilterLinks label="Report status" current={status} items={TABS.map(([k, l]) => ({ key: k, label: l, href: k === "open" ? basePath : `${basePath}?status=${k}` }))} /></div>
       <Section id="queue" title={TABS.find(([k]) => k === status)![1]}>
         {queue.state === "error" ? <ErrorState title="Reports didn't load" body="Reload the page to try again." />
           : queue.state === "missing" ? <NotOnYet what="The report queue" />
@@ -59,7 +60,7 @@ export async function AdminReports({ searchParams }: { searchParams: Promise<{ s
                     </dl>
                     {r.reason === "minor" && <p className="notice text-[15px]">This report is about a child&rsquo;s details. Decide it today.</p>}
                     {status === "open" && (
-                      <ReasonForm action={resolveReportAction} hidden={{ id: r.id }} idPrefix={`r-${r.id}`}
+                      <ReasonForm action={resolveReportAction} hidden={{ id: r.id, back: basePath }} idPrefix={`r-${r.id}`}
                         reasonLabel="Your reason (saved in the log)" reasonHint="5 to 500 letters. The member who reported it sees only the outcome."
                         buttons={[
                           { value: "no_action", label: "Leave it up" },
@@ -92,4 +93,12 @@ export async function AdminReports({ searchParams }: { searchParams: Promise<{ s
       </Section>
     </>
   );
+}
+
+export async function AdminReports({ searchParams }: AdminReportsProps) {
+  return renderAdminReports(searchParams, "/admin/reports");
+}
+
+export async function StudioAdminReports({ searchParams }: AdminReportsProps) {
+  return renderAdminReports(searchParams, "/studio/moderation");
 }

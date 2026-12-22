@@ -28,7 +28,8 @@ function Side({ kind, slug, name, results, money }: { kind: "person" | "horse"; 
 }
 
 // Review queue for pages that may be the same person or horse. Nothing is merged here.
-export async function SameNames({ searchParams }: { searchParams: Promise<{ kind?: string; status?: string; page?: string; done?: string; pair?: string }> }) {
+type SameNamesProps = { searchParams: Promise<{ kind?: string; status?: string; page?: string; done?: string; pair?: string }> };
+async function renderSameNames(searchParams: SameNamesProps["searchParams"], basePath: string) {
   await requireAdmin();
   const sp = await searchParams;
   const kind = sp.kind === "person" || sp.kind === "horse" ? sp.kind : "";
@@ -38,7 +39,7 @@ export async function SameNames({ searchParams }: { searchParams: Promise<{ kind
   let problem: "key" | "error" | null = null;
   try { rows = await sameQueue(kind || null, status, page); } catch (e) { problem = e instanceof AdminKeyMissing ? "key" : "error"; }
   const total = rows.length ? Number(need(rows[0], "rows[0]").total) : 0;
-  const href = (p: Record<string, string | number>) => `/admin/same-names?${new URLSearchParams(Object.entries({ kind, status, ...p }).filter(([k, v]) => String(v) !== "" && !(k === "page" && String(v) === "0") && !(k === "status" && v === "open")).map(([k, v]) => [k, String(v)]))}`;
+  const href = (p: Record<string, string | number>) => `${basePath}?${new URLSearchParams(Object.entries({ kind, status, ...p }).filter(([k, v]) => String(v) !== "" && !(k === "page" && String(v) === "0") && !(k === "status" && v === "open")).map(([k, v]) => [k, String(v)]))}`;
 
   const backHref = href({ page });
   const doneText = sp.done === "same" ? "Marked as the same. The pages stay separate and now point to each other."
@@ -107,4 +108,12 @@ export async function SameNames({ searchParams }: { searchParams: Promise<{ kind
         )}
     </div>
   );
+}
+
+export async function SameNames({ searchParams }: SameNamesProps) {
+  return renderSameNames(searchParams, "/admin/same-names");
+}
+
+export async function StudioSameNames({ searchParams }: SameNamesProps) {
+  return renderSameNames(searchParams, "/studio/match");
 }
