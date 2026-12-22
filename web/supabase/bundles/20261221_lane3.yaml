@@ -1,0 +1,42 @@
+# Lane 3: StableBook, PaperTrail, VetVault, BarnBoss, StallionRow, DaySheet, HaulRoute & Ranch Apps.
+bundle: 20261221_lane3
+branch: feat/lane3-barn-papers-health-breeding-ranch
+after_live_entry: "20261221034700"
+apply_in_order:
+  - file: migrations/20261221040100_lane3_stablebook.sql
+    does: StableBook registered/barn name separation, owner-of-record history, shares, VGL DNA
+    undo: undo/UNDO_20261221040100_lane3_stablebook.sql
+  - file: migrations/20261221040200_lane3_papertrail.sql
+    does: PaperTrail DB-driven registry formats, PDF parse metadata, Second Checker, EXIF strip
+    undo: undo/UNDO_20261221040200_lane3_papertrail.sql
+  - file: migrations/20261221040300_lane3_vetvault.sql
+    does: VetVault private medical records, Coggins photo access guards, health grants
+    undo: undo/UNDO_20261221040300_lane3_vetvault.sql
+  - file: migrations/20261221040400_lane3_barnboss.sql
+    does: BarnBoss offline feed boards, stall assignments, and barn operations
+    undo: undo/UNDO_20261221040400_lane3_barnboss.sql
+  - file: migrations/20261221040500_lane3_stallionrow.sql
+    does: StallionRow breeding inventory, contracts, and stud fee records
+    undo: undo/UNDO_20261221040500_lane3_stallionrow.sql
+  - file: migrations/20261221040600_lane3_daysheet.sql
+    does: DaySheet reminders, daily tasks, and voice log records
+    undo: undo/UNDO_20261221040600_lane3_daysheet.sql
+  - file: migrations/20261221040700_lane3_haulroute.sql
+    does: HaulRoute haul rosters, Coggins haul trip linkage, and transit logs
+    undo: undo/UNDO_20261221040700_lane3_haulroute.sql
+  - file: migrations/20261221040800_lane3_ranch.sql
+    does: Ranch apps (RanchSky, HerdBook, AcreBook, HayField, Homestead, BarnPets, SafeHaven, RanchWatch, BarnKit, BrandBook)
+    undo: undo/UNDO_20261221040800_lane3_ranch.sql
+  - file: migrations/20261221040900_lane3_layer8c.sql
+    does: Layer 8C claim hydrate RPC and AX-P145 circle auto-join
+    undo: undo/UNDO_20261221040900_lane3_layer8c.sql
+  - file: migrations/20261221041000_lane3_cascades.sql
+    does: Lane 3 idempotent cascade RPCs across graph_edges and outbox_events
+    undo: undo/UNDO_20261221041000_lane3_cascades.sql
+  - file: migrations/20261221041100_lane3_pathways.sql
+    does: Lane 3 Layer 8E graph pathways and temporal close guards
+    undo: undo/UNDO_20261221041100_lane3_pathways.sql
+  - file: migrations/20261221041200_lane3_outbox.sql
+    does: Lane 3 outbox event wiring and downstream delivery hooks
+    undo: undo/UNDO_20261221041200_lane3_outbox.sql
+undo_in_order: [20261221041200, 20261221041100, 20261221041000, 20261221040900, 20261221040800, 20261221040700, 20261221040600, 20261221040500, 20261221040400, 20261221040300, 20261221040200, 20261221040100]

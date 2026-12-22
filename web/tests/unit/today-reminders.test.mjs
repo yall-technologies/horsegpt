@@ -15,7 +15,8 @@ test("manifest is rebuilt DaySheet with real owns, reads and routes", () => {
   const text = read("manifest.ts");
   assert.match(text, /id: "today-reminders"/);
   assert.match(text, /status: "rebuilt"/);
-  assert.equal(STORE["today-reminders"].storeName, "DaySheet");
+  assert.equal(STORE["today-reminders"].storeName, "Today");
+  assert.equal(STORE.daysheet.storeName, "DaySheet");
   for (const name of ["calendar_events", "calendar_range", "event_reminders", "reminders_email_batch"]) {
     assert.match(text, new RegExp(`"${name}"`));
   }

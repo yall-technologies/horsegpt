@@ -1,0 +1,56 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: feat/lane3-barn-papers-health-breeding-ranch
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: aligned with origin/main 0886c3790f07d85c1bc1baf5855bb96024fcafd4; live db-apply run 50824400013 succeeded
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: catalog.ts rows for stablebook, papertrail, vetvault, barnboss, stallionrow, daysheet, haulroute and the ten ranch apps
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Lane 3 barn papers, health, breeding, haul and ranch mini-apps on the Layer 8E graph
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 4baff2e0fccfd74895845c0573c26e9025f4868c
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Lane 3 feature files stay under 300 lines; index.ts, server.ts and manifest.ts doors present
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Lane 3 limits live in feature config; graph page size stays on the shared settings path
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: /horses /papers /vet /barn /breeding /today /haul and ranch routes wired; dead ends held at ceiling 359
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: Lane 3 home screens use EntityShell with matching entity ids; empty states on papers, vet, barn, haul and ranch apps
+  MA-9:
+    status: missing
+  MA-10:
+    status: missing
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

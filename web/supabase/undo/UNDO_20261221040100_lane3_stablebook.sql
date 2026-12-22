@@ -1,0 +1,13 @@
+drop trigger if exists stablebook_keep_barn_name on horsegpt.animals;
+drop function if exists horsegpt.stablebook_keep_barn_name();
+drop function if exists horsegpt.stablebook_record_owner(uuid, text, date, text);
+drop function if exists horsegpt.stablebook_owner_claim_token(uuid);
+drop table if exists horsegpt.stablebook_dna_orders;
+drop table if exists horsegpt.stablebook_dna_prices;
+drop table if exists horsegpt.stablebook_share_rows;
+drop table if exists horsegpt.stablebook_owner_history;
+drop table if exists horsegpt.stablebook_profiles;
+revoke select (claim_status) on horsegpt.animals from authenticated, anon;
+alter table horsegpt.animals drop column if exists claim_token;
+alter table horsegpt.animals drop column if exists registry_locked;
+alter table horsegpt.animals drop column if exists current_owner;
