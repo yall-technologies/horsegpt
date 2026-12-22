@@ -232,31 +232,13 @@ APPS: dict[str, dict] = {
         top=("Free trial", 67),
         why="6 plans by Stripe; money path not proven; test mode.",
     ),
-    "admin-studio": dict(
-        kind="platform", kinnon=5, demand=3, risk=4, needed=4,
-        top=("Build control", 20), why="Ask ledger, switches and rule modes as rows.",
-    ),
-    "admin-support": dict(
-        kind="platform", kinnon=3, demand=2, risk=3, needed=3,
-        top=("Customer support", 36), why="Admin queue, AI support first, switches, evening report.",
-    ),
-    "app-shell": dict(
-        kind="platform", kinnon=4, demand=3, risk=3, needed=5,
-        top=("(the frame every screen sits in)", 0),
-        why="Side menu, top bar, tab bar, public page frame, offline and install; composes every other app.",
-    ),
-    "app-store": dict(
-        kind="platform", kinnon=3, demand=2, risk=2, needed=2,
-        top=("(app directory inside HorseGPT)", 0),
-        why="Browse, install and pin mini-apps; review queue. Outside sellers come through the Marketplace.",
-    ),
-    "trust-safety": dict(
-        kind="platform", kinnon=5, demand=1, risk=5, needed=5,
-        top=("(rules, not a competitor feature)", 0),
-        why="Legal pages, privacy, data download and delete, AI training opt-out, blocks and reports.",
-    ),
 }
 for _name, _kind, _k, _d, _r, _n, _top, _count, _why in (
+    ("admin-studio", "platform", 5, 3, 4, 4, "Build control", 20, "Ask ledger, switches and rule modes as rows."),
+    ("admin-support", "platform", 3, 2, 3, 3, "Customer support", 36, "Admin queue, AI support first, switches, evening report."),
+    ("app-shell", "platform", 4, 3, 3, 5, "(the frame every screen sits in)", 0, "Side menu, top bar, tab bar, public page frame, offline and install; composes every other app."),
+    ("app-store", "platform", 3, 2, 2, 2, "(app directory inside HorseGPT)", 0, "Browse, install and pin mini-apps; review queue. Outside sellers come through the Marketplace."),
+    ("trust-safety", "platform", 5, 1, 5, 5, "(rules, not a competitor feature)", 0, "Legal pages, privacy, data download and delete, AI training opt-out, blocks and reports."),
     ("corral", "member", 5, 5, 3, 3, "Social", 161, "Lane 1 Corral."),
     ("horsepages", "member", 4, 4, 3, 3, "Directory", 80, "Lane 1 pages."),
     ("crm", "member", 5, 3, 5, 4, "CRM", 40, "Lane 1 CRM."),
@@ -286,6 +268,12 @@ for _name, _kind, _k, _d, _r, _n, _top, _count, _why in (
     ("proactive-ai", "member", 4, 2, 2, 2, "Proactive cards", 10, "Paid convenience cards from claimed graphs."),
     ("open-ag", "member", 3, 1, 2, 2, "Public API", 8, "MCP tools, circles, public chat API."),
     ("ingestion", "platform", 3, 1, 3, 3, "Ingestion", 8, "Continuous ingestion and 3-way match workers."),
+    ("showoffice", "member", 4, 3, 3, 3, "Producer office", 40, "Lane 2 office."),
+    ("runclock", "member", 3, 3, 1, 2, "Run clock", 20, "Lane 2 timer."),
+    ("ridelog", "member", 3, 3, 1, 2, "Ride log", 20, "Lane 2 drills."),
+    ("posttime", "member", 3, 2, 4, 1, "Race picks", 10, "Lane 2 picks."),
+    ("rideout", "member", 2, 2, 1, 1, "Trail rides", 10, "Lane 2 trails."),
+    ("prodesk", "member", 3, 3, 2, 2, "Pro desk", 15, "Lane 2 desk."),
 ):
     APPS[_name] = dict(
         kind=_kind, kinnon=_k, demand=_d, risk=_r, needed=_n, top=(_top, _count), why=_why

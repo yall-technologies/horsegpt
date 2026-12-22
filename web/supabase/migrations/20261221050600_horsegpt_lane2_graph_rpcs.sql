@@ -1,5 +1,5 @@
 -- Lane 2 graph consumers: Coggins readiness, gate QR, Equi-Stat cascade, temporal edges. Additive.
--- Undo: supabase/undo/UNDO_20261221020600_horsegpt_lane2_graph_rpcs.sql
+-- Undo: supabase/undo/UNDO_20261221050600_horsegpt_lane2_graph_rpcs.sql
 
 create or replace function horsegpt.lane2_rule_int(p_key text)
 returns integer language sql stable security definer set search_path = '' as $$
@@ -45,10 +45,8 @@ create table if not exists horsegpt.lane2_claim_invites (
 create index if not exists idx_lane2_claim_invites_actor on horsegpt.lane2_claim_invites (actor_id, issued_at);
 alter table horsegpt.lane2_claim_invites enable row level security;
 alter table horsegpt.lane2_claim_invites force row level security;
-drop policy if exists lane2_claim_invites_own on horsegpt.lane2_claim_invites;
 create policy lane2_claim_invites_own on horsegpt.lane2_claim_invites
   for select to authenticated using (actor_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_claim_invites_insert on horsegpt.lane2_claim_invites;
 create policy lane2_claim_invites_insert on horsegpt.lane2_claim_invites
   for insert to authenticated with check (actor_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.lane2_claim_invites from public, anon, authenticated;

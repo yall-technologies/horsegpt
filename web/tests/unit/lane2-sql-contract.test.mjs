@@ -4,12 +4,12 @@ import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
 const mig = (name) => readFileSync(new URL(`../../supabase/migrations/${name}`, import.meta.url), "utf8");
-const SHOWDAY = mig("20261221020100_horsegpt_lane2_showday.sql");
-const STATBOOK = mig("20261221020300_horsegpt_lane2_statbook.sql");
-const RPCS = mig("20261221020600_horsegpt_lane2_graph_rpcs.sql");
-const OFFICE = mig("20261221020200_horsegpt_lane2_showoffice.sql");
-const SPORT = mig("20261221020400_horsegpt_lane2_sport_pro.sql");
-const MATCH = mig("20261221020500_horsegpt_lane2_matching.sql");
+const SHOWDAY = mig("20261221050100_horsegpt_lane2_showday.sql");
+const STATBOOK = mig("20261221050300_horsegpt_lane2_statbook.sql");
+const RPCS = mig("20261221050600_horsegpt_lane2_graph_rpcs.sql");
+const OFFICE = mig("20261221050200_horsegpt_lane2_showoffice.sql");
+const SPORT = mig("20261221050400_horsegpt_lane2_sport_pro.sql");
+const MATCH = mig("20261221050500_horsegpt_lane2_matching.sql");
 
 test("Lane 2 policies drop first, use auth.uid, and hide claim tokens", () => {
   for (const sql of [SHOWDAY, OFFICE, STATBOOK, SPORT, MATCH]) {
@@ -54,6 +54,6 @@ test("live SQL RPCs answer Coggins and stay idempotent when Postgres is up", () 
   const ready = spawnSync("psql", [url, "-Atc", `select horsegpt.lane2_coggins_ready('${horse}')`], { encoding: "utf8" });
   assert.equal(ready.status, 0);
   assert.equal(["t", "f"].includes(ready.stdout.trim()), true);
-  const src = readFileSync(new URL("../../supabase/migrations/20261221020600_horsegpt_lane2_graph_rpcs.sql", import.meta.url), "utf8");
+  const src = readFileSync(new URL("../../supabase/migrations/20261221050600_horsegpt_lane2_graph_rpcs.sql", import.meta.url), "utf8");
   assert.equal(src.includes("if v_show is null then"), true);
 });

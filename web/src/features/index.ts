@@ -62,6 +62,12 @@ import { manifest as uploads_documents } from "./uploads-documents";
 import { manifest as vetvault } from "./vetvault";
 import { manifest as video_ai } from "./video-ai";
 import { manifest as yallsify } from "./yallsify";
+import { manifest as posttime } from "./posttime";
+import { manifest as prodesk } from "./prodesk";
+import { manifest as ridelog } from "./ridelog";
+import { manifest as rideout } from "./rideout";
+import { manifest as runclock } from "./runclock";
+import { manifest as showoffice } from "./showoffice";
 
 export const APPS: readonly AppManifest[] = [
   academy,
@@ -124,4 +130,10 @@ export const APPS: readonly AppManifest[] = [
   vetvault,
   video_ai,
   yallsify,
+  posttime,
+  prodesk,
+  ridelog,
+  rideout,
+  runclock,
+  showoffice,
 ];

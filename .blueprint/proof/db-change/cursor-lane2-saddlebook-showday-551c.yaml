@@ -14,7 +14,7 @@ steps:
     status: done
     evidence:
     - kind: undo_file
-      ref: web/supabase/undo/UNDO_20261221020100_horsegpt_lane2_showday.sql
+      ref: web/supabase/undo/UNDO_20261221050100_horsegpt_lane2_showday.sql
     - kind: gate_log
       ref: add-only Lane 2 migrations with UUID keys, forced RLS, and paired undo files
   DB-3:

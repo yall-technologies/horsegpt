@@ -106,6 +106,18 @@ _VISIBLE = {
                 "Gold ruler and stopwatch", SLATE, "4+", [], "/kit"),
     "brandbook": ("BrandBook", "Brands, marks & inspections", "Horses",
                   "Cream iron mark and gold ring", TEAL, "4+", [], "/brands"),
+    "showoffice": ("Free ShowOffice", "Flyer, draw, gate & payouts", "Business",
+                   "Gold clipboard and trophy", SLATE, "13+", ["camera"], "/showoffice"),
+    "runclock": ("Practice Clock", "Practice runs & split times", "Tools",
+                 "Play triangle and timer ring", GOLD, "4+", [], "/clock"),
+    "ridelog": ("Drill RideLog", "Training rides & drill notes", "Horses",
+                "Cream stirrup and route arc", SLATE, "4+", ["location"], "/ride/drills"),
+    "posttime": ("Fan PostTime", "Free race picks, no betting", "Events",
+                 "Checkered flag and horse badge", GOLD, "18+", ["notifications"], "/racing/posttime"),
+    "rideout": ("RideOut", "Trail rides & GPS tracks", "Horses",
+                "Cream stirrup and route arc", TEAL, "4+", ["location"], "/trails"),
+    "prodesk": ("ProDesk", "Vet, farrier, trainer desk", "Business",
+                "Teal map pin and horseshoe", TEAL, "16+", [], "/pro"),
 }
 # Built-in account and settings screens, and internal plumbing: never listed in the store.
 _HIDDEN = {

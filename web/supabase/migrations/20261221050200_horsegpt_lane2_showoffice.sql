@@ -1,5 +1,5 @@
 -- Lane 2 ShowOffice: flyer import, QR check-in, draw, timing, payouts, 1099. Additive.
--- Undo: supabase/undo/UNDO_20261221020200_horsegpt_lane2_showoffice.sql
+-- Undo: supabase/undo/UNDO_20261221050200_horsegpt_lane2_showoffice.sql
 
 create table if not exists horsegpt.lane2_flyers (
   id uuid primary key default gen_random_uuid(),
@@ -11,18 +11,14 @@ create table if not exists horsegpt.lane2_flyers (
 create index if not exists idx_lane2_flyers_producer on horsegpt.lane2_flyers (producer_id, status);
 alter table horsegpt.lane2_flyers enable row level security;
 alter table horsegpt.lane2_flyers force row level security;
-drop policy if exists lane2_flyers_own on horsegpt.lane2_flyers;
 create policy lane2_flyers_own on horsegpt.lane2_flyers
   for select to authenticated using (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_flyers_insert on horsegpt.lane2_flyers;
 create policy lane2_flyers_insert on horsegpt.lane2_flyers
   for insert to authenticated with check (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_flyers_update on horsegpt.lane2_flyers;
 create policy lane2_flyers_update on horsegpt.lane2_flyers
   for update to authenticated
   using (producer_id = (select auth.uid()) or horsegpt.is_admin())
   with check (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_flyers_delete on horsegpt.lane2_flyers;
 create policy lane2_flyers_delete on horsegpt.lane2_flyers
   for delete to authenticated using (producer_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.lane2_flyers from public, anon, authenticated;
@@ -41,18 +37,14 @@ create index if not exists idx_lane2_checkins_show on horsegpt.lane2_checkins (s
 create index if not exists idx_lane2_checkins_producer on horsegpt.lane2_checkins (producer_id);
 alter table horsegpt.lane2_checkins enable row level security;
 alter table horsegpt.lane2_checkins force row level security;
-drop policy if exists lane2_checkins_party on horsegpt.lane2_checkins;
 create policy lane2_checkins_party on horsegpt.lane2_checkins
   for select to authenticated using (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_checkins_insert on horsegpt.lane2_checkins;
 create policy lane2_checkins_insert on horsegpt.lane2_checkins
   for insert to authenticated with check (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_checkins_update on horsegpt.lane2_checkins;
 create policy lane2_checkins_update on horsegpt.lane2_checkins
   for update to authenticated
   using (producer_id = (select auth.uid()) or horsegpt.is_admin())
   with check (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_checkins_delete on horsegpt.lane2_checkins;
 create policy lane2_checkins_delete on horsegpt.lane2_checkins
   for delete to authenticated using (producer_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.lane2_checkins from public, anon, authenticated;
@@ -72,20 +64,16 @@ create index if not exists idx_lane2_draws_producer on horsegpt.lane2_draws (pro
 create index if not exists idx_lane2_draws_rider on horsegpt.lane2_draws (rider_id);
 alter table horsegpt.lane2_draws enable row level security;
 alter table horsegpt.lane2_draws force row level security;
-drop policy if exists lane2_draws_read on horsegpt.lane2_draws;
 create policy lane2_draws_read on horsegpt.lane2_draws
   for select to authenticated using (
     producer_id = (select auth.uid()) or rider_id = (select auth.uid()) or horsegpt.is_admin()
   );
-drop policy if exists lane2_draws_insert on horsegpt.lane2_draws;
 create policy lane2_draws_insert on horsegpt.lane2_draws
   for insert to authenticated with check (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_draws_update on horsegpt.lane2_draws;
 create policy lane2_draws_update on horsegpt.lane2_draws
   for update to authenticated
   using (producer_id = (select auth.uid()) or horsegpt.is_admin())
   with check (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_draws_delete on horsegpt.lane2_draws;
 create policy lane2_draws_delete on horsegpt.lane2_draws
   for delete to authenticated using (producer_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.lane2_draws from public, anon, authenticated;
@@ -106,18 +94,14 @@ create index if not exists idx_lane2_timing_hooks_show on horsegpt.lane2_timing_
 create index if not exists idx_lane2_timing_hooks_producer on horsegpt.lane2_timing_hooks (producer_id);
 alter table horsegpt.lane2_timing_hooks enable row level security;
 alter table horsegpt.lane2_timing_hooks force row level security;
-drop policy if exists lane2_timing_hooks_own on horsegpt.lane2_timing_hooks;
 create policy lane2_timing_hooks_own on horsegpt.lane2_timing_hooks
   for select to authenticated using (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_timing_hooks_insert on horsegpt.lane2_timing_hooks;
 create policy lane2_timing_hooks_insert on horsegpt.lane2_timing_hooks
   for insert to authenticated with check (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_timing_hooks_update on horsegpt.lane2_timing_hooks;
 create policy lane2_timing_hooks_update on horsegpt.lane2_timing_hooks
   for update to authenticated
   using (producer_id = (select auth.uid()) or horsegpt.is_admin())
   with check (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_timing_hooks_delete on horsegpt.lane2_timing_hooks;
 create policy lane2_timing_hooks_delete on horsegpt.lane2_timing_hooks
   for delete to authenticated using (producer_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.lane2_timing_hooks from public, anon, authenticated;
@@ -138,20 +122,16 @@ create index if not exists idx_lane2_payouts_producer on horsegpt.lane2_payouts 
 create index if not exists idx_lane2_payouts_rider on horsegpt.lane2_payouts (rider_id, status);
 alter table horsegpt.lane2_payouts enable row level security;
 alter table horsegpt.lane2_payouts force row level security;
-drop policy if exists lane2_payouts_party on horsegpt.lane2_payouts;
 create policy lane2_payouts_party on horsegpt.lane2_payouts
   for select to authenticated using (
     producer_id = (select auth.uid()) or rider_id = (select auth.uid()) or horsegpt.is_admin()
   );
-drop policy if exists lane2_payouts_insert on horsegpt.lane2_payouts;
 create policy lane2_payouts_insert on horsegpt.lane2_payouts
   for insert to authenticated with check (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_payouts_update on horsegpt.lane2_payouts;
 create policy lane2_payouts_update on horsegpt.lane2_payouts
   for update to authenticated
   using (producer_id = (select auth.uid()) or horsegpt.is_admin())
   with check (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_payouts_delete on horsegpt.lane2_payouts;
 create policy lane2_payouts_delete on horsegpt.lane2_payouts
   for delete to authenticated using (producer_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.lane2_payouts from public, anon, authenticated;
@@ -170,20 +150,16 @@ create index if not exists idx_lane2_nec_tracker_producer on horsegpt.lane2_nec_
 create index if not exists idx_lane2_nec_tracker_rider on horsegpt.lane2_nec_tracker (rider_id, tax_year);
 alter table horsegpt.lane2_nec_tracker enable row level security;
 alter table horsegpt.lane2_nec_tracker force row level security;
-drop policy if exists lane2_nec_tracker_party on horsegpt.lane2_nec_tracker;
 create policy lane2_nec_tracker_party on horsegpt.lane2_nec_tracker
   for select to authenticated using (
     producer_id = (select auth.uid()) or rider_id = (select auth.uid()) or horsegpt.is_admin()
   );
-drop policy if exists lane2_nec_tracker_insert on horsegpt.lane2_nec_tracker;
 create policy lane2_nec_tracker_insert on horsegpt.lane2_nec_tracker
   for insert to authenticated with check (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_nec_tracker_update on horsegpt.lane2_nec_tracker;
 create policy lane2_nec_tracker_update on horsegpt.lane2_nec_tracker
   for update to authenticated
   using (producer_id = (select auth.uid()) or horsegpt.is_admin())
   with check (producer_id = (select auth.uid()) or horsegpt.is_admin());
-drop policy if exists lane2_nec_tracker_delete on horsegpt.lane2_nec_tracker;
 create policy lane2_nec_tracker_delete on horsegpt.lane2_nec_tracker
   for delete to authenticated using (producer_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.lane2_nec_tracker from public, anon, authenticated;
