@@ -9,12 +9,11 @@ export async function HomePage() {
   const data = await loadHome();
   return (
     <div className="mx-auto grid max-w-3xl gap-4 bg-main text-ink">
-      <PageHeader title="HerdBook" sub="HerdBook reads its own records and the shared horse graph." />
+      <PageHeader title="HerdBook" sub="Herd groups, turnout lots, and pasture assignments." />
       {data.animalUuid ? (
         <EntityShell entityType="herd_or_lot" entityUuid={data.animalUuid} title={data.title} role="Producer"
           claimed={data.claimed} claimToken={data.claimToken} />
       ) : null}
-      <Card>Graph edges on file: {data.edges}</Card>
       {data.error ? (
         <ErrorState title="Could not load HerdBook" body={data.error} />
       ) : data.rows.length === 0 ? (
@@ -26,7 +25,7 @@ export async function HomePage() {
           ))}
         </ul>
       )}
-      <RecordForm defaultAnimalId={data.defaultAnimalId} />
+      <RecordForm defaultAnimalId={data.defaultAnimalId} horses={data.horses} />
     </div>
   );
 }

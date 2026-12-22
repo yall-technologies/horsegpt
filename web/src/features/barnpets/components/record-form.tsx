@@ -1,12 +1,16 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { Card } from "@core/ui";
 import { saveRecordAction } from "../actions/save-record";
 
-type Props = { defaultAnimalId?: string };
+type HorseOption = { id: string; label: string };
+type Props = { defaultAnimalId?: string; horses?: HorseOption[] };
 
-export function RecordForm({ defaultAnimalId = "" }: Props) {
+export function RecordForm({ defaultAnimalId = "", horses = [] }: Props) {
   const [status, setStatus] = useState("");
+  const initialHorse = defaultAnimalId || horses[0]?.id || "";
+  const hasHorses = horses.length > 0;
 
   async function handleSubmit(formEl: HTMLFormElement) {
     try {
@@ -32,9 +36,23 @@ export function RecordForm({ defaultAnimalId = "" }: Props) {
         className="grid gap-2"
       >
         <p>Barn pet</p>
-        <label className="grid gap-1">Horse UUID<input className="input min-h-12" name="animal_id" defaultValue={defaultAnimalId} required /></label>
+        <label className="grid gap-1">
+          Horse
+          <select className="input min-h-12" name="animal_id" defaultValue={initialHorse} disabled={!hasHorses} required>
+            {hasHorses ? (
+              horses.map((h) => <option key={h.id} value={h.id}>{h.label}</option>)
+            ) : (
+              <option value="">No horses in your barn yet</option>
+            )}
+          </select>
+        </label>
+        {!hasHorses ? (
+          <p className="text-muted">Add a horse in <Link className="underline" href="/horses">StableBook</Link> to link a barn pet.</p>
+        ) : null}
         <label className="grid gap-1">Pet<input className="input min-h-12" name="pet_kind" required /></label>
-        <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Save</button>
+        <button className="inline-flex min-h-12 items-center font-semibold underline disabled:opacity-50" type="submit" disabled={!hasHorses}>
+          Save
+        </button>
         {status ? <p role="status">{status}</p> : null}
       </form>
     </Card>

@@ -2,10 +2,11 @@ import { Card, ErrorState } from "@core/ui";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { CogginsForm } from "./coggins-form";
 import { LIST } from "../config/limits";
+import type { HorseOption } from "../services/load-home";
 
-type Props = { defaultAnimalId?: string };
+type Props = { defaultAnimalId?: string; horses?: HorseOption[] };
 
-export async function VaultTools({ defaultAnimalId = "" }: Props) {
+export async function VaultTools({ defaultAnimalId = "", horses = [] }: Props) {
   const me = await getMe();
   if (!me) return null;
   const sb = await supabaseServer();
@@ -25,7 +26,7 @@ export async function VaultTools({ defaultAnimalId = "" }: Props) {
         Paid access: {((toggles ?? []) as { paid_access: boolean }[]).some((row) => row.paid_access) ? "on" : "off"}
       </Card>
       <Card>
-        <CogginsForm defaultAnimalId={defaultAnimalId} />
+        <CogginsForm defaultAnimalId={defaultAnimalId} horses={horses} />
       </Card>
       <Card>{((records ?? []) as { title: string }[]).length} vault records</Card>
     </div>

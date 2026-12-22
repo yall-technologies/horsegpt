@@ -1,11 +1,15 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { saveCogginsAction } from "../actions/save-coggins";
 
-type Props = { defaultAnimalId?: string };
+type HorseOption = { id: string; label: string };
+type Props = { defaultAnimalId?: string; horses?: HorseOption[] };
 
-export function CogginsForm({ defaultAnimalId = "" }: Props) {
+export function CogginsForm({ defaultAnimalId = "", horses = [] }: Props) {
   const [status, setStatus] = useState("");
+  const initialHorse = defaultAnimalId || horses[0]?.id || "";
+  const hasHorses = horses.length > 0;
 
   async function handleSubmit(formEl: HTMLFormElement) {
     try {
@@ -30,9 +34,18 @@ export function CogginsForm({ defaultAnimalId = "" }: Props) {
       className="grid gap-2"
     >
       <label className="grid gap-1">
-        Horse UUID
-        <input className="input min-h-12" name="animal" defaultValue={defaultAnimalId} required />
+        Horse
+        <select className="input min-h-12" name="animal" defaultValue={initialHorse} disabled={!hasHorses} required>
+          {hasHorses ? (
+            horses.map((h) => <option key={h.id} value={h.id}>{h.label}</option>)
+          ) : (
+            <option value="">No horses in your barn yet</option>
+          )}
+        </select>
       </label>
+      {!hasHorses ? (
+        <p className="text-muted">Add a horse in <Link className="underline" href="/horses">StableBook</Link> to save a Coggins.</p>
+      ) : null}
       <label className="grid gap-1">
         Coggins title
         <input className="input min-h-12" name="title" required />
@@ -41,7 +54,7 @@ export function CogginsForm({ defaultAnimalId = "" }: Props) {
         Photo path
         <input className="input min-h-12" name="photo" />
       </label>
-      <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">
+      <button className="inline-flex min-h-12 items-center font-semibold underline disabled:opacity-50" type="submit" disabled={!hasHorses}>
         Save Coggins and photo
       </button>
       {status ? <p role="status">{status}</p> : null}

@@ -3,9 +3,11 @@ import { getMe, supabaseServer } from "@core/supabase/server";
 import { LIST } from "../config/limits";
 
 export type HomeRow = { id: string; label: string };
+export type HorseOption = { id: string; label: string };
 export type FarmExportRow = { registered_name: string; barn_name: string; sire: string; dam: string };
 export type HomeData = {
   animalUuid: string;
+  horses: HorseOption[];
   title: string;
   claimed: boolean;
   claimToken: string | null;
@@ -20,6 +22,7 @@ export async function loadHome(): Promise<HomeData> {
   const me = await getMe();
   const empty: HomeData = {
     animalUuid: "",
+    horses: [],
     title: "Nothing filed yet",
     claimed: false,
     claimToken: null,
@@ -37,10 +40,14 @@ export async function loadHome(): Promise<HomeData> {
     sb.from("graph_edges").select("edge_uuid").limit(LIST.rows),
   ]);
   const readError = animals.error?.message || rows.error?.message || edges.error?.message || null;
-  const horses = (animals.data ?? []) as {
-    id: string; name: string; barn_name: string | null; sire: string | null; dam: string | null; claim_status?: string;
+  const animalRows = (animals.data ?? []) as {
+    id: string; name: string | null; barn_name: string | null; sire: string | null; dam: string | null; claim_status?: string;
   }[];
-  const firstHorse = horses[0];
+  const horses: HorseOption[] = animalRows.map((h) => ({
+    id: h.id,
+    label: h.barn_name && h.name && h.barn_name !== h.name ? `${h.barn_name} (${h.name})` : h.barn_name || h.name || "Unnamed horse",
+  }));
+  const firstHorse = animalRows[0];
   const rawFields = (rows.data ?? []) as { id: string; field_key: string | null; quote: string | null }[];
   const existingFields: Record<string, string> = {};
   for (const r of rawFields) {
@@ -50,7 +57,7 @@ export async function loadHome(): Promise<HomeData> {
     id: String(r.id),
     label: [r.field_key, r.quote].filter((v) => v !== null && v !== undefined && v !== "").join(" · "),
   }));
-  const farmRows: FarmExportRow[] = horses.map((h) => ({
+  const farmRows: FarmExportRow[] = animalRows.map((h) => ({
     registered_name: h.name ?? "",
     barn_name: h.barn_name ?? "",
     sire: h.sire ?? "",
@@ -59,6 +66,7 @@ export async function loadHome(): Promise<HomeData> {
   const entityId = firstHorse?.id ?? "";
   return {
     animalUuid: entityId,
+    horses,
     title: firstHorse?.barn_name || firstHorse?.name || list[0]?.label || "Nothing filed yet",
     claimed: Boolean(firstHorse) && firstHorse?.claim_status !== "unclaimed",
     claimToken: null,

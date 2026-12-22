@@ -9,12 +9,11 @@ export async function HomePage() {
   const data = await loadHome();
   return (
     <div className="mx-auto grid max-w-3xl gap-4 bg-main text-ink">
-      <PageHeader title="BarnKit" sub="BarnKit reads its own records and the shared horse graph." />
+      <PageHeader title="BarnKit" sub="Trucks, trailers, tractors, and tack maintenance logs." />
       {data.animalUuid ? (
         <EntityShell entityType="equipment_vehicle" entityUuid={data.animalUuid} title={data.title} role="Producer"
           claimed={data.claimed} claimToken={data.claimToken} />
       ) : null}
-      <Card>Graph edges on file: {data.edges}</Card>
       {data.error ? (
         <ErrorState title="Could not load BarnKit" body={data.error} />
       ) : data.rows.length === 0 ? (

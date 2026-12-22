@@ -20,7 +20,7 @@ export async function BarnLedgerPage() {
           <div className="mt-3 flex flex-wrap gap-2">
             <ButtonLink href="/money">Expenses</ButtonLink>
             <ButtonLink href="/money/year-end">Year-end</ButtonLink>
-            <ButtonLink href="/wallet">HorseGPT Wallet</ButtonLink>
+            <ButtonLink href="/wallet">Yalls Cash</ButtonLink>
           </div>
         </Card>
       </EntityShell>
