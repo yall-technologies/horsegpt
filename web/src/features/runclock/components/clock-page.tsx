@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState, EntityShell, PageHeader, ReportBlock } from "@core/ui";
+import { EmptyState, EntityShell, ErrorState, PageHeader, ReportBlock } from "@core/ui";
 import { loadClock } from "../data/load-clock";
 import { ClockForm } from "./clock-form";
 
@@ -11,6 +11,9 @@ export async function RunClockPage() {
   return (
     <div className="mx-auto grid max-w-[560px] gap-5">
       <PageHeader title="RunClock" sub="Practice timer and first-barrel split." />
+      {data.failed ? (
+        <ErrorState title="Couldn't load RunClock" body="Live practice runs didn't load. Refresh and try again." />
+      ) : null}
       <EntityShell entityType={data.horse ? "animal" : "person"} entityUuid={entityUuid} title={data.horseName} role={data.horse ? "Horse" : "Rider"} claimed={Boolean(data.horse)}>
         {data.practice ? (
           <>

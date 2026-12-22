@@ -20,5 +20,6 @@ export async function loadClock() {
     practice: last ? formatRun(last.practice_ms) : null,
     split: last?.split_ms != null ? formatRun(last.split_ms) : null,
     remainder: last?.split_ms != null ? formatRun(splitDelta(last.practice_ms, last.split_ms)) : null,
+    failed: rows.state === "error",
   };
 }

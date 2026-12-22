@@ -65,11 +65,14 @@ export async function loadPacket() {
   const sb = await supabaseServer();
   const horses = await listHorses();
   const horse = horses.rows[0] ?? null;
-  const packets = await loadRows<PacketRow>(
-    sb.from("lane2_packets").select("id,show_id,qr_payload,sync_status").order("id", { ascending: false }).limit(1),
-  );
-  const shows = await loadRows<ShowRow>(sb.from("lane2_shows").select(SHOW_COLS).neq("status", "hidden").limit(1));
+  const [packets, shows] = await Promise.all([
+    loadRows<PacketRow>(sb.from("lane2_packets").select("id,show_id,qr_payload,sync_status").order("id", { ascending: false }).limit(1)),
+    loadRows<ShowRow>(sb.from("lane2_shows").select(SHOW_COLS).neq("status", "hidden").limit(1)),
+  ]);
   const packet = packets.rows[0] ?? null;
   const qr = packet?.qr_payload ?? (horse ? packetQr(horse.id) : "");
-  return { me, horse, horseName: horse ? callName(horse) : "Horse", packet, show: shows.rows[0] ?? null, qr };
+  return {
+    me, horse, horseName: horse ? callName(horse) : "Horse", packet, show: shows.rows[0] ?? null, qr,
+    failed: packets.state === "error" || shows.state === "error",
+  };
 }

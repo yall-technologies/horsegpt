@@ -24,5 +24,6 @@ export async function loadProDesk() {
     me, first, claimToken, clients,
     open: unclaimedCount(clients),
     farriers: clientsForRole(clients, "farrier"),
+    failed: rows.state === "error",
   };
 }

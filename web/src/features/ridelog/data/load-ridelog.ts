@@ -20,5 +20,6 @@ export async function loadRideLog() {
   return {
     me, horse, horseName: horse ? callName(horse) : "Horse",
     minutes: weekMinutes(mine), drills: mine, riddenBy: typeof ridden === "string" ? ridden : null,
+    failed: logs.state === "error",
   };
 }

@@ -17,5 +17,5 @@ export async function loadRideOut() {
   const last = rides.rows[0] ?? null;
   const points = last?.gps_json?.points ?? [];
   const tenths = last?.miles_tenths || trailMilesTenths(points);
-  return { me, horse, horseName: horse ? callName(horse) : "Horse", last, tenths };
+  return { me, horse, horseName: horse ? callName(horse) : "Horse", last, tenths, failed: rides.state === "error" };
 }

@@ -90,5 +90,8 @@ export async function loadGate() {
       `showday:${horseUuid}`,
     )
     : { open: false, reason: "no_horse" };
-  return { me, horseUuid, ready: gate.open, reason: gate.reason, entryId: entries.rows[0]?.id ?? null };
+  return {
+    me, horseUuid, ready: gate.open, reason: gate.reason, entryId: entries.rows[0]?.id ?? null,
+    failed: entries.state === "error",
+  };
 }

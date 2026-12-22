@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState, EntityShell, PageHeader, ReportBlock } from "@core/ui";
+import { EmptyState, EntityShell, ErrorState, PageHeader, ReportBlock } from "@core/ui";
 import { loadGate } from "../data/load-office";
 
 export const gateMetadata: Metadata = { title: "ShowOffice gate" };
@@ -10,6 +10,9 @@ export async function GatePage() {
   return (
     <div className="mx-auto grid max-w-[560px] gap-5">
       <PageHeader title="Gate QR" sub="Offline check-in reads the Coggins cert edge before the horse runs." />
+      {data.failed ? (
+        <ErrorState title="Couldn't load Gate QR" body="Live entry rows didn't load. Refresh and try again." />
+      ) : null}
       <EntityShell entityType={data.horseUuid ? "animal" : "person"} entityUuid={entityUuid} title="Gate horse" role={data.horseUuid ? "Horse" : "Producer"} claimed={Boolean(data.horseUuid)}>
         {data.horseUuid ? (
           <p className="text-[15px]">Gate: {data.ready ? "open" : data.reason}</p>

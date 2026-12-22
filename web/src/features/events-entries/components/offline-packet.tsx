@@ -41,7 +41,13 @@ export function OfflinePacket({ horseUuid, showId, qr }: { horseUuid: string; sh
     } catch { /* phone storage may be blocked; the pill still tells the rider */ }
     setRows(next);
     setQueued(next.filter((item) => item.status === "queued").length);
-    const result = await savePacketAction(null, form);
+    let result: SaveResult;
+    try {
+      result = await savePacketAction(null, form);
+    } catch {
+      setState({ ok: false, message: "Saved on phone — will sync when signal returns." });
+      return;
+    }
     setState(result);
     if (!result.ok) return;
     const synced = markSynced(next);

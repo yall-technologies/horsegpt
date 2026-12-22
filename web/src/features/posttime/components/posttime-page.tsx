@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState, EntityShell, PageHeader, ReportBlock } from "@core/ui";
+import { EmptyState, EntityShell, ErrorState, PageHeader, ReportBlock } from "@core/ui";
 import { loadPostTime } from "../data/load-posttime";
 import { PickForm } from "./pick-form";
 
@@ -11,6 +11,9 @@ export async function PostTimePage() {
   return (
     <div className="mx-auto grid max-w-[560px] gap-5">
       <PageHeader title="PostTime" sub="Free race picks for fun and points. BET-1: no betting." />
+      {data.failed ? (
+        <ErrorState title="Couldn't load PostTime" body="Live race pick rows didn't load. Refresh and try again." />
+      ) : null}
       <EntityShell entityType="person" entityUuid={entityUuid} title="Fan picks" role="Rider" claimed={Boolean(data.me)}>
         {data.pick ? (
           <>

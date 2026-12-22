@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState, EntityChip, EntityShell, PageHeader, ReportBlock } from "@core/ui";
+import { EmptyState, EntityChip, EntityShell, ErrorState, PageHeader, ReportBlock } from "@core/ui";
 import { loadProDesk } from "../data/load-prodesk";
 import { ClientForm } from "./client-form";
 
@@ -11,6 +11,9 @@ export async function ProDeskPage() {
   return (
     <div className="mx-auto grid max-w-[560px] gap-5">
       <PageHeader title="ProDesk" sub="Client desk for vets, farriers, trainers, and haulers." />
+      {data.failed ? (
+        <ErrorState title="Couldn't load ProDesk" body="Live client rows didn't load. Refresh and try again." />
+      ) : null}
       <EntityShell
         entityType="person"
         entityUuid={entityUuid}
