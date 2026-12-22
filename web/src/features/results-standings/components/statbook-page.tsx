@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState, EntityChip, EntityShell, PageHeader, ReportBlock } from "@core/ui";
+import { EmptyState, EntityChip, EntityShell, ErrorState, PageHeader, ReportBlock } from "@core/ui";
 import { loadStatBook } from "../data/load-statbook";
 import { CascadeForm } from "./cascade-form";
 
@@ -11,6 +11,9 @@ export async function StatBookPage() {
   return (
     <div className="mx-auto grid max-w-[720px] gap-5">
       <PageHeader title="StatBook" sub="Pocket rules, money once, and unclaimed producer pages." />
+      {data.failed ? (
+        <ErrorState title="Couldn't load StatBook" body="Live earnings or verification rows didn't load. Refresh and try again." />
+      ) : null}
       <EntityShell entityType={data.horse ? "animal" : "person"} entityUuid={entityUuid} title={data.horseName} role={data.horse ? "Horse" : "Rider"} claimed={Boolean(data.horse)}>
         <p className="text-[15px]">Money once kept {data.once.kept.length} row, dropped {data.once.dropped}.</p>
         <p className="text-[15px]">1989 Bear veto: {data.bearBlocked ? "blocked mixed records" : "open"}{data.veto ? ` · ${data.veto}` : ""}.</p>

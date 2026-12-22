@@ -16,9 +16,10 @@ export async function savePacketAction(_: SaveResult | null, form: FormData): Pr
     rider_id: me.userId, show_id: showId, qr_payload: qr, offline_json: { horseUuid }, sync_status: "saved_on_phone",
   });
   if (error) return { ok: false, message: "The packet didn't save. Try again." };
-  await sb.from("lane2_outbox").insert({
+  const { error: outboxError } = await sb.from("lane2_outbox").insert({
     rider_id: me.userId, route_key: "packet", payload_json: { qr }, status: "synced",
   });
+  if (outboxError) return { ok: false, message: "Packet saved, but sync outbox failed. Retry." };
   revalidatePath("/showday/packet");
   return { ok: true, message: "Packet saved." };
 }

@@ -13,6 +13,8 @@ export async function saveEntryAction(_: SaveResult | null, form: FormData): Pro
   const key = String(form.get("idempotencyKey") ?? "").trim();
   if (!showId || !horseUuid || !classLabel || !key) return { ok: false, message: "Pick a show, horse, and class." };
   const sb = await supabaseServer();
+  const cogginsCheck = await sb.rpc("lane2_coggins_ready", { p_horse: horseUuid });
+  const cogginsStatus = !cogginsCheck.error && Boolean(cogginsCheck.data) ? "attached" : "missing";
   const { data, error } = await sb.from("lane2_entries").insert({
     show_id: showId, rider_id: me.userId, horse_uuid: horseUuid, class_label: classLabel,
     sidepot: String(form.get("sidepot") ?? "") || null,
@@ -21,10 +23,11 @@ export async function saveEntryAction(_: SaveResult | null, form: FormData): Pro
     idempotency_key: key, status: "cart",
   }).select("id").maybeSingle();
   if (error || !data) return { ok: false, message: "That entry didn't save. Try again." };
-  await sb.from("lane2_cart_papers").insert([
-    { entry_id: data.id, rider_id: me.userId, paper_kind: "coggins", status: "attached" },
-    { entry_id: data.id, rider_id: me.userId, paper_kind: "waiver", status: "attached" },
+  const { error: paperError } = await sb.from("lane2_cart_papers").insert([
+    { entry_id: data.id, rider_id: me.userId, paper_kind: "coggins", status: cogginsStatus },
+    { entry_id: data.id, rider_id: me.userId, paper_kind: "waiver", status: "missing" },
   ]);
+  if (paperError) return { ok: false, message: "Entry saved, but cart papers failed to record. Retry." };
   revalidatePath("/showday");
   return { ok: true, message: "Entry saved in the cart." };
 }

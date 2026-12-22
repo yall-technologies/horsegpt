@@ -9,7 +9,7 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: started from origin/main b57f2c544c3385c589d2b6e3d787b4b4c3b22fbf
+      ref: merged origin/main b9b8b0f20434d6c8b9656903138d7e4f60b60a53 into cursor/lane2-saddlebook-showday-551c
   MA-2:
     status: done
     evidence:
@@ -24,7 +24,7 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: cursor/lane2-saddlebook-showday-551c
+      ref: deab12f4968a52b7b4ce479f80bcea2ceec496c7
   MA-5:
     status: done
     evidence:
@@ -34,7 +34,7 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: Lane 2 thresholds live in horsegpt.lane2_rules and existing system_settings keys
+      ref: Lane 2 thresholds read live from horsegpt.lane2_rules with typed fallbacks
   MA-7:
     status: done
     evidence:
@@ -44,7 +44,7 @@ steps:
     status: done
     evidence:
     - kind: screenshot
-      ref: Quiet Barn screens use EntityChip EntityShell ReportBlock and Saved on phone pill
+      ref: Quiet Barn screens use EntityChip EntityShell ErrorState ReportBlock and Saved on phone pill
   MA-9:
     status: missing
   MA-10:

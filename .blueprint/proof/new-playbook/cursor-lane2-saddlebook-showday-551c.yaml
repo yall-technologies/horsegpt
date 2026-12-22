@@ -14,12 +14,12 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: playbooks unchanged; dead-ends ceiling lowered to 357
+      ref: playbooks unchanged; dead-ends ceiling lowered to 354
   NP-3:
     status: done
     evidence:
     - kind: commit
-      ref: cursor/lane2-saddlebook-showday-551c
+      ref: deab12f4968a52b7b4ce479f80bcea2ceec496c7
     - kind: gate_log
       ref: lock.yaml hashes unchanged
   NP-4:

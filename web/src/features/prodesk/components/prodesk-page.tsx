@@ -12,9 +12,9 @@ export async function ProDeskPage() {
     <div className="mx-auto grid max-w-[560px] gap-5">
       <PageHeader title="ProDesk" sub="Client desk for vets, farriers, trainers, and haulers." />
       <EntityShell
-        entityType={data.first ? "person" : "person"}
+        entityType="person"
         entityUuid={entityUuid}
-        title="Barn client"
+        title={data.first ? data.first.role_kind : "ProDesk"}
         role="Owner"
         claimed={data.first?.claim_status === "claimed"}
         claimToken={data.claimToken}
@@ -25,7 +25,9 @@ export async function ProDeskPage() {
           <EmptyState title="No clients yet" body="Add a vet, farrier, trainer, or hauler client." />
         )}
       </EntityShell>
-      <EntityChip role="Trainer" label="Traveling trainer" claimed={false} claimToken={data.claimToken} />
+      {data.first ? (
+        <EntityChip role={data.first.role_kind} label={data.first.client_uuid} claimed={data.first.claim_status === "claimed"} claimToken={data.claimToken} />
+      ) : null}
       <ClientForm />
       <ReportBlock targetHref="/pro" />
     </div>

@@ -1,23 +1,24 @@
-# Lane 2: ShowDay, ShowOffice, StatBook, and sport/pro apps.
+# Lane 2: ShowDay, ShowOffice, StatBook, and sport/pro apps (6 additive migrations).
 bundle: 20261221_lane2
 branch: cursor/lane2-saddlebook-showday-551c
 after_live_entry: "20261221041200"
 apply_in_order:
   - file: migrations/20261221050100_horsegpt_lane2_showday.sql
-    does: Lane 2 additive schema (20261221050100_horsegpt_lane2_showday.sql)
+    does: ShowDay rules, shows, entries, cart papers, offline packets, and outbox
     undo: undo/UNDO_20261221050100_horsegpt_lane2_showday.sql
   - file: migrations/20261221050200_horsegpt_lane2_showoffice.sql
-    does: Lane 2 additive schema (20261221050200_horsegpt_lane2_showoffice.sql)
+    does: ShowOffice flyers, checkins, spaced draws, timing hooks, payouts, and 1099-NEC tracker
     undo: undo/UNDO_20261221050200_horsegpt_lane2_showoffice.sql
   - file: migrations/20261221050300_horsegpt_lane2_statbook.sql
-    does: Lane 2 additive schema (20261221050300_horsegpt_lane2_statbook.sql)
+    does: StatBook member uploads, unclaimed producers, money-once, name memory, verification, and earn sim
     undo: undo/UNDO_20261221050300_horsegpt_lane2_statbook.sql
   - file: migrations/20261221050400_horsegpt_lane2_sport_pro.sql
-    does: Lane 2 additive schema (20261221050400_horsegpt_lane2_sport_pro.sql)
+    does: RunClock, RideLog, PostTime (BET-1), RideOut, and ProDesk client tables
     undo: undo/UNDO_20261221050400_horsegpt_lane2_sport_pro.sql
   - file: migrations/20261221050500_horsegpt_lane2_matching.sql
-    does: Lane 2 additive schema (20261221050500_horsegpt_lane2_matching.sql)
+    does: Cross-org run dedupe and match holding bucket tables
     undo: undo/UNDO_20261221050500_horsegpt_lane2_matching.sql
   - file: migrations/20261221050600_horsegpt_lane2_graph_rpcs.sql
-    does: Lane 2 additive schema (20261221050600_horsegpt_lane2_graph_rpcs.sql)
+    does: Lane 2 graph RPCs (rule lookup, Coggins readiness, active edge, claim invite, Equi-Stat cascade)
     undo: undo/UNDO_20261221050600_horsegpt_lane2_graph_rpcs.sql
+undo_in_order: [20261221050600, 20261221050500, 20261221050400, 20261221050300, 20261221050200, 20261221050100]

@@ -19,22 +19,27 @@ type NameRow = { alias: string; score: number; horse_uuid: string };
 type HoldRow = { score: number; public_badge: string };
 type RunRow = { horse_uuid: string; run_on: string; time_ms: number; money_cents: number };
 type VerifyRow = { trust_layer: string; flag_status: string };
-
+type RuleRow = { rule_key: string; rule_int: number };
 
 export async function loadStatBook() {
   const me = await getMe();
   const sb = await supabaseServer();
   const horses = await listHorses();
   const horse = horses.rows[0] ?? null;
-  const [money, producers, names, holds, runs, verify, edge] = await Promise.all([
+  const [money, producers, names, holds, runs, verify, rules, edge] = await Promise.all([
     loadRows<MoneyDb>(sb.from("lane2_money_once").select("horse_uuid,result_on,show_label,round_label,place,money_cents").eq("status", "posted")),
     loadRows<ProdRow>(sb.from("lane2_unclaimed_producers").select("id,producer_uuid,label,claim_status")),
     loadRows<NameRow>(sb.from("lane2_name_memory").select("alias,score,horse_uuid").eq("status", "active")),
     loadRows<HoldRow>(sb.from("lane2_match_holds").select("score,public_badge").eq("status", "open")),
     loadRows<RunRow>(sb.from("lane2_run_dedupe").select("horse_uuid,run_on,time_ms,money_cents").eq("status", "kept")),
     loadRows<VerifyRow>(sb.from("lane2_result_verify").select("trust_layer,flag_status")),
+    loadRows<RuleRow>(sb.from("lane2_rules").select("rule_key,rule_int").eq("status", "active")),
     horse ? sb.rpc("lane2_active_edge", { p_horse: horse.id, p_relation: "ridden_by" }) : Promise.resolve({ data: null }),
   ]);
+  const ruleMap = new Map(rules.rows.map((r) => [r.rule_key, r.rule_int]));
+  const simulatorYears = ruleMap.get("simulator_years") ?? STATBOOK_LIMITS.simulatorYears;
+  const confirmHours = ruleMap.get("confirm_hours") ?? STATBOOK_LIMITS.confirmHours;
+  const autoLinkMin = ruleMap.get("match_auto_link_min") ?? STATBOOK_LIMITS.autoLinkMin;
   const rows: MoneyRow[] = money.rows.map((row) => ({
     horseUuid: row.horse_uuid, resultOn: row.result_on, showLabel: row.show_label,
     roundLabel: row.round_label, place: row.place, moneyCents: row.money_cents,
@@ -45,7 +50,7 @@ export async function loadStatBook() {
     horseUuid: row.horse_uuid, resultOn: row.run_on, timeMs: row.time_ms, potCents: row.money_cents,
   }));
   const year = new Date().getUTCFullYear();
-  const sim = simulateSidepotEarnings(once.kept, year, STATBOOK_LIMITS.simulatorYears, simRuns);
+  const sim = simulateSidepotEarnings(once.kept, year, simulatorYears, simRuns);
   const producer = producers.rows[0] ?? null;
   let claimToken: string | null = null;
   if (producer?.claim_status === "unclaimed") {
@@ -80,8 +85,8 @@ export async function loadStatBook() {
   return {
     me, horse, horseName: horse ? callName(horse) : "Horse",
     once, sim, producer, claimToken, score, fingerprint, barn, undone: undone.length,
-    badge: publicBadge(score, STATBOOK_LIMITS.autoLinkMin),
-    windowOpen: memberFirstOpen(score, STATBOOK_LIMITS.confirmHours, STATBOOK_LIMITS.autoLinkMin),
+    badge: publicBadge(score, autoLinkMin),
+    windowOpen: memberFirstOpen(score, confirmHours, autoLinkMin),
     veto: biologicalVeto(left, right, STATBOOK_LIMITS.maxAge),
     bearBlocked: bear1989Bug(left, right, STATBOOK_LIMITS.maxAge),
     matchScore: oneMatchScore(remembered.map((row) => row.score)),
@@ -93,6 +98,6 @@ export async function loadStatBook() {
     registered: nonRegisteredMatch(Boolean(horse?.registryRef), Boolean(barn)),
     deduped, invariant: moneyCountInvariant(deduped.kept, deduped.moneyCents, deduped.runCount),
     cascade, riddenBy, closedCount: closedEdges.length,
-    failed: money.state === "error",
+    failed: money.state === "error" || producers.state === "error" || names.state === "error" || holds.state === "error" || runs.state === "error" || verify.state === "error",
   };
 }

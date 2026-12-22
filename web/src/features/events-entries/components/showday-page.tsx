@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState, EntityChip, EntityShell, PageHeader, ReportBlock } from "@core/ui";
+import { EmptyState, EntityChip, EntityShell, ErrorState, PageHeader, ReportBlock } from "@core/ui";
 import { EntryForm } from "./entry-form";
 import { loadShowDay } from "../data/load-showday";
 
@@ -11,6 +11,9 @@ export async function ShowDayPage() {
   return (
     <div className="mx-auto grid max-w-[720px] gap-5">
       <PageHeader title="ShowDay" sub="Find a show, enter every horse, and keep papers in the cart." />
+      {data.failed ? (
+        <ErrorState title="Couldn't load ShowDay" body="Live show or entry rows didn't load. Refresh and try again." />
+      ) : null}
       <EntityShell
         entityType={data.horse ? "animal" : "person"}
         entityUuid={entityUuid}

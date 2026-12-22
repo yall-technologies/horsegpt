@@ -15,8 +15,18 @@ steps:
     evidence:
     - kind: undo_file
       ref: web/supabase/undo/UNDO_20261221050100_horsegpt_lane2_showday.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221050200_horsegpt_lane2_showoffice.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221050300_horsegpt_lane2_statbook.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221050400_horsegpt_lane2_sport_pro.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221050500_horsegpt_lane2_matching.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261221050600_horsegpt_lane2_graph_rpcs.sql
     - kind: gate_log
-      ref: add-only Lane 2 migrations with UUID keys, forced RLS, and paired undo files
+      ref: add-only Lane 2 migrations (050100-050600) with UUID keys, forced RLS, paired undo files, and 20261221_lane2.yaml bundle
   DB-3:
     status: missing
   DB-4:
