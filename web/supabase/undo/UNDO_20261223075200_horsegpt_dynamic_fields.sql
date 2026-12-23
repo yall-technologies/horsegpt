@@ -1,4 +1,4 @@
--- Undo for 20261223075200_horsegpt_dynamic_fields.sql: puts the earlier functions, rule and view back.
+-- Undo for 20261223075200_horsegpt_dynamic_fields.sql: puts the earlier functions back and removes what it added.
 create or replace function horsegpt.field_definition_save(
   p_entity text, p_key text, p_label text, p_type text, p_scope text, p_org uuid, p_reason text
 ) returns uuid language plpgsql security definer set search_path = '' as $$
@@ -46,38 +46,8 @@ begin
 end $$;
 
 drop function if exists horsegpt.field_definition_upsert(uuid, text, text, text, text, text, uuid, text[], boolean, integer, text, boolean, text);
-drop policy if exists field_values_read_public on core.field_values;
-drop policy if exists field_definitions_read_public on core.field_definitions;
-alter policy field_definitions_read on core.field_definitions to anon, authenticated
-  using (
-    active and (
-      visibility_scope = 'public'
-      or horsegpt.is_admin()
-      or (select auth.uid()) is not null
-    )
-  );
-alter policy field_values_read on core.field_values to anon, authenticated
-  using (
-    exists (
-      select 1 from core.field_definitions d
-       where d.id = field_id
-         and (
-           d.visibility_scope = 'public'
-           or horsegpt.is_admin()
-           or ((select auth.uid()) is not null and d.visibility_scope in ('members', 'team'))
-           or (
-             d.visibility_scope = 'owner_only'
-             and exists (select 1 from ident.things t where t.thing_uuid = entity_uuid and t.owner_user_id = (select auth.uid()))
-           )
-         )
-    )
-  );
-drop view if exists horsegpt.field_definitions;
-create view horsegpt.field_definitions with (security_invoker = true) as
-  select id, target_entity_type, scope_org_uuid, field_key, label, field_type, validation_regex, options_json,
-         visibility_scope, required_for_entry, searchable, active, created_at
-    from core.field_definitions;
-revoke all on horsegpt.field_definitions from public, anon, authenticated;
-grant select on horsegpt.field_definitions to anon, authenticated;
+drop policy if exists field_definitions_admin on core.field_definitions;
+drop policy if exists field_values_follow_record on core.field_values;
+drop view if exists horsegpt.dynamic_fields;
 alter table core.field_definitions drop column if exists help_text;
 alter table core.field_definitions drop column if exists sort_order;

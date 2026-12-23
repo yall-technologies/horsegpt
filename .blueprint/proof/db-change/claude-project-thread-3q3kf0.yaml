@@ -25,7 +25,7 @@ steps:
     - kind: undo_file
       ref: web/supabase/undo/UNDO_20261223075400_horsegpt_row_uuids_large.sql
     - kind: gate_log
-      ref: 'Bundle 20261223_uuid_register_fields.yaml: apply, undo, re-apply gave the same schema on local Postgres 16; pipeline safety scan passed all 5 files; rls_layer8e.mjs 8 passed'
+      ref: 'Bundle 20261223_uuid_register_fields.yaml: apply, undo, re-apply gave the same schema on local Postgres 16; db_apply.py dry-run and apply passed all 5 files on a local copy (first live dry run refused rewrites and policy or view changes, reworked to add only); rls_layer8e.mjs 8 passed'
   DB-3:
     status: missing
   DB-4:

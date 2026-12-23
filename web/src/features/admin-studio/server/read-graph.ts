@@ -28,7 +28,7 @@ export async function listDlq() {
 export async function listFieldDefinitions() {
   const sb = await supabaseServer();
   return loadRows<FieldRow>(
-    sb.from("field_definitions")
+    sb.from("dynamic_fields")
       .select("id, target_entity_type, field_key, label, field_type, visibility_scope, scope_org_uuid, options_json, required_for_entry, sort_order, help_text, active")
       .order("target_entity_type").order("sort_order").limit(FIELD_LIMIT),
   );

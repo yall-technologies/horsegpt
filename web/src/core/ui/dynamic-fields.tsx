@@ -16,21 +16,21 @@ const NOTHING: Loaded = { fields: [], values: {}, canEdit: false };
 
 async function load(entityType: string, entityUuid?: string, scopeOrgUuid?: string | null): Promise<Loaded> {
   const sb = supabaseBrowser();
-  const { data } = await sb.from("field_definitions")
+  if (!(await sb.auth.getSession()).data.session) return NOTHING;
+  const { data } = await sb.from("dynamic_fields")
     .select("id, label, field_type, required_for_entry, help_text, options_json, scope_org_uuid")
     .eq("target_entity_type", entityType).eq("active", true).order("sort_order").order("label");
   const fields = ((data ?? []) as FieldDef[]).filter((f) => !f.scope_org_uuid || f.scope_org_uuid === scopeOrgUuid);
   if (!entityUuid || fields.length === 0) return { fields, values: {}, canEdit: false };
-  const [{ data: thing }, { data: rows }, { data: auth }] = await Promise.all([
+  const [{ data: thing }, { data: rows }, { data: mayEdit }] = await Promise.all([
     sb.from("things").select("entity_type").eq("thing_uuid", entityUuid).maybeSingle(),
     sb.from("field_values").select("field_id, value_text").eq("entity_uuid", entityUuid),
-    sb.auth.getSession(),
+    sb.rpc("can_edit_entity", { p_entity: entityUuid }),
   ]);
   if (thing?.entity_type !== entityType) return NOTHING;
-  const canEdit = auth.session ? (await sb.rpc("can_edit_entity", { p_entity: entityUuid })).data === true : false;
   const values: Values = {};
   for (const r of (rows ?? []) as { field_id: string; value_text: string | null }[]) values[r.field_id] = r.value_text ?? "";
-  return { fields, values, canEdit };
+  return { fields, values, canEdit: mayEdit === true };
 }
 
 function FieldInput({ field, value }: { field: FieldDef; value: string }) {

@@ -44,7 +44,7 @@ export async function loadManagedPages(): Promise<{
   const sb = await supabaseServer();
   const [{ data: ownedThings }, { data: delegatedRoles }, { data: graphRows }] = await Promise.all([
     sb
-      .from("things")
+      .from("registered_things")
       .select("thing_uuid, entity_type, label")
       .eq("owner_user_id", me.userId)
       .in("entity_type", ["animal", "organization", "place_venue"]),

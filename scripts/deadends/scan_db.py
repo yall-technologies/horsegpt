@@ -1,6 +1,6 @@
 """Database dead ends: functions nothing calls, tables nothing reads, switches with no Admin Studio editor, and
 mini-apps with no screen yet. A call counts from app code, server functions, loaders, schedules, triggers, row rules
-and other database functions; a table's own set-up statements (create, index, grant, row rule, seed rows) do not."""
+and other database functions; a table's own set-up statements (create, index, grant, row rule, seed or fill rows) do not."""
 
 import re
 
@@ -17,7 +17,7 @@ SUBJECT = re.compile(
     r"|create\s+(?:unique\s+)?index\s+(?:concurrently\s+)?(?:if\s+not\s+exists\s+)?\"?\w*\"?\s+on\s+(?:only\s+)?"
     r"|create\s+policy\s+\"?[^\"]*\"?\s+on\s+|drop\s+policy\s+(?:if\s+exists\s+)?\"?[^\"]*\"?\s+on\s+"
     r"|(?:grant|revoke)\s+[\w\s,()]+?\s+on\s+(?:table\s+|function\s+|all\s+\w+\s+in\s+schema\s+)?"
-    r"|comment\s+on\s+(?:table|view|column|function)\s+|insert\s+into\s+|drop\s+(?:table|view|function)\s+(?:if\s+exists\s+)?"
+    r"|comment\s+on\s+(?:table|view|column|function)\s+|insert\s+into\s+|update\s+|drop\s+(?:table|view|function)\s+(?:if\s+exists\s+)?"
     r"|create\s+trigger\s+\w+\s+[\w\s]+?\s+on\s+|select\s+pg_catalog\.setval\('?)"
     + OUR_SCHEMA + r"\.\"?(\w+)", re.I)
 APP_SKIP = ("legacy",)

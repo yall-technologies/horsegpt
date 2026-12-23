@@ -1624,6 +1624,20 @@
    "used_at",
    "used_by"
   ],
+  "dynamic_fields": [
+   "id",
+   "target_entity_type",
+   "scope_org_uuid",
+   "field_key",
+   "label",
+   "field_type",
+   "options_json",
+   "visibility_scope",
+   "required_for_entry",
+   "active",
+   "sort_order",
+   "help_text"
+  ],
   "edit_registry": [
    "id",
    "edit_id",
@@ -2114,9 +2128,7 @@
    "required_for_entry",
    "searchable",
    "active",
-   "created_at",
-   "sort_order",
-   "help_text"
+   "created_at"
   ],
   "field_privacy": [
    "user_id",
@@ -4387,6 +4399,16 @@
    "created_at",
    "updated_at"
   ],
+  "registered_things": [
+   "thing_uuid",
+   "entity_type",
+   "kind",
+   "label",
+   "visibility",
+   "claim_status",
+   "owner_user_id",
+   "created_at"
+  ],
   "registry_claims": [
    "id",
    "kind",
@@ -5483,8 +5505,7 @@
    "is_minor",
    "home_table",
    "home_key",
-   "created_at",
-   "label"
+   "created_at"
   ],
   "three_way_jobs": [
    "id",

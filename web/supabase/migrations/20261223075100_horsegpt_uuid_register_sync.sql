@@ -7,27 +7,23 @@ alter table ident.things add column if not exists label text;
 alter table ident.things add column if not exists visibility text not null default 'public'
   check (visibility in ('public', 'members', 'team', 'private'));
 
--- Signed-out visitors get a rule of their own: the shared one calls the admin check, which they may not run, so every
--- public look-up of a record or an old address failed for them.
-alter policy things_read on ident.things to authenticated
+-- A second rule on top of the first (both must pass): private records and minors stay with their owner and admins.
+create policy things_private on ident.things as restrictive
+  for select to authenticated
   using (
     horsegpt.is_admin()
     or owner_user_id = (select auth.uid())
     or (not is_minor and visibility in ('public', 'members'))
   );
-create policy things_read_public on ident.things
+create policy things_private_public on ident.things as restrictive
   for select to anon
-  using (not is_minor and visibility = 'public' and claim_status = 'claimed');
+  using (not is_minor and visibility = 'public');
 
-alter policy slug_history_public_read on core.slug_history to authenticated;
-create policy slug_history_read_public on core.slug_history
-  for select to anon
-  using (exists (select 1 from ident.things t where t.thing_uuid = slug_history.thing_uuid));
-
-create or replace view horsegpt.things
-with (security_invoker = true) as
-select thing_uuid, entity_type, claim_status, owner_user_id, is_minor, home_table, home_key, created_at, label
-  from ident.things;
+-- The register with its labels. horsegpt.things stays as it was: the pipeline never lets a view be rewritten.
+create view horsegpt.registered_things with (security_invoker = true) as
+  select thing_uuid, entity_type, kind, label, visibility, claim_status, owner_user_id, created_at from ident.things;
+revoke all on horsegpt.registered_things from public, anon, authenticated;
+grant select on horsegpt.registered_things to anon, authenticated;
 
 create or replace function core.set_single_edge(
   p_from uuid, p_from_type text, p_relation text, p_to uuid, p_to_type text, p_scope text

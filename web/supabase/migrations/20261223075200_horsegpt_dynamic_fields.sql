@@ -5,40 +5,23 @@
 alter table core.field_definitions add column if not exists sort_order integer not null default 100;
 alter table core.field_definitions add column if not exists help_text text;
 
-create or replace view horsegpt.field_definitions with (security_invoker = true) as
-  select id, target_entity_type, scope_org_uuid, field_key, label, field_type, validation_regex, options_json,
-         visibility_scope, required_for_entry, searchable, active, created_at, sort_order, help_text
+-- The full definition, for the screens. horsegpt.field_definitions stays as it was: a view may not be rewritten.
+create view horsegpt.dynamic_fields with (security_invoker = true) as
+  select id, target_entity_type, scope_org_uuid, field_key, label, field_type, options_json, visibility_scope,
+         required_for_entry, active, sort_order, help_text
     from core.field_definitions;
+revoke all on horsegpt.dynamic_fields from public, anon, authenticated;
+grant select on horsegpt.dynamic_fields to anon, authenticated;
 
 -- An answer is only as visible as the record it belongs to (the register's own row security runs inside this check).
-alter policy field_values_read on core.field_values to authenticated
-  using (
-    exists (select 1 from ident.things t where t.thing_uuid = entity_uuid)
-    and exists (
-      select 1 from core.field_definitions d
-       where d.id = field_id
-         and (
-           d.visibility_scope = 'public'
-           or horsegpt.is_admin()
-           or d.visibility_scope = 'members'
-           or exists (select 1 from ident.things t where t.thing_uuid = entity_uuid and t.owner_user_id = (select auth.uid()))
-         )
-    )
-  );
-
-create policy field_values_read_public on core.field_values
-  for select to anon
-  using (
-    exists (select 1 from ident.things t where t.thing_uuid = entity_uuid)
-    and exists (select 1 from core.field_definitions d where d.id = field_id and d.visibility_scope = 'public')
-  );
+create policy field_values_follow_record on core.field_values as restrictive
+  for select to anon, authenticated
+  using (exists (select 1 from ident.things t where t.thing_uuid = entity_uuid));
 
 -- Admins also see switched-off fields, so they can switch them back on.
-alter policy field_definitions_read on core.field_definitions to authenticated
-  using (active or horsegpt.is_admin());
-create policy field_definitions_read_public on core.field_definitions
-  for select to anon
-  using (active and visibility_scope = 'public');
+create policy field_definitions_admin on core.field_definitions
+  for select to authenticated
+  using (horsegpt.is_admin());
 
 create or replace function horsegpt.field_definition_upsert(
   p_id uuid, p_entity text, p_key text, p_label text, p_type text, p_scope text, p_org uuid, p_options text[],

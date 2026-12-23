@@ -12,7 +12,7 @@ export const fieldsMetadata: Metadata = { title: "Dynamic fields" };
 const TYPES: Record<string, string> = {
   text: "Text", number: "Number", date: "Date", select: "Pick list", boolean: "Yes or no", url: "Web link", id_number: "ID number",
 };
-const SCOPES: Record<string, string> = { public: "Everyone who can see the record", members: "Members only", owner_only: "Owner and admins only" };
+const SCOPES: Record<string, string> = { public: "Every member who can see the record", owner_only: "Owner and admins only" };
 
 const plainName = (key: string) => key.charAt(0).toUpperCase() + key.slice(1).replaceAll("_", " ");
 

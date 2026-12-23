@@ -55,21 +55,8 @@ begin
   return query select v_missing, v_orphan, v_unsynced, v_stale, (v_missing + v_orphan + v_unsynced + v_stale);
 end $$;
 
-drop policy if exists things_read_public on ident.things;
-drop policy if exists slug_history_read_public on core.slug_history;
-alter policy slug_history_public_read on core.slug_history to anon, authenticated;
-alter policy things_read on ident.things to anon, authenticated
-  using (
-    horsegpt.is_admin()
-    or (select auth.uid()) is not null
-    or claim_status = 'claimed'
-  );
-drop view if exists horsegpt.things;
-create view horsegpt.things
-with (security_invoker = true) as
-select thing_uuid, entity_type, claim_status, owner_user_id, is_minor, home_table, home_key, created_at
-  from ident.things;
-revoke all on horsegpt.things from public, anon, authenticated;
-grant select on horsegpt.things to anon, authenticated;
+drop view if exists horsegpt.registered_things;
+drop policy if exists things_private_public on ident.things;
+drop policy if exists things_private on ident.things;
 alter table ident.things drop column if exists visibility;
 alter table ident.things drop column if exists label;

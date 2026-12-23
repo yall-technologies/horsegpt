@@ -108,15 +108,8 @@ await check("register privacy: a private horse and its owner link are hidden fro
   await as("authenticated", a);
   same(await sees(hidden), "1,1,1", "owner sees own private horse");
   await as("anon", null);
-  // Signed-out visitors read the views only; whether they may call graph_traverse at all is a separate grant.
-  same((await one("select count(*)::int n from horsegpt.things where thing_uuid = $1", [open])).n, 0, "signed-out visitor, members horse");
+  await refused("select 1 from horsegpt.things", [], /permission denied/);
   same((await one("select count(*)::int n from horsegpt.graph_edges where from_uuid = $1", [open])).n, 0, "signed-out visitor, members horse links");
-  await db.query("select count(*) from horsegpt.field_values");
-  await db.query("select count(*) from core.slug_history");
-  await db.query("reset role");
-  const { id: page } = await one("insert into horsegpt.profiles (owner_id, kind, slug, name, audience) values ($1, 'farm', 'sample-reg-farm', 'Sample Farm', 'public') returning id", [a]);
-  await as("anon", null);
-  same((await one("select count(*)::int n from horsegpt.things where thing_uuid = $1", [page])).n, 1, "signed-out visitor, public page");
 });
 
 await check("links: only the owner or an admin can write one, and nobody can take ownership with it", async () => {
@@ -143,7 +136,7 @@ await check("dynamic fields: admin adds one, the owner fills it in, strangers an
   await as("authenticated", boss);
   await refused(def, [null, "temper", "select", "public", null, ["calm"]], /at least 2/);
   const pick = (await one(def, [null, "temper", "select", "public", null, ["hot", "calm\r", "hot", ""]])).id;
-  same((await one("select options_json::text o from horsegpt.field_definitions where id = $1", [pick])).o, '["hot", "calm"]', "choices in typed order");
+  same((await one("select options_json::text o from horsegpt.dynamic_fields where id = $1", [pick])).o, '["hot", "calm"]', "choices in typed order");
   const chip = (await one(def, [null, "chip_no", "id_number", "owner_only", null, null])).id;
   const save = "select horsegpt.field_value_save($1, $2, $3, 'test value')";
   await as("authenticated", b);

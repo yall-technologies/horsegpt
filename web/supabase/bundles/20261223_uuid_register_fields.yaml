@@ -13,9 +13,9 @@ apply_in_order:
     does: Admin-built fields with pick lists, order, help and on/off; only the owner or an admin fills them in; answers checked
     undo: undo/UNDO_20261223075200_horsegpt_dynamic_fields.sql
   - file: migrations/20261223075300_horsegpt_row_uuids.sql
-    does: Adds a UUID to every row of the 42 small tables that had none
+    does: Adds a UUID to every row of 37 small tables that had none
     undo: undo/UNDO_20261223075300_horsegpt_row_uuids.sql
   - file: migrations/20261223075400_horsegpt_row_uuids_large.sql
-    does: Adds a UUID to every row of the 2 large tables that had none (1.5 million and 0.5 million rows)
+    does: Adds a UUID to every row of the wiki search index, and to every new row of the 6 history logs (old log rows stay untouched)
     undo: undo/UNDO_20261223075400_horsegpt_row_uuids_large.sql
 undo_in_order: [20261223075400, 20261223075300, 20261223075200, 20261223075100, 20261223075000]
