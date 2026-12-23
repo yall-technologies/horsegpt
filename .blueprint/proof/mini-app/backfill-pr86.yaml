@@ -1,0 +1,59 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-86
+roadmap_item: S-2-01-07
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Built on main 141b1834; live database read first, read-only
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: 'Existing apps only: chat-ai, admin-studio, corral; no new app'
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Kinnon, Dec 23 23:37 and 23:40 UTC: every question must use our data and the web, follow the same rules
+        whatever the model, and nothing may be hard-coded. Cross-check findings on PRs 73, 75 and 79, Dec 23'
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 2f041668 and the commits after it on claude/project-thread-3q3kf0
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'Local, Dec 23: types, eslint on changed files, boundaries, 978 unit tests, contract and mock checks
+        pass; magic numbers 0; dead ends 351 of 351; department gate 0 problems'
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Lookups, their words and pages, the first AI account, emergency words and the tag limit are database
+        rows edited in Admin
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Every new setting has an Admin editor and a reader; dead ends 351 of 351
+  MA-8: &id001
+    status: missing
+  MA-9: *id001
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223087000_horsegpt_ai_tools_as_settings.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223087500_horsegpt_private_short_links_and_tags.sql
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12: *id001

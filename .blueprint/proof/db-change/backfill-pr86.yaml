@@ -1,0 +1,40 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: pr-86
+roadmap_item: S-2-01-07
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Kinnon, Dec 23 23:37 and 23:40 UTC: every question must use our data and the web, follow the same rules
+        whatever the model, and nothing may be hard-coded. Cross-check findings on PRs 73, 75 and 79, Dec 23'
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223087000_horsegpt_ai_tools_as_settings.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223087500_horsegpt_private_short_links_and_tags.sql
+    - kind: gate_log
+      ref: Bundle 20261223_ai_tools_as_settings.yaml; no table or saved record is removed
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: 'Local copy: apply, undo, re-apply of both files. rls_ai_pool 10 of 10, rls_records_nodes 12 of 12, rls_short_links_and_tags
+        4 of 4'
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: web/supabase/bundles/20261223_ai_tools_as_settings.yaml lists both files with their undo
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Dead ends 351 of 351
+  DB-6:
+    status: missing

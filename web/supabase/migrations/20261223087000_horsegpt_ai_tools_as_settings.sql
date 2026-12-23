@@ -77,6 +77,18 @@ select s.key, 'admin-support', s.category, s.value_kind, jsonb_build_object('min
   from horsegpt.system_settings s where s.key = 'ai_platform_first_key'
 on conflict (key) do nothing;
 
+-- The words that put "call your vet now" first were one fixed pattern in the code and missed "my mare is colicking". Now Admin edits them.
+insert into horsegpt.system_settings
+  (key, value, is_public, owner_only, description, value_kind, max_length, nullable, label, category) values
+  ('ai_emergency_words', to_jsonb('is colicking, colicking badly, has colic, have colic, could be colic, might be colic, acting colicky, is colicky, looks colicky, is thrashing, down and can''t, down and won''t, can''t get back up, won''t get back up, can''t stand up, won''t stand up, bleeding heavily, bleeding badly, bleeding a lot, won''t stop bleeding, spurting blood, is choking, can''t breathe, trouble breathing, struggling to breathe, just collapsed, having a seizure, broke his leg, broke her leg, broke its leg, foal is stuck, red bag delivery, was poisoned, bit by a snake, bitten by a snake, tiene cólico, con cólico, no se puede levantar, no puede levantarse, sangrando mucho, no para de sangrar, se está ahogando, no puede respirar, lo mordió una víbora, la mordió una víbora'::text), false, false,
+   'If a question has any of these words, the AI says "call your vet now" before it answers. Separate them with commas. Capitals and accents don''t matter. Empty turns it off.',
+   'text', 4000, true, 'Words that mean a horse emergency', 'AI safety')
+on conflict (key) do nothing;
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, label, help_text, risk_level)
+select s.key, 'chat-ai', s.category, s.value_kind, jsonb_build_object('max_length', s.max_length), s.label, s.description, 'high'
+  from horsegpt.system_settings s where s.key = 'ai_emergency_words'
+on conflict (key) do nothing;
+
 create index if not exists known_facts_subject_trgm on horsegpt.known_facts using gin (subject_ref extensions.gin_trgm_ops) where (status <> 'retired');
 
 notify pgrst, 'reload schema';

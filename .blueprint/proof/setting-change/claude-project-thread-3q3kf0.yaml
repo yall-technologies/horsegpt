@@ -1,0 +1,22 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/project-thread-3q3kf0
+roadmap_item: S-2-01-07
+steps:
+  ST-1:
+    status: done
+    evidence:
+    - kind: commit
+      ref: ai_platform_first_key, ai_emergency_words and post_tags_max in change files 087000 and 087500 and in
+        core/policy/settings.ts
+    - kind: gate_log
+      ref: Each has a kind, limits, label and group
+  ST-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'Dead-end scan: settings without an editor 0'
+  ST-4:
+    status: missing

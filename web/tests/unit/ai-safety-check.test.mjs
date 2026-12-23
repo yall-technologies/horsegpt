@@ -5,7 +5,12 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { guardTools } from "../../src/core/ai/guardTools.ts";
-import { checkQuestion, cleanAnswer, SafeAnswer } from "../../src/core/ai/safetyCheck.ts";
+import { checkQuestion as check, cleanAnswer, SafeAnswer } from "../../src/core/ai/safetyCheck.ts";
+
+// The words Admin starts with, from the change file that saves them.
+const SQL = readFileSync(new URL("../../supabase/migrations/20261223087000_horsegpt_ai_tools_as_settings.sql", import.meta.url), "utf8");
+const WORDS = SQL.match(/'ai_emergency_words', to_jsonb\('((?:[^']|'')+)'/)[1].replaceAll("''", "'");
+const checkQuestion = (q, lang) => check(q, WORDS, lang);
 
 const SSN = "123-45-6789";
 const CARD = "4532 0151 1283 0366";
@@ -44,6 +49,15 @@ test("a horse emergency says call your vet first, and is still answered", () => 
   const r = checkQuestion("My horse is colicking, what do I do?");
   assert.equal(r.reply, null);
   assert.match(r.first, /Call your vet now/);
+});
+
+test("an emergency is caught however it is said, in English and Spanish, and Admin's words decide", () => {
+  for (const q of ["My mare is colicking", "I think my gelding has colic", "He's down and won\u2019t get up", "She is BLEEDING badly!",
+    "Foal is stuck, help", "Mi caballo tiene colico", "La yegua no se puede levantar"]) assert.match(checkQuestion(q).first, /vet now/, q);
+  for (const q of ["Can I skip the vet this year for Coggins?", "What is colic?", "He can't get up to speed on the second barrel",
+    "Did she have colicky foals listed?", "Who sired Choking Hazard?"]) assert.equal(checkQuestion(q).first, "", q);
+  assert.match(check("My horse is acting odd", "acting odd").first, /vet now/);
+  assert.equal(check("My mare is colicking", "").first, "");
 });
 
 test("card, bank and social security numbers are taken out of a question before it is saved or sent", () => {
