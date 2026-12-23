@@ -1,0 +1,69 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-83
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Built on main 072d4a6; live database read first, read-only
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: 'Existing app only: admin-studio; no new app'
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Kinnon, Dec 23 19:31 UTC: I want all uuid and nodes everywhere so if I ever want the pathway we can get it. Finding: 475 of 508 tables made no node, 53 had no single row ID, typed trainers had no node'
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: bbb6568
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'Local: tsc, eslint on changed files, boundaries, build, 946 unit tests, contract, mock, uuid guard 0, dead ends 354 of 354'
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Which tables make nodes, and every pathway, are database rows; Admin searches them and switches each on or off
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'Playwright on the local stand-in, phone and laptop: tests/e2e/studio-pathways.spec.ts 2 passed'
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: /studio/pathways clicked through on phone and laptop; not stored in the repo
+  MA-9:
+    status: missing
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223076000_horsegpt_row_uuids_connecting.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223076100_horsegpt_node_sources_all.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223076200_horsegpt_pathways_all.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223076300_horsegpt_node_triggers_all.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223076400_horsegpt_connect_every_record.sql
+    - kind: gate_log
+      ref: 'Bundle 20261223_nodes_everywhere.yaml: db_apply.py dry-run and apply passed all 5 files on a local copy; undo gave back the same schema and re-apply matched; rls_records_nodes.mjs 12 passed'
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

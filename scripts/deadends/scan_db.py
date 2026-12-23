@@ -19,8 +19,12 @@ SUBJECT = re.compile(
     r"|create\s+policy\s+\"?[^\"]*\"?\s+on\s+|drop\s+policy\s+(?:if\s+exists\s+)?\"?[^\"]*\"?\s+on\s+"
     r"|(?:grant|revoke)\s+[\w\s,()]+?\s+on\s+(?:table\s+|function\s+|all\s+\w+\s+in\s+schema\s+)?"
     r"|comment\s+on\s+(?:table|view|column|function)\s+|insert\s+into\s+|update\s+|drop\s+(?:table|view|function)\s+(?:if\s+exists\s+)?"
-    r"|create\s+trigger\s+\w+\s+[\w\s]+?\s+on\s+|select\s+pg_catalog\.setval\('?)"
+    r"|create\s+trigger\s+\w+\s+[\w\s,]+?\s+on\s+|select\s+pg_catalog\.setval\('?)"
     + OUR_SCHEMA + r"\.\"?(\w+)", re.I)
+# The node register names every table, so being named there is not a use of the table.
+NODE_LIST = re.compile(
+    r"^\s*(?:insert\s+into\s+core\.(?:node_sources|graph_pathways)\b"
+    r"|create\s+(?:or\s+replace\s+)?function\s+core\.(?:sync_table|register_on_demand)\s*\()", re.I)
 APP_SKIP = ("legacy",)
 
 
@@ -64,6 +68,8 @@ def _sql_refs(stmts: list[str], names: set[str]) -> set[str]:
     """Names used by some statement other than their own set-up."""
     used = set()
     for st in stmts:
+        if NODE_LIST.match(st):
+            continue
         own = set()
         d = DEF_FN.search(st) or DEF_TABLE.search(st)
         if d and d.start() < 40:

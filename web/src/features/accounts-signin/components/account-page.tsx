@@ -11,13 +11,14 @@ import { getLang, getLook, getT } from "@core/i18n/server";
 import { UnitsSwitch } from "@/components/tools/units-switch";
 import { getUnits } from "@/lib/data/tools";
 import { CellNumber } from "./cell-number";
+import { phoneSignInOn } from "../actions/phone-sign-in-on";
 import { phoneCountries } from "@core/phone/live";
 
 const BARE_3600 = 3600;
 export async function AccountPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   const { welcome } = await searchParams;
+  const [phoneOn, sb] = await Promise.all([phoneSignInOn(), supabaseServer()]);
   const me = (await getMe())!;
-  const sb = await supabaseServer();
   const { data: acc } = await sb.from("accounts").select("first_name,last_name,city,residence_state,roles,photo_path").eq("user_id", me.userId).single();
   const photoUrl = acc?.photo_path ? (await sb.storage.from("photos").createSignedUrl(acc.photo_path, BARE_3600)).data?.signedUrl ?? null : null;
   const { data: mine } = await sb.from("profiles").select("slug,name,kind").eq("owner_id", me.userId).order("name");
@@ -46,7 +47,7 @@ export async function AccountPage({ searchParams }: { searchParams: Promise<{ we
         <LookLangForm look={look} lang={lang} />
       </section>
 
-      {process.env.PHONE_SIGNIN === "1" && (
+      {phoneOn && (
         <section id="cell" className="panel grid scroll-mt-4 gap-3 p-4" aria-labelledby="cell-h">
           <h2 id="cell-h">Cell number</h2>
           <CellNumber countries={await phoneCountries()} current={me.phone ? (me.phone.startsWith("+") ? me.phone : `+${me.phone}`) : null} />

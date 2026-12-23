@@ -1,6 +1,6 @@
 // Dev-only: phone and laptop screenshots + axe for the private-test screens (phone sign-in, Send feedback, tester gate).
 // Setup: scripts/mock-supabase.mjs + scripts/mock-w1b.mjs in front of it, app built against mock-w1b and started with
-// PHONE_SIGNIN=1 FEEDBACK_BUTTON=1; optionally a second app with TESTER_MODE=1 for the invite-only page (GATE_URL).
+// FEEDBACK_BUTTON=1; optionally a second app with TESTER_MODE=1 for the invite-only page (GATE_URL).
 //   BASE_URL=http://localhost:3813 GATE_URL=http://localhost:3814 MOCK_W1B=http://localhost:4713 OUT=/path node scripts/screens-w1b.mjs [filter]
 import { chromium } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
