@@ -3,7 +3,7 @@ playbook_hash: a3ef25442a55aff60080fe0745e85ecdc0fb0f8d4d042a2e55ca3bce27a85ab8
 subject:
   kind: pr
   ref: claude/project-thread-moj291
-roadmap_item: S-5-01-06
+roadmap_item: S-D-03-03
 steps:
   SL-1:
     status: done
@@ -22,5 +22,7 @@ steps:
     evidence:
     - kind: screenshot
       ref: "event page and events-by-producer page opened on phone and laptop with sample data; the live load has not run"
+    - kind: gate_log
+      ref: 'entities.spec.ts: person to event to producer, green on phone and laptop'
   SL-7:
     status: missing

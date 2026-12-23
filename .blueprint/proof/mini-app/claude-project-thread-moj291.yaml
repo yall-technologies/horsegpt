@@ -3,7 +3,7 @@ playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
 subject:
   kind: pr
   ref: claude/project-thread-moj291
-roadmap_item: S-5-01-06
+roadmap_item: S-D-03-03
 steps:
   MA-1:
     status: done
