@@ -1,0 +1,21 @@
+# UUID register, graph guards, dynamic fields and row UUIDs. Goes after 20261223_admin_ai_chats, before the code that uses it.
+bundle: 20261223_uuid_register_fields
+branch: claude/project-thread-3q3kf0
+after_live_entry: "20261223073000"
+apply_in_order:
+  - file: migrations/20261223075000_horsegpt_graph_write_guards.sql
+    does: Only a record's owner or an admin can write links about it; the link walker hides private links
+    undo: undo/UNDO_20261223075000_horsegpt_graph_write_guards.sql
+  - file: migrations/20261223075100_horsegpt_uuid_register_sync.sql
+    does: Registers every horse, page, event, member and show entry by UUID, now and on every change, with owner links
+    undo: undo/UNDO_20261223075100_horsegpt_uuid_register_sync.sql
+  - file: migrations/20261223075200_horsegpt_dynamic_fields.sql
+    does: Admin-built fields with pick lists, order, help and on/off; only the owner or an admin fills them in; answers checked
+    undo: undo/UNDO_20261223075200_horsegpt_dynamic_fields.sql
+  - file: migrations/20261223075300_horsegpt_row_uuids.sql
+    does: Adds a UUID to every row of the 42 small tables that had none
+    undo: undo/UNDO_20261223075300_horsegpt_row_uuids.sql
+  - file: migrations/20261223075400_horsegpt_row_uuids_large.sql
+    does: Adds a UUID to every row of the 2 large tables that had none (1.5 million and 0.5 million rows)
+    undo: undo/UNDO_20261223075400_horsegpt_row_uuids_large.sql
+undo_in_order: [20261223075400, 20261223075300, 20261223075200, 20261223075100, 20261223075000]

@@ -3,6 +3,13 @@ import { loadRows } from "@core/data/safe";
 import { supabaseServer } from "@core/supabase/server";
 
 const PAGE = 50;
+const FIELD_LIMIT = 500;
+
+export type FieldRow = {
+  id: string; target_entity_type: string; field_key: string; label: string; field_type: string; visibility_scope: string;
+  scope_org_uuid: string | null; options_json: string[] | null; required_for_entry: boolean; sort_order: number;
+  help_text: string | null; active: boolean;
+};
 
 export async function listPathways() {
   const sb = await supabaseServer();
@@ -20,8 +27,10 @@ export async function listDlq() {
 
 export async function listFieldDefinitions() {
   const sb = await supabaseServer();
-  return loadRows<{ id: string; target_entity_type: string; field_key: string; label: string; field_type: string }>(
-    sb.from("field_definitions").select("id, target_entity_type, field_key, label, field_type").eq("active", true).limit(PAGE),
+  return loadRows<FieldRow>(
+    sb.from("field_definitions")
+      .select("id, target_entity_type, field_key, label, field_type, visibility_scope, scope_org_uuid, options_json, required_for_entry, sort_order, help_text, active")
+      .order("target_entity_type").order("sort_order").limit(FIELD_LIMIT),
   );
 }
 

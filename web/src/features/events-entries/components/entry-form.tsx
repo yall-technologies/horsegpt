@@ -29,10 +29,10 @@ export function EntryForm({
         <label className="grid gap-1 text-[15px]">Sidepot
           <input name="sidepot" className="min-h-12 rounded-[12px] border border-line px-3" />
         </label>
+        <DynamicFields entityType="entry_run_result" scopeOrgUuid={orgUuid} />
         <Button type="submit">Save entry</Button>
       </form>
       {state ? <p className="text-[15px]">{state.message}</p> : null}
-      <DynamicFields entityType="entry_run_result" entityUuid={horseUuid} scopeOrgUuid={orgUuid} />
     </EntityShell>
   );
 }
