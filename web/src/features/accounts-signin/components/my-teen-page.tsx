@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, PageHeader } from "@core/ui";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (s: string) => new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const KIND: Record<TeenActivity["kind"], string> = {
-  follows: "Follows", followed_by: "Followed by", post: "Post", group_message: "Group message", direct_message: "Message sent",
+  follows: "Follows", followed_by: "Followed by", post: "Post", group_message: "Group message", direct_message: "Message sent", direct_message_received: "Message received",
 };
 const TABS = [["all", "Everything"], ["follows", "Follows"], ["followed_by", "Followers"], ["post", "Posts"], ["group_message", "Group messages"]] as const;
 

@@ -7,6 +7,7 @@ import { LoadFailed } from "@/components/social/states";
 import { JobContactForm } from "@/components/jobs/contact-form";
 import { ReportJob } from "@/components/jobs/report-job";
 import { JOB_KIND_LABEL } from "@/components/jobs/kinds";
+import { YOUTH_RULE_TEXT } from "@/lib/social-core";
 import { setJobStatus } from "../actions";
 
 export const metadata: Metadata = { title: "Job" };
@@ -24,7 +25,7 @@ const CANT: Record<string, string> = {
   minor: "Job posts are answered by members 18 or older. You can still read the board.",
   closed: "This post isn't taking answers any more.",
   contacted: "You've written to them. Their answer shows up in your messages.",
-  youth_rule: "You can't message this member.",
+  youth_rule: YOUTH_RULE_TEXT,
   unavailable: "You can't message this member.",
 };
 

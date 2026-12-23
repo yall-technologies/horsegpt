@@ -17,7 +17,7 @@ function friendly(message: string | undefined, fallback = "That didn't save. Che
   if (/HG_PUBLISH/.test(m)) return "Only a HorseGPT editor can share this with everyone. Ask for a check instead.";
   if (/HG_TEAM/.test(m)) return "You can only share with a farm or team you are on.";
   if (/HG_FILE/.test(m)) return "That file didn't upload properly. Pick it again and retry.";
-  if (/HG_YOUTH_RULE/.test(m)) return "Riders under 18 only get voice notes from people they follow or share a farm or team with. Ask them to follow you first.";
+  if (/HG_YOUTH_RULE/.test(m)) return "Riders under 18 only get voice notes from their own parent, or from friends under 18. A parent can't listen to voice notes yet, so send a message instead.";
   if (/HG_NO_MEMBER/.test(m)) return "No member has that number. Check it on their member card.";
   if (/HG_SELF/.test(m)) return "You can't send a voice note to yourself.";
   if (/HG_UNAVAILABLE/.test(m)) return "That member can't get voice notes right now.";
