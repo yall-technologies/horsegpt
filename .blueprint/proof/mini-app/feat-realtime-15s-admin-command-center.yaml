@@ -49,10 +49,13 @@ steps:
     status: missing
   MA-10:
     status: na
+    reason: the PR has no database change file
     why: the PR has no database change file (0 DB migrations)
   MA-11:
     status: done
     evidence:
+    - kind: commit
+      ref: 0f1cf7a2
     - kind: gate_log
       ref: Stage-0 Pre-Flight verified (esbuild parse, line law <= 300, zero bare magic numbers, node --test command-center-snapshot.test.mjs green)
   MA-12:

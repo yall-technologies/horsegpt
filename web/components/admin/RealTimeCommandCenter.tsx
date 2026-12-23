@@ -75,7 +75,8 @@ export function RealTimeCommandCenter() {
   }, []);
 
   useEffect(() => {
-    void loadSnapshot();
+    const id = setTimeout(() => void loadSnapshot(), 0);
+    return () => clearTimeout(id);
   }, [loadSnapshot]);
 
   useEffect(() => {
