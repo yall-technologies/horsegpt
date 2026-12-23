@@ -59,13 +59,11 @@ export function TopBar({ title, phoneTitle, children }: { title: ReactNode; phon
         </button>
         <Link
           href={profileHref}
-          aria-label="My profile"
           title="My profile"
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full no-underline transition-transform active:scale-95 hover:bg-soft"
         >
-          <span aria-hidden="true">
-            <Avatar initials={initials} size={AVATAR_SIZE} className="border-line-strong" />
-          </span>
+          <Avatar initials={initials} size={AVATAR_SIZE} className="border-line-strong" />
+          <span className="sr-only">My profile</span>
         </Link>
         <Link
           href="/settings"
