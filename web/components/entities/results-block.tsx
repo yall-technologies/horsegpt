@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { resultsFor, placeLabel, type Kind } from "@/lib/data/results-read";
+import { placeLabel, type Kind } from "@/lib/data/results-read";
+import { allResultsFor } from "@/lib/data/event-pages";
 import { sumMoney, type ResultRef } from "@/lib/entity-core";
 import { ErrorState } from "@core/ui/error-state";
 import { SRC_LABEL, count, day, eventHref, historyHref, timeOrScore, usd } from "@/components/results/format";
@@ -11,7 +12,7 @@ const SHOW = 8;
 // Each source is its own block with its own totals: money is never added across sources (a run can be listed twice).
 export async function ResultsBlock({ kind, refs }: { kind: Kind; refs: ResultRef[] }) {
   if (!refs.length) return <Note>No published results are linked to this {kind === "horse" ? "horse" : "person"} yet.</Note>;
-  const got = await Promise.all(refs.map(async (r) => ({ r, res: await resultsFor(kind, r.src, r.ref, 300) })));
+  const got = await Promise.all(refs.map(async (r) => ({ r, res: await allResultsFor(kind, r.src, r.ref) })));
   return (
     <div className="grid gap-4">
       {got.map(({ r, res }) => {
@@ -24,7 +25,7 @@ export async function ResultsBlock({ kind, refs }: { kind: Kind; refs: ResultRef
           <div key={`${r.src}-${r.ref}`} className="grid gap-2">
             <h3 className="text-[17px]">{SRC_LABEL[r.src] ?? r.src}</h3>
             <div className="grid grid-cols-2 gap-3">
-              <Figure label="Results" value={count(lines.length)} note={lines.length >= 300 ? "Latest 300 counted" : undefined} />
+              <Figure label="Results" value={count(lines.length)} />
               <Figure label="Money counted" value={money != null ? usd(money) : "None listed"} />
             </div>
             <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">

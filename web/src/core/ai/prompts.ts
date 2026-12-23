@@ -4,7 +4,7 @@ import { supabaseService } from "@core/supabase/service";
 // The AI's instructions live in horsegpt.prompts (versioned; admins publish with prompt_publish). Code only fills the
 // {{placeholders}} a prompt names, from lists that code owns (tool names, kinds). A missing prompt stops the caller.
 export type PromptKey =
-  | "chat.system" | "chat.lang_es" | "chat.shortcuts" | "chat.agent" | "wiki.extract_facts"
+  | "chat.system" | "chat.lang_es" | "chat.shortcuts" | "chat.agent" | "wiki.extract_facts" | "names.review"
   | "uploads.extract" | "uploads.flyer" | "uploads.coggins";
 
 const CACHE_MS = 60_000;

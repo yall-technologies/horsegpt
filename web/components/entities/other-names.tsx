@@ -1,0 +1,48 @@
+import Link from "next/link";
+import { entityHref } from "@/lib/entity-core";
+import type { OtherName } from "@/lib/data/entities";
+import { proofLine } from "@/lib/name-proof";
+import { Section } from "./bits";
+
+// Every other name this person's results were listed under, each with why we know it's the same person, and links for two people listed as one.
+export function OtherNames({ rows }: { rows: OtherName[] }) {
+  const names = rows.filter((r) => r.what === "name");
+  const people = rows.filter((r) => r.what === "person");
+  const joint = rows.filter((r) => r.what === "listed_with");
+  if (!rows.length) return null;
+  return (
+    <>
+      {people.length > 0 && (
+        <Section id="ppl-h" title="This is more than one person">
+          <NameLinks rows={people} />
+        </Section>
+      )}
+      {names.length > 0 && (
+        <Section id="aka-h" title="Also listed as">
+          <ul className="divide-y divide-line rounded-[16px] border border-line bg-card" data-testid="other-names">
+            {names.map((r) => (
+              <li key={r.slug} className="grid gap-0.5 px-4 py-3 md:px-5">
+                <span className="font-semibold long-text">{r.name}</span>
+                <span className="text-[14.5px] text-muted">{proofLine(r)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[14.5px] text-muted">All of these results are on this page. Money is never added twice.</p>
+        </Section>
+      )}
+      {joint.length > 0 && (
+        <Section id="with-h" title="Listed together with someone">
+          <NameLinks rows={joint} />
+        </Section>
+      )}
+    </>
+  );
+}
+
+function NameLinks({ rows }: { rows: OtherName[] }) {
+  return (
+    <ul className="flex flex-wrap gap-x-5 gap-y-1 rounded-[16px] border border-line bg-card px-4 py-2 md:px-5">
+      {rows.map((r) => <li key={r.slug}><Link href={entityHref("person", r.slug)} className="inline-flex min-h-12 items-center font-semibold underline long-text">{r.name}</Link></li>)}
+    </ul>
+  );
+}

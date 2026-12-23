@@ -22,7 +22,7 @@ export function exactMatches<T extends { name: string }>(hits: T[], name: string
 export type Sources = { barrel?: string[]; equine?: string[]; prca?: string[]; roping?: string[]; allbreed?: string[] };
 export type ResultRef = { src: "barrel" | "equine" | "prca"; ref: string };
 /** The refs the existing results function can answer for, in a stable order, capped so a page stays fast. */
-export function resultRefs(sources: unknown, allowed: ResultRef["src"][] = ["barrel", "equine", "prca"], cap = 4): ResultRef[] {
+export function resultRefs(sources: unknown, allowed: ResultRef["src"][] = ["barrel", "equine", "prca"], cap = 8): ResultRef[] {
   const s = (sources && typeof sources === "object" ? sources : {}) as Record<string, unknown>;
   const out: ResultRef[] = [];
   for (const src of allowed) {

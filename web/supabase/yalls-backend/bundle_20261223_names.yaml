@@ -1,0 +1,30 @@
+# Bundle: one person, one page; no "Horse 1"; every result opens its event (yalls-backend), Dec 23, 2026.
+# Applied file by file in this order, each in its own transaction, only on the owner's yes by name.
+# Adds a layer the readers look through. No source row, ent_person row or ent_horse row is changed. Money is never added together.
+project: yalls-backend
+files:
+  - file: 20261223_names_1_tables.sql
+    does: saves the live text of every function it will change, then settings, word lists and the tables for joins, joint names, placeholders and events
+  - file: 20261223_names_2_find.sql
+    does: finds pairs by name rules and by the same checks in PRCA and WPRA records, and counts the proof for each pair
+  - file: 20261223_names_3_join.sql
+    does: joins proven pairs, one-step undo that is remembered, links joint names to each person, finds placeholder horses
+  - file: 20261223_names_4_events.sql
+    does: event pages for results with no event number, names, venues and producers from the event lists, names_run() every night at 09:50 UTC
+  - file: 20261223_names_5_read_people.sql
+    does: person, horse and "possibly the same" readers follow the joins
+  - file: 20261223_names_6_read_search.sql
+    does: search shows one row per person with the other names listed
+  - file: 20261223_names_7_read_results.sql
+    does: results past row 500, event links on every row, lists of events by producer, venue and town
+  - file: 20261223_names_8_admin.sql
+    does: review list with proof and AI note, list of joins, undo, decisions that count
+undo: UNDO_20261223_names.sql
+before:
+  - full backup, and counts of ent_person, ent_horse, ent_maybe_same by status
+after:
+  - set statement_timeout = 0; select horsegpt_read.names_run();
+  - select horsegpt_read.refresh_summaries();
+  - run names_run() again; "changed" must be 0
+proof:
+  local_test: python3 scripts/loads/names/names_test.py (made-up people on a scratch Postgres; apply, run twice, undo a join, rerun, full undo, apply again)

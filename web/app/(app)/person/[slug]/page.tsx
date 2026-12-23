@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getPerson, personHorses } from "@/lib/data/entities";
+import { redirect } from "next/navigation";
+import { entityNames, getPerson, personHorses } from "@/lib/data/entities";
 import { entityHref, groupBy, isSlug, resultRefs, roleLabel, rolesLine, sexLabel } from "@/lib/entity-core";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
@@ -11,6 +12,7 @@ import { ClaimBadge, ClaimPanel, claimState } from "@/components/entities/claim-
 import { count, usd } from "@/components/results/format";
 import { BackLink, Figure, Note, Section } from "@/components/entities/bits";
 import { ResultsBlock } from "@/components/entities/results-block";
+import { OtherNames } from "@/components/entities/other-names";
 import { MaybeSameSection } from "@/components/entities/maybe-same";
 
 export const metadata: Metadata = { title: "Person" };
@@ -22,11 +24,12 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
   const back = <BackLink href="/horse">Horses and people</BackLink>;
   const wrap = (c: React.ReactNode) => <div className="mx-auto mt-4 grid max-w-[1000px] gap-4">{back}{c}</div>;
   if (!isSlug(slug)) return wrap(<EmptyState icon="user" title="No person here" body="This link doesn't point to a person we hold." action={{ label: "Find a person", href: "/horse?kind=person" }} />);
-  const [p, hs, claim] = await Promise.all([getPerson(slug), personHorses(slug), claimState("person", slug)]);
+  const [p, hs, claim, names] = await Promise.all([getPerson(slug), personHorses(slug), claimState("person", slug), entityNames(slug)]);
   if (p.state === "missing") return wrap(<EmptyState icon="user" title="People pages aren't switched on yet" body="They fill in once the records are connected." action={{ label: "Find results", href: "/results/find" }} />);
   if (p.state === "error") return wrap(<ErrorState title="This page didn't load" body="Nothing is lost. Try again in a minute." />);
   const x = p.rows[0];
   if (!x) return wrap(<EmptyState icon="search" title="We don't have this person" body="Search by name." action={{ label: "Find a person", href: "/horse?kind=person" }} />);
+  if (x.slug !== slug) redirect(entityHref("person", x.slug)); // this name was joined to the person's main page
 
   const where = [x.city, x.state].filter(Boolean).join(", ");
   const refs = resultRefs(x.sources, ["barrel", "equine", "prca"]);
@@ -44,6 +47,8 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
         <Figure label="Money counted" value={x.money ? usd(x.money) : "None listed"} note="Only results we hold; not lifetime earnings." />
         <Figure label="Horses" value={count(x.horses ?? hs.rows.length)} />
       </div>
+
+      <OtherNames rows={names.rows} />
 
       <MaybeSameSection kind="person" slug={x.slug} />
 
