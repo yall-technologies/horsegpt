@@ -1,4 +1,5 @@
 -- Undo 20261223083000. Puts the three queue functions back as they were and removes the setting row.
+delete from horsegpt.setting_definitions where key = 'upload_reader_batch';
 delete from horsegpt.system_settings where key = 'upload_reader_batch';
 
 CREATE OR REPLACE FUNCTION horsegpt.extraction_claim_next(p_worker text DEFAULT NULL::text)

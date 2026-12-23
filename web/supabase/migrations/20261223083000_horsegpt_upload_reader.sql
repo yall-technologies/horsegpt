@@ -8,6 +8,11 @@ insert into horsegpt.system_settings
   ('upload_reader_batch', '5'::jsonb, false, false, 'How many waiting files the background reader reads each time it runs. 0 turns it off.', 'integer', 0, 50, null, false, 'Files read per run', 'Uploads', 'files')
 on conflict (key) do nothing;
 
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
+select s.key, 'uploads-documents', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'low'
+  from horsegpt.system_settings s where s.key = 'upload_reader_batch'
+on conflict (key) do nothing;
+
 CREATE OR REPLACE FUNCTION horsegpt.extraction_claim_next(p_worker text DEFAULT NULL::text)
  RETURNS TABLE(job_id uuid, upload_id uuid, file_path text, mime_type text, size_bytes bigint, kind_hint text, model text, attempt integer, templates jsonb)
  LANGUAGE plpgsql
