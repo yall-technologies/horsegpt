@@ -19,7 +19,7 @@ steps:
     status: done
     evidence:
     - kind: spec_link
-      ref: Dec 23 audit findings: unpaid orders settle; graph_traverse and yallsify_ask run signed out
+      ref: 'Dec 23 audit findings: unpaid orders settle; graph_traverse and yallsify_ask run signed out'
   MA-4:
     status: done
     evidence:
