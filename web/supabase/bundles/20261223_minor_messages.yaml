@@ -1,0 +1,10 @@
+# Kinnon's parent rule on private messages (Decision log D-44). Ships before the code: the app only shows its answers.
+# Not run live. Waits for GitHub PR 73 to merge and for Kinnon's go by name.
+bundle: 20261223_minor_messages
+branch: claude/batch1-minor-messages
+after_live_entry: "20261223073000"
+apply_in_order:
+  - file: migrations/20261223081000_horsegpt_minor_message_parent_rule.sql
+    does: An adult and a 13 to 17 year old can message only when the teen follows them or shares a team and a linked parent can see it; under 13 only their own parent; checked on every send in all four message systems. Changes no member data.
+    undo: undo/UNDO_20261223081000_horsegpt_minor_message_parent_rule.sql
+undo_in_order: [20261223081000]

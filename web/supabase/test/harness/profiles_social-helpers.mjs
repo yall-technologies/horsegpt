@@ -32,6 +32,12 @@ export async function admin() {
   await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [id]);
   return id;
 }
+// Kinnon's parent rule (D-44): an approved, active link between a parent's and a teen's private ids.
+export async function linkParent(parent, teen) {
+  await db.query(`insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, approved_at)
+                  select gp.link_id, gt.link_id, now() from horsegpt_lockbox.links gp, horsegpt_lockbox.links gt
+                  where gp.user_id = $1 and gt.user_id = $2`, [parent, teen]);
+}
 export function birthDate(yearsAgo) {
   const d = new Date();
   d.setFullYear(d.getFullYear() - yearsAgo);

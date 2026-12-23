@@ -10686,6 +10686,18 @@
     "type": "uuid"
    }
   ],
+  "contact_can_reach": [
+   {
+    "args": [
+     "p_other"
+    ],
+    "required": [
+     "p_other"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "contact_optout_set": [
    {
     "args": [
@@ -13995,6 +14007,20 @@
     ],
     "required": [
      "p_event"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "is_linked_parent": [
+   {
+    "args": [
+     "p_parent",
+     "p_minor"
+    ],
+    "required": [
+     "p_parent",
+     "p_minor"
     ],
     "returns": "value",
     "type": "boolean"
@@ -22858,6 +22884,20 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "youth_message_rule": [
+   {
+    "args": [
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ]
  }

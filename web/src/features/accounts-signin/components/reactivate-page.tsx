@@ -19,11 +19,11 @@ export async function ReactivatePage() {
         {open ? (
           <>
             <p>Hi {acc.firstName}. You can reactivate until <strong>{day(acc.reactivateUntil!)}</strong> and get everything back: your horses, pages, chats and your spot with the people who invited you and the people you invited.</p>
-            <p className="text-[15px] text-muted">After that date your account and its data are removed for good.</p>
+            <p className="text-[15px] text-muted">After that date you can&apos;t reopen it yourself.</p>
             <ReactivateForm />
           </>
         ) : (
-          <p>The window to reactivate has ended, and your account is being removed. Questions? Email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.</p>
+          <p>The window to reactivate it yourself has ended. For help, email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.</p>
         )}
         <form action={signOut}><button className="inline-flex min-h-11 items-center font-semibold underline">Sign out</button></form>
       </Card>
