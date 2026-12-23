@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { ModelMessage, ToolSet } from "@core/ai/sdk-types";
 import { supabaseServer, getMe, type Me } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
-import { answer, streamAnswer, NoModelAvailable } from "@core/ai";
+import { answer, streamAnswer, NoModelAvailable, presetLabels } from "@core/ai";
 import type { Citation } from "../domain/chat-types";
 import { buildTools, type Action } from "./build-tools";
 import { savedResearchFor } from "./saved-research-for";
@@ -12,12 +12,12 @@ import { systemPrompt } from "./system-prompt";
 import { intentAction, parseIntent } from "@/lib/market/intent";
 import { tidyCitations } from "../domain/citations";
 import { memberLabel } from "@core/ai/model-route";
-import { presetLabels } from "@core/ai";
-import { monthlyCap, scrubPii, nextProvider, BACKUP_BADGE, checkQuestion, cleanAnswer, recordSafety, SafeAnswer } from "@core/ai";
+import { monthlyCap, scrubPii, nextProvider, BACKUP_BADGE, checkQuestion, cleanAnswer, guardTools, recordSafety, SafeAnswer } from "@core/ai";
 import { appRecordsFor } from "@features/uploads-documents/server";
 import { askedAbout } from "@features/uploads-documents/server";
 import { memberRecordsFor } from "@features/uploads-documents/server";
 import { agentTools } from "./agent-tools";
+import { AGENT_ACTIONS } from "../config/agent-actions";
 import { pageNote } from "../domain/page-helper";
 import { getLang } from "@core/i18n/server";
 import { isLang } from "@core/i18n";
@@ -128,7 +128,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const { error: saveErr } = await rpc("chat_add_message", { p_conversation: conversationId, p_role: "user", p_content: message });
   if (saveErr) return NextResponse.json({ error: "Could not save your message. Try again." }, { status: 500 });
 
-  after(() => recordSafety(check.events, conversationId));
+  after(() => recordSafety(check.events, { userId: me.userId, conversationId, startedAt: t0 }));
   if (check.reply) {
     const reply = { role: "assistant" as const, content: check.reply, citations: [], actions: [], model: null, modelLabel: null };
     await rpc("chat_add_message", { p_conversation: conversationId, p_role: "assistant", p_content: reply.content, p_citations: [], p_actions: [], p_model: null });
@@ -190,9 +190,12 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
     ...agentTools(actions, () => conversationId),
   };
-  const tools: ToolSet = routed && routed.registryCount > 0
+  const tools: ToolSet = guardTools(routed && routed.registryCount > 0
     ? Object.fromEntries(Object.entries(built).filter(([name]) => allowed.has(name)))
-    : {};
+    : {}, {
+    userId: me.userId, read: [JSON.stringify(parsed.data.pageContext ?? "")], changes: new Set(Object.keys(AGENT_ACTIONS)),
+    onStop: (why) => { background.push(recordSafety([{ what: "tool_stopped", details: [why] }], { ...usage, startedAt: t0 })); },
+  });
   // Horse wiki: pages and facts found in this answer are saved after it is sent.
   const learned = () => Promise.allSettled(background);
   // A sentence that is a job to do ("bid $8,000 on lot 12", "sell Dobe") always carries the button that does it.
@@ -206,7 +209,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const label = memberLabel(choice, await presetLabels());
   async function save(raw: string, modelId: string | null) {
     const clean = cleanAnswer(check.first + raw);
-    if (clean.found.length) await recordSafety([{ what: "answer_cleaned", details: clean.found }], conversationId);
+    if (clean.found.length) await recordSafety([{ what: "answer_cleaned", details: clean.found }], { userId: usage.userId, conversationId, model: modelId, startedAt: t0 });
     const { text, citations: used } = tidyCitations(clean.text, citations);
     await rpc("chat_add_message", {
       p_conversation: conversationId, p_role: "assistant", p_content: text,

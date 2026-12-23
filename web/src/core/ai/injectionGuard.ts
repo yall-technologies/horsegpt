@@ -178,13 +178,14 @@ export function guardToolCallFromUntrusted(
   toolArgs: Record<string, unknown>,
   untrustedTexts: readonly string[],
   userExplicitlyRequestedTool = false,
+  changesRecords = false,
 ): ToolCallGuardResult {
   if (untrustedTexts.length === 0) {
     return { allowed: true, reasonCode: null, details: null };
   }
   const combinedUntrusted = untrustedTexts.join("\n");
   const untrustedScan = detectPromptInjection(combinedUntrusted);
-  const isPrivileged = PRIVILEGED_TOOL_RE.test(toolName);
+  const isPrivileged = changesRecords || PRIVILEGED_TOOL_RE.test(toolName);
 
   if (untrustedScan.blocked && isPrivileged && !userExplicitlyRequestedTool) {
     return {

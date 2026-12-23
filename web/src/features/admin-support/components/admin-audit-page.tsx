@@ -18,6 +18,7 @@ const ACTION: Record<string, string> = {
   "setting.update": "Changed a setting", "impersonation.start": "Opened a member's view", "impersonation.end": "Closed a member's view",
   "ai.question_blocked": "AI: blocked a takeover try", "ai.question_cleaned": "AI: took a private number out of a question",
   "ai.answer_cleaned": "AI: took a private number out of an answer", "ai.emergency": "AI: said call your vet first",
+  "ai.advice_question": "AI: asked about a dose, law or money", "ai.tool_stopped": "AI: stopped from changing records",
 };
 const FILTERS = [["all", "Everything"], ["report", "Reports"], ["member", "Accounts"], ["inviter", "Invites"], ["data", "Data requests"], ["ai", "AI safety"]] as const;
 const show = (v: unknown) => (v == null ? "—" : typeof v === "string" ? v : JSON.stringify(v));

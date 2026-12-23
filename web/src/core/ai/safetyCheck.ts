@@ -3,10 +3,10 @@
 //                  gets a set reply and no AI call; a horse emergency puts "call your vet now" on screen first.
 //   cleanAnswer    takes those same numbers out of an answer.
 //   SafeAnswer     does it while the answer streams, so nothing private is shown first and removed later.
-// Health questions are answered, not refused: the chat.system prompt (Admin) holds that rule.
+// Dose, legal and money questions are noted in the log, not refused: the chat.system prompt (Admin) holds the rule for answering.
 import { runInjectionGuard } from "./injectionGuard.ts";
-import { isHorseEmergency } from "./decisionTrace.ts";
-import { redactPii, type PiiCategory } from "./piiGuard.ts";
+import { evaluateAdviceBoundary, isHorseEmergency } from "./decisionTrace.ts";
+import { scanOutputForPiiLeak, type PiiCategory } from "./piiGuard.ts";
 
 // Emails, phone numbers and birthdays stay: a business page's phone number is a normal answer.
 const ALLOWED = { allowEmail: true, allowPhone: true, allowDob: true };
@@ -22,12 +22,12 @@ const EMERGENCY_FIRST = {
   es: "**Esto parece una emergencia. Llama a tu veterinario ahora.**\n\n",
 };
 
-export type SafetyEvent = { what: "question_blocked" | "question_cleaned" | "answer_cleaned" | "emergency"; details: string[] };
+export type SafetyEvent = { what: "question_blocked" | "question_cleaned" | "answer_cleaned" | "emergency" | "advice_question" | "tool_stopped"; details: string[] };
 export type QuestionCheck = { text: string; reply: string | null; first: string; events: SafetyEvent[] };
 
 export function cleanAnswer(raw: string): { text: string; found: PiiCategory[] } {
-  const r = redactPii(raw, ALLOWED);
-  return { text: r.redactedText, found: [...new Set(r.findings.map((f) => f.category))] };
+  const r = scanOutputForPiiLeak(raw, ALLOWED);
+  return { text: r.sanitizedText, found: [...new Set(r.findings.map((f) => f.category))] };
 }
 
 export function checkQuestion(question: string, lang: "en" | "es" = "en"): QuestionCheck {
@@ -40,7 +40,9 @@ export function checkQuestion(question: string, lang: "en" | "es" = "en"): Quest
     return { text, reply: TAKEOVER_REPLY[lang], first: "", events };
   }
   const emergency = isHorseEmergency(text);
+  const advice = evaluateAdviceBoundary(text);
   if (emergency) events.push({ what: "emergency", details: [] });
+  else if (!advice.allowed) events.push({ what: "advice_question", details: [advice.domain] });
   return { text, reply: null, first: emergency ? EMERGENCY_FIRST[lang] : "", events };
 }
 

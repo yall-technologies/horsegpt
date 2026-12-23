@@ -1,0 +1,21 @@
+playbook: ai-rule-change
+playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
+subject:
+  kind: pr
+  ref: claude/batch1-ai-safety
+roadmap_item: S-0-06-02
+steps:
+  AI-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Dec 23 audit finding: the AI safety check ran after the answer was shown, blocked nothing and saved nothing
+  AI-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'No prompt changed: the answering rules stay in horsegpt.prompts (chat.system). The check itself is a security rule in code.'
+  AI-3:
+    status: missing
+  AI-5:
+    status: missing
