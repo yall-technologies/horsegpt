@@ -6,7 +6,7 @@ export const manifest = {
   name: "Corral",
   status: "rebuilt",
   owns: ["corral_groups", "corral_posts", "corral_live_rooms", "corral_create_post", "corral_feed"],
-  reads: ["accounts", "business_team_roles", "corral_create_post_as_page", "crm_follows", "graph_traverse_bidirectional", "things"],
+  reads: ["accounts", "business_team_roles", "corral_create_post_as_page", "crm_follows", "graph_traverse_bidirectional", "registered_things"],
   routes: ["/corral", "/corral/new", "/corral/groups", "/corral/live"],
   aiTools: ["graph_read"],
   switches: [],
