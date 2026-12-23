@@ -14,7 +14,7 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: "No playbook file changes here. scripts/bloat_guard_test.py: 13 tests OK; full gate runs in GitHub"
+      ref: "No playbook file changes here. scripts/bloat_guard_test.py: 15 tests OK; full gate runs in GitHub"
   NP-3:
     status: done
     evidence:

@@ -16,6 +16,7 @@ Allowlist (legitimate files already over 100 KB on main):
 
 `--stale-base origin/main` runs the stale-overwrite guard instead: it fails when this branch wipes out most of
 what a recent main commit added to a file, which is what happens when an AI pastes back an old copy.
+How new, how many lines and what share count are Admin settings (stale_guard_*), read like the other rule rows.
 Meant to? Say so in a commit message on the branch, one line per wiped commit:
     Replaces-Work: <main commit id> <why the newer work is being replaced>
 """
@@ -27,13 +28,14 @@ import re
 import subprocess
 import sys
 from collections import Counter
+from dataclasses import dataclass
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "starter"))
+from policy_db import PolicyError, number  # noqa: E402
 
 TEXT_LIMIT_BYTES = 100 * 1024
 JSON_SINGLE_LINE_LIMIT = 2000
-STALE_WINDOW_DAYS = 14  # main commits newer than this are protected
-STALE_MIN_LINES = 8  # fewer wiped lines than this is a normal edit
-STALE_SHARE = 0.6  # share of a commit's surviving lines in one file that must vanish to count
 STALE_SKIP_PREFIXES = (".blueprint/", "web/src/features/catalog.ts")  # generated or append-only records
 REPLACES = re.compile(r"^Replaces-Work:\s*([0-9a-f]{7,40})\s+(\S.{14,})$", re.MULTILINE)
 FORBIDDEN_TRACKED = (".blueprint/refactor-map.yaml",)
@@ -194,21 +196,34 @@ def line_owners(root: Path, base: str, path: str, since: int) -> dict[int, str]:
     return owners
 
 
-def check_stale(root: Path, base_ref: str) -> list[str]:
+@dataclass(frozen=True)
+class StaleLimits:
+    """Admin settings: main commits newer than `days` are protected; smaller or partial edits than these are normal."""
+
+    days: int
+    min_lines: int
+    share_percent: int
+
+
+def stale_limits() -> StaleLimits:
+    return StaleLimits(number("stale_guard_days"), number("stale_guard_min_lines"), number("stale_guard_share_percent"))
+
+
+def check_stale(root: Path, base_ref: str, limits: StaleLimits) -> list[str]:
     base = git_out(root, "merge-base", base_ref, "HEAD").strip()
-    since = int(git_out(root, "log", "-1", "--format=%ct", base)) - STALE_WINDOW_DAYS * 86400
+    since = int(git_out(root, "log", "-1", "--format=%ct", base)) - limits.days * 86400
     diff = git_out(root, "-c", "core.quotepath=off", "diff", "-U0", "-M", "--no-ext-diff", "--no-color", base, "HEAD")
     removed, added = removed_lines(diff)
     explained = [sha for sha, _why in REPLACES.findall(git_out(root, "log", "--format=%B", f"{base}..HEAD"))]
     problems: list[str] = []
     for path, gone in sorted(removed.items()):
-        if len(gone) < STALE_MIN_LINES or is_lockfile(path) or path.startswith(STALE_SKIP_PREFIXES):
+        if len(gone) < limits.min_lines or is_lockfile(path) or path.startswith(STALE_SKIP_PREFIXES):
             continue
         owners = line_owners(root, base, path, since)
         total = Counter(owners.values())
         wiped = Counter(owners[n] for n, text in gone.items() if n in owners and text not in added)
         for sha, count in wiped.items():
-            if count < STALE_MIN_LINES or count / total[sha] < STALE_SHARE:
+            if count < limits.min_lines or count * 100 < limits.share_percent * total[sha]:
                 continue
             if not any(sha.startswith(known) for known in explained):
                 title = git_out(root, "log", "-1", "--format=%s", sha).strip()
@@ -218,8 +233,8 @@ def check_stale(root: Path, base_ref: str) -> list[str]:
 
 def run_stale(root: Path, base_ref: str) -> int:
     try:
-        problems = check_stale(root, base_ref)
-    except RuntimeError as exc:
+        problems = check_stale(root, base_ref, stale_limits())
+    except (RuntimeError, PolicyError) as exc:
         print(f"STALE GUARD FAIL: {exc}")
         return 1
     for item in problems:

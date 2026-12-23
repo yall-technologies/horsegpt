@@ -15,6 +15,7 @@ markdown_policy:
 handover:
   applies_to: Every AI on this project, whichever company makes it. Read this section before touching anything.
   record: Tracker Google Sheet 1eT0clrDKSzz733vIWiwTCdvKmu-yGj2ks0GfZC47lUU, tab Handoffs, newest row at the bottom.
+  rules_home: Same sheet, tab Kinnon corrections. It wins over every other copy of the rules. Never start a second one.
   start_of_session: Read this file and the newest Handoffs row, tell Kinnon what is live, half done and next, then wait for a go.
   rules:
     - id: HO-1
