@@ -65,6 +65,7 @@ test("Follow on the /u, /p and /e pages is saved, survives a reload, and can be 
   const owner = await seedMember("Followed");
   const farm = await seedPage(owner.id, "Sample Saved Farm");
   const eventSlug = `sample-${randomUUID().slice(0, 8)}`;
+  await sql(`insert into horsegpt.producer_applications (user_id, org_name, status, reviewed_at) values ($1, 'Sample Producer', 'approved', now())`, [owner.id]);
   const [event] = await sql<{ id: string }>(
     `insert into horsegpt.events (owner_id, name, slug, starts_on, status) values ($1, 'Sample Saved Classic', $2, current_date + 5, 'published') returning id`, [owner.id, eventSlug]);
   const fan = await me(await signUpMember(page, "savedfan"));
