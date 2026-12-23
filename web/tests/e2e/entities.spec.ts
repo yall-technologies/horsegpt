@@ -85,3 +85,11 @@ test("a person listed under several names has one page, and every result opens i
   expect(w).toBeLessThanOrEqual(1);
   await checkA11y(page, "events of one producer");
 });
+
+test("the joined person page shows in Spanish", async ({ page, context, baseURL }) => {
+  await signUpMember(page, "ent-es");
+  await context.addCookies([{ name: "hg_lang", value: "es", url: baseURL! }]);
+  await page.goto("/person/c0ffee000010");
+  await expect(page.getByRole("heading", { name: "También aparece como" })).toBeVisible();
+  await expect(page.getByText("El dinero nunca se suma dos veces.")).toBeVisible();
+});

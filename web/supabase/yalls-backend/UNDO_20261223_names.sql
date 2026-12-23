@@ -1,6 +1,7 @@
 -- Undo the name cleanup (20261223_names_1 .. _8). Puts every changed function back to the text saved at apply time, then removes the added
 -- layer. No source row and no ent_person / ent_horse row was ever changed, so nothing else needs restoring.
--- Pairs people decided on stay decided (ent_maybe_same); pairs the cleanup added and nobody decided are removed.
+-- Pairs people decided on stay decided (ent_maybe_same). Undecided pairs with the two reasons only this cleanup writes are removed; its other
+-- undecided name pairs share a reason with older rows, so they stay as harmless suggestions (the backup holds the list from before).
 begin;
 select cron.unschedule('horsegpt-names') where exists (select 1 from cron.job where jobname = 'horsegpt-names');
 do $do$
@@ -10,7 +11,7 @@ begin
   drop function public.horsegpt_results_for(text, text, text, text, integer, integer);
   for r in select b.def from horsegpt_read.ent_fn_before b loop execute r.def; end loop;
 end $do$;
-revoke all on function public.horsegpt_results_for(text, text, text, text, integer) from public;
+revoke all on function public.horsegpt_results_for(text, text, text, text, integer) from public, authenticated;
 grant execute on function public.horsegpt_results_for(text, text, text, text, integer) to anon, service_role;
 drop function public.horsegpt_entity_names(text, text), public.horsegpt_event_details(text, text, text), public.horsegpt_events_at(text, text, text, integer, integer),
   public.horsegpt_entity_pairs(text, text, text, integer, integer), public.horsegpt_entity_joins(text, text, integer, integer),
