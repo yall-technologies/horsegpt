@@ -1,0 +1,21 @@
+# A UUID and a node on every table: every row can be found and its pathway followed. Goes after 20261223_connect_records, before the code that uses it.
+bundle: 20261223_nodes_everywhere
+branch: claude/project-thread-3q3kf0
+after_live_entry: "20261223075800"
+apply_in_order:
+  - file: migrations/20261223076000_horsegpt_row_uuids_connecting.sql
+    does: Gives every row of the 53 connecting tables its own UUID
+    undo: undo/UNDO_20261223076000_horsegpt_row_uuids_connecting.sql
+  - file: migrations/20261223076100_horsegpt_node_sources_all.sql
+    does: Lists every remaining table as a node source, all private, and gives typed names their own node
+    undo: undo/UNDO_20261223076100_horsegpt_node_sources_all.sql
+  - file: migrations/20261223076200_horsegpt_pathways_all.sql
+    does: Adds one pathway for each way a record points to a horse, a person or another record
+    undo: undo/UNDO_20261223076200_horsegpt_pathways_all.sql
+  - file: migrations/20261223076300_horsegpt_node_triggers_all.sql
+    does: Makes the node and links the moment a row is saved, and adds Admin's record look-up
+    undo: undo/UNDO_20261223076300_horsegpt_node_triggers_all.sql
+  - file: migrations/20261223076400_horsegpt_connect_every_record.sql
+    does: Connects the records already saved, without changing any of them
+    undo: undo/UNDO_20261223076400_horsegpt_connect_every_record.sql
+undo_in_order: [20261223076400, 20261223076300, 20261223076200, 20261223076100, 20261223076000]

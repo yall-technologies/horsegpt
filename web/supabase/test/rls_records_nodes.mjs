@@ -184,6 +184,87 @@ await check("the node list is for admins only", async () => {
   same(seen, 0, "member");
 });
 
+await check("every table is a home, a link or a node source, wired with a trigger and a UUID on each row", async () => {
+  const homes = ["animals", "accounts", "profiles", "events", "lane2_entries"];
+  const ties = ["animal_ties", "animal_parentage", "barn_horses", "barn_members", "follows"];
+  const rows = async (q, p = []) => (await db.query(q, p)).rows.map((r) => r.x).join(", ");
+  same(await rows(`select c.relname x from pg_class c where c.relnamespace = 'horsegpt'::regnamespace and c.relkind in ('r', 'p')
+    and c.relname <> all ($1) and not exists (select 1 from core.node_sources n where n.home_table = c.relname) order by 1`, [[...homes, ...ties]]), "", "tables with no node");
+  same(await rows(`select c.relname x from pg_class c where c.relnamespace = 'horsegpt'::regnamespace and c.relkind in ('r', 'p')
+    and not exists (select 1 from pg_trigger t join pg_proc f on f.oid = t.tgfoid where t.tgrelid = c.oid and f.proname in ('sync_node_trigger', 'register_home_trigger')) order by 1`), "", "tables with no trigger");
+  same(await rows(`select n.home_table x from core.node_sources n where not exists (
+    select 1 from pg_index i join pg_attribute a on a.attrelid = i.indrelid and a.attnum = i.indkey[0]
+     where i.indrelid = ('horsegpt.' || n.home_table)::regclass and i.indisunique and i.indnatts = 1 and a.attname = n.id_column and a.atttypid = 'uuid'::regtype)`), "", "tables with no single row ID");
+  same(await rows(`select n.home_table || '.' || k x from core.node_sources n
+    cross join lateral unnest(n.key_columns || array_remove(array[n.kind_column, n.label_column, n.owner_column, n.visibility_column], null)) k
+    where not exists (select 1 from pg_attribute a where a.attrelid = ('horsegpt.' || n.home_table)::regclass and a.attname = k and not a.attisdropped)`), "", "node columns that do not exist");
+  same(await rows(`select p.pathway_key || '.' || k x from core.graph_pathways p cross join lateral unnest(p.key_columns || p.to_columns || p.from_column) k
+    where p.source_table is not null and k <> 'typed_name_uuid' and not exists (
+      select 1 from pg_attribute a where a.attrelid = ('horsegpt.' || p.source_table)::regclass and a.attname = k and not a.attisdropped)`), "", "pathway columns that do not exist");
+});
+
+await check("a block is a node, and the person it is about never sees the link", async () => {
+  const [a, b, boss] = [await member("Ann"), await member("Ben"), await admin()];
+  await asSystem(a);
+  const { row_uuid: id } = await one("insert into horsegpt.blocks (blocker, blocked) values ($1, $2) returning row_uuid", [a, b]);
+  same((await node(id)).visibility, "private", "node");
+  same(await links(id, "involves"), b, "link to the person");
+  const seen = async (role, uid) => {
+    await as(role, uid);
+    return (await one("select count(*)::int n from horsegpt.graph_edges where from_uuid = $1 and relation_type = 'involves'", [id])).n;
+  };
+  same(await seen("authenticated", a), 1, "the member who blocked");
+  same(await seen("authenticated", boss), 1, "admin");
+  same(await seen("authenticated", b), 0, "the person blocked");
+  same((await one("select count(*)::int n from horsegpt.things where thing_uuid = $1", [id])).n, 0, "their view of the node");
+  await asSystem(a);
+  await db.query("delete from horsegpt.blocks where row_uuid = $1", [id]);
+  same(await node(id), undefined, "a deleted block leaves the register");
+  await noErrors();
+});
+
+await check("a trainer typed as a name gets one private node, and the link moves when they join", async () => {
+  const [a, t] = [await member("Ann"), await member("Tess")];
+  const [h1, h2] = [await horse(a), await horse(a)];
+  await asSystem(a);
+  const named = async (h, name) => (await one(
+    "insert into horsegpt.animal_ties (animal_id, party_name, role, permission, status, source) values ($1, $2, 'trainer', 'view', 'active', 'user') returning id", [h, name])).id;
+  const first = await named(h1, "Sample Trainer");
+  await named(h2, " sample  trainer ");
+  const id = await links(h1, "trained_by");
+  same(await links(h2, "trained_by"), id, "one person for both horses");
+  const n = await node(id);
+  same(`${n.entity_type} ${n.kind} ${n.visibility}`, "person typed_name private", "node");
+  await db.query("update horsegpt.animal_ties set party_user_id = $1, party_name = null where id = $2", [t, first]);
+  same(await links(h1, "trained_by"), t, "after they join");
+  await noErrors();
+});
+
+await check("records that point to each other by a word are linked too", async () => {
+  const a = await member("Ann");
+  await asSystem(a);
+  const q = await one("select id question_id, row_uuid from horsegpt.setup_questions order by id limit 1");
+  const ans = await one("insert into horsegpt.setup_answers (user_id, question_id, skipped, session_id) values ($1, $2, true, gen_random_uuid()) returning row_uuid", [a, q.question_id]);
+  same(await links(ans.row_uuid, "part_of"), q.row_uuid, "answer to question");
+  await noErrors();
+});
+
+await check("giant lists: a row becomes a node when an admin looks it up, and only for an admin", async () => {
+  const [a, boss] = [await member("Ann"), await admin()];
+  await asSystem(null);
+  const { row_uuid: id } = await one("insert into horsegpt.ai_usage (user_id) values ($1) returning row_uuid", [a]);
+  same(await node(id), undefined, "no node yet");
+  await as("authenticated", a);
+  await db.query("savepoint s");
+  same(await db.query("select * from horsegpt.admin_find_nodes($1, 5)", [id]).then(() => "ran", (e) => e.code), "42501", "member");
+  await db.query("rollback to savepoint s");
+  await as("authenticated", boss);
+  const found = await one("select home_table from horsegpt.admin_find_nodes($1, 5)", [id]);
+  same(found?.home_table, "horsegpt.ai_usage", "admin finds it");
+  same((await one("select other_uuid from horsegpt.admin_node_links($1, 5)", [id])).other_uuid, a, "and its member");
+  await noErrors();
+});
+
 console.log(`${passed} passed, ${failures.length} failed`);
 await db.end();
 if (failures.length) process.exit(1);

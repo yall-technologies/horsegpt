@@ -1,0 +1,44 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: pr-83
+roadmap_item: S-3-01-01
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Kinnon, Dec 23 19:31 UTC: I want all uuid and nodes everywhere so if I ever want the pathway we can get it. Finding: 475 of 508 tables made no node, 53 had no single row ID, typed trainers had no node'
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223076000_horsegpt_row_uuids_connecting.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223076100_horsegpt_node_sources_all.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223076200_horsegpt_pathways_all.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223076300_horsegpt_node_triggers_all.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223076400_horsegpt_connect_every_record.sql
+    - kind: gate_log
+      ref: 'Bundle 20261223_nodes_everywhere.yaml: db_apply.py dry-run and apply passed all 5 files on a local copy; undo gave back the same schema and re-apply matched; rls_records_nodes.mjs 12 passed'
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: 'Local Postgres 16: apply, undo, re-apply gave the same schema; 60 of 61 database test files passed. rls_lane4_cascade also fails there without this change, because that copy is not owned by postgres'
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: bbb6568
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'preflight deadends 354 of 354'
+  DB-6:
+    status: missing

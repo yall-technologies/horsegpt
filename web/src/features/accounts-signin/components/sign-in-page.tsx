@@ -20,7 +20,7 @@ const OAUTH_MESSAGES: Record<string, string> = {
   failed: "That sign-in didn\u2019t go through. Try again, or use your email and password.",
 };
 
-// With PHONE_SIGNIN=1 the cell number is the main way in and email is one link away; otherwise email only (as before).
+// With the Admin switch phone_signin on, the cell number is the main way in and email is one link away; otherwise email only (as before).
 export async function SignInPage({ searchParams }: { searchParams: Promise<{ next?: string; method?: string; oauth?: string }> }) {
   const { next, method, oauth } = await searchParams;
   const to = nextForHost(requestHost((await headers()).get("host")), next);

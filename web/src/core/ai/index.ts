@@ -58,4 +58,6 @@ export { extractJson } from "./extract-json";
 export { webSearch, type WebHit, type Recency, type SearchReport } from "./web-search";
 export { tool, type ToolSet, type ModelMessage } from "./sdk-types";
 export { GRAPH_AI_TOOLS, type GraphAiToolName } from "./tool-registry";
-export { applyAiSafetyGuards, type AiSafetyCheckInput } from "./safetyGateway";
+export { recordSafety } from "./safetyGateway";
+export { guardTools } from "./guardTools";
+export { checkQuestion, cleanAnswer, SafeAnswer } from "./safetyCheck";

@@ -2,10 +2,11 @@
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { normalizePhone } from "../domain/phone";
 import { phoneCountries } from "@core/phone/live";
-import { CellState, off, on } from "../domain/cell-actions-shared";
+import { CellState, off } from "../domain/cell-actions-shared";
+import { phoneSignInOn } from "./phone-sign-in-on";
 
 export async function sendCellCode(_: CellState, f: FormData): Promise<CellState> {
-  if (!on()) return off();
+  if (!(await phoneSignInOn())) return off();
   const me = await getMe();
   if (!me) return { error: "Sign in again." };
   const country = String(f.get("country") ?? "US");
