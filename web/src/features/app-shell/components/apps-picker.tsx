@@ -200,7 +200,7 @@ export function AppsPicker({ rows }: { rows: AppPickerRow[] }) {
       <details className="rounded-[12px] border border-line bg-card p-3">
         <summary className="cursor-pointer font-semibold text-ink">Quick jump list</summary>
         <div className="mt-2">
-          <RecordPicker rows={rows} onPick={(r) => router.push(r.href)} />
+          <RecordPicker rows={rows} onPick={(id) => { const hit = rows.find((r) => r.id === id); if (hit?.href) router.push(hit.href); }} />
         </div>
       </details>
     </div>
