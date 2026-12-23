@@ -10,6 +10,8 @@ test("an admin looks up a horse and follows its links", async ({ page }) => {
   await sql("insert into horsegpt.admins (user_id) values ($1) on conflict do nothing", [user.id]);
   try {
     await page.goto("/studio/pathways");
+    // A long pathway name must wrap: on a phone, a page wider than the screen puts taps in the wrong place.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.screen.width)).toBeLessThanOrEqual(0);
     const lookup = page.getByRole("region", { name: "Follow a record" });
     await lookup.getByLabel("Name, table or UUID").fill(horse.id);
     await lookup.getByRole("button", { name: "Look up" }).click();

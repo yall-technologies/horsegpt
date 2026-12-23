@@ -37,10 +37,10 @@ export async function PathwaysPage({ searchParams }: { searchParams?: Promise<Pa
       {paths.state === "error" ? <ErrorState title="Pathways didn't load" body="Reload the page to try again." />
         : paths.rows.length === 0 ? <EmptyState icon="clock" title="No pathways here" body="Try another word, or clear the search." />
         : (
-          <ul className="grid gap-3">
+          <ul className="grid grid-cols-1 gap-3">
             {paths.rows.map((p) => (
               <li key={p.pathway_uuid} className="rounded-[12px] border border-line p-4">
-                <p className="font-semibold">{p.pathway_key} · {p.enabled ? "On" : "Off"}</p>
+                <p className="font-semibold long-text">{p.pathway_key} · {p.enabled ? "On" : "Off"}</p>
                 <p className="text-[15px] text-muted">{p.source_app} · {p.description}</p>
                 <div className="mt-3">
                   <StudioReasonForm action={togglePathwayAction} hidden={{ key: p.pathway_key, enabled: p.enabled ? "false" : "true" }}
