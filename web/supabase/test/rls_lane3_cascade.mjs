@@ -217,7 +217,7 @@ await check("owner can hydrate with the claim token and cascades stay idempotent
     [animal],
   );
   if (first.rows[0].events < 10) throw new Error("coggins cascade skipped a downstream app");
-  if (first.rows[0].coggins !== 1 || first.rows[0].profiles < 1) throw new Error("cascade wrote no downstream rows");
+  if (first.rows[0].coggins !== 0 || first.rows[0].profiles < 1) throw new Error("cascade skipped a downstream row or filed a made-up Coggins");
   if (JSON.stringify(first.rows[0]) !== JSON.stringify(again.rows[0])) throw new Error("second cascade duplicated rows");
   await db.query("reset role");
   const rows = await db.query(
