@@ -20,7 +20,7 @@ defaults:
 jobs:
   checks:
     name: lint, typecheck, build
-    runs-on: [self-hosted, linux, horsegpt]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,7 +42,7 @@ jobs:
 
   rls:
     name: row security tests (signed-in user)
-    runs-on: [self-hosted, linux, horsegpt]
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: public.ecr.aws/docker/library/postgres:17  # Docker Hub pulls failed with 'authentication required' (Dec 16)
@@ -79,7 +79,7 @@ jobs:
   e2e:
     name: click-through + accessibility (${{ matrix.project }})
     needs: [checks]
-    runs-on: [self-hosted, linux, horsegpt]
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     # phone and laptop run side by side: one job for both went past the time limit
     strategy:
