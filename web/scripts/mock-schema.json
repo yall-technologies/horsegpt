@@ -194,7 +194,8 @@
    "enabled",
    "sort",
    "updated_at",
-   "updated_by"
+   "updated_by",
+   "row_uuid"
   ],
   "ai_jobs": [
    "job",
@@ -211,7 +212,8 @@
    "enabled",
    "no_training_confirmed",
    "updated_at",
-   "updated_by"
+   "updated_by",
+   "row_uuid"
   ],
   "ai_models": [
    "id",
@@ -233,7 +235,8 @@
    "description",
    "enabled",
    "sort_order",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "ai_reviews": [
    "id",
@@ -301,7 +304,8 @@
    "cost_usd",
    "outcome",
    "ms",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "ancestor_stubs": [
    "id",
@@ -514,7 +518,8 @@
    "expects_source",
    "expected_contains",
    "active",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "answer_test_results": [
    "run_id",
@@ -579,7 +584,8 @@
    "sample_question",
    "version",
    "active",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "area_suggestion_votes": [
    "suggestion_id",
@@ -665,7 +671,8 @@
    "before",
    "after",
    "reason",
-   "at"
+   "at",
+   "row_uuid"
   ],
   "barn_announcements": [
    "id",
@@ -1158,7 +1165,8 @@
   "care_record_kinds": [
    "kind",
    "area_code",
-   "name"
+   "name",
+   "row_uuid"
   ],
   "care_records": [
    "id",
@@ -1503,7 +1511,8 @@
    "action",
    "actor",
    "note",
-   "at"
+   "at",
+   "row_uuid"
   ],
   "data_fixes": [
    "id",
@@ -1614,6 +1623,20 @@
    "expires_at",
    "used_at",
    "used_by"
+  ],
+  "dynamic_fields": [
+   "id",
+   "target_entity_type",
+   "scope_org_uuid",
+   "field_key",
+   "label",
+   "field_type",
+   "options_json",
+   "visibility_scope",
+   "required_for_entry",
+   "active",
+   "sort_order",
+   "help_text"
   ],
   "edit_registry": [
    "id",
@@ -1918,7 +1941,8 @@
    "reason",
    "changed_by",
    "actor",
-   "changed_at"
+   "changed_at",
+   "row_uuid"
   ],
   "fact_disputes": [
    "id",
@@ -2020,7 +2044,8 @@
    "target_roles",
    "target_plans",
    "scheduled_at",
-   "requires_webauthn"
+   "requires_webauthn",
+   "row_uuid"
   ],
   "feature_switches": [
    "key",
@@ -2029,7 +2054,8 @@
    "members_can_read",
    "note",
    "updated_at",
-   "updated_by"
+   "updated_by",
+   "row_uuid"
   ],
   "features": [
    "key",
@@ -2037,7 +2063,8 @@
    "grp",
    "status",
    "note",
-   "sort"
+   "sort",
+   "row_uuid"
   ],
   "feed_items": [
    "id",
@@ -2285,7 +2312,8 @@
    "target_kind",
    "target_id",
    "owner_id",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "haul_posts": [
    "id",
@@ -2360,7 +2388,8 @@
    "choices",
    "sort",
    "active",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "helper_rules": [
    "id",
@@ -2442,7 +2471,8 @@
    "source",
    "source_ref",
    "changed_by",
-   "changed_at"
+   "changed_at",
+   "row_uuid"
   ],
   "horse_shares": [
    "animal_id",
@@ -3393,7 +3423,8 @@
    "sensitivity",
    "what_it_covers",
    "calendar_items",
-   "active"
+   "active",
+   "row_uuid"
   ],
   "match_candidates": [
    "id",
@@ -3706,7 +3737,8 @@
    "before",
    "after",
    "reason",
-   "at"
+   "at",
+   "row_uuid"
   ],
   "paper_field_maps": [
    "id",
@@ -3823,7 +3855,8 @@
    "ref_id",
    "before",
    "after",
-   "at"
+   "at",
+   "row_uuid"
   ],
   "phone_countries": [
    "code",
@@ -3834,7 +3867,8 @@
    "enabled",
    "sort_order",
    "updated_by",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "place_assignments": [
    "id",
@@ -3850,7 +3884,8 @@
    "plan_slug",
    "feature_key",
    "included",
-   "limit_value"
+   "limit_value",
+   "row_uuid"
   ],
   "plan_grants": [
    "user_id",
@@ -3867,7 +3902,8 @@
    "daily_questions",
    "notes",
    "updated_at",
-   "updated_by"
+   "updated_by",
+   "row_uuid"
   ],
   "plan_quotas": [
    "id",
@@ -3912,7 +3948,8 @@
    "research_per_month",
    "model_choice",
    "priority",
-   "storage_gb"
+   "storage_gb",
+   "row_uuid"
   ],
   "playbook_steps": [
    "id",
@@ -4111,7 +4148,8 @@
    "active",
    "notes",
    "created_by",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "proof_gaps": [
    "run_id",
@@ -4327,7 +4365,8 @@
    "code",
    "label",
    "grp",
-   "sort"
+   "sort",
+   "row_uuid"
   ],
   "record_votes": [
    "fix_id",
@@ -4343,7 +4382,8 @@
    "ttl",
    "note",
    "updated_by",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "refunds": [
    "id",
@@ -4358,6 +4398,16 @@
    "requested_by",
    "created_at",
    "updated_at"
+  ],
+  "registered_things": [
+   "thing_uuid",
+   "entity_type",
+   "kind",
+   "label",
+   "visibility",
+   "claim_status",
+   "owner_user_id",
+   "created_at"
   ],
   "registry_claims": [
    "id",
@@ -4464,7 +4514,8 @@
    "user_id",
    "subject_kind",
    "subject_ref",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "result_column_maps": [
    "id",
@@ -4782,7 +4833,8 @@
    "refund_id",
    "stripe_ref",
    "occurred_at",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "sale_notes": [
    "id",
@@ -4911,7 +4963,8 @@
   ],
   "setup_lists": [
    "name",
-   "items"
+   "items",
+   "row_uuid"
   ],
   "setup_progress": [
    "user_id",
@@ -4931,7 +4984,8 @@
    "fills",
    "multi",
    "spec",
-   "active"
+   "active",
+   "row_uuid"
   ],
   "share_links": [
    "id",
@@ -5049,7 +5103,8 @@
    "action",
    "note",
    "evidence_url",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "sport_result_uploads": [
    "id",
@@ -5409,7 +5464,8 @@
    "nullable",
    "label",
    "category",
-   "unit"
+   "unit",
+   "row_uuid"
   ],
   "taxonomy_aliases": [
    "id",
@@ -5596,7 +5652,8 @@
    "code",
    "name",
    "what_puts_it_there",
-   "who_can_overrule"
+   "who_can_overrule",
+   "row_uuid"
   ],
   "turnout_groups": [
    "id",
@@ -5665,7 +5722,8 @@
    "result",
    "ms",
    "actor",
-   "at"
+   "at",
+   "row_uuid"
   ],
   "upload_shares": [
    "id",
@@ -5829,7 +5887,8 @@
    "applies_to",
    "default_audience",
    "updated_by",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "volunteer_shifts": [
    "id",
@@ -5919,14 +5978,16 @@
   ],
   "wiki_dirty": [
    "sk",
-   "sref"
+   "sref",
+   "row_uuid"
   ],
   "wiki_merge_log": [
    "fact_id",
    "old_subject_ref",
    "new_subject_ref",
    "action",
-   "merged_at"
+   "merged_at",
+   "row_uuid"
   ],
   "wiki_stats_cache": [
    "id",
@@ -5936,11 +5997,13 @@
    "events",
    "from_our_data",
    "refreshed_at",
-   "subjects"
+   "subjects",
+   "row_uuid"
   ],
   "wiki_stats_delta": [
    "id",
-   "from_our_data"
+   "from_our_data",
+   "row_uuid"
   ],
   "wiki_subject_index": [
    "sk",
@@ -5951,7 +6014,8 @@
    "nf",
    "nd",
    "lc",
-   "sf"
+   "sf",
+   "row_uuid"
   ],
   "yallsify_questions": [
    "id",
@@ -9334,6 +9398,18 @@
     "type": "boolean"
    }
   ],
+  "can_edit_entity": [
+   {
+    "args": [
+     "p_entity"
+    ],
+    "required": [
+     "p_entity"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "can_edit_horse": [
    {
     "args": [
@@ -11903,6 +11979,42 @@
      "p_type",
      "p_scope",
      "p_org",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "field_definition_upsert": [
+   {
+    "args": [
+     "p_id",
+     "p_entity",
+     "p_key",
+     "p_label",
+     "p_type",
+     "p_scope",
+     "p_org",
+     "p_options",
+     "p_required",
+     "p_sort",
+     "p_help",
+     "p_active",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_entity",
+     "p_key",
+     "p_label",
+     "p_type",
+     "p_scope",
+     "p_org",
+     "p_options",
+     "p_required",
+     "p_sort",
+     "p_help",
+     "p_active",
      "p_reason"
     ],
     "returns": "value",

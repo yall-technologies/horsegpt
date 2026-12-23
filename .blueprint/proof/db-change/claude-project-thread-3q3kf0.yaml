@@ -1,0 +1,36 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: claude/project-thread-3q3kf0
+roadmap_item: S-3-01-01
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Kinnon, Dec 23 07:55 UTC: improve the database with UUIDs, improvements and dynamic database building. Finding: live register held 1 row, 44 tables had no UUID, any member could write links
+        and field values'
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223075000_horsegpt_graph_write_guards.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223075100_horsegpt_uuid_register_sync.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223075200_horsegpt_dynamic_fields.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223075300_horsegpt_row_uuids.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223075400_horsegpt_row_uuids_large.sql
+    - kind: gate_log
+      ref: 'Bundle 20261223_uuid_register_fields.yaml: apply, undo, re-apply gave the same schema on local Postgres 16; db_apply.py dry-run and apply passed all 5 files on a local copy (first live dry run refused rewrites and policy or view changes, reworked to add only); rls_layer8e.mjs 8 passed'
+  DB-3:
+    status: missing
+  DB-4:
+    status: missing
+  DB-5:
+    status: missing
+  DB-6:
+    status: missing

@@ -15,3 +15,6 @@ export const ENTITY_CHIP_ROLES = [
 ] as const;
 
 export type EntityChipRole = (typeof ENTITY_CHIP_ROLES)[number];
+
+/** Form names for admin-built fields; the action that makes the record reads the answers back by this. */
+export const FIELD_INPUT_PREFIX = "field:";
