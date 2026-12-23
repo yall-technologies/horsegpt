@@ -25,4 +25,8 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
           SUPABASE_DB_URL_READONLY: ${{ secrets.SUPABASE_DB_URL_READONLY }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_SHA: ${{ github.sha }}
+          THREE_WAY_WAIT_SECONDS: ${{ github.event_name == 'push' && '240' || '0' }}
+          THREE_WAY_POLL_INTERVAL_SECONDS: "15"
         run: python3 scripts/three_way_match.py

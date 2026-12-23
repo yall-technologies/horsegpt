@@ -1,0 +1,28 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: fix/three-way-match-vercel-wait
+roadmap_item: S-0-06-01
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: PR 056 fix post-merge three-way-match race condition (poll Vercel deploy SHA up to 240s on push to main; 0s delay on PRs)
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: playbooks unchanged; scripts/three_way_match.py <= 200 lines, <= 120 chars/line, py_compile clean, valid YAML, zero .md files
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: fix/three-way-match-vercel-wait
+    - kind: gate_log
+      ref: lock.yaml unchanged; live new-playbook hash d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6 verified against main 07afb2ab
+  NP-4:
+    status: missing
+  NP-5:
+    status: missing
