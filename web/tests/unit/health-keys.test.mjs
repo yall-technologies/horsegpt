@@ -1,7 +1,7 @@
 // Unit tests for the key health check: 404 in production, true/false answers only, no network, no keys.  node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { keyHealth, keysEndpointOpen, keysResponse, planWebhookOk, resendOk } from "../../lib/health-keys.ts";
+import { keyHealth, keysEndpointOpen, keysResponse, planWebhook, resendOk } from "../../lib/health-keys.ts";
 
 const planHook = {
   url: "https://horsegpt.com/api/stripe/webhook", status: "enabled",
@@ -44,7 +44,7 @@ test("keyHealth: test-mode price, a plans count and resend all good", async () =
     stripePrice: async () => ({ livemode: false }), plansCount: async () => 6, resendDomains: async () => ({ status: 200 }),
     stripeWebhooks: async () => [planHook], aiKeys: async () => [{ key: "main", model: "m", result: "no_credits" }, { key: "backup", model: "m", result: "ok" }],
   });
-  assert.deepEqual(r, { stripe: true, supabase_secret: true, resend: true, resend_status: 200, smtp: "n/a", stripe_webhook: true, ai: true,
+  assert.deepEqual(r, { stripe: true, supabase_secret: true, resend: true, resend_status: 200, smtp: "n/a", stripe_webhook: "ok", ai: true,
     ai_keys: [{ key: "main", model: "m", result: "no_credits" }, { key: "backup", model: "m", result: "ok" }] });
 });
 
@@ -60,20 +60,22 @@ test("keyHealth: a live-mode price, missing keys and thrown errors are false, an
   assert.equal(r.supabase_secret, false);
   assert.equal(r.resend, false);
   assert.equal(r.resend_status, 401);
-  assert.equal(r.stripe_webhook, false);
+  assert.equal(r.stripe_webhook, "not_checked");
   assert.equal(r.ai, false);
   assert.deepEqual(r.ai_keys, []);
   assert.ok(!JSON.stringify(r).includes("abc123"));
   const none = await keyHealth({ stripePrice: async () => null, plansCount: async () => null, resendDomains: async () => ({ status: 0 }), ...quiet });
-  assert.deepEqual(none, { stripe: false, supabase_secret: false, resend: false, resend_status: 0, smtp: "n/a", stripe_webhook: false, ai: false, ai_keys: [] });
+  assert.deepEqual(none, { stripe: false, supabase_secret: false, resend: false, resend_status: 0, smtp: "n/a", stripe_webhook: "not_checked", ai: false, ai_keys: [] });
 });
 
-test("plan webhook: must be the live site, the plan address, switched on, with every plan event", () => {
-  assert.equal(planWebhookOk([planHook]), true);
-  assert.equal(planWebhookOk([{ ...planHook, enabled_events: ["*"] }]), true);
-  assert.equal(planWebhookOk([{ ...planHook, status: "disabled" }]), false);
-  assert.equal(planWebhookOk([{ ...planHook, enabled_events: ["checkout.session.completed"] }]), false);
-  assert.equal(planWebhookOk([{ ...planHook, url: "https://horsegpt.com/api/webhooks/stripe" }]), false);
-  assert.equal(planWebhookOk([{ ...planHook, url: "https://horsegpt.com.example.net/api/stripe/webhook" }]), false);
-  assert.equal(planWebhookOk([{ status: "enabled", url: "not a url" }, {}]), false);
+test("plan webhook: says why when Stripe would not reach the live site with every plan event", () => {
+  assert.equal(planWebhook([planHook]), "ok");
+  assert.equal(planWebhook([{ ...planHook, enabled_events: ["*"] }]), "ok");
+  assert.equal(planWebhook(null), "not_checked");
+  assert.equal(planWebhook([]), "missing");
+  assert.equal(planWebhook([{ ...planHook, status: "disabled" }]), "switched_off");
+  assert.equal(planWebhook([{ ...planHook, enabled_events: ["checkout.session.completed"] }]), "events_missing");
+  assert.equal(planWebhook([{ ...planHook, url: "https://horsegpt.com/api/webhooks/stripe" }]), "missing");
+  assert.equal(planWebhook([{ ...planHook, url: "https://horsegpt.com.example.net/api/stripe/webhook" }]), "other_site");
+  assert.equal(planWebhook([{ status: "enabled", url: "not a url" }, {}]), "missing");
 });

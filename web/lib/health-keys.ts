@@ -15,7 +15,7 @@ export type KeyChecks = {
 
 export type KeyHealth = {
   stripe: boolean; supabase_secret: boolean; resend: boolean; resend_status: number; smtp: "n/a";
-  stripe_webhook: boolean; ai: boolean; ai_keys: AiKeyRow[];
+  stripe_webhook: PlanWebhook; ai: boolean; ai_keys: AiKeyRow[];
 };
 
 const PLAN_WEBHOOK_PATH = "/api/stripe/webhook";
@@ -23,14 +23,19 @@ const LIVE_HOST = "horsegpt.com";
 // Without these three a paid plan never starts, never renews or never ends.
 const PLAN_EVENTS = ["checkout.session.completed", "customer.subscription.updated", "customer.subscription.deleted"];
 
+export type PlanWebhook = "ok" | "not_checked" | "missing" | "other_site" | "switched_off" | "events_missing";
+
 // Stripe must send plan payments to the live site, switched on, with every event a plan needs.
-export function planWebhookOk(rows: readonly WebhookRow[]): boolean {
-  return rows.some((r) => {
-    if (r.status !== "enabled" || !r.url || !URL.canParse(r.url)) return false;
-    const { hostname, pathname } = new URL(r.url);
-    const events = r.enabled_events ?? [];
-    return hostname === LIVE_HOST && pathname === PLAN_WEBHOOK_PATH && (events.includes("*") || PLAN_EVENTS.every((e) => events.includes(e)));
-  });
+export function planWebhook(rows: readonly WebhookRow[] | null): PlanWebhook {
+  if (!rows) return "not_checked";
+  const plan = rows.filter(({ url }) => url && URL.canParse(url) && new URL(url).pathname === PLAN_WEBHOOK_PATH);
+  if (!plan.length) return "missing";
+  const here = plan.filter(({ url }) => new URL(url ?? "").hostname === LIVE_HOST);
+  if (!here.length) return "other_site";
+  const on = here.filter((r) => r.status === "enabled");
+  if (!on.length) return "switched_off";
+  const hearsAll = ({ enabled_events: events = [] }: WebhookRow) => events.includes("*") || PLAN_EVENTS.every((e) => events.includes(e));
+  return on.some(hearsAll) ? "ok" : "events_missing";
 }
 
 export const NO_STORE = { "Cache-Control": "no-store, max-age=0", "Content-Type": "application/json" };
@@ -59,7 +64,7 @@ export async function keyHealth(checks: KeyChecks): Promise<KeyHealth> {
     resend: resend !== null && resendOk(resend),
     resend_status: resend?.status ?? 0,
     smtp: "n/a",
-    stripe_webhook: hooks !== null && planWebhookOk(hooks),
+    stripe_webhook: planWebhook(hooks),
     ai: aiKeys?.some((k) => k.result === "ok") ?? false,
     ai_keys: aiKeys ?? [],
   };
