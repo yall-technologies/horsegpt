@@ -1,6 +1,6 @@
 import { stripe } from "@features/plans-billing/server";
 import { supabaseService } from "@core/supabase/service";
-import { checkPlatformKeys } from "@core/ai";
+import { checkPlatformKeys, webSearch } from "@core/ai";
 import { keysResponse, type WebhookRow } from "@/lib/health-keys";
 
 // GET /api/health/keys: do the Stripe test key, the Supabase secret key, the Resend key and the AI keys work,
@@ -32,5 +32,6 @@ export async function GET() {
     },
     stripeWebhooks: async () => (await stripe<{ data?: WebhookRow[] }>("GET", "/webhook_endpoints", { limit: WEBHOOK_PAGE })).data ?? null,
     aiKeys: () => checkPlatformKeys(),
+    webSearch: async () => (await webSearch("barrel racing")).providers,
   });
 }
