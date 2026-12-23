@@ -10,6 +10,7 @@ export type KeyChecks = {
   plansCount: () => Promise<number | null>;                  // service-role count on horsegpt.plans
   resendDomains: () => Promise<{ status: number; name?: string }>; // GET https://api.resend.com/domains
   stripeWebhooks: () => Promise<WebhookRow[] | null>;        // test-mode list of webhook addresses
+  liveHosts: ReadonlySet<string>;                            // addresses the live app answers on
   aiKeys: () => Promise<AiKeyRow[] | null>;                  // one tiny question per model and AI key
   webSearch: () => Promise<readonly string[] | null>;        // one web lookup, as chat runs it: who answered
 };
@@ -20,18 +21,17 @@ export type KeyHealth = {
 };
 
 const PLAN_WEBHOOK_PATH = "/api/stripe/webhook";
-const LIVE_HOST = "horsegpt.com";
 // Without these three a paid plan never starts, never renews or never ends.
 const PLAN_EVENTS = ["checkout.session.completed", "customer.subscription.updated", "customer.subscription.deleted"];
 
 export type PlanWebhook = "ok" | "not_checked" | "missing" | "other_site" | "switched_off" | "events_missing";
 
 // Stripe must send plan payments to the live site, switched on, with every event a plan needs.
-export function planWebhook(rows: readonly WebhookRow[] | null): PlanWebhook {
+export function planWebhook(rows: readonly WebhookRow[] | null, liveHosts: ReadonlySet<string>): PlanWebhook {
   if (!rows) return "not_checked";
   const plan = rows.filter(({ url }) => url && URL.canParse(url) && new URL(url).pathname === PLAN_WEBHOOK_PATH);
   if (!plan.length) return "missing";
-  const here = plan.filter(({ url }) => new URL(url ?? "").hostname === LIVE_HOST);
+  const here = plan.filter(({ url }) => liveHosts.has(new URL(url ?? "").hostname));
   if (!here.length) return "other_site";
   const on = here.filter((r) => r.status === "enabled");
   if (!on.length) return "switched_off";
@@ -65,7 +65,7 @@ export async function keyHealth(checks: KeyChecks): Promise<KeyHealth> {
     resend: resend !== null && resendOk(resend),
     resend_status: resend?.status ?? 0,
     smtp: "n/a",
-    stripe_webhook: planWebhook(hooks),
+    stripe_webhook: planWebhook(hooks, checks.liveHosts),
     ai: aiKeys?.some((k) => k.result === "ok") ?? false,
     web_search: searchers?.includes("ollama") ?? false,
     ai_keys: aiKeys ?? [],

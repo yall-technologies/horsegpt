@@ -7,7 +7,8 @@ const planHook = {
   url: "https://horsegpt.com/api/stripe/webhook", status: "enabled",
   enabled_events: ["checkout.session.completed", "customer.subscription.updated", "customer.subscription.deleted"],
 };
-const quiet = { stripeWebhooks: async () => null, aiKeys: async () => null, webSearch: async () => null };
+const liveHosts = new Set(["horsegpt.com", "horsegpt-web.vercel.app"]);
+const quiet = { liveHosts, stripeWebhooks: async () => null, aiKeys: async () => null, webSearch: async () => null };
 
 test("the endpoint is closed in production and open in preview, development and when VERCEL_ENV is unset", () => {
   assert.equal(keysEndpointOpen({ VERCEL_ENV: "production" }), false);
@@ -18,7 +19,7 @@ test("the endpoint is closed in production and open in preview, development and 
 
 test("the response is a 404 in production and runs no check", async () => {
   const boom = async () => { throw new Error("must not run"); };
-  const res = await keysResponse({ VERCEL_ENV: "production" }, { stripePrice: boom, plansCount: boom, resendDomains: boom, stripeWebhooks: boom, aiKeys: boom, webSearch: boom });
+  const res = await keysResponse({ VERCEL_ENV: "production" }, { stripePrice: boom, plansCount: boom, resendDomains: boom, stripeWebhooks: boom, aiKeys: boom, liveHosts, webSearch: boom });
   assert.equal(res.status, 404);
   assert.equal(res.headers.get("cache-control"), "no-store");
   assert.equal(await res.text(), "Not found");
@@ -42,7 +43,7 @@ test("resend: 200 is ok, a sending-only key (401 restricted_api_key) is ok, anyt
 test("keyHealth: test-mode price, a plans count and resend all good", async () => {
   const r = await keyHealth({
     stripePrice: async () => ({ livemode: false }), plansCount: async () => 6, resendDomains: async () => ({ status: 200 }),
-    webSearch: async () => ["ollama", "wikipedia"], stripeWebhooks: async () => [planHook], aiKeys: async () => [{ key: "main", model: "m", result: "no_credits" }, { key: "backup", model: "m", result: "ok" }],
+    liveHosts, webSearch: async () => ["ollama", "wikipedia"], stripeWebhooks: async () => [planHook], aiKeys: async () => [{ key: "main", model: "m", result: "no_credits" }, { key: "backup", model: "m", result: "ok" }],
   });
   assert.deepEqual(r, { stripe: true, supabase_secret: true, resend: true, resend_status: 200, smtp: "n/a", stripe_webhook: "ok", ai: true, web_search: true,
     ai_keys: [{ key: "main", model: "m", result: "no_credits" }, { key: "backup", model: "m", result: "ok" }] });
@@ -54,7 +55,7 @@ test("keyHealth: a live-mode price, missing keys and thrown errors are false, an
     plansCount: async () => { throw new Error("sb_secret_abc123"); },
     resendDomains: async () => ({ status: 401, name: "invalid_api_key" }),
     stripeWebhooks: async () => { throw new Error("sk_test_abc123"); },
-    webSearch: async () => ["wikipedia"],
+    liveHosts, webSearch: async () => ["wikipedia"],
     aiKeys: async () => { throw new Error("key abc123"); },
   });
   assert.equal(r.stripe, false);
@@ -71,13 +72,14 @@ test("keyHealth: a live-mode price, missing keys and thrown errors are false, an
 });
 
 test("plan webhook: says why when Stripe would not reach the live site with every plan event", () => {
-  assert.equal(planWebhook([planHook]), "ok");
-  assert.equal(planWebhook([{ ...planHook, enabled_events: ["*"] }]), "ok");
-  assert.equal(planWebhook(null), "not_checked");
-  assert.equal(planWebhook([]), "missing");
-  assert.equal(planWebhook([{ ...planHook, status: "disabled" }]), "switched_off");
-  assert.equal(planWebhook([{ ...planHook, enabled_events: ["checkout.session.completed"] }]), "events_missing");
-  assert.equal(planWebhook([{ ...planHook, url: "https://horsegpt.com/api/webhooks/stripe" }]), "missing");
-  assert.equal(planWebhook([{ ...planHook, url: "https://horsegpt.com.example.net/api/stripe/webhook" }]), "other_site");
-  assert.equal(planWebhook([{ status: "enabled", url: "not a url" }, {}]), "missing");
+  assert.equal(planWebhook([planHook], liveHosts), "ok");
+  assert.equal(planWebhook([{ ...planHook, enabled_events: ["*"] }], liveHosts), "ok");
+  assert.equal(planWebhook([{ ...planHook, url: "https://horsegpt-web.vercel.app/api/stripe/webhook" }], liveHosts), "ok");
+  assert.equal(planWebhook(null, liveHosts), "not_checked");
+  assert.equal(planWebhook([], liveHosts), "missing");
+  assert.equal(planWebhook([{ ...planHook, status: "disabled" }], liveHosts), "switched_off");
+  assert.equal(planWebhook([{ ...planHook, enabled_events: ["checkout.session.completed"] }], liveHosts), "events_missing");
+  assert.equal(planWebhook([{ ...planHook, url: "https://horsegpt.com/api/webhooks/stripe" }], liveHosts), "missing");
+  assert.equal(planWebhook([{ ...planHook, url: "https://horsegpt.com.example.net/api/stripe/webhook" }], liveHosts), "other_site");
+  assert.equal(planWebhook([{ status: "enabled", url: "not a url" }, {}], liveHosts), "missing");
 });
