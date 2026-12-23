@@ -1,0 +1,253 @@
+# Dynamic Enterprise SaaS Department & Static Audit Registry for HorseGPT.
+# Loaded dynamically at runtime by scripts/saas_dept_gate.py (zero hardcoded counts/rules).
+# Add a new department or rule below and GitHub Branch Protection (gate.yml) enforces it immediately.
+
+version: 2
+registry_mode: dynamic
+living_loop: [inspect_live_state, benchmark_real_companies, adversarial_red_team, self_expand_yaml, close_feedback_loop]
+
+departments:
+  - id: DEPT-01
+    name: Security, Auth & Secrets Engineering
+    benchmark_companies: [Apple, Stripe, Cloudflare]
+    rules:
+      - id: SAAS-DEPT01-01
+        severity: error
+        path_glob: "web/{src,app}/**/*.{ts,tsx,js,jsx,mjs}"
+        regex_forbidden: "\\b(?:sk_live_[A-Za-z0-9]{16,}|rk_live_[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{30,})\\b"
+        rationale: Never embed live Stripe or GitHub secret tokens in web source code.
+      - id: SAAS-DEPT01-02
+        severity: error
+        path_glob: "web/{src,app}/**/*.{ts,tsx,js,jsx,mjs}"
+        regex_forbidden: "\\b(?:eval|new\\s+Function)\\s*\\("
+        rationale: Dynamic code execution (eval / new Function) violates CSP and OWASP security floors.
+
+  - id: DEPT-02
+    name: Privacy, PII & Data Governance
+    benchmark_companies: [Apple, Stripe, Proton]
+    rules:
+      - id: SAAS-GATE-A
+        severity: error
+        path_glob: "web/{src,app}/**/*.{ts,tsx,js,jsx,mjs}"
+        regex_forbidden: "\\b(?:console\\.(?:log|info|warn|error|debug)|logger\\.(?:info|warn|error|debug))\\s*\\([^)]*\\b(?:ssn|socialSecurity|ein|fein|routingNumber|routing_number|accountNumber|account_number|creditCard|cardNumber|card_number|dob|dateOfBirth|date_of_birth|rawEmail|rawPhone|password|lockboxPii)\\b[^)]*\\)"
+        regex_exempt: "\\b(?:redactPii|scrubPii|maskPii|scanOutputForPiiLeak|redacted)\\b"
+        case_insensitive: true
+        rationale: Raw PII/sensitive identifier passed to console/logger without redactPii/scrubPii.
+
+  - id: DEPT-03
+    name: AI Safety, Prompt Defense & Model Governance
+    benchmark_companies: [xAI, Anthropic, OpenAI]
+    rules:
+      - id: SAAS-GATE-E
+        severity: error
+        scope: file
+        path_glob: "web/{src,app}/**/*.{ts,tsx,js,jsx,mjs}"
+        exclude_path_glob: ["web/src/core/ai/**"]
+        regex_forbidden: "\\b(?:generateText|streamText|generateObject|streamObject)\\s*\\(|from\\s+['\"](?:@ai-sdk/[^'\"]+|openai|@anthropic-ai/sdk)['\"]"
+        requires_import: "\\b(?:piiGuard|injectionGuard|redactPii|runInjectionGuard|@core/ai)\\b"
+        rationale: Direct LLM SDK call outside web/src/core/ai/ without piiGuard/injectionGuard.
+
+  - id: DEPT-04
+    name: Payments, Ledger & FinTech Compliance
+    benchmark_companies: [Stripe, XPay, Adyen]
+    rules:
+      - id: SAAS-GATE-C
+        severity: error
+        scope: file
+        path_glob: "web/{src,app}/**{pay,ledger,wallet,payout,billing,checkout,stripe,yalls-cash}**"
+        regex_forbidden: "\\b(?:async\\s+function|export\\s+async\\s+function|const)\\s+(?:createPayment|chargeCard|createPayout|transferFunds|postLedgerEntry|recordLedger|processCheckout|issueRefund)\\b|\\bexport\\s+async\\s+function\\s+POST\\b"
+        requires_import: "\\b(?:idempotencyKey|idempotency_key|Idempotency-Key|withIdempotency)\\b"
+        rationale: Payment/ledger mutation missing required idempotencyKey / idempotency_key parameter.
+
+  - id: DEPT-05
+    name: Product UX, Zero Dead-Ends & Accessibility
+    benchmark_companies: [Apple, Linear, Airbnb]
+    rules:
+      - id: SAAS-GATE-B
+        severity: error
+        path_glob: "web/{src,app}/**/*.{ts,tsx,js,jsx,mjs}"
+        regex_forbidden: "(?:['\"`]\\s*coming\\s+soon\\b|['\"`]\\s*not\\s+implemented(?:\\s+yet)?\\s*['\"`]|throw\\s+new\\s+Error\\s*\\(\\s*['\"`]not\\s+implemented|TODO:\\s*implement\\b|placeholder\\s+screen)"
+        case_insensitive: true
+        rationale: Dead-end or 'Coming soon' placeholder stub detected (zero dead-ends law).
+
+  - id: DEPT-06
+    name: Frontend Reliability, Routing & Resilience
+    benchmark_companies: [Vercel, X, Shopify]
+    rules:
+      - id: SAAS-GATE-D
+        severity: error
+        scope: file
+        path_glob: "web/app/**/page.tsx"
+        exclude_path_glob: ["web/app/page.tsx", "web/app/api/**", "web/app/auth/**", "web/app/login/**", "web/app/join/**"]
+        requires_companion_file: ["loading.tsx", "error.tsx"]
+        regex_exempt: "<MiniAppFrame\\b"
+        rationale: App route must render <MiniAppFrame /> or provide sibling loading.tsx and error.tsx.
+
+  - id: DEPT-07
+    name: Trust, Safety, Youth & COPPA Protection
+    benchmark_companies: [Apple, Roblox, Discord]
+    rules:
+      - id: SAAS-GATE-F
+        severity: error
+        scope: file
+        path_glob: "web/{src,app}/**/*.{ts,tsx,js,jsx,mjs}"
+        regex_trigger: "\\b(?:is_minor|isMinor|under18|under_18|coppa|minorProfile|youthExhibitor)\\b"
+        regex_forbidden: "\\b(?:fullName|full_name|legalName|legal_name|phoneNumber|emailAddress)\\b"
+        requires_import: "\\b(?:formatMinorSafeName|minorSafeName|firstNameInitial|redactMinor|maskMinor|minorSafe|nameOnly)\\b"
+        case_insensitive_import: true
+        rationale: Minor/under-18 display logic references fullName/contact without minor-safe formatter.
+
+  - id: DEPT-08
+    name: Database, Multi-Tenant RLS & Data Integrity
+    benchmark_companies: [Supabase, PlanetScale, Stripe]
+    rules:
+      - id: SAAS-DEPT08-01
+        severity: error
+        scope: file
+        path_glob: "web/{src,app}/**/*.{ts,tsx}"
+        regex_trigger: "['\"]use client['\"]"
+        regex_forbidden: "\\bSUPABASE_SERVICE_ROLE_KEY\\b"
+        rationale: Client components must never reference SUPABASE_SERVICE_ROLE_KEY (bypasses RLS).
+
+  - id: DEPT-09
+    name: SRE, Observability & Incident Response
+    benchmark_companies: [Datadog, Cloudflare, Netflix]
+    rules:
+      - id: SAAS-DEPT09-01
+        severity: error
+        path_glob: "web/{src,app}/**/*.{ts,tsx,js,jsx,mjs}"
+        regex_forbidden: "^\\s*debugger\\s*;?\\s*$"
+        rationale: Remove debugger statements before committing production code.
+
+  - id: DEPT-10
+    name: Compliance, Legal, Tax & 1099-NEC Ops
+    benchmark_companies: [Stripe Tax, Gusto, Intuit]
+    rules:
+      - id: SAAS-DEPT10-01
+        severity: warn
+        scope: file
+        path_glob: "web/{src,app}/**{tax,1099,w9,payout}**"
+        regex_forbidden: "\\b(?:600|2000)\\s*(?:/\\*\\s*1099|//\\s*1099)"
+        rationale: 1099-NEC thresholds must come from Admin Studio system_settings, never hardcoded literals.
+
+  - id: DEPT-11
+    name: Growth, Affiliates, CRM & Messaging Compliance
+    benchmark_companies: [Shopify, HubSpot, Twilio]
+    rules:
+      - id: SAAS-DEPT11-01
+        severity: warn
+        scope: file
+        path_glob: "web/{src,app}/**{sms,twilio,broadcast,outreach}**"
+        regex_forbidden: "\\b(?:sendSms|sendBroadcast|dispatchSms)\\s*\\("
+        requires_import: "\\b(?:tcpa|optIn|opt_in|consent|checkQuietHours|stopList)\\b"
+        case_insensitive_import: true
+        rationale: SMS/outreach dispatchers must verify TCPA opt-in consent and quiet hours.
+
+  - id: DEPT-12
+    name: API Platform, Webhooks & Integrations
+    benchmark_companies: [Stripe, Twilio, GitHub]
+    rules:
+      - id: SAAS-DEPT12-01
+        severity: warn
+        scope: file
+        path_glob: "web/app/api/**webhook**.{ts,tsx}"
+        regex_forbidden: "\\bexport\\s+async\\s+function\\s+POST\\b"
+        requires_import: "\\b(?:constructEvent|verifySignature|hmac|timingSafeEqual|webhookSecret)\\b"
+        case_insensitive_import: true
+        rationale: Webhook POST handlers must verify cryptographic signatures before processing payloads.
+
+  - id: DEPT-13
+    name: Search, Knowledge Graph & Discovery
+    benchmark_companies: [X, Perplexity, Algolia]
+    rules:
+      - id: SAAS-DEPT13-01
+        severity: error
+        path_glob: "web/{src,app}/**/*.{ts,tsx}"
+        regex_forbidden: "['\"`]Graph edges on file['\"`]"
+        rationale: Never display raw 'Graph edges on file' database telemetry in member-facing UI.
+
+  - id: DEPT-14
+    name: Admin Studio, Zero-Hardcoding & Policy Ops
+    benchmark_companies: [Shopify Admin, LaunchDarkly, Stripe Dashboard]
+    rules:
+      - id: SAAS-DEPT14-01
+        severity: error
+        path_glob: "web/{src,app}/**/*.{ts,tsx}"
+        regex_forbidden: "['\"`]Amount in cents['\"`]"
+        case_insensitive: true
+        rationale: Never expose 'Amount in cents' inputs to members; accept USD and convert server-side.
+
+  - id: DEPT-15
+    name: QA, Release Engineering & CI/CD Governance
+    benchmark_companies: [GitHub, Vercel, Linear]
+    rules:
+      - id: SAAS-DEPT15-01
+        severity: error
+        path_glob: "web/{src,app}/**/*.{ts,tsx,js,jsx,mjs}"
+        regex_forbidden: "\\b(?:@ts-ignore|@ts-nocheck)\\b"
+        rationale: Never silence TypeScript compiler checks with @ts-ignore or @ts-nocheck.
+
+  - id: DEPT-16
+    name: Hardware, Edge & IoT Reliability
+    benchmark_companies: [Apple, Tesla, Garmin]
+    rules:
+      - id: SAAS-DEPT16-01
+        severity: warn
+        scope: file
+        path_glob: "web/{src,app}/**{ble,bluetooth,nfc,iot,sensor,edge,offline,tracker}**"
+        regex_forbidden: "\\b(?:navigator\\.bluetooth|NDEFReader|WebSocket|EventSource)\\b"
+        requires_import: "\\b(?:reconnect|backoff|offlineQueue|retry|AbortController|timeout)\\b"
+        case_insensitive_import: true
+        rationale: Hardware/BLE/NFC/IoT edge connections must include timeout, retry/backoff, or offline queue handling.
+
+  - id: DEPT-17
+    name: App Store & 3rd-Party Ecosystem Risk
+    benchmark_companies: [Apple App Store, Shopify App Store, Stripe Apps]
+    rules:
+      - id: SAAS-DEPT17-01
+        severity: warn
+        scope: file
+        path_glob: "web/{src,app}/**{iap,billing,checkout,subscription,storekit,capacitor}**"
+        regex_forbidden: "\\b(?:window\\.open|location\\.href)\\s*=?\\s*[^;]*(?:checkout\\.stripe|buy\\.stripe)"
+        requires_import: "\\b(?:isNativeApp|platformPolicy|storeKit|externalPurchaseAllowed|appStoreGuard)\\b"
+        case_insensitive_import: true
+        rationale: External checkout redirects inside native wrappers must gate on App Store / Play billing policy.
+
+  - id: DEPT-18
+    name: Marketplace Escrow, Fraud & Dispute Ops
+    benchmark_companies: [Stripe Connect, Airbnb, eBay]
+    rules:
+      - id: SAAS-DEPT18-01
+        severity: warn
+        scope: file
+        path_glob: "web/{src,app}/**{escrow,dispute,marketplace,trading-post,auction,offer}**"
+        regex_forbidden: "\\b(?:releaseEscrow|settleSale|finalizeAuction|approveDispute)\\b"
+        requires_import: "\\b(?:idempotencyKey|idempotency_key|auditLog|fraudCheck|disputeState|escrowHold)\\b"
+        case_insensitive_import: true
+        rationale: Marketplace escrow release and dispute mutations require idempotency, fraud/hold check, and audit logging.
+
+  - id: DEPT-19
+    name: Domain Data Rights, Provenance & Licensing
+    benchmark_companies: [Bloomberg, Equibase, Getty]
+    rules:
+      - id: SAAS-DEPT19-01
+        severity: warn
+        scope: file
+        path_glob: "web/{src,app}/**{ingest,import,scraper,pedigree,provenance,license,rulebook}**"
+        regex_forbidden: "\\b(?:ingestRecord|importExternalData|upsertScraped|storeRulebook)\\b"
+        requires_import: "\\b(?:sourceId|source_id|provenance|licenseType|attribution|sourceUrl)\\b"
+        case_insensitive_import: true
+        rationale: External equine data and rulebook ingestion must stamp source provenance and licensing metadata.
+
+  - id: DEPT-20
+    name: Continuous Customer Telemetry & Feedback Loop
+    benchmark_companies: [Linear, PostHog, Intercom]
+    rules:
+      - id: SAAS-DEPT20-01
+        severity: warn
+        scope: file
+        path_glob: "web/{src,app}/**{telemetry,analytics,feedback,track,sentry}**"
+        regex_forbidden: "\\b(?:captureEvent|trackEvent|submitFeedback|logTelemetry)\\s*\\("
+        requires_import: "\\b(?:redactPii|scrubPii|anonymize|consent|telemetryEnabled)\\b"
+        case_insensitive_import: true
+        rationale: Customer telemetry and feedback capture must respect consent flags and scrub PII before dispatch.

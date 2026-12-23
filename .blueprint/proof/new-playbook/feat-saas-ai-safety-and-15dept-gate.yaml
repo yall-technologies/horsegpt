@@ -1,0 +1,28 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: feat/saas-ai-safety-and-15dept-gate
+roadmap_item: S-0-06-01
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: https://docs.google.com/spreadsheets/d/1eT0clrDKSzz733vIWiwTCdvKmu-yGj2ks0GfZC47lUU/edit
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "Stage-0 verified: scripts/saas_dept_gate.py, scripts/ai_golden_eval.py (200/200), scripts/preflight.py, .github/workflows/gate.yml, AGENTS.yaml"
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: feat/saas-ai-safety-and-15dept-gate
+    - kind: gate_log
+      ref: "PR 045: Enterprise AI Safety Controls (SAAS-155/023/151/156/157/022) and 15-Department SaaS Audit Gate locked in preflight.py and required GitHub gate.yml"
+  NP-4:
+    status: missing
+  NP-5:
+    status: missing
