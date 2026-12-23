@@ -7,6 +7,61 @@ export const PROD_HOSTS = new Set([
 
 export const ADMIN_HOST = "admin.horsegpt.com";
 
+export const MEMBER_HOSTS = new Set(["horsegpt.com", "www.horsegpt.com"]);
+
+// All 19 product-admin operational paths that previously ping-ponged off admin.horsegpt.com.
+// Every one of these now stays natively on admin.horsegpt.com with zero host bounce.
+export const PRODUCT_ADMIN_PATHS = [
+  "members",
+  "invites",
+  "reports",
+  "claims",
+  "same-names",
+  "support",
+  "support-replies",
+  "data-requests",
+  "business",
+  "directory",
+  "wiki",
+  "sport-results",
+  "visibility",
+  "knowledge",
+  "answer-test",
+  "ai",
+  "ai-accounts",
+  "plans",
+  "phone-countries",
+] as const;
+
+// Four duplicate routes consolidated onto the canonical (studio) tree on admin.horsegpt.com.
+export const CONSOLIDATED_STUDIO_PATHS = new Set(["audit", "ingestion", "knowledge", "settings"]);
+
+// Product-admin paths served directly by web/app/(app)/admin/* on admin.horsegpt.com (no /studio rewrite).
+const NATIVE_ADMIN_APP_PATHS = new Set<string>(
+  PRODUCT_ADMIN_PATHS.filter((segment) => !CONSOLIDATED_STUDIO_PATHS.has(segment)),
+);
+
+const PRODUCT_ADMIN_SET = new Set<string>(PRODUCT_ADMIN_PATHS);
+
+// Studio-only paths rewritten on localhost where admin-host subdomain routing is inactive.
+const LOCAL_STUDIO = new Set([
+  "starter", "roadmap", "asks", "proof", "builder", "registry", "switches", "rules", "rulebook",
+  "locks", "pathways", "dlq", "fields", "specialists", "tools", "controls", "evening", "editor",
+  "match", "moderation", "open-ag", "proactive", "slo", "view-as", "ai-chats",
+]);
+
+function adminSegment(path: string): string | null {
+  if (!path.startsWith("/admin/")) return null;
+  const rest = path.slice("/admin/".length);
+  const slash = rest.indexOf("/");
+  return slash === -1 ? rest : rest.slice(0, slash);
+}
+
+export function isProductAdminPath(path: string): boolean {
+  const seg = adminSegment(path);
+  return seg !== null && PRODUCT_ADMIN_SET.has(seg);
+}
+
 export function verticalPackForHost(host: string): "equine" | "multi" {
   return host === "yalls.ai" || host === "www.yalls.ai" ? "multi" : "equine";
 }
@@ -21,24 +76,35 @@ export function pathForHost(host: string, path: string): string {
   return host === ADMIN_HOST && path === "/" ? "/admin" : path;
 }
 
-// Internal studio tree. Public admin-host URLs stay /admin/... and rewrite here.
-const LOCAL_STUDIO = /^\/admin\/(starter|roadmap|asks|proof|builder|registry|switches|rules|rulebook|locks|pathways|dlq|fields)(\/|$)/;
-
+// Rewrites studio routes on admin.horsegpt.com onto the internal /studio tree while keeping
+// native (app)/admin/* routes served directly on admin.horsegpt.com (zero host ping-pong).
 export function studioPathForHost(host: string, path: string): string | null {
-  // Local click-through has no admin-host rewrite, so studio-only /admin links would 404.
+  const seg = adminSegment(path);
   if (host === "localhost" || host === "127.0.0.1") {
-    return LOCAL_STUDIO.test(path) ? `/studio/${path.slice("/admin/".length)}` : null;
+    return seg !== null && LOCAL_STUDIO.has(seg) ? `/studio/${path.slice("/admin/".length)}` : null;
   }
   if (host !== ADMIN_HOST) return null;
   if (path === "/" || path === "/admin") return "/studio";
-  if (path.startsWith("/admin/")) return `/studio/${path.slice("/admin/".length)}`;
+  if (path.startsWith("/admin/")) {
+    if (seg !== null && NATIVE_ADMIN_APP_PATHS.has(seg)) return null;
+    return `/studio/${path.slice("/admin/".length)}`;
+  }
   if (path === "/studio" || path.startsWith("/studio/")) return path;
   return null;
 }
 
-// The studio tree is only for the admin host. The member site keeps product admin at /admin.
+// When configured (production or ADMIN_HOST_REDIRECT=1), send /admin/* visits on horsegpt.com
+// cleanly to https://admin.horsegpt.com so all admin work lives on one host.
+export function adminHostRedirectForMemberHost(host: string, path: string, enabled: boolean): string | null {
+  if (!enabled || !MEMBER_HOSTS.has(host)) return null;
+  if (path === "/admin" || path.startsWith("/admin/")) {
+    return `https://${ADMIN_HOST}${path}`;
+  }
+  return null;
+}
+
+// The studio tree is only for the admin host.
 export function memberHostBlocksStudio(host: string, path: string): boolean {
-  // Local click-through runs on localhost, where the admin host cookie rules cannot be used over HTTP.
   if (host === "localhost" || host === "127.0.0.1") return false;
   return host !== ADMIN_HOST && (path === "/studio" || path.startsWith("/studio/"));
 }

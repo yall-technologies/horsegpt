@@ -1,11 +1,12 @@
 import { followMemberAction, muteAction } from "@/lib/data/social-actions";
 import { Icon, buttonClass } from "@core/ui";
 
-// Follow / Unfollow a member (server form, works without script).
-export function FollowMemberButton({ userId, following, name, back }: { userId: string; following: boolean; name: string; back: string }) {
+// Follow / Unfollow a member or an event (server form, works without script).
+export function FollowMemberButton({ userId, following, name, back, kind = "member" }: { userId: string; following: boolean; name: string; back: string; kind?: "member" | "event" }) {
   return (
     <form action={followMemberAction}>
       <input type="hidden" name="user" value={userId} />
+      <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="on" value={following ? "0" : "1"} />
       <input type="hidden" name="back" value={back} />
       <button type="submit" aria-pressed={following} aria-label={following ? `Following ${name}. Tap to unfollow` : `Follow ${name}`}
