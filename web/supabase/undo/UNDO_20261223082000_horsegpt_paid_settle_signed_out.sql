@@ -1,4 +1,4 @@
--- Undo for 20261223082000: puts the three functions and their signed-out access back exactly as they were.
+-- Undo for 20261223082000: puts the two functions and the signed-out access back exactly as they were.
 CREATE OR REPLACE FUNCTION horsegpt.lane4_settle_marketplace_sale(p_order uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -78,40 +78,6 @@ begin
   );
 end $function$;
 
-CREATE OR REPLACE FUNCTION horsegpt.graph_traverse(p_start uuid, p_relation text, p_cursor uuid, p_limit integer)
- RETURNS TABLE(edge_uuid uuid, from_uuid uuid, to_uuid uuid, relation_type text, hop integer)
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  v_hops integer;
-  v_page integer;
-begin
-  v_hops := horsegpt.setting_int('graph_max_hops', 6);
-  v_page := coalesce(p_limit, horsegpt.setting_int('graph_page_size', 20));
-  return query
-  with recursive walk as (
-    select e.edge_uuid, e.from_uuid, e.to_uuid, e.relation_type, 1 as hop,
-           array[e.from_uuid, e.to_uuid] as path
-      from core.graph_edges e
-     where e.from_uuid = p_start and e.is_active
-       and (p_relation is null or e.relation_type = p_relation)
-    union all
-    select e.edge_uuid, e.from_uuid, e.to_uuid, e.relation_type, w.hop + 1,
-           w.path || e.to_uuid
-      from walk w
-      join core.graph_edges e on e.from_uuid = w.to_uuid and e.is_active
-     where w.hop < v_hops
-       and (p_relation is null or e.relation_type = p_relation)
-       and not (e.to_uuid = any (w.path))
-  )
-  select w.edge_uuid, w.from_uuid, w.to_uuid, w.relation_type, w.hop
-    from walk w
-   where p_cursor is null or w.edge_uuid > p_cursor
-   order by w.edge_uuid
-   limit v_page;
-end $function$;
 grant execute on function horsegpt.graph_traverse(uuid, text, uuid, integer) to anon;
 
 CREATE OR REPLACE FUNCTION horsegpt.yallsify_ask(p_site uuid, p_question text)

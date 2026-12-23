@@ -4,6 +4,6 @@ branch: claude/batch1-money-signed-out
 after_live_entry: "20261223073000"
 apply_in_order:
   - file: migrations/20261223082000_horsegpt_paid_settle_signed_out.sql
-    does: Only a paid order can be settled; the graph walk and Ask This Stallion need a signed-in member and respect who can see what. Changes no data.
+    does: Only a paid order can be settled; the graph walk and Ask This Stallion need a signed-in member, and questions go to published sites only. Changes no data.
     undo: undo/UNDO_20261223082000_horsegpt_paid_settle_signed_out.sql
 undo_in_order: [20261223082000]

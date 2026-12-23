@@ -1,6 +1,6 @@
 -- Three holes found in the Dec 23 2026 audit. Changes no data.
 -- 1. A seller could settle an order nobody had paid for. Now only a paid order settles; settling twice is still harmless.
--- 2. The graph walk ran signed out and skipped who-can-see-it. Now it follows only links the caller may see.
+-- 2. The graph walk ran signed out. Now members only. (GitHub PR 77 changes the function itself to hide private links.)
 -- 3. Anyone signed out could post questions to any ranch site, even an unpublished one. Now members only, published sites only.
 
 CREATE OR REPLACE FUNCTION horsegpt.lane4_settle_marketplace_sale(p_order uuid)
@@ -85,42 +85,6 @@ begin
   );
 end $function$;
 
-CREATE OR REPLACE FUNCTION horsegpt.graph_traverse(p_start uuid, p_relation text, p_cursor uuid, p_limit integer)
- RETURNS TABLE(edge_uuid uuid, from_uuid uuid, to_uuid uuid, relation_type text, hop integer)
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  v_hops integer;
-  v_page integer;
-begin
-  v_hops := horsegpt.setting_int('graph_max_hops', 6);
-  v_page := coalesce(p_limit, horsegpt.setting_int('graph_page_size', 20));
-  return query
-  with recursive walk as (
-    select e.edge_uuid, e.from_uuid, e.to_uuid, e.relation_type, 1 as hop,
-           array[e.from_uuid, e.to_uuid] as path
-      from core.graph_edges e
-     where e.from_uuid = p_start and e.is_active
-       and core.edge_visible(e.from_uuid, e.to_uuid, e.visibility_scope, e.from_type, e.to_type)
-       and (p_relation is null or e.relation_type = p_relation)
-    union all
-    select e.edge_uuid, e.from_uuid, e.to_uuid, e.relation_type, w.hop + 1,
-           w.path || e.to_uuid
-      from walk w
-      join core.graph_edges e on e.from_uuid = w.to_uuid and e.is_active
-     where w.hop < v_hops
-       and core.edge_visible(e.from_uuid, e.to_uuid, e.visibility_scope, e.from_type, e.to_type)
-       and (p_relation is null or e.relation_type = p_relation)
-       and not (e.to_uuid = any (w.path))
-  )
-  select w.edge_uuid, w.from_uuid, w.to_uuid, w.relation_type, w.hop
-    from walk w
-   where p_cursor is null or w.edge_uuid > p_cursor
-   order by w.edge_uuid
-   limit v_page;
-end $function$;
 revoke all on function horsegpt.graph_traverse(uuid, text, uuid, integer) from public, anon;
 
 CREATE OR REPLACE FUNCTION horsegpt.yallsify_ask(p_site uuid, p_question text)
