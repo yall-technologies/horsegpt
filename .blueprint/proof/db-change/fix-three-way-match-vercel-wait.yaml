@@ -1,0 +1,27 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: fix/three-way-match-vercel-wait
+roadmap_item: S-1-01-01
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: "PR 056: wait for Vercel deployment parity in scripts/three_way_match.py (zero SQL schema changes)"
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: "no SQL migration in PR 056; script-only retry enhancement in scripts/three_way_match.py"
+    - kind: gate_log
+      ref: "zero schema changes; three_way_match.py cleanly polls Vercel deployment parity"
+  DB-3:
+    status: missing
+  DB-4:
+    status: missing
+  DB-5:
+    status: missing
+  DB-6:
+    status: missing
