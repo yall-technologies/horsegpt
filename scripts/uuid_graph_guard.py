@@ -16,6 +16,7 @@ SETTINGS = ROOT / "web" / "src" / "core" / "policy" / "settings.ts"
 SWITCHES = ROOT / "web" / "src" / "core" / "policy" / "switches.ts"
 ADMIN = ROOT / "web" / "src" / "features"
 REBUILD = "20261221001600"
+EVERY_TABLE_A_NODE = "20261223085400"  # newer change files must connect each table they add
 TABLE = re.compile(r"create table (?:if not exists )?([\w.]+)\s*\((.*?)\n\);", re.S | re.I)
 UUID_PK = re.compile(r"\buuid\b[^,\n]*primary key|primary key[^,\n]*\buuid\b", re.I)
 RLS = re.compile(r"alter table (?:only )?([\w.]+) enable row level security", re.I)
@@ -23,6 +24,8 @@ FORCE = re.compile(r"alter table (?:only )?([\w.]+) force row level security", r
 AUTH = re.compile(r"\(select auth\.uid\(\)\)")
 SETTING_INSERT = re.compile(r"insert into horsegpt\.system_settings[\s\S]*?values([\s\S]*?)on conflict", re.I)
 KEY = re.compile(r"\('([a-z0-9_]+)'")
+NODE_SOURCE = re.compile(r"insert into core\.node_sources\b[\s\S]*?;", re.I)
+NODE_TRIGGER = re.compile(r"create trigger \w+[^;]*? on horsegpt\.(\w+)[^;]*?core\.sync_node_trigger\(\)", re.I)
 GRAPH_FIELDS = ("ownedNodeTypes", "consumedNodeTypes", "emittedEvents", "graphPathways", "aiTools")
 
 
@@ -46,8 +49,27 @@ def table_problems() -> list[str]:
                 found.append(f"{path.name}: {name} does not enable row level security")
             if short not in forced:
                 found.append(f"{path.name}: {name} does not force row level security")
+        found += node_problems(path.name, text)
         if TABLE.search(text) and not AUTH.search(text):
             found.append(f"{path.name}: RLS policies must use (select auth.uid())")
+    return found
+
+
+def node_problems(path_name: str, text: str) -> list[str]:
+    """Every new horsegpt table is listed as a node source and wired to make a node for each row."""
+    if path_name[:14] <= EVERY_TABLE_A_NODE:
+        return []
+    sources = " ".join(NODE_SOURCE.findall(text))
+    wired = set(NODE_TRIGGER.findall(text))
+    found: list[str] = []
+    for name in (m.group(1) for m in TABLE.finditer(text)):
+        if not name.startswith("horsegpt."):
+            continue
+        short = name.split(".")[-1]
+        if f"'{short}'" not in sources:
+            found.append(f"{path_name}: {name} is not listed in core.node_sources, so its rows get no node")
+        if short not in wired:
+            found.append(f"{path_name}: {name} has no core.sync_node_trigger, so its rows get no node")
     return found
 
 

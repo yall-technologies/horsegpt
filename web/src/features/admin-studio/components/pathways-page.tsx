@@ -1,23 +1,41 @@
 import type { Metadata } from "next";
-import { EmptyState, PageHeader } from "@core/ui";
+import Link from "next/link";
+import { EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { requireStudioAdmin } from "../server/require-studio-admin";
-import { listPathways, listRedirects } from "../server/read-graph";
+import { listRedirects } from "../server/read-graph";
+import { listPathways } from "../server/read-nodes";
 import { togglePathwayAction } from "../services/toggle-pathway-action";
 import { undoRedirectAction } from "../services/undo-redirect-action";
 import { mergeUuidAction } from "../services/merge-uuid-action";
 import { upsertEdgeAction } from "../services/upsert-edge-action";
 import { revokeShareAction } from "../services/revoke-share-action";
+import { RecordLookup } from "./record-lookup";
 import { StudioReasonForm } from "./studio-reason-form";
 
 export const pathwaysMetadata: Metadata = { title: "Pathway switchboard" };
 
-export async function PathwaysPage() {
+type PathwaysSearch = { q?: string; page?: string; node?: string };
+
+export async function PathwaysPage({ searchParams }: { searchParams?: Promise<PathwaysSearch> }) {
   await requireStudioAdmin();
-  const [paths, redirects] = await Promise.all([listPathways(), listRedirects()]);
+  const params = (await searchParams) ?? {};
+  const q = String(params.q ?? "");
+  const page = Math.max(1, Math.trunc(Number(params.page)) || 1);
+  const [paths, redirects] = await Promise.all([listPathways(q, page), listRedirects()]);
+  const pageHref = (n: number) => `?${new URLSearchParams({ q, page: String(n) })}`;
   return (
     <>
       <PageHeader title="Pathway switchboard" sub="Turn graph pathways on or off. Every change is logged and can be undone." />
-      {paths.rows.length === 0 ? <EmptyState icon="clock" title="No pathways yet" body="The Layer 8E change file seeds Day-1 and dormant pathways." />
+      <RecordLookup query={String(params.node ?? "").trim()} />
+      <h2 className="mt-8">Pathways</h2>
+      <form className="my-3 flex flex-wrap items-end gap-3">
+        <label className="grid min-w-0 flex-1 gap-1">Search pathways
+          <input className="input min-h-12" type="search" name="q" defaultValue={q} />
+        </label>
+        <button className="btn btn-secondary min-h-12" type="submit">Search</button>
+      </form>
+      {paths.state === "error" ? <ErrorState title="Pathways didn't load" body="Reload the page to try again." />
+        : paths.rows.length === 0 ? <EmptyState icon="clock" title="No pathways here" body="Try another word, or clear the search." />
         : (
           <ul className="grid gap-3">
             {paths.rows.map((p) => (
@@ -32,6 +50,10 @@ export async function PathwaysPage() {
             ))}
           </ul>
         )}
+      <nav aria-label="Pathway pages" className="mt-4 flex gap-6">
+        {page > 1 && <Link className="inline-block py-3 font-semibold underline" href={pageHref(page - 1)}>Previous</Link>}
+        {paths.more && <Link className="inline-block py-3 font-semibold underline" href={pageHref(page + 1)}>Next</Link>}
+      </nav>
       <h2 className="mt-8">Merge two UUIDs</h2>
       <StudioReasonForm action={mergeUuidAction} hidden={{}} submit="Merge">
         <label className="grid gap-1">Old UUID<input className="input min-h-12" name="old" required /></label>

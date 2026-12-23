@@ -11,13 +11,6 @@ export type FieldRow = {
   help_text: string | null; active: boolean;
 };
 
-export async function listPathways() {
-  const sb = await supabaseServer();
-  return loadRows<{ pathway_uuid: string; pathway_key: string; enabled: boolean; description: string; source_app: string }>(
-    sb.from("graph_pathways").select("pathway_uuid, pathway_key, enabled, description, source_app").order("pathway_key").limit(PAGE),
-  );
-}
-
 export async function listDlq() {
   const sb = await supabaseServer();
   return loadRows<{ dlq_uuid: string; dedupe_key: string; error: string | null; status: string }>(
