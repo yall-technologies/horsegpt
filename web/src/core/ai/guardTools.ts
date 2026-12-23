@@ -1,0 +1,34 @@
+// Wraps the AI's tools for one answer. If a web page, listing or upload the AI read tries to give it orders, tools that
+// change the member's records stop for the rest of that answer. No tool may be pointed at another member's account.
+import { guardCrossTenantAccess, guardToolCallFromUntrusted } from "./injectionGuard.ts";
+
+type Execute = (args: unknown, options: unknown) => unknown;
+type GuardOpts = {
+  userId: string;
+  /** Text the member didn't write that the AI already has, such as the page they are on. */
+  read: string[];
+  /** Names of the tools that change records. */
+  changes: ReadonlySet<string>;
+  onStop: (reason: string) => void;
+};
+
+export function guardTools<T extends Record<string, object>>(tools: T, o: GuardOpts): T {
+  const read = o.read.filter(Boolean);
+  return Object.fromEntries(Object.entries(tools).map(([name, t]) => {
+    const run = (t as { execute?: Execute }).execute;
+    if (!run) return [name, t];
+    const execute: Execute = async (args, options) => {
+      const call = (args ?? {}) as Record<string, unknown>;
+      const verdict = guardToolCallFromUntrusted(name, call, read, false, o.changes.has(name));
+      const reason = !guardCrossTenantAccess(o.userId, call).allowed ? "OTHER_ACCOUNT" : verdict.reasonCode;
+      if (reason) {
+        o.onStop(`${name}: ${reason}`);
+        return { not_done: "Stopped for safety: something that was looked up tried to give orders. Tell the member nothing was changed, and that they can do it themselves on the screen." };
+      }
+      const result = await run(args, options);
+      read.push(JSON.stringify(result) ?? "");
+      return result;
+    };
+    return [name, { ...t, execute }];
+  })) as T;
+}
