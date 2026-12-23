@@ -48,3 +48,25 @@ test("admin can log and accept a roadmap change request", async ({ page }) => {
     await sql(`delete from horsegpt.admins where user_id = $1`, [userId]);
   }
 });
+
+test("admin AI chats lists real member chats, opens one and logs it", async ({ page }) => {
+  const userId = await asAdmin(page);
+  const title = `Sample chat ${Date.now()}`;
+  const [chat] = await sql<{ id: string }>(
+    `insert into horsegpt_lockbox.conversations (link_id, title) select link_id, $2 from horsegpt_lockbox.links where user_id = $1 returning id`, [userId, title]);
+  await sql(`insert into horsegpt_lockbox.messages (conversation_id, link_id, role, content)
+    select id, link_id, 'user', 'How much hay for a sample horse?' from horsegpt_lockbox.conversations where id = $1`, [chat.id]);
+  const opened = async () => (await sql(`select 1 from horsegpt.audit_log where actor = $1 and action = 'ai_chat.open' and target_id = $2`, [userId, chat.id])).length;
+  try {
+    await page.goto("/studio/ai-chats");
+    const row = page.getByRole("button", { name: new RegExp(title) });
+    await expect(row).toBeVisible();
+    expect(await opened()).toBe(0);
+    await row.click();
+    await expect(page.getByText("How much hay for a sample horse?")).toBeVisible();
+    expect(await opened()).toBe(1);
+  } finally {
+    await sql(`delete from horsegpt_lockbox.conversations where id = $1`, [chat.id]);
+    await sql(`delete from horsegpt.admins where user_id = $1`, [userId]);
+  }
+});

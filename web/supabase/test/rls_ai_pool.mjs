@@ -197,6 +197,29 @@ await check("cool-down and trip count are bounded admin settings", async () => {
   await mustFail(`select horsegpt.admin_set_setting('ai_account_failures_to_trip', '50'::jsonb, 'too many test')`, [], /./);
 });
 
+await check("admin AI chats: an admin lists and opens a member's chat and it is logged; members, anon and the service key can't", async () => {
+  const boss = await admin(); const a = await member();
+  await as("authenticated", a);
+  const c = (await one(`select horsegpt.chat_new('Test chat') id`)).id;
+  await db.query(`select horsegpt.chat_add_message($1, 'user', 'Who sired Sample High Blaze?')`, [c]);
+  await mustFail(`select * from horsegpt.admin_ai_chats()`, [], /Not allowed/);
+  await mustFail(`select * from horsegpt.admin_ai_chat_open($1)`, [c], /Not allowed/);
+  for (const role of ["anon", "service_role"]) {
+    await as(role, null);
+    await mustFail(`select * from horsegpt.admin_ai_chats()`, [], /permission denied/);
+    await mustFail(`select * from horsegpt.admin_ai_chat_open($1)`, [c], /permission denied/);
+  }
+  await asOwner();
+  await db.query(`insert into horsegpt.ai_usage (user_id, conversation_id, model, outcome) values ($1, $2, 'sample-model', 'failed')`, [a, c]);
+  await as("authenticated", boss);
+  const row = (await db.query(`select * from horsegpt.admin_ai_chats(true, 100)`)).rows.find((r) => r.id === c);
+  expect(row?.failed_calls === 1 && row.last_model === "sample-model", "failed chat not listed");
+  expect((await db.query(`select * from horsegpt.admin_ai_chat_open($1)`, [c])).rowCount === 1, "message not returned");
+  expect((await db.query(`select * from horsegpt.admin_ai_chat_open(gen_random_uuid())`)).rowCount === 0, "unknown chat returned rows");
+  await asOwner();
+  expect((await n(`select count(*)::int n from horsegpt.audit_log where actor = $1 and action = 'ai_chat.open'`, [boss])) === 1, "opening not logged once");
+});
+
 await db.end();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) process.exit(1);
