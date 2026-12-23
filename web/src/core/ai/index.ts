@@ -9,6 +9,46 @@ export { makeProvider, ProviderRefused, capabilitiesSchema, fitsContext, type Ca
 export { monthlyCap, type CapState } from "./month-cost";
 export { assertAiAllowed, AiBlocked } from "./assert-ai-allowed";
 export { scrubPii } from "./pii-scrub";
+export {
+  redactPii,
+  scanOutputForPiiLeak,
+  isValidLuhn,
+  isValidAbaRouting,
+  type PiiCategory,
+  type PiiFinding,
+  type PiiGuardOptions,
+  type PiiRedactionResult,
+  type PiiLeakSeverity,
+  type PiiLeakScanResult,
+} from "./piiGuard";
+export {
+  UNTRUSTED_DATA_POLICY_HEADER,
+  tagUntrustedData,
+  detectPromptInjection,
+  guardToolCallFromUntrusted,
+  guardCrossTenantAccess,
+  runInjectionGuard,
+  type UntrustedSourceKind,
+  type InjectionSignal,
+  type InjectionDetectionResult,
+  type ToolCallGuardResult,
+  type CrossTenantGuardResult,
+  type InjectionGuardReport,
+} from "./injectionGuard";
+export {
+  evaluateAdviceBoundary,
+  createDecisionTrace,
+  serializeDecisionTrace,
+  recordDecisionTrace,
+  type AdviceDomain,
+  type AdviceAction,
+  type AdviceBoundaryResult,
+  type TraceToolCall,
+  type DecisionTraceOutcome,
+  type DecisionTraceInput,
+  type DecisionTraceRecord,
+  type DecisionTraceSink,
+} from "./decisionTrace";
 export { BACKUP_BADGE, nextProvider } from "./failover";
 export { recordUsage, type Usage, type UsageCtx } from "./usage";
 export { answer } from "./answer";
@@ -18,3 +58,4 @@ export { extractJson } from "./extract-json";
 export { webSearch, type WebHit, type Recency, type SearchReport } from "./web-search";
 export { tool, type ToolSet, type ModelMessage } from "./sdk-types";
 export { GRAPH_AI_TOOLS, type GraphAiToolName } from "./tool-registry";
+export { applyAiSafetyGuards, type AiSafetyCheckInput } from "./safetyGateway";

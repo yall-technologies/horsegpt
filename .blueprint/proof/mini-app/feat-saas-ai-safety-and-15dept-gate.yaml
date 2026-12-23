@@ -1,0 +1,57 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: feat/saas-ai-safety-and-15dept-gate
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: branched cleanly off origin/main b186ff2b0ff051240ccddb95e3194a4d4f19f722
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: shared @core/ai safety spine and CI preflight gate only; existing catalog.ts entries unchanged
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: PR 045 SAAS-155 piiGuard, SAAS-023/151 injectionGuard, SAAS-156/157 decisionTrace, SAAS-022 200-case golden eval, 15-Department SaaS Audit Gate
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: feat/saas-ai-safety-and-15dept-gate
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: all TS/MJS/PY/YAML files verified <= 300 lines, zero bare magic numbers in web/src/, esbuild parse clean, node --test unit suite passing
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: zero hardcoded business limits or pricing settings; safety guards enforce non-negotiable server security floors
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: piiGuard, injectionGuard, and decisionTrace re-exported from web/src/core/ai/index.ts; saas_dept_gate.py wired into scripts/preflight.py and .github/workflows/gate.yml
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: backend AI safety guards and CI gate only (zero UI regressions; enforces loading.tsx/error.tsx or MiniAppFrame on future routes)
+  MA-9:
+    status: missing
+  MA-10:
+    status: na
+    why: the PR has no database change file
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

@@ -1,0 +1,21 @@
+playbook: ai-rule-change
+playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
+subject:
+  kind: pr
+  ref: feat/saas-ai-safety-and-15dept-gate
+roadmap_item: S-3-01-01
+steps:
+  AI-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: PR 045 Enterprise AI Safety Controls (SAAS-155 piiGuard, SAAS-023/151 injectionGuard, SAAS-156/157 decisionTrace, SAAS-022 200-case golden eval)
+  AI-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Pure deterministic AI safety gateway guards (no hardcoded prompts/business limits; re-exported via web/src/core/ai/index.ts)
+  AI-3:
+    status: missing
+  AI-5:
+    status: missing
