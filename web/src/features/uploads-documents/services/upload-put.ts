@@ -8,6 +8,7 @@ import { storedFilesOf } from "./stored-files-of";
 import { matchContext } from "./match-context";
 import { readUploadedFile } from "./read-uploaded-file";
 import { unreadableRead } from "./unreadable-read";
+import { readQueueLater } from "./read-queue-later";
 import { getSwitches } from "@core/switches/get-switches";
 
 // PUT: read an upload's files again (after "Couldn't read" or a read that never finished). Nothing is saved to a horse here:
@@ -33,6 +34,7 @@ export async function uploadPut(_req: Request, { params }: { params: Promise<{ i
     if (!bytes.ok) return { file, r: { read: null, model: null, error: bytes.error, ms: 0, pages: null } };
     return { file, r: await readUploadedFile(file, bytes.data) };
   }));
+  await readQueueLater(reads.map((x) => ({ path: x.file.path, read: x.r.read })));
   const unread = reads.filter((x) => !x.r.read).map((x) => x.file.name);
   if (unread.length) console.error("[uploads] read again, not read:", reads.filter((x) => !x.r.read).map((x) => `${x.file.name}: ${x.r.error}`).join(" | "));
   if (unread.length === reads.length) {

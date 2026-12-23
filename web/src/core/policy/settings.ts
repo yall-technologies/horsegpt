@@ -43,6 +43,7 @@ export const SETTINGS = {
   ai_max_tries: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 10 },
   ai_model_list_wait_seconds: { table: S, kind: "integer", owner: "admin-support", min: 2, max: 25 },
   audit_reason_min: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 40 },
+  upload_reader_batch: { table: S, kind: "integer", owner: "uploads-documents", min: 0, max: 50 },
   rule_uuid_everywhere: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
   rule_no_md: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
   rule_bare_numbers: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },

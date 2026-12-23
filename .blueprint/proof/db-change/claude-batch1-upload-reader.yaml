@@ -1,0 +1,33 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: claude/batch1-upload-reader
+roadmap_item: S-2-02-07
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Dec 23 audit finding: 18 uploads queued, 0 fields read; roadmap S-2-02-07'
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223083000_horsegpt_upload_reader.sql
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: apply, undo, redo on a local Postgres 16 gave identical function fingerprints; upload suites pass
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: web/supabase/bundles/20261223_upload_reader.yaml
+  DB-5:
+    status: missing
+  DB-6:
+    status: missing
