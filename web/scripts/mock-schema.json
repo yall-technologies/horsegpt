@@ -1378,7 +1378,10 @@
    "media_path",
    "age_gate",
    "visibility",
-   "created_at"
+   "created_at",
+   "posted_as_thing_uuid",
+   "posted_as_kind",
+   "tagged_entity_uuids"
   ],
   "countertop_tickets": [
    "id",
@@ -6291,6 +6294,48 @@
     "type": "void"
    }
   ],
+  "admin_ai_chat_open": [
+   {
+    "args": [
+     "p_conversation"
+    ],
+    "required": [
+     "p_conversation"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "conversation_id",
+     "role",
+     "content",
+     "model",
+     "created_at"
+    ]
+   }
+  ],
+  "admin_ai_chats": [
+   {
+    "args": [
+     "p_failed_only",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "created_at",
+     "updated_at",
+     "incognito",
+     "failed_calls",
+     "total_calls",
+     "last_model",
+     "last_outcome"
+    ]
+   }
+  ],
   "admin_ai_usage": [
    {
     "args": [
@@ -10522,6 +10567,24 @@
     "type": "uuid"
    }
   ],
+  "corral_create_post_as_page": [
+   {
+    "args": [
+     "p_body",
+     "p_media_kind",
+     "p_media_path",
+     "p_group",
+     "p_posted_as_thing_uuid",
+     "p_posted_as_kind",
+     "p_tagged_entity_uuids"
+    ],
+    "required": [
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "corral_feed": [
    {
     "args": [
@@ -12061,6 +12124,18 @@
     ]
    }
   ],
+  "graph_inverse_relation": [
+   {
+    "args": [
+     "p_relation"
+    ],
+    "required": [
+     "p_relation"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "graph_merge_uuid": [
    {
     "args": [
@@ -12154,6 +12229,30 @@
      "from_uuid",
      "to_uuid",
      "relation_type",
+     "hop"
+    ]
+   }
+  ],
+  "graph_traverse_bidirectional": [
+   {
+    "args": [
+     "p_root_uuid",
+     "p_max_depth",
+     "p_edge_types"
+    ],
+    "required": [
+     "p_root_uuid"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "edge_uuid",
+     "from_uuid",
+     "to_uuid",
+     "connected_uuid",
+     "direction",
+     "relation_type",
+     "inverse_relation",
      "hop"
     ]
    }
@@ -14041,6 +14140,20 @@
     ],
     "required": [
      "p_business"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "lane1_broadcast_open_in_tz": [
+   {
+    "args": [
+     "p_business",
+     "p_recipient_tz"
+    ],
+    "required": [
+     "p_business",
+     "p_recipient_tz"
     ],
     "returns": "value",
     "type": "boolean"
@@ -19126,6 +19239,26 @@
     "type": "text"
    }
   ],
+  "resolve_canonical_slug": [
+   {
+    "args": [
+     "p_namespace",
+     "p_slug"
+    ],
+    "required": [
+     "p_namespace",
+     "p_slug"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thing_uuid",
+     "canonical_slug",
+     "redirect_needed",
+     "merged_into"
+    ]
+   }
+  ],
   "resolve_smart_link": [
    {
     "args": [
@@ -19142,6 +19275,24 @@
      "intent",
      "campaign_tag",
      "status"
+    ]
+   }
+  ],
+  "resolve_uuid_permalink": [
+   {
+    "args": [
+     "p_uuid"
+    ],
+    "required": [
+     "p_uuid"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thing_uuid",
+     "namespace",
+     "canonical_slug",
+     "merged_into"
     ]
    }
   ],

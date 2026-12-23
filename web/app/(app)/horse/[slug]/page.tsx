@@ -3,7 +3,6 @@ import Link from "next/link";
 import { getHorse, horseOffspring, horsePeople, horseSales } from "@/lib/data/entities";
 import { groupBy, isSlug, resultRefs, roleLabel, sexLabel } from "@/lib/entity-core";
 import { Badge } from "@core/ui/badge";
-import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
