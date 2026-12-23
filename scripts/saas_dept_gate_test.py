@@ -42,7 +42,7 @@ class TestDynamicSaasDeptGate(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp(prefix="saas_dept_gate_test_"))
         self.registry_src = ROOT / "scripts" / "saas_departments.yaml"
-        (self.tmp / "ops").mkdir(parents=True, exist_ok=True)
+        (self.tmp / "scripts").mkdir(parents=True, exist_ok=True)
         shutil.copy2(self.registry_src, self.tmp / "scripts" / "saas_departments.yaml")
 
     def tearDown(self) -> None:
@@ -90,7 +90,7 @@ class TestDynamicSaasDeptGate(unittest.TestCase):
                 ],
             }
         )
-        custom_yaml = self.tmp / "ops" / "custom_21_depts.yaml"
+        custom_yaml = self.tmp / "scripts" / "custom_21_depts.yaml"
         custom_yaml.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
 
         loaded = gate.load_registry(custom_yaml)
