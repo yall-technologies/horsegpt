@@ -51,7 +51,7 @@ class CheckResult:
     detail: str
 
 
-def build_specs() -> list[CheckSpec]:
+def build_specs(base: str) -> list[CheckSpec]:
     py = sys.executable
     return [
         CheckSpec("line-law", [py, str(ROOT / "scripts" / "line_law.py")], ROOT),
@@ -61,6 +61,7 @@ def build_specs() -> list[CheckSpec]:
         CheckSpec("catalog-ts", [py, str(ROOT / "scripts" / "blueprint" / "catalog_ts.py"), "--check"], ROOT),
         CheckSpec("no-md-files", [py, str(ROOT / "scripts" / "no_md.py")], ROOT),
         CheckSpec("saas-dept-gate", [py, str(ROOT / "scripts" / "saas_dept_gate.py")], ROOT),
+        CheckSpec("stale-overwrite", [py, str(ROOT / "scripts" / "bloat_guard.py"), "--stale-base", base], ROOT),
         CheckSpec("ruff", ["ruff", "check", str(ROOT)], ROOT, optional_tool="ruff"),
     ]
 
@@ -251,7 +252,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--gen-proof", action="store_true", help="Generate schema-valid .blueprint/proof YAML(s).")
     p.add_argument("--slug", default=None, help="Branch slug for --gen-proof output filename.")
     p.add_argument("--roadmap-item", default=None, help="Roadmap story ID (e.g. S-0-06-05) for --gen-proof.")
-    p.add_argument("--base", default="origin/main", help="Base git ref for --gen-proof diff (default origin/main).")
+    p.add_argument("--base", default="origin/main", help="Base git ref for the stale check and --gen-proof.")
     return p.parse_args(argv)
 
 
@@ -261,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
         return run_gen_proof(args.slug, args.roadmap_item, args.base)
     if args.fix and not run_autofix():
         return 1
-    results = [run_check(spec) for spec in build_specs()]
+    results = [run_check(spec) for spec in build_specs(args.base)]
     print_table(results, verbose=args.verbose)
     failed = [res.name for res in results if res.status == "FAIL"]
     passed = sum(1 for res in results if res.status == "PASS")
