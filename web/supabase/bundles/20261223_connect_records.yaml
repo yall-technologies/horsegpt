@@ -1,0 +1,18 @@
+# One set of records: every record gets an ID, and saved ties become links. Goes after 20261223_uuid_register_fields, before the code that uses it.
+bundle: 20261223_connect_records
+branch: claude/project-thread-3q3kf0
+after_live_entry: "20261223075400"
+apply_in_order:
+  - file: migrations/20261223075500_horsegpt_node_sources.sql
+    does: Lists the 23 tables whose records get an ID (producers, businesses, entries, results, care, trips and more)
+    undo: undo/UNDO_20261223075500_horsegpt_node_sources.sql
+  - file: migrations/20261223075600_horsegpt_pathway_links.sql
+    does: Lets each pathway on Admin's switchboard make its links from saved records
+    undo: undo/UNDO_20261223075600_horsegpt_pathway_links.sql
+  - file: migrations/20261223075700_horsegpt_producer_and_coggins_nodes.sql
+    does: Links shows to their producer, allows several owners, trainers and riders, stops placeholder Coggins
+    undo: undo/UNDO_20261223075700_horsegpt_producer_and_coggins_nodes.sql
+  - file: migrations/20261223075800_horsegpt_connect_records.sql
+    does: Turns the links on and connects the records already saved, without changing any of them
+    undo: undo/UNDO_20261223075800_horsegpt_connect_records.sql
+undo_in_order: [20261223075800, 20261223075700, 20261223075600, 20261223075500]

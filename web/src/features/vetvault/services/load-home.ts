@@ -1,5 +1,7 @@
 import "server-only";
 import { getMe, supabaseServer } from "@core/supabase/server";
+import { callName, listCareRecords, listHorses } from "@/lib/data/care";
+import { kindLabel } from "@/lib/care-kinds";
 import { LIST } from "../config/limits";
 
 export type HomeRow = { id: string; label: string };
@@ -29,27 +31,29 @@ export async function loadHome(): Promise<HomeData> {
   };
   if (!me) return empty;
   const sb = await supabaseServer();
-  const [animals, rows, edges] = await Promise.all([
+  const [animals, care, known, edges] = await Promise.all([
     sb.from("animals").select("id, name, barn_name, claim_status").eq("owner_id", me.userId).order("created_at", { ascending: false }).limit(LIST.rows),
-    sb.from("vetvault_records").select("id, title, kind, created_at").eq("owner_id", me.userId).order("created_at", { ascending: false }).limit(LIST.rows),
+    listCareRecords({ limit: LIST.rows }),
+    listHorses(),
     sb.from("graph_edges").select("edge_uuid").limit(LIST.rows),
   ]);
-  const readError = animals.error?.message || rows.error?.message || edges.error?.message || null;
+  const readError = animals.error?.message || edges.error?.message || (care.failed ? "Your records did not load. Try again." : null);
   const animalRows = (animals.data ?? []) as { id: string; name: string | null; barn_name: string | null; claim_status?: string }[];
   const horses: HorseOption[] = animalRows.map((h) => ({
     id: h.id,
     label: h.barn_name && h.name && h.barn_name !== h.name ? `${h.barn_name} (${h.name})` : h.barn_name || h.name || "Unnamed horse",
   }));
   const firstHorse = animalRows[0];
-  const list = ((rows.data ?? []) as Record<string, string | number | null>[]).map((r) => ({
-    id: String(r.id),
-    label: [r.title, r.kind].filter((v) => v !== null && v !== undefined && v !== "").join(" · "),
+  const horseNames = new Map(known.rows.map((h) => [h.id, callName(h)]));
+  const list = care.rows.map((r) => ({
+    id: r.id,
+    label: [r.animalId ? horseNames.get(r.animalId) : null, r.title, kindLabel(r.kind), r.date].filter(Boolean).join(" · "),
   }));
   const entityId = firstHorse?.id ?? "";
   return {
     animalUuid: entityId,
     horses,
-    title: firstHorse?.barn_name || firstHorse?.name || list[0]?.label || "Nothing filed yet",
+    title: firstHorse?.barn_name || firstHorse?.name || "Nothing filed yet",
     claimed: Boolean(firstHorse) && firstHorse?.claim_status !== "unclaimed",
     claimToken: null,
     rows: list,
