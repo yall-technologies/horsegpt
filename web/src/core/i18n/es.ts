@@ -277,4 +277,7 @@ export const ES_NAV: Record<string, string> = {
   "Producer": "Productor",
   "Record labels": "Etiquetas de registros",
   "HorseGPT": "HorseGPT",
+  "AI": "IA",
+  "Cash": "Dinero",
+  "Apps": "Apps",
 };

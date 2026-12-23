@@ -96,9 +96,9 @@ test("Spanish: the menus, Today and sign-in change, and the chat answers in Span
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   if (info.project.name === "phone") {
     const tabs = page.getByRole("navigation", { name: "Principal" }).last();
-    await expect(tabs.getByRole("link", { name: "Hoy" })).toBeVisible();
+    await expect(tabs.getByRole("link", { name: "Novedades" })).toBeVisible();
     await expect(tabs.getByRole("link", { name: "Caballos" })).toBeVisible();
-    await expect(tabs.getByRole("button", { name: "Más" })).toBeVisible();
+    await expect(tabs.getByRole("button", { name: "Apps" })).toBeVisible();
   }
   await openMenuIfPhone(page, info);
   const side = (info.project.name === "phone" ? page.getByRole("dialog", { name: "Menú" }) : page.getByRole("complementary", { name: "Barra lateral" }))

@@ -1,7 +1,7 @@
 import type { IconName } from "@core/ui/icons";
 
-// The app's main places. The sidebar shows all of them; the phone tab bar shows the ones marked tab
-// (plus "More", which opens the full menu). Add new screens here so every agent's screen shows up the same way.
+// The app's main places. The sidebar shows all of them; the phone tab bar shows the 5 primary thumb slots
+// (Feed, Horses, Center AI, Cash, Apps Dock). Add new screens here so every agent's screen shows up the same way.
 export type NavItem = { href: string; label: string; icon: IconName; tab?: boolean; title?: string; pro?: boolean; badge?: "unread" };
 export type NavGroup = { key: string; label: string; items: NavItem[] };
 
@@ -80,6 +80,8 @@ export const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 // Top-bar titles for places that are not in the main list.
 const EXTRA_TITLES: [string, string][] = [
+  ["/corral", "Feed"],
+  ["/wallet", "Cash"],
   ["/barn/team", "Barn team"],
   ["/barn/billing", "Barn billing"],
   ["/money/bills", "Bills"],
