@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { canonicalPathFor, normalizeSlug } from "@core/graph/canonical-slugs";
+import { canonicalPathFor, isValidSlug, normalizeSlug } from "@core/graph/canonical-slugs";
 import { resolveCanonicalSlug } from "@core/graph/resolve-canonical-slug";
 import { supabaseServer } from "@core/supabase/server";
 import { Card, EmptyState, PageShell, parsePageShellTab } from "@core/ui";
@@ -73,7 +73,7 @@ export default async function CanonicalEntityPage({
         role="Producer"
         claimed={isClaimed}
         verified={isClaimed}
-        followerCount={followers}
+        followerCount={followers ?? undefined}
         canonicalHref={canonicalHref}
         activeTab={tab}
         aboutContent={
@@ -122,7 +122,7 @@ export default async function CanonicalEntityPage({
       activeTab={tab}
       aboutContent={
         <EmptyState
-          icon="home"
+          icon="profiles"
           title={listing.title}
           body={listing.town ? `Based in ${listing.town}.` : "Details will appear here once updated by the page owner."}
         />

@@ -61,7 +61,7 @@ export default async function CanonicalPersonPage({
             ))}
           </ul>
         ) : (
-          <EmptyState icon="feed" title="No posts yet" body={`${member.display_name} has not shared any wall posts yet.`} />
+          <EmptyState icon="newsfeed" title="No posts yet" body={`${member.display_name} has not shared any wall posts yet.`} />
         )
       }
       aboutContent={

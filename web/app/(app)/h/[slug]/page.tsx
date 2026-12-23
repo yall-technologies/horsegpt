@@ -46,7 +46,7 @@ export default async function CanonicalHorsePage({
       const facts = [sexLabel(horse.sex), horse.breed, horse.foal_year ? `foaled ${horse.foal_year}` : null, horse.color]
         .filter(Boolean)
         .join(" · ");
-      const isClaimed = claim.status === "approved";
+      const isClaimed = Boolean(claim && "claimed" in claim ? claim.claimed : claim);
 
       return (
         <PageShell
@@ -81,7 +81,7 @@ export default async function CanonicalHorsePage({
                 ))}
               </ul>
             ) : (
-              <EmptyState icon="people" title="No linked connections yet" body="Owners, riders, breeders, and trainers appear here as records connect." />
+              <EmptyState icon="profiles" title="No linked connections yet" body="Owners, riders, breeders, and trainers appear here as records connect." />
             )
           }
           recordsContent={
