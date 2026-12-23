@@ -25,7 +25,7 @@ const QUICK_ACTIONS: ReadonlyArray<{ href: string; label: string; icon: IconName
 // Apple + X persistent top bar: 1-tap Profile Avatar (+ 1-tap Settings gear), centered Universal Search Pill,
 // and clean top-right Notification Bell + Quick '+' menu + screen-specific actions.
 export function TopBar({ title, phoneTitle, children }: { title: ReactNode; phoneTitle?: ReactNode; children?: ReactNode }) {
-  const { sidebarCollapsed, setSidebarCollapsed, user } = useShell();
+  const { openDrawer, sidebarCollapsed, setSidebarCollapsed, user } = useShell();
   const t = useT();
   const [quickOpen, setQuickOpen] = useState(false);
   const quickBox = useRef<HTMLDivElement>(null);
@@ -49,19 +49,29 @@ export function TopBar({ title, phoneTitle, children }: { title: ReactNode; phon
             <Icon name="sidebar" size={SIDEBAR_ICON_SIZE} />
           </button>
         )}
+        <button
+          type="button"
+          onClick={openDrawer}
+          aria-label={t("shell.openMenu")}
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink hover:bg-soft md:hidden"
+        >
+          <Icon name="menu" size={ACTION_ICON_SIZE} />
+        </button>
         <Link
           href={profileHref}
           aria-label="My profile"
           title="My profile"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full no-underline transition-transform active:scale-95 hover:bg-soft"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full no-underline transition-transform active:scale-95 hover:bg-soft"
         >
-          <Avatar initials={initials} size={AVATAR_SIZE} className="border-line-strong" />
+          <span aria-hidden="true">
+            <Avatar initials={initials} size={AVATAR_SIZE} className="border-line-strong" />
+          </span>
         </Link>
         <Link
           href="/settings"
           aria-label="Settings"
           title="Settings"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted no-underline hover:bg-soft hover:text-ink"
+          className="hidden h-10 w-10 shrink-0 place-items-center rounded-full text-muted no-underline hover:bg-soft hover:text-ink min-[340px]:grid"
         >
           <Icon name="settings" size={ACTION_ICON_SIZE} />
         </Link>
@@ -80,8 +90,7 @@ export function TopBar({ title, phoneTitle, children }: { title: ReactNode; phon
         </div>
         <Link
           href="/search"
-          aria-label="Search horses, events, riders"
-          className="flex h-10 min-w-0 flex-1 max-w-[440px] items-center gap-2 rounded-full border border-line bg-soft/80 px-3.5 text-[14px] text-muted no-underline transition-colors hover:border-control-line hover:bg-soft hover:text-ink"
+          className="hidden h-10 min-w-0 flex-1 max-w-[440px] items-center gap-2 rounded-full border border-line bg-soft/80 px-3.5 text-[14px] text-muted no-underline transition-colors hover:border-control-line hover:bg-soft hover:text-ink min-[260px]:flex"
         >
           <Icon name="search" size={SEARCH_ICON_SIZE} className="text-muted" />
           <span className="truncate">Search horses, events, riders...</span>
@@ -97,7 +106,7 @@ export function TopBar({ title, phoneTitle, children }: { title: ReactNode; phon
         >
           <Icon name="bell" size={ACTION_ICON_SIZE} />
           {unread > 0 && (
-            <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-teal px-1 text-[10px] font-bold leading-none text-white">
+            <span aria-hidden="true" className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-teal px-1 text-[10px] font-bold leading-none text-white">
               {unread > MAX_BADGE_COUNT ? "99+" : unread}
             </span>
           )}

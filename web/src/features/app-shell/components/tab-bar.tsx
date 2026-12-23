@@ -5,7 +5,8 @@ import { Icon, type IconName } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
 import { isActive } from "../config/nav";
 import { useShell } from "@core/ui/shell-context";
-import { useT } from "@core/i18n/client";
+import { useLang, useT } from "@core/i18n/client";
+import { navLabel } from "@core/i18n/index";
 
 const TAB_ICON_SIZE = 22;
 const CENTER_AI_ICON_SIZE = 24;
@@ -43,6 +44,7 @@ export function TabBar({
   const path = usePathname();
   const { openAppsDock } = useShell();
   const t = useT();
+  const lang = useLang();
 
   const tabBase =
     "flex h-[56px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[12px] text-[12px] font-semibold tracking-[-0.01em] no-underline transition-colors";
@@ -60,7 +62,7 @@ export function TabBar({
         )}
       >
         <Icon name={slot.icon} size={TAB_ICON_SIZE} className={active ? "text-teal" : "text-muted"} />
-        <span>{slot.label}</span>
+        <span>{navLabel(lang, slot.label)}</span>
       </Link>
     );
   };
@@ -77,7 +79,7 @@ export function TabBar({
       <Link
         href={centerHref}
         aria-current={centerActive ? "page" : undefined}
-        aria-label={centerLabel}
+        aria-label={navLabel(lang, centerLabel)}
         className="flex flex-1 flex-col items-center justify-center gap-0.5 no-underline"
       >
         <span
@@ -91,7 +93,7 @@ export function TabBar({
           <Icon name={centerIcon} size={CENTER_AI_ICON_SIZE} className="text-gold" />
         </span>
         <span className={cx("text-[11.5px] font-bold leading-none", centerActive ? "text-teal" : "text-ink")}>
-          {centerLabel}
+          {navLabel(lang, centerLabel)}
         </span>
       </Link>
 
@@ -101,11 +103,11 @@ export function TabBar({
         type="button"
         onClick={openAppsDock}
         aria-haspopup="dialog"
-        aria-label="Apps"
+        aria-label={navLabel(lang, "Apps")}
         className={cx(tabBase, "text-muted hover:text-ink")}
       >
         <Icon name="appsGrid" size={TAB_ICON_SIZE} className="text-muted" />
-        <span>Apps</span>
+        <span>{navLabel(lang, "Apps")}</span>
       </button>
     </nav>
   );
