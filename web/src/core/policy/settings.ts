@@ -43,6 +43,7 @@ export const SETTINGS = {
   ai_max_tries: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 10 },
   ai_model_list_wait_seconds: { table: S, kind: "integer", owner: "admin-support", min: 2, max: 25 },
   audit_reason_min: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 40 },
+  upload_reader_batch: { table: S, kind: "integer", owner: "uploads-documents", min: 0, max: 50 },
   rule_uuid_everywhere: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
   rule_no_md: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
   rule_bare_numbers: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
@@ -96,5 +97,8 @@ export const SETTINGS = {
   graph_max_hops: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 12 },
   graph_page_size: { table: S, kind: "integer", owner: "admin-studio", min: 5, max: 100 },
   graph_health_alert_drift: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 1000 },
+  stale_guard_days: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 90 },
+  stale_guard_min_lines: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 200 },
+  stale_guard_share_percent: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 100 },
   graph_claim_invite_hours: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 168 },
 } as const satisfies Record<string, PolicySpec>;

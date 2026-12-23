@@ -11,8 +11,47 @@ markdown_policy:
   rule: Zero .md, .mdx, or .markdown files anywhere in the repo (enforced by scripts/no_md.py).
   replacement: Use typed .yaml or .ts files in git; human docs live in Google Docs and Sheets.
 
+# Kinnon approved these six rules on 2026-12-23, after AIs taking over from each other kept undoing finished work.
+handover:
+  applies_to: Every AI on this project, whichever company makes it. Read this section before touching anything.
+  record: Tracker Google Sheet 1eT0clrDKSzz733vIWiwTCdvKmu-yGj2ks0GfZC47lUU, tab Handoffs, newest row at the bottom.
+  rules_home: Same sheet, tab Kinnon corrections. It wins over every other copy of the rules. Never start a second one.
+  start_of_session: Read this file and the newest Handoffs row, tell Kinnon what is live, half done and next, then wait for a go.
+  rules:
+    - id: HO-1
+      name: Save as you go
+      rule: >-
+        After every finished step, push the branch and add a Handoffs row with the commit, open pull requests,
+        database state, half-done work and the next step. Usage can run out without warning, so never save this for the end.
+    - id: HO-2
+      name: Read before touching
+      rule: >-
+        Check live main, horsegpt.com, the database migration list and open pull requests yourself, compare them
+        with the newest Handoffs row, and tell Kinnon about any difference before the first edit.
+    - id: HO-3
+      name: One writer
+      rule: >-
+        The newest Handoffs row names who holds each piece of work. Take it over only after Kinnon says so,
+        and write a row saying you now hold it.
+    - id: HO-4
+      name: No stale overwrites
+      rule: >-
+        Start from today's main and edit the file that is there. Never paste back a whole file from an old package
+        or chat. Check PF-10 blocks this. To replace recent work on purpose, get Kinnon's yes, then put
+        "Replaces-Work: <main commit id> <why>" in a commit message.
+    - id: HO-5
+      name: Honest stages
+      rule: >-
+        Use IDEA, STAGED, OPEN PR, MERGED, DEPLOYED, WORKING, USED. A merge is only MERGED. WORKING needs proof
+        of a real person's action on horsegpt.com, linked in the tracker.
+    - id: HO-6
+      name: Do not reopen or undo settled work
+      rule: >-
+        Read the tracker's Decision log and Kinnon corrections tabs first. Changing a settled decision or
+        rebuilding finished work needs a reason and Kinnon's yes.
+
 stage_0_preflight:
-  description: Run all 9 deterministic checks before committing or pushing any PR.
+  description: Run all 10 deterministic checks before committing or pushing any PR.
   single_command: python3 scripts/preflight.py
   checks:
     - id: PF-1
@@ -51,6 +90,10 @@ stage_0_preflight:
       name: Dynamic Multi-Department SaaS Audit Gate & AI Safety Controls
       command: python3 scripts/saas_dept_gate.py && python3 scripts/saas_dept_gate_test.py && python3 scripts/ai_golden_eval.py
       rule: Dynamically load all enterprise departments and declarative rules from scripts/playbook/saas_departments.yaml (never fixed at 15) plus 200-case golden AI eval green.
+    - id: PF-10
+      name: No stale overwrites
+      command: python3 scripts/bloat_guard.py --stale-base origin/main
+      rule: A branch may not wipe out most of what a main commit from the last 14 days added to a file, unless a commit message says why with Replaces-Work.
 
 living_saas_operating_loop:
   description: Living Multi-Perspective SaaS Operating Loop — departments and rules are dynamically data-driven in scripts/playbook/saas_departments.yaml, never fixed at 15.
@@ -83,14 +126,16 @@ living_saas_operating_loop:
 
 stage_5_postflight:
   description: Mandatory verification before merging any PR into main.
-  required_ci_checks:
+  required_ci_checks:  # workflows that must be green; GitHub itself blocks a merge only on github_enforced
     - web-ci
     - gate
     - process-proof
     - uuid-graph-guard
     - three-way-match
     - secrets-scan
+  github_enforced: [web-ci, gate, three-way-match, secrets-scan]  # main's ruleset, read 2026-12-23
   rules:
+    - GitHub does not block on process-proof or uuid-graph-guard, so check those two by hand.
     - Verify all 6 required GitHub checks are green on the exact HEAD SHA before merging.
     - Atomic failure triage: read ALL failing CI job logs first and bundle every fix into ONE commit.
     - Zero blind loops: hard-stop after 2 identical failures and fix the root cause before pushing again.

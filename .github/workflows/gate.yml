@@ -54,6 +54,12 @@ jobs:
           for f in web/supabase/migrations/*.sql; do
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"
           done
+      - name: No newer work is wiped out by an old copy
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: |
+          python3 scripts/bloat_guard_test.py
+          python3 scripts/bloat_guard.py --stale-base "origin/${{ github.base_ref || 'main' }}"
       - name: Run the gate
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
