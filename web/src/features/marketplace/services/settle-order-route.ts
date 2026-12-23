@@ -19,6 +19,9 @@ export async function settleOrderRoute(req: Request) {
   const order = await svc.from("tradingpost_orders").select("id, seller_id, status").eq("id", body.order_id).maybeSingle();
   if (!order.data) return NextResponse.json({ error: "Order not found." }, { status: 404 });
   if (order.data.seller_id !== me.userId && !me.isAdmin) return NextResponse.json({ error: "Only the seller can settle." }, { status: 403 });
+  if (order.data.status !== "paid" && order.data.status !== "settled") {
+    return NextResponse.json({ error: "This order isn't paid, so it can't be settled." }, { status: 409 });
+  }
   const replay = await rememberIdempotency(idemKey, "/market/settle", me.userId);
   if (replay === "replay") return NextResponse.json({ error: "This settlement was already requested." }, { status: 409 });
   const { data, error } = await svc.rpc("lane4_settle_marketplace_sale", { p_order: body.order_id });

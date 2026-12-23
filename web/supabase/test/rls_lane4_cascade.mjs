@@ -51,6 +51,21 @@ await check("settle cascade posts ledger, barn book, bill of sale, and outbox on
   assert(again.n === 1, "one barnledger row after replay");
 });
 
+await check("an open or refunded order can't be settled, and nothing is written", async () => {
+  for (const state of ["open", "refunded"]) {
+    const order = randomUUID();
+    await db.query(
+      `insert into horsegpt.tradingpost_orders (id, seller_id, buyer_id, amount_cents, status, idempotency_key)
+       values ($1, $2, $3, 2500, $4, $5)`, [order, randomUUID(), randomUUID(), state, `unpaid-${order}`]);
+    await db.query("savepoint s");
+    const refused = await db.query(`select horsegpt.lane4_settle_marketplace_sale($1)`, [order]).then(() => null, (e) => e.message);
+    await db.query("rollback to savepoint s");
+    assert(/HG_NOT_PAID/.test(refused ?? ""), `${state} order settled: ${refused}`);
+    assert((await one(`select status from horsegpt.tradingpost_orders where id = $1`, [order])).status === state, "status changed");
+    assert((await one(`select count(*)::int as n from horsegpt.ledger_entries where tx_id = $1`, [order])).n === 0, "ledger written");
+  }
+});
+
 await check("public read RPCs set a 5s statement timeout", async () => {
   const src = await one(`select pg_get_functiondef('horsegpt.lane4_wallet_gate()'::regprocedure) as def`);
   assert(String(src.def).includes("SET LOCAL statement_timeout = '5000'"), "wallet gate timeout");
