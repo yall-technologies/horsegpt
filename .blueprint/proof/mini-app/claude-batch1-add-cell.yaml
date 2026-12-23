@@ -19,7 +19,7 @@ steps:
     status: done
     evidence:
     - kind: spec_link
-      ref: Dec 23 audit finding: sign-in reads the Admin switch phone_signin, adding a cell read an unset environment setting
+      ref: 'Dec 23 audit finding: sign-in reads the Admin switch phone_signin, adding a cell read an unset environment setting'
   MA-4:
     status: done
     evidence:
