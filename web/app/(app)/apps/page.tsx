@@ -30,6 +30,7 @@ export default function AppsPage() {
         <Link href="/chat" className="tap-link">
           Open Center AI
         </Link>
+        <a href="/api/og?title=HorseGPT&sub=Quiet%20Barn" className="tap-link">Preview share card</a>
         <OfflinePill pending={false} />
       </div>
       <ReportBlock targetHref="/apps" />

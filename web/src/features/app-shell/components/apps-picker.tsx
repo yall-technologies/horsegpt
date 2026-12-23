@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
-import type { PickRow } from "@core/ui";
+import { RecordPicker, type PickRow } from "@core/ui";
 import {
   CATEGORY_ORDER,
   iconForApp,
@@ -197,6 +197,12 @@ export function AppsPicker({ rows }: { rows: AppPickerRow[] }) {
           </section>
         ))
       )}
+      <details className="rounded-[12px] border border-line bg-card p-3">
+        <summary className="cursor-pointer font-semibold text-ink">Quick jump list</summary>
+        <div className="mt-2">
+          <RecordPicker rows={rows} onPick={(r) => router.push(r.href)} />
+        </div>
+      </details>
     </div>
   );
 }
