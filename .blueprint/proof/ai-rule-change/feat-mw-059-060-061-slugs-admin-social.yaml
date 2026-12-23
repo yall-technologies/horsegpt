@@ -1,0 +1,21 @@
+playbook: ai-rule-change
+playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
+subject:
+  kind: pr
+  ref: feat/mw-059-060-061-slugs-admin-social
+roadmap_item: S-3-01-01
+steps:
+  AI-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: "PR 73 fix: the empty chat list no longer tells members that only they can see their chats, because /admin/ai-chats lets admins read them"
+  AI-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "No prompt, preset, model or AI rule changed; one line of screen wording in chat-ai/components/chat-history.tsx and its Spanish copy"
+  AI-3:
+    status: missing
+  AI-5:
+    status: missing

@@ -1,0 +1,31 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: feat/mw-059-060-061-slugs-admin-social
+roadmap_item: S-3-01-01
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: "Mega-Wave 059+060+061: canonical slugs & slug_history (20261223030100) + bidirectional social graph & minor/TCPA compliance (20261223030200)"
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223030100_horsegpt_canonical_slugs_and_page_uuid.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223030200_horsegpt_bidirectional_graph_and_compliance.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223073000_horsegpt_admin_ai_chats.sql
+    - kind: gate_log
+      ref: "Additive migrations with UUID PKs, ENABLE+FORCE RLS, paired UNDO files, and bundle 20261223_mw_059_060_061.yaml"
+  DB-3:
+    status: missing
+  DB-4:
+    status: missing
+  DB-5:
+    status: missing
+  DB-6:
+    status: missing
