@@ -1,4 +1,5 @@
 import { stripe } from "@features/plans-billing/server";
+import { PROD_HOSTS } from "@core/hosts";
 import { supabaseService } from "@core/supabase/service";
 import { checkPlatformKeys, webSearch } from "@core/ai";
 import { keysResponse, type WebhookRow } from "@/lib/health-keys";
@@ -31,6 +32,7 @@ export async function GET() {
       return { status: res.status, name: typeof j.name === "string" ? j.name : undefined };
     },
     stripeWebhooks: async () => (await stripe<{ data?: WebhookRow[] }>("GET", "/webhook_endpoints", { limit: WEBHOOK_PAGE })).data ?? null,
+    liveHosts: PROD_HOSTS,
     aiKeys: () => checkPlatformKeys(),
     webSearch: async () => (await webSearch("barrel racing")).providers,
   });
