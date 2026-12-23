@@ -1,0 +1,42 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: claude/project-thread-3q3kf0
+roadmap_item: S-3-01-01
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Kinnon, Dec 23 19:14 UTC: yes one set of records but a producer needs an id and business and all the stuff. Finding: older tables hold every record, newer copies hold none, 23 kinds of record had no ID and saved ties made no links'
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223075500_horsegpt_node_sources.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223075600_horsegpt_pathway_links.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223075700_horsegpt_producer_and_coggins_nodes.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223075800_horsegpt_connect_records.sql
+    - kind: gate_log
+      ref: 'Bundle 20261223_connect_records.yaml: db_apply.py dry-run and apply passed all 4 files on a local copy; apply, undo, re-apply gave the same schema; rls_records_nodes.mjs 7 passed'
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: 'Local Postgres 16: apply, undo, re-apply gave the same schema; 60 of 61 database test files passed. rls_lane4_cascade also fails there without this change, because that copy is not owned by postgres'
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 1b25ba3
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'preflight deadends 354 of 354'
+  DB-6:
+    status: missing

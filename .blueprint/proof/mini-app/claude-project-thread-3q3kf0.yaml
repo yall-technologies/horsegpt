@@ -9,57 +9,60 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: Built on main d3420ed; live database read first, read-only
+      ref: Built on PR 73 head 4322424; live database read first, read-only
   MA-2:
     status: done
     evidence:
     - kind: catalog_row
-      ref: 'Existing app only: vetvault; no new app'
+      ref: 'Existing apps only: admin-studio, events-entries, corral and core/ui; no new app'
   MA-3:
     status: done
     evidence:
     - kind: spec_link
-      ref: 'Kinnon, Dec 23 19:14 UTC: yes one set of records but a producer needs an id and business and all the stuff. Finding: older tables hold every record, newer copies hold none, 23 kinds of record had no ID and saved ties made no links'
+      ref: 'Kinnon, Dec 23 07:55 UTC: improve the database with UUIDs, improvements and dynamic database building. Finding: live register held 1 row, 44 tables had no UUID, any member could write links
+        and field values'
   MA-4:
     status: done
     evidence:
     - kind: commit
-      ref: 1b25ba3
+      ref: d93fb62
   MA-5:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'Local: tsc, eslint on changed files, boundaries, build, 946 unit tests, contract, mock, uuid guard 0, dead ends 354 of 354'
+      ref: 'Local: tsc, eslint, boundaries, build, 946 unit tests, contract, mock, manifest law 0 problems, uuid guard 0, dead ends 354 of 354'
   MA-6:
     status: done
     evidence:
     - kind: gate_log
-      ref: Which records link, and how, are database rows; Admin switches each pathway on or off
+      ref: Fields, choices, order, help and on/off are database rows edited at /studio/fields
   MA-7:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'Playwright on the local stand-in, phone and laptop: tests/e2e/flows/vetvault.spec.ts 2 passed'
+      ref: 'Playwright on the local stand-in, phone and laptop: admin adds a pick list, horse owner saves it, value survives a reload'
   MA-8:
     status: done
     evidence:
     - kind: screenshot
-      ref: /vet/vault looked at on phone size, clicked through on phone and laptop; not stored in the repo
+      ref: /studio/fields and /horses/[id] looked at on phone and laptop sizes; not stored in the repo
   MA-9:
     status: missing
   MA-10:
     status: done
     evidence:
     - kind: undo_file
-      ref: web/supabase/undo/UNDO_20261223075500_horsegpt_node_sources.sql
+      ref: web/supabase/undo/UNDO_20261223075000_horsegpt_graph_write_guards.sql
     - kind: undo_file
-      ref: web/supabase/undo/UNDO_20261223075600_horsegpt_pathway_links.sql
+      ref: web/supabase/undo/UNDO_20261223075100_horsegpt_uuid_register_sync.sql
     - kind: undo_file
-      ref: web/supabase/undo/UNDO_20261223075700_horsegpt_producer_and_coggins_nodes.sql
+      ref: web/supabase/undo/UNDO_20261223075200_horsegpt_dynamic_fields.sql
     - kind: undo_file
-      ref: web/supabase/undo/UNDO_20261223075800_horsegpt_connect_records.sql
+      ref: web/supabase/undo/UNDO_20261223075300_horsegpt_row_uuids.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223075400_horsegpt_row_uuids_large.sql
     - kind: gate_log
-      ref: 'Bundle 20261223_connect_records.yaml: db_apply.py dry-run and apply passed all 4 files on a local copy; apply, undo, re-apply gave the same schema; rls_records_nodes.mjs 7 passed'
+      ref: 'Bundle 20261223_uuid_register_fields.yaml: apply, undo, re-apply gave the same schema on local Postgres 16; db_apply.py dry-run and apply passed all 5 files on a local copy (first live dry run refused rewrites and policy or view changes, reworked to add only); rls_layer8e.mjs 8 passed'
   MA-11:
     status: na
     why: this PR is a track PR, not the join-up PR

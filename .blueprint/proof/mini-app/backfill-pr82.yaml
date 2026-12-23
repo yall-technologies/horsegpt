@@ -1,0 +1,67 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: claude/project-thread-3q3kf0
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Built on main d3420ed; live database read first, read-only
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: 'Existing app only: vetvault; no new app'
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Kinnon, Dec 23 19:14 UTC: yes one set of records but a producer needs an id and business and all the stuff. Finding: older tables hold every record, newer copies hold none, 23 kinds of record had no ID and saved ties made no links'
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 1b25ba3
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'Local: tsc, eslint on changed files, boundaries, build, 946 unit tests, contract, mock, uuid guard 0, dead ends 354 of 354'
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Which records link, and how, are database rows; Admin switches each pathway on or off
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'Playwright on the local stand-in, phone and laptop: tests/e2e/flows/vetvault.spec.ts 2 passed'
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: /vet/vault looked at on phone size, clicked through on phone and laptop; not stored in the repo
+  MA-9:
+    status: missing
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223075500_horsegpt_node_sources.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223075600_horsegpt_pathway_links.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223075700_horsegpt_producer_and_coggins_nodes.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223075800_horsegpt_connect_records.sql
+    - kind: gate_log
+      ref: 'Bundle 20261223_connect_records.yaml: db_apply.py dry-run and apply passed all 4 files on a local copy; apply, undo, re-apply gave the same schema; rls_records_nodes.mjs 7 passed'
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing
