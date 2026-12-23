@@ -4,7 +4,7 @@ name: WPRA event pages
 url: https://wpra.com
 login: none
 steps:
-  - Read WPRA's schedule page for every month ("All Events"), last year through next year. The first run starts at 2014.
+  - Read WPRA's schedule page for every month ("All Events"), last year through next year. The first run starts at 2013.
   - Each event block carries WPRA's event number, the same number its results use.
   - Write one JSON file; load.py adds new events to raw.wpra_events and brings changed ones up to date.
   - After the load, horsegpt_read.names_events() puts the name, producer and arena on the event pages.

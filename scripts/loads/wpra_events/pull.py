@@ -15,7 +15,7 @@ import requests
 db = pipeline_path.pipeline_module("db")
 
 PAGE = "https://wpra.com/standings-circuit-auto/?type=all&standingsYear={year}&month={month:02d}"
-FIRST_YEAR = 2014
+FIRST_YEAR = 2013
 PAUSE_S = 1
 TRIES = 3
 TIMEOUT_S = 90
