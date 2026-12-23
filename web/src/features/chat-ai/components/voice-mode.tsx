@@ -1,8 +1,11 @@
 "use client";
 import { useRef, useState } from "react";
 import { Button } from "@core/ui";
+import { Icon } from "@core/ui/icons";
 import { HOT_PATH_BUDGET_MS, WAVEFORM_BARS } from "../domain/lane5-limits";
 import { bargeIn, enqueueClip, saveOfflineClip, type VoiceClip, type VoiceMode } from "../domain/voice-queue";
+
+const MIC_ICON_SIZE = 16;
 
 type Recognition = {
   lang: string; interimResults: boolean; continuous: boolean;
@@ -23,6 +26,7 @@ function stopPlayback(setSpeaking: (v: boolean) => void) {
 }
 
 export function VoiceModeBar({ onTranscript, reply }: { onTranscript: (text: string) => void; reply?: string }) {
+  const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<VoiceMode>("push_to_talk");
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -95,16 +99,37 @@ export function VoiceModeBar({ onTranscript, reply }: { onTranscript: (text: str
     }
   }
 
+  if (!open) {
+    return (
+      <div className="mb-1.5 flex items-center">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-expanded={false}
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-soft"
+        >
+          <Icon name="mic" size={MIC_ICON_SIZE} />
+          <span>Voice mode</span>
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="mb-2 rounded-[12px] border border-line bg-card p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" onClick={() => setMode("push_to_talk")}>Push to talk</Button>
-        <Button type="button" size="sm" variant="secondary" onClick={() => setMode("hands_free")}>Hands-free</Button>
-        <Button type="button" size="sm" variant="gold" onClick={() => { void capture(); }}>
-          {listening ? "Listening" : "Talk"}
-        </Button>
-        <Button type="button" size="sm" variant="ghost" onClick={() => { if (speaking) stopPlayback(setSpeaking); else playReply(); }}>
-          {speaking ? "Stop speaking" : "Play reply"}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" size="sm" onClick={() => setMode("push_to_talk")}>Push to talk</Button>
+          <Button type="button" size="sm" variant="secondary" onClick={() => setMode("hands_free")}>Hands-free</Button>
+          <Button type="button" size="sm" variant="gold" onClick={() => { void capture(); }}>
+            {listening ? "Listening" : "Talk"}
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => { if (speaking) stopPlayback(setSpeaking); else playReply(); }}>
+            {speaking ? "Stop speaking" : "Play reply"}
+          </Button>
+        </div>
+        <Button type="button" size="sm" variant="ghost" aria-label="Collapse voice mode" onClick={() => setOpen(false)}>
+          <Icon name="close" size={MIC_ICON_SIZE} />
         </Button>
       </div>
       <div role="img" aria-label="Voice waveform" className="mt-2 flex h-8 items-end gap-1">

@@ -1,0 +1,21 @@
+playbook: ai-rule-change
+playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
+subject:
+  kind: pr
+  ref: fix/ai-chat-failover-and-voice-bar
+roadmap_item: S-3-01-01
+steps:
+  AI-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: "P0 hotfix PR 062: preserve Ollama backup-key/model failover when no alternate provider exists in pool, allow multi-provider Row.kind, add sanitized admin-only chat error diagnostics, and collapse VoiceModeBar by default"
+  AI-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "AI pool accounts, presets, and routing remain DB-driven; code updates only connector failover, Row.kind typing, admin diagnostic formatting, and VoiceModeBar UI"
+  AI-3:
+    status: missing
+  AI-5:
+    status: missing
