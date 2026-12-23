@@ -8,11 +8,15 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import bloat_guard
 
 GUARD = Path(__file__).resolve().parent / "bloat_guard.py"
 REPO = Path(__file__).resolve().parent.parent
+OLD_FEED = "".join(f"const old{n} = {n};\n" for n in range(20))
+LIMITS = bloat_guard.StaleLimits(days=14, min_lines=8, share_percent=60)
+NEWER_WORK = "".join(f"const newer{n} = {n};\n" for n in range(12))
 
 
 def git(root: Path, *args: str) -> None:
@@ -109,6 +113,82 @@ class BloatGuardTests(unittest.TestCase):
             self.assertNotEqual(dirty.returncode, 0, dirty.stdout + dirty.stderr)
             self.assertIn("huge.ts", dirty.stdout)
             self.assertIn(str(bloat_guard.TEXT_LIMIT_BYTES + 1), dirty.stdout)
+
+    def stale_repo(self, root: Path) -> None:
+        """main: an old feed.ts, then newer work added to it. HEAD is left on a fresh branch off main."""
+        git(root, "init", "-b", "main")
+        git(root, "config", "user.email", "test@example.com")
+        git(root, "config", "user.name", "Test")
+        self.commit(root, OLD_FEED, "old feed")
+        self.commit(root, OLD_FEED + NEWER_WORK, "newer work")
+        git(root, "checkout", "-b", "branch")
+
+    def commit(self, root: Path, text: str, message: str) -> None:
+        (root / "feed.ts").write_text(text, encoding="utf-8")
+        git(root, "add", "feed.ts")
+        git(root, "commit", "-m", message)
+
+    def stale(self, root: Path) -> list[str]:
+        return bloat_guard.check_stale(root, "main", LIMITS)
+
+    def test_stale_blocks_pasting_back_an_old_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.stale_repo(root)
+            self.commit(root, OLD_FEED + "const mine = 1;\n", "my feature")
+            errs = self.stale(root)
+            self.assertEqual(len(errs), 1)
+            self.assertIn("feed.ts: removes 12 of 12 lines", errs[0])
+            with mock.patch.object(bloat_guard, "stale_limits", return_value=LIMITS):
+                self.assertEqual(bloat_guard.main(["--root", tmp, "--stale-base", "main"]), 1)
+
+    def test_stale_blocks_deleting_a_file_with_newer_work(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.stale_repo(root)
+            git(root, "rm", "feed.ts")
+            git(root, "commit", "-m", "tidy up")
+            self.assertTrue(self.stale(root))
+
+    def test_stale_needs_a_commit_id_and_a_real_reason(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.stale_repo(root)
+            sha = bloat_guard.git_out(root, "rev-parse", "main").strip()
+            self.commit(root, OLD_FEED, f"undo\n\nReplaces-Work: {sha[:10]} oops")
+            self.assertEqual(len(self.stale(root)), 1)
+            self.commit(root, OLD_FEED + "\n", f"why\n\nReplaces-Work: {sha[:10]} Kinnon asked for the simpler feed")
+            self.assertEqual(self.stale(root), [])
+
+    def test_stale_allows_adding_small_edits_and_moves(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.stale_repo(root)
+            edited = NEWER_WORK.replace("newer0 ", "renamed0 ")
+            self.commit(root, edited + OLD_FEED + "const mine = 1;\n", "move it, rename one, add one")
+            self.assertEqual(self.stale(root), [])
+
+    def test_stale_fails_when_the_base_is_unknown(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            self.stale_repo(Path(tmp))
+            with mock.patch.object(bloat_guard, "stale_limits", return_value=LIMITS):
+                self.assertEqual(bloat_guard.main(["--root", tmp, "--stale-base", "origin/nope"]), 1)
+
+    def test_stale_fails_when_a_setting_is_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            self.stale_repo(Path(tmp))
+            missing = bloat_guard.PolicyError("setting stale_guard_days is missing")
+            with mock.patch.object(bloat_guard, "stale_limits", side_effect=missing):
+                self.assertEqual(bloat_guard.main(["--root", tmp, "--stale-base", "main"]), 1)
+
+    def test_stale_obeys_the_settings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.stale_repo(root)
+            self.commit(root, OLD_FEED, "wipes 12 of 12 lines")
+            self.assertEqual(len(bloat_guard.check_stale(root, "main", LIMITS)), 1)
+            relaxed = bloat_guard.StaleLimits(days=14, min_lines=13, share_percent=60)
+            self.assertEqual(bloat_guard.check_stale(root, "main", relaxed), [])
 
 
 if __name__ == "__main__":

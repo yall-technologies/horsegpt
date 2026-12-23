@@ -1,0 +1,9 @@
+# Admin settings for the stale-overwrite check. Not run live. Waits for GitHub PR 73 to merge and for Kinnon's go by name.
+bundle: 20261223_stale_guard_settings
+branch: claude/project-thread-mer6gu
+after_live_entry: "20261223073000"
+apply_in_order:
+  - file: migrations/20261223084000_horsegpt_stale_guard_settings.sql
+    does: Adds three Admin settings for the check that protects new work. Changes nothing else.
+    undo: undo/UNDO_20261223084000_horsegpt_stale_guard_settings.sql
+undo_in_order: [20261223084000]

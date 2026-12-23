@@ -1,0 +1,33 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: claude/project-thread-mer6gu
+roadmap_item: S-0-06-05
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Kinnon, Dec 23 2026: nothing hardcoded; the stale-overwrite numbers move to Admin settings'
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223084000_horsegpt_stale_guard_settings.sql
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: apply, undo, redo on a local Postgres 16 gave identical function fingerprints; related rls suites pass
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: web/supabase/bundles/20261223_stale_guard_settings.yaml
+  DB-5:
+    status: missing
+  DB-6:
+    status: missing

@@ -12,11 +12,14 @@ class PolicyError(Exception):
     pass
 
 
-def _psql(sql: str) -> str:
+def _psql(sql: str, **values: str) -> str:
+    """Runs one query. `values` fill its :'name' places, quoted by psql itself."""
     url = os.environ.get("DATABASE_URL") or os.environ.get("SUPABASE_DB_URL_READONLY")
     if not url:
         raise PolicyError("DATABASE_URL is required to read policy rows")
-    run = subprocess.run(["psql", url, "-v", "ON_ERROR_STOP=1", "-tAc", sql], capture_output=True, text=True)
+    settings = [part for name, value in values.items() for part in ("-v", f"{name}={value}")]
+    command = ["psql", url, "-v", "ON_ERROR_STOP=1", *settings, "-qtA"]
+    run = subprocess.run(command, input=sql, capture_output=True, text=True)
     if run.returncode != 0:
         raise PolicyError(run.stderr.strip() or "policy query failed")
     return run.stdout.strip()
@@ -38,6 +41,17 @@ def rule_mode(key: str) -> str:
     if raw not in {"block", "warn", "off"}:
         raise PolicyError(f"rule {key} mode {raw!r} is not block, warn or off")
     return raw
+
+
+def number(key: str) -> int:
+    if not KEY.match(key):
+        raise PolicyError(f"bad setting key {key}")
+    raw = _psql(
+        "select value #>> '{}' from horsegpt.system_settings where key = :'key' and value_kind = 'integer'", key=key
+    )
+    if not raw.isdigit():
+        raise PolicyError(f"setting {key} is missing or not a whole number")
+    return int(raw)
 
 
 def decide(switch_key: str, rule_key: str, problems: list[str]) -> int:

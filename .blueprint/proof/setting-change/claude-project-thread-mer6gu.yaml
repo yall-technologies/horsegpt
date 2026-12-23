@@ -1,0 +1,21 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/project-thread-mer6gu
+roadmap_item: S-0-06-05
+steps:
+  ST-1:
+    status: done
+    evidence:
+    - kind: commit
+      ref: claude/project-thread-mer6gu
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  ST-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  ST-4:
+    status: missing
