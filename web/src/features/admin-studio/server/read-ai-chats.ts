@@ -1,11 +1,11 @@
 import "server-only";
 import { scrubPii } from "@core/ai/pii-scrub";
+import { supabaseServer } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
 
 const DEFAULT_CHAT_LIMIT = 40;
 const MAX_CHAT_LIMIT = 100;
 const USAGE_ROW_LIMIT = 120;
-const TRANSCRIPT_MESSAGE_LIMIT = 200;
 
 export type AdminChatConversation = {
   id: string;
@@ -95,13 +95,14 @@ export async function readAdminAiChats(query: AdminAiChatsQuery = {}): Promise<A
     .select("id, conversation_id, user_id, job, provider, model, outcome, ms, input_tokens, output_tokens, cost_usd, created_at")
     .order("created_at", { ascending: false })
     .limit(USAGE_ROW_LIMIT);
-  const [convRes, usageRes] = await Promise.all([
-    sb
-      .from("public_api_conversations")
-      .select("id, title, created_at, updated_at")
-      .order("updated_at", { ascending: false })
-      .limit(limit),
+  // Member chats open only through the admin-only database functions, as the signed-in admin.
+  // Opening one writes ai_chat.open to the audit log, so nothing is opened until the admin picks a chat.
+  const asAdmin = await supabaseServer();
+  const selectedId = query.conversationId || null;
+  const [convRes, usageRes, msgRes] = await Promise.all([
+    asAdmin.rpc("admin_ai_chats", { p_failed_only: failedOnly, p_limit: limit }),
     failedOnly ? usageQuery.eq("outcome", "failed") : usageQuery,
+    selectedId ? asAdmin.rpc("admin_ai_chat_open", { p_conversation: selectedId }) : null,
   ]);
   const rawUsage = (usageRes.data ?? []) as {
     id: string;
@@ -131,70 +132,49 @@ export async function readAdminAiChats(query: AdminAiChatsQuery = {}): Promise<A
     costUsd: u.cost_usd,
     createdAt: u.created_at,
   }));
-  const usageByConv = new Map<string, { failed: number; total: number; lastModel: string | null; lastOutcome: string | null }>();
-  for (const row of usageRecords) {
-    if (!row.conversationId) continue;
-    const prev = usageByConv.get(row.conversationId) ?? { failed: 0, total: 0, lastModel: row.model, lastOutcome: row.outcome };
-    prev.total += 1;
-    if (row.outcome === "failed") prev.failed += 1;
-    usageByConv.set(row.conversationId, prev);
-  }
   const rawConvs = (convRes.data ?? []) as {
     id: string;
     title: string | null;
     created_at: string;
     updated_at: string;
-    incognito?: boolean;
+    incognito: boolean;
+    failed_calls: number;
+    total_calls: number;
+    last_model: string | null;
+    last_outcome: string | null;
   }[];
-  let conversations: AdminChatConversation[] = rawConvs.map((c) => {
-    const stats = usageByConv.get(c.id);
-    const titleOut = maybeRedact(c.title ?? "Untitled chat", redact);
+  const conversations: AdminChatConversation[] = rawConvs.map((c) => ({
+    id: c.id,
+    title: maybeRedact(c.title ?? "Untitled chat", redact).text,
+    createdAt: c.created_at,
+    updatedAt: c.updated_at,
+    incognito: c.incognito,
+    failedCalls: c.failed_calls,
+    totalCalls: c.total_calls,
+    lastModel: c.last_model,
+    lastOutcome: c.last_outcome,
+  }));
+  const rawMsgs = (msgRes?.data ?? []) as {
+    id: string;
+    conversation_id: string;
+    role: string;
+    content: string | null;
+    model: string | null;
+    created_at: string;
+  }[];
+  const messages: AdminChatMessage[] = rawMsgs.map((m) => {
+    const cleaned = maybeRedact(m.content ?? "", redact);
     return {
-      id: c.id,
-      title: titleOut.text,
-      createdAt: c.created_at,
-      updatedAt: c.updated_at,
-      incognito: Boolean(c.incognito),
-      failedCalls: stats?.failed ?? 0,
-      totalCalls: stats?.total ?? 0,
-      lastModel: stats?.lastModel ?? null,
-      lastOutcome: stats?.lastOutcome ?? null,
+      id: m.id,
+      conversationId: m.conversation_id,
+      role: m.role,
+      content: cleaned.text,
+      model: m.model,
+      createdAt: m.created_at,
+      piiRedacted: cleaned.redacted,
     };
   });
-  if (failedOnly) {
-    conversations = conversations.filter((c) => c.failedCalls > 0);
-  }
-  const selectedId = query.conversationId || conversations[0]?.id || null;
-  let messages: AdminChatMessage[] = [];
-  if (selectedId) {
-    const msgRes = await sb
-      .from("public_api_messages")
-      .select("id, conversation_id, role, content, model, created_at")
-      .eq("conversation_id", selectedId)
-      .order("created_at", { ascending: true })
-      .limit(TRANSCRIPT_MESSAGE_LIMIT);
-    const rawMsgs = (msgRes.data ?? []) as {
-      id: string;
-      conversation_id: string;
-      role: string;
-      content: string | null;
-      model: string | null;
-      created_at: string;
-    }[];
-    messages = rawMsgs.map((m) => {
-      const cleaned = maybeRedact(m.content ?? "", redact);
-      return {
-        id: m.id,
-        conversationId: m.conversation_id,
-        role: m.role,
-        content: cleaned.text,
-        model: m.model,
-        createdAt: m.created_at,
-        piiRedacted: cleaned.redacted,
-      };
-    });
-  }
-  const errMsg = convRes.error?.message ?? usageRes.error?.message ?? null;
+  const errMsg = convRes.error?.message ?? msgRes?.error?.message ?? usageRes.error?.message ?? null;
   return {
     ok: !errMsg,
     error: errMsg,

@@ -6294,6 +6294,48 @@
     "type": "void"
    }
   ],
+  "admin_ai_chat_open": [
+   {
+    "args": [
+     "p_conversation"
+    ],
+    "required": [
+     "p_conversation"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "conversation_id",
+     "role",
+     "content",
+     "model",
+     "created_at"
+    ]
+   }
+  ],
+  "admin_ai_chats": [
+   {
+    "args": [
+     "p_failed_only",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "title",
+     "created_at",
+     "updated_at",
+     "incognito",
+     "failed_calls",
+     "total_calls",
+     "last_model",
+     "last_outcome"
+    ]
+   }
+  ],
   "admin_ai_usage": [
    {
     "args": [

@@ -1,0 +1,9 @@
+# PR 73: the admin AI chats screen reads the real member chats. Ships before the code, from this branch.
+bundle: 20261223_admin_ai_chats
+branch: feat/mw-059-060-061-slugs-admin-social
+after_live_entry: "20261223030200"
+apply_in_order:
+  - file: migrations/20261223073000_horsegpt_admin_ai_chats.sql
+    does: Two admin-only functions that list member AI chats and open one; every opening is written to the audit log
+    undo: undo/UNDO_20261223073000_horsegpt_admin_ai_chats.sql
+undo_in_order: [20261223073000]

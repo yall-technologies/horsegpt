@@ -11,7 +11,7 @@ export async function AiChatsPage() {
     <>
       <PageHeader
         title="Full AI Chats & Error Inspector"
-        sub="Inspect full member AI conversations, latency, and failed/503 responses in real time with optional PII redaction."
+        sub="Inspect full member AI conversations, latency, and failed/503 responses in real time with optional PII redaction. Each chat you open is recorded in the audit log."
       />
       <AiChatsClient />
     </>
