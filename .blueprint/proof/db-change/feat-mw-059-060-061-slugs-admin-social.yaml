@@ -17,6 +17,8 @@ steps:
       ref: web/supabase/undo/UNDO_20261223030100_horsegpt_canonical_slugs_and_page_uuid.sql
     - kind: undo_file
       ref: web/supabase/undo/UNDO_20261223030200_horsegpt_bidirectional_graph_and_compliance.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223073000_horsegpt_admin_ai_chats.sql
     - kind: gate_log
       ref: "Additive migrations with UUID PKs, ENABLE+FORCE RLS, paired UNDO files, and bundle 20261223_mw_059_060_061.yaml"
   DB-3:
