@@ -13,6 +13,11 @@ const P = {
   c0ffee000010: { slug: "c0ffee000010", name: "TESSA QUILLAN", roles: ["rider", "owner"], city: "Weatherford", state: "TX", results: 217, money: 10237, horses: 1, sources: { barrel: ["tessa quillan"] } },
   c0ffee000011: { slug: "c0ffee000011", name: "PAT BREEDER", roles: ["breeder"], city: null, state: "OK", results: 0, money: null, horses: 1, sources: {} },
 };
+const PAIRS = [{ kind: "person", slug_a: "c0ffee000010", name_a: "TESSA QUILLAN", results_a: 217, money_a: 10237, slug_b: "c0ffee000013", name_b: "T QUILLAN", results_b: 14, money_b: 310,
+  reason: "Same last name and first letter", score: 0.7, status: "open", decided_by: null, decided_at: null, horses: 0, checks: 3, horse_names: null, held_back: "Fewer than 10 of the same checks",
+  ai_says: "unsure", ai_why: "Three checks match, but no horse does.", total: 1 }];
+const JOINS = [{ slug: "c0ffee000012", name: "TESSA QUILLAN-SAMPLE", main_slug: "c0ffee000010", main_name: "TESSA QUILLAN", reason: "Maiden and married name", horses: 1, checks: 12,
+  changed_by: "nightly", changed_at: "2026-12-23T09:50:00Z", total: 1 }];
 const hit = (h) => ({ kind: h.is_sire ? "stallion" : "horse", slug: h.slug, name: h.name, detail: [h.breed, h.foal_year].filter(Boolean).join(" · "), results: h.results, money: h.money });
 const phit = (p) => ({ kind: "person", slug: p.slug, name: p.name, detail: [p.roles.join(", "), p.state].filter(Boolean).join(" · "), results: p.results, money: p.money });
 
@@ -43,6 +48,8 @@ export function registry(name, body) {
     case "horsegpt_entity_names": return { code: 200, body: s === "c0ffee000010" ? [
       { what: "name", slug: "c0ffee000012", name: "TESSA QUILLAN-SAMPLE", reason: "Maiden and married name", horses: 1, checks: 12, first_year: 2019, last_year: 2023 },
       { what: "listed_with", slug: "c0ffee000011", name: "PAT BREEDER", reason: null, horses: null, checks: null, first_year: null, last_year: null }] : [] };
+    case "horsegpt_entity_pairs": return { code: 200, body: PAIRS.filter((p) => p.status === (body.p_status ?? "open") && (!body.p_kind || p.kind === body.p_kind)) };
+    case "horsegpt_entity_joins": return { code: 200, body: JOINS.filter((j) => !body.p_q || `${j.name} ${j.main_name}`.toLowerCase().includes(String(body.p_q).toLowerCase())) };
     default: return { code: 404, body: {} };
   }
 }
