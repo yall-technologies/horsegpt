@@ -2,7 +2,7 @@ playbook: mini-app
 playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
 subject:
   kind: pr
-  ref: claude/project-thread-3q3kf0
+  ref: pr-82
 roadmap_item: S-3-01-01
 steps:
   MA-1:

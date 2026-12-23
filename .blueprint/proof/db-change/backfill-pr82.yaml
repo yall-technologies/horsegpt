@@ -2,7 +2,7 @@ playbook: db-change
 playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
 subject:
   kind: pr
-  ref: claude/project-thread-3q3kf0
+  ref: pr-82
 roadmap_item: S-3-01-01
 steps:
   DB-1:
