@@ -50,11 +50,11 @@ stage_0_preflight:
     - id: PF-9
       name: Dynamic Multi-Department SaaS Audit Gate & AI Safety Controls
       command: python3 scripts/saas_dept_gate.py && python3 scripts/saas_dept_gate_test.py && python3 scripts/ai_golden_eval.py
-      rule: Dynamically load all enterprise departments and declarative rules from scripts/saas_departments.yaml (never fixed at 15) plus 200-case golden AI eval green.
+      rule: Dynamically load all enterprise departments and declarative rules from scripts/playbook/saas_departments.yaml (never fixed at 15) plus 200-case golden AI eval green.
 
 living_saas_operating_loop:
-  description: Living Multi-Perspective SaaS Operating Loop — departments and rules are dynamically data-driven in scripts/saas_departments.yaml, never fixed at 15.
-  registry: scripts/saas_departments.yaml
+  description: Living Multi-Perspective SaaS Operating Loop — departments and rules are dynamically data-driven in scripts/playbook/saas_departments.yaml, never fixed at 15.
+  registry: scripts/playbook/saas_departments.yaml
   verifier: scripts/saas_dept_gate.py
   verifier_tests: scripts/saas_dept_gate_test.py
   ai_golden_eval: scripts/ai_golden_eval.py
@@ -62,11 +62,11 @@ living_saas_operating_loop:
     - stage: 1_inspect_live_state
       action: Audit live repo code, migrations, CI logs, production telemetry, and open user reports rather than stale docs.
     - stage: 2_benchmark_real_companies
-      action: Compare every department against category-leading companies listed in scripts/saas_departments.yaml (Apple, X, xAI, XPay, Stripe, Cloudflare, Linear, etc.).
+      action: Compare every department against category-leading companies listed in scripts/playbook/saas_departments.yaml (Apple, X, xAI, XPay, Stripe, Cloudflare, Linear, etc.).
     - stage: 3_adversarial_red_team
       action: Red-team each PR and surface for newly emerging risk vectors (hardware/edge/IoT drops, App Store billing rejection, escrow/fraud disputes, equine data provenance/licensing, telemetry PII leaks).
     - stage: 4_self_expand_registry
-      action: Add newly discovered departments or declarative static rules directly to scripts/saas_departments.yaml with zero Python edits; GitHub Branch Protection (gate.yml) enforces them immediately.
+      action: Add newly discovered departments or declarative static rules directly to scripts/playbook/saas_departments.yaml with zero Python edits; GitHub Branch Protection (gate.yml) enforces them immediately.
     - stage: 5_close_feedback_loop
       action: Verify via scripts/saas_dept_gate_test.py, scripts/preflight.py, and continuous customer telemetry before marking PASS.
   ai_safety_modules:

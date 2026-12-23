@@ -2,8 +2,8 @@
 """Dynamic Multi-Department Automated SaaS Audit CI/Preflight Gate for HorseGPT.
 
 Loads every department and declarative static rule dynamically from
-scripts/saas_departments.yaml at runtime (zero hardcoded department counts or rule
-lists). Adding a new department or rule to scripts/saas_departments.yaml enforces it
+scripts/playbook/saas_departments.yaml at runtime (zero hardcoded department counts or rule
+lists). Adding a new department or rule to scripts/playbook/saas_departments.yaml enforces it
 automatically in scripts/preflight.py and .github/workflows/gate.yml.
 
 Usage:
@@ -26,7 +26,7 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_REGISTRY = Path("scripts") / "saas_departments.yaml"
+DEFAULT_REGISTRY = Path("scripts") / "playbook" / "saas_departments.yaml"
 CODE_EXTS = {".ts", ".tsx", ".js", ".jsx", ".mjs"}
 
 
