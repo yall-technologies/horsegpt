@@ -43,7 +43,7 @@ export default async function QuizPage({ params, searchParams }: { params: Promi
               const right = r.chosen === r.correct;
               return (
                 <li key={r.position}>
-                  <Card className={cx("grid gap-2", right ? "border-[#B9D8BF]" : "border-[#E7B8B1]")}>
+                  <Card className={cx("grid gap-2", right ? "border-ok-line" : "border-error-line")}>
                     <p className="font-semibold long-text">{r.position}. {r.prompt}</p>
                     <p className={cx("flex items-start gap-2 text-[15.5px]", right ? "text-ok" : "text-error")}>
                       <Icon name={right ? "check" : "close"} size={18} className="mt-0.5" />

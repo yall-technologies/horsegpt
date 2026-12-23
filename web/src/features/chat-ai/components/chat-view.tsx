@@ -7,7 +7,9 @@ import { TopBar } from "@core/ui/top-bar";
 import { Icon } from "@core/ui/icons";
 import { type Source } from "@core/ui/source";
 import { splitFollowUps } from "../domain/answer-format";
-import { Composer, type ComposerSwitches, type ModelChoice } from "./composer";
+import { Composer, type ComposerSwitches } from "./composer";
+import { ModelPicker, type ModelChoice } from "./model-picker";
+import { ChatStart } from "./chat-start";
 import type { PresetLabels } from "@core/ai/model-route";
 import { UploadSession, type SessionReady } from "@features/uploads-documents";
 import type { ReviewState } from "@features/uploads-documents";
@@ -54,6 +56,7 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
   const [convId, setConvId] = useState(conversationId);
   const [text, setText] = useState(draft ?? "");
   const [model, setModel] = useState<ModelChoice>("fast");
+  const [voice, setVoice] = useState(false);
   const [backup, setBackup] = useState(false);
   const [confirmHref, setConfirmHref] = useState<string | null>(null);
   const [undoId, setUndoId] = useState<string | null>(null);
@@ -175,13 +178,17 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
 
   const composer = (
     <Composer value={text} onChange={setText} onSend={() => (files.length ? sendFiles() : send(text))} onStop={stop} busy={busy}
-      model={model} onModel={setModel} labels={labels} autoFocus big={empty}
+      autoFocus onVoice={() => setVoice(true)}
       files={files} onFiles={setFiles} openAttach={openAttach} switches={switches} maxChars={maxChars} disabledNote={paused ? t("chat.aiStopped") : null} placeholder={reviewing && !files.length ? "Or tell me what's wrong" : undefined} />
   );
 
+  const voiceBar = voice && !paused
+    ? <VoiceModeBar reply={messages.filter((m) => m.role === "assistant").at(-1)?.content} onTranscript={setText} onClose={() => setVoice(false)} />
+    : null;
+
   return (
     <>
-      <TopBar title={title ?? (review ? `${review.proposal.subject || "Your files"}` : t("shell.newChat"))} phoneTitle="HorseGPT">
+      <TopBar center={<ModelPicker model={model} onModel={setModel} labels={labels} />}>
         {reviewing ? (
           <>
             <ReviewProgress answered={reviewing.state!.answered} total={reviewing.state!.total} />
@@ -192,7 +199,7 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
           </>
         ) : (
           <>
-            <Link href="/chat" aria-label={t("shell.newChat")} className="grid h-12 w-12 place-items-center rounded-[10px] text-ink no-underline hover:bg-soft md:hidden">
+            <Link href="/chat" aria-label={t("shell.newChat")} className="grid h-11 w-11 place-items-center rounded-full text-ink no-underline hover:bg-soft">
               <Icon name="newChat" size={24} />
             </Link>
             {convId && <ChatOptions id={convId} title={title ?? t("shell.newChat")} />}
@@ -201,14 +208,18 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
       </TopBar>
 
       {empty ? (
-        <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 md:justify-center md:px-6 md:pb-24">
+        <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 md:justify-center md:px-6 md:pb-32">
           <div className="flex flex-1 items-center justify-center md:mb-8 md:flex-none">
-            <h1 className="text-center text-[26px] md:text-[30px]">{t("chat.ask")}</h1>
+            <h1 className="text-center text-[28px] md:text-[32px]">{t("chat.ask")}</h1>
           </div>
           <div className="mx-auto w-full max-w-[768px]">
             {error && <ChatError error={error} onRetry={() => send(error.question)} />}
-            {composer}
-            <p className="mt-2 hidden text-center text-[13px] text-muted md:block">{t("chat.canBeWrong")}</p>
+            {voiceBar}
+            <div className="flex flex-col md:flex-col-reverse">
+              <ChatStart onAsk={send} onFill={setText} />
+              {composer}
+            </div>
+            <p className="mt-2 text-center text-[12px] text-muted">{t("chat.canBeWrong")}</p>
           </div>
         </div>
       ) : (
@@ -239,12 +250,12 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
                 void fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: convId, message: said, model, stream: false, confirmHotPath: true }) })
                   .then((r) => r.json()).then((data) => { if (data.href) window.location.assign(data.href); });
               }} onCancel={() => setConfirmHref(null)} />}
-              {undoId && <button type="button" className="mb-2 min-h-12 rounded-[12px] border border-line px-4" onClick={() => {
+              {undoId && <button type="button" className="mb-2 min-h-11 rounded-full bg-soft px-4 font-semibold" onClick={() => {
                 void fetch("/api/chat/undo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: undoId }) }).then(() => setUndoId(null));
               }}>Undo</button>}
-              {!paused && <VoiceModeBar reply={messages.filter((m) => m.role === "assistant").at(-1)?.content} onTranscript={(said) => setText(said)} />}
+              {voiceBar}
               {composer}
-              <p className="mt-2 hidden text-center text-[13px] text-muted md:block">{t("chat.canBeWrong")}</p>
+              <p className="mt-2 text-center text-[12px] text-muted">{t("chat.canBeWrong")}</p>
             </div>
           </div>
           </div>

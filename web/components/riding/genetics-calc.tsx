@@ -79,7 +79,7 @@ export function GeneticsCalc({ horses }: { horses: HorseOpt[] }) {
       <section aria-labelledby="h-foal" aria-live="polite" className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
         <h2 id="h-foal">Foal colors</h2>
         {r.warnings.map((w) => (
-          <p key={w} role={/lethal/.test(w) ? "alert" : undefined} className={/lethal/.test(w) ? "flex items-start gap-2 rounded-[12px] border border-[#E7B8B1] bg-error-soft p-3 font-semibold" : "flex items-start gap-2 rounded-[12px] border border-gold-line bg-gold-soft p-3"}>
+          <p key={w} role={/lethal/.test(w) ? "alert" : undefined} className={/lethal/.test(w) ? "flex items-start gap-2 rounded-[12px] border border-error-line bg-error-soft p-3 font-semibold" : "flex items-start gap-2 rounded-[12px] border border-gold-line bg-gold-soft p-3"}>
             <Icon name="alert" className={/lethal/.test(w) ? "mt-0.5 shrink-0 text-error" : "mt-0.5 shrink-0"} />{w}
           </p>
         ))}

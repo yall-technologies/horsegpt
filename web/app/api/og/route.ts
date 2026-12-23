@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   const rider = (url.searchParams.get("rider") ?? "").slice(0, TITLE_MAX);
   const stat = (url.searchParams.get("stat") ?? "").slice(0, SUB_MAX);
   const handle = (url.searchParams.get("handle") ?? "").slice(0, TITLE_MAX);
-  const sub = (url.searchParams.get("sub") ?? "Quiet Barn").slice(0, SUB_MAX);
+  const sub = (url.searchParams.get("sub") ?? "HorseGPT").slice(0, SUB_MAX);
   const line = [horse, rider, stat, handle ? `@${handle.replace(/^@/, "")}` : ""].filter(Boolean).join(" · ") || sub;
   return new ImageResponse(
     createElement("div", {

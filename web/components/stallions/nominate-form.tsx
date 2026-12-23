@@ -11,7 +11,7 @@ export function NominateForm({ animalId, horse, program, year, saved }: { animal
   const id = useId();
   if (s.ok || saved) {
     return (
-      <p role="status" className="flex items-start gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3.5 py-2.5 text-[15px]">
+      <p role="status" className="flex items-start gap-2 rounded-[12px] border border-ok-line bg-ok-soft px-3.5 py-2.5 text-[15px]">
         <Icon name="check" className="mt-0.5 shrink-0 text-ok" />
         <span>{s.message ?? `${program} is saved in ${horse}'s records.`}</span>
       </p>

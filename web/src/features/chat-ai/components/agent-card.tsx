@@ -38,7 +38,7 @@ export function AgentCard({ id, label, initial }: { id: string; label: string; i
   const link = typeof row?.result?.link === "string" ? row.result.link : null;
   return (
     <div data-testid="agent-card" data-status={status ?? "loading"}
-      className={cx("w-full rounded-[14px] border p-3.5", status === "pending" ? "border-ink/40 bg-soft" : "border-line bg-white")}>
+      className={cx("w-full rounded-[14px] border p-3.5", status === "pending" ? "border-ink/40 bg-soft" : "border-line bg-card")}>
       <div className="flex items-start gap-2.5">
         <Icon name={status === "done" ? "check" : status === "pending" ? "alert" : status === "failed" ? "alert" : "clock"} size={20} className="mt-0.5 shrink-0" />
         <div className="min-w-0 flex-1">

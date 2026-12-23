@@ -53,13 +53,13 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
       <PageHeader title="Breeding" sub="Due dates, checks, stallions and planning."
         action={<ButtonLink href="/breeding/new" variant="primary" icon="plus">Track a breeding</ButtonLink>} />
       {checked?.lastCheck && (
-        <p role="status" className="rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">
+        <p role="status" className="rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2">
           <span className="font-semibold">Saved. </span>{checked.mareLabel}: {checked.lastCheck.title?.replace(/^./, (c) => c.toLowerCase()) ?? "check logged"}.
           {checked.next ? ` Next: ${checked.next.label.toLowerCase()} on ${shortDate(checked.next.on, today)}, on the calendar.` : ""}
           {" "}<Link href={`/breeding/${checked.breeding.id}`}>Open her timeline</Link>
         </p>
       )}
-      {sp.requested && <p role="status" className="rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Request sent. The stallion side sees it under their bookings.</p>}
+      {sp.requested && <p role="status" className="rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2">Request sent. The stallion side sees it under their bookings.</p>}
 
       {failed ? <ErrorState title="Your breedings can't be read right now" body="Nothing is lost. Try again in a minute." />
         : off ? <EmptyState icon="heart" title="Breeding records aren't switched on yet" body="They're being set up. Your horses and care records are safe." action={{ label: "See my horses", href: "/horses" }} />

@@ -1,54 +1,15 @@
 "use client";
-import { useState } from "react";
-import Link from "next/link";
+import { HorseField, SaveForm, type HorseOption } from "@core/ui";
 import { runBrandCascadeAction } from "../actions/run-cascade";
+import { brandCascadeTargets } from "../domain/cascade";
 
-type HorseOption = { id: string; label: string };
 type Props = { defaultAnimalId?: string; horses?: HorseOption[] };
 
 export function CascadeForm({ defaultAnimalId = "", horses = [] }: Props) {
-  const [status, setStatus] = useState("");
-  const initialHorse = defaultAnimalId || horses[0]?.id || "";
-  const hasHorses = horses.length > 0;
-
-  async function handleSubmit(formEl: HTMLFormElement) {
-    try {
-      const res = await runBrandCascadeAction(new FormData(formEl));
-      if (res?.ok) {
-        setStatus("Brand inspection cascaded.");
-      } else {
-        setStatus(res?.error || "Could not run brand inspection cascade.");
-      }
-    } catch {
-      setStatus("Could not run brand inspection cascade.");
-    }
-  }
-
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        void handleSubmit(e.currentTarget);
-      }}
-      className="grid gap-2"
-    >
-      <label className="grid gap-1">
-        Horse
-        <select className="input min-h-12" name="animal" defaultValue={initialHorse} disabled={!hasHorses} required>
-          {hasHorses ? (
-            horses.map((h) => <option key={h.id} value={h.id}>{h.label}</option>)
-          ) : (
-            <option value="">No horses in your barn yet</option>
-          )}
-        </select>
-      </label>
-      {!hasHorses ? (
-        <p className="text-muted">Add a horse in <Link className="underline" href="/horses">StableBook</Link> to run a brand inspection cascade.</p>
-      ) : null}
-      <button className="inline-flex min-h-12 items-center font-semibold underline disabled:opacity-50" type="submit" disabled={!hasHorses}>
-        Cascade brand inspection
-      </button>
-      {status ? <p role="status">{status}</p> : null}
-    </form>
+    <SaveForm title="Record a brand inspection" action={runBrandCascadeAction} saved="Inspection recorded." failed="That inspection didn't save. Try again." submit="Record inspection"
+      disabled={horses.length === 0} keep note={`This also updates ${brandCascadeTargets().length} of your other apps.`}>
+      <HorseField name="animal" horses={horses} defaultId={defaultAnimalId} />
+    </SaveForm>
   );
 }

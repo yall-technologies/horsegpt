@@ -12,7 +12,7 @@ export function YallsPayButton({
   onPay: () => void;
 }) {
   return (
-    <Button type="button" variant="gold" disabled={disabled} onClick={onPay}>
+    <Button type="button" variant="primary" disabled={disabled} onClick={onPay}>
       {label}
     </Button>
   );

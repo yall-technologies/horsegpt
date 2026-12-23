@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "@core/ui";
+import { HORSE_LIST, HorseMark } from "./horse-card";
 
 import { need } from "@core/data/need";
 import { useOnHydrated } from "@core/ui/use-on-hydrated";
@@ -47,21 +48,19 @@ export function MyHorsesList({ rows: all }: { rows: MyHorseRow[] }) {
   const jump = !want && rows.length > 12;
 
   const card = (h: MyHorseRow, anchor?: string) => (
-    <li key={(anchor ?? "") + h.id} id={anchor} className="flex items-stretch gap-2 scroll-mt-24">
+    <li key={(anchor ?? "") + h.id} id={anchor} className="flex items-center scroll-mt-24 hover:bg-soft">
       <Link href={h.href} onClick={() => opened(h.id)}
-        className="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 rounded-[16px] border border-line bg-card p-3 text-ink no-underline hover:bg-side hover:text-ink">
-        <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-[12px] border-[1.5px] border-dashed border-gold-line text-muted">
-          <Icon name="horse" size={20} />
-        </span>
+        className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-2.5 pl-4 text-ink no-underline hover:text-ink">
+        <HorseMark />
         <span className="min-w-0 flex-1">
-          <span className="block font-bold long-text">{h.name}{h.callName && <span className="font-semibold text-muted"> &ldquo;{h.callName}&rdquo;</span>}</span>
-          <span className="block text-[15px] text-muted long-text">{h.details || "No details yet"}</span>
+          <span className="block font-semibold long-text">{h.name}{h.callName && <span className="font-normal text-muted"> &ldquo;{h.callName}&rdquo;</span>}</span>
+          <span className="block text-[14px] text-muted long-text">{h.details || "No details yet"}</span>
         </span>
       </Link>
       <button type="button" onClick={() => toggle(h.id)} aria-pressed={fav.includes(h.id)}
         aria-label={fav.includes(h.id) ? `Unstar ${h.name}` : `Star ${h.name}`}
-        className={`grid w-14 shrink-0 place-items-center rounded-[16px] border border-line bg-card text-[22px] ${fav.includes(h.id) ? "text-gold-ink" : "text-muted"}`}>
-        {fav.includes(h.id) ? "★" : "☆"}
+        className={`mr-1 grid h-12 w-12 shrink-0 place-items-center rounded-full ${fav.includes(h.id) ? "text-gold-ink" : "text-muted"}`}>
+        <Icon name="star" size={22} fill={fav.includes(h.id) ? "currentColor" : "none"} />
       </button>
     </li>
   );
@@ -72,41 +71,41 @@ export function MyHorsesList({ rows: all }: { rows: MyHorseRow[] }) {
         <div className="relative">
           <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find one of your horses"
-            placeholder={`Find in your ${rows.length} horses (name or barn name)`} autoComplete="off"
-            className="input min-h-14 pl-12 text-[17px] md:min-h-12 md:text-base" />
+            placeholder={`Find in your ${rows.length} horses`} autoComplete="off"
+            className="min-h-12 w-full rounded-full bg-card pl-12 pr-4 text-[16px]" />
         </div>
       )}
       {starred.length > 0 && (
         <section aria-label="Starred horses" className="grid gap-2">
           <h3 className="text-[15px] font-semibold text-muted">Starred</h3>
-          <ul className="grid gap-2 md:grid-cols-2">{starred.map((h) => card(h, undefined))}</ul>
+          <ul className={HORSE_LIST}>{starred.map((h) => card(h, undefined))}</ul>
         </section>
       )}
       {most.length > 0 && (
         <section aria-label="Most used horses" className="grid gap-2">
           <h3 className="text-[15px] font-semibold text-muted">Most used</h3>
-          <ul className="grid gap-2 md:grid-cols-2">{most.map((h) => card(h, undefined))}</ul>
+          <ul className={HORSE_LIST}>{most.map((h) => card(h, undefined))}</ul>
         </section>
       )}
       {jump && (
-        <nav aria-label="Jump to letter" className="sticky top-0 z-10 -mx-1 flex gap-1 overflow-x-auto bg-paper px-1 py-2">
+        <nav aria-label="Jump to letter" className="sticky top-0 z-10 -mx-1 flex gap-1 overflow-x-auto bg-main px-1 py-2">
           {letters.map((l) => (
-            <a key={l} href={`#horses-${l}`} className="grid min-h-11 min-w-11 place-items-center rounded-[10px] border border-line bg-card font-semibold no-underline">{l}</a>
+            <a key={l} href={`#horses-${l}`} className="grid min-h-11 min-w-11 place-items-center rounded-full bg-card font-semibold no-underline">{l}</a>
           ))}
         </nav>
       )}
       <section aria-label="All your horses, A to Z" className="grid gap-2">
         {(starred.length > 0 || most.length > 0) && <h3 className="text-[15px] font-semibold text-muted">All {rows.length}, A–Z</h3>}
         {shown.length === 0 ? <p className="text-muted">None of your horses match &ldquo;{q}&rdquo;.</p> : (
-          <ul className="grid gap-2 md:grid-cols-2">
+          <ul className={HORSE_LIST}>
             {shown.map((h, i) => { const l = letterOf(h.name); const a = jump && (i === 0 || letterOf(need(shown[i - 1], "shown[i - 1]").name) !== l) ? `horses-${l}` : undefined; return card(h, a); })}
           </ul>
         )}
       </section>
       {past.length > 0 && (
-        <details className="rounded-[14px] border border-line bg-side">
+        <details className="rounded-[16px] bg-card">
           <summary className="flex min-h-12 cursor-pointer items-center px-3.5 font-semibold">Past and sold ({past.length})</summary>
-          <ul className="grid gap-2 p-3 md:grid-cols-2">{past.map((h) => card(h, undefined))}</ul>
+          <ul className={HORSE_LIST}>{past.map((h) => card(h, undefined))}</ul>
         </details>
       )}
     </div>

@@ -161,7 +161,7 @@ function BidSheet({ lot, now, preset, onClose, onDone }: { lot: Lot | null; now:
             const current = Math.max(result.result?.current_cents ?? 0, lot.current_cents ?? 0);
             return (
             <div className="grid gap-3">
-              <p role="status" className={cx("flex items-start gap-2 rounded-[12px] border px-3 py-2.5 font-semibold", lead ? "border-[#B9D8BF] bg-ok-soft" : "border-[#E7B8B1] bg-error-soft")}>
+              <p role="status" className={cx("flex items-start gap-2 rounded-[12px] border px-3 py-2.5 font-semibold", lead ? "border-ok-line bg-ok-soft" : "border-error-line bg-error-soft")}>
                 <Icon name={lead ? "check" : "alert"} className={cx("mt-0.5 shrink-0", lead ? "text-ok" : "text-error")} />
                 {lead ? `Bid placed. You're winning at ${usd(current)}.` : `Bid placed, but another bidder's top bid is higher. You've been outbid at ${usd(current)}.`}
               </p>
@@ -190,7 +190,7 @@ function BidSheet({ lot, now, preset, onClose, onDone }: { lot: Lot | null; now:
                 <p>If you win, you agree to buy this horse at your winning bid under the sale&apos;s terms. {NO_PAYMENT_TEXT}</p>
                 <p>{ANTI_SNIPE_TEXT}</p>
               </div>
-              {result && !result.ok && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 font-semibold">{result.message}</p>}
+              {result && !result.ok && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold">{result.message}</p>}
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" variant="primary" disabled={pending || !open} aria-busy={pending} className="flex-1 md:flex-none">
                   {pending ? "Placing bid…" : !open ? "Bidding closed" : (Number.isFinite(cents) && cents > 0 ? `Place bid ${usd(cents)}` : "Place bid")}

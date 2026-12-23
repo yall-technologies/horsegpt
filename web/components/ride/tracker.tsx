@@ -211,7 +211,7 @@ export function Tracker({ horses, units, checkin }: { horses: { id: string; name
     <div className="mx-auto grid max-w-xl gap-4">
       {resumed && active && <p role="status" className="notice">We picked your ride up where it left off. Your time and route are safe.</p>}
       {checkin && (
-        <p className="rounded-[12px] border border-[#BFDDD8] bg-teal-soft px-3 py-2 text-[15px] text-teal-dark max-[300px]:text-[13px]">
+        <p className="rounded-[12px] border border-teal-line bg-teal-soft px-3 py-2 text-[15px] text-teal-dark max-[300px]:text-[13px]">
           Check-in on: your watchers get your location every minute{status === "tracking" ? " and a fall alert is on" : ""}. Back by {new Date(checkin.backAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.
         </p>
       )}

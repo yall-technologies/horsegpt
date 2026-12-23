@@ -41,7 +41,7 @@ export default async function CatalogPage({ params, searchParams }: { params: Pr
         { key: "mine", href: `${base}?mine=1`, label: `My notes${notes.rows.length ? ` (${notes.rows.length})` : ""}` },
       ]} />
       {notes.state === "missing" && <p className="rounded-[12px] border border-gold-line bg-gold-soft px-3 py-2 text-[15px]">Private notes aren&apos;t switched on yet, so notes can&apos;t be saved today. The lots still show.</p>}
-      {notes.state === "error" && <p className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 text-[15px]">Your notes didn&apos;t load. They&apos;re safe; try again in a minute.</p>}
+      {notes.state === "error" && <p className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 text-[15px]">Your notes didn&apos;t load. They&apos;re safe; try again in a minute.</p>}
       {lots.state === "error" ? <ErrorState title="This catalog can't be read right now" body="Nothing is lost. Try again in a minute." />
         : lots.state === "missing" ? <EmptyState icon="database" title="Sale catalogs aren't switched on yet" body="Lots appear once the sale records are connected." action={{ label: "See all sales", href: "/sales/catalogs" }} />
         : !rows.length ? <EmptyState icon="search" title="No lots for this sale" body="The sale company may not have published this catalog yet." action={{ label: "See all sales", href: "/sales/catalogs" }} />

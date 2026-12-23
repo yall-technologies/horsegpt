@@ -20,7 +20,7 @@ export default async function CogginsPage({ searchParams }: { searchParams: Prom
       <nav aria-label="Breadcrumb" className="text-[15px]"><Link href={fixed ? `/horses/${fixed.id}` : "/health/shots"} className="font-semibold text-teal-dark underline underline-offset-4">{fixed ? `Back to ${fixed.name}` : "Back to vaccines and Coggins"}</Link></nav>
       <PageHeader title={fixed ? `Scan ${fixed.name}'s Coggins` : "Scan a Coggins"} sub="Take a photo of the paper or pick the PDF. The AI reads the dates; you check them and tap Save. The paper is kept in the horse's files, and a reminder goes on the calendar before it runs out." />
       {horses.failed ? <ErrorState title="Your horses can't load right now" body="Try again in a minute." />
-        : !list.length ? <EmptyState icon="horse" title="Add a horse first" body="A Coggins belongs to a horse." action={{ label: "Add a horse", href: "/horses/new" }} />
+        : !list.length ? <EmptyState icon="horse" title="Add a horse first" body="A Coggins belongs to a horse." action={{ label: "Add a horse", href: "/profiles" }} />
         : <CogginsScan horses={list} horseId={fixed?.id} />}
       <p className="long-text text-[15px] text-muted">{COGGINS_STATE_NOTE}</p>
     </div>

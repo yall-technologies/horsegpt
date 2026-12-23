@@ -15,8 +15,13 @@ export { SourceChip, SourceList, sourceDomain, type Source } from "@core/ui/sour
 export { Photo } from "@core/ui/photo";
 export { OfflinePill } from "@core/ui/offline-pill";
 export { ReportBlock } from "@core/ui/report-block";
-export { RecordPicker, type PickRow } from "@core/ui/record-picker";
 export { EntityChip } from "@core/ui/entity-chip";
 export { DynamicFields } from "@core/ui/dynamic-fields";
 export { EntityShell } from "@core/ui/entity-shell";
 export { PageShell, PAGE_SHELL_TABS, parsePageShellTab, type PageShellTabKey } from "@core/ui/page-shell";
+export { AppHome } from "@core/ui/app-home";
+export { Field } from "@core/ui/field";
+export { HorseField, type HorseOption } from "@core/ui/horse-field";
+export { SaveForm } from "@core/ui/save-form";
+export { UnitField } from "@core/ui/unit-field";
+export { FilterFold, SearchRow } from "@core/ui/filter-fold";

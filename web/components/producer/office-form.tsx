@@ -30,8 +30,8 @@ export function OfficeForm({ action, submit, variant = "primary", size = "md", h
         <Button type="submit" variant={variant} size={size} disabled={pending} aria-busy={pending}>{pending ? "Working…" : submit}</Button>
       </div>
       <p role="status" aria-live="polite" className={cx(!result && "sr-only", inline && "basis-full",
-        result && (result.ok ? "flex items-start gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2 font-semibold"
-          : "rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 font-semibold"))}>
+        result && (result.ok ? "flex items-start gap-2 rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2 font-semibold"
+          : "rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold"))}>
         {result ? <>{result.ok && <Icon name="check" className="mt-0.5 shrink-0 text-ok" />}{result.message}</> : ""}
       </p>
     </form>

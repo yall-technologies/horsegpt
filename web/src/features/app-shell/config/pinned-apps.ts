@@ -91,10 +91,10 @@ export function iconForApp(id: string): IconName {
 
 export function tileToneForBg(bgHex: string): string {
   const normalized = bgHex.toUpperCase();
-  if (normalized === "#F2C14E") return "bg-gold text-ink border-gold-line";
-  if (normalized === "#F8F4EA") return "bg-side text-teal border-line";
-  if (normalized === "#14201F") return "bg-ink text-white border-ink";
-  return "bg-teal text-white border-teal";
+  if (normalized === "#F2C14E") return "bg-gold text-ink";
+  if (normalized === "#F8F4EA") return "bg-soft text-teal-ink";
+  if (normalized === "#14201F") return "bg-ink text-white";
+  return "bg-teal text-white";
 }
 
 export function getStoreApps(): DockAppItem[] {

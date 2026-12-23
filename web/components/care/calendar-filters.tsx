@@ -38,7 +38,7 @@ export function CalendarFilterPanel({ horses, selHorses, selAreas }: { horses: H
   const areaSlugs = AREAS.map((a) => a.slug);
   return (
     <div className="grid content-start gap-5">
-      <fieldset>
+      <fieldset className="min-w-0">
         <legend className="mb-1 px-2 text-[15px] font-bold">Horses</legend>
         <label className={row}><input type="checkbox" className={box} checked={allH} onChange={() => go([], null)} />All horses</label>
         <div className="max-h-[320px] overflow-y-auto">
@@ -50,7 +50,7 @@ export function CalendarFilterPanel({ horses, selHorses, selAreas }: { horses: H
           ))}
         </div>
       </fieldset>
-      <fieldset>
+      <fieldset className="min-w-0">
         <legend className="mb-1 px-2 text-[15px] font-bold">Areas</legend>
         <label className={row}><input type="checkbox" className={box} checked={allA} onChange={() => go(null, [])} />All areas</label>
         {AREAS.slice(0, more ? 21 : 10).map((a) => (

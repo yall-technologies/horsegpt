@@ -1,11 +1,11 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { cx } from "@core/ui/cx";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import type { ShellMe } from "./account-menu";
 import type { ChatSummary } from "@features/chat-ai";
-import { titleFor } from "../config/nav";
 import { ShellContext } from "@core/ui/shell-context";
+import { Drawer } from "./drawer";
+import { SideRail } from "./side-rail";
 import { Sidebar } from "./sidebar";
 import { TabBar } from "./tab-bar";
 import { AppsDockSheet } from "./apps-dock-sheet";
@@ -14,14 +14,12 @@ import { PageHelper } from "@features/chat-ai";
 import { TopBar } from "@core/ui/top-bar";
 import { PhoneBanner } from "./phone-banner";
 import { FeedbackSheet } from "@features/admin-support";
-import { navLabel } from "@core/i18n";
-import { useLang, useT } from "@core/i18n/client";
+import { useT } from "@core/i18n/client";
 
 // Frame for every signed-in screen.
-// Desktop: cream sidebar on the left (collapsible) + persistent Apple/X TopBar.
-// Phone: persistent Apple/X TopBar (Profile Avatar, Universal Search Pill, Bell, Quick '+'),
-// horizontal swipe navigation between Feed/Horses/AI/Cash, persistent 5-slot bottom thumb bar
-// (including on /chat), and the Apple App Store-style Apps Dock Sheet.
+// Laptop: a short sidebar that closes to an icon rail, and a top bar with search.
+// Phone: photo (menu), search and notifications on top; a floating five-button bar below; swipe sideways
+// between Feed, Horses, AI and Cash; Apps opens as a sheet.
 export function AppShell({
   me,
   chats,
@@ -39,7 +37,6 @@ export function AppShell({
   const isChat = path === "/chat" || path.startsWith("/chat/");
   const [drawer, setDrawer] = useState(false);
   const [appsDock, setAppsDock] = useState(false);
-  const lang = useLang();
   const t = useT();
   const [collapsed, setCollapsed] = useState(false);
   const openDrawer = useCallback(() => setDrawer(true), []);
@@ -82,11 +79,9 @@ export function AppShell({
   return (
     <ShellContext.Provider value={ctx}>
       <div className="relative flex h-[var(--app-h,100dvh)] overflow-hidden bg-main">
-        {!collapsed && (
-          <aside aria-label={t("shell.sidebar")} className="hidden w-[288px] shrink-0 border-r border-line md:block">
-            <Sidebar me={me} chats={chats} />
-          </aside>
-        )}
+        <aside aria-label={t("shell.sidebar")} className={collapsed ? "hidden w-[72px] shrink-0 md:block" : "hidden w-[264px] shrink-0 md:block"}>
+          {collapsed ? <SideRail me={me} /> : <Sidebar me={me} chats={chats} />}
+        </aside>
 
         <div
           className="flex min-w-0 flex-1 flex-col"
@@ -100,18 +95,16 @@ export function AppShell({
             <>
               {/* ChatView renders the shared persistent TopBar with chat-specific options so there is only one header landmark. */}
               <main id="main" className="flex min-h-0 flex-1 flex-col">{children}</main>
-              {feedback && <FeedbackFooter onOpen={openFeedback} />}
               <TabBar />
             </>
           ) : (
             <>
-              <TopBar title={navLabel(lang, titleFor(path))}>
+              <TopBar>
                 <PageHelper key={path} />
               </TopBar>
               <main id="main" className="min-h-0 flex-1 overflow-y-auto">
-                <div className="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-2 md:px-8 md:pt-4">{children}</div>
+                <div className="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-1 md:px-8 md:pt-2">{children}</div>
               </main>
-              {feedback && <FeedbackFooter onOpen={openFeedback} />}
               <TabBar />
             </>
           )}
@@ -126,52 +119,5 @@ export function AppShell({
         <AppsDockSheet open={appsDock} onClose={closeAppsDock} />
       </div>
     </ShellContext.Provider>
-  );
-}
-
-// Phone only: a thin line above the tab bar, on every signed-in screen, during the private test.
-function FeedbackFooter({ onOpen }: { onOpen: () => void }) {
-  return (
-    <div className="flex shrink-0 items-center justify-center gap-1 border-t border-line bg-side px-4 text-[15px] md:hidden">
-      <span className="text-muted">Testing HorseGPT?</span>
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-haspopup="dialog"
-        className="min-h-12 px-2 font-semibold text-teal underline underline-offset-[3px] hover:text-teal-dark"
-      >
-        Send feedback
-      </button>
-    </div>
-  );
-}
-
-function Drawer({ onClose, label, children }: { onClose: () => void; label: string; children: ReactNode }) {
-  const panel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const back = document.activeElement as HTMLElement | null;
-    panel.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      back?.focus?.();
-    };
-  }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-40 md:hidden">
-      <div className="absolute inset-0 bg-ink/40" onClick={onClose} aria-hidden="true" />
-      <div
-        ref={panel}
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-        className={cx("absolute inset-y-0 left-0 w-[86%] max-w-[320px] border-r border-line shadow-[var(--shadow-pop)]")}
-      >
-        {children}
-      </div>
-    </div>
   );
 }

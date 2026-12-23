@@ -34,7 +34,7 @@ export function CorrectForm({ fact, back, current, action }: { fact: string; bac
       <ActionForm action={action} submit="Send for review" hidden={{ fact, back }} className="mt-2">
         <label className="grid gap-1">
           <span className="font-semibold">What it should say <span className="font-normal text-muted">(optional)</span></span>
-          <input name="value" maxLength={1000} placeholder={current} className="min-h-12 rounded-[10px] border border-line bg-card px-3" />
+          <input name="value" maxLength={1000} placeholder={current} className="input" />
         </label>
         <label className="grid gap-1">
           <span className="font-semibold">Why it&apos;s wrong</span>
@@ -42,7 +42,7 @@ export function CorrectForm({ fact, back, current, action }: { fact: string; bac
         </label>
         <label className="grid gap-1">
           <span className="font-semibold">Proof link <span className="font-normal text-muted">(results page, registry, papers)</span></span>
-          <input name="proof" type="url" inputMode="url" maxLength={1000} placeholder="https://" className="min-h-12 rounded-[10px] border border-line bg-card px-3" />
+          <input name="proof" type="url" inputMode="url" maxLength={1000} placeholder="https://" className="input" />
         </label>
         <p className="text-[14px] text-muted">A reviewer checks it. A higher-level source always wins over votes, and nothing is deleted: the old value stays in the history.</p>
       </ActionForm>

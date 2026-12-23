@@ -1,17 +1,17 @@
 "use client";
 import { useActionState } from "react";
-import { Button } from "@core/ui/button";
+import { Button, Card, Field } from "@core/ui";
 import { saveFlyerAction, type FlyerResult } from "../actions/save-flyer";
 
 export function FlyerForm() {
-  const [state, action] = useActionState(saveFlyerAction, null as FlyerResult | null);
+  const [state, action, busy] = useActionState(saveFlyerAction, null as FlyerResult | null);
   return (
-    <form action={action} className="grid gap-3">
-      <label className="grid gap-1 text-[15px]">Flyer text
-        <textarea name="flyerText" className="min-h-24 rounded-[12px] border border-line px-3 py-2" required />
-      </label>
-      <Button type="submit">Import flyer</Button>
-      {state ? <p className="text-[15px]">{state.message}</p> : null}
-    </form>
+    <Card>
+      <form action={action} className="grid gap-4">
+        <Field label="Your flyer"><textarea name="flyerText" className="input min-h-28" placeholder="Paste the words from your flyer" required /></Field>
+        <Button type="submit" variant="primary" disabled={busy}>Use this flyer</Button>
+        {state ? <p role="status" className="text-[15px]">{state.message}</p> : null}
+      </form>
+    </Card>
   );
 }

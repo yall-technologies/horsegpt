@@ -1,6 +1,7 @@
 import "server-only";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { loadRows } from "@core/data/safe";
+import { memberHandles } from "@/lib/data/handles";
 import { clientsForRole, unclaimedCount, type ClientRow, type ProRole } from "../domain/client-desk";
 
 type DbRow = { id: string; client_uuid: string; role_kind: ProRole; claim_status: string };
@@ -20,8 +21,10 @@ export async function loadProDesk() {
     const { data } = await sb.rpc("lane2_claim_invite", { p_kind: "pro", p_id: first.id });
     claimToken = typeof data === "string" ? data : null;
   }
+  const handles = await memberHandles(rows.rows.map((r) => r.client_uuid));
+  const people = rows.rows.map((r) => ({ id: r.id, role: r.role_kind, handle: handles.get(r.client_uuid) ?? null }));
   return {
-    me, first, claimToken, clients,
+    me, first, people, claimToken, clients,
     open: unclaimedCount(clients),
     farriers: clientsForRole(clients, "farrier"),
     failed: rows.state === "error",

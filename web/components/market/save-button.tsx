@@ -30,7 +30,7 @@ export function SaveButton({ id, saved, title, floating, withLabel }: { id: stri
         </svg>
         {withLabel && <span className="text-ink">{shown ? "Saved" : "Save"}</span>}
       </button>
-      <span role="status" aria-live="polite" className={cx(error ? "absolute right-0 top-full z-20 mt-1 w-56 rounded-[10px] border border-[#E7B8B1] bg-error-soft px-2 py-1 text-[14px] text-ink" : "sr-only")}>
+      <span role="status" aria-live="polite" className={cx(error ? "absolute right-0 top-full z-20 mt-1 w-56 rounded-[10px] border border-error-line bg-error-soft px-2 py-1 text-[14px] text-ink" : "sr-only")}>
         {error ?? ""}
       </span>
     </span>

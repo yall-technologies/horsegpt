@@ -83,12 +83,15 @@ export async function openPlace(page: Page, name: string) {
     await page.getByRole("button", { name: "Open menu" }).click();
     const dlg = page.getByRole("dialog", { name: "Menu" });
     await showAll(dlg);
-    await dlg.getByRole("link", { name, exact: true }).click();
+    await dlg.getByRole("link", { name, exact: true }).first().click();
   } else {
     await link.first().click();
   }
   await expect(page).toHaveURL(new RegExp(`/${name.toLowerCase()}`));
 }
+
+// Filters start folded behind one "Filters" row; open it before using them.
+export const openFilterFold = (page: Page) => page.getByRole("main").locator("summary", { hasText: "Filters" }).click();
 
 // The page's own error or status alert. Next.js keeps an empty role="alert" route announcer on every page,
 // so a bare getByRole("alert") matches two elements.

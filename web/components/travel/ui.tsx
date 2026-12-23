@@ -10,7 +10,7 @@ export function Note({ result }: { result: { ok: boolean; message: string } | nu
   return (
     <p role={result && !result.ok ? "alert" : "status"} aria-live="polite"
       className={cx(!result && "sr-only", result && "flex items-start gap-2 rounded-[12px] border px-3 py-2",
-        result && (result.ok ? "border-[#B9D8BF] bg-ok-soft" : "border-[#E7B8B1] bg-error-soft"))}>
+        result && (result.ok ? "border-ok-line bg-ok-soft" : "border-error-line bg-error-soft"))}>
       {result && <Icon name={result.ok ? "check" : "alert"} size={18} className={cx("mt-0.5 shrink-0", result.ok ? "text-ok" : "text-error")} />}
       {result ? <span>{result.message}</span> : ""}
     </p>

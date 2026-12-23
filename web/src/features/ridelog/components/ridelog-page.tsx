@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState, EntityShell, ErrorState, PageHeader, ReportBlock } from "@core/ui";
+import { EntityShell, ErrorState, PageHeader, ReportBlock } from "@core/ui";
 import { loadRideLog } from "../data/load-ridelog";
 import { DrillForm } from "./drill-form";
 
@@ -12,13 +12,13 @@ export async function RideLogPage() {
     <div className="mx-auto grid max-w-[560px] gap-5">
       <PageHeader title="RideLog" sub="Training rides and drills for every horse." />
       {data.failed ? (
-        <ErrorState title="Couldn't load RideLog" body="Live drill rows didn't load. Refresh and try again." />
+        <ErrorState title="Couldn't load RideLog" body="Check your signal and try again." />
       ) : null}
       <EntityShell entityType={data.horse ? "animal" : "person"} entityUuid={entityUuid} title={data.horseName} role={data.horse ? "Horse" : "Rider"} claimed={Boolean(data.horse)}>
         {data.drills.length ? (
-          <p className="text-[15px]">This week: {data.minutes} minutes. Ridden-by: {data.riddenBy ? "open" : "none"}.</p>
+          <p className="text-[15px]">{data.minutes} minutes this week.</p>
         ) : (
-          <EmptyState title="No drills yet" body="Log circles, barrels, or other work for this horse." />
+          <p className="text-[15px] text-muted">No drills yet.</p>
         )}
         {data.horse ? <DrillForm horseUuid={data.horse.id} /> : null}
       </EntityShell>

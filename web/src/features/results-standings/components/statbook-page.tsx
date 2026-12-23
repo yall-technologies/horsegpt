@@ -1,36 +1,48 @@
 import type { Metadata } from "next";
-import { EmptyState, EntityChip, EntityShell, ErrorState, PageHeader, ReportBlock } from "@core/ui";
+import { EmptyState, EntityChip, ErrorState, PageHeader, ReportBlock } from "@core/ui";
 import { loadStatBook } from "../data/load-statbook";
 import { CascadeForm } from "./cascade-form";
+
+const CENTS_PER_DOLLAR = 100;
+const dollars = (cents: number) => (cents / CENTS_PER_DOLLAR).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
 export const statBookMetadata: Metadata = { title: "StatBook" };
 
 export async function StatBookPage() {
   const data = await loadStatBook();
-  const entityUuid = data.horse?.id ?? data.me?.userId ?? "";
+  const earned = data.once.kept.reduce((sum, row) => sum + row.moneyCents, 0);
   return (
-    <div className="mx-auto grid max-w-[720px] gap-5">
-      <PageHeader title="StatBook" sub="Pocket rules, money once, and unclaimed producer pages." />
+    <div className="mx-auto grid w-full max-w-[720px] gap-5">
+      <PageHeader title="StatBook" sub={data.horse ? data.horseName : undefined} />
       {data.failed ? (
-        <ErrorState title="Couldn't load StatBook" body="Live earnings or verification rows didn't load. Refresh and try again." />
+        <ErrorState title="Couldn't load StatBook" body="Some results didn't load. Refresh and try again." />
       ) : null}
-      <EntityShell entityType={data.horse ? "animal" : "person"} entityUuid={entityUuid} title={data.horseName} role={data.horse ? "Horse" : "Rider"} claimed={Boolean(data.horse)}>
-        <p className="text-[15px]">Money once kept {data.once.kept.length} row, dropped {data.once.dropped}.</p>
-        <p className="text-[15px]">1989 Bear veto: {data.bearBlocked ? "blocked mixed records" : "open"}{data.veto ? ` · ${data.veto}` : ""}.</p>
-      </EntityShell>
+      {data.horse ? (
+        <dl className="grid grid-cols-2 gap-3">
+          <Stat label="Money won" value={dollars(earned)} note={data.badge === "held" ? "Some runs are being checked" : data.badge || undefined} />
+          <Stat label="Paid runs" value={String(data.once.kept.length)} note={data.once.dropped > 0 ? `${data.once.dropped} repeats left out` : undefined} />
+          <Stat label={`4D since ${data.sim.fromYear}`} value={dollars(data.sim.fourCents)} note="What it would have paid" />
+          <Stat label={`5D since ${data.sim.fromYear}`} value={dollars(data.sim.fiveCents)} note="What it would have paid" />
+        </dl>
+      ) : (
+        <EmptyState icon="trophy" title="No horse yet" body="Add a horse to see its money and runs." action={{ label: "Open horses", href: "/horses" }} />
+      )}
+      {data.bearBlocked ? <p className="text-[15px] text-muted">Two horses share this name, so their records are kept apart.</p> : null}
       {data.producer ? (
         <EntityChip role="Producer" label={data.producer.label} claimed={data.producer.claim_status === "claimed"} claimToken={data.claimToken} />
-      ) : (
-        <EmptyState title="No producer page yet" body="An Equi-Stat upload opens an unclaimed producer page." />
-      )}
-      <p className="text-[15px]">{data.simulatorYears}-year 4D/5D simulator from {data.sim.fromYear}: 4D {data.sim.fourCents} cents, 5D {data.sim.fiveCents} cents.</p>
-      <p className="text-[15px]">Public match badge: {data.badge}. Verify layer: {data.verify}. Flag {data.flag}. Match {data.registered}.</p>
-      <p className="text-[15px]">Name memory {data.barn?.alias ?? "none"} score {data.matchScore}; undo left {data.undone}. Member window open: {data.windowOpen ? "yes" : "no"}.</p>
-      <p className="text-[15px]">Coverage {data.coverage?.coverageStatus ?? "none"}; holding {data.held.length}; townless {data.townless ? "yes" : "no"}.</p>
-      <p className="text-[15px]">Cross-org kept {data.deduped.runCount}; invariant {data.invariant ? "holds" : "breaks"}. Cascade money once: {data.cascade.moneyOnce ? "yes" : "no"}.</p>
-      <p className="text-[15px]">Ridden-by edge: {data.riddenBy ? "open" : "none"}{data.closedCount ? ` · closed history ${data.closedCount}` : ""}.</p>
+      ) : null}
       {data.horse ? <CascadeForm horseUuid={data.horse.id} /> : null}
       <ReportBlock targetHref="/statbook" />
+    </div>
+  );
+}
+
+function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="grid content-start gap-0.5 rounded-[16px] bg-card p-4">
+      <dt className="text-[14px] text-muted">{label}</dt>
+      <dd className="num text-[24px] font-bold tracking-[-.02em]">{value}</dd>
+      {note ? <dd className="text-[13px] text-muted">{note}</dd> : null}
     </div>
   );
 }

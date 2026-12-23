@@ -1,39 +1,11 @@
 "use client";
-import { useState } from "react";
-import { Card } from "@core/ui";
+import { Field, SaveForm } from "@core/ui";
 import { saveRecordAction } from "../actions/save-record";
 
 export function RecordForm() {
-  const [status, setStatus] = useState("");
-
-  async function handleSubmit(formEl: HTMLFormElement) {
-    try {
-      const res = await saveRecordAction(new FormData(formEl));
-      if (res?.ok) {
-        formEl.reset();
-        setStatus("Kit item saved.");
-      } else {
-        setStatus(res?.error || "Could not save kit item.");
-      }
-    } catch {
-      setStatus("Could not save kit item.");
-    }
-  }
-
   return (
-    <Card>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void handleSubmit(e.currentTarget);
-        }}
-        className="grid gap-2"
-      >
-        <p>Kit item</p>
-        <label className="grid gap-1">Item<input className="input min-h-12" name="item_label" required /></label>
-        <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Save</button>
-        {status ? <p role="status">{status}</p> : null}
-      </form>
-    </Card>
+    <SaveForm title="Add equipment" action={saveRecordAction} saved="Equipment saved." failed="That didn't save. Try again.">
+      <Field label="What is it?"><input className="input" name="item_label" placeholder="Truck, trailer, saddle" required /></Field>
+    </SaveForm>
   );
 }

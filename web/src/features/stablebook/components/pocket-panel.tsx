@@ -5,9 +5,9 @@ import { StableBookDesk } from "./stablebook-desk";
 export async function PocketPanel() {
   const data = await loadHome();
   return (
-    <section className="grid gap-3 rounded-[16px] border border-line bg-card p-4 text-ink">
-      <h2 className="text-ink">StableBook</h2>
-      <p className="text-muted">Registered name stays locked. Barn name can change without rewriting papers.</p>
+    <section className="grid gap-3 text-ink">
+      <h2>Names, owners and shares</h2>
+      <p className="text-muted">The registered name stays as it is on the papers. Change the barn name any time.</p>
       {data.animalUuid ? (
         <EntityShell entityType="animal" entityUuid={data.animalUuid} title={data.title} role="Horse"
           claimed={data.claimed} claimToken={data.claimToken}>

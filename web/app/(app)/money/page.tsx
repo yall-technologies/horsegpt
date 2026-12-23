@@ -7,6 +7,7 @@ import { DeleteExpense } from "@/components/money/delete-expense";
 import { Sheet } from "@/components/care/sheet";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { Badge } from "@core/ui/badge";
+import { ButtonLink } from "@core/ui/button";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -48,6 +49,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   const asReport = (rows: typeof all.rows) => rows.map((e) => ({ date: e.date, kind: e.kind, cents: e.cents, animalId: e.animalId, splits: e.splits }));
   const t = totals(asReport(list.rows));
   const cmp = compareMonths(asReport(all.rows), ym);
+  const changeLine = (before: number) => (before === 0 ? changeWords(cmp.thisMonth.all, before).replace(/^n/, "N") : `This month is ${changeWords(cmp.thisMonth.all, before)}`);
   const months = [5, 4, 3, 2, 1, 0].map((n) => addMonths(ym, -n));
   const perMonth = horseByMonth(asReport(all.rows), months);
   const shown = list.rows.slice(0, 200);
@@ -64,20 +66,22 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <TzCookie current={tz} />
-      <PageHeader title="Money" sub="What your horses cost: add expenses, split a bill between horses, and see where the money goes."
+      <PageHeader title="Money"
         action={<Sheet label="Add an expense" title="Add an expense" variant="primary"><ExpenseForm horses={horseOpt} today={today} /></Sheet>} />
-      <p className="mb-4 flex flex-wrap items-center gap-x-1"><Link href="/money/bills" className="inline-flex min-h-12 items-center font-semibold">Bills from your barn or vet</Link>
-        {" · "}<Link href="/money/recurring" className="inline-flex min-h-12 items-center font-semibold">Recurring bills</Link>
-        {" · "}<Link href="/money/mileage" className="inline-flex min-h-12 items-center font-semibold">Mileage log</Link>
-        {" · "}<Link href={`/money/year-end?year=${y}`} className="inline-flex min-h-12 items-center font-semibold">Year-end report</Link></p>
+      <nav aria-label="Money pages" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <ButtonLink href="/money/bills" size="sm">Bills</ButtonLink>
+        <ButtonLink href="/money/recurring" size="sm">Recurring</ButtonLink>
+        <ButtonLink href="/money/mileage" size="sm">Mileage</ButtonLink>
+        <ButtonLink href={`/money/year-end?year=${y}`} size="sm">Year-end</ButtonLink>
+      </nav>
       {!missing && !failed && (
         <section aria-labelledby="m-month" className="mb-8 grid gap-4">
           <h2 id="m-month">{monthTitle(`${ym}-01`)} so far</h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card><p className="text-muted">This month</p><p className="num text-[26px] font-semibold" data-testid="month-now">{dollars(cmp.thisMonth.all)}</p><p className="text-muted">{cmp.thisMonth.all === 0 ? "Nothing spent yet" : "\u00a0"}</p></Card>
-            <Card><p className="text-muted">{monthTitle(`${cmp.last}-01`)}</p><p className="num text-[26px] font-semibold">{dollars(cmp.lastMonth.all)}</p><p className="text-muted">This month is {changeWords(cmp.thisMonth.all, cmp.lastMonth.all)}</p></Card>
-            <Card><p className="text-muted">{monthTitle(`${cmp.lastYear}-01`)}</p><p className="num text-[26px] font-semibold">{dollars(cmp.sameLastYear.all)}</p><p className="text-muted">This month is {changeWords(cmp.thisMonth.all, cmp.sameLastYear.all)}</p></Card>
-            <Card><p className="text-muted">Year to date</p><p className="num text-[26px] font-semibold">{dollars(cmp.ytd.all)}</p><p className="text-muted">January to now</p></Card>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Card><p className="text-[14px] text-muted">This month</p><p className="num text-[24px] font-bold tracking-[-.02em]" data-testid="month-now">{dollars(cmp.thisMonth.all)}</p><p className="text-muted">{cmp.thisMonth.all === 0 ? "Nothing spent yet" : "\u00a0"}</p></Card>
+            <Card><p className="text-[14px] text-muted">{monthTitle(`${cmp.last}-01`)}</p><p className="num text-[24px] font-bold tracking-[-.02em]">{dollars(cmp.lastMonth.all)}</p><p className="text-muted">{changeLine(cmp.lastMonth.all)}</p></Card>
+            <Card><p className="text-[14px] text-muted">{monthTitle(`${cmp.lastYear}-01`)}</p><p className="num text-[24px] font-bold tracking-[-.02em]">{dollars(cmp.sameLastYear.all)}</p><p className="text-muted">{changeLine(cmp.sameLastYear.all)}</p></Card>
+            <Card><p className="text-[14px] text-muted">Year to date</p><p className="num text-[24px] font-bold tracking-[-.02em]">{dollars(cmp.ytd.all)}</p><p className="text-muted">January to now</p></Card>
           </div>
           <Card className="overflow-x-auto" tabIndex={0} role="region" aria-label="This month against other months, by category">
             <h3 className="mb-2 text-[18px]">By category</h3>
@@ -102,7 +106,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
       <nav aria-label="Dates" className="mb-5 flex flex-wrap gap-2">
         {RANGES.map(([k, label]) => (
           <Link key={k} href={`/money?range=${k}`} aria-current={k === range ? "page" : undefined}
-            className={`inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] px-4 font-semibold no-underline ${k === range ? "border-ink bg-ink text-white hover:text-white" : "border-line bg-card text-ink hover:bg-soft hover:text-ink"}`}>{label}</Link>
+            className={`inline-flex min-h-11 items-center rounded-full px-4 text-[15px] font-semibold no-underline ${k === range ? "bg-ink text-white hover:text-white" : "bg-soft text-ink hover:bg-line hover:text-ink"}`}>{label}</Link>
         ))}
       </nav>
       {missing ? <NotSwitchedOn what="Expenses" /> : failed ? <ErrorState title="Expenses didn't load." body="It may be a weak signal. Reload the page to try again." /> : list.rows.length === 0 ? (

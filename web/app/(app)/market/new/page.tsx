@@ -7,7 +7,6 @@ import { myHorsesForAd, myProfiles } from "@/lib/data/market";
 import { priceReport, registryParents } from "@/lib/data/sales";
 import { isHorseKind, isKind, isUuid, KIND_LABEL, KIND_PICK } from "@/lib/market/core";
 import { Icon, PageHeader } from "@core/ui";
-import { MarketNav } from "@/components/market/bits";
 import { AdForm, type AdValues } from "@/components/market/ad-form";
 
 export const metadata: Metadata = { title: "Post an ad" };
@@ -24,7 +23,6 @@ export default async function NewAdPage({ searchParams }: { searchParams: Promis
     return (
       <div className="mx-auto grid max-w-[900px] gap-1">
         <PageHeader title="Post an ad" sub="Takes about two minutes. HorseGPT doesn't take payment; buyers pay you directly." />
-        <MarketNav current="new" />
         <h2 className="mb-2 text-[19px]">What are you listing?</h2>
         <ul className="grid gap-2 sm:grid-cols-2">
           {KIND_PICK.map((k) => (

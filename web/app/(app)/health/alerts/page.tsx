@@ -37,13 +37,13 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
       <p className="mb-4 rounded-[12px] border border-line bg-card p-3">{checked ? <>Alert list last checked: <span className="num font-semibold">{longDate(checked)}</span>. We only show reports an admin copied from a public source and saved with its link. Nothing is guessed.</> : <>No alerts have been saved for these states yet. We only show reports an admin copied from a public source and saved with its link. Nothing is guessed.</>}</p>
       <form method="get" className="mb-5 flex flex-wrap items-end gap-3" aria-label="Choose a state">
         <div className="field"><label htmlFor="al-state">State</label>
-          <select id="al-state" name="state" defaultValue={state} className="input min-h-12 appearance-auto">{US_STATES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></div>
+          <select id="al-state" name="state" defaultValue={state} className="input min-h-12">{US_STATES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></div>
         <div className="field"><label htmlFor="al-days">How far back</label>
-          <select id="al-days" name="days" defaultValue={String(days)} className="input min-h-12 appearance-auto">{[30, 60, 90, 180, 365].map((d) => <option key={d} value={d}>{d} days</option>)}</select></div>
+          <select id="al-days" name="days" defaultValue={String(days)} className="input min-h-12">{[30, 60, 90, 180, 365].map((d) => <option key={d} value={d}>{d} days</option>)}</select></div>
         <div className="field"><label htmlFor="al-near">Nearby states</label>
-          <select id="al-near" name="near" defaultValue={near ? "1" : "0"} className="input min-h-12 appearance-auto"><option value="1">Include neighbors</option><option value="0">This state only</option></select></div>
+          <select id="al-near" name="near" defaultValue={near ? "1" : "0"} className="input min-h-12"><option value="1">Include neighbors</option><option value="0">This state only</option></select></div>
         <div className="field"><label htmlFor="al-dis">Disease</label>
-          <select id="al-dis" name="disease" defaultValue={diseaseQ} className="input min-h-12 appearance-auto"><option value="">All</option>{DISEASES.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}</select></div>
+          <select id="al-dis" name="disease" defaultValue={diseaseQ} className="input min-h-12"><option value="">All</option>{DISEASES.map((d) => <option key={d.slug} value={d.slug}>{d.name}</option>)}</select></div>
         <button type="submit" className="min-h-12 rounded-[12px] border-[1.5px] border-line bg-card px-5 font-semibold hover:bg-soft">Show alerts</button>
       </form>
       {res.state === "missing" ? <NotSwitchedOn what="Outbreak alerts" />

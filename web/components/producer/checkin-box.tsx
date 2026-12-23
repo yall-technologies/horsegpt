@@ -93,7 +93,7 @@ export function CheckInBox({ eventId }: { eventId: string }) {
       {camMsg && <p role="alert" className="text-[15px] font-semibold">{camMsg}</p>}
       {scanning && <video ref={video} muted playsInline aria-label="Camera view for scanning" className="aspect-video w-full rounded-[12px] bg-ink object-cover" />}
       <p role="status" aria-live="polite" className={cx(!result && "sr-only", result && "flex items-start gap-2 rounded-[12px] border px-3 py-3 text-[17px] font-semibold",
-        result?.ok ? "border-[#B9D8BF] bg-ok-soft" : result ? "border-[#E7B8B1] bg-error-soft" : "")}>
+        result?.ok ? "border-ok-line bg-ok-soft" : result ? "border-error-line bg-error-soft" : "")}>
         {result ? <><Icon name={result.ok ? "check" : "alert"} className={cx("mt-0.5 shrink-0", result.ok ? "text-ok" : "text-error")} />{result.message}</> : ""}
       </p>
     </div>

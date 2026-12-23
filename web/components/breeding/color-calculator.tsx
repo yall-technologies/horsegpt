@@ -92,7 +92,7 @@ export function ColorCalculator({ horses, initial }: { horses: ColorHorse[]; ini
       <section aria-labelledby="res-h" className="grid gap-3" aria-live="polite">
         <h2 id="res-h">The foal could be</h2>
         {r.warnings.map((w) => (
-          <p key={w} role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2"><span className="font-semibold">Warning. </span>{w}</p>
+          <p key={w} role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2"><span className="font-semibold">Warning. </span>{w}</p>
         ))}
         <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">
           {r.outcomes.map((o) => (

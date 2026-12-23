@@ -39,7 +39,7 @@ export function ContactPanel({ listingId, title, horse, threadId, draft, autoAsk
 
   if (r?.ok) {
     return (
-      <div role="status" aria-live="polite" className="grid gap-3 rounded-[16px] border border-[#B9D8BF] bg-ok-soft p-4">
+      <div role="status" aria-live="polite" className="grid gap-3 rounded-[16px] border border-ok-line bg-ok-soft p-4">
         <p className="flex items-start gap-2 font-semibold"><Icon name="check" className="mt-0.5 shrink-0 text-ok" />{r.message}</p>
         <p className="text-[15px]">Replies come to your Messages. {NO_PAYMENT_NOTE}</p>
         {r.threadId
@@ -76,7 +76,7 @@ export function ContactPanel({ listingId, title, horse, threadId, draft, autoAsk
           <Field label="Message to the seller" htmlFor="c-body" hint="Your name stays private until you share it. The seller sees your member page name.">
             <TextArea id="c-body" name="body" ref={box} rows={9} defaultValue={kind === "question" ? draft : undefined} maxLength={2000} required aria-describedby="c-body-hint" />
           </Field>
-          {r && !r.ok && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 font-semibold">{r.message}</p>}
+          {r && !r.ok && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold">{r.message}</p>}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" variant="primary" disabled={pending} icon="send">{pending ? "Sending…" : "Send"}</Button>
             <Button variant="ghost" onClick={() => setKind(null)}>Cancel</Button>

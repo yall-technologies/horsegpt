@@ -13,7 +13,7 @@ const deg = (f: number | null, u: Units) => (f == null ? "–" : `${Math.round(u
 const wind = (mph: number | null, u: Units) => (mph == null ? null : u.distance === "km" ? `${formatDistance(mph, "km").replace(" km", "")} km/h` : `${mph} mph`);
 
 const TONE: Record<Alert["level"], string> = {
-  danger: "border-[#E7B8B1] bg-error-soft", caution: "border-gold-line bg-gold-soft", info: "border-line bg-side",
+  danger: "border-error-line bg-error-soft", caution: "border-gold-line bg-gold-soft", info: "border-line bg-side",
 };
 
 export function AlertList({ alerts, compact }: { alerts: Alert[]; compact?: boolean }) {

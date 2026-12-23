@@ -45,7 +45,7 @@ export default async function SessionPage({ params, searchParams }: { params: Pr
   return (
     <>
       <PageHeader title={title} sub={log.what ?? (log.source === "gps" ? "Tracked with GPS" : undefined)} />
-      {sp.saved && <p role="status" className="mb-4 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2"><span className="font-semibold">Saved. </span>Your ride is in your log.</p>}
+      {sp.saved && <p role="status" className="mb-4 rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2"><span className="font-semibold">Saved. </span>Your ride is in your log.</p>}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid content-start gap-4">
           {log.source === "gps" && (

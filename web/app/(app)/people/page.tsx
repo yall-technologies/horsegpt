@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { findPeople, type FoundMember, type FoundPage } from "@/lib/data/profiles";
 import { initials } from "@/lib/social-core";
-import { Avatar, EmptyState, Icon, PageHeader } from "@core/ui";
+import { Avatar, buttonClass, EmptyState, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 
 export const metadata: Metadata = { title: "Find people" };
@@ -39,8 +39,8 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
       <form role="search" action="/people" className="mb-3 flex gap-2">
         <label htmlFor="people-q" className="sr-only">Name to search</label>
         <input id="people-q" name="q" defaultValue={q} placeholder="Name, farm or business" autoComplete="off"
-          className="min-h-12 min-w-0 flex-1 rounded-[12px] border border-line bg-card px-4 text-[16px]" />
-        <button className="min-h-12 rounded-[12px] bg-ink px-5 font-semibold text-white">Search</button>
+          className="input min-w-0 flex-1" />
+        <button className={buttonClass("primary")}>Search</button>
       </form>
       {!res ? (
         <EmptyState icon="user" title="Type at least 2 letters" body="Young riders show up only to people they're already connected with." />

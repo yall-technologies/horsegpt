@@ -8,6 +8,9 @@ import { closeTemporal } from "../domain/temporal";
 import { OwnerHistoryForm } from "./owner-history-form";
 import { LIST } from "../config/limits";
 
+const CENTS_PER_DOLLAR = 100;
+const usd = (cents: number) => (cents / CENTS_PER_DOLLAR).toLocaleString("en-US", { style: "currency", currency: "USD" });
+
 export async function StableBookDesk() {
   const me = await getMe();
   if (!me) return null;
@@ -18,11 +21,11 @@ export async function StableBookDesk() {
     .order("created_at", { ascending: false })
     .limit(LIST.rows);
   if (horses.error) {
-    return <ErrorState title="Could not load StableBook" body={horses.error.message} />;
+    return <ErrorState title="Could not load StableBook" body="Check your signal and try again." />;
   }
   const horse = ((horses.data ?? []) as { id: string; name: string; barn_name: string | null; registry_ref: string | null; registry_locked: boolean | null; current_owner: string | null }[])[0];
   if (!horse) {
-    return <Card>Add a horse to see registered name, owner history, shares, and DNA papers.</Card>;
+    return <Card>Add a horse to see its names, owners, shares and DNA papers.</Card>;
   }
   const [history, shares, prices, papers, orders, graphEdges] = await Promise.all([
     sb.from("stablebook_owner_history").select("owner_name, started_on, ended_on, status").eq("owner_id", me.userId).eq("animal_id", horse.id).order("started_on", { ascending: false }).limit(LIST.rows),
@@ -34,7 +37,7 @@ export async function StableBookDesk() {
   ]);
   const readError = history.error || shares.error || prices.error || papers.error || orders.error || graphEdges.error;
   if (readError) {
-    return <ErrorState title="Could not load StableBook records" body={readError.message} />;
+    return <ErrorState title="Could not load StableBook records" body="Check your signal and try again." />;
   }
   const names = keepRegisteredName({ registered: horse.name, barn: horse.barn_name }, horse.barn_name);
   const locked = lockRegistryRef(horse.registry_ref, Boolean(horse.registry_locked), horse.registry_ref);
@@ -53,23 +56,37 @@ export async function StableBookDesk() {
   const ownedEdges = ((graphEdges.data ?? []) as { from_uuid: string; relation_type: string; valid_to: string | null; is_active: boolean }[])
     .map((edge) => ({ relation: edge.relation_type, validTo: edge.valid_to, active: Boolean(edge.is_active) }));
   const closed = closeTemporal(ownedEdges, "owned_by", new Date().toISOString());
+  const split = sharesBalance(shareRows.map((r) => ({ holderKind: "co_owner", holderLabel: r.holder_label, shareBps: r.share_bps, permission: r.permission })));
+  const paperNames = ((papers.data ?? []) as { field_key: string; quote: string | null }[]).map((p) => p.quote || p.field_key.replaceAll("_", " "));
+  const facts: [string, string][] = [
+    ["Name", displayName(names)],
+    ["Registry number", locked || "Not added"],
+    ["Owner now", kept.currentOwner || "Not added"],
+    ["Owners on record", String(ownedEdges.filter((e) => e.active).length + closed.filter((e) => !e.active).length)],
+    ["Shares", shareRows.length === 0 ? "One owner" : split ? "Add up to 100%" : "Don't add up to 100% yet"],
+    ["Shares the bills", shareRows.some((r) => ledgerCascade(r.permission)) ? "Yes" : "No"],
+    ["DNA test", price ? `${price.labLabel}, ${usd(price.priceCents)}` : "UC Davis VGL"],
+    ["DNA papers", papersReady ? "Ready" : "Not yet"],
+    ["Read from papers", paperNames.join(", ") || "Nothing yet"],
+  ];
   return (
-    <div className="grid gap-3">
-      <Card>{displayName(names)}. Registry lock holds {locked || "no registry number"}. Current owner stays {kept.currentOwner || "unset"}.</Card>
-      <Card>
-        Owner history
-        <ul>{historyRows.map((row) => (
-          <li key={`${row.owner_name}-${row.started_on}`}>{row.owner_name} from {row.started_on}</li>
-        ))}</ul>
-        <OwnerHistoryForm animalId={horse.id} />
-      </Card>
-      <Card>
-        Co-owner splits {sharesBalance(shareRows.map((r) => ({ holderKind: "co_owner", holderLabel: r.holder_label, shareBps: r.share_bps, permission: r.permission }))) ? "balance" : "need a full split"}.
-        BarnLedger cascade: {shareRows.some((r) => ledgerCascade(r.permission)) ? "on" : "view only"}.
-      </Card>
-      <Card>DNA {price?.labLabel ?? "UC Davis VGL"} price {price?.priceCents ?? "from the price table"}. Papers ready: {papersReady ? "yes" : "no"}.</Card>
-      <Card>Registration paper maps: {((papers.data ?? []) as { field_key: string; quote: string | null }[]).map((p) => p.quote || p.field_key).join(", ") || "none yet"}.</Card>
-      <Card>Ownership graph edges: {ownedEdges.length === 0 ? "none on file" : `${ownedEdges.filter((e) => e.active).length} active (${closed.filter((e) => !e.active).length} after temporal close)`}.</Card>
+    <div className="grid gap-5">
+      <dl className="divide-y divide-line overflow-hidden rounded-[var(--radius-card)] bg-card">
+        {facts.map(([label, value]) => (
+          <div key={label} className="flex justify-between gap-4 px-4 py-3">
+            <dt className="text-muted">{label}</dt><dd className="text-right font-semibold long-text">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {historyRows.length > 0 ? (
+        <Card>
+          <h2 className="text-[18px]">Past owners</h2>
+          <ul className="mt-2 grid gap-2">{historyRows.map((row) => (
+            <li key={`${row.owner_name}-${row.started_on}`}>{row.owner_name}, from {row.started_on}</li>
+          ))}</ul>
+        </Card>
+      ) : null}
+      <OwnerHistoryForm animalId={horse.id} />
     </div>
   );
 }

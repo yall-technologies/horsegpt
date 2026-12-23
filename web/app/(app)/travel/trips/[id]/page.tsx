@@ -43,7 +43,7 @@ export default async function TripPage({ params, searchParams }: { params: Promi
   return (
     <div className="mx-auto grid max-w-[880px] gap-6">
       <div><Link href="/travel" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Travel</Link></div>
-      {isNew && <p role="status" className="rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Trip saved. Your packing list is ready below.</p>}
+      {isNew && <p role="status" className="rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2">Trip saved. Your packing list is ready below.</p>}
       <PageHeader title={trip.title} sub={sub} />
 
       <Card className="grid gap-2">

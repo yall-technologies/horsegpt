@@ -45,8 +45,8 @@ export default async function JobPage({ params, searchParams }: { params: Promis
       <div>{back}</div>
       {done && job.mine && DONE[done] && (done === "failed"
         ? <p role="alert" className="error-box">{DONE[done]}</p>
-        : <p role="status" className="rounded-[14px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 text-ok">{DONE[done]}</p>)}
-      {posted && job.mine && <p role="status" className="rounded-[14px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 text-ok">Your job is posted. When someone answers, it shows up in your messages.</p>}
+        : <p role="status" className="rounded-[14px] border border-ok-line bg-ok-soft px-4 py-3 text-ok">{DONE[done]}</p>)}
+      {posted && job.mine && <p role="status" className="rounded-[14px] border border-ok-line bg-ok-soft px-4 py-3 text-ok">Your job is posted. When someone answers, it shows up in your messages.</p>}
       <div>
         <p className="mb-2 flex flex-wrap items-center gap-2">
           <Badge tone="teal">{JOB_KIND_LABEL[job.kind] ?? "Job"}</Badge>

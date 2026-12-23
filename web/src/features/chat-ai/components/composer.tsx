@@ -1,16 +1,13 @@
 "use client";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
-import { useDismiss } from "@core/ui/use-dismiss";
 import { useT } from "@core/i18n/client";
 import { isVideoFile } from "@core/switches/switches-core";
 import { heicToJpeg } from "@features/uploads-documents";
-
-import type { PresetLabels } from "@core/ai/model-route";
+import { AttachMenu } from "./attach-menu";
 
 const BARE_220 = 220;
-export type ModelChoice = "fast" | "deep";
 
 // Browser dictation (Chrome, Edge, Safari). Not every browser has it; the mic button hides when missing.
 type Recognition = {
@@ -27,18 +24,17 @@ function recognitionCtor(): RecognitionCtor | null {
 }
 const noop = () => () => {};
 
-// Files the + button takes: photos (HEIC from iPhones too), PDFs, videos, spreadsheets.
-const ACCEPT = "image/*,.heic,.heif,application/pdf,video/*,.mov,.mp4,.csv,.xlsx,.xls";
-const ACCEPT_NO_VIDEO = "image/*,.heic,.heif,application/pdf,.csv,.xlsx,.xls";
 
 // Admin switches (horsegpt.feature_switches): off = the button is not shown at all.
 export type ComposerSwitches = { voice: boolean; camera: boolean; video: boolean };
 const ALL_ON: ComposerSwitches = { voice: true, camera: true, video: true };
 const MAX_FILES = 6;
 
-export function Composer({ value, onChange, onSend, onStop, busy, model, onModel, labels, autoFocus, big, files = [], onFiles, placeholder, openAttach, switches = ALL_ON, disabledNote, maxChars }: {
+export function Composer({ value, onChange, onSend, onStop, busy, autoFocus, onVoice, files = [], onFiles, placeholder, openAttach, switches = ALL_ON, disabledNote, maxChars }: {
   value: string; onChange: (v: string) => void; onSend: () => void; onStop: () => void; busy: boolean;
-  model: ModelChoice; onModel: (m: ModelChoice) => void; labels: PresetLabels; autoFocus?: boolean; big?: boolean;
+  autoFocus?: boolean;
+  /** Opens hands-free voice mode (from the + menu). */
+  onVoice?: () => void;
   files?: File[]; onFiles?: (files: File[]) => void; placeholder?: string; openAttach?: boolean;
   /** Longest question: admin setting chat_question_max_chars (the server checks it again). */
   maxChars: number;
@@ -102,7 +98,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
         onDragOver={onFiles ? (e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } } : undefined}
         onDragLeave={() => setDragging(false)}
         onDrop={onFiles ? (e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); } : undefined}
-        className={cx("rounded-[28px] border bg-card shadow-[var(--shadow-composer)] focus-within:border-line-strong", dragging ? "border-teal border-dashed" : "border-line")}
+        className={cx("rounded-[28px] border bg-soft focus-within:border-line-strong", dragging ? "border-dashed border-teal" : "border-transparent")}
       >
         {files.length > 0 && (
           <ul aria-label={t("chat.filesToSend")} className="flex flex-wrap gap-2 px-3 pt-3">
@@ -118,41 +114,36 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
             ))}
           </ul>
         )}
-        <label htmlFor="question" className="sr-only">{t("chat.yourQuestion")}</label>
-        <textarea
-          id="question" ref={area} value={value} rows={big ? 2 : 1} maxLength={maxChars}
-          onChange={(e) => onChange(e.target.value)}
-          onKeyDown={(e) => {
-            // Enter sends on a keyboard; on phones Enter makes a new line and the send button sends.
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) {
-              e.preventDefault();
-              if (canSend) onSend();
-            }
-          }}
-          placeholder={placeholder ?? (files.length ? t("chat.placeholderFiles") : t("chat.placeholder"))}
-          className={cx("block w-full resize-none bg-transparent px-[18px] pb-1.5 pt-4 text-[16.5px] leading-[1.5] outline-none placeholder:text-muted",
-            big ? "min-h-[76px]" : "min-h-[58px]")}
-        />
-        <div className="flex items-center gap-1 px-2.5 pb-2.5 pt-1.5">
-          {onFiles ? <AttachMenu onPick={addFiles} startOpen={openAttach} camera={switches.camera} video={switches.video} /> : null}
-          <ModelPicker model={model} onModel={onModel} labels={labels} />
-          <span className="flex-1" />
+        <div className="flex items-end gap-0.5 p-1.5">
+          {onFiles ? <AttachMenu onPick={addFiles} startOpen={openAttach} camera={switches.camera} video={switches.video} onVoice={switches.voice ? onVoice : undefined} /> : null}
+          <label htmlFor="question" className="sr-only">{t("chat.yourQuestion")}</label>
+          <textarea
+            id="question" ref={area} value={value} rows={1} maxLength={maxChars}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter sends on a keyboard; on phones Enter makes a new line and the send button sends.
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia("(pointer: fine)").matches) {
+                e.preventDefault();
+                if (canSend) onSend();
+              }
+            }}
+            placeholder={placeholder ?? (files.length ? t("chat.placeholderFiles") : t("chat.placeholder"))}
+            className="block min-h-11 min-w-0 flex-1 resize-none bg-transparent px-1.5 py-2.5 text-[17px] leading-[1.4] outline-none placeholder:text-muted"
+          />
           {canDictate && switches.voice && (
             <button type="button" onClick={toggleMic} aria-pressed={listening}
               aria-label={listening ? t("chat.stopListening") : t("chat.talk")}
-              className={cx("grid h-12 w-12 place-items-center rounded-full md:h-11 md:w-11",
-                listening ? "bg-error-soft text-error" : "text-muted hover:bg-soft")}>
+              className={cx("grid h-11 w-11 shrink-0 place-items-center rounded-full", listening ? "bg-error-soft text-error" : "text-ink hover:bg-line")}>
               <Icon name="mic" size={22} />
             </button>
           )}
           {busy ? (
-            <button type="button" onClick={onStop} aria-label={t("chat.stop")}
-              className="grid h-[52px] w-[52px] place-items-center rounded-full bg-ink text-white md:h-11 md:w-11">
+            <button type="button" onClick={onStop} aria-label={t("chat.stop")} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-white">
               <Icon name="stop" size={18} />
             </button>
           ) : (
             <button type="submit" aria-label={t("chat.send")} aria-disabled={!canSend || undefined}
-              className="grid h-[52px] w-[52px] place-items-center rounded-full bg-teal text-white hover:bg-teal-dark aria-disabled:cursor-not-allowed md:h-11 md:w-11">
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-teal text-white hover:bg-teal-dark aria-disabled:cursor-not-allowed">
               <Icon name="send" size={22} />
             </button>
           )}
@@ -163,81 +154,6 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
         {disabledNote && <p role="status" data-testid="composer-paused" className="mt-2 text-center text-[14px] font-semibold text-ink">{disabledNote}</p>}
         {note && <p id="composer-note" className="mt-2 text-center text-[14px] text-muted">{note}</p>}
       </div>
-    </div>
-  );
-}
-
-// The + button: "Photos and files" opens the file picker (several at once); "Take a photo" opens the
-// camera on phones. Laptops can also drop files on the message box.
-function AttachMenu({ onPick, startOpen, camera, video }: { onPick: (files: FileList | null) => void; startOpen?: boolean; camera: boolean; video: boolean }) {
-  const [open, setOpen] = useState(Boolean(startOpen));
-  const box = useRef<HTMLDivElement>(null);
-  const pick = useRef<HTMLInputElement>(null);
-  const cam = useRef<HTMLInputElement>(null);
-  const t = useT();
-  const close = useCallback(() => setOpen(false), []);
-  useDismiss(box, open, close);
-  const item = (icon: "photo" | "camera", label: string, sub: string, input: "pick" | "cam") => (
-    <button type="button" role="menuitem" onClick={() => { setOpen(false); (input === "cam" ? cam : pick).current?.click(); }}
-      className="flex min-h-14 w-full items-center gap-3 rounded-[10px] px-3 py-2 text-left hover:bg-soft">
-      <Icon name={icon} size={22} className="text-teal-dark" />
-      <span><span className="block text-[15.5px] font-semibold">{label}</span><span className="block text-[13.5px] text-muted">{sub}</span></span>
-    </button>
-  );
-  return (
-    <div ref={box} className="relative">
-      <button type="button" aria-label={t(video ? "chat.addFiles" : "chat.addFilesNoVideo")} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}
-        className="grid h-12 w-12 place-items-center rounded-full text-ink hover:bg-soft md:h-11 md:w-11">
-        <Icon name="plus" size={22} />
-      </button>
-      <input ref={pick} type="file" multiple accept={video ? ACCEPT : ACCEPT_NO_VIDEO} className="sr-only" tabIndex={-1} aria-hidden="true" data-testid="attach-files"
-        onChange={(e) => { onPick(e.target.files); e.target.value = ""; }} />
-      {camera && <input ref={cam} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true"
-        onChange={(e) => { onPick(e.target.files); e.target.value = ""; }} />}
-      {open && (
-        <div role="menu" aria-label={t("chat.addFilesMenu")}
-          className="absolute bottom-full left-0 z-30 mb-2 w-72 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
-          {item("photo", t("chat.photosFiles"), t(video ? "chat.photosFilesSub" : "chat.photosFilesSubNoVideo"), "pick")}
-          {camera && item("camera", t("chat.takePhoto"), t("chat.takePhotoSub"), "cam")}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ModelPicker({ model, onModel, labels }: { model: ModelChoice; onModel: (m: ModelChoice) => void; labels: PresetLabels }) {
-  const deepAvailable = labels.deep !== null;
-  const name = (m: ModelChoice) => labels[m] ?? labels.fast ?? "HorseGPT";
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => setOpen(false), []);
-  useDismiss(box, open, close);
-  const t = useT();
-  const option = (m: ModelChoice, sub: string, disabled = false) => (
-    <button type="button" role="menuitemradio" aria-checked={model === m} aria-disabled={disabled || undefined}
-      onClick={() => { if (!disabled) { onModel(m); setOpen(false); } }}
-      className={cx("flex w-full items-start gap-3 rounded-[10px] px-3 py-2.5 text-left", disabled ? "cursor-not-allowed" : "hover:bg-soft")}>
-      <span className="min-w-0 flex-1">
-        <span className={cx("block text-[15px] font-semibold", disabled && "text-muted")}>{name(m)}</span>
-        <span className="block text-[13.5px] text-muted">{sub}</span>
-      </span>
-      {model === m && <Icon name="check" className="mt-0.5 text-teal" />}
-    </button>
-  );
-  return (
-    <div ref={box} className="relative">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open}
-        aria-label={t("chat.changeModel", { model: name(model) })}
-        className="inline-flex h-12 items-center gap-1.5 rounded-full px-2.5 text-[15px] font-semibold text-ink hover:bg-soft md:h-11">
-        {name(model)}<Icon name="chevronDown" size={16} className="text-muted" />
-      </button>
-      {open && (
-        <div role="menu" aria-label={t("chat.model")}
-          className="absolute bottom-full left-0 z-30 mb-2 w-72 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
-          {option("fast", t("chat.fastSub"))}
-          {option("deep", deepAvailable ? t("chat.deepSub") : t("chat.deepOff"), !deepAvailable)}
-        </div>
-      )}
     </div>
   );
 }

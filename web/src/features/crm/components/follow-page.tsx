@@ -6,8 +6,8 @@ export async function FollowPage() {
   const choices = await loadFollowChoices();
   return (
     <div className="mx-auto grid max-w-[680px] gap-4">
-      <PageHeader title="Follow and subscribe" sub="Follow equals subscribe only after you confirm. Team sharing is disclosed. Texts need a second yes." />
-      {choices.length === 0 ? <EmptyState title="No pages to follow yet" body="Public HorsePages show here so you can follow a person, barn, or horse." /> : (
+      <PageHeader title="Follow a page" />
+      {choices.length === 0 ? <EmptyState title="No pages to follow yet" body="Public pages for people, barns and horses show here." /> : (
         <form action={followEntity} className="grid gap-3">
           <label htmlFor="target_uuid">Page</label>
           <select id="target_uuid" name="target_uuid" required className="input min-h-12">
@@ -20,24 +20,24 @@ export async function FollowPage() {
             <option value="business">Business or farm</option>
             <option value="horse">Horse or animal</option>
           </select>
-          <label htmlFor="owner_crm_id">Owner page for horse follows</label>
+          <label htmlFor="owner_crm_id">Whose horse is it?</label>
           <select id="owner_crm_id" name="owner_crm_id" className="input min-h-12">
             <option value="">Same as the page</option>
             {choices.filter((c) => c.owner_id).map((c) => <option key={`o-${c.id}`} value={c.owner_id ?? ""}>{c.title}</option>)}
           </select>
           <label className="flex min-h-12 items-start gap-2">
             <input type="checkbox" name="subscribe" value="1" />
-            <span>Follow and subscribe. Your contact stays hidden until consent is logged. Team members who share this CRM are listed on the page.</span>
+            <span>Also share my contact details with this page and its team. Leave this off and they stay hidden.</span>
           </label>
           <label className="flex min-h-12 items-start gap-2">
             <input type="checkbox" name="sms_tx" value="1" />
-            <span>Yes, send me texts from this page. This is a separate TCPA opt-in.</span>
+            <span>Yes, send me texts from this page.</span>
           </label>
           <label className="flex min-h-12 items-start gap-2">
             <input type="checkbox" name="email_ok" value="1" />
             <span>Yes, send me email from this page.</span>
           </label>
-          <Button type="submit" variant="primary">Save follow</Button>
+          <Button type="submit" variant="primary">Follow</Button>
         </form>
       )}
     </div>

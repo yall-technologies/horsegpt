@@ -34,7 +34,7 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
 export function Note({ r, className }: { r: { ok: boolean; message: string } | null; className?: string }) {
   return (
     <p role="status" aria-live="polite" className={cx(!r && "sr-only", r && "flex items-start gap-2 rounded-[12px] border px-3 py-2",
-      r && (r.ok ? "border-[#B9D8BF] bg-ok-soft" : "border-[#E7B8B1] bg-error-soft"), className)}>
+      r && (r.ok ? "border-ok-line bg-ok-soft" : "border-error-line bg-error-soft"), className)}>
       {r && <Icon name={r.ok ? "check" : "alert"} className={cx("mt-0.5", r.ok ? "text-ok" : "text-error")} />}
       {r ? r.message : ""}
     </p>

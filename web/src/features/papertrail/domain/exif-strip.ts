@@ -34,7 +34,3 @@ export function stripExifGps(bytes: Uint8Array): { bytes: Uint8Array; stripped: 
   }
   return { bytes: Uint8Array.from(out), stripped };
 }
-
-export function webpThumbPath(sourcePath: string): string {
-  return sourcePath.replace(/\.[^.]+$/, "") + ".thumb.webp";
-}

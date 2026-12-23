@@ -10,8 +10,8 @@ const hmWords = (t: string) => { const [h = 0, m] = t.split(":").map(Number); re
 export function MissedAlert({ missed, link = true }: { missed: Missed[]; link?: boolean }) {
   if (missed.length === 0) return null;
   return (
-    <section role="alert" aria-label="Missed rounds" className="grid gap-1 rounded-[16px] border-[1.5px] border-[#D9A5A0] bg-[#FBEDEC] p-4">
-      <h2 className="flex items-center gap-2 text-[18px] text-[#92261A]"><Icon name="alert" size={20} />{missed.length === 1 ? "A round was missed" : `${missed.length} rounds were missed`}</h2>
+    <section role="alert" aria-label="Missed rounds" className="grid gap-1 rounded-[16px] border-[1.5px] border-error-line bg-error-soft p-4">
+      <h2 className="flex items-center gap-2 text-[18px] text-error"><Icon name="alert" size={20} />{missed.length === 1 ? "A round was missed" : `${missed.length} rounds were missed`}</h2>
       <ul className="grid gap-0.5">
         {missed.map((m) => (
           <li key={m.id}>{link ? <Link href="/barn/checklists">{m.name}</Link> : m.name}: due by {hmWords(m.due)}, {m.left} of {m.total} still to do</li>

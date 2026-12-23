@@ -31,7 +31,7 @@ function getSpeechCtor(): SpeechRecognitionCtor | null {
 export function VoiceLog() {
   const [recording, setRecording] = useState(false);
   const [transcript, setTranscript] = useState("");
-  const [status, setStatus] = useState("Dictate or type a barn note to save.");
+  const [status, setStatus] = useState("");
   const recRef = useRef<SpeechRecognitionLike | null>(null);
   const transcriptRef = useRef("");
   useEffect(() => {
@@ -77,7 +77,7 @@ export function VoiceLog() {
     }
     const Ctor = getSpeechCtor();
     if (!Ctor) {
-      setStatus("Live speech dictation is unavailable in this browser. Type your barn note below.");
+      setStatus("This browser can't listen. Type your note instead.");
       return;
     }
     try {
@@ -98,8 +98,8 @@ export function VoiceLog() {
         recRef.current = null;
         setStatus(
           ev.error === "not-allowed"
-            ? "Microphone access denied. Type your barn note below."
-            : "Dictation interrupted. Review or type your barn note below.",
+            ? "The microphone is off for this site. Type your note instead."
+            : "It stopped listening. Check your note, or type it.",
         );
       };
       rec.onend = () => {
@@ -112,7 +112,7 @@ export function VoiceLog() {
       setStatus("Listening");
     } catch {
       stopDictation();
-      setStatus("Could not start dictation. Type your barn note below.");
+      setStatus("It couldn't start listening. Type your note instead.");
     }
   }
 
@@ -128,25 +128,25 @@ export function VoiceLog() {
   return (
     <Card>
       <div className="grid gap-2">
-        <p>Quick Log by voice</p>
+        <h2 className="text-[18px]">Barn note</h2>
         <label className="grid gap-1">
-          Barn note
+          <span className="sr-only">Barn note</span>
           <textarea
             className="input min-h-20"
             value={transcript}
             onChange={(e) => setTranscript(e.target.value)}
-            placeholder="Dictate or type your barn note"
+            placeholder="Speak or type a note"
           />
         </label>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="primary" onClick={() => void toggle()}>
-            {recording ? "Stop and save" : "Start dictation"}
+            {recording ? "Stop and save" : "Speak"}
           </Button>
           <Button type="button" onClick={() => void saveTyped()}>
             Save note
           </Button>
         </div>
-        <p role="status">{status}</p>
+        {status ? <p role="status" className="text-[15px] text-muted">{status}</p> : null}
       </div>
     </Card>
   );

@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { KeyboardFit } from "@core/ui/keyboard-fit";
-import localFont from "next/font/local";
 import "./globals.css";
 import { OfflineBanner } from "@features/app-shell";
 import { ServiceWorkerRegister } from "@features/app-shell";
@@ -10,9 +9,6 @@ import { LangProvider } from "@core/i18n/client";
 import { makeT } from "@core/i18n";
 import { getLang, getLook } from "@core/i18n/server";
 import { DomTranslate } from "@features/app-shell";
-
-// Inter, served from our own files (no outside font request at build or page load).
-const inter = localFont({ src: "./fonts/inter.woff2", weight: "400 700", variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "HorseGPT", template: "%s · HorseGPT" },
@@ -24,7 +20,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 export const viewport: Viewport = {
-  themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#111716" }, { color: "#FFFFFF" }],
+  themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#000000" }, { color: "#F6F5F2" }],
   width: "device-width", initialScale: 1, interactiveWidget: "resizes-content",
 };
 
@@ -35,7 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const [lang, look] = await Promise.all([getLang(), getLook()]);
   const t = makeT(lang);
   return (
-    <html lang={lang} data-look={look} className={inter.variable} suppressHydrationWarning>
+    <html lang={lang} data-look={look} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
       </head>

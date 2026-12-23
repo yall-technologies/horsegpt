@@ -80,7 +80,7 @@ export function CogginsScan({ horses, horseId }: { horses: { id: string; name: s
         <Button variant="primary" icon="camera" disabled={Boolean(busy)} aria-busy={Boolean(busy)} onClick={() => input.current?.click()}>{busy ?? "Scan Coggins (photo or PDF)"}</Button>
         {!form && <Button variant="secondary" onClick={typeIt}>Type it instead</Button>}
       </div>
-      {note && <p role="status" className={cx("flex items-start gap-2 rounded-[12px] border px-3 py-3 text-[16px] font-semibold", note.ok ? "border-[#B9D8BF] bg-ok-soft" : "border-gold-line bg-gold-soft")}>
+      {note && <p role="status" className={cx("flex items-start gap-2 rounded-[12px] border px-3 py-3 text-[16px] font-semibold", note.ok ? "border-ok-line bg-ok-soft" : "border-gold-line bg-gold-soft")}>
         <Icon name={note.ok ? "check" : "alert"} className="mt-0.5 shrink-0" />{note.text}</p>}
       {form && (
         <form action={save} className="grid gap-3 rounded-[16px] border border-line bg-card p-4" aria-label="Check the Coggins and save">
@@ -100,7 +100,7 @@ export function CogginsScan({ horses, horseId }: { horses: { id: string; name: s
             <div className="field"><label htmlFor="cg-lab">Lab</label><input id="cg-lab" name="lab" className="input min-h-12" value={form.lab} onChange={set("lab")} /></div>
           </div>
           <Button type="submit" variant="primary" disabled={saving} aria-busy={saving}>{saving ? "Saving…" : "Save Coggins"}</Button>
-          {saved && <p role="status" className={cx("rounded-[12px] border px-3 py-3 text-[16px] font-semibold", saved.ok ? "border-[#B9D8BF] bg-ok-soft" : "border-[#E7B8B1] bg-error-soft")}>{saved.message}</p>}
+          {saved && <p role="status" className={cx("rounded-[12px] border px-3 py-3 text-[16px] font-semibold", saved.ok ? "border-ok-line bg-ok-soft" : "border-error-line bg-error-soft")}>{saved.message}</p>}
         </form>
       )}
     </div>

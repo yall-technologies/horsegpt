@@ -1,19 +1,21 @@
 @import "tailwindcss";
 
-/* HorseGPT "Quiet Barn" look (design-reset direction 1). Light by default; dark below.
-   White page, cream sidebar, one teal accent for the main action and links, gold rope logo.
-   Contrast: ink on white 16.7:1, muted on white 7.7:1, muted on cream 7.0:1, teal on white 6.1:1,
-   white on teal 6.1:1, teal-dark on soft 7.8:1, gold-ink on #FCF3DA 5.8:1, ink on gold 10:1. */
+/* HorseGPT look. Light by default; dark below. A soft canvas with white groups on it, no outlines around
+   groups, hairlines between rows, the phone's own font, and one teal accent for the main action.
+   Contrast: ink on canvas 15.4:1, muted on canvas 6.1:1, muted on white 6.6:1, teal on white 6.1:1,
+   teal on canvas 5.6:1, gold-ink on #FCF3DA 5.8:1, ink on gold 10:1. */
 @theme {
-  --color-main: #FFFFFF;
-  --color-side: #F8F4EA;
+  --color-main: #F6F5F2;
+  --color-side: #F6F5F2;
   --color-card: #FFFFFF;
-  --color-soft: #F3EEE2;
+  --color-soft: #EEECE6;
   --color-line: #E6E1D5;
+  /* A group inside a group. */
+  --color-inset: #F6F5F2;
   /* Edges of things you type in or tap (inputs, secondary buttons): 3.5:1 on white, WCAG 1.4.11. --color-line is for separators only. */
   --color-control-line: #8C8270;
   --color-ink: #14201F;
-  --color-muted: #45504E;
+  --color-muted: #525C5A;
   --color-teal: #0B6E66;
   --color-teal-ink: #095751;
   --color-teal-dark: #08524C;
@@ -37,21 +39,23 @@
   --color-info-soft: #EEF1F8;
   --color-info-line: #D5DBEC;
   /* Older names, kept so pages not yet rebuilt still read well. */
-  --color-cream: #F8F4EA;
+  --color-cream: #F6F5F2;
   --color-paper: #FFFFFF;
-  --color-sand: #F3EEE2;
+  --color-sand: #EEECE6;
 
-  --font-sans: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-heading: var(--font-sans);
   --font-body: var(--font-sans);
 
-  --radius-btn: 12px;
+  --radius-btn: 999px;
+  --radius-field: 12px;
   --radius-card: 16px;
   --radius-composer: 28px;
   --radius-bubble: 22px;
 
   --shadow-composer: 0 1px 2px rgba(20, 32, 31, .06), 0 6px 20px rgba(20, 32, 31, .06);
   --shadow-pop: 0 4px 12px rgba(20, 32, 31, .10), 0 12px 32px rgba(20, 32, 31, .10);
+  --shadow-float: 0 1px 2px rgba(20, 32, 31, .08), 0 8px 28px rgba(20, 32, 31, .12);
 }
 
 @layer base {
@@ -61,15 +65,15 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 1rem;
-    line-height: 1.55;
+    line-height: 1.45;
     -webkit-font-smoothing: antialiased;
     -webkit-text-size-adjust: 100%;
   }
   h1, h2, h3 { font-family: var(--font-heading); line-height: 1.2; color: var(--color-ink); font-weight: 700; }
-  h1 { font-size: 1.5625rem; letter-spacing: -.02em; }
+  h1 { font-size: 1.75rem; letter-spacing: -.022em; }
   h2 { font-size: 1.1875rem; letter-spacing: -.01em; }
   h3 { font-size: 1.0625rem; font-weight: 600; }
-  @media (min-width: 768px) { h1 { font-size: 1.875rem; } }
+  @media (min-width: 768px) { h1 { font-size: 2rem; } }
   .num, table { font-variant-numeric: tabular-nums; }
   /* Links are teal AND underlined, so they never rely on color alone (axe: link-in-text-block).
      Navigation, buttons and cards turn the underline off with no-underline. */
@@ -81,17 +85,18 @@
 }
 
 /* Dark look: chosen in Your profile (Light / Dark / Match my phone), set on <html data-look> before the
-   first paint. Contrast (all AA): ink on main 14.7:1, muted on soft 6.7:1, teal on soft 6.6:1,
+   first paint. True black, like the phone's own dark mode. Contrast (all AA): ink on main 18:1, muted on soft 6.2:1, teal on soft 7.4:1,
    dark text on teal 8.9:1, gold-ink on gold-soft 10.4:1, ink on gold 5.2:1, error on error-soft 7.4:1. */
 html[data-look="dark"] {
   color-scheme: dark;
-  --color-main: #111716;
-  --color-side: #161E1C;
-  --color-card: #1B2523;
-  --color-soft: #24302D;
-  --color-line: #36443F;
-  --color-ink: #ECE7DC;
-  --color-muted: #B5BEBA;
+  --color-main: #000000;
+  --color-side: #000000;
+  --color-card: #16181A;
+  --color-soft: #26292B;
+  --color-line: #2F3336;
+  --color-inset: #26292B;
+  --color-ink: #F1F1EF;
+  --color-muted: #A3AAAD;
   --color-teal: #72CBBF;
   --color-teal-ink: #72CBBF;
   --color-teal-dark: #8ADBD0;
@@ -107,29 +112,31 @@ html[data-look="dark"] {
   --color-ok-line: #2E5A3A;
   --color-error-line: #6A3A33;
   --color-dash: #6E7A76;
-  --color-line-strong: #4E5C57;
+  --color-line-strong: #4A5054;
   --color-teal-line: #2A5A54;
   --color-info: #B9C6EA;
   --color-info-soft: #1C2436;
   --color-info-line: #34405C;
-  --color-cream: #161E1C;
-  --color-paper: #1B2523;
-  --color-sand: #24302D;
+  --color-cream: #000000;
+  --color-paper: #16181A;
+  --color-sand: #26292B;
   /* "white" text sits on teal or ink buttons; in dark mode those turn light, so the text turns dark. */
   --color-white: #0E1413;
   --shadow-composer: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .35);
   --shadow-pop: 0 4px 12px rgba(0, 0, 0, .45), 0 12px 32px rgba(0, 0, 0, .45);
+  --shadow-float: 0 0 0 1px #2F3336, 0 8px 28px rgba(0, 0, 0, .5);
 }
 @media (prefers-color-scheme: dark) {
   html[data-look="system"] {
     color-scheme: dark;
-    --color-main: #111716;
-    --color-side: #161E1C;
-    --color-card: #1B2523;
-    --color-soft: #24302D;
-    --color-line: #36443F;
-    --color-ink: #ECE7DC;
-    --color-muted: #B5BEBA;
+    --color-main: #000000;
+    --color-side: #000000;
+    --color-card: #16181A;
+    --color-soft: #26292B;
+    --color-line: #2F3336;
+    --color-inset: #26292B;
+    --color-ink: #F1F1EF;
+    --color-muted: #A3AAAD;
     --color-teal: #72CBBF;
     --color-teal-ink: #72CBBF;
     --color-teal-dark: #8ADBD0;
@@ -145,18 +152,19 @@ html[data-look="dark"] {
     --color-ok-line: #2E5A3A;
     --color-error-line: #6A3A33;
     --color-dash: #6E7A76;
-    --color-line-strong: #4E5C57;
+    --color-line-strong: #4A5054;
     --color-teal-line: #2A5A54;
     --color-info: #B9C6EA;
     --color-info-soft: #1C2436;
     --color-info-line: #34405C;
-    --color-cream: #161E1C;
-    --color-paper: #1B2523;
-    --color-sand: #24302D;
+    --color-cream: #000000;
+    --color-paper: #16181A;
+    --color-sand: #26292B;
     /* "white" text sits on teal or ink buttons; in dark mode those turn light, so the text turns dark. */
     --color-white: #0E1413;
     --shadow-composer: 0 1px 2px rgba(0, 0, 0, .4), 0 6px 20px rgba(0, 0, 0, .35);
     --shadow-pop: 0 4px 12px rgba(0, 0, 0, .45), 0 12px 32px rgba(0, 0, 0, .45);
+    --shadow-float: 0 0 0 1px #2F3336, 0 8px 28px rgba(0, 0, 0, .5);
   }
 }
 /* Area colors are deep hues picked for a white page; lift them on a dark one. */
@@ -169,13 +177,13 @@ html[data-look="dark"] .text-\[var\(--ac\)\] { color: color-mix(in srgb, var(--a
 @layer components {
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-    min-height: 48px; min-width: 48px; padding: 0 1.25rem; border-radius: var(--radius-btn);
+    min-height: 44px; min-width: 44px; padding: 0 1.125rem; border-radius: var(--radius-btn);
     font-weight: 600; text-decoration: none; border: 1.5px solid transparent; white-space: nowrap;
   }
   .btn-primary { background: var(--color-teal); color: var(--color-white); }
   .btn-primary:hover { background: var(--color-teal-dark); color: var(--color-white); }
-  .btn-secondary { background: var(--color-card); color: var(--color-ink); border-color: var(--color-control-line); }
-  .btn-secondary:hover { background: var(--color-soft); color: var(--color-ink); }
+  .btn-secondary { background: var(--color-soft); color: var(--color-ink); }
+  .btn-secondary:hover { background: var(--color-line); color: var(--color-ink); }
   .btn-danger { background: var(--color-card); color: var(--color-error); border-color: var(--color-error); }
   .btn-danger:hover { background: var(--color-error-soft); color: var(--color-error); }
   .btn[disabled], .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
@@ -183,22 +191,28 @@ html[data-look="dark"] .text-\[var\(--ac\)\] { color: color-mix(in srgb, var(--a
   .field label, .label { font-weight: 600; font-size: 1rem; }
   .field .hint { color: var(--color-muted); font-size: .9375rem; }
   .input {
-    min-height: 48px; width: 100%; padding: .6rem 1rem; border-radius: var(--radius-btn);
-    border: 1.5px solid var(--color-control-line); background: var(--color-card); color: var(--color-ink);
+    min-height: 48px; width: 100%; padding: .6rem 1rem; border-radius: var(--radius-field);
+    border: 1px solid var(--color-control-line); background: var(--color-card); color: var(--color-ink);
+  }
+  select.input {
+    appearance: none; padding-right: 2.5rem; background-repeat: no-repeat; background-position: right .9rem center; background-size: 16px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23778280' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
   .input:focus-visible { border-color: var(--color-teal); outline-offset: 0; }
   .input[aria-invalid="true"] { border-color: var(--color-error); }
-  .panel { background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
-  .notice { border: 1px solid var(--color-gold-line); background: var(--color-gold-soft); padding: .75rem 1rem; border-radius: var(--radius-btn); }
-  .error-box { border: 1px solid var(--color-error-line); border-left: 5px solid var(--color-error); background: var(--color-error-soft); color: var(--color-ink); padding: .75rem 1rem; border-radius: var(--radius-btn); }
+  .panel { background: var(--color-card); border-radius: var(--radius-card); }
+  .notice { border: 1px solid var(--color-gold-line); background: var(--color-gold-soft); padding: .75rem 1rem; border-radius: var(--radius-field); }
+  .error-box { border: 1px solid var(--color-error-line); border-left: 5px solid var(--color-error); background: var(--color-error-soft); color: var(--color-ink); padding: .75rem 1rem; border-radius: var(--radius-field); }
   .tag { display: inline-block; padding: .1rem .6rem; border-radius: 999px; font-size: .8125rem; font-weight: 600; border: 1px solid var(--color-line); background: var(--color-soft); }
   .skip-link { position: absolute; left: .5rem; top: -5rem; z-index: 60; }
   .skip-link:focus { top: .5rem; }
   .long-text { overflow-wrap: anywhere; }
 }
 
-@layer utilities {
-}
+/* One rule for every group on every screen: a group is white on the canvas with no outline, and a group inside a
+   group is a quiet tint, never a second outlined box. Outside a layer so it wins over the per-page border classes. */
+.border-line.bg-card.border { border-color: transparent; }
+.border-line.bg-card.border .border-line.bg-card.border { background-color: var(--color-inset); }
 
 /* Answer text rendered from Markdown (chat). */
 .prose-answer { font-size: 1.03125rem; line-height: 1.6; overflow-wrap: anywhere; }
@@ -237,8 +251,15 @@ input[type="file"]::file-selector-button:hover { background: var(--color-soft); 
 /* Inline links in small print: at least 44px of tap height without changing line spacing. */
 .tap-link { display: inline-block; padding-block: .8rem; margin-block: -.8rem; }
 
+/* The menu slides in from the edge; sheets rise. */
+.hg-slide-in { animation: hg-slide-in .22s ease-out; }
+@keyframes hg-slide-in { from { transform: translateX(-100%); } }
+.hg-rise { animation: hg-rise .24s ease-out; }
+@keyframes hg-rise { from { transform: translateY(40px); opacity: 0; } }
+
 /* Phone keyboard open (components/ui/keyboard-fit.tsx sets html[data-kb] and the --vv-* sizes):
    an open sheet or dialog sits exactly in the part of the screen the keys don't cover, title on top. */
+html[data-kb] .hg-tab-bar { display: none; }
 html[data-kb] dialog[open] {
   position: fixed; top: var(--vv-top, 0px) !important; bottom: auto !important;
   margin-top: 0 !important; margin-bottom: 0 !important;

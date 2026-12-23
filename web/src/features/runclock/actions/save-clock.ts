@@ -15,14 +15,14 @@ export async function saveClockAction(_: ClockResult | null, form: FormData): Pr
   const split = splitRaw ? Number(splitRaw) : 0;
   const horse = String(form.get("horseUuid") ?? "").trim() || null;
   if (!Number.isInteger(practice) || practice <= 0) {
-    return { ok: false, message: "Enter a whole practice time in milliseconds." };
+    return { ok: false, message: "Enter the run time in seconds, like 17.342." };
   }
   if (splitRaw && (!Number.isInteger(split) || split <= 0)) {
-    return { ok: false, message: "Split time must be a positive whole number in milliseconds." };
+    return { ok: false, message: "Enter the first barrel time in seconds, like 6.120." };
   }
   if (horse) {
     if (!UUID_RE.test(horse) || horse.toLowerCase() === me.userId.toLowerCase()) {
-      return { ok: false, message: "Use a valid horse UUID." };
+      return { ok: false, message: "Pick one of your horses." };
     }
     const horses = await listHorses();
     if (horses.failed || !horses.rows.some((h) => h.id === horse)) {

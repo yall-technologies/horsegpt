@@ -19,7 +19,7 @@ export default async function FirstAidTopicPage({ params }: { params: Promise<{ 
       <p className="mt-1"><Link href="/health/first-aid">All first aid guides</Link></p>
       <PageHeader title={t.title} sub={t.short} />
       <div className="grid max-w-3xl gap-6">
-        {t.first && <p role="note" className="rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4 text-[19px] font-semibold md:p-5">{t.first}</p>}
+        {t.first && <p role="note" className="rounded-[16px] border border-error-line bg-error-soft p-4 text-[19px] font-semibold md:p-5">{t.first}</p>}
         <section aria-labelledby="fa-do">
           <h2 id="fa-do" className="mb-2 text-[19px]">Do now</h2>
           <ol className="grid list-decimal gap-2 pl-5">{t.doNow.map((x) => <li key={x}>{x}</li>)}</ol>
@@ -28,7 +28,7 @@ export default async function FirstAidTopicPage({ params }: { params: Promise<{ 
           <h2 id="fa-dont" className="mb-2 text-[19px]">Don&apos;t</h2>
           <ul className="grid list-disc gap-1.5 pl-5">{t.dont.map((x) => <li key={x}>{x}</li>)}</ul>
         </section>
-        <section aria-labelledby="fa-call" className="rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4 md:p-5">
+        <section aria-labelledby="fa-call" className="rounded-[16px] border border-error-line bg-error-soft p-4 md:p-5">
           <h2 id="fa-call" className="mb-2 flex items-center gap-2 text-[19px]"><Icon name="alert" className="text-error" />Call your vet now if</h2>
           <ul className="grid list-disc gap-1.5 pl-5">{t.callVet.map((x) => <li key={x}>{x}</li>)}</ul>
         </section>

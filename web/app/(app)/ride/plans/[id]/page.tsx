@@ -36,7 +36,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
     <>
       <PageHeader title={plan.title}
         sub={[horse ? callName(horse) : null, `${plan.weeks} weeks, ${longDate(first)} to ${longDate(end)}`, `${minutesWords(total)} a week`].filter(Boolean).join(" · ")} />
-      {sp.made && <p role="status" className="mb-4 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2"><span className="font-semibold">Saved. </span>Your plan is ready. Put it on your calendar, then log each session as you do it.</p>}
+      {sp.made && <p role="status" className="mb-4 rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2"><span className="font-semibold">Saved. </span>Your plan is ready. Put it on your calendar, then log each session as you do it.</p>}
       {plan.goal && <p className="mb-4"><span className="font-semibold">Goal: </span>{plan.goal}</p>}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section aria-labelledby="week-h" className="grid content-start gap-3">

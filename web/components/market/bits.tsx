@@ -7,20 +7,20 @@ import { SaveButton } from "./save-button";
 
 // Small pieces shared by the marketplace screens.
 
-export function MarketNav({ current }: { current: "browse" | "saved" | "mine" | "new" }) {
+export function MarketNav({ current }: { current: "browse" | "saved" | "mine" | "desk" }) {
   return (
     <Tabs label="Marketplace" current={current} items={[
       { key: "browse", label: "Browse", href: "/market" },
       { key: "saved", label: "Saved", href: "/market/saved" },
       { key: "mine", label: "My ads", href: "/market/mine" },
-      { key: "new", label: "Post an ad", href: "/market/new" },
+      { key: "desk", label: "Selling desk", href: "/market/desk" },
     ]} />
   );
 }
 
 export function Failed({ what, href }: { what: string; href: string }) {
   return (
-    <div role="alert" className="grid gap-2 rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4 md:p-5">
+    <div role="alert" className="grid gap-2 rounded-[16px] border border-error-line bg-error-soft p-4 md:p-5">
       <p className="flex items-center gap-2 font-semibold"><Icon name="alert" className="text-error" />We couldn&rsquo;t load {what}.</p>
       <p>It may be a weak signal or a problem on our side. Nothing you saved was lost.</p>
       <Link href={href} className="inline-flex min-h-12 items-center gap-2 justify-self-start font-semibold"><Icon name="retry" size={18} />Try again</Link>
@@ -51,25 +51,23 @@ export function ListingCard({ c, compact }: { c: CardData; compact?: boolean }) 
   const facts = factsLine(c);
   const place = placeLine(c);
   return (
-    <article className="relative flex h-full flex-col overflow-hidden rounded-[16px] border border-line bg-card">
+    <article className="relative flex h-full flex-col overflow-hidden rounded-[16px] bg-card">
       <PhotoBox url={c.photo_url} alt={c.title} className={compact ? "aspect-[16/10]" : "aspect-[4/3]"} sizes={compact ? "250px" : undefined} />
       {c.featured && <span className="absolute left-3 top-3"><Badge tone="gold">Featured</Badge></span>}
       <div className="absolute right-2 top-2 z-10"><SaveButton id={c.id} saved={c.saved} title={c.title} floating /></div>
       <div className="grid flex-1 content-start gap-1 p-3.5 md:p-4">
-        <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">{KIND_LABEL[c.kind] ?? "Ad"}</p>
-        <h3 className="text-[17px] leading-snug long-text">
+        <p className="order-first text-[17px] font-bold num">{priceLabel(c.price_cents, c.price_mode, c.kind)}</p>
+        <h3 className="text-[15px] font-normal leading-snug long-text">
           <Link href={`/market/${c.id}`} className="text-ink no-underline after:absolute after:inset-0 after:content-[''] hover:underline">{c.title}</Link>
         </h3>
-        <p className="text-[17px] font-bold num">{priceLabel(c.price_cents, c.price_mode, c.kind)}</p>
-        {facts && <p className="text-[15px] text-muted">{facts}</p>}
-        {place && <p className="flex items-center gap-1 text-[15px] text-muted"><Icon name="pin" size={16} />{place}</p>}
+        <p className="text-[13px] text-muted">{[KIND_LABEL[c.kind] ?? "Ad", facts, place].filter(Boolean).join(" · ")}</p>
       </div>
     </article>
   );
 }
 
 export function CardGrid({ children, label }: { children: ReactNode; label: string }) {
-  return <ul aria-label={label} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{children}</ul>;
+  return <ul aria-label={label} className="grid grid-cols-2 gap-3 xl:grid-cols-3">{children}</ul>;
 }
 
 export function Stars({ rating, size = 18 }: { rating: number; size?: number }) {
@@ -88,7 +86,7 @@ export function Stars({ rating, size = 18 }: { rating: number; size?: number }) 
 export function Notice({ children, tone = "ok" }: { children: ReactNode; tone?: "ok" | "gold" }) {
   return (
     <p role="status" className={cx("flex items-start gap-2 rounded-[12px] border px-3 py-2.5 font-semibold",
-      tone === "ok" ? "border-[#B9D8BF] bg-ok-soft" : "border-gold-line bg-gold-soft")}>
+      tone === "ok" ? "border-ok-line bg-ok-soft" : "border-gold-line bg-gold-soft")}>
       <Icon name="check" className={cx("mt-0.5 shrink-0", tone === "ok" ? "text-ok" : "text-gold-ink")} />{children}
     </p>
   );

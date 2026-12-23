@@ -53,16 +53,16 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="mx-auto grid max-w-[1180px] gap-1">
-      <PageHeader title="Marketplace" sub="Horses, leases, tack, trailers and property from members."
-        action={<span className="hidden md:block"><ButtonLink href="/market/new" variant="primary" icon="plus">Post an ad</ButtonLink></span>} />
+      <PageHeader title="Marketplace" action={<ButtonLink href="/market/new" variant="primary" size="sm" icon="plus">Sell</ButtonLink>} />
       <MarketNav current="browse" />
-      <p className="mb-3"><Link href="/market/desk" className="inline-flex min-h-12 items-center font-semibold">TradingPost desk</Link></p>
-      <form method="get" action="/market" role="search" aria-label="Describe what you want" className="mb-3 grid gap-2 rounded-[16px] border border-line bg-side p-3.5 md:grid-cols-[1fr_auto] md:items-end">
-        <div className="field">
-          <label htmlFor="ask-box">Describe what you want</label>
-          <input id="ask-box" name="ask" className="input min-h-12" autoComplete="off" maxLength={300} defaultValue={ask} placeholder="Heel horse under $15,000 in Texas" />
+      <form method="get" action="/market" role="search" aria-label="Describe what you want" className="mb-3 flex gap-2">
+        <div className="relative min-w-0 flex-1">
+          <label htmlFor="ask-box" className="sr-only">Describe what you want</label>
+          <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+          <input id="ask-box" name="ask" type="search" autoComplete="off" maxLength={300} defaultValue={ask} placeholder="Heel horse under $15,000"
+            className="min-h-12 w-full rounded-full bg-card pl-12 pr-4 text-[16px]" />
         </div>
-        <button type="submit" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[12px] bg-teal px-5 font-semibold text-white hover:bg-teal-dark"><Icon name="search" size={20} />Find it</button>
+        <button type="submit" aria-label="Find it" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teal text-white hover:bg-teal-dark"><Icon name="arrowRight" size={22} /></button>
       </form>
       {askAction && (
         <p role="status" className="mb-3 flex flex-wrap items-center gap-3 rounded-[12px] border border-line bg-card px-3.5 py-3">
@@ -78,8 +78,8 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
             return (
               <li key={t.key}>
                 <Link href={marketHref(f, { kind: t.kinds[0] ?? null })} aria-current={on ? "page" : undefined}
-                  className={cx("inline-flex min-h-11 items-center rounded-full border-[1.5px] px-4 text-[15px] font-semibold no-underline",
-                    on ? "border-teal bg-teal text-white hover:text-white" : "border-line bg-card text-ink hover:bg-soft hover:text-ink")}>{t.label}</Link>
+                  className={cx("inline-flex min-h-11 items-center rounded-full px-4 text-[15px] font-semibold no-underline",
+                    on ? "bg-ink text-white hover:text-white" : "bg-soft text-ink hover:bg-line hover:text-ink")}>{t.label}</Link>
               </li>
             );
           })}
@@ -89,8 +89,8 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
         <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Kind of ad">
           {tabDef.kinds.map((k) => (
             <Link key={k} href={marketHref(f, { kind: k })} aria-current={f.kind === k ? "true" : undefined}
-              className={cx("inline-flex min-h-11 items-center rounded-[12px] border-[1.5px] px-4 text-[15px] font-semibold no-underline",
-                f.kind === k ? "border-teal bg-teal-soft text-ink" : "border-line bg-card text-ink hover:bg-soft hover:text-ink")}>{KIND_LABEL[k]}</Link>
+              className={cx("inline-flex min-h-11 items-center rounded-full px-4 text-[15px] font-semibold no-underline",
+                f.kind === k ? "bg-teal-soft text-teal-ink" : "bg-soft text-ink hover:bg-line hover:text-ink")}>{KIND_LABEL[k]}</Link>
           ))}
         </div>
       )}

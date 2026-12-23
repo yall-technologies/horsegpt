@@ -25,7 +25,7 @@ export async function ProactivePage() {
     Array.isArray(liveGreeting?.filled_facts) ? liveGreeting.filled_facts : [],
     Array.isArray(liveGreeting?.missing_gaps) && liveGreeting.missing_gaps.length > 0
       ? liveGreeting.missing_gaps
-      : nudges.rows.length === 0 ? ["Coggins, ShowDay, earnings, and match alerts land here."] : [],
+      : nudges.rows.length === 0 ? ["Coggins dates, shows and earnings show here when they need you."] : [],
     Array.isArray(liveGreeting?.invite_uuids) ? liveGreeting.invite_uuids : [],
   );
   const cards = canShowDaySheet
@@ -38,35 +38,35 @@ export async function ProactivePage() {
     greeting.filled.length > 0 || greeting.invites.length > 0 || (liveGreeting != null && greeting.reward);
   return (
     <>
-      <PageHeader title="DaySheet cards" sub="One-tap cards from claimed graphs. Push and SMS stay opt-in." />
+      <PageHeader title="DaySheet cards" sub="Things to do next, from your own records" />
       {optIn.state === "error"
-        ? <ErrorState title="Channel preferences didn't load" body="Reload the page to check Push and SMS opt-in status." />
+        ? <ErrorState title="Your alert settings didn't load" body="Reload the page to try again." />
         : (
           <p className="mb-4 text-[15px] text-muted">
-            Channels · DaySheet: On · Push: {pushOn ? "Opted in" : "Off"} · SMS: {smsOn ? "Opted in" : "Off"}
+            Phone alerts are {pushOn ? "on" : "off"}. Texts are {smsOn ? "on" : "off"}.
           </p>
         )}
       {greetings.state === "error"
-        ? <ErrorState title="Claim greeting didn't load" body="Reload the page to try again." />
+        ? <ErrorState title="Your summary didn't load" body="Reload the page to try again." />
         : hasGreetingSummary ? (
-          <section className="mb-4 rounded-[12px] border border-line p-4">
+          <section className="mb-4 rounded-[16px] bg-card p-4">
             {greeting.filled.length > 0 ? (
-              <p className="text-[15px]">Claimed facts: {greeting.filled.join(" · ")}</p>
+              <p className="text-[15px]">What we know: {greeting.filled.join(" · ")}</p>
             ) : null}
             {liveGreeting != null && greeting.reward ? (
-              <p className="mt-1 text-[15px] text-muted">Answer-for-Reward gaps: {greeting.gaps.join(" · ")}</p>
+              <p className="mt-1 text-[15px] text-muted">Still missing: {greeting.gaps.join(" · ")}</p>
             ) : null}
             {greeting.invites.length > 0 ? (
-              <p className="mt-1 text-[15px] text-muted">Graph invites ready: {greeting.invites.length}</p>
+              <p className="mt-1 text-[15px] text-muted">{greeting.invites.length} people to invite</p>
             ) : null}
           </section>
         ) : null}
       {nudges.state === "error"
         ? <ErrorState title="DaySheet cards didn't load" body="Reload the page to try again." />
         : cards.length === 0
-          ? <EmptyState icon="clock" title="No cards waiting" body={greeting.gaps[0] ?? "Coggins, ShowDay, earnings, and match alerts land here."} />
+          ? <EmptyState icon="clock" title="No cards waiting" body={greeting.gaps[0] ?? "Coggins dates, shows and earnings show here when they need you."} />
           : cards.map(({ id, card }) => (
-            <a key={id} href={card.href} className="mb-3 block rounded-[12px] border border-line p-4 no-underline">
+            <a key={id} href={card.href} className="mb-3 block rounded-[16px] bg-card p-4 text-ink no-underline">
               <p className="font-semibold">{card.title}</p>
             </a>
           ))}

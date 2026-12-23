@@ -29,7 +29,7 @@ export function GrazingHelper({ month }: { month: number }) {
         </Field>
         {chk("sunny", "Bright sun today")}{chk("freeze", "A hard freeze in the last day or two")}{chk("drought", "Dry, stressed grass (drought)")}{chk("fresh", "Young, fast-growing grass")}
       </div>
-      <div role="status" aria-live="polite" className={`grid gap-2 rounded-[16px] border p-4 ${r.level === "high" ? "border-[#E7B8B1] bg-error-soft" : r.level === "caution" ? "border-gold-line bg-gold-soft" : "border-[#B9D8BF] bg-ok-soft"}`}>
+      <div role="status" aria-live="polite" className={`grid gap-2 rounded-[16px] border p-4 ${r.level === "high" ? "border-error-line bg-error-soft" : r.level === "caution" ? "border-gold-line bg-gold-soft" : "border-ok-line bg-ok-soft"}`}>
         <div className="flex flex-wrap items-center gap-2"><h3 className="min-w-0 flex-1 text-[19px]">{WORD[r.level]}</h3><Badge tone={TONE[r.level]}>{r.level === "lower" ? "Lower" : r.level === "caution" ? "Caution" : "High"}</Badge></div>
         <ul className="grid list-disc gap-1 pl-5">{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
         <p className="font-semibold">{r.bestWindow}</p>

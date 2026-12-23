@@ -12,7 +12,7 @@ export async function PacketPage() {
     <div className="mx-auto grid max-w-[560px] gap-5">
       <PageHeader title="Show-Day Packet" sub="QR for the gate, saved on this phone until the barn has signal." />
       {data.failed ? (
-        <ErrorState title="Couldn't load Show-Day Packet" body="Live packet or show rows didn't load. Refresh and try again." />
+        <ErrorState title="Couldn't load Show-Day Packet" body="Check your signal and try again." />
       ) : null}
       <EntityShell entityType={data.horse ? "animal" : "person"} entityUuid={entityUuid} title={data.horseName} role={data.horse ? "Horse" : "Rider"} claimed={Boolean(data.horse)}>
         {data.horse && data.show ? (

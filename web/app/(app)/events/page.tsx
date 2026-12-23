@@ -15,6 +15,7 @@ import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Tabs } from "@core/ui/tabs";
 import { Field, Select, TextInput } from "@/components/care/fields";
+import { DateTile } from "@/components/events/date-tile";
 import { NearMe } from "@/components/events/near-me";
 
 export const metadata: Metadata = { title: "Events" };
@@ -47,20 +48,37 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     return `/events${u.size ? `?${u}` : ""}`;
   };
 
+  const filtersOn = Boolean(state || from || to || kind || year);
+  const searched = Boolean(q || near) || filtersOn;
+
   return (
     <>
-      <PageHeader title="Events" sub="Find a show, rodeo or race, enter it, and follow it live. Past results come from published results.">
-        <div className="mt-3"><ButtonLink href="/events/import" variant="secondary" icon="file" size="sm">Add an event from a flyer</ButtonLink></div>
-      </PageHeader>
+      <PageHeader title="Events" action={<ButtonLink href="/events/import" icon="plus" size="sm">Add from a flyer</ButtonLink>} />
       {sp.deleted && <p role="status" className="mb-4 rounded-[12px] border border-line bg-card px-4 py-3">Draft deleted.</p>}
       <Tabs label="Event views" current={view} items={[
         { key: "upcoming", label: "Upcoming", href: keep("upcoming") },
         { key: "map", label: "Map", href: keep("map") },
         { key: "past", label: "Past results", href: keep("past") },
       ]} />
-      <form id="event-search" method="get" role="search" aria-label="Find events" className="mb-6 grid gap-3 rounded-[16px] border border-line bg-card p-4 md:grid-cols-[2fr_1fr_1fr] md:items-end">
+      <form id="event-search" method="get" role="search" aria-label="Find events" className="mb-6 grid gap-2">
         {view !== "upcoming" && <input type="hidden" name="view" value={view} />}
-        <Field label="Event, venue or town" htmlFor="ev-q"><TextInput id="ev-q" name="q" defaultValue={q} placeholder="For example: Winter Series" autoComplete="off" /></Field>
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <label htmlFor="ev-q" className="sr-only">Event, venue or town</label>
+            <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
+            <input id="ev-q" name="q" type="search" defaultValue={q} placeholder="Event, venue or town" autoComplete="off" className="min-h-12 w-full rounded-full bg-card pl-12 pr-4 text-[16px]" />
+          </div>
+          <button type="submit" aria-label="Find events" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teal text-white hover:bg-teal-dark"><Icon name="arrowRight" size={22} /></button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {view !== "past" && <NearMe formId="event-search" on={near} />}
+          {searched && <Link href={view === "upcoming" ? "/events" : `/events?view=${view}`} className={buttonClass("ghost", "sm")}>Clear</Link>}
+        </div>
+        <details open={filtersOn} className="group rounded-[16px] bg-card">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
+            <Icon name="filter" size={18} />State, dates and distance<Icon name="chevronDown" size={18} className="ml-auto text-muted transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="grid grid-cols-2 gap-3 px-4 pb-4 md:grid-cols-5">
         <Field label="State" htmlFor="ev-state">
           <Select id="ev-state" name="state" defaultValue={state}>
             <option value="">Any state</option>
@@ -90,12 +108,9 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
             <input type="hidden" name="lng" defaultValue={near ? String(lng) : ""} />
           </>
         )}
-        <div className="flex flex-wrap items-start gap-2 md:col-span-3">
-          <button type="submit" className={buttonClass("primary", "md")}><span aria-hidden="true"><Icon name="search" /></span>Find events</button>
-          {view !== "past" && <NearMe formId="event-search" on={near} />}
-          {(q || state || from || to || kind || near || year) && <Link href={view === "upcoming" ? "/events" : `/events?view=${view}`} className={buttonClass("ghost", "sm")}>Clear</Link>}
-        </div>
-        {near && <p className="text-[15px] text-muted md:col-span-3">Showing events within {radiusMi} miles of where you are.</p>}
+          </div>
+        </details>
+        {near && <p className="text-[14px] text-muted">Showing events within {radiusMi} miles of where you are.</p>}
       </form>
       {view === "past"
         ? <Past q={q} state={state} year={year} />
@@ -143,7 +158,7 @@ async function Upcoming({ view, tz, today, o, filtered }: {
             {mine.slice(0, 8).map((e) => (
               <li key={e.entry_id} className="rounded-[14px] border border-line bg-card p-4">
                 <p className="font-semibold long-text">{e.event_name}</p>
-                <p className="text-[15px]">{e.class_name} · {e.horse_name ?? "Horse"}</p>
+                <p className="text-[15px]">{[e.class_name, e.horse_name ?? "Horse"].filter(Boolean).join(" · ")}</p>
                 <p className="text-[15px] text-muted">{ENTRY_STATUS[e.status] ?? e.status}{e.draw_position ? ` · draw #${e.draw_position}` : ""}{e.ride_at ? ` · ${when(e.ride_at, tz)}` : ""} · {money(e.fee_cents)}</p>
               </li>
             ))}
@@ -166,7 +181,7 @@ async function Upcoming({ view, tz, today, o, filtered }: {
       {rows.length === 0 ? (
         filtered
           ? <EmptyState icon="search" title="No events match" body="Try another word, a wider distance or a different state. Past events are under Past results." action={{ label: "Clear the search", href: "/events" }} />
-          : <EmptyState icon="flag" title="No upcoming events yet" body="Events show here as organizers post them. Have a flyer? Add it and I'll read it into a draft event for you." action={{ label: "Add an event from a flyer", href: "/events/import" }} />
+          : <EmptyState icon="flag" title="No upcoming events yet" body="Have a flyer? Add a photo and I'll turn it into an event." action={{ label: "Add from a flyer", href: "/events/import" }} />
       ) : <EventList id="all-h" title={filtered ? `${rows.length} ${rows.length === 1 ? "event" : "events"} found` : "Coming up"} rows={rows.filter((e) => e.status_tag !== "live_now" || filtered)} entered={enteredIds} />}
     </div>
   );
@@ -181,19 +196,22 @@ function EventList({ id, title, rows, entered }: { id: string; title: string; ro
   return (
     <section aria-labelledby={id} className="grid gap-3">
       <h2 id={id}>{title}</h2>
-      <ul className="grid gap-3 md:grid-cols-2">
+      <ul className="grid divide-y divide-line overflow-hidden rounded-[16px] bg-card">
         {rows.map((e) => {
           const s = statusWords(e.status_tag);
           return (
-            <li key={e.id} className="relative grid gap-1.5 rounded-[16px] border border-line bg-card p-4 hover:bg-soft">
-              <div className="flex flex-wrap gap-1.5">
-                <Badge tone={s.tone}>{s.label}</Badge>
-                <Badge>{KIND_LABEL[e.kind as keyof typeof KIND_LABEL] ?? e.kind}</Badge>
-                {entered.has(e.id) && <Badge tone="ok"><Icon name="check" size={14} />You&apos;re entered</Badge>}
+            <li key={e.id} className="relative flex items-center gap-4 px-4 py-3 hover:bg-soft">
+              <DateTile ymd={e.starts_on} />
+              <div className="min-w-0 flex-1">
+                <h3 className="text-[16px] long-text"><Link href={`/events/${e.slug}`} className="text-ink no-underline after:absolute after:inset-0">{e.name}</Link></h3>
+                <p className="text-[14px] text-muted">{dateRange(e.starts_on, e.ends_on)} · {KIND_LABEL[e.kind as keyof typeof KIND_LABEL] ?? e.kind}</p>
+                <p className="text-[14px] text-muted long-text">{place(e)}{e.distance_km != null ? ` · ${Math.round(kmToMi(e.distance_km))} mi away` : ""}</p>
+                <p className="mt-1 flex flex-wrap gap-1.5">
+                  <Badge tone={s.tone}>{s.label}</Badge>
+                  {entered.has(e.id) && <Badge tone="ok"><Icon name="check" size={14} />You&apos;re entered</Badge>}
+                </p>
               </div>
-              <h3 className="text-[18px] long-text"><Link href={`/events/${e.slug}`} className="no-underline after:absolute after:inset-0">{e.name}</Link></h3>
-              <p className="text-[15.5px]">{dateRange(e.starts_on, e.ends_on)}</p>
-              <p className="text-[15px] text-muted">{place(e)}{e.distance_km != null ? ` · ${Math.round(kmToMi(e.distance_km))} mi away` : ""}</p>
+              <Icon name="chevronRight" size={18} className="shrink-0 text-muted" />
             </li>
           );
         })}

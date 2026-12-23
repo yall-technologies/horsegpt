@@ -34,7 +34,7 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
       <PageHeader title="Laminitis and metabolic risk" sub="Tick the signs you see and the risk factors that apply. The result says what to do next. It is not a diagnosis." />
       {horses.length > 1 && (
         <form method="get" className="mb-5 flex flex-wrap items-end gap-3" aria-label="Choose a horse">
-          <div className="field"><label htmlFor="lam-pick">Horse</label><select id="lam-pick" name="horse" defaultValue={horse?.id} className="input min-h-12 appearance-auto">{horses.map((h) => <option key={h.id} value={h.id}>{callName(h)}</option>)}</select></div>
+          <div className="field"><label htmlFor="lam-pick">Horse</label><select id="lam-pick" name="horse" defaultValue={horse?.id} className="input min-h-12">{horses.map((h) => <option key={h.id} value={h.id}>{callName(h)}</option>)}</select></div>
           <button type="submit" className="min-h-12 rounded-[12px] border-[1.5px] border-line bg-card px-5 font-semibold hover:bg-soft">Show this horse</button>
         </form>
       )}
@@ -51,7 +51,7 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
             <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
               <FootChart logs={logs.rows} />
               <div className="grid gap-2">
-                {flags.length > 0 && <div role="status" className="rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4"><h3 className="mb-1 text-[18px]">From the latest check ({longDate(need(logsNew[0], "logsNew[0]").date)})</h3><ul className="grid list-disc gap-1 pl-5">{flags.map((f) => <li key={f.text}>{f.text}</li>)}</ul></div>}
+                {flags.length > 0 && <div role="status" className="rounded-[16px] border border-error-line bg-error-soft p-4"><h3 className="mb-1 text-[18px]">From the latest check ({longDate(need(logsNew[0], "logsNew[0]").date)})</h3><ul className="grid list-disc gap-1 pl-5">{flags.map((f) => <li key={f.text}>{f.text}</li>)}</ul></div>}
                 {flags.length === 0 && <p className="rounded-[12px] border border-line bg-card p-3">Latest check ({longDate(need(logsNew[0], "logsNew[0]").date)}): nothing stronger or warmer than normal.</p>}
               </div>
             </div>

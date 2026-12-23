@@ -194,7 +194,7 @@ export function RealTimeCommandCenter() {
               {snapshot?.repo.status ?? "loading"}
             </Badge>
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold text-[#0B6E66]">
+          <p className="mt-2 font-mono text-2xl font-bold text-teal">
             {snapshot?.repo.latestCommitSha ?? "No SHA"}
           </p>
           <p className="mt-1 text-[14px] text-ink">
@@ -215,7 +215,7 @@ export function RealTimeCommandCenter() {
           <p className="mt-2 text-2xl font-bold text-ink">
             {migCount !== null && migCount !== undefined ? `${migCount.toLocaleString("en-US")} applied` : "Live ping"}
           </p>
-          <p className="mt-1 text-[15px] font-semibold text-[#0B6E66]">
+          <p className="mt-1 text-[15px] font-semibold text-teal">
             {dbLatency !== null && dbLatency !== undefined ? `${dbLatency} ms round-trip` : "Latency pending"}
           </p>
           {snapshot?.database.note && <p className="mt-2 text-[13px] text-muted">{snapshot.database.note}</p>}
@@ -273,7 +273,7 @@ export function RealTimeCommandCenter() {
                     href={pr.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[15px] font-semibold text-[#0B6E66] underline-offset-2 hover:underline"
+                    className="text-[15px] font-semibold text-teal underline-offset-2 hover:underline"
                   >
                     #{pr.number} {pr.title}
                   </a>

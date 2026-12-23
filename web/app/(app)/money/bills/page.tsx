@@ -37,9 +37,9 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
     <>
       <TzCookie current={tz} />
       <PageHeader title="Bills" sub="What your barn or vet has billed you. Pay by card, or pay them directly." action={<Link href="/money" className="inline-flex min-h-12 items-center font-semibold">Back to Money</Link>} />
-      {sp.paid && <p role="status" className="mb-4 flex items-start gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2"><Icon name="check" className="mt-0.5 text-ok" />Thank you. Your payment went through. The bill shows as paid in a moment; reload if it still says waiting.</p>}
+      {sp.paid && <p role="status" className="mb-4 flex items-start gap-2 rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2"><Icon name="check" className="mt-0.5 text-ok" />Thank you. Your payment went through. The bill shows as paid in a moment; reload if it still says waiting.</p>}
       {sp.canceled && <p role="status" className="mb-4 rounded-[12px] border border-line bg-soft px-3 py-2">Payment cancelled. Nothing was charged.</p>}
-      {sp.problem && <p role="alert" className="mb-4 flex items-start gap-2 rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2"><Icon name="alert" className="mt-0.5 text-error" />{PROBLEM[sp.problem] ?? "That didn't work."}</p>}
+      {sp.problem && <p role="alert" className="mb-4 flex items-start gap-2 rounded-[12px] border border-error-line bg-error-soft px-3 py-2"><Icon name="alert" className="mt-0.5 text-error" />{PROBLEM[sp.problem] ?? "That didn't work."}</p>}
       <Card tone="cream" className="mb-6">
         <p className="font-semibold">Card payments are in test mode.</p>
         <p className="text-[15px]">Use the Stripe test card 4242 4242 4242 4242. No real money moves, and the payment goes to HorseGPT&apos;s own Stripe test account, not to your barn&apos;s bank. Paying barn owners directly needs Stripe Connect, which isn&apos;t built yet.</p>

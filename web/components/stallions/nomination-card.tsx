@@ -22,7 +22,7 @@ export function NominationCard({ animalId, horse, program, year, verdict, tone, 
       </dl>
       <p className="flex flex-wrap items-center gap-2"><Badge tone={tone}>{verdict}</Badge><span className="font-semibold">{line}</span></p>
       {done ? (
-        <p role="status" className="flex items-start gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3.5 py-2.5 text-[15px]"><Icon name="check" className="mt-0.5 shrink-0 text-ok" /><span>{s.message ?? `${program} ${year} is saved in ${horse}'s records.`}</span></p>
+        <p role="status" className="flex items-start gap-2 rounded-[12px] border border-ok-line bg-ok-soft px-3.5 py-2.5 text-[15px]"><Icon name="check" className="mt-0.5 shrink-0 text-ok" /><span>{s.message ?? `${program} ${year} is saved in ${horse}'s records.`}</span></p>
       ) : animalId ? (
         <form action={action} className="grid gap-2">
           <input type="hidden" name="animal_id" value={animalId} />

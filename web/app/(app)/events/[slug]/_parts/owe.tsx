@@ -21,7 +21,7 @@ export function OweSection({ page }: { page: EventPage }) {
           {[["Entries", t?.entries_cents ?? 0], ["Extras", t?.extras_cents ?? 0], ["Stalls and RV", t?.stalls_cents ?? 0]].map(([k, v]) => (
             <div key={k} className="rounded-[12px] bg-side px-3 py-2"><dt className="text-[14px] text-muted">{k}</dt><dd className="text-[19px] font-bold num">{money(v)}</dd></div>
           ))}
-          <div className="rounded-[12px] border border-[#BFDDD8] bg-teal-soft px-3 py-2"><dt className="text-[14px]">Total owed</dt><dd className="text-[22px] font-bold num" data-testid="total-owed">{money(t?.total_cents ?? 0)}</dd></div>
+          <div className="rounded-[12px] border border-teal-line bg-teal-soft px-3 py-2"><dt className="text-[14px]">Total owed</dt><dd className="text-[22px] font-bold num" data-testid="total-owed">{money(t?.total_cents ?? 0)}</dd></div>
         </dl>
         <p className="text-[15.5px]"><strong>HorseGPT doesn&apos;t take card payments.</strong> You pay the organizer directly{e.payment_link ? " on their payment page" : " at the show office"}. The office marks your entries paid.</p>
         {e.payment_link

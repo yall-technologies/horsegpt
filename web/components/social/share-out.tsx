@@ -23,8 +23,8 @@ export function ShareOut({ path, what = "this post" }: { path: string; what?: st
   const u = encodeURIComponent(url());
   return (
     <div className="inline-grid gap-2">
-      <button type="button" onClick={() => void share()} aria-expanded={open} className={buttonClass("ghost", "sm", "rounded-full")}>
-        <Icon name="share" size={18} />Share
+      <button type="button" onClick={() => void share()} aria-expanded={open} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-2.5 text-muted hover:bg-soft hover:text-ink">
+        <Icon name="share" size={20} /><span className="sr-only">Share</span>
       </button>
       {open && (
         <div role="group" aria-label="Share to" className="flex flex-wrap gap-1.5">

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { checkA11y, pageAlert, signUpMember, sql } from "./helpers";
+import { checkA11y, openFilterFold, pageAlert, signUpMember, sql } from "./helpers";
 
 // Wave 4: stallions and incentives. Flow 258 "Find or pick a stallion" and flow 253 "Nominate / check incentive
 // eligibility". HorseGPT APP rows are seeded here; registry rows (stallions, programs, fees, eligibility) come from
@@ -33,9 +33,10 @@ test("flow 258: find a stallion, filter, open his page and request a breeding", 
   await expect(page.getByRole("link", { name: /SAMPLE HIGH DRIFTER/ })).toBeVisible();
 
   // Filter by program and year, then by name.
+  await openFilterFold(page);
   await page.getByLabel("Incentive program").selectOption("Royal Crown");
   await page.getByLabel("Stallion name").fill("lone cr");
-  await page.getByRole("button", { name: "Find" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/q=lone\+cr/);
   await expect(page.getByRole("link", { name: /^SAMPLE LONE CREEK/ })).toBeVisible();
   await checkA11y(page, "stallions-filtered");
@@ -49,7 +50,7 @@ test("flow 258: find a stallion, filter, open his page and request a breeding", 
 
   // His page: programs by year with sources, offspring sale prices, in-foal mares, sire and pedigree links.
   await page.getByLabel("Stallion name").fill("sample lone creek");
-  await page.getByRole("button", { name: "Find" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("link", { name: /^SAMPLE LONE CREEK/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "SAMPLE LONE CREEK" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Incentive programs by year" })).toBeVisible();
@@ -137,7 +138,7 @@ test("stallions for a mare: the list is for her by name, says it is not ranked, 
 
   // Filtering keeps her name; a mare who isn't in My horses is looked up by name and says so.
   await page.getByLabel("Stallion name").fill("lone cr");
-  await page.getByRole("button", { name: "Find" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/mare=Sample\+Lacey/);
   await expect(page).toHaveURL(/q=lone\+cr/);
   await expect(page.getByRole("link", { name: /^SAMPLE LONE CREEK/ })).toBeVisible();

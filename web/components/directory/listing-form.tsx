@@ -25,7 +25,7 @@ export function ListingForm({ page }: { page: ListablePage }) {
       <input type="hidden" name="profile" value={page.id} />
       {point && <><input type="hidden" name="lat" value={point.lat} /><input type="hidden" name="lng" value={point.lng} /></>}
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
-      {s.done && <p role="status" className="rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 text-ok">{s.done}</p>}
+      {s.done && <p role="status" className="rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 text-ok">{s.done}</p>}
       <div className="field">
         <label htmlFor={`k-${id}`}>What does {page.name} do?</label>
         <select id={`k-${id}`} name="service_kind" defaultValue={page.service_kind ?? ""} className="input">

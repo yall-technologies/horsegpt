@@ -150,8 +150,8 @@ for (const size of SIZES) {
       await signedIn(page, baseURL!);
       await page.goto("/today");
       const banner = page.getByRole("region", { name: "Add your cell number" });
-      await expect(banner).toContainText("Add your cell number so you can sign in with a text code.");
-      await banner.getByRole("link", { name: "Add it" }).click();
+      await expect(banner).toContainText("Sign in by text next time.");
+      await banner.getByRole("link", { name: "Add your cell" }).click();
       await expect(page).toHaveURL(/\/account#cell$/);
       await page.goto("/today");
       await page.getByRole("region", { name: "Add your cell number" }).getByRole("button", { name: "Not now" }).click();

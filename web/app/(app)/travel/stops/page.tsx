@@ -38,7 +38,7 @@ export default async function StopsPage({ searchParams }: { searchParams: Promis
       <div><Link href="/travel" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Travel</Link></div>
       <PageHeader title="Places to stop and haul" sub="Overnight stays, pull-over spots, arenas, vets, feed and fuel members have used with horses and trailers. Call ahead to book; prices change."
         action={<ButtonLink href={`/travel/stops/new${state ? `?state=${state}` : ""}`} variant="primary" icon="plus">Add a stop</ButtonLink>} />
-      {sp.added && <p role="status" className="rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Thanks! Your stop is saved. You can see it now; other members see it once it&rsquo;s reviewed.</p>}
+      {sp.added && <p role="status" className="rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2">Thanks! Your stop is saved. You can see it now; other members see it once it&rsquo;s reviewed.</p>}
       {me?.isAdmin && <p><Link href="/travel/stops/review" className="font-semibold">Review stops members added</Link></p>}
       <form className="flex flex-wrap items-end gap-2" aria-label="Pick a state">
         <div className="field min-w-[220px] flex-1 sm:flex-none">

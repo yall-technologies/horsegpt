@@ -43,7 +43,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="mx-auto grid max-w-[1100px] gap-4">
-      <PageHeader title="Sale results" sub="Published sale results, each price linked to the sale company's page. Buyers and consignors are never shown." />
+      <PageHeader title="Sale results" sub="Every price links to the sale company's page" />
       {r.state !== "missing" && <SalesTabs current="results" />}
       {r.state !== "missing" && <form method="get" role="search" aria-label="Search sale results" className="grid grid-cols-2 gap-3 rounded-[16px] border border-line bg-card p-4 lg:grid-cols-[1fr_1fr_auto] lg:items-end">
         <Field label="Horse" htmlFor="s-q"><TextInput id="s-q" name="q" defaultValue={q} autoComplete="off" placeholder="Registered name" /></Field>

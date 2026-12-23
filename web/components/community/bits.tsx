@@ -18,7 +18,7 @@ export function ActionForm({ action, children, className, label }: { action: Act
     <form action={run} className={cx("grid gap-4", className)} aria-label={label} noValidate>
       {children}
       {res && (
-        <p role={res.ok ? "status" : "alert"} className={res.ok ? "rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3" : "error-box"}>
+        <p role={res.ok ? "status" : "alert"} className={res.ok ? "rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3" : "error-box"}>
           {res.message}
         </p>
       )}
@@ -155,7 +155,7 @@ export function StatusButtons({ action, id, buttons }: {
       <div className="flex flex-wrap gap-2">
         {buttons.map((b) => <Submit key={b.op} name="op" value={b.op} variant={b.variant ?? "secondary"} pendingText={b.pending}>{b.label}</Submit>)}
       </div>
-      {res && <p role={res.ok ? "status" : "alert"} className={res.ok ? "rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3" : "error-box"}>{res.message}</p>}
+      {res && <p role={res.ok ? "status" : "alert"} className={res.ok ? "rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3" : "error-box"}>{res.message}</p>}
     </form>
   );
 }

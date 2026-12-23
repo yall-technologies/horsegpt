@@ -12,14 +12,14 @@ export async function loadClock() {
   const horses = await listHorses();
   const horse = horses.rows[0] ?? null;
   const rows = await loadRows<ClockRow>(
-    sb.from("lane2_run_clocks").select("id,horse_uuid,practice_ms,split_ms").eq("status", "saved").order("id", { ascending: false }).limit(1),
+    sb.from("lane2_run_clocks").select("id,horse_uuid,practice_ms,split_ms").eq("status", "saved").order("practice_ms").limit(1),
   );
-  const last = rows.rows[0] ?? null;
+  const best = rows.rows[0] ?? null;
   return {
-    me, horse, horseName: horse ? callName(horse) : "Horse", last,
-    practice: last ? formatRun(last.practice_ms) : null,
-    split: last?.split_ms != null ? formatRun(last.split_ms) : null,
-    remainder: last?.split_ms != null ? formatRun(splitDelta(last.practice_ms, last.split_ms)) : null,
+    me, horse, horseName: horse ? callName(horse) : "Horse", best,
+    practice: best ? formatRun(best.practice_ms) : null,
+    split: best?.split_ms != null ? formatRun(best.split_ms) : null,
+    remainder: best?.split_ms != null ? formatRun(splitDelta(best.practice_ms, best.split_ms)) : null,
     failed: rows.state === "error",
   };
 }

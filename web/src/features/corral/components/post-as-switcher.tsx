@@ -40,13 +40,13 @@ export function PostAsSwitcher({
   }
 
   return (
-    <fieldset className="grid gap-3 rounded-[14px] border border-line bg-card p-3">
-      <legend className="px-1 text-sm font-semibold text-ink">
-        Post identity &amp; wall fan-out
+    <fieldset className="grid gap-3">
+      <legend className="sr-only">
+        Who is posting
       </legend>
 
       <div className="grid gap-1">
-        <label htmlFor="posted_as_thing_uuid" className="text-sm font-medium text-ink">
+        <label htmlFor="posted_as_thing_uuid" className="text-[15px] font-semibold text-ink">
           Post as
         </label>
         <select
@@ -56,7 +56,7 @@ export function PostAsSwitcher({
           onChange={(event) => setSelectedUuid(event.target.value)}
           className="input min-h-12"
         >
-          <option value={EMPTY_VALUE}>My personal profile</option>
+          <option value={EMPTY_VALUE}>Me</option>
           {managedPages.map((page) => (
             <option key={page.thingUuid} value={page.thingUuid}>
               {page.label} ({page.kind})
@@ -72,8 +72,8 @@ export function PostAsSwitcher({
 
       {connectedEntities.length > ZERO_COUNT ? (
         <div className="grid gap-2">
-          <span className="text-sm font-medium text-ink">
-            Tag connected horses, farms, or events (fans out to their walls)
+          <span className="text-[15px] font-semibold text-ink">
+            Also show it on these pages
           </span>
           <div className="flex flex-wrap gap-2">
             {connectedEntities.map((entity) => {
@@ -86,8 +86,8 @@ export function PostAsSwitcher({
                   aria-pressed={active}
                   className={
                     active
-                      ? "min-h-12 rounded-full border border-ink bg-ink px-3 py-2 text-sm font-semibold text-card"
-                      : "min-h-12 rounded-full border border-line bg-soft px-3 py-2 text-sm font-medium text-ink"
+                      ? "min-h-12 rounded-full bg-teal px-4 py-2 text-[15px] font-semibold text-white"
+                      : "min-h-12 rounded-full bg-soft px-4 py-2 text-[15px] font-medium text-ink"
                   }
                 >
                   {entity.label} · {entity.relation}

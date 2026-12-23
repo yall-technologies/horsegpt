@@ -42,13 +42,12 @@ export async function UploadsPage() {
   return (
     <>
       {header}
-      <p className="mb-3 text-muted">Under each file you can see which horse, farm, business or animal it belongs to, and change it.</p>
       <ul className="grid grid-cols-1 gap-2">
         {r.data.map((u) => {
           const s = STATUS[u.status] ?? STATUS.reading;
           const href = u.status === "saved" && u.record_id ? `/horses/a-${u.record_id}` : `/uploads/${u.id}`;
           return (
-            <li key={u.id} className="grid gap-1">
+            <li key={u.id} className="grid grid-cols-1 gap-1">
               <Link href={href} className="flex min-h-16 items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-side">
                 <Icon name="doc" className="text-teal-dark" />
                 <span className="min-w-0 flex-1">

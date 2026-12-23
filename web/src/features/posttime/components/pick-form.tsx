@@ -1,17 +1,20 @@
 "use client";
 import { useActionState } from "react";
-import { Button } from "@core/ui/button";
+import { Button, Card, Field } from "@core/ui";
 import { savePickAction, type PickResult } from "../actions/save-pick";
 
 export function PickForm() {
-  const [state, action] = useActionState(savePickAction, null as PickResult | null);
+  const [state, action, busy] = useActionState(savePickAction, null as PickResult | null);
   return (
-    <form action={action} className="grid gap-3">
-      <label className="grid gap-1 text-[15px]">Race<input name="raceLabel" className="min-h-12 rounded-[12px] border border-line px-3" required /></label>
-      <label className="grid gap-1 text-[15px]">Pick<input name="pickLabel" className="min-h-12 rounded-[12px] border border-line px-3" required /></label>
-      <label className="grid gap-1 text-[15px]">Points<input name="points" type="number" className="min-h-12 rounded-[12px] border border-line px-3" /></label>
-      <Button type="submit">Save pick</Button>
-      {state ? <p className="text-[15px]">{state.message}</p> : null}
-    </form>
+    <Card>
+      <form action={action} className="grid gap-4">
+        <h2 className="text-[18px]">Make a pick</h2>
+        <Field label="Race"><input name="raceLabel" className="input" required /></Field>
+        <Field label="Your horse"><input name="pickLabel" className="input" required /></Field>
+        <Field label="Points"><input name="points" type="number" inputMode="numeric" className="input" /></Field>
+        <Button type="submit" variant="primary" disabled={busy}>Save pick</Button>
+        {state ? <p role="status" className="text-[15px]">{state.message}</p> : null}
+      </form>
+    </Card>
   );
 }

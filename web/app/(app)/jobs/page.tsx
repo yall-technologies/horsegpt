@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { JOBS_PAGE, listJobs } from "@/lib/data/jobs";
 import { US_STATES, isState } from "@core/config/states";
-import { Button, ButtonLink, EmptyState, PageHeader, Tabs } from "@core/ui";
+import { ButtonLink, EmptyState, FilterFold, PageHeader, SearchRow, Tabs } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { JobCard } from "@/components/jobs/job-card";
 import { JOB_KINDS, isJobKind } from "@/components/jobs/kinds";
@@ -24,24 +24,23 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="mx-auto grid max-w-[760px] gap-1">
-      <PageHeader title="Horse jobs" sub="Barn, groom, trainer and working-student jobs. Answer by HorseGPT message: no phone numbers or emails shown."
-        action={<ButtonLink href="/jobs/new" variant="primary" icon="plus" className="max-md:hidden">Post a job</ButtonLink>} />
-      <ButtonLink href="/jobs/new" variant="primary" icon="plus" className="mb-2 w-full md:hidden">Post a job</ButtonLink>
+      <PageHeader title="Horse jobs" sub="Answer by message. Phone numbers stay hidden."
+        action={<ButtonLink href="/jobs/new" variant="primary" size="sm" icon="plus">Post a job</ButtonLink>} />
       <Tabs label="Which jobs" current={mine ? "mine" : "all"} items={[
         { key: "all", label: "Open jobs", href: "/jobs" },
         { key: "mine", label: "My posts", href: "/jobs?show=mine" },
       ]} />
       {!mine && (
-        <form role="search" action="/jobs" className="mb-4 grid gap-3 rounded-[16px] border border-line bg-card p-4 md:grid-cols-[2fr_1fr_1fr_auto] md:items-end">
-          <div className="field"><label htmlFor="jq">Search</label>
-            <input id="jq" name="q" type="search" defaultValue={q} className="input" placeholder="Groom, reining, Texas…" autoComplete="off" /></div>
+        <form role="search" action="/jobs" className="mb-4 grid gap-3">
+          <SearchRow id="jq" label="Search jobs" placeholder="Groom, reining, Texas" defaultValue={q} />
+          <FilterFold on={[kind, state].filter(Boolean).length}>
           <div className="field"><label htmlFor="jk">Kind</label>
             <select id="jk" name="kind" defaultValue={kind} className="input"><option value="">Any kind</option>
               {JOB_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
           <div className="field"><label htmlFor="js">State</label>
             <select id="js" name="state" defaultValue={state} className="input"><option value="">Any state</option>
               {US_STATES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></div>
-          <Button type="submit" variant="primary" icon="search">Search</Button>
+          </FilterFold>
         </form>
       )}
 

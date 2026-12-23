@@ -184,7 +184,7 @@ export function VideoReviewForm({ kind, horses, defaultHorse }: { kind: "ride" |
       )}
 
       {error && (
-        <p role="alert" className="flex items-start gap-2 rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2">
+        <p role="alert" className="flex items-start gap-2 rounded-[12px] border border-error-line bg-error-soft px-3 py-2">
           <Icon name="alert" className="mt-0.5 shrink-0 text-error" />{error}
         </p>
       )}

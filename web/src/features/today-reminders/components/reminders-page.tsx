@@ -4,7 +4,7 @@ import { DueSoon } from "./due-soon";
 import { OwnReminderForm, ReminderRow, SetReminderForm } from "./reminders-ui";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
-import { Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
+import { ButtonLink, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { reminderKind } from "@/lib/barn-team";
 import { dayShort, timeIn, todayIn, ymdIn, addDays } from "@/lib/care-dates";
 import { myReminders } from "../data/reminders-data";
@@ -33,7 +33,7 @@ export async function RemindersPage() {
   return (
     <>
       <TzCookie current={tz} />
-      <PageHeader title="Reminders" sub={<>Everything due for you and the barn, in one list. Add dates on the <Link href="/calendar">calendar</Link>, or see the day on <Link href="/today">Today</Link>.</>} />
+      <PageHeader title="Reminders" action={<ButtonLink href="/calendar?add=1" size="sm" icon="plus">Add a date</ButtonLink>} />
       <div className="grid max-w-3xl gap-8">
         <section aria-labelledby="h-soon" className="grid gap-3">
           <h2 id="h-soon">Due soon</h2>

@@ -9,7 +9,7 @@ export function Answer({ children, empty, tone = "ok" }: { children?: ReactNode;
   return (
     <div role="status" aria-live="polite" data-testid="calc-answer"
       className={cx("rounded-[14px] border p-4",
-        !children ? "border-line bg-side text-muted" : tone === "bad" ? "border-[#E7B8B1] bg-error-soft" : tone === "warn" ? "border-gold-line bg-gold-soft" : "border-[#B9D8BF] bg-ok-soft")}>
+        !children ? "border-line bg-side text-muted" : tone === "bad" ? "border-error-line bg-error-soft" : tone === "warn" ? "border-gold-line bg-gold-soft" : "border-ok-line bg-ok-soft")}>
       {children ?? empty}
     </div>
   );

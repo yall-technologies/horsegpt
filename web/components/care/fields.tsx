@@ -19,7 +19,7 @@ export function TextInput({ className, ...rest }: ComponentProps<"input">) {
 }
 
 export function Select({ className, children, ...rest }: ComponentProps<"select">) {
-  return <select className={cx(control, "appearance-auto pr-3", className)} {...rest}>{children}</select>;
+  return <select className={cx(control, className)} {...rest}>{children}</select>;
 }
 
 export function TextArea({ className, ...rest }: ComponentProps<"textarea">) {

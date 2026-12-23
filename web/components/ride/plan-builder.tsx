@@ -89,7 +89,7 @@ export function PlanBuilder({ horses, today }: { horses: { id: string; name: str
                   </ul>
                 )}
                 <label className="sr-only" htmlFor={`${id}-d${d}`}>Add an exercise on {day}</label>
-                <select id={`${id}-d${d}`} name={js ? undefined : `day${d}`} value="" className="input min-h-12 appearance-auto pr-3"
+                <select id={`${id}-d${d}`} name={js ? undefined : `day${d}`} value="" className="input min-h-12"
                   onChange={(e) => { add(d, e.target.value); e.target.value = ""; }}>
                   <option value="">{js ? `Add an exercise on ${day}…` : "Day off"}</option>
                   <ExerciseOptions />

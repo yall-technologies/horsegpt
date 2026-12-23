@@ -10,11 +10,11 @@ export function Chip({ size = "answer", selected, className, type = "button", ..
       type={type}
       aria-pressed={selected === undefined ? undefined : selected}
       className={cx(
-        "inline-flex items-center gap-2 border-[1.5px] font-semibold text-left transition-colors",
+        "inline-flex items-center gap-2 border font-semibold text-left transition-colors",
         size === "answer"
-          ? "min-h-14 md:min-h-[52px] px-5 rounded-[14px] text-[16.5px]"
+          ? "min-h-12 px-5 rounded-full text-[16px]"
           : "min-h-11 px-4 py-2 rounded-full text-[15px] font-medium",
-        selected ? "bg-teal border-teal text-white" : "bg-card border-line text-ink hover:bg-soft",
+        selected ? "bg-teal border-teal text-white" : "bg-soft border-transparent text-ink hover:bg-line",
         className,
       )}
       {...rest}

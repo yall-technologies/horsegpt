@@ -4,7 +4,7 @@ import { getMe } from "@core/supabase/server";
 import { normName } from "@/lib/entity-core";
 import { searchHorses, getFoals, RegistryUnavailable, REGISTRY_SOURCE, type HorseHit, type Foal } from "@/lib/registry";
 import { getMyHorses, horseHref } from "@/lib/data/horses";
-import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
+import { HORSE_LIST, HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
 import { MyHorsesList } from "@/components/horses/my-horses-list";
 import { ButtonLink, EmptyState, Icon, PageHeader } from "@core/ui";
 import { PocketPanel } from "@features/stablebook/server";
@@ -33,28 +33,28 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
     ? mine.rows.filter((h) => [h.name, h.barn_name].some((n) => n && normName(n).includes(want))) : [];
 
   return (
-    <div className="mx-auto grid max-w-[960px] gap-6 bg-main text-ink">
-      <PageHeader title="Horses" sub="Look up any registered horse and its pedigree, or open one of yours." />
+    <div className="mx-auto grid max-w-[960px] gap-5 text-ink">
+      <PageHeader title="Horses" action={<ButtonLink href="/profiles" size="sm" icon="plus">Add a horse</ButtonLink>} />
 
       <form role="search" aria-label="Horse registry" className="grid gap-2">
-        <label htmlFor="q" className="font-semibold">Registered name</label>
+        <label htmlFor="q" className="sr-only">Registered name</label>
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1">
             <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
             <input id="q" name="q" type="search" defaultValue={query} minLength={2} maxLength={80} autoComplete="off"
-              aria-describedby="q-hint" placeholder="For example: Sample Dusty Echo"
-              className="input min-h-14 pl-12 text-[17px] md:min-h-12 md:text-base" />
+              aria-describedby="q-hint" placeholder="Look up any horse"
+              className="min-h-12 w-full rounded-full bg-card pl-12 pr-4 text-[16px]" />
           </div>
-          <button className="inline-flex min-h-14 items-center justify-center rounded-[12px] border-[1.5px] border-teal bg-teal px-5 font-semibold text-white hover:bg-teal-dark md:min-h-12">
-            Search horses
+          <button aria-label="Search horses" className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teal text-white hover:bg-teal-dark">
+            <Icon name="arrowRight" size={22} />
           </button>
         </div>
-        <p id="q-hint" className="text-[14px] text-muted">Source: {REGISTRY_SOURCE}. Shows up to 25 matches.</p>
+        <p id="q-hint" className={searching ? "text-[13px] text-muted" : "sr-only"}>From {REGISTRY_SOURCE}. Shows up to 25 matches.</p>
       </form>
       {myHits.length > 0 && (
         <section aria-labelledby="mine-hits" className="grid gap-3">
           <h2 id="mine-hits">Your horses</h2>
-          <ul className="grid gap-2 md:grid-cols-2">
+          <ul className={HORSE_LIST}>
             {myHits.map((h) => (
               <HorseCard key={h.id} href={horseHref(h)} name={h.name} callName={h.barn_name}
                 details={horseLine(h.breed, h.foal_year, [h.color, h.sex].filter(Boolean).join(" "))} />
@@ -77,7 +77,7 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
             <EmptyState icon="horse" title="No foals found" body="The registry copy lists no foals with that exact sire or dam name."
               action={{ label: "Search another horse", href: "/horses" }} />
           ) : (
-            <ul className="grid gap-2 md:grid-cols-2">
+            <ul className={HORSE_LIST}>
               {foalRows.map((f) => (
                 <HorseCard key={f.horse_id} href={`/horses/${encodeURIComponent(f.horse_id)}?name=${encodeURIComponent(f.name)}`} name={f.name}
                   details={horseLine(f.breed, f.foaled, f.parent === "S" ? "by this sire" : "out of this dam")} />
@@ -94,7 +94,7 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
             <EmptyState icon="search" title={`No horses named like “${query}”`}
               body="Check the spelling, or type part of the name. Only registered names are in the records." />
           ) : (
-            <ul className="grid gap-2 md:grid-cols-2">
+            <ul className={HORSE_LIST}>
               {hits.map((h) => (
                 <HorseCard key={h.horse_id} href={`/horses/${encodeURIComponent(h.horse_id)}?name=${encodeURIComponent(h.name)}`} name={h.name}
                   details={horseLine(h.breed, h.foaled, h.color, h.sex)} />
@@ -108,14 +108,13 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
         <section aria-labelledby="mine" className="grid gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="mine">Your horses</h2>
-            {mine.rows.length > 0 && <Link href="/profiles" className="inline-flex min-h-12 items-center">Add a horse from your farm page</Link>}
-            <Link href="/horses/registry" className="inline-flex min-h-12 items-center">Registry services: register, transfer, name</Link>
+            <Link href="/horses/registry" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-teal-ink no-underline">Papers and transfers</Link>
           </div>
           {mine.state === "error" ? (
             <p role="alert" className="error-box">Your horses didn&rsquo;t load. Reload the page to try again.</p>
           ) : mine.rows.length === 0 ? (
             <EmptyState icon="horse" title="No horses of yours yet"
-              body="Search a registered name above and open its page, or add a horse on your farm or business page.">
+              body="Look one up above, or add one from your farm page.">
               <ButtonLink href="/profiles" variant="secondary" icon="farm">Go to your pages</ButtonLink>
             </EmptyState>
           ) : (

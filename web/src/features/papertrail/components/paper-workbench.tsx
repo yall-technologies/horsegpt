@@ -1,54 +1,64 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { Button, Card } from "@core/ui";
-import { parsePlainPaper, needsAiFallback } from "../domain/parse-plain";
+import { needsAiFallback, parsePlainPaper, type PaperField } from "../domain/parse-plain";
 import { secondCheck } from "../domain/second-check";
 import { matchCsvColumns, farmExportRows } from "../domain/csv-match";
-import { webpThumbPath } from "../domain/exif-strip";
-import { cogginsCascadeTargets, registrationCascadeTargets } from "../domain/cascade";
 import { LIST } from "../config/limits";
 
-type Props = {
-  farmRows?: Record<string, string>[];
-  existingFields?: Record<string, string>;
-};
+type Props = { farmRows?: Record<string, string>[]; existingFields?: Record<string, string> };
+type Reading = { fields: PaperField[]; questions: string[]; columns: string[] };
+
+const pretty = (key: string) => key.replaceAll("_", " ");
+
+function read(text: string, onFile: Record<string, string>): Reading {
+  const fields = parsePlainPaper(text);
+  const found = Object.fromEntries(fields.map((f) => [f.key, f.value]));
+  const headers = fields.length ? [] : text.split(/\r?\n/)[0]?.split(",").filter((h) => h.trim()) ?? [];
+  return {
+    fields,
+    questions: secondCheck(found, onFile).map((c) => c.question),
+    columns: headers.length > 1 ? matchCsvColumns(headers).map((c) => pretty(c.target)) : [],
+  };
+}
+
+function download(rows: Record<string, string>[]) {
+  const url = URL.createObjectURL(new Blob([farmExportRows(rows)], { type: "text/csv" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "my-horses.csv";
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 export function PaperWorkbench({ farmRows = [], existingFields = {} }: Props) {
   const [text, setText] = useState("");
-  const [fileName, setFileName] = useState("");
-  const [note, setNote] = useState("Paste paper text, then read it.");
-  function readPaper() {
-    const fields = parsePlainPaper(text);
-    const left = Object.fromEntries(fields.map((f) => [f.key, f.value]));
-    const conflicts = secondCheck(left, existingFields);
-    const headers = fields.length > 0 ? fields.map((f) => f.key) : text.split(/\r?\n/)[0]?.split(",").filter(Boolean) ?? [];
-    const csv = matchCsvColumns(headers);
-    const fallback = needsAiFallback(text, LIST.rows);
-    const thumb = fileName.trim() ? ` Thumb ${webpThumbPath(fileName.trim())}.` : "";
-    setNote(`${fields.length} fields. ${conflicts.length} checker questions. CSV maps ${csv[0]?.target ?? "none"}. AI fallback: ${fallback ? "yes" : "no"}.${thumb} Cascades ${cogginsCascadeTargets().length + registrationCascadeTargets().length}.`);
-  }
-  function exportFarm() {
-    if (farmRows.length === 0) {
-      setNote("No horses on file to export.");
-      return;
-    }
-    setNote(farmExportRows(farmRows).trim());
-  }
+  const [result, setResult] = useState<Reading | null>(null);
+  const empty = result && result.fields.length === 0 && result.columns.length === 0;
   return (
     <Card>
-      <label className="grid gap-1 text-ink">
-        Paper text
-        <textarea className="input min-h-24" value={text} onChange={(e) => setText(e.target.value)} />
-      </label>
-      <label className="mt-2 grid gap-1 text-ink">
-        Source file name (optional)
-        <input className="input min-h-12" value={fileName} onChange={(e) => setFileName(e.target.value)} />
-      </label>
+      <h2 className="text-[18px]">Read a paper</h2>
+      <textarea className="input mt-3 min-h-28" aria-label="Paper text" placeholder={"Registered name: \nSire: \nDam: "}
+        value={text} onChange={(e) => setText(e.target.value)} />
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button type="button" variant="primary" onClick={readPaper}>Read paper</Button>
-        <Button type="button" onClick={exportFarm}>Export farm CSV</Button>
+        <Button variant="primary" disabled={!text.trim()} onClick={() => setResult(read(text, existingFields))}>Read it</Button>
+        <Button disabled={farmRows.length === 0} onClick={() => download(farmRows)}>Download my horses</Button>
       </div>
-      <p role="status" className="mt-2 text-ink">{note}</p>
+      <div role="status">
+        {empty ? <p className="mt-3 text-[15px] text-muted">Nothing readable yet. {needsAiFallback(text, LIST.rows) ? <>For a photo or scan, <Link href="/uploads" className="font-semibold text-teal underline">upload it</Link> and AI will read it.</> : "Put each fact on its own line, like Sire: and the name."}</p> : null}
+        {result?.fields.length ? (
+          <dl className="mt-3 divide-y divide-line">
+            {result.fields.map((f) => (
+              <div key={f.key} className="flex justify-between gap-4 py-2.5">
+                <dt className="text-muted first-letter:uppercase">{pretty(f.key)}</dt><dd className="text-right font-semibold long-text">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        {result?.columns.length ? <p className="mt-3 text-[15px]">Columns found: {result.columns.join(", ")}.</p> : null}
+        {result?.questions.map((q) => <p key={q} className="mt-3 text-[15px] font-semibold">{q}</p>)}
+      </div>
     </Card>
   );
 }

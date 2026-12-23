@@ -26,7 +26,7 @@ export function DueSoon({ items, horses, today, rules = DAYSHEET_DEFAULTS }: { i
   const overdue = shown.filter((i) => i.bucket === "overdue").length;
   return (
     <div className="grid gap-4">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         <Field label="Horse" htmlFor="due-horse"><Select id="due-horse" value={horse} onChange={(e) => setHorse(e.target.value)}><option value="">Whole barn</option>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></Field>
         <Field label="What" htmlFor="due-cat"><Select id="due-cat" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">Everything</option>{cats.map((c) => <option key={c} value={c}>{CATEGORY_WORDS[c]} ({countOf(c)})</option>)}</Select></Field>
       </div>
@@ -74,8 +74,8 @@ function Row({ i, today, rules }: { i: DueRow; today: string; rules: DaysheetRul
       {i.why && <p className="text-[15.5px] text-muted long-text">{i.why}</p>}
       {!finished && (
         <div className="flex flex-wrap gap-2">
-          {i.category === "medicine" ? <Link href="/health/medicine" className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-teal bg-teal px-4 font-semibold text-white no-underline">Give it</Link>
-            : i.category === "gear" ? <Link href="/barn/tack" className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-line px-4 font-semibold no-underline">Open truck and trailer</Link>
+          {i.category === "medicine" ? <Link href="/health/medicine" className="inline-flex min-h-11 items-center rounded-full bg-teal px-4 text-[15px] font-semibold text-white no-underline">Give it</Link>
+            : i.category === "gear" ? <Link href="/barn/tack" className="inline-flex min-h-11 items-center rounded-full bg-soft px-4 text-[15px] font-semibold text-ink no-underline">Open truck and trailer</Link>
             : <Button size="sm" variant="primary" icon="check" onClick={() => setOpen(open === "done" ? null : "done")} aria-expanded={open === "done"}>{canLog ? "Done: log it" : "Done"}</Button>}
           {i.category !== "medicine" && (i.eventId || canLog) && <Button size="sm" variant="ghost" icon="clock" onClick={() => setOpen(open === "snooze" ? null : "snooze")} aria-expanded={open === "snooze"}>Snooze</Button>}
         </div>

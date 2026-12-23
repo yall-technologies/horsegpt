@@ -76,6 +76,19 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
 ];
 
+// The short list at the top of the menu and in the laptop icon rail: where people go every day. Everything else is one
+// tap further, under "All places" or in Apps.
+export const PRIMARY: readonly NavItem[] = [
+  { href: "/chat", label: "Ask AI", icon: "sparkles" },
+  { href: "/feed", label: "Feed", icon: "newsfeed" },
+  { href: "/horses", label: "Horses", icon: "horse" },
+  { href: "/today", label: "Today", icon: "today" },
+  { href: "/events", label: "Events", icon: "flag" },
+  { href: "/market", label: "Marketplace", icon: "gavel" },
+  { href: "/messages", label: "Messages", icon: "envelope" },
+  { href: "/wallet", label: "Cash", icon: "wallet" },
+];
+
 export const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 // Top-bar titles for places that are not in the main list.

@@ -31,7 +31,7 @@ export default async function DraftPage({ params, searchParams }: { params: Prom
         <div className="mt-3"><ButtonLink href={`/events/${e.slug}`} variant="secondary" size="sm" icon="eye">See the event page</ButtonLink></div>
       </PageHeader>
       {fresh && (
-        <p role="status" className="flex items-start gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3">
+        <p role="status" className="flex items-start gap-2 rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3">
           <Icon name="check" className="mt-0.5 shrink-0 text-ok" /><span><strong>I read the flyer.</strong> I filled in {d.classes.length} {d.classes.length === 1 ? "class" : "classes"} and the details below. Check each one: anything I couldn&apos;t read is blank.</span>
         </p>
       )}

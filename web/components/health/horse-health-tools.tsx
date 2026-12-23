@@ -50,7 +50,7 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
           ) : (
             <div className="grid gap-5">
               {vetNow && vetNow.level !== "ok" && (
-                <section aria-labelledby="h-vetnow" role="status" className={`rounded-[16px] border p-4 ${vetNow.level === "watch" ? "border-gold-line bg-gold-soft" : "border-[#E7B8B1] bg-error-soft"}`}>
+                <section aria-labelledby="h-vetnow" role="status" className={`rounded-[16px] border p-4 ${vetNow.level === "watch" ? "border-gold-line bg-gold-soft" : "border-error-line bg-error-soft"}`}>
                   <h3 id="h-vetnow" className="mb-1 text-[19px]">{vetNow.title}</h3>
                   <p className="mb-1 text-[14.5px] text-muted">From the newest reading ({newest ? dayShort(newest.date) : ""}).</p>
                   <ul className="grid list-disc gap-1 pl-5">{vetNow.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
@@ -113,7 +113,7 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
             <EmptyState icon="bell" title={`No medicine plans for ${name}`} body="Start a plan with the medicine, how many doses and how far apart. Each dose goes on the calendar and shows here to tick off." />
           ) : (
             <>
-              {medicine.failed && <p role="alert" className="mb-3 rounded-[12px] border border-[#E7B8B1] bg-error-soft p-3">Some doses didn&apos;t load. Reload the page to try again.</p>}
+              {medicine.failed && <p role="alert" className="mb-3 rounded-[12px] border border-error-line bg-error-soft p-3">Some doses didn&apos;t load. Reload the page to try again.</p>}
               <Plans plans={plans} myName={me} />
               <div className="mt-3 grid gap-2"><WithdrawalNote /><p><Link href="/health/medicine">All horses: medicine, competition clearance and series</Link> · <Link href="/health/shots">Vaccines, deworming and Coggins</Link></p></div>
             </>

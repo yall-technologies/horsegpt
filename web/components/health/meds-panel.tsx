@@ -128,7 +128,7 @@ export function Plans({ plans, showHorse, myName }: { plans: PlanView[]; showHor
               {p.next.length > 0 && (
                 <p className="num mt-3 rounded-[10px] bg-side p-3 text-[16px]"><span className="font-semibold">Next {p.next.length === 1 ? "dose" : `${p.next.length} doses`}: </span>{p.next.map((n) => `#${n.no} ${n.label}`).join("; ")}</p>
               )}
-              {p.missed > 0 && <p role="alert" className="mt-2 rounded-[10px] border border-[#E7B8B1] bg-error-soft p-3 font-semibold">A dose is past due. Give it when you can, or skip it. Ask your vet if you are not sure what to do about a missed dose.</p>}
+              {p.missed > 0 && <p role="alert" className="mt-2 rounded-[10px] border border-error-line bg-error-soft p-3 font-semibold">A dose is past due. Give it when you can, or skip it. Ask your vet if you are not sure what to do about a missed dose.</p>}
               <p className={`mt-2 rounded-[10px] border p-3 text-[16px] ${p.clearance.daysLeft > 0 ? "border-gold-line bg-gold-soft" : "border-line"}`}>
                 <span className="font-semibold">Competition: </span>{p.clearance.message}
               </p>

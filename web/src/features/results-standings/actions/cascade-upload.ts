@@ -18,10 +18,10 @@ export async function cascadeUploadAction(_: CascadeResult | null, form: FormDat
   const money = Number(form.get("moneyCents") ?? 0);
   const round = String(form.get("roundLabel") ?? "");
   if (!UUID_RE.test(horse) || !title || !producer || !resultOn || !Number.isInteger(place) || place <= 0 || !Number.isInteger(money) || money < 0) {
-    return { ok: false, message: "Add a valid horse, show, producer, date, place, and non-negative money." };
+    return { ok: false, message: "Add the show, producer, date, place and money won." };
   }
   if (horse.toLowerCase() === me.userId.toLowerCase()) {
-    return { ok: false, message: "Use a horse UUID, not your own account ID." };
+    return { ok: false, message: "Pick one of your horses." };
   }
   const horses = await listHorses();
   if (horses.failed || !horses.rows.some((h) => h.id === horse)) {
@@ -32,7 +32,7 @@ export async function cascadeUploadAction(_: CascadeResult | null, form: FormDat
     p_member: me.userId, p_horse: horse, p_show_title: title, p_producer_label: producer,
     p_result_on: resultOn, p_place: place, p_money_cents: money, p_round: round,
   });
-  if (error) return { ok: false, message: "The Equi-Stat upload didn't cascade. Try again." };
+  if (error) return { ok: false, message: "That result didn't save. Try again." };
   revalidatePath("/statbook");
-  return { ok: true, message: "Upload cascaded." };
+  return { ok: true, message: "Result saved." };
 }

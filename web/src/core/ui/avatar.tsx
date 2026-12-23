@@ -5,10 +5,10 @@ import { cx } from "@core/ui/cx";
 // other people's names on public pages.
 export function Avatar({ initials, src, size = 40, className }: { initials: string; src?: string | null; size?: number; className?: string }) {
   const style = { width: size, height: size };
-  if (src) return <Image src={src} alt="" width={size} height={size} unoptimized className={cx("rounded-full object-cover border border-line", className)} style={style} />;
+  if (src) return <Image src={src} alt="" width={size} height={size} unoptimized className={cx("rounded-full object-cover", className)} style={style} />;
   return (
     <span aria-hidden="true" style={style}
-      className={cx("grid shrink-0 place-items-center rounded-full border border-line bg-soft text-[14px] font-bold text-ink", className)}>
+      className={cx("grid shrink-0 place-items-center rounded-full bg-soft text-[14px] font-semibold text-ink", className)}>
       {initials.slice(0, 2).toUpperCase()}
     </span>
   );

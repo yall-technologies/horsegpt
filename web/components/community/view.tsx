@@ -39,7 +39,7 @@ export function NotOnYet({ what, icon = "heart" }: { what: string; icon?: IconNa
 /** Error with a plain reload link (works without JavaScript). */
 export function LoadFailed({ what, href }: { what: string; href: string }) {
   return (
-    <div role="alert" className="grid gap-2 rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4 md:p-5">
+    <div role="alert" className="grid gap-2 rounded-[16px] border border-error-line bg-error-soft p-4 md:p-5">
       <p className="flex items-center gap-2 font-semibold"><Icon name="alert" className="text-error" />{what} didn&rsquo;t load.</p>
       <p>It may be a weak signal. <Link href={href}>Try again</Link></p>
     </div>
@@ -48,7 +48,7 @@ export function LoadFailed({ what, href }: { what: string; href: string }) {
 
 export function Saved({ show, children }: { show: boolean; children: ReactNode }) {
   if (!show) return null;
-  return <p role="status" className="mb-4 flex items-center gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3"><Icon name="check" className="text-ok" />{children}</p>;
+  return <p role="status" className="mb-4 flex items-center gap-2 rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3"><Icon name="check" className="text-ok" />{children}</p>;
 }
 
 /** Facts list: label / value pairs, skipping empty ones. */

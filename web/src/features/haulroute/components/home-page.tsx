@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Card, EmptyState, EntityShell, ErrorState, PageHeader } from "@core/ui";
+import { AppHome } from "@core/ui";
 import { loadHome } from "../services/load-home";
 import { RosterShare } from "./roster-share";
 
@@ -8,24 +8,8 @@ export const homeMetadata: Metadata = { title: "HaulRoute" };
 export async function HomePage() {
   const data = await loadHome();
   return (
-    <div className="mx-auto grid max-w-3xl gap-4 bg-main text-ink">
-      <PageHeader title="HaulRoute" sub="Trip plans, hauling health papers, and rig checkpoints." />
-      {data.animalUuid ? (
-        <EntityShell entityType="animal" entityUuid={data.animalUuid} title={data.title} role="Horse"
-          claimed={data.claimed} claimToken={data.claimToken} />
-      ) : null}
-      {data.error ? (
-        <ErrorState title="Could not load HaulRoute" body={data.error} />
-      ) : data.rows.length === 0 ? (
-        <EmptyState icon="horse" title="Nothing filed yet" body="Add the first record and it will show here." />
-      ) : (
-        <ul className="grid gap-3">
-          {data.rows.map((row) => (
-            <li key={row.id}><Card>{row.label}</Card></li>
-          ))}
-        </ul>
-      )}
+    <AppHome title="HaulRoute" sub="Trips and hauling papers" data={data} entityType="animal" role="Horse">
       <RosterShare />
-    </div>
+    </AppHome>
   );
 }

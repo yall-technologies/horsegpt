@@ -38,7 +38,8 @@ export function ChatHistory({ chats, onNavigate, limit }: { chats: ChatSummary[]
   const mounted = useMounted();
   const [all, setAll] = useState(false);
   const shown = limit && !all ? chats.slice(0, limit) : chats;
-  const groups = mounted ? groupChats(shown, new Date()) : [{ label: "Recent chats", items: shown }];
+  // The short list is just your last few chats; dates only help once the whole list is open.
+  const groups = mounted && (!limit || all) ? groupChats(shown, new Date()) : [{ label: "Recent chats", items: shown }];
   if (chats.length === 0) {
     return <p className="px-3 py-2 text-[14px] text-muted">Your chats show up here. Other members can’t see them. The HorseGPT team can read them to fix problems and keep people safe.</p>;
   }
@@ -46,7 +47,7 @@ export function ChatHistory({ chats, onNavigate, limit }: { chats: ChatSummary[]
     <div>
       {groups.map((g) => (
         <section key={g.label} aria-label={g.label}>
-          <h2 className="px-3 pb-1.5 pt-3 text-[12.5px] font-semibold tracking-[.02em] text-muted">{g.label}</h2>
+          <h2 className="px-3 pb-1.5 pt-3 text-[13px] font-normal text-muted">{g.label}</h2>
           <ul>
             {g.items.map((c) => <ChatRow key={c.id} chat={c} onNavigate={onNavigate} />)}
           </ul>
@@ -77,7 +78,7 @@ function ChatRow({ chat, onNavigate }: { chat: ChatSummary; onNavigate?: () => v
     <li ref={box}>
       <div className="group relative">
       <Link href={href} onClick={onNavigate} aria-current={current ? "page" : undefined}
-        className={cx("block min-h-11 truncate rounded-[10px] py-2.5 pl-3 pr-11 text-[15px] text-ink no-underline hover:bg-soft hover:text-ink",
+        className={cx("block min-h-11 truncate rounded-full py-2.5 pl-3 pr-11 text-[15px] text-ink no-underline hover:bg-soft hover:text-ink",
           current && "bg-soft font-semibold")}>
         {chat.title}
       </Link>

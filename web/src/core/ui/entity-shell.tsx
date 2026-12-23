@@ -12,6 +12,7 @@ function initialsFromTitle(title: string): string {
   return initialsOf(parts[0], parts[1] ?? parts[0]?.slice(1));
 }
 
+// Who or what this screen is about: a plain header row, then the page's own groups straight on the canvas.
 export function EntityShell({
   entityType,
   entityUuid,
@@ -42,17 +43,16 @@ export function EntityShell({
   children?: ReactNode;
 }) {
   return (
-    <section className="grid gap-4 rounded-[16px] border border-line bg-card p-4 md:p-5">
+    <section className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Avatar initials={initialsFromTitle(title)} src={avatarUrl} size={COMPACT_AVATAR_PX} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-[18px] font-bold text-ink long-text">{title}</p>
-              <Badge tone="teal">{role}</Badge>
               {verified ? <Badge tone="ok">Verified</Badge> : null}
             </div>
-            {subtitle ? <p className="text-[14px] text-muted">{subtitle}</p> : null}
+            <p className="text-[14px] text-muted">{subtitle ?? role}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -69,7 +69,7 @@ export function EntityShell({
         </div>
       </div>
 
-      <EntityChip role={role} label={title} claimed={claimed} claimToken={claimToken} />
+      {!claimed && claimToken ? <EntityChip role={role} label={title} claimed={claimed} claimToken={claimToken} /> : null}
       {children}
       {entityUuid ? (
         <DynamicFields

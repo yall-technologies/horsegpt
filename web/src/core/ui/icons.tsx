@@ -4,11 +4,15 @@ import type { SVGProps } from "react";
 
 const DEFAULT_ICON_SIZE = 20;
 const DEFAULT_STROKE_WIDTH = 1.8;
+const BOLD_STROKE_WIDTH = 2.4;
+
+/** A thicker line marks the place you are on. */
+export const navStroke = (on: boolean) => (on ? BOLD_STROKE_WIDTH : DEFAULT_STROKE_WIDTH);
 
 const PATHS = {
   chat: <path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-4 3.5v-3.5h0.5a2 2 0 0 1-2-2z" />,
   today: <><rect x="4" y="5" width="16" height="15.5" rx="2" /><path d="M4 9.5h16M8.5 3v4M15.5 3v4" /><path d="M8.5 14.5l2.3 2.3 4.7-4.6" /></>,
-  horse: <><path d="M6.5 20.5C4.6 18.6 3.5 15.6 3.5 12.5c0-5 3.8-9 8.5-9s8.5 4 8.5 9c0 3.1-1.1 6.1-3 8" /><path d="M9.5 20.5c-1.3-1.6-2-3.8-2-6.5 0-3 2-5.5 4.5-5.5s4.5 2.5 4.5 5.5c0 2.7-.7 4.9-2 6.5" /><path d="M6.5 20.5h3M14.5 20.5h3" /><circle cx="6" cy="11" r=".5" fill="currentColor" /><circle cx="18" cy="11" r=".5" fill="currentColor" /><circle cx="12" cy="5.6" r=".5" fill="currentColor" /></>,
+  horse: <path d="M5 4.2C3.9 6.8 3.6 9.4 4 12c.7 4.6 3.7 8.2 8 8.2s7.3-3.6 8-8.2c.4-2.6.1-5.2-1-7.8h-3.5c1 2.4 1.3 4.7 1 7-.4 2.9-2 5-4.5 5s-4.1-2.1-4.5-5c-.3-2.3 0-4.6 1-7z" />,
   calendar: <><rect x="4" y="5" width="16" height="15.5" rx="2" /><path d="M4 9.5h16M8.5 3v4M15.5 3v4M8 13h2M14 13h2M8 16.5h2M14 16.5h2" /></>,
   areas: <><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></>,
   appsGrid: <><rect x="3.5" y="3.5" width="4.5" height="4.5" rx="1.1" /><rect x="9.75" y="3.5" width="4.5" height="4.5" rx="1.1" /><rect x="16" y="3.5" width="4.5" height="4.5" rx="1.1" /><rect x="3.5" y="9.75" width="4.5" height="4.5" rx="1.1" /><rect x="9.75" y="9.75" width="4.5" height="4.5" rx="1.1" /><rect x="16" y="9.75" width="4.5" height="4.5" rx="1.1" /><rect x="3.5" y="16" width="4.5" height="4.5" rx="1.1" /><rect x="9.75" y="16" width="4.5" height="4.5" rx="1.1" /><rect x="16" y="16" width="4.5" height="4.5" rx="1.1" /></>,

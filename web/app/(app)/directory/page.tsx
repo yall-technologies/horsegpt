@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { searchDirectory } from "@/lib/data/directory";
 import { US_STATES, isState } from "@core/config/states";
-import { Button, ButtonLink, EmptyState, PageHeader } from "@core/ui";
+import { ButtonLink, EmptyState, FilterFold, PageHeader, SearchRow } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { DirCard } from "@/components/directory/dir-card";
 import { NearMeButton } from "@/components/directory/near-me";
@@ -54,15 +54,12 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="mx-auto grid max-w-[760px] gap-1">
-      <PageHeader title="Find a pro" sub="Vets, farriers, trainers, boarding barns, haulers and feed stores on HorseGPT."
+      <PageHeader title="Find a pro" sub="Vets, farriers, trainers, barns and haulers"
         action={<ButtonLink href="/directory/list" icon="plus" className="max-md:hidden">List my business</ButtonLink>} />
       <DirectoryChips q={q} />
-      <form role="search" action="/directory" className="mb-4 grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
-        <div className="field">
-          <label htmlFor="dq">Name or what you need</label>
-          <input id="dq" name="q" type="search" defaultValue={q} className="input min-h-14 text-[16.5px]" placeholder="For example: corrective shoeing" autoComplete="off" />
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <form role="search" action="/directory" className="mb-4 grid gap-3">
+        <SearchRow id="dq" label="Name or what you need" placeholder="Corrective shoeing" defaultValue={q} />
+        <FilterFold on={[kind, discipline, state, city].filter(Boolean).length}>
           <div className="field">
             <label htmlFor="ddisc">Discipline</label>
             <select id="ddisc" name="discipline" defaultValue={discipline} className="input">
@@ -88,10 +85,9 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
             <label htmlFor="dcity">Town</label>
             <input id="dcity" name="city" defaultValue={city} className="input" maxLength={80} autoComplete="address-level2" />
           </div>
-        </div>
+        </FilterFold>
         {near && <><input type="hidden" name="lat" value={String(lat)} /><input type="hidden" name="lng" value={String(lng)} /></>}
         <div className="flex flex-wrap items-start gap-2">
-          <Button type="submit" variant="primary" icon="search">Search</Button>
           <Suspense fallback={null}><NearMeButton /></Suspense>
           {(filtered || near) && <Link href="/directory" className="inline-flex min-h-12 items-center px-2 font-semibold">Clear</Link>}
         </div>

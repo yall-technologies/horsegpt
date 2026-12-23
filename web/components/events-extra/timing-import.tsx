@@ -99,7 +99,7 @@ export function TimingImport({ eventId, classes }: { eventId: string; classes: {
           </div>
         </section>
       )}
-      <p role="status" aria-live="polite" className={msg ? (msg.ok ? "rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2" : "rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2") : "sr-only"}>
+      <p role="status" aria-live="polite" className={msg ? (msg.ok ? "rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2" : "rounded-[12px] border border-error-line bg-error-soft px-3 py-2") : "sr-only"}>
         {msg?.text ?? ""}
       </p>
     </div>

@@ -44,8 +44,8 @@ export async function TodayPage() {
         </div>
         <div className="flex w-full flex-wrap gap-2 md:w-auto">
           <AddDateForm horses={horseOptions} today={today} />
-          <ButtonLink href="/reminders" size="sm" className="max-md:w-full">Reminders</ButtonLink>
-          <ButtonLink href="/calendar" size="sm" className="max-md:w-full">Calendar</ButtonLink>
+          <ButtonLink href="/reminders" size="sm">Reminders</ButtonLink>
+          <ButtonLink href="/calendar" size="sm">Calendar</ButtonLink>
         </div>
       </div>
 

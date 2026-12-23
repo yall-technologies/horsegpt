@@ -53,7 +53,7 @@ export function NoteForm({ sale, lot, horse, note, rating }: { sale: string; lot
       <label htmlFor={`${id}-n`} className="text-[15px] font-semibold">My note (only you see it)</label>
       <textarea id={`${id}-n`} name="note" autoFocus={editing} defaultValue={note ?? ""} maxLength={2000} rows={2} placeholder="Walk, conformation, what to ask at the sale"
         className="input min-h-20 py-2.5 text-[16px]" />
-      {state && !state.ok && state !== seen && <p role="alert" className="rounded-[10px] border border-[#E7B8B1] bg-error-soft px-3 py-2 font-semibold">{state.message}</p>}
+      {state && !state.ok && state !== seen && <p role="alert" className="rounded-[10px] border border-error-line bg-error-soft px-3 py-2 font-semibold">{state.message}</p>}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" size="sm" disabled={pending} aria-busy={pending}>{pending ? "Saving…" : "Save note"}</Button>
         <Button size="sm" variant="ghost" onClick={() => { setSeen(state); setEditing(false); }}>Cancel</Button>

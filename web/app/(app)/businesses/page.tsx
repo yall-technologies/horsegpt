@@ -7,7 +7,7 @@ import { NearMeButton } from "@/components/directory/near-me";
 import { BusinessMap } from "@/components/businesses/business-map";
 import { TrackOnView } from "@features/admin-support";
 import { US_STATES } from "@core/config/states";
-import { Badge, EmptyState, Icon, PageHeader, cx } from "@core/ui";
+import { Badge, EmptyState, FilterFold, Icon, PageHeader, SearchRow, cx } from "@core/ui";
 import { supabaseServer } from "@core/supabase/server";
 
 export const metadata: Metadata = { title: "Business directory" };
@@ -65,56 +65,49 @@ export default async function DirectoryPage({ searchParams }: {
   return (
     <div className="mx-auto grid max-w-[960px] gap-5">
       <PageHeader title="Business directory"
-        sub={shown ? `${shown.toLocaleString("en-US")} horse businesses: farms, trainers, vets, farriers, feed and tack stores and more. Public business details only.` : "Horse businesses: farms, trainers, vets, farriers, feed and tack stores and more."} />
+        sub={shown ? `${shown.toLocaleString("en-US")} horse businesses` : undefined} />
       {sp.msg === "bad_invite" && <p role="alert" className="error-box">That claim link is used up or expired. Find the business below and claim it from its page.</p>}
       <form role="search" aria-label="Businesses" className="grid gap-3">
-        <div className="flex gap-2">
-          <label htmlFor="q" className="sr-only">Business name or town</label>
-          <div className="relative min-w-0 flex-1">
-            <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-            <input id="q" name="q" type="search" defaultValue={q} className="input min-h-14 pl-12 md:min-h-12" maxLength={80} placeholder="Business name or town" />
-          </div>
-          <button className="inline-flex min-h-14 items-center rounded-[12px] border-[1.5px] border-line bg-card px-5 font-semibold hover:bg-soft md:min-h-12">Search</button>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <SearchRow id="q" label="Business name or town" placeholder="Name or town" defaultValue={q} />
+        <FilterFold on={[state, type, kind, discipline, breed, group, service, sort, openOnly].filter(Boolean).length}>
           <div className="field">
             <label htmlFor="state">State</label>
-            <select id="state" name="state" defaultValue={state ?? ""} className="input min-h-14 md:min-h-12">
+            <select id="state" name="state" defaultValue={state ?? ""} className="input">
               <option value="">All states</option>
               {states.map((s) => <option key={s.value} value={s.value}>{stateName(s.value)} ({Number(s.n).toLocaleString("en-US")})</option>)}
             </select>
           </div>
           <div className="field">
             <label htmlFor="type">Type of business</label>
-            <select id="type" name="type" defaultValue={type ?? ""} className="input min-h-14 md:min-h-12">
+            <select id="type" name="type" defaultValue={type ?? ""} className="input">
               <option value="">All types</option>
               {BUSINESS_TYPES.map(([k, l]) => <option key={k} value={k}>{l}{typeCount.has(k) ? ` (${typeCount.get(k)!.toLocaleString("en-US")})` : ""}</option>)}
             </select>
           </div>
           <div className="field">
             <label htmlFor="kind">Kind</label>
-            <select id="kind" name="kind" defaultValue={kind ?? ""} className="input min-h-14 md:min-h-12">
+            <select id="kind" name="kind" defaultValue={kind ?? ""} className="input">
               <option value="">All kinds</option>
               {DIRECTORY_KINDS.map((k) => <option key={k} value={k}>{DIRECTORY_KIND_LABEL[k]}</option>)}
             </select>
           </div>
           <div className="field">
             <label htmlFor="discipline">Discipline</label>
-            <select id="discipline" name="discipline" defaultValue={discipline ?? ""} className="input min-h-14 md:min-h-12">
+            <select id="discipline" name="discipline" defaultValue={discipline ?? ""} className="input">
               <option value="">Any</option>
               {disciplines.map((d) => <option key={d.value} value={d.value}>{d.value} ({Number(d.n).toLocaleString("en-US")})</option>)}
             </select>
           </div>
           <div className="field">
             <label htmlFor="breed">Breed</label>
-            <select id="breed" name="breed" defaultValue={breed ?? ""} className="input min-h-14 md:min-h-12">
+            <select id="breed" name="breed" defaultValue={breed ?? ""} className="input">
               <option value="">Any breed</option>
               {breeds.map((d) => <option key={d.value} value={d.value}>{d.value} ({Number(d.n).toLocaleString("en-US")})</option>)}
             </select>
           </div>
           <div className="field">
             <label htmlFor="group">Horse or other</label>
-            <select id="group" name="group" defaultValue={group ?? ""} className="input min-h-14 md:min-h-12">
+            <select id="group" name="group" defaultValue={group ?? ""} className="input">
               <option value="">All businesses</option>
               <option value="equine">Horse businesses</option>
               <option value="non_equine">{NON_EQUINE_LABEL}s</option>
@@ -122,14 +115,14 @@ export default async function DirectoryPage({ searchParams }: {
           </div>
           <div className="field">
             <label htmlFor="service">Service</label>
-            <select id="service" name="service" defaultValue={service ?? ""} className="input min-h-14 md:min-h-12">
+            <select id="service" name="service" defaultValue={service ?? ""} className="input">
               <option value="">Any service</option>
               {services.map((s) => <option key={s.value} value={s.value}>{s.value} ({Number(s.n).toLocaleString("en-US")})</option>)}
             </select>
           </div>
           <div className="field">
             <label htmlFor="sort">Sort by</label>
-            <select id="sort" name="sort" defaultValue={sort ?? ""} className="input min-h-14 md:min-h-12">
+            <select id="sort" name="sort" defaultValue={sort ?? ""} className="input">
               <option value="">Best match</option>
               <option value="rating">Highest rated</option>
             </select>
@@ -137,7 +130,7 @@ export default async function DirectoryPage({ searchParams }: {
           {near && (
             <div className="field">
               <label htmlFor="mi">Distance</label>
-              <select id="mi" name="mi" defaultValue={String(mi)} className="input min-h-14 md:min-h-12">
+              <select id="mi" name="mi" defaultValue={String(mi)} className="input">
                 {RADIUS_MILES.map((m) => <option key={m} value={m}>Within {m} miles</option>)}
               </select>
             </div>
@@ -146,16 +139,16 @@ export default async function DirectoryPage({ searchParams }: {
             <input id="open" name="open" type="checkbox" value="1" defaultChecked={openOnly} className="h-6 w-6" />
             <span>Open only</span>
           </label>
-        </div>
+        </FilterFold>
         {near && <><input type="hidden" name="lat" value={String(lat)} /><input type="hidden" name="lng" value={String(lng)} /></>}
         {view && <input type="hidden" name="view" value="map" />}
         <div className="flex flex-wrap items-start gap-2">
           <Suspense fallback={null}><NearMeButton basePath="/businesses" /></Suspense>
-          <nav aria-label="Show as" className="ml-auto flex gap-1 rounded-[12px] border border-line bg-card p-1">
+          <nav aria-label="Show as" className="ml-auto flex gap-1 rounded-full bg-soft p-1">
             <Link href={directoryHref({ ...filters, view: null })} aria-current={!view ? "page" : undefined}
-              className={cx("inline-flex min-h-11 items-center gap-1 rounded-[9px] px-4 font-semibold no-underline", !view ? "bg-ink text-white hover:text-white" : "text-ink")}>List</Link>
+              className={cx("inline-flex min-h-11 items-center gap-1 rounded-full px-4 font-semibold no-underline", !view ? "bg-card text-ink" : "text-ink")}>List</Link>
             <Link href={directoryHref({ ...filters, view: "map" })} aria-current={view ? "page" : undefined}
-              className={cx("inline-flex min-h-11 items-center gap-1 rounded-[9px] px-4 font-semibold no-underline", view ? "bg-ink text-white hover:text-white" : "text-ink")}><Icon name="pin" size={18} />Map</Link>
+              className={cx("inline-flex min-h-11 items-center gap-1 rounded-full px-4 font-semibold no-underline", view ? "bg-card text-ink" : "text-ink")}><Icon name="pin" size={18} />Map</Link>
           </nav>
         </div>
       </form>
