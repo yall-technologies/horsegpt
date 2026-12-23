@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Card } from "@core/ui";
+import { CARE_KINDS } from "@/lib/care-kinds";
 import { saveRecordAction } from "../actions/save-record";
 
 type HorseOption = { id: string; label: string };
@@ -51,13 +52,11 @@ export function RecordForm({ defaultAnimalId = "", horses = [] }: Props) {
         ) : null}
         <label className="grid gap-1">
           Kind
-          <select className="input min-h-12" name="kind" defaultValue="medical" required>
-            <option value="medical">Medical</option>
-            <option value="regimen">Regimen</option>
-            <option value="feed">Feed</option>
-            <option value="coggins">Coggins</option>
+          <select className="input min-h-12" name="kind" defaultValue="vet_visit" required>
+            {CARE_KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
           </select>
         </label>
+        <label className="grid gap-1">Date<input className="input min-h-12" type="date" name="date" required /></label>
         <label className="grid gap-1">Title<input className="input min-h-12" name="title" required /></label>
         <label className="grid gap-1">Notes<input className="input min-h-12" name="body" /></label>
         <button className="inline-flex min-h-12 items-center font-semibold underline disabled:opacity-50" type="submit" disabled={!hasHorses}>
