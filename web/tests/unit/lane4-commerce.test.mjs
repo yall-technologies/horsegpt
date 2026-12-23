@@ -84,6 +84,8 @@ test("Settled Marketplace Sale Cascade Proof Test", () => {
   assert.equal(route.includes("readFileSync"), false);
   assert.equal(route.includes(".sql"), false);
   assert.equal(route.includes('rpc("lane4_settle_marketplace_sale"'), true);
+  assert.ok(route.indexOf('order.data.status !== "paid"') > 0
+    && route.indexOf('order.data.status !== "paid"') < route.indexOf('rpc("lane4_settle_marketplace_sale"'), "unpaid orders are refused first");
 });
 
 test("wallet GET does not release payouts or reverse the ledger", () => {

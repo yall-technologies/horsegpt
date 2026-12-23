@@ -55,11 +55,14 @@ export function notificationHref(link: string | null | undefined): string {
   return m ? `/feed/${m[1]}${m[2]}` : link;
 }
 
+// Kinnon's parent rule (D-44); the database enforces it on every message.
+export const YOUTH_RULE_TEXT = "Members under 18 only get messages from people they follow or share a farm or team with. An adult also needs the teen's parent linked, so the parent can see the messages.";
+
 // What dm_can_message answers, in plain words. null = you can write.
 export function messageBlockedReason(code: string | null | undefined, name: string): string | null {
   switch (code) {
     case "ok": case null: case undefined: return null;
-    case "youth_rule": return `Members under 18 only get messages from people they follow or share a farm or team with. You can message ${name} once they follow you, or through a farm team you both belong to.`;
+    case "youth_rule": return `You can't message ${name} yet. ${YOUTH_RULE_TEXT}`;
     case "self": return "That's you.";
     case "signed_out": return "Sign in again to send messages.";
     default: return `You can't message ${name} right now.`;

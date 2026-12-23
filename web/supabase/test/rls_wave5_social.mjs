@@ -172,7 +172,7 @@ await check("messages: two members talk; a third member reads nothing and can't 
   await mustFail(`select horsegpt.dm_send($1, 'sneaky')`, [t], /Thread not found/);
 });
 
-await check("under-18 rule: an adult the teen doesn't follow can't message them; after the teen follows, they can", async () => {
+await check("under-18 rule: an adult the teen doesn't follow can't message them; after the teen follows and has a linked parent, they can", async () => {
   await asOwner();
   const teen = await member({ is_18_plus: false, birth_date: birthDate(15) });
   const adult = await member();
@@ -180,6 +180,13 @@ await check("under-18 rule: an adult the teen doesn't follow can't message them;
   assert((await one(`select * from horsegpt.social_relation($1)`, [teen])).can_message === "youth_rule", "youth rule not shown");
   await mustFail(`select horsegpt.dm_open($1)`, [teen], /youth_rule/);
   await follow(teen, "member", adult);
+  await as("authenticated", adult);
+  assert((await one(`select * from horsegpt.social_relation($1)`, [teen])).can_message === "youth_rule", "no linked parent, but can message");
+  await asOwner();
+  const parent = await member();
+  await db.query(`insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, approved_at)
+                  select gp.link_id, gt.link_id, now() from horsegpt_lockbox.links gp, horsegpt_lockbox.links gt
+                  where gp.user_id = $1 and gt.user_id = $2`, [parent, teen]);
   await as("authenticated", adult);
   const rel = await one(`select * from horsegpt.social_relation($1)`, [teen]);
   assert(rel.can_message === "ok" && rel.follows_me && !rel.i_follow, JSON.stringify(rel));
