@@ -178,6 +178,7 @@ export function PageShell({
             claimToken={claimToken}
           />
         </div>
+            <Link href={`/id/${entityUuid}`} className="sr-only">Permalink</Link>
       </header>
 
       <Tabs label={`${title} sections`} items={tabItems} current={activeTab} />

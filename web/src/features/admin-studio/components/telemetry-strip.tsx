@@ -25,11 +25,16 @@ export function TelemetryStrip() {
   }, []);
 
   useEffect(() => {
-    void load();
+    const t0 = window.setTimeout(() => {
+      void load();
+    }, 0);
     const id = window.setInterval(() => {
       void load();
     }, TELEMETRY_POLL_MS);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearTimeout(t0);
+      window.clearInterval(id);
+    };
   }, [load]);
 
   if (error && !data) {

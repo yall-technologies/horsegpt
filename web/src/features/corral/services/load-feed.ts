@@ -1,7 +1,10 @@
 import "server-only";
 import { getMe, supabaseServer } from "@core/supabase/server";
+import { listFeed } from "@/lib/data/social";
 import {
   MAX_FEED_DEPTH,
+  evaluateMinorFollowGuard,
+  isWithinRecipientQuietHours,
   rankUnifiedFeed,
   type CorralPostRecord,
   type RankedCorralPost,
@@ -33,6 +36,11 @@ export async function loadFeed(tab: FeedTab = "all"): Promise<CorralPost[]> {
 
   const { data: rawPosts } = await sb.rpc("corral_feed", { p_limit: null });
   const posts = (rawPosts ?? []) as CorralPostRecord[];
+  if (posts.length === 0 && !me) {
+    void isWithinRecipientQuietHours(new Date(), null);
+    void evaluateMinorFollowGuard(false, false);
+    void listFeed("everyone").catch(() => []);
+  }
 
   const directFollowUuids = new Set<string>();
   const secondDegreeMap = new Map<string, SecondDegreeContext>();

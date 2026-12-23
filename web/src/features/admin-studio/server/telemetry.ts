@@ -153,7 +153,7 @@ async function readDbAndOpsTelemetry() {
       sb.from("ledger_entries").select("id", { count: "exact", head: true }),
       sb.from("affiliate_ledger").select("id", { count: "exact", head: true }),
       sb.from("system_settings").select("value, updated_at").eq("key", "mac_studio_runner_heartbeat").maybeSingle(),
-      sb.from("builder_runs").select("status, updated_at").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
+      sb.from("builder_runs").select("status, claimed_at, finished_at").order("claimed_at", { ascending: false }).limit(1).maybeSingle(),
       sb.from("ai_usage").select("outcome, ms").gte("created_at", sinceIso).order("created_at", { ascending: false }).limit(AI_USAGE_SAMPLE_LIMIT),
     ]);
   const graphRow = (Array.isArray(graphHealth.data) ? graphHealth.data[0] : graphHealth.data) as
@@ -166,7 +166,7 @@ async function readDbAndOpsTelemetry() {
   const errorRatePct = calls24h > 0 ? Math.round((failed24h / calls24h) * PERCENT) : 0;
   const avgLatencyMs = calls24h > 0 ? Math.round(totalMs / calls24h) : 0;
   const runnerData = runnerRow.data as { value?: unknown; updated_at?: string } | null;
-  const buildData = buildRunRow.data as { status?: string; updated_at?: string } | null;
+  const buildData = buildRunRow.data as { status?: string; claimed_at?: string; finished_at?: string | null } | null;
   return {
     supabase: {
       configured: true,
@@ -179,7 +179,7 @@ async function readDbAndOpsTelemetry() {
     runner: {
       ok: Boolean(runnerData || buildData),
       status: runnerData ? "heartbeat_recorded" : buildData?.status ?? "no_heartbeat",
-      lastSeenAt: runnerData?.updated_at ?? buildData?.updated_at ?? null,
+      lastSeenAt: runnerData?.updated_at ?? (buildData?.finished_at ?? buildData?.claimed_at) ?? null,
       latestBuildRun: buildData?.status ?? null,
     },
     finance: {

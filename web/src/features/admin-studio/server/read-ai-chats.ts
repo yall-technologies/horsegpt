@@ -90,16 +90,15 @@ export async function readAdminAiChats(query: AdminAiChatsQuery = {}): Promise<A
       usageRecords: [],
     };
   }
-  const lockbox = sb.schema("horsegpt_lockbox");
   const usageQuery = sb
     .from("ai_usage")
     .select("id, conversation_id, user_id, job, provider, model, outcome, ms, input_tokens, output_tokens, cost_usd, created_at")
     .order("created_at", { ascending: false })
     .limit(USAGE_ROW_LIMIT);
   const [convRes, usageRes] = await Promise.all([
-    lockbox
-      .from("conversations")
-      .select("id, title, created_at, updated_at, incognito")
+    sb
+      .from("public_api_conversations")
+      .select("id, title, created_at, updated_at")
       .order("updated_at", { ascending: false })
       .limit(limit),
     failedOnly ? usageQuery.eq("outcome", "failed") : usageQuery,
@@ -168,8 +167,8 @@ export async function readAdminAiChats(query: AdminAiChatsQuery = {}): Promise<A
   const selectedId = query.conversationId || conversations[0]?.id || null;
   let messages: AdminChatMessage[] = [];
   if (selectedId) {
-    const msgRes = await lockbox
-      .from("messages")
+    const msgRes = await sb
+      .from("public_api_messages")
       .select("id, conversation_id, role, content, model, created_at")
       .eq("conversation_id", selectedId)
       .order("created_at", { ascending: true })

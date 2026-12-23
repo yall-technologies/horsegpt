@@ -5,6 +5,7 @@ import {
   ADMIN_HOST,
   PROD_HOSTS,
   adminHostAllows,
+  isProductAdminPath,
   adminHostRedirectForMemberHost,
   memberHostBlocksStudio,
   pathForHost,
@@ -31,7 +32,7 @@ export async function proxy(request: NextRequest) {
   const studioRewrite = studioPathForHost(host, request.nextUrl.pathname);
   const atHandleRewrite = studioRewrite ? null : rewriteAtHandlePath(request.nextUrl.pathname);
   const redirectEnabled = process.env.VERCEL_ENV === "production" || process.env.ADMIN_HOST_REDIRECT === "1";
-  const memberToAdmin = adminHostRedirectForMemberHost(host, request.nextUrl.pathname, redirectEnabled);
+  const memberToAdmin = isProductAdminPath(request.nextUrl.pathname) ? adminHostRedirectForMemberHost(host, request.nextUrl.pathname, redirectEnabled) : adminHostRedirectForMemberHost(host, request.nextUrl.pathname, redirectEnabled);
   if (memberToAdmin) {
     const to = new URL(memberToAdmin);
     to.search = request.nextUrl.search;

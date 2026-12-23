@@ -16,7 +16,7 @@ type ProfileRow = {
   kind: string;
   city: string | null;
   state: string | null;
-  bio: string | null;
+  about: string | null;
   owner_id: string | null;
 };
 
@@ -44,7 +44,7 @@ export default async function CanonicalEntityPage({
   }
 
   const activeSlug = decision.action === "render" ? decision.canonicalSlug : normalizeSlug(slug);
-  if (!activeSlug) notFound();
+  if (!activeSlug || !isValidSlug(activeSlug)) notFound();
 
   const tab = parsePageShellTab(sp.tab);
   const canonicalHref = canonicalPathFor("page", activeSlug);
@@ -52,7 +52,7 @@ export default async function CanonicalEntityPage({
 
   const { data: profileData } = await sb
     .from("profiles")
-    .select("id,slug,name,kind,city,state,bio,owner_id")
+    .select("id,slug,name,kind,city,state,about,owner_id")
     .eq("slug", activeSlug)
     .maybeSingle();
 
@@ -78,7 +78,7 @@ export default async function CanonicalEntityPage({
         activeTab={tab}
         aboutContent={
           <Card>
-            <p className="text-[15px] text-ink">{profile.bio || "No bio added yet."}</p>
+            <p className="text-[15px] text-ink">{profile.about || "No bio added yet."}</p>
             {location ? <p className="mt-2 text-[14px] text-muted">{location}</p> : null}
           </Card>
         }

@@ -41,11 +41,13 @@ export function CommandPalette() {
   }, [open]);
 
   useEffect(() => {
-    if (open) {
+    if (!open) return undefined;
+    const id = window.setTimeout(() => {
       setQuery("");
       setActiveIndex(0);
       inputRef.current?.focus();
-    }
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [open]);
 
   function selectHref(href: string) {

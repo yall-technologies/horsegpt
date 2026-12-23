@@ -19,6 +19,7 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
     title: "Command",
     items: [
       { href: "/admin", label: "Founder Home", keywords: "health overview telemetry mission control" },
+      { href: "/admin/command-center", label: "Command Center", keywords: "realtime 15s live telemetry mission control" },
       { href: "/admin/evening", label: "Evening Digest", keywords: "daily report summary" },
       { href: "/admin/slo", label: "SLO & Health", keywords: "uptime latency error budget" },
       { href: "/admin/roadmap", label: "Roadmap", keywords: "stories phases plan" },
