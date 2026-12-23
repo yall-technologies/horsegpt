@@ -3,6 +3,7 @@ import { zonedToUtc } from "@/lib/care-dates";
 import { type StopType } from "@/lib/travel/stop-types";
 import { readChecklist, type CheckItem } from "@/lib/travel/trip";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
+import { YOUTH_RULE_TEXT } from "@/lib/social-core";
 import { isId } from "./travel-shared";
 
 export * from "./travel-stops";
@@ -235,7 +236,7 @@ export async function messageMember(to: string, body: string): Promise<Saved> {
   const open = await sb.rpc("dm_open", { p_user: to });
   const why = (e: { message?: string } | null) => {
     const m = e?.message ?? "";
-    if (/youth_rule/.test(m)) return "This member is under 18, so they can only get messages from people they follow.";
+    if (/youth_rule/.test(m)) return YOUTH_RULE_TEXT;
     if (/unavailable|HG_DM_NOT_ALLOWED/.test(m)) return "You can't message this member.";
     if (/HG_RATE_LIMIT/.test(m)) return "You've sent 100 messages today, the daily limit. You can send more tomorrow.";
     return "Not sent. Check your signal and try again.";
