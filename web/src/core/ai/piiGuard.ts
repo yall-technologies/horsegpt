@@ -143,10 +143,11 @@ export function isValidAbaRouting(rawDigits: string): boolean {
     return false;
   }
   const nums = Array.from(digits, (ch) => Number.parseInt(ch, RADIX_DECIMAL));
+  const [d0 = 0, d1 = 0, d2 = 0, d3 = 0, d4 = 0, d5 = 0, d6 = 0, d7 = 0, d8 = 0] = nums;
   const checksum =
-    ABA_WEIGHT_A * (nums[0] + nums[3] + nums[6]) +
-    ABA_WEIGHT_B * (nums[1] + nums[4] + nums[7]) +
-    ABA_WEIGHT_C * (nums[2] + nums[5] + nums[8]);
+    ABA_WEIGHT_A * (d0 + d3 + d6) +
+    ABA_WEIGHT_B * (d1 + d4 + d7) +
+    ABA_WEIGHT_C * (d2 + d5 + d8);
   return checksum % ABA_MODULUS === 0;
 }
 
