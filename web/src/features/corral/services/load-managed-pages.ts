@@ -10,7 +10,7 @@ const SHORT_ID_LENGTH = 8;
 type ThingRow = {
   thing_uuid: string;
   entity_type: string;
-  home_key: string;
+  label: string | null;
 };
 
 type RoleRow = {
@@ -44,8 +44,8 @@ export async function loadManagedPages(): Promise<{
   const sb = await supabaseServer();
   const [{ data: ownedThings }, { data: delegatedRoles }, { data: graphRows }] = await Promise.all([
     sb
-      .from("things")
-      .select("thing_uuid, entity_type, home_key")
+      .from("registered_things")
+      .select("thing_uuid, entity_type, label")
       .eq("owner_user_id", me.userId)
       .in("entity_type", ["animal", "organization", "place_venue"]),
     sb
@@ -67,7 +67,7 @@ export async function loadManagedPages(): Promise<{
     if (seenPages.has(row.thing_uuid)) continue;
     seenPages.add(row.thing_uuid);
     const kind = mapEntityKind(row.entity_type);
-    const label = row.home_key ? `${kind.toUpperCase()} ${row.home_key}` : formatShortLabel(kind, row.thing_uuid);
+    const label = row.label ?? formatShortLabel(kind, row.thing_uuid);
     managedPages.push({ thingUuid: row.thing_uuid, label, kind });
   }
 

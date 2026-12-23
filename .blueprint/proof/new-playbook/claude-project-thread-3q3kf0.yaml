@@ -1,0 +1,28 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: claude/project-thread-3q3kf0
+roadmap_item: S-3-01-01
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: No playbook is new or changed; this record is here because proof files changed
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: No playbook file changed; preflight run on this branch
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: d93fb62
+    - kind: gate_log
+      ref: 'Local: tsc, eslint, boundaries, build, 946 unit tests, contract, mock, manifest law 0 problems, uuid guard 0, dead ends 354 of 354'
+  NP-4:
+    status: missing
+  NP-5:
+    status: missing
