@@ -66,8 +66,11 @@ test("Follow on the /u, /p and /e pages is saved, survives a reload, and can be 
   const farm = await seedPage(owner.id, "Sample Saved Farm");
   const eventSlug = `sample-${randomUUID().slice(0, 8)}`;
   await sql(`insert into horsegpt.producer_applications (user_id, org_name, status, reviewed_at) values ($1, 'Sample Producer', 'approved', now())`, [owner.id]);
+  // Publishing is checked against the signed-in member, so this one statement runs as the owner.
   const [event] = await sql<{ id: string }>(
-    `insert into horsegpt.events (owner_id, name, slug, starts_on, status) values ($1, 'Sample Saved Classic', $2, current_date + 5, 'published') returning id`, [owner.id, eventSlug]);
+    `with signed_in as materialized (select set_config('request.jwt.claims', json_build_object('sub', $1::uuid, 'role', 'authenticated')::text, true) c)
+     insert into horsegpt.events (owner_id, name, slug, starts_on, status)
+     select $1::uuid, 'Sample Saved Classic', $2, current_date + 5, 'published' from signed_in where c is not null returning id`, [owner.id, eventSlug]);
   const fan = await me(await signUpMember(page, "savedfan"));
   const saved = async (kind: string, id: string) =>
     (await sql(`select 1 from horsegpt.follows where follower = $1 and target_kind = $2 and target_id = $3`, [fan.id, kind, id])).length;
