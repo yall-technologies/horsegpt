@@ -10,3 +10,4 @@ apply_in_order:
     does: Bidirectional social graph traversal, Post-as-Page, unified graph-ranked feed, and 4 P0 Minor/TCPA 10DLC fixes
     undo: undo/UNDO_20261223030200_horsegpt_bidirectional_graph_and_compliance.sql
 undo_in_order: [20261223030200, 20261223030100]
+# applied live to Supabase (94/94 synced); re-triggering gate after transient ECR pull limit
