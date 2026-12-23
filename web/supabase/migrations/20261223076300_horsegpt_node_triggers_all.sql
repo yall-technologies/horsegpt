@@ -1,6 +1,6 @@
 -- A row gets its node and links the moment it is saved, in every table. The giant lists and busy logs are the exception:
 -- their rows become a node when first linked to a horse, show or rider, or when an admin looks one up.
--- Undo: web/supabase/undo/UNDO_20261223085300_horsegpt_node_triggers_all.sql
+-- Undo: web/supabase/undo/UNDO_20261223076300_horsegpt_node_triggers_all.sql
 
 create or replace function core.sync_table(p_table text, p_nodes boolean)
 returns void language plpgsql security definer set search_path = '' as $$

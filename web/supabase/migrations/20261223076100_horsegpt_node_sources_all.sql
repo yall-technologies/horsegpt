@@ -1,6 +1,6 @@
 -- Every table becomes a node source: what each row is, whose it is, and who may see it. A row belongs to a member only
 -- where that table's own row rule lets the member read it. Everything added here is private: the member and admins.
--- Undo: web/supabase/undo/UNDO_20261223085100_horsegpt_node_sources_all.sql
+-- Undo: web/supabase/undo/UNDO_20261223076100_horsegpt_node_sources_all.sql
 
 alter table core.node_sources
   add column key_columns text[] not null default '{id}',

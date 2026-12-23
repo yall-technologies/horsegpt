@@ -1,6 +1,6 @@
 -- One pathway for each way a record points to another: the horse it is about, the people on it, the record it is part of.
 -- Each has its on/off switch on Admin's Pathway page.
--- Undo: web/supabase/undo/UNDO_20261223085200_horsegpt_pathways_all.sql
+-- Undo: web/supabase/undo/UNDO_20261223076200_horsegpt_pathways_all.sql
 
 insert into core.graph_pathways
   (pathway_key, source_app, source_event, source_node_type, target_app, target_node_type, relation_type, enabled, privacy_gate,

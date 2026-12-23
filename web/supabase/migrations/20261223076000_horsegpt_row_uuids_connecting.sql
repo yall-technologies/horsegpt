@@ -1,6 +1,6 @@
 -- The connecting tables (a horse on a barn list, a vote, a saved show) were found only by two IDs together. Every row now
 -- has its own UUID, so each can be a node. Added as empty columns and then filled, so no table is rewritten.
--- Undo: web/supabase/undo/UNDO_20261223085000_horsegpt_row_uuids_connecting.sql
+-- Undo: web/supabase/undo/UNDO_20261223076000_horsegpt_row_uuids_connecting.sql
 
 alter table horsegpt.add_later add column if not exists row_uuid uuid;
 alter table horsegpt.add_later alter column row_uuid set default gen_random_uuid();
