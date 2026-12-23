@@ -48,7 +48,7 @@ export async function YourData() {
       <section aria-labelledby="close" className="mb-6 grid gap-3">
         <h2 id="close">Close your account</h2>
         <Card className="grid gap-3 border-error-line">
-          <p>Your account closes right away and any paid plan stops. For 90 days you can sign in and reactivate to get everything back, including your spot with the people who invited you. After 90 days it&rsquo;s removed for good.</p>
+          <p>Your account closes right away and any paid plan stops. For 90 days you can sign in and reactivate to get everything back, including your spot with the people who invited you. After 90 days you can&rsquo;t reopen it yourself.</p>
           <CloseAccountForm />
         </Card>
       </section>
