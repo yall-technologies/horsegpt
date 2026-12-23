@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
+import { FIELD_INPUT_PREFIX } from "@core/graph/entity-types";
 import { listHorses } from "@/lib/data/care";
 
 export type SaveResult = { ok: true; message: string } | { ok: false; message: string };
@@ -40,6 +41,11 @@ export async function saveEntryAction(_: SaveResult | null, form: FormData): Pro
     { entry_id: data.id, rider_id: me.userId, paper_kind: "waiver", status: "missing" },
   ]);
   if (paperError) return { ok: false, message: "Entry saved, but cart papers failed to record. Retry." };
+  const answers = [...form.entries()].filter(([name, value]) => name.startsWith(FIELD_INPUT_PREFIX) && String(value).trim());
+  const saved = await Promise.all(answers.map(([name, value]) => sb.rpc("field_value_save", {
+    p_entity: data.id, p_field: name.slice(FIELD_INPUT_PREFIX.length), p_value: String(value), p_reason: "new entry",
+  })));
   revalidatePath("/showday");
+  if (saved.some((r) => r.error)) return { ok: false, message: "Entry saved, but some extra details need another look." };
   return { ok: true, message: "Entry saved in the cart." };
 }
