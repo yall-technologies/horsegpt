@@ -3,13 +3,15 @@
 Read-only. Exits 1 on any miss so the job turns red and alerts.
 Needs (GitHub secrets): VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_TEAM_ID, SUPABASE_DB_URL_READONLY.
 When those are absent, fall back to GitHub deployments and DATABASE_URL so a local gate can still
-prove main, live, and the change-file list. Check 3 (a fresh database built from the files equals
-live) is added once the clean baseline exists."""
+prove main, live, and the change-file list. On push to main, polls Vercel for up to
+THREE_WAY_WAIT_SECONDS (default 0 on PRs for instant checks) so a fresh deploy can finish."""
 import json
 import os
 import re
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 from datetime import datetime, UTC
 
@@ -17,6 +19,8 @@ MIG_DIR = "web/supabase/migrations"
 HTTP_TIMEOUT_SEC = 30
 SHA_SHORT = 7
 DEPLOY_PAGE = 10
+DEFAULT_WAIT_SEC = 0
+DEFAULT_POLL_INTERVAL_SEC = 15
 misses: list[str] = []
 
 
@@ -24,8 +28,19 @@ def env(name: str) -> str:
     return os.environ.get(name, "")
 
 
-def miss_setting(name: str) -> None:
-    misses.append(f"setting {name} is missing (add it to GitHub secrets)")
+def env_int(name: str, default: int) -> int:
+    raw = env(name).strip()
+    if not raw:
+        return default
+    try:
+        return max(0, int(raw))
+    except ValueError:
+        return default
+
+
+def miss_setting(name: str, target: list[str] | None = None) -> None:
+    buf = misses if target is None else target
+    buf.append(f"setting {name} is missing (add it to GitHub secrets)")
 
 
 def main_sha() -> str:
@@ -33,7 +48,7 @@ def main_sha() -> str:
     return subprocess.check_output(["git", "rev-parse", "origin/main"], text=True).strip()
 
 
-def live_sha_vercel() -> str | None:
+def live_sha_vercel(notes: list[str]) -> str | None:
     token, project, team = env("VERCEL_TOKEN"), env("VERCEL_PROJECT_ID"), env("VERCEL_TEAM_ID")
     if not (token and project and team):
         return None
@@ -46,10 +61,14 @@ def live_sha_vercel() -> str | None:
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
     https_only = urllib.request.build_opener(urllib.request.HTTPSHandler)  # no file: or other schemes
     with https_only.open(req, timeout=HTTP_TIMEOUT_SEC) as resp:
-        dep = json.load(resp)["deployments"][0]
+        deployments = json.load(resp).get("deployments") or []
+    if not deployments:
+        notes.append("live Vercel production deployment list is empty")
+        return None
+    dep = deployments[0]
     meta = dep.get("meta", {})
     if meta.get("githubCommitRef") != "main":
-        misses.append(f"live build {dep['uid']} came from '{meta.get('githubCommitRef') or 'a hand deploy'}', not main")
+        notes.append(f"live build {dep['uid']} came from '{meta.get('githubCommitRef') or 'a hand deploy'}', not main")
     return meta.get("githubCommitSha")
 
 
@@ -63,12 +82,12 @@ def origin_repo() -> str:
     raise ValueError("origin is not a GitHub repository")
 
 
-def live_sha_github() -> str | None:
+def live_sha_github(notes: list[str]) -> str | None:
     token = env("GITHUB_TOKEN") or env("YALL_GITHUB_TOKEN")
     if not token:
-        miss_setting("VERCEL_TOKEN")
-        miss_setting("VERCEL_PROJECT_ID")
-        miss_setting("VERCEL_TEAM_ID")
+        miss_setting("VERCEL_TOKEN", notes)
+        miss_setting("VERCEL_PROJECT_ID", notes)
+        miss_setting("VERCEL_TEAM_ID", notes)
         return None
     url = f"https://api.github.com/repos/{origin_repo()}/deployments?per_page={DEPLOY_PAGE}"
     if not url.startswith("https://api.github.com/"):  # fixed https host only
@@ -85,19 +104,49 @@ def live_sha_github() -> str | None:
     with https_only.open(req, timeout=HTTP_TIMEOUT_SEC) as resp:
         rows = json.load(resp)
     if not isinstance(rows, list) or not rows:
-        misses.append("live GitHub deployment list is empty")
+        notes.append("live GitHub deployment list is empty")
         return None
     chosen = next((d for d in rows if d.get("ref") == "main" and d.get("sha")), rows[0])
     if chosen.get("ref") != "main":
-        misses.append(f"live build came from '{chosen.get('ref') or 'a hand deploy'}', not main")
+        notes.append(f"live build came from '{chosen.get('ref') or 'a hand deploy'}', not main")
     return chosen.get("sha")
 
 
-def live_sha() -> str | None:
-    sha = live_sha_vercel()
+def live_sha_once() -> tuple[str | None, list[str]]:
+    notes: list[str] = []
+    sha = live_sha_vercel(notes)
     if sha:
-        return sha
-    return live_sha_github()
+        return sha, notes
+    return live_sha_github(notes), notes
+
+
+def live_sha(target_sha: str) -> str | None:
+    wait_sec = env_int("THREE_WAY_WAIT_SECONDS", DEFAULT_WAIT_SEC)
+    poll_sec = max(1, env_int("THREE_WAY_POLL_INTERVAL_SECONDS", DEFAULT_POLL_INTERVAL_SEC))
+    deadline = time.monotonic() + wait_sec
+    last_sha: str | None = None
+    last_notes: list[str] = []
+    while True:
+        try:
+            last_sha, last_notes = live_sha_once()
+        except (urllib.error.URLError, TimeoutError) as err:
+            last_sha, last_notes = None, [f"live deployment lookup failed: {err}"]
+        if last_sha == target_sha or wait_sec <= 0:
+            break
+        if last_sha is None and any("is missing" in n for n in last_notes):
+            break
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        shown = (last_sha or "UNKNOWN")[:SHA_SHORT]
+        print(
+            f"three-way-match: live {shown} != main {target_sha[:SHA_SHORT]}; "
+            f"waiting {min(poll_sec, int(remaining))}s ({int(remaining)}s left)",
+            flush=True,
+        )
+        time.sleep(min(poll_sec, remaining))
+    misses.extend(last_notes)
+    return last_sha
 
 
 def file_versions() -> list[str]:
@@ -123,7 +172,7 @@ def live_versions() -> list[str] | None:
 
 def main() -> int:
     m = main_sha()
-    live_commit = live_sha()
+    live_commit = live_sha(m)
     if live_commit and live_commit != m:
         misses.append(f"live runs {live_commit[:SHA_SHORT]}, main is {m[:SHA_SHORT]}")
     files, live = file_versions(), live_versions()
