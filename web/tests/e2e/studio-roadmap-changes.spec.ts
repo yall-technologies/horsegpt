@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAsMember } from "./flows/member";
-import { sql } from "./helpers";
+import { checkA11y, sql } from "./helpers";
 
 async function asAdmin(page: Page) {
   await signInAsMember(page);
@@ -67,6 +67,37 @@ test("admin AI chats lists real member chats, opens one and logs it", async ({ p
     expect(await opened()).toBe(1);
   } finally {
     await sql(`delete from horsegpt_lockbox.conversations where id = $1`, [chat.id]);
+    await sql(`delete from horsegpt.admins where user_id = $1`, [userId]);
+  }
+});
+
+test("admin adds a field without code; the horse's owner fills it in and it stays saved", async ({ page }) => {
+  const userId = await asAdmin(page);
+  const label = `Sample temper ${Date.now()}`;
+  const [horse] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name) values ($1, 'Sample Field Horse') returning id`, [userId]);
+  try {
+    await page.goto("/studio/fields");
+    const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Add field" }) });
+    await form.getByLabel("Short key").fill(`temper_${Date.now()}`);
+    await form.getByLabel("Label").fill(label);
+    await form.getByLabel("Type").selectOption("select");
+    await form.getByLabel("Pick list choices").fill("Calm\nHot");
+    await form.getByLabel(/^Reason/).fill("Owners asked to note the temper of a horse.");
+    await form.getByRole("button", { name: "Add field" }).click();
+    await expect(page.getByText("Field saved.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(new RegExp(`Animal · ${label} · Pick list`)).first()).toBeVisible();
+    await checkA11y(page, "studio fields");
+
+    await page.goto(`/horses/a-${horse.id}`);
+    await page.getByLabel(label).selectOption("Calm");
+    await page.getByRole("button", { name: "Save details" }).click();
+    await expect(page.getByText("Details saved.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel(label)).toHaveValue("Calm");
+  } finally {
+    await sql(`delete from horsegpt.animals where id = $1`, [horse.id]);
+    await sql(`delete from core.field_definitions where label = $1`, [label]);
     await sql(`delete from horsegpt.admins where user_id = $1`, [userId]);
   }
 });
