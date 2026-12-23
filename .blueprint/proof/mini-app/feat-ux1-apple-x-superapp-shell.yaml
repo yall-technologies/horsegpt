@@ -3,7 +3,7 @@ playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
 subject:
   kind: pr
   ref: "392dcd59"
-roadmap_item: S-1-01-01
+roadmap_item: S-3-01-01
 steps:
   MA-1:
     status: done
