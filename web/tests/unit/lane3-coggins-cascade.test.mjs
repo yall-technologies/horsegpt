@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { cogginsCascadeTargets } from "../../src/features/papertrail/domain/cascade.ts";
 
-const sql = readFileSync(new URL("../../supabase/migrations/20261221041000_lane3_cascades.sql", import.meta.url), "utf8");
+const sql = readFileSync(new URL("../../supabase/migrations/20261223075700_horsegpt_producer_and_coggins_nodes.sql", import.meta.url), "utf8");
 
 test("Coggins upload cascade reaches VetVault StableBook ShowDay ShowOffice HaulRoute BarnBoss StallionRow TradingPost DaySheet RanchSky", () => {
   assert.deepEqual([...cogginsCascadeTargets()], [
@@ -11,10 +11,10 @@ test("Coggins upload cascade reaches VetVault StableBook ShowDay ShowOffice Haul
   ]);
 });
 
-test("Coggins cascade SQL writes health rows, graph edges, and downstream records", () => {
-  const fn = sql.slice(sql.indexOf("lane3_coggins_cascade"), sql.indexOf("lane3_registration_cascade"));
-  assert.match(fn, /insert into horsegpt\.vetvault_records/);
-  assert.match(fn, /insert into core\.graph_edges/);
+test("Coggins cascade SQL writes downstream records and never files a made-up Coggins", () => {
+  const fn = sql.slice(sql.indexOf("function horsegpt.lane3_coggins_cascade"));
+  assert.doesNotMatch(fn, /insert into horsegpt\.vetvault_records/);
+  assert.doesNotMatch(fn, /insert into core\.graph_edges/);
   assert.match(fn, /insert into horsegpt\.daysheet_staff_reminders/);
   assert.match(fn, /insert into horsegpt\.barnboss_outbox/);
   assert.match(fn, /insert into horsegpt\.haulroute_trips/);

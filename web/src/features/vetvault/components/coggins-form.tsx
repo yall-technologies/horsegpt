@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+import { COGGINS_RESULTS } from "../config/coggins";
 import { saveCogginsAction } from "../actions/save-coggins";
 
 type HorseOption = { id: string; label: string };
@@ -16,7 +17,7 @@ export function CogginsForm({ defaultAnimalId = "", horses = [] }: Props) {
       const res = await saveCogginsAction(new FormData(formEl));
       if (res?.ok) {
         formEl.reset();
-        setStatus("Coggins saved and cascaded.");
+        setStatus("Coggins saved.");
       } else {
         setStatus(res?.error || "Could not save Coggins.");
       }
@@ -49,6 +50,17 @@ export function CogginsForm({ defaultAnimalId = "", horses = [] }: Props) {
       <label className="grid gap-1">
         Coggins title
         <input className="input min-h-12" name="title" required />
+      </label>
+      <label className="grid gap-1">
+        Test date
+        <input className="input min-h-12" type="date" name="date" required />
+      </label>
+      <label className="grid gap-1">
+        Result
+        <select className="input min-h-12" name="result" defaultValue="" required>
+          <option value="" disabled>Pick the result</option>
+          {COGGINS_RESULTS.map((r) => <option key={r} value={r}>{r}</option>)}
+        </select>
       </label>
       <label className="grid gap-1">
         Photo path
