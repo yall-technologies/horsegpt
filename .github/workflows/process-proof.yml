@@ -19,7 +19,7 @@ jobs:
   proof:
     name: process proof
     if: github.event_name == 'pull_request'
-    runs-on: [self-hosted, linux, horsegpt]
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: public.ecr.aws/docker/library/postgres:17
@@ -58,7 +58,7 @@ jobs:
   roadmap:
     name: roadmap yaml
     if: github.event_name == 'pull_request'
-    runs-on: [self-hosted, linux, horsegpt]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: { fetch-depth: 0 }
@@ -77,7 +77,7 @@ jobs:
   sync:
     name: proof records into the database
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, linux, horsegpt]
+    runs-on: ubuntu-latest
     environment: db-live
     steps:
       - uses: actions/checkout@v4
